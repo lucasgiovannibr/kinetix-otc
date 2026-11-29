@@ -1,5 +1,11 @@
 UIDragIcon = {}
 local uiIcon = nil
+-- measured on the original: the dragged item is drawn below and right of the cursor
+local OFFSET = 12
+
+local function follow(mousePos)
+    uiIcon:setPosition({ x = mousePos.x + OFFSET, y = mousePos.y + OFFSET })
+end
 
 function UIDragIcon:display(item)
     if modules.client_options.getOption('showDragIcon') then
@@ -10,6 +16,7 @@ function UIDragIcon:display(item)
         end
         
         uiIcon:setItem(item)
+        follow(g_window.getMousePosition())
         uiIcon:show()
         
         connect(rootWidget, { onMouseMove = onMouseMove })
@@ -33,6 +40,6 @@ end
 
 function onMouseMove(self, mousePos, mouseMoved)
     if uiIcon ~= nil then
-        uiIcon:setPosition(mousePos)
+        follow(mousePos)
     end
 end

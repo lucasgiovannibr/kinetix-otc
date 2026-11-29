@@ -43,6 +43,7 @@ Module
     - game_attachedeffects
     - game_paperdolls
     - game_stash
+    - game_depotsearch
     - game_healthcircle
     - game_soundDebug
     - game_shop

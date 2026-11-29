@@ -101,10 +101,10 @@ function UIMiniWindow:setup()
     local lockButton = self:getChildById('lockButton')
     if lockButton then
         lockButton.onClick = function()
-            if self:isDraggable() then
-                self:lock()
-            else
+            if lockButton:isOn() then
                 self:unlock()
+            else
+                self:lock()
             end
         end
     end

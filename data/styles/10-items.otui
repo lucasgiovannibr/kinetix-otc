@@ -220,7 +220,8 @@ MainInventoryItem < UIWidget
       image-smooth: true
 
 UIDragIcon < UIItem
-  size: 34 34
+  // the sprite size: any other size stretches it
+  size: 32 32
   border-color: alpha
   virtual: true
   focusable: false

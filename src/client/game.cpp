@@ -285,12 +285,13 @@ void Game::processTalk(const std::string_view name, const uint16_t level, const 
     g_lua.callGlobalField("g_game", "onTalk", name, level, mode, text, channelId, pos);
 }
 
-void Game::processOpenContainer(const uint8_t containerId, const ItemPtr& containerItem, const std::string_view name, const uint8_t capacity, const bool hasParent, const std::vector<ItemPtr>& items, const bool isUnlocked, const bool hasPages, const uint16_t containerSize, const uint16_t firstIndex)
+void Game::processOpenContainer(const uint8_t containerId, const ItemPtr& containerItem, const std::string_view name, const uint8_t capacity, const bool hasParent, const std::vector<ItemPtr>& items, const bool isUnlocked, const bool hasPages, const uint16_t containerSize, const uint16_t firstIndex, const bool hasDepotSearch)
 {
     const auto& container(ContainerPtr(new Container(containerId, capacity, name, containerItem, hasParent, isUnlocked, hasPages, containerSize, firstIndex)));
     const auto previousContainer = getContainer(containerId);
 
     m_containers[containerId] = container;
+    container->m_hasDepotSearch = hasDepotSearch;
     container->onAddItems(items);
 
     // we might want to close a container here
@@ -2109,6 +2110,46 @@ void Game::stashWithdraw(const uint16_t itemId, const uint32_t count, const uint
         return;
 
     m_protocolGame->sendStashWithdraw(itemId, count, stackpos);
+}
+
+void Game::openDepotSearch()
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendOpenDepotSearch();
+}
+
+void Game::closeDepotSearch()
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendCloseDepotSearch();
+}
+
+void Game::requestDepotSearchItem(const uint16_t itemId, const uint8_t tier)
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendDepotSearchItem(itemId, tier);
+}
+
+void Game::retrieveDepotSearchItem(const uint16_t itemId, const uint8_t tier, const bool fromDepot)
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendDepotSearchRetrieve(itemId, tier, fromDepot);
+}
+
+void Game::openDepotSearchParent(const Position& position)
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendOpenDepotSearchParent(position);
 }
 
 void Game::stashStowItem(const Position& position, const uint16_t itemId, const uint32_t count, const uint8_t stackpos, const uint8_t action)

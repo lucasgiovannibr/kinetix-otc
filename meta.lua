@@ -1176,6 +1176,22 @@ function g_game.isTileThingLuaCallbackEnabled() end
 ---@param stackpos boolean
 function g_game.stashWithdraw(itemId, count, stackpos) end
 
+function g_game.openDepotSearch() end
+
+function g_game.closeDepotSearch() end
+
+---@param itemId integer
+---@param tier integer
+function g_game.requestDepotSearchItem(itemId, tier) end
+
+---@param itemId integer
+---@param tier integer
+---@param fromDepot boolean false retrieves from the inbox
+function g_game.retrieveDepotSearchItem(itemId, tier, fromDepot) end
+
+---@param position Position position of an item listed by the depot search
+function g_game.openDepotSearchParent(position) end
+
 ---@param position Position | string
 ---@param itemId integer
 ---@param count number
@@ -1360,6 +1376,9 @@ function Container:isUnlocked() end
 
 ---@return boolean
 function Container:hasPages() end
+
+---@return boolean
+function Container:hasDepotSearch() end
 
 ---@return integer
 function Container:getSize() end

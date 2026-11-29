@@ -43,6 +43,7 @@ public:
     bool isClosed() { return m_closed; }
     bool isUnlocked() { return m_unlocked; }
     bool hasPages() { return m_hasPages; }
+    bool hasDepotSearch() { return m_hasDepotSearch; }
     int getSize() { return m_size; }
     int getFirstIndex() { return m_firstIndex; }
     ItemPtr findItemById(uint32_t itemId, int subType, uint8_t tier) const;
@@ -73,6 +74,7 @@ private:
     bool m_closed{ false };
     bool m_unlocked;
     bool m_hasPages;
+    bool m_hasDepotSearch{ false };
     uint16_t m_size;
     uint16_t m_firstIndex;
     std::deque<ItemPtr> m_items;

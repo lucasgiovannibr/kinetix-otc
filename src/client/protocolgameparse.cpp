@@ -349,7 +349,11 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                     parseCreaturesMark(msg);
                     break;
                 case Proto::GameServerPlayerHelpers:
-                    parsePlayerHelpers(msg);
+                    if (g_game.getClientVersion() >= 1281) {
+                        parseDepotSearchItems(msg);
+                    } else {
+                        parsePlayerHelpers(msg);
+                    }
                     break;
                 case Proto::GameServerCreatureType:
                     parseCreatureType(msg);
@@ -362,6 +366,9 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                     break;
                 case Proto::GameServerSendGameNews:
                     parseGameNews(msg);
+                    break;
+                case Proto::GameServerDepotSearchDetailList:
+                    parseDepotSearchDetail(msg);
                     break;
                 case Proto::GameServerCloseDepotSearch:
                     parseCloseDepotSearch(msg);
@@ -1597,8 +1604,9 @@ void ProtocolGame::parseOpenContainer(const InputMessagePtr& msg)
     uint16_t containerSize = 0;
     uint16_t firstIndex = 0;
 
+    bool hasDepotSearch = false;
     if (g_game.getClientVersion() >= 1281) {
-        msg->getU8(); // (bool) show search icon
+        hasDepotSearch = static_cast<bool>(msg->getU8()); // show search icon
     }
 
     if (g_game.getFeature(Otc::GameContainerPagination)) {
@@ -1630,7 +1638,7 @@ void ProtocolGame::parseOpenContainer(const InputMessagePtr& msg)
         msg->getU8(); // isHolding
     }
 
-    g_game.processOpenContainer(containerId, containerItem, name, capacity, hasParent, items, isUnlocked, hasPages, containerSize, firstIndex);
+    g_game.processOpenContainer(containerId, containerItem, name, capacity, hasParent, items, isUnlocked, hasPages, containerSize, firstIndex, hasDepotSearch);
 }
 
 void ProtocolGame::parseCloseContainer(const InputMessagePtr& msg)
@@ -5454,7 +5462,59 @@ void ProtocolGame::parseGameNews(const InputMessagePtr& msg)
 
 void ProtocolGame::parseCloseDepotSearch(const InputMessagePtr& /*msg*/)
 {
-    // TODO:
+    g_lua.callGlobalField("g_game", "onDepotSearchClose");
+}
+
+// the tier byte only exists for items that have an upgrade classification
+static uint8_t getDepotSearchTier(const InputMessagePtr& msg, const uint16_t itemId)
+{
+    const auto& thingType = g_things.getThingType(itemId, ThingCategoryItem);
+    return thingType && thingType->getClassification() > 0 ? msg->getU8() : 0;
+}
+
+void ProtocolGame::parseDepotSearchItems(const InputMessagePtr& msg)
+{
+    const uint16_t itemsCount = msg->getU16();
+    std::vector<std::vector<uint16_t>> items;
+    items.reserve(itemsCount);
+
+    for (auto i = 0; i < itemsCount; ++i) {
+        const uint16_t itemId = msg->getU16();
+        const uint8_t tier = getDepotSearchTier(msg, itemId);
+        const uint16_t count = msg->getU16();
+        items.push_back({ itemId, tier, count });
+    }
+
+    g_lua.callGlobalField("g_game", "onDepotSearchItems", items);
+}
+
+void ProtocolGame::parseDepotSearchDetail(const InputMessagePtr& msg)
+{
+    const uint16_t itemId = msg->getU16();
+    const uint8_t tier = getDepotSearchTier(msg, itemId);
+
+    const auto readItems = [this, &msg] {
+        const uint8_t size = msg->getU8();
+        std::vector<ItemPtr> items;
+        items.reserve(size);
+        for (auto i = 0; i < size; ++i) {
+            items.emplace_back(getItem(msg));
+        }
+        return items;
+    };
+
+    const uint32_t depotCount = msg->getU32();
+    const auto depotItems = readItems();
+    const uint32_t inboxCount = msg->getU32();
+    const auto inboxItems = readItems();
+
+    uint32_t stashCount = 0;
+    if (msg->getU8() != 0) {
+        msg->getU16(); // item id, again
+        stashCount = msg->getU32();
+    }
+
+    g_lua.callGlobalField("g_game", "onDepotSearchDetail", itemId, tier, depotCount, depotItems, inboxCount, inboxItems, stashCount);
 }
 
 void ProtocolGame::parseBlessDialog(const InputMessagePtr& msg)

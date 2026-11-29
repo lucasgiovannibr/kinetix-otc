@@ -70,7 +70,7 @@ protected:
     static void processTalk(std::string_view name, uint16_t level, Otc::MessageMode mode, std::string_view text, uint16_t channelId, const Position& pos);
 
     // container related
-    void processOpenContainer(uint8_t containerId, const ItemPtr& containerItem, std::string_view name, uint8_t capacity, bool hasParent, const std::vector<ItemPtr>& items, bool isUnlocked, bool hasPages, uint16_t containerSize, uint16_t firstIndex);
+    void processOpenContainer(uint8_t containerId, const ItemPtr& containerItem, std::string_view name, uint8_t capacity, bool hasParent, const std::vector<ItemPtr>& items, bool isUnlocked, bool hasPages, uint16_t containerSize, uint16_t firstIndex, bool hasDepotSearch);
     void processCloseContainer(uint8_t containerId);
     void processContainerAddItem(uint8_t containerId, const ItemPtr& item, uint16_t slot);
     void processContainerUpdateItem(uint8_t containerId, uint16_t slot, const ItemPtr& item);
@@ -431,6 +431,13 @@ public:
     bool isTileThingLuaCallbackEnabled() { return m_tileThingsLuaCallback; }
 
     void stashWithdraw(uint16_t itemId, uint32_t count, uint8_t stackpos);
+
+    // depot search ("Search Locker")
+    void openDepotSearch();
+    void closeDepotSearch();
+    void requestDepotSearchItem(uint16_t itemId, uint8_t tier);
+    void retrieveDepotSearchItem(uint16_t itemId, uint8_t tier, bool fromDepot);
+    void openDepotSearchParent(const Position& position);
 
     void stashStowItem(const Position& position, const uint16_t itemId, const uint32_t count, const uint8_t stackpos, const uint8_t action);
 

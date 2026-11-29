@@ -418,6 +418,11 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "enableTileThingLuaCallback", &Game::enableTileThingLuaCallback, &g_game);
     g_lua.bindSingletonFunction("g_game", "isTileThingLuaCallbackEnabled", &Game::isTileThingLuaCallbackEnabled, &g_game);
     g_lua.bindSingletonFunction("g_game", "stashWithdraw", &Game::stashWithdraw, &g_game);
+    g_lua.bindSingletonFunction("g_game", "openDepotSearch", &Game::openDepotSearch, &g_game);
+    g_lua.bindSingletonFunction("g_game", "closeDepotSearch", &Game::closeDepotSearch, &g_game);
+    g_lua.bindSingletonFunction("g_game", "requestDepotSearchItem", &Game::requestDepotSearchItem, &g_game);
+    g_lua.bindSingletonFunction("g_game", "retrieveDepotSearchItem", &Game::retrieveDepotSearchItem, &g_game);
+    g_lua.bindSingletonFunction("g_game", "openDepotSearchParent", &Game::openDepotSearchParent, &g_game);
     g_lua.bindSingletonFunction("g_game", "stashStowItem", &Game::stashStowItem, &g_game);
     g_lua.bindSingletonFunction("g_game", "requestHighscore", &Game::requestHighscore, &g_game);
     g_lua.bindSingletonFunction("g_game", "imbuementDurations", &Game::imbuementDurations, &g_game);
@@ -511,6 +516,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Container>("isClosed", &Container::isClosed);
     g_lua.bindClassMemberFunction<Container>("isUnlocked", &Container::isUnlocked);
     g_lua.bindClassMemberFunction<Container>("hasPages", &Container::hasPages);
+    g_lua.bindClassMemberFunction<Container>("hasDepotSearch", &Container::hasDepotSearch);
     g_lua.bindClassMemberFunction<Container>("getSize", &Container::getSize);
     g_lua.bindClassMemberFunction<Container>("getFirstIndex", &Container::getFirstIndex);
 

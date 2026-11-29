@@ -1650,6 +1650,55 @@ void ProtocolGame::sendStashWithdraw(const uint16_t itemId, const uint32_t count
     send(msg);
 }
 
+void ProtocolGame::sendOpenDepotSearch()
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientOpenDepotSearch);
+    send(msg);
+}
+
+void ProtocolGame::sendCloseDepotSearch()
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientCloseDepotSearch);
+    send(msg);
+}
+
+// the tier byte only exists for items that have an upgrade classification
+static void addDepotSearchItem(const OutputMessagePtr& msg, const uint16_t itemId, const uint8_t tier)
+{
+    msg->addU16(itemId);
+    const auto& thingType = g_things.getThingType(itemId, ThingCategoryItem);
+    if (thingType && thingType->getClassification() > 0) {
+        msg->addU8(tier);
+    }
+}
+
+void ProtocolGame::sendDepotSearchItem(const uint16_t itemId, const uint8_t tier)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientDepotSearchItem);
+    addDepotSearchItem(msg, itemId, tier);
+    send(msg);
+}
+
+void ProtocolGame::sendDepotSearchRetrieve(const uint16_t itemId, const uint8_t tier, const bool fromDepot)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientDepotSearchRetrieve);
+    addDepotSearchItem(msg, itemId, tier);
+    msg->addU8(fromDepot ? 1 : 0);
+    send(msg);
+}
+
+void ProtocolGame::sendOpenDepotSearchParent(const Position& position)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientOpenDepotSearchParent);
+    addPosition(msg, position);
+    send(msg);
+}
+
 void ProtocolGame::sendStashStow(const Position& position, const uint16_t itemId, const uint32_t count, const uint8_t stackpos, const uint8_t action)
 {
     const auto& msg = std::make_shared<OutputMessage>();

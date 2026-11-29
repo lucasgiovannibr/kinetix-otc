@@ -1,0 +1,9 @@
+Module
+  name: game_depotsearch
+  description: Search Locker, the item search of the depot
+  author: OTClient team
+  website: https://github.com/edubart/otclient
+  sandboxed: true
+  scripts: [ depotsearch ]
+  @onLoad: init()
+  @onUnload: terminate()

@@ -1,0 +1,579 @@
+// Positions measured from the reference: a 175x410 mini window with a 14px title bar
+DepotSearchText < UILabel
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: topleft
+  height: 14
+  phantom: true
+
+DepotSearchFrame < UIWidget
+  image-source: /images/ui/1pixel-down-frame
+  image-border: 1
+  phantom: true
+
+// labels are phantom by default, these have to receive the click
+DepotSearchCategory < UILabel
+  phantom: false
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  height: 16
+  text-align: left
+  text-offset: 2 -1
+  background-color: #414141
+  focusable: false
+
+  $on:
+    color: #f4f4f4
+    background-color: #5c5c5c
+
+DepotSearchCombo < ComboBox
+  size: 77 20
+  text-offset: -10 1
+  mouse-scroll: false
+
+  // without these the disabled color stayed after enabling again
+  $!disabled:
+    color: #c0c0c0
+    opacity: 1
+
+  $disabled:
+    color: #707070
+
+// a ComboBox style needs its own popup styles, looked up by its name
+DepotSearchComboPopupMenu < ComboBoxPopupMenu
+
+DepotSearchComboPopupScrollMenu < ComboBoxPopupScrollMenu
+
+DepotSearchComboPopupMenuButton < ComboBoxPopupMenuButton
+
+DepotSearchComboPopupScrollMenuButton < ComboBoxPopupScrollMenuButton
+
+DepotSearchToggle < Button
+  size: 40 20
+  padding: 0
+  font: cipsoftFont
+  color: #ffffff
+  text-offset: 0 1
+  focusable: false
+
+  // measured on the original; the opacity of the base style stayed after enabling again
+  $!disabled:
+    color: #ffffff
+    opacity: 1
+
+  $disabled:
+    color: #929292
+    opacity: 1
+
+DepotSearchRow < UIWidget
+  height: 36
+  focusable: false
+  background-color: alpha
+
+  $on:
+    background-color: #5c5c5c
+
+  UIItem
+    id: item
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 1
+    size: 34 34
+    padding: 1
+    virtual: true
+    focusable: false
+    phantom: true
+    image-source: /images/ui/item
+
+  DepotSearchText
+    id: count
+    anchors.right: item.right
+    anchors.bottom: item.bottom
+    anchors.left: item.left
+    margin-right: 2
+    margin-bottom: 0
+    height: 13
+    font: verdana-11px-rounded
+    text-align: topright
+
+  DepotSearchText
+    id: name
+    anchors.top: parent.top
+    anchors.left: item.right
+    anchors.bottom: parent.bottom
+    margin-left: 3
+    width: 113
+    text-align: left
+    text-wrap: true
+
+DepotSearchSlot < Item
+  size: 34 34
+  margin: 0
+
+// the stash has no item of its own, only an amount
+DepotSearchStashSlot < UIItem
+  size: 34 34
+  padding: 1
+  virtual: true
+  focusable: false
+  image-source: /images/ui/item
+
+  DepotSearchText
+    id: count
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 2
+    height: 13
+    font: verdana-11px-rounded
+    text-align: topright
+
+// retrieves everything of the open tab
+DepotSearchRetrieve < Button
+  text: Retrieve Items
+  size: 86 20
+  padding: 0
+  font: cipsoftFont
+  color: #ffffff
+  text-offset: 0 1
+  focusable: false
+
+DepotSearchTab < Button
+  size: 52 36
+  padding: 0
+  focusable: false
+
+  UIWidget
+    id: icon
+    anchors.centerIn: parent
+    size: 32 32
+    phantom: true
+
+  UIWidget
+    id: disabledPattern
+    anchors.fill: parent
+    margin: 1
+    image-source: /images/ui/ditherpattern
+    image-repeated: true
+    phantom: true
+
+DepotSearchWindow < MiniWindow
+  id: depotSearchWindow
+  height: 410
+  &minimizedHeight: 20
+
+  UIWidget
+    id: miniwindowIcon
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 3
+    margin-left: 4
+    size: 11 11
+    image-source: /images/game/depot/icon-widget-search
+    phantom: true
+
+  Label
+    id: miniwindowTitle
+    text: Search Locker
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 1
+    margin-left: 19
+    margin-right: 32
+    height: 13
+    font: Verdana Bold-11px
+    color: #909090
+    text-align: left
+
+  UIButton
+    id: backButton
+    anchors.top: minimizeButton.top
+    anchors.right: minimizeButton.left
+    margin-right: 1
+    size: 12 12
+    image-size: 14 14
+    image-source: /images/ui/miniwindow_buttons
+    image-clip: 42 0 14 14
+    visible: false
+
+    $hover:
+      image-clip: 42 14 14 14
+
+    $pressed:
+      image-clip: 42 28 14 14
+
+  UIWidget
+    id: contentsPanel
+    anchors.fill: parent
+    margin-top: 14
+
+    UIWidget
+      id: searchPanel
+      anchors.fill: parent
+      margin-bottom: 69
+
+      UIWidget
+        id: categoryFrame
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-left: 4
+        margin-right: 4
+        height: 60
+        background-color: #414141
+        image-source: /images/ui/1pixel-down-frame
+        image-border: 1
+        phantom: true
+        margin-top: 1
+
+      ScrollablePanel
+        id: categoryList
+        anchors.fill: categoryFrame
+        anchors.right: categoryScroll.left
+        margin-top: 1
+        margin-left: 1
+        margin-bottom: 1
+        vertical-scrollbar: categoryScroll
+        layout:
+          type: verticalBox
+
+      VerticalScrollBar
+        id: categoryScroll
+        anchors.top: categoryFrame.top
+        anchors.bottom: categoryFrame.bottom
+        anchors.right: categoryFrame.right
+        margin: 1 1 1 0
+        step: 16
+        pixels-scroll: true
+
+      DepotSearchCombo
+        id: traderCombo
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 66
+        margin-left: 6
+        margin-right: 5
+        menu-scroll: true
+        menu-height: 300
+        menu-scroll-step: 17
+
+      DepotSearchToggle
+        id: levelButton
+        text: Level
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 88
+        margin-left: 6
+
+      DepotSearchToggle
+        id: vocationButton
+        text: Voc.
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 88
+        margin-left: 48
+
+      DepotSearchToggle
+        id: oneHandButton
+        text: 1H
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 88
+        margin-left: 90
+
+      DepotSearchToggle
+        id: twoHandButton
+        text: 2H
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 88
+        margin-left: 131
+
+      DepotSearchCombo
+        id: classCombo
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 110
+        margin-left: 6
+
+      DepotSearchCombo
+        id: tierCombo
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 110
+        margin-left: 88
+        width: 79
+        menu-scroll: true
+        menu-height: 192
+        menu-scroll-step: 17
+
+      CheckBox
+        id: lockerOnly
+        text: Show Locker only
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 140
+        margin-left: 6
+        size: 160 12
+        font: Verdana Bold-11px
+        color: #c0c0c0
+        text-offset: 16 0
+
+      DepotSearchText
+        text: Items:
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 160
+        margin-left: 5
+        width: 100
+
+      UIWidget
+        id: itemsFrame
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-top: 179
+        margin-left: 4
+        margin-right: 4
+        background-color: #404040
+        image-source: /images/ui/1pixel-down-frame
+        image-border: 1
+
+      UIWidget
+        id: itemsPanel
+        anchors.fill: itemsFrame
+        anchors.right: itemsScroll.left
+        margin: 1 0 1 1
+        clipping: true
+
+      VerticalScrollBar
+        id: itemsScroll
+        anchors.top: itemsFrame.top
+        anchors.bottom: itemsFrame.bottom
+        anchors.right: itemsFrame.right
+        margin: 1 1 1 0
+        step: 36
+        pixels-scroll: true
+
+    UIWidget
+      id: detailPanel
+      anchors.fill: parent
+      visible: false
+
+      DepotSearchText
+        id: itemName
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: -1
+        margin-left: 5
+        margin-right: 5
+        color: #dfdfdf
+
+      DepotSearchTab
+        id: depotTab
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 18
+        margin-left: 6
+
+      DepotSearchTab
+        id: stashTab
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 18
+        margin-left: 62
+
+      DepotSearchTab
+        id: inboxTab
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 18
+        margin-left: 118
+
+      DepotSearchText
+        id: depotCount
+        anchors.top: parent.top
+        anchors.left: depotTab.left
+        anchors.right: depotTab.right
+        margin-right: 1
+        margin-top: 56
+        text-align: topright
+
+      DepotSearchText
+        id: stashCount
+        anchors.top: parent.top
+        anchors.left: stashTab.left
+        anchors.right: stashTab.right
+        margin-right: 1
+        margin-top: 56
+        text-align: topright
+
+      DepotSearchText
+        id: inboxCount
+        anchors.top: parent.top
+        anchors.left: inboxTab.left
+        anchors.right: inboxTab.right
+        margin-right: 1
+        margin-top: 56
+        text-align: topright
+
+      // goes down to the foot of the window, as far as the buttons of the search view
+      UIWidget
+        id: detailFrame
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 98
+        margin-bottom: 10
+        margin-left: 4
+        margin-right: 4
+        image-source: /images/ui/1pixel-down-frame
+        image-border: 1
+        phantom: true
+
+      // dark texture inside the frame
+      UIWidget
+        anchors.fill: detailFrame
+        margin: 1
+        image-source: /images/ui/background_dark
+        image-repeated: true
+        phantom: true
+
+      DepotSearchRetrieve
+        id: detailRetrieve
+        anchors.top: parent.top
+        anchors.horizontalCenter: detailFrame.horizontalCenter
+        margin-top: 74
+
+      ScrollablePanel
+        id: detailItems
+        anchors.fill: detailFrame
+        anchors.right: detailScroll.left
+        margin-top: 4
+        margin-bottom: 2
+        margin-left: 7
+        vertical-scrollbar: detailScroll
+
+      // inside the frame, so its right edge stays visible
+      VerticalScrollBar
+        id: detailScroll
+        anchors.top: detailFrame.top
+        anchors.bottom: detailFrame.bottom
+        anchors.right: detailFrame.right
+        margin: 1 1 1 0
+        step: 36
+        pixels-scroll: true
+
+    UIWidget
+      id: bottomPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      height: 68
+
+      UIItem
+        id: selectedItem
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        margin-left: 6
+        margin-bottom: 31
+        size: 34 34
+        padding: 1
+        virtual: true
+        focusable: false
+        image-source: /images/ui/item
+
+        DepotSearchText
+          id: count
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          margin-right: 2
+          height: 13
+          font: verdana-11px-rounded
+          text-align: topright
+
+      DepotSearchText
+        text: Search:
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        margin-left: 44
+        margin-bottom: 52
+        width: 100
+
+      TextEdit
+        id: searchEdit
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-left: 45
+        margin-right: 5
+        margin-bottom: 31
+        height: 16
+        padding: 0 3
+        padding-right: 16
+        font: Verdana Bold-11px
+        placeholder: Type to search
+        placeholder-color: #707070
+        placeholder-font: Verdana Bold-11px
+
+        UIButton
+          id: clearButton
+          anchors.verticalCenter: parent.verticalCenter
+          anchors.right: parent.right
+          // the anchor respects the padding that keeps the text off the button
+          margin-right: -15
+          size: 15 15
+          image-source: /images/store/button-erase-small-up
+          focusable: false
+          @onClick: self:getParent():clearText()
+          $pressed:
+            image-source: /images/store/button-erase-small-down
+
+      Button
+        id: refreshButton
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-right: 31
+        margin-bottom: 6
+        size: 20 20
+        padding: 0
+        icon: /images/game/depot/icon-refresh
+        !tooltip: tr('Reset filters and refresh')
+        focusable: false
+
+      Button
+        id: showButton
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-right: 6
+        margin-bottom: 6
+        size: 20 20
+        padding: 0
+        icon: /images/game/depot/icon-search-result
+        !tooltip: tr('Show search result')
+        focusable: false
+
+        // the whole face of the disabled button: the icon seen through a checkerboard
+        UIWidget
+          id: disabledPattern
+          anchors.fill: parent
+          margin: 1
+          image-source: /images/game/depot/button-search-result-disabled
+          phantom: true
+
+  UIWidget
+    id: miniborder
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    image-source: /images/ui/miniborder
+    size: 14 14
+    margin-left: 4
+    margin-bottom: 4
+    phantom: true
