@@ -772,6 +772,7 @@ function configureActionBar(key, value)
     if not n then return end
     local actionbar = actionBars[n]
     if actionbar then
+        local wasOn = actionbar:isOn()
         ApiJson.setBarVisibility(n, key, value)
         actionbar:setVisible(value)
         actionbar:setOn(value)
@@ -783,6 +784,10 @@ function configureActionBar(key, value)
         end
         if resizeLockButtons then
             resizeLockButtons()
+        end
+        -- bars 1 to 3 are the ones below the game window (36px each)
+        if n <= 3 and wasOn ~= value then
+            modules.game_interface.onBottomContentChange(value and 36 or -36)
         end
         if ActionBarController then
             ActionBarController:scheduleEvent(onUpdateActionBarStatus)

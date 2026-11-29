@@ -40,8 +40,15 @@ ActionButton < UIButton
       text-wrap: true
       text-align: center
       margin: 1
-      font: small-9px
+      font: verdana-7px-rounded
+      // untinted: the font face is as bright as the text of the official client
+      color: #ffffff
       phantom: true
+      // typed text may use the whole slot; spell icons keep the 1px margin
+      @onTextChange: |
+        local margin = self:getText() == '' and 1 or -1
+        self:setMarginLeft(margin)
+        self:setMarginRight(margin)
       Panel
         id: gray
         anchors.fill: parent
@@ -218,8 +225,8 @@ Panel
     anchors.bottom: parent.bottom
     anchors.left: prev.right
     anchors.right: nextPanel.left
-    //margin-left: 1
-    margin-right: 4
+    margin-left: 1
+    margin-right: 3
     margin-top: -2
     horizontal-scrollbar: actionScroll
     layout: horizontalBox

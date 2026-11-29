@@ -1,13 +1,14 @@
 <style>
-  /* measured from the reference window (275x198); the body is the AssignObjectBody style */
-  .object-window { width: 243px; height: 146px; position: relative; --font: Verdana Bold-11px; }
-  .object-body { width: 243px; height: 153px; margin-top: -7px; display: block; }
+  /* object.html: measured from the reference window (302x197); the body is the AssignObjectBody style */
+  .object-window { width: 270px; height: 145px; position: relative; --font: Verdana Bold-11px; }
+  /* pulls the body from the padding of the window to its corner */
+  .object-window-body { width: 302px; height: 180px; margin-top: -19px; margin-left: -16px; display: block; }
 </style>
 
 <html>
 <Window id="assignObjectWindow" class="object-window" title="Assign Object" onescape="self:unloadHtml()">
 
-  <AssignObjectBody class="object-body"></AssignObjectBody>
+  <AssignObjectBody class="object-window-body"></AssignObjectBody>
 
 </Window>
 

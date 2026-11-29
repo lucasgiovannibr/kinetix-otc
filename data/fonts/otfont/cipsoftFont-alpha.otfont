@@ -1,0 +1,6 @@
+Font
+  name: cipsoftFont-alpha
+  texture: cipsoftFont-alpha
+  height: 8
+  glyph-size: 8 8
+  space-width: 2

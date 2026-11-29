@@ -66,60 +66,92 @@ SpellPreview < UICheckBox
     text-auto-resize: true
     visible: false
 
+// row of the Assign Passive list: 32px icon and the name, chosen one lighter
 PassivePreview < UICheckBox
   height: 34
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: left
+  text-offset: 36 0
   focusable: true
-  text-offset: 38 8
   change-cursor-image: false
-  margin-top: 2
-  margin-left: 3
 
   $!checked:
     background-color: alpha
 
   $checked:
-    background-color: #ffffff22
-
-  $disabled:
-    image-color: #dfdfdf88
-    color: #dfdfdf88
-    opacity: 0.8
+    background-color: #585858
+    color: #f4f4f4
 
   UIWidget
     id: image
     anchors.left: parent.left
     anchors.top: parent.top
+    margin-left: 1
+    margin-top: 1
+    size: 32 32
     phantom: true
-    padding: 1
-    size: 34 34
 
-// Assign Object window body (html/object.html), positions measured from the reference
-AssignObjectRadio < CheckBoxCircle
+// Bodies of the Assign Object, Assign Text and Edit Hotkey windows. Each one
+// covers its whole window (below the title bar), with the positions of the
+// reference measured from the window corner.
+AssignRadio < CheckBoxCircle
   anchors.top: parent.top
   anchors.left: parent.left
-  margin-left: 91
-  size: 150 12
+  margin-left: 107
+  size: 180 12
   image-rect: 0 0 12 12
-  text-offset: 15 -2
+  text-offset: 17 -1
   font: Verdana Bold-11px
   color: #c0c0c0
+
+  $hover !disabled:
+    color: #c0c0c0
 
   $disabled:
     color: #707070
 
-AssignObjectButton < QtButton
-  font: cipsoftFont
-  color: #dfdfdf
+AssignButton < QtButton
   size: 43 20
-  anchors.bottom: parent.bottom
+  padding: 0
+  font: cipsoftFont
+  color: #ffffff
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+  // cipsoftFont has its smoothing painted in greys, which turn into a dark
+  // fringe when dimmed: the alpha copy keeps the strokes as in the reference
+  $disabled:
+    font: cipsoftFont-alpha
+    color: #6f6f6f
+    opacity: 1
+
+AssignLabel < Label
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 16
+  height: 14
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: left
+
+AssignSeparator < HorizontalSeparator
+  anchors.top: parent.top
+  anchors.left: parent.left
+  anchors.right: parent.right
+  margin-left: 16
+  margin-right: 16
+  height: 2
 
 AssignObjectBody < UIWidget
-  size: 243 153
+  size: 302 180
 
   UIWidget
     id: itemFrame
     anchors.top: parent.top
     anchors.left: parent.left
+    margin-top: 11
+    margin-left: 16
     size: 86 86
     image-source: /images/ui/1pixel_down_frame
     image-border: 1
@@ -127,69 +159,243 @@ AssignObjectBody < UIWidget
     UIItem
       id: item
       anchors.centerIn: parent
-      size: 32 32
+      size: 64 64
       virtual: true
 
-  QtButton
+  AssignButton
     id: buttonSelect
-    anchors.top: itemFrame.bottom
-    anchors.left: parent.left
-    margin-top: 5
+    margin-top: 103
+    margin-left: 16
     size: 86 20
-    font: cipsoftFont
-    color: #dfdfdf
     text: Select Object
 
-  AssignObjectRadio
+  AssignRadio
     id: UseOnYourself
-    margin-top: 2
+    margin-top: 11
     text: Use on yourself
 
-  AssignObjectRadio
+  AssignRadio
     id: UseOnTarget
-    margin-top: 19
+    margin-top: 29
     text: Use on target
 
-  AssignObjectRadio
-    id: UseAtCursorPosition
-    margin-top: 36
-    text: Use on cursor location
-
-  AssignObjectRadio
+  AssignRadio
     id: SelectUseTarget
-    margin-top: 53
+    margin-top: 47
     text: With crosshair
 
-  AssignObjectRadio
-    id: Equip
-    margin-top: 70
-    text: Equip/Unequip
+  AssignRadio
+    id: UseAtCursorPosition
+    margin-top: 66
+    text: Use at cursor position
 
-  AssignObjectRadio
+  AssignRadio
+    id: Equip
+    margin-top: 84
+    text: Equip/unequip
+
+  AssignRadio
     id: Use
-    margin-top: 87
+    margin-top: 102
     text: Use
 
-  HorizontalSeparator
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 121
-    height: 2
+  AssignSeparator
+    margin-top: 133
 
-  AssignObjectButton
-    id: buttonClose
-    anchors.right: parent.right
-    text: Cancel
+  AssignButton
+    id: buttonOk
+    margin-top: 145
+    margin-left: 146
+    text: Ok
 
-  AssignObjectButton
+  AssignButton
     id: buttonApply
-    anchors.right: buttonClose.left
-    margin-right: 6
+    margin-top: 145
+    margin-left: 194
     text: Apply
 
-  AssignObjectButton
+  AssignButton
+    id: buttonClose
+    margin-top: 145
+    margin-left: 243
+    text: Cancel
+
+AssignTextBody < UIWidget
+  size: 276 131
+
+  AssignLabel
+    margin-top: 11
+    text: Text:
+
+  TextEdit
+    id: text
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 30
+    margin-left: 16
+    size: 244 16
+    font: Verdana Bold-11px
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 51
+    margin-left: 16
+    size: 244 22
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    focusable: false
+
+    QtCheckBox
+      id: tick
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 5
+      margin-left: 5
+      margin-right: 5
+      height: 12
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      text-offset: 16 0
+      text: Send automatically
+
+  AssignSeparator
+    margin-top: 84
+
+  AssignButton
     id: buttonOk
-    anchors.right: buttonApply.left
-    margin-right: 6
+    margin-top: 95
+    margin-left: 121
     text: Ok
+
+  AssignButton
+    id: buttonApply
+    margin-top: 95
+    margin-left: 169
+    text: Apply
+
+  AssignButton
+    id: buttonClose
+    margin-top: 95
+    margin-left: 218
+    text: Cancel
+
+AssignHotkeyBody < UIWidget
+  size: 402 184
+
+  AssignLabel
+    id: chatMode
+    margin-top: 11
+    size: 370 14
+    text-align: center
+
+  UIWidget
+    id: display
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 35
+    margin-left: 16
+    size: 370 33
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: center
+    focusable: false
+
+  AssignLabel
+    id: desc
+    margin-top: 78
+    size: 372 28
+    text-wrap: true
+    text-align: topleft
+
+  AssignLabel
+    id: warning
+    margin-top: 114
+    size: 370 14
+    color: #f75f5f
+    text-align: center
+    visible: false
+
+  AssignSeparator
+    margin-top: 138
+
+  AssignButton
+    id: buttonOk
+    margin-top: 150
+    margin-left: 245
+    text: Ok
+
+  AssignButton
+    id: buttonClear
+    margin-top: 150
+    margin-left: 294
+    text: Clear
+
+  AssignButton
+    id: buttonClose
+    margin-top: 150
+    margin-left: 343
+    text: Cancel
+
+AssignPassiveBody < UIWidget
+  size: 274 243
+
+  UIWidget
+    id: image
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 11
+    margin-left: 16
+    size: 32 32
+
+  AssignLabel
+    id: preview
+    margin-top: 21
+    margin-left: 53
+    size: 205 14
+
+  AssignSeparator
+    margin-top: 54
+
+  TextList
+    id: passiveList
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 66
+    margin-left: 16
+    size: 242 120
+    background-color: #404040
+    padding: 1
+    padding-right: 13
+    vertical-scrollbar: passiveScrollBar
+
+  VerticalQtScrollBar
+    id: passiveScrollBar
+    anchors.top: passiveList.top
+    anchors.bottom: passiveList.bottom
+    anchors.right: passiveList.right
+    step: 34
+
+  AssignSeparator
+    margin-top: 196
+
+  AssignButton
+    id: buttonOk
+    margin-top: 208
+    margin-left: 120
+    text: Ok
+
+  AssignButton
+    id: buttonApply
+    margin-top: 208
+    margin-left: 168
+    text: Apply
+
+  AssignButton
+    id: buttonClose
+    margin-top: 208
+    margin-left: 215
+    text: Cancel

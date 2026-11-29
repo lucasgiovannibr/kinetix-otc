@@ -534,7 +534,7 @@ function onMultiActionButtonMouseRelease(actionButton, mousePos, mouseButton, pa
     end
 
     local multiButtonIndex = tonumber(string.match(actionButton:getId(), "actionButton(.*)"))
-    local menu = g_ui.createWidget('PopupMenu')
+    local menu = g_ui.createWidget('StatusBarMenu')
     menu:setGameMenu(true)
 
     menu:addOption(actionButton.cache and actionButton.cache.isSpell and tr('Edit Spell') or tr('Assign Spell'),
@@ -581,6 +581,7 @@ function onMultiActionButtonMouseRelease(actionButton, mousePos, mouseButton, pa
             end
         end)
     end
+    fitActionMenu(menu)
     menu:display(mousePos)
 end
 

@@ -62,6 +62,12 @@ local function updateLockIcon(button, optionKey)
     end
     local locked = ApiJson.getClientOption(optionKey) and true or false
     button:setIcon(locked and "/images/game/actionbar/locked" or "/images/game/actionbar/unlocked")
+    -- the text of the locked state of the official client is not known yet
+    if locked then
+        button:removeTooltip()
+    else
+        button:setTooltip(tr('Action Bars Unlocked: You can assign actions to or switch actions on action buttons by "drag&drop".'))
+    end
 end
 
 local function getFirstVisibleButton(actionBar)

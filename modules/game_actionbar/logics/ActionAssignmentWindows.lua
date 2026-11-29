@@ -247,11 +247,13 @@ function assignText(button, multiSlotIndex, custom)
         connect(ui, { onDestroy = function() addEvent(custom.onClose) end })
     else
         local titleSuffix = multiSlotIndex and (" (Slot " .. multiSlotIndex .. ")") or ""
-        ui:setTitle("Assign Text to Action Button " .. button:getId() .. titleSuffix)
+        ui:setTitle("Assign Text" .. titleSuffix)
     end
     ui:setColor('#909090') -- title colour of the reference; setTitle forces its own
-    local textWidget = ActionBarController:findWidget("#text")
-    local tickWidget = ActionBarController:findWidget("#tick")
+    local textWidget = ui:recursiveGetChildById("text")
+    local tickWidget = ui:recursiveGetChildById("tick")
+    local buttonOk = ui:recursiveGetChildById("buttonOk")
+    local buttonApply = ui:recursiveGetChildById("buttonApply")
     local param = ''
     local sendAuto = false
     if custom then
@@ -269,11 +271,16 @@ function assignText(button, multiSlotIndex, custom)
     end
     textWidget:setText(param)
     textWidget:setCursorPos(#param)
+    textWidget.onTextChange = function(_, text)
+        buttonOk:setEnabled(#text > 0)
+        buttonApply:setEnabled(#text > 0)
+    end
+    textWidget:focus()
     local hasText = #param > 0
     -- a new text is sent automatically by default
     tickWidget:setChecked(not hasText or sendAuto or false)
-    ActionBarController:findWidget("#buttonOk"):setEnabled(hasText)
-    ActionBarController:findWidget("#buttonApply"):setEnabled(hasText)
+    buttonOk:setEnabled(hasText)
+    buttonApply:setEnabled(hasText)
     local function saveText(closeAfter)
         local autoSay = tickWidget:isChecked()
         local text = textWidget:getText()
@@ -303,23 +310,24 @@ function assignText(button, multiSlotIndex, custom)
             ActionBarController:unloadHtml()
         end
     end
-    ActionBarController:findWidget("#buttonOk").onClick = function()
+    buttonOk.onClick = function()
         saveText(true)
     end
-    ActionBarController:findWidget("#buttonApply").onClick = function()
+    buttonApply.onClick = function()
         saveText(false)
     end
     local function cancelFunc()
         ActionBarController:unloadHtml()
     end
-    ActionBarController:findWidget("#buttonClose").onClick = cancelFunc
+    ui:recursiveGetChildById("buttonClose").onClick = cancelFunc
+    ui.onEnter = function()
+        if buttonOk:isEnabled() then
+            saveText(true)
+        end
+    end
+    ui.onEscape = cancelFunc
 end
 
-function ActionBarController:updateAssignTextState(event)
-    local hasText = event.value:len() > 0
-    ActionBarController:findWidget("#buttonApply"):setEnabled(hasText)
-    ActionBarController:findWidget("#buttonOk"):setEnabled(hasText)
-end
 -- /*=============================================
 -- =            SetObject html Windows             =
 -- =============================================*/
@@ -375,7 +383,7 @@ function assignItem(button, itemId, itemTier, dragEvent, multiSlotIndex)
     ui:raise()
     ui:focus()
     local titleSuffix = multiSlotIndex and (" (Slot " .. multiSlotIndex .. ")") or ""
-    ui:setTitle("Assign Object to Action Button " .. button:getId() .. titleSuffix)
+    ui:setTitle("Assign Object" .. titleSuffix)
     ui:setColor('#909090') -- title colour of the reference; setTitle forces its own
     local itemWidget = ui:recursiveGetChildById("item")
     local selectButton = ui:recursiveGetChildById("buttonSelect")
@@ -593,12 +601,18 @@ function assignPassive(button)
     end
     ActionBarController:loadHtml('html/passive.html')
     local ui = ActionBarController.ui
+    ActionBarController:scheduleEvent(function()
+        ui:centerIn('parent')
+    end, 1, "lazyHtml")
     ui:show()
     ui:raise()
-    ui:setTitle("Assign Passive to Action Button " .. button:getId())
-    local passiveList = ActionBarController:findWidget("#passiveList")
-    local previewWidget = ActionBarController:findWidget("#preview")
-    local image = ActionBarController:findWidget("#image")
+    ui:focus()
+    ui:setTitle(tr('Assign Passive'))
+    ui:setColor('#909090') -- title colour of the reference; setTitle forces its own
+    local passiveList = ui:recursiveGetChildById("passiveList")
+    local previewWidget = ui:recursiveGetChildById("preview")
+    -- the rows have an "image" too, so take the one of the body
+    local image = passiveList:getParent():getChildById("image")
     for id, passiveData in pairs(PassiveAbilities) do
         local widget = g_ui.createWidget('PassivePreview', passiveList)
         radio:addWidget(widget)
@@ -633,16 +647,17 @@ function assignPassive(button)
     local function cancelFunc()
         ActionBarController:unloadHtml()
     end
-    ActionBarController:findWidget("#buttonOk").onClick = function()
+    ui:recursiveGetChildById("buttonOk").onClick = function()
         okFunc(true)
     end
-    ActionBarController:findWidget("#buttonApply").onClick = function()
+    ui:recursiveGetChildById("buttonApply").onClick = function()
         okFunc(false)
     end
-    ActionBarController:findWidget("#buttonClose").onClick = cancelFunc
+    ui:recursiveGetChildById("buttonClose").onClick = cancelFunc
     ui.onEnter = function()
         okFunc(true)
     end
+    ui.onEscape = cancelFunc
 end
 
 function assignSpecialAction(button, mousePos)

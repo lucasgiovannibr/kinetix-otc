@@ -862,6 +862,21 @@ function updateActionPassive(button)
     end
 end
 
+-- as in the official client the menu is as wide as its longest option plus a
+-- fixed padding, and the separators have a 3px margin
+function fitActionMenu(menu)
+    local width = 0
+    for _, child in ipairs(menu:getChildren()) do
+        if child:getText() == '' then
+            child:setMarginTop(3)
+            child:setMarginBottom(3)
+        else
+            width = math.max(width, child:getTextSize().width)
+        end
+    end
+    menu:setWidth(width + 49)
+end
+
 -- /*=============================================
 -- =       right button in an action bar slot    =
 -- =============================================*/
@@ -869,12 +884,15 @@ function configureButtonMouseRelease(button)
     button.onMouseRelease = function(button, mousePos, mouseButton)
         button.cache = getButtonCache(button)
         if mouseButton == MouseRightButton then
-            local menu = g_ui.createWidget('PopupMenu')
+            local menu = g_ui.createWidget('StatusBarMenu')
             menu:setGameMenu(true)
-            menu:addOption(button.cache.isSpell and tr('Edit Spell') or tr('Assign Spell'), function()
+            -- a multi-action button shows one of its slots, which is not
+            -- what these options would edit
+            local isMulti = hasMultiActions(button.cache.multiActions)
+            menu:addOption(button.cache.isSpell and not isMulti and tr('Edit Spell') or tr('Assign Spell'), function()
                 assignSpell(button)
             end)
-            if button.item and button.item:getItemId() > 100 then
+            if not isMulti and button.item and button.item:getItemId() > 100 then
                 menu:addOption(tr('Edit Object'), function()
                     assignItem(button, button.item:getItemId())
                 end)
@@ -889,20 +907,13 @@ function configureButtonMouseRelease(button)
                 buttonText = button.item.text:getText()
             end
 
-            menu:addOption(buttonText:len() > 0 and tr('Edit Text') or tr('Assign Text'), function()
+            menu:addOption(buttonText:len() > 0 and not isMulti and tr('Edit Text') or tr('Assign Text'), function()
                 assignText(button)
             end)
             menu:addOption(button.cache.isPassive and tr('Edit Passive Ability') or tr('Assign Passive Ability'),
                 function()
                     assignPassive(button)
                 end)
-            menu:addOption(button.cache.specialAction and tr('Edit Action') or tr('Assign Action'), function()
-                assignSpecialAction(button, mousePos)
-            end)
-            menu:addOption(button.cache.hotkey and tr('Edit Hotkey') or tr('Assign Hotkey'), function()
-                assignHotkey(button)
-            end)
-
             local buttonHasMulti = hasMultiActions(button.cache.multiActions)
             local hasMultiIcon = button.multiIcon and button.multiIcon:isVisible()
             local hasMultiActions = buttonHasMulti
@@ -919,6 +930,13 @@ function configureButtonMouseRelease(button)
                         end)
                 end
             end
+
+            menu:addOption(button.cache.hotkey and tr('Edit Hotkey') or tr('Assign Hotkey'), function()
+                assignHotkey(button)
+            end)
+            menu:addOption(button.cache.specialAction and tr('Edit Action') or tr('Assign Action'), function()
+                assignSpecialAction(button, mousePos)
+            end)
 
             if button.cache.actionType > 0 or hasMultiActions then
                 menu:addSeparator()
@@ -942,6 +960,7 @@ function configureButtonMouseRelease(button)
                     menu:addOption("ID: " .. useThingId, function() g_window.setClipboardText(useThingId) end)
                 end
             end
+            fitActionMenu(menu)
             menu:display(mousePos)
         end
     end

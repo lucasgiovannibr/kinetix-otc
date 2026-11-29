@@ -181,13 +181,14 @@ function assignHotkey(button)
     barDesc = barDesc .. " Action Bar: Action Button " .. button:getId()
     ui:setTitle('Edit Hotkey for "' .. barDesc .. '"')
 
-    local chatMode = ActionBarController:findWidget("#chatMode")
-    local display = ActionBarController:findWidget("#display")
-    local desc = ActionBarController:findWidget("#desc")
-    local warning = ActionBarController:findWidget("#warning")
-    local buttonOk = ActionBarController:findWidget("#buttonOk")
-    local buttonClear = ActionBarController:findWidget("#buttonClear")
-    local buttonClose = ActionBarController:findWidget("#buttonClose")
+    ui:setColor('#909090') -- title colour of the reference; setTitle forces its own
+    local chatMode = ui:recursiveGetChildById("chatMode")
+    local display = ui:recursiveGetChildById("display")
+    local desc = ui:recursiveGetChildById("desc")
+    local warning = ui:recursiveGetChildById("warning")
+    local buttonOk = ui:recursiveGetChildById("buttonOk")
+    local buttonClear = ui:recursiveGetChildById("buttonClear")
+    local buttonClose = ui:recursiveGetChildById("buttonClose")
 
     desc:setText('Click "Ok" to assign the hotkey. Click "Clear" to remove the hotkey from "' .. barDesc .. '".')
 
@@ -219,29 +220,25 @@ function assignHotkey(button)
         end
 
         local shortCut = (keyCombo == "HalfQuote" and "'" or keyCombo)
-        local fixbugHtmlSystem = ActionBarController.ui.display:getFirstChild()
-        if fixbugHtmlSystem then
-            fixbugHtmlSystem:setText(shortCut) -- Temp
-        end
         display:setText(shortCut)
         display.combo = keyCombo
         warning:setVisible(false)
         buttonOk:setEnabled(true)
         if isHotkeyUsed(keyCombo) then
             warning:setVisible(true)
-            warning:setText("This hotkey is already in use in Action Bar and will be overwritten.")
+            warning:setText("This hotkey is already in use and will be overwritten.")
         end
 
         -- check game_hotkeys
         if isHotkeyUsedByGameHotkeys(keyCombo) then
             warning:setVisible(true)
-            warning:setText("This hotkey is already in use in Hotkeys Manager and will be overwritten.")
+            warning:setText("This hotkey is already in use and will be overwritten.")
         end
 
         -- check keybinds
         if isHotkeyUsedByKeybinds(keyCombo) then
             warning:setVisible(true)
-            warning:setText("This hotkey is already in use in Keybinds and will be overwritten.")
+            warning:setText("This hotkey is already in use and cannot be overwritten.")
             buttonOk:disable()
             return true
         end

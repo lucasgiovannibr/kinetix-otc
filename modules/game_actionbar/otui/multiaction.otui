@@ -9,46 +9,52 @@ BottomMultiAction < QtPanel
     size: 34 34
     anchors.top: parent.top
     anchors.right: parent.right
-    margin-top: -3
+    margin-right: -5
+    margin-top: -5
   ActionButton
     id: actionButton2
     size: 34 34
     anchors.top: actionButton3.bottom
-    anchors.right: parent.right
+    anchors.right: actionButton3.right
     margin-top: 3
   ActionButton
     id: actionButton1
     size: 34 34
     anchors.top: actionButton2.bottom
-    anchors.right: parent.right
+    anchors.right: actionButton3.right
     margin-top: 3
   UIWidget
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 27
-    margin-left:  -2
+    margin-left:  -1
     image-source: /images/game/actionbar/icon-arrow-greater-vertical
   UIWidget
     anchors.top: actionButton2.bottom
     anchors.left: parent.left
     margin-left:  -2
-    margin-top:  -2
+    margin-top:  1
     image-source: /images/game/actionbar/icon-arrow-greater-vertical
   Label
     anchors.top: parent.top
     anchors.left: parent.left
     text: "III"
-    margin-left:  -6
+    color: #c0c0c0
+    margin-left:  -4
     margin-top:  5
   Label
     anchors.verticalCenter: parent.verticalCenter
     anchors.left: parent.left
     text: "II"
+    color: #c0c0c0
     margin-left:  -2
   Label
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     text: "I"
+    color: #c0c0c0
+    margin-left: 1
+    margin-bottom: 4
 
 LeftMultiAction < QtPanel
   id: multiActionPanel
