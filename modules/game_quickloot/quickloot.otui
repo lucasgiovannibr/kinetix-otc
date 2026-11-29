@@ -1,337 +1,439 @@
-
+// "Manage Containers"; positions measured on the reference, relative to the window
 SelectBagButton < UIWidget
+  size: 20 20
   image-source: /game_quickloot/images/choose
   image-clip: 0 0 20 20
-  size: 20 20
-  $pressed:
-    image-source: /game_quickloot/images/choose
-    image-clip: 0 0 20 20
-RemoveBagButton < UIWidget
-  image-clip: 0 0 20 20
-  size: 20 20
-  image-source: /game_quickloot/images/remove
   $pressed:
     image-clip: 0 20 20 20
+
+RemoveBagButton < UIWidget
+  size: 20 20
+  image-source: /game_quickloot/images/clear-up
+  $pressed:
+    image-source: /game_quickloot/images/clear-down
+
+QuickLootText < Label
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  height: 14
+
+QuickLootFrame < UIWidget
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+
+QuickLootPanel < UIWidget
+  image-source: /images/ui/2pixel-up-frame-borderimage
+  image-border: 2
+
+QuickLootButton < Button
+  size: 128 20
+  font: cipsoftFont
+  // this font draws at about 75% of the colour: white gives the grey of the reference
+  color: #ffffff
+  text-offset: 0 1
+
+// list with its scroll bar inside the frame
+QuickLootList < QuickLootFrame
+  background-color: #404040
+
+  ScrollablePanel
+    id: list
+    anchors.fill: parent
+    margin: 1 13 1 1
+    vertical-scrollbar: bar
+    layout:
+      type: verticalBox
+
+  VerticalQtScrollBar
+    id: bar
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 1 1 1 0
+    width: 12
+    step: 38
+    pixels-scroll: true
+
 QuicLootIgnoreItem < UIWidget
-  background-color: #484848
-  Label
+  height: 38
+
+  QuickLootText
     id: label
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.left
+    anchors.right: item.left
+    margin-left: 2
+    margin-right: 4
     !text: tr('bag')
-    color: #C0C0C0
-    anchors.verticalCenter: parent.verticalCenter
+
+  Item
+    id: item
+    anchors.top: parent.top
     anchors.left: parent.left
-    text-auto-resize: true
-    margin-left: 2
+    margin-top: 2
+    margin-left: 162
+    size: 34 34
+    virtual: true
+
   RemoveBagButton
     id: removeBag
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.right: parent.right
-    margin-right: 15
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 9
+    margin-left: 201
     @onClick: modules.game_quickloot.QuickLoot.clearFilterItem(self)
-  Item
-    id: item
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.right: removeBag.left
-    margin-right: 5
-    opacity: 1.0
-    $pressed:
-      opacity: 0.5
-QuicklootBagLabel < UIWidget
-  background-color: #484848
 
-  Label
+QuicklootBagLabel < UIWidget
+  height: 38
+
+  QuickLootText
     id: label
-    !text: tr('Unassigned Loot')
-    color: #C0C0C0
     anchors.verticalCenter: parent.verticalCenter
     anchors.left: parent.left
+    margin-left: 5
+    margin-top: 1
     text-auto-resize: true
-    margin-left: 2
-  SelectBagButton
-    id: selectBag
-    &click: 2
-    &Select:4
-    &borrar:5
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.right: parent.right
+    !text: tr('Unassigned Loot')
 
-    @onClick: modules.game_quickloot.QuickLoot.chooseItem(self)
-  RemoveBagButton
-    id: removeBag
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.right: selectBag.left
-    margin-right: 5
-    &click: 2
-    &Select:4
-    &borrar:5
-    @onClick: modules.game_quickloot.QuickLoot.clearItem(self)
   Item
-    id: item
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.right: removeBag.left
-    margin-right: 5
-    opacity: 1.0
-    &click: 2
-    &Select:4
-    &borrar:5
+    id: item2
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 2
+    margin-left: 86
+    size: 34 34
+    &click: 6
+    &Select: 0
+    &borrar: 1
     @onClick: modules.game_quickloot.QuickLoot.openContainer(self)
     $pressed:
       opacity: 0.5
+
+    // corner of the categories that need a premium account
+    UIWidget
+      id: Lock
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 16 16
+      image-source: /game_quickloot/images/premium-corner
+      visible: false
+      phantom: true
+
+  RemoveBagButton
+    id: removeBag2
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 9
+    margin-left: 125
+    &click: 6
+    &Select: 0
+    &borrar: 1
+    @onClick: modules.game_quickloot.QuickLoot.clearItem(self)
 
   SelectBagButton
     id: selectBag2
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 9
+    margin-left: 150
     &click: 6
-    &Select:0
-    &borrar:1
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.right: item.left
-    margin-right: 5
+    &Select: 0
+    &borrar: 1
     @onClick: modules.game_quickloot.QuickLoot.chooseItem(self)
-  RemoveBagButton
-    id: removeBag2
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.right: selectBag2.left
-    margin-right: 5
-    &click: 6
-    &Select:0
-    &borrar:1
-    @onClick: modules.game_quickloot.QuickLoot.clearItem(self)
+
   Item
-    id: item2
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.right: removeBag2.left
-    margin-right: 5
-    &click: 6
-    &Select:0
-    &borrar:1
-    opacity: 1.0
+    id: item
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 2
+    margin-left: 175
+    size: 34 34
+    &click: 2
+    &Select: 4
+    &borrar: 5
     @onClick: modules.game_quickloot.QuickLoot.openContainer(self)
     $pressed:
       opacity: 0.5
+
+    // corner of the categories that need a premium account
+    UIWidget
+      id: Lock
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 16 16
+      image-source: /game_quickloot/images/premium-corner
+      visible: false
+      phantom: true
+
+  RemoveBagButton
+    id: removeBag
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 9
+    margin-left: 214
+    &click: 2
+    &Select: 4
+    &borrar: 5
+    @onClick: modules.game_quickloot.QuickLoot.clearItem(self)
+
+  SelectBagButton
+    id: selectBag
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 9
+    margin-left: 239
+    &click: 2
+    &Select: 4
+    &borrar: 5
+    @onClick: modules.game_quickloot.QuickLoot.chooseItem(self)
+
 Window
   id: main
   !text: tr('Manage Containers')
-  color: #C0C0C0
-  size: 700 425
+  font: Verdana Bold-11px
+  color: #909090
+  size: 700 445
+  padding: 0
   anchors.centerIn: parent
   @onEscape: modules.game_quickloot.QuickLoot.toggle()
-  SmallReversedQtPanel
+
+  QuickLootFrame
     id: fallbackPanel
-    size: 255 20
-    image-border: 15
     anchors.top: parent.top
     anchors.left: parent.left
-    
-    OptionCheckBoxMarked
+    margin-top: 29
+    margin-left: 16
+    size: 279 22
+
+    CheckBox
       id: checkbox
-      anchors.verticalCenter: parent.verticalCenter
-      anchors.left: parent.left
-      margin-left: 5
-      @onCheckChange: QuickLoot.fallback(self, self:isChecked())
-      !text: tr('Use main container as fallback')
-      !tooltip: tr('Tick this check box to loot into your main container if you cannot \nloot into the container for the particular loot category and \nunassigned loot. Note that "Auto-Sort \nPurchases" and "Auto-Sort Stash into Containers" are not afflected by this option.')
-
-  Label
-
-    !text: tr('Loot')
-    color: #C0C0C0
-    anchors.top: fallbackPanel.bottom
-    anchors.left: parent.left
-    margin-left: 85
-
-  Label
-
-    !text: tr('Obtain')
-    color: #C0C0C0
-    margin-right: 15
-    anchors.top: fallbackPanel.bottom
-    anchors.right: fallbackPanel.right
-  ScrollablePanel
-    id: list
-    focusable: false
-    border-width: 1
-    border-color: #00000077
-    background-color: #ffffff11
-    anchors.top: fallbackPanel.bottom
-    anchors.bottom: parent.bottom
-    anchors.left: fallbackPanel.left
-    anchors.right: fallbackPanel.right
-    padding-left: 1
-    padding-top: 1
-    margin-top: 25
-    margin-bottom: 32
-    padding-bottom: 3
-    vertical-scrollbar: scrollbar
-    layout:
-      type: grid
-      cell-size: 240 36
-      cell-spacing: 0
-      flow: true
-  VerticalScrollBar
-    id: scrollbar
-    anchors.top: list.top
-    anchors.bottom: list.bottom
-    anchors.right: list.right
-    step: 48
-    pixels-scroll: true
-  Panel
-    id: filters
-    size: 140 115
-    image-source: /images/ui/2pixel_up_frame_borderimage
-    image-border: 5
-    anchors.top: fallbackPanel.top
-    anchors.left: list.right
-    margin-left: 5
-    padding: 7
-    image-size: 140 111
-    Label
-      id: label
-      !text: tr('Quick Loot Filter:')
-      color: #C0C0C0
       anchors.top: parent.top
       anchors.left: parent.left
+      margin-top: 4
+      margin-left: 5
+      width: 240
+      text-offset: 17 -1
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      !text: tr('Use main container as fallback')
+      @onCheckChange: QuickLoot.fallback(self, self:isChecked())
+
+    UIWidget
+      id: info
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 5
+      margin-right: 5
+      size: 12 12
+      image-source: /images/skin/show-gui-help-grey
+      !tooltip: tr('Tick this check box to loot into your main container if you cannot \nloot into the container for the particular loot category and \nunassigned loot. Note that "Auto-Sort \nPurchases" and "Auto-Sort Stash into Containers" are not afflected by this option.')
+
+  QuickLootText
+    id: lootHeader
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 56
+    margin-left: 124
+    width: 40
+    text-align: center
+    !text: tr('Loot')
+
+  QuickLootText
+    id: obtainHeader
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 56
+    margin-left: 211
+    width: 50
+    text-align: center
+    !text: tr('Obtain')
+
+  QuickLootList
+    id: containers
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 74
+    margin-left: 16
+    size: 279 322
+
+  QuickLootPanel
+    id: filters
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 300
+    size: 141 113
+
+    QuickLootText
+      id: label
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 6
+      margin-left: 7
+      text-auto-resize: true
+      !text: tr('Quick Loot Filter:')
+
     CheckBoxCircle
       id: skipped
-      text-auto-resize: true
-      margin-top: 5
-      anchors.top: label.bottom
+      anchors.top: parent.top
       anchors.left: parent.left
+      margin-top: 25
+      margin-left: 7
+      width: 125
+      height: 12
+      image-rect: 0 0 12 12
+      text-offset: 16 0
+      font: Verdana Bold-11px
+      color: #c0c0c0
       text: Skipped Loot
-      color: #C0C0C0
-      width: 84
       checked: true
       @onClick: QuickLoot.filter(self, self:isChecked())
+
     CheckBoxCircle
       id: accepted
-      text-auto-resize: true
-      margin-top: 5
-      anchors.top: skipped.bottom
+      anchors.top: parent.top
       anchors.left: parent.left
+      margin-top: 43
+      margin-left: 7
+      width: 125
+      height: 12
+      image-rect: 0 0 12 12
+      text-offset: 16 0
+      font: Verdana Bold-11px
+      color: #c0c0c0
       text: Accepted Loot
-      color: #C0C0C0
-      width: 84
       @onClick: QuickLoot.filter(self, self:isChecked())
-    QtButton
+
+    QuickLootButton
       id: clear
-      size: 128 20
-      !text: tr('Clear Skipped Loot List')
-      color: #C0C0C0
-      font: small-9px
-      anchors.top: accepted.bottom
+      anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 5
+      margin-top: 61
+      margin-left: 7
+      text: Clear Skipped Loot List
       @onClick: QuickLoot.clearFilterItems()
-    QtButton
+
+    QuickLootButton
       id: add
-      size: 128 20
-      !text: tr('Add to Skipped Loot List')
-      color: #C0C0C0
-      font: small-9px
-      anchors.bottom: parent.bottom
+      anchors.top: parent.top
       anchors.left: parent.left
-      @onClick: |
-        modules.game_cyclopedia.show("items")
-        
-  Panel
+      margin-top: 86
+      margin-left: 7
+      text: Add to Skipped Loot List
+      @onClick: modules.game_cyclopedia.show("items")
+
+  QuickLootPanel
     id: information
-    size: 140 115
-    image-source: /images/ui/2pixel_up_frame_borderimage
-    image-border: 5
-    text-wrap: true
-    color: #C0C0C0
-    text-align: left
-    text-offset: 5 -50
-    !text: tr('Select containers for your loot!\n\nRefine your Quick Looting by setting objects on your skipped loot or accepted loot list!')
-    anchors.top: filters.bottom
-    anchors.bottom: list.bottom
-    anchors.left: filters.left
-    anchors.right: filters.right
-    padding: 7
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 147
+    margin-left: 300
+    size: 141 249
 
-    Panel
-      id: vipPanel
-      height: 34
-      anchors.bottom: parent.bottom
+    QuickLootText
+      id: title
+      anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      UIButton
-        id: premium
-        size: 128 37
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        image-source: /game_quickloot/images/getpremium
-        image-clip: 0 0 128 37
-        image-border: 3
-        @onClick: modules.game_mainpanel.toggleStore()
+      margin-top: 6
+      margin-left: 8
+      width: 128
+      text-auto-resize: false
 
-        $pressed:
-          image-clip: 0 37 128 37
-        $!on:
-          image-clip: 0 74 128 37
-        $disabled:
-          color: #dfdfdf88
-          opacity: 0.8
-      Label
-        id: label
-        !text: tr('Premium')
-        text-auto-resize: true
-        anchors.verticalCenter: premium.verticalCenter
-        anchors.left: premium.right
-        margin-left: 10
+    QuickLootText
+      id: first
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 25
+      margin-left: 8
+      width: 128
+      height: 41
+      font: Verdana Bold-11-px-lowspace
+      text-wrap: true
+      text-align: topLeft
+
+    QuickLootText
+      id: second
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 68
+      margin-left: 8
+      width: 128
+      height: 120
+      font: Verdana Bold-11-px-lowspace
+      text-wrap: true
+      text-align: topLeft
+
+    UIButton
+      id: premium
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 206
+      margin-left: 7
+      size: 128 37
+      image-source: /game_quickloot/images/getpremium
+      image-clip: 0 0 128 37
+      @onClick: modules.game_mainpanel.toggleStore()
+
+      $pressed:
+        image-clip: 0 37 128 37
+
+      $!on:
+        image-clip: 0 74 128 37
+
   TextEdit
     id: search
-    height: 22
-    anchors.left: information.right
-    anchors.right: parent.right
     anchors.top: parent.top
-    margin-left: 5
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 447
+    size: 236 22
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    background-color: #363636
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    padding: 1 22 2 4
+    placeholder: Type to search
+    placeholder-font: Verdana Bold-11px
+    placeholder-color: #6e706f
     @onTextChange: QuickLoot.search(self:getText())
-  RemoveBagButton
-    id: clearSearch
-    anchors.bottom: search.bottom
-    anchors.right: search.right
-    margin-bottom: 1
-    margin-right: 1
-    @onClick: QuickLoot.clearSearch()
 
-  ScrollablePanel
-    id: ignoreList
-    focusable: false
-    anchors.top: search.bottom
-    anchors.bottom: list.bottom
-    anchors.left: search.left
-    anchors.right: clearSearch.right
-    padding-left: 1
-    padding-top: 1
-    margin-top: 5
-    padding-bottom: 3
-    vertical-scrollbar: ignoreScrollbar
-    border-width: 1
-    border-color: #00000077
-    background-color: #414141
-    layout:
-      type: grid
-      cell-size: 244 38
-      cell-spacing: 0
-      flow: true
-    QuicLootIgnoreItem
-  VerticalScrollBar
-    id: ignoreScrollbar
-    anchors.top: ignoreList.top
-    anchors.bottom: ignoreList.bottom
-    anchors.right: ignoreList.right
-    step: 48
-    pixels-scroll: true
-  QtButton
-    size: 43 20
-    !text: tr('Close')
-    color: #C0C0C0
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    @onClick: QuickLoot.toggle()
+  UIButton
+    id: clearSearch
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 30
+    margin-left: 663
+    size: 20 20
+    image-source: /game_quickloot/images/clear-up
+    @onClick: QuickLoot.clearSearch()
+    $pressed:
+      image-source: /game_quickloot/images/clear-down
+
+  QuickLootList
+    id: ignored
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 56
+    margin-left: 447
+    size: 236 340
+
   HorizontalSeparator
     id: separator
-    anchors.bottom: prev.top
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.right
-    margin-bottom: 6
+    margin-top: 402
+    margin-left: 16
+    width: 668
+
+  QuickLootButton
+    id: close
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 409
+    margin-left: 641
+    size: 43 20
+    text: Close
+    color: #ffffff
+    text-offset: 0 2
+    @onClick: QuickLoot.toggle()

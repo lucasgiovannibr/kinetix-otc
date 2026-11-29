@@ -61,9 +61,8 @@ function quickLootController:onGameStart()
     QuickLoot.lastSelectBag = nil
     QuickLoot.ErrorWindow = nil
 
-    local player = g_game.getLocalPlayer()
-    quickLootController.ui.information.vipPanel.premium:setOn(not (player and player:isPremium()))
     QuickLoot.load()
+    QuickLoot.updatePremium()
 
     g_game.requestQuickLootBlackWhiteList(getFilter(QuickLoot.data.filter),
         #QuickLoot.data.loots[QuickLoot.data.filter], QuickLoot.data.loots[QuickLoot.data.filter])
@@ -80,7 +79,44 @@ function quickLootController:onGameEnd()
     end
 end
 
+local UNASSIGNED = 31
+-- bullet of the font code page
+local BULLET = string.char(149) .. " "
+
 function QuickLoot.Define()
+    -- free accounts only loot into the unassigned containers: the other categories show the premium
+    -- corner and the panel offers the premium account
+    function QuickLoot.updatePremium()
+        local ui = quickLootController.ui
+        local player = g_game.getLocalPlayer()
+        if not ui or not player then
+            return
+        end
+        local premium = player:isPremium() == true
+        local info = ui.information
+        info.premium:setOn(not premium)
+        if premium then
+            info.title:setText("")
+            info.first:setText("Select containers for your loot!")
+            info.second:setText("Refine your Quick Looting by setting objects on your skipped loot or accepted loot list!")
+        else
+            info.title:setText("Get Premium:")
+            info.first:setText(BULLET .. "To loot in all assigned containers!")
+            info.second:setText(BULLET ..
+                "To refine your Quick Looting by setting items on your skipped loot or accepted loot list!")
+        end
+
+        for _, row in ipairs(ui.containers.list:getChildren()) do
+            local locked = not premium and tonumber(row:getId()) ~= UNASSIGNED
+            for _, suffix in ipairs({ "", "2" }) do
+                row["item" .. suffix].Lock:setVisible(locked)
+                local remove = row["removeBag" .. suffix]
+                remove:setEnabled(not locked)
+                remove:setImageSource("/game_quickloot/images/" .. (locked and "remove-disabled" or "clear-up"))
+            end
+        end
+    end
+
     function QuickLoot.filter(widget, isChecked)
         widget:setChecked(true)
 
@@ -222,7 +258,6 @@ function QuickLoot.Define()
 
     function QuickLoot.start(quickLootFallbackToMainContainer, lootContainers)
         local player = g_game.getLocalPlayer()
-        local vipPanel = quickLootController.ui.information.vipPanel
         local loots = lootContainers
         local fallback = quickLootFallbackToMainContainer
 
@@ -243,8 +278,9 @@ function QuickLoot.Define()
         }
 
         QuickLoot.filter(quickLootController.ui.filters[filter[QuickLoot.data.filter]], true)
-        quickLootController.ui.list:getLayout():disableUpdates()
-        quickLootController.ui.list:destroyChildren()
+        local list = quickLootController.ui.containers.list
+        list:getLayout():disableUpdates()
+        list:destroyChildren()
 
         quickLootController.ui.fallbackPanel.checkbox:setChecked(fallback)
         -- LuaFormatter off
@@ -280,7 +316,7 @@ function QuickLoot.Define()
 		-- LuaFormatter on
 
         for _, slot in ipairs(slotBags) do
-            local widget = g_ui.createWidget("QuicklootBagLabel", quickLootController.ui.list)
+            local widget = g_ui.createWidget("QuicklootBagLabel", list)
             local id = slot.type and slot.type or 0
 
             widget:setId(id)
@@ -298,35 +334,44 @@ function QuickLoot.Define()
                 end
             end
         end
-        quickLootController.ui.list:getLayout():enableUpdates()
-        quickLootController.ui.list:getLayout():update()
+        list:getLayout():enableUpdates()
+        list:getLayout():update()
+        QuickLoot.updatePremium()
     end
 
     function QuickLoot.loadFilterItems()
-        quickLootController.ui.ignoreList:destroyChildren()
+        local list = quickLootController.ui.ignored.list
+        list:destroyChildren()
 
+        local search = quickLootController.ui.search:getText():lower()
         local color = "#484848"
 
         for _, itemId in ipairs(QuickLoot.data.loots[QuickLoot.data.filter]) do
             local name = g_things.getThingType(itemId, ThingCategoryItem):getName()
-            local widget = g_ui.createWidget("QuicLootIgnoreItem", quickLootController.ui.ignoreList)
+            if name == "" then
+                local market = g_things.getThingType(itemId, ThingCategoryItem):getMarketData()
+                name = market and market.name or "Unknown"
+            end
+            if search == "" or name:lower():find(search, 1, true) then
+                local widget = g_ui.createWidget("QuicLootIgnoreItem", list)
 
-            widget:setId(itemId)
-            widget:setBackgroundColor(color)
-            widget.label:setText(name ~= "" and name or "Unknown")
-            widget.item:setItemId(itemId)
+                widget:setId(itemId)
+                widget:setBackgroundColor(color)
+                widget.label:setText(name)
+                widget.item:setItemId(itemId)
 
-            color = color == "#484848" and "#414141" or "#484848"
+                color = color == "#484848" and "#414141" or "#484848"
+            end
         end
     end
 
-    function QuickLoot.search(text)
-        return
+    function QuickLoot.search()
+        QuickLoot.loadFilterItems()
     end
 
     function QuickLoot.clearSearch()
-        local search = quickLootController.ui.search
-        search:clearText()
+        quickLootController.ui.search:clearText()
+        QuickLoot.loadFilterItems()
     end
 
     function QuickLoot.fallback(widget, isChecked)
@@ -466,6 +511,7 @@ function QuickLoot.Define()
         quickLootController.ui:show()
         quickLootController.ui:raise()
         quickLootController.ui:focus()
+        QuickLoot.updatePremium()
 
     end
 
