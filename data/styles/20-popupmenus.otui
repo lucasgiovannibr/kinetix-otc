@@ -87,3 +87,14 @@ PopupMenuCheckBox < ThickCheckBox
 
   $disabled:
     color: #c0c0c0ff
+
+// right click on the status bars: 19px rows, as in the official client
+StatusBarMenu < PopupMenu
+
+StatusBarMenuButton < PopupMenuButton
+  height: 19
+  size: 0 19
+  text-offset: 2 0
+
+StatusBarMenuCheckBox < PopupMenuCheckBox
+  height: 19

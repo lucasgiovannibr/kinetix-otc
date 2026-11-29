@@ -354,6 +354,7 @@ function updateTopBarProficiency()
     end
 
     local leftSlotItem = player:getInventoryItem(InventorySlotLeft)
+    StatsBarModule.layoutProficiency(leftSlotItem ~= nil)
     if not leftSlotItem then
         -- Hide the proficiency progress bar, icon tree and label on Parallel/Default bars
         -- when there is no weapon equipped.
@@ -399,11 +400,6 @@ function updateTopBarProficiency()
             if profBg then
                 profBg:hide()
             end
-            local iconsPanel = statsBar:getChildById('icons')
-            if iconsPanel then
-                iconsPanel:setMarginLeft(0)
-            end
-            profWidget:setMarginRight(10)
             return
         end
         return
@@ -430,15 +426,6 @@ function updateTopBarProficiency()
             proficiencyButton:setWidth(20)
             proficiencyButton:setHeight(20)
         end
-    end
-
-    if statsBarName and (statsBarName == 'ParallelOnTop' or statsBarName == 'ParallelOnBottom' or
-        statsBarName == 'DefaultOnTop' or statsBarName == 'DefaultOnBottom') then
-        local iconsPanel = statsBar:getChildById('icons')
-        if iconsPanel then
-            iconsPanel:setMarginLeft(60)
-        end
-        profWidget:setMarginRight(60)
     end
 
     if cacheData then

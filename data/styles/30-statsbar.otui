@@ -304,14 +304,15 @@ TopStatsSkillElement < UIWidget
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 7
-    font: verdana-11px-monochrome
+    width: 30
+    font: Verdana Bold-11px
     
   UIWidget
     id: icon
     size: 9 9
     anchors.verticalCenter: level.verticalCenter
     anchors.left: level.right
-    margin-left: 5
+    margin-left: 7
 
   StatsBarUpTransparent
     id: bar
@@ -321,7 +322,7 @@ TopStatsSkillElement < UIWidget
     !statsbar-size: 'tiny'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
-    margin-left: 5
+    margin-left: 6
     height: 5
   
   UIButton
@@ -420,7 +421,7 @@ TopStatsBarLargeOnTop < UIWidget
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
     margin-left: 12
-    margin-right: 7
+    margin-right: 5
     height: 27
 
   Panel
@@ -430,7 +431,7 @@ TopStatsBarLargeOnTop < UIWidget
     anchors.top: parent.top
     anchors.bottom: icons.bottom
     anchors.right: icons.left
-    margin-top: 5
+    margin-top: 4
     margin-right: 5
     size: 28 28
     layout:
@@ -483,7 +484,7 @@ TopStatsBarLargeOnTop < UIWidget
     image-source: /images/ui/containerslot
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 5
+    margin-top: 4
     size: 52 27
     layout:
       type: horizontalBox
@@ -493,7 +494,6 @@ TopStatsBarLargeOnTop < UIWidget
     anchors.top: icons.top
     anchors.bottom: icons.bottom
     anchors.left: icons.right
-    margin-top: 5
 
   StatsBarUp
     id: mana
@@ -505,7 +505,7 @@ TopStatsBarLargeOnTop < UIWidget
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
     margin-right: 12
-    margin-left: 7
+    margin-left: 8
     height: 27
     font: verdana-11px-monochrome
     font-size: 10
@@ -530,10 +530,10 @@ TopStatsBarLargeOnTop < UIWidget
     id: skills
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: manashield.bottom
-    margin-top: 6
+    anchors.top: parent.top
+    margin-top: 32
     margin-left: 12
-    margin-right: 18
+    margin-right: 12
     height: 0
 
 TopStatsBarParallelOnTop < UIWidget
@@ -551,7 +551,7 @@ TopStatsBarParallelOnTop < UIWidget
     statsbar-text: true
     margin-left: 12
     margin-right: 12
-    margin-top: 5
+    margin-top: 4
     height: 14
 
   StatsBarUp
@@ -563,7 +563,7 @@ TopStatsBarParallelOnTop < UIWidget
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
-    margin-top: 5
+    margin-top: 3
     height: 14
 
   StatsBarUp
@@ -582,40 +582,35 @@ TopStatsBarParallelOnTop < UIWidget
     id: skills
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: manashield.bottom
-    margin-top: 7
+    anchors.top: parent.top
+    margin-top: 35
     margin-left: 12
-    margin-right: 18
-    height: 14
+    margin-right: 12
+    height: 0
 
     // TOP STATS PARALLEL
   ProficiencyTopBarWidget
     id: proficiencyTopBar
-    anchors.top: skills.bottom
-    anchors.left: parent.left
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-right: 60
-    size: 113 13
+    anchors.top: icons.top
+    anchors.right: icons.left
+    margin-right: 1
+    size: 13 13
 
   Panel
     id: icons
     image-border: 3
     image-source: /images/ui/containerslot
-    anchors.top: skills.bottom
+    anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-left: 60
-    size: 103 14
+    margin-bottom: 4
+    size: 106 13
     layout:
       type: horizontalBox
-    height: 14
-    margin-bottom: 20
 
   MonkStats
-    anchors.top: skills.bottom
+    anchors.top: icons.top
     anchors.left: icons.right
-    anchors.bottom: parent.bottom
-    height: 14
-    margin-bottom: 20
+    anchors.bottom: icons.bottom
 
 TopStatsBarDefaultOnTop < UIWidget
   StatsBarTopWithShrink
@@ -631,8 +626,8 @@ TopStatsBarDefaultOnTop < UIWidget
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
     margin-left: 12
-    margin-right: 3
-    margin-top: 5
+    margin-right: 2
+    margin-top: 4
     height: 14
 
   StatsBarUp
@@ -646,7 +641,7 @@ TopStatsBarDefaultOnTop < UIWidget
     statsbar-text: true
     margin-right: 12
     margin-left: 3
-    margin-top: 5
+    margin-top: 4
     height: 14
 
   StatsBarUp
@@ -665,36 +660,34 @@ TopStatsBarDefaultOnTop < UIWidget
     id: skills
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: manashield.bottom
-    margin-top: 7
+    anchors.top: parent.top
+    margin-top: 19
     margin-left: 12
-    margin-right: 15
+    margin-right: 12
     height: 0
 
   ProficiencyTopBarWidget
     id: proficiencyTopBar
-    anchors.top: skills.bottom
-    size: 113 13
-    anchors.left: parent.left
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-right: 60
+    anchors.top: icons.top
+    anchors.right: icons.left
+    margin-right: 1
+    size: 13 13
 
   Panel
     id: icons
     image-border: 3
     image-source: /images/ui/containerslot
-    anchors.top: skills.bottom
-    anchors.right: parent.right
+    anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-left: 60
-    size: 103 14
+    margin-bottom: 4
+    size: 106 13
     layout:
       type: horizontalBox
 
   MonkStats
-    anchors.top: skills.bottom
+    anchors.top: icons.top
     anchors.left: icons.right
-    anchors.bottom: parent.bottom
+    anchors.bottom: icons.bottom
 
 
 TopStatsBarCompactOnTop < UIWidget
@@ -703,7 +696,7 @@ TopStatsBarCompactOnTop < UIWidget
 
   StatsBarUp
     id: health
-    anchors.top: icons.top
+    anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: proficiencyTopBar.left
     !statsbar-type: 'health'
@@ -711,18 +704,17 @@ TopStatsBarCompactOnTop < UIWidget
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
     margin-left: 12
-    margin-right: 6
+    margin-right: 5
+    margin-top: 4
     height: 14
-    
+
   UIWidget
     id: proficiencyTopBar
     anchors.top: icons.top
     anchors.bottom: icons.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
     anchors.right: icons.left
-    margin-right: 6
-    size: 113 20
-    height: 14
+    margin-right: 7
+    width: 13
     visible: false
 
     UIButton
@@ -744,8 +736,7 @@ TopStatsBarCompactOnTop < UIWidget
     image-source: /images/ui/containerslot
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-left: 57
-    margin-top: 5
+    margin-top: 4
     size: 103 14
     layout:
       type: horizontalBox
@@ -758,7 +749,7 @@ TopStatsBarCompactOnTop < UIWidget
 
   StatsBarUp
     id: mana
-    anchors.top: icons.top
+    anchors.top: parent.top
     anchors.right: parent.right
     anchors.left: monkStats.right
     !statsbar-type: 'mana'
@@ -766,7 +757,8 @@ TopStatsBarCompactOnTop < UIWidget
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
     margin-right: 12
-    margin-left: 3
+    margin-left: 7
+    margin-top: 4
     height: 14
 
   StatsBarUp
@@ -786,11 +778,17 @@ TopStatsBarCompactOnTop < UIWidget
     id: skills
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: manashield.bottom
-    margin-top: 7
+    anchors.top: parent.top
+    margin-top: 19
     margin-left: 12
-    margin-right: 18
+    margin-right: 12
     height: 0
+
+// conditions of the vertical status bars
+VerticalStatsBarIcons < UIWidget
+  padding: 2
+  layout:
+    type: verticalBox
 
 TopStatsBar < UIWidget
   TopStatsBarLargeOnTop
@@ -1217,10 +1215,8 @@ TopStatsBarLargeOnBottom < UIWidget
     !statsbar-size: 'large'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
-    margin-left: 7
-    margin-right: 7
-    margin-top: 0
-    margin-bottom: 6
+    margin-left: 4
+    margin-right: 5
     height: 27
 
   Panel
@@ -1230,18 +1226,19 @@ TopStatsBarLargeOnBottom < UIWidget
     anchors.top: parent.top
     anchors.bottom: icons.bottom
     anchors.right: icons.left
-    margin-top: 7
+    margin-top: 4
     margin-right: 5
     size: 28 28
     layout:
       type: anchor
-  
+    
     UIWidget
       id: highlightProficiencyButton
       size: 28 28
       anchors.top: proficiencyIcon.top
       anchors.left: proficiencyIcon.left
       visible: true
+      phantom: true
       image-source: /images/game/topbar/highlight-proficiency-button
 
     UIProgressRect
@@ -1282,9 +1279,8 @@ TopStatsBarLargeOnBottom < UIWidget
     image-source: /images/ui/containerslot
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 7
-    margin-bottom: 3
-    size: 75 27
+    margin-top: 4
+    size: 52 27
     layout:
       type: horizontalBox
 
@@ -1293,7 +1289,6 @@ TopStatsBarLargeOnBottom < UIWidget
     anchors.top: icons.top
     anchors.bottom: icons.bottom
     anchors.left: icons.right
-    margin-top: 7
 
   StatsBarUp
     id: mana
@@ -1304,31 +1299,36 @@ TopStatsBarLargeOnBottom < UIWidget
     !statsbar-size: 'large'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
-    margin-left: 7
-    margin-right: 7
-    margin-top: 0
+    margin-right: 4
+    margin-left: 8
     height: 27
+    font: verdana-11px-monochrome
+    font-size: 10
 
   StatsBarUp
     id: manashield
     anchors.top: mana.bottom
     anchors.right: parent.right
-    anchors.left: mana.left
+    anchors.left: monkStats.right
     !statsbar-type: 'manashield'
     !statsbar-size: 'large'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
-    margin-right: 7
-    margin-top: 0
+    margin-top: 4
+    margin-right: 4
+    margin-left: 6
     height: 27
+    font: verdana-11px-monochrome 
+    font-size: 10
 
   Panel
     id: skills
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: manashield.bottom
-    margin-top: 8
-    margin-right: 6
+    anchors.top: parent.top
+    margin-top: 32
+    margin-left: 4
+    margin-right: 4
     height: 0
 
 TopStatsBarParallelOnBottom < UIWidget
@@ -1344,9 +1344,9 @@ TopStatsBarParallelOnBottom < UIWidget
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
-    margin-left: 3
-    margin-right: 3
-    margin-top: 8
+    margin-left: 4
+    margin-right: 4
+    margin-top: 4
     height: 14
 
   StatsBarUp
@@ -1377,37 +1377,35 @@ TopStatsBarParallelOnBottom < UIWidget
     id: skills
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: manashield.bottom
-    margin-right: 6
-    margin-top: 3
+    anchors.top: parent.top
+    margin-top: 35
+    margin-left: 4
+    margin-right: 4
     height: 0
 
+    // TOP STATS PARALLEL
   ProficiencyTopBarWidget
     id: proficiencyTopBar
-    anchors.top: skills.bottom
-    anchors.left: parent.left
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-right: 60
-    size: 113 13
+    anchors.top: icons.top
+    anchors.right: icons.left
+    margin-right: 1
+    size: 13 13
 
   Panel
     id: icons
     image-border: 3
     image-source: /images/ui/containerslot
-    anchors.top: skills.bottom
+    anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-left: 60
-    size: 103 14
+    margin-bottom: 4
+    size: 106 13
     layout:
       type: horizontalBox
-  
+
   MonkStats
-    id: monkStats
-    anchors.top: skills.bottom
+    anchors.top: icons.top
     anchors.left: icons.right
-    anchors.bottom: parent.bottom
-    height: 14
-    margin-bottom: 20
+    anchors.bottom: icons.bottom
 
 TopStatsBarDefaultOnBottom < UIWidget
   StatsBarBottomWithShrink
@@ -1422,9 +1420,9 @@ TopStatsBarDefaultOnBottom < UIWidget
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
-    margin-left: 3
-    margin-right: 4
-    margin-top: 8
+    margin-left: 4
+    margin-right: 2
+    margin-top: 4
     height: 14
 
   StatsBarUp
@@ -1436,9 +1434,9 @@ TopStatsBarDefaultOnBottom < UIWidget
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
-    margin-left: 4
-    margin-right: 3
-    margin-top: 8
+    margin-right: 4
+    margin-left: 3
+    margin-top: 4
     height: 14
 
   StatsBarUp
@@ -1457,35 +1455,34 @@ TopStatsBarDefaultOnBottom < UIWidget
     id: skills
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: manashield.bottom
-    margin-top: 7
-    margin-right: 3
+    anchors.top: parent.top
+    margin-top: 19
+    margin-left: 4
+    margin-right: 4
     height: 0
 
   ProficiencyTopBarWidget
     id: proficiencyTopBar
-    anchors.top: skills.bottom
-    size: 113 13
-    anchors.left: parent.left
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-right: 60
+    anchors.top: icons.top
+    anchors.right: icons.left
+    margin-right: 1
+    size: 13 13
 
   Panel
     id: icons
     image-border: 3
     image-source: /images/ui/containerslot
-    anchors.top: skills.bottom
+    anchors.bottom: parent.bottom
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-left: 60
-    size: 103 14
+    margin-bottom: 4
+    size: 106 13
     layout:
       type: horizontalBox
-  
+
   MonkStats
-    id: monkStats
-    anchors.top: skills.bottom
+    anchors.top: icons.top
     anchors.left: icons.right
-    anchors.bottom: parent.bottom
+    anchors.bottom: icons.bottom
 
 TopStatsBarCompactOnBottom < UIWidget
   StatsBarBottomWithShrink
@@ -1493,26 +1490,25 @@ TopStatsBarCompactOnBottom < UIWidget
 
   StatsBarUp
     id: health
-    anchors.top: icons.top
+    anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: proficiencyTopBar.left
     !statsbar-type: 'health'
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
-    margin-left: 7
-    margin-right: 7
+    margin-left: 4
+    margin-right: 5
+    margin-top: 4
     height: 14
 
   UIWidget
     id: proficiencyTopBar
     anchors.top: icons.top
     anchors.bottom: icons.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
     anchors.right: icons.left
-    margin-right: 6
-    size: 113 20
-    height: 14
+    margin-right: 7
+    width: 13
     visible: false
 
     UIButton
@@ -1534,8 +1530,7 @@ TopStatsBarCompactOnBottom < UIWidget
     image-source: /images/ui/containerslot
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-left: 57
-    margin-top: 5
+    margin-top: 4
     size: 103 14
     layout:
       type: horizontalBox
@@ -1548,15 +1543,16 @@ TopStatsBarCompactOnBottom < UIWidget
 
   StatsBarUp
     id: mana
-    anchors.top: icons.top
+    anchors.top: parent.top
     anchors.right: parent.right
     anchors.left: monkStats.right
     !statsbar-type: 'mana'
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
+    margin-right: 4
     margin-left: 7
-    margin-right: 7
+    margin-top: 4
     height: 14
 
   StatsBarUp
@@ -1568,17 +1564,18 @@ TopStatsBarCompactOnBottom < UIWidget
     !statsbar-size: 'small'
     !statsbar-orientation: 'horizontal'
     statsbar-text: true
+    margin-right: 4
     margin-top: 0
-    margin-right: 7
     height: 14
 
   Panel
     id: skills
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: manashield.bottom
-    margin-top: 7
-    margin-right: 6
+    anchors.top: parent.top
+    margin-top: 19
+    margin-left: 4
+    margin-right: 4
     height: 0
 
 // Proficiency XP Bar Widget for TopBar

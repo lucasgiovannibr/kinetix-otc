@@ -705,15 +705,22 @@ function refreshStatusBarsState()
     local option = chooseStatsBarDimension:getCurrentOption()
     local visible = option ~= nil and option.data ~= 'hide'
     syncingStatusBars = true
-    optionPanel:recursiveGetChildById('showStatusBarsCheckBox'):setChecked(visible)
+    optionPanel:recursiveGetChildById('showCustomStatusBarsCheckBox'):setChecked(visible)
     syncingStatusBars = false
 end
 
-function setShowStatusBars(value)
+function setShowCustomStatusBars(value)
     if syncingStatusBars or not chooseStatsBarDimension then
         return
     end
-    chooseStatsBarDimension:setCurrentOptionByData(value and 'compact' or 'hide')
+    local last = g_settings.getString('statsbar_last_dimension')
+    chooseStatsBarDimension:setCurrentOptionByData(value and (last ~= '' and last or 'default') or 'hide')
+end
+
+function refreshSideStatusBarsState()
+    if optionPanel then
+        optionPanel:recursiveGetChildById('showStatusBarsCheckBox'):setChecked(modules.game_healthinfo.isStatusBarsShown())
+    end
 end
 
 function setSkillType(skill)
@@ -798,6 +805,8 @@ function addToOptionsModule()
 
     chooseStatsBarPlacement:addOption(tr('Top'), 'top')
     chooseStatsBarPlacement:addOption(tr('Bottom'), 'bottom')
+    chooseStatsBarPlacement:addOption(tr('Left'), 'left')
+    chooseStatsBarPlacement:addOption(tr('Right'), 'right')
 
     chooseStatsBarDimension:addOption(tr('Hide'), 'hide')
     chooseStatsBarDimension:addOption(tr('Compact'), 'compact')
@@ -811,7 +820,7 @@ function addToOptionsModule()
     -- empty/unknown setting would silently select the first option ('hide')
     local storedDimension = g_settings.getString('statsbar_dimension')
     local storedPlacement = g_settings.getString('statsbar_placement')
-    chooseStatsBarDimension:setCurrentOptionByData(storedDimension ~= "" and storedDimension or 'compact', true)
+    chooseStatsBarDimension:setCurrentOptionByData(storedDimension ~= "" and storedDimension or 'default', true)
     chooseStatsBarPlacement:setCurrentOptionByData(storedPlacement ~= "" and storedPlacement or 'top', true)
 
     -- Set values
@@ -821,6 +830,7 @@ function addToOptionsModule()
     skillCheckBox:setChecked(isSkillCircle)
     refreshArcStates()
     refreshStatusBarsState()
+    optionPanel:recursiveGetChildById('showStatusBarsCheckBox'):setChecked(modules.game_healthinfo.isStatusBarsShown())
 
     -- Prevent skill overwritten before initialize
     skillsLoaded = true

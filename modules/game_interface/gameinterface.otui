@@ -44,6 +44,49 @@ GameMapPanel < UIGameMap
   $on:
     padding: 0
 
+
+// sunken frame around the game view, see updateMapFrame
+GameMapFrame < UIWidget
+  anchors.top: parent.top
+  anchors.left: parent.left
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+  phantom: true
+  focusable: false
+  visible: false
+
+// size of the game window and resize mode, shown on the bottom splitter. The
+// image is one shape that merges with the splitter (row 22 is the splitter top).
+// Only the button takes clicks, so that the splitter can still be dragged
+MapScalePopup < UIWidget
+  size: 60 59
+  image-source: /images/ui/splitter-popup
+  phantom: true
+  focusable: false
+  visible: false
+
+  UILabel
+    id: scale
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 60 22
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: center
+    phantom: true
+
+  UIButton
+    id: mode
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 33
+    margin-left: 19
+    size: 23 23
+    image-source: /images/ui/button-resize-mode
+    $pressed:
+      image-source: /images/ui/button-resize-mode-pressed
+      icon-offset: 1 1
+
 UIWidget
   id: gameRootPanel
   anchors.fill: parent
@@ -98,10 +141,10 @@ UIWidget
     image-source: /images/ui/actionbar/actionbar_background-light
     Button
       id: leftLock
-      size: 34 16
+      size: 33 16
       anchors.top: parent.top
       anchors.right: parent.right
-      margin-right: 1
+      margin-right: 3
       @onClick: modules.game_actionbar.changeLockStatus(self, "Left")
       $pressed:
         icon-offset: 1 1
@@ -281,9 +324,11 @@ UIWidget
     anchors.left: gameLeftExtraPanel.right
     anchors.right: gameRightExtraPanel.left
     anchors.bottom: parent.bottom
-    height: 6
+    height: 8
     image-source: /images/ui/actionbar/splitterActBottom
-    size: 300 6
+    image-border-top: 1
+    image-border-bottom: 2
+    size: 300 8
     opacity: 100
     margin-right: 1
     relative-margin: bottom
@@ -312,6 +357,25 @@ UIWidget
     focusable: false
     visible: false
 
+  // status bars on the sides, see widgets/verticalstatsbar.lua
+  UIWidget
+    id: gameLeftStatsBarPanel
+    anchors.left: gameLeftExtraPanel.right
+    anchors.top: parent.top
+    anchors.bottom: bottomSplitter.top
+    focusable: false
+    visible: false
+    width: 0
+
+  UIWidget
+    id: gameRightStatsBarPanel
+    anchors.right: gameRightExtraPanel.left
+    anchors.top: parent.top
+    anchors.bottom: bottomSplitter.top
+    focusable: false
+    visible: false
+    width: 0
+
   TopStatsBar
     id: gameTopPanel
     anchors.left: gameLeftExtraPanel.right
@@ -324,12 +388,14 @@ UIWidget
     anchors.left: gameLeftExtraPanel.right
     anchors.right: gameRightExtraPanel.left
     anchors.top: bottomSplitter.bottom
+    margin-top: 1
     margin-left: 1
     margin-right: 1
     focusable: false
 
   Button
     id: leftIncreaseSidePanels
+    !tooltip: tr('Open new sidebar')
     anchors.left: gameLeftExtraPanel.right
     anchors.top: parent.top
     image-source: /images/ui/topstats_button_panel
@@ -359,6 +425,7 @@ UIWidget
 
   Button
     id: rightIncreaseSidePanels
+    !tooltip: tr('Open new sidebar')
     anchors.right: gameRightExtraPanel.left
     anchors.top: parent.top
     image-source: /images/ui/topstats_button_panel

@@ -443,16 +443,18 @@ UIWidget
     OptionRow
       anchors.top: parent.top
 
-      UnavailableCheckBox
+      OptionInlineCheckBox
+        id: showCustomStatusBarsCheckBox
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         margin-left: 3
         width: 260
         !text: tr('Show Customisable Status Bars')
+        @onCheckChange: modules.game_healthcircle.setShowCustomStatusBars(self:isChecked())
 
       OptionInfo
         anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
+        !tooltip: tr('Health, mana and skill bars around the game window.')
 
     OptionRow
       anchors.top: prev.bottom
@@ -464,11 +466,11 @@ UIWidget
         margin-left: 3
         width: 260
         !text: tr('Show Status Bars')
-        @onCheckChange: modules.game_healthcircle.setShowStatusBars(self:isChecked())
+        @onCheckChange: modules.game_healthinfo.setStatusBarsShown(self:isChecked())
 
       OptionInfo
         anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Health and mana bars of your character.')
+        !tooltip: tr('Health and mana bars below the minimap.')
 
     OptionRow
       anchors.top: prev.bottom

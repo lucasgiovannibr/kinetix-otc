@@ -1,5 +1,6 @@
 local statsBarTop
 local statsBarBottom
+local currentStats
 
 local statsBars = {}
 local statsBarDeepInfo = {}
@@ -30,55 +31,81 @@ local statsBarsDimensions = {
     }
 }
 
--- Geometry of each stats bar layout that depends on the GameProficiency feature.
+-- Geometry of the large layout, which depends on the GameProficiency feature.
 -- `on` mirrors 30-statsbar.otui; `off` closes the gap left by the hidden proficiency
 -- Supported properties: right (anchor right edge to <id>.left), marginLeft, marginRight, width.
+local largeProficiencyLayout = {
+    on  = { health = { right = 'proficiencyIcon' }, icons = { width = 52, marginLeft = 16 } },
+    off = { health = { right = 'icons' },           icons = { width = 75, marginLeft = 0 } }
+}
 local proficiencyLayouts = {
-    largeOnTop = {
-        on  = { health = { right = 'proficiencyIcon' }, icons = { width = 52 } },
-        off = { health = { right = 'icons' },           icons = { width = 75 } }
-    },
-    largeOnBottom = {
-        on  = { health = { right = 'proficiencyIcon' } },
-        off = { health = { right = 'icons' } }
-    },
-    compactOnTop = {
-        on  = { health = { right = 'proficiencyTopBar', marginRight = 6 }, icons = { marginLeft = 57 } },
-        off = { health = { right = 'icons', marginRight = 3 },             icons = { marginLeft = 0 } }
-    },
-    compactOnBottom = {
-        on  = { health = { right = 'proficiencyTopBar', marginRight = 7 }, icons = { marginLeft = 57 } },
-        off = { health = { right = 'icons', marginRight = 7 },             icons = { marginLeft = 0 } }
-    },
-    parallelOnTop = {
-        on  = { icons = { marginLeft = 60 } },
-        off = { icons = { marginLeft = 0 } }
-    },
-    parallelOnBottom = {
-        on  = { icons = { marginLeft = 60 } },
-        off = { icons = { marginLeft = 0 } }
-    },
-    defaultOnTop = {
-        on  = { icons = { marginLeft = 60 } },
-        off = { icons = { marginLeft = 0 } }
-    },
-    defaultOnBottom = {
-        on  = { icons = { marginLeft = 60 } },
-        off = { icons = { marginLeft = 0 } }
-    }
+    largeOnTop = largeProficiencyLayout,
+    largeOnBottom = largeProficiencyLayout
 }
 
-local DEFAULT_DIMENSION = "compact"
+local DEFAULT_DIMENSION = "default"
 local DEFAULT_PLACEMENT = "top"
 
 local isWarriorVocation = false
 
-local currentStats = {
+currentStats = {
     dimension = "hide",
     placement = "hide"
 }
 
 local skillsLineHeight = 20
+-- measured on the official client: the second line starts 19px below the first
+-- one and the following ones 22px apart
+local SECOND_LINE_OFFSET = 19
+local NEXT_LINE_PITCH = 22
+-- height of the default style with no level / skill line and with one line; the
+-- other styles differ from it by a fixed amount (same on top and bottom)
+local EMPTY_HEIGHT = 39
+local ONE_LINE_HEIGHT = 54
+local STYLE_METRICS = {
+    compact = { heightOffset = -15, skillsTop = 19 },
+    default = { heightOffset = 0, skillsTop = 19 },
+    large = { heightOffset = -2, skillsTop = 32 },
+    parallel = { heightOffset = 16, skillsTop = 35 }
+}
+
+local VALUE_COLOR = '#c0c0c0'
+local VALUE_BOOSTED_COLOR = '#5c9c47'
+local VALUE_REDUCED_COLOR = '#b22222'
+
+local function getLineOffset(line)
+    if line == 0 then
+        return 0
+    end
+    return SECOND_LINE_OFFSET + (line - 1) * NEXT_LINE_PITCH
+end
+
+local function getSkillState(skillTuple, player)
+    local value, base, percent
+    if skillTuple.key == 'experience' then
+        value, percent = player:getLevel(), player:getLevelPercent()
+    elseif skillTuple.key == 'magic' then
+        value, base, percent = player:getMagicLevel(), player:getBaseMagicLevel(), player:getMagicLevelPercent()
+    else
+        value = player:getSkillLevel(skillTuple.skill)
+        base = player:getSkillBaseLevel(skillTuple.skill)
+        percent = player:getSkillLevelPercent(skillTuple.skill)
+    end
+
+    local color = VALUE_COLOR
+    if base and base > 0 and value ~= base then
+        color = value > base and VALUE_BOOSTED_COLOR or VALUE_REDUCED_COLOR
+    end
+
+    return value, color, percent
+end
+
+local function updateSkillElement(widget, skillTuple, player)
+    local value, color, percent = getSkillState(skillTuple, player)
+    widget.level:setText(value)
+    widget.level:setColor(color)
+    widget.bar:setValue(percent, 100)
+end
 local skillsTuples = {
     { skill = nil,             key = 'experience', icon = '/images/icons/icon_experience', placement = 'center', order = 0, name = "Level" },
     { skill = nil,             key = 'magic',      icon = '/images/icons/icon_magic',      placement = 'left',   order = 1, name = "Magic Level" },
@@ -86,9 +113,9 @@ local skillsTuples = {
     { skill = Skill.Club,      key = 'club',       icon = '/images/icons/icon_club',       placement = 'left',   order = 2, name = "Club Fighting Skill" },
     { skill = Skill.Distance,  key = 'distance',   icon = '/images/icons/icon_distance',   placement = 'right',  order = 2, name = "Distance Fighting Skill" },
     { skill = Skill.Fist,      key = 'fist',       icon = '/images/icons/icon_fist',       placement = 'left',   order = 3, name = "Fist Fighting Skill" },
-    { skill = Skill.Shielding, key = 'shielding',  icon = '/images/icons/icon_shielding',  placement = 'right',  order = 3, name = "Shielding Fighting Skill" },
+    { skill = Skill.Shielding, key = 'shielding',  icon = '/images/icons/icon_shielding',  placement = 'right',  order = 3, name = "Shielding Skill" },
     { skill = Skill.Sword,     key = 'sword',      icon = '/images/icons/icon_sword',      placement = 'left',   order = 4, name = "Sword Fighting Skill" },
-    { skill = Skill.Fishing,   key = 'fishing',    icon = '/images/icons/icon_fishing',    placement = 'right',  order = 4, name = "Fishing Fighting Skill" },
+    { skill = Skill.Fishing,   key = 'fishing',    icon = '/images/icons/icon_fishing',    placement = 'right',  order = 4, name = "Fishing Skill" },
 }
 
 StatsBar = {}
@@ -110,19 +137,59 @@ function getConfigurations()
     return configs
 end
 
-local function reloadSkillsTab(skills, parent)
-    -- This method might need some refactoring if you want to add side stats bars.
-    local player = g_game.getLocalPlayer()
-    if not player then
-        return
-    end
-
+local function getEnabledSkills()
     local tuples = {}
     for i = 1, #skillsTuples do
         local skillTuple = skillsTuples[i]
         if skillTuple and g_settings.getBoolean('top_statsbar_' .. skillTuple.key) then
             table.insert(tuples, skillTuple)
         end
+    end
+    return tuples
+end
+
+-- the level takes a whole line, the skills go two per line and a last one
+-- without a pair takes the whole line too. column: 0 whole line, 1 or 2
+local function getLineEntries()
+    local tuples = getEnabledSkills()
+    local entries = {}
+    local lines = 0
+    local nextColumn = 1
+    for i, skillTuple in ipairs(tuples) do
+        local line, column
+        if skillTuple.placement == 'center' or (i == #tuples and nextColumn == 1) then
+            line, column = lines, 0
+            lines = lines + 1
+        elseif nextColumn == 1 then
+            line, column = lines, 1
+            lines = lines + 1
+            nextColumn = 2
+        else
+            line, column = lines - 1, 2
+            nextColumn = 1
+        end
+        table.insert(entries, { tuple = skillTuple, line = line, column = column })
+    end
+    return entries, lines
+end
+
+local function getBarThickness(dimension, lines)
+    local metrics = STYLE_METRICS[dimension]
+    local thickness = EMPTY_HEIGHT
+    if lines > 0 then
+        thickness = ONE_LINE_HEIGHT + getLineOffset(lines - 1)
+        if lines > 1 then
+            thickness = thickness + 2
+        end
+    end
+    return thickness + metrics.heightOffset, metrics
+end
+
+local function reloadSkillsTab(skills, parent)
+    -- This method might need some refactoring if you want to add side stats bars.
+    local player = g_game.getLocalPlayer()
+    if not player then
+        return
     end
 
     local statsBar = StatsBar.getCurrentStatsBar()
@@ -135,73 +202,68 @@ local function reloadSkillsTab(skills, parent)
     parent:setHeight(parent:getHeight() - (40 + skills:getHeight()))
     skills:setHeight(0)
     skills:destroyChildren()
-    local lines = 0
-    local lastPlacement = 'left'
-    for i = 1, #tuples do
-        local skillTuple = tuples[i]
+    local entries, lines = getLineEntries()
+    for _, entry in ipairs(entries) do
+        local skillTuple = entry.tuple
         local widget = g_ui.createWidget('TopStatsSkillElement', skills)
         widget:setId('statsbar_skill_' .. skillTuple.key)
         widget:addAnchor(AnchorTop, 'parent', AnchorTop)
-        if lastPlacement == 'left' then
-            widget:setMarginTop(lines * skillsLineHeight)
-        else
-            widget:setMarginTop((lines - 1) * skillsLineHeight)
+        widget:addAnchor(AnchorLeft, 'parent', entry.column == 2 and AnchorHorizontalCenter or AnchorLeft)
+        widget:addAnchor(AnchorRight, 'parent', entry.column == 1 and AnchorHorizontalCenter or AnchorRight)
+        if entry.column == 1 then
+            widget:setMarginRight(3)
+        elseif entry.column == 2 then
+            widget:setMarginLeft(3)
         end
+        widget:setMarginTop(getLineOffset(entry.line))
         widget.level = widget:getChildById('level')
         widget.icon = widget:getChildById('icon')
         widget.bar = widget:getChildById('bar')
         widget.xpBoostBtn = widget:getChildById('xpBoostBtn')
 
         widget.icon:setImageSource(skillTuple.icon)
-        widget.icon:setTooltip(skillTuple.name)
+        widget.icon:setTooltip(tr(skillTuple.name))
 
         widget.bar.statsGrade = 4
         widget.bar.statsGradeColor = '#070707ff'
         widget.bar:reloadBorder()
 
         widget.bar.showText = false
-        if skillTuple.key == 'experience' then
-            widget.bar.statsType = 'experience'
-        else
-            widget.bar.statsType = 'skill'
-        end
-
-        if skillTuple.placement == 'center' or (i == #tuples and lastPlacement == 'left') then
-            widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-            widget:addAnchor(AnchorRight, 'parent', AnchorRight)
-            lines = lines + 1
-        elseif lastPlacement == 'left' then
-            widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-            widget:addAnchor(AnchorRight, 'parent', AnchorHorizontalCenter)
-            lines = lines + 1
-            lastPlacement = 'right'
-        elseif lastPlacement == 'right' then
-            widget:addAnchor(AnchorRight, 'parent', AnchorRight)
-            widget:addAnchor(AnchorLeft, 'parent', AnchorHorizontalCenter)
-            lastPlacement = 'left'
-        end
+        widget.bar.statsType = skillTuple.key == 'experience' and 'experience' or 'skill'
 
         if skillTuple.key == 'experience' then
-            widget.level:setText(player:getLevel())
-            widget.bar:setValue(player:getLevelPercent(), 100)
             widget.bar:removeAnchor(AnchorRight)
             widget.bar:addAnchor(AnchorRight, 'xpBoostBtn', AnchorLeft)
-            widget.bar:setMarginRight(8)
+            widget.bar:setMarginRight(6)
             widget.xpBoostBtn:addAnchor(AnchorRight, 'parent', AnchorRight)
             widget.xpBoostBtn:setVisible(true)
             --Activate xpBoost icon in this line only
-        elseif skillTuple.key == 'magic' then
-            widget.level:setText(player:getMagicLevel())
-            widget.bar:setValue(player:getMagicLevelPercent(), 100)
-        else
-            widget.level:setText(player:getSkillLevel(skillTuple.skill))
-            widget.bar:setValue(player:getSkillLevelPercent(skillTuple.skill), 100)
         end
+        -- the compact style shows only the icons
+        if parent:getId():find('^compact') then
+            widget.level:hide()
+            widget.level:setWidth(0)
+            widget.level:setMarginLeft(0)
+            widget.icon:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            widget.icon:setMarginLeft(0)
+            widget.bar:setMarginLeft(5)
+        end
+        updateSkillElement(widget, skillTuple, player)
     end
 
-    skills:setHeight((lines * skillsLineHeight) + 5)
-    parent:setHeight(40 + skills:getHeight())
-    statsBar:setHeight(statsBar:getHeight() + skills:getHeight())
+    local height, style = getBarThickness(parent:getId():match('^%l+'), lines)
+    skills:setHeight(math.max(0, height - style.skillsTop))
+    parent:setHeight(height)
+    statsBar:setHeight(height)
+end
+
+StatsBar.getLineEntries = getLineEntries
+StatsBar.getLineOffset = getLineOffset
+StatsBar.getBarThickness = getBarThickness
+StatsBar.getSkillState = getSkillState
+
+local function isVerticalPlacement(placement)
+    return placement == 'left' or placement == 'right'
 end
 
 function StatsBar.getAllStatsBarWithPosition()
@@ -228,7 +290,8 @@ function StatsBar.getCurrentStatsBarWithPosition()
     -- It's made this way so we can call the current stats bar without having to use a switch statement.
     -- And if it's necessary to add more stats bars like "largeOnLeft" it will be easier to add them
     -- Without changing this code.
-    if currentStats.dimension == 'hide' or currentStats.placement == 'hide' then
+    if currentStats.dimension == 'hide' or currentStats.placement == 'hide' or
+        isVerticalPlacement(currentStats.placement) then
         return nil
     end
     -- -- Get full position as a single string.
@@ -255,7 +318,8 @@ function StatsBar.getCurrentStatsBarWithPosition()
 end
 
 function StatsBar.getCurrentStatsBarWithPositionName()
-    if currentStats.dimension == 'hide' or currentStats.placement == 'hide' then
+    if currentStats.dimension == 'hide' or currentStats.placement == 'hide' or
+        isVerticalPlacement(currentStats.placement) then
         return nil
     end
     local dimension = currentStats.dimension:gsub("^%l", string.upper)
@@ -266,7 +330,8 @@ end
 function StatsBar.getCurrentStatsBar()
     -- This method will return the statsbar based on its placement.
     -- i.e statsBarTop // statsBarBottom
-    if currentStats.dimension == 'hide' or currentStats.placement == 'hide' then
+    if currentStats.dimension == 'hide' or currentStats.placement == 'hide' or
+        isVerticalPlacement(currentStats.placement) then
         return nil
     end
     -- -- Get full placement.
@@ -378,6 +443,8 @@ function StatsBar.reloadCurrentStatsBarQuickInfo()
         return
     end
 
+    VerticalStatsBar.update()
+
     local bar = StatsBar.getCurrentStatsBarWithPosition()
     if not bar then
         return
@@ -410,7 +477,7 @@ function StatsBar.reloadCurrentStatsBarQuickInfo()
     local shouldShowManaShield = manashield > 0 and maxManaShield > 0 and not isWarrior
     local currentStatsBarName = StatsBar.getCurrentStatsBarWithPositionName()
 
-    if isWarrior or not g_game.getFeature(GameManaShield) then
+    if not shouldShowManaShield or not g_game.getFeature(GameManaShield) then
         if bar.mana.defaultHeight then
             bar.mana:setHeight(bar.mana.defaultHeight)
         end
@@ -418,6 +485,8 @@ function StatsBar.reloadCurrentStatsBarQuickInfo()
         if bar.mana.text then
             bar.mana.text:show()
         end
+        -- the value was set while the text could still be hidden
+        bar.mana:setValue(mana, maxMana)
 
         bar.manashield:setMarginTop(0)
         bar.manashield:setHeight(0)
@@ -456,28 +525,6 @@ function StatsBar.reloadCurrentStatsBarQuickInfo()
         bar.manashield.bar:show()
         bar.manashield.showText = true
         updateManaShieldText(bar.manashield, manaText, false)
-    elseif not shouldShowManaShield and (currentStatsBarName == 'LargeOnTop' or currentStatsBarName == 'LargeOnBottom') then
-        local fullHeight = bar.mana.defaultHeight
-        local manaHeight = math.floor(fullHeight / 2)
-        local shieldHeight = math.max(1, fullHeight - manaHeight)
-
-        bar.mana:setHeight(manaHeight - 2)
-        bar.manashield:show()
-        bar.manashield:setMarginTop(4)
-        bar.manashield:setHeight(shieldHeight - 2)
-        bar.manashield:setValue(0, 0)
-        bar.manashield.text:setWidth(400)
-        local manaText = string.format('%d/%d', 0, 0)
-        if not bar.manashield or not bar.manashield.text then
-            return
-        end
-        --bar.manashield.text:setMarginTop(-textOffset)
-        bar.manashield.text:setMarginBottom(0)
-        bar.manashield.text:show()
-        bar.manashield.text:raise()
-        bar.manashield.bar:hide()
-        bar.manashield.showText = true
-        updateManaShieldText(bar.manashield, manaText, false)
     elseif shouldShowManaShield and (currentStatsBarName == 'DefaultOnTop' or currentStatsBarName == 'DefaultOnBottom') then
         local fullHeight = bar.mana.defaultHeight
         local manaHeight = math.floor(fullHeight / 2)
@@ -503,35 +550,6 @@ function StatsBar.reloadCurrentStatsBarQuickInfo()
         bar.manashield.text:show()
         bar.manashield.text:raise()
         bar.manashield.bar:show()
-        bar.manashield.showText = true
-        updateManaShieldText(bar.manashield, manaText, true)
-    elseif not shouldShowManaShield and (currentStatsBarName == 'DefaultOnTop' or currentStatsBarName == 'DefaultOnBottom') then
-        local fullHeight = bar.mana.defaultHeight
-        local manaHeight = math.floor(fullHeight / 2)
-        local shieldHeight = math.max(1, fullHeight - manaHeight)
-
-        bar.mana.showText = false
-        if bar.mana.text then
-            bar.mana.text:hide()
-        end
-
-        bar.mana:setHeight(manaHeight)
-        bar.mana.text:hide()
-        bar.mana.showText = false
-        bar.manashield:show()
-        bar.manashield:setHeight(shieldHeight)
-        bar.manashield:setValue(0, 0)
-        bar.manashield.text:setWidth(400)
-        local textOffset = math.floor(manaHeight / 2)
-        local manaText = string.format(MANA_SHIELD_TEXT_FORMAT, mana, maxMana, manashield, maxManaShield)
-        if not bar.manashield or not bar.manashield.text then
-            return
-        end
-        bar.manashield.text:setMarginTop(-textOffset)
-        bar.manashield.text:setMarginBottom(0)
-        bar.manashield.text:show()
-        bar.manashield.text:raise()
-        bar.manashield.bar:hide()
         bar.manashield.showText = true
         updateManaShieldText(bar.manashield, manaText, true)
     elseif shouldShowManaShield and (currentStatsBarName == 'ParallelOnTop' or currentStatsBarName == 'ParallelOnBottom') then
@@ -562,35 +580,6 @@ function StatsBar.reloadCurrentStatsBarQuickInfo()
         bar.manashield.bar:show()
         bar.manashield.showText = true
         updateManaShieldText(bar.manashield, manaText, true)
-    elseif not shouldShowManaShield and (currentStatsBarName == 'ParallelOnTop' or currentStatsBarName == 'ParallelOnBottom') then
-        local fullHeight = bar.mana.defaultHeight
-        local manaHeight = math.floor(fullHeight / 2)
-        local shieldHeight = math.max(1, fullHeight - manaHeight)
-
-        bar.mana.showText = false
-        if bar.mana.text then
-            bar.mana.text:hide()
-        end
-
-        bar.mana:setHeight(manaHeight)
-        bar.mana.text:hide()
-        bar.mana.showText = false
-        bar.manashield:show()
-        bar.manashield:setHeight(shieldHeight)
-        bar.manashield:setValue(0, 0)
-        bar.manashield.text:setWidth(400)
-        local textOffset = math.floor(manaHeight / 2)
-        local manaText = string.format(MANA_SHIELD_TEXT_FORMAT, mana, maxMana, manashield, maxManaShield)
-        if not bar.manashield or not bar.manashield.text then
-            return
-        end
-        bar.manashield.text:setMarginTop(-textOffset)
-        bar.manashield.text:setMarginBottom(0)
-        bar.manashield.text:show()
-        bar.manashield.text:raise()
-        bar.manashield.bar:hide()
-        bar.manashield.showText = true
-        updateManaShieldText(bar.manashield, manaText, true)
     elseif shouldShowManaShield and (currentStatsBarName == 'CompactOnTop' or currentStatsBarName == 'CompactOnBottom') then
         local fullHeight = bar.mana.defaultHeight
         local manaHeight = math.floor(fullHeight / 2)
@@ -617,35 +606,6 @@ function StatsBar.reloadCurrentStatsBarQuickInfo()
         bar.manashield.text:show()
         bar.manashield.text:raise()
         bar.manashield.bar:show()
-        bar.manashield.showText = true
-        updateManaShieldText(bar.manashield, manaText, true)
-    elseif not shouldShowManaShield and (currentStatsBarName == 'CompactOnTop' or currentStatsBarName == 'CompactOnBottom') then
-        local fullHeight = bar.mana.defaultHeight
-        local manaHeight = math.floor(fullHeight / 2)
-        local shieldHeight = math.max(1, fullHeight - manaHeight)
-
-        bar.mana.showText = false
-        if bar.mana.text then
-            bar.mana.text:hide()
-        end
-
-        bar.mana:setHeight(manaHeight)
-        bar.mana.text:hide()
-        bar.mana.showText = false
-        bar.manashield:show()
-        bar.manashield:setHeight(shieldHeight)
-        bar.manashield:setValue(0, 0)
-        bar.manashield.text:setWidth(400)
-        local textOffset = math.floor(manaHeight / 2)
-        local manaText = string.format(MANA_SHIELD_TEXT_FORMAT, mana, maxMana, manashield, maxManaShield)
-        if not bar.manashield or not bar.manashield.text then
-            return
-        end
-        bar.manashield.text:setMarginTop(-textOffset)
-        bar.manashield.text:setMarginBottom(0)
-        bar.manashield.text:show()
-        bar.manashield.text:raise()
-        bar.manashield.bar:hide()
         bar.manashield.showText = true
         updateManaShieldText(bar.manashield, manaText, true)
     else
@@ -700,6 +660,10 @@ local function getStatsBarsIconContent()
 
     for _, statsBar in ipairs(statsBars) do
         iconContents[#iconContents + 1] = { content = statsBar.icons, loadIconTransparent = true }
+    end
+
+    for _, panel in ipairs(VerticalStatsBar.getIconsPanels()) do
+        iconContents[#iconContents + 1] = { content = panel, loadIconTransparent = false }
     end
 
     iconContents[#iconContents + 1] = { content = modules.game_inventory.getIconsPanelOn(), loadIconTransparent = false }
@@ -762,6 +726,8 @@ function StatsBar.reloadCurrentStatsBarDeepInfo()
         return
     end
 
+    VerticalStatsBar.update()
+
     local bar = StatsBar.getCurrentStatsBarWithPosition()
     if not bar then
         return
@@ -770,16 +736,7 @@ function StatsBar.reloadCurrentStatsBarDeepInfo()
     for _, skillTuple in ipairs(skillsTuples) do
         local widget = bar:recursiveGetChildById('statsbar_skill_' .. skillTuple.key)
         if widget then
-            if skillTuple.key == 'experience' then
-                widget.level:setText(player:getLevel())
-                widget.bar:setValue(player:getLevelPercent(), 100)
-            elseif skillTuple.key == 'magic' then
-                widget.level:setText(player:getMagicLevel())
-                widget.bar:setValue(player:getMagicLevelPercent(), 100)
-            else
-                widget.level:setText(player:getSkillLevel(skillTuple.skill))
-                widget.bar:setValue(player:getSkillLevelPercent(skillTuple.skill), 100)
-            end
+            updateSkillElement(widget, skillTuple, player)
         end
     end
 end
@@ -862,6 +819,13 @@ function constructStatsBar(dimension, placement)
     local dimensionString = dimension:gsub("^%u", string.lower)
     StatsBar.updateCurrentStats(dimensionString, placement)
 
+    if isVerticalPlacement(placement) then
+        VerticalStatsBar.show(placement, dimensionString)
+        syncStatsBarSelectors()
+        StatsBar.initProficiencyTopBar()
+        return
+    end
+
     local dimensionOnPlacement = dimensionString:gsub("^%u", string.lower) .. "On" .. placement:gsub("^%l", string.upper)
     local statsBar = statsBars["statsBar" .. placement:gsub("^%l", string.upper)]
 
@@ -891,6 +855,10 @@ end
 function StatsBar.updateCurrentStats(dimension, placement)
     if dimension then
         currentStats.dimension = dimension
+        if dimension ~= 'hide' then
+            -- restored by "Show Customisable Status Bars"
+            g_settings.set('statsbar_last_dimension', dimension)
+        end
     end
 
     if placement then
@@ -902,87 +870,67 @@ function StatsBar.updateCurrentStats(dimension, placement)
     StatsBar.saveSettings()
 end
 
+-- order used by the official menu
+local POSITION_OPTIONS = { 'Top', 'Left', 'Right', 'Bottom' }
+local STYLE_OPTIONS = { 'Compact', 'Default', 'Large', 'Parallel' }
+local MENU_WIDTH = 269
+local MENU_SEPARATOR_MARGIN = 3
+
+local function addMenuSeparator(menu)
+    menu:addSeparator()
+    local separator = menu:getLastChild()
+    separator:setMarginTop(MENU_SEPARATOR_MARGIN)
+    separator:setMarginBottom(MENU_SEPARATOR_MARGIN)
+end
+
 local function openDropMenu(mousePos)
-    local menu = g_ui.createWidget('PopupMenu')
+    if currentStats.dimension == 'hide' then
+        return
+    end
+
+    local menu = g_ui.createWidget('StatusBarMenu')
     menu:setGameMenu(true)
 
-    local current = StatsBar.getCurrentStatsBarWithPosition()
+    local dimension = currentStats.dimension
+    local placement = currentStats.placement
 
-    local menuOptions = getStatsBarMenuOptions(current)
+    for _, position in ipairs(POSITION_OPTIONS) do
+        if position:lower() ~= placement then
+            menu:addOption(tr('Switch to ' .. position .. ' Position'), function()
+                StatsBar.updateStatsBarOption(dimension, position:lower())
+            end)
+        end
+    end
 
-    -- Add options to the menu based on the current stats bar
-    for _, option in ipairs(menuOptions) do
-        menu:addOption(tr(option.label), function()
-            StatsBar.hideAll()
-            constructStatsBar(option.dimension, option.placement)
+    addMenuSeparator(menu)
+    for _, style in ipairs(STYLE_OPTIONS) do
+        if style:lower() ~= dimension then
+            menu:addOption(tr('Switch to ' .. style .. ' Style'), function()
+                StatsBar.updateStatsBarOption(style:lower(), placement)
+            end)
+        end
+    end
+
+    addMenuSeparator(menu)
+    for _, skillTuple in ipairs(skillsTuples) do
+        local setting = 'top_statsbar_' .. skillTuple.key
+        menu:addCheckBox(tr('Show ' .. skillTuple.name), g_settings.getBoolean(setting), function(_, checked)
+            g_settings.set(setting, checked)
+            StatsBar.updateStatsBarOption(dimension, placement)
         end)
     end
 
-    menu:addSeparator()
-
-    local current = StatsBar.getCurrentStatsBarWithPosition()
-    if current and current.skills then
-        for _, skillTuple in ipairs(skillsTuples) do
-            if not g_settings.getBoolean('top_statsbar_' .. skillTuple.key) then
-                menu:addOption(tr('Show') .. ' ' .. tr(skillTuple.name), function()
-                    g_settings.set('top_statsbar_' .. skillTuple.key, true)
-                    reloadSkillsTab(current.skills, current)
-                end)
-            else
-                menu:addOption(tr('Hide') .. ' ' .. tr(skillTuple.name), function()
-                    g_settings.set('top_statsbar_' .. skillTuple.key, false)
-                    reloadSkillsTab(current.skills, current)
-                end)
-            end
-        end
-    end
-
-    menu:addSeparator()
-    menu:addOption(tr('Hide Customisable Status Bars'), function()
-        StatsBar.updateStatsBarOption('hide', currentStats.placement)
+    addMenuSeparator(menu)
+    menu:addCheckBox(tr('Show Customisable Status Bars'), true, function()
+        StatsBar.updateStatsBarOption('hide', placement)
+    end)
+    local healthInfo = modules.game_healthinfo
+    menu:addCheckBox(tr('Show Status Bars'), healthInfo.isStatusBarsShown(), function(_, checked)
+        healthInfo.setStatusBarsShown(checked)
     end)
 
+    menu:setWidth(MENU_WIDTH)
     menu:display(mousePos)
-end
-
-function shouldAddStatsBarOption(current, placement, style)
-    local id = current:getId()
-    return string.find(id, placement) and id ~= style
-end
-
-function getStatsBarMenuOptions(current)
-    local optionsMenu = {}
-
-    -- Create options available based on statsBarsPlacements and statsBarsDimensions tables.
-    for _, placement in ipairs(statsBarsPlacements) do
-        for dimension, _ in pairs(statsBarsDimensions) do
-            local style = tostring(dimension):gsub("^%u", string.lower) .. 'On' .. placement
-            if shouldAddStatsBarOption(current, placement, style) then
-                optionsMenu[#optionsMenu + 1] = {
-                    label = 'Switch to ' .. tostring(dimension) .. ' Style',
-                    dimension = dimension,
-                    placement = placement:gsub("^%u", string.lower),
-                    style = style
-                }
-            end
-        end
-    end
-
-    -- Create options available to switch placements keeping the same style
-    -- i.e. from bottom to top // from top to bottom
-    for _, placement in ipairs(statsBarsPlacements) do
-        if not string.find(current:getId(), placement) then
-            optionsMenu[#optionsMenu + 1] = {
-                label = 'Switch to ' .. placement .. ' Style',
-                dimension = currentStats.dimension:gsub("^%l", string.upper),
-                placement = placement:gsub("^%u", string.lower),
-                construct = constructStatsBar,
-                style = current:getId()
-            }
-        end
-    end
-
-    return optionsMenu
 end
 
 local function onStatsMousePress(tab, mousePos, mouseButton)
@@ -1007,6 +955,23 @@ function StatsBar.reloadCurrentTab()
     end
 end
 
+-- height of the two arrows that open and close the side panels
+local SIDE_ARROWS_HEIGHT = 54
+
+function StatsBar.updateSideColumns()
+    if not statsBarTop then
+        return
+    end
+
+    local missing = math.max(0, SIDE_ARROWS_HEIGHT - statsBarTop:getHeight())
+    local interface = modules.game_interface
+    -- on the side of a vertical status bar the arrows are over that bar
+    local placement = currentStats.dimension ~= 'hide' and currentStats.placement or nil
+    -- padding, not margin: the column keeps its background up to the top bar
+    interface.getLeftActionPanel():setPaddingTop(1 + (placement == 'left' and 0 or missing))
+    interface.getRightActionPanel():setPaddingTop(placement == 'right' and 0 or missing)
+end
+
 -- Applies a dimension/placement request. The in-memory state is the source of
 -- truth, it is persisted right away (same behaviour as client_options setOption)
 -- and never re-read from the settings, so a change request can't be discarded.
@@ -1019,10 +984,12 @@ function StatsBar.updateStatsBarOption(dimension, placement)
 
     if currentStats.dimension == "hide" or currentStats.placement == "hide" then
         syncStatsBarSelectors()
+        StatsBar.updateSideColumns()
         return
     end
 
     StatsBar.reloadCurrentTab()
+    StatsBar.updateSideColumns()
 end
 
 local function getSettingOrDefault(setting, default)
@@ -1042,6 +1009,9 @@ local function isValidDimension(dimension)
 end
 
 local function isValidPlacement(placement)
+    if isVerticalPlacement(placement) then
+        return true
+    end
     for _, knownPlacement in ipairs(statsBarsPlacements) do
         if placement == knownPlacement:lower() then
             return true
@@ -1087,6 +1057,7 @@ function StatsBar.OnGameStart()
     StatsBar.loadSettings()
     StatsBar.reloadCurrentTab()
     syncStatsBarSelectors()
+    StatsBar.updateSideColumns()
 
     -- Initialize proficiency topbar widget
     StatsBar.initProficiencyTopBar()
@@ -1117,6 +1088,34 @@ local function applyProficiencyLayout(bar, enabled)
     end
 end
 
+-- The compact, default and parallel bars keep the proficiency widget and the
+-- condition icons centered as one group. Without a weapon (and always on the
+-- compact bar) only the small button is left.
+local PROFICIENCY_BUTTON_WIDTH = 13
+local PROFICIENCY_BAR_WIDTH = 113
+
+function StatsBar.layoutProficiency(hasWeapon)
+    local enabled = g_game.getFeature(GameProficiency)
+    for _, bar in ipairs(StatsBar.getAllStatsBarWithPosition()) do
+        local name = bar:getId()
+        if not name:find('^large') then
+            local widget = bar:getChildById('proficiencyTopBar')
+            local icons = bar:getChildById('icons')
+            local offset = 0
+            if enabled then
+                local wide = hasWeapon and not name:find('^compact')
+                local width = wide and PROFICIENCY_BAR_WIDTH or PROFICIENCY_BUTTON_WIDTH
+                widget:setWidth(width)
+                offset = math.floor((width + widget:getMarginRight()) / 2) + 1
+            else
+                widget:setWidth(0)
+                widget:setMarginRight(0)
+            end
+            icons:setMarginLeft(offset)
+        end
+    end
+end
+
 -- Initialize proficiency top bar widget
 function StatsBar.initProficiencyTopBar()
     local enabled = g_game.getFeature(GameProficiency)
@@ -1135,6 +1134,9 @@ function StatsBar.initProficiencyTopBar()
 
         applyProficiencyLayout(bar, enabled)
     end
+
+    local player = g_game.getLocalPlayer()
+    StatsBar.layoutProficiency(player and player:getInventoryItem(InventorySlotLeft) ~= nil)
 
     if enabled and currentBar and modules.game_proficiency then
         modules.game_proficiency.updateTopBarProficiency()
@@ -1155,6 +1157,8 @@ function createStatsBarWidgets(statsBar)
 end
 
 function StatsBar.init()
+    g_settings.setDefault('top_statsbar_experience', true)
+
     statsBarTop = modules.game_interface.getGameTopStatsBar()
     statsBarBottom = modules.game_interface.getGameBottomStatsBar()
 
@@ -1192,6 +1196,7 @@ function StatsBar.init()
         onVocationChange = StatsBar.onVocationChange
     }
 
+    VerticalStatsBar.init(modules.game_interface.getRootPanel(), onStatsMousePress)
     StatsBar.hideAll()
     connect(LocalPlayer, statsBarDeepInfo)
     connect(g_game, {
@@ -1201,6 +1206,7 @@ function StatsBar.init()
 end
 
 function StatsBar.hideAll()
+    VerticalStatsBar.hideAll()
     -- This iterates between the tables: statsBar -> statsBarsPlacements -> statsBarsDimensions
     -- And hides all the stats bars based on these tables.
     for _, bar in pairs(statsBars) do
@@ -1220,6 +1226,9 @@ function StatsBar.hideAll()
 end
 
 function StatsBar.destroyAllIcons()
+    for _, panel in ipairs(VerticalStatsBar.getIconsPanels()) do
+        panel:destroyChildren()
+    end
     -- This iterates between the tables: statsBar -> statsBarsPlacements -> statsBarsDimensions
     -- And destroy all icons based on these tables.
     for _, bar in pairs(statsBars) do
@@ -1252,6 +1261,7 @@ function StatsBar.terminate()
         onGameEnd = StatsBar.OnGameEnd
     })
 
+    VerticalStatsBar.terminate()
     StatsBar.destroyAllBars()
 end
 

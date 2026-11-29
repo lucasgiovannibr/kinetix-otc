@@ -144,7 +144,12 @@ function init()
     gameRootPanel = g_ui.displayUI('gameinterface')
     gameRootPanel:hide()
     gameRootPanel:lower()
-    gameRootPanel.onGeometryChange = updateStretchShrink
+    gameRootPanel.onGeometryChange = function(_, newRect, oldRect)
+        if newRect and oldRect then
+            applyResizeMode(newRect.height, oldRect.height)
+        end
+        updateStretchShrink()
+    end
 
     mouseGrabberWidget = gameRootPanel:getChildById('mouseGrabber')
     mouseGrabberWidget.onMouseRelease = onMouseGrabberRelease
@@ -220,6 +225,8 @@ function init()
     end
 
     StatsBar.init()
+    setupMapScaleIndicator()
+    setupMapFrame()
 end
 
 function bindKeys()
@@ -1871,10 +1878,243 @@ function setupViewMode(mode)
     applyMobileMargins()
     currentViewMode = mode
     applyExtendedViewLayout(mode == 2)
+    addEvent(updateMapFrame)
 end
 
 function limitZoom()
     limitedZoom = true
+end
+
+-- What absorbs a change of height (client window resized, bottom action bar
+-- shown or hidden): the chat, both, or the game window
+local RESIZE_MODES = {
+    { id = 'chat', icon = '/images/ui/icon-resize-chat', tooltip = 'This will resize the chat first.' },
+    { id = 'both', icon = '/images/ui/icon-resize-mapwindow-and-chat',
+      tooltip = 'This will resize chat and screen at the same time.' },
+    { id = 'map', icon = '/images/ui/icon-resize-mapwindow', tooltip = 'This will resize the screen image first.' }
+}
+local DEFAULT_RESIZE_MODE = 'both'
+local MIN_ROOT_HEIGHT = 300 -- smaller means the window is minimized
+
+-- height asked for and the one the splitter accepted: keeping the first one
+-- (unrounded and unclamped) makes a change and its reverse end where it began
+local wantedBottomHeight = nil
+local appliedBottomHeight = nil
+
+local function getResizeModeIndex()
+    local stored = g_settings.getString('resizeMode')
+    if stored == '' then
+        stored = DEFAULT_RESIZE_MODE
+    end
+    for index, mode in ipairs(RESIZE_MODES) do
+        if mode.id == stored then
+            return index
+        end
+    end
+    return 2
+end
+
+function getResizeMode()
+    return RESIZE_MODES[getResizeModeIndex()].id
+end
+
+function setResizeMode(id)
+    g_settings.set('resizeMode', id)
+end
+
+local function setBottomHeight(height)
+    wantedBottomHeight = height
+    appliedBottomHeight = bottomSplitter:canUpdateMargin(math.floor(height + 0.5))
+    bottomSplitter:setMarginBottom(appliedBottomHeight)
+end
+
+local function currentBottomHeight()
+    local margin = bottomSplitter:getMarginBottom()
+    -- the player dragged the splitter since: start from what is on screen
+    if margin ~= appliedBottomHeight then
+        return margin
+    end
+    return wantedBottomHeight
+end
+
+local function canApplyResizeMode()
+    return g_game.isOnline() and currentViewMode ~= 2 and
+        not modules.client_options.getOption('dontStretchShrink')
+end
+
+-- the whole game screen changed its height
+function applyResizeMode(newHeight, oldHeight)
+    if not canApplyResizeMode() or newHeight == oldHeight or newHeight < MIN_ROOT_HEIGHT or
+        oldHeight < MIN_ROOT_HEIGHT then
+        return
+    end
+
+    local mode = getResizeMode()
+    local height = currentBottomHeight()
+    if mode == 'chat' then
+        -- the game window keeps its size
+        setBottomHeight(height + newHeight - oldHeight)
+    elseif mode == 'both' then
+        setBottomHeight(height * newHeight / oldHeight)
+    end
+    -- 'map': the chat keeps its height, nothing to do
+end
+
+-- the action bars below the game window grew or shrank by `delta` pixels
+function onBottomContentChange(delta)
+    if not canApplyResizeMode() or delta == 0 then
+        return
+    end
+
+    local mode = getResizeMode()
+    local height = currentBottomHeight()
+    if mode == 'map' then
+        height = height + delta
+    elseif mode == 'both' then
+        height = height + delta / 2
+    end
+    -- 'chat': the same bottom height, the chat gets the difference
+    setBottomHeight(height)
+end
+
+-- The engine draws a black line around the game view (UIMap::drawSelf). This
+-- covers it with the sunken frame of the interface, as in the official client.
+-- The rectangle is computed as in UIMap::updateMapSize.
+local mapFrame = nil
+
+function updateMapFrame()
+    if not mapFrame or mapFrame:isDestroyed() then
+        return
+    end
+    if currentViewMode == 2 then
+        mapFrame:hide()
+        return
+    end
+
+    local padding = gameMapPanel:getPaddingRect()
+    local width, height = padding.width - 2, padding.height - 2
+    if currentViewMode == 0 then
+        local dimension = gameMapPanel:getVisibleDimension()
+        local scaled = math.floor(height * dimension.width / dimension.height)
+        if scaled <= width then
+            width = scaled
+        else
+            height = math.floor(width * dimension.height / dimension.width)
+        end
+    end
+    local left = math.floor((padding.width - 1) / 2) - math.floor((width - 1) / 2)
+    local top = math.floor((padding.height - 1) / 2) - math.floor((height - 1) / 2)
+
+    mapFrame:setSize({ width = width + 2, height = height + 2 })
+    mapFrame:setMarginLeft(left - 1)
+    mapFrame:setMarginTop(top - 1)
+    mapFrame:show()
+end
+
+function setupMapFrame()
+    mapFrame = g_ui.createWidget('GameMapFrame', gameMapPanel)
+    gameMapPanel:moveChildToIndex(mapFrame, 1) -- below everything drawn over the map
+
+    local function later()
+        addEvent(updateMapFrame)
+    end
+    connect(gameMapPanel, {
+        onGeometryChange = later,
+        onZoomChange = later
+    })
+    connect(g_game, { onGameStart = later })
+    later()
+end
+
+-- popup of the bottom splitter: size of the game window (100% is the 15x11 view
+-- at 32px per tile) and the button that switches the resize mode
+function setupMapScaleIndicator()
+    local splitter = gameRootPanel:getChildById('bottomSplitter')
+    local popup = g_ui.createWidget('MapScalePopup', gameRootPanel)
+    local label = popup:getChildById('scale')
+    local button = popup:getChildById('mode')
+    local dragging = false
+    local hideEvent = nil
+
+    local function showMode()
+        local mode = RESIZE_MODES[getResizeModeIndex()]
+        button:setIcon(mode.icon)
+        button:setTooltip(tr(mode.tooltip))
+    end
+
+    local function refreshScale()
+        local padding = gameMapPanel:getPaddingRect()
+        local scale = math.min(padding.width / (15 * 32), padding.height / (11 * 32))
+        label:setText(math.floor(scale * 100) .. '%')
+    end
+
+    local function follow()
+        local x = g_window.getMousePosition().x - math.floor(popup:getWidth() / 2) - gameRootPanel:getX()
+        popup:breakAnchors()
+        popup:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        popup:addAnchor(AnchorTop, 'bottomSplitter', AnchorTop)
+        popup:setMarginLeft(math.max(0, math.min(x, gameRootPanel:getWidth() - popup:getWidth())))
+        popup:setMarginTop(-label:getHeight())
+        refreshScale()
+        popup:raise()
+    end
+
+    local function stopHiding()
+        removeEvent(hideEvent)
+        hideEvent = nil
+    end
+
+    -- stays open while the mouse is on its way to the button or over it
+    local function hideWhenLeft()
+        stopHiding()
+        hideEvent = scheduleEvent(function()
+            hideEvent = nil
+            if popup:isDestroyed() or not popup:isVisible() then
+                return
+            end
+            if dragging or splitter:isHovered() or popup:containsPoint(g_window.getMousePosition()) then
+                refreshScale()
+                hideWhenLeft()
+            else
+                popup:hide()
+            end
+        end, 150)
+    end
+
+    button.onClick = function()
+        setResizeMode(RESIZE_MODES[getResizeModeIndex() % #RESIZE_MODES + 1].id)
+        showMode()
+    end
+
+    connect(splitter, {
+        onHoverChange = function(_, hovered)
+            if hovered and not popup:isVisible() then
+                showMode()
+                popup:show()
+                follow()
+            end
+            hideWhenLeft()
+        end,
+        onMousePress = function()
+            dragging = true
+        end,
+        onMouseMove = function()
+            if popup:isVisible() then
+                -- the map takes its new size on the next layout pass
+                addEvent(follow)
+            end
+        end,
+        onMouseRelease = function()
+            dragging = false
+        end
+    })
+
+    connect(g_game, {
+        onGameEnd = function()
+            stopHiding()
+            popup:hide()
+        end
+    })
 end
 
 function updateStatsBar(dimension, placement)

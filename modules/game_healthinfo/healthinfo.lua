@@ -14,6 +14,32 @@ local function healthManaEvent()
         (healthManaController.ui.mana.total:getWidth() * player:getMana()) / player:getMaxMana())))
 end
 
+local SHOW_SETTING = 'show_side_status_bars'
+
+function isStatusBarsShown()
+    return g_settings.getBoolean(SHOW_SETTING)
+end
+
+local function refreshVisibility()
+    -- in the extended view the panel is controlled by its top menu button
+    if iconTopMenu or not healthManaController.ui then
+        return
+    end
+    healthManaController.ui:setVisible(isStatusBarsShown())
+    if modules.game_mainpanel then
+        modules.game_mainpanel.reloadMainPanelSizes()
+    end
+end
+
+function setStatusBarsShown(value)
+    g_settings.set(SHOW_SETTING, value)
+    refreshVisibility()
+    -- keep Options > HUD in sync when changed from the status bar menu
+    if modules.game_healthcircle and modules.game_healthcircle.refreshSideStatusBarsState then
+        modules.game_healthcircle.refreshSideStatusBarsState()
+    end
+end
+
 healthManaController = Controller:new()
 healthManaController:setUI('healthinfo', modules.game_interface.getMainRightPanel())
 
@@ -28,6 +54,7 @@ function healthManaController:onTerminate()
 end
 
 function healthManaController:onGameStart()
+    refreshVisibility()
     healthManaController:registerEvents(LocalPlayer, {
         onHealthChange = healthManaEvent,
         onManaChange = healthManaEvent
@@ -54,7 +81,7 @@ function extendedView(extendedView)
         if not mainRightPanel:hasChild(healthManaController.ui) then
             mainRightPanel:insertChild(2, healthManaController.ui)
         end
-        healthManaController.ui:show()
+        healthManaController.ui:setVisible(isStatusBarsShown())
     end
     healthManaController.ui.moveOnlyToMain = not extendedView
 end
