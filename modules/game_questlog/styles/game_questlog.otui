@@ -1,124 +1,115 @@
-TextListQuestLog < Panel
-  font: verdana-11px-antialised
-  width: 192
-  text-offset: 24 5
-  text-align: topLeft
-  border-width: 1
-  border-color: #00000077
-  height: 425
-  image-border: 4
-  image-border-top: 23
-  image-border-bottom: 4
+// Quest Log window and Quest Tracker; positions measured from the reference (783x536)
+QuestFont < Label
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-auto-resize: true
+
+QuestLogLabel < UIWidget
+  height: 16
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: left
+  text-offset: 16 0
   focusable: true
+  icon-align: left
+  icon-offset: 1 0
+
+  $checked:
+    color: #f4f4f4
+
+  CheckBoxButton
+    id: iconPin
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 14
+    size: 12 12
+    padding: 0
+    icon-source: /game_questlog/images/icon-pin
+    visible: false
+
+  CheckBoxButton
+    id: iconShow
+    anchors.right: iconPin.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 2
+    size: 12 12
+    padding: 0
+    icon-source: /game_questlog/images/icon-show-small-on
+    visible: false
+
+// framed list with its scrollbar: the Lua code uses <id>.questList
+QuestLogList < Panel
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
 
   TextList
     id: questList
-    vertical-scrollbar: spellsScrollBar
     anchors.fill: parent
     padding: 1
-    width: 10
-    focusable: true
     background-color: #404040
+    vertical-scrollbar: listScrollBar
     auto-focus: first
 
   VerticalQtScrollBar
-    id: spellsScrollBar
-    anchors.top: questList.top
-    anchors.bottom: questList.bottom
-    anchors.right: questList.right
-    step: 50
+    id: listScrollBar
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-top: 1
+    margin-bottom: 1
+    margin-right: 1
+    step: 16
     pixels-scroll: true
 
-MultiLineQuestLog < Panel
-  font: verdana-11px-antialised
-  width: 192
-  text-offset: 24 5
-  text-align: topLeft
-  border-width: 1
-  border-color: #00000077
-  height: 425
-  image-border: 4
-  image-border-top: 23
-  image-border-bottom: 4
-  focusable: false
+QuestLogInfo < Panel
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
 
   MultilineTextEdit
     id: questList
-    vertical-scrollbar: spellsScrollBar
     anchors.fill: parent
-    padding: 1
-    width: 10
-    focusable: false
+    padding: 6
+    padding-right: 18
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    background-color: #363636
     text-wrap: true
-    background-color: #404040
-
+    focusable: false
+    vertical-scrollbar: infoScrollBar
 
   VerticalQtScrollBar
-    id: spellsScrollBar
-    anchors.top: questList.top
-    anchors.bottom: questList.bottom
-    anchors.right: questList.right
-    step: 50
+    id: infoScrollBar
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-top: 1
+    margin-bottom: 1
+    margin-right: 1
+    step: 16
     pixels-scroll: true
 
-TextEditQuestLog < Panel
-  height: 18
-  TextEdit
-    id: SearchEdit
-    anchors.fill: parent
-    margin-left: 5
-    height: 17
-    placeholder: Type to search
-    placeholder-color: #6E706F
-    @onTextChange : onSearchTextChange(self:getText())
+// panel with a title bar, like the mini windows
+QuestLogPanel < UIWidget
+  size: 371 449
+  image-source: /images/ui/widget-borderimage
+  image-border: 4
+  image-border-top: 15
+  font: Verdana Bold-11px
+  color: #909090
+  text-align: top
+  text-offset: 0 0
 
-  UIWidget
-    id: SearchClearButton
-    anchors.right: SearchEdit.right
-    anchors.top: SearchEdit.top
-    margin-top: 1
-    margin-right: 2
-    image-source: /game_cyclopedia/images/button_clear_search
-    image-color: white
-    opacity: 0.8
-    @onClick: self:getParent():getChildById('SearchEdit'):clearText()
-    $hover:
-      opacity: 1.0
-      image-color: white
-    $pressed:
-      opacity: 1.0
-      image-color: gray
-
-QuestLogLabel < UIWidget
-  color: #C0C0C0
-  text-align: left
-  text-offset: 15 0
-  focusable: true
-  icon-align: left
-
-  $checked:
-    color: #F6F6F6
-  CheckBoxButton
-    id: iconShow
-    anchors.right: parent.right
-    icon-source: /game_questlog/images/icon-show-small-on
-    width: 15
-    height: 15
-    margin-right: 30
-    visible: false
-  CheckBoxButton
-    id: iconPin
-    anchors.left: prev.right
-    icon-source: /game_questlog/images/icon-pin
-    height: 15
-    width: 15
-    margin-left: 3
-    visible: false
-
+QuestLogCheckBox < QtCheckBox
+  anchors.left: parent.left
+  anchors.top: parent.top
+  margin-left: 7
+  width: 190
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-offset: 18 0
 
 QuestLogTracker < MiniWindow
   id: QuestLogTracker
-  !text: tr('Quest Tracker')
   icon: /images/topbuttons/icon-questtracker-widget
   icon-offset: 4 2
   icon-size: 12 12
@@ -138,28 +129,12 @@ QuestLogTracker < MiniWindow
     id: miniwindowTitle
     anchors.top: miniwindowHeader.top
     anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
+    anchors.right: newWindowButton.left
     margin-top: 2
     margin-left: 20
-    margin-right: 50
-    font: verdana-11px-monochrome
+    font: Verdana Bold-11px
     height: 13
-    color: #9d9d9dff
-
-  UIButton
-    id: menuButton
-    size: 14 14
-    image-source: /images/ui/miniwindow_buttons
-    image-clip: 112 0 14 14
-
-    $hover:
-      image-clip: 112 14 14 14
-
-    $pressed:
-      image-clip: 112 28 14 14
-
-    $on:
-      image-clip: 112 0 14 14
+    color: #909090
 
   UIWidget
     id: miniborder
@@ -181,68 +156,51 @@ QuestLogTracker < MiniWindow
     margin-top: -2
     margin-right: 1
     vertical-scrollbar: miniwindowScrollBar
-    padding-left: 5
-    padding-right: 5
-    padding-top: 5
+    padding-left: 0
+    padding-right: 3
+    padding-top: 3
     layout: verticalBox
+
     Panel
       id: list
       layout:
         type: verticalBox
         fit-children: true
-    Panel
-      height: 30
-      margin-top: 5
-      QtButton
-        margin-top: 8
-        anchors.fill: parent
-        text: Add  Tracked  Quest
-        margin-left: 20
-        margin-right: 20
-        color: white
-        @onClick: modules.game_questlog.show()
 
-
-ButtonTrackerMenuOption < UIButton
-  text-offset: 5 1
-  text-align: left
-  color: white
-  background-color: alpha
-  font: verdana-11px-rounded
-  padding: 3 6
-
-  $hover:
-    background-color: #ffffff1a
-
-  $disabled:
-    color: #c0c0c0ff
-
+// one tracked mission: quest, mission (check mark when completed) and description
 QuestTrackerLabel < Panel
   height: 20
   layout:
     type: verticalBox
     fit-children: true
 
-  $!first:
-    margin-top: 3
+  Label
+    id: quest
+    height: 14
+    font: Verdana Bold-11px
+    color: #f4f4f4
+
+  Label
+    id: mission
+    height: 14
+    font: Verdana Bold-11px
+    color: #f4f4f4
+    icon-align: left
 
   Label
     id: description
+    margin-top: 8
+    font: Verdana Bold-11px
+    color: #f4f4f4
     text-align: left
     text-wrap: true
     text-auto-resize: true
-    color: #cccccc
+    phantom: false
     &onMousePress: modules.game_questlog.onQuestTrackerDescriptionClick
-    
+
     $hover:
       color: #ffffff
-      background-color: #ffffff11
+
   HorizontalSeparator
-    margin-top: 3
-
-TrackerWindowsMenu < PopupMenu
-  width: 304
-
-  ButtonTrackerMenuOption
-    id: remove
-    !text: tr('remove')
+    margin-top: 5
+    margin-bottom: 5

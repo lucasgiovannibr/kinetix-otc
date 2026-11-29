@@ -70,13 +70,14 @@ local function isIdInTracker(key, id)
     return table.findbyfield(settings[key], 1, tonumber(id)) ~= nil
 end
 
-local function addUniqueIdQuest(key, questId, missionId, missionName, missionDescription)
+local function addUniqueIdQuest(key, questId, missionId, missionName, missionDescription, questName)
     if not settings[key] then
         settings[key] = {}
     end
 
     if not isIdInTracker(key, missionId) then
-        table.insert(settings[key], {tonumber(missionId), missionName, missionDescription or missionName, tonumber(questId)})
+        table.insert(settings[key],
+            {tonumber(missionId), missionName, missionDescription or missionName, tonumber(questId), questName})
     end
 end
 
@@ -272,6 +273,35 @@ local function sendQuestTracker(listToMap)
     )
 end
 
+local function isCompletedMissionText(text)
+    return text ~= nil and string.find(string.lower(text), "%(completed%)") ~= nil
+end
+
+-- quest name, mission name (check mark when completed) and description of one mission
+local function fillTrackerLabel(label, questName, missionName, description)
+    local quest = label:getChildById('quest')
+    quest:setText(questName or '')
+    quest:setVisible(questName ~= nil and questName ~= '')
+    quest:setHeight(quest:isVisible() and 14 or 0)
+
+    local mission = label:getChildById('mission')
+    local completed = isCompletedMissionText(missionName)
+    local name = tostring(missionName or ''):gsub('%s*%([Cc]ompleted%)', '')
+    if #name > 24 then
+        name = name:sub(1, 21) .. '...'
+    end
+    mission:setText(name)
+    if completed then
+        mission:setIcon('/game_cyclopedia/images/checkmark-icon')
+        mission:setTextOffset('13 0')
+    else
+        mission:setIcon('')
+        mission:setTextOffset('0 0')
+    end
+
+    label.description:setText(description or missionName or '')
+end
+
 local function rebuildTrackerFromSettings()
     if not trackerMiniWindow or not settings[namePlayer] then
         return
@@ -280,7 +310,7 @@ local function rebuildTrackerFromSettings()
     trackerMiniWindow.contentsPanel.list:destroyChildren()
     
     for i, entry in ipairs(settings[namePlayer]) do
-        local missionId, missionName, missionDescription, questId = unpack(entry)
+        local missionId, missionName, missionDescription, questId, questName = unpack(entry)
         
         if not questId or questId == 0 then
             questId = missionToQuestMap[tonumber(missionId)] or 0
@@ -290,7 +320,7 @@ local function rebuildTrackerFromSettings()
         trackerLabel:setId(tostring(missionId))
         trackerLabel.questId = questId
         trackerLabel.missionId = missionId
-        trackerLabel.description:setText(missionDescription or missionName)
+        fillTrackerLabel(trackerLabel, questName, missionName, missionDescription)
     end
 end
 
@@ -493,14 +523,14 @@ local function setupQuestItemClickHandler(item, isQuestList)
             parent.isHiddenQuestLog = not parent.isHiddenQuestLog
             if parent.isHiddenQuestLog then
                 questLogCache.hidden = questLogCache.hidden + 1
-                self:setImageColor("#ff0000")
+                self:setIcon('/game_questlog/images/icon-show-small-off')
                 if not UICheckBox.showShidden:isChecked() then
                     parent:setVisible(false)
                     questLogCache.visible = questLogCache.visible - 1
                 end
             else
                 questLogCache.hidden = questLogCache.hidden - 1
-                self:setImageColor("#ffffff")
+                self:setIcon('/game_questlog/images/icon-show-small-on')
                 if UICheckBox.showShidden:isChecked() then
                     parent:setVisible(false)
                     questLogCache.visible = questLogCache.visible - 1
@@ -594,14 +624,6 @@ function onCloseTracker()
     end
 end
 
-local function isCompletedMissionText(text)
-    if not text then
-        return false
-    end
-
-    return string.find(string.lower(text), "%(completed%)") ~= nil
-end
-
 local function ensureQuestTrackerButton()
     if buttonQuestLogTrackerButton then
         return
@@ -648,41 +670,23 @@ local function showQuestTracker()
         iconWidget:setImageSource('/images/topbuttons/icon-questtracker-widget')
     end
     
-    -- Position contextMenuButton where toggleFilterButton was (to the left of minimize button)
+    -- header, right to left like the reference: close, minimize, lock, menu, new window
     local contextMenuButton = trackerMiniWindow:recursiveGetChildById('contextMenuButton')
-    local minimizeButton = trackerMiniWindow:recursiveGetChildById('minimizeButton')
-    
-    if contextMenuButton and minimizeButton then
-        contextMenuButton:setVisible(true)
-        contextMenuButton:breakAnchors()
-        contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-        contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-        contextMenuButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
-        contextMenuButton:setMarginTop(0)
-        contextMenuButton:setSize({width = 12, height = 12})
-    end
-    
-    -- Position newWindowButton to the left of contextMenuButton
     local newWindowButton = trackerMiniWindow:recursiveGetChildById('newWindowButton')
-    
-    if newWindowButton and contextMenuButton then
-        newWindowButton:setVisible(true)
-        newWindowButton:breakAnchors()
-        newWindowButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-        newWindowButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-        newWindowButton:setMarginRight(2)  -- Same margin as other buttons
-        newWindowButton:setMarginTop(0)
-    end
-    
-    -- Position lockButton to the left of newWindowButton
     local lockButton = trackerMiniWindow:recursiveGetChildById('lockButton')
-    
-    if lockButton and newWindowButton then
-        lockButton:breakAnchors()
-        lockButton:addAnchor(AnchorTop, newWindowButton:getId(), AnchorTop)
-        lockButton:addAnchor(AnchorRight, newWindowButton:getId(), AnchorLeft)
-        lockButton:setMarginRight(2)  -- Same margin as other buttons
-        lockButton:setMarginTop(0)
+    local previous = trackerMiniWindow:recursiveGetChildById('minimizeButton')
+    for _, entry in ipairs({ { lockButton, 2 }, { contextMenuButton, 7 }, { newWindowButton, 1 } }) do
+        local button, margin = entry[1], entry[2]
+        if button and previous then
+            button:setVisible(true)
+            button:breakAnchors()
+            button:addAnchor(AnchorTop, previous:getId(), AnchorTop)
+            button:addAnchor(AnchorRight, previous:getId(), AnchorLeft)
+            button:setMarginRight(margin)
+            button:setMarginTop(0)
+            button:setSize({ width = 12, height = 12 })
+            previous = button
+        end
     end
 
     -- Set up contextMenuButton click handler (moved from menuButton)
@@ -690,7 +694,7 @@ local function showQuestTracker()
         contextMenuButton.onClick = function(widget, mousePos)
             local menu = g_ui.createWidget('PopupMenu')
             menu:setGameMenu(true)
-            menu:addOption('Remove All quest', function()
+            menu:addOption('Remove all quests', function()
                 if settings[namePlayer] then
                     -- Store the mission IDs that are being removed for checkbox updates
                     local removedMissionIds = {}
@@ -902,13 +906,14 @@ local function onQuestTracker(remainingQuests, missions)
 
         if missionId then
             missionToQuestMap[missionId] = questId
-            settings[namePlayer][#settings[namePlayer] + 1] = {missionId, missionName, missionDesc or missionName, questId}
+            settings[namePlayer][#settings[namePlayer] + 1] =
+                {missionId, missionName, missionDesc or missionName, questId, questName}
 
             local trackerLabel = g_ui.createWidget('QuestTrackerLabel', trackerMiniWindow.contentsPanel.list)
             trackerLabel:setId(tostring(missionId))
             trackerLabel.questId = questId
             trackerLabel.missionId = missionId
-            trackerLabel.description:setText(missionDesc or missionName)
+            fillTrackerLabel(trackerLabel, questName, missionName, missionDesc)
         end
     end
 
@@ -942,19 +947,20 @@ local function onUpdateQuestTracker(questId, missionId, questName, missionName, 
 
     trackerLabel.questId = questId
     trackerLabel.missionId = missionId
-    trackerLabel.description:setText(missionDesc or missionName)
+    fillTrackerLabel(trackerLabel, questName, missionName, missionDesc)
 
     local updated = false
     for i, entry in ipairs(settings[namePlayer]) do
         if entry[1] == missionId then
-            settings[namePlayer][i] = {missionId, missionName, missionDesc or missionName, questId}
+            settings[namePlayer][i] = {missionId, missionName, missionDesc or missionName, questId, questName}
             updated = true
             break
         end
     end
 
     if not updated then
-        settings[namePlayer][#settings[namePlayer] + 1] = {missionId, missionName, missionDesc or missionName, questId}
+        settings[namePlayer][#settings[namePlayer] + 1] =
+            {missionId, missionName, missionDesc or missionName, questId, questName}
     end
 
     deferredSave()
@@ -966,15 +972,16 @@ end
 function filterQuestList(searchText)
     local showComplete = UICheckBox.showComplete:isChecked()
     local showHidden = UICheckBox.showShidden:isChecked()
-    local searchPattern = searchText and string.lower(searchText) or nil
+    -- the checkboxes filter too, so keep whatever is typed in the search box
+    local searchPattern = string.lower(searchText or UITextEdit.search:getText())
     questLogCache.visible = 0
     for _, child in pairs(questLogCache.items) do
         local isCompleted = child.isComplete
         local isHidden = child.isHiddenQuestLog
         local text = child:getText()
         local visible = true
-        if searchPattern and text then
-            visible = string.find(string.lower(text), searchPattern) ~= nil
+        if text then
+            visible = string.find(string.lower(text), searchPattern, 1, true) ~= nil
         end
         if not showComplete and isCompleted then
             visible = false
@@ -989,7 +996,7 @@ function filterQuestList(searchText)
             questLogCache.visible = questLogCache.visible + 1
         end
         if child.iconShow then
-            child.iconShow:setVisible(child.isHiddenQuestLog)
+            child.iconShow:setVisible(child.isHiddenQuestLog or child:isChecked())
         end
     end
     recolorVisibleItems()
@@ -1050,7 +1057,9 @@ function questLogController:onCheckChangeQuestTracker(event)
         end
         
         -- Add to our settings
-        addUniqueIdQuest(namePlayer, currentQuestId, missionId, missionName, missionDescription)
+        local questItem = UITextList.questLogList:getChildById(tostring(currentQuestId))
+        local questName = questItem and questItem:getText() or nil
+        addUniqueIdQuest(namePlayer, currentQuestId, missionId, missionName, missionDescription, questName)
         
         -- Add to tracker display (if not already there)
         local existingLabel = trackerMiniWindow.contentsPanel.list:getChildById(tostring(missionId))
@@ -1059,12 +1068,12 @@ function questLogController:onCheckChangeQuestTracker(event)
             trackerLabel:setId(tostring(missionId))
             trackerLabel.questId = currentQuestId
             trackerLabel.missionId = missionId
-            trackerLabel.description:setText(missionDescription)
+            fillTrackerLabel(trackerLabel, questName, missionName, missionDescription)
         else
             -- Update existing label
             existingLabel.questId = currentQuestId
             existingLabel.missionId = missionId
-            existingLabel.description:setText(missionDescription)
+            fillTrackerLabel(existingLabel, questName, missionName, missionDescription)
         end
         
     else
@@ -1267,9 +1276,51 @@ end
 --[[=================================================
 =               Controller                     =
 =================================================== ]] --
+-- connects the widgets of styles/questlog_window.otui
+local function setupWindow()
+    local ui = questLogController.ui
+    local filter = ui:recursiveGetChildById('comboBoxFilter')
+    for _, option in ipairs({ 'Alphabetically (A-Z)', 'Alphabetically (Z-A)', 'Completed on Top', 'Completed on Bottom' }) do
+        filter:addOption(option)
+    end
+    filter.onOptionChange = function(_, text)
+        questLogController:onFilterQuestLog({ text = text })
+    end
+
+    local search = ui:recursiveGetChildById('textEditSearchQuest')
+    search.onTextChange = function(_, text)
+        onSearchTextChange(text)
+    end
+    search:getChildById('searchClear').onClick = function()
+        search:clearText()
+    end
+
+    ui:recursiveGetChildById('checkboxShowComplete').onCheckChange = function()
+        filterQuestList()
+    end
+    ui:recursiveGetChildById('checkboxShowHidden').onCheckChange = function()
+        filterQuestList()
+    end
+    ui:recursiveGetChildById('checkboxShowInQuestTracker').onCheckChange = function(_, checked)
+        questLogController:onCheckChangeQuestTracker({ checked = checked })
+    end
+    ui:recursiveGetChildById('trackerButton').onClick = function()
+        questLogController:toggleMiniWindowsTracker()
+    end
+    ui:recursiveGetChildById('closeButton').onClick = function()
+        hide()
+    end
+end
+
+function hideWindow()
+    hide()
+end
+
 function questLogController:onInit()
     g_ui.importStyle("styles/game_questlog.otui")
-    questLogController:loadHtml('game_questlog.html')
+    questLogController.ui = g_ui.loadUI('styles/questlog_window', g_ui.getRootWidget())
+    setupWindow()
+    questLogController.ui:centerIn('parent')
     hide()
 
     UITextList.questLogList = questLogController.ui.panelQuestLog.areaPanelQuestList.questList
@@ -1278,10 +1329,10 @@ function questLogController:onInit()
     UITextList.questLogInfo:setBackgroundColor('#363636')
 
     UITextEdit.search = questLogController.ui.panelQuestLog.textEditSearchQuest
-    UIlabel.numberQuestComplete = questLogController:findWidget("#lblCompleteNumber")
-    UIlabel.numberQuestHidden = questLogController:findWidget("#lblHiddenNumber")
-    UICheckBox.showComplete = questLogController:findWidget("#checkboxShowComplete")
-    UICheckBox.showShidden = questLogController:findWidget("#checkboxShowHidden")
+    UIlabel.numberQuestComplete = questLogController.ui:recursiveGetChildById("lblCompleteNumber")
+    UIlabel.numberQuestHidden = questLogController.ui:recursiveGetChildById("lblHiddenNumber")
+    UICheckBox.showComplete = questLogController.ui:recursiveGetChildById("checkboxShowComplete")
+    UICheckBox.showShidden = questLogController.ui:recursiveGetChildById("checkboxShowHidden")
     UICheckBox.showInQuestTracker = questLogController.ui.panelQuestLineSelected.checkboxShowInQuestTracker
 
     questLogController:registerEvents(g_game, {
