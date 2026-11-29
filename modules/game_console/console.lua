@@ -3,15 +3,15 @@ SpeakTypesSettings = {
     none = {},
     say = {
         speakType = MessageModes.Say,
-        color = '#FFFF00'
+        color = '#F0F000'
     },
     whisper = {
         speakType = MessageModes.Whisper,
-        color = '#FFFF00'
+        color = '#F0F000'
     },
     yell = {
         speakType = MessageModes.Yell,
-        color = '#FFFF00'
+        color = '#F0F000'
     },
     broadcast = {
         speakType = MessageModes.GamemasterBroadcast,
@@ -46,11 +46,11 @@ SpeakTypesSettings = {
     },
     channelYellow = {
         speakType = MessageModes.Channel,
-        color = '#FFFF00'
+        color = '#F0F000'
     },
     channelWhite = {
         speakType = MessageModes.ChannelManagement,
-        color = '#FFFFFF'
+        color = '#F0F0F0'
     },
     channelRed = {
         speakType = MessageModes.GamemasterChannel,
@@ -80,7 +80,7 @@ SpeakTypesSettings = {
     },
     rvrContinue = {
         speakType = MessageModes.RVRContinue,
-        color = '#FFFF00'
+        color = '#F0F000'
     }
 }
 
@@ -115,15 +115,15 @@ SpeakTypes = {
 SayModes = {
     [1] = {
         speakTypeDesc = 'whisper',
-        image = '/images/ui/console_whisper'
+        image = '/images/ui/console_whisper_small'
     },
     [2] = {
         speakTypeDesc = 'say',
-        image = '/images/ui/console_say'
+        image = '/images/ui/console_say_small'
     },
     [3] = {
         speakTypeDesc = 'yell',
-        image = '/images/ui/console_yell'
+        image = '/images/ui/console_yell_small'
     }
 }
 
@@ -182,10 +182,14 @@ local communicationSettings = {
     yelling = false,
     allowVIPs = false,
     ignoredPlayers = {},
-    whitelistedPlayers = {}
+    whitelistedPlayers = {},
+    -- names (lower case) kept only until the next login
+    temporaryIgnored = {},
+    temporaryWhitelisted = {}
 }
 
 function consoleController:onInit()
+    g_ui.importStyle('chatdialogs')
     self:registerEvents(g_game, {
         onTalk = onTalk,
         onChannelList = onChannelList,
@@ -209,12 +213,6 @@ function consoleController:onInit()
     channels = {}
     defaultTab = addTab(tr('Local Chat'), true)
     serverTab = addTab(tr('Server Log'), false)
-
-    local clientVersion = g_game.getClientVersion()
-    if clientVersion >= 820 then
-        local tab = addTab('NPCs', false)
-        tab.npcChat = true
-    end
 
     readOnlyPanel = consolePanel:getChildById('readOnlyPanel')
     readOnlyPanel:hide()
@@ -314,6 +312,14 @@ function consoleController:onInit()
 
     -- toggle WASD
     consoleToggleChat = consolePanel:getChildById('toggleChat')
+    -- clicking the field with the chat off turns it on, ready to type
+    connect(consoleTextEdit, {
+        onMousePress = function(_, _, mouseButton)
+            if mouseButton == MouseLeftButton and consoleToggleChat.isChecked then
+                toggleChat()
+            end
+        end
+    })
     readOnlyButton = consolePanel:getChildById("readOnlyButton")
     readOnlyPanel = consolePanel:getChildById("readOnlyPanel")
     function readOnlyButton.onMousePress(tab, mousePos, mouseButton)
@@ -411,9 +417,20 @@ end
 function switchChat(enabled)
     -- enabled should be true if we enabling the chat and false if disabling it
     -- consoleToggleChat:setChecked(not consoleToggleChat.isChecked)
-    if not (enabled and consoleTextEdit:isVisible()) then
-        consoleTextEdit:setVisible(enabled)
+    -- the field stays on screen with the chat off; it just takes no keys
+    -- (they walk) until the chat is turned on again
+    if not enabled then
         consoleTextEdit:setText('')
+    end
+    consoleTextEdit:setVisible(true)
+    consoleTextEdit:setEditable(enabled)
+    consoleTextEdit:setCursorVisible(enabled)
+    consoleTextEdit:setFocusable(enabled)
+    if enabled then
+        consoleTextEdit:focus()
+    elseif consoleTextEdit:isFocused() then
+        -- a focused field would still swallow keys such as Home and End
+        consolePanel:focusChild(nil, ActiveFocusReason)
     end
 
     if enabled then
@@ -465,7 +482,7 @@ function disableChatOnCall()
 end
 
 function isChatEnabled()
-    return consoleTextEdit:isVisible()
+    return not consoleToggleChat.isChecked
 end
 
 function consoleController:onTerminate()
@@ -593,15 +610,25 @@ function onTabChange(tabBar, tab)
     local message = consoleTextEdit:getText()
     if tab == defaultTab or tab == serverTab then
         consolePanel:getChildById('closeChannelButton'):disable()
+        consolePanel:getChildById('closeChannelButton'):hide()
         if player then
             player:setTyping(message ~= "")
         end
     else
         consolePanel:getChildById('closeChannelButton'):enable()
+        consolePanel:getChildById('closeChannelButton'):show()
         if player then
             player:setTyping(false)
         end
     end
+
+    -- by the name: npcChat is only set after the new tab is selected
+    local isNpcTab = tab.npcChat or tab:getText() == 'NPCs'
+    consolePanel:getChildById('sayModeButton'):setVisible(not isNpcTab)
+    if not consoleTextEdit.defaultColor then
+        consoleTextEdit.defaultColor = consoleTextEdit:getColor()
+    end
+    consoleTextEdit:setColor(isNpcTab and SpeakTypesSettings.privatePlayerToNpc.color or consoleTextEdit.defaultColor)
 
     if tab.isOnRedMessage then
         tab:setColor('#dfdfdfff')
@@ -771,12 +798,18 @@ function showOwnChannelPlayerWindow(windowType)
     end
 end
 
-function openHelp()
-    local helpChannel = 9
-    if g_game.getClientVersion() <= 810 then
-        helpChannel = 8
+function getHelpChannelId()
+    local version = g_game.getClientVersion()
+    if version <= 810 then
+        return 8
+    elseif version >= 1500 then
+        return 7 -- Canary: data/chatchannels/chatchannels.xml
     end
-    g_game.joinChannel(helpChannel)
+    return 9
+end
+
+function openHelp()
+    g_game.joinChannel(getHelpChannelId())
 end
 
 function openPlayerReportRuleViolationWindow()
@@ -930,6 +963,14 @@ function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName)
     elseif focus and privateTab then
         consoleTabBar:selectTab(privateTab)
     end
+
+    -- the official client says who the conversation is with before the first
+    -- answer of each NPC
+    if speaktype.npcChat and privateTab and creatureName and creatureName ~= g_game.getCharacterName() and
+        privateTab.talkingTo ~= creatureName then
+        privateTab.talkingTo = creatureName
+        addTabText(tr('Talking to %s', creatureName), { color = TextColors.white }, privateTab)
+    end
     addTabText(text, speaktype, privateTab, creatureName)
 end
 
@@ -937,6 +978,9 @@ function addText(text, speaktype, tabName, creatureName)
     local tab = getTab(tabName)
     if tab ~= nil then
         addTabText(text, speaktype, tab, creatureName)
+        if tab == serverTab then
+            mirrorServerMessage(text, speaktype, creatureName)
+        end
     end
 end
 
@@ -1205,7 +1249,7 @@ function getHighlightedText(text, color, highlightColor)
 end
 
 local function changeNewNessageColor(tab)
-    if tab.newMessageEvent ~= nil or tab.isOnRedMessage then
+    if tab.newMessageEvent ~= nil or tab.isOnRedMessage or isTabMuted(tab) then
         return
     end
 
@@ -1258,7 +1302,7 @@ function onConsoleTextHovered(widget, text, hovered)
     end
 end
 
-function addTabText(text, speaktype, tab, creatureName)
+function addTabText(text, speaktype, tab, creatureName, quiet)
     if not tab or tab.locked or not text or #text == 0 then
         return
     end
@@ -1314,7 +1358,7 @@ function addTabText(text, speaktype, tab, creatureName)
         end
         readOnlyLabel:setColor(speaktype.color)
     end
-    if consoleTabBar:getCurrentTab() ~= tab then
+    if not quiet and consoleTabBar:getCurrentTab() ~= tab then
         if not (readOnlyModeEnabled and activeactiveReadOnlyTabName == tab:getText()) then
             changeNewNessageColor(tab)
         end
@@ -1440,8 +1484,71 @@ function removeTabLabelByName(tab, name)
     end
 end
 
+-- like the official menu: as wide as the longest option plus a fixed padding,
+-- 19px rows and 3px around the separators
+local function addMessageSeparator(menu)
+    menu:addSeparator()
+    local separator = menu:getLastChild()
+    separator:setMarginTop(3)
+    separator:setMarginBottom(3)
+end
+
+local function fitMessageMenu(menu)
+    local width = 0
+    for _, child in ipairs(menu:getChildren()) do
+        local text = child:getText()
+        if text ~= '' then
+            local needed = child:getTextSize().width
+            local shortcut = child:getChildren()[1]
+            if shortcut then
+                needed = needed + shortcut:getTextSize().width + 10
+            end
+            width = math.max(width, needed)
+        end
+    end
+    menu:setWidth(width + 49)
+end
+
+-- per channel choices of the tab menu, kept by name between sessions
+local function hasTabOption(key, name)
+    return table.contains(g_settings.getList(key), name)
+end
+
+local function setTabOption(key, name, enabled)
+    local list = g_settings.getList(key)
+    table.removevalue(list, name)
+    if enabled then
+        table.insert(list, name)
+    end
+    g_settings.setList(key, list)
+end
+
+function isTabMuted(tab)
+    return hasTabOption('console_muted_tabs', tab:getText())
+end
+
+-- repeats a Server Log line in the tabs that asked for server messages
+function mirrorServerMessage(text, speaktype, creatureName)
+    local names = g_settings.getList('console_server_message_tabs')
+    for _, name in ipairs(names) do
+        local tab = getTab(name)
+        if tab and tab ~= serverTab and tab ~= defaultTab then
+            addTabText(text, speaktype, tab, creatureName, true)
+        end
+    end
+end
+
+local function stopTabHighlight(tab)
+    if tab.newMessageEvent then
+        removeEvent(tab.newMessageEvent)
+        tab.newMessageEvent = nil
+    end
+    tab.isOnRedMessage = false
+    tab:setColor(consoleTabBar:getCurrentTab() == tab and '#dfdfdfff' or '#7f7f7fff')
+end
+
 function processChannelTabMenu(tab, mousePos, mouseButton)
-    local menu = g_ui.createWidget('PopupMenu')
+    local menu = g_ui.createWidget('StatusBarMenu')
     menu:setGameMenu(true)
 
     local worldName = g_game.getWorldName()
@@ -1456,107 +1563,152 @@ function processChannelTabMenu(tab, mousePos, mouseButton)
         menu:addOption(tr('Exclude player'), function()
             showOwnChannelPlayerWindow('exclude')
         end)
-        menu:addSeparator()
+        addMessageSeparator(menu)
     end
 
+    -- Local Chat and Server Log stay open and have no server messages option
     if tab ~= defaultTab and tab ~= serverTab then
         menu:addOption(tr('Close'), function()
             removeTab(channelName)
         end)
-        menu:addSeparator()
+        local showing = hasTabOption('console_server_message_tabs', channelName)
+        menu:addOption(showing and tr('Hide server messages') or tr('Show server messages'), function()
+            setTabOption('console_server_message_tabs', channelName, not showing)
+        end)
+        addMessageSeparator(menu)
     end
+
     if readOnlyModeEnabled and activeactiveReadOnlyTabName == channelName then
-        menu:addOption(tr("Close read-only"), function()
+        menu:addOption(tr('Close Read-Only Tab'), function()
             clearReadOnlyTab()
             toggleReadOnlyMode()
         end)
     else
-        menu:addOption(tr("Open read-only"), function()
+        menu:addOption(tr('Show in Read-Only Tab'), function()
             activateReadOnlyMode(channelName)
         end)
     end
-    if consoleTabBar:getCurrentTab() == tab then
-        menu:addOption(tr('Clear Messages'), function()
-            clearChannel(consoleTabBar)
-        end)
-        menu:addOption(tr('Save Messages'), function()
-            saveChannelMessages(tab, worldName, characterName, channelName)
+
+    if tab ~= serverTab then
+        addMessageSeparator(menu)
+        local muted = isTabMuted(tab)
+        menu:addOption(muted and tr('Unmute') or tr('Mute'), function()
+            setTabOption('console_muted_tabs', channelName, not muted)
+            if not muted then
+                stopTabHighlight(tab)
+            end
         end)
     end
 
+    addMessageSeparator(menu)
+    menu:addOption(tr('Save Window'), function()
+        saveChannelMessages(tab, worldName, characterName, channelName)
+    end)
+    menu:addOption(tr('Clear Window'), function()
+        clearTabByName(channelName)
+        if readOnlyModeEnabled and activeactiveReadOnlyTabName == channelName then
+            copyMessagesToReadOnlyPanel(channelName)
+        end
+    end)
+
+    fitMessageMenu(menu)
     menu:display(mousePos)
 end
 
 function processMessageMenu(mousePos, mouseButton, creatureName, text, label, tab)
-    if mouseButton == MouseRightButton then
-        local menu = g_ui.createWidget('PopupMenu')
-        menu:setGameMenu(true)
-        if creatureName and #creatureName > 0 then
-            if creatureName ~= g_game.getCharacterName() then
-                menu:addOption(tr('Message to ' .. creatureName), function()
-                    g_game.openPrivateChannel(creatureName)
-                end)
-                if not g_game.getLocalPlayer():hasVip(creatureName) then
-                    menu:addOption(tr('Add to VIP list'), function()
-                        g_game.addVip(creatureName)
-                    end)
-                end
-                if modules.game_console.getOwnPrivateTab() then
-                    menu:addSeparator()
-                    menu:addOption(tr('Invite to private chat'), function()
-                        g_game.inviteToOwnChannel(creatureName)
-                    end)
-                    menu:addOption(tr('Exclude from private chat'), function()
-                        g_game.excludeFromOwnChannel(creatureName)
-                    end)
-                end
-                if isIgnored(creatureName) then
-                    menu:addOption(tr('Unignore') .. ' ' .. creatureName, function()
-                        removeIgnoredPlayer(creatureName)
-                    end)
-                else
-                    menu:addOption(tr('Ignore') .. ' ' .. creatureName, function()
-                        addIgnoredPlayer(creatureName)
-                    end)
-                end
-                menu:addSeparator()
-            end
-            if modules.game_ruleviolation.hasWindowAccess() then
-                menu:addOption(tr('Rule Violation'), function()
-                    modules.game_ruleviolation.show(creatureName, text:match('.+%:%s(.+)'))
-                end)
-                menu:addSeparator()
-            end
-
-            menu:addOption(tr('Copy name'), function()
-                g_window.setClipboardText(creatureName)
-            end)
-        end
-        local selection = tab.tabPanel:getChildById('consoleBuffer').selectionText
-        if selection and #selection > 0 then
-            menu:addOption(tr('Copy'), function()
-                g_window.setClipboardText(selection)
-            end, '(Ctrl+C)')
-        end
-        if text then
-            menu:addOption(tr('Copy message'), function()
-                g_window.setClipboardText(text)
-            end)
-        end
-        menu:addOption(tr('Select all'), function()
-            selectAll(tab.tabPanel:getChildById('consoleBuffer'))
-        end)
-        if tab.violations and creatureName then
-            menu:addSeparator()
-            menu:addOption(tr('Process') .. ' ' .. creatureName, function()
-                processViolation(creatureName, text)
-            end)
-            menu:addOption(tr('Remove') .. ' ' .. creatureName, function()
-                g_game.closeRuleViolation(creatureName)
-            end)
-        end
-        menu:display(mousePos)
+    if mouseButton ~= MouseRightButton then
+        return
     end
+
+    local menu = g_ui.createWidget('StatusBarMenu')
+    menu:setGameMenu(true)
+
+    local hasName = creatureName and #creatureName > 0
+    -- NPCs have no player actions
+    local isPlayer = hasName and creatureName ~= g_game.getCharacterName() and not tab.npcChat
+
+    if isPlayer then
+        menu:addOption(tr('Message to %s', creatureName), function()
+            g_game.openPrivateChannel(creatureName)
+        end)
+        if not g_game.getLocalPlayer():hasVip(creatureName) then
+            menu:addOption(tr('Add %s to VIP list', creatureName), function()
+                g_game.addVip(creatureName)
+            end)
+        end
+        if modules.game_console.getOwnPrivateTab() then
+            menu:addOption(tr('Invite to private chat'), function()
+                g_game.inviteToOwnChannel(creatureName)
+            end)
+            menu:addOption(tr('Exclude from private chat'), function()
+                g_game.excludeFromOwnChannel(creatureName)
+            end)
+        end
+        if isIgnored(creatureName) then
+            menu:addOption(tr('Unignore %s', creatureName), function()
+                removeIgnoredPlayer(creatureName)
+            end)
+        else
+            menu:addOption(tr('Ignore %s', creatureName), function()
+                addIgnoredPlayer(creatureName)
+            end)
+        end
+        addMessageSeparator(menu)
+    end
+
+    local consoleBuffer = tab.tabPanel:getChildById('consoleBuffer')
+    local selection = consoleBuffer.selectionText
+    if selection and #selection > 0 then
+        menu:addOption(tr('Copy'), function()
+            g_window.setClipboardText(selection)
+        end, '(Ctrl+C)')
+    end
+    menu:addOption(tr('Select all'), function()
+        selectAll(consoleBuffer)
+    end)
+    if text then
+        menu:addOption(tr('Copy Message'), function()
+            g_window.setClipboardText(text)
+        end)
+    end
+
+    if isPlayer then
+        addMessageSeparator(menu)
+        local unavailable = function(message)
+            modules.game_textmessage.displayFailureMessage(message)
+        end
+        menu:addOption(tr('Report Statement'), function()
+            if modules.game_ruleviolation.hasWindowAccess() then
+                modules.game_ruleviolation.show(creatureName, text and text:match('.+%:%s(.+)'))
+            else
+                unavailable(tr('Statement reports are not available on this server.'))
+            end
+        end)
+        menu:addOption(tr('Report Name'), function()
+            -- the server has no packet for name reports yet
+            unavailable(tr('Name reports are not available on this server.'))
+        end)
+    end
+
+    if hasName then
+        addMessageSeparator(menu)
+        menu:addOption(tr('Copy Name'), function()
+            g_window.setClipboardText(creatureName)
+        end)
+    end
+
+    if tab.violations and creatureName then
+        addMessageSeparator(menu)
+        menu:addOption(tr('Process') .. ' ' .. creatureName, function()
+            processViolation(creatureName, text)
+        end)
+        menu:addOption(tr('Remove') .. ' ' .. creatureName, function()
+            g_game.closeRuleViolation(creatureName)
+        end)
+    end
+
+    fitMessageMenu(menu)
+    menu:display(mousePos)
 end
 
 function sendCurrentMessage()
@@ -1976,6 +2128,22 @@ function onRuleViolationLock()
     violationReportTab.locked = true
 end
 
+-- rows of the lists of the chat windows: striped, the chosen one lighter
+local function paintChatList(list)
+    local focused = list:getFocusedChild()
+    for index, child in ipairs(list:getChildren()) do
+        if child.editing then
+            child:setBackgroundColor('#363636')
+        elseif child == focused then
+            child:setBackgroundColor('#585858')
+            child:setColor('#f4f4f4')
+        else
+            child:setBackgroundColor(index % 2 == 1 and '#484848' or '#414141')
+            child:setColor('#c0c0c0')
+        end
+    end
+end
+
 function doChannelListSubmit()
     local channelListPanel = channelsWindow:getChildById('channelList')
     local openPrivateChannelWith = channelsWindow:getChildById('openPrivateChannelWith'):getText()
@@ -2055,15 +2223,8 @@ function onChannelList(channelList)
     g_keyboard.bindKeyPress('Up', function()
         channelListPanel:focusPreviousChild(KeyboardFocusReason)
     end, channelsWindow)
-    local selectedBackground = "#ffffff22"
-    local count = 0
-    channelListPanel.onChildFocusChange = function(self, focusedChild, oldFocusedChild)
-        if oldFocusedChild and oldFocusedChild.baseBackground then
-            oldFocusedChild:setBackgroundColor(oldFocusedChild.baseBackground)
-        end
-        if focusedChild then
-            focusedChild:setBackgroundColor(selectedBackground)
-        end
+    channelListPanel.onChildFocusChange = function(self)
+        paintChatList(self)
     end
 
     for _, v in ipairs(channelList) do
@@ -2071,15 +2232,10 @@ function onChannelList(channelList)
         local channelName = v[2]
 
         if #channelName > 0 then
-            local label = g_ui.createWidget('ChannelListLabel', channelListPanel)
+            local label = g_ui.createWidget('ChatListEntry', channelListPanel)
             label.channelId = channelId
             label:setText(channelName)
-            local backgroundColor = (count % 2 == 0) and "#484848" or "#414141"
-            label.baseBackground = backgroundColor
-            label:setBackgroundColor(backgroundColor)
-            label:setPhantom(false)
             label.onDoubleClick = doChannelListSubmit
-            count = count + 1
         end
     end
 
@@ -2087,11 +2243,14 @@ function onChannelList(channelList)
     if firstChild then
         channelListPanel:focusChild(firstChild)
     end
+    paintChatList(channelListPanel)
 end
 
 function loadCommunicationSettings()
     communicationSettings.whitelistedPlayers = {}
     communicationSettings.ignoredPlayers = {}
+    communicationSettings.temporaryIgnored = {}
+    communicationSettings.temporaryWhitelisted = {}
 
     local ignoreNode = g_settings.getNode('IgnorePlayers')
     if ignoreNode then
@@ -2118,13 +2277,17 @@ function saveCommunicationSettings()
     local tmpIgnoreList = {}
     local ignoredPlayers = getIgnoredPlayers()
     for i = 1, #ignoredPlayers do
-        table.insert(tmpIgnoreList, ignoredPlayers[i])
+        if not communicationSettings.temporaryIgnored[ignoredPlayers[i]:lower()] then
+            table.insert(tmpIgnoreList, ignoredPlayers[i])
+        end
     end
 
     local tmpWhiteList = {}
     local whitelistedPlayers = getWhitelistedPlayers()
     for i = 1, #whitelistedPlayers do
-        table.insert(tmpWhiteList, whitelistedPlayers[i])
+        if not communicationSettings.temporaryWhitelisted[whitelistedPlayers[i]:lower()] then
+            table.insert(tmpWhiteList, whitelistedPlayers[i])
+        end
     end
 
     g_settings.set('UseIgnoreList', communicationSettings.useIgnoreList)
@@ -2160,6 +2323,7 @@ function addIgnoredPlayer(name)
         return
     end
     table.insert(communicationSettings.ignoredPlayers, name)
+    communicationSettings.temporaryIgnored[name:lower()] = nil
     communicationSettings.useIgnoreList = true
 end
 
@@ -2176,6 +2340,7 @@ function addWhitelistedPlayer(name)
         return
     end
     table.insert(communicationSettings.whitelistedPlayers, name)
+    communicationSettings.temporaryWhitelisted[name:lower()] = nil
 end
 
 function removeWhitelistedPlayer(name)
@@ -2194,142 +2359,205 @@ function isAllowingVIPs()
     return communicationSettings.allowVIPs
 end
 
+-- text of the row "Add" creates, as in the official client
+local NEW_ENTRY = 'new entry'
+
+-- list, Add / Delete and the "Permanently" box of one column of the window
+local function setupCommunicationColumn(prefix, listId, names, temporary)
+    local list = communicationWindow:getChildById(listId)
+    local permanentBox = communicationWindow:recursiveGetChildById(prefix .. 'Permanent')
+    local column = {
+        list = list
+    }
+    local pending -- row still being typed
+
+    local function refresh()
+        paintChatList(list)
+        local selected = list:getFocusedChild()
+        permanentBox:setChecked(selected ~= nil and selected.permanent == true)
+        permanentBox:setEnabled(selected ~= nil)
+    end
+
+    local function addEntry(name, permanent)
+        local label = g_ui.createWidget('ChatListEntry', list)
+        label:setText(name)
+        label.permanent = permanent
+        return label
+    end
+
+    function column.isTyping()
+        return pending ~= nil
+    end
+
+    -- turns the typed row into an entry, or drops it. Leaving the row without
+    -- Enter (explicit = false) never adds the untouched placeholder.
+    function column.finish(accept, explicit)
+        if not pending then
+            return
+        end
+        local edit = pending
+        pending = nil
+
+        local name = edit:getText():trim()
+        local permanent = edit.permanent
+        local index = list:getChildIndex(edit)
+        local wasSelected = list:getFocusedChild() == edit
+        edit:destroy()
+
+        if accept and name ~= '' and (explicit or name ~= NEW_ENTRY) then
+            local entry
+            for _, child in ipairs(list:getChildren()) do
+                if child:getText():lower() == name:lower() then
+                    entry = child
+                    break
+                end
+            end
+            if not entry then
+                entry = addEntry(name, permanent)
+                list:moveChildToIndex(entry, index)
+            end
+            if wasSelected then
+                list:focusChild(entry)
+            end
+        end
+        refresh()
+    end
+
+    for i = 1, #names do
+        addEntry(names[i], not temporary[names[i]:lower()])
+    end
+
+    list.onChildFocusChange = function(_, focused)
+        if pending and focused and focused ~= pending then
+            -- the row cannot be replaced while the focus is still moving
+            addEvent(function()
+                if communicationWindow then
+                    column.finish(true, false)
+                end
+            end)
+        end
+        refresh()
+    end
+
+    permanentBox.onCheckChange = function(_, checked)
+        local selected = list:getFocusedChild()
+        if selected and permanentBox:isEnabled() then
+            selected.permanent = checked
+        end
+    end
+
+    communicationWindow:getChildById(prefix .. 'Add').onClick = function()
+        column.finish(true, false)
+        local edit = g_ui.createWidget('ChatListEdit', list)
+        edit.editing = true
+        edit.permanent = false
+        edit:setText(NEW_ENTRY)
+        pending = edit
+        -- the keys only reach the row if the list is on the focus path
+        list:setFocusable(true)
+        communicationWindow:focusChild(list)
+        list:focusChild(edit)
+        edit:selectAll()
+        list:ensureChildVisible(edit)
+        refresh()
+    end
+
+    communicationWindow:getChildById(prefix .. 'Delete').onClick = function()
+        local selected = list:getFocusedChild()
+        if not selected then
+            return
+        end
+        if selected == pending then
+            pending = nil
+        end
+        selected:destroy()
+        refresh()
+    end
+
+    refresh()
+    return column
+end
+
 function onClickIgnoreButton()
     if communicationWindow then
         return
     end
     communicationWindow = g_ui.displayUI('communicationwindow')
-    local ignoreListPanel = communicationWindow:getChildById('ignoreList')
-    local whiteListPanel = communicationWindow:getChildById('whiteList')
     communicationWindow.onDestroy = function()
         communicationWindow = nil
     end
 
-    local useIgnoreListBox = communicationWindow:getChildById('checkboxUseIgnoreList')
-    useIgnoreListBox:setChecked(communicationSettings.useIgnoreList)
-    local useWhiteListBox = communicationWindow:getChildById('checkboxUseWhiteList')
-    useWhiteListBox:setChecked(communicationSettings.useWhiteList)
-
-    local removeIgnoreButton = communicationWindow:getChildById('buttonIgnoreRemove')
-    removeIgnoreButton:disable()
-    ignoreListPanel.onChildFocusChange = function()
-        removeIgnoreButton:enable()
-    end
-    removeIgnoreButton.onClick = function()
-        local selection = ignoreListPanel:getFocusedChild()
-        if selection then
-            ignoreListPanel:removeChild(selection)
-            selection:destroy()
-        end
-        removeIgnoreButton:disable()
+    local function box(id)
+        return communicationWindow:recursiveGetChildById(id)
     end
 
-    local removeWhitelistButton = communicationWindow:getChildById('buttonWhitelistRemove')
-    removeWhitelistButton:disable()
-    whiteListPanel.onChildFocusChange = function()
-        removeWhitelistButton:enable()
-    end
-    removeWhitelistButton.onClick = function()
-        local selection = whiteListPanel:getFocusedChild()
-        if selection then
-            whiteListPanel:removeChild(selection)
-            selection:destroy()
-        end
-        removeWhitelistButton:disable()
-    end
+    box('checkboxUseIgnoreList'):setChecked(communicationSettings.useIgnoreList)
+    box('checkboxUseWhiteList'):setChecked(communicationSettings.useWhiteList)
+    box('checkboxIgnorePrivateMessages'):setChecked(communicationSettings.privateMessages)
+    box('checkboxIgnoreYelling'):setChecked(communicationSettings.yelling)
+    box('checkboxAllowVIPs'):setChecked(communicationSettings.allowVIPs)
 
-    local newlyIgnoredPlayers = {}
-    local addIgnoreName = communicationWindow:getChildById('ignoreNameEdit')
-    local addIgnoreButton = communicationWindow:getChildById('buttonIgnoreAdd')
-    local addIgnoreFunction = function()
-        local newEntry = addIgnoreName:getText()
-        if newEntry == '' then
-            return
-        end
-        if table.find(getIgnoredPlayers(), newEntry) then
-            return
-        end
-        if table.find(newlyIgnoredPlayers, newEntry) then
-            return
-        end
-        local label = g_ui.createWidget('IgnoreListLabel', ignoreListPanel)
-        label:setText(newEntry)
-        table.insert(newlyIgnoredPlayers, newEntry)
-        addIgnoreName:setText('')
-    end
-    addIgnoreButton.onClick = addIgnoreFunction
+    local columns = {
+        setupCommunicationColumn('ignore', 'ignoreList', getIgnoredPlayers(),
+            communicationSettings.temporaryIgnored),
+        setupCommunicationColumn('whitelist', 'whiteList', getWhitelistedPlayers(),
+            communicationSettings.temporaryWhitelisted)
+    }
+    local ignoreList, whiteList = columns[1].list, columns[2].list
 
-    local newlyWhitelistedPlayers = {}
-    local addWhitelistName = communicationWindow:getChildById('whitelistNameEdit')
-    local addWhitelistButton = communicationWindow:getChildById('buttonWhitelistAdd')
-    local addWhitelistFunction = function()
-        local newEntry = addWhitelistName:getText()
-        if newEntry == '' then
-            return
+    local function save()
+        local function collect(list, add, temporary)
+            for _, child in ipairs(list:getChildren()) do
+                add(child:getText())
+                if not child.permanent then
+                    temporary[child:getText():lower()] = true
+                end
+            end
         end
-        if table.find(getWhitelistedPlayers(), newEntry) then
-            return
-        end
-        if table.find(newlyWhitelistedPlayers, newEntry) then
-            return
-        end
-        local label = g_ui.createWidget('WhiteListLabel', whiteListPanel)
-        label:setText(newEntry)
-        table.insert(newlyWhitelistedPlayers, newEntry)
-        addWhitelistName:setText('')
-    end
-    addWhitelistButton.onClick = addWhitelistFunction
 
-    communicationWindow.onEnter = function()
-        if addWhitelistName:isFocused() then
-            addWhitelistFunction()
-        elseif addIgnoreName:isFocused() then
-            addIgnoreFunction()
+        for _, column in ipairs(columns) do
+            column.finish(true, false)
         end
-    end
 
-    local ignorePrivateMessageBox = communicationWindow:getChildById('checkboxIgnorePrivateMessages')
-    ignorePrivateMessageBox:setChecked(communicationSettings.privateMessages)
-    local ignoreYellingBox = communicationWindow:getChildById('checkboxIgnoreYelling')
-    ignoreYellingBox:setChecked(communicationSettings.yelling)
-    local allowVIPsBox = communicationWindow:getChildById('checkboxAllowVIPs')
-    allowVIPsBox:setChecked(communicationSettings.allowVIPs)
-
-    local saveButton = communicationWindow:recursiveGetChildById('buttonSave')
-    saveButton.onClick = function()
         communicationSettings.ignoredPlayers = {}
-        for i = 1, ignoreListPanel:getChildCount() do
-            addIgnoredPlayer(ignoreListPanel:getChildByIndex(i):getText())
-        end
-
+        communicationSettings.temporaryIgnored = {}
+        collect(ignoreList, addIgnoredPlayer, communicationSettings.temporaryIgnored)
         communicationSettings.whitelistedPlayers = {}
-        for i = 1, whiteListPanel:getChildCount() do
-            addWhitelistedPlayer(whiteListPanel:getChildByIndex(i):getText())
+        communicationSettings.temporaryWhitelisted = {}
+        collect(whiteList, addWhitelistedPlayer, communicationSettings.temporaryWhitelisted)
+
+        communicationSettings.useIgnoreList = box('checkboxUseIgnoreList'):isChecked()
+        communicationSettings.useWhiteList = box('checkboxUseWhiteList'):isChecked()
+        communicationSettings.yelling = box('checkboxIgnoreYelling'):isChecked()
+        communicationSettings.privateMessages = box('checkboxIgnorePrivateMessages'):isChecked()
+        communicationSettings.allowVIPs = box('checkboxAllowVIPs'):isChecked()
+        communicationWindow:destroy()
+    end
+
+    -- Enter and Escape belong to the row being typed, if there is one
+    local function finishTyping(accept)
+        for _, column in ipairs(columns) do
+            if column.isTyping() then
+                column.finish(accept, true)
+                return true
+            end
         end
+        return false
+    end
 
-        communicationSettings.useIgnoreList = useIgnoreListBox:isChecked()
-        communicationSettings.useWhiteList = useWhiteListBox:isChecked()
-        communicationSettings.yelling = ignoreYellingBox:isChecked()
-        communicationSettings.privateMessages = ignorePrivateMessageBox:isChecked()
-        communicationSettings.allowVIPs = allowVIPsBox:isChecked()
+    box('buttonSave').onClick = save
+    communicationWindow.onEnter = function()
+        if not finishTyping(true) then
+            save()
+        end
+    end
+    communicationWindow.onEscape = function()
+        if not finishTyping(false) then
+            communicationWindow:destroy()
+        end
+    end
+    box('buttonCancel').onClick = function()
         communicationWindow:destroy()
-    end
-
-    local cancelButton = communicationWindow:recursiveGetChildById('buttonCancel')
-    cancelButton.onClick = function()
-        communicationWindow:destroy()
-    end
-
-    local ignoredPlayers = getIgnoredPlayers()
-    for i = 1, #ignoredPlayers do
-        local label = g_ui.createWidget('IgnoreListLabel', ignoreListPanel)
-        label:setText(ignoredPlayers[i])
-    end
-
-    local whitelistedPlayers = getWhitelistedPlayers()
-    for i = 1, #whitelistedPlayers do
-        local label = g_ui.createWidget('WhiteListLabel', whiteListPanel)
-        label:setText(whitelistedPlayers[i])
     end
 end
 
@@ -2384,6 +2612,15 @@ function consoleController:onGameStart()
                 end
             end
         end
+    end
+    -- the Help channel is open the first time, as in the official client; from
+    -- then on it follows the saved channels, so closing it is remembered
+    local helpOffered = g_settings.getNode('helpChannelOffered') or {}
+    local character = g_game.getCharacterName()
+    if not helpOffered[character] then
+        helpOffered[character] = true
+        g_settings.setNode('helpChannelOffered', helpOffered)
+        openHelp()
     end
     scheduleEvent(function()
         ignoredChannels = {}
@@ -2493,11 +2730,7 @@ function returnChat()
     end
     gameBottomPanel:getChildById('consolePanel'):setVisible(true)
     for _, child in pairs(gameBottomPanel:getChildById('consolePanel'):getChildren()) do
-        if child:getId() ~= "consoleTextEdit" then
-            child:setVisible(true)
-        else
-            child:setVisible(not consoleToggleChat.isChecked)
-        end
+        child:setVisible(true)
     end
     consoleTabBar:getCurrentTab().tabPanel:getChildById('consoleBuffer'):setImageSource(
         "/images/ui/3pixel_frame_borderimage")
@@ -2740,7 +2973,7 @@ function addClonedMenuOptions(sourceTab, targetMenu, excludedOptions)
         targetMenu:addSeparator()
     end
     if not excludedOptions["clear"] then
-        targetMenu:addOption(tr('Clear Messages'), function()
+        targetMenu:addOption(tr('Clear Window'), function()
             if readOnlyModeEnabled and activeactiveReadOnlyTabName == currentChannelName then
                 clearTabByName(currentChannelName)
                 copyMessagesToReadOnlyPanel(currentChannelName)
@@ -2750,7 +2983,7 @@ function addClonedMenuOptions(sourceTab, targetMenu, excludedOptions)
         end)
     end
     if not excludedOptions["save"] then
-        targetMenu:addOption(tr('Save Messages'), function()
+        targetMenu:addOption(tr('Save Window'), function()
             saveChannelMessages(sourceTab, currentWorldName, currentCharacterName, currentChannelName)
         end)
     end

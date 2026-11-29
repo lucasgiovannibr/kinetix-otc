@@ -1,80 +1,72 @@
-ChannelListLabel < Label
-  text-auto-resize: true
-  background-color: alpha
-  focusable: true
-  height: 16
-  color: #c0c0c0
-
-MainWindow
+ChatDialogWindow
   id: channelsWindow
-  !text: tr('Open Channel')
-  size: 250 285
+  size: 250 286
   focus-child: openPrivateChannelWith
   @onEscape: self:destroy()
-  color: #c0c0c0
+  @onSetup: self:getChildById('title'):setText('Open Channel')
 
-  Label
+  ChatDialogLabel
     anchors.top: parent.top
     anchors.left: parent.left
-    !text: tr('Select a channel:')
-    text-auto-resize: true
+    anchors.right: parent.right
+    margin-top: 28
+    margin-left: 16
+    !text: 'Select a channel:'
 
-  TextList
+  ChatDialogList
     id: channelList
-    size: 218 146
-    anchors.top: prev.bottom
+    anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 5
-    focusable: false
+    margin-top: 47
+    margin-left: 16
+    size: 218 147
     vertical-scrollbar: channelsScrollBar
-    background-color: #404040
 
-  VerticalScrollBar
+  VerticalQtScrollBar
     id: channelsScrollBar
-    anchors.top: prev.top
-    anchors.bottom: prev.bottom
-    anchors.right: prev.right
-    margin: 1 1 1 0
-    step: 14
-    pixels-scroll: true
+    anchors.top: channelList.top
+    anchors.bottom: channelList.bottom
+    anchors.right: channelList.right
+    step: 16
 
-  Label
-    id: openPrivateChannelWithLabel
-    !text: tr('Open a private message channel:')
-    anchors.top: prev.bottom
+  ChatDialogLabel
+    anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 11
-    text-auto-resize: true
+    anchors.right: parent.right
+    margin-top: 204
+    margin-left: 16
+    !text: 'Open a private message channel:'
 
   TextEdit
     id: openPrivateChannelWith
-    size: 218 16
-    anchors.top: prev.bottom
+    anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 5
+    margin-top: 222
+    margin-left: 16
+    size: 218 16
 
   HorizontalSeparator
-    id: separator
-    anchors.top: prev.bottom
+    anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 6
+    margin-top: 244
+    margin-left: 16
+    margin-right: 16
 
-  Button
+  ChatDialogButton
     id: buttonCancel
-    !text: tr('Cancel')
-    width: 64
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-bottom: -6
+    !text: 'Cancel'
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 251
+    margin-left: 191
     @onClick: self:getParent():destroy()
 
-  Button
+  ChatDialogButton
     id: buttonOpen
-    anchors.right: prev.left
-    anchors.bottom: parent.bottom
-    margin-right: 6
-    margin-bottom: -6
-    !text: tr('Open')
-    width: 64
+    !text: 'Open'
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 251
+    margin-left: 138
     @onClick: self:getParent():onEnter()

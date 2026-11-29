@@ -1,206 +1,202 @@
-IgnoreListLabel < Label
-  font: verdana-11px-monochrome
-  background-color: alpha
-  text-offset: 2 0
-  focusable: true
-  phantom: false
-
-  $focus:
-    background-color: #ffffff22
-    color: #ffffff
-
-WhiteListLabel < Label
-  font: verdana-11px-monochrome
-  background-color: alpha
-  text-offset: 2 0
-  focusable: true
-  phantom: false
-
-  $focus:
-    background-color: #ffffff22
-    color: #ffffff
-
-
-MainWindow
+ChatDialogWindow
   id: communicationWindow
-  !text: tr('Ignore List')
-  size: 515 410
+  size: 573 363
   @onEscape: self:destroy()
+  @onSetup: self:getChildById('title'):setText('Edit Ignore List and Whitelist')
 
-  CheckBox
-    id: checkboxUseIgnoreList
-    !text: tr('Activate ignorelist')
-    anchors.left: parent.left
+  ChatDialogFrame
     anchors.top: parent.top
-    width: 180
-
-  Label
-    !text: tr('Ignored Players') .. ':'
     anchors.left: parent.left
-    anchors.top: prev.bottom
-    margin-top: 10
+    margin-top: 29
+    margin-left: 16
+    width: 265
 
-  TextList
+    ChatDialogCheckBox
+      id: checkboxUseIgnoreList
+      !text: 'Activate Ignore List'
+
+  ChatDialogLabel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 62
+    margin-left: 16
+    width: 265
+    !text: 'Characters you wish to ignore:'
+
+  ChatDialogList
     id: ignoreList
-    vertical-scrollbar: ignoreListScrollBar
-    anchors.left: parent.left
-    anchors.top: prev.bottom
-    height: 150
-    width: 230
-    margin-bottom: 10
-    margin-top: 3
-    padding: 1
-    focusable: false
-
-  TextEdit
-    id: ignoreNameEdit
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    width: 110
-    margin-top: 5
-
-  Button
-    id: buttonIgnoreAdd
-    !text: tr('Add')
-    width: 48
-    height: 20
-    margin-left: 5
-    anchors.top: prev.top
-    anchors.left: prev.right
-
-  Button
-    id: buttonIgnoreRemove
-    !text: tr('Remove')
-    width: 64
-    height: 20
-    margin-left: 5
-    anchors.top: prev.top
-    anchors.left: prev.right
-
-  Label
-    !text: tr('Global ignore settings')
-    anchors.left: parent.left
-    anchors.top: prev.bottom
-    margin-top: 20
-
-  CheckBox
-    id: checkboxIgnorePrivateMessages
-    !text: tr('Ignore Private Messages')
-    anchors.left: parent.left
-    anchors.top: prev.bottom
-    width: 180
-    margin-top: 5
-
-  CheckBox
-    id: checkboxIgnoreYelling
-    !text: tr('Ignore Yelling')
-    anchors.left: parent.left
-    anchors.top: prev.bottom
-    width: 180
-    margin-top: 5
-
-  CheckBox
-    id: checkboxUseWhiteList
-    !text: tr('Activate whitelist')
     anchors.top: parent.top
-    anchors.left: ignoreList.right
-    margin-left: 20
-    width: 180
-
-  Label
-    !text: tr('Allowed Players') .. ':'
-    anchors.top: prev.bottom
-    anchors.left: prev.left
-    margin-top: 10
-
-  TextList
-    id: whiteList
-    vertical-scrollbar: whiteListScrollBar
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    height: 150
-    width: 230
-    margin-bottom: 10
-    margin-top: 3
-    padding: 1
-    focusable: false
-
-  TextEdit
-    id: whitelistNameEdit
-    anchors.top: prev.bottom
-    anchors.left: prev.left
-    width: 110
-    margin-top: 5
-
-  Button
-    id: buttonWhitelistAdd
-    !text: tr('Add')
-    width: 48
-    height: 20
-    margin-left: 5
-    anchors.top: prev.top
-    anchors.left: prev.right
-
-  Button
-    id: buttonWhitelistRemove
-    !text: tr('Remove')
-    width: 64
-    height: 20
-    margin-left: 5
-    anchors.top: prev.top
-    anchors.left: prev.right
-
-  Label
-    !text: tr('Global whitelist settings')
-    anchors.left: whiteList.left
-    anchors.top: prev.bottom
-    margin-top: 20
-
-  CheckBox
-    id: checkboxAllowVIPs
-    !text: tr('Allow VIPs to message you')
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    width: 180
-    margin-top: 5
-
-  Panel
-    anchors.bottom: parent.bottom
     anchors.left: parent.left
-    anchors.right: parent.right
-    height: 30
+    margin-top: 79
+    margin-left: 16
+    size: 265 116
+    vertical-scrollbar: ignoreListScrollBar
 
-    Panel
-      size: 160 30
-      anchors.horizontalCenter: parent.horizontalCenter
-
-      Button
-        id: buttonSave
-        !text: tr('Save')
-        width: 75
-        anchors.top: parent.top
-        anchors.left: parent.left
-
-      Button
-        id: buttonCancel
-        !text: tr('Cancel')
-        width: 75
-        anchors.top: parent.top
-        anchors.left: prev.right
-        margin-left: 10
-
-  VerticalScrollBar
+  VerticalQtScrollBar
     id: ignoreListScrollBar
     anchors.top: ignoreList.top
     anchors.bottom: ignoreList.bottom
     anchors.right: ignoreList.right
-    step: 14
-    pixels-scroll: true
+    step: 16
 
-  VerticalScrollBar
+  ChatDialogFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 200
+    margin-left: 16
+    width: 159
+
+    ChatDialogCheckBox
+      id: ignorePermanent
+      !text: 'Ignore Permanently'
+
+  ChatDialogButton
+    id: ignoreAdd
+    !text: 'Add'
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 201
+    margin-left: 185
+
+  ChatDialogButton
+    id: ignoreDelete
+    !text: 'Delete'
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 201
+    margin-left: 238
+
+  ChatDialogLabel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 232
+    margin-left: 16
+    width: 265
+    !text: 'Global settings for ignoring messages:'
+
+  ChatDialogFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 251
+    margin-left: 16
+    width: 265
+
+    ChatDialogCheckBox
+      id: checkboxIgnoreYelling
+      !text: 'Ignore Yelling'
+
+  ChatDialogFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 278
+    margin-left: 16
+    width: 265
+
+    ChatDialogCheckBox
+      id: checkboxIgnorePrivateMessages
+      !text: 'Ignore Private Messages'
+
+  ChatDialogFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 291
+    width: 266
+
+    ChatDialogCheckBox
+      id: checkboxUseWhiteList
+      !text: 'Activate Whitelist'
+
+  ChatDialogLabel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 62
+    margin-left: 291
+    width: 266
+    !text: 'Characters you allow to message you:'
+
+  ChatDialogList
+    id: whiteList
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 79
+    margin-left: 291
+    size: 266 116
+    vertical-scrollbar: whiteListScrollBar
+
+  VerticalQtScrollBar
     id: whiteListScrollBar
     anchors.top: whiteList.top
     anchors.bottom: whiteList.bottom
     anchors.right: whiteList.right
-    step: 14
-    pixels-scroll: true
+    step: 16
+
+  ChatDialogFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 200
+    margin-left: 291
+    width: 159
+
+    ChatDialogCheckBox
+      id: whitelistPermanent
+      !text: 'Allow Permanently'
+
+  ChatDialogButton
+    id: whitelistAdd
+    !text: 'Add'
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 201
+    margin-left: 461
+
+  ChatDialogButton
+    id: whitelistDelete
+    !text: 'Delete'
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 201
+    margin-left: 514
+
+  ChatDialogLabel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 232
+    margin-left: 291
+    width: 266
+    !text: 'Global settings for allowing messages:'
+
+  ChatDialogFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 251
+    margin-left: 291
+    width: 266
+
+    ChatDialogCheckBox
+      id: checkboxAllowVIPs
+      !text: 'Allow VIPs to message you'
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 316
+    margin-left: 16
+    margin-right: 16
+
+  ChatDialogButton
+    id: buttonSave
+    !text: 'Ok'
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 327
+    margin-left: 461
+
+  ChatDialogButton
+    id: buttonCancel
+    !text: 'Cancel'
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 327
+    margin-left: 514
