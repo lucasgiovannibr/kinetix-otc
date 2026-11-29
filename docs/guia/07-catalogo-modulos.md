@@ -35,13 +35,46 @@
 | Personagem | `game_healthinfo`, `game_healthcircle`, `game_skills`, `game_inventory`, `game_mainpanel`, `game_outfit`, `game_playermount`, `game_spelllist`, `game_cooldown`, `game_actionbar`, `game_unjustifiedpoints`, `game_playerdeath` |
 | Combate e criaturas | `game_battle`, `game_partylist`, `game_creatureinformation`, `game_analyser` |
 | Comunicação | `game_console` (chat), `game_textmessage`, `game_textwindow`, `game_viplist`, `game_modaldialog`, `game_notifications` |
-| Itens e comércio | `game_containers`, `game_npctrade`, `game_playertrade`, `game_market`, `game_stash`, `game_quickloot`, `game_lootsplitter`, `game_inspect`, `game_store` (loja oficial), `game_shop` (loja custom via extended opcode) |
+| Itens e comércio | `game_containers`, `game_npctrade`, `game_playertrade`, `game_market`, `game_stash`, `game_depotsearch`, `game_quickloot`, `game_lootsplitter`, `game_inspect`, `game_store` (loja oficial), `game_shop` (loja custom via extended opcode) |
 | Sistemas modernos | `game_cyclopedia`, `game_prey`, `game_forge`, `game_imbuing`, `game_imbuementtracker`, `game_wheel` (Wheel of Destiny), `game_proficiency`, `game_taskboard`, `game_blessing`, `game_rewardwall`, `game_highscore`, `game_social`, `game_questlog`, `game_tutorial`, `game_compendium` |
 | Visual | `game_minimap`, `game_shaders`, `game_attachedeffects`, `game_paperdolls` |
 | Moderação e suporte | `game_bugreport`, `game_ruleviolation` |
 | Desenvolvimento | `game_htmlsample`, `game_soundDebug`, `dev_otui` |
 
 A ordem de carregamento do jogo está em `modules/game_interface/interface.otmod`.
+
+### Stash (`game_stash`)
+
+- Janela 788x544 (grade de 20 colunas, células de 34px). Abre quando o servidor manda a lista (opcode 0x29), que volta também depois de cada retirada: filtros e rolagem são mantidos.
+- O resto da interface fica bloqueado por uma camada invisível (`blockInterfaceBehind`, em `game_interface`), não por `lock()`, que deixaria os itens escuros.
+- Só a ordenação é salva entre sessões (`stashSortOrder`).
+- Tooltip: "NPC Buy Value" é o maior `buyPrice` em ouro dos assets; "Market Average Value" vem do pacote de preços (0xCD), entregue em `g_game.onItemsPrice` (tier 0). O maior fica verde.
+- Filtro "Sell to X": só itens que o NPC compra.
+- Ao fechar Market, Cyclopedia ou Manage Containers abertos pelo Stash, ele reabre com os mesmos filtros (usa a última lista recebida).
+- Há uma só janela de quantidade, `openCountWindow` em `game_interface` (estilo `CountWindow`): "Move Items" em todo arraste de pilha e no "Stow", "Retrieve Items" no clique em um item do Stash (o Stash fica escondido enquanto ela está aberta).
+- No menu do item, container tem só "Stow container's content"; os demais, só "Stow".
+- Listas (`StashComboBox`): linhas de 17px, opção atual destacada, texto longo cortado com "...". Categorias são as presentes no Stash. "Sell To Value" usa o preço do NPC escolhido ou, sem NPC, o melhor.
+- O menu "Stow" só aparece (cliente 1410+) quando o servidor libera o Stash: no Canary, com o personagem no piso em frente ao depósito.
+- Quem decide o que pode ser guardado é o servidor.
+
+### Depot (`game_containers` e `game_depotsearch`)
+
+- O servidor marca o container do depot (byte "show search icon" do OpenContainer, `Container:hasDepotSearch()`). Nesses a barra tem só lupa, subir, minimizar e fechar (sem menu de ordenação e sem cadeado).
+- Container travado (`isUnlocked() == false`: inbox, reward): ao arrastar algo sobre os itens, cursor `target-reject`, borda vermelha no slot e em volta da área; soltar não move nada. O item arrastado (\x60UIDragIcon\x60, global) é desenhado em 32px, 12px abaixo e à direita do cursor. O cadeado vale pelo estado do botão, não por \x60isDraggable\x60. Um `cycleEvent` de 30ms acompanha o arraste.
+- Menu dos três riscos: 292x268, linhas de 19px. Nenhuma opção é desativada e os checkboxes são independentes. Com "Use Manual Sort Mode" (padrão do cliente, opção global) o título dos containers com menu fica `#c28400`. Containers do depot (pela lupa ou pelo nome) não têm menu nem cadeado. Escolher uma ordenação com "Sort Nested Containers" marcado pede confirmação (janela modal; "Do not show this dialog again!" grava `hideNestedSortWarning`). A ordenação (`sorting.lua`) pede ao servidor (extended opcode 224, "id:critério:desc:containersFirst:nested", resposta ok/denied/wait; no Canary, `Container::sortItems` e `data/scripts/creaturescripts/others/container_sort.lua`): ordena por qualquer critério, com o container cheio e as subbolsas (até 100). Sem resposta em 1,2s, o cliente move os itens de verdade, só no container clicado: o servidor põe o item movido no primeiro espaço, então a ordem é montada do fim para o começo, todos os movimentos enviados de uma vez (cada um com a posição que o item terá), no máximo 18 a cada 2,1s porque o servidor desconecta acima de 25 pacotes por segundo; se o resultado não bater, replaneja e reenvia o que faltou (3 tentativas). Precisa de um espaço livre (o servidor recusa mover com o container cheio), não ordena por peso (o cliente não conhece o peso) nem containers com mais de uma página, e ainda não entra nas subbolsas.
+- O Locker não tem botão voltar (o servidor diz que ele tem pai, o cliente oficial não mostra). Nomes de containers do depot têm cada palavra em maiúscula.
+- Título de todo container: Verdana Bold-11px, #909090, cortado pela largura livre até o primeiro botão.
+- Medidas conferidas nos prints (valem para todo container): linha de 37px; menor janela 66px (84px com páginas; a barra de rolagem tem 39px no mínimo e vai de y 16 até 1px acima do separador); todas as linhas ocupam linhas×37+30 (+54 com páginas); itens com padding 5 em cima e 9 à esquerda. A janela reaproveitada (container aberto de dentro de outro) mantém a altura, mas nunca abaixo do mínimo do novo (`keepSmallestHeight`). O servidor reenvia o container inteiro ao receber itens (`sendBatchUpdateContainer`): com o mesmo nome e item, a altura e a rolagem são mantidas. Entrar e voltar na mesma janela também mantém a altura (descontado o rodapé de páginas), limitada ao conteúdo novo; só a opção `openMaximized` recalcula.
+- A tela de resultado tem moldura e fundo escuro texturizado (`background_dark`) em volta dos itens até o rodapé (pedido do usuário; o oficial não tem) e esconde a marca de redimensionar.
+- No Search Locker os textos ficam em inglês como no oficial, botões pequenos usam `cipsoftFont`, a lista rola por pixel com cursor fixo de 29px, e o botão de resultado desativado é uma imagem com o ícone sob o quadriculado.
+- Armadilhas já encontradas aqui: um estilo derivado de `ComboBox` precisa dos quatro estilos de popup com o mesmo prefixo, senão a lista não abre; `UILabel` é phantom por padrão e não recebe clique.
+- A lupa abre o "Search Locker" (`game_depotsearch`, 178x410, redimensionável para baixo). Envia: abrir 0x92, fechar 0x93, item 0x94, pai 0x95, retirar tudo 0x29. Recebe: lista 0x94, detalhe 0x99, fechar 0x9A (callbacks `g_game.onDepotSearchItems`, `onDepotSearchDetail`, `onDepotSearchClose`). O byte de tier só existe para itens com classificação.
+- A lista fica vazia até escolher uma categoria ou digitar. "Show Locker only" sozinho não lista nada, só ativa os combos de classificação e tier. Itens sem estoque aparecem em cinza com 0. Só as linhas visíveis existem.
+- Nível e vocação vêm de `getMinimumLevel`/`getRestrictVocation` (nos assets 15.x os campos de mercado vêm zerados).
+- "Show search result" (só para item que está no locker) abre o resultado: nome, abas Depot, Stash e Inbox com o número de pilhas, "Retrieve Items" e botão voltar na barra. A pedido do usuário, "Retrieve Items" fica centralizado acima da área escura (que é só da listagem), com os itens em linhas de quatro (no oficial ele fica ao lado do primeiro item). O que o botão de recarregar faz (zera filtros e pede a lista) é escolha nossa.
+- Janela em uso: borda branca de 2px e `grabKeyboard` na busca, porque os painéis laterais não aceitam foco e sem isso nada é digitado. Como os widgets consomem os próprios cliques, um `cycleEvent` de 30ms observa o mouse; clique fora, Esc ou Enter devolvem o teclado ao jogo. Para o cursor piscar, o foco é levado até o campo por todos os pais (\x60focusChild\x60) e desfeito depois.
+- O servidor reenvia só o item que está na tela de resultado, nunca a lista. A janela pede de novo 700ms depois que a capacidade, o inventário ou um container aberto muda (guardar no depot ou stash); mover item do chão para um depot fechado não dispara, aí é o botão de recarregar.
+- Servidor: só disponível no piso do depósito, com espera de 500 ms entre pedidos.
 
 ## Mods (`mods/`)
 
