@@ -1,901 +1,486 @@
-PickItemButton < UIButton
-  id: itemButton
-  size: 96 64
+// Imbuement Shrine (15.x). Margins are measured from the window itself (padding 0);
+// the positions that depend on the current state are set by main.lua.
+
+ImbuingText < UILabel
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  phantom: true
+
+ImbuingTitle < ImbuingText
+  color: #909090
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 2
+  text-auto-resize: true
+
+ImbuingPanel < UIWidget
+  width: 668
   anchors.top: parent.top
   anchors.left: parent.left
-  image-source: /game_imbuing/new_design/images/pick-item-button
-  image-clip: 0 0 96 64
-  @onClick: modules.game_imbuing.onSelectItem()
-  $hover !pressed:
-    image-clip: 0 0 96 64
-  $pressed:
-    image-clip: 0 64 96 64
-  
-ScrollItemButton < UIButton
-  id: scrollButton
-  size: 96 64
-  anchors.top: parent.top
-  anchors.left: itemButton.right
-  margin-left: 6
-  image-source: /game_imbuing/new_design/images/imbue-scroll-button
-  image-clip: 0 0 96 64
-  @onClick: modules.game_imbuing.onSelectScroll()
-  $hover !pressed:
-    image-clip: 0 0 96 64
-  $pressed:
-    image-clip: 0 64 96 64
+  margin-left: 15
+  image-source: /images/ui/t2pixel-up-frame-borderimage
+  image-border: 5
+  image-border-top: 17
 
-SlotImbuing < UIButton
+  ImbuingTitle
+    id: title
+
+// Hatched area shown while a step is not available yet.
+ImbuingBlockedPanel < UIWidget
+  width: 668
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 15
+  border-width: 1
+  border-color-top: #727272
+  border-color-left: #727272
+  border-color-right: #2b2b2b
+  border-color-bottom: #2b2b2b
+
+  // Declared before the pattern, which is drawn over the title.
+  ImbuingTitle
+    id: title
+
+  UIWidget
+    anchors.fill: parent
+    margin: 1
+    image-source: /images/ui/ditherpattern
+    image-repeated: true
+    phantom: true
+
+// Dark sunken box used for counts, costs and the gold balance.
+ImbuingValueBox < UIWidget
+  height: 20
+  image-source: /images/ui/item66
+  image-border: 1
+
+ImbuingValue < ImbuingValueBox
+  ImbuingText
+    id: value
+    anchors.fill: parent
+    text-align: center
+    text-offset: 0 1
+
+// Cost with the gold coin right after the number.
+ImbuingCost < ImbuingValueBox
+  ImbuingText
+    id: value
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-right: 10
+    text-auto-resize: true
+    text-offset: 0 1
+
+  UIWidget
+    size: 9 9
+    anchors.left: prev.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 1
+    image-source: /images/game/cyclopedia/icons/icon-goldcoin
+    phantom: true
+
+// Raised button. "$on" is the pressed look of the selected option.
+ImbuingButton < UIButton
+  background-color: alpha
+  border-width: 1
+  border-color-top: #757575
+  border-color-left: #757575
+  border-color-right: #2b2b2b
+  border-color-bottom: #2b2b2b
+
+  $pressed:
+    border-color-top: #2b2b2b
+    border-color-left: #2b2b2b
+    border-color-right: #757575
+    border-color-bottom: #757575
+
+  $on:
+    border-color-top: #2b2b2b
+    border-color-left: #2b2b2b
+    border-color-right: #757575
+    border-color-bottom: #757575
+
+  // Blue look of the options that need a Premium Account.
+  $disabled:
+    background-color: #17446ae0
+    border-color-top: #2d699c
+    border-color-left: #2d699c
+    border-color-right: #12324d
+    border-color-bottom: #12324d
+
+PickItemButton < ImbuingButton
+  size: 96 64
+
+  UIWidget
+    size: 19 19
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 16
+    image-source: /game_imbuing/new_design/images/icon-pickitem
+    phantom: true
+
+  ImbuingText
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 4
+    text-auto-resize: true
+    !text: tr('Pick Item')
+
+ImbueScrollButton < ImbuingButton
+  size: 96 64
+
+  UIItem
+    id: icon
+    size: 32 32
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 8
+    virtual: true
+    phantom: true
+
+  ImbuingText
+    anchors.bottom: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-bottom: 4
+    text-auto-resize: true
+    !text: tr('Imbue Scroll')
+
+ImbuingTierButton < ImbuingButton
+  size: 144 37
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+  UIWidget
+    id: gems
+    height: 9
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    phantom: true
+
+  ImbuingText
+    id: label
+    anchors.fill: parent
+    text-align: center
+
+  UIWidget
+    id: crown
+    size: 22 19
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    phantom: true
+
+// Imbuement icon (also used by the slots of the item).
+ImbuementCell < UIButton
   size: 66 66
   border-width: 1
-  border-color-top: #797979
-  border-color-left: #797979
-  border-color-bottom: #2e2e2e
-  border-color-right: #2e2e2e
-  $checked:
-    border-color-top: #181818
-    border-color-left: #181818
-    border-color-bottom: #727272
-    border-color-right: #727272
+  border-color-top: #757575
+  border-color-left: #757575
+  border-color-right: #2b2b2b
+  border-color-bottom: #2b2b2b
+
   UIWidget
-    id: resource
+    id: icon
     size: 64 64
-    anchors.left: parent.left
-    margin-left: 1
-    anchors.verticalCenter: parent.verticalCenter
-    image-source: /game_imbuing/new_design/images/imbuement-icons-64
+    anchors.centerIn: parent
+    image-source: /game_imbuing/new_design/images/imbuement-icons
     image-clip: 0 0 64 64
     phantom: true
 
-RequiredItem < UIWidget
-  size: 66 90
+ImbuementChoice < ImbuementCell
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+  $on:
+    border-color: #ffffff
+
+ImbuementSlotCell < ImbuementCell
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+  $on:
+    border-color-top: #181818
+    border-color-left: #181818
+    border-color-right: #757575
+    border-color-bottom: #757575
+
+ImbuingSource < UIWidget
+  size: 66 88
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+  UIWidget
+    id: box
+    size: 66 66
+    anchors.top: parent.top
+    anchors.left: parent.left
+    image-source: /images/ui/item66
+    phantom: true
+
   UIItem
     id: item
-    size: 66 66
-    anchors.left: parent.left
-    anchors.top: parent.top
-    priceable: false
+    size: 64 64
+    anchors.centerIn: prev
+    virtual: true
     phantom: true
-    image-source: /images/ui/item66
-    draggable: false
-  FlatLabel
+
+  ImbuingValue
     id: count
-    margin-top: 3
-    text-align: center
-    anchors.left: prev.left
-    anchors.right: prev.right
-    anchors.top: prev.bottom
-    image-source: /images/ui/infoPanel
-    font: verdana-11px-rounded
-    color: white
-    text-offset: -2 1
-
-SelectItemOrScroll < UIWidget
-  anchors.fill: parent
-  Panel
-    id: itemOrScrollPanel
-    height: 93
-    anchors.top: parent.top
+    anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 5
-    Label
-      id: title
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 2
-      !text: tr('Pick Item or Imbue a Blank Scroll')
-      font: verdana-11px-rounded
-      color: #AAAAAA
-      text-auto-resize: true
-    Panel
-      id: itemOrScrollContent
-      anchors.fill: parent
-      margin: 22 12 10 12
-      PickItemButton
-      ScrollItemButton
-        
-  UIWidget
-    id: blockedPanels
-    size: 708 198
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    image-source: /game_imbuing/new_design/images/blocked-panels
-    margin-top: 11
+    phantom: true
 
-SelectImbue < UIWidget
-  anchors.fill: parent
-  Panel
-    id: itemOrScrollPanel
-    height: 103
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 5
-    Label
-      id: title
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 2
-      !text: tr('Pick Item or Imbue a Blank Scroll')
-      font: verdana-11px-rounded
-      color: #AAAAAA
-      text-auto-resize: true
-    Panel
-      id: itemOrScrollContent
-      anchors.fill: parent
-      margin: 27 12 10 12
-      PickItemButton
-      ScrollItemButton
-        
+// Square button with the "Y" icon used to imbue and to clear.
+ImbuingActionButton < ImbuingButton
+  size: 128 66
+  anchors.top: parent.top
+  anchors.right: parent.right
+  margin-top: 27
+  margin-right: 12
 
-      Panel
-        id: slots
-        size: 208 66
-        anchors.top: prev.top
-        anchors.right: parent.right
-        margin-top: -1
-        margin-right: 18
-        SlotImbuing
-          id: slot0
-          margin-right: 6
-          &slot: 0
-          anchors.right: next.left
-          @onClick: modules.game_imbuing.onItemSlot(self)
-        SlotImbuing
-          id: slot1
-          margin-right: 6
-          anchors.right: next.left
-          &slot: 1
-          phantom: false
-          @onClick: modules.game_imbuing.onItemSlot(self)
-        SlotImbuing
-          id: slot2
-          &slot: 2
-          anchors.right: parent.right
-          @onClick: modules.game_imbuing.onItemSlot(self)
-
-      UIItem
-        id: item
-        size: 64 64
-        anchors.top: prev.top
-        anchors.right: prev.left
-        priceable: false
-        virtual: true
-        margin-top: 1
-        margin-right: 22
-        phantom: true
-        draggable: false
-      Label
-        id: titleInformation
-        anchors.top: prev.top
-        anchors.right: prev.left
-        !text: tr('Item Information')
-        font: verdana-11px-rounded
-        color: white
-        text-auto-resize: true
-        margin-top: 24
-        margin-right: 22
-
-  Panel
-    id: qualityAndImbuementPanel
-    height: 177
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 17
-    margin-top: 11
-    Label
-      id: title
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 2
-      !text: tr('Select Quality and Imbuement')
-      font: verdana-11px-rounded
-      color: #AAAAAA
-      text-auto-resize: true
-    Panel
-      id: qualityAndImbuementContent
-      anchors.fill: parent
-      margin: 27 12 9 12
-      UIButton
-        id: basicButton
-        size: 144 37
-        anchors.top: parent.top
-        anchors.left: parent.left
-        &baseImbuement: 0
-        margin-left: 116
-        image-source: /game_imbuing/new_design/images/basic-button
-        image-clip: 0 0 144 37
-        $hover !pressed:
-          image-clip: 0 0 144 37
-        $pressed:
-          image-clip: 0 37 144 37
-        $on:
-          image-clip: 0 37 144 37
-        @onClick: modules.game_imbuing.onItemBaseType(self:getId())
-        
-      UIButton
-        id: intricateButton
-        size: 144 37
-        anchors.top: parent.top
-        anchors.left: prev.right
-        &baseImbuement: 1
-        margin-left: 11
-        image-source: /game_imbuing/new_design/images/intricate-button
-        image-clip: 0 0 144 37
-        $hover !pressed:
-          image-clip: 0 0 144 37
-        $pressed:
-          image-clip: 0 37 144 37
-        $on:
-          image-clip: 0 37 144 37
-        @onClick: modules.game_imbuing.onItemBaseType(self:getId())
-        
-      UIButton
-        id: powerfullButton
-        size: 144 37
-        anchors.top: parent.top
-        anchors.left: prev.right
-        &baseImbuement: 2
-        margin-left: 11
-        image-source: /game_imbuing/new_design/images/powerfull-button
-        image-clip: 0 0 144 37
-        $hover !pressed:
-          image-clip: 0 0 144 37
-        $pressed:
-          image-clip: 0 37 144 37
-        $on:
-          image-clip: 0 37 144 37
-        @onClick: modules.game_imbuing.onItemBaseType(self:getId())
-
-      ScrollablePanel
-        id: imbuementsList
-        height: 70
-        width: 70
-        &originalwidth: 680
-        &maxWidth: 675
-        &incrementwidth: 73
-        anchors.top: prev.bottom
-        anchors.horizontalCenter: parent.horizontalCenter
-        margin-top: 11
-        layout: 
-          type: grid
-          cell-spacing: 5
-          cell-size: 66 66
-          num-columns: 9
-          num-rows: 3
-
-      Label
-        id: imbuementsDetails
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        !text: tr('Raises your walking speed by 30. Lasts for 20h 0min while equipped.')
-        font: verdana-11px-rounded
-        color: white
-        text-auto-resize: true
-
-  Panel
-    id: imbuementReqPanel
-    height: 141
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 17
-    margin-top: 11
-    Label
-      id: title
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 2
-      !text: tr('Imbue Empty Slot with "Imbuement Name"')
-      font: verdana-11px-rounded
-      color: #AAAAAA
-      text-auto-resize: true
-    Panel
-      id: imbuementReqContent
-      anchors.fill: parent
-      margin: 27 12 10 12
-      Panel
-        id: requiredItems
-        width: 210
-        height: 90
-        anchors.top: parent.top
-        anchors.left: parent.left
-        RequiredItem
-          id: item1
-          anchors.top: parent.top
-          anchors.left: parent.left
-        RequiredItem
-          id: item2
-          anchors.top: parent.top
-          anchors.left: prev.right
-          margin-left: 6
-        RequiredItem
-          id: item3
-          anchors.top: parent.top
-          anchors.left: prev.right
-          margin-left: 6
-      
-      UIWidget
-        id: horizontalArrow
-        size: 14 25
-        anchors.left: prev.right
-        anchors.verticalCenter: requiredItems.verticalCenter
-        margin-left: 171
-        image-source: /images/ui/right-arrow
-        phantom: false
-
-      Label
-        id: itensDetails
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        !text: tr('')
-        font: verdana-11px-rounded
-        color: white
-        text-auto-resize: true
-        visible: true
-
-      UIButton
-        id: imbueApply
-        size: 128 66
-        anchors.top: requiredItems.top
-        anchors.right: parent.right
-        image-source: /game_imbuing/images/imbue_empty
-        image-clip: 0 0 128 66
-        $pressed:
-          image-clip: 0 66 128 66
-
-      FlatLabel
-        id: costPanel
-        margin-top: 3
-        anchors.left: prev.left
-        anchors.right: prev.right
-        anchors.top: prev.bottom
-        image-source: /images/ui/infoPanel
-        Label
-          id: cost
-          anchors.horizontalCenter: parent.horizontalCenter
-          anchors.top: parent.top
-          margin-right: 5
-          margin-top: 3
-          text: 200
-          text-align: center
-          font: verdana-11px-rounded
-          color: white
-          text-auto-resize: true
-        UIWidget
-          size: 9 9
-          anchors.top: cost.top
-          anchors.left: cost.right
-          margin-top: 3
-          margin-left: 2
-          image-source: /images/game/cyclopedia/icons/icon-goldcoin
+  $disabled:
+    background-color: alpha
+    border-color-top: #757575
+    border-color-left: #757575
+    border-color-right: #2b2b2b
+    border-color-bottom: #2b2b2b
 
   UIWidget
-    id: blockedPanels
-    size: 708 141
-    anchors.top: prev.top
-    anchors.left: prev.left
-    image-source: /game_imbuing/new_design/images/blocked-panel
-    visible: false
+    id: icon
+    size: 61 60
+    anchors.centerIn: parent
+    phantom: true
 
-ClearImbue < UIWidget
-  anchors.fill: parent
-  Panel
-    id: itemOrScrollPanel
-    height: 103
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 5
-    Label
-      id: title
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 2
-      !text: tr('Pick Item or Imbue a Blank Scroll')
-      font: verdana-11px-rounded
-      color: #AAAAAA
-      text-auto-resize: true
-    Panel
-      id: itemOrScrollContent
-      anchors.fill: parent
-      margin: 27 12 10 12
-      PickItemButton
-      ScrollItemButton
-
-      Panel
-        id: slots
-        size: 208 66
-        anchors.top: prev.top
-        anchors.right: parent.right
-        margin-top: -1
-        margin-right: 18
-        SlotImbuing
-          id: slot0
-          margin-right: 6
-          &slot: 0
-          anchors.right: next.left
-          @onClick: modules.game_imbuing.onItemSlot(self)
-        SlotImbuing
-          id: slot1
-          margin-right: 6
-          anchors.right: next.left
-          &slot: 1
-          phantom: false
-          @onClick: modules.game_imbuing.onItemSlot(self)
-        SlotImbuing
-          id: slot2
-          &slot: 2
-          anchors.right: parent.right
-          @onClick: modules.game_imbuing.onItemSlot(self)
-
-      UIItem
-        id: item
-        size: 64 64
-        anchors.top: prev.top
-        anchors.right: prev.left
-        priceable: false
-        virtual: true
-        phantom: true
-        draggable: false
-        margin-top: 1
-        margin-right: 22
-      Label
-        id: titleInformation
-        anchors.top: prev.top
-        anchors.right: prev.left
-        !text: tr('Item Information')
-        font: verdana-11px-rounded
-        color: white
-        text-auto-resize: true
-        margin-top: 24
-        margin-right: 22
-
-  Panel
-    id: selectedImbuementPanel
-    height: 152
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 17
-    margin-top: 11
-    Label
-      id: title
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 2
-      !text: tr('Selected Imbuement')
-      font: verdana-11px-rounded
-      color: #AAAAAA
-      text-auto-resize: true
-    Panel
-      id: selectedImbuementContent
-      anchors.fill: parent
-      margin: 27 12 9 12
-      ScrollablePanel
-        id: clearImbuementsList
-        height: 70
-        width: 70
-        &originalwidth: 680
-        anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
-        margin-top: 20
-        layout: 
-          type: grid
-          cell-spacing: 6
-          cell-size: 66 66
-          num-columns: 9
-          num-rows: 3
-
-      Label
-        id: imbuementsDetails
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        !text: tr('Raises your walking speed by 30. Lasts for 20h 0min while equipped.')
-        font: verdana-11px-rounded
-        color: white
-        text-auto-resize: true
-
-  Panel
-    id: cleanImbuePanel
-    height: 141
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 17
-    margin-top: 11
-    Label
-      id: title
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 2
-      !text: tr('Clear Imbuement "Imbuement Name"')
-      font: verdana-11px-rounded
-      color: #AAAAAA
-      text-auto-resize: true
-    Panel
-      id: imbuementReqContent
-      anchors.fill: parent
-      margin: 27 12 10 12
-      Panel
-        id: time
-        size: 279 20
-        image-source: /game_imbuing/images/imbui-timer-bg
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 34
-        margin-left: 91
-        phantom: false
-        ProgressBarSD
-          id: timeRemaining
-          size: 277 18
-          anchors.fill: parent
-          image-source: /game_imbuing/images/imbui-progress
-          margin: 1 1 1 1
-          phantom: true
-          percent: 1
-        Label
-          id: textLabel
-          anchors.top: parent.top
-          anchors.horizontalCenter: parent.horizontalCenter
-          text-align: center
-          font: verdana-11px-rounded
-          color: white
-          text-auto-resize: true
-          margin-top: 2
-          phantom: true
-
-      Label
-        id: cleanImbuementsDetails
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        font: verdana-11px-rounded
-        color: white
-        text-auto-resize: true
-
-      UIButton
-        id: clear
-        size: 128 66
-        anchors.top: parent.top
-        anchors.right: parent.right
-        image-source: /game_imbuing/images/clear
-        image-clip: 0 0 128 66
-        $pressed:
-          image-clip: 0 66 128 66
-      FlatLabel
-        id: costPanel
-        margin-top: 3
-        anchors.left: prev.left
-        anchors.right: prev.right
-        anchors.top: prev.bottom
-        image-source: /images/ui/infoPanel
-        Label
-          id: cost
-          anchors.horizontalCenter: parent.horizontalCenter
-          anchors.top: parent.top
-          margin-right: 5
-          margin-top: 3
-          text: 200
-          text-align: center
-          font: verdana-11px-rounded
-          color: white
-          text-auto-resize: true
-        UIWidget
-          size: 9 9
-          anchors.top: cost.top
-          anchors.left: cost.right
-          margin-top: 3
-          margin-left: 2
-          image-source: /images/game/cyclopedia/icons/icon-goldcoin
-
-ScrollImbue < UIWidget
-  anchors.fill: parent
-  Panel
-    id: itemOrScrollPanel
-    height: 93
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 5
-    Label
-      id: title
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 2
-      !text: tr('Pick Item or Imbue a Blank Scroll')
-      font: verdana-11px-rounded
-      color: #AAAAAA
-      text-auto-resize: true
-    Panel
-      id: itemOrScrollContent
-      anchors.fill: parent
-      margin: 22 12 10 12
-      PickItemButton
-      ScrollItemButton
-        
-      UIItem
-        id: itemScroll
-        size: 64 64
-        anchors.top: prev.top
-        anchors.right: parent.right
-        priceable: false
-        virtual: true
-        draggable: false
-        phantom: true
-        margin-top: 1
-        margin-right: 77
-
-      Label
-        id: titleScroll
-        anchors.top: prev.top
-        anchors.right: prev.left
-        !text: tr('Blank Imbuement Scroll')
-        font: verdana-11px-rounded
-        color: white
-        text-auto-resize: true
-        margin-top: 24
-        margin-right: 22
-
-  Panel
-    id: selectImbuementPanel
-    height: 314
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 17
-    margin-top: 11
-    Label
-      id: title
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 2
-      !text: tr('Select an Imbuement')
-      font: verdana-11px-rounded
-      color: #AAAAAA
-      text-auto-resize: true
-    Panel
-      id: qualityAndImbuementContent
-      anchors.fill: parent
-      margin: 22 12 9 12
-      UIButton
-        id: intricateButton
-        size: 144 37
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-left: 193
-        &baseImbuement: 1
-        image-source: /game_imbuing/new_design/images/intricate-button
-        image-clip: 0 0 144 37
-        $hover !pressed:
-          image-clip: 0 0 144 37
-        $pressed:
-          image-clip: 0 37 144 37
-        $on:
-          image-clip: 0 37 144 37
-        @onClick: modules.game_imbuing.onScrollBaseType(self:getId())
-      
-      UIButton
-        id: powerfullButton
-        size: 144 37
-        anchors.top: parent.top
-        anchors.left: prev.right
-        margin-left: 11
-        &baseImbuement: 2
-        image-source: /game_imbuing/new_design/images/powerfull-button
-        image-clip: 0 0 144 37
-        $hover !pressed:
-          image-clip: 0 0 144 37
-        $pressed:
-          image-clip: 0 37 144 37
-        $on:
-          image-clip: 0 37 144 37
-        @onClick: modules.game_imbuing.onScrollBaseType(self:getId())
-
-      ScrollablePanel
-        id: imbuementsList
-        height: 206
-        width: 680
-        anchors.top: prev.bottom
-        anchors.horizontalCenter: parent.horizontalCenter
-        margin-top: 6
-        padding-left: 25
-        layout: 
-          type: grid
-          cell-spacing: 4
-          cell-size: 66 66
-          num-columns: 9
-          num-rows: 3
-      Label
-        id: imbuementsDetails
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        !text: tr('Raises your walking speed by 30. Lasts for 20h 0min while equipped.')
-        font: verdana-11px-rounded
-        color: white
-        text-auto-resize: true
-        text-wrap: true
-
-  Panel
-    id: imbuementReqPanel
-    height: 141
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 17
-    margin-top: 11
-    Label
-      id: title
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 2
-      !text: tr('Imbue Blank Scroll with "Imbuement Name"')
-      font: verdana-11px-rounded
-      color: #AAAAAA
-      text-auto-resize: true
-    Panel
-      id: imbuementReqContent
-      anchors.fill: parent
-      margin: 27 12 10 12
-      Panel
-        id: requiredItems
-        width: 280
-        height: 90
-        anchors.top: parent.top
-        anchors.left: parent.left
-        RequiredItem
-          id: item1
-          anchors.top: parent.top
-          anchors.left: parent.left
-        RequiredItem
-          id: item2
-          anchors.top: parent.top
-          anchors.left: prev.right
-          margin-left: 6
-        RequiredItem
-          id: item3
-          anchors.top: parent.top
-          anchors.left: prev.right
-          margin-left: 6
-        RequiredItem
-          id: item4
-          anchors.top: parent.top
-          anchors.left: prev.right
-          margin-left: 6
-      
-      UIWidget
-        id: horizontalArrow
-        size: 14 25
-        anchors.left: prev.right
-        anchors.verticalCenter: requiredItems.verticalCenter
-        margin-left: 171
-        image-source: /images/ui/right-arrow
-        phantom: false
-
-      Label
-        id: itensDetails
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        !text: tr('')
-        font: verdana-11px-rounded
-        color: white
-        text-auto-resize: true
-        visible: true
-
-      UIButton
-        id: imbuescrollApply
-        size: 128 66
-        anchors.top: requiredItems.top
-        anchors.right: parent.right
-        image-source: /game_imbuing/images/imbue_empty
-        image-clip: 0 0 128 66
-        $pressed:
-          image-clip: 0 0 128 66
-
-      FlatLabel
-        id: costPanel
-        margin-top: 3
-        anchors.left: prev.left
-        anchors.right: prev.right
-        anchors.top: prev.bottom
-        image-source: /images/ui/infoPanel
-        Label
-          id: cost
-          anchors.horizontalCenter: parent.horizontalCenter
-          anchors.top: parent.top
-          margin-right: 5
-          margin-top: 3
-          text: 200
-          text-align: center
-          font: verdana-11px-rounded
-          color: white
-          text-auto-resize: true
-        UIWidget
-          size: 9 9
-          anchors.top: cost.top
-          anchors.left: cost.right
-          margin-top: 3
-          margin-left: 2
-          image-source: /images/game/cyclopedia/icons/icon-goldcoin
+ImbuingActionCost < ImbuingCost
+  width: 128
+  anchors.top: parent.top
+  anchors.right: parent.right
+  margin-top: 95
+  margin-right: 12
 
 NewMainWindow
   id: imbuingWindow
   !text: tr('Imbuement Shrine')
-  size: 740 640
+  size: 698 390
+  padding-top: 0
+  padding-left: 0
+  padding-right: 0
+  padding-bottom: 0
   @onEscape: modules.game_imbuing.close()
-  Panel
-    id: contentPanel
-    anchors.fill: parent
-    margin: 12 12 12 12
 
-    SelectItemOrScroll
-      id: selectItemOrScroll
-      main-window-size: 740 388
-      visible: true
+  ImbuingPanel
+    id: pickPanel
+    height: 93
+    margin-top: 30
 
-    ScrollImbue
-      id: scrollImbue
-      main-window-size: 740 655
-      visible: false
-
-    SelectImbue
-      id: selectImbue
-      main-window-size: 740 528
-      visible: false
-    
-    ClearImbue
-      id: clearImbue
-      main-window-size: 740 502
-      visible: false
-
-    HorizontalSeparator
-      id: bottomSep
+    PickItemButton
+      id: pickItem
+      anchors.top: parent.top
       anchors.left: parent.left
+      margin-left: 12
+      margin-top: 22
+
+    ImbueScrollButton
+      id: imbueScroll
+      anchors.top: pickItem.top
+      anchors.left: pickItem.right
+      margin-left: 6
+
+    UIWidget
+      id: slots
+      height: 66
+      anchors.top: pickItem.top
       anchors.right: parent.right
-      anchors.bottom: close.top
-      margin-bottom: 11
-    Button
-      id: close
-      !text: tr('Close')
-      size: 43 20
+      margin-top: -1
+
+    UIItem
+      id: item
+      size: 64 64
+      anchors.top: pickItem.top
       anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      @onClick: modules.game_imbuing.close()
-    Panel
-      id: gold
-      size: 160 20
-      anchors.left: parent.left
-      anchors.bottom: parent.bottom
-      image-source: /images/game/prey/balanceBg
+      virtual: true
+      phantom: false
+
       UIWidget
-        id: goldIcon
+        id: tier
+        size: 18 16
         anchors.top: parent.top
         anchors.right: parent.right
-        margin-top: 6
-        margin-right: 3
-        image-source: /images/game/prey/prey_gold
+        visible: false
+        phantom: true
+
+    ImbuingText
+      id: itemName
+      anchors.verticalCenter: item.verticalCenter
+      anchors.right: item.left
+      anchors.left: imbueScroll.right
+      margin-left: 8
+      margin-right: 22
+      text-align: right
+      text-wrap: true
+      height: 40
+
+  // Initial state: nothing picked yet.
+  ImbuingBlockedPanel
+    id: blockedTitlePanel
+    height: 47
+    margin-top: 133
+
+  ImbuingPanel
+    id: selectionPanel
+    height: 177
+    margin-top: 143
+
+    ImbuingTierButton
+      id: tier1
+    ImbuingTierButton
+      id: tier2
+    ImbuingTierButton
+      id: tier3
+
+    UIWidget
+      id: list
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+
+    ImbuingText
+      id: description
+      height: 28
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-left: 12
+      margin-right: 12
+      margin-bottom: 2
+      text-align: left
+      text-wrap: true
+
+  ImbuingPanel
+    id: imbuePanel
+    height: 141
+    margin-top: 330
+
+    UIWidget
+      id: sources
+      height: 88
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 27
+
+    UIWidget
+      id: arrow
+      size: 14 25
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 59
+      image-source: /game_imbuing/new_design/images/icon-arrow-rightlarge
+      phantom: true
+
+    ImbuingActionButton
+      id: apply
+
+    ImbuingActionCost
+      id: cost
+
+    ImbuingText
+      id: hint
+      height: 24
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-left: 12
+      margin-right: 12
+      margin-bottom: 2
+      text-wrap: true
+
+  ImbuingPanel
+    id: clearPanel
+    height: 141
+    margin-top: 330
+
+    ImbuingText
+      anchors.top: parent.top
+      anchors.left: timeBar.left
+      anchors.right: timeBar.right
+      margin-top: 34
+      height: 14
+      text-align: center
+      !text: tr('Time Remaining')
+
+    UIWidget
+      id: timeBar
+      size: 279 20
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 52
+      margin-left: 124
+      image-source: /game_imbuing/images/imbui-timer-bg
+
       UIWidget
-        id: gold
+        id: fill
+        height: 18
+        width: 0
         anchors.top: parent.top
-        anchors.right: prev.left
         anchors.left: parent.left
-        margin-top: 3
-        margin-right: 2
-        text-align: right
-        text: 0
-        font: verdana-11px-rounded
-        color: white
-        text-auto-resize: true
+        margin: 1
+        image-source: /game_imbuing/images/imbui-progress
+        phantom: true
+
+      ImbuingText
+        id: value
+        anchors.fill: parent
+        text-align: center
+
+    ImbuingActionButton
+      id: clear
+
+    ImbuingActionCost
+      id: cost
+
+    ImbuingText
+      id: hint
+      height: 24
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-left: 12
+      margin-right: 12
+      margin-bottom: 2
+      text-wrap: true
+
+  ImbuingBlockedPanel
+    id: blockedPanel
+    height: 141
+    margin-top: 190
+
+  HorizontalSeparator
+    id: separator
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 15
+    margin-right: 15
+    margin-bottom: 46
+
+  ImbuingCost
+    id: gold
+    width: 104
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    margin-left: 15
+    margin-bottom: 16
+
+  Button
+    id: close
+    !text: tr('Close')
+    size: 43 20
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 15
+    margin-bottom: 16
+    @onClick: modules.game_imbuing.close()

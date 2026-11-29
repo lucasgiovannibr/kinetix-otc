@@ -82,9 +82,7 @@ local function onImbuementScroll(...)
 end
 
 local function onResourcesBalanceChange(...)
-    if activeDesignName == 'old' and not isModernImbuementWindow() then
-        return callActive('onResourcesBalanceChange', ...)
-    end
+    return callActive('onResourcesBalanceChange', ...)
 end
 
 local function onCloseImbuementWindow()
