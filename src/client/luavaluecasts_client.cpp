@@ -626,6 +626,8 @@ int push_luavalue(const HomeOffer& homeOffer) {
     g_lua.setField("price");
     g_lua.pushInteger(homeOffer.coinType);
     g_lua.setField("coinType");
+    g_lua.pushBoolean(homeOffer.disabled);
+    g_lua.setField("disabled");
     g_lua.pushInteger(homeOffer.disabledReasonIndex);
     g_lua.setField("disabledReasonIndex");
     g_lua.pushInteger(homeOffer.unknownByte2);

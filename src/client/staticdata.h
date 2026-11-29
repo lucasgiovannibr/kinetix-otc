@@ -442,7 +442,8 @@ struct HomeOffer
     uint16_t unknownU16;
     uint32_t price;
     uint8_t coinType;
-    uint16_t disabledReasonIndex;
+    bool disabled{ false };
+    uint16_t disabledReasonIndex{ 0 };
     uint8_t unknownByte2;
     uint8_t type;
     std::string icon;

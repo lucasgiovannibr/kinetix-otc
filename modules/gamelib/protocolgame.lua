@@ -7,8 +7,8 @@ local maxPacketSize = 65000
 function ProtocolGame:onOpcode(opcode, msg)
     for i, callback in pairs(opcodeCallbacks) do
         if i == opcode then
-            callback(self, msg)
-            return true
+            -- a handler returns false to leave the packet to the engine (without reading it)
+            return callback(self, msg) ~= false
         end
     end
     return false

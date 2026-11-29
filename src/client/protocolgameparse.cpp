@@ -1100,6 +1100,7 @@ void ProtocolGame::parseStoreOffers(const InputMessagePtr& msg)
 
                 const uint8_t hasDisabledReason = msg->getU8();
                 if (hasDisabledReason == 1) {
+                    offer.disabled = true;
                     msg->skipBytes(1);
                     if (g_game.getClientVersion() >= 1300) {
                         offer.disabledReasonIndex = msg->getU16();
@@ -2314,11 +2315,12 @@ void ProtocolGame::setCreatureVocation(const InputMessagePtr& msg, const uint32_
     const uint8_t vocationId = msg->getU8();
 
     const auto& creature = g_map.getCreatureById(creatureId);
-    if (!creature) {
+    if (!creature || creature->getVocation() == vocationId) {
         return;
     }
 
     creature->setVocation(vocationId);
+    creature->callLuaField("onCreatureVocationChange", vocationId);
 }
 
 void ProtocolGame::addCreatureIcon(const InputMessagePtr& msg, const uint32_t creatureId) const
@@ -2379,8 +2381,20 @@ void ProtocolGame::parseCreatureData(const InputMessagePtr& msg)
         case 0: // creature update
             getCreature(msg);
             break;
-        case 11: // creature mana percent
-        case 12: // creature show status
+        case 11: { // creature mana percent
+            const uint8_t manaPercent = msg->getU8();
+            if (creature) {
+                creature->setManaPercent(manaPercent);
+            }
+            break;
+        }
+        case 12: { // creature show status (party list)
+            const bool showStatus = msg->getU8() != 0;
+            if (creature) {
+                creature->callLuaField("onPartyShowStatusChange", showStatus);
+            }
+            break;
+        }
         case 13: // player vocation
             setCreatureVocation(msg, creatureId);
             break;
@@ -3885,7 +3899,16 @@ void ProtocolGame::parseCreaturesMark(const InputMessagePtr& msg)
 void ProtocolGame::parseCreatureType(const InputMessagePtr& msg)
 {
     const uint32_t creatureId = msg->getU32();
-    const uint8_t type = msg->getU8();
+    uint8_t type = msg->getU8();
+
+    // summons also carry the master id; read it even if the creature is unknown
+    uint32_t masterId = 0;
+    if (g_game.getClientVersion() >= 1281 && type == Proto::CreatureTypeSummonOwn) {
+        masterId = msg->getU32();
+        if (m_localPlayer->getId() != masterId) {
+            type = Proto::CreatureTypeSummonOther;
+        }
+    }
 
     const auto& creature = g_map.getCreatureById(creatureId);
     if (!creature) {
@@ -3893,6 +3916,7 @@ void ProtocolGame::parseCreatureType(const InputMessagePtr& msg)
         return;
     }
 
+    creature->setMasterId(masterId); // before setType, which notifies Lua
     creature->setType(type);
 }
 

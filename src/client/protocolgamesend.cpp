@@ -1676,7 +1676,10 @@ void ProtocolGame::sendHighscoreInfo(const uint8_t action, const uint8_t categor
     msg->addString(world);
     msg->addU8(worldType);
     msg->addU8(battlEye);
-    msg->addU16(page);
+    // only the list of entries (action 0) has a page; asking for the own rank (1) the server answers
+    // with the page where the character is, and would read these bytes as the lines per page
+    if (action == 0)
+        msg->addU16(page);
     msg->addU8(totalPages);
     send(msg);
 }

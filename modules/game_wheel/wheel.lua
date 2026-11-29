@@ -310,11 +310,12 @@ function toggleTabBarButtons(selectedButtonId)
 end
 
 function onResourceBalance()
+  -- no value here: returning true would stop the signal and no module connected later would get it
   if not wheelWindow:isVisible() then
-    return true
+    return
   end
   local player = g_game.getLocalPlayer()
-  
+
   local bankMoney = player:getResourceBalance(ResourceTypes.BANK_BALANCE)
   local characterMoney = player:getResourceBalance(ResourceTypes.GOLD_EQUIPPED)
   local lesserFragment = player:getResourceBalance(ResourceTypes.LESSER_FRAGMENT)
