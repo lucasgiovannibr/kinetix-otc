@@ -4,7 +4,8 @@
 -- updater
 Services = {
     --updater = "http://localhost/api/updater.php", --./updater
-    --status = "http://localhost/login.php", --./client_entergame | ./client_topmenu
+    status = "http://127.0.0.1:8000/api/login", --./client_entergame | ./client_topmenu
+    hints = "http://127.0.0.1:8000/hints.json", --./client_bottommenu, left window of the login screen
     --websites = "http://localhost/?subtopic=accountmanagement", --./client_entergame "Forgot password and/or email"
     --createAccount = "http://localhost/clientcreateaccount.php", --./client_entergame -- createAccount.lua
     --getCoinsUrl = "http://localhost/?subtopic=shop&step=terms", --./game_market
@@ -73,9 +74,9 @@ if ENABLE_SERVERS then
         -- @field httpLogin Enables HTTP-based login on the server
         -- @field useAuthenticator Enables additional authentication layer
         --
-        ["http://127.0.0.1/login.php"] = {
-            port = 80,
-            protocol = 1525,
+        ["http://127.0.0.1:8000/api/login"] = {
+            port = 7175,
+            protocol = 1511,
             httpLogin = true,
             useAuthenticator = false
         },
