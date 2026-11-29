@@ -199,12 +199,75 @@ ForgeController.baseSelected = {
     imagePath = nil,
     rarityClipObject = nil,
     count = 0,
-    countLabel = "0 / 1",
+    countLabel = "0/1",
     key = "",
     targetTier = 0
 }
 
 function ForgeController:onInit()
+    g_ui.importStyle('forge_values')
+end
+
+-- The value boxes of forge_values.otui. The color goes with the value (first byte 1: red, 2: grey)
+-- because the color inherited from the CSS would override one bound in the HTML.
+local RED_MARK = ""
+local GREY_MARK = ""
+-- scheduleEvent holds callbacks weakly: kept here until they run
+local pendingPlacements = {}
+
+function ForgeController:forgeValue(value, colorType)
+    local red = self:getColor(colorType) == Helpers.red
+    -- marked in both colors: the bound text then differs from the shown one and every change reaches the box
+    return (red and RED_MARK or GREY_MARK) .. tostring(value)
+end
+
+-- text and icon side by side in the middle of a value box
+local function placeForgeValue(widget)
+    widget:setColor(widget.forgeRed and Helpers.red or Helpers.grey)
+    local iconWidth = widget:getIconClip().width
+    if iconWidth <= 0 then
+        return
+    end
+    if widget:getStyleName():find('Balance$') then
+        -- the balances end next to their icon, at the right side of the box
+        widget:setTextOffset({ x = -(iconWidth + 4), y = 2 })
+        widget:setIconOffset({ x = math.floor(widget:getWidth() / 2) - math.ceil(iconWidth / 2) - 2, y = 0 })
+        return
+    end
+    widget:setTextOffset({ x = -math.floor((iconWidth + 2) / 2), y = 1 })
+    widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2) + 1, y = 0 })
+end
+
+function layoutForgeValue(widget)
+    local text = widget:getText()
+    local mark = text:sub(1, 1)
+    if mark == RED_MARK or mark == GREY_MARK then
+        widget.marked = true
+        widget.markedRed = mark == RED_MARK
+        widget:setText(text:sub(2))
+        return
+    end
+    if widget.lastText ~= text or widget.marked then
+        widget.forgeRed = widget.markedRed == true
+        widget.marked = false
+        widget.markedRed = false
+        widget.lastText = text
+    end
+    placeForgeValue(widget)
+    -- the icon is loaded, the box gets its size and the CSS its color only after this: place it again then
+    if not widget.placePending then
+        widget.placePending = true
+        local callback
+        callback = function()
+            pendingPlacements[callback] = nil
+            widget.placePending = false
+            if not widget:isDestroyed() then
+                placeForgeValue(widget)
+            end
+        end
+        pendingPlacements[callback] = true
+        scheduleEvent(callback, 50)
+    end
 end
 
 function ForgeController:terminate()
@@ -578,7 +641,7 @@ ForgeController.fusion = {
     isConvergence = false,
     title = "Further Items Needed For Fusion",
 
-    clip = { x = 0, y = 0, width = 116, height = 34 },
+    clip = { x = 0, y = 0, width = 118, height = 36 },
     items = {},
     selected = cloneValue(ForgeController.baseSelected),
     selectedTarget = cloneValue(ForgeController.baseSelected),
@@ -619,7 +682,7 @@ end
 function ForgeController:toggleFusionMenu()
     self:resetTabsClip()
     self.currentTab = 'fusion'
-    self.fusion.clip = { x = 0, y = 34, width = 116, height = 34 }
+    self.fusion.clip = { x = 0, y = 36, width = 118, height = 36 }
 end
 
 -- TRANSFER MENU
@@ -634,7 +697,7 @@ ForgeController.transfer = {
     dustLabel = 100,
     exaltedCoresLabel = "???",
     necessaryExaltedCores = 0,
-    clip = { x = 0, y = 0, width = 116, height = 34 },
+    clip = { x = 0, y = 0, width = 116, height = 36 },
     isConvergence = false,
     items = {
         donors = {},
@@ -655,7 +718,7 @@ ForgeController.transfer = {
 function ForgeController:toggleTransferMenu()
     self:resetTabsClip()
     self.currentTab = 'transfer'
-    self.transfer.clip = { x = 0, y = 34, width = 116, height = 34 }
+    self.transfer.clip = { x = 0, y = 36, width = 116, height = 36 }
 end
 
 local function handleFusionItems(data)
@@ -673,7 +736,7 @@ local function handleFusionItems(data)
             item.rarityClipObject = rarityClipObject
         end
 
-        item.countLabel = string.format("%d / %d", item.count, 1)
+        item.countLabel = string.format("%d/%d", item.count, 1)
         table.insert(currentList, item)
     end
 
@@ -857,7 +920,7 @@ local function handleTransferItems(data)
                     item.imagePath = imagePath
                     item.rarityClipObject = rarityClipObject
                 end
-                item.countLabel = string.format("%d / %d", item.count, 1)
+                item.countLabel = string.format("%d/%d", item.count, 1)
                 table.insert(currentList[transferType], item)
             end
         end
@@ -1114,7 +1177,7 @@ ForgeController.conversion = {
     disableDustConversion = true,
     disableSliverConversion = true,
     disableIncreaseDustLimit = true,
-    clip = { x = 0, y = 0, width = 118, height = 34 },
+    clip = { x = 0, y = 0, width = 118, height = 36 },
     types = {
         DUST2SLIVER = 2,
         SLIVER2CORE = 3,
@@ -1134,9 +1197,13 @@ function ForgeController.conversion.handleButtons()
         dustMax)
     if dustMax >= ForgeController.conversion.dustCap then
         ForgeController.conversion.dustMaxLabel = "Maximum Reached"
+        ForgeController.conversion.dustMaxFrom = nil
         ForgeController.conversion.disableIncreaseDustLimit = true
     else
-        ForgeController.conversion.dustMaxLabel = string.format("Raise limit from\n%d to %d", dustMax, dustMax + 1)
+        -- the two values go on their own line, each followed by the dust icon
+        ForgeController.conversion.dustMaxLabel = "Raise limit from"
+        ForgeController.conversion.dustMaxFrom = tostring(dustMax)
+        ForgeController.conversion.dustMaxTo = "to " .. (dustMax + 1)
     end
 end
 
@@ -1182,16 +1249,18 @@ function ForgeController.conversion.toggle(conversionType)
 end
 
 function ForgeController:resetTabsClip()
-    self.fusion.clip = { x = 0, y = 0, width = 116, height = 34 }
-    self.transfer.clip = { x = 0, y = 0, width = 116, height = 34 }
-    self.conversion.clip = { x = 0, y = 0, width = 116, height = 34 }
-    self.history.clip = { x = 0, y = 0, width = 118, height = 34 }
+    -- each tab starts with its default text
+    self.description = ""
+    self.fusion.clip = { x = 0, y = 0, width = 118, height = 36 }
+    self.transfer.clip = { x = 0, y = 0, width = 116, height = 36 }
+    self.conversion.clip = { x = 0, y = 0, width = 116, height = 36 }
+    self.history.clip = { x = 0, y = 0, width = 118, height = 36 }
 end
 
 function ForgeController:toggleConversionMenu()
     self:resetTabsClip()
     self.currentTab = 'conversion'
-    self.conversion.clip = { x = 0, y = 34, width = 116, height = 34 }
+    self.conversion.clip = { x = 0, y = 36, width = 116, height = 36 }
 end
 
 -- CONVERSION MENU
@@ -1203,13 +1272,13 @@ ForgeController.history = {
     showPreviousButton = false,
     showNextButton = false,
     list = {},
-    clip = { x = 0, y = 0, width = 118, height = 34 }
+    clip = { x = 0, y = 0, width = 118, height = 36 }
 }
 function ForgeController:toggleHistoryMenu()
     self:resetTabsClip()
     self.currentTab = 'history'
     g_game.sendForgeBrowseHistoryRequest(0)
-    self.history.clip = { x = 0, y = 34, width = 118, height = 34 }
+    self.history.clip = { x = 0, y = 36, width = 118, height = 36 }
 end
 
 local historyActionLabels = {

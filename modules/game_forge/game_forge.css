@@ -1,10 +1,13 @@
 .forge-window {
   position: relative;
-  width: 470px;
-  height: 405px;
+  width: 468px;
+  height: 383px;
+  font: Verdana Bold-11px;
+  --text-offset: 0 2;
 }
 
 .tabs {
+  margin-top: -7px;
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
@@ -15,18 +18,18 @@
 
 .tabs-img {
   width: 116px;
-  height: 34px;
+  height: 36px;
 }
 
 .tabs-img-history {
   width: 118px;
-  height: 34px;
+  height: 36px;
 }
 
 .content {
-  width: 465px;
-  height: 320px;
-  margin-top: 8px;
+  width: 468px;
+  height: 312px;
+  margin-top: 6px;
   color: #c0c0c0;
 }
 
@@ -67,12 +70,16 @@
 
 /* FUSION MENU */
 .fusion-buttons-container {
-  margin-left: 8px;
+  margin-left: 4px;
   width: 140px;
+  min-width: 140px;
   height: 90px;
 }
 .fusion-buttons-improve {
-  padding: 3px 5px !important;
+  padding: 8px 5px 0 5px !important;
+  --text-offset: 0 7;
+  font: cipsoftFont;
+  width: 108px;
   --image-source: "/modules/game_forge/images/button";
   --image-size: 107 21;
   --image-border: 3;
@@ -86,10 +93,11 @@
   gap: 0;
 
 }
-.fusion-text-chance {
-  margin-left: 60px;
+.fusion-buttons-text-container .fusion-text-chance {
+  text-align: right;
   color: #d33c3c;
 }
+
 .fusion-text-chance-cost {
   --image-source: "/modules/game_forge/images/cardBg";
   --image-size: 25 20;
@@ -105,25 +113,38 @@
 
 /* TRANSFER MENU */
 .transfer-container {
-  height: 310px;
-  width: 465px;
+  height: 314px;
+  width: 468px;
 }
 .transfer-select-container {
   --image-source: "/modules/game_forge/images/window-upper";
-  --image-size: 466 115;
+  --image-size: 468 111;
   --image-border: 30;
   position: relative;
   padding-top: 20px;
-  height: 115px;
-  width: 465px;
+  height: 107px;
+  width: 468px;
 }
+/* the second panel is taller than the first; image-size is what sets the height drawn */
+.transfer-select-lower {
+  --image-source: "/modules/game_forge/images/window-upper";
+  --image-size: 468 116;
+  --image-border: 30;
+  position: relative;
+  padding-top: 20px;
+  margin-top: 9px;
+  height: 127px;
+  width: 468px;
+}
+
 .transfer-header {
   position: absolute;
-  top: 2;
+  top: 1;
   text-align: center;
-  left: 0;
+  left: -1;
   right: 0;
-  width: 465px;
+  width: 468px;
+  color: #909090;
 }
 .transfer-select-wrapper {
   display: flex;
@@ -133,32 +154,47 @@
   justify-content: flex-start;
   gap: 0;
 
-  margin-left: 8px;
-  margin-top: 4px;
+  margin-left: 7px;
+  margin-top: 2px;
 }
 .transfer-select-donnor-container {
-  --image-border: 1;
   display: block;
-  --image-source: "/modules/game_forge/images/scrollarea";
-  --image-size: 155 80;
-  width: 155px;
-  height: 80px;
+  width: 161px;
+  height: 82px;
   overflow: scroll;
   padding: 2px;
+  flex-shrink: 0;
+  background-color: #404040;
+  --border-width-top: 1;
+  --border-color-top: #1a1a1a;
+  --border-width-left: 1;
+  --border-color-left: #1a1a1a;
+  --border-width-bottom: 1;
+  --border-color-bottom: #747474;
+  --border-width-right: 1;
+  --border-color-right: #747474;
+}
+/* each list of the transfer has its own box, so that its scrollbar stays inside it */
+.transfer-list-box {
+  width: 165px;
+  height: 82px;
+  flex-shrink: 0;
 }
 .transfer-select-donnor-center {
-  width: 133px;
+  width: 124px;
+  flex-shrink: 0;
 }
 .transfer-select-arrows-container {
-  padding-left: 35px;
-  padding-top: 20px;
-  width: 115px;
+  padding-left: 24px;
+  padding-top: 19px;
+  width: 101px;
   height: 50px;
 }
 .transfer-select-convergence {
-  padding-left: 8px;
-  margin-top: 15px;
-  width: 100px;
+  padding-left: 0px;
+  margin-top: 19px;
+  width: 125px;
+  margin-left: -1px;
 }
 .transfer-requirements-wrapper {
   display: flex;
@@ -167,19 +203,20 @@
   align-items: stretch;
   justify-content: flex-start;
   gap: 0;
-  padding-left: 8px;
+  padding-left: 7px;
   padding-top: 2px;
 
 }
 .transfer-requirement-item-container {
   width: 66px;
-  height: 66px;
+  height: 90px;
 }
 .transfer-requirement {
   --image-source: "/images/ui/item66";
   --image-size: 66 66;
   width: 66px;
-  height: 66px;
+  height: 69px;
+  margin-top: -1px;
 }
 .transfer-requirement UIItem {
   width: 64px;
@@ -198,7 +235,7 @@
 }
 .transfer-requirement-arrow {
   height: 90px;
-  width: 110px;
+  width: 118px;
   text-align: center;
   align-items: center;
 }
@@ -207,7 +244,7 @@
   width: 128px;
 }
 .transfer-button {
-  height: 65px;
+  height: 69px;
   width: 128px;
   --image-source: "/modules/game_forge/images/bigger-button";
   --image-size: 128 66;
@@ -216,12 +253,14 @@
   height: 66px;
   text-align: center;
   align-items: center;
+  margin-top: -1px;
 }
 .transfer-button:pressed {
   --image-clip: 0 66 128 66;
 }
 .transfer-button:disabled {
-  opacity: 0.5;
+  opacity: 0.7;
+  --image-source: "/modules/game_forge/images/bigger-button-disabled";
 }
 .transfer-button-items {
   display: flex;
@@ -233,13 +272,13 @@
 
 }
 .transfer-description {
-  --image-size: 465 75;
+  --image-size: 468 74;
   height: 75px;
   --image-source: "/images/ui/2pixel_up_frame_borderimage";
   --image-border: 3;
-  margin-top: 10px;
+  margin-top: -5px;
   text-align: left;
-  padding: 4px;
+  padding: 6px;
 }
 
 /* TRANSFER MENU */
@@ -247,7 +286,7 @@
 /* CONVERSION MENU */
 .conversion-container {
   height: 310px;
-  width: 465px;
+  width: 468px;
 }
 .conversion-wrapper {
   display: flex;
@@ -260,21 +299,35 @@
 }
 .conversion-column {
   width: 151px;
-  height: 252px;
+  height: 254px;
   text-align: center;
   position: relative;
 }
 .conversion-column-img {
-  --image-size: 151 235;
-  --image-source: "/modules/game_forge/images/conversion-column";
+  --image-size: 151 238;
+  --image-source: "/modules/game_forge/images/conversion-body";
   text-align: center;
   --image-border: 2;
 }
+/* the first and the last column are 1px wider, as in the reference */
+.conversion-column-wide {
+  width: 152px;
+}
+.conversion-column-wide .conversion-column-header {
+  width: 152px;
+  --image-size: 152 17;
+}
+.conversion-column-wide .conversion-column-img {
+  --image-size: 152 238;
+}
+.conversion-column-header p {
+  color: #909090;
+}
 .conversion-column-header {
-  --image-source: "/modules/game_forge/images/conversion-column-header";
+  --image-source: "/modules/game_forge/images/conversion-header-line";
   width: 151px;
-  height: 18px;
-  --image-size: 151 18;
+  height: 17px;
+  --image-size: 151 17;
   text-align: center;
   align-items: center;
   --image-border: 2;
@@ -286,8 +339,8 @@
   height: 66px;
   text-align: center;
   align-items: center;
-  margin-left: 45px;
-  margin-top: 8px;
+  margin-left: 44px;
+  margin-top: 10px;
 }
 .conversion-column-item-container UIItem {
   width: 64px;
@@ -304,13 +357,14 @@
   margin-top: 2px;
 }
 .conversion-column-item-conversion-button {
+  position: relative;
   --image-source: "/modules/game_forge/images/bigger-button";
   --image-size: 83 66;
   --image-clip: 0 0 128 66;
   width: 83px;
   height: 66px;
-  margin-left: 33px;
-  margin-top: 20px;
+  margin-left: 35px;
+  margin-top: 10px;
   --image-border: 3;
 }
 .conversion-column-item-conversion-button UIItem {
@@ -320,36 +374,27 @@
 .conversion-column-item-conversion-button:pressed {
   --image-clip: 0 66 128 66;
 }
-.conversion-column-item-conversion-button:disabled {
-  opacity: 0.5;
-}
 .conversion-column-item-increase-button {
   --image-source: "/modules/game_forge/images/bigger-button";
   --image-size: 128 66;
   text-align: center;
   align-items: center;
   --image-clip: 0 0 128 66;
-  margin-top: 20px;
+  margin-top: 10px;
   height: 66px;
   width: 128px;
-  margin-left: 11px;
+  margin-left: 13px;
+  position: relative;
 }
 .conversion-column-item-increase-button:pressed {
   --image-clip: 0 66 128 66;
 }
-.conversion-column-item-increase-button UIItem {
-  width: 64px;
-  height: 64px;
-}
-.conversion-column-item-increase-button:disabled {
-  opacity: 0.5;
-}
 .description {
-  --image-size: 465 50;
-  height: 50px;
+  --image-size: 468 53;
+  height: 53px;
   --image-source: "/images/ui/2pixel_up_frame_borderimage";
   --image-border: 3;
-  margin-top: 10px;
+  margin-top: 6px;
   color: #c0c0c0;
   text-align: left;
   padding: 4px;
@@ -358,9 +403,9 @@
 
 /* HISTORY MENU */
 .history-container {
-  height: 290px;
+  height: 288px;
   background-color: #404040;
-  width: 465px;
+  width: 468px;
   --border-width-top: 1;
   --border-color-top: black;
   --border-width-left: 1;
@@ -371,7 +416,14 @@
   --border-color-right: #747474;
 }
 
+.history-table th {
+  --border-width-right: 1;
+  --border-color-right: #747474;
+  padding-left: 0;
+}
+
 .history-list {
+  overflow: scroll;
   height: 100%;
   width: 100%;
   max-height: 290px;
@@ -439,7 +491,8 @@
   text-align: center;
 }
 .base-dust-resource-bg {
-  width: 80px;
+  --image-source: "/modules/game_forge/images/balanceBg";
+  width: 130px;
   height: 20px;
 }
 
@@ -449,7 +502,7 @@
   flex-wrap: nowrap;
   align-items: stretch;
   height: 20px;
-  margin-left: 8px;
+  margin-left: 0;
   justify-content: space-between;
   gap: 0;
 }
@@ -462,19 +515,137 @@
   justify-content: flex-start;
   gap: 0;
   height: 20px;
-}
-
-.footer-content img {
-  margin-left: 4px;
+  width: 379px;
 }
 
 .close-btn {
-  padding: 3px 10px !important;
+  font: cipsoftFont;
+  color: #ffffff;
+  width: 43px;
+  min-width: 43px;
+  max-width: 43px;
+  height: 20px;
+  padding: 7px 5px 0 5px !important;
   margin-left: auto;
+  --text-offset: 0 7;
 }
 
-.close-btn:pressed {
-  padding: 3px 10px !important;
+/* what cannot be used is covered by a checker, as in the official client */
+.forge-dither {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  --image-source: "/images/ui/ditherpattern";
+  --image-repeated: true;
+  --phantom: true;
+}
+
+.default-text {
+  height: 16px;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+}
+
+.default-text img {
+  margin-left: 8px;
+  margin-top: 2px;
+}
+
+/* conversion results: text followed by the icon of what it makes */
+ForgeDustPair {
+  width: 128px;
+  height: 66px;
+}
+
+.conversion-result {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: center;
+  height: 13px;
+  width: 151px;
+}
+
+.conversion-result img {
+  margin-left: 4px;
+  margin-top: 2px;
+}
+
+/* value boxes (forge_values.otui): the layout engine ignores the size and alignment of the style */
+ForgeValue {
+  width: 66px;
+  min-width: 66px;
+  height: 20px;
+  --text-align: center;
+}
+
+ForgeDustValue {
+  width: 66px;
+  min-width: 66px;
+  height: 20px;
+  --text-align: center;
+}
+
+ForgeCoreValue {
+  width: 66px;
+  min-width: 66px;
+  height: 20px;
+  --text-align: center;
+}
+
+ForgeSliverValue {
+  width: 66px;
+  min-width: 66px;
+  height: 20px;
+  --text-align: center;
+}
+
+ForgeCoreCost {
+  width: 25px;
+  min-width: 25px;
+  height: 20px;
+  --text-align: center;
+}
+
+ForgePrice {
+  width: 128px;
+  min-width: 128px;
+  height: 20px;
+  --text-align: center;
+}
+
+ForgeGoldBalance {
+  width: 130px;
+  min-width: 130px;
+  height: 20px;
+  --text-align: right;
+}
+
+ForgeDustBalance {
+  width: 130px;
+  min-width: 130px;
+  height: 20px;
+  --text-align: right;
+}
+
+ForgeSliverBalance {
+  width: 52px;
+  min-width: 52px;
+  height: 20px;
+  --text-align: right;
+}
+
+ForgeCoreBalance {
+  width: 52px;
+  min-width: 52px;
+  height: 20px;
+  --text-align: right;
+}
+
+/* lines of the default text of the transfer, 13px apart as in the reference */
+.default-line {
+  height: 13px;
 }
 
 .result-window {

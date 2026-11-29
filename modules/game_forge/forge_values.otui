@@ -1,0 +1,82 @@
+// Value boxes of the Exaltation Forge. The HTML engine does not lay a text and an icon side by side
+// once the value changes, so each box is one widget: layoutForgeValue keeps the icon after the text.
+ForgeValue < UIWidget
+  size: 66 20
+  image-source: /modules/game_forge/images/info-bg
+  image-border: 3
+  font: Verdana Bold-11px
+  // no color here: it would override the one bound in the HTML
+  text-align: center
+  text-offset: 0 1
+  @onTextChange: modules.game_forge.layoutForgeValue(self)
+  @onGeometryChange: modules.game_forge.layoutForgeValue(self)
+
+ForgeDustValue < ForgeValue
+  icon: /modules/game_forge/images/icon-currency-dust
+
+ForgeCoreValue < ForgeValue
+  icon: /modules/game_forge/images/icon-currency-exaltedcore
+
+ForgeCoreCost < ForgeCoreValue
+  size: 25 20
+  image-source: /modules/game_forge/images/cardBg
+
+ForgeSliverValue < ForgeValue
+  icon: /modules/game_forge/images/icon-currency-sliver
+
+ForgePrice < ForgeValue
+  size: 128 20
+  image-source: /modules/game_forge/images/balanceBg
+  icon: /images/game/prey/prey_gold
+
+// balances of the footer: they end next to their icon, on the right
+ForgeBalance < UIWidget
+  size: 130 20
+  image-source: /modules/game_forge/images/balanceBg
+  image-border: 3
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: right
+  @onTextChange: modules.game_forge.layoutForgeValue(self)
+  @onGeometryChange: modules.game_forge.layoutForgeValue(self)
+
+ForgeGoldBalance < ForgeBalance
+  icon: /images/game/prey/prey_gold
+
+ForgeDustBalance < ForgeBalance
+  icon: /modules/game_forge/images/icon-currency-dust
+
+ForgeSmallBalance < ForgeBalance
+  size: 52 20
+  image-source: /modules/game_forge/images/cardBg
+
+ForgeSliverBalance < ForgeSmallBalance
+  icon: /modules/game_forge/images/icon-currency-sliver
+
+ForgeCoreBalance < ForgeSmallBalance
+  icon: /modules/game_forge/images/icon-currency-exaltedcore
+
+// the two piles of dust of "Increase Dust Limit": one box with them, so that none is shrunk
+ForgeDustPair < UIWidget
+  size: 128 66
+  phantom: true
+
+  UIItem
+    size: 64 64
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 7
+    margin-left: 8
+    virtual: true
+    item-id: 37160
+    phantom: true
+
+  UIItem
+    size: 64 64
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -2
+    margin-left: 61
+    virtual: true
+    item-id: 37160
+    phantom: true

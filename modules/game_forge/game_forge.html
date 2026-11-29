@@ -10,7 +10,7 @@
     >
       <div class="tabs">
         <img
-          class="tabs-img"
+          class="tabs-img-history"
           src="/modules/game_forge/images/fusionButton.png"
           *image-clip="self.fusion.clip"
           onclick="self:toggleFusionMenu()"
@@ -40,6 +40,7 @@
           <div class="transfer-select-container">
             <span class="transfer-header">Select Item For Fusion</span>
             <div class="transfer-select-wrapper">
+              <div class="transfer-list-box">
               <div
                 class="transfer-select-donnor-container"
                 layout="type: grid; cell-size: 34 34;cell-spacing:2;num-columns:4"
@@ -79,8 +80,9 @@
                   </div>
                 </div>
               </div>
-              <div class="transfer-select-donnor-center" style="width: 183px">
-                <div class="transfer-select-arrows-container">
+              </div>
+              <div class="transfer-select-donnor-center" style="width: 182px">
+                <div class="transfer-select-arrows-container" style="padding-left: 37px; width: 88px">
                   <img
                     src="/modules/game_forge/images/arrows/icon-arrow-rightlarge.png"
                     width="14"
@@ -90,22 +92,22 @@
                     src="/modules/game_forge/images/arrows/icon-arrow-rightlarge.png"
                     width="14"
                     height="25"
-                    style="margin-left: 8px"
+                    style="margin-left: 5px"
                   />
                   <img
                     src="/modules/game_forge/images/arrows/icon-arrow-rightlarge.png"
                     width="14"
                     height="25"
-                    style="margin-left: 8px"
+                    style="margin-left: 5px"
                   />
                 </div>
-                <div class="transfer-select-convergence">
+                <div class="transfer-select-convergence" style="margin-left: 10px; width: 115px">
                   <input
                     id="fusion_convergence"
                     type="checkbox"
                     *checked="self.fusion.isConvergence"
                     onchange="self:toggleConvergence(false)"
-                  /><label style="margin-left: 2px" for="fusion_convergence"
+                  /><label style="margin-left: 1px; position: relative; top: -1px" for="fusion_convergence"
                     >Convergence</label
                   >
                 </div>
@@ -116,7 +118,7 @@
               >
                 <img
                   *if="self.fusion.selected.id == -1"
-                  style="margin-top: 22px; margin-left: 30px"
+                  style="margin-top: 30px; margin-left: 21px"
                   src="/images/ui/icon-questionmark.png"
                   width="8"
                   height="21"
@@ -140,14 +142,12 @@
               </div>
             </div>
           </div>
-          <div class="transfer-select-container" style="margin-top: 8px">
+          <div class="transfer-select-lower">
             <span class="transfer-header">{{self.fusion.title}}</span>
             <div class="transfer-requirements-wrapper">
+              <div *if="self.fusion.isConvergence" style="width: 167px; height: 85px">
               <div
-                *if="self.fusion.isConvergence"
-                background-color="lightblue"
                 height="85"
-                image-size="155 90"
                 class="transfer-select-donnor-container"
                 layout="type: grid; cell-size: 34 34;cell-spacing:2;num-columns:4"
               >
@@ -183,6 +183,7 @@
                   </div>
                 </div>
               </div>
+              </div>
               <div
                 class="transfer-requirement-item-container"
                 *if="not self.fusion.isConvergence"
@@ -216,52 +217,38 @@
                     />
                   </div>
                 </div>
-                <div
-                  onhover="self:handleDescription('fusion-preview-item')"
-                  class="transfer-requirement-item-cost"
-                  *color="self:getColor('fusion-preview-count-label')"
-                >
-                  {{self.fusion.selected.countLabel}}
-                </div>
+                <ForgeValue *text="self:forgeValue(self.fusion.selected.countLabel, 'fusion-preview-count-label')" style="margin-top: 0px;" onhover="self:handleDescription('fusion-preview-item')"></ForgeValue>
               </div>
               <div
                 class="transfer-requirement-item-container"
-                style="margin-left: 8px"
+                style="margin-left: 5px"
                 onhover="self:handleDescription('fusion-cost-dust')"
               >
                 <div class="transfer-requirement">
                   <UIItem style="item-id: 37160" />
                 </div>
-                <div class="transfer-requirement-item-cost">
-                  <p *color="self:getColor('fusion-dust')">
-                    {{self.fusion.dustLabel}}
-                  </p>
-                  <img placement="center-right"
-                    style="margin-right: 12px"
-                    src="/modules/game_forge/images/icon-currency-dust.png"
-                    width="9"
-                    height="6"
-                  />
-                </div>
+                <ForgeDustValue *text="self:forgeValue(self.fusion.dustLabel, 'fusion-dust')" style="margin-top: 0px;"></ForgeDustValue>
               </div>
+              <div *if="self.fusion.isConvergence" style="width: 43px; height: 90px"></div>
               <div
                 class="fusion-buttons-container"
-                *width="self.fusion.isConvergence and 47 or 140"
+                *if="not self.fusion.isConvergence"
               >
                 <div
-                  style="height: 45px"
+                  style="height: 52px; margin-top: -2px"
                   *if="not self.fusion.isConvergence"
                   onhover="self:handleDescription('fusion-improve-chance')"
                 >
-                  <div class="fusion-buttons-text-container">
-                    <span>Success Rate:</span>
+                  <div class="fusion-buttons-text-container" style="height: 16px">
+                    <span style="width: 98px">Success Rate:</span>
                     <span
                       class="fusion-text-chance"
+                      style="width: 38px"
                       *color="self:getColor('improve-chance')"
                       >{{self.fusion.chanceImprovedLabel}}</span
                     >
                   </div>
-                  <div class="fusion-buttons-text-container">
+                  <div class="fusion-buttons-text-container" style="height: 20px">
                     <button
                       class="fusion-buttons-improve"
                       *image-clip="self.fusion.chanceImprovedChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
@@ -270,50 +257,34 @@
                     >
                       Improve to 65%
                     </button>
-                    <div class="fusion-text-chance-cost">
-                      <p *color="self:getColor('improve-chance-cost')" style="padding-left: -10px;">1</p>
-                      <img placement="center-right"
-                        style="margin-right: 4px"
-                        src="/modules/game_forge/images/icon-currency-exaltedcore.png"
-                        width="9"
-                        height="9"
-                      />
-                    </div>
+                    <ForgeCoreCost style="margin-left: -7px" *text="self:forgeValue(1, 'improve-chance-cost')"></ForgeCoreCost>
                   </div>
                 </div>
                 <div
-                  style="height: 45px"
+                  style="height: 52px; margin-top: 1px"
                   *if="not self.fusion.isConvergence"
                   onhover="self:handleDescription('fusion-reduce-loss')"
                 >
-                  <div class="fusion-buttons-text-container">
-                    <span>Tier Loss:</span>
+                  <div class="fusion-buttons-text-container" style="height: 16px">
+                    <span style="width: 98px">Tier Loss:</span>
                     <span
                       class="fusion-text-chance"
-                      style="margin-left: 50px"
+                      style="width: 38px"
                       *color="self:getColor('reduce-loss')"
                       >{{self.fusion.reduceTierLossLabel}}</span
                     >
                   </div>
-                  <div class="fusion-buttons-text-container">
+                  <div class="fusion-buttons-text-container" style="height: 20px">
                     <button
                       class="fusion-buttons-improve"
                       *image-clip="self.fusion.reduceTierLossChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
                       onclick="self.fusion.exaltedCoreImprovements('reduce-loss')"
-                      style="width: 98px"
+                      style="width: 108px"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.chanceImprovedChecked and self.currentExaltedCores == 1"
                     >
                       Reduce to 50%
                     </button>
-                    <div class="fusion-text-chance-cost">
-                      <p *color="self:getColor('reduce-loss-cost')" style="padding-left: -10px;">1</p>
-                      <img placement="center-right"
-                        style="margin-right: 4px"
-                        src="/modules/game_forge/images/icon-currency-exaltedcore.png"
-                        width="9"
-                        height="9"
-                      />
-                    </div>
+                    <ForgeCoreCost style="margin-left: -7px" *text="self:forgeValue(1, 'reduce-loss-cost')"></ForgeCoreCost>
                   </div>
                 </div>
               </div>
@@ -321,7 +292,7 @@
                 style="
                   text-align: center;
                   align-items: center;
-                  width: 35px;
+                  width: 45px;
                   height: 90px;
                 "
               >
@@ -340,7 +311,8 @@
                   *disabled="self.fusion.canFusion == false"
                   onclick="self:forgeAction(false)"
                 >
-                  <div class="transfer-button-items">
+                  <img *if="self.fusion.selected.id == -1" src="/modules/game_forge/images/forge-empty.png" width="128" height="66" />
+                  <div class="transfer-button-items" *if="self.fusion.selected.id ~= -1">
                     <span style="width: 50px; height: 66px">
                       <img
                         *if="self.fusion.selected.id == -1"
@@ -415,24 +387,24 @@
                     </span>
                   </div>
                 </div>
-                <div class="base-gold-bg" style="margin-top: 2px; width: 128px">
-                  <p *color="self:getColor('price')">{{self.formattedPrice}}</p>
-                  <img placement="center-right"
-                    style="margin-right: 12px"
-                    src="/images/game/prey/prey_gold.png"
-                    width="10"
-                    height="10"
-                  />
-                </div>
+                <div style="height: 3px"></div>
+                <ForgePrice *text="self:forgeValue(self.formattedPrice, 'price')" style="width: 128px"></ForgePrice>
               </div>
             </div>
           </div>
-          <div class="transfer-description">{{self.description}}</div>
+          <div class="transfer-description" *if="self.description ~= ''">{{self.description}}</div>
+          <div class="transfer-description" *if="self.description == ''">
+            <div class="default-text"><span>The aim of a fusion is to increase the tier of an item.</span><img src="/modules/game_forge/images/info.png" width="12" height="12" /></div>
+            <div class="default-text"><span>The classification of an item defines its maximum tier.</span><img src="/modules/game_forge/images/info.png" width="12" height="12" /></div>
+            <div class="default-text"><span>If two items are fused, you can spend exaltation cores.</span><img src="/modules/game_forge/images/info.png" width="12" height="12" /></div>
+            <div class="default-text"><span>Items with a tier grant unique bonuses.</span><img src="/modules/game_forge/images/info.png" width="12" height="12" /></div>
+          </div>
         </div>
         <div *if="self.currentTab == 'transfer'" class="transfer-container">
           <div class="transfer-select-container">
             <span class="transfer-header">Select Items for the Transfer</span>
             <div class="transfer-select-wrapper">
+              <div class="transfer-list-box">
               <div
                 class="transfer-select-donnor-container"
                 layout="type: grid; cell-size: 34 34;cell-spacing:2;num-columns:4"
@@ -473,8 +445,9 @@
                   </div>
                 </div>
               </div>
+              </div>
               <div class="transfer-select-donnor-center">
-                <div class="transfer-select-arrows-container">
+                <div class="transfer-select-arrows-container" style="padding-left: 37px; width: 88px">
                   <img
                     src="/modules/game_forge/images/arrows/icon-arrow-rightlarge.png"
                     width="14"
@@ -484,17 +457,18 @@
                     src="/modules/game_forge/images/arrows/icon-arrow-rightlarge.png"
                     width="14"
                     height="25"
-                    style="margin-left: 8px"
+                    style="margin-left: 5px"
                   />
                   <img
                     src="/modules/game_forge/images/arrows/icon-arrow-rightlarge.png"
                     width="14"
                     height="25"
-                    style="margin-left: 8px"
+                    style="margin-left: 5px"
                   />
                 </div>
                 <div
                   class="transfer-select-convergence"
+                  style="margin-left: 10px; width: 115px"
                   onhover="self:handleDescription('transfer-convergence')"
                 >
                   <input
@@ -502,13 +476,13 @@
                     type="checkbox"
                     *checked="self.transfer.isConvergence"
                     onchange="self:toggleConvergence(true)"
-                  /><label style="margin-left: 2px" for="transfer_convergence"
+                  /><label style="margin-left: 1px; position: relative; top: -1px" for="transfer_convergence"
                     >Convergence</label
                   >
                 </div>
               </div>
+              <div class="transfer-list-box" *if="self.transfer.selected and self.transfer.selected.key">
               <div
-                *if="self.transfer.selected and self.transfer.selected.key"
                 class="transfer-select-donnor-container"
                 layout="type: grid; cell-size: 34 34;cell-spacing:2;num-columns:4"
                 onhover="self:handleDescription('transfer-donors-items')"
@@ -549,10 +523,11 @@
                   </div>
                 </div>
               </div>
+              </div>
             </div>
           </div>
 
-          <div class="transfer-select-container" style="margin-top: 8px">
+          <div class="transfer-select-lower">
             <span class="transfer-header">{{self.transfer.title}}</span>
             <div class="transfer-requirements-wrapper">
               <div class="transfer-requirement-item-container">
@@ -585,53 +560,27 @@
                     />
                   </div>
                 </div>
-                <div
-                  class="transfer-requirement-item-cost"
-                  *color="self:getColor('transfer-preview-count-label')"
-                  onhover="self:handleDescription('transfer-cost-donor-preview')"
-                >
-                  {{self.transfer.selected.countLabel}}
-                </div>
+                <ForgeValue *text="self:forgeValue(self.transfer.selected.countLabel, 'transfer-preview-count-label')" style="margin-top: 0px;" onhover="self:handleDescription('transfer-cost-donor-preview')"></ForgeValue>
               </div>
               <div
                 class="transfer-requirement-item-container"
-                style="margin-left: 8px"
+                style="margin-left: 5px"
                 onhover="self:handleDescription('transfer-cost-dust')"
               >
                 <div class="transfer-requirement">
                   <UIItem style="item-id: 37160" />
                 </div>
-                <div class="transfer-requirement-item-cost">
-                  <p *color="self:getColor('transfer-dust')" style="margin-top: 5px">
-                    {{self.transfer.dustLabel}}
-                  </p>
-                  <img placement="center-right"
-                    style="margin-right: 12px"
-                    src="/modules/game_forge/images/icon-currency-dust.png"
-                    width="9"
-                    height="6"
-                  />
-                </div>
+                <ForgeDustValue *text="self:forgeValue(self.transfer.dustLabel, 'transfer-dust')" style="margin-top: 0px;"></ForgeDustValue>
               </div>
               <div
                 class="transfer-requirement-item-container"
-                style="margin-left: 8px"
+                style="margin-left: 5px"
                 onhover="self:handleDescription('transfer-cost-exalted-core')"
               >
                 <div class="transfer-requirement">
                   <UIItem style="item-id: 37110" />
                 </div>
-                <div class="transfer-requirement-item-cost">
-                  <p *color="self:getColor('transfer-exalted')" style="margin-top: 12px">
-                    {{self.transfer.exaltedCoresLabel }}
-                  </p>
-                  <img placement="center-right"
-                    style="margin-right: 12px"
-                    src="/modules/game_forge/images/icon-currency-exaltedcore.png"
-                    width="9"
-                    height="9"
-                  />
-                </div>
+                <ForgeCoreValue *text="self:forgeValue(self.transfer.exaltedCoresLabel, 'transfer-exalted')" style="margin-top: 0px;"></ForgeCoreValue>
               </div>
               <div class="transfer-requirement-arrow">
                 <img
@@ -649,7 +598,8 @@
                   *disabled="self.transfer.canTransfer == false"
                   onclick="self:forgeAction(true)"
                 >
-                  <div class="transfer-button-items">
+                  <img *if="self.transfer.selected.id == -1" src="/modules/game_forge/images/forge-empty.png" width="128" height="66" />
+                  <div class="transfer-button-items" *if="self.transfer.selected.id ~= -1">
                     <span style="width: 50px; height: 66px">
                       <img
                         *if="self.transfer.selected.id == -1"
@@ -724,24 +674,23 @@
                     </span>
                   </div>
                 </div>
-                <div class="base-gold-bg" style="margin-top: 2px; width: 128px">
-                  <p *color="self:getColor('price')">{{self.formattedPrice}}</p>
-                  <img placement="center-right"
-                    style="margin-right: 12px"
-                    src="/images/game/prey/prey_gold.png"
-                    width="10"
-                    height="10"
-                  />
-                </div>
+                <div style="height: 3px"></div>
+                <ForgePrice *text="self:forgeValue(self.formattedPrice, 'price')" style="margin-top: 0px; width: 128px"></ForgePrice>
               </div>
             </div>
           </div>
-          <div class="transfer-description">{{self.description}}</div>
+          <div class="transfer-description" *if="self.description ~= ''">{{self.description}}</div>
+          <div class="transfer-description" *if="self.description == ''">
+            <div class="default-line"><span>You can transfer the tier of an item to another item of the same</span></div>
+            <div class="default-line"><span>classification. To do so, you need at least a tier 2 item that will be</span></div>
+            <div class="default-line"><span>consumed during the transfer and additional resources. The other</span></div>
+            <div class="default-line"><span>item will receive the consumed item's tier reduced by one.</span></div>
+          </div>
         </div>
 
         <div *if="self.currentTab == 'conversion'" class="conversion-container">
           <div class="conversion-wrapper">
-            <div class="conversion-column">
+            <div class="conversion-column conversion-column-wide">
               <div class="conversion-column-header"><p>Convert Dust</p></div>
               <div class="conversion-column-img">
                 <div
@@ -750,23 +699,13 @@
                 >
                   <UIItem style="item-id: 37160" />
                 </div>
-                <div
-                  class="conversion-column-item-cost"
-                  onhover="self:handleDescription('convert-dust')"
-                >
-                  <p *color="self:getColor('dustToSilver')">
-                    {{self.conversion.necessaryDustToSliver}}
-                  </p>
-                  <img placement="center-right"
-                    src="/modules/game_forge/images/icon-currency-dust.png"
-                    width="9"
-                    height="6"
-                    style="margin-right: 12px"
-                  />
+                <div style="height: 2px"></div>
+                <div style="width: 66px; height: 20px; margin-left: 44px">
+                  <ForgeDustValue *text="self:forgeValue(self.conversion.necessaryDustToSliver, 'dustToSilver')" style="margin-top: 0px;" onhover="self:handleDescription('convert-dust')"></ForgeDustValue>
                 </div>
                 <div>
                   <img
-                    style="margin-top: 8px"
+                    style="margin-top: 10px"
                     src="/modules/game_forge/images/arrows/icon-arrow-downlarge.png"
                     width="25"
                     height="14"
@@ -779,9 +718,11 @@
                   onhover="self:handleDescription('convert-dust-cost')"
                 >
                   <UIItem style="item-id: 37109" />
+                  <div class="forge-dither" *if="self.conversion.disableDustConversion" style="width: 79px; height: 62px"></div>
                 </div>
-                <div style="margin-top: 8px">
-                  <p>{{self.conversion.dustToSilverLabel}}</p>
+                <div class="conversion-result" style="margin-top: 4px">
+                  <span>{{self.conversion.dustToSilverLabel}}</span>
+                  <img src="/modules/game_forge/images/icon-currency-sliver.png" width="9" height="9" />
                 </div>
               </div>
             </div>
@@ -790,27 +731,18 @@
               <div class="conversion-column-img">
                 <div
                   class="conversion-column-item-container"
+                  style="margin-left: 43px"
                   onhover="self:handleDescription('convert-sliver')"
                 >
                   <UIItem style="item-id: 37109" />
                 </div>
-                <div
-                  class="conversion-column-item-cost"
-                  onhover="self:handleDescription('convert-sliver')"
-                >
-                  <p *color="self:getColor('sliverToCore')">
-                    {{self.conversion.sliverToCore}}
-                  </p>
-                  <img placement="center-right"
-                    style="margin-right: 12px"
-                    src="/modules/game_forge/images/icon-currency-sliver.png"
-                    width="9"
-                    height="9"
-                  />
+                <div style="height: 2px"></div>
+                <div style="width: 66px; height: 20px; margin-left: 43px">
+                  <ForgeSliverValue *text="self:forgeValue(self.conversion.sliverToCore, 'sliverToCore')" style="margin-top: 0px;" onhover="self:handleDescription('convert-sliver')"></ForgeSliverValue>
                 </div>
                 <div>
                   <img
-                    style="margin-top: 8px"
+                    style="margin-top: 10px"
                     src="/modules/game_forge/images/arrows/icon-arrow-downlarge.png"
                     width="25"
                     height="14"
@@ -826,13 +758,15 @@
                     style="item-id: 37110"
                     onhover="self:handleDescription('convert-sliver-cost')"
                   />
+                  <div class="forge-dither" *if="self.conversion.disableSliverConversion" style="width: 79px; height: 62px"></div>
                 </div>
-                <div style="margin-top: 8px">
-                  <p>{{self.conversion.sliverToCoreLabel}}</p>
+                <div class="conversion-result" style="margin-top: 4px">
+                  <span>{{self.conversion.sliverToCoreLabel}}</span>
+                  <img src="/modules/game_forge/images/icon-currency-exaltedcore.png" width="9" height="9" />
                 </div>
               </div>
             </div>
-            <div class="conversion-column" style="margin-left: 6px">
+            <div class="conversion-column conversion-column-wide" style="margin-left: 6px">
               <div class="conversion-column-header">
                 <p>Increase Dust Limit</p>
               </div>
@@ -843,23 +777,13 @@
                 >
                   <UIItem style="item-id: 37160" />
                 </div>
-                <div
-                  class="conversion-column-item-cost"
-                  onhover="self:handleDescription('increase-dust-limit')"
-                >
-                  <p *color="self:getColor('increaseDustLimit')">
-                    {{self.conversion.dustMaxIncreaseCost}}
-                  </p>
-                  <img placement="center-right"
-                    style="margin-right: 12px"
-                    src="/modules/game_forge/images/icon-currency-dust.png"
-                    width="9"
-                    height="6"
-                  />
+                <div style="height: 2px"></div>
+                <div style="width: 66px; height: 20px; margin-left: 44px">
+                  <ForgeDustValue *text="self:forgeValue(self.conversion.dustMaxIncreaseCost, 'increaseDustLimit')" style="margin-top: 0px;" onhover="self:handleDescription('increase-dust-limit')"></ForgeDustValue>
                 </div>
                 <div>
                   <img
-                    style="margin-top: 8px"
+                    style="margin-top: 10px"
                     src="/modules/game_forge/images/arrows/icon-arrow-downlarge.png"
                     width="25"
                     height="14"
@@ -870,13 +794,18 @@
                   *disabled="self.conversion.disableIncreaseDustLimit"
                   onclick="self.conversion.toggle(4)"
                   onhover="self:handleDescription('increase-dust-limit-cost')"
-                  style="position: relative; height: 80px;"
                 >
-                  <UIItem style="item-id: 37160; height: 65px; width: 65px; position: absolute; left: 8px; bottom: 10px;" />
-                  <UIItem style="item-id: 37160; height: 65px; width: 65px; position: absolute; left: 63px; top: -5px;" />
+                  <ForgeDustPair></ForgeDustPair>
+                  <div class="forge-dither" *if="self.conversion.disableIncreaseDustLimit" style="width: 124px; height: 62px"></div>
                 </div>
-                <div style="margin-top: -7px">
-                  <p style="width: 150px">{{self.conversion.dustMaxLabel}}</p>
+                <div style="margin-top: 4px; width: 151px; height: 13px; text-align: center">
+                  <p style="width: 151px">{{self.conversion.dustMaxLabel}}</p>
+                </div>
+                <div class="conversion-result" *if="self.conversion.dustMaxFrom ~= nil">
+                  <span>{{self.conversion.dustMaxFrom}}</span>
+                  <img style="margin-top: 6px; margin-left: 5px" src="/modules/game_forge/images/icon-currency-dust.png" width="9" height="6" />
+                  <span style="margin-left: 4px">{{self.conversion.dustMaxTo}}</span>
+                  <img style="margin-top: 6px; margin-left: 5px" src="/modules/game_forge/images/icon-currency-dust.png" width="9" height="6" />
                 </div>
               </div>
             </div>
@@ -889,9 +818,9 @@
               <table class="history-table">
                 <thead style="background-color: #363636; width: 500px">
                   <tr>
-                    <th style="width: 145px">Date</th>
-                    <th style="width: 85px">Action</th>
-                    <th style="width: 235px">Details</th>
+                    <th style="width: 153px; text-align: left">Date</th>
+                    <th style="width: 97px; text-align: left">Action</th>
+                    <th style="width: 215px; text-align: left">Details</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -899,15 +828,15 @@
                     style="height: 30px"
                     *for="local row in (self.history.list or {})"
                   >
-                    <td style="width: 145px">{{row.createdAt}}</td>
-                    <td style="width: 85px">{{row.actionType}}</td>
-                    <td style="width: 230px">{{row.description}}</td>
+                    <td style="width: 153px">{{row.createdAt}}</td>
+                    <td style="width: 97px">{{row.actionType}}</td>
+                    <td style="width: 215px">{{row.description}}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            <div class="history-footer">
+            <div class="history-footer" *if="self.history.lastPage > 1">
               <button
                 *visible="self.history.showPreviousButton"
                 *disabled="not self.history.showPreviousButton"
@@ -938,40 +867,10 @@
 
       <div class="footer">
         <div class="footer-content">
-          <div class="base-gold-bg">
-            <p>{{self.currentGold}}</p>
-            <img placement="center-right" style="margin-right: 12px" src="/images/game/prey/prey_gold.png" width="10" height="10" />
-          </div>
-          <div
-            class="base-resource-bg base-dust-resource-bg"
-            style="margin-left: 8px"
-          >
-            <p style="padding-left: -15px;">{{self.currentDustAndMaxLabel}}</p>
-            <img placement="center-right"
-              src="/modules/game_forge/images/icon-currency-dust.png"
-              width="9"
-              height="6"
-              style="margin-right: 12px"
-            />
-          </div>
-          <div class="base-resource-bg" style="margin-left: 8px">
-            <p style="padding-left: -10px;">{{self.currentSlivers}}</p>
-            <img placement="center-right"
-              src="/modules/game_forge/images/icon-currency-sliver.png"
-              width="9"
-              height="9"
-              style="margin-right: 12px"
-            />
-          </div>
-          <div class="base-resource-bg" style="margin-left: 8px">
-            <p style="padding-left: -10px;">{{self.currentExaltedCores}}</p>
-            <img placement="center-right"
-              src="/modules/game_forge/images/icon-currency-exaltedcore.png"
-              width="9"
-              height="9"
-              style="margin-right: 12px"
-            />
-          </div>
+          <ForgeGoldBalance *text="tostring(self.currentGold)"></ForgeGoldBalance>
+          <ForgeDustBalance *text="tostring(self.currentDustAndMaxLabel)" style="margin-left: 5px"></ForgeDustBalance>
+          <ForgeSliverBalance *text="tostring(self.currentSlivers)" style="margin-left: 5px"></ForgeSliverBalance>
+          <ForgeCoreBalance *text="tostring(self.currentExaltedCores)" style="margin-left: 5px"></ForgeCoreBalance>
         </div>
         <button class="close-btn" onclick="self:hide()">Close</button>
       </div>
