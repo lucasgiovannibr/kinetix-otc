@@ -1,334 +1,233 @@
-SpellListLabel < Label
-  font: verdana-11px-monochrome
-  background-color: alpha
-  text-offset: 42 3
+// Spell List mini window, positions measured from the reference
+SpellListRow < UIWidget
+  height: 34
   focusable: true
-  height: 36
-  image-clip: 0 0 32 32
-  image-size: 32 32
-  image-offset: 2 2
-  image-source: /images/game/spells/spell-icons-32x32
+  // dragged onto the action bars
+  draggable: true
+  background-color: alpha
 
+  // the selected row only lightens the window texture
   $focus:
-    background-color: #ffffff22
-    color: #ffffff
+    background-color: #ffffff1c
 
-SpellInfoLabel < Label
-  width: 70
-  font: verdana-11px-monochrome
-  text-align: right
-  margin-left: 10
-  margin-top: 5
-
-SpellInfoValueLabel < Label
-  text-align: left
-  width: 190
-  margin-left: 10
-  margin-top: 5
-
-FilterButton < Button
-  width: 64
-  anchors.left: prev.right
-  anchors.top: spellList.bottom
-  @onClick: toggleFilter(self)
-  margin: 5 0 0 6
-  color: #630000
-  $on:
-    color: green
-
-MainWindow
-  id: spelllistWindow
-  !text: tr('Spell List')
-  size: 550 400
-  @onEscape: toggle()
-
-  TextList
-    id: spellList
-    vertical-scrollbar: spellsScrollBar
+  UIWidget
+    id: icon
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.bottom: next.top
-    margin-bottom: 10
-    padding: 1
-    width: 210
-    focusable: false
+    margin-top: 1
+    size: 32 32
+    phantom: true
 
-  Button
-    id: buttonCancel
-    !text: tr('Close')
-    width: 64
+    UIWidget
+      id: gray
+      anchors.fill: parent
+      image-source: /images/ui/ditherpattern
+      visible: false
+      phantom: true
+
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: icon.right
+    anchors.right: parent.right
+    margin-top: 4
+    margin-left: 4
+    height: 13
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    phantom: true
+
+  Label
+    id: words
+    anchors.top: name.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    height: 13
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    phantom: true
+
+// "Label: value" line of the detail panel; the lines are 12px apart
+SpellListInfo < UIWidget
+  height: 12
+
+  Label
+    id: caption
+    anchors.top: parent.top
+    anchors.left: parent.left
+    width: 78
+    height: 13
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: right
+
+  Label
+    id: value
+    anchors.top: parent.top
+    anchors.left: caption.right
+    anchors.right: parent.right
+    margin-left: 6
+    height: 13
+    font: Verdana Bold-11px
+    color: #f4f4f4
+    text-align: left
+    phantom: false
+
+SpellListWindow < MiniWindow
+  id: spelllistWindow
+  icon: /images/ui/spells/icon-spell-list-widget
+  icon-offset: 4 2
+  icon-size: 12 12
+  height: 420
+  @onOpen: modules.game_spelllist.onOpen()
+  @onClose: modules.game_spelllist.onClose()
+  &save: true
+
+  Label
+    id: miniwindowTitle
+    anchors.top: miniwindowHeader.top
+    anchors.left: miniwindowHeader.left
+    anchors.right: miniwindowHeader.right
+    margin-top: 2
+    margin-left: 20
+    margin-right: 50
+    height: 13
+    font: Verdana Bold-11px
+    color: #909090
+    text: Spell List
+
+  UIWidget
+    id: miniborder
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    image-source: /images/ui/miniborder
+    size: 14 14
+    margin-left: 2
+    margin-bottom: 2
+
+  MiniWindowContents
+    id: contentsPanel
+    auto-focus: none
+    anchors.top: miniwindowHeader.bottom
+    anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    @onClick: toggle()
+    margin-top: 2
+    margin-left: 4
+    margin-right: 4
+    margin-bottom: 6
 
-  VerticalScrollBar
-    id: spellsScrollBar
-    anchors.top: spellList.top
-    anchors.bottom: spellList.bottom
-    anchors.right: spellList.right
-    step: 50
-    pixels-scroll: true
+    TextEdit
+      id: search
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 18
+      font: Verdana Bold-11px
+      placeholder: Type to search
+      placeholder-color: #707070
+      placeholder-font: Verdana Bold-11px
+      padding-left: 5
 
-  SpellInfoLabel
-    id: labelName
-    anchors.left: spellList.right
-    anchors.top: spellList.top
-    !text: tr('Name') .. ':'
+      UIButton
+        id: searchClear
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 1
+        size: 16 16
+        image-source: /images/ui/buttons/button-clear-18x18-up
+        $pressed:
+          image-source: /images/ui/buttons/button-clear-18x18-down
 
-  Label
-    anchors.left: parent.left
-    anchors.top: spellList.bottom
-    !text: tr('Filters') .. ':'
-    margin-top: 8
+    UIScrollArea
+      id: list
+      anchors.top: search.bottom
+      anchors.left: parent.left
+      anchors.right: listScrollBar.left
+      anchors.bottom: info.top
+      margin-top: 1
+      margin-bottom: 2
+      layout: verticalBox
+      auto-focus: none
+      vertical-scrollbar: listScrollBar
 
-  FilterButton
-    id: buttonFilterLevel
-    !text: tr('Level')
-    !tooltip: tr('Hide spells for higher exp. levels')
+    VerticalQtScrollBar
+      id: listScrollBar
+      anchors.top: search.bottom
+      anchors.bottom: info.top
+      anchors.right: parent.right
+      margin-top: 1
+      margin-bottom: 2
+      margin-right: 0
+      step: 34
+      pixels-scroll: true
 
-  FilterButton
-    id: buttonFilterVocation
-    !text: tr('Vocation')
-    !tooltip: tr('Hide spells for other vocations')
+    UIWidget
+      id: info
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      height: 163
+      // no frame: only the line that separates it from the list
+      padding: 0 1 0 0
+      layout: verticalBox
 
-  SpellInfoLabel
-    id: labelFormula
-    anchors.left: spellList.right
-    anchors.top: labelName.bottom
-    !text: tr('Formula') .. ':'
+      HorizontalSeparator
+        height: 2
 
+      Label
+        id: name
+        height: 12
+        margin-top: 1
+        font: Verdana Bold-11px
+        color: #f4f4f4
+        text-align: center
 
-  SpellInfoLabel
-    id: labelVocation
-    anchors.left: spellList.right
-    anchors.top: labelFormula.bottom
-    !text: tr('Vocation') .. ':'
+      // two lines: long formulas wrap
+      SpellListInfo
+        id: formula
+        height: 25
 
-  SpellInfoLabel
-    id: labelGroup
-    anchors.left: spellList.right
-    anchors.top: labelVocation.bottom
-    !text: tr('Group') .. ':'
+        Label
+          id: value2
+          anchors.top: parent.top
+          anchors.left: caption.right
+          anchors.right: parent.right
+          margin-top: 12
+          margin-left: 6
+          height: 13
+          font: Verdana Bold-11px
+          color: #f4f4f4
+          text-align: left
+      SpellListInfo
+        id: vocation
+      SpellListInfo
+        id: group
+      SpellListInfo
+        id: type
+      SpellListInfo
+        id: magicType
+      SpellListInfo
+        id: cooldown
+      SpellListInfo
+        id: mana
+      SpellListInfo
+        id: level
+      SpellListInfo
+        id: premium
 
-  SpellInfoLabel
-    id: labelType
-    anchors.left: spellList.right
-    anchors.top: labelGroup.bottom
-    !text: tr('Type') .. ':'
+      Panel
+        height: 27
 
-  SpellInfoLabel
-    id: labelCooldown
-    anchors.left: spellList.right
-    anchors.top: labelType.bottom
-    !text: tr('Cooldown') .. ':'
+        QtButton
+          id: showMore
+          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.top: parent.top
+          margin-top: 5
+          size: 86 20
+          // the text of the reference, which none of the fonts reproduces
+          icon: /images/ui/spells/show-more
+          icon-offset: 0 -1
 
-  SpellInfoLabel
-    id: labelLevel
-    anchors.left: spellList.right
-    anchors.top: labelCooldown.bottom
-    !text: tr('Level') .. ':'
-
-  SpellInfoLabel
-    id: labelMana
-    anchors.left: spellList.right
-    anchors.top: labelLevel.bottom
-    !text: tr('Mana') .. ' / ' .. tr('Soul') .. ':'
-
-  SpellInfoLabel
-    id: labelPremium
-    anchors.left: spellList.right
-    anchors.top: labelMana.bottom
-    !text: tr('Premium') .. ':'
-
-  SpellInfoLabel
-    id: labelDescription
-    anchors.left: spellList.right
-    anchors.top: labelPremium.bottom
-    !text: tr('Description') .. ':'
-
-  SpellInfoValueLabel
-    id: labelNameValue
-    anchors.left: labelName.right
-    anchors.top: spellList.top
-
-  SpellInfoValueLabel
-    id: labelFormulaValue
-    anchors.left: labelFormula.right
-    anchors.top: labelNameValue.bottom
-
-  SpellInfoValueLabel
-    id: labelVocationValue
-    anchors.left: labelVocation.right
-    anchors.top: labelFormulaValue.bottom
-
-  SpellInfoValueLabel
-    id: labelGroupValue
-    anchors.left: labelGroup.right
-    anchors.top: labelVocationValue.bottom
-
-  SpellInfoValueLabel
-    id: labelTypeValue
-    anchors.left: labelType.right
-    anchors.top: labelGroupValue.bottom
-
-  SpellInfoValueLabel
-    id: labelCooldownValue
-    anchors.left: labelCooldown.right
-    anchors.top: labelTypeValue.bottom
-
-  SpellInfoValueLabel
-    id: labelLevelValue
-    anchors.left: labelLevel.right
-    anchors.top: labelCooldownValue.bottom
-
-  SpellInfoValueLabel
-    id: labelManaValue
-    anchors.left: labelMana.right
-    anchors.top: labelLevelValue.bottom
-
-  SpellInfoValueLabel
-    id: labelPremiumValue
-    anchors.left: labelPremium.right
-    anchors.top: labelManaValue.bottom
-
-  SpellInfoValueLabel
-    id: labelDescriptionValue
-    anchors.left: labelDescription.right
-    anchors.top: labelPremiumValue.bottom
-
-  Label
-    id: labelVocationFilter
-    anchors.top: labelPremium.bottom
-    anchors.left: spellList.right
-    width: 70
-    font: verdana-11px-monochrome
-    !text: tr('Vocation')
-    margin-top: 30
-    margin-left: 20
-
-  CheckBox
-    id: vocationBoxAny
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    margin-left: 3
-    !text: tr('Any')
-    width: 75
-
-  CheckBox
-    id: vocationBoxSorcerer
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    !text: tr('Sorcerer')
-    width: 75
-
-  CheckBox
-    id: vocationBoxDruid
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    !text: tr('Druid')
-    width: 75
-
-  CheckBox
-    id: vocationBoxPaladin
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    !text: tr('Paladin')
-    width: 75
-
-  CheckBox
-    id: vocationBoxKnight
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    !text: tr('Knight')
-    width: 75
-
-  CheckBox
-    id: vocationBoxMonk
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    !text: tr('Monk')
-    width: 75
-
-  Label
-    id: labelGroupFilter
-    anchors.top: labelPremium.bottom
-    anchors.left: labelVocationFilter.right
-    width: 70
-    font: verdana-11px-monochrome
-    !text: tr('Group')
-    margin-top: 30
-    margin-left: 20
-
-  CheckBox
-    id: groupBoxAny
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    margin-left: 3
-    !text: tr('Any')
-    width: 75
-
-  CheckBox
-    id: groupBoxAttack
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    !text: tr('Attack')
-    width: 75
-
-  CheckBox
-    id: groupBoxHealing
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    !text: tr('Healing')
-    width: 75
-
-  CheckBox
-    id: groupBoxSupport
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    !text: tr('Support')
-    width: 75
-
-  Label
-    id: labelPremiumFilter
-    anchors.top: labelPremium.bottom
-    anchors.left: labelGroupFilter.right
-    width: 70
-    font: verdana-11px-monochrome
-    !text: tr('Premium')
-    margin-top: 30
-    margin-left: 20
-
-  CheckBox
-    id: premiumBoxAny
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    margin-left: 3
-    !text: tr('Any')
-    width: 75
-
-  CheckBox
-    id: premiumBoxNo
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    !text: tr('No')
-    width: 75
-
-  CheckBox
-    id: premiumBoxYes
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 3
-    !text: tr('Yes')
-    width: 75
+          $pressed:
+            icon-offset: 1 0

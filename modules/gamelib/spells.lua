@@ -602,3 +602,51 @@ function Spells.getImageClipCooldown(indexClip, profile)
     end
     return indexClip * SpelllistSettings[profile].iconSizeCooldown.width .. " 0 " .. SpelllistSettings[profile].iconSizeCooldown.width .. " " .. SpelllistSettings[profile].iconSizeCooldown.height
 end
+
+-- shared by the Spell List window and the Magical Archive
+function Spells.isRuneName(spellName)
+    return spellName:sub(-5) == ' Rune'
+end
+
+-- vocation and level of the character; everything is usable outside the game
+function Spells.canCast(info, player)
+    if not player then
+        return true
+    end
+    local vocation = translateVocation(player:getVocation())
+    return (vocation == 0 or table.contains(info.vocations, vocation)) and player:getLevel() >= (info.level or 0)
+end
+
+-- promoted vocations are left out when the base one is listed
+function Spells.getVocationText(info)
+    local baseOf = { [5] = 1, [6] = 2, [7] = 3, [8] = 4, [10] = 9 }
+    local names = {}
+    for _, id in ipairs(info.vocations) do
+        if not baseOf[id] or not table.contains(info.vocations, baseOf[id]) then
+            names[#names + 1] = VocationNames[id] or '?'
+        end
+    end
+    return table.concat(names, ', ')
+end
+
+-- group names and group cooldowns, e.g. "Attack", "2s"
+function Spells.getGroupTexts(info)
+    local names, cooldowns = {}, {}
+    for id, name in ipairs(SpellGroups) do
+        if info.group[id] then
+            names[#names + 1] = name
+            cooldowns[#cooldowns + 1] = (info.group[id] / 1000) .. 's'
+        end
+    end
+    return table.concat(names, ' / '), table.concat(cooldowns, ' / ')
+end
+
+-- cuts the text with "..." until it fits the width
+function Spells.fitText(label, text, width)
+    label:setText(text)
+    local size = #text
+    while size > 1 and label:getTextSize().width > width do
+        size = size - 1
+        label:setText(text:sub(1, size) .. '...')
+    end
+end

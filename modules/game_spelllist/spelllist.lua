@@ -1,452 +1,359 @@
-local SpelllistProfile = 'Default'
+local PROFILE = 'Default'
+local TEXT_WIDTH = 118
 
 spelllistWindow = nil
-spelllistButton = nil
-spellList = nil
-nameValueLabel = nil
-formulaValueLabel = nil
-vocationValueLabel = nil
-groupValueLabel = nil
-typeValueLabel = nil
-cooldownValueLabel = nil
-levelValueLabel = nil
-manaValueLabel = nil
-premiumValueLabel = nil
-descriptionValueLabel = nil
+local spelllistButton = nil
+local list = nil
+local selectedSpell = nil
 
-vocationBoxAny = nil
-vocationBoxSorcerer = nil
-vocationBoxDruid = nil
-vocationBoxPaladin = nil
-vocationBoxKnight = nil
-vocationBoxMonk = nil
+-- group holds the hidden group ids
+local filters = { level = false, vocation = false, group = {} }
+-- icon that follows the mouse while a spell is dragged to the action bars
+local dragIcon = nil
 
-groupBoxAny = nil
-groupBoxAttack = nil
-groupBoxHealing = nil
-groupBoxSupport = nil
-
-premiumBoxAny = nil
-premiumBoxNo = nil
-premiumBoxYes = nil
-
-vocationRadioGroup = nil
-groupRadioGroup = nil
-premiumRadioGroup = nil
-
--- consts
-FILTER_PREMIUM_ANY = 0
-FILTER_PREMIUM_NO = 1
-FILTER_PREMIUM_YES = 2
-
-FILTER_VOCATION_ANY = 0
-FILTER_VOCATION_SORCERER = 1
-FILTER_VOCATION_DRUID = 2
-FILTER_VOCATION_PALADIN = 3
-FILTER_VOCATION_KNIGHT = 4
-FILTER_VOCATION_MONK = 5
-
-FILTER_GROUP_ANY = 0
-FILTER_GROUP_ATTACK = 1
-FILTER_GROUP_HEALING = 2
-FILTER_GROUP_SUPPORT = 3
-
--- Filter Settings
-local filters = {
-    level = false,
-    vocation = false,
-
-    vocationId = FILTER_VOCATION_ANY,
-    premium = FILTER_PREMIUM_ANY,
-    groupId = FILTER_GROUP_ANY
-}
-
-function getSpelllistProfile()
-    return SpelllistProfile
+local function stopDrag()
+    if dragIcon then
+        dragIcon:destroy()
+        dragIcon = nil
+    end
+    if modules.game_actionbar then
+        modules.game_actionbar.clearSpellDropHighlight()
+    end
 end
 
-function setSpelllistProfile(name)
-    if SpelllistProfile == name then
+local function moveDrag(mousePos)
+    if not dragIcon then
         return
     end
-
-    if SpelllistSettings[name] and SpellInfo[name] then
-        local oldProfile = SpelllistProfile
-        SpelllistProfile = name
-        changeSpelllistProfile(oldProfile)
-    else
-        perror('Spelllist profile \'' .. name .. '\' could not be set.')
+    dragIcon:setPosition({ x = mousePos.x - 16, y = mousePos.y - 16 })
+    if modules.game_actionbar then
+        modules.game_actionbar.highlightSpellDrop(mousePos)
     end
 end
 
-function online()
-    if g_game.getFeature(GameSpellList) and not spelllistButton then
-        spelllistButton = modules.game_mainpanel.addToggleButton('spelllistButton', tr('Spell List'),
-        '/images/options/button_spells', toggle, false, 4)
+local function makeDraggable(row, info)
+    row.onDragEnter = function(self, mousePos)
+        stopDrag()
+        self:focus()
+        local icon = self:getChildById('icon')
+        dragIcon = g_ui.createWidget('UIWidget', rootWidget)
+        dragIcon:setSize({ width = 32, height = 32 })
+        dragIcon:setImageSource(SpelllistSettings[PROFILE].iconFile)
+        dragIcon:setImageClip(icon:getImageClip())
+        dragIcon:setPhantom(true)
+        moveDrag(mousePos)
+        return true
+    end
+    row.onDragMove = function(_, mousePos)
+        moveDrag(mousePos)
+        return true
+    end
+    row.onDragLeave = function(_, _, mousePos)
+        stopDrag()
+        if modules.game_actionbar then
+            modules.game_actionbar.dropSpell(mousePos, info.words)
+        end
+        return true
+    end
+end
+
+-- first line with the words that fit; the rest goes to a second line, cut with "..." if needed
+local function fitTwoLines(first, second, text, width)
+    local current, rest = '', {}
+    for word in text:gmatch('%S+') do
+        local candidate = current == '' and word or current .. ' ' .. word
+        first:setText(candidate)
+        if #rest == 0 and (current == '' or first:getTextSize().width <= width) then
+            current = candidate
+        else
+            rest[#rest + 1] = word
+        end
+    end
+    Spells.fitText(first, current, width)
+    Spells.fitText(second, table.concat(rest, ' '), width)
+end
+
+local function updateInfo(spellName)
+    local info = SpellInfo[PROFILE][spellName]
+    if not info then
+        return
+    end
+    selectedSpell = spellName
+
+    local panel = spelllistWindow:recursiveGetChildById('info')
+    local group, groupCooldown = Spells.getGroupTexts(info)
+    Spells.fitText(panel:getChildById('name'), spellName, panel:getWidth() - 8)
+    local rows = {
+        formula = { 'Formula', info.words },
+        vocation = { 'Vocation', Spells.getVocationText(info) },
+        group = { 'Group', group },
+        type = { 'Type', Spells.isRuneName(spellName) and 'Rune' or info.type },
+        magicType = { 'Magic Type', info.magicType or '-' },
+        cooldown = { 'Cooldown', (info.exhaustion / 1000) .. 's / ' .. groupCooldown },
+        mana = { 'Mana / SP', info.mana .. ' / ' .. info.soul },
+        level = { 'Min Level', tostring(info.level) },
+        premium = { 'Premium', info.premium and 'Yes' or 'No' }
+    }
+    for id, data in pairs(rows) do
+        local row = panel:getChildById(id)
+        local value = row:getChildById('value')
+        row:getChildById('caption'):setText(data[1] .. ':')
+        if id == 'formula' then
+            local second = row:getChildById('value2')
+            fitTwoLines(value, second, data[2], panel:getWidth() - 88)
+        else
+            Spells.fitText(value, data[2], panel:getWidth() - 88)
+        end
+        value:setTooltip(value:getText() ~= data[2] and data[2] or '')
+    end
+end
+
+local function matches(spellName, info, search, player)
+    if search ~= '' and not spellName:lower():find(search, 1, true) and
+        not info.words:lower():find(search, 1, true) then
+        return false
+    end
+    if player then
+        if filters.level and info.level > player:getLevel() then
+            return false
+        end
+        local vocation = translateVocation(player:getVocation())
+        if filters.vocation and vocation ~= 0 and not table.contains(info.vocations, vocation) then
+            return false
+        end
+    end
+    for groupId in pairs(filters.group) do
+        if info.group[groupId] then
+            return false
+        end
+    end
+    return true
+end
+
+local function updateList()
+    local search = spelllistWindow:recursiveGetChildById('search'):getText():lower()
+    local player = g_game.getLocalPlayer()
+    for _, row in ipairs(list:getChildren()) do
+        local info = SpellInfo[PROFILE][row:getId()]
+        row:setVisible(matches(row:getId(), info, search, player))
+        row:getChildById('icon'):getChildById('gray'):setVisible(not Spells.canCast(info, player))
+    end
+end
+
+-- the page of the spell in the Cyclopedia
+local function openArchive(spellName)
+    local cyclopedia = modules.game_cyclopedia
+    if spellName and cyclopedia and cyclopedia.openMagicalArchive then
+        cyclopedia.openMagicalArchive(spellName)
+    end
+end
+
+local function showSpellMenu(spellName, mousePos)
+    local menu = g_ui.createWidget('PopupMenu')
+    menu:setGameMenu(true)
+    menu:addOption(tr('Show in Magical Archive'), function()
+        openArchive(spellName)
+    end)
+    menu:display(mousePos)
+end
+
+local function createRows()
+    list:destroyChildren()
+    local names = {}
+    for name in pairs(SpellInfo[PROFILE]) do
+        names[#names + 1] = name
+    end
+    table.sort(names)
+
+    for _, name in ipairs(names) do
+        local info = SpellInfo[PROFILE][name]
+        local row = g_ui.createWidget('SpellListRow', list)
+        local icon = row:getChildById('icon')
+        row:setId(name)
+        icon:setImageSource(SpelllistSettings[PROFILE].iconFile)
+        icon:setImageClip(Spells.getImageClip(tonumber(info.clientId), PROFILE))
+        Spells.fitText(row:getChildById('name'), name, TEXT_WIDTH)
+        Spells.fitText(row:getChildById('words'), info.words, TEXT_WIDTH)
+        makeDraggable(row, info)
+        row.onMouseRelease = function(self, mousePos, mouseButton)
+            if mouseButton ~= MouseRightButton or not self:containsPoint(mousePos) then
+                return false
+            end
+            self:focus()
+            showSpellMenu(name, mousePos)
+            return true
+        end
+        row.onFocusChange = function(_, focused)
+            local color = focused and '#f4f4f4' or '#c0c0c0'
+            row:getChildById('name'):setColor(color)
+            row:getChildById('words'):setColor(color)
+            if focused then
+                updateInfo(name)
+            end
+        end
+    end
+end
+
+local function showFilterMenu(mousePos)
+    local menu = g_ui.createWidget('PopupMenu')
+    menu:setGameMenu(true)
+    menu:addCheckBox(tr('Hide spells for higher levels'), filters.level, function(_, checked)
+        filters.level = checked
+        updateList()
+    end)
+    menu:addCheckBox(tr('Hide spells for other vocations'), filters.vocation, function(_, checked)
+        filters.vocation = checked
+        updateList()
+    end)
+    menu:addSeparator()
+    for groupId = 1, 3 do
+        menu:addCheckBox('Show ' .. SpellGroups[groupId] .. ' spells', not filters.group[groupId], function(_, checked)
+            filters.group[groupId] = not checked or nil
+            updateList()
+        end)
+    end
+    menu:display(mousePos)
+end
+
+local function createWindow()
+    spelllistWindow = g_ui.createWidget('SpellListWindow')
+    list = spelllistWindow:recursiveGetChildById('list')
+
+    -- header, right to left: close, minimize, menu
+    for _, id in ipairs({ 'toggleFilterButton', 'newWindowButton', 'lockButton' }) do
+        local button = spelllistWindow:getChildById(id)
+        if button then
+            button:setVisible(false)
+        end
+    end
+    local menuButton = spelllistWindow:getChildById('contextMenuButton')
+    menuButton:breakAnchors()
+    menuButton:addAnchor(AnchorTop, 'minimizeButton', AnchorTop)
+    menuButton:addAnchor(AnchorRight, 'minimizeButton', AnchorLeft)
+    menuButton:setMarginRight(7)
+    menuButton:setVisible(true)
+    menuButton.onClick = function(_, mousePos)
+        showFilterMenu(mousePos)
+        return true
+    end
+
+    local search = spelllistWindow:recursiveGetChildById('search')
+    search.onTextChange = updateList
+    -- a mini window is not focusable: if the box is already the focused child of its panel, the click
+    -- would not bring the keyboard back to it, so reconnect the whole focus chain
+    search.onMousePress = function(widget)
+        local child, parent = widget, widget:getParent()
+        while parent do
+            parent:focusChild(child, MouseFocusReason)
+            child, parent = parent, parent:getParent()
+        end
+        return false
+    end
+    search:getChildById('searchClear').onClick = function()
+        search:clearText()
+    end
+
+    spelllistWindow:recursiveGetChildById('showMore').onClick = function()
+        openArchive(selectedSpell)
+    end
+
+    createRows()
+    spelllistWindow:setContentMinimumHeight(240)
+    spelllistWindow:setup()
+    -- only the list scrolls: the window's own scrollbar stays hidden, also after maximizing
+    local windowScrollBar = spelllistWindow:getChildById('miniwindowScrollBar')
+    windowScrollBar:hide()
+    spelllistWindow.onMaximize = function()
+        windowScrollBar:hide()
+    end
+    spelllistWindow:close(true)
+end
+
+function onOpen()
+    if spelllistButton then
+        spelllistButton:setOn(true)
+    end
+    updateList()
+    local row = list:getFocusedChild() or list:getChildByIndex(1)
+    if row then
+        row:focus()
+        -- the width of the panel is only known after the window is laid out
+        addEvent(function()
+            if spelllistWindow then
+                updateInfo(row:getId())
+            end
+        end)
+    end
+end
+
+function onClose()
+    stopDrag()
+    if spelllistButton then
         spelllistButton:setOn(false)
     end
-
-    -- Vocation is only send in newer clients
-    if g_game.getClientVersion() >= 950 then
-        spelllistWindow:getChildById('buttonFilterVocation'):setVisible(true)
-    else
-        spelllistWindow:getChildById('buttonFilterVocation'):setVisible(false)
-    end
 end
 
-function offline()
-    resetWindow()
+function toggle()
+    if spelllistWindow:isVisible() then
+        spelllistWindow:close()
+        return
+    end
+    if not g_game.isOnline() then
+        return
+    end
+    if not spelllistWindow:getParent() then
+        local panel = modules.game_interface.findContentPanelAvailable(spelllistWindow,
+            spelllistWindow:getMinimumHeight())
+        if not panel then
+            return
+        end
+        panel:addChild(spelllistWindow)
+    end
+    spelllistWindow:open()
+end
+
+local function online()
+    if g_game.getFeature(GameSpellList) and not spelllistButton then
+        spelllistButton = modules.game_mainpanel.addToggleButton('spelllistButton', tr('Spell List'),
+            '/images/options/button_spells', toggle, false, 4)
+        spelllistButton:setOn(false)
+    end
+    spelllistWindow:setupOnStart()
+end
+
+local function offline()
+    stopDrag()
+    spelllistWindow:setParent(nil, true)
+end
+
+local function onPlayerChange()
+    if spelllistWindow and spelllistWindow:isVisible() then
+        updateList()
+    end
 end
 
 function init()
-    connect(g_game, {
-        onGameStart = online,
-        onGameEnd = offline
-    })
-
-    spelllistWindow = g_ui.displayUI('spelllist', modules.game_interface.getRightPanel())
-    spelllistWindow:hide()
-
-    nameValueLabel = spelllistWindow:getChildById('labelNameValue')
-    formulaValueLabel = spelllistWindow:getChildById('labelFormulaValue')
-    vocationValueLabel = spelllistWindow:getChildById('labelVocationValue')
-    groupValueLabel = spelllistWindow:getChildById('labelGroupValue')
-    typeValueLabel = spelllistWindow:getChildById('labelTypeValue')
-    cooldownValueLabel = spelllistWindow:getChildById('labelCooldownValue')
-    levelValueLabel = spelllistWindow:getChildById('labelLevelValue')
-    manaValueLabel = spelllistWindow:getChildById('labelManaValue')
-    premiumValueLabel = spelllistWindow:getChildById('labelPremiumValue')
-    descriptionValueLabel = spelllistWindow:getChildById('labelDescriptionValue')
-
-    vocationBoxAny = spelllistWindow:getChildById('vocationBoxAny')
-    vocationBoxSorcerer = spelllistWindow:getChildById('vocationBoxSorcerer')
-    vocationBoxDruid = spelllistWindow:getChildById('vocationBoxDruid')
-    vocationBoxPaladin = spelllistWindow:getChildById('vocationBoxPaladin')
-    vocationBoxKnight = spelllistWindow:getChildById('vocationBoxKnight')
-    vocationBoxMonk = spelllistWindow:getChildById('vocationBoxMonk')
-
-    groupBoxAny = spelllistWindow:getChildById('groupBoxAny')
-    groupBoxAttack = spelllistWindow:getChildById('groupBoxAttack')
-    groupBoxHealing = spelllistWindow:getChildById('groupBoxHealing')
-    groupBoxSupport = spelllistWindow:getChildById('groupBoxSupport')
-
-    premiumBoxAny = spelllistWindow:getChildById('premiumBoxAny')
-    premiumBoxYes = spelllistWindow:getChildById('premiumBoxYes')
-    premiumBoxNo = spelllistWindow:getChildById('premiumBoxNo')
-
-    vocationRadioGroup = UIRadioGroup.create()
-    vocationRadioGroup:addWidget(vocationBoxAny)
-    vocationRadioGroup:addWidget(vocationBoxSorcerer)
-    vocationRadioGroup:addWidget(vocationBoxDruid)
-    vocationRadioGroup:addWidget(vocationBoxPaladin)
-    vocationRadioGroup:addWidget(vocationBoxKnight)
-    vocationRadioGroup:addWidget(vocationBoxMonk)
-
-    groupRadioGroup = UIRadioGroup.create()
-    groupRadioGroup:addWidget(groupBoxAny)
-    groupRadioGroup:addWidget(groupBoxAttack)
-    groupRadioGroup:addWidget(groupBoxHealing)
-    groupRadioGroup:addWidget(groupBoxSupport)
-
-    premiumRadioGroup = UIRadioGroup.create()
-    premiumRadioGroup:addWidget(premiumBoxAny)
-    premiumRadioGroup:addWidget(premiumBoxYes)
-    premiumRadioGroup:addWidget(premiumBoxNo)
-
-    premiumRadioGroup:selectWidget(premiumBoxAny)
-    vocationRadioGroup:selectWidget(vocationBoxAny)
-    groupRadioGroup:selectWidget(groupBoxAny)
-
-    vocationRadioGroup.onSelectionChange = toggleFilter
-    groupRadioGroup.onSelectionChange = toggleFilter
-    premiumRadioGroup.onSelectionChange = toggleFilter
-
-    spellList = spelllistWindow:getChildById('spellList')
-
-    g_keyboard.bindKeyPress('Down', function()
-        spellList:focusNextChild(KeyboardFocusReason)
-    end, spelllistWindow)
-    g_keyboard.bindKeyPress('Up', function()
-        spellList:focusPreviousChild(KeyboardFocusReason)
-    end, spelllistWindow)
-
-    initializeSpelllist()
-    resizeWindow()
+    connect(g_game, { onGameStart = online, onGameEnd = offline })
+    connect(LocalPlayer, { onLevelChange = onPlayerChange, onVocationChange = onPlayerChange })
+    g_ui.importStyle('spelllist')
+    createWindow()
+    Keybind.new("Windows", "Show/hide spell list", "Alt+L", "")
+    Keybind.bind("Windows", "Show/hide spell list", { { type = KEY_DOWN, callback = toggle } })
 
     if g_game.isOnline() then
         online()
     end
-    Keybind.new("Windows", "Show/hide spell list", "Alt+L", "")
-    Keybind.bind("Windows", "Show/hide spell list", {
-      {
-        type = KEY_DOWN,
-        callback = toggle,
-      }
-    })
 end
 
 function terminate()
-    disconnect(g_game, {
-        onGameStart = online,
-        onGameEnd = offline
-    })
-
+    disconnect(g_game, { onGameStart = online, onGameEnd = offline })
+    disconnect(LocalPlayer, { onLevelChange = onPlayerChange, onVocationChange = onPlayerChange })
+    Keybind.delete("Windows", "Show/hide spell list")
+    stopDrag()
     spelllistWindow:destroy()
+    spelllistWindow = nil
     if spelllistButton then
         spelllistButton:destroy()
         spelllistButton = nil
     end
-    vocationRadioGroup:destroy()
-    groupRadioGroup:destroy()
-    premiumRadioGroup:destroy()
-    Keybind.delete("Windows", "Show/hide spell list")
-end
-
-function initializeSpelllist()
-    local spells = {}
-    for spellName, info in pairs(SpellInfo[SpelllistProfile]) do
-        table.insert(spells, spellName)
-    end
-    table.sort(spells)
-    for _, spellName in ipairs(spells) do
-        local info = SpellInfo[SpelllistProfile][spellName]
-        if info then
-            local tmpLabel = g_ui.createWidget('SpellListLabel', spellList)
-            tmpLabel:setId(spellName)
-            tmpLabel:setText(spellName .. '\n\'' .. info.words .. '\'')
-            tmpLabel:setPhantom(false)
-
-            local iconId = tonumber(info.clientId)
-            if not iconId then
-                perror('Spell icon \'' .. info.icon .. '\' not found.')
-            end
-
-            tmpLabel:setHeight(SpelllistSettings[SpelllistProfile].iconSize.height + 4)
-            tmpLabel:setTextOffset(topoint((SpelllistSettings[SpelllistProfile].iconSize.width + 10) .. ' ' ..
-                                               (SpelllistSettings[SpelllistProfile].iconSize.height - 32) / 2 + 3))
-            tmpLabel:setImageSource(SpelllistSettings[SpelllistProfile].iconFile)
-            tmpLabel:setImageClip(Spells.getImageClip(iconId, SpelllistProfile))
-            tmpLabel:setImageSize(tosize(SpelllistSettings[SpelllistProfile].iconSize.width .. ' ' ..
-                                             SpelllistSettings[SpelllistProfile].iconSize.height))
-            tmpLabel.onClick = updateSpellInformation
-        end
-    end
-
-    connect(spellList, {
-        onChildFocusChange = function(self, focusedChild)
-            if focusedChild == nil then
-                return
-            end
-            updateSpellInformation(focusedChild)
-        end
-    })
-end
-
-function changeSpelllistProfile(oldProfile)
-    -- Delete old labels
-    for spellName, info in pairs(SpellInfo[oldProfile]) do
-        local tmpLabel = spellList:getChildById(spellName)
-
-        tmpLabel:destroy()
-    end
-
-    -- Create new spelllist and ajust window
-    initializeSpelllist()
-    resizeWindow()
-    resetWindow()
-end
-
-local function vocationMatches(vocations, filterId)
-    if filterId == FILTER_VOCATION_ANY then
-        return true
-    end
-    if filterId == FILTER_VOCATION_MONK then
-        return table.find(vocations, VocationsServer.Monk) or table.find(vocations, VocationsServer.ExaltedMonk)
-    end
-    return table.find(vocations, filterId) or table.find(vocations, filterId + 4)
-end
-
-function updateSpelllist()
-    for spellName, info in pairs(SpellInfo[SpelllistProfile]) do
-        local tmpLabel = spellList:getChildById(spellName)
-        local localPlayer = g_game.getLocalPlayer()
-        if (not (filters.level) or info.level <= localPlayer:getLevel()) and
-            (not (filters.vocation) or table.find(info.vocations, localPlayer:getVocation())) and
-            (filters.vocationId == FILTER_VOCATION_ANY or vocationMatches(info.vocations, filters.vocationId)) and
-            (filters.groupId == FILTER_GROUP_ANY or info.group[filters.groupId]) and
-            (filters.premium == FILTER_PREMIUM_ANY or (info.premium and filters.premium == FILTER_PREMIUM_YES) or
-                (not (info.premium) and filters.premium == FILTER_PREMIUM_NO)) then
-            tmpLabel:setVisible(true)
-        else
-            tmpLabel:setVisible(false)
-        end
-    end
-end
-
-function updateSpellInformation(widget)
-    local spell = widget:getId()
-
-    local name = ''
-    local formula = ''
-    local vocation = ''
-    local group = ''
-    local type = ''
-    local cooldown = ''
-    local level = ''
-    local mana = ''
-    local premium = ''
-    local description = ''
-
-    if SpellInfo[SpelllistProfile][spell] then
-        local info = SpellInfo[SpelllistProfile][spell]
-
-        name = spell
-        formula = info.words
-
-        for i = 1, #info.vocations do
-            local vocationId = info.vocations[i]
-            if vocationId <= 4 or not (table.find(info.vocations, (vocationId - 4))) then
-                vocation = vocation .. (vocation:len() == 0 and '' or ', ') .. VocationNames[vocationId]
-            end
-        end
-
-        cooldown = (info.exhaustion / 1000) .. 's'
-        for groupId, groupName in ipairs(SpellGroups) do
-            if info.group[groupId] then
-                group = group .. (group:len() == 0 and '' or ' / ') .. groupName
-                cooldown = cooldown .. ' / ' .. (info.group[groupId] / 1000) .. 's'
-            end
-        end
-
-        type = info.type
-        level = info.level
-        mana = info.mana .. ' / ' .. info.soul
-        premium = (info.premium and 'yes' or 'no')
-        description = info.description or '-'
-    end
-
-    nameValueLabel:setText(name)
-    formulaValueLabel:setText(formula)
-    vocationValueLabel:setText(vocation)
-    groupValueLabel:setText(group)
-    typeValueLabel:setText(type)
-    cooldownValueLabel:setText(cooldown)
-    levelValueLabel:setText(level)
-    manaValueLabel:setText(mana)
-    premiumValueLabel:setText(premium)
-    descriptionValueLabel:setText(description)
-end
-
-function selectDefaultVocation()
-    local player = g_game.getLocalPlayer()
-    if not player then 
-        return
-    end
-    local vocation = player:getVocation()
-    local widget = vocationBoxAny
-    if vocation == VocationsClient.Knight or vocation == VocationsClient.EliteKnight then
-        widget = vocationBoxKnight
-    elseif vocation == VocationsClient.Paladin or vocation == VocationsClient.RoyalPaladin then
-        widget = vocationBoxPaladin
-    elseif vocation == VocationsClient.Sorcerer or vocation == VocationsClient.MasterSorcerer then
-        widget= vocationBoxSorcerer
-    elseif vocation == VocationsClient.Druid or vocation == VocationsClient.ElderDruid then
-        widget = vocationBoxDruid
-    elseif vocation == VocationsClient.Monk or vocation == VocationsClient.ExaltedMonk then
-        widget = vocationBoxMonk
-    end
-    vocationRadioGroup:selectWidget(widget)
-end
-
-function toggle()
-    if spelllistButton:isOn() then
-        spelllistButton:setOn(false)
-        spelllistWindow:hide()
-    else
-        spelllistButton:setOn(true)
-        selectDefaultVocation()
-        spelllistWindow:show()
-        spelllistWindow:raise()
-        spelllistWindow:focus()
-    end
-end
-
-function toggleFilter(widget, selectedWidget)
-    if widget == vocationRadioGroup then
-        local boxId = selectedWidget:getId()
-        if boxId == 'vocationBoxAny' then
-            filters.vocationId = FILTER_VOCATION_ANY
-        elseif boxId == 'vocationBoxSorcerer' then
-            filters.vocationId = FILTER_VOCATION_SORCERER
-        elseif boxId == 'vocationBoxDruid' then
-            filters.vocationId = FILTER_VOCATION_DRUID
-        elseif boxId == 'vocationBoxPaladin' then
-            filters.vocationId = FILTER_VOCATION_PALADIN
-        elseif boxId == 'vocationBoxKnight' then
-            filters.vocationId = FILTER_VOCATION_KNIGHT
-        elseif boxId == 'vocationBoxMonk' then
-            filters.vocationId = FILTER_VOCATION_MONK
-        end
-    elseif widget == groupRadioGroup then
-        local boxId = selectedWidget:getId()
-        if boxId == 'groupBoxAny' then
-            filters.groupId = FILTER_GROUP_ANY
-        elseif boxId == 'groupBoxAttack' then
-            filters.groupId = FILTER_GROUP_ATTACK
-        elseif boxId == 'groupBoxHealing' then
-            filters.groupId = FILTER_GROUP_HEALING
-        elseif boxId == 'groupBoxSupport' then
-            filters.groupId = FILTER_GROUP_SUPPORT
-        end
-    elseif widget == premiumRadioGroup then
-        local boxId = selectedWidget:getId()
-        if boxId == 'premiumBoxAny' then
-            filters.premium = FILTER_PREMIUM_ANY
-        elseif boxId == 'premiumBoxNo' then
-            filters.premium = FILTER_PREMIUM_NO
-        elseif boxId == 'premiumBoxYes' then
-            filters.premium = FILTER_PREMIUM_YES
-        end
-    else
-        local id = widget:getId()
-        if id == 'buttonFilterLevel' then
-            filters.level = not (filters.level)
-            widget:setOn(filters.level)
-        elseif id == 'buttonFilterVocation' then
-            filters.vocation = not (filters.vocation)
-            widget:setOn(filters.vocation)
-        end
-    end
-
-    updateSpelllist()
-end
-
-function resizeWindow()
-    spelllistWindow:setWidth(SpelllistSettings['Default'].spellWindowWidth +
-                                 SpelllistSettings[SpelllistProfile].iconSize.width - 32)
-    spellList:setWidth(
-        SpelllistSettings['Default'].spellListWidth + SpelllistSettings[SpelllistProfile].iconSize.width - 32)
-end
-
-function resetWindow()
-    spelllistWindow:hide()
-    if spelllistButton then
-        spelllistButton:setOn(false)
-    end
-
-    -- Resetting filters
-    filters.level = false
-    filters.vocation = false
-
-    local buttonFilterLevel = spelllistWindow:getChildById('buttonFilterLevel')
-    buttonFilterLevel:setOn(filters.level)
-
-    local buttonFilterVocation = spelllistWindow:getChildById('buttonFilterVocation')
-    buttonFilterVocation:setOn(filters.vocation)
-
-    vocationRadioGroup:selectWidget(vocationBoxAny)
-    groupRadioGroup:selectWidget(groupBoxAny)
-    premiumRadioGroup:selectWidget(premiumBoxAny)
-
-    updateSpelllist()
 end
