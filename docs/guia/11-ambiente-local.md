@@ -11,6 +11,7 @@ Observado em **2026-11-25**. Confirme antes de confiar: isto muda.
 - Em 2026-11-28 o `otclient.exe` da raiz foi recompilado (Party List); o anterior está em `backup-exe/2026-11-28/`.
 - Em 2026-11-29 o `otclient.exe` da raiz foi recompilado (preços de itens para o Stash); o anterior está em `backup-exe/2026-11-29/`. A primeira compilação falhou com `LNK1235` (`otclient_core.lib` corrompida); apagar a lib e o `.obj` recém-gerado em `otclient-build/src` resolveu.
 - Em 2026-11-29 o `otclient.exe` foi recompilado de novo (Search Locker do depot); o anterior está em `backup-exe/2026-11-29-depot/`. Testado só com pacotes simulados.
+- Em 2026-11-29 o `otclient.exe` foi recompilado (FPS com duas casas); o anterior está em `backup-exe/2026-11-29-fps/`.
 - `data/things/` tem só `1511`; `data/sounds/` tem `1511`, `1513`, `1525`.
 - `otclient.log` registra instalação de assets 15.11 em `D:/PROGRAMACAO/Github/otclient` (outra pasta).
 - `bin/` contém extras do pacote oficial.

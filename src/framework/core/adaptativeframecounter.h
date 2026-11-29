@@ -36,6 +36,8 @@ public:
     bool update();
 
     uint16_t getFps() const { return m_fps; }
+    // frames per second of the last interval, without rounding it to one second
+    float getExactFps() const { return m_exactFps; }
     uint16_t getMaxFps() const { return m_maxFps; }
     uint16_t getTargetFps() const { return m_targetFps; }
 
@@ -61,6 +63,7 @@ private:
 
     uint16_t m_fps{};
     uint16_t m_fpsCount{};
+    float m_exactFps{};
 
     uint32_t m_interval{};
 

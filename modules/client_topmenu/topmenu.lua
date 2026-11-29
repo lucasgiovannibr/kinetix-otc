@@ -20,12 +20,10 @@ local lastSyncValue = -1
 local fpsEvent = nil
 local fpsMin = -1;
 local fpsMax = -1;
-local pingPanel
-local MainPingPanel
-local mainFpsPanel
-local fpsPanel2
 local PingWidget
 local pingImg
+local pingText
+local fpsText
 
 local zoomInButton = nil
 local zoomOutButton = nil
@@ -197,53 +195,34 @@ function online()
         end
         local showPing = modules.client_options.getOption('showPing')
         local pingFeatureAvailable = g_game.getFeature(GameClientPing) or g_game.getFeature(GameExtendedClientPing)
-        
+
         if not PingWidget then
             PingWidget = g_ui.loadUI("pingFps", modules.game_interface.getMapPanel())
-            MainPingPanel = g_ui.createWidget("testPingPanel", PingWidget:getChildByIndex(1))
-            MainPingPanel:setId("ping")
-            
-            pingImg = MainPingPanel:getChildByIndex(1)
-            pingPanel = MainPingPanel:getChildByIndex(2)
-            
-            mainFpsPanel = g_ui.createWidget("testPingPanel", PingWidget:getChildByIndex(2))
-            mainFpsPanel:setId("fps")
-            fpsPanel2 = mainFpsPanel:getChildByIndex(2)
+            pingImg = PingWidget:recursiveGetChildById('pingIcon')
+            pingText = PingWidget:recursiveGetChildById('pingText')
+            fpsText = PingWidget:recursiveGetChildById('fpsText')
         end
 
-        if showPing and pingFeatureAvailable then
-            pingLabel:show()
-            if pingPanel then
-                pingPanel:show()
-                pingImg:show()
-            end
-        else
-            pingLabel:hide()
-            if pingPanel then
-                pingPanel:hide()
-                pingImg:hide()
-            end
-        end
+        local pingVisible = showPing and pingFeatureAvailable
+        pingLabel:setVisible(pingVisible)
+        pingText:setVisible(pingVisible)
+        pingImg:setVisible(pingVisible)
 
-        pingImg:setVisible(showPing)
-        pingPanel:setVisible(showPing)
-        
-        local showFps = modules.client_options.getOption('showFps')
-        fpsPanel2:setVisible(showFps)
+        fpsText:setVisible(modules.client_options.getOption('showFps'))
     end)
 end
 
 function offline()
     hideGameButtons()
     pingLabel:hide()
-    if pingPanel then
-        pingPanel:hide()
+    if pingText then
+        pingText:hide()
         pingImg:hide()
     end
     fpsMin = -1
 end
 
-function updateFps(fps)
+function updateFps(fps, exactFps)
     if fpsLabel:isVisible() then -- for the time being retained for the extended view
         local text = 'FPS ' .. fps
         if g_game.isOnline() then
@@ -277,13 +256,9 @@ function updateFps(fps)
         fpsLabel:setText(text)
     end
 
-    local text = fps .. ' fps'
-    if fpsPanel2 and fpsPanel2:isVisible() then
-        if g_game.isOnline() then
-            fpsPanel2:setText(text)
-        end
+    if fpsText and fpsText:isVisible() and g_game.isOnline() then
+        fpsText:setText(string.format('%.2f fps', exactFps or fps))
     end
-
 end
 
 function updatePing(ping)
@@ -307,13 +282,12 @@ function updatePing(ping)
         pingLabel:setColor(color)
         pingLabel:setText(text)
     end
-    if pingPanel and pingPanel:isVisible() then
-
+    if pingText and pingText:isVisible() then
         local text
         local imagen
         if ping < 0 then
             text = 'High lag (??)'
-            imagen = nil
+            imagen = '/images/ui/high_ping'
         elseif ping >= 500 then
             text = 'High lag (' .. ping .. ' ms)'
             imagen = '/images/ui/high_ping'
@@ -326,22 +300,22 @@ function updatePing(ping)
         end
 
         pingImg:setImageSource(imagen)
-        pingPanel:setText(text)
+        pingText:setText(text)
     end
 end
 
 function setPingVisible(enable)
     pingLabel:setVisible(enable)
-    if pingPanel then
-        pingPanel:setVisible(enable)
+    if pingText then
+        pingText:setVisible(enable)
         pingImg:setVisible(enable)
     end
 end
 
 function setFpsVisible(enable)
     fpsLabel:setVisible(enable)
-    if fpsPanel2 then
-        fpsPanel2:setVisible(enable)
+    if fpsText then
+        fpsText:setVisible(enable)
     end
 end
 

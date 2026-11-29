@@ -44,6 +44,7 @@ bool AdaptativeFrameCounter::update()
         return false;
 
     m_fps = m_fpsCount;
+    m_exactFps = m_fpsCount * 1000.f / (tickCount - m_interval);
     m_fpsCount = 0;
     m_interval = tickCount;
 

@@ -156,8 +156,8 @@ void GraphicalApplication::mainLoop() {
     }
 
     if (m_graphicFrameCounter.update()) {
-        g_dispatcher.addEvent([this, fps = FPS()] {
-            g_lua.callGlobalField("g_app", "onFps", fps);
+        g_dispatcher.addEvent([this, fps = FPS(), exactFps = m_graphicFrameCounter.getExactFps()] {
+            g_lua.callGlobalField("g_app", "onFps", fps, exactFps);
         });
     }
 }
@@ -279,8 +279,8 @@ void GraphicalApplication::run()
         }
 
         if (m_graphicFrameCounter.update()) {
-            g_dispatcher.addEvent([this, fps = FPS()] {
-                g_lua.callGlobalField("g_app", "onFps", fps);
+            g_dispatcher.addEvent([this, fps = FPS(), exactFps = m_graphicFrameCounter.getExactFps()] {
+                g_lua.callGlobalField("g_app", "onFps", fps, exactFps);
             });
         }
     }
