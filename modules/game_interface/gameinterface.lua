@@ -116,7 +116,6 @@ end
 
 function init()
     g_ui.importStyle('styles/countwindow')
-    g_ui.importStyle('styles/countStashWindow')
 
     connect(g_game, {
         onGameStart = onGameStart,
@@ -982,19 +981,15 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 local itemTier = lookThing:getTier() or 0
                 if itemTier <= 0 then
                     menu:addSeparator()
-                    menu:addOption(tr("Stow"), function()
-                        stashItem(lookThing)
-                    end)
-                    menu:addOption(tr("Stow all items of this type"), function()
-                        g_game.stashStowItem(lookThing:getPosition(), lookThing:getId(), 0,
-                            lookThing:getStackPos(), 2)
-                    end)
-
-                    local isContainer = lookThing:isContainer()
-                    if isContainer then
+                    -- a container only sends what it holds: the server refuses to stow it itself
+                    if lookThing:isContainer() then
                         menu:addOption(tr('Stow container\'s content'), function()
                             g_game.stashStowItem(lookThing:getPosition(), lookThing:getId(), 0,
                                 lookThing:getStackPos(), 1)
+                        end)
+                    else
+                        menu:addOption(tr("Stow"), function()
+                            stashItem(lookThing)
                         end)
                     end
                 end
@@ -1555,120 +1550,130 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
     return false
 end
 
-local function handleItemInteraction(item, widget, callback)
-    local count = item:getCount()
-    widget.hotkeyBlock = modules.game_hotkeys.createHotkeyBlock("stackable_item_dialog")
-    local itembox = widget:getChildById('item')
-    local scrollbar = widget:getChildById('countScrollBar')
-    itembox:setItemId(item:getId())
-    itembox:setItemCount(count)
-    scrollbar:setMaximum(count)
-    scrollbar:setMinimum(1)
-    scrollbar:setValue(count)
+--- Makes a window modal without greying out the rest: an invisible layer right under it takes
+--- every mouse event. The layer goes away with the window; hide and show it along with the window.
+function blockInterfaceBehind(window)
+    local blocker = g_ui.createWidget('UIWidget', rootWidget)
+    blocker:setId('modalBlocker')
+    blocker:fill('parent')
+    blocker:setPhantom(false)
+    blocker:setFocusable(false)
+    blocker.onMousePress = function()
+        return true
+    end
+    window:raise()
+    window:focus()
+    connect(window, {
+        onDestroy = function()
+            blocker:destroy()
+        end
+    })
+    return blocker
+end
 
+-- the single "number of items" window: "Move Items" everywhere and "Retrieve Items" in the stash
+function closeCountWindow()
+    if countWindow and not countWindow:isDestroyed() then
+        countWindow:destroy()
+    end
+    countWindow = nil
+end
+
+--- options: itemId, count and onAccept(amount); optional title, message, height,
+--- modal (blocks the rest of the interface) and onClose()
+function openCountWindow(options)
+    closeCountWindow()
+
+    local widget = g_ui.createWidget('CountWindow', rootWidget)
+    countWindow = widget
+    widget:setText(options.title or tr('Move Items'))
+    widget:setHeight(options.height or 130)
+    widget:getChildById('message'):setText(options.message or tr('Set or type the number of\nitems you want to move'))
+
+    local hotkeyBlock = modules.game_hotkeys and modules.game_hotkeys.createHotkeyBlock('stackable_item_dialog')
+    connect(widget, {
+        onDestroy = function()
+            if hotkeyBlock then
+                hotkeyBlock.release()
+                hotkeyBlock = nil
+            end
+            if options.onClose then
+                addEvent(options.onClose)
+            end
+        end
+    })
+    if options.modal then
+        blockInterfaceBehind(widget)
+    end
+
+    local item = widget:getChildById('item')
+    local scrollbar = widget:getChildById('countScrollBar')
     local spinbox = widget:getChildById('spinBox')
-    spinbox:setMaximum(count)
+
+    local function showAmount(value)
+        item:setItemCount(math.min(value, 100))
+        item:setDisplayCount(value)
+    end
+    item:setItemId(options.itemId)
+    showAmount(options.count)
+
+    scrollbar:setMaximum(options.count)
+    scrollbar:setMinimum(1)
+    scrollbar:setValue(options.count)
+
+    spinbox:setMaximum(options.count)
     spinbox:setMinimum(0)
     spinbox:setValue(0)
     spinbox:hideButtons()
     spinbox:focus()
-    spinbox.firstEdit = true
 
-    local spinBoxValueChange = function(self, value)
-        spinbox.firstEdit = false
+    local function onTyped(_, value)
         scrollbar:setValue(value)
     end
-    spinbox.onValueChange = spinBoxValueChange
-
-    local check = function()
-        if spinbox.firstEdit then
-            spinbox:setValue(spinbox:getMaximum())
-            spinbox.firstEdit = false
-        end
-    end
-    g_keyboard.bindKeyPress('Up', function()
-        check()
-        spinbox:upSpin()
-    end, spinbox)
-    g_keyboard.bindKeyPress('Down', function()
-        check()
-        spinbox:downSpin()
-    end, spinbox)
-    g_keyboard.bindKeyPress('Right', function()
-        check()
-        spinbox:upSpin()
-    end, spinbox)
-    g_keyboard.bindKeyPress('Left', function()
-        check()
-        spinbox:downSpin()
-    end, spinbox)
-    g_keyboard.bindKeyPress('PageUp', function()
-        check()
-        spinbox:setValue(spinbox:getValue() + 10)
-    end, spinbox)
-    g_keyboard.bindKeyPress('PageDown', function()
-        check()
-        spinbox:setValue(spinbox:getValue() - 10)
-    end, spinbox)
-
-    scrollbar.onValueChange = function(self, value)
-        itembox:setItemCount(value)
+    spinbox.onValueChange = onTyped
+    scrollbar.onValueChange = function(_, value)
+        showAmount(value)
         spinbox.onValueChange = nil
         spinbox:setValue(value)
-        spinbox.onValueChange = spinBoxValueChange
+        spinbox.onValueChange = onTyped
     end
 
-    local okButton = widget:getChildById('buttonOk')
-    local moveFunc = function()
-        callback(itembox:getItemCount())
-        okButton:getParent():destroy()
-        widget = nil
-    end
-    local cancelButton = widget:getChildById('buttonCancel')
-    local cancelFunc = function()
-        cancelButton:getParent():destroy()
-        countWindow = nil
-        widget = nil
+    local steps = { Up = 1, Down = -1, Right = 1, Left = -1, PageUp = 10, PageDown = -10 }
+    for key, step in pairs(steps) do
+        g_keyboard.bindKeyPress(key, function()
+            scrollbar:setValue(scrollbar:getValue() + step)
+        end, spinbox)
     end
 
-    widget.onEnter = moveFunc
-    widget.onEscape = cancelFunc
-
-    okButton.onClick = moveFunc
-    cancelButton.onClick = cancelFunc
+    local function accept()
+        local amount = scrollbar:getValue()
+        closeCountWindow()
+        options.onAccept(amount)
+    end
+    widget.onEnter = accept
+    widget.onEscape = closeCountWindow
+    widget:getChildById('buttonOk').onClick = accept
+    widget:getChildById('buttonCancel').onClick = closeCountWindow
 end
 
 function stashItem(item)
+    local position, itemId, stackPos = item:getPosition(), item:getId(), item:getStackPos()
     local count = item:getCount()
     if count == 1 then
-        g_game.stashStowItem(item:getPosition(), item:getId(), count,
-            item:getStackPos(), 0)
+        g_game.stashStowItem(position, itemId, count, stackPos, 0)
         return
     end
-    if countWindow then
-        if countWindow:isDestroyed() then
-            countWindow = nil
-        else
-            return
-        end
-    end
-    countWindow = g_ui.createWidget('CountStashWindow', rootWidget)
 
-    handleItemInteraction(item, countWindow, function(amount)
-        g_game.stashStowItem(item:getPosition(), item:getId(), amount,
-            item:getStackPos(), 0)
-        countWindow = nil
-    end)
+    openCountWindow({
+        itemId = itemId,
+        count = count,
+        onAccept = function(amount)
+            g_game.stashStowItem(position, itemId, amount, stackPos, 0)
+        end
+    })
 end
 
 function moveStackableItem(item, toPos)
-    if countWindow then
-        if countWindow:isDestroyed() then
-            countWindow = nil
-        else
-            return
-        end
-    end
     if g_keyboard.isShiftPressed() then
         g_game.move(item, toPos, 1)
         return
@@ -1677,11 +1682,13 @@ function moveStackableItem(item, toPos)
         return
     end
 
-    countWindow = g_ui.createWidget('CountWindow', rootWidget)
-    handleItemInteraction(item, countWindow, function(count)
-        g_game.move(item, toPos, count)
-        countWindow = nil
-    end)
+    openCountWindow({
+        itemId = item:getId(),
+        count = item:getCount(),
+        onAccept = function(amount)
+            g_game.move(item, toPos, amount)
+        end
+    })
 end
 
 function onSelectPanel(self, checked)

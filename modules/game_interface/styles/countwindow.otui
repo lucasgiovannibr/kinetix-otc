@@ -1,53 +1,78 @@
+// "Retrieve Items" and "Move Items"; everything below the text hangs from the bottom,
+// so only the window height changes with the number of text lines
 CountWindow < MainWindow
   id: countWindow
-  !text: tr('Move Stackable Item')
-  size: 196 90
+  color: #909090
+  size: 245 143
+  padding: 0
 
+  // hidden field that receives the typed number
   SpinBox
     id: spinBox
-    anchors.left: parent.left
     anchors.top: parent.top
-    width: 1
-    height: 1
+    anchors.left: parent.left
+    margin-top: 30
+    size: 1 1
+    opacity: 0
     phantom: true
-    margin-top: 2
     focusable: true
 
-  Item
+  UIItem
     id: item
-    anchors.left: parent.left
     anchors.top: parent.top
-    margin-top: 2
-    margin-left: -4
-    focusable: false
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 16
+    size: 34 34
+    padding: 1
     virtual: true
+    focusable: false
+    image-source: /images/ui/item
+
+  Label
+    id: message
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 30
+    margin-left: 60
+    size: 180 42
+    font: Verdana Bold-11px-new
+    color: #c0c0c0
+    text-align: topleft
 
   HorizontalScrollBar
     id: countScrollBar
-    anchors.left: prev.right
-    anchors.right: parent.right
-    anchors.top: prev.top
-    margin-left: 10
-    margin-top: -2
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-bottom: 58
+    margin-left: 60
+    width: 169
+    default-scroll: true
+    focusable: false
+
+  HorizontalSeparator
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-bottom: 45
+    margin-left: 16
+    width: 213
+
+  Button
+    id: buttonOk
+    !text: tr('Ok')
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-bottom: 16
+    margin-left: 138
+    size: 43 20
     focusable: false
 
   Button
     id: buttonCancel
     !text: tr('Cancel')
-    height: 20
-    anchors.left: countScrollBar.horizontalCenter
-    anchors.right: countScrollBar.right
-    anchors.top: countScrollBar.bottom
-    margin-top: 7
-    focusable: false
-
-  Button
-    id: buttonOk
-    !text: tr('Ok')
-    height: 20
-    anchors.right: countScrollBar.horizontalCenter
-    anchors.left: countScrollBar.left
-    anchors.top: countScrollBar.bottom
-    margin-top: 7
-    margin-right: 6
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-bottom: 16
+    margin-left: 186
+    size: 43 20
     focusable: false

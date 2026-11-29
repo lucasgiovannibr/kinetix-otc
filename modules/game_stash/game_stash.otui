@@ -1,202 +1,210 @@
+// Positions measured from the reference: window 788x544, 20 columns of 34px cells, 37px apart
 StashWindow < MainWindow
   id: stashWindow
-  !text: tr('Supply Stash')
-  size: 789 544
-  @onEscape: onSupplyStashClose()
+  !text: tr('Stash')
+  color: #909090
+  size: 788 544
+  padding: 0
 
-  Panel
-    id: topBar
+  TextEdit
+    id: searchEdit
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.right
-    height: 20
-    margin-top: -5
+    margin-top: 29
+    margin-left: 16
+    size: 161 20
+    padding-right: 20
+    !placeholder: tr('Type to search')
 
-    TextEdit
-      id: searchEdit
+    UIButton
+      id: clearButton
       anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      width: 160
-      !placeholder: tr('Type to search')
-      @onTextChange: onSearchChange()
-      UIButton
-        id: clearSearchButton
-        anchors.top: parent.top
-        anchors.right: parent.right
-        margin-top: 1
-        margin-right: 1
-        size: 18 18
-        image-source: /images/store/button-erase-small-up
-        image-clip: 0 0 18 18
-        $pressed:
-          image-source: /images/store/button-erase-small-down
-          image-clip: 0 0 18 18
-        @onClick: self:getParent():clearText()
-
-    ComboBox
-      id: stashCombo
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.left: searchEdit.right
-      margin-left: 8
-      width: 190
-      @onOptionChange: renderItems()
-
-    ComboBox
-      id: sellerCombo
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.left: stashCombo.right
-      margin-left: 8
-      width: 190
-      menu-scroll: true
-      menu-height: 396
-      menu-scroll-step: 20
-      @onOptionChange: renderItems()
-
-    ComboBox
-      id: sortCombo
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.left: sellerCombo.right
-      margin-left: 12
-      width: 190
-      @onOptionChange: renderItems()
-
-  Panel
-    id: mainTabContent
-    anchors.top: topBar.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    padding: 3
-    border-width-top: 1
-    border-color-top: black
-    border-width-left: 1
-    border-color-left: black
-    border-width-bottom: 1
-    border-color-bottom: #747474
-    border-width-right: 1
-    border-color-right: #747474
-    padding: 1 1 1 1
-    margin-top: 10
-    margin-bottom: 45
-
-    VerticalScrollBar
-      id: itemsPanelListScrollBar
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
       anchors.right: parent.right
-      step: 28
-      pixels-scroll: true
+      margin-top: 1
+      // the anchor respects the padding that keeps the text off the button
+      margin-right: -19
+      size: 18 18
+      image-source: /images/store/button-erase-small-up
+      focusable: false
+      @onClick: self:getParent():clearText()
+      $pressed:
+        image-source: /images/store/button-erase-small-down
 
-    ScrollablePanel
-      id: itemsPanel
-      anchors.left: parent.left
-      anchors.right: prev.left
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      vertical-scrollbar: itemsPanelListScrollBar
-      layout:
-        type: grid
-        cell-size: 36 36
-        flow: true
-        auto-spacing: true
+  StashComboBox
+    id: categoryCombo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 182
+    size: 190 20
+    text-offset: -10 0
+    mouse-scroll: false
+
+  StashComboBox
+    id: traderCombo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 377
+    size: 190 20
+    text-offset: -10 0
+    mouse-scroll: false
+    menu-scroll: true
+    menu-height: 398
+    menu-scroll-step: 18
+
+  StashComboBox
+    id: sortCombo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 582
+    size: 190 20
+    text-offset: -10 0
+    mouse-scroll: false
+
+  UIWidget
+    id: itemsFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 59
+    margin-left: 16
+    size: 756 430
+    image-source: /images/ui/1pixel-down-frame
+    image-border: 1
+    phantom: true
+
+  ScrollablePanel
+    id: itemsPanel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 63
+    margin-left: 19
+    size: 737 424
+    vertical-scrollbar: itemsScrollBar
+    layout:
+      type: grid
+      cell-size: 34 34
+      cell-spacing: 3
+      num-columns: 20
+      flow: true
+
+  VerticalQtScrollBar
+    id: itemsScrollBar
+    anchors.top: itemsFrame.top
+    anchors.bottom: itemsFrame.bottom
+    anchors.right: itemsFrame.right
+    step: 37
 
   HorizontalSeparator
-    id: separator
-    anchors.top: prev.bottom
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 11
-
+    margin-top: 498
+    margin-left: 16
+    width: 756
 
   Button
     id: manageButton
     !text: tr('Manage Containers')
-    anchors.top: separator.bottom
-    anchors.left: mainTabContent.left
-    margin-top: 12
-    width: 140
-    @onClick: openManageContainers()
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 510
+    margin-left: 16
+    size: 128 20
 
   Button
     id: closeButton
     !text: tr('Close')
-    anchors.top: separator.bottom
-    anchors.right: mainTabContent.right
-    margin-top: 12
-    width: 110
-    @onClick: onSupplyStashClose()
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 510
+    margin-left: 729
+    size: 43 20
 
-StashItemBox < UICheckBox
-  id: itemBox
+// the lists of the reference have 17px rows and keep the current option highlighted
+StashComboBox < ComboBox
+
+StashComboBoxPopupMenu < ComboBoxPopupMenu
+
+StashComboBoxPopupScrollMenu < ComboBoxPopupScrollMenu
+
+StashComboBoxPopupMenuButton < ComboBoxPopupMenuButton
+  height: 15
+
+  $on:
+    color: #f4f4f4
+    background-color: #86868750
+
+StashComboBoxPopupScrollMenuButton < ComboBoxPopupScrollMenuButton
+  height: 15
+
+  $on:
+    color: #f4f4f4
+    background-color: #86868750
+
+StashItem < UIItem
+  size: 34 34
+  padding: 1
+  virtual: true
+  focusable: false
+  image-source: /images/ui/item
+  border-width: 0
+  border-color: #ffffff
+
+// hover box with the item values, in the same look as the global tooltip
+StashToolTipText < UILabel
+  font: Verdana Bold-11px-new
+  color: #3f3f3f
+  text-align: topleft
+  anchors.top: parent.top
+  anchors.left: parent.left
+  height: 14
+  phantom: true
+
+StashToolTipCoin < UIWidget
+  size: 9 9
+  image-source: /images/game/cyclopedia/icons/icon-goldcoin
+  anchors.top: parent.top
+  anchors.left: parent.left
+  phantom: true
+
+StashToolTip < UIWidget
+  background-color: #c0c0c0
   border-width: 1
   border-color: #000000
-  color: #aaaaaa
-  text-align: center
+  phantom: true
 
-  Item
-    id: item
-    phantom: true
-    virtual: true
-    text-offset: 0 22
-    text-align: right
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin: 1
+  StashToolTipText
+    id: name
+    margin-left: 5
+    margin-top: 4
 
-  $checked:
-    border-color: #ffffff
+  StashToolTipText
+    id: npcLabel
+    !text: tr('NPC Buy Value:')
+    text-align: topright
+    margin-top: 21
 
-  $hover !checked:
-    border-color: #aaaaaa
+  StashToolTipText
+    id: npcValue
+    text-align: topright
+    margin-top: 21
 
-  $disabled:
-    image-color: #ffffff88
-    color: #aaaaaa88
+  StashToolTipCoin
+    id: npcCoin
+    margin-top: 23
 
-StashSelectAmount < MainWindow
-  id: stashSelectAmount
-  !text: tr('Stash Withdraw')
-  size: 196 90
+  StashToolTipText
+    id: marketLabel
+    !text: tr('Market Average Value:')
+    text-align: topright
+    margin-top: 38
 
-  Item
-    id: item
-    anchors.left: parent.left
-    anchors.top: parent.top
-    margin-top: 2
-    margin-left: -4
-    focusable: false
-    virtual: true
+  StashToolTipText
+    id: marketValue
+    text-align: topright
+    margin-top: 38
 
-  HorizontalScrollBar
-    id: countScrollBar
-    anchors.left: prev.right
-    anchors.right: parent.right
-    anchors.top: prev.top
-    margin-left: 10
-    margin-top: -2
-    focusable: false
-
-  Button
-    id: buttonCancel
-    !text: tr('Cancel')
-    height: 20
-    anchors.left: countScrollBar.horizontalCenter
-    anchors.right: countScrollBar.right
-    anchors.top: countScrollBar.bottom
-    margin-top: 7
-    focusable: false
-
-  Button
-    id: buttonOk
-    !text: tr('Ok')
-    height: 20
-    anchors.right: countScrollBar.horizontalCenter
-    anchors.left: countScrollBar.left
-    anchors.top: countScrollBar.bottom
-    margin-top: 7
-    margin-right: 6
-    focusable: false
+  StashToolTipCoin
+    id: marketCoin
+    margin-top: 40

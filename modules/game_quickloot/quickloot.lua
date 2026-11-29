@@ -16,10 +16,8 @@ function quickLootController:onInit()
 
     QuickLoot.data = {
         filter = 1,
-        loots = {
-            [0] = {},
-            {}
-        }
+        -- one list per filter (1 skipped, 2 accepted), as load() creates them
+        loots = { {}, {} }
     }
 
     quickLootController.ui:hide()
@@ -231,8 +229,13 @@ function QuickLoot.Define()
     end
 
     function QuickLoot.save()
+        -- the file is named after the character: without one there is nothing to save
+        local player = g_game.getLocalPlayer()
+        if not player then
+            return
+        end
         local file = string.format("/settings/%s_containers.json",
-            g_game.getLocalPlayer():getName():lower():gsub("%s+", "_"))
+            player:getName():lower():gsub("%s+", "_"))
         local status, result = pcall(function()
             return json.encode(QuickLoot.data, 2)
         end)

@@ -3,7 +3,7 @@ Module
   description: Global supply stash system
   author: Aluisio Penna
   website: https://github.com/mehah/otclient
-  sandboxed: false
+  sandboxed: true
   scripts: [ game_stash ]
   @onLoad: stashController:init()
   @onUnload: stashController:terminate()
