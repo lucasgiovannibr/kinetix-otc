@@ -1,135 +1,171 @@
-CalendarGrid < MiniQtWindow
-  size: 780 575
+// Event Schedule window. The grid (separators, week days and the 42 day cells)
+// is built in bottommenu.lua from the measures of the board below.
 
-  Label
-    !text: tr('Event Schedule')
-    font: verdana-11px-antialised
-    text-offset: 0 2
-    text-align: top
+CalendarLine < UIWidget
+  anchors.top: parent.top
+  anchors.left: parent.left
+  phantom: true
+
+CalendarText < Label
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  height: 14
+  phantom: true
+
+CalendarWeekDay < CalendarText
+  anchors.top: parent.top
+  anchors.left: parent.left
+  text-align: center
+  text-offset: 1 0
+
+CalendarDayCell < UIWidget
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+  CalendarText
+    id: day
     anchors.top: parent.top
-    anchors.bottom: parent.bottom
     anchors.left: parent.left
-    anchors.right: parent.right
-    opacity: 0.5
-
-  BordedMiniWidget
-    id: calendarWidget
-    size: 754 433
-    margin-top: 59
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-
-    CalendarWeekDays
-      id: row1
-      &weekName: tr('Monday')
-      &disableLeftBright: true
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-left: 2
-      margin-top: 2
-      width: 107
-
-    CalendarWeekDays
-      id: row2
-      &weekName: tr('Tuesday')
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      width: 107
-
-    CalendarWeekDays
-      id: row3
-      &weekName: tr('Wednesday')
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      width: 107
-
-    CalendarWeekDays
-      id: row4
-      &weekName: tr('Thursday')
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      width: 107
-
-    CalendarWeekDays
-      id: row5
-      &weekName: tr('Friday')
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      width: 107
-
-    CalendarWeekDays
-      id: row6
-      &weekName: tr('Saturday')
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      width: 107
-
-    CalendarWeekDays
-      id: row0
-      &weekName: tr('Sunday')
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      width: 107
-
-  Label
-    id: calendarCurrentMonth
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.top: parent.top
-    !text: tr('September 2023')
-    margin-top: 28
-    height: 16
-    text-align: center
-
-  PreviousQtButton
-    id: calendarPrevButton
-    anchors.verticalCenter: calendarCurrentMonth.verticalCenter
-    anchors.right: calendarCurrentMonth.left
-    margin-right: 10
-    @onClick: modules.client_bottommenu.onClickOnPreviousCalendar()
-
-  NextQtButton
-    id: calendarNextButton
-    anchors.verticalCenter: calendarCurrentMonth.verticalCenter
-    anchors.left: calendarCurrentMonth.right
-    margin-left: 10
-    @onClick: modules.client_bottommenu.onClickOnNextCalendar()
-
-  Label
-    id: calendarCurrentDate
-    anchors.right: parent.right
-    anchors.verticalCenter: calendarCurrentMonth.verticalCenter
-    !text: '2023-11-23, 11:23 CET'
-    margin-right: 16
-    height: 16
-    text-align: right
-
-  Label
-    anchors.left: calendarWidget.left
-    anchors.top: calendarWidget.bottom
-    !text: tr('* Event starts/ends at server save of this day.')
-    margin-top: 10
-    height: 16
-    text-align: left
-    opacity: 0.75
+    margin-top: -1
+    margin-left: -1
+    text-auto-resize: true
 
   UIWidget
-    anchors.left: calendarWidget.left
-    anchors.right: calendarWidget.right
-    anchors.top: prev.bottom
-    margin-top: 10
+    id: season
+    size: 11 11
+    anchors.top: parent.top
+    anchors.left: day.right
+    margin-top: 2
+    margin-left: 8
+    image-source: /images/icons/icon_seasonalevent
+    phantom: true
+    visible: false
+
+CalendarDayEvent < CalendarText
+  anchors.top: parent.top
+  anchors.left: parent.left
+  anchors.right: parent.right
+  text-align: left
+  text-offset: 1 -1
+  phantom: false
+
+CalendarArrowIcon < UIWidget
+  id: arrow
+  size: 7 7
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 6
+  image-source: /images/ui/icon-arrow7x7-right
+  phantom: true
+
+CalendarPrevButton < QtButton
+  size: 20 20
+  padding: 0
+
+  CalendarArrowIcon
+    margin-left: 7
+    rotation: 180
+
+CalendarNextButton < QtButton
+  size: 20 20
+  padding: 0
+
+  CalendarArrowIcon
+    margin-left: 6
+
+CalendarGrid < UIWindow
+  size: 780 566
+  image-source: /images/ui/window-high
+  image-border: 5
+  image-border-top: 18
+  draggable: true
+  @onEscape: modules.client_bottommenu.onClickCloseCalendar()
+
+  CalendarText
+    !text: tr('Event Schedule')
+    color: #909090
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 1
+    margin-right: 2
+    text-align: center
+
+  CalendarPrevButton
+    id: calendarPrevButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 310
+    @onClick: modules.client_bottommenu.onClickOnPreviousCalendar()
+
+  CalendarNextButton
+    id: calendarNextButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 450
+    @onClick: modules.client_bottommenu.onClickOnNextCalendar()
+
+  CalendarText
+    id: calendarCurrentMonth
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 32
+    margin-right: 2
+    text-align: center
+
+  CalendarText
+    id: calendarCurrentDate
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 31
+    margin-right: 16
+    text-auto-resize: true
+
+  UIWidget
+    id: calendarBoard
+    size: 748 426
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 59
+    margin-left: 16
+
+  CalendarText
+    !text: tr('* Event starts/ends at server save of this day.')
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 494
+    margin-left: 15
+    text-auto-resize: true
+
+  UIWidget
     height: 1
-    image-source: /images/ui/horizontal_line_bright
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 518
+    margin-left: 16
+    margin-right: 16
+    background-color: #292929
+
+  UIWidget
+    height: 1
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 519
+    margin-left: 16
+    margin-right: 16
+    background-color: #747474
 
   QtButton
     !text: tr('Close')
-    anchors.right: calendarWidget.right
-    anchors.top: prev.bottom
-    margin-top: 10
-    width: 43
+    size: 43 20
+    color: #c0c0c0
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 530
+    margin-left: 721
     @onClick: modules.client_bottommenu.onClickCloseCalendar()

@@ -164,6 +164,22 @@ local function loadServerListModule()
     end
 end
 
+-- loads the assets of a version ahead of the login, so the bottom menu can draw the boosted creatures
+local function preloadAssets(version)
+    if not version or g_game.isOnline() then
+        return
+    end
+
+    -- missing assets are left to the login, which offers the download
+    local assets = modules.client_assets
+    if assets and assets.isClientVersionInstalled and not assets.isClientVersionInstalled(version) then
+        return
+    end
+
+    g_game.setClientVersion(version)
+    g_game.setProtocolVersion(g_game.getClientProtocolVersion(version))
+end
+
 -- public functions
 function EnterGame.init()
     enterGame = g_ui.displayUI('entergame')
@@ -287,6 +303,11 @@ function EnterGame.init()
 
     updateLabelText()
 
+    -- with a single server, setUniqueServer has already done it
+    if not Servers_init or table.size(Servers_init) ~= 1 then
+        preloadAssets(tonumber(clientBox:getText()))
+    end
+
     enterGame:hide()
 
     connect(g_game, {
@@ -346,7 +367,6 @@ function EnterGame.firstShow()
         if g_modules.getModule("client_bottommenu"):isLoaded()  then
             EnterGame.postCacheInfo()
             EnterGame.postEventScheduler()
-            -- EnterGame.postShowOff() -- myacc/znote no send login.php
             EnterGame.postShowCreatureBoost()
         end
     end
@@ -464,39 +484,6 @@ function EnterGame.postEventScheduler()
         end
         modules.client_bottommenu.setEventsSchedulerTimestamp(response.lastupdatetimestamp)
         modules.client_bottommenu.setEventsSchedulerCalender(response.eventlist)
-    end
-
-    HTTP.post(Services.status, json.encode({
-        type = requestType
-    }), onRecvInfo, false)
-end
-
-function EnterGame.postShowOff()
-    local requestType = 'showoff'
-    local onRecvInfo = function(message, err)
-        if err then
-            reportRequestWarning(requestType, "Bad Request.Game_entergame postShowOff")
-            return
-        end
-
-        local jsonString = message:match("{.*}")
-        if not jsonString then
-            reportRequestWarning(requestType, "Invalid JSON response format")
-            return
-        end
-
-        local success, response = pcall(function() return json.decode(jsonString) end)
-        if not success or not response then
-            reportRequestWarning(requestType, "Failed to parse JSON response")
-            return
-        end
-
-        if response.errorMessage then
-            reportRequestWarning(requestType, response.errorMessage, response.errorCode)
-            return
-        end
-
-        modules.client_bottommenu.setShowOffData(response)
     end
 
     HTTP.post(Services.status, json.encode({
@@ -947,12 +934,7 @@ function EnterGame.setUniqueServer(host, port, protocol, windowWidth, windowHeig
     local server = Servers_init[host]
     enterGame.disableToken = not (server and server.useAuthenticator)
 
-    -- preload the assets
-    -- this is for the client_bottommenu module
-    -- it needs images of outfits
-    -- so it can display the boosted creature
-    g_game.setClientVersion(clientVersion)
-    g_game.setProtocolVersion(g_game.getClientProtocolVersion(clientVersion))
+    preloadAssets(clientVersion)
 end
 
 function EnterGame.setServerInfo(message)

@@ -70,6 +70,10 @@ function UICalendar:addScheduleEvent(event, active, onClick)
         widget:getParent():getParent():recursiveGetChildById('dayAndSeason'):setOn(true)
         widget:getParent():getParent():recursiveGetChildById('season'):setOn(true)
     end
+    -- in the login panel the first event sits right below the column header
+    if onClick then
+        widget:setMarginTop(#(content:getChildren()) == 1 and 0 or 1)
+    end
     if active then
         widget:setBackgroundColor(event.active)
     else
@@ -86,19 +90,27 @@ function UICalendar:addScheduleEvent(event, active, onClick)
 
     widget.text = widget:getChildById('text')
     local eventText = event.name
-    if event.firstDay or event.lastDay then
+    -- only the clickable columns of the login panel leave out the first/last day mark
+    if not onClick and (event.firstDay or event.lastDay) then
         eventText = "* " .. eventText
-        if string.len(eventText) >= 11 then
-            eventText = string.sub(eventText, 1, 14) .. "..."
-        end
-    elseif string.len(eventText) >= 10 then
-        eventText = string.sub(eventText, 1, 13) .. "..."
+    end
+    if onClick then
+        widget.text:setFont('Verdana Bold-11px-13line')
+        widget.text:setColor('#c0c0c0')
+        widget.text:setTextOffset({ x = 2, y = 0 })
     end
     widget.text:setText(eventText)
+    -- cut by the real width, not by the number of letters
+    local limit = onClick and 105 or 101
+    local length = #eventText
+    while length > 1 and widget.text:getTextSize().width > limit do
+        length = length - 1
+        widget.text:setText(eventText:sub(1, length) .. "...")
+    end
     if active then
         widget.text:setOpacity(1.0)
     else
-        widget.text:setOpacity(0.75)
+        widget.text:setOpacity(onClick and 0.7 or 0.75)
     end
 end
 
