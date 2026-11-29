@@ -48,12 +48,32 @@ void UIItem::drawSelf(const DrawPoolType drawPane)
             m_item->setId(m_itemId);
         }
 
-        const int exactSize = std::max<int>(g_gameConfig.getSpriteSize(), m_item->getExactSize());
-
-        g_drawPool.bindFrameBuffer(exactSize);
         m_item->setColor(m_color);
-        m_item->draw(Point(exactSize - g_gameConfig.getSpriteSize()) + m_item->getDisplacement());
-        g_drawPool.releaseFrameBuffer(getPaddingRect(), m_flipDirection);
+        const Rect content = m_centerContent ? m_item->getContentRect() : Rect();
+        if (content.isValid()) {
+            // only the visible pixels, centered and never stretched: 1x in a 64px area, 2x in a 128px one
+            const Rect area = getPaddingRect();
+            const int factor = std::max<int>(1, std::min<int>(area.width(), area.height()) / (2 * g_gameConfig.getSpriteSize()));
+            Size size = content.size() * factor;
+            if (size.width() > area.width() || size.height() > area.height())
+                size.scale(area.size(), Fw::KeepAspectRatio);
+
+            const Rect dest(area.left() + (area.width() - size.width()) / 2, area.top() + (area.height() - size.height()) / 2, size);
+
+            g_drawPool.bindFrameBuffer(content.size());
+            m_item->draw(Point(-content.left(), -content.top()));
+            g_drawPool.releaseFrameBuffer(dest, m_flipDirection, size.width() > content.width() && size.width() % content.width() == 0);
+        } else {
+            const int exactSize = std::max<int>(g_gameConfig.getSpriteSize(), m_item->getExactSize());
+
+            g_drawPool.bindFrameBuffer(exactSize);
+            m_item->draw(Point(exactSize - g_gameConfig.getSpriteSize()) + m_item->getDisplacement());
+
+            // enlarged by a whole factor (2x, 3x...) the sprite keeps its pixels sharp
+            const Rect dest = getPaddingRect();
+            const bool sharp = dest.width() > exactSize && dest.width() % exactSize == 0 && dest.height() % exactSize == 0;
+            g_drawPool.releaseFrameBuffer(dest, m_flipDirection, sharp);
+        }
 
         const auto itemCountFont = g_gameConfig.getItemCountFont();
         const auto& countFont = itemCountFont ? itemCountFont : m_font;

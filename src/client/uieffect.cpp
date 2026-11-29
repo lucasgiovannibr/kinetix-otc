@@ -44,10 +44,13 @@ void UIEffect::drawSelf(const DrawPoolType drawPane)
     drawImage(m_rect);
 
     if (m_effectVisible && m_effect) {
-        const int exactSize = std::max<int>(g_gameConfig.getSpriteSize(), m_effect->getExactSize());
+        // the whole sprite, not the visible part of its first frame: later frames may be larger and
+        // would be cut off
+        const int spriteSize = g_gameConfig.getSpriteSize();
+        const int fullSize = spriteSize * std::max<int>({ 1, m_effect->getWidth(), m_effect->getHeight() });
 
-        g_drawPool.bindFrameBuffer(exactSize);
-        m_effect->draw(Point(exactSize - g_gameConfig.getSpriteSize()) + m_effect->getDisplacement());
+        g_drawPool.bindFrameBuffer(fullSize);
+        m_effect->draw(Point(fullSize - spriteSize) + m_effect->getDisplacement());
         g_drawPool.releaseFrameBuffer(getPaddingRect());
     }
 

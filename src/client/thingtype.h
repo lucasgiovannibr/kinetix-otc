@@ -73,6 +73,8 @@ public:
     int getWidth() { return m_size.width(); }
     int getHeight() { return m_size.height(); }
     int getExactSize(int layer = 0, int xPattern = 0, int yPattern = 0, int zPattern = 0, int animationPhase = 0);
+    // area covered by the visible pixels in any animation phase, relative to the point given to draw()
+    Rect getContentRect(int xPattern = 0, int yPattern = 0, int zPattern = 0);
     int getRealSize() { return m_realSize; }
     int getLayers() { return m_layers; }
     int getNumPatternX() { return m_numPatternX; }

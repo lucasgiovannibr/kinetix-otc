@@ -45,10 +45,12 @@ void UIMissile::drawSelf(const DrawPoolType drawPane)
     drawImage(m_rect);
 
     if (m_missileVisible && m_missile) {
-        const int exactSize = std::max<int>(g_gameConfig.getSpriteSize(), m_missile->getExactSize());
+        // the whole sprite, not only the visible part of its first frame, which would cut larger ones
+        const int spriteSize = g_gameConfig.getSpriteSize();
+        const int fullSize = spriteSize * std::max<int>({ 1, m_missile->getWidth(), m_missile->getHeight() });
 
-        g_drawPool.bindFrameBuffer(exactSize);
-        m_missile->draw(Point(exactSize - g_gameConfig.getSpriteSize()) + m_missile->getDisplacement());
+        g_drawPool.bindFrameBuffer(fullSize);
+        m_missile->draw(Point(fullSize - spriteSize) + m_missile->getDisplacement());
         g_drawPool.releaseFrameBuffer(getPaddingRect());
     }
 

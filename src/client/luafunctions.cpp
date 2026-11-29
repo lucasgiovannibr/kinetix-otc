@@ -1129,6 +1129,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIItem>("isVirtual", &UIItem::isVirtual);
     g_lua.bindClassMemberFunction<UIItem>("isItemVisible", &UIItem::isItemVisible);
     g_lua.bindClassMemberFunction<UIItem>("setFlipDirection", &UIItem::setFlipDirection);
+    g_lua.bindClassMemberFunction<UIItem>("setCenterContent", &UIItem::setCenterContent);
     g_lua.bindClassMemberFunction<UIItem>("getFlipDirection", &UIItem::getFlipDirection);
 
     g_lua.registerClass<UIEffect, UIWidget>();

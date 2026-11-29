@@ -1056,6 +1056,38 @@ int ThingType::getExactSize(const int layer, const int xPattern, const int yPatt
     return std::max<int>(size.width(), size.height());
 }
 
+Rect ThingType::getContentRect(const int xPattern, const int yPattern, const int zPattern)
+{
+    Rect content;
+    if (m_null)
+        return content;
+
+    for (int phase = 0; phase < m_animationPhases; ++phase) {
+        if (!getTexture(phase))
+            continue;
+
+        const auto& textureData = m_textureData[phase];
+        const uint32_t frameIndex = getTextureIndex(0, xPattern, yPattern, zPattern);
+        if (frameIndex >= textureData.pos.size() || !textureData.pos[frameIndex].rects.isValid())
+            continue;
+
+        // same position as in draw()
+        const Point topLeft = textureData.pos[frameIndex].offsets - m_displacement - (m_size.toPoint() - Point(1)) * g_gameConfig.getSpriteSize();
+        const Rect frame(topLeft, textureData.pos[frameIndex].rects.size());
+        if (!content.isValid()) {
+            content = frame;
+            continue;
+        }
+
+        content.setLeft(std::min<int>(content.left(), frame.left()));
+        content.setTop(std::min<int>(content.top(), frame.top()));
+        content.setRight(std::max<int>(content.right(), frame.right()));
+        content.setBottom(std::max<int>(content.bottom(), frame.bottom()));
+    }
+
+    return content;
+}
+
 void ThingType::setPathable(const bool var)
 {
     if (var == true)

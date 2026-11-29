@@ -2851,6 +2851,10 @@ function UIItem:setItemSubType(subType) end
 ---@param visible boolean
 function UIItem:setItemVisible(visible) end
 
+--- Draws only the visible pixels of the item, centered and at a whole scale (1x up to 127px).
+---@param value boolean
+function UIItem:setCenterContent(value) end
+
 ---@param item Item
 function UIItem:setItem(item) end
 

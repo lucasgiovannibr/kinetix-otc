@@ -482,15 +482,27 @@ void DrawPool::releaseFrameBuffer(const Rect& dest)
     releaseFrameBuffer(dest, 0);
 }
 
-void DrawPool::releaseFrameBuffer(const Rect& dest, uint8_t flipDirection)
+void DrawPool::releaseFrameBuffer(const Rect& dest, uint8_t flipDirection, const bool nearest)
 {
     backState();
 
-    addAction([this, dest, flipDirection, frameIndex = m_bindedFramebuffers, drawState = getCurrentState()] {
+    addAction([this, dest, flipDirection, nearest, frameIndex = m_bindedFramebuffers, drawState = getCurrentState()] {
         const auto& frame = getTemporaryFrameBuffer(frameIndex);
         frame->release();
         drawState.execute(this);
+
+        // the temporary framebuffer is shared, so its filter is only changed for this draw
+        const auto& texture = frame->getTexture();
+        const bool restoreSmooth = nearest && texture->isSmooth();
+        if (restoreSmooth) {
+            g_painter->setTexture(texture);
+            texture->setSmooth(false);
+        }
+
         frame->draw(dest, flipDirection);
+
+        if (restoreSmooth)
+            texture->setSmooth(true);
     });
 
     if (hasFrameBuffer() && !dest.isNull()) m_hashCtrl.put(dest.hash());

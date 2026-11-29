@@ -42,6 +42,7 @@ public:
     void setDisplayCount(int count) { m_displayCount = count; }
     void setVirtual(const bool virt) { m_virtual = virt; }
     void setFlipDirection(const uint8_t direction) { m_flipDirection = direction; repaint(); }
+    void setCenterContent(const bool value) { m_centerContent = value; repaint(); }
     void clearItem() { setItemId(0); }
 
     int getItemId();
@@ -65,6 +66,7 @@ protected:
     bool m_virtual{ false };
     bool m_showId{ false };
     bool m_itemVisible{ true };
+    bool m_centerContent{ false };
     bool m_alwaysShowCount{ true };
     bool m_showDuration{ false };
     bool m_showCharges{ false };
