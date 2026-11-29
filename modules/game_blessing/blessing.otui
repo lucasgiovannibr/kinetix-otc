@@ -1,0 +1,278 @@
+// "Blessings"; positions measured on the reference, relative to the window
+BlessText < Label
+  font: Verdana Bold-11-px-lowspace
+  color: #c0c0c0
+  height: 13
+
+BlessPanel < UIWidget
+  image-source: /images/ui/t2pixel-up-frame-borderimage
+  image-border: 4
+  image-border-top: 17
+  font: Verdana Bold-11px
+  color: #909090
+  text-align: top
+  text-offset: 0 2
+
+// one scroll of the record with its amount below
+BlessEntry < UIWidget
+  size: 66 88
+
+  // phantom: the tooltip of the entry then shows over the picture too
+  UIWidget
+    id: icon
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 66 66
+    phantom: true
+
+  UIWidget
+    id: count
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 68
+    size: 66 20
+    image-source: /game_blessing/images/blessingContainer
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: center
+    phantom: true
+
+BlessHistoryRow < UIWidget
+  height: 16
+
+  BlessText
+    id: date
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 2
+    margin-left: 5
+    width: 140
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-left: 150
+    width: 1
+    background-color: #737373
+
+  BlessText
+    id: event
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+    margin-left: 156
+
+BlessButton < Button
+  size: 43 20
+  font: cipsoftFont
+  color: #ffffff
+  text-offset: 0 2
+
+Window
+  id: blessingsWindow
+  !text: tr('Blessings')
+  font: Verdana Bold-11px
+  color: #909090
+  size: 615 427
+  padding: 0
+  anchors.centerIn: parent
+  @onEscape: modules.game_blessing.hide()
+
+  BlessPanel
+    id: record
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 16
+    size: 583 125
+    !text: tr('Record of Blessings')
+
+    UIWidget
+      id: entries
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 27
+      margin-left: 10
+      size: 563 88
+      layout:
+        type: horizontalBox
+        spacing: 5
+
+  BlessPanel
+    id: promotion
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 164
+    margin-left: 16
+    size: 583 74
+    !text: tr('Promotion and Premium Status')
+
+    BlessText
+      id: status
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 33
+      margin-left: 10
+      size: 428 26
+      text-align: topLeft
+      text-wrap: true
+
+    UIButton
+      id: premium
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 27
+      margin-left: 445
+      size: 128 37
+      image-source: /game_blessing/images/premium-only
+      @onClick: modules.game_blessing.BlessingController:onClickSendStore()
+
+  BlessPanel
+    id: penalty
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 248
+    margin-left: 16
+    size: 583 121
+    !text: tr('Effect on Death Penalty')
+
+    BlessText
+      id: fightRulesBullet
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 26
+      margin-left: 9
+      width: 8
+
+    BlessText
+      id: fightRules
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 26
+      margin-left: 22
+      size: 556 26
+      text-align: topLeft
+
+    BlessText
+      id: expLossBullet
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 54
+      margin-left: 9
+      width: 8
+
+    BlessText
+      id: expLoss
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 54
+      margin-left: 22
+      size: 556 13
+      text-align: topLeft
+
+    BlessText
+      id: containerLossBullet
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 69
+      margin-left: 9
+      width: 8
+
+    BlessText
+      id: containerLoss
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 69
+      margin-left: 22
+      size: 556 26
+      text-align: topLeft
+
+    BlessText
+      id: equipmentLossBullet
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 97
+      margin-left: 9
+      width: 8
+
+    BlessText
+      id: equipmentLoss
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 97
+      margin-left: 22
+      size: 556 13
+      text-align: topLeft
+
+  BlessPanel
+    id: history
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 16
+    size: 583 340
+    !text: tr('History')
+    visible: false
+
+    UIWidget
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 22
+      margin-left: 6
+      size: 571 312
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 1
+      background-color: #404040
+
+      BlessHistoryRow
+        id: header
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin: 1 13 0 1
+        background-color: #363636
+
+      ScrollablePanel
+        id: rows
+        anchors.fill: parent
+        margin: 18 13 1 1
+        vertical-scrollbar: historyBar
+        layout:
+          type: verticalBox
+
+      VerticalQtScrollBar
+        id: historyBar
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        margin: 1 1 1 0
+        width: 12
+        step: 32
+        pixels-scroll: true
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 378
+    margin-left: 16
+    width: 583
+
+  BlessButton
+    id: historyButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 391
+    margin-left: 508
+    text: History
+    @onClick: modules.game_blessing.BlessingController:showHistory()
+
+  BlessButton
+    id: closeButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 391
+    margin-left: 556
+    text: Close
+    @onClick: modules.game_blessing.hide()
