@@ -7,11 +7,11 @@ local vocationArray = {}
 local Category = {}
 
 local tempFixworldType = {
-    {0, "Open Pvp"},
-    {1, "Optional Pvp"},
-    {2, "Hardcore Pvp"},
-    {3, "Retro Open Pvp"},
-    {4, "Retro Hardcore Pvp"}
+    {0, "Open PvP"},
+    {1, "Optional PvP"},
+    {2, "Hardcore PvP"},
+    {3, "Retro Open PvP"},
+    {4, "Retro Hardcore PvP"}
 }
 
 local serverSide = {
@@ -25,18 +25,17 @@ local serverSide = {
     totalInPages = 20
 }
 
-local function getMinutesDifference(t1, t2)
-    local diffInSeconds = os.difftime(t2, t1)
-    local diffInMinutes = diffInSeconds / 60
-    local diffInHours = diffInMinutes / 60
-
-    if diffInHours >= 1 then
-        return string.format("Last Update: %.0f Hrs Ago", diffInHours)
-    elseif diffInMinutes >= 1 then
-        return string.format("Last Update: %.0f minutes Ago", diffInMinutes)
-    else
-        return string.format("Last Update: %.0f Second Ago", math.abs(diffInSeconds))
+-- "Last Update: 57 minutes ago"
+local function getLastUpdateText(t1, t2)
+    local seconds = math.max(0, os.difftime(t2, t1))
+    local amount, unit = seconds, "second"
+    if seconds >= 3600 then
+        amount, unit = seconds / 3600, "hour"
+    elseif seconds >= 60 then
+        amount, unit = seconds / 60, "minute"
     end
+    amount = math.floor(amount)
+    return string.format("Last Update: %d %s%s ago", amount, unit, amount == 1 and "" or "s")
 end
 
 local function getCategory(arg)
@@ -107,6 +106,9 @@ function onProcessHighscores(serverName, world, worldType, battlEye, vocations, 
             local label = g_ui.createWidget("WorldType", uiFilters.PanelWorld)
             label.text:setText(temp[2])
             worldTypeRadioGroup:addWidget(label.enabled)
+            label.onClick = function()
+                worldTypeRadioGroup:selectWidget(label.enabled)
+            end
         end
         uiFilters.PanelWorld.isFilled = true
     end
@@ -129,7 +131,8 @@ function onProcessHighscores(serverName, world, worldType, battlEye, vocations, 
     end
 
     if not uiFilters.BattlEyeBox.isFilled then
-        uiFilters.BattlEyeBox:addOption(battlEye)
+        -- the server only sends a number for the one option it has
+        uiFilters.BattlEyeBox:addOption(tr("All Game Worlds"))
         uiFilters.BattlEyeBox.isFilled = true
     end
 
@@ -148,8 +151,7 @@ function onProcessHighscores(serverName, world, worldType, battlEye, vocations, 
     ui.ownRankButton:setEnabled(true)
     ui.page:setText(page .. " / " .. totalInPages)
 
-    local diferenciaEnMinutos = getMinutesDifference(entriesTs, os.time())
-    ui.last_update:setText(diferenciaEnMinutos)
+    ui.last_update:setText(getLastUpdateText(entriesTs, os.time()))
 
     createHighscores(highscores)
 end
@@ -206,6 +208,16 @@ function toggle()
     show()
 end
 
+-- cuts with "..." what does not fit in the column and keeps the whole text in the tooltip
+local function setCell(label, text)
+    text = tostring(text)
+    Spells.fitText(label, text, label:getWidth())
+    if label:getText() ~= text then
+        label:setPhantom(false)
+        label:setTooltip(text)
+    end
+end
+
 function createHighscores(list)
     local data = highscoreController.ui.data
     data:getLayout():disableUpdates()
@@ -215,13 +227,13 @@ function createHighscores(list)
 
     for index, entry in ipairs(list) do
         local row = g_ui.createWidget("HighScoreData", data)
-        row:setBackgroundColor(index % 2 == 0 and "#ffffff12" or "#00000012")
-        row.rank:setText(entry[1] .. ".")
-        row.name:setText(entry[2])
-        row.voc:setText(entry[4] == 0 and "None" or getVocation(entry[4]))
-        row.world:setText(entry[5])
-        row.level:setText(entry[6])
-        row.points:setText(comma_value(entry[8]))
+        row:setBackgroundColor(index % 2 == 1 and "#484848" or "#414141")
+        setCell(row.rank, entry[1])
+        setCell(row.name, entry[2])
+        setCell(row.voc, entry[4] == 0 and "None" or getVocation(entry[4]))
+        setCell(row.world, entry[5])
+        setCell(row.level, entry[6])
+        setCell(row.points, comma_value(entry[8]))
         if playerName:lower() == entry[2]:lower() then
             for _, widget in pairs({"rank", "name", "voc", "world", "level", "points"}) do
                 row[widget]:setColor("#60f860")

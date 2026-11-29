@@ -1,460 +1,445 @@
-WorldType < UIWidget
-  background-color: alpha
-  text-offset: 35 1
-  focusable: true
+// "Highscores"; positions measured on the reference, relative to the window
+HighscoreText < Label
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  height: 16
 
-  font: verdana-11px-rounded
-  text-align: left
+HighscoreButton < Button
+  font: cipsoftFont
+  color: #ffffff
+  size: 43 20
+  text-offset: 0 2
+
+HighscorePageButton < Button
+  size: 20 20
+
+  $pressed:
+    icon-offset: 1 1
+
+// one world type: the standard checkbox with its name on the right
+WorldType < UIWidget
+  // clicking the name also checks it
+  change-cursor-image: true
+  cursor: pointer
 
   CheckBox
     id: enabled
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    width: 15
-    height: 15
-    margin-top: 2
-    margin-left: 3
-  Label
-    id: text
-    margin-left: 8
-    anchors.left: prev.right
-    anchors.verticalCenter: parent.verticalCenter
-    focusable: false
 
-PlayersTableHeaderColumn < UIWidget
-  image-source: /images/ui/button
-  image-clip: 0 0 22 23
-  image-border: 3
-  focusable: false
+  HighscoreText
+    id: text
+    anchors.left: prev.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+    height: 13
+    phantom: true
 
 HighScoreData < UIWidget
   height: 16
 
-  Label
+  HighscoreText
+    id: rank
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.bottom : parent.bottom
-    id: rank
-    width: 39
-    !text: tr('1')
-    text-align: left
-    color: #dfdfdfcf
-    phantom: false
-    margin-left: 4
+    margin-top: -1
+    margin-left: 2
+    width: 38
 
-  VerticalSeparator
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom: parent.bottom
-    margin-bottom: -1
-
-  Label
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom : parent.bottom
+  HighscoreText
     id: name
-    width: 223
-
-    !text: tr('-')
-    text-align: left
-    color: #dfdfdfcf
-    phantom: true
-    margin-left: 5
-
-  VerticalSeparator
     anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom: parent.bottom
-    margin-bottom: -1
+    anchors.left: parent.left
+    margin-top: -1
+    margin-left: 43
+    width: 224
 
-  Label
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom : parent.bottom
-    text-align: center
+  HighscoreText
     id: voc
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -1
+    margin-left: 268
     width: 116
-    !text: tr('-')
-    color: #dfdfdfcf
-    phantom: true
+    text-align: center
 
-  VerticalSeparator
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom: parent.bottom
-    margin-bottom: -1
-
-  Label
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom : parent.bottom
+  HighscoreText
     id: world
-    width: 85
-    !text: tr('-')
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -1
+    margin-left: 386
+    width: 84
     text-align: center
-    color: #dfdfdfcf
-    phantom: true
-    text-overflow-length: 14
 
-  VerticalSeparator
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom: parent.bottom
-    margin-bottom: -1
-
-  Label
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom : parent.bottom
+  HighscoreText
     id: level
-    width: 50
-    !text: tr('-')
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -1
+    margin-left: 472
+    width: 40
     text-align: center
-    color: #dfdfdfcf
-    phantom: true
 
-  VerticalSeparator
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom: parent.bottom
-    margin-bottom: -1
-
-  Label
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.right: parent.right
-    anchors.bottom : parent.bottom
-    text-align: right
-    margin-right: 5
+  HighscoreText
     id: points
-    color: #dfdfdfcf
-    phantom: true
-    text-overflow-length: 19
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -1
+    margin-left: 515
+    width: 147
+    text-align: right
 
 MainWindow
   id: highscoresWindow
   !text: tr('Highscores')
-  size: 698 590
-  text-offset: 0 1
+  font: Verdana Bold-11px
+  color: #909090
+  size: 700 566
+  padding: 0
   @onEscape: modules.game_highscore.hide()
 
-  Panel
+  UIWidget
     id: filters
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.right
-    height: 125
-    text-offset: 0 -54
-    !text: tr('Highscores Filter')
-    padding-top: 21
-    margin-bottom: 21
-    image-source: /images/ui/window_new
+    margin-top: 29
+    margin-left: 16
+    size: 668 118
+    image-source: /images/ui/t2pixel-up-frame-borderimage
     image-border: 4
-    color: #BFBFBF
-    font: verdana-11px-monochrome
+    image-border-top: 17
+    !text: tr('Highscores Filter')
+    font: Verdana Bold-11px
+    color: #909090
+    text-align: top
+    text-offset: 0 2
 
-    Label
+    HighscoreText
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 15
+      margin-top: 25
+      margin-left: 7
+      width: 90
       !text: tr('Game World:')
-      text-offset: 0 4
-      text-auto-resize: true
-      color: #BFBFBF
-      font: verdana-11px-monochrome
-    
+
+    HighscoreText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 50
+      margin-left: 7
+      width: 90
+      !text: tr('Vocation:')
+
+    HighscoreText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 76
+      margin-left: 7
+      width: 90
+      !text: tr('World Type:')
+
+    HighscoreText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 25
+      margin-left: 348
+      width: 90
+      !text: tr('BattlEye:')
+
+    HighscoreText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 50
+      margin-left: 348
+      width: 90
+      !text: tr('Category:')
+
     ComboBox
       id: gameWorldBox
-      anchors.top: prev.top
-      anchors.left: prev.right
-      width: 240
-      margin-left: 10
-      &isfilled: false
-
-    Label
-      anchors.top: parent.top
-      anchors.left: prev.right
-      margin-left: 14
-      !text: tr('BattlEye:')
-      text-offset: 0 4
-      text-auto-resize: true
-      color: #BFBFBF
-      font: verdana-11px-monochrome
-    
-    ComboBox
-      id: BattlEyeBox
-      anchors.top: prev.top
-      anchors.left: prev.right
-      width: 240
-      margin-left: 10
-
-      &isfilled: false
-
-
-    Label
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 15
-      margin-top: 25
-      !text: tr('Vocation:')
-      text-offset: 0 4
-      text-auto-resize: true
-      color: #BFBFBF
-      font: verdana-11px-monochrome
-    
+      margin-top: 22
+      margin-left: 101
+      size: 235 20
+      text-offset: -15 1
+      &isfilled: false
+
     ComboBox
       id: vocationBox
-      anchors.top: prev.top
-      anchors.left: prev.right
-      width: 240
-      margin-left: 31
-      &isfilled: false
-
-
-    Label
-      anchors.top: parent.top
-      anchors.left: prev.right
-      margin-left: 14
-      margin-top: 25
-      !text: tr('Category:')
-      text-offset: 0 4
-      text-auto-resize: true
-      color: #BFBFBF
-      font: verdana-11px-monochrome
-    
-    ComboBox
-      id: categoryBox
-      anchors.top: prev.top
-      anchors.left: prev.right
-      width: 240
-      margin-left: 5
-      &isfilled: false
-
-    Label
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 15
-      margin-top: 55
-      !text: tr('World Type:')
-      text-offset: 0 4
-      text-auto-resize: true
-      color: #BFBFBF
-      font: verdana-11px-monochrome
+      margin-top: 47
+      margin-left: 101
+      size: 235 20
+      text-offset: -15 1
+      &isfilled: false
 
-    Panel
+    ComboBox
+      id: BattlEyeBox
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 22
+      margin-left: 422
+      size: 235 20
+      text-offset: -15 1
+      &isfilled: false
+
+    ComboBox
+      id: categoryBox
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 47
+      margin-left: 422
+      size: 235 20
+      text-offset: -15 1
+      &isfilled: false
+
+    UIWidget
       id: PanelWorld
-      anchors.top: prev.top
-      anchors.left: prev.right
-      anchors.right: next.left
-      height: 60
-      margin-top: 4
-      margin-left: 10
-      &isFilled : false
-
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 75
+      margin-left: 101
+      size: 470 31
+      &isFilled: false
       layout:
         type: grid
-        cell-size: 150 20
+        cell-size: 156 15
         cell-spacing: 1
         flow: true
-        fit-children: true
 
-    Button
-      anchors.right: parent.right
-      anchors.bottom: parent.bottom
-      width: 70
-      margin-right: 12
-      margin-bottom: 12
+    HighscoreButton
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 91
+      margin-left: 614
       !text: tr('Submit')
       @onClick: modules.game_highscore.submit()
 
+  UIWidget
+    id: table
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 152
+    margin-left: 16
+    size: 668 338
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+
+    UIWidget
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 1
+      size: 666 15
+      background-color: #363636
+
+    UIWidget
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 16
+      margin-left: 1
+      size: 666 1
+      background-color: #737373
+
+    HighscoreText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 3
+      width: 38
+      !text: tr('Rank')
+      height: 15
+
+    HighscoreText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 44
+      width: 224
+      !text: tr('Character')
+      height: 15
+
+    HighscoreText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 269
+      width: 116
+      text-align: center
+      !text: tr('Vocation')
+      height: 15
+
+    HighscoreText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 387
+      width: 84
+      text-align: center
+      !text: tr('Game World')
+      height: 15
+
+    HighscoreText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 473
+      width: 40
+      text-align: center
+      !text: tr('Level')
+      height: 15
+
+    HighscoreText
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 516
+      width: 147
+      text-align: right
+      !text: tr('Points')
+      height: 15
+
   Panel
     id: data
-    anchors.top: prev.bottom
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.right
-    height: 340
-    margin-top: 5
-    padding: 1
-    padding-top: 20
-    border-width: 1
-    border-color: black
+    margin-top: 169
+    margin-left: 17
+    size: 666 320
     layout:
       type: verticalBox
 
-  PlayersTableHeaderColumn
-    anchors.top: data.top
-    anchors.left: data.left
-    size: 44 20
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 153
+    margin-left: 59
+    size: 1 336
+    background-color: #737373
+    phantom: true
 
-    Label
-      anchors.fill: parent
-      font: verdana-11px-antialised
-      color: #dfdfdf88
-      !text: tr('Rank')
-      text-offset: 5 3
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 153
+    margin-left: 286
+    size: 1 336
+    background-color: #737373
+    phantom: true
 
-  VerticalSeparator
-    anchors.top: data.top
-    anchors.left: prev.right
-    height: 20
-    margin-bottom: -1
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 153
+    margin-left: 404
+    size: 1 336
+    background-color: #737373
+    phantom: true
 
-  PlayersTableHeaderColumn
-    anchors.top: data.top
-    anchors.left: prev.right
-    size: 228 20
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 153
+    margin-left: 490
+    size: 1 336
+    background-color: #737373
+    phantom: true
 
-    Label
-      anchors.fill: parent
-      font: verdana-11px-antialised
-      color: #dfdfdf88
-      !text: tr('Character')
-      text-offset: 5 3
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 153
+    margin-left: 532
+    size: 1 336
+    background-color: #737373
+    phantom: true
 
-  VerticalSeparator
-    anchors.top: data.top
-    anchors.left: prev.right
-    height: 20
-    margin-bottom: -1
-
-  PlayersTableHeaderColumn
-    anchors.top: data.top
-    anchors.left: prev.right
-    !text: tr('Vocation')
-    size: 116 20
-    font: verdana-11px-antialised
-    color: #dfdfdf88
-
-  VerticalSeparator
-    anchors.top: data.top
-    anchors.left: prev.right
-    height: 20
-    margin-bottom: -1
-
-  PlayersTableHeaderColumn
-    anchors.top: data.top
-    anchors.left: prev.right
-    !text: tr('Game World')  
-    size: 85 20
-    font: verdana-11px-antialised
-    color: #dfdfdf88
-
-  VerticalSeparator
-    anchors.top: data.top
-    anchors.left: prev.right
-    height: 20
-    margin-bottom: -1
-
-  PlayersTableHeaderColumn
-    anchors.top: data.top
-    anchors.left: prev.right
-    !text: tr('Level')  
-    size: 50 20
-    font: verdana-11px-antialised
-    color: #dfdfdf88
-
-  VerticalSeparator
-    anchors.top: data.top
-    anchors.left: prev.right
-    height: 20
-    margin-bottom: -1
-
-  PlayersTableHeaderColumn
-    id: points
-    anchors.top: data.top
-    anchors.left: prev.right
-    anchors.right: data.right
-    height: 20
-
-    Label
-      id: value
-      anchors.top: parent.top
-      anchors.right: parent.right
-      font: verdana-11px-antialised
-      color: #dfdfdf88
-      !text: tr('Points')  
-      margin-right: 6
-      text-offset: 0 3
-
-  Label
-    id: page
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.top: data.bottom
-    !text: tr('1 / 50')
-    margin-top: 20
-    text-offset: 0 -5
-    text-align: center
-    width: 90
-
-  NextButton
-    id: next
-    anchors.left: prev.right
-    anchors.bottom: prev.bottom
-    @onClick: modules.game_highscore.nextPage()
-    $disabled:
-      opacity: 0.5
-    $!disabled:
-      opacity: 1.0
-
-  NextButton
-    id: nextLast
-    anchors.left: prev.right
-    anchors.top: prev.top
-    margin-left: 5
-    @onClick: modules.game_highscore.nextEndPage()
-    $disabled:
-      opacity: 0.5
-    $!disabled:
-      opacity: 1.0
-
-  Label
-    id: last_update
-    anchors.left: prev.right
-    anchors.top: prev.top
-    !text: tr('Last Update: 9999999 Second Ago')
-    text-align: center
-    text-offset: 10 2
-
-
-  PreviousButton
-    id: prev
-    anchors.right: page.left
-    anchors.top: nextLast.top
-    @onClick: modules.game_highscore.prevPage()
-    $disabled:
-      opacity: 0.5
-    $!disabled:
-      opacity: 1.0
-
-  PreviousButton
-    id: prevLast
-    anchors.right: prev.left
-    anchors.top: prev.top
-    margin-right: 5
-    @onClick: modules.game_highscore.prevEndPage()
-    $disabled:
-      opacity: 0.5
-    $!disabled:
-      opacity: 1.0
-  Button
+  HighscoreButton
     id: ownRankButton
-    anchors.right: prev.left
-    anchors.top: prev.top
-    !text: tr('Show Own Rank')
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 495
+    margin-left: 105
     width: 100
+    !text: tr('Show Own Rank')
     @onClick: modules.game_highscore.showOwnRank()
 
+  HighscorePageButton
+    id: prevLast
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 495
+    margin-left: 210
+    icon: /game_highscore/images/first
+    @onClick: modules.game_highscore.prevEndPage()
+    $disabled:
+      icon: /game_highscore/images/first-disabled
+
+  HighscorePageButton
+    id: prev
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 495
+    margin-left: 235
+    icon: /game_highscore/images/prev
+    @onClick: modules.game_highscore.prevPage()
+    $disabled:
+      icon: /game_highscore/images/prev-disabled
+
+  HighscoreText
+    id: page
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 497
+    margin-left: 264
+    width: 70
+    text-align: center
+
+  HighscorePageButton
+    id: next
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 495
+    margin-left: 345
+    icon: /game_highscore/images/next
+    @onClick: modules.game_highscore.nextPage()
+    $disabled:
+      icon: /game_highscore/images/next-disabled
+
+  HighscorePageButton
+    id: nextLast
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 495
+    margin-left: 370
+    icon: /game_highscore/images/last
+    @onClick: modules.game_highscore.nextEndPage()
+    $disabled:
+      icon: /game_highscore/images/last-disabled
+
+  HighscoreText
+    id: last_update
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 497
+    margin-left: 394
+    width: 290
+    color: #909090
 
   HorizontalSeparator
-    id: separator
-    anchors.left: data.left
-    anchors.right: data.right
-    anchors.top: prev.bottom
-    margin-top: 10
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 519
+    margin-left: 16
+    width: 668
 
-  Button
-    anchors.right: separator.right
-    anchors.top: separator.top
+  HighscoreButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 530
+    margin-left: 641
     !text: tr('Close')
     @onClick: modules.game_highscore.hide()
-    margin-top: 10
