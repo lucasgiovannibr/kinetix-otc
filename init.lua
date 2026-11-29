@@ -76,7 +76,7 @@ if ENABLE_SERVERS then
         --
         ["http://127.0.0.1:8000/api/login"] = {
             port = 7175,
-            protocol = 1511,
+            protocol = 1525,
             httpLogin = true,
             useAuthenticator = false
         },

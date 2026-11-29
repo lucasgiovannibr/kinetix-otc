@@ -5,7 +5,7 @@ Observado em **2026-11-25**. Confirme antes de confiar: isto muda.
 ## Estado
 
 - Pasta: `D:\OT SERVER\CLIENTES\otclient`, branch `main`.
-- Em 2026-11-29 todo o trabalho local foi commitado e enviado ao fork (`origin/main`); `graphics_resources.rcc/` continua só local. O `init.lua` commitado aponta para `http://127.0.0.1:8000/api/login`, porta 7175, protocolo 1511 (o servidor atual pede 1525, ver abaixo).
+- Em 2026-11-29 todo o trabalho local foi commitado e enviado ao fork (`origin/main`); `graphics_resources.rcc/` continua só local. O `init.lua` aponta para `http://127.0.0.1:8000/api/login`, porta 7175, protocolo 1525 (trocado de 1511 em 2026-11-29, login não testado). Um servidor salvo no `config.otml` ainda tem prioridade (ver pendência 1).
 - `otclient.exe` (com `.pdb`) na raiz, compilado em 2026-11-25. O anterior, de 2026-11-22, está em `backup-exe/2026-11-22/`.
 - Ao abrir, o cliente apaga outros `otclient*.exe` da mesma pasta, mantendo o mais novo (`ResourceManager::launchCorrect`). Guardar cópias sempre em subpasta.
 - Em 2026-11-28 o `otclient.exe` da raiz foi recompilado (Party List); o anterior está em `backup-exe/2026-11-28/`.
