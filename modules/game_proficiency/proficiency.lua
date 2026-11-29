@@ -201,6 +201,12 @@ local function getVocationWarningDecision(marketData, thingType)
     }
 end
 
+-- ProgressBarSD always draws at least 1px: an empty bar has to be hidden
+local function setBarPercent(bar, percent)
+    bar:setPercent(percent)
+    bar:setVisible(percent > 0)
+end
+
 function init()
     -- Load proficiency JSON data
     if ProficiencyData:loadProficiencyJson() then
@@ -213,7 +219,8 @@ function init()
         onGameStart = onGameStart,
         onGameEnd = onGameEnd,
         onWeaponProficiency = onWeaponProficiency,
-        onWeaponProficiencyExperience = onWeaponProficiencyExperience
+        onWeaponProficiencyExperience = onWeaponProficiencyExperience,
+        onResourcesBalanceChange = updateDustFields
     })
 end
 
@@ -222,7 +229,8 @@ function terminate()
         onGameStart = onGameStart,
         onGameEnd = onGameEnd,
         onWeaponProficiency = onWeaponProficiency,
-        onWeaponProficiencyExperience = onWeaponProficiencyExperience
+        onWeaponProficiencyExperience = onWeaponProficiencyExperience,
+        onResourcesBalanceChange = updateDustFields
     })
 
     if WeaponProficiency.window then
@@ -657,6 +665,7 @@ function show()
     WeaponProficiency.window:show()
     WeaponProficiency.window:raise()
     WeaponProficiency.window:focus()
+    updateDustFields()
 
     -- Update button state (for highlight widget, use child button)
     if WeaponProficiency.button then
@@ -939,6 +948,54 @@ function getWeaponCategoryString(weaponType)
     return categoryMap[weaponType] or "Weapons: All"
 end
 
+local MODIFY_COST = 250
+
+-- dust of the character, shown at the bottom, and the price of "Modify"
+function updateDustFields()
+    local window = WeaponProficiency.window
+    if not window then
+        return
+    end
+    local player = g_game.getLocalPlayer()
+    local dust = player and player:getResourceBalance(ResourceTypes.FORGE_DUST) or 0
+    local forge = modules.game_forge and modules.game_forge.ForgeController
+    local limit = forge and forge.conversion and forge.conversion.dustMax or 100
+    window:recursiveGetChildById('dustBalance'):getChildById('value'):setText(dust .. '/' .. limit)
+    local cost = window:recursiveGetChildById('modifyCost'):getChildById('value')
+    cost:setText(tostring(MODIFY_COST))
+    cost:setColor(dust < MODIFY_COST and '#d33c3c' or '#c0c0c0')
+end
+
+-- arrows around the last clicked perk. They live in the column panel: a child outside
+-- the rect of its parent is not drawn, so they cannot belong to the icon itself
+local ARROWS = {
+    { image = 'down', width = 7, height = 4, anchors = { { AnchorBottom, AnchorTop }, { AnchorHorizontalCenter } }, margin = 'setMarginBottom', gap = 3 },
+    { image = 'up', width = 7, height = 4, anchors = { { AnchorTop, AnchorBottom }, { AnchorHorizontalCenter } }, margin = 'setMarginTop', gap = 1 },
+    { image = 'right', width = 4, height = 7, anchors = { { AnchorRight, AnchorLeft }, { AnchorVerticalCenter } }, margin = 'setMarginRight', gap = 3 },
+    { image = 'left', width = 4, height = 7, anchors = { { AnchorLeft, AnchorRight }, { AnchorVerticalCenter } }, margin = 'setMarginLeft', gap = 1 }
+}
+
+function markPerk(bonusIcon)
+    for _, widget in ipairs(WeaponProficiency.perkArrows or {}) do
+        if not widget:isDestroyed() then
+            widget:destroy()
+        end
+    end
+    WeaponProficiency.perkArrows = {}
+
+    for _, arrow in ipairs(ARROWS) do
+        local widget = g_ui.createWidget('UIWidget', bonusIcon:getParent())
+        widget:setPhantom(true)
+        widget:setSize({ width = arrow.width, height = arrow.height })
+        widget:setImageSource('/modules/game_proficiency/images/perk-arrow-' .. arrow.image)
+        for _, anchor in ipairs(arrow.anchors) do
+            widget:addAnchor(anchor[1], bonusIcon:getId(), anchor[2] or anchor[1])
+        end
+        widget[arrow.margin](widget, arrow.gap)
+        table.insert(WeaponProficiency.perkArrows, widget)
+    end
+end
+
 -- Create the proficiency window
 function createWindow()
     WeaponProficiency.window = g_ui.displayUI('proficiency')
@@ -993,6 +1050,7 @@ function createWindow()
 
     -- Initialize item list
     WeaponProficiency:refreshItemList()
+    updateDustFields()
 end
 
 -- Reset proficiency data
@@ -1243,7 +1301,7 @@ function WeaponProficiency:updateExperienceProgress(currentExp, displayItem)
     end
 
     if totalProgressWidget then
-        totalProgressWidget:setPercent(ProficiencyData:getTotalPercent(currentExp, perkCount, displayItem, thingType,
+        setBarPercent(totalProgressWidget, ProficiencyData:getTotalPercent(currentExp, perkCount, displayItem, thingType,
             marketData))
     end
 end
@@ -1403,6 +1461,7 @@ function WeaponProficiency:refreshItemList()
             end
 
             -- Add click handler
+            child.cacheId = cacheId
             child.onClick = function()
                 WeaponProficiency:selectItem(displayId, marketItem)
             end
@@ -1413,6 +1472,18 @@ function WeaponProficiency:refreshItemList()
 
     if self.itemListScroll then
         self.itemListScroll:setValue(0)
+    end
+    self:markSelectedItem()
+end
+
+-- only the box of the selected weapon stays on, also after the list is rebuilt
+function WeaponProficiency:markSelectedItem()
+    local itemList = self.window and self.window:recursiveGetChildById('itemList')
+    if not itemList then
+        return
+    end
+    for _, child in ipairs(itemList:getChildren()) do
+        child:setOn(self.selectedItemId ~= nil and child.cacheId == self.selectedItemId)
     end
 end
 
@@ -1433,6 +1504,7 @@ function WeaponProficiency:selectItem(itemId, marketItem)
     self.selectedItemId = cacheId -- Use cacheId for proficiency data lookup
     self.selectedDisplayId = itemId -- Keep display ID for UI
     self.selectedMarketItem = marketItem
+    self:markSelectedItem()
 
     -- Get the item panel
     local itemPanel = self.window:recursiveGetChildById('itemPanel')
@@ -1511,7 +1583,7 @@ function WeaponProficiency:selectItem(itemId, marketItem)
                 perkColumn:setId('perkColumn_' .. i)
                 local progress = perkColumn:getChildById('bonusSelectProgress')
                 if progress then
-                    progress:setPercent(0)
+                    setBarPercent(progress, 0)
                 end
             end
 
@@ -1669,7 +1741,7 @@ function WeaponProficiency:updateStarWidget(starWidget, levelIndex, currentLevel
     if starProgress then
         -- Calculate percent for this level (same as perk column)
         local percent = ProficiencyData:getLevelPercent(experience or 0, levelIndex, displayItem, thingType, marketData)
-        starProgress:setPercent(percent)
+        setBarPercent(starProgress, percent)
 
         -- Set tooltip with experience info
         local maxLevelExp = ProficiencyData:getMaxExperienceByLevel(levelIndex, displayItem, thingType, marketData)
@@ -1682,7 +1754,7 @@ function WeaponProficiency:updateStarWidget(starWidget, levelIndex, currentLevel
         if percent >= 100 then
             -- Level complete - show gold or silver star
             local iconType = masteryAchieved and "gold" or "silver"
-            starIcon:setImageSource(proficiencyImage('icon-star-tiny-' .. iconType))
+            starIcon:setImageSource(proficiencyImage('icon-star-' .. iconType))
         else
             -- Level not complete - show dark star
             starIcon:setImageSource(proficiencyImage('icon-star-dark'))
@@ -1767,7 +1839,7 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
     local progressBar = perkColumn:getChildById('bonusSelectProgress')
     if progressBar then
         local percent = ProficiencyData:getLevelPercent(experience or 0, levelIndex, displayItem, thingType, marketData)
-        progressBar:setPercent(percent)
+        setBarPercent(progressBar, percent)
 
         -- Unlock perks if this level is complete (100%)
         if percent >= 100 then
@@ -1905,9 +1977,9 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
                 end
             end
 
-            -- Show locked icon if level not reached
+            -- the reference only greys the icon of a level not reached; the lock stays in the detail row
             if lockedWidget then
-                lockedWidget:setVisible(not isLevelUnlocked)
+                lockedWidget:setVisible(false)
             end
 
             -- Update border based on state
@@ -1938,6 +2010,7 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
 
             -- Add click handler for selecting perk
             bonusIcon.onClick = function(widget)
+                markPerk(widget)
                 if widget.blocked then
                     return
                 end

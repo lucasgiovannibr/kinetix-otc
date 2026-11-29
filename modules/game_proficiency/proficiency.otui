@@ -13,7 +13,8 @@ ItemBox < UIButton
   tooltip-delayed: true
   focusable: true
 
-  $focus:
+  // the white border follows the selected weapon, not the keyboard focus (lost on the next click)
+  $on:
     border-width: 1
     border-color: #ffffff
 
@@ -54,6 +55,7 @@ StarWidget < UIWidget
     image-source: /modules/game_proficiency/images/star-progress
     margin: 1 1 1 1
     percent: 0
+    visible: false
 
   UIWidget
     id: star
@@ -146,6 +148,7 @@ BonusSelectPanel < UIWidget
     image-source: /modules/game_proficiency/images/bonus-select-bg-progress
     margin: 1 1 1 1
     percent: 0
+    visible: false
 
   Panel
     id: oneBonusIconPanel
@@ -202,7 +205,7 @@ BonusSelectPanel < UIWidget
 BonusDetailPanel < UIWidget
   id: bonusDetailPanel
   size: 108 77
-  background-color: #404040
+  background-color: #363636
   border-width: 1
   border-color: #606060
 
@@ -210,24 +213,80 @@ BonusDetailPanel < UIWidget
     id: bonusName
     anchors.fill: parent
     margin: 4 4 4 4
+    font: Verdana Bold-11px
     color: #c0c0c0
-    text-align: center
+    text-align: topleft
     text-wrap: true
     tooltip-delayed: true
     image-source: /modules/game_proficiency/images/icon-lock-grey
     image-rect: 0 0 9 14
     image-offset: 45 30
 
+ProficiencyButton < QtButton
+  font: cipsoftFont
+  color: #dfdfdf
+  size: 43 20
+  padding: 0
+
+  $on:
+    image-clip: 0 46 22 23
+
+  $disabled:
+    color: #a0a0a0
+    opacity: 1
+
+ProficiencyFilter < ProficiencyButton
+  height: 20
+  tooltip-delayed: true
+  @onClick: modules.game_proficiency.WeaponProficiency:toggleFilterOption(self)
+
+// dark field of the dust values
+ProficiencyField < UIWidget
+  image-source: /images/ui/backdrop-dark-grey
+  image-repeated: true
+  border-width: 1
+  border-color-top: #161616
+  border-color-left: #161616
+  border-color-right: #747474
+  border-color-bottom: #747474
+  font: Verdana Bold-11px
+  color: #c0c0c0
+
+  Label
+    id: value
+    anchors.right: icon.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 1
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-auto-resize: true
+
+  UIWidget
+    id: icon
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    size: 9 6
+    image-source: /modules/game_proficiency/images/icon-currency-dust
+    phantom: true
+
+ProficiencyHelp < UIWidget
+  size: 12 12
+  image-source: /modules/game_proficiency/images/show-gui-help-grey
+
 MainWindow
   id: weaponProficiencyWindow
-  !text: tr('Weapon Proficiency')
-  size: 1000 572
+  text: Weapon Proficiency
+  size: 998 570
+  padding: 0
+  font: Verdana Bold-11px
+  color: #909090
+  text-offset: 0 2
   @onEscape: modules.game_proficiency.WeaponProficiency:onCloseWindow()
 
   Panel
     id: contentPanel
     anchors.fill: parent
-    margin: 0 12 12 12
 
     UIWidget
       anchors.fill: parent
@@ -235,11 +294,21 @@ MainWindow
 
       Panel
         id: itemPanel
-        size: 202 149
-        anchors.left: parent.left
         anchors.top: parent.top
-        image-source: /images/ui/window
-        image-border: 4
+        anchors.left: parent.left
+        margin-top: 28
+        margin-left: 15
+        size: 202 149
+        // 2px frame with the 17px title bar of the reference
+        image-source: /images/ui/t2pixel-up-frame-borderimage
+        image-border: 2
+        image-border-top: 17
+
+        ProficiencyHelp
+          anchors.top: parent.top
+          anchors.right: parent.right
+          margin-top: 25
+          margin-right: 10
 
         Label
           id: itemNameTitle
@@ -247,8 +316,9 @@ MainWindow
           anchors.top: parent.top
           !text: tr('Unknown Item')
           text-auto-resize: true
+          font: Verdana Bold-11px
           color: #909090
-          margin-top: 2
+          margin-top: 1
 
         UIWidget
           id: iconMasteryLevel
@@ -289,6 +359,7 @@ MainWindow
           anchors.right: parent.right
           margin-top: 5
           !text: tr('0 / 0')
+          font: Verdana Bold-11px
           color: #c0c0c0
           text-auto-resize: true
           text-wrap: true
@@ -301,120 +372,148 @@ MainWindow
           anchors.right: parent.right
           margin-top: 5
           !text: tr('0 XP for next level')
+          font: Verdana Bold-11px
           color: #c0c0c0
           text-auto-resize: true
           text-wrap: true
           text-align: center
 
-      Button
+      ProficiencyButton
+        id: modifyButton
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 187
+        margin-left: 15
+        size: 128 26
+        text: Modify
+        text-offset: 13 0
+        font: Verdana Bold-11px
+        enabled: false
+        // keeps the text beside the icon while pressed
+        $pressed:
+          text-offset: 13 0
+
+        UIWidget
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 31
+          size: 20 20
+          image-source: /modules/game_proficiency/images/icon_manipulation_disabled
+          phantom: true
+
+      ProficiencyField
+        id: modifyCost
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 187
+        margin-left: 148
+        size: 52 26
+
+      ProficiencyHelp
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 194
+        margin-left: 205
+
+      ProficiencyFilter
         id: levelButton
-        size: 47 20
-        anchors.top: prev.bottom
+        anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 6
-        !text: tr('Level')
-        tooltip-delayed: true
+        margin-top: 223
+        margin-left: 15
+        size: 47 20
+        text: Level
         tooltip: Restrict list to objects that match your level
-        @onClick: modules.game_proficiency.WeaponProficiency:toggleFilterOption(self)
 
-      Button
+      ProficiencyFilter
         id: vocButton
-        size: 47 20
-        anchors.top: prev.top
-        anchors.left: prev.right
-        margin-left: 5
-        !text: tr('Voc.')
-        tooltip-delayed: true
-        tooltip: Restrict list to objects that match your vocation
-        @onClick: modules.game_proficiency.WeaponProficiency:toggleFilterOption(self)
-
-      Button
-        id: oneButton
-        size: 47 20
-        anchors.top: prev.top
-        anchors.left: prev.right
-        margin-left: 5
-        !text: tr('1H')
-        tooltip-delayed: true
-        tooltip: Restrict list to one-handed weapons
-        @onClick: modules.game_proficiency.WeaponProficiency:toggleFilterOption(self)
-
-      Button
-        id: twoButton
-        size: 47 20
-        anchors.top: prev.top
-        anchors.left: prev.right
-        margin-left: 5
-        !text: tr('2H')
-        tooltip-delayed: true
-        tooltip: Restrict list to two-handed weapons
-        @onClick: modules.game_proficiency.WeaponProficiency:toggleFilterOption(self)
-
-      ComboBox
-        id: classFilter
-        size: 202 20
-        !text: tr('Weapons: All')
-        anchors.top: prev.bottom
+        anchors.top: parent.top
         anchors.left: parent.left
-        color: #c0c0c0
-        margin-top: 4
-        @onSetup: |
-          self:addOption("Weapons: Axes", nil, true)
-          self:addOption("Weapons: Clubs", nil, true)
-          self:addOption("Weapons: Distance", nil, true)
-          self:addOption("Weapons: Fist", nil, true)
-          self:addOption("Weapons: Swords", nil, true)
-          self:addOption("Weapons: Wands", nil, true)
-          self:addOption("Weapons: All", nil, true)
-          self:setCurrentOption("Weapons: All", true)
+        margin-top: 223
+        margin-left: 67
+        size: 47 20
+        text: Voc.
+        tooltip: Restrict list to objects that match your vocation
+
+      ProficiencyFilter
+        id: oneButton
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 223
+        margin-left: 119
+        size: 46 20
+        text: 1H
+        tooltip: Restrict list to one-handed weapons
+
+      ProficiencyFilter
+        id: twoButton
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 223
+        margin-left: 170
+        size: 47 20
+        text: 2H
+        tooltip: Restrict list to two-handed weapons
+
+      QtComboBox
+        id: classFilter
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 248
+        margin-left: 15
+        size: 202 20
 
       TextEdit
         id: searchText
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 273
+        margin-left: 15
         size: 202 20
         focusable: true
-        anchors.top: prev.bottom
-        anchors.left: parent.left
-        margin-top: 4
-        padding-top: 2
-        padding-left: 2
-        !placeholder: tr('Type to search')
+        font: Verdana Bold-11px
+        padding-left: 5
+        placeholder: Type to search
+        placeholder-color: #a0a0a0
+        placeholder-font: Verdana Bold-11px
 
-      Button
+      UIButton
         id: clearSearchButton
-        anchors.top: prev.top
-        anchors.right: prev.right
-        margin-top: 1
-        margin-right: 1
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 274
+        margin-left: 198
         size: 18 18
         image-source: /images/ui/buttons/button-clear-18x18-up
         tooltip-delayed: true
         tooltip: Clear all text from the search field.
 
+        $pressed:
+          image-source: /images/ui/buttons/button-clear-18x18-down
+
       TextList
         id: itemList
-        size: 202 220
-        anchors.top: prev.bottom
+        anchors.top: parent.top
         anchors.left: parent.left
+        margin-top: 299
+        margin-left: 15
+        size: 202 219
+        background-color: #404040
         vertical-scrollbar: itemListScroll
-        margin-top: 5
-        color: #c0c0c0
         keep-scroll-range: true
-        padding-top: 4
-        padding-left: 4
+        padding-top: 3
+        padding-left: 3
         layout:
           type: grid
           cell-size: 34 34
           cell-spacing: 3
           num-columns: 5
 
-      VerticalScrollBar
+      VerticalQtScrollBar
         id: itemListScroll
-        anchors.top: prev.top
-        anchors.bottom: prev.bottom
-        anchors.right: prev.right
-        margin-right: 1
-        margin-top: 1
-        margin-bottom: 1
+        anchors.top: itemList.top
+        anchors.bottom: itemList.bottom
+        anchors.right: itemList.right
         step: 37
         pixels-scroll: true
 
@@ -422,8 +521,9 @@ MainWindow
         id: starsPanelBackground
         size: 756 20
         anchors.top: parent.top
-        anchors.left: itemPanel.right
-        margin-left: 11
+        anchors.left: parent.left
+        margin-top: 29
+        margin-left: 227
         image-source: /modules/game_proficiency/images/star-progress-bg
         image-border: 1
         layout:
@@ -437,7 +537,7 @@ MainWindow
         size: 756 14
         anchors.top: prev.bottom
         anchors.left: prev.left
-        margin-top: 2
+        margin-top: 5
         image-source: /modules/game_proficiency/images/progress-bg
 
         ProgressBarSD
@@ -446,13 +546,14 @@ MainWindow
           image-source: /modules/game_proficiency/images/proficiency-progress
           margin: 1 1 1 1
           percent: 0
+          visible: false
 
       Panel
         id: bonusProgressBackground
         size: 756 354
         anchors.top: prev.bottom
         anchors.left: prev.left
-        margin-top: 3
+        margin-top: 9
         image-source: /modules/game_proficiency/images/full-bonus-select-bg
         layout:
           type: grid
@@ -467,6 +568,8 @@ MainWindow
         margin-top: 1
         margin-left: 1
         background-color: #ff9854
+        font: Verdana Bold-11px-outline
+        color: #ffffff
         text-align: center
         text: Perks are inactive because you don't meet the requirements to use this weapon.
         text-offset: 7 3
@@ -477,8 +580,8 @@ MainWindow
         size: 756 77
         anchors.top: bonusProgressBackground.bottom
         anchors.left: bonusProgressBackground.left
-        margin-top: 3
-        background-color: #404040
+        margin-top: 10
+        background-color: #363636
         border-width: 1
         border-color: #606060
         layout:
@@ -488,54 +591,58 @@ MainWindow
 
   HorizontalSeparator
     id: bottomSep
-    anchors.bottom: close.top
+    anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-bottom: 11
-    margin-left: 12
-    margin-right: 12
+    margin-top: 526
+    margin-left: 15
+    margin-right: 15
 
-  Button
+  ProficiencyField
+    id: dustBalance
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 535
+    margin-left: 15
+    size: 104 20
+
+  ProficiencyButton
     id: close
-    anchors.bottom: parent.bottom
+    text: Close
+    anchors.top: parent.top
+    margin-top: 535
     anchors.right: parent.right
-    !text: tr('Close')
-    size: 60 20
-    margin-bottom: 12
-    margin-right: 12
+    margin-right: 15
     @onClick: modules.game_proficiency.WeaponProficiency:onCloseWindow()
 
-  Button
+  ProficiencyButton
     id: reset
-    anchors.bottom: parent.bottom
-    anchors.right: prev.left
-    !text: tr('Reset')
-    size: 60 20
-    margin-bottom: 12
+    text: Reset
+    anchors.top: parent.top
+    margin-top: 535
+    anchors.right: close.left
     margin-right: 5
     tooltip-delayed: true
     enabled: false
     @onClick: modules.game_proficiency.WeaponProficiency:onResetClick()
 
-  Button
+  ProficiencyButton
     id: apply
-    anchors.bottom: parent.bottom
-    anchors.right: prev.left
-    !text: tr('Apply')
-    size: 60 20
-    margin-bottom: 12
+    text: Apply
+    anchors.top: parent.top
+    margin-top: 535
+    anchors.right: reset.left
     margin-right: 5
     tooltip-delayed: true
     enabled: false
     @onClick: modules.game_proficiency.WeaponProficiency:onApplyClick()
 
-  Button
+  ProficiencyButton
     id: ok
-    anchors.bottom: parent.bottom
-    anchors.right: prev.left
-    !text: tr('Ok')
-    size: 60 20
-    margin-bottom: 12
+    text: Ok
+    anchors.top: parent.top
+    margin-top: 535
+    anchors.right: apply.left
     margin-right: 5
     tooltip-delayed: true
     enabled: false
