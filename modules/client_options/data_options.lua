@@ -115,6 +115,8 @@ return {
                 g_settings.set('smartLeftClick', true)
             end
             
+            addEvent(function() modules.client_options.updateMouseHelp() end)
+
             -- Schedule UI updates to ensure they happen after value updates
             scheduleEvent(function()
                 -- Update the mouseControlMode combobox
@@ -140,6 +142,8 @@ return {
     lootControlMode                   = {
         value = 0, -- Default to "Loot: Right"
         action = function(value, options, controller, panels, extraWidgets)
+            addEvent(function() modules.client_options.updateMouseHelp() end)
+
             -- We need a small delay to ensure the UI updates correctly
             scheduleEvent(function()
                 -- Update the lootControlMode combobox - get it fresh each time
@@ -159,8 +163,64 @@ return {
     returnDisablesChat                = false,
     smartWalk                         = false,
     autoChaseOverride                 = true,
+    -- the Store asks before buying; "Do not show this dialog again!" turns it off
+    confirmStorePurchases             = true,
     talkOnRightClick                  = false,
-    moveStack                         = false,
+    moveStack                         = {
+        value = false,
+        action = function(value, options, controller, panels, extraWidgets)
+            panels.generalPanel:recursiveGetChildById('holdCtrlStack'):setChecked(not value)
+        end
+    },
+    useDefaultKeyDelay                = {
+        value = true,
+        action = function(value, options, controller, panels, extraWidgets)
+            local widget = panels.generalPanel:recursiveGetChildById('useDefaultKeyDelay')
+            widget:setChecked(value)
+            panels.generalPanel:recursiveGetChildById('keyboardDelay'):setEnabled(not value)
+            if modules.game_walk then
+                addEvent(function() modules.game_walk.applyKeyboardSettings() end)
+            end
+        end
+    },
+    keyboardDelay                     = {
+        value = 200,
+        action = function(value, options, controller, panels, extraWidgets)
+            local widget = panels.generalPanel:recursiveGetChildById('keyboardDelay')
+            widget:setText(tr('Keyboard Delay: %d ms', value))
+            widget.valueBar:setValue(value)
+            if modules.game_walk then
+                addEvent(function() modules.game_walk.applyKeyboardSettings() end)
+            end
+        end
+    },
+    rotateWithCtrl                    = {
+        value = true,
+        action = function(value, options, controller, panels, extraWidgets)
+            panels.generalPanel:recursiveGetChildById('rotateWithCtrl'):setChecked(value)
+            if modules.game_walk then
+                addEvent(function() modules.game_walk.applyKeyboardSettings() end)
+            end
+        end
+    },
+    rotateWithShift                   = {
+        value = false,
+        action = function(value, options, controller, panels, extraWidgets)
+            panels.generalPanel:recursiveGetChildById('rotateWithShift'):setChecked(value)
+            if modules.game_walk then
+                addEvent(function() modules.game_walk.applyKeyboardSettings() end)
+            end
+        end
+    },
+    rotateWithAlt                     = {
+        value = false,
+        action = function(value, options, controller, panels, extraWidgets)
+            panels.generalPanel:recursiveGetChildById('rotateWithAlt'):setChecked(value)
+            if modules.game_walk then
+                addEvent(function() modules.game_walk.applyKeyboardSettings() end)
+            end
+        end
+    },
     showStatusMessagesInConsole       = true,
     showEventMessagesInConsole        = true,
     showInfoMessagesInConsole         = true,
@@ -207,7 +267,10 @@ return {
                 v = 0
             end
 
-            panels.graphicsPanel:recursiveGetChildById('backgroundFrameRate'):setText(tr('Game framerate limit: %s', text))
+            local widget = panels.graphicsPanel:recursiveGetChildById('backgroundFrameRate')
+            widget:setText(tr('Frame Rate Limit: %s', text))
+            widget:setEnabled(v ~= 0)
+            panels.graphicsPanel:recursiveGetChildById('noFrameLimit'):setChecked(v == 0)
             g_app.setMaxFps(v)
         end
     },
@@ -237,7 +300,7 @@ return {
         value = 0,
         action = function(value, options, controller, panels, extraWidgets)
             panels.graphicsEffectsPanel:recursiveGetChildById('ambientLight'):setText(string.format(
-                'Ambient light: %s%%', value))
+                'Ambient Light: %s %%', value))
             panels.gameMapPanel:setMinimumAmbientLight(value / 100)
             panels.gameMapPanel:setDrawLights(options.enableLights.value)
         end
@@ -282,6 +345,7 @@ return {
         value = true,
         action = function(value, options, controller, panels, extraWidgets)
             g_app.setDrawTexts(value)
+            panels.gameWindow:recursiveGetChildById('messageChildren'):setEnabled(value)
         end
     },
     walkTurnDelay                     = {
@@ -393,7 +457,7 @@ return {
         value = 30,
         action = function(value, options, controller, panels, extraWidgets)
             panels.graphicsEffectsPanel:recursiveGetChildById('shadowFloorIntensity'):setText(string.format(
-                'Shadow floor Intensity: %s%%', value))
+                'Level Separator: %s %%', value))
             panels.gameMapPanel:setShadowFloorIntensity(1 - (value / 100))
         end
     },
@@ -419,16 +483,16 @@ return {
         value = 1,
         action = function(value, options, controller, panels, extraWidgets)
             panels.gameMapPanel:setFloorViewMode(value)
-            panels.graphicsEffectsPanel:recursiveGetChildById('floorViewMode'):setCurrentOptionByData(value, true)
+            panels.graphicsPanel:recursiveGetChildById('floorViewMode'):setCurrentOptionByData(value, true)
 
             local fadeMode = value == 1
-            panels.graphicsEffectsPanel:recursiveGetChildById('floorFading'):setEnabled(fadeMode)
+            panels.graphicsPanel:recursiveGetChildById('floorFading'):setEnabled(fadeMode)
         end
     },
     floorFading                       = {
         value = 500,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('floorFading'):setText(string.format('Floor Fading: %s ms',
+            panels.graphicsPanel:recursiveGetChildById('floorFading'):setText(string.format('Floor Fading: %s ms',
                 value))
             panels.gameMapPanel:setFloorFading(tonumber(value))
         end
@@ -463,7 +527,7 @@ return {
                 options.hudScale.event = nil
             end, 250)
 
-            local hudWidget = panels.interfaceHUD:recursiveGetChildById('hudScale')
+            local hudWidget = panels.gameWindow:recursiveGetChildById('hudScale')
             hudWidget:setText(string.format('HUD Scale: %sx', math.max(value + 0.5, 1)))
         end
     },
@@ -476,7 +540,7 @@ return {
                 value = value / 2
             end
             g_app.setCreatureInformationScale(math.max(value + 0.5, 1))
-            panels.interfaceHUD:recursiveGetChildById('creatureInformationScale'):setText(string.format(
+            panels.gameWindow:recursiveGetChildById('creatureInformationScale'):setText(string.format(
                 'Creature Information Scale: %sx', math.max(value + 0.5, 1)))
         end
     },
@@ -489,7 +553,7 @@ return {
                 value = value / 2
             end
             g_app.setStaticTextScale(math.max(value + 0.5, 1))
-            panels.interfaceHUD:recursiveGetChildById('staticTextScale'):setText(string.format('Message Scale: %sx',
+            panels.gameWindow:recursiveGetChildById('staticTextScale'):setText(string.format('Message Scale: %sx',
                 math.max(value + 0.5, 1)))
         end
     },
@@ -502,7 +566,7 @@ return {
                 value = value / 2
             end
             g_app.setAnimatedTextScale(math.max(value + 0.5, 1))
-            panels.interfaceHUD:recursiveGetChildById('animatedTextScale'):setText(
+            panels.gameWindow:recursiveGetChildById('animatedTextScale'):setText(
                 tr('Animated Message Scale: %sx', math.max(value + 0.5, 1)))
         end
     },
@@ -554,7 +618,7 @@ return {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
             g_client.setEffectAlpha(value / 100)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setEffectAlphaScroll'):setText(tr('Opacity Effect: %s%%',
+            panels.graphicsEffectsPanel:recursiveGetChildById('setEffectAlphaScroll'):setText(tr('Effects: %s%%',
                 value))
         end
     },
@@ -563,7 +627,7 @@ return {
         action = function(value, options, controller, panels, extraWidgets)
             g_client.setMissileAlpha(value / 100)
             panels.graphicsEffectsPanel:recursiveGetChildById('setMissileAlphaScroll'):setText(tr(
-                'Opacity Missile: %s%%', value))
+                'Missiles: %s%%', value))
         end
     },
     distFromCenScrollbar              = {
@@ -1140,7 +1204,7 @@ return {
     setOwnSpellEffectAlphaScroll = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setOwnSpellEffectAlphaScroll'):setText(string.format('Own Spells Effect: %s %%',
+            panels.graphicsEffectsPanel:recursiveGetChildById('setOwnSpellEffectAlphaScroll'):setText(string.format('Own Spell Effects: %s%%',
                 value))
             g_client.setOwnSpellEffectAlpha(value / 100)
         end
@@ -1148,7 +1212,7 @@ return {
     setOtherPlayerSpellEffectAlphaScroll = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setOtherPlayerSpellEffectAlphaScroll'):setText(string.format('Other Player Spells Effect: %s %%',
+            panels.graphicsEffectsPanel:recursiveGetChildById('setOtherPlayerSpellEffectAlphaScroll'):setText(string.format('Other Players\' Spell Effects: %s%%',
                 value))
            g_client.setOtherPlayerSpellEffectAlpha(value / 100)
         end
@@ -1156,7 +1220,7 @@ return {
     setCreatureSpellEffectAlphaScroll = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setCreatureSpellEffectAlphaScroll'):setText(string.format('Creature Spells Effect: %s %%',
+            panels.graphicsEffectsPanel:recursiveGetChildById('setCreatureSpellEffectAlphaScroll'):setText(string.format('Creature Spell Effects: %s%%',
                 value))
             g_client.setCreatureSpellEffectAlpha(value / 100)
         end
@@ -1164,7 +1228,7 @@ return {
     setBossAreaCreatureEffectAlphaScroll = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setBossAreaCreatureEffectAlphaScroll'):setText(string.format('Boss Area Creature Effect: %s %%',
+            panels.graphicsEffectsPanel:recursiveGetChildById('setBossAreaCreatureEffectAlphaScroll'):setText(string.format('Boss Area Creature Spell Effects: %s%%',
                 value))
            g_client.setBossAreaCreatureEffectAlpha(value / 100)
         end

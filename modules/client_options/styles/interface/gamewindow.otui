@@ -1,0 +1,365 @@
+UIWidget
+  anchors.fill: parent
+  visible: false
+
+  OptionGroup
+    id: messagesGroup
+    anchors.top: parent.top
+    height: 184
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      OptionInlineCheckBox
+        id: displayText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Messages')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows texts and messages over the game window.')
+    UIWidget
+      id: messageChildren
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 162
+      OptionRow
+        anchors.top: parent.top
+        OptionInlineCheckBox
+          id: showPrivateMessagesOnScreen
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 19
+          anchors.right: parent.right
+          margin-right: 24
+          !text: tr('Show Private Messages')
+        OptionInfo
+          anchors.verticalCenter: parent.verticalCenter
+          !tooltip: tr('Shows private messages over the game window.')
+      OptionRow
+        anchors.top: prev.bottom
+        UnavailableCheckBox
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 19
+          anchors.right: parent.right
+          margin-right: 24
+          !text: tr('Show Potion Sound Effects')
+        OptionInfo
+          anchors.verticalCenter: parent.verticalCenter
+          !tooltip: tr('Not available yet.')
+      OptionRow
+        anchors.top: prev.bottom
+        UnavailableCheckBox
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 19
+          anchors.right: parent.right
+          margin-right: 24
+          !text: tr('Show Spells')
+        OptionInfo
+          anchors.verticalCenter: parent.verticalCenter
+          !tooltip: tr('Not available yet.')
+      OptionRow
+        anchors.top: prev.bottom
+        UnavailableCheckBox
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 19
+          anchors.right: parent.right
+          margin-right: 24
+          !text: tr('Show Spells of Others')
+        OptionInfo
+          anchors.verticalCenter: parent.verticalCenter
+          !tooltip: tr('Not available yet.')
+      OptionRow
+        anchors.top: prev.bottom
+        UnavailableCheckBox
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 19
+          anchors.right: parent.right
+          margin-right: 24
+          !text: tr('Show Hotkey Usage Notifications')
+        OptionInfo
+          anchors.verticalCenter: parent.verticalCenter
+          !tooltip: tr('Not available yet.')
+      OptionRow
+        anchors.top: prev.bottom
+        OptionInlineCheckBox
+          id: showLootMessagesOnScreen
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 19
+          anchors.right: parent.right
+          margin-right: 24
+          !text: tr('Show Loot Messages')
+        OptionInfo
+          anchors.verticalCenter: parent.verticalCenter
+          !tooltip: tr('Shows loot messages over the game window.')
+      OptionRow
+        anchors.top: prev.bottom
+        UnavailableCheckBox
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 19
+          anchors.right: parent.right
+          margin-right: 24
+          !text: tr('Show Boosted Creature')
+        OptionInfo
+          anchors.verticalCenter: parent.verticalCenter
+          !tooltip: tr('Not available yet.')
+      OptionRow
+        anchors.top: prev.bottom
+        UnavailableCheckBox
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 19
+          anchors.right: parent.right
+          margin-right: 24
+          !text: tr('Show Offline Training Progress')
+        OptionInfo
+          anchors.verticalCenter: parent.verticalCenter
+          !tooltip: tr('Not available yet.')
+      OptionRow
+        anchors.top: prev.bottom
+        UnavailableCheckBox
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 19
+          anchors.right: parent.right
+          margin-right: 24
+          !text: tr('Show Store Notifications in Combat')
+        OptionInfo
+          anchors.verticalCenter: parent.verticalCenter
+          !tooltip: tr('Not available yet.')
+
+  OptionGroup
+    id: effectGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 76
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Textual Effects')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Highlight Corpses with Loot')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Melee Attack Animation')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showInfoBanner
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Info Banner')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Displays an info banner for certain in-game events.')
+
+  OptionGroup
+    id: frameGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 64
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Combat Frames')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show PvP Frames')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 24
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 4
+        !text: tr('Mark Target:')
+      QtComboBox
+        id: markTarget
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 98
+        width: 150
+        mouse-scroll: false
+        enabled: false
+        @onSetup: self:addOption('Frame & Highlight')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+
+  OptionGroup
+    id: scaleGroup
+    anchors.top: frameGroup.bottom
+    margin-top: 3
+    height: 84
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      height: 20
+      OptionText
+        id: hudScale
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'HUD Scale: 1x'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 1
+        &maximumScrollValue: 5
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 222
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+      OptionText
+        id: creatureInformationScale
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Creature Information Scale: 1x'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 1
+        &maximumScrollValue: 9
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 222
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+      OptionText
+        id: staticTextScale
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Message Scale: 1x'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 1
+        &maximumScrollValue: 9
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 222
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+      OptionText
+        id: animatedTextScale
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Animated Message Scale: 1x'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 1
+        &maximumScrollValue: 9
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 222
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+
+  QtButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 2
+    size: 67 20
+    !text: tr('Reset')
+    @onClick: modules.client_options.resetOptions({ 'displayText', 'showPrivateMessagesOnScreen', 'showLootMessagesOnScreen', 'showInfoBanner', 'hudScale', 'creatureInformationScale', 'staticTextScale', 'animatedTextScale' })

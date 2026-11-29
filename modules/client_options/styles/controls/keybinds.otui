@@ -19,14 +19,14 @@ KeybindsTableColumn < Label
   text-align: left
   focusable: false
   text-offset: 2 0
-  font: verdana-11px-monochrome
+  font: Verdana Bold-11px
 
 EditableKeybindsTableColumn < Label
   color: #c0c0c0
   text-align: left
   focusable: false
   text-offset: 2 0
-  font: verdana-11px-monochrome
+  font: Verdana Bold-11px
   @onCheckChange: self.edit:setVisible(self:isChecked())
 
   Button
@@ -60,7 +60,7 @@ EditableHotkeysTableColumn < Label
     anchors.right: parent.right
     size: 13 13
     margin-right: 2
-    icon: /images/options/icon-edit
+    icon: /images/ui/icon-edit
     visible: false
 
 KeybindsTableHeaderRow < TableHeaderRow
@@ -68,148 +68,188 @@ KeybindsTableHeaderRow < TableHeaderRow
   height: 18
 
 KeybindsTableHeaderColumn < UITableHeaderColumn
-  font: verdana-11px-monochrome
-  text-offset: 2 0
+  font: Verdana Bold-11px
+  text-offset: 4 0
   text-align: left
-  height: 14
-  color: #c0c0c0
+  height: 16
+  color: #dfdfdf
   background: #363636
 
 UIWidget
   anchors.fill: parent
   visible: false
-  Panel
+
+  // background frames; the controls below stay direct children, keybins.lua finds them by id
+  OptionGroup
+    id: presetGroup
+    anchors.top: parent.top
+    height: 68
+
+    OptionGroupTitle
+      !text: tr('Hotkey Preset')
+
+  OptionGroup
+    id: hotkeyGroup
+    anchors.top: presetGroup.bottom
+    anchors.bottom: parent.bottom
+    margin-top: 3
+    margin-bottom: 26
+
+    OptionGroupTitle
+      margin-top: 6
+      !text: tr('Hotkeys')
+
+  UIWidget
+    id: presets
+    anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: parent.top
-    id: presets
+    margin-top: 23
+    margin-left: 4
+    margin-right: 5
     height: 20
-    layout:
-      type: horizontalBox
-      spacing: 5
 
     QtComboBox
       id: list
-      width: 320
-
-    SmallButton
-      id: add
-      width: 30
-      !text: tr("Add")
-      @onClick: addNewPreset()
-
-    SmallButton
-      id: copy
-      width: 35
-      !text: tr("Copy")
-      @onClick: copyPreset()
-
-    SmallButton
-      id: rename
-      width: 45
-      !text: tr("Rename")
-      @onClick : renamePreset()
-
-    SmallButton
-      id: remove
-      width: 45
-      !text: tr("Remove")
-      @onClick : removePreset()
-  
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    height: 22
-    margin-top: 7
-    
-    OptionCheckBoxMarked
-      id: autoSwitchPreset
-      !text: tr('Auto-Switch Hotkey Preset')
-      !tooltip: tr('If you have named your hotkey presets the same like your\ncharacters and have checked this option, the preset with the same\nname as the corresponding character will be activated upon login\nautomatically.')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    height: 22
-    margin-top: 7
-    id: panel
-    OptionContainer
+      anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      image-source: ""
-      !tooltip: tr('There are two chat modes for each hotkey preset: Chat On and Chat\n Off.You can find a small button that tells you which chat mode is\n currently active on the right side of the entry line of the chat console.Press this button to switch between the two chat modes.\nOf course, you can also set a hotkey to toggle between Chat On and Off.\n- Chat On\nIn this mode, you will be able to write text in the entry line of the chat console.\nHowever, if you have assigned an action to a letter key, the action will be triggered.\n- Chat On*\nThis is the temporary Chat On mode.\nIn the default hotkey preset, the Return key switches between Chat Off and this mode.\nIf the chat mode is off and you press this hotkey, it temporarily activates the chat mode so that you can write one message in the console.\nAs soon as you press Return to send the message, your chat mode will be set to Chat Off again so that you can continue walking with WASD, for example.\n- Chat Off\nIn this mode, you will not be able to write any text in the entry line of the console, but you can use your predefined hotkeys to walk or cast spells, for example.\nYou can assign functions to all keys of your keyboard, e.g. walk with WASD.')
+      width: 272
 
+    QtButton
+      id: add
+      anchors.top: parent.top
+      anchors.left: prev.right
+      margin-left: 4
+      size: 57 20
+      !text: tr('Add')
+
+    QtButton
+      id: copy
+      anchors.top: parent.top
+      anchors.left: prev.right
+      margin-left: 4
+      size: 43 20
+      !text: tr('Copy')
+
+    QtButton
+      id: rename
+      anchors.top: parent.top
+      anchors.left: prev.right
+      margin-left: 4
+      size: 62 20
+      !text: tr('Rename')
+
+    QtButton
+      id: remove
+      anchors.top: parent.top
+      anchors.left: prev.right
+      margin-left: 4
+      size: 53 20
+      !text: tr('Remove')
+
+  OptionInlineCheckBox
+    id: autoSwitchPreset
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 48
+    margin-left: 4
+    width: 198
+    !text: tr('Auto-Switch Hotkey Preset')
+
+  UIWidget
+    id: autoSwitchInfo
+    anchors.verticalCenter: autoSwitchPreset.verticalCenter
+    anchors.left: autoSwitchPreset.right
+    margin-left: 5
+    size: 12 12
+    image-source: /images/icons/show_gui_help_grey
+    !tooltip: tr('If you have named your hotkey presets the same like your\ncharacters and have checked this option, the preset with the same\nname as the corresponding character will be activated upon login\nautomatically.')
+
+  UIWidget
+    id: panel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 48
+    height: 12
+
+    UIWidget
       id: chatMode
-      $!first:
-        margin-left:40
-      layout:
-        type: horizontalBox
-        spacing: 127
-      
+      anchors.fill: parent
+
       CheckBoxCircle
         id: on
-        text-horizontal-auto-resize: true
-        !text: tr("Chat Mode On")
-        margin-bottom: -5
-        text-offset: 20 -3
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-left: 258
+        width: 112
+        text-offset: 18 -1
+        font: Verdana Bold-11px
+        color: #c0c0c0
+        !text: tr('Chat Mode On')
+
       CheckBoxCircle
         id: off
-        text-horizontal-auto-resize: true
-        !text: tr("Chat Mode Off")
-        margin-bottom: -5
-        text-offset: 20 -3
-        $mobile:
-          margin-left:-120
-    UIWidget
-      id: toolTipWidget
-      image-source: /images/icons/show_gui_help_grey
-      size: 12 12  
-      anchors.right: parent.right
-      margin-right: 3
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-left: 378
+        width: 112
+        text-offset: 18 -1
+        font: Verdana Bold-11px
+        color: #c0c0c0
+        !text: tr('Chat Mode Off')
+
+    OptionInfo
+      anchors.verticalCenter: parent.verticalCenter
       !tooltip: tr('There are two chat modes for each hotkey preset: Chat On and Chat \nOff. You can find a small button that tells you which chat mode is \ncurrently active on the right side of the entry line of the chat \nconsole. Press this button to switch between the two chat modes. Of \ncourse, you can also set a hotkey to toggle between Chat On and Off.\n\tChat On\n\t\tIn this mode, you will be able to write text in the entry line of\n the chat console. However, if you have assigned an action to \na letter key, the action will be \t\ttriggered.\n\n\n\tChat On\n\t\tThis is the temporary Chat On mode. In the default hotkey \npreset, the Return key switches between Chat Off and this\n mode. If the chat mode is off and you press \t\tthis hotkey, it \ntemporarily activates the chat mode so that you can write \none message in the console. As soon as you press Return to \nsend the message, your chat \t\tmode will be set to \nChat Off again so that you can continue walking with WASD, for\n example.\n\n\tChat Off\n\t\tIn this mode, you will not be able to write any text in the entry line of the\n console, but you can use your predefined\n hotkeys to walk or cast spells, for \t\texample. You can assign\n functions to all keys of your keyboard, e.g. walk with WASD')
-     
-  Panel
+
+  UIWidget
+    id: search
+    anchors.top: hotkeyGroup.top
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: prev.bottom
-    id: search
+    margin-top: 21
+    margin-left: 4
+    margin-right: 4
     height: 20
-    margin-top: 5
-    layout:
-      type: horizontalBox
-      spacing: 6
-    
-    Label
-      text-offset: 0 3
-      font: verdana-11px-monochrome
-      !text: tr('Type to search for a hotkey:')
-    
-    TextEdit
-      id: field
-      width: 300
-      @onTextChange: searchActions()
-      $mobile:
-        width: 140
+
+    OptionText
+      id: label
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 3
+      !text: tr('Search:')
 
     UIButton
       id: clear
+      anchors.right: parent.right
+      anchors.top: parent.top
+      size: 20 20
       image-source: /images/ui/button-clear-18x18-up
       image-clip: 0 0 20 20
-      width: 20
 
       $pressed:
         image-source: /images/ui/button-clear-18x18-down
-      @onClick : self:getParent().field:clearText()
 
-  Panel
+    TextEdit
+      id: field
+      anchors.left: label.right
+      anchors.right: clear.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 6
+      margin-right: 4
+      height: 16
+
+  UIWidget
     id: tablePanel
+    anchors.top: search.bottom
+    anchors.bottom: hotkeyGroup.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: prev.bottom
-    height: 305
-    margin-top: 5
+    margin-top: 6
+    margin-bottom: 4
+    margin-left: 4
+    margin-right: 4
     image-source: /images/ui/1pixel_down_frame
     image-border: 1
     background: #404040
@@ -228,59 +268,63 @@ UIWidget
         id: header
 
         KeybindsTableHeaderColumn
-          !text: tr("Action")
-          width: 286
-        
+          !text: tr('Action')
+          width: 287
+
         VerticalSeparator
 
         KeybindsTableHeaderColumn
-          !text: tr("Primary Key")
-          width: 100
-        
+          !text: tr('First Key')
+          width: 96
+
         VerticalSeparator
 
         KeybindsTableHeaderColumn
-          !text: tr("Secondary Key")
-          width: 100
-    
+          !text: tr('Second Key')
+          width: 119
+
       HorizontalSeparator
 
     TableData
       id: keybindsData
       anchors.fill: keybinds
-      margin-top: 20
+      margin-top: 19
       padding-bottom: 1
       vertical-scrollbar: scrollBar
-    
+
     VerticalQtScrollBar
       id: scrollBar
       anchors.top: parent.top
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      step: 16
+      // below the header row and inside the table frame
+      margin-top: 20
+      margin-right: 1
+      margin-bottom: 1
+      step: 20
       pixels-scroll: true
-  
-  Panel
+
+  UIWidget
     id: buttons
-    height: 20
+    anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: prev.bottom
+    margin-bottom: 2
+    height: 20
 
-    SmallButton
+    QtButton
       id: newAction
       anchors.top: parent.top
       anchors.left: parent.left
-      width: 75
+      margin-left: 4
+      size: 85 20
       !text: tr('New Action')
       visible: false
-      @onClick : newHotkeyAction()
 
-    SmallButton
+    QtButton
       id: reset
       anchors.top: parent.top
       anchors.right: parent.right
-      width: 45
-      margin-top: 8
+      margin-right: 4
+      size: 67 20
       !text: tr('Reset')
-      @onClick : resetActions()

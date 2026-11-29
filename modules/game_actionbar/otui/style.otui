@@ -1,8 +1,10 @@
 SpellPreview < UICheckBox
   height: 34
+  font: Verdana Bold-11px-13line
+  color: #c0c0c0
   text-wrap: true
   focusable: true
-  text-offset: 38 2
+  text-offset: 35 4
 
 
   $hover !disabled:
@@ -27,6 +29,8 @@ SpellPreview < UICheckBox
     phantom: true
     padding: 1
     size: 32 32
+    margin-left: 2
+    margin-top: 2
 
     Panel
       id: gray
@@ -44,7 +48,7 @@ SpellPreview < UICheckBox
     anchors.top: parent.top
     anchors.right: parent.right
     margin-top: 8
-    margin-right: 99
+    margin-right: 96
     phantom: true
     visible: false
     image-source: /images/game/spells/spellgroup-icons-20x20
@@ -55,8 +59,9 @@ SpellPreview < UICheckBox
     anchors.top: parent.top
     anchors.left: prev.right
     margin-top: 12
-    margin-left: 6
+    margin-left: 7
     !text: tr('Level: 0')
+    color: #c0c0c0
 
     text-auto-resize: true
     visible: false
@@ -87,3 +92,104 @@ PassivePreview < UICheckBox
     phantom: true
     padding: 1
     size: 34 34
+
+// Assign Object window body (html/object.html), positions measured from the reference
+AssignObjectRadio < CheckBoxCircle
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 91
+  size: 150 12
+  image-rect: 0 0 12 12
+  text-offset: 15 -2
+  font: Verdana Bold-11px
+  color: #c0c0c0
+
+  $disabled:
+    color: #707070
+
+AssignObjectButton < QtButton
+  font: cipsoftFont
+  color: #dfdfdf
+  size: 43 20
+  anchors.bottom: parent.bottom
+
+AssignObjectBody < UIWidget
+  size: 243 153
+
+  UIWidget
+    id: itemFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 86 86
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+
+    UIItem
+      id: item
+      anchors.centerIn: parent
+      size: 32 32
+      virtual: true
+
+  QtButton
+    id: buttonSelect
+    anchors.top: itemFrame.bottom
+    anchors.left: parent.left
+    margin-top: 5
+    size: 86 20
+    font: cipsoftFont
+    color: #dfdfdf
+    text: Select Object
+
+  AssignObjectRadio
+    id: UseOnYourself
+    margin-top: 2
+    text: Use on yourself
+
+  AssignObjectRadio
+    id: UseOnTarget
+    margin-top: 19
+    text: Use on target
+
+  AssignObjectRadio
+    id: UseAtCursorPosition
+    margin-top: 36
+    text: Use on cursor location
+
+  AssignObjectRadio
+    id: SelectUseTarget
+    margin-top: 53
+    text: With crosshair
+
+  AssignObjectRadio
+    id: Equip
+    margin-top: 70
+    text: Equip/Unequip
+
+  AssignObjectRadio
+    id: Use
+    margin-top: 87
+    text: Use
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 121
+    height: 2
+
+  AssignObjectButton
+    id: buttonClose
+    anchors.right: parent.right
+    text: Cancel
+
+  AssignObjectButton
+    id: buttonApply
+    anchors.right: buttonClose.left
+    margin-right: 6
+    text: Apply
+
+  AssignObjectButton
+    id: buttonOk
+    anchors.right: buttonApply.left
+    margin-right: 6
+    text: Ok

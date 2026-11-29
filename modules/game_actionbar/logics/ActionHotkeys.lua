@@ -331,3 +331,77 @@ function unbindHotkey(hotkey)
     g_keyboard.unbindKeyDown(hotkey, nil, gameRootPanel)
     g_keyboard.unbindKeyUp(hotkey, nil, gameRootPanel)
 end
+
+-- Used by the "Action Bar Hotkeys" options page.
+-- Returns { ["bar.button"] = key } of a hotkey set for 'chatOn' or 'chatOff'.
+function getActionBarHotkeys(setName, chatMode)
+    local result = {}
+    ApiJson.setCurrentHotkeySetName(setName)
+    if not ApiJson.hasCurrentHotkeySet() then
+        return result
+    end
+
+    for _, data in pairs(ApiJson.getHotkeyEntries(chatMode)) do
+        local action = data.actionsetting and data.actionsetting.action
+        local id = type(action) == "string" and action:match("^TriggerActionButton_(%d+%.%d+)$")
+        if id and data.keysequence and data.keysequence ~= "" then
+            result[id] = data.keysequence
+        end
+    end
+    return result
+end
+
+-- Assigns (or clears, with an empty key) the hotkey of one button in the current set.
+function setActionBarHotkey(chatMode, barId, buttonId, key)
+    if not ApiJson.hasCurrentHotkeySet() then
+        return
+    end
+
+    local entries = ApiJson.getHotkeyEntries(chatMode)
+    local actionName = string.format("TriggerActionButton_%d.%d", barId, buttonId)
+    for index = #entries, 1, -1 do
+        local data = entries[index]
+        local action = data.actionsetting and data.actionsetting.action
+        local isButton = type(action) == "string" and action:find("^TriggerActionButton_") ~= nil
+        -- drop the button's old key and take the new key away from other buttons
+        if action == actionName or (isButton and key ~= "" and data.keysequence == key) then
+            table.remove(entries, index)
+        end
+    end
+    if key ~= "" then
+        entries[#entries + 1] = { actionsetting = { action = actionName }, keysequence = key }
+    end
+
+    ApiJson.saveData()
+    -- rebinds the bars that are on screen (no-op outside the game)
+    local current = Keybind.currentPreset
+    if current then
+        selectHotkeySet(current)
+    end
+end
+
+-- Default of a hotkey set: F1 to F12 on the first 12 buttons of the bottom bar.
+function resetActionBarHotkeys(setName, chatMode)
+    ApiJson.setCurrentHotkeySetName(setName)
+    if not ApiJson.hasCurrentHotkeySet() then
+        return
+    end
+
+    local entries = ApiJson.getHotkeyEntries(chatMode)
+    for index = #entries, 1, -1 do
+        local action = entries[index].actionsetting and entries[index].actionsetting.action
+        if type(action) == "string" and action:find("^TriggerActionButton_") then
+            table.remove(entries, index)
+        end
+    end
+    for button = 1, 12 do
+        entries[#entries + 1] = {
+            actionsetting = { action = "TriggerActionButton_1." .. button },
+            keysequence = "F" .. button
+        }
+    end
+
+    ApiJson.saveData()
+    -- rebinds the bars that are on screen (no-op outside the game)
+    selectHotkeySet(setName)
+end

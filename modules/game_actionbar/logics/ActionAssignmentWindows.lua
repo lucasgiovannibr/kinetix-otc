@@ -21,70 +21,51 @@ function ActionBarController:onClearSearchText()
     search:setText('')
 end
 
-function assignSpell(button, multiSlotIndex)
-    local dev = true
-    local actionbar = button:getParent():getParent()
-    if actionbar.locked then
+-- `custom` (optional) assigns to something that is not an action button:
+-- { words, parameter, onAccept(words, parameter), onClose() }
+function assignSpell(button, multiSlotIndex, custom)
+    if not custom and button:getParent():getParent().locked then
         alert('Action bar is locked')
         return
     end
-    local radio = UIRadioGroup.create()
     if ActionBarController.ui then
         ActionBarController:unloadHtml()
     end
     ActionBarController:loadHtml('html/spells.html')
-    ActionBarController.ui:show()
-    ActionBarController.ui:raise()
-    local titleSuffix = multiSlotIndex and (" (Slot " .. multiSlotIndex .. ")") or ""
-    ActionBarController.ui:setTitle("Assign Spell to Action Button " .. button:getId() .. titleSuffix)
+    local ui = ActionBarController.ui
+    ui:show()
+    ui:raise()
+    ui:focus()
+    if custom then
+        ui:setTitle(tr('Assign Spell'))
+        connect(ui, { onDestroy = function() addEvent(custom.onClose) end })
+    else
+        local titleSuffix = multiSlotIndex and (" (Slot " .. multiSlotIndex .. ")") or ""
+        ui:setTitle("Assign Spell to Action Button " .. button:getId() .. titleSuffix)
+    end
+    ui:setColor('#909090') -- title colour of the reference; setTitle forces its own
+
     local spellList = ActionBarController:findWidget("#spellList")
     local previewWidget = ActionBarController:findWidget("#preview")
     local imageWidget = ActionBarController:findWidget("#image")
     local paramLabel = ActionBarController:findWidget("#paramLabel")
     local paramText = ActionBarController:findWidget("#paramText")
-    ActionBarController:findWidget("#dev"):setVisible(dev)
-    local playerVocation = translateVocation(player:getVocation())
-    local playerLevel = player:getLevel()
+    local learntBox = ActionBarController:findWidget("#learnt")
+    -- outside the game there is no character to filter by
+    local localPlayer = g_game.getLocalPlayer()
+    local playerVocation = localPlayer and translateVocation(localPlayer:getVocation()) or 0
+    local playerLevel = localPlayer and localPlayer:getLevel() or 0
     local spells = modules.gamelib.SpellInfo['Default']
     local defaultIconsFolder = SpelllistSettings['Default'].iconFile
-    local showAllSpells = (playerVocation == 0)
-    for spellName, spellData in pairs(spells) do
-        if showAllSpells or table.contains(spellData.vocations, playerVocation) then
-            local widget = g_ui.createWidget('SpellPreview', spellList)
-            local spellId = spellData.clientId
-            local clip = Spells.getImageClip(spellId)
-            radio:addWidget(widget)
-            widget:setId(spellData.id)
-            widget:setText(spellName .. "\n" .. spellData.words)
-            widget.voc = spellData.vocations
-            widget.param = spellData.parameter
-            widget.source = defaultIconsFolder
-            widget.clip = clip
-            widget.image:setImageSource(widget.source)
-            widget.image:setImageClip(widget.clip)
-            if spellData.level then
-                widget.levelLabel:setVisible(true)
-                widget.levelLabel:setText(string.format("Level: %d", spellData.level))
-                widget.image.gray:setVisible(playerLevel < spellData.level)
-            end
-            local primaryGroup = Spells.getPrimaryGroup(spellData)
-            if primaryGroup ~= -1 then
-                local offSet = (primaryGroup == 2 and 20) or (primaryGroup == 3 and 40) or 0
-                widget.imageGroup:setImageClip(offSet .. " 0 20 20")
-                widget.imageGroup:setVisible(true)
-            end
+    local radio
+
+    local preselectSpellData, preselectCastParam = nil, nil
+    if custom then
+        if custom.words then
+            preselectSpellData = Spells.getSpellDataByParamWords(custom.words:lower())
+            preselectCastParam = custom.parameter
         end
-    end
-    local widgets = spellList:getChildren()
-    table.sort(widgets, function(a, b)
-        return a:getText() < b:getText()
-    end)
-    for i, widget in ipairs(widgets) do
-        spellList:moveChildToIndex(widget, i)
-    end
-    local preselectSpellData = nil
-    local preselectCastParam = nil
-    if multiSlotIndex and button.cache and button.cache.multiActions then
+    elseif multiSlotIndex and button.cache and button.cache.multiActions then
         local slot = button.cache.multiActions[multiSlotIndex]
         if slot and slot["chatText"] then
             local spellData, param = Spells.getSpellDataByParamWords(slot["chatText"]:lower())
@@ -100,46 +81,90 @@ function assignSpell(button, multiSlotIndex)
         preselectCastParam = button.cache.castParam
     end
 
-    if preselectSpellData then
-        local spellData = preselectSpellData
-        local spellId = spellData.clientId
-        if not spellId then
-            print("Warning Spell ID not found L81 modules/game_actionbar/logics/ActionAssignmentWindows.lua")
-            return
+    local function showSelected(selected)
+        previewWidget:setText(selected:getText())
+        imageWidget:setImageSource(selected.source)
+        imageWidget:setImageClip(selected.clip)
+        paramLabel:setOn(selected.param)
+        paramLabel:setColor(selected.param and '#c0c0c0' or '#707070')
+        paramText:setEnabled(selected.param)
+        paramText:clearText()
+        if selected:getText():lower():find("levitate") then
+            paramText:setText("up|down")
         end
-        local clip = Spells.getImageClip(spellId, 'Default')
-        imageWidget:setImageSource(defaultIconsFolder)
-        imageWidget:setImageClip(clip)
-        paramLabel:setOn(spellData.parameter)
-        paramText:setEnabled(spellData.parameter)
-        if spellData.parameter and preselectCastParam then
-            paramText:setText(preselectCastParam)
-            paramText:setCursorPos(#preselectCastParam)
-        end
-        for i, k in ipairs(widgets) do
-            if k:getId() == tostring(spellData.id) then
-                radio:selectWidget(k)
-                spellList:ensureChildVisible(k)
-                break
+    end
+
+    -- "learnt" lists what the character can already cast: vocation and level
+    local function populate(onlyLearnt)
+        spellList:destroyChildren()
+        radio = UIRadioGroup.create()
+        for spellName, spellData in pairs(spells) do
+            local usable = playerVocation == 0 or (table.contains(spellData.vocations, playerVocation) and
+                               (not spellData.level or playerLevel >= spellData.level))
+            if not onlyLearnt or usable then
+                local widget = g_ui.createWidget('SpellPreview', spellList)
+                radio:addWidget(widget)
+                widget:setId(spellData.id)
+                widget:setText(spellName .. "\n" .. spellData.words)
+                widget.voc = spellData.vocations
+                widget.param = spellData.parameter
+                widget.source = defaultIconsFolder
+                widget.clip = Spells.getImageClip(spellData.clientId)
+                widget.image:setImageSource(widget.source)
+                widget.image:setImageClip(widget.clip)
+                if spellData.level then
+                    widget.levelLabel:setVisible(true)
+                    widget.levelLabel:setText(string.format("Level: %d", spellData.level))
+                    widget.image.gray:setVisible(playerVocation ~= 0 and playerLevel < spellData.level)
+                end
+                local primaryGroup = Spells.getPrimaryGroup(spellData)
+                if primaryGroup ~= -1 then
+                    local offSet = (primaryGroup == 2 and 20) or (primaryGroup == 3 and 40) or 0
+                    widget.imageGroup:setImageClip(offSet .. " 0 20 20")
+                    widget.imageGroup:setVisible(true)
+                end
             end
         end
-    end
-    radio.onSelectionChange = function(widget, selected)
-        if selected then
-            previewWidget:setText(selected:getText())
-            imageWidget:setImageSource(selected.source)
-            imageWidget:setImageClip(selected.clip)
-            paramLabel:setOn(selected.param)
-            paramText:setEnabled(selected.param)
-            paramText:clearText()
-            if selected:getText():lower():find("levitate") then
-                paramText:setText("up|down")
+
+        local widgets = spellList:getChildren()
+        table.sort(widgets, function(a, b)
+            return a:getText() < b:getText()
+        end)
+        for i, widget in ipairs(widgets) do
+            spellList:moveChildToIndex(widget, i)
+        end
+
+        radio.onSelectionChange = function(_, selected)
+            if selected then
+                showSelected(selected)
             end
         end
+
+        for _, widget in ipairs(widgets) do
+            if preselectSpellData and widget:getId() == tostring(preselectSpellData.id) then
+                radio:selectWidget(widget)
+                spellList:ensureChildVisible(widget)
+                if preselectSpellData.parameter and preselectCastParam then
+                    paramText:setText(preselectCastParam)
+                    paramText:setCursorPos(#preselectCastParam)
+                end
+                return
+            end
+        end
+        if widgets[1] then
+            radio:selectWidget(widgets[1])
+        end
     end
-    if #widgets > 0 and not preselectSpellData then
-        radio:selectWidget(widgets[1])
+
+    learntBox:setChecked(true)
+    learntBox.onCheckChange = function(_, checked)
+        populate(checked)
+        -- the rebuilt list keeps what is typed in the search field
+        local search = ActionBarController:findWidget("#searchText")
+        ActionBarController:onSearchTextChange({ value = search:getText() })
     end
+    populate(true)
+
     local function cancelFunc()
         ActionBarController:unloadHtml()
     end
@@ -151,7 +176,6 @@ function assignSpell(button, multiSlotIndex)
             return
         end
 
-        local barID, buttonID = string.match(button:getId(), "(.*)%.(.*)")
         local param = string.match(selected:getText(), "\n(.*)")
         local paramValue = paramText:getText()
         local check = param .. " " .. paramValue
@@ -162,18 +186,24 @@ function assignSpell(button, multiSlotIndex)
         if paramValue:lower():find("up|down") then
             paramValue = ""
         end
-        if not string_empty(paramValue) then
-            param = param .. ' "' .. paramValue:gsub('"', '') .. '"'
-        end
-        if multiSlotIndex then
-            if not button.cache.multiActions then button.cache.multiActions = {{}, {}, {}} end
-            button.cache.multiActions[multiSlotIndex] = {chatText = param, sendAutomatically = true}
-            ApiJson.createOrUpdateMultiText(tonumber(barID), tonumber(buttonID), multiSlotIndex, param, true)
-            if updateMultiButtonState then updateMultiButtonState(button) end
-            if assignMultiAction then assignMultiAction(button, true) end
+
+        if custom then
+            custom.onAccept(param, (paramValue:gsub('"', '')))
         else
-            ApiJson.createOrUpdateText(tonumber(barID), tonumber(buttonID), param, true)
-            updateButton(button)
+            if not string_empty(paramValue) then
+                param = param .. ' "' .. paramValue:gsub('"', '') .. '"'
+            end
+            local barID, buttonID = string.match(button:getId(), "(.*)%.(.*)")
+            if multiSlotIndex then
+                if not button.cache.multiActions then button.cache.multiActions = {{}, {}, {}} end
+                button.cache.multiActions[multiSlotIndex] = {chatText = param, sendAutomatically = true}
+                ApiJson.createOrUpdateMultiText(tonumber(barID), tonumber(buttonID), multiSlotIndex, param, true)
+                if updateMultiButtonState then updateMultiButtonState(button) end
+                if assignMultiAction then assignMultiAction(button, true) end
+            else
+                ApiJson.createOrUpdateText(tonumber(barID), tonumber(buttonID), param, true)
+                updateButton(button)
+            end
         end
 
         if destroy then
@@ -187,48 +217,17 @@ function assignSpell(button, multiSlotIndex)
         okFunc(false)
     end
     ActionBarController:findWidget("#buttonClose").onClick = cancelFunc
-    ActionBarController:findWidget("#dev").onClick = function()
-        spellList:destroyChildren()
-        for spellName, spellData in pairs(spells) do
-            local widget = g_ui.createWidget('SpellPreview', spellList)
-            local spellId = spellData.clientId
-            local clip = Spells.getImageClip(spellId)
-            radio:addWidget(widget)
-            widget:setId(spellData.id)
-            widget:setText(spellName .. "\n" .. spellData.words)
-            widget.voc = spellData.vocations
-            widget.param = spellData.parameter
-            widget.source = defaultIconsFolder
-            widget.clip = clip
-            widget.image:setImageSource(widget.source)
-            widget.image:setImageClip(widget.clip)
-            if spellData.level then
-                widget.levelLabel:setVisible(true)
-                widget.levelLabel:setText(string.format("Level: %d", spellData.level))
-                widget.image.gray:setVisible(playerLevel < spellData.level)
-            end
-            local primaryGroup = Spells.getPrimaryGroup(spellData)
-            if primaryGroup ~= -1 then
-                local offSet = (primaryGroup == 2 and 20) or (primaryGroup == 3 and 40) or 0
-                widget.imageGroup:setImageClip(offSet .. " 0 20 20")
-                widget.imageGroup:setVisible(true)
-            end
-        end
-        local newWidgets = spellList:getChildren()
-        table.sort(newWidgets, function(a, b)
-            return a:getText() < b:getText()
-        end)
-        for i, widget in ipairs(newWidgets) do
-            spellList:moveChildToIndex(widget, i)
-        end
+    ui.onEnter = function()
+        okFunc(true)
     end
+    ui.onEscape = cancelFunc
 end
 -- /*=============================================
 -- =            SetText html Windows             =
 -- =============================================*/
-function assignText(button, multiSlotIndex)
-    local actionbar = button:getParent():getParent()
-    if actionbar.locked then
+-- `custom` (optional): { text, sendAutomatically, onAccept(text, sendAutomatically), onClose() }
+function assignText(button, multiSlotIndex, custom)
+    if not custom and button:getParent():getParent().locked then
         alert('Action bar is locked')
         return
     end
@@ -243,13 +242,22 @@ function assignText(button, multiSlotIndex)
     ui:show()
     ui:raise()
     ui:focus()
-    local titleSuffix = multiSlotIndex and (" (Slot " .. multiSlotIndex .. ")") or ""
-    ui:setTitle("Assign Text to Action Button " .. button:getId() .. titleSuffix)
+    if custom then
+        ui:setTitle(tr('Assign Text'))
+        connect(ui, { onDestroy = function() addEvent(custom.onClose) end })
+    else
+        local titleSuffix = multiSlotIndex and (" (Slot " .. multiSlotIndex .. ")") or ""
+        ui:setTitle("Assign Text to Action Button " .. button:getId() .. titleSuffix)
+    end
+    ui:setColor('#909090') -- title colour of the reference; setTitle forces its own
     local textWidget = ActionBarController:findWidget("#text")
     local tickWidget = ActionBarController:findWidget("#tick")
     local param = ''
     local sendAuto = false
-    if multiSlotIndex and button.cache and button.cache.multiActions then
+    if custom then
+        param = custom.text or ''
+        sendAuto = custom.sendAutomatically
+    elseif multiSlotIndex and button.cache and button.cache.multiActions then
         local slot = button.cache.multiActions[multiSlotIndex]
         if slot and slot["chatText"] then
             param = slot["chatText"]
@@ -262,11 +270,24 @@ function assignText(button, multiSlotIndex)
     textWidget:setText(param)
     textWidget:setCursorPos(#param)
     local hasText = #param > 0
-    tickWidget:setChecked(hasText and sendAuto or false)
+    -- a new text is sent automatically by default
+    tickWidget:setChecked(not hasText or sendAuto or false)
+    ActionBarController:findWidget("#buttonOk"):setEnabled(hasText)
+    ActionBarController:findWidget("#buttonApply"):setEnabled(hasText)
     local function saveText(closeAfter)
         local autoSay = tickWidget:isChecked()
         local text = textWidget:getText()
         local formattedText = Spells.getSpellFormatedName(text)
+        if custom then
+            if text == '' then
+                return
+            end
+            custom.onAccept(text, autoSay)
+            if closeAfter then
+                ActionBarController:unloadHtml()
+            end
+            return
+        end
         local barID, buttonID = string.match(button:getId(), "(.*)%.(.*)")
         if multiSlotIndex then
             if not button.cache.multiActions then button.cache.multiActions = {{}, {}, {}} end
@@ -355,17 +376,18 @@ function assignItem(button, itemId, itemTier, dragEvent, multiSlotIndex)
     ui:focus()
     local titleSuffix = multiSlotIndex and (" (Slot " .. multiSlotIndex .. ")") or ""
     ui:setTitle("Assign Object to Action Button " .. button:getId() .. titleSuffix)
-    local itemWidget = ui:querySelector("#item")
-    local selectButton = ui:querySelector("button[text='Select Object']")
-    local checkbox1 = ui:querySelector("#UseOnYourself")
-    local checkbox2 = ui:querySelector("#UseOnTarget")
-    local checkbox3 = ui:querySelector("#UseAtCursorPosition")
-    local checkbox4 = ui:querySelector("#SelectUseTarget")
-    local checkbox5 = ui:querySelector("#Equip")
-    local checkbox6 = ui:querySelector("#Use")
-    local buttonOk = ui:querySelector("#buttonOk")
-    local buttonApply = ui:querySelector("#buttonApply")
-    local buttonClose = ui:querySelector("#buttonClose")
+    ui:setColor('#909090') -- title colour of the reference; setTitle forces its own
+    local itemWidget = ui:recursiveGetChildById("item")
+    local selectButton = ui:recursiveGetChildById("buttonSelect")
+    local checkbox1 = ui:recursiveGetChildById("UseOnYourself")
+    local checkbox2 = ui:recursiveGetChildById("UseOnTarget")
+    local checkbox3 = ui:recursiveGetChildById("UseAtCursorPosition")
+    local checkbox4 = ui:recursiveGetChildById("SelectUseTarget")
+    local checkbox5 = ui:recursiveGetChildById("Equip")
+    local checkbox6 = ui:recursiveGetChildById("Use")
+    local buttonOk = ui:recursiveGetChildById("buttonOk")
+    local buttonApply = ui:recursiveGetChildById("buttonApply")
+    local buttonClose = ui:recursiveGetChildById("buttonClose")
     if selectButton then
         selectButton.onClick = function()
             ActionBarController:unloadHtml()
@@ -713,6 +735,142 @@ function onAssignItem(self, mousePosition, mouseButton, button, multiSlotIndex)
         return true
     end
     assignItem(button, itemId, itemTier, false, multiSlotIndex)
+end
+
+-- /*=============================================
+-- =      Custom hotkeys (options window)        =
+-- =============================================*/
+function assignCustomSpell(words, parameter, onAccept, onClose)
+    assignSpell(nil, nil, { words = words, parameter = parameter, onAccept = onAccept, onClose = onClose })
+    return ActionBarController.ui ~= nil
+end
+
+function assignCustomText(text, sendAutomatically, onAccept, onClose)
+    assignText(nil, nil, { text = text, sendAutomatically = sendAutomatically, onAccept = onAccept, onClose = onClose })
+    return ActionBarController.ui ~= nil
+end
+
+-- same window the action bar uses, for an object picked with the crosshair
+function showCustomObjectWindow(itemId, onAccept, onClose)
+    if ActionBarController.ui then
+        ActionBarController:unloadHtml()
+    end
+    ActionBarController:loadHtml('html/object.html')
+    local ui = ActionBarController.ui
+    ActionBarController:scheduleEvent(function()
+        ui:centerIn('parent')
+    end, 1, "lazyHtml")
+    ui:show()
+    ui:raise()
+    ui:focus()
+    ui:setTitle(tr('Assign Object'))
+    ui:setColor('#909090') -- title colour of the reference; setTitle forces its own
+    local reselecting = false
+    connect(ui, { onDestroy = function()
+        if not reselecting then
+            addEvent(onClose)
+        end
+    end })
+
+    local itemWidget = ui:recursiveGetChildById("item")
+    itemWidget:setItemId(itemId)
+    local item = itemWidget:getItem()
+    local usable = {
+        UseOnYourself = item:isMultiUse(),
+        UseOnTarget = item:isMultiUse(),
+        SelectUseTarget = item:isMultiUse(),
+        UseAtCursorPosition = false, -- not supported by custom hotkeys
+        Equip = canEquipItem(item),
+        Use = (item:isUsable() and not item:isMultiUse()) or item:isContainer()
+    }
+    local order = { 'UseOnYourself', 'UseOnTarget', 'SelectUseTarget', 'UseAtCursorPosition', 'Equip', 'Use' }
+    local boxes = {}
+    local selectedType = nil
+    for _, useType in ipairs(order) do
+        boxes[useType] = ui:recursiveGetChildById(useType)
+        boxes[useType]:setEnabled(usable[useType] == true)
+        boxes[useType]:setChecked(false)
+        if usable[useType] and not selectedType then
+            selectedType = useType
+        end
+    end
+    if selectedType then
+        boxes[selectedType]:setChecked(true)
+    end
+    for _, useType in ipairs(order) do
+        boxes[useType].onCheckChange = function(widget, checked)
+            if not checked then
+                return
+            end
+            selectedType = useType
+            for _, other in ipairs(order) do
+                if boxes[other] ~= widget and boxes[other]:isChecked() then
+                    boxes[other]:setChecked(false)
+                end
+            end
+        end
+    end
+
+    local function okFunc(destroy)
+        if selectedType then
+            onAccept(itemId, selectedType)
+        end
+        if destroy then
+            ActionBarController:unloadHtml()
+        end
+    end
+    local buttonOk, buttonApply = ui:recursiveGetChildById("buttonOk"), ui:recursiveGetChildById("buttonApply")
+    buttonOk:setEnabled(selectedType ~= nil)
+    buttonApply:setEnabled(selectedType ~= nil)
+    buttonOk.onClick = function() okFunc(true) end
+    buttonApply.onClick = function() okFunc(false) end
+    ui:recursiveGetChildById("buttonClose").onClick = function() ActionBarController:unloadHtml() end
+    ui:recursiveGetChildById("buttonSelect").onClick = function()
+        reselecting = true
+        ActionBarController:unloadHtml()
+        if not assignCustomObject(onAccept, onClose) then
+            addEvent(onClose)
+        end
+    end
+end
+
+-- returns false when the crosshair cannot be used (outside the game)
+function assignCustomObject(onAccept, onClose)
+    if not g_game.isOnline() or not mouseGrabberWidget then
+        return false
+    end
+
+    mouseGrabberWidget:grabMouse()
+    g_mouse.pushCursor('target')
+    mouseGrabberWidget.onMouseRelease = function(_, mousePosition, mouseButton)
+        mouseGrabberWidget:ungrabMouse()
+        g_mouse.popCursor('target')
+        mouseGrabberWidget.onMouseRelease = onDropActionButton
+
+        local itemId = 0
+        local clicked = gameRootPanel:recursiveGetChildByPos(mousePosition, false)
+        if mouseButton == MouseLeftButton and clicked then
+            if clicked:getClassName() == 'UIItem' and not clicked:isVirtual() and clicked:getItem() then
+                itemId = clicked:getItem():getId()
+            elseif clicked:getClassName() == 'UIGameMap' then
+                local tile = clicked:getTile(mousePosition)
+                local thing = tile and tile:getTopUseThing()
+                itemId = thing and thing:getId() or 0
+            end
+        end
+
+        local itemType = itemId > 0 and g_things.getThingType(itemId, ThingCategoryItem)
+        if not itemType or not itemType:isPickupable() then
+            if mouseButton == MouseLeftButton then
+                modules.game_textmessage.displayFailureMessage(tr('Invalid object'))
+            end
+            addEvent(onClose)
+            return true
+        end
+        showCustomObjectWindow(itemId, onAccept, onClose)
+        return true
+    end
+    return true
 end
 
 -- /*=============================================

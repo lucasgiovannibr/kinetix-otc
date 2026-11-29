@@ -1,36 +1,36 @@
 <style>
-  /* === WINDOW === */
-  .spells-window { width: 343px; height: 581px; }
-  /* === PREVIEW === */
-  .spells-preview-container { height: 30px; }
-  .spells-preview-icon { width: 30px; height: 30px; }
-  .spells-preview-label { white-space: pre-line; margin-left: 45px; width: 251px; --text-auto-resize: false; height: 30px; }
-  /* === SEARCH === */
-  .spells-search-input { width: 100%; display: block; --placeholder: "Search by name"; }
-  .spells-search-clear { --image-source: /game_cyclopedia/images/button_clear_search; width: 18px; height: 20px; --image-color: white; opacity: 0.8; position: relative; left: 342px; top: -18px;  }
-  .spells-search-clear:hover { opacity: 1; --image-color: white; }
-  .spells-search-clear:pressed { opacity: 1; --image-color: gray; }
-  /* === SCROLL AREA === */
-  .spells-scroll-area { height: 395px; overflow: scroll; padding-right: 4px; background-color: alpha; --border-width-top: 1; --border-color-top: black; --border-width-left: 1; --border-color-left: black; --border-width-bottom: 1; --border-color-bottom: #747474; --border-width-right: 1; --border-color-right: #747474; --padding: 1 1 1 1; }
-  /* === FILTER === */
-  .spells-filter-panel { margin-top: 5px; height: 20px; --border-width-top: 1; --border-color-top: black; --border-width-left: 1; --border-color-left: black; --border-width-bottom: 1; --border-color-bottom: #747474; --border-width-right: 1; --border-color-right: #747474; }
-  .spells-filter-checkbox { position: relative; top: 3px; left: 5px; --text-offset: 16 -1; color: #c0c0c0; --text-auto-resize: false; width: 251px; }
-  /* === PARAMETER === */
-  .spells-param-label { --text-offset: 0 2; display: inline-block; margin-top: 5px; }
-  .spells-param-input { margin-left: 10px; width: 251px; height: 20px; margin-top: 5px; }
-  /* === FOOTER === */
-  .spells-footer button { width: 25px; display: block; float: right; margin-right: 5px; font: cipsoftFont; }
+  /* measured from the reference window (375x609); 13px between text lines */
+  .spells-window { width: 343px; height: 557px; color: #909090; --font: Verdana Bold-11px; }
+  .spells-preview-container { height: 32px; margin-top: -7px; }
+  .spells-preview-icon { width: 32px; height: 32px; }
+  .spells-preview-label { white-space: pre-line; margin-left: 4px; width: 292px; --text-auto-resize: false; height: 32px; --text-offset: 0 0; --font: Verdana Bold-11px-13line; color: #c0c0c0; }
+  .spells-separator { height: 2px; margin-top: 10px; }
+  .spells-search-input { width: 335px; height: 21px; display: block; margin-top: 2px; --padding-left: 6; --border-width-top: 2; --border-color-top: #161616; --border-width-left: 2; --border-color-left: #161616; --placeholder: "Type to search"; --placeholder-color: #707070; --font: Verdana Bold-11px; }
+  .spells-search-clear { --image-source: /images/ui/buttons/button-clear-18x18-up; width: 18px; height: 18px; position: relative; left: 340px; top: -17px; }
+  .spells-search-clear:pressed { --image-source: /images/ui/buttons/button-clear-18x18-down; }
+  .spells-scroll-area { height: 395px; overflow: scroll; padding-right: 4px; margin-top: -12px; --border-width-top: 1; --border-color-top: black; --border-width-left: 1; --border-color-left: black; --border-width-bottom: 1; --border-color-bottom: #747474; --border-width-right: 1; --border-color-right: #747474; --padding: 1 1 1 1; }
+  .spells-filter-panel { margin-top: 5px; height: 22px; --image-source: /images/ui/1pixel_down_frame; --image-border: 1; }
+  .spells-filter-checkbox { position: relative; top: 5px; left: 5px; --text-offset: 15 -2; --font: Verdana Bold-11px; color: #c0c0c0; --text-auto-resize: false; width: 280px; }
+  .spells-param-label { --text-offset: -1 1; display: inline-block; width: 78px; height: 16px; --text-auto-resize: false; margin-top: 5px; display: block; --font: Verdana Bold-11px; color: #c0c0c0; }
+  .spells-param-input { display: block; margin-left: 78px; width: 261px; height: 16px; margin-top: -16px; }
+  /* the reference keeps the field solid when disabled */
+  .spells-param-input:disabled { opacity: 1; }
+  .spells-param-separator { height: 2px; margin-top: 10px; }
+  /* QtButton, not <button>: the HTML button ignores the size */
+  .spells-footer { height: 20px; width: 100%; display: block; margin-top: 2px; }
+  .spells-footer QtButton { width: 43px; height: 10px; padding: 0; float: right; --font: cipsoftFont; color: #ffffff; --text-align: center; --text-offset: 0 1; }
+  .spells-footer #buttonApply, .spells-footer #buttonOk { margin-right: 6px; }
 </style>
 
 <html>
-<window class="spells-window" placement="center" title="Assign Text to Action Button {{id}}" onescape="self:unloadHtml()">
+<window id="assignSpellWindow" class="spells-window" placement="center" title="Assign Spell" onescape="self:unloadHtml()">
 
   <div class="spells-preview-container">
     <img id="image" class="spells-preview-icon" src="/data/images/clienticon.png" />
     <label id="preview" class="spells-preview-label" anchor="parent" text="No spell selected"></label>
   </div>
 
-  <hr style="height: 2px;" />
+  <hr class="spells-separator" />
 
   <input id="searchText" class="spells-search-input" type="text" onchange="self:onSearchTextChange(event)" />
   <UIWidget id="buttonClearSearchText" class="spells-search-clear" onclick="self:onClearSearchText()"></UIWidget>
@@ -40,27 +40,18 @@
   </div>
 
   <div class="spells-filter-panel">
-    <input class="spells-filter-checkbox" type="checkbox" text="Only show learnt spells" />
+    <input id="learnt" class="spells-filter-checkbox" type="checkbox" text="Only show learnt spells" />
   </div>
 
   <label id="paramLabel" class="spells-param-label" text="Parameter:"></label>
   <input id="paramText" class="spells-param-input" type="text" />
 
-  <hr style="height: 2px;" />
+  <hr class="spells-param-separator" />
 
   <div class="spells-footer">
-    <button id="buttonClose">
-      Cancel
-    </button>
-    <button id="buttonApply">
-      Apply
-    </button>
-    <button id="buttonOk">
-      Ok
-    </button>
-    <button id="dev" style="float:left;">
-      show All
-    </button>
+    <QtButton id="buttonClose" text="Cancel"></QtButton>
+    <QtButton id="buttonApply" text="Apply"></QtButton>
+    <QtButton id="buttonOk" text="Ok"></QtButton>
   </div>
 
 </window>

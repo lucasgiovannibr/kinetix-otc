@@ -2,188 +2,498 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
+  OptionGroup
+    id: lightGroup
     anchors.top: parent.top
-
-    height: 60
-  
-    OptionCheckBox
-      id: enableLights
-      !text: tr('Enable lights')
-
-    OptionScaleScroll
-      id: ambientLight
-      anchors.top: prev.bottom
-      &minimumScrollValue: 0
-      &maximumScrollValue: 100
-      &scrollSize: 21
-      @onSetup: |
-        local value = modules.client_options.getOption('ambientLight')
-        self:setText(string.format('Ambient light: %s%%', value))
-
-    OptionScaleScroll
-      id: shadowFloorIntensity
-      anchors.top: prev.bottom
-      &minimumScrollValue: 0
-      &maximumScrollValue: 100
-      &scrollSize: 21
-      @onSetup: |
-        local value = modules.client_options.getOption('shadowFloorIntensity')
-        self:setText(string.format('Floor Shadowing Intensity: %s%%', value))
-
-    OptionScaleScroll
-      id: floorFading
-      anchors.top: prev.bottom
-      &minimumScrollValue: 0
-      &maximumScrollValue: 1000
-      &scrollSize: 21
-      @onSetup: |
-        local value = modules.client_options.getOption('floorFading')
-        self:setText(tr('Floor Fading: %s ms', value))
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 32
-  
-    Label
-      !text: 'Floor View Mode:'
-      anchors.left: parent.left
-      margin-left: 18
-      color: #c0c0c0ff
-      anchors.verticalCenter: parent.verticalCenter
-
-    QtComboBox
-      id: floorViewMode
-      width: 180
-      margin-left: 10
-      anchors.verticalCenter: prev.verticalCenter
-      anchors.left: prev.right
-      mouse-scroll: false
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-
-    OptionCheckBoxMarked
-      id: drawEffectOnTop
-      !text: tr('Draw Effect On Top')
-      !tooltip: tr('Draw effect after drawing the entire floor.')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBoxMarked
-      id: limitVisibleDimension
-      !text: tr('Limit Visible Dimension')
-      !tooltip: tr('The limit is based on your maximum range.')
-
-  SmallReversedQtPanel
-    id: floatingEffectPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: floatingEffect
-      !text: 'Draw Floating Effects'
-      
-  SmallReversedQtPanel
-    id: clientEffectOpacity
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-
-    OptionScaleScroll
-      id: setEffectAlphaScroll
-      anchors.fill: parent
-      &minimumScrollValue: 10
-      &maximumScrollValue: 100
-      &scrollSize: 21
-
-  SmallReversedQtPanel
-    id: clientMissileOpacity
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-
-    OptionScaleScroll
-      id: setMissileAlphaScroll
-      anchors.fill: parent
-      &minimumScrollValue: 10
-      &maximumScrollValue: 100
-      &scrollSize: 21
-
-  SmallReversedQtPanel
-    id: GameEffectSource
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: floatingEffectPanel.bottom
-    margin-top: 7
-    height: 100
-    visible: false
-    OptionLabelMarked
-      !text: tr('Opacity Of Spells Effects')
-      margin-top:5
-      margin-left:-15
-      !tooltip: tr("Adjust the opacity of spell effects cast by yourself, other players,\nregular creatures and boss creatures separately.\n\nNote that some effects, such as long-lasting map effects, spawn\neffects, and others, are not affected by these settings.")
+    height: 70
+    padding: 2
+    OptionRow
       anchors.top: parent.top
-      anchors.left: parent.left
-    OptionScaleScroll
-      id: setOwnSpellEffectAlphaScroll
-      margin-top:5
+      OptionInlineCheckBox
+        id: enableLights
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Light Effects')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Light effects of the game.')
+    OptionRow
       anchors.top: prev.bottom
-      &minimumScrollValue: 10
-      &maximumScrollValue: 100
-      &scrollSize: 5
-      @onSetup: |
-        local value = modules.client_options.getOption('setOwnSpellEffectAlphaScroll')
-        self:setText(tr('Own Spells Effect: %s %%', value))
-    OptionScaleScroll
-      id: setOtherPlayerSpellEffectAlphaScroll
-      margin-top:5
+      height: 16
+      OptionText
+        id: ambientLight
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #c0c0c0
+        !text: 'Ambient Light: 0 %'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
       anchors.top: prev.bottom
-      &minimumScrollValue: 10
-      &maximumScrollValue: 100
-      &scrollSize: 5
-      @onSetup: |
-        local value = modules.client_options.getOption('setOtherPlayerSpellEffectAlphaScroll')
-        self:setText(tr('Other Player Spells Effect: %s %%', value))
-    OptionScaleScroll
-      id: setCreatureSpellEffectAlphaScroll
-      margin-top:5
+      height: 16
+      OptionText
+        id: shadowFloorIntensity
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #c0c0c0
+        !text: 'Level Separator: 30 %'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
       anchors.top: prev.bottom
-      &minimumScrollValue: 10
-      &maximumScrollValue: 100
-      &scrollSize: 5
-      @onSetup: |
-        local value = modules.client_options.getOption('setCreatureSpellEffectAlphaScroll')
-        self:setText(tr('Creature Spells Effect: %s %%', value))
+      height: 16
+      OptionText
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #707070
+        !text: 'Clouds & Indoor Effect: 95 %'
+        HorizontalQtScrollBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          enabled: false
 
-    OptionScaleScroll
-      id: setBossAreaCreatureEffectAlphaScroll
-      margin-top:5
+  OptionGroup
+    id: spellEffectGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 84
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      height: 16
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        !text: tr('Opacity of Spell Effects')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Available when the server sends the effect source.')
+    OptionRow
       anchors.top: prev.bottom
-      &minimumScrollValue: 10
-      &maximumScrollValue: 100
-      &scrollSize: 5
-      @onSetup: |
-        local value = modules.client_options.getOption('setBossAreaCreatureEffectAlphaScroll')
-        self:setText(tr('Boss Area Creature Effect: %s %%', value))
+      height: 16
+      OptionText
+        id: setOwnSpellEffectAlphaScroll
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #c0c0c0
+        !text: 'Own Spell Effects: 100%'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 10
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
+      anchors.top: prev.bottom
+      height: 16
+      OptionText
+        id: setOtherPlayerSpellEffectAlphaScroll
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #c0c0c0
+        !text: 'Other Players\' Spell Effects: 100%'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 10
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
+      anchors.top: prev.bottom
+      height: 16
+      OptionText
+        id: setCreatureSpellEffectAlphaScroll
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #c0c0c0
+        !text: 'Creature Spell Effects: 100%'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 10
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
+      anchors.top: prev.bottom
+      height: 16
+      OptionText
+        id: setBossAreaCreatureEffectAlphaScroll
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #c0c0c0
+        !text: 'Boss Area Creature Spell Effects: 100%'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 10
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+
+  OptionGroup
+    id: globalEffectGroup
+    // shown instead of spellEffectGroup when the server has no effect source (see onGameStart)
+    visible: false
+    anchors.top: spellEffectGroup.top
+    height: 84
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      height: 16
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        !text: tr('Opacity of Effects')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Applies to every effect and missile.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 16
+      OptionText
+        id: setEffectAlphaScroll
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #c0c0c0
+        !text: 'Effects: 100%'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 10
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
+      anchors.top: prev.bottom
+      height: 16
+      OptionText
+        id: setMissileAlphaScroll
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #c0c0c0
+        !text: 'Missiles: 100%'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 10
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+
+  OptionGroup
+    id: auraGroup
+    anchors.top: spellEffectGroup.bottom
+    margin-top: 3
+    height: 52
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      height: 16
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        !text: tr('Opacity of Aura Effects')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 16
+      OptionText
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #707070
+        !text: 'Own Aura Effects: 100%'
+        HorizontalQtScrollBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          enabled: false
+    OptionRow
+      anchors.top: prev.bottom
+      height: 16
+      OptionText
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #707070
+        !text: 'Other Players\' Aura Effects: 100%'
+        HorizontalQtScrollBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          enabled: false
+
+  OptionGroup
+    id: trailGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 52
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      height: 16
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        !text: tr('Opacity of Mount Trail Effects')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 16
+      OptionText
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #707070
+        !text: 'Own Mount Trail Effects: 100%'
+        HorizontalQtScrollBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          enabled: false
+    OptionRow
+      anchors.top: prev.bottom
+      height: 16
+      OptionText
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #707070
+        !text: 'Other Players\' Mount Trail Effects: 100%'
+        HorizontalQtScrollBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          enabled: false
+
+  OptionGroup
+    id: specialGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 74
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Ignore Opacity for Special Effects')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Stack Effects')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Unlimited Effects')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 16
+      OptionText
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #707070
+        !text: 'Effect Limit: 400'
+        HorizontalQtScrollBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          enabled: false
+
+  OptionGroup
+    id: shaderGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 22
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        width: 200
+        !text: tr('Show Shader Effects')
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 262
+        width: 200
+        !text: tr('Login Screen Shader')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+
+  QtButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 2
+    size: 67 20
+    !text: tr('Reset')
+    @onClick: modules.client_options.resetOptions({ 'enableLights', 'ambientLight', 'shadowFloorIntensity', 'setOwnSpellEffectAlphaScroll', 'setOtherPlayerSpellEffectAlphaScroll', 'setCreatureSpellEffectAlphaScroll', 'setBossAreaCreatureEffectAlphaScroll', 'setEffectAlphaScroll', 'setMissileAlphaScroll' })

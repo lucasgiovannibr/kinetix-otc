@@ -2,356 +2,341 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  UIScrollArea
-    id: actionBarsScrollArea
-    anchors.left: parent.left
-    anchors.right: actionBarsScrollBar.left
+  OptionGroup
+    id: showGroup
     anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    vertical-scrollbar: actionBarsScrollBar
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
+    height: 64
+    padding: 2
+    OptionRow
       anchors.top: parent.top
-      height: 67
-
-      Label
+      height: 20
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
         !text: tr('Show Bottom Action Bars:')
-        anchors.left: parent.left
-        anchors.top: parent.top
-        margin-top: 5
-        color: #c0c0c0ff
-
-      OptionCheckBox
+      OptionInlineCheckBox
         id: allActionBar13
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 198
+        width: 58
         !text: tr('All')
-        anchors.left: prev.right
-        anchors.top: parent.top
-        margin-top: 5
-        margin-left: 12
-
-      OptionCheckBox
+      OptionInlineCheckBox
         id: actionBarShowBottom1
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 260
+        width: 58
         !text: tr('Bar 1')
-        anchors.left: prev.left
-        anchors.top: parent.top
-        text-offset: 14 0
-        margin-top: 5
-        margin-left: 53
-
-      OptionCheckBox
+      OptionInlineCheckBox
         id: actionBarShowBottom2
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 332
+        width: 58
         !text: tr('Bar 2')
-        anchors.left: prev.left
-        anchors.top: parent.top
-        margin-top: 5
-        margin-left: 53
-        text-offset: 14 0
-      OptionCheckBox
+      OptionInlineCheckBox
         id: actionBarShowBottom3
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 404
+        width: 58
         !text: tr('Bar 3')
-        anchors.left: prev.left
-        anchors.top: parent.top
-        margin-top: 5
-        margin-left: 53
-        text-offset: 14 0
-      Label
-        id: leftActionLabel
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Action bars shown around the game window.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
         !text: tr('Show Left Action Bars:')
-        anchors.left: parent.left
-        anchors.top: prev.bottom
-        margin-top: 5
-        color: #c0c0c0ff
-
-      OptionCheckBox
+      OptionInlineCheckBox
         id: allActionBar46
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 198
+        width: 58
         !text: tr('All')
-        anchors.left: prev.right
-        anchors.top: prev.top
-        margin-left: 30
-
-      OptionCheckBox
+      OptionInlineCheckBox
         id: actionBarShowLeft1
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 260
+        width: 58
         !text: tr('Bar 1')
-        text-offset: 14 0
-        anchors.left: prev.left
-        anchors.top: prev.top
-        margin-left: 53
-
-      OptionCheckBox
+      OptionInlineCheckBox
         id: actionBarShowLeft2
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 332
+        width: 58
         !text: tr('Bar 2')
-        anchors.left: prev.left
-        anchors.top: prev.top
-        margin-left: 53
-        text-offset: 14 0
-      OptionCheckBox
+      OptionInlineCheckBox
         id: actionBarShowLeft3
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 404
+        width: 58
         !text: tr('Bar 3')
-        anchors.left: prev.left
-        anchors.top: prev.top
-        margin-left: 53
-        text-offset: 14 0
-      Label
-        id: rightActionLabel
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
         !text: tr('Show Right Action Bars:')
-        anchors.left: parent.left
-        anchors.top: leftActionLabel.bottom
-        margin-top: 5
-        color: #c0c0c0ff
-
-      OptionCheckBox
+      OptionInlineCheckBox
         id: allActionBar79
-        !text: tr('All')
-        anchors.left: prev.right
-        anchors.top: prev.top
-        margin-left: 23
-
-      OptionCheckBox
-        id: actionBarShowRight1
-        !text: tr('Bar 1')
-        text-offset: 14 0
-        anchors.left: prev.left
-        anchors.top: prev.top
-        margin-left: 53
-
-      OptionCheckBox
-        id: actionBarShowRight2
-        !text: tr('Bar 2')
-        text-offset: 14 0
-        anchors.left: prev.left
-        anchors.top: prev.top
-        margin-left: 54
-
-      OptionCheckBox
-        id: actionBarShowRight3
-        !text: tr('Bar 3')
-        text-offset: 14 0
-        anchors.left: prev.left
-        anchors.top: prev.top
-        margin-left: 53
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBoxMarked
-        id: showAssignedHKButton
-        !text: tr('Show Assigned Hotkey for Action Button')
-        !tooltip: tr('Display the hotkey assigned to each action button')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBoxMarked
-        id: showHKObjectsBars
-        !text: tr('Show Amount of Assigned Objects')
-        !tooltip: tr('Display the quantity of items assigned to action buttons')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBoxMarked
-        id: showSpellParameters
-        !text: tr('Show Spell Parameters')
-        !tooltip: tr('Display spell parameters on action buttons')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBoxMarked
-        id: graphicalCooldown
-        !text: tr('Show Graphical Cooldown')
-        !tooltip: tr('Display visual cooldown animation on action buttons')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBoxMarked
-        id: cooldownSecond
-        !text: tr('Show Cooldown in Seconds')
-        !tooltip: tr('Display remaining cooldown time in seconds')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBoxMarked
-        id: actionTooltip
-        !text: tr('Show Action Button Tooltip')
-        !tooltip: tr('Display tooltips when hovering over action buttons')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 75
-
-      Label
-        !text: tr('Clear Bottom Action Bars:')
         anchors.left: parent.left
-        anchors.top: parent.top
-        margin-left: 10
-        margin-top: 5
-        color: #c0c0c0ff
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 198
+        width: 58
+        !text: tr('All')
+      OptionInlineCheckBox
+        id: actionBarShowRight1
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 260
+        width: 58
+        !text: tr('Bar 1')
+      OptionInlineCheckBox
+        id: actionBarShowRight2
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 332
+        width: 58
+        !text: tr('Bar 2')
+      OptionInlineCheckBox
+        id: actionBarShowRight3
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 404
+        width: 58
+        !text: tr('Bar 3')
 
-      UIWidget
-        id: toolTipWidgetClearBottom
-        image-source: /images/icons/show_gui_help_grey
-        size: 12 12
+  OptionGroup
+    id: toggleGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 130
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      OptionInlineCheckBox
+        id: showAssignedHKButton
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
         anchors.right: parent.right
-        anchors.top: parent.top
-        margin-right: 3
-        margin-top: 5
-        !tooltip: tr('Clear all assignments from bottom action bars')
+        margin-right: 24
+        !text: tr('Show Hotkey on Action Buttons')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows the assigned hotkey on each button.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showHKObjectsBars
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Object Amount')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows how many objects you have.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showSpellParameters
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Spell Parameters')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows the parameters of spells.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: graphicalCooldown
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Graphical Cooldown')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Cooldown drawn over the button.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: cooldownSecond
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Cooldown in Seconds')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Remaining cooldown as a number.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: actionTooltip
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Action Button Tooltip')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Tooltip when hovering a button.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Auto-Insert New Spells')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
 
+  OptionGroup
+    id: clearGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 76
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      height: 24
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        !text: tr('Clear Bottom Action Bars:')
       QtButton
         id: clearBottomBar1
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 260
+        size: 45 20
         !text: tr('Bar 1')
-        width: 60
-        height: 18
-        anchors.right: parent.right
-        anchors.top: parent.top
-        margin-right: 130
-        margin-top: 3
         @onClick: modules.game_actionbar.resetAction(1)
       QtButton
         id: clearBottomBar2
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 332
+        size: 45 20
         !text: tr('Bar 2')
-        width: 60
-        height: 18
-        anchors.right: parent.right
-        anchors.top: parent.top
-        margin-right: 65
-        margin-top: 3
         @onClick: modules.game_actionbar.resetAction(2)
       QtButton
         id: clearBottomBar3
-        !text: tr('Bar 3')
-        width: 60
-        height: 18
-        anchors.right: parent.right
-        anchors.top: parent.top
-        margin-right: 0
-        margin-top: 3
-        @onClick: modules.game_actionbar.resetAction(3)
-      Label
-        !text: tr('Clear Left Action Bars:')
         anchors.left: parent.left
-        anchors.top: clearBottomBar1.bottom
-        margin-left: 10
-        margin-top: 5
-        color: #c0c0c0ff
-
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 404
+        size: 45 20
+        !text: tr('Bar 3')
+        @onClick: modules.game_actionbar.resetAction(3)
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Removes every action from the bar.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 24
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        !text: tr('Clear Left Action Bars:')
       QtButton
         id: clearLeftBar1
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 260
+        size: 45 20
         !text: tr('Bar 1')
-        width: 60
-        height: 18
-        anchors.right: parent.right
-        anchors.top: clearBottomBar1.bottom
-        margin-right: 130
-        margin-top: 3
         @onClick: modules.game_actionbar.resetAction(4)
       QtButton
         id: clearLeftBar2
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 332
+        size: 45 20
         !text: tr('Bar 2')
-        width: 60
-        height: 18
-        anchors.right: parent.right
-        anchors.top: clearBottomBar2.bottom
-        margin-right: 65
-        margin-top: 3
         @onClick: modules.game_actionbar.resetAction(5)
       QtButton
         id: clearLeftBar3
-        !text: tr('Bar 3')
-        width: 60
-        height: 18
-        anchors.right: parent.right
-        anchors.top: clearBottomBar3.bottom
-        margin-right: 0
-        margin-top: 3
-        @onClick: modules.game_actionbar.resetAction(6)
-      Label
-        !text: tr('Clear Right Action Bars:')
         anchors.left: parent.left
-        anchors.top: clearLeftBar1.bottom
-        margin-left: 10
-        margin-top: 5
-        color: #c0c0c0ff
-
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 404
+        size: 45 20
+        !text: tr('Bar 3')
+        @onClick: modules.game_actionbar.resetAction(6)
+    OptionRow
+      anchors.top: prev.bottom
+      height: 24
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        !text: tr('Clear Right Action Bars:')
       QtButton
         id: clearRightBar1
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 260
+        size: 45 20
         !text: tr('Bar 1')
-        width: 60
-        height: 18
-        anchors.right: parent.right
-        anchors.top: clearLeftBar1.bottom
-        margin-right: 130
-        margin-top: 3
         @onClick: modules.game_actionbar.resetAction(7)
       QtButton
         id: clearRightBar2
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 332
+        size: 45 20
         !text: tr('Bar 2')
-        width: 60
-        height: 18
-        anchors.right: parent.right
-        anchors.top: clearLeftBar2.bottom
-        margin-right: 65
-        margin-top: 3
         @onClick: modules.game_actionbar.resetAction(8)
       QtButton
         id: clearRightBar3
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 404
+        size: 45 20
         !text: tr('Bar 3')
-        width: 60
-        height: 18
-        anchors.right: parent.right
-        anchors.top: clearLeftBar3.bottom
-        margin-right: 0
-        margin-top: 3
-        @onClick: modules.game_actionbar.resetAction(7)
+        @onClick: modules.game_actionbar.resetAction(9)
 
-    QtButton
-      id: clearRightBar3
-      !text: tr('reset')
-      width: 60
-      height: 18
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 12
-      @onClick: modules.game_actionbar.resetActionBars()
-
-  VerticalScrollBar
-    id: actionBarsScrollBar
-    anchors.top: parent.top
+  QtButton
+    id: resetAllActionBars
+    anchors.left: parent.left
     anchors.bottom: parent.bottom
+    margin-left: 8
+    margin-bottom: 2
+    size: 92 20
+    !text: tr('Clear All Bars')
+    @onClick: modules.game_actionbar.resetActionBars()
+
+  QtButton
     anchors.right: parent.right
-    step: 14
-    pixels-scroll: true
-    $!mobile:
-      visible: false
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 2
+    size: 67 20
+    !text: tr('Reset')
+    @onClick: modules.client_options.resetOptions({ 'allActionBar13', 'allActionBar46', 'allActionBar79', 'actionBarShowBottom1', 'actionBarShowBottom2', 'actionBarShowBottom3', 'actionBarShowLeft1', 'actionBarShowLeft2', 'actionBarShowLeft3', 'actionBarShowRight1', 'actionBarShowRight2', 'actionBarShowRight3', 'showAssignedHKButton', 'showHKObjectsBars', 'showSpellParameters', 'graphicalCooldown', 'cooldownSecond', 'actionTooltip' })

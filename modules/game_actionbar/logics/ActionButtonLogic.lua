@@ -41,6 +41,72 @@ local function buttonIsEmpty(button)
     return button.item:getItemId() == 0 and string_empty(button.item.text:getText()) and
                string_empty(button.item.text:getImageSource())
 end
+
+-- used by the Magical Archive: writes the spell on the first free button
+function assignSpellToFreeButton(words)
+    for _, actionbar in ipairs(activeActionBars) do
+        for _, button in ipairs(actionbar.tabBar:getChildren()) do
+            if button:isVisible() and buttonIsEmpty(button) then
+                local barId, buttonId = button:getId():match("(%d+)%.(%d+)")
+                ApiJson.createOrUpdateText(tonumber(barId), tonumber(buttonId), words, true)
+                updateButton(button)
+                return true
+            end
+        end
+    end
+    modules.game_textmessage.displayFailureMessage(tr('There is no free button on the action bars.'))
+    return false
+end
+-- Spells dragged from other windows (Spell List): the button under the mouse, if it can take one
+local spellDropButton = nil
+
+local function spellDropTarget(mousePos)
+    local widget = gameRootPanel and gameRootPanel:recursiveGetChildByPos(mousePos, false)
+    while widget and widget:getParent() and widget:getParent():getId() ~= 'tabBar' do
+        widget = widget:getParent()
+    end
+    if not widget or not widget:getParent() or not widget:isVisible() then
+        return nil
+    end
+    local barId, buttonId = widget:getId():match("^(%d+)%.(%d+)$")
+    if not barId or ApiJson.isBarLocked(tonumber(barId)) then
+        return nil
+    end
+    return widget, tonumber(barId), tonumber(buttonId)
+end
+
+function clearSpellDropHighlight()
+    if spellDropButton and not spellDropButton:isDestroyed() then
+        spellDropButton:setBorderWidth(0)
+        spellDropButton:setBorderColor('alpha')
+    end
+    spellDropButton = nil
+end
+
+function highlightSpellDrop(mousePos)
+    clearSpellDropHighlight()
+    spellDropButton = spellDropTarget(mousePos)
+    if spellDropButton then
+        spellDropButton:setBorderWidth(1)
+        spellDropButton:setBorderColor('white')
+    end
+end
+
+-- writes the spell on the button under the mouse, replacing what it had
+function dropSpell(mousePos, words)
+    clearSpellDropHighlight()
+    local button, barId, buttonId = spellDropTarget(mousePos)
+    if not button then
+        return false
+    end
+    if button.item then
+        removeCooldown(button)
+    end
+    ApiJson.createOrUpdateText(barId, buttonId, words, true)
+    updateButton(button)
+    return true
+end
+
 --- Gets the name of an action type
 function getActionName(actionType)
     for k, v in pairs(UseTypes) do

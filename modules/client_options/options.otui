@@ -21,7 +21,7 @@ SpecialConditionLabelSettings < UIWidget
     size: 12 12
     anchors.right: showInBarCheckBox.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 80
+    margin-right: 96
     image-source: /images/ui/checkbox
     image-clip: 0 0 12 12
 
@@ -30,7 +30,7 @@ SpecialConditionLabelSettings < UIWidget
     size: 12 12
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 50
+    margin-right: 22
     image-source: /images/ui/checkbox
     image-clip: 0 0 12 12
 
@@ -57,22 +57,24 @@ OptionsCategory < UIWidget
       size: 13 13
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      margin-left: 10
+      margin-left: 8
       phantom: true
       $checked:
-        margin-left: 11
+        margin-left: 9
         margin-top: 1
       $!checked:
-        margin-left: 10
+        margin-left: 8
         margin-top: 0
     Label
       id: Title
-      anchors.left: Icon.right
+      // centred on the whole button, not placed after the icon
+      anchors.horizontalCenter: parent.horizontalCenter
       anchors.verticalCenter: Icon.verticalCenter
-      margin-left: 10
+      margin-top: 1
       text-align: center
       text-auto-resize: true
       !text: tr('General Stats')
+      // the cipsoftFont texture is already grey: white keeps its own tone
       color: #ffffff
       font: cipsoftFont
       $checked:
@@ -167,21 +169,18 @@ OptionScaleScrollMarked < Label
 
 MainWindow
   id: optionsWindow
-  size: 686 534
+  size: 682 556
   anchors.centerIn: parent
   visible: false
   draggable: true
-  icon-rect: 4 4 16 16
-
-  image-source: /images/ui/window_new
-  image-border: 4
-  image-border-top: 16
-  image-border-bottom: 4
-  &minimizedHeight: 17
-  draggable: true
-
-  $on:
-    image-border-bottom: 2
+  !text: tr('Options')
+  font: Verdana Bold-11px
+  color: #909090
+  text-offset: 0 2
+  padding-top: 29
+  padding-left: 13
+  padding-right: 13
+  padding-bottom: 13
   @onEnter: |
     modules.client_options.saveOptions()
     modules.client_options.hide()
@@ -195,93 +194,126 @@ MainWindow
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     height: 2
-    margin-bottom: 25
-
-  Label
-    !text: tr('Options')
-    font: verdana-11px-antialised
-    margin-top: -35
-    text-align: top
-    anchors.top: parent.top
-
-    anchors.left: parent.left
-    anchors.right: parent.right
-    opacity: 0.5
+    margin-bottom: 29
 
   UIWidget
     id: optionsTabBar
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.bottom: separator.bottom
-    margin-left: 1
-    margin-top: -10
-    margin-bottom: 10
-    image-border: 3
-    image-source: /images/ui/2pixel_up_frame_borderimage_dark
-    size: 128 423
+    anchors.bottom: separator.top
+    margin-bottom: 12
+    width: 128
+    image-source: /images/ui/2pixel-up-frame-borderimage-dark
+    image-border: 2
 
-  QtPanel
+  UIWidget
     id: optionsTabContent
     anchors.top: optionsTabBar.top
     anchors.left: optionsTabBar.right
     anchors.right: parent.right
-    anchors.bottom: separator.bottom
-    margin-left: 10
-    margin-bottom: 10
+    anchors.bottom: optionsTabBar.bottom
+    margin-left: 4
+    padding: 4
+    image-source: /images/ui/2pixel-up-frame-borderimage
+    image-border: 2
 
-  Panel
-    id: buttonShowAdvancedOptions
+  QtButton
+    id: languageButton
     anchors.left: parent.left
     anchors.bottom: parent.bottom
-    margin-left: 2
-    margin-bottom: -4
-    size: 165 20
-    border-width-top: 1
-    border-color-top: black
-    border-width-left: 1
-    border-color-left: black
-    border-width-bottom: 1
-    border-color-bottom: #747474
-    border-width-right: 1
-    border-color-right: #747474
-    padding: 1 1 1 1
+    margin-left: -2
+    size: 42 20
+    !tooltip: tr('Change language')
+    @onClick: modules.client_locales.createWindow()
 
-    CheckBox
-      id: checkBoxShowAdvancedOptions
+    UIWidget
+      id: flag
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      margin-left: 3  
-      !text: tr('Show Advanced Options')
-      text-auto-resize: true
-      color: #c0c0c0
-      @onCheckChange: onShowAdvancedOptions(self, self:isChecked())
+      margin-left: 6
+      size: 18 18
+      phantom: true
+
+    UIWidget
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 4
+      size: 7 7
+      image-source: /images/ui/icon-arrow7x7-down
+      phantom: true
 
   QtButton
-    !text: tr('Ok')
-    size: 42 20
-    anchors.right: next.left
+    id: exportButton
+    anchors.left: prev.right
     anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: -4
-    @onClick: |
-      modules.client_options.saveOptions()
-      modules.client_options.hide()
-  
-  QtButton
-    !text: tr('Apply')
-    size: 42 20
-    anchors.right: next.left
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: -4
-    @onClick: |
-      modules.client_options.saveOptions()
+    margin-left: 8
+    size: 26 20
+    enabled: false
+    icon: /images/options/icon-export
+    !tooltip: tr('Not available yet.')
 
   QtButton
-    !text: tr('Cancel')
-    size: 42 20
+    id: importButton
+    anchors.left: prev.right
+    anchors.bottom: parent.bottom
+    margin-left: 4
+    size: 26 20
+    enabled: false
+    icon: /images/options/icon-import
+    !tooltip: tr('Not available yet.')
+
+  Label
+    id: versionLabel
+    anchors.left: prev.right
+    anchors.verticalCenter: prev.verticalCenter
+    margin-left: 17
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-auto-resize: true
+
+  QtButton
+    id: cancelButton
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin-bottom: -4
+    margin-right: 2
+    size: 54 20
+    !text: tr('Cancel')
+    @onClick: modules.client_options.hide()
+
+  QtButton
+    id: applyButton
+    anchors.right: prev.left
+    anchors.bottom: parent.bottom
+    margin-right: 5
+    size: 47 20
+    !text: tr('Apply')
+    @onClick: modules.client_options.saveOptions()
+
+  QtButton
+    id: okButton
+    anchors.right: prev.left
+    anchors.bottom: parent.bottom
+    margin-right: 5
+    size: 43 20
+    !text: tr('Ok')
     @onClick: |
+      modules.client_options.saveOptions()
       modules.client_options.hide()
+
+  VerticalSeparator
+    id: repairSeparator
+    anchors.right: prev.left
+    anchors.top: prev.top
+    anchors.bottom: prev.bottom
+    margin-right: 8
+
+  QtButton
+    id: repairButton
+    anchors.right: prev.left
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    size: 48 20
+    enabled: false
+    color: #c05050
+    !text: tr('Repair')
+    !tooltip: tr('Not available yet.')

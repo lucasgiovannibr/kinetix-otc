@@ -2,273 +2,507 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  UIScrollArea
-    id: hudScrollArea
+  OptionGroup
+    id: hudGroup
     anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 14
-    vertical-scrollbar: hudScrollBar
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
+    height: 148
+    padding: 2
+    OptionRow
       anchors.top: parent.top
-  
-      height: 22
-    
-      OptionCheckBox
-        id: displayNames
-        !text: tr('Display creature names')
-  
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-    
-      OptionCheckBox
-        id: displayHealth
-        !text: tr('Display creature health bars')
-  
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-    
-      OptionCheckBox
+      anchors.right: none
+      margin-top: 0
+      margin-left: 0
+      width: 251
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        width: 228
+        !text: tr('Show HUD for Own Character')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 18
+      margin-left: 0
+      width: 251
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 212
+        !text: tr('Show Bars')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 36
+      margin-left: 0
+      width: 251
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 212
+        !text: tr('Show Name')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 54
+      margin-left: 0
+      width: 251
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 212
+        !text: tr('Show Health')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 72
+      margin-left: 0
+      width: 251
+      OptionInlineCheckBox
         id: displayMana
-        !text: tr('Display player mana bar')
-  
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-  
-      OptionCheckBoxMarked
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 212
+        !text: tr('Show Mana')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 90
+      margin-left: 0
+      width: 251
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 212
+        !text: tr('Show Marks')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 108
+      margin-left: 0
+      width: 251
+      OptionInlineCheckBox
         id: displayHarmony
-        !text: tr('Display player Harmony bar')
-        !tooltip: tr('Can be enabled only in version 15.00 or higher')
-  
-    SmallReversedQtPanel
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 212
+        !text: tr('Show Harmony')
+    VerticalSeparator
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
       anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-  
-      $!mobile:
-        height: 0
-        margin-top: 0
-        visible: false
-    
-      OptionCheckBox
-        id: rightJoystick
-        !text: tr('Joystick in RightPanel')
-  
-        $!mobile:
-          visible: false
-        
-    SmallReversedQtPanel
+      margin-left: 254
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 0
+      margin-left: 258
+      width: 250
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        width: 227
+        !text: tr('Show HUD for Other Creatures')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 18
+      margin-left: 258
+      width: 250
+      OptionInlineCheckBox
+        id: displayNames
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 211
+        !text: tr('Show Name')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 36
+      margin-left: 258
+      width: 250
+      OptionInlineCheckBox
+        id: displayHealth
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 211
+        !text: tr('Show Health')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 54
+      margin-left: 258
+      width: 250
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 211
+        !text: tr('Show Marks')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 72
+      margin-left: 258
+      width: 250
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 211
+        !text: tr('Show NPC Icons')
+    OptionRow
+      anchors.top: parent.top
+      anchors.right: none
+      margin-top: 90
+      margin-left: 258
+      width: 250
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 211
+        !text: tr('Show Division Icon')
+    UnavailableRadio
+      anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      height: 22
-      margin-top: 7
-      OptionScaleScroll
-        id: hudScale
-        anchors.fill: parent
-        &minimumScrollValue: 1
-        &maximumScrollValue: 5
-        &scrollSize: 21
-  
-    SmallReversedQtPanel
+      margin-top: 129
+      margin-left: 37
+      !text: tr('On Health Arc')
+    UnavailableRadio
+      anchors.top: prev.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      height: 22
-      margin-top: 7
-      OptionScaleScroll
-        id: creatureInformationScale
-        anchors.fill: parent
-        &minimumScrollValue: 1
-        &maximumScrollValue: 9
-        &scrollSize: 21
-  
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-  
-      OptionScaleScroll
-        id: staticTextScale
-        anchors.fill: parent
-        &minimumScrollValue: 1
-        &maximumScrollValue: 9
-        &scrollSize: 21
-  
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-  
-      OptionScaleScroll
-        id: animatedTextScale
-        anchors.fill: parent
-        &minimumScrollValue: 1
-        &maximumScrollValue: 9
-        &scrollSize: 21
-  
-  
-    HorizontalSeparator
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 11
-      margin-left: 5
-      margin-right: 5
+      margin-left: 153
+      !text: tr('On Mana Arc')
 
+  OptionGroup
+    id: arcGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 88
+    padding: 2
 
+    OptionRow
+      anchors.top: parent.top
+      height: 22
 
+      OptionInlineCheckBox
+        id: showArcsCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        width: 90
+        !text: tr('Show Arcs')
+        @onCheckChange: modules.game_healthcircle.setShowArcs(self:isChecked())
+
+      QtComboBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 98
+        width: 127
+        enabled: false
+        !tooltip: tr('Not available yet.')
+        @onSetup: self:addOption('Small Size')
+
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Circles drawn around your character.')
+
+    OptionRow
+      anchors.top: prev.bottom
+      height: 22
+
+      OptionInlineCheckBox
+        id: healthCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        width: 66
+        !text: tr('Health')
+        !tooltip: tr('Show health red circle.')
+        @onCheckChange: modules.game_healthcircle.setHealthCircle(self:isChecked())
+      OptionInlineCheckBox
+        id: manaCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 89
+        width: 60
+        !text: tr('Mana')
+        !tooltip: tr('Show mana blue circle.')
+        @onCheckChange: modules.game_healthcircle.setManaCircle(self:isChecked())
+      OptionInlineCheckBox
+        id: experienceCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 153
+        width: 104
+        !text: tr('Experience')
+        !tooltip: tr('Show experience yellow circle.')
+        @onCheckChange: modules.game_healthcircle.setExpCircle(self:isChecked())
+      OptionInlineCheckBox
+        id: skillCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 264
+        width: 50
+        !text: tr('Skill')
+        !tooltip: tr('Show skill purple circle.')
+        @onCheckChange: modules.game_healthcircle.setSkillCircle(self:isChecked())
+
+      QtComboBox
+        id: chooseSkillComboBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 316
+        width: 150
+        mouse-scroll: false
+        !tooltip: tr('Choose skill to show in skill circle.')
+        @onTextChange: modules.game_healthcircle.setSkillType(self:getCurrentOption().data)
+
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+
+      OptionText
+        id: distFromCenScrollbar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        !text: tr('Distance:')
+        !tooltip: tr('Set distance from center.')
+        $disabled:
+          color: #707070
+        // read by UIScrollBar:onSetup of the child bar
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 20
+          width: 300
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+
+      OptionText
+        id: opacityScrollbar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        !text: tr('Opacity:')
+        !tooltip: tr('Set circle opacity.')
+        $disabled:
+          color: #707070
+        // read by UIScrollBar:onSetup of the child bar
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 20
+          width: 300
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+
+  OptionGroup
+    id: conditionGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 130
+    padding: 2
     Label
       id: specialConditionLabel
-      !text: tr('Special Conditions')
-      text-auto-resize: true
-      anchors.top: prev.bottom
+      anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 5
+      margin-top: 4
       margin-left: 4
-
-
-
-    Label
-      id: showInHudLabel
-      anchors.top: prev.top
-      anchors.left: specialConditionLabel.right
-      margin-left: 123
-      !text: tr('Show in HUD')
+      font: Verdana Bold-11px
+      color: #c0c0c0
       text-auto-resize: true
-      $mobile:
-        margin-left: -5
+      !text: tr('Special Conditions')
 
-  
     CheckBox
       id: hudMasterCheckBox
       size: 12 12
-      anchors.bottom: prev.bottom
-      anchors.left: prev.right
-      margin-left: 8
-      margin-bottom: 2
+      anchors.top: specialConditionLabel.top
+      anchors.left: parent.left
+      margin-left: 316
       image-source: /images/ui/checkbox
-      image-clip: 0 0 12 12
-
-
 
     Label
-      id: showInBarLabel
-      anchors.top: showInHudLabel.top
-      anchors.left: prev.right
-      margin-left: 16
-      !text: tr('Show in Bar')
+      id: showInHudLabel
+      anchors.top: specialConditionLabel.top
+      anchors.right: hudMasterCheckBox.left
+      margin-right: 6
+      font: Verdana Bold-11px
+      color: #c0c0c0
       text-auto-resize: true
-
+      !text: tr('Show in HUD')
 
     CheckBox
       id: barMasterCheckBox
       size: 12 12
-      anchors.bottom: prev.bottom
-      anchors.left: prev.right
-      margin-left: 8
-      margin-bottom: 2
+      anchors.top: specialConditionLabel.top
+      anchors.left: parent.left
+      margin-left: 424
       image-source: /images/ui/checkbox
-      image-clip: 0 0 12 12
 
+    Label
+      id: showInBarLabel
+      anchors.top: specialConditionLabel.top
+      anchors.right: barMasterCheckBox.left
+      margin-right: 6
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      text-auto-resize: true
+      !text: tr('Show in Bar')
+
+    OptionInfo
+      anchors.top: specialConditionLabel.top
 
     TextList
       id: conditionsList
-      size: 455 100
-      anchors.left: parent.left
       anchors.top: specialConditionLabel.bottom
+      anchors.left: parent.left
       margin-top: 5
-      margin-left: 5
+      margin-left: 3
+      size: 470 100
       vertical-scrollbar: conditionsListScrollBar
 
       $mobile:
         size: 270 100
 
-    VerticalScrollBar
+    VerticalQtScrollBar
       id: conditionsListScrollBar
-      anchors.top: prev.top
-      anchors.right: prev.right
-      anchors.bottom: prev.bottom
-      margin-top: 1
-      margin-bottom: 1
-      margin-right: 1
+      anchors.top: conditionsList.top
+      anchors.right: conditionsList.right
+      anchors.bottom: conditionsList.bottom
       step: 16
       pixels-scroll: true
-
 
     UIButton
       id: upButton
       size: 20 20
       anchors.top: conditionsList.top
-      anchors.right: parent.right
-      margin-right: -2
+      anchors.left: conditionsList.right
+      margin-left: 6
       tooltip: Click to move the selected button up.
       image-source: /images/ui/buttons/automap-button-moveup-up
       $pressed:
         image-source: /images/ui/buttons/automap-button-moveup-down
 
-
     UIButton
       id: downButton
       size: 20 20
       anchors.top: prev.bottom
-      anchors.right: parent.right
-      margin-right: -2
+      anchors.left: conditionsList.right
+      margin-left: 6
       margin-top: 5
       tooltip: Click to move the selected button down.
       image-source: /images/ui/buttons/automap-button-movedown-up
       $pressed:
         image-source: /images/ui/buttons/automap-button-movedown-down
 
- 
-  
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: conditionsList.bottom
-      margin-top: 7
-      height: 22
-      OptionCheckBox
-        !text: tr('Show Customisable Status Bars')
-        !tooltip: tr('Check this box to show the status bars for your character\'s most \nimportant attributes: their health and their mana. \nIf you have enabled this option and you right-click on the status \nbars field, a menu will open up which allows you to individualise \nyour status bars even further: \n* You can switch your status bars to one of the four sides \naround your game window. \n* You can display your status bars in different styles. \n* Additionally, you can decide to show the progress bars for \none, several or all of your skills or your experience level. If \nyou place your mouse pointer on one of the bars, a tooltip \nwill open up which shows your progress to the next skill or \nlevel in percent.')
-  
-  
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-      OptionCheckBox
-        !text: tr('Show Status Bars')
-        !tooltip: tr('Check this box to show your character\'s status bars for mana and \nhealth in the sidebar.')
+  OptionGroup
+    id: statusGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 64
+    padding: 2
 
-  VerticalScrollBar
-    id: hudScrollBar
-    anchors.top: parent.top
+    OptionRow
+      anchors.top: parent.top
+
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        width: 260
+        !text: tr('Show Customisable Status Bars')
+
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+
+    OptionRow
+      anchors.top: prev.bottom
+
+      OptionInlineCheckBox
+        id: showStatusBarsCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        width: 260
+        !text: tr('Show Status Bars')
+        @onCheckChange: modules.game_healthcircle.setShowStatusBars(self:isChecked())
+
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Health and mana bars of your character.')
+
+    OptionRow
+      anchors.top: prev.bottom
+      height: 24
+
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        !text: tr('Bar Style:')
+
+      QtComboBox
+        id: chooseStatsBarPlacement
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 98
+        width: 127
+        mouse-scroll: false
+        @onTextChange: modules.game_healthcircle.updateStatsBar()
+
+      QtComboBox
+        id: chooseStatsBarDimension
+        anchors.left: prev.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 5
+        width: 127
+        mouse-scroll: false
+        @onTextChange: modules.game_healthcircle.updateStatsBar()
+
+  QtButton
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    step: 16
-    pixels-scroll: true
+    margin-right: 8
+    margin-bottom: 2
+    size: 67 20
+    !text: tr('Reset')
+    @onClick: modules.client_options.resetOptions({ 'displayMana', 'displayHarmony', 'displayNames', 'displayHealth' })

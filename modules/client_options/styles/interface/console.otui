@@ -1,130 +1,222 @@
 UIWidget
   anchors.fill: parent
   visible: false
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
+
+  OptionGroup
+    id: messageGroup
     anchors.top: parent.top
-    height: 22
+    height: 94
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      OptionInlineCheckBox
+        id: showInfoMessagesInConsole
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Info Messages')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows info messages in the console.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showEventMessagesInConsole
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Event Messages')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows event messages in the console.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showStatusMessagesInConsole
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Status Messages')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows your status messages in the console.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showOthersStatusMessagesInConsole
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Status Messages of Others')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows status messages of other creatures in the console.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showPrivateMessagesInConsole
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Private Messages')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows private messages in the console.')
 
-    OptionCheckBox
-      id: showInfoMessagesInConsole
-      !text: tr('Show info messages')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
+  OptionGroup
+    id: channelGroup
     anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: showEventMessagesInConsole
-      !text: tr('Show event messages')
+    margin-top: 3
+    height: 76
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Use New NPC Dialog Window')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Spells in a Separate Channel')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Raids in a Separate Channel')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Open a Tab for New Private Messages')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
 
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
+  OptionGroup
+    id: lineGroup
     anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: showStatusMessagesInConsole
-      !text: tr('Show status messages')
+    margin-top: 3
+    height: 96
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      OptionInlineCheckBox
+        id: showLevelsInConsole
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Levels')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows the level of who is speaking.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showTimestampsInConsole
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Timestamps')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows the time of each message.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Seconds in Timestamps')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showHighlightedUnderline
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Highlighted Text Underline')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Underlines highlighted words.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+      OptionText
+        id: consoleMaxLines
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Chat scrollback: 100 lines'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 50
+        &maximumScrollValue: 10000
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 222
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
 
-  SmallReversedQtPanel
-    anchors.left: parent.left
+  QtButton
     anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: showOthersStatusMessagesInConsole
-      !text: tr('Show others status messages in console')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: showTimestampsInConsole
-      !text: tr('Show timestamps')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: showLevelsInConsole
-      !text: tr('Show levels')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: showPrivateMessagesInConsole
-      !text: tr('Show private messages')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: showPrivateMessagesOnScreen
-      !text: tr('Show private messages on screen')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: showLootMessagesOnScreen
-      !text: tr('Show loot messages on screen')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: showHighlightedUnderline
-      !text: tr('Show highlighted text underline')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-
-    OptionScaleScroll
-      id: consoleMaxLines
-      !text: tr('Chat scrollback: 100 lines')
-      anchors.fill: parent
-      &minimumScrollValue: 50
-      &maximumScrollValue: 10000
-      &scrollSize: 50
-      @onSetup: |
-        local value = modules.client_options.getOption('consoleMaxLines')
-        self:setText(tr('Chat scrollback: %d lines', value))
-
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 2
+    size: 67 20
+    !text: tr('Reset')
+    @onClick: modules.client_options.resetOptions({ 'showInfoMessagesInConsole', 'showEventMessagesInConsole', 'showStatusMessagesInConsole', 'showOthersStatusMessagesInConsole', 'showLevelsInConsole', 'showTimestampsInConsole', 'showPrivateMessagesInConsole', 'showHighlightedUnderline', 'consoleMaxLines' })

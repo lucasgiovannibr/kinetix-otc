@@ -5,6 +5,29 @@ for k, obj in pairs(options) do
     end
 end
 
+-- values shipped with the client, used by the Reset button
+local defaultValues = {}
+for k, obj in pairs(options) do
+    defaultValues[k] = obj.value
+end
+
+-- what each mouse preset actually does (see game_interface processMouseAction)
+local mouseHelpTexts = {
+    [0] = { 'Left-click on the ground', 'Shift + click', 'Ctrl + click (use), Alt + click (attack)',
+        'Right-click', '-' },
+    [1] = { 'Left-click on the ground', 'Left and right click together', 'Right-click on the target',
+        'Ctrl + click on the target' },
+    [2] = { 'Left-click on the ground', 'Shift + click', 'Left-click on the target', 'Right-click',
+        'Left-click on the corpse' }
+}
+local classicLootTexts = {
+    [0] = 'Right-click on the corpse',
+    [1] = 'Shift + right-click on the corpse',
+    [2] = 'Left-click on the corpse'
+}
+local mouseHelpRows = { { 'walk', 'Walk' }, { 'look', 'Look' }, { 'use', 'Use / Attack' }, { 'menu', 'Context Menu' },
+    { 'loot', 'Quick Loot' } }
+
 panels = {
     generalPanel = nil,
     graphicsPanel = nil,
@@ -12,6 +35,8 @@ panels = {
     gameMapPanel = nil,
     graphicsEffectsPanel = nil,
     interfaceHUD = nil,
+    gameWindow = nil,
+    gameplay = nil,
     interface = nil,
     misc = nil,
     miscHelp = nil,
@@ -36,7 +61,16 @@ local buttons = { {
     open = "generalPanel",
     subCategories = { {
         text = "General Hotkeys",
-        open = "keybindsPanel"
+        open = "keybindsPanel",
+        callbackFunc = function() setHotkeyPage('general') end
+    }, {
+        text = "Action Bar Hotkeys",
+        open = "keybindsPanel",
+        callbackFunc = function() setHotkeyPage('actionbar') end
+    }, {
+        text = "Custom Hotkeys",
+        open = "keybindsPanel",
+        callbackFunc = function() setHotkeyPage('custom') end
     } }
 }, {
     text = "Interface",
@@ -48,6 +82,9 @@ local buttons = { {
     }, {
         text = "Console",
         open = "interfaceConsole"
+    }, {
+        text = "Game Window",
+        open = "gameWindow"
     }, {
         text = "Action Bars",
         open = "actionbars"
@@ -72,16 +109,17 @@ local buttons = { {
         open = "iuSoundPanel"
     }} 
 }, {
+    text = "Recordings",
+    icon = "/images/icons/icon_misc",
+    disabled = true
+}, {
     text = "Misc.",
     icon = "/images/icons/icon_misc",
     open = "misc",
-    subCategories = { --[[ {
-        text = "GamePlay",
-        open = "GamePlay"
-    },  {
-        text = "Screenshots",
-        open = "Screenshots"
-    }, ]] {
+    subCategories = { {
+        text = "Gameplay",
+        open = "gameplay"
+    }, {
         text = "Help",
         open = "miscHelp"
     } }
@@ -183,7 +221,7 @@ end
 local function setupComboBox()
     local crosshairCombo = panels.interface:recursiveGetChildById('crosshair')
     local antialiasingModeCombobox = panels.graphicsPanel:recursiveGetChildById('antialiasingMode')
-    local floorViewModeCombobox = panels.graphicsEffectsPanel:recursiveGetChildById('floorViewMode')
+    local floorViewModeCombobox = panels.graphicsPanel:recursiveGetChildById('floorViewMode')
     local framesRarityCombobox = panels.interface:recursiveGetChildById('frames')
     local vocationPresetsCombobox = panels.keybindsPanel:recursiveGetChildById('list')
     local listKeybindsPanel = panels.keybindsPanel:recursiveGetChildById('list')
@@ -382,13 +420,6 @@ local function setup()
         end
     end, 100)
 
-    local talkOnRightClick = panels.generalPanel:recursiveGetChildById('talkOnRightClick')
-    if talkOnRightClick then
-        local parent = talkOnRightClick:getParent()
-        parent:setVisible(false)
-        parent:setHeight(0)
-        parent:setMarginTop(0)
-    end
 
 end
 
@@ -423,6 +454,7 @@ function controller:onInit()
     panels.interface = g_ui.loadUI('styles/interface/interface', controller.ui.optionsTabContent)
     panels.interfaceConsole = g_ui.loadUI('styles/interface/console', controller.ui.optionsTabContent)
     panels.interfaceHUD = g_ui.loadUI('styles/interface/HUD', controller.ui.optionsTabContent)
+    panels.gameWindow = g_ui.loadUI('styles/interface/gamewindow', controller.ui.optionsTabContent)
     panels.actionbars = g_ui.loadUI('styles/interface/actionbars', controller.ui.optionsTabContent)
 
     panels.soundPanel = g_ui.loadUI('styles/sound/sound', controller.ui.optionsTabContent)
@@ -431,10 +463,25 @@ function controller:onInit()
 
     panels.misc = g_ui.loadUI('styles/misc/misc', controller.ui.optionsTabContent)
     panels.miscHelp = g_ui.loadUI('styles/misc/help', controller.ui.optionsTabContent)
+    panels.gameplay = g_ui.loadUI('styles/misc/gameplay', controller.ui.optionsTabContent)
+
+    controller:cycleEvent(function()
+        if panels.graphicsPanel:isVisible() then
+            panels.graphicsPanel:recursiveGetChildById('currentFrameRate'):setText(tr('Current Frame Rate: %d fps',
+                g_app.getFps()))
+        end
+    end, 500)
 
     self.ui:hide()
 
     configureCharacterCategories()
+
+    controller.ui.versionLabel:setText(tr('Version: %s', g_app.getVersion()))
+    local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
+    if locale then
+        controller.ui.languageButton.flag:setImageSource('/images/flags/' .. locale.name)
+    end
+
     addEvent(setup)
     
     -- Add a special delayed event to update comboboxes after everything is loaded
@@ -534,17 +581,14 @@ function controller:onGameStart()
             end
         end
     end
-    if not g_game.getFeature(GameEffectSource) then
-        panels.graphicsEffectsPanel.clientEffectOpacity:show()
-        panels.graphicsEffectsPanel.clientMissileOpacity:show()
-        panels.graphicsEffectsPanel.GameEffectSource:hide()
-    else
+    -- per source sliders need the server feature; without it the global ones take their place
+    local perSource = g_game.getFeature(GameEffectSource)
+    if perSource then
         g_client.setEffectAlpha(1)
         g_client.setMissileAlpha(1)
-        panels.graphicsEffectsPanel.clientEffectOpacity:hide()
-        panels.graphicsEffectsPanel.clientMissileOpacity:hide()
-        panels.graphicsEffectsPanel.GameEffectSource:show()
     end
+    panels.graphicsEffectsPanel:recursiveGetChildById('spellEffectGroup'):setVisible(perSource)
+    panels.graphicsEffectsPanel:recursiveGetChildById('globalEffectGroup'):setVisible(not perSource)
 end
 
 function setOption(key, value, force)
@@ -661,15 +705,54 @@ function toggle()
 end
 
 function addTab(name, panel, icon)
-    print("to prevent the error use Ex = g_ui.loadUI('option_healthcircle',modules.client_options:getPanel()) ")
+    print("to prevent the error use Ex = g_ui.loadUI('my_options',modules.client_options:getPanel()) ")
 end
 
 function removeTab(v)
-    print("to prevent the error use Ex   modules.client_options.addButton('Interface', 'HP/MP Circle', optionPanel)")
+    print("to prevent the error use Ex   modules.client_options.addButton('Interface', 'My Page', optionPanel)")
 end
 
-function onShowAdvancedOptions(widget, checked)
-    -- TODO: Implement Show Advanced Options functionality in the near future
+function updateMouseHelp()
+    local help = panels.generalPanel and panels.generalPanel:recursiveGetChildById('mouseHelp')
+    if not help then
+        return
+    end
+
+    local mode = options.mouseControlMode.value
+    local texts = mouseHelpTexts[mode] or mouseHelpTexts[1]
+    for i, row in ipairs(mouseHelpRows) do
+        local text = texts[i]
+        if row[1] == 'loot' and mode == 1 then
+            text = classicLootTexts[options.lootControlMode.value]
+        end
+
+        local widget = help:getChildById(row[1])
+        widget.action:setText(row[2])
+        widget.binding:setText(text or '-')
+    end
+end
+
+-- "No Frame Rate Limit": 501 is the value the framerate option treats as unlimited
+function setNoFrameLimit(unlimited)
+    local value = options.backgroundFrameRate.value
+    if unlimited and value <= 500 then
+        setOption('backgroundFrameRate', 501)
+    elseif not unlimited and value > 500 then
+        setOption('backgroundFrameRate', 200)
+    end
+end
+
+-- Reset button of an options page: back to the shipped values
+function resetOptions(keys)
+    for _, key in ipairs(keys) do
+        setOption(key, defaultValues[key])
+    end
+end
+
+function resetControls()
+    resetOptions({ 'mouseControlMode', 'lootControlMode', 'moveStack', 'useDefaultKeyDelay', 'keyboardDelay',
+        'rotateWithCtrl', 'rotateWithShift', 'rotateWithAlt', 'returnDisablesChat', 'hotkeyDelay', 'walkTurnDelay',
+        'walkTeleportDelay', 'walkStairsDelay' })
 end
 
 local function toggleSubCategories(parent, isOpen)
@@ -716,6 +799,10 @@ local function createSubWidget(parent, subId, subButton)
     subWidget.Button.Icon:setIcon(subButton.icon)
     subWidget.Button.Title:setText(subButton.text)
     subWidget:setVisible(false)
+    if subButton.disabled then
+        subWidget.Button:setEnabled(false)
+        subWidget:setOpacity(0.5)
+    end
     subWidget.open = subButton.open
     subWidget.callbackFunc = subButton.callbackFunc
 
@@ -767,6 +854,11 @@ function configureCharacterCategories()
         widget.Button.Icon:setIcon(button.icon)
         widget.Button.Title:setText(button.text)
         widget.open = button.open
+        if button.disabled then
+            widget.Button:setEnabled(false)
+            widget.Button.Arrow:setVisible(true)
+            widget:setOpacity(0.5)
+        end
 
         if button.subCategories then
             widget.subCategories = button.subCategories
@@ -774,17 +866,14 @@ function configureCharacterCategories()
             widget.Button.Arrow:setVisible(true)
 
             for subId, subButton in ipairs(button.subCategories) do
-                local subWidget = createSubWidget(widget, subId, subButton)
-                if button.text == "Controls" then
-                    subWidget.Button.Title:setMarginLeft(-5)
-                end
+                createSubWidget(widget, subId, subButton)
             end
         end
 
         widget:addAnchor(AnchorHorizontalCenter, "parent", AnchorHorizontalCenter)
         if id == 1 then
             widget:addAnchor(AnchorTop, "parent", AnchorTop)
-            widget:setMarginTop(10)
+            widget:setMarginTop(5)
         else
             widget:addAnchor(AnchorTop, "prev", AnchorBottom)
             widget:setMarginTop(10)
@@ -804,8 +893,9 @@ function configureCharacterCategories()
             end
 
             if parent.subCategoriesSize then
-                parent.closedSize = parent.closedSize or parent:getHeight() / (parent.subCategoriesSize + 1) + 15
-                parent.openedSize = parent.openedSize or parent:getHeight() * (parent.subCategoriesSize + 1) - 6
+                parent.closedSize = parent.closedSize or parent:getHeight()
+                -- the header (22) plus 20 per sub button
+                parent.openedSize = parent.openedSize or 22 + parent.subCategoriesSize * 20
 
                 if not parent.opened then
                     open(parent)

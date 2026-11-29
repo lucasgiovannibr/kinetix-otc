@@ -6,6 +6,24 @@ local presetWindow = nil
 local actionSearchEvent
 local keyEditWindow = nil
 local chatModeGroup
+-- which of the three hotkey pages is showing: 'general', 'actionbar' or 'custom'
+local hotkeyPage = 'general'
+local actionBarNames = { 'Bottom', 'Bottom', 'Bottom', 'Left', 'Left', 'Left', 'Right', 'Right', 'Right' }
+
+local function getChatModeName()
+    return getChatMode() == CHAT_MODE.ON and 'chatOn' or 'chatOff'
+end
+
+function setHotkeyPage(page)
+    hotkeyPage = page
+    local buttons = panels.keybindsPanel.buttons
+    buttons.newAction:setVisible(page == 'custom')
+    buttons.newAction:setEnabled(page == 'custom')
+    buttons.reset:setEnabled(true)
+    panels.keybindsPanel.search.field:clearText()
+    updateKeybinds()
+    panels.keybindsPanel.tablePanel.scrollBar:setValue(0)
+end
 
 -- controls and keybinds
 function addNewPreset()
@@ -136,6 +154,10 @@ function cancelPresetWindow()
     show()
 end
 
+function getChatModeLabel()
+    return tr('Mode: "%s"', getChatMode() == CHAT_MODE.ON and 'Chat On' or 'Chat Off')
+end
+
 function editKeybindKeyDown(widget, keyCode, keyboardModifiers)
     keyEditWindow.keyCombo:setText(determineKeyComboDesc(keyCode,
         keyEditWindow.alone:isVisible() and KeyboardNoModifier or keyboardModifiers))
@@ -173,9 +195,8 @@ function editKeybind(keybind)
         show()
     end
 
-    keyEditWindow.info:setText(tr(
-        'Click \'Ok\' to assign the keybind. Click \'Clear\' to remove the keybind from \'%s: %s\'.', keybind.category,
-        keybind.action))
+    keyEditWindow.mode:setText(getChatModeLabel())
+    keyEditWindow.info:setText(tr('Press the keys, then click "Ok" to assign them. "Clear" removes the hotkey.'))
     keyEditWindow.alone:setVisible(keybind.alone)
 
     connect(keyEditWindow, {
@@ -325,7 +346,73 @@ function editKeybindSecondary(button)
     end
 end
 
+-- asks before a reset that cannot be undone; the box replaces the options window
+local function confirmReset(message, action)
+    local box
+    local function close()
+        if box then
+            box:destroy()
+            box = nil
+        end
+        show()
+    end
+    local function confirm()
+        close()
+        action()
+        updateKeybinds()
+    end
+
+    hide()
+    box = displayGeneralBox(tr('Reset'), message, {
+        {
+            text = tr('Yes'),
+            callback = confirm
+        },
+        {
+            text = tr('No'),
+            callback = close
+        }
+    }, confirm, close)
+end
+
+-- both resets only touch the preset and chat mode shown
+local function getResetTarget()
+    return Keybind.currentPreset, getChatMode() == CHAT_MODE.ON and 'Chat On' or 'Chat Off'
+end
+
+-- the default of the custom hotkeys is an empty list
+local function resetCustomHotkeys()
+    local chatMode = getChatMode()
+    local list = Keybind.hotkeys[chatMode][Keybind.currentPreset]
+    if not list or #list == 0 then
+        return
+    end
+
+    confirmReset(tr('Remove all custom hotkeys of the preset "%s" (%s)?', getResetTarget()), function()
+        Keybind.removeAllHotkeys(chatMode)
+    end)
+end
+
+local function resetActionBarKeys()
+    local preset = panels.keybindsPanel.presets.list:getCurrentOption()
+    if not preset or not (modules.game_actionbar and modules.game_actionbar.resetActionBarHotkeys) then
+        return
+    end
+
+    local chatMode = getChatModeName()
+    confirmReset(tr('Restore F1 to F12 on the action bar of the preset "%s" (%s)?\nOther action bar hotkeys are removed.',
+        getResetTarget()), function()
+        modules.game_actionbar.resetActionBarHotkeys(preset.text, chatMode)
+    end)
+end
+
 function resetActions()
+    if hotkeyPage == 'custom' then
+        return resetCustomHotkeys()
+    elseif hotkeyPage == 'actionbar' then
+        return resetActionBarKeys()
+    end
+
     changedOptions['resetKeybinds'] = {
         value = panels.keybindsPanel.presets.list:getCurrentOption().text
     }
@@ -333,8 +420,306 @@ function resetActions()
     applyChangedOptions()
 end
 
+local function editActionBarKey(button)
+    local column = button:getParent()
+    local row = column:getParent()
+    local chatMode = getChatModeName()
+    local name = string.format('%s Action Bar: Action Button %d.%02d', actionBarNames[row.barId], row.barId,
+        row.buttonId)
+
+    keyEditWindow.keybind = nil
+    keyEditWindow:setText(tr('Edit Primary Key for \'%s\'', name))
+    keyEditWindow.keyCombo:setText(column:getText())
+    editHotkeyKey(name)
+
+    local function finish(keyCombo)
+        disconnect(keyEditWindow, {
+            onKeyDown = editKeybindKeyDown
+        })
+        keyEditWindow:hide()
+        keyEditWindow:ungrabKeyboard()
+        modules.game_actionbar.setActionBarHotkey(chatMode, row.barId, row.buttonId, keyCombo)
+        show()
+        updateKeybinds()
+    end
+
+    keyEditWindow.buttons.ok.onClick = function()
+        finish(keyEditWindow.keyCombo:getText())
+    end
+    keyEditWindow.buttons.clear.onClick = function()
+        finish('')
+    end
+end
+
+local function updateActionBarKeybinds()
+    if not (modules.game_actionbar and modules.game_actionbar.getActionBarHotkeys) then
+        return
+    end
+
+    local preset = panels.keybindsPanel.presets.list:getCurrentOption()
+    if not preset then
+        return
+    end
+
+    local keys = modules.game_actionbar.getActionBarHotkeys(preset.text, getChatModeName())
+    local table_ = panels.keybindsPanel.tablePanel.keybinds
+    for barId = 1, #actionBarNames do
+        for buttonId = 1, 50 do
+            local prefix = string.format('%s Action Bar:', actionBarNames[barId])
+            local row = table_:addRow({ {
+                coloredText = {
+                    text = string.format('[color=#ffffff]%s[/color] Action Button %d.%02d', prefix, barId, buttonId),
+                    color = '#c0c0c0'
+                },
+                width = 287
+            }, {
+                style = 'VerticalSeparator'
+            }, {
+                style = 'EditableKeybindsTableColumn',
+                text = keys[string.format('%d.%d', barId, buttonId)] or '',
+                width = 96
+            }, {
+                style = 'VerticalSeparator'
+            }, {
+                style = 'KeybindsTableColumn',
+                text = '',
+                width = 105
+            } })
+            row.barId = barId
+            row.buttonId = buttonId
+            row:getChildByIndex(3).edit.onClick = editActionBarKey
+        end
+    end
+end
+
+-- ------------------------------------------------------------ custom hotkeys
+-- They are Keybind hotkeys (corelib/keybind.lua): saved per preset and chat mode
+-- and executed in game. The assignment windows belong to game_actionbar.
+local objectActionNames = {
+    [HOTKEY_ACTION.USE_YOURSELF] = '(use object on yourself)',
+    [HOTKEY_ACTION.USE_CROSSHAIR] = '(use object with crosshair)',
+    [HOTKEY_ACTION.USE_TARGET] = '(use object on target)',
+    [HOTKEY_ACTION.EQUIP] = '(equip/unequip object)',
+    [HOTKEY_ACTION.USE] = '(use object)'
+}
+local objectUseTypes = {
+    UseOnYourself = HOTKEY_ACTION.USE_YOURSELF,
+    SelectUseTarget = HOTKEY_ACTION.USE_CROSSHAIR,
+    UseOnTarget = HOTKEY_ACTION.USE_TARGET,
+    Equip = HOTKEY_ACTION.EQUIP,
+    Use = HOTKEY_ACTION.USE
+}
+
+local function getCustomHotkeys()
+    local list = Keybind.hotkeys[getChatMode()]
+    return list and list[Keybind.currentPreset] or {}
+end
+
+local function getCustomText(hotkey)
+    local data = hotkey.data or {}
+    if hotkey.action == HOTKEY_ACTION.SPELL then
+        local text = tostring(data.words or '')
+        if data.parameter then
+            text = text .. ' ' .. tostring(data.parameter)
+        end
+        return text
+    elseif hotkey.action == HOTKEY_ACTION.TEXT or hotkey.action == HOTKEY_ACTION.TEXT_AUTO then
+        return tostring(data.text or '')
+    end
+    return tr(objectActionNames[hotkey.action] or 'Object')
+end
+
+-- stores a new custom action, or replaces the one of `hotkeyId`
+local function storeCustomAction(hotkeyId, action, data)
+    if hotkeyId then
+        Keybind.editHotkey(hotkeyId, action, data, getChatMode())
+    else
+        Keybind.newHotkey(action, data, '', '', getChatMode())
+    end
+    updateKeybinds()
+end
+
+-- the assignment windows are shown instead of the options window
+local function assignWithOptionsHidden(open)
+    hide()
+    local function restore()
+        show()
+        updateKeybinds()
+    end
+    if not open(restore) then
+        restore()
+    end
+end
+
+local function assignCustomSpell(hotkeyId)
+    local current = hotkeyId and getCustomHotkeys()[hotkeyId]
+    local data = current and current.action == HOTKEY_ACTION.SPELL and current.data or nil
+    assignWithOptionsHidden(function(onClose)
+        return modules.game_actionbar.assignCustomSpell(data and tostring(data.words),
+            data and data.parameter and tostring(data.parameter):gsub('"', ''), function(words, parameter)
+                local result = { words = words }
+                if parameter and parameter ~= '' then
+                    result.parameter = '"' .. parameter .. '"'
+                end
+                storeCustomAction(hotkeyId, HOTKEY_ACTION.SPELL, result)
+                hotkeyId = hotkeyId or #getCustomHotkeys()
+            end, onClose)
+    end)
+end
+
+local function assignCustomText(hotkeyId)
+    local current = hotkeyId and getCustomHotkeys()[hotkeyId]
+    local text, sendAutomatically = '', true
+    if current and (current.action == HOTKEY_ACTION.TEXT or current.action == HOTKEY_ACTION.TEXT_AUTO) then
+        text = tostring(current.data.text or '')
+        sendAutomatically = current.action == HOTKEY_ACTION.TEXT_AUTO
+    end
+    assignWithOptionsHidden(function(onClose)
+        return modules.game_actionbar.assignCustomText(text, sendAutomatically, function(newText, auto)
+            storeCustomAction(hotkeyId, auto and HOTKEY_ACTION.TEXT_AUTO or HOTKEY_ACTION.TEXT, { text = newText })
+            hotkeyId = hotkeyId or #getCustomHotkeys()
+        end, onClose)
+    end)
+end
+
+local function assignCustomObject(hotkeyId)
+    if not g_game.isOnline() then
+        displayInfoBox(tr('Assign Object'), tr('Enter the game to select an object.'))
+        return
+    end
+    assignWithOptionsHidden(function(onClose)
+        return modules.game_actionbar.assignCustomObject(function(itemId, useType)
+            storeCustomAction(hotkeyId, objectUseTypes[useType], { itemId = itemId })
+            hotkeyId = hotkeyId or #getCustomHotkeys()
+        end, onClose)
+    end)
+end
+
+function newHotkeyAction()
+    local menu = g_ui.createWidget('PopupMenu')
+    menu:setGameMenu(false)
+    menu:addOption(tr('Assign Spell'), function() assignCustomSpell() end)
+    menu:addOption(tr('Assign Object'), function() assignCustomObject() end)
+    menu:addOption(tr('Assign Text'), function() assignCustomText() end)
+    menu:display(g_window.getMousePosition())
+end
+
+local function showCustomActionMenu(button)
+    local row = button:getParent():getParent()
+    local hotkeyId = row.hotkeyId
+    local hotkey = getCustomHotkeys()[hotkeyId]
+    if not hotkey then
+        return
+    end
+
+    local isSpell = hotkey.action == HOTKEY_ACTION.SPELL
+    local isText = hotkey.action == HOTKEY_ACTION.TEXT or hotkey.action == HOTKEY_ACTION.TEXT_AUTO
+    local menu = g_ui.createWidget('PopupMenu')
+    menu:setGameMenu(false)
+    menu:addOption(tr(isSpell and 'Edit Spell' or 'Assign Spell'), function() assignCustomSpell(hotkeyId) end)
+    menu:addOption(tr(not isSpell and not isText and 'Edit Object' or 'Assign Object'),
+        function() assignCustomObject(hotkeyId) end)
+    menu:addOption(tr(isText and 'Edit Text' or 'Assign Text'), function() assignCustomText(hotkeyId) end)
+    menu:addSeparator()
+    menu:addOption(tr('Clear Action'), function()
+        Keybind.removeHotkey(hotkeyId, getChatMode())
+        updateKeybinds()
+    end)
+    menu:display(g_window.getMousePosition())
+end
+
+local function editCustomKey(button, which)
+    local row = button:getParent():getParent()
+    local hotkeyId = row.hotkeyId
+    local hotkey = getCustomHotkeys()[hotkeyId]
+    if not hotkey then
+        return
+    end
+
+    local chatMode = getChatMode()
+    local keys = Keybind.getHotkeyKeys(hotkeyId, Keybind.currentPreset, chatMode)
+    local name = getCustomText(hotkey)
+
+    keyEditWindow.keybind = nil
+    keyEditWindow:setText(tr('Edit Hotkey for: "%s"', name))
+    keyEditWindow.keyCombo:setText(tostring(keys[which] or ''))
+    editHotkeyKey(name)
+
+    local function finish(keyCombo)
+        disconnect(keyEditWindow, {
+            onKeyDown = editKeybindKeyDown
+        })
+        keyEditWindow:hide()
+        keyEditWindow:ungrabKeyboard()
+
+        local primary, secondary = tostring(keys.primary or ''), tostring(keys.secondary or '')
+        if which == 'primary' then
+            primary = keyCombo
+        else
+            secondary = keyCombo
+        end
+        Keybind.editHotkeyKeys(hotkeyId, primary, secondary, chatMode)
+        show()
+        updateKeybinds()
+    end
+
+    keyEditWindow.buttons.ok.onClick = function()
+        finish(keyEditWindow.keyCombo:getText())
+    end
+    keyEditWindow.buttons.clear.onClick = function()
+        finish('')
+    end
+end
+
+local function updateCustomHotkeys()
+    local table_ = panels.keybindsPanel.tablePanel.keybinds
+    local chatMode = getChatMode()
+    for hotkeyId, hotkey in ipairs(getCustomHotkeys()) do
+        local keys = Keybind.getHotkeyKeys(hotkeyId, Keybind.currentPreset, chatMode)
+        local itemId = hotkey.data and tonumber(hotkey.data.itemId)
+        local row = table_:addRow({ {
+            style = 'EditableHotkeysTableColumn',
+            text = getCustomText(hotkey),
+            width = 287
+        }, {
+            style = 'VerticalSeparator'
+        }, {
+            style = 'EditableKeybindsTableColumn',
+            text = tostring(keys.primary or ''),
+            width = 96
+        }, {
+            style = 'VerticalSeparator'
+        }, {
+            style = 'EditableKeybindsTableColumn',
+            text = tostring(keys.secondary or ''),
+            width = 105
+        } })
+        row.hotkeyId = hotkeyId
+
+        local action = row:getChildByIndex(1)
+        if itemId then
+            action.item:setItemId(itemId)
+            action:setColor('#b0b0ff')
+        else
+            action.item:setVisible(false)
+            action:setTextOffset('2 0')
+        end
+        action.edit:setImageSource('/images/ui/button')
+        action.edit:setIcon('/images/ui/icon-edit')
+        action.edit.onClick = showCustomActionMenu
+        row:getChildByIndex(3).edit.onClick = function(button) editCustomKey(button, 'primary') end
+        row:getChildByIndex(5).edit.onClick = function(button) editCustomKey(button, 'secondary') end
+    end
+end
+
 function updateKeybinds()
     panels.keybindsPanel.tablePanel.keybinds:clearData()
+
+    if hotkeyPage == 'actionbar' then
+        return updateActionBarKeybinds()
+    elseif hotkeyPage == 'custom' then
+        return updateCustomHotkeys()
+    end
 
     local sortedKeybinds = {}
 
@@ -412,19 +797,19 @@ function addKeybind(category, action, primary, secondary)
             text = text,
             color = '#c0c0c0'
         },
-        width = 286
+        width = 287
     }, {
         style = 'VerticalSeparator'
     }, {
         style = 'EditableKeybindsTableColumn',
         text = primary,
-        width = 100
+        width = 96
     }, {
         style = 'VerticalSeparator'
     }, {
         style = 'EditableKeybindsTableColumn',
         text = secondary,
-        width = 90
+        width = 105
     } })
 
     row.category = category
@@ -456,8 +841,8 @@ function editHotkeyKey(text)
         show()
     end
 
-    keyEditWindow.info:setText(tr(
-        'Click \'Ok\' to assign the keybind. Click \'Clear\' to remove the keybind from \'%s\'.', text))
+    keyEditWindow.mode:setText(getChatModeLabel())
+    keyEditWindow.info:setText(tr('Press the keys, then click "Ok" to assign them. "Clear" removes the hotkey.'))
     keyEditWindow.alone:setVisible(false)
 
     connect(keyEditWindow, {
@@ -719,7 +1104,6 @@ function init_binds()
     panels.keybindsPanel.presets.copy.onClick = copyPreset
     panels.keybindsPanel.presets.rename.onClick = renamePreset
     panels.keybindsPanel.presets.remove.onClick = removePreset
-    panels.keybindsPanel.buttons.newAction:disable()
     panels.keybindsPanel.buttons.newAction.onClick = newHotkeyAction
     panels.keybindsPanel.buttons.reset.onClick = resetActions
     panels.keybindsPanel.search.field.onTextChange = searchActions

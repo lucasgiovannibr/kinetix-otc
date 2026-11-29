@@ -46,6 +46,8 @@ local optionPanel = nil
 -- @
 -- @ variables
 local autoScreenshotDirName = "auto_screenshots"
+-- the event list has two columns, the first one with 8 rows
+local rowsInFirstColumn = 8
 local autoScreenshotDir = g_resources.getWriteDir() .. "/" .. autoScreenshotDirName
 
 -- @
@@ -67,10 +69,22 @@ function screenshot_onGameStart()
         return
     end
 
-    for _, screenshotEvent in ipairs(AutoScreenshotEvents) do
-        local label = g_ui.createWidget("ScreenshotType", optionPanel.allCheckBox)
+    local list = optionPanel:recursiveGetChildById("allCheckBox")
+    for index, screenshotEvent in ipairs(AutoScreenshotEvents) do
+        local label = g_ui.createWidget("ScreenshotType", list)
+        local column = index <= rowsInFirstColumn and 0 or 1
+        local row = index - 1 - column * rowsInFirstColumn
+        label:addAnchor(AnchorTop, "parent", AnchorTop)
+        label:addAnchor(AnchorLeft, "parent", AnchorLeft)
+        label:setMarginTop(row * 18)
+        label:setMarginLeft(19 + column * 242)
+
         local settingKey = screenshotEvent.label:gsub("%s+", "")
-        local settings = g_settings.getBoolean(settingKey) or screenshotEvent.enableDefault
+        -- "stored or default" would turn an unchecked default-on event back on
+        local settings = screenshotEvent.enableDefault
+        if g_settings.exists(settingKey) then
+            settings = g_settings.getBoolean(settingKey)
+        end
         label.text:setText(screenshotEvent.label)
         label.enabled:setChecked(settings)
         label.enabled.eventId = screenshotEvent.id
@@ -89,7 +103,7 @@ function screenshot_onGameStart()
     })
     optionPanel:recursiveGetChildById("keepBlacklog"):disable() -- no compatibility 11/07/24
    
-    modules.client_options.addButton("Misc.", "Screenshot", optionPanel)
+    modules.client_options.addButton("Misc.", "Screenshots", optionPanel)
 end
 
 function screenshot_onGameEnd()
@@ -126,7 +140,9 @@ function resetValues()
     if not optionPanel then
         return
     end
-    for _, selectedCheckBox in pairs(optionPanel.allCheckBox:getChildren()) do
+    optionPanel:recursiveGetChildById("onlyCaptureGameWindow"):setChecked(false)
+    optionPanel:recursiveGetChildById("enableScreenshots"):setChecked(false)
+    for _, selectedCheckBox in pairs(optionPanel:recursiveGetChildById("allCheckBox"):getChildren()) do
         local checkBox = selectedCheckBox:getChildById('enabled')
         if checkBox and checkBox.eventId then
             for _, screenshotEvent in ipairs(AutoScreenshotEvents) do
@@ -141,7 +157,7 @@ end
 -- LuaFormatter on
 
 function destroyOptionsModule()
-    modules.client_options.removeButton("Misc.","Screenshot")
+    modules.client_options.removeButton("Misc.", "Screenshots")
     if optionPanel and not optionPanel:isDestroyed() then
         optionPanel:destroy()
         optionPanel = nil
@@ -149,7 +165,7 @@ function destroyOptionsModule()
 end
 
 function onScreenShot(type)
-    if not optionPanel or not optionPanel.Opciones3.enableScreenshots:isChecked() then
+    if not optionPanel or not optionPanel:recursiveGetChildById("enableScreenshots"):isChecked() then
         return
     end
     local name = g_game.getLocalPlayer():getName() or "player"

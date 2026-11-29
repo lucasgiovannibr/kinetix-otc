@@ -1,237 +1,411 @@
+OptionGroup < UIWidget
+  anchors.left: parent.left
+  anchors.right: parent.right
+  image-source: /images/ui/1pixel-down-frame
+  image-border: 1
+
+OptionGroupTitle < Label
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 5
+  margin-left: 7
+  font: Verdana Bold-11px
+  color: #dfdfdf
+  text-auto-resize: true
+
+OptionText < Label
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-auto-resize: true
+
+OptionInfo < UIWidget
+  size: 12 12
+  anchors.right: parent.right
+  margin-right: 6
+  image-source: /images/icons/show_gui_help_grey
+
+OptionRow < UIWidget
+  height: 18
+  anchors.left: parent.left
+  anchors.right: parent.right
+
+UnavailableCheckBox < QtCheckBox
+  font: Verdana Bold-11px
+  color: #707070
+  enabled: false
+
+UnavailableRadio < CheckBoxCircle
+  font: Verdana Bold-11px
+  color: #707070
+  enabled: false
+  width: 112
+  text-offset: 18 -1
+
+OptionInlineCheckBox < QtCheckBox
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  $disabled:
+    color: #707070
+  @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
+
+MouseHelpRow < UIWidget
+  height: 14
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.top: prev.bottom
+
+  Label
+    id: action
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    font: Verdana Bold-11px
+    color: #909090
+    text-auto-resize: true
+
+  Label
+    id: binding
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 133
+    font: Verdana Bold-11px
+    color: #dfdfdf
+    text-auto-resize: true
+
 UIWidget
   anchors.fill: parent
   visible: false
 
-  UIScrollArea
-    id: generalScrollArea
-    anchors.left: parent.left
-    anchors.right: generalScrollBar.left
+  OptionGroup
+    id: mouseGroup
     anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    vertical-scrollbar: generalScrollBar
+    height: 148
 
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
+    OptionGroupTitle
+      !text: tr('Mouse')
+
+    OptionText
+      id: presetLabel
       anchors.top: parent.top
-      height: 22
+      anchors.left: parent.left
+      margin-top: 27
+      margin-left: 6
+      !text: tr('Preset:')
 
-      OptionCheckBoxMarked
-        id: showPing
-        !text: tr('Show connection ping')
-        !tooltip: tr('Display connection speed to the server (milliseconds)')
+    QtComboBox
+      id: mouseControlMode
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 23
+      margin-left: 60
+      width: 170
+      mouse-scroll: false
 
-    SmallReversedQtPanel
+    QtComboBox
+      id: lootControlMode
+      anchors.top: prev.top
+      anchors.left: prev.right
+      margin-left: 5
+      width: 170
+      mouse-scroll: false
+      visible: false
+
+    UIWidget
+      id: mouseHelp
+      anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      anchors.top: prev.bottom
-      height: 32
-      margin-top: 7
+      margin-top: 47
+      margin-left: 5
+      margin-right: 5
+      height: 74
+      image-source: /images/ui/1pixel-down-frame
+      image-border: 1
 
-      $mobile:
-        height: 0
-        margin-top: 0
-        visible: false
-
-      Label
-        id: mouseControlLabel
+      UIWidget
+        id: top
+        anchors.top: parent.top
         anchors.left: parent.left
-        margin-left: 18
-        color: #c0c0c0ff
+        height: 2
+        width: 1
+
+      MouseHelpRow
+        id: walk
+      MouseHelpRow
+        id: look
+      MouseHelpRow
+        id: use
+      MouseHelpRow
+        id: menu
+      MouseHelpRow
+        id: loot
+
+    OptionInlineCheckBox
+      id: holdCtrlStack
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      margin-bottom: 8
+      margin-left: 5
+      width: 250
+      !text: tr('Hold Ctrl to Drag Whole Stacks')
+      @onCheckChange: modules.client_options.setOption('moveStack', not self:isChecked())
+
+    OptionInfo
+      anchors.verticalCenter: holdCtrlStack.verticalCenter
+      !tooltip: tr('Checked: hold Ctrl while dragging to move the whole stack.\nUnchecked: the whole stack moves, hold Ctrl to choose the amount.\nShift always moves a single item.')
+
+  OptionGroup
+    id: keyboardGroup
+    anchors.top: mouseGroup.bottom
+    margin-top: 3
+    height: 65
+
+    OptionGroupTitle
+      !text: tr('Keyboard')
+
+    OptionInlineCheckBox
+      id: useDefaultKeyDelay
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 22
+      margin-left: 5
+      width: 300
+      !text: tr('Use Default Keyboard Delay (200 ms)')
+
+    OptionInfo
+      anchors.verticalCenter: useDefaultKeyDelay.verticalCenter
+      !tooltip: tr('How long a walk or turn key must be held before it starts repeating.')
+
+    OptionText
+      id: keyboardDelay
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 43
+      height: 14
+      text-auto-resize: false
+      text-align: left
+      text-offset: 23 0
+      !text: tr('Keyboard Delay: %d ms', 200)
+      // orange while a custom delay is in use, grey while the default is on
+      color: #ff9854
+      $disabled:
+        color: #707070
+      // read by UIScrollBar:onSetup of the child bar (do not override onSetup there)
+      &minimumScrollValue: 50
+      &maximumScrollValue: 500
+
+      HorizontalQtScrollBar
+        id: valueBar
+        anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        text-align: left
-        !text: tr('Mouse Control:')
+        margin-right: 23
+        width: 222
+        slider-size: 27
+        @onValueChange: modules.client_options.setOption('keyboardDelay', self:getValue())
 
-      QtComboBox
-        id: mouseControlMode
-        width: 120
-        margin-left: 10
-        anchors.verticalCenter: prev.verticalCenter
-        anchors.left: prev.right
-        mouse-scroll: false
-        !tooltip: tr('Regular Controls: Right-click opens menu, use Ctrl+Click for direct item use\nClassic Controls: Right-click for direct use\nLeft Smart-Click: Left-click for direct item use, look at non-walkable objects, or walk to walkable objects. Right-click opens menu')
+  OptionGroup
+    id: movementGroup
+    anchors.top: keyboardGroup.bottom
+    margin-top: 3
+    height: 60
 
-        $mobile:
-          visible: false
+    OptionGroupTitle
+      !text: tr('Movement')
 
-      QtComboBox
-        id: lootControlMode
-        width: 120
-        margin-left: 10
-        anchors.verticalCenter: prev.verticalCenter
-        anchors.left: prev.right
-        mouse-scroll: false
-        !tooltip: tr('Choose how to loot items when using Classic Controls\nLoot: Right - Use right-click to quickloot AND open containers/corpses\nLoot: SHIFT+Right - Use SHIFT+right-click for quick looting (right-click maintains normal use/open behavior)\nLoot: Left - Use left-click for quick looting only (right-click maintains normal use/open behavior)')
-        visible: false
-
-    SmallReversedQtPanel
+    OptionText
+      id: rotateLabel
+      anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
+      margin-top: 24
+      margin-left: 6
+      !text: tr('Hold to Rotate:')
 
-      OptionCheckBox
-        id: autoChaseOverride
-        !text: tr('Allow auto chase override')
-
-    SmallReversedQtPanel
+    OptionInlineCheckBox
+      id: rotateWithCtrl
+      anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
+      margin-top: 23
+      margin-left: 112
+      width: 48
+      !text: tr('Ctrl')
 
-      OptionCheckBox
-        id: talkOnRightClick
-        !text: tr('Right-click talk to NPC')
+    OptionInlineCheckBox
+      id: rotateWithShift
+      anchors.top: prev.top
+      anchors.left: prev.right
+      margin-left: 6
+      width: 52
+      !text: tr('Shift')
 
-    SmallReversedQtPanel
+    OptionInlineCheckBox
+      id: rotateWithAlt
+      anchors.top: prev.top
+      anchors.left: prev.right
+      margin-left: 6
+      width: 44
+      !text: tr('Alt')
+
+    OptionInfo
+      anchors.verticalCenter: rotateWithCtrl.verticalCenter
+      !tooltip: tr('Keys that, held together with the arrow keys, turn your character without walking.')
+
+    QtCheckBox
+      id: turnToMovement
+      anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
+      margin-top: 42
+      margin-left: 5
+      width: 340
+      enabled: false
+      font: Verdana Bold-11px
+      color: #707070
+      !text: tr('Always turn towards the direction of movement')
 
-      OptionCheckBoxMarked
+    OptionInfo
+      anchors.verticalCenter: turnToMovement.verticalCenter
+      !tooltip: tr('Not available yet.')
+
+  OptionGroup
+    id: delayGroup
+    anchors.top: movementGroup.bottom
+    margin-top: 3
+    height: 102
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      OptionInlineCheckBox
         id: returnDisablesChat
-        !text: tr('Enter to disable chat')
-        !tooltip: tr('Enables disabling chat and enabling WASD when pressed Enter.')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Enter to Disable Chat')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Pressing Enter disables the chat and enables WASD.')
+    OptionRow
       anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBox
-        id: moveStack
-        !text: tr('Move stacks directly')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBoxMarked
-        id: smartWalk
-        !text: tr('Enable smart walking')
-        !tooltip: tr('Will detect when to use diagonal step based on the\nkeys you are pressing')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBox
-        id: openMaximized
-        !text: tr('Open containers maximized')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBox
-        id: displayText
-        !text: tr('Display text messages')
-
-    SmallReversedQtPanel
-      id: hotkeyDelay_label
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionScaleScroll
+      height: 20
+      OptionText
         id: hotkeyDelay
-        !text: tr('Hotkey delay: 30ms')
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Hotkey Delay: 70 ms'
+        $disabled:
+          color: #707070
         &minimumScrollValue: 30
         &maximumScrollValue: 250
-        &scrollSize: 21
-        @onSetup: |
-          local value = modules.client_options.getOption('hotkeyDelay')
-          self:setText(tr('Hotkey delay: %dms', value))
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 222
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
       anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionScaleScroll
+      height: 20
+      OptionText
         id: walkTurnDelay
-        !text: tr('Walk delay after turn: 50ms')
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Walk delay after turn: 100 ms'
+        $disabled:
+          color: #707070
         &minimumScrollValue: 10
         &maximumScrollValue: 500
-        &scrollSize: 21
-        @onSetup: |
-          local value = modules.client_options.getOption('walkTurnDelay')
-          self:setText(tr('Walk delay after turn: %dms', value))
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 222
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
       anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionScaleScroll
+      height: 20
+      OptionText
         id: walkTeleportDelay
-        !text: tr('Walk delay after teleport: 200ms')
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Walk delay after teleport: 50 ms'
+        $disabled:
+          color: #707070
         &minimumScrollValue: 50
         &maximumScrollValue: 500
-        &scrollSize: 21
-        @onSetup: |
-          local value = modules.client_options.getOption('walkTeleportDelay')
-          self:setText(tr('Walk delay after turn: %dms', value))
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 222
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
       anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionScaleScroll
+      height: 20
+      OptionText
         id: walkStairsDelay
-        !text: tr('Walk delay after floor change: 200ms')
-        anchors.fill: parent
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Walk delay after floor change: 50 ms'
+        $disabled:
+          color: #707070
         &minimumScrollValue: 50
         &maximumScrollValue: 500
-        &scrollSize: 21
-        @onSetup: |
-          local value = modules.client_options.getOption('walkStairsDelay')
-          self:setText(tr('Walk delay after turn: %dms', value))
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 222
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
 
-    QtButton
-      id: hotkeysButton
-      !text: tr('Hotkeys Manager')
-      @onClick: modules.game_hotkeys.show()
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      margin-top: 12
-
-      size: 120 20
-
-  VerticalScrollBar
-    id: generalScrollBar
-    anchors.top: parent.top
+  QtButton
+    id: hotkeysButton
+    anchors.left: parent.left
     anchors.bottom: parent.bottom
+    margin-left: 8
+    margin-bottom: 2
+    size: 110 20
+    !text: tr('Hotkeys Manager')
+    @onClick: modules.game_hotkeys.show()
+
+  QtButton
+    id: resetButton
     anchors.right: parent.right
-    step: 14
-    pixels-scroll: true
-    $!mobile:
-      visible: false
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 2
+    size: 68 20
+    !text: tr('Reset')
+    @onClick: modules.client_options.resetControls()

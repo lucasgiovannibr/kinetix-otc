@@ -1,40 +1,52 @@
 MainWindow
-  size: 400 225
+  size: 430 200
+  font: Verdana Bold-11px
+  color: #909090
+  text-offset: 0 2
+  padding-top: 28
+  padding-left: 14
+  padding-right: 14
+  padding-bottom: 8
   layout:
     type: verticalBox
-    spacing: 10
+    spacing: 9
     fit-children: true
-  
+
   Label
-    font: verdana-11px-monochrome
+    id: mode
+    height: 14
+    font: Verdana Bold-11px
     text-align: center
     color: #c0c0c0
-    text: Mode: "Chat On"
-  
-  FlatPanel
+    !text: tr('Mode: "%s"', 'Chat On')
+
+  Panel
     id: keyCombo
     height: 33
-    font: verdana-11px-monochrome
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    font: Verdana Bold-11px
     text-align: center
     color: #c0c0c0
-  
+
   Label
     id: info
-    font: verdana-11px-monochrome
+    font: Verdana Bold-11px
     color: #c0c0c0
     text-wrap: true
     text-auto-resize: true
-  
+
   Label
     id: alone
-    font: verdana-11px-monochrome
+    font: Verdana Bold-11px
     color: #c0c0c0
     !text: tr("This action must be bound to a single key.")
     visible: false
-  
+
   Label
     id: used
-    font: verdana-11px-monochrome
+    height: 14
+    font: Verdana Bold-11px
     text-align: center
     color: #f75f5f
     !text: tr("This hotkey is already in use.")
@@ -48,19 +60,19 @@ MainWindow
     layout:
       type: horizontalBox
       align-right: true
-      spacing: -5
-    
-    SmallButton
-      id: ok
-      width: 40
-      !text: tr("Ok")
-    
-    SmallButton
-      id: clear
-      width: 45
-      !text: tr("Clear")
-    SmallButton
-      id: cancel
-      width: 45
-      !text: tr("Cancel")
+      spacing: 4
 
+    QtButton
+      id: ok
+      size: 45 20
+      !text: tr("Ok")
+
+    QtButton
+      id: clear
+      size: 45 20
+      !text: tr("Clear")
+
+    QtButton
+      id: cancel
+      size: 45 20
+      !text: tr("Close")

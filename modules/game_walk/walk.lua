@@ -22,11 +22,21 @@ local keys = {
 }
 
 local turnKeys = {
-    { "Control+Up",    North },
-    { "Control+Right", East },
-    { "Control+Down",  South },
-    { "Control+Left",  West },
+    { "Up",    North },
+    { "Right", East },
+    { "Down",  South },
+    { "Left",  West },
 }
+
+-- client option -> modifier that, held with an arrow key, turns the character
+local turnModifiers = {
+    { "rotateWithCtrl",  "Control" },
+    { "rotateWithShift", "Shift" },
+    { "rotateWithAlt",   "Alt" },
+}
+
+local DEFAULT_KEY_DELAY = 200
+local boundTurnKeys = {}
 
 WalkController = Controller:new()
 
@@ -197,17 +207,41 @@ local function turn(dir, repeated)
     end
 end
 
+local function unbindTurnKeys()
+    for _, key in ipairs(boundTurnKeys) do unbindTurnKey(key) end
+    boundTurnKeys = {}
+end
+
+--- Applies the keyboard options (repeat delay and rotate modifiers).
+function applyKeyboardSettings()
+    local options = modules.client_options
+    local delay = DEFAULT_KEY_DELAY
+    if not options.getOption('useDefaultKeyDelay') then
+        delay = options.getOption('keyboardDelay')
+    end
+    modules.game_interface.getRootPanel():setAutoRepeatDelay(delay)
+
+    unbindTurnKeys()
+    for _, modifier in ipairs(turnModifiers) do
+        if options.getOption(modifier[1]) then
+            for _, keyDir in ipairs(turnKeys) do
+                local key = modifier[2] .. "+" .. keyDir[1]
+                bindTurnKey(key, keyDir[2])
+                table.insert(boundTurnKeys, key)
+            end
+        end
+    end
+end
+
 --- Binds movement keys to their respective directions.
 local function bindKeys()
-    modules.game_interface.getRootPanel():setAutoRepeatDelay(200)
-
     for _, keyDir in ipairs(keys) do bindWalkKey(keyDir[1], keyDir[2]) end
-    for _, keyDir in ipairs(turnKeys) do bindTurnKey(keyDir[1], keyDir[2]) end
+    applyKeyboardSettings()
 end
 
 local function unbindKeys()
     for _, keyDir in ipairs(keys) do unbindWalkKey(keyDir[1]) end
-    for _, keyDir in ipairs(turnKeys) do unbindTurnKey(keyDir[1]) end
+    unbindTurnKeys()
 end
 
 --- Handles player teleportation events.

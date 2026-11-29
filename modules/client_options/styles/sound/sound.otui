@@ -2,136 +2,228 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  Label
-    id: soundDeviceLabel
-    !text: 'Sound Device'
-    anchors.left: parent.left
-    margin-left: 2
-    color: #c0c0c0ff
+  OptionGroup
+    id: deviceGroup
     anchors.top: parent.top
-
-  QtComboBox
-    id: soundDevice
-    width: 280
-    anchors.verticalCenter: soundDeviceLabel.verticalCenter
-    anchors.right: parent.right
-    margin-right: 1
-    margin-top: 2
-    mouse-scroll: false
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-
-    OptionScaleScroll
-      id: soundMaster
-      anchors.left: parent.left
-      anchors.right: parent.right
-      &minimumScrollValue: 1
-      &maximumScrollValue: 100
-      &scrollSize: 21
-      margin-left: -15
-      @onSetup: |
-        local value = modules.client_options.getOption('soundMaster')
-        self:setText(tr('Master Volume: %d %%', value))
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 44
-
-    OptionScaleScroll
-      id: soundMusic
+    height: 26
+    padding: 2
+    OptionRow
       anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      &minimumScrollValue: 1
-      &maximumScrollValue: 100
-      &scrollSize: 21
-      margin-left: -15
-      @onSetup: |
-        local value = modules.client_options.getOption('soundMusic')
-        self:setText(tr('Music Volume: %d %%', value))
+      height: 22
+      OptionText
+        id: soundDeviceLabel
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        !text: tr('Sound Device')
+      QtComboBox
+        id: soundDevice
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 22
+        width: 280
+        mouse-scroll: false
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Output device used by the client.')
 
-    OptionCheckBox
-      id: soundAnthem
-      !text: tr('Anthem')
-      margin-top: 5
+  OptionGroup
+    id: volumeGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 62
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      height: 20
+      OptionText
+        id: soundMaster
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Master Volume: 25 %'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Volume of every sound.')
+    OptionRow
       anchors.top: prev.bottom
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 25
-    OptionScaleScroll
-      id: soundAmbience
-      margin-top: 2
-      anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      &minimumScrollValue: 1
-      &maximumScrollValue: 100
-      &scrollSize: 21
-      margin-left: -15
-      @onSetup: |
-        local value = modules.client_options.getOption('soundAmbience')
-        self:setText(tr('Ambience Volume: %d %%', value))
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 55
-
-    OptionScaleScroll
-      id: soundItems
-      margin-top: 1
-      anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      &minimumScrollValue: 1
-      &maximumScrollValue: 100
-      &scrollSize: 21
-      margin-left: -15
-      @onSetup: |
-        local value = modules.client_options.getOption('soundItems')
-        self:setText(tr('Item Volume: %d %%', value))
-
-    OptionCheckBox
-      id: soundFoodAndBeverages
-      !text: tr('Food and Beverages')
+      height: 20
+      OptionText
+        id: soundMusic
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Music Volume: 100 %'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Volume of the music.')
+    OptionRow
       anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: soundAnthem
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Login Screen Music')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Music of the login screen.')
 
-    OptionCheckBox
-      id: soundMoveItem
-      !text: tr('Move Item')
-      anchors.top: prev.bottom
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
+  OptionGroup
+    id: otherGroup
     anchors.top: prev.bottom
-    margin-top: 7
-    height: 33
-
-    OptionScaleScroll
-      id: soundEventVolume
-      margin-top: 5
+    margin-top: 3
+    height: 100
+    padding: 2
+    OptionRow
       anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      &minimumScrollValue: 1
-      &maximumScrollValue: 100
-      &scrollSize: 21
-      margin-left: -15
-      @onSetup: |
-        local value = modules.client_options.getOption('soundEventVolume')
-        self:setText(tr('Event Volume: %d %%', value))
+      height: 20
+      OptionText
+        id: soundAmbience
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Ambience Volume: 100 %'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Volume of ambience sounds.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+      OptionText
+        id: soundItems
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Item Volume: 100 %'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: soundFoodAndBeverages
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Food and Beverages')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Sounds of eating and drinking.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: soundMoveItem
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Move Item')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Sound when moving items.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+      OptionText
+        id: soundEventVolume
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Event Volume: 100 %'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+
+  QtButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 2
+    size: 67 20
+    !text: tr('Reset')
+    @onClick: modules.client_options.resetOptions({ 'soundMaster', 'soundMusic', 'soundAnthem', 'soundAmbience', 'soundItems', 'soundFoodAndBeverages', 'soundMoveItem', 'soundEventVolume' })

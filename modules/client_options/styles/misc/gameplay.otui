@@ -1,0 +1,119 @@
+UIWidget
+  anchors.fill: parent
+  visible: false
+
+  OptionGroup
+    id: walkGroup
+    anchors.top: parent.top
+    height: 58
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      OptionInlineCheckBox
+        id: smartWalk
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Smart Walk')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Uses diagonal steps based on the keys you are pressing.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Dash Walk')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: autoChaseOverride
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Stop Chasing When Moving')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Stops chasing the target when you walk.')
+
+  OptionGroup
+    id: lootGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 58
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Quick Loot All Corpses')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Allow All to Inspect Me')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Spell Preview Tooltips')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+
+  OptionGroup
+    id: storeGroup
+    anchors.top: lootGroup.bottom
+    margin-top: 3
+    height: 22
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      OptionInlineCheckBox
+        id: confirmStorePurchases
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Confirm Store Purchases')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Asks for confirmation before buying in the Store.')
+
+  QtButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 2
+    size: 67 20
+    !text: tr('Reset')
+    @onClick: modules.client_options.resetOptions({ 'smartWalk', 'autoChaseOverride', 'confirmStorePurchases' })

@@ -707,6 +707,27 @@ function Keybind.isKeyComboUsed(keyCombo, category, action, chatMode)
   return false
 end
 
+-- writes the hotkeys of a preset/chat mode (only plain data, never the bound callbacks)
+local function saveHotkeys(chatMode)
+  local node = {}
+  for id, hotkey in ipairs(Keybind.hotkeys[chatMode][Keybind.currentPreset] or {}) do
+    node[id] = {
+      hotkeyId = id,
+      action = hotkey.action,
+      data = hotkey.data,
+      primary = hotkey.primary or "",
+      secondary = hotkey.secondary or ""
+    }
+  end
+
+  local config = Keybind.configs.hotkeys[Keybind.currentPreset]
+  config:remove(chatMode)
+  if #node > 0 then
+    config:setNode(chatMode, node)
+  end
+  config:save()
+end
+
 function Keybind.newHotkey(action, data, primary, secondary, chatMode)
   if not chatMode then
     chatMode = Keybind.chatMode
@@ -727,8 +748,7 @@ function Keybind.newHotkey(action, data, primary, secondary, chatMode)
 
   local hotkeyId = #Keybind.hotkeys[chatMode][Keybind.currentPreset]
   hotkey.hotkeyId = hotkeyId
-  Keybind.configs.hotkeys[Keybind.currentPreset]:setNode(chatMode, Keybind.hotkeys[chatMode][Keybind.currentPreset])
-  Keybind.configs.hotkeys[Keybind.currentPreset]:save()
+  saveHotkeys(chatMode)
 
   Keybind.bindHotkey(hotkeyId, chatMode)
 end
@@ -738,22 +758,26 @@ function Keybind.removeHotkey(hotkeyId, chatMode)
     chatMode = Keybind.chatMode
   end
 
-  if not Keybind.hotkeys[chatMode][Keybind.currentPreset] then
+  local list = Keybind.hotkeys[chatMode][Keybind.currentPreset]
+  if not list or not list[hotkeyId] then
     return
   end
 
-  Keybind.unbindHotkey(hotkeyId, chatMode)
-
-  table.remove(Keybind.hotkeys[chatMode][Keybind.currentPreset], hotkeyId)
-
-  Keybind.configs.hotkeys[Keybind.currentPreset]:clear()
-
-  for id, hotkey in ipairs(Keybind.hotkeys[chatMode][Keybind.currentPreset]) do
-    hotkey.hotkeyId = id
-    Keybind.configs.hotkeys[Keybind.currentPreset]:setNode(id, hotkey)
+  -- callbacks capture the id, so every hotkey is rebound after the list shifts
+  for _, hotkey in ipairs(list) do
+    Keybind.unbindHotkey(hotkey.hotkeyId, chatMode)
   end
 
-  Keybind.configs.hotkeys[Keybind.currentPreset]:save()
+  table.remove(list, hotkeyId)
+  for id, hotkey in ipairs(list) do
+    hotkey.hotkeyId = id
+    hotkey.callback = nil
+  end
+  saveHotkeys(chatMode)
+
+  for _, hotkey in ipairs(list) do
+    Keybind.bindHotkey(hotkey.hotkeyId, chatMode)
+  end
 end
 
 function Keybind.editHotkey(hotkeyId, action, data, chatMode)
@@ -766,8 +790,7 @@ function Keybind.editHotkey(hotkeyId, action, data, chatMode)
   local hotkey = Keybind.hotkeys[chatMode][Keybind.currentPreset][hotkeyId]
   hotkey.action = action
   hotkey.data = data
-  Keybind.configs.hotkeys[Keybind.currentPreset]:setNode(chatMode, Keybind.hotkeys[chatMode][Keybind.currentPreset])
-  Keybind.configs.hotkeys[Keybind.currentPreset]:save()
+  saveHotkeys(chatMode)
 
   Keybind.bindHotkey(hotkeyId, chatMode)
 end
@@ -794,8 +817,7 @@ function Keybind.editHotkeyKeys(hotkeyId, primary, secondary, chatMode)
   end
   hotkey.primary = primary or ""
   hotkey.secondary = secondary or ""
-  Keybind.configs.hotkeys[Keybind.currentPreset]:setNode(chatMode, Keybind.hotkeys[chatMode][Keybind.currentPreset])
-  Keybind.configs.hotkeys[Keybind.currentPreset]:save()
+  saveHotkeys(chatMode)
 
   Keybind.bindHotkey(hotkeyId, chatMode)
 end
@@ -805,8 +827,8 @@ function Keybind.removeAllHotkeys(chatMode)
     chatMode = Keybind.chatMode
   end
 
-  for _, hotkey in ipairs(Keybind.hotkeys[chatMode][Keybind.currentPreset]) do
-    Keybind.unbindHotkey(hotkey.hotkeyId)
+  for _, hotkey in ipairs(Keybind.hotkeys[chatMode][Keybind.currentPreset] or {}) do
+    Keybind.unbindHotkey(hotkey.hotkeyId, chatMode)
   end
 
   Keybind.hotkeys[chatMode][Keybind.currentPreset] = {}
@@ -996,7 +1018,7 @@ function Keybind.unbindHotkey(hotkeyId, chatMode)
 
   local hotkey = Keybind.hotkeys[chatMode][Keybind.currentPreset][hotkeyId]
 
-  if not hotkey then
+  if not hotkey or not hotkey.callback then
     return
   end
 

@@ -1,179 +1,261 @@
 UIWidget
   anchors.fill: parent
   visible: false
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
+
+  OptionGroup
+    id: mouseGroup
     anchors.top: parent.top
-    height: 22
-
-    OptionCheckBox
-      id: enableHighlightMouseTarget
-      !text: tr('Highlight mouse target')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: parent.top
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-
-    OptionCheckBox
-      id: nativeCursor
-      !text: tr('Use Native Mouse Cursor')	 
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: parent.top
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-
-    OptionCheckBoxMarked
-      id: showAnimatedCursor
-      !text: tr('Show Animated Mouse Cursor')	  	  
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-
-    OptionCheckBox
-      id: showDragIcon
-      !text: tr('Show item icon while dragging')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-
-    $mobile:
-      height: 0
-      margin-top: 0
-      visible: false
-  
-    OptionCheckBox
-      id: showLeftPanel
-      !text: tr('Show left panel')
-
-      $mobile:
-        visible: false
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: showRightExtraPanel
-      !text: tr('Show an extra right panel')
-      
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    height: 22
-    margin-top: 5
-
-    OptionCheckBoxMarked
-      id: showSpellGroupCooldowns
-      !text: tr('Show spell group cooldowns')
-      !tooltip: tr('Can be enabled only in version 8.7x or higher')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    height: 22
-    margin-top: 5
-
-    OptionCheckBoxMarked
-      id: showInfoBanner
-      !text: tr('Show Info Banner')
-      !tooltip: tr('Tick this box to display an info banner for certain in-game events.')
-
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 32
-  
-    Label
-      !text: 'Crosshair:'
-      anchors.left: parent.left
-      margin-left: 18
-      color: #c0c0c0ff
-      anchors.verticalCenter: parent.verticalCenter
-
-    QtComboBox
-      id: crosshair
-      width: 120
-      margin-left: 10
-      anchors.verticalCenter: prev.verticalCenter
-      anchors.left: prev.right
-      mouse-scroll: false
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 86
-
-    Label
-      !text: 'Colourise Loot Value: '
-      anchors.left: parent.left
+    height: 136
+    padding: 2
+    OptionRow
       anchors.top: parent.top
-      margin-left: 10
-      margin-top: -25
-      color: #c0c0c0ff
-      anchors.verticalCenter: parent.verticalCenter
-
-    QtComboBox
-      id: frames
-      width: 120
-      margin-left: 10
-      anchors.verticalCenter: prev.verticalCenter
-      anchors.left: prev.right
-      mouse-scroll: false
-
-      
-    UIWidget
-      id: toolTipWidget
-      image-source: /images/icons/show_gui_help_grey
-      size: 12 12  
-      anchors.right: parent.right
-      margin-right: 3
-      !tooltip: tr('If you select Frames or Corners, your loot will be marked with \ndifferent colours in loot messages, containers and the Bestiary.\n\nThe colour depends on the loot value, which can be determined in\n the Items Cyclopedia, either using the NPC buy value, the average\n Market price or your own preferred value.')
-      
-    OptionCheckBoxMarked
-      id: showExpiryInInvetory
-      anchors.top: frames.bottom
-      margin-top: 5
-      !text: tr('Show Expiry In Inventory')
-      !tooltip: tr('Check this box to see how much time or how many charges are left \non your equipped items')
-
-    OptionCheckBoxMarked
-      id: showExpiryInContainers
+      OptionInlineCheckBox
+        id: enableHighlightMouseTarget
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Highlight Mouse Target')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Highlights what is under the mouse cursor.')
+    OptionRow
       anchors.top: prev.bottom
-      margin-top: 5
-      !text: tr('Show Expiry In Containers')
-      !tooltip: tr('Check this box to see how mmuch time or how many charges the \nitems in your open containers have left')
-
-    OptionCheckBoxMarked
-      id: showExpiryOnUnusedItems
+      OptionInlineCheckBox
+        id: nativeCursor
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Use Native Mouse Cursor')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Uses the cursor of your operating system.')
+    OptionRow
       anchors.top: prev.bottom
-      margin-top: 5
-      !text: tr('Show Expiry On Unused Items')
-      !tooltip: tr('Check this box to see how much time or how many charges are left\n on items that have not been used yet')
-      enabled: false
+      OptionInlineCheckBox
+        id: showSpellGroupCooldowns
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Cooldown Bar')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows the spell group cooldowns (client 8.7 or higher).')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Link Copy Warning')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showAnimatedCursor
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Animated Mouse Cursor')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Animated cursors over the map.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showDragIcon
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Item Icon While Dragging')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows the item following the cursor.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 24
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 4
+        !text: tr('Crosshair:')
+      QtComboBox
+        id: crosshair
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 150
+        width: 150
+        mouse-scroll: false
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Cursor shown over the map tile.')
+
+  OptionGroup
+    id: panelGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 94
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Right Horizontal Panel')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Left Horizontal Panel')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showLeftPanel
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Left Panel')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Side panel on the left.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showRightExtraPanel
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show an Extra Right Panel')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Second side panel on the right.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: openMaximized
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Open Containers Maximized')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('New containers open with their full height.')
+    OptionRow
+      anchors.top: prev.bottom
+      $!mobile:
+        height: 0
+        visible: false
+      OptionInlineCheckBox
+        id: rightJoystick
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Joystick in Right Panel')
+
+  OptionGroup
+    id: lootGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 82
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      height: 24
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 4
+        !text: tr('Colour Loot by Value:')
+      QtComboBox
+        id: frames
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 150
+        width: 150
+        mouse-scroll: false
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('If you select Frames or Corners, your loot will be marked with\ndifferent colours in loot messages, containers and the Bestiary.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showExpiryInInvetory
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Expiry Time in Inventory')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('See how much time or how many charges are left on your equipped items.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showExpiryInContainers
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Expiry Time in Containers')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('See how much time or how many charges the items in open containers have left.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showExpiryOnUnusedItems
+        enabled: false
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Expiry Time on Unused Items')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('See the time or charges of items that have not been used yet.')
+
+  QtButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 2
+    size: 67 20
+    !text: tr('Reset')
+    @onClick: modules.client_options.resetOptions({ 'enableHighlightMouseTarget', 'nativeCursor', 'showSpellGroupCooldowns', 'framesRarity', 'showExpiryInInvetory', 'showExpiryInContainers', 'showAnimatedCursor', 'showDragIcon', 'crosshair', 'showLeftPanel', 'showRightExtraPanel', 'openMaximized' })

@@ -2,112 +2,331 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  Label
-    !text: 'Antialiasing Mode:'
-    anchors.left: parent.left
-    margin-left: 18
-    color: #c0c0c0ff
+  OptionGroup
+    id: engineGroup
     anchors.top: parent.top
-
-  QtComboBox
-    id: antialiasingMode
-    width: 180
-    margin-left: 10
-    anchors.verticalCenter: prev.verticalCenter
-    anchors.left: prev.right
-    mouse-scroll: false
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBoxMarked
-      id: fullscreen
-      !text: 'Full Screen Mode'
-      !tooltip: 'Ctrl+Shift+F'
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 5
-    height:55
-    
-    OptionCheckBoxMarked
-      id: vsync
-      !text: tr('V-Sync')
-      !tooltip: tr('Limits your fps based on monitor refresh rate')
-
-  
-    OptionCheckBoxMarked
-      id: showFps
-      !tooltip: tr('Show frame rate')
-      !text: tr('Show frame rate')
+    height: 52
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      height: 24
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 4
+        !text: tr('Graphics Engine:')
+      QtComboBox
+        id: graphicsEngine
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 135
+        width: 150
+        mouse-scroll: false
+        enabled: false
+        @onSetup: self:addOption('OpenGL')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
       anchors.top: prev.bottom
+      height: 24
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 4
+        !text: tr('Smoothing:')
+      QtComboBox
+        id: antialiasingMode
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 135
+        width: 150
+        mouse-scroll: false
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Antialiasing of the game window.')
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 296
+        width: 90
+        !text: tr('HD Mode')
 
-    OptionScaleScroll
-      id: backgroundFrameRate
-      !text: tr('Game framerate limit: %s', 'max')
+  OptionGroup
+    id: screenGroup
+    anchors.top: prev.bottom
+    margin-top: 3
+    height: 76
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      OptionInlineCheckBox
+        id: fullscreen
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Full Screen Mode')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Ctrl+Shift+F')
+    OptionRow
       anchors.top: prev.bottom
-      margin-top: 5
-      &minimumScrollValue: 1
-      &maximumScrollValue: 501
-      &scrollSize: 21
-      @onSetup: |
-        local value = modules.client_options.getOption('backgroundFrameRate')
-        local text = value
-        if value <= 0 or value >= 501 then
-          text = 'max'
-        end
+      UnavailableCheckBox
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Scale Only by Whole Multiples')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Not available yet.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: dontStretchShrink
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Don\'t Stretch/Shrink Game Window')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Keeps the game window size.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: limitVisibleDimension
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Limit Visible Dimension')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('The limit is based on your maximum range.')
 
-        self:setText(tr('Game framerate limit: %s', text))
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
+  OptionGroup
+    id: rateGroup
     anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBoxMarked
-      id: optimizeFps
-      !text: tr('Optimize FPS')
-      !tooltip: tr('Try to optimize when the frame rate is below 60. VISUAL PROBLEMS MAY OCCUR')
+    margin-top: 3
+    height: 134
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      OptionInlineCheckBox
+        id: vsync
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('V-Sync')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Limits the frame rate to the monitor refresh rate.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: noFrameLimit
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        width: 240
+        !text: tr('No Frame Rate Limit')
+        @onCheckChange: modules.client_options.setNoFrameLimit(self:isChecked())
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Draws as many frames as possible.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 22
+      OptionText
+        id: backgroundFrameRate
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 19 0
+        color: #c0c0c0
+        !text: 'Frame Rate Limit: 200'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 10
+        &maximumScrollValue: 501
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 254
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
+      anchors.top: prev.bottom
+      OptionText
+        id: currentFrameRate
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 19
+        !text: 'Current Frame Rate:'
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Frames drawn in the last second.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showFps
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Frame Rate')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Shows the frame rate on the screen.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: optimizeFps
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Optimize FPS')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Tries to optimize when below 60 fps. Visual problems may occur.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: showPing
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Show Connection Ping')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Latency to the server, in milliseconds.')
 
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
+  OptionGroup
+    id: drawingGroup
     anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBoxMarked
-      id: forceEffectOptimization
-      !text: tr('Force Effect Optimization')
-      !tooltip: tr('Will avoid drawing effects on certain occasions.')
+    margin-top: 3
+    height: 120
+    padding: 2
+    OptionRow
+      anchors.top: parent.top
+      height: 24
+      OptionText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 4
+        !text: tr('Floor View Mode:')
+      QtComboBox
+        id: floorViewMode
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 135
+        width: 150
+        mouse-scroll: false
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('How the floors above are shown.')
+    OptionRow
+      anchors.top: prev.bottom
+      height: 20
+      OptionText
+        id: floorFading
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 14
+        text-auto-resize: false
+        text-align: left
+        text-offset: 3 0
+        color: #c0c0c0
+        !text: 'Floor Fading: 500 ms'
+        $disabled:
+          color: #707070
+        &minimumScrollValue: 0
+        &maximumScrollValue: 1000
+        HorizontalQtScrollBar
+          id: valueBar
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 22
+          width: 160
+          slider-size: 13
+          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: drawEffectOnTop
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Draw Effect On Top')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Draws effects after the entire floor.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: floatingEffect
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Draw Floating Effects')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Draws floating effects.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: forceEffectOptimization
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Force Effect Optimization')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Avoids drawing effects on certain occasions.')
+    OptionRow
+      anchors.top: prev.bottom
+      OptionInlineCheckBox
+        id: asyncTxtLoading
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        anchors.right: parent.right
+        margin-right: 24
+        !text: tr('Async Texture Loading')
+      OptionInfo
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('Loads textures asynchronously and uses less memory.')
 
-  SmallReversedQtPanel
-    anchors.left: parent.left
+  QtButton
     anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBoxMarked
-      id: asyncTxtLoading
-      !text: tr('Async texture loading')
-      !tooltip: tr('This option makes textures load asynchronously and uses less RAM.')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-  
-    OptionCheckBox
-      id: dontStretchShrink
-      !text: 'Don\'t stretch/shrink Game Window'
+    anchors.bottom: parent.bottom
+    margin-right: 8
+    margin-bottom: 2
+    size: 67 20
+    !text: tr('Reset')
+    @onClick: modules.client_options.resetOptions({ 'antialiasingMode', 'fullscreen', 'dontStretchShrink', 'limitVisibleDimension', 'vsync', 'backgroundFrameRate', 'showFps', 'optimizeFps', 'floorViewMode', 'floorFading', 'drawEffectOnTop', 'floatingEffect', 'forceEffectOptimization', 'asyncTxtLoading', 'showPing' })

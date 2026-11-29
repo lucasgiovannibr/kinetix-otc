@@ -612,6 +612,7 @@ function setHealthCircle(value)
     end
 
     g_settings.set('healthcircle_hpcircle', not value)
+    refreshArcStates()
 end
 
 function setManaCircle(value)
@@ -627,6 +628,7 @@ function setManaCircle(value)
     end
 
     g_settings.set('healthcircle_mpcircle', not value)
+    refreshArcStates()
 end
 
 function setExpCircle(value)
@@ -643,6 +645,7 @@ function setExpCircle(value)
     end
 
     g_settings.set('healthcircle_expcircle', value)
+    refreshArcStates()
 end
 
 function setSkillCircle(value)
@@ -659,6 +662,58 @@ function setSkillCircle(value)
     end
 
     g_settings.set('healthcircle_skillcircle', value)
+    refreshArcStates()
+end
+
+local syncingArcs = false
+
+-- "Show Arcs" is on while any circle is on; the sliders only matter then
+function refreshArcStates()
+    if not optionPanel then
+        return
+    end
+
+    local any = isHealthCircle or isManaCircle or isExpCircle or isSkillCircle
+    syncingArcs = true
+    optionPanel:recursiveGetChildById('showArcsCheckBox'):setChecked(any)
+    syncingArcs = false
+    optionPanel:recursiveGetChildById('distFromCenScrollbar'):setEnabled(any)
+    optionPanel:recursiveGetChildById('opacityScrollbar'):setEnabled(any)
+    optionPanel:recursiveGetChildById('chooseSkillComboBox'):setEnabled(isSkillCircle)
+end
+
+function setShowArcs(value)
+    if syncingArcs or not healthCheckBox then
+        return
+    end
+
+    healthCheckBox:setChecked(value)
+    manaCheckBox:setChecked(value)
+    if not value then
+        experienceCheckBox:setChecked(false)
+        skillCheckBox:setChecked(false)
+    end
+end
+
+local syncingStatusBars = false
+
+function refreshStatusBarsState()
+    if not optionPanel or not chooseStatsBarDimension then
+        return
+    end
+
+    local option = chooseStatsBarDimension:getCurrentOption()
+    local visible = option ~= nil and option.data ~= 'hide'
+    syncingStatusBars = true
+    optionPanel:recursiveGetChildById('showStatusBarsCheckBox'):setChecked(visible)
+    syncingStatusBars = false
+end
+
+function setShowStatusBars(value)
+    if syncingStatusBars or not chooseStatsBarDimension then
+        return
+    end
+    chooseStatsBarDimension:setCurrentOptionByData(value and 'compact' or 'hide')
 end
 
 function setSkillType(skill)
@@ -717,8 +772,8 @@ distFromCenScrollbar = nil
 opacityScrollbar = nil
 
 function addToOptionsModule()
-    -- Add to options module
-    optionPanel = g_ui.loadUI('option_healthcircle', modules.client_options:getPanel())
+    -- the arcs and status bar settings live in Options > Interface > HUD
+    optionPanel = modules.client_options.panels.interfaceHUD
 
     -- UI values
     healthCheckBox = optionPanel:recursiveGetChildById('healthCheckBox')
@@ -764,6 +819,8 @@ function addToOptionsModule()
     manaCheckBox:setChecked(isManaCircle)
     experienceCheckBox:setChecked(isExpCircle)
     skillCheckBox:setChecked(isSkillCircle)
+    refreshArcStates()
+    refreshStatusBarsState()
 
     -- Prevent skill overwritten before initialize
     skillsLoaded = true
@@ -772,7 +829,6 @@ function addToOptionsModule()
     distFromCenScrollbar:setValue(distanceFromCenter)
     opacityScrollbar:setText(tr('Opacity') .. ': ' .. opacityCircle)
     opacityScrollbar:setValue(opacityCircle * 100)
-    modules.client_options.addButton("Interface", "HP/MP Circle", optionPanel)
 end
 
 function updateStatsBar()
@@ -789,6 +845,7 @@ function updateStatsBar()
     end
 
     modules.game_interface.updateStatsBar(dimensionOption.data, placementOption.data)
+    refreshStatusBarsState()
 end
 
 function setPlayerValues()
@@ -805,6 +862,7 @@ function setStatsBarOption(dimension, placement)
     end
     chooseStatsBarDimension:setCurrentOptionByData(dimension, true)
     chooseStatsBarPlacement:setCurrentOptionByData(placement, true)
+    refreshStatusBarsState()
 end
 
 function destroyOptionsModule()
@@ -818,6 +876,5 @@ function destroyOptionsModule()
     chooseStatsBarDimension = nil
     chooseStatsBarPlacement = nil
 
-    modules.client_options.removeButton("Interface", "HP/MP Circle")
     optionPanel = nil
 end
