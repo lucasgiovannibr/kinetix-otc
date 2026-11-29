@@ -76,6 +76,12 @@ A ordem de carregamento do jogo está em `modules/game_interface/interface.otmod
 - O servidor reenvia só o item que está na tela de resultado, nunca a lista. A janela pede de novo 700ms depois que a capacidade, o inventário ou um container aberto muda (guardar no depot ou stash); mover item do chão para um depot fechado não dispara, aí é o botão de recarregar.
 - Servidor: só disponível no piso do depósito, com espera de 500 ms entre pedidos.
 
+### VIP (`game_viplist`)
+
+A tabela `vips` de `viplist.lua` é a única fonte do que aparece: os eventos `onAddVip`, `onVipStateChange` e `onVipGroupChange` atualizam a tabela e `redraw()` refaz a lista (plana ou por grupos). Ordenação "status / type / name" é cumulativa (o último critério escolhido vale primeiro; empate fica na ordem de chegada) e é salva em `VipList` junto de "ocultar offline" e "mostrar grupos".
+
+Cores do nome: verde online, vermelho offline, laranja pendente, roxo treinando (`VipState.Training = 3`) e branco por 1 segundo logo após entrar. Menus: o do botão do cabeçalho e o da área vazia são iguais; "Add new group" aparece enquanto o servidor informar vaga para mais grupos (regra oficial: 20 VIPs e só os 3 grupos padrão na conta free; 100 VIPs e mais 5 grupos próprios na premium); "Edit/Remove group", no menu do título de um grupo criado pelo jogador. "Report Name" só avisa que não está disponível (o Canary não trata o pacote `0xF2`). Janelas: `addvip.otui` (adicionar VIP, criar e renomear grupo) e `editvip.otui` (altura `299 + 15 x grupos`; 259 sem `GameVipGroups`). O cabeçalho não tem botão de trava, e uma trava salva antes é removida.
+
 ## Mods (`mods/`)
 
 | Mod | Função | Carregado |

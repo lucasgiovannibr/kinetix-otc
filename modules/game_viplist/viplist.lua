@@ -2,33 +2,352 @@ vipWindow = nil
 vipButton = nil
 addVipWindow = nil
 editVipWindow = nil
-vipInfo = {}
-
--- @ Groups
 addGroupWindow = nil
-vipGroups = {}
-maxVipGroups = 5
-editableGroupCount = 1
--- @
 
-local globalSettings = {
-    showGrouped = false,
-    hideOfflineVips = false,
-    vipSortOrder = {}
+local STATE_COLORS = {
+    [VipState.Offline] = '#f86060',
+    [VipState.Online] = '#60f860',
+    [VipState.Pending] = '#f8a830',
+    [VipState.Training] = '#b070f8'
+}
+-- a VIP that has just logged in is white for a moment
+local JUST_LOGGED_COLOR = '#f8f8f8'
+local JUST_LOGGED_TIME = 1000
+
+local STATE_NAMES = {
+    [VipState.Offline] = 'Offline',
+    [VipState.Online] = 'Online',
+    [VipState.Pending] = 'Pending',
+    [VipState.Training] = 'Training'
+}
+-- order of "sort by status": the lower the number, the higher in the list
+local STATE_RANK = {
+    [VipState.Online] = 1,
+    [VipState.Training] = 2,
+    [VipState.Pending] = 3,
+    [VipState.Offline] = 4
 }
 
-controllerVip = Controller:new()
-function controllerVip:onInit()
+local PANEL_MENU_WIDTH = 127
+local ENTRY_MENU_WIDTH = 173
+local MAX_NAME_LENGTH = 29
+local MAX_GROUP_NAME_LENGTH = 40
+local TOOLTIP_LINE_LENGTH = 40
 
-    Keybind.new("Windows", "Show/hide VIP list", "Ctrl+P", "")
-    Keybind.bind("Windows", "Show/hide VIP list", {
-      {
+local settings = {
+    showGrouped = false,
+    hideOfflineVips = false,
+    -- most recently chosen criterion first
+    sortOrder = { 'status' }
+}
+
+-- every VIP of the list, by player id: this table is the only source of what is drawn
+local vips = {}
+local arrivals = 0
+local groups = {}
+local groupsLeft = 0
+local redrawEvent = nil
+local iconRadioGroup = nil
+
+local function hasGroups()
+    return g_game.getFeature(GameVipGroups)
+end
+
+local function serverStoresInfo()
+    return g_game.getFeature(GameAdditionalVipInfo)
+end
+
+-- older protocols keep description, type and notification on the client
+local function loadLocalInfo(name)
+    local node = g_settings.getNode('VipList')
+    return node and node.VipInfo and node.VipInfo[name]
+end
+
+local function saveLocalInfo(name, info)
+    local node = g_settings.getNode('VipList') or {}
+    node.VipInfo = node.VipInfo or {}
+    node.VipInfo[name] = info
+    g_settings.setNode('VipList', node)
+end
+
+local function loadSettings()
+    local node = g_settings.getNode('VipList')
+    if not node then
+        return
+    end
+
+    settings.showGrouped = tostring(node.Grouped) == 'true'
+    settings.hideOfflineVips = tostring(node.OfflineVips) == 'true'
+
+    local order = {}
+    local saved = node.vipSortOrder or {}
+    local legacy = { byName = 'name', byType = 'type', byState = 'status' }
+    for i = 1, 3 do
+        local value = saved[i] or saved[tostring(i)]
+        value = legacy[value] or value
+        if (value == 'name' or value == 'type' or value == 'status') and not table.contains(order, value) then
+            table.insert(order, value)
+        end
+    end
+    if #order > 0 then
+        settings.sortOrder = order
+    end
+end
+
+local function saveSettings()
+    local node = g_settings.getNode('VipList') or {}
+    node.Grouped = settings.showGrouped
+    node.OfflineVips = settings.hideOfflineVips
+    node.vipSortOrder = settings.sortOrder
+    g_settings.setNode('VipList', node)
+end
+
+local function compareVips(a, b)
+    for _, criterion in ipairs(settings.sortOrder) do
+        if criterion == 'status' then
+            local rankA, rankB = STATE_RANK[a.state] or 5, STATE_RANK[b.state] or 5
+            if rankA ~= rankB then
+                return rankA < rankB
+            end
+        elseif criterion == 'name' then
+            local nameA, nameB = a.name:lower(), b.name:lower()
+            if nameA ~= nameB then
+                return nameA < nameB
+            end
+        elseif criterion == 'type' then
+            if a.iconId ~= b.iconId then
+                return a.iconId > b.iconId
+            end
+        end
+    end
+    return a.order < b.order
+end
+
+local function sortedVips(filter)
+    local list = {}
+    for _, vip in pairs(vips) do
+        local hidden = settings.hideOfflineVips and vip.state == VipState.Offline
+        if not hidden and (not filter or filter(vip)) then
+            table.insert(list, vip)
+        end
+    end
+    table.sort(list, compareVips)
+    return list
+end
+
+local function sortedGroups()
+    local list = {}
+    for _, group in ipairs(groups) do
+        table.insert(list, group)
+    end
+    table.sort(list, function(a, b)
+        return a.name:lower() < b.name:lower()
+    end)
+    return list
+end
+
+-- long descriptions are broken into lines, the tooltip does not wrap by itself
+local function wrapText(text, length)
+    local lines = {}
+    for paragraph in (text .. '\n'):gmatch('([^\n]*)\n') do
+        local line = ''
+        for word in paragraph:gmatch('%S+') do
+            if line == '' then
+                line = word
+            elseif #line + #word + 1 <= length then
+                line = line .. ' ' .. word
+            else
+                table.insert(lines, line)
+                line = word
+            end
+            while #line > length do
+                table.insert(lines, line:sub(1, length))
+                line = line:sub(length + 1)
+            end
+        end
+        table.insert(lines, line)
+    end
+    return table.concat(lines, '\n')
+end
+
+local function vipTooltip(vip)
+    local text = tr('Name: %s', vip.name) .. '\n' .. tr('Status: %s', tr(STATE_NAMES[vip.state] or 'Offline'))
+    if vip.description ~= '' then
+        text = text .. '\n' .. wrapText(tr('Description: %s', vip.description), TOOLTIP_LINE_LENGTH)
+    end
+    return text
+end
+
+local function createVipWidget(parent, vip)
+    local label = g_ui.createWidget('VipListLabel', parent)
+    label:setId('vip' .. vip.id)
+    label.vipId = vip.id
+    label:setText(vip.name)
+    label:setImageClip(torect((vip.iconId * 12) .. ' 0 12 12'))
+    label:setColor(vip.justLogged and JUST_LOGGED_COLOR or STATE_COLORS[vip.state] or STATE_COLORS[VipState.Offline])
+    label:setTooltip(vipTooltip(vip))
+    label.onMousePress = onVipListLabelMousePress
+    label.onDoubleClick = function()
+        g_game.openPrivateChannel(vip.name)
+        return true
+    end
+    return label
+end
+
+local function createGroupSection(parent, name, group, members)
+    local header = g_ui.createWidget('VipGroupHeader', parent)
+    header:setId(group and ('group' .. group.id) or 'noGroup')
+    header.group = group
+    local label = header:getChildById('name')
+    label:setText(name)
+    if label:getTextSize().width > 150 then
+        header:setTooltip(name)
+    end
+    header.onMousePress = onVipGroupMousePress
+
+    for _, vip in ipairs(members) do
+        createVipWidget(parent, vip)
+    end
+end
+
+local function isInKnownGroup(vip)
+    for _, group in ipairs(groups) do
+        if table.contains(vip.groups, group.id) then
+            return true
+        end
+    end
+    return false
+end
+
+function redraw()
+    if redrawEvent then
+        removeEvent(redrawEvent)
+        redrawEvent = nil
+    end
+    if not vipWindow then
+        return
+    end
+
+    local panel = vipWindow:getChildById('contentsPanel')
+    local scrollBar = vipWindow:getChildById('miniwindowScrollBar')
+    local scroll = scrollBar:getValue()
+    panel:destroyChildren()
+
+    if hasGroups() and settings.showGrouped then
+        for _, group in ipairs(sortedGroups()) do
+            local members = sortedVips(function(vip)
+                return table.contains(vip.groups, group.id)
+            end)
+            if #members > 0 then
+                createGroupSection(panel, group.name, group, members)
+            end
+        end
+
+        local others = sortedVips(function(vip)
+            return not isInKnownGroup(vip)
+        end)
+        if #others > 0 then
+            createGroupSection(panel, tr('No Group'), nil, others)
+        end
+    else
+        for _, vip in ipairs(sortedVips()) do
+            createVipWidget(panel, vip)
+        end
+    end
+
+    panel:updateLayout()
+    scrollBar:setValue(scroll)
+end
+
+-- the server sends the VIPs one by one at login: draw them all at once
+local function scheduleRedraw()
+    if not redrawEvent then
+        redrawEvent = addEvent(function()
+            redrawEvent = nil
+            redraw()
+        end)
+    end
+end
+
+local function storeVip(id, name, state, description, iconId, notify, groupIds)
+    local previous = vips[id]
+    if not previous then
+        arrivals = arrivals + 1
+    elseif previous.justLoggedEvent then
+        removeEvent(previous.justLoggedEvent)
+    end
+
+    local vip = {
+        id = id,
+        name = name,
+        state = state,
+        description = description or '',
+        iconId = iconId or 0,
+        notify = notify or false,
+        groups = {},
+        order = previous and previous.order or arrivals
+    }
+    for _, groupId in ipairs(groupIds or {}) do
+        table.insert(vip.groups, groupId)
+    end
+
+    if not serverStoresInfo() then
+        local info = loadLocalInfo(name)
+        if info then
+            vip.description = info.description or ''
+            vip.iconId = tonumber(info.iconId) or 0
+            vip.notify = tostring(info.notifyLogin) == 'true'
+        end
+    end
+
+    vips[id] = vip
+end
+
+local function clearJustLogged()
+    for _, vip in pairs(vips) do
+        if vip.justLoggedEvent then
+            removeEvent(vip.justLoggedEvent)
+            vip.justLoggedEvent = nil
+        end
+    end
+end
+
+local function resetList()
+    clearJustLogged()
+    vips = {}
+    arrivals = 0
+end
+
+local function loadFromGame()
+    resetList()
+    local ids = {}
+    local known = g_game.getVips()
+    for id in pairs(known) do
+        table.insert(ids, id)
+    end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        storeVip(id, unpack(known[id]))
+    end
+end
+
+-- loads the window configuration of the character; the header has no lock button,
+-- so a window saved as locked by an older version is released
+local function setupWindow()
+    vipWindow:setupOnStart()
+    vipWindow:unlock()
+end
+
+controllerVip = Controller:new()
+
+function controllerVip:onInit()
+    Keybind.new('Windows', 'Show/hide VIP list', 'Ctrl+P', '')
+    Keybind.bind('Windows', 'Show/hide VIP list', { {
         type = KEY_DOWN,
-        callback = toggle,
-      }
-    })
+        callback = toggle
+    } })
     vipButton = modules.game_mainpanel.addToggleButton('vipListButton', tr('VIP List') .. ' (Ctrl+P)',
-                                                                '/images/options/button_vip', toggle, false, 3)
+        '/images/options/button_vip', toggle, false, 3)
     vipWindow = g_ui.loadUI('viplist')
     controllerVip:registerEvents(g_game, {
         onAddVip = onAddVip,
@@ -36,167 +355,97 @@ function controllerVip:onInit()
         onVipGroupChange = onVipGroupChange
     })
 
-    local settings = g_settings.getNode('VipList')
-    if settings then
-       globalSettings.showGrouped = settings['Grouped'] or false
-       globalSettings.hideOfflineVips = settings['OfflineVips'] or false
-       globalSettings.vipSortOrder = {}
-       if settings['vipSortOrder'] then
-           for k, v in pairs(settings['vipSortOrder']) do
-               globalSettings.vipSortOrder[tonumber(k)] = v
-           end
-       end
-    end
-    refresh()
+    loadSettings()
     vipWindow:setup()
+    vipWindow:setContentMinimumHeight(38)
 
-    -- Hide toggleFilterButton and adjust contextMenuButton anchors
-    local toggleFilterButton = vipWindow:recursiveGetChildById('toggleFilterButton')
-    if toggleFilterButton then
-        toggleFilterButton:setVisible(false)
-        toggleFilterButton:setOn(false)
-    end
-    
-    local contextMenuButton = vipWindow:recursiveGetChildById('contextMenuButton')
-    local minimizeButton = vipWindow:recursiveGetChildById('minimizeButton')
-    if contextMenuButton and minimizeButton then
-        contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-        contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-        contextMenuButton:setMarginRight(7)
-        
-        -- Add onClick handler for context menu
-        contextMenuButton.onClick = function(widget, mousePos, mouseButton)
-            return onVipListMousePress(widget, mousePos or widget:getPosition(), MouseRightButton)
+    local panel = vipWindow:getChildById('contentsPanel')
+    panel:setPhantom(false)
+    panel.onMousePress = onVipListMousePress
+
+    -- header: only the menu, minimize and close buttons
+    for _, id in ipairs({ 'toggleFilterButton', 'newWindowButton', 'lockButton' }) do
+        local button = vipWindow:recursiveGetChildById(id)
+        if button then
+            button:setVisible(false)
         end
     end
-    
-    -- Adjust lockButton anchors to be at the left of contextMenuButton
-    local lockButton = vipWindow:recursiveGetChildById('lockButton')
-    if lockButton and contextMenuButton then
-        lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-        lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-        lockButton:setMarginRight(2)
-    end
-    
-    -- Hide newWindowButton
-    local newWindowButton = vipWindow:recursiveGetChildById('newWindowButton')
-    if newWindowButton then
-        newWindowButton:setVisible(false)
+
+    local menuButton = vipWindow:recursiveGetChildById('contextMenuButton')
+    local minimizeButton = vipWindow:recursiveGetChildById('minimizeButton')
+    if menuButton and minimizeButton then
+        menuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
+        menuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
+        menuButton:setMarginRight(5)
+        menuButton.onClick = function()
+            showPanelMenu(g_window.getMousePosition())
+            return true
+        end
     end
 
     if g_game.isOnline() then
-        vipWindow:setupOnStart()
+        setupWindow()
+        loadFromGame()
+        redraw()
     end
 end
 
 function controllerVip:onTerminate()
-    Keybind.delete("Windows", "Show/hide VIP list")
-    local ArrayWidgets = {addVipWindow, editVipWindow, vipWindow, vipButton, addGroupWindow}
-    for _, widget in ipairs(ArrayWidgets) do
-        if widget ~= nil or widget then
-            widget:destroy()
-            widget = nil
-        end
+    Keybind.delete('Windows', 'Show/hide VIP list')
+    destroyAddWindow()
+    destroyAddGroupWindow()
+    destroyEditWindow()
+    if redrawEvent then
+        removeEvent(redrawEvent)
+        redrawEvent = nil
     end
-    vipInfo = {}
+    resetList()
+    if vipWindow then
+        vipWindow:destroy()
+        vipWindow = nil
+    end
+    if vipButton then
+        vipButton:destroy()
+        vipButton = nil
+    end
 end
 
 function controllerVip:onGameStart()
-    if not g_game.getFeature(GameAdditionalVipInfo) then
-        loadVipInfo()
-    end
-    if not g_game.getFeature(GameVipGroups) then
-        vipWindow.miniborder:hide()
-        globalSettings.showGrouped = false
-    else
-        vipInfo = {}
-    end
-    vipWindow:setupOnStart() -- load character window configuration
-    refresh()
+    loadSettings()
+    loadFromGame()
+    setupWindow()
+    redraw()
     vipButton:setOn(vipButton:isOn())
 end
 
 function controllerVip:onGameEnd()
-    local settings = {}
-    settings['Grouped'] = globalSettings.showGrouped or false
-    settings['OfflineVips'] = globalSettings.hideOfflineVips or false
-    settings['vipSortOrder'] = globalSettings.vipSortOrder or {}
-    if not g_game.getFeature(GameVipGroups) then
-        saveVipInfo()
-    end
-    g_settings.mergeNode('VipList', settings)
-
+    saveSettings()
+    destroyAddWindow()
+    destroyAddGroupWindow()
+    destroyEditWindow()
     vipWindow:setParent(nil, true)
-    clear()
-    if editVipWindow then
-        editVipWindow:destroy()
-        editVipWindow = nil
-    end
-    if addGroupWindow then
-        addGroupWindow:destroy()
-        addGroupWindow = nil
-    end
-end
-
-function loadVipInfo()
-    local settings = g_settings.getNode('VipList')
-    if not settings then
-        vipInfo = {}
-        return
-    end
-    vipInfo = settings['VipInfo'] or {}
-end
-
-function saveVipInfo()
-    if not g_game.getFeature(GameAdditionalVipInfo) then
-        if not g_settings.getNode('VipList') then
-            g_settings.setNode('VipList', {})
-        end
-        local settings = {}
-        settings['VipInfo'] = vipInfo
-        g_settings.mergeNode('VipList', settings)
-    end
-end
-
-function refresh()
-    clear()
-    for id, vip in pairs(g_game.getVips()) do
-        onAddVip(id, unpack(vip))
-    end
-
-    vipWindow:setContentMinimumHeight(38)
-end
-
-function clear()
-    local vipList = vipWindow:getChildById('contentsPanel')
-    vipList:destroyChildren()
-    if not g_game.isOnline() then
-        if g_game.getFeature(GameAdditionalVipInfo) then
-            vipInfo = {}
-            vipGroups = {}
-        end
-    end
-    if editVipWindow ~= nil or editVipWindow then
-        editVipWindow:hide()
-    end
+    resetList()
+    groups = {}
+    groupsLeft = 0
+    redraw()
 end
 
 function toggle()
     if vipButton:isOn() then
         vipWindow:close()
         vipButton:setOn(false)
-    else
-        if not vipWindow:getParent() then
-            local panel = modules.game_interface.findContentPanelAvailable(vipWindow, vipWindow:getMinimumHeight())
-            if not panel then
-                return
-            end
-
-            panel:addChild(vipWindow)
-        end
-        vipWindow:open()
-        vipButton:setOn(true)
+        return
     end
+
+    if not vipWindow:getParent() then
+        local panel = modules.game_interface.findContentPanelAvailable(vipWindow, vipWindow:getMinimumHeight())
+        if not panel then
+            return
+        end
+        panel:addChild(vipWindow)
+    end
+    vipWindow:open()
+    vipButton:setOn(true)
 end
 
 function onMiniWindowOpen()
@@ -207,776 +456,342 @@ function onMiniWindowClose()
     vipButton:setOn(false)
 end
 
-function createAddWindow()
-    if addVipWindow then
-        addVipWindow:destroy()
-        addVipWindow = nil
-    end
-    
-    addVipWindow = g_ui.displayUI('addvip')
-    addVipWindow:show()
-    
-    local nameInput = addVipWindow:getChildById('name')
-    nameInput:setText('')
-    nameInput:focus()
-    
-    local function closeWindow()
-        nameInput:setText('')
-        addVipWindow:setVisible(false)
-        addVipWindow:destroy()
-        addVipWindow = nil
-    end
-    
-    addVipWindow.buttonOk.onClick = function()
-        local playerName = nameInput:getText()
-        if playerName and playerName ~= '' then
-            g_game.addVip(playerName)
-        end
-        closeWindow()
-    end
-    
-    addVipWindow.closeButton.onClick = closeWindow
-    addVipWindow.onEscape = closeWindow
-    
-    nameInput.onKeyDown = function(widget, keyCode, keyboardModifiers)
-        if keyCode == KeyReturn or keyCode == KeyEnter then
-            addVipWindow.buttonOk.onClick()
-            return true
-        elseif keyCode == KeyEscape then
-            closeWindow()
-            return true
-        end
-        return false
-    end
+-- server events
+
+function onAddVip(id, name, state, description, iconId, notify, groupIds)
+    storeVip(id, name, state, description, iconId, notify, groupIds)
+    scheduleRedraw()
 end
 
-function createEditWindow(widget)
-    if editVipWindow then
+function onVipStateChange(id, state)
+    local vip = vips[id]
+    if not vip then
         return
     end
 
-    editVipWindow = g_ui.displayUI('editvip')
-
-    local name = widget:getText()
-    local id = widget:getId():sub(4)
-    -- @Groups
-    if not g_game.getFeature(GameVipGroups) then
-        editVipWindow:setText('Edit VIP')
-        editVipWindow:setSize('272 170')
-    else
-        editVipWindow:setHeight(350 + 2 * (#vipGroups))
+    local previous = vip.state
+    vip.state = state
+    if vip.justLoggedEvent then
+        removeEvent(vip.justLoggedEvent)
+        vip.justLoggedEvent = nil
     end
-    editVipWindow.groups:destroyChildren()
-    table.sort(vipGroups, function(a, b)
-        return a[1] > b[1]
-    end)
-    for _, group in ipairs(vipGroups) do
-        local groupBox = g_ui.createWidget('VipGroupBox', editVipWindow.groups)
-        groupBox:setText(group[2])
-        groupBox.id = group[1]
-        groupBox:setChecked(checkPlayerGroup(name, group[1]))
+    vip.justLogged = state == VipState.Online and (previous == VipState.Offline or previous == VipState.Pending)
+    if vip.justLogged then
+        vip.justLoggedEvent = scheduleEvent(function()
+            vip.justLoggedEvent = nil
+            vip.justLogged = false
+            redraw()
+        end, JUST_LOGGED_TIME)
     end
-    -- @
-    local okButton = editVipWindow:getChildById('buttonOK')
-    local cancelButton = editVipWindow:getChildById('buttonCancel')
+    scheduleRedraw()
 
-    local nameLabel = editVipWindow:getChildById('nameLabel')
-    nameLabel:setText(name)
-
-    local descriptionText = editVipWindow:getChildById('descriptionText')
-    descriptionText:appendText(widget:getTooltip())
-
-    local notifyCheckBox = editVipWindow:recursiveGetChildById('checkBoxNotify')
-    notifyCheckBox:setChecked(widget.notifyLogin)
-
-    local iconRadioGroup = UIRadioGroup.create()
-    for i = VipIconFirst, VipIconLast do
-        iconRadioGroup:addWidget(editVipWindow:recursiveGetChildById('icon' .. i))
-    end
-    if not widget.iconId then
-        widget.iconId = 0
-    end
-    iconRadioGroup:selectWidget(editVipWindow:recursiveGetChildById('icon' .. widget.iconId))
-
-    local cancelFunction = function()
-        editVipWindow:destroy()
-        iconRadioGroup:destroy()
-        editVipWindow = nil
-    end
-
-    local saveFunction = function()
-        local vipList = vipWindow:getChildById('contentsPanel')
-        if not widget then
-            cancelFunction()
-            return
-        end
-
-        local name = widget:getText()
-        local state = widget.vipState
-        local description = descriptionText:getText()
-        local iconId = tonumber(iconRadioGroup:getSelectedWidget():getId():sub(5))
-        if not iconId then
-            iconId = 0
-        end
-        local notify = notifyCheckBox:isChecked()
-        local groups = {}
-        for _, child in pairs(editVipWindow.groups:getChildren()) do
-            if child:isChecked() then
-                table.insert(groups, child.id)
-            end
-        end
-        if g_game.getFeature(GameAdditionalVipInfo) then
-            g_game.editVip(id, description, iconId, notify, groups)
-        else
-            if notify ~= false or #description > 0 or iconId > 0 then
-                vipInfo[name] = {
-                    description = description,
-                    iconId = iconId,
-                    notifyLogin = notify
-                }
-            else
-                vipInfo[name] = nil
-            end
-        end
-
-        widget:destroy()
-        onAddVip(id, name, state, description, iconId, notify, groups, nil)
-        
-        if iconRadioGroup then
-            iconRadioGroup:destroy()
-            iconRadioGroup = nil
-        end
-        if editVipWindow then
-            editVipWindow:destroy()
-            editVipWindow = nil
-        end
-    end
-
-    cancelButton.onClick = cancelFunction
-    okButton.onClick = saveFunction
-
-    editVipWindow.onEscape = cancelFunction
-    editVipWindow.onEnter = saveFunction
-end
-
-function destroyAddWindow()
-    if addVipWindow then
-        addVipWindow:setVisible(false)
-        addVipWindow:destroy()
-        addVipWindow = nil
-    end
-end
-
-function addVip()
-    -- This function is now handled by the FloatingInputWindow's button events
-    -- The actual VIP addition is done in createAddWindow's buttonOk.onClick
-    if addVipWindow then
-        local nameInput = addVipWindow:getChildById('name')
-        local playerName = nameInput:getText()
-        if playerName and playerName ~= '' then
-            g_game.addVip(playerName)
-            destroyAddWindow()
+    if vip.notify then
+        if vip.justLogged then
+            modules.game_textmessage.displayFailureMessage(tr('%s has logged in.', vip.name))
+        elseif state == VipState.Offline and previous ~= VipState.Offline then
+            modules.game_textmessage.displayFailureMessage(tr('%s has logged out.', vip.name))
         end
     end
 end
 
-function removeVip(widgetOrName)
-    if not widgetOrName then
-        return
+function onVipGroupChange(groupList, amountLeft)
+    groups = {}
+    local known = {}
+    for _, group in ipairs(groupList) do
+        table.insert(groups, { id = group[1], name = group[2], editable = group[3] })
+        known[group[1]] = true
     end
+    groupsLeft = amountLeft
 
-    local widget
-    local vipList = vipWindow:getChildById('contentsPanel')
-    if type(widgetOrName) == 'string' then
-        local entries = vipList:getChildren()
-        for i = 1, #entries do
-            if entries[i]:getText():lower() == widgetOrName:lower() then
-                widget = entries[i]
-                break
+    -- the server reuses the id of a removed group: forget its former members
+    for _, vip in pairs(vips) do
+        for i = #vip.groups, 1, -1 do
+            if not known[vip.groups[i]] then
+                table.remove(vip.groups, i)
             end
         end
-        if not widget then
-            return
-        end
-    else
-        widget = widgetOrName
     end
+    scheduleRedraw()
+end
 
-    if widget then
-        local id = widget:getId():sub(4)
-        local name = widget:getText()
-        g_game.removeVip(id)
-        if g_game.getFeature(GameVipGroups) and  globalSettings.showGrouped then
-            widget:getParent():removeChild(widget)
-        else
-            vipList:removeChild(widget)
-        end
-        if vipInfo[name:lower()] and g_game.getFeature(GameAdditionalVipInfo) then
-            vipInfo[name:lower()] = nil
-        end
-        refresh()
-    end
+-- list options
+
+function getSortedBy()
+    return settings.sortOrder[1]
+end
+
+function sortBy(criterion)
+    table.removevalue(settings.sortOrder, criterion)
+    table.insert(settings.sortOrder, 1, criterion)
+    saveSettings()
+    redraw()
 end
 
 function hideOffline(state)
-    globalSettings.hideOfflineVips = state
-    refresh()
+    settings.hideOfflineVips = state
+    saveSettings()
+    redraw()
 end
 
 function isHiddingOffline()
-    local settings = g_settings.getNode('VipList')
-    if not settings then
-        return false
-    end
-    return settings['hideOffline']
+    return settings.hideOfflineVips
 end
 
-function getSortedBy()
-    if g_game.getFeature(GameAdditionalVipInfo) then 
-        if not globalSettings.vipSortOrder then
-            return ''
-        end
-        return globalSettings.vipSortOrder[1]
-    else
-        local settings = g_settings.getNode('VipList')
-        if not settings or not settings['sortedBy'] then
-            return 'status'
-        end
-        return settings['sortedBy']
-    end
+function showGroups(state)
+    settings.showGrouped = state
+    saveSettings()
+    redraw()
 end
 
-function sortBy(state)
-    if not g_game.getFeature(GameAdditionalVipInfo) then
-        local settings = {}
-        settings['sortedBy'] = state
-        g_settings.mergeNode('VipList', settings)
-    end
-    for i, v in ipairs(globalSettings.vipSortOrder) do
-        if v == state then
-            table.remove(globalSettings.vipSortOrder, i)
-            break
-        end
-    end
-    table.insert(globalSettings.vipSortOrder, 1, state)
-    local contentPanel = vipWindow:getChildById('contentsPanel')
-    if g_game.getFeature(GameVipGroups) and globalSettings.showGrouped then
-        for _, groupWidget in ipairs(contentPanel:getChildren()) do
-            if groupWidget:getId():find('group-') == 1 then
-                local groupPanel = groupWidget:getChildById('panel')
-                local children = groupPanel:getChildren()
-                table.sort(children, compareVips)
-                for i, child in ipairs(children) do
-                    groupPanel:moveChildToIndex(child, i)
-                end
+function removeVip(idOrName)
+    for id, vip in pairs(vips) do
+        if id == idOrName or (type(idOrName) == 'string' and vip.name:lower() == idOrName:lower()) then
+            if vip.justLoggedEvent then
+                removeEvent(vip.justLoggedEvent)
             end
-        end
-    else
-        local children = contentPanel:getChildren()
-        table.sort(children, compareVips)
-        for i, child in ipairs(children) do
-            contentPanel:moveChildToIndex(child, i)
-        end
-    end
-    contentPanel:updateLayout()
-end
-
-function compareVips(a, b)
-    for _, orderType in ipairs(globalSettings.vipSortOrder) do
-        if orderType == 'byState' or orderType == 'status' then
-            if a.vipState ~= nil and b.vipState ~= nil then
-                if a.vipState ~= b.vipState then
-                    return a.vipState > b.vipState
-                end
+            vips[id] = nil
+            if not serverStoresInfo() then
+                saveLocalInfo(vip.name, nil)
             end
-        elseif orderType == 'byName' or orderType == 'name' then
-            if a:getText() ~= nil and b:getText() ~= nil then
-                if a:getText():lower() ~= b:getText():lower() then
-                    return a:getText():lower() < b:getText():lower()
-                end
-            end
-        elseif orderType == 'byType' or orderType == 'type' then
-            if a.iconId ~= nil and b.iconId ~= nil then
-                if a.iconId ~= b.iconId then
-                    return a.iconId > b.iconId
-                end
-            end
-        end
-    end
-    return false
-end
-
-function onAddVip(id, name, state, description, iconId, notify, groupID, bool)
-    if g_game.getFeature(GameAdditionalVipInfo) then
-        vipInfo[name] = {
-            playerId = id,
-            playerName = name,
-            vipState = state,
-            vipDesc = description,
-            icon = iconId,
-            hasNotify = notify,
-            vipGroups = groupID
-        }
-        if globalSettings.showGrouped then
-            showGroups()
+            g_game.removeVip(id)
+            redraw()
             return
         end
     end
-    local vipList = vipWindow:getChildById('contentsPanel')
-    local childrenContentPanel = vipList:getChildCount()
-
-    if bool then
-        for i = 1, childrenContentPanel do
-            local vipName = vipList:getChildByIndex(i)
-
-            if vipName:getText() == name then
-                setVipState(vipName, state)
-                if state == VipState.Online then
-                    vipName:setVisible(true)
-                elseif state == VipState.Offline and globalSettings.hideOfflineVips then
-                    vipName:setVisible(false)
-                end
-                return
-            end
-        end
-    end
-
-    for j = 1, childrenContentPanel do
-        if vipList:getChildByIndex(j):getText() == name then
-            return
-        end
-    end
-
-    local label = g_ui.createWidget('VipListLabel')
-    label.onMousePress = onVipListLabelMousePress
-    label:setId('vip' .. id)
-    label:setText(name)
-
-    if not g_game.getFeature(GameAdditionalVipInfo) then
-        local tmpVipInfo = vipInfo[name]
-        label.iconId = 0
-        label.notifyLogin = false
-        if tmpVipInfo then
-            if tmpVipInfo.iconId then
-                label:setImageClip(torect((tmpVipInfo.iconId * 12) .. ' 0 12 12'))
-                label.iconId = tmpVipInfo.iconId
-            end
-            if tmpVipInfo.description then
-                label:setTooltip(tmpVipInfo.description)
-            end
-            label.notifyLogin = tmpVipInfo.notifyLogin or false
-        end
-    else
-        label:setTooltip(description)
-        label:setImageClip(torect((iconId * 12) .. ' 0 12 12'))
-        label.iconId = iconId
-        label.notifyLogin = notify
-    end
-
-    setVipState(label, state)
-
-    label.vipState = state
-
-    label:setPhantom(false)
-    connect(label, {
-        onDoubleClick = function()
-            g_game.openPrivateChannel(label:getText())
-            return true
-        end
-    })
-
-    if state == VipState.Offline and globalSettings.hideOfflineVips then
-        label:setVisible(false)
-    end
-
-    local nameLower = name:lower()
-    local childrenCount = vipList:getChildCount()
-
-    for i = 1, childrenCount do
-        local child = vipList:getChildByIndex(i)
-        if (state == VipState.Online and child.vipState ~= VipState.Online and getSortedBy() == 'status') or
-            (label.iconId > child.iconId and getSortedBy() == 'type') then
-            vipList:insertChild(i, label)
-            return
-        end
-
-        if (((state ~= VipState.Online and child.vipState ~= VipState.Online) or
-            (state == VipState.Online and child.vipState == VipState.Online)) and getSortedBy() == 'status') or
-            (label.iconId == child.iconId and getSortedBy() == 'type') or getSortedBy() == 'name' then
-
-            local childText = child:getText():lower()
-            local length = math.min(childText:len(), nameLower:len())
-
-            for j = 1, length do
-                if nameLower:byte(j) < childText:byte(j) then
-                    vipList:insertChild(i, label)
-                    return
-                elseif nameLower:byte(j) > childText:byte(j) then
-                    break
-                elseif j == nameLower:len() then -- We are at the end of nameLower, and its shorter than childText, thus insert before
-                    vipList:insertChild(i, label)
-                    return
-                end
-            end
-        end
-    end
-
-    vipList:insertChild(childrenCount + 1, label)
 end
 
-function onVipStateChange(id, state, groupID)
-    if g_game.getFeature(GameVipGroups) and globalSettings.showGrouped then
-        local name, description, iconId, notify = searchPlayerbyId(id)
-        onAddVip(id, name, state, description, iconId, notify, groupID, true)
-    else
-        local vipList = vipWindow:getChildById('contentsPanel')
-        local label = vipList:getChildById('vip' .. id)
-        local name = label:getText()
-        local description = label:getTooltip()
-        local iconId = label.iconId
-        local notify = label.notifyLogin
-        label:destroy()
-    
-        onAddVip(id, name, state, description, iconId, notify)
-    end
+-- menus
 
-    if notify and state ~= VipState.Pending then
-        modules.game_textmessage.displayFailureMessage(state == VipState.Online and tr('%s has logged in.', name) or
-                                                           tr('%s has logged out.', name))
-    end
-end
-
-function onVipListMousePress(widget, mousePos, mouseButton)
-    if mouseButton ~= MouseRightButton then
-        return
-    end
-
-    local vipList = vipWindow:getChildById('contentsPanel')
-
-    local menu = g_ui.createWidget('PopupMenu')
+local function createMenu()
+    local menu = g_ui.createWidget('VipPopupMenu')
     menu:setGameMenu(true)
+    return menu
+end
+
+local function addSeparator(menu)
+    menu:addSeparator()
+    local separator = menu:getLastChild()
+    separator:setMarginTop(3)
+    separator:setMarginBottom(3)
+    separator:setMarginLeft(1)
+    separator:setMarginRight(0)
+end
+
+local function displayMenu(menu, mousePos, minWidth)
+    local width = minWidth
+    for _, child in ipairs(menu:getChildren()) do
+        if child:getText() ~= '' then
+            width = math.max(width, child:getTextSize().width + 18)
+        end
+    end
+    menu:setWidth(width)
+    menu:display(mousePos)
+end
+
+local function addListOptions(menu)
+    menu:addOption(tr('Sort by name'), function()
+        sortBy('name')
+    end)
+    menu:addOption(tr('Sort by type'), function()
+        sortBy('type')
+    end)
+    menu:addOption(tr('Sort by status'), function()
+        sortBy('status')
+    end)
+    if settings.hideOfflineVips then
+        menu:addOption(tr('Show offline VIPs'), function()
+            hideOffline(false)
+        end)
+    else
+        menu:addOption(tr('Hide offline VIPs'), function()
+            hideOffline(true)
+        end)
+    end
+
+    if hasGroups() then
+        if settings.showGrouped then
+            menu:addOption(tr('Hide groups'), function()
+                showGroups(false)
+            end)
+        else
+            menu:addOption(tr('Show groups'), function()
+                showGroups(true)
+            end)
+        end
+    end
+end
+
+local function addNewOptions(menu)
     menu:addOption(tr('Add new VIP'), function()
         createAddWindow()
     end)
-
-    menu:addSeparator()
-
-        if g_game.getFeature(GameVipGroups) then
+    -- only while the player can still create groups
+    if hasGroups() and groupsLeft > 0 then
         menu:addOption(tr('Add new group'), function()
             createAddGroupWindow()
         end)
     end
+end
 
-    menu:addSeparator()
-    if not (getSortedBy() == 'name') then
-        menu:addOption(tr('Sort by name'), function()
-            sortBy('name')
+function showPanelMenu(mousePos)
+    local menu = createMenu()
+    addNewOptions(menu)
+    addSeparator(menu)
+    addListOptions(menu)
+    displayMenu(menu, mousePos, PANEL_MENU_WIDTH)
+end
+
+function onVipListMousePress(widget, mousePos, mouseButton)
+    if mouseButton ~= MouseRightButton then
+        return false
+    end
+    showPanelMenu(mousePos)
+    return true
+end
+
+function onVipGroupMousePress(widget, mousePos, mouseButton)
+    if mouseButton ~= MouseRightButton then
+        return false
+    end
+
+    local group = widget.group
+    local menu = createMenu()
+    if group and group.editable then
+        menu:addOption(tr('Edit group %s', group.name), function()
+            createEditGroupWindow(group.name, group.id)
+        end)
+        menu:addOption(tr('Remove group %s', group.name), function()
+            g_game.editVipGroups(3, group.id, '')
         end)
     end
-
-    if not (getSortedBy() == 'type') then
-        menu:addOption(tr('Sort by type'), function()
-            sortBy('type')
-        end)
-    end
-
-    if not (getSortedBy() == 'status') then
-        menu:addOption(tr('Sort by status'), function()
-            sortBy('status')
-        end)
-    end
-
-    if not globalSettings.hideOfflineVips then
-        menu:addOption(tr('Hide offline VIPs'), function()
-            hideOffline(true)
-        end)
-    else
-        menu:addOption(tr('Show offline VIPs'), function()
-            hideOffline(false)
-        end)
-    end
-
-    if g_game.getFeature(GameVipGroups) then
-        if not globalSettings.showGrouped then
-            menu:addOption(tr('Show groups'), function()
-                globalSettings.showGrouped = true
-                showGroups()
-            end)
-        else
-            menu:addOption(tr('Hide groups'), function()
-                globalSettings.showGrouped = false
-                refresh()
-            end)
-        end
-    end
-    
-    -- Calculate proper menu position
-    local menuPos = {x = mousePos.x, y = mousePos.y}
-    local menuSize = menu:getSize()
-    local screenSize = g_window.getSize()
-    
-    -- Adjust horizontal position if menu would go off screen
-    if menuPos.x + menuSize.width > screenSize.width then
-        menuPos.x = screenSize.width - menuSize.width
-    end
-    
-    -- Adjust vertical position if menu would go off screen
-    if menuPos.y + menuSize.height > screenSize.height then
-        menuPos.y = screenSize.height - menuSize.height
-    end
-    
-    -- Ensure menu doesn't go off the left or top edges
-    if menuPos.x < 0 then
-        menuPos.x = 0
-    end
-    if menuPos.y < 0 then
-        menuPos.y = 0
-    end
-    
-    menu:display(menuPos)
-
+    addNewOptions(menu)
+    addSeparator(menu)
+    addListOptions(menu)
+    displayMenu(menu, mousePos, ENTRY_MENU_WIDTH)
     return true
 end
 
 function onVipListLabelMousePress(widget, mousePos, mouseButton)
     if mouseButton ~= MouseRightButton then
-        return
+        return false
     end
 
-    local vipList = vipWindow:getChildById('contentsPanel')
-    local isGroup = string.find(widget:getId(), 'group')
-    local isVip = string.find(widget:getId(), 'vip')
-
-    local menu = g_ui.createWidget('PopupMenu')
-    menu:setGameMenu(true)
-    if not isGroup then
-        menu:addOption(tr('Edit %s', widget:getText()), function()
-            if widget then
-                createEditWindow(widget)
-            end
-        end)
-        menu:addOption(tr('Remove %s', widget:getText()), function()
-            if widget then
-                removeVip(widget)
-            end
-        end)
-
-        if isVip and widget.vipState == VipState.Online then
-            menu:addOption(tr('Message to %s', widget:getText()), function()
-                g_game.openPrivateChannel(widget:getText())
-            end)
-        end
+    local vip = vips[widget.vipId]
+    if not vip then
+        return true
     end
+    local id, name = vip.id, vip.name
 
-    menu:addOption(tr('Add new VIP'), function()
-        createAddWindow()
+    local menu = createMenu()
+    menu:addOption(tr('Edit %s', name), function()
+        createEditWindow(id)
     end)
+    menu:addOption(tr('Remove %s', name), function()
+        removeVip(id)
+    end)
+    if vip.state == VipState.Online then
+        menu:addOption(tr('Message to %s', name), function()
+            g_game.openPrivateChannel(name)
+        end)
+    end
+    addNewOptions(menu)
+
     if modules.game_console.getOwnPrivateTab() then
-        menu:addSeparator()
+        addSeparator(menu)
         menu:addOption(tr('Invite to private chat'), function()
-            g_game.inviteToOwnChannel(widget:getText())
+            g_game.inviteToOwnChannel(name)
         end)
         menu:addOption(tr('Exclude from private chat'), function()
-            g_game.excludeFromOwnChannel(widget:getText())
-        end)
-    end
-    if g_game.getFeature(GameVipGroups) then
-        menu:addSeparator()
-        if isGroup and widget.editable then
-            local groupName = widget:getTooltip() and widget:getTooltip() or widget.group:getText()
-
-            menu:addOption(tr('Edit group %s', groupName), function()
-                createEditGroupWindow(groupName, widget.groupId)
-            end)
-            menu:addOption(tr('Remove group %s', groupName), function()
-                g_game.editVipGroups(3, widget.groupId, '')
-            end)
-        end
-
-        menu:addOption(tr('Add new group'), function()
-            createAddGroupWindow()
+            g_game.excludeFromOwnChannel(name)
         end)
     end
 
-    menu:addSeparator()
-    if not globalSettings.hideOfflineVips then
-        menu:addOption(tr('Hide offline VIPs'), function()
-            hideOffline(true)
-        end)
-    else
-        menu:addOption(tr('Show offline VIPs'), function()
-            hideOffline(false)
-        end)
-    end
+    addSeparator(menu)
+    addListOptions(menu)
 
-    menu:addOption(tr('Sort by name'), function()
-        sortBy('byName')
-    end)
-    menu:addOption(tr('Sort by type'), function()
-        sortBy('byType')
-    end)
-    menu:addOption(tr('Sort by status'), function()
-        sortBy('byState')
+    addSeparator(menu)
+    menu:addOption(tr('Report Name'), function()
+        -- the server has no packet for name reports yet
+        modules.game_textmessage.displayFailureMessage(tr('Name reports are not available on this server.'))
     end)
 
-    if g_game.getFeature(GameVipGroups) then
-        if not globalSettings.showGrouped then
-            menu:addOption(tr('Show groups'), function()
-                globalSettings.showGrouped = true
-                showGroups()
-            end)
-        else
-            menu:addOption(tr('Hide groups'), function()
-                globalSettings.showGrouped = false
-                refresh()
-            end)
-        end
-    end
+    addSeparator(menu)
+    menu:addOption(tr('Copy Name'), function()
+        g_window.setClipboardText(name)
+    end)
 
-    if not isGroup then
-        menu:addSeparator()
-        menu:addOption(tr('Copy Name'), function()
-            g_window.setClipboardText(widget:getText())
-        end)
-    end
-
-    -- Calculate proper menu position
-    local menuPos = {x = mousePos.x, y = mousePos.y}
-    local menuSize = menu:getSize()
-    local screenSize = g_window.getSize()
-    
-    -- Adjust horizontal position if menu would go off screen
-    if menuPos.x + menuSize.width > screenSize.width then
-        menuPos.x = screenSize.width - menuSize.width
-    end
-    
-    -- Adjust vertical position if menu would go off screen
-    if menuPos.y + menuSize.height > screenSize.height then
-        menuPos.y = screenSize.height - menuSize.height
-    end
-    
-    -- Ensure menu doesn't go off the left or top edges
-    if menuPos.x < 0 then
-        menuPos.x = 0
-    end
-    if menuPos.y < 0 then
-        menuPos.y = 0
-    end
-
-    menu:display(menuPos)
-
+    displayMenu(menu, mousePos, ENTRY_MENU_WIDTH)
     return true
 end
 
--- @ groups
-function onVipGroupChange(vipGroupsArray, groupsAmountLeft)
-    vipGroups = vipGroupsArray
-    maxVipGroups = groupsAmountLeft
-    editableGroupCount = groupsAmountLeft
-    refresh()
+-- windows
+
+local function createNameWindow(title, question, maxLength, onConfirm, onClose)
+    local window = g_ui.displayUI('addvip')
+    window:getChildById('title'):setText(title)
+    window:getChildById('question'):setText(question)
+    local input = window:getChildById('name')
+    input:setMaxLength(maxLength)
+    input:focus()
+
+    local function confirm()
+        local text = input:getText():trim()
+        if text ~= '' then
+            onConfirm(text)
+        end
+        onClose()
+    end
+
+    window:getChildById('okButton').onClick = confirm
+    window:getChildById('cancelButton').onClick = onClose
+    window.onEnter = confirm
+    window.onEscape = onClose
+    window:raise()
+    window:focus()
+    return window
+end
+
+function createAddWindow()
+    destroyAddWindow()
+    addVipWindow = createNameWindow(tr('Add to VIP list'), tr('Please enter a character name') .. ':',
+        MAX_NAME_LENGTH, function(name)
+            g_game.addVip(name)
+        end, destroyAddWindow)
+end
+
+function destroyAddWindow()
+    if addVipWindow then
+        addVipWindow:destroy()
+        addVipWindow = nil
+    end
 end
 
 function createAddGroupWindow()
-    if maxVipGroups < 1 then
+    if groupsLeft < 1 then
         displayInfoBox(tr('Maximum of User-Created Groups Reached'),
-            'You have already reached the maximum of groups you can create yourself.')
+            tr('You have already reached the maximum of groups you can create yourself.'))
         return
     end
-    
-    if addGroupWindow then
-        addGroupWindow:destroy()
-        addGroupWindow = nil
-    end
-    
-    addGroupWindow = g_ui.displayUI('addgroup')
-    addGroupWindow:show()
-    
-    local nameInput = addGroupWindow:getChildById('name')
-    nameInput:setText('')
-    nameInput:focus()
-    
-    local function closeWindow()
-        destroyAddGroupWindow()
-    end
-    
-    -- The OK button click is handled by the OTUI @onClick event
-    -- Just set up the close button and escape handlers
-    addGroupWindow.closeButton.onClick = closeWindow
-    addGroupWindow.onEscape = closeWindow
-    
-    nameInput.onKeyDown = function(widget, keyCode, keyboardModifiers)
-        if keyCode == KeyReturn or keyCode == KeyEnter then
-            addGroup() -- Call the main addGroup function
-            return true
-        elseif keyCode == KeyEscape then
-            closeWindow()
-            return true
-        end
-        return false
-    end
+
+    destroyAddGroupWindow()
+    addGroupWindow = createNameWindow(tr('Add VIP Group'), tr('Please enter a group name:'), MAX_GROUP_NAME_LENGTH,
+        function(name)
+            g_game.editVipGroups(1, 0, name)
+        end, destroyAddGroupWindow)
 end
 
 function createEditGroupWindow(groupName, groupId)
-    if addGroupWindow then
-        addGroupWindow:destroy()
-        addGroupWindow = nil
-    end
-    
-    addGroupWindow = g_ui.displayUI('addgroup')
-    addGroupWindow:show()
-    
-    -- Update header text for edit mode
-    local headerLabel = addGroupWindow:getChildById('headerLabel')
-    if headerLabel then
-        headerLabel:setText(tr('Edit VIP Group'))
-    end
-    
-    local nameInput = addGroupWindow:getChildById('name')
-    nameInput:setText(groupName)
-    nameInput:focus()
-    nameInput:selectAll()
-    
-    local function closeWindow()
-        nameInput:setText('')
-        addGroupWindow:setVisible(false)
-        addGroupWindow:destroy()
-        addGroupWindow = nil
-    end
-    
-    addGroupWindow.buttonOk.onClick = function()
-        local newGroupName = nameInput:getText()
-        if newGroupName and newGroupName ~= '' then
-            g_game.editVipGroups(2, groupId, newGroupName)
-        end
-        closeWindow()
-    end
-    
-    addGroupWindow.closeButton.onClick = closeWindow
-    addGroupWindow.onEscape = closeWindow
-    
-    nameInput.onKeyDown = function(widget, keyCode, keyboardModifiers)
-        if keyCode == KeyReturn or keyCode == KeyEnter then
-            addGroupWindow.buttonOk.onClick()
-            return true
-        elseif keyCode == KeyEscape then
-            closeWindow()
-            return true
-        end
-        return false
-    end
-end
+    destroyAddGroupWindow()
+    addGroupWindow = createNameWindow(tr('Edit VIP Group'), tr('Please enter a group name:'), MAX_GROUP_NAME_LENGTH,
+        function(name)
+            if name ~= groupName then
+                g_game.editVipGroups(2, groupId, name)
+            end
+        end, destroyAddGroupWindow)
 
-function addGroup()
-    -- This function is called from the OTUI @onClick event
-    -- Get the input from the current addGroupWindow
-    if addGroupWindow then
-        local nameInput = addGroupWindow:getChildById('name')
-        local groupName = nameInput:getText()
-        if groupName and groupName ~= '' then
-            g_game.editVipGroups(1, 0, groupName)
-            destroyAddGroupWindow()
-        end
-    end
+    local input = addGroupWindow:getChildById('name')
+    input:setText(groupName)
+    input:selectAll()
 end
 
 function destroyAddGroupWindow()
@@ -986,178 +801,92 @@ function destroyAddGroupWindow()
     end
 end
 
-function editGroup(groupId)
-    g_game.editVipGroups(2, groupId, addGroupWindow:getChildById('name'):getText())
-    if addGroupWindow then
-        addGroupWindow:destroy()
-        addGroupWindow = nil
+function destroyEditWindow()
+    if iconRadioGroup then
+        iconRadioGroup:destroy()
+        iconRadioGroup = nil
+    end
+    if editVipWindow then
+        editVipWindow:destroy()
+        editVipWindow = nil
     end
 end
 
-function getPlayersByGroup(groupId)
-    local playerFromGroupID = {}
-    for id, data in pairs(vipInfo) do
-        if data.vipGroups and table.contains(data.vipGroups, groupId) then
-            table.insert(playerFromGroupID, data)
-        end
-    end
-    return playerFromGroupID
-end
-
-function getPlayersNoGroup()
-    local playerFromNoGroup = {}
-    for id, data in pairs(vipInfo) do
-        if not data.vipGroups or #data.vipGroups == 0 then
-            table.insert(playerFromNoGroup, data)
-        end
-    end
-    return playerFromNoGroup
-end
-
-function showGroups(sortType)
-    local contentsPanel = vipWindow:getChildById('contentsPanel')
-    contentsPanel:destroyChildren()
-
-    table.sort(vipGroups, function(a, b)
-        return a[2] < b[2]
-    end)
-
-    local function createPlayerWidget(group, player)
-        if not player.playerId then -- prevent error cache config.otml
-            return
-        end
-        local playerWidget = g_ui.createWidget('VipListLabel', group.panel)
-        playerWidget.onMousePress = onVipListLabelMousePress
-        playerWidget:setId('vip' .. player.playerId)
-        playerWidget:setText(player.playerName)
-        playerWidget:setImageClip(torect(player.icon * 12 .. ' 0 12 12'))
-        playerWidget.iconId = player.icon
-        playerWidget.notifyLogin = player.hasNotify
-        playerWidget.vipState = player.vipState
-
-        setVipState(playerWidget, player.vipState)
-        playerWidget:setPhantom(false)
-
-        connect(playerWidget, {
-            onDoubleClick = function()
-                g_game.openPrivateChannel(playerWidget:getText())
-                return true
-            end
-        })
-        return playerWidget
+function createEditWindow(id)
+    local vip = vips[id]
+    if not vip then
+        return
     end
 
-    for _, group in ipairs(vipGroups) do
-        local groupId, groupName, isEditable = group[1], group[2], group[3]
-        local playersInGroup = getPlayersByGroup(groupId)
+    destroyEditWindow()
+    editVipWindow = g_ui.displayUI('editvip')
+    editVipWindow:getChildById('title'):setText(tr('Edit VIP'))
+    editVipWindow:getChildById('nameLabel'):setText(vip.name)
 
-        if #playersInGroup > 0 then
-            local groupWidget = g_ui.createWidget('VipGroupList', contentsPanel)
-            groupWidget.group:setText(groupName)
-            if #groupName >= 18 then
-                groupWidget:setTooltip(groupName)
-            end
-            groupWidget:setId('group-' .. groupId)
-            groupWidget.onMousePress = onVipListLabelMousePress
-            groupWidget.groupId = groupId
-            groupWidget.editable = isEditable
+    local types = editVipWindow:getChildById('types')
+    iconRadioGroup = UIRadioGroup.create()
+    for i = VipIconFirst, VipIconLast do
+        local button = g_ui.createWidget('VipTypeButton', types)
+        button:setId('icon' .. i)
+        button.iconId = i
+        button:setIconClip(torect((i * 12) .. ' 0 12 12'))
+        iconRadioGroup:addWidget(button)
+    end
+    iconRadioGroup:selectWidget(types:getChildById('icon' .. vip.iconId) or types:getChildById('icon0'))
 
-            local visiblePlayers = 0
-            for _, player in ipairs(playersInGroup) do
-                if player.icon == nil then
-                    break
-                end
-                local playerWidget = createPlayerWidget(groupWidget, player)
-                if player.vipState == VipState.Offline and globalSettings.hideOfflineVips then
-                    playerWidget:setVisible(false)
-                else
-                    visiblePlayers = visiblePlayers + 1
+    local description = editVipWindow:getChildById('descriptionText')
+    description:setText(vip.description)
+
+    local notify = editVipWindow:recursiveGetChildById('checkBoxNotify')
+    notify:setChecked(vip.notify)
+
+    local groupsPanel = editVipWindow:getChildById('groups')
+    if hasGroups() then
+        for _, group in ipairs(sortedGroups()) do
+            local box = g_ui.createWidget('VipGroupBox', groupsPanel)
+            box.groupId = group.id
+            box:setText(group.name)
+            box:setChecked(table.contains(vip.groups, group.id))
+        end
+        editVipWindow:setHeight(299 + 15 * #groups)
+    else
+        for _, widgetId in ipairs({ 'groupsSeparator', 'groupsLabel', 'groups' }) do
+            editVipWindow:getChildById(widgetId):hide()
+        end
+        editVipWindow:setHeight(259)
+    end
+
+    local function save()
+        local current = vips[id]
+        if current then
+            current.description = description:getText()
+            current.iconId = iconRadioGroup:getSelectedWidget().iconId
+            current.notify = notify:isChecked()
+            current.groups = {}
+            for _, box in ipairs(groupsPanel:getChildren()) do
+                if box:isChecked() then
+                    table.insert(current.groups, box.groupId)
                 end
             end
 
-            if visiblePlayers == 0 then
-                groupWidget:hide()
+            if serverStoresInfo() then
+                g_game.editVip(id, current.description, current.iconId, current.notify, current.groups)
             else
-                groupWidget:setSize('156 ' .. (16 * visiblePlayers + groupWidget:getHeight()))
+                saveLocalInfo(current.name, {
+                    description = current.description,
+                    iconId = current.iconId,
+                    notifyLogin = current.notify
+                })
             end
+            redraw()
         end
+        destroyEditWindow()
     end
 
-    local playersNoGroup = getPlayersNoGroup()
-    if #playersNoGroup > 0 then
-        local noGroupWidget = g_ui.createWidget('VipGroupList', contentsPanel)
-        noGroupWidget.onMousePress = onVipListLabelMousePress
-        noGroupWidget:setId('group')
-
-        local visiblePlayers = 0
-        for _, player in ipairs(playersNoGroup) do
-            local playerWidget = createPlayerWidget(noGroupWidget, player)
-            if player.vipState == VipState.Offline and globalSettings.hideOfflineVips then
-                playerWidget:setVisible(false)
-            else
-                visiblePlayers = visiblePlayers + 1
-            end
-        end
-
-        if visiblePlayers == 0 then
-            noGroupWidget:hide()
-        else
-            noGroupWidget:setSize('156 ' .. (15 * visiblePlayers + noGroupWidget:getHeight()))
-        end
-    end
-    -- contentsPanel:updateLayout()
-    sortBy(getSortedBy())
-end
-
-function setVipState(widget, vipState)
-    if vipState == VipState.Online then
-        widget:setColor('#5ff75f')
-    end
-    if vipState == VipState.Pending then
-        widget:setColor('#ffca38')
-    elseif vipState == VipState.Offline then
-        widget:setColor('#f75f5f')
-    elseif vipState == VipState.Training then
-        widget:setColor('#f75f5f')
-    end
-end
-
-function getPlayerGroups(playerName)
-    local playerGroups = {}
-    for id, vip in pairs(g_game.getVips()) do
-        if vip[1] == playerName then
-            playerGroups = vip[6]
-            break
-        end
-    end
-    return playerGroups
-end
-
-function checkPlayerGroup(playerName, groupId)
-    local vips = g_game.getVips()
-    for _, vip in pairs(vips) do
-        if vip[1] == playerName then
-            local playerGroups = vip[6]
-            for _, playerGroup in ipairs(playerGroups) do
-                if playerGroup == groupId then
-                    return true
-                end
-            end
-            return false
-        end
-    end
-    return false
-end
-
-function searchPlayerbyId(playerId)
-    for key, idCache in pairs(vipInfo) do
-        if tonumber(idCache.playerId) == playerId then
-            local name = idCache.playerName
-            local description = idCache.vipDesc
-            local iconId = idCache.icon
-            local notify = idCache.hasNotify
-
-            return name, description, iconId, notify
-        end
-    end
+    editVipWindow:getChildById('okButton').onClick = save
+    editVipWindow:getChildById('cancelButton').onClick = destroyEditWindow
+    editVipWindow.onEnter = save
+    editVipWindow.onEscape = destroyEditWindow
+    editVipWindow:raise()
+    editVipWindow:focus()
 end

@@ -1,43 +1,84 @@
-VipListLabel < GameLabel
-  margin-top: 2
-  text-offset: 16 0
-  image-rect: 0 0 12 12
-  image-clip: 0 0 12 12
+VipListLabel < UIWidget
+  height: 16
+  font: Verdana Bold-11px
+  text-align: left
+  text-offset: 17 0
   image-source: /images/game/viplist/icons
-  font: verdana-11px-monochrome
-  phantom: false
+  image-rect: 0 2 12 12
+  image-clip: 0 0 12 12
+  image-smooth: false
+  focusable: false
 
-  $first:
-    margin-top: 5
-
-VipGroupList < UIWidget
-  size: 156 20
-  margin-top: 6
+VipGroupHeader < UIWidget
+  height: 21
+  margin-top: 4
+  focusable: false
 
   Label
-    id: group
+    id: name
     anchors.top: parent.top
     anchors.left: parent.left
-    color: #f7f7f7
-    text-align: topLeft
-    !text: tr('No Group')
-    text-auto-resize: true
-  
+    anchors.right: parent.right
+    margin-left: -1
+    height: 14
+    font: Verdana Bold-11px
+    color: #f8f8f8
+    text-align: left
+    phantom: true
+
   HorizontalSeparator
-    width: 158
-    anchors.left: parent.left
     anchors.top: parent.top
-    margin-top: 15
-  
-  Panel
-    id: panel
-    size: 156 45
     anchors.left: parent.left
-    anchors.top: parent.top
+    anchors.right: parent.right
     margin-top: 16
-    layout: 
-      type: verticalBox
-      fit-children: true
+
+// menus of the list: 19px per entry and 8px per separator, as wide as the reference
+VipPopupMenu < PopupMenu
+
+VipPopupMenuButton < PopupMenuButton
+  size: 0 19
+  height: 19
+
+// shared look of the Ok / Cancel buttons of the VIP windows
+VipDialogButton < QtButton
+  size: 43 20
+  padding: 0
+  // the font itself is light grey: white keeps it as bright as the reference
+  color: #ffffff
+
+VipDialogWindow < FloatingInputWindow
+  padding: 0
+  visible: true
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 1
+    margin-left: 4
+    margin-right: 4
+    height: 14
+    font: Verdana Bold-11px
+    color: #909090
+    text-align: center
+    phantom: true
+
+  VipDialogButton
+    id: cancelButton
+    !text: tr('Cancel')
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 16
+    margin-bottom: 16
+
+  VipDialogButton
+    id: okButton
+    !text: tr('Ok')
+    anchors.right: cancelButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 10
+    margin-bottom: 16
 
 MiniWindow
   id: vipWindow
@@ -61,20 +102,20 @@ MiniWindow
     anchors.top: miniwindowHeader.top
     anchors.left: miniwindowHeader.left
     anchors.right: miniwindowHeader.right
-    margin-top: 2
+    margin-top: 1
     margin-left: 20
     margin-right: 50
     font: verdana-11px-monochrome
     height: 13
     !text: tr('VIP')
-    color: #9d9d9dff
+    color: #909090
 
   MiniWindowContents
-    padding-left: 5
-    padding-right: 5
+    padding-left: 3
+    padding-right: 0
+    padding-top: 0
     layout: verticalBox
-    &onMousePress: modules.game_viplist.onVipListMousePress
-  
+
   UIWidget
     id: miniborder
     anchors.bottom: parent.bottom
