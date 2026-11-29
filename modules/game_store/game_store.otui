@@ -1,497 +1,728 @@
-Box < UIWidget
-  border-width-top: 1
-  border-color-top: black
-  border-width-left: 1
-  border-color-left: black
-  border-width-bottom: 1
-  border-color-bottom: gray
-  border-width-right: 1
-  border-color-right: gray
-  image-smooth: true
-  image-fixed-ratio: false
+// Store window (780x537). Positions are measured from the window itself, as in the reference.
 
-HistoryEntry < UIWidget
-  anchors.top: parent.top
-  anchors.right: parent.right
-  margin-right: 8
-  margin-top: 24
-  size: 535 15
-  background-color: #484848
+StorePrice < UIWidget
+  size: 100 20
+  image-source: images/price-box
+  image-border: 3
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: right
+  text-offset: -16 1
+  icon: images/icon-tibiacoin
+  icon-align: right
+  icon-offset: -3 0
+  phantom: true
 
-  Label
-    id: historyDate
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 3
+// one price of a product in the lists: "5x" (when there is more than one amount) and the price box
+StoreRowPrice < UIWidget
+  height: 20
+  phantom: true
 
-  Label
-    id: historyBalance
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 147
+  StorePrice
+    id: price
+    anchors.top: parent.top
+    anchors.right: parent.right
 
   Label
-    id: historyDescription
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 242
+    id: count
+    anchors.right: price.left
+    anchors.verticalCenter: price.verticalCenter
+    margin-right: 6
+    margin-top: 1
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    phantom: true
 
-RowStore < StoreLightFlatPanel
-  height: 78
-  margin: 2
-  border: 0 white
+// product of a category or of "Recently Added"; the white border of the selection surrounds the frame
+StoreProductRow < UIWidget
+  size: 240 82
+  focusable: true
+  border-width: 0
+  border-color: white
 
   $focus:
-    border: 2 white
+    border-width: 2
+    border-color: white
 
-  Box
+  UIWidget
+    id: frame
+    anchors.fill: parent
+    margin: 2
+    image-source: /images/ui/2pixel_up_frame_borderimage
+    image-border: 3
+    phantom: true
+
+  UIWidget
     id: image
-    size: 64 64
+    size: 70 70
     anchors.top: parent.top
     anchors.left: parent.left
-    margin: 5 0 0 5
+    margin-top: 6
+    margin-left: 6
+    padding: 3
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 3
+    phantom: true
+
+  UIWidget
+    id: flag
+    size: 20 20
+    anchors.top: image.top
+    anchors.right: image.right
+    margin-top: 1
+    margin-right: 1
+    phantom: true
+    visible: false
 
   Label
     id: lblName
     anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.right: parent.right
-    margin: 8 0 0 8
-    text-auto-resize: true
-    text-wrap: true
-  Panel
-    id: StackOffers
-    margin-left: 31
-    height: 80
-    margin-top: 12
-    anchors.top: prev.bottom
     anchors.left: image.right
     anchors.right: parent.right
-    layout:
-      type: grid
-      cell-size: 145 20
-      cell-spacing: 5
-      flow: true
-      fit-children: true
+    margin-top: 5
+    margin-left: 6
+    margin-right: 5
+    font: store-description
+    color: #c0c0c0
+    text-align: topLeft
+    text-wrap: true
+    text-auto-resize: true
+    phantom: true
 
-MenuCategoryStore < UIWidget
-  height: 22
-  image-source: images/longButton
-  image-border: 5
-  margin: 3
-  image-clip: 0 0 166 22
+  UIWidget
+    id: StackOffers
+    anchors.left: image.right
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 6
+    margin-bottom: 6
+    height: 43
+    phantom: true
+    layout:
+      type: verticalBox
+      align-bottom: true
+      spacing: 3
+
+// buy button and price of the selected product
+StoreOfferPanel < UIWidget
+  height: 42
+
+  Button
+    id: btnBuy
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 20
+    text: Buy
+
+  StorePrice
+    id: lblPrice
+    anchors.top: btnBuy.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 3
+    text-align: center
+    text-offset: -7 1
+    icon-align: center
+
+// entry of the menu: the same frame holds the category and its subcategories
+StoreMenuButton < UIWidget
+  height: 20
+  image-source: /images/ui/button-grey-up
+  image-border: 3
+  image-clip: 0 0 98 20
+  font: Verdana Bold-11px
+  color: #c0c0c0
   text-align: left
-  text-offset: 25 0
-  text-wrap: true
-  icon-align: left
-  icon-offset: 6 0
+  text-offset: 25 1
+  icon-align: topLeft
+  icon-offset: 7 3
+
+  $checked:
+    image-source: /images/ui/button-grey-down
+    color: #f4f4f4
+    text-offset: 26 2
+    icon-offset: 8 4
 
   $pressed:
-    text-offset: 25 0
+    image-source: /images/ui/button-grey-down
 
-  $focus:
-    image-clip: 0 22 166 22
+  UIWidget
+    id: Arrow
+    size: 7 7
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.right: parent.right
+    margin-right: 5
+    image-source: /images/ui/icon-arrow7x7-down
+    phantom: true
+    visible: false
 
-StoreWindow
-  size: 780 537
+StoreCategory < UIWidget
+  size: 166 22
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 3
+
+  StoreMenuButton
+    id: Button
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 1
+
+StoreSubCategory < UIWidget
+  size: 166 20
+  visible: false
+
+  // marker of the selected subcategory, in the gutter at its left
+  UIWidget
+    id: Marker
+    size: 7 7
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.left
+    margin-left: 4
+    image-source: /images/ui/icon-arrow7x7-right
+    phantom: true
+    visible: false
+
+  StoreMenuButton
+    id: Button
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-left: 13
+    margin-right: 1
+    text-offset: 23 1
+    icon-offset: 6 3
+    $checked:
+      text-offset: 24 2
+      icon-offset: 7 4
+
+StoreHistoryRow < UIWidget
+  height: 16
+
+  Label
+    id: date
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-left: 4
+    width: 140
+    text-align: left
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  Label
+    id: Balance
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: date.right
+    width: 80
+    text-align: right
+    text-offset: -16 0
+    icon-align: right
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  Label
+    id: Description
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: Balance.right
+    anchors.right: parent.right
+    margin-left: 10
+    text-align: left
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+StoreList < UIScrollArea
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 3
+  auto-focus: none
+
+MainWindow
   !text: tr('Store')
+  size: 780 537
+  padding: 0
   color: #909090
+  font: Verdana Bold-11px
+  text-offset: 0 2
   visible: false
   @onEscape: modules.game_store.toggle()
 
-  StoreButton
-    id: btnClose
-    size: 45 20
-    anchors.bottom: parent.bottom
+  // ------------------------------------------------------------------ menu
+  UIWidget
+    id: menuPanel
+    size: 180 450
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 16
+    image-source: /images/ui/2pixel_up_frame_borderimage_dark
+    image-border: 3
+
+    UIScrollArea
+      id: listCategory
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 7
+      margin-left: 7
+      size: 166 408
+      auto-focus: none
+      layout:
+        type: verticalBox
+        spacing: 10
+
+    TextEdit
+      id: SearchEdit
+      anchors.left: parent.left
+      anchors.bottom: parent.bottom
+      margin-left: 7
+      margin-bottom: 7
+      size: 166 22
+      padding-left: 5
+      padding-top: 3
+      padding-right: 22
+      placeholder: Type to search
+      placeholder-color: #6e706f
+      @onTextChange: modules.game_store.onSearchTextChange(self)
+
+    Button
+      id: SearchButton
+      size: 20 20
+      padding: 0
+      anchors.verticalCenter: SearchEdit.verticalCenter
+      anchors.right: SearchEdit.right
+      margin-right: 1
+      enabled: false
+      @onClick: modules.game_store.search()
+
+      UIWidget
+        anchors.centerIn: parent
+        size: 8 8
+        image-source: images/icon-search-tiny
+        phantom: true
+
+      UIWidget
+        id: dither
+        anchors.fill: parent
+        margin: 1
+        image-source: /images/ui/ditherpattern
+        image-repeated: true
+        phantom: true
+
+  // ------------------------------------------------------------------ footer
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
     anchors.right: parent.right
-    !text: tr('Close')
-    font: cipsoftFont
-    @onClick: modules.game_store.toggle()
+    margin-top: 489
+    margin-left: 16
+    margin-right: 16
 
-  StoreButton
-    id: btnHistory
-    size: 45 20
-    anchors.bottom: parent.bottom
-    anchors.right: btnClose.left
-    margin-right: 5
-    !text: tr('History')
-    font: cipsoftFont
-    @onClick: modules.game_store.toggleTransferHistory()
-
-  Panel
+  UIWidget
     id: lblCoins
     size: 260 20
-    anchors.bottom: parent.bottom
+    anchors.top: parent.top
     anchors.left: parent.left
-    margin-bottom: 2
-    image-color: #1111118c
-    focusable: false
-    phantom: true
-    image-source: /game_store/images/panel
+    margin-top: 501
+    margin-left: 16
+    image-source: images/price-box
     image-border: 3
+    phantom: true
+
     Label
-      id: lblTibiaCoins
-      anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      focusable: false
-      margin-left:22
-      margin-bottom: 3
+      id: lblClose
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 3
+      margin-top: 1
       text-auto-resize: true
-      phantom: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      text: )
 
     UIWidget
-      id: icono
-      anchors.bottom: parent.bottom
-      anchors.left: prev.right
-      margin-left: 5
-      margin-bottom: 3
-      image-source: /images/ui/tibiaCoin
-      focusable: false
-      phantom: true
+      id: iconTransferable
+      size: 12 12
+      anchors.right: lblClose.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 1
+      image-source: images/icon-tibiacointransferable
 
     Label
       id: lblTibiaTransfer
-      anchors.bottom: parent.bottom
-      anchors.left: prev.right
+      anchors.right: iconTransferable.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 2
+      margin-top: 1
       text-auto-resize: true
-      margin-left:5
-      margin-bottom: 3 
-      phantom: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
 
     UIWidget
-      id: iconodos
-      anchors.bottom: parent.bottom
-      anchors.left: prev.right
-      focusable: false
-      phantom: true
-      margin-left:5
-      margin-bottom: 3
-      image-source: images/icon-tibiacointransferable
-    Label
-      anchors.bottom: parent.bottom
-      anchors.left: prev.right
-      !text: tr(")")
-      focusable: false
-      phantom: true
-      margin-left:5
-      margin-bottom: 3 
+      id: iconCoin
+      size: 12 12
+      anchors.right: lblTibiaTransfer.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 6
+      image-source: images/icon-tibiacoin
 
-  StoreButton
+    Label
+      id: lblTibiaCoins
+      anchors.right: iconCoin.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 2
+      margin-top: 1
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
+
+  Button
     id: btnCoins
     size: 64 20
-    anchors.bottom: parent.bottom
-    anchors.left: prev.right
-    margin-left: 5
-    margin-bottom: 2
-    !tooltip: tr('Get Tibia Coins')
-    image-color: green
-    icon: /images/ui/tibiaCoin
-    icon-align: center
-    icon-offset: 10 -1
-    text-offset: -10 0
-    !text: tr('Get')
-    font: cipsoftFont
-    @onClick: modules.game_store.getCoinsWebsite()
-
-    $pressed:
-      text-offset: -18 0
-      icon-offset: 10 0
-
-  StoreButton
-    id: transferPoints
-    anchors.top: btnCoins.top
-    !tooltip: tr('Transfer Coins')
-    anchors.left: btnCoins.right
-    margin-left: 5
-    icon-align: center
-    icon-source: images/iconTransfer
-    size: 64 20
-
-  StoreButton
-    anchors.top: transferPoints.top
-    !tooltip: tr('Setup up an auction to sell you currents characters.')
-    anchors.left: transferPoints.right
-    margin-left: 5
-    icon-align: center
-    icon-source: images/icon-trade
-    size: 64 20
-
-  HorizontalSeparator
-    anchors.bottom: prev.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-bottom: 8
-
-  UIScrollArea
-    id: listCategory
-    size: 190 450
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.bottom: prev.top
-    image-source: images/panel
+    margin-top: 501
+    margin-left: 281
+    image-source: /images/ui/button-green-up
+    image-clip: 0 0 98 20
     image-border: 3
-    auto-focus: none
-    layout: verticalBox
-    margin-bottom: 8
-    padding: 5
-
-  TextEdit
-    id: SearchEdit
-    anchors.bottom: listCategory.bottom
-    anchors.left: parent.left
-    margin-left: 5
-    margin-bottom: 10
-    height: 17
-    width: 180
-    placeholder: Type to search
-    placeholder-color: #6E706F
-
-  UIWidget
-    id: SearchClearButton
-    anchors.right: SearchEdit.right
-    anchors.top: SearchEdit.top
-    margin-top: 1
-    margin-right: 2
-    image-source: /game_cyclopedia/images/button_clear_search
-    image-color: white
-    opacity: 0.8
-    @onClick: modules.game_store.search()
-    $hover:
-      opacity: 1.0
-      image-color: white
+    !tooltip: tr('Get Tibia Coins')
+    !text: tr('Get')
+    text-offset: -9 1
+    icon: images/icon-tibiacoin
+    icon-align: center
+    icon-offset: 12 0
+    @onClick: modules.game_store.getCoinsWebsite()
     $pressed:
-      opacity: 1.0
-      image-color: gray
+      image-clip: 0 20 98 20
+      text-offset: -8 2
+      icon-offset: 13 1
 
-  StoreLightFlatPanel
+  Button
+    id: transferPoints
+    size: 64 20
+    anchors.top: btnCoins.top
+    anchors.left: parent.left
+    margin-left: 350
+    !tooltip: tr('Transfer Coins')
+    icon: images/icon-transfer-coins
+    icon-align: center
+
+  Button
+    id: btnAuction
+    size: 64 20
+    anchors.top: btnCoins.top
+    anchors.left: parent.left
+    margin-left: 419
+    !tooltip: tr('Set up an auction to sell your current character.')
+    icon: images/icon-charactertrade
+    icon-align: center
+
+  Button
+    id: btnHistory
+    size: 43 20
+    anchors.top: btnCoins.top
+    anchors.left: parent.left
+    margin-left: 673
+    text: History
+    @onClick: modules.game_store.toggleTransferHistory()
+
+  Button
+    id: btnClose
+    size: 43 20
+    anchors.top: btnCoins.top
+    anchors.left: parent.left
+    margin-left: 721
+    text: Close
+    @onClick: modules.game_store.toggle()
+
+  // ------------------------------------------------------------------ category
+  UIWidget
     id: panelItem
+    size: 563 450
     anchors.top: parent.top
-    anchors.left: listCategory.right
-    anchors.right: parent.right
-    anchors.bottom: listCategory.bottom
-    margin-left: 8
-
-    padding: 6
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 201
+    image-source: /images/ui/2pixel_up_frame_borderimage
+    image-border: 3
 
     UIWidget
       id: comboBoxContainer
-      height: 20
+      size: 549 26
       anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      layout: horizontalBox
-      margin-right:22
-      QtComboBox
+      margin-top: 7
+      margin-left: 7
+      image-source: /images/ui/textedit
+      image-border: 1
+
+      ComboBox
         id: showAll
-        width: 260
-        height: 20
+        size: 257 20
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 3
+        margin-left: 3
         mouse-scroll: false
+        text-offset: -10 1
 
-      QtComboBox
+      ComboBox
         id: MostPopularFirst
-        width: 260
-        margin-left: 12
-        height: 20
+        size: 276 20
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 3
+        margin-left: 270
         mouse-scroll: false
+        text-offset: -10 1
 
-    UIScrollArea
+    StoreList
       id: listProduct
-      size: 260 407
-      anchors.top: comboBoxContainer.bottom
+      size: 260 405
+      anchors.top: parent.top
       anchors.left: parent.left
-      anchors.bottom: parent.bottom
+      margin-top: 38
+      margin-left: 7
+      padding-top: 1
+      padding-left: 4
+      padding-right: 16
+      padding-bottom: 1
       vertical-scrollbar: scrollList
-      image-source: images/panel
-      image-border: 3
-      layout: verticalBox
-      padding: 5
-      margin-top:5
-      auto-focus: none
-    
-    VerticalScrollBar
+      layout:
+        type: verticalBox
+        spacing: 1
+
+    VerticalQtScrollBar
       id: scrollList
       anchors.top: listProduct.top
       anchors.bottom: listProduct.bottom
-      anchors.left: listProduct.right
-      step: 14
-      pixels-scroll: true
+      anchors.right: listProduct.right
+      step: 20
 
     Label
       id: lblName
-      anchors.top: comboBoxContainer.bottom
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-left: 140
-      text-wrap: true
-      text-auto-resize: true
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 38
+      margin-left: 277
+      width: 279
       text-align: center
-      text: Prismatic Unicorn
-      margin-top:5
+      font: Verdana Bold-11px
+      color: #c0c0c0
 
-    Box
+    UIWidget
       id: image
-      size: 96 96
-      anchors.top: lblName.bottom
-      anchors.left: scrollList.right
-      margin: 8 0 0 8
+      size: 130 130
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 61
+      margin-left: 277
+      padding: 1
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 3
 
-    Panel
+    UIWidget
       id: StackOffers
-      anchors.top: prev.top
-      anchors.left: prev.right
-      anchors.right: parent.right
-      margin-left: 10
+      size: 144 135
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 61
+      margin-left: 412
       layout:
-        type: grid
-        cell-size: 145 50
-        cell-spacing: 3
-        flow: true
-        fit-children: true
+        type: verticalBox
+        spacing: 3
 
     UIWidget
       id: descriptionPanel
-      image-source: /game_store/images/panel_flat
-      image-border: 1
-      clipping: true
-      anchors.top: image.bottom
-      anchors.left: scrollList.right
-      anchors.right: parent.right
-      anchors.bottom: scrollList.bottom
-      margin-left: 8
-      margin-top: 7
+      size: 279 242
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 201
+      margin-left: 277
+      background-color: #404040
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 3
 
-      VerticalScrollBar
+      UIScrollArea
+        id: descriptionScrollArea
+        anchors.fill: parent
+        margin: 1
+        padding-left: 1
+        padding-top: 1
+        padding-right: 15
+        padding-bottom: 3
+        vertical-scrollbar: descriptionScrollbar
+        auto-focus: none
+        layout: verticalBox
+
+      VerticalQtScrollBar
         id: descriptionScrollbar
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.right: parent.right
-        step: 14
-        pixels-scroll: true
+        step: 13
 
-      UIScrollArea
-        id: descriptionScrollArea
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: descriptionScrollbar.left
-        vertical-scrollbar: descriptionScrollbar
-        padding: 3
-        layout: verticalBox
-
-  QtPanel
-    id: transferHistory
+  // ------------------------------------------------------------------ home
+  UIWidget
+    id: HomePanel
+    size: 563 450
     anchors.top: parent.top
-    anchors.left: listCategory.right
-    anchors.right: parent.right
-    anchors.bottom: listCategory.bottom
-    margin-left:10
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 201
+    image-source: /images/ui/2pixel_up_frame_borderimage
+    image-border: 3
+
+    UIWidget
+      id: bannerFrame
+      size: 549 201
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 6
+      margin-left: 7
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 3
+
+      UIWidget
+        id: HomeImagen
+        anchors.fill: parent
+        margin: 1
+        phantom: true
+
+      UIButton
+        id: prevImagen
+        size: 16 29
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 86
+        margin-left: 16
+        image-source: images/button-featured-offers-left
+        @onClick: modules.game_store.changeImagenHome(self:getId())
+        $hover:
+          image-source: images/button-featured-offers-left-highlight
+
+      UIButton
+        id: nextImagen
+        size: 16 29
+        anchors.top: parent.top
+        anchors.right: parent.right
+        margin-top: 86
+        margin-right: 15
+        image-source: images/button-featured-offers-right
+        @onClick: modules.game_store.changeImagenHome(self:getId())
+        $hover:
+          image-source: images/button-featured-offers-right-highlight
+
+    UIWidget
+      id: HomeRecentlyAdded
+      size: 549 231
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 212
+      margin-left: 7
+      image-source: /images/ui/2pixel_up_frame_borderimage
+      image-border: 3
+
+      Label
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 2
+        height: 15
+        text-align: center
+        text-offset: 0 1
+        font: Verdana Bold-11px
+        color: #909090
+        !text: tr('Recently Added')
+
+      UIWidget
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 17
+        margin-left: 2
+        margin-right: 2
+        height: 1
+        background-color: #292929
+
+      StoreList
+        id: HomeProductos
+        size: 535 202
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 22
+        margin-left: 7
+        background-color: #404040
+        padding-top: 1
+        padding-left: 4
+        padding-right: 13
+        padding-bottom: 1
+        vertical-scrollbar: scrollList2
+        layout:
+          type: grid
+          cell-size: 254 82
+          cell-spacing: 0
+          num-columns: 2
+
+      VerticalQtScrollBar
+        id: scrollList2
+        anchors.top: HomeProductos.top
+        anchors.bottom: HomeProductos.bottom
+        anchors.right: HomeProductos.right
+        step: 20
+
+  // ------------------------------------------------------------------ history
+  UIWidget
+    id: transferHistory
+    size: 563 450
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 201
+    image-source: /images/ui/2pixel_up_frame_borderimage
+    image-border: 3
     visible: false
 
-    Panel
+    UIWidget
       id: historyPanel
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.bottom: parent.bottom
-      margin-bottom: 22
-      background-color: #363636
-      border: 1 black
-      layout:
-        type: verticalBox
+      margin: 7 7 34 7
+      padding: 1
+      background-color: #404040
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 3
+      layout: verticalBox
 
     Button
-      id: btnNextPage
+      id: btnPrevPage
+      size: 64 20
       anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      margin-bottom:-5
-      !text: tr('Next Page')
+      anchors.left: parent.left
+      margin-bottom: 7
+      margin-left: 7
+      !text: tr('Prev Page')
       @onClick: modules.game_store.requestTransactionHistory(self)
 
     Label
       id: lblPage
-      anchors.bottom: parent.bottom
+      anchors.verticalCenter: btnPrevPage.verticalCenter
       anchors.horizontalCenter: parent.horizontalCenter
-      !text: tr('Page 1 / 4')
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
 
     Button
-      id: btnPrevPage
+      id: btnNextPage
+      size: 64 20
       anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      margin-bottom:-5
-      !text: tr('Prev Page')
-      @onClick: modules.game_store.requestTransactionHistory(self)
-
-  StoreLightFlatPanel
-    id: HomePanel
-    anchors.top: parent.top
-    anchors.left: listCategory.right
-    anchors.right: parent.right
-    anchors.bottom: listCategory.bottom
-    margin-left: 8
-    padding: 6
-    UIWidget
-      id: HomeImagen
-      height: 20
-      size: 530 202
-      anchors.top: parent.top
-      anchors.left: parent.left
       anchors.right: parent.right
-      margin-right:10
-    UIButton
-      id: prevImagen
-      anchors.verticalCenter: prev.verticalCenter
-      anchors.left: prev.left
-      size: 16 29
-      image-source: images/button-featured-offers-left
-      margin-left: 15
-      @onClick: modules.game_store.changeImagenHome(self:getId())
-      $pressed :
-        image-source: images/button-featured-offers-left-highlight
-      $hover:
-        image-source: images/button-featured-offers-left-highlight
-
-
-    UIButton
-      id: nextImagen
-      anchors.verticalCenter: prev.verticalCenter
-      anchors.right: HomeImagen.right
-      size: 16 29
-      margin-right: 15
-      image-source: images/button-featured-offers-right
-      @onClick: modules.game_store.changeImagenHome(self:getId())
-      $pressed:
-        image-source: images/button-featured-offers-right-highlight
-      $hover:
-        image-source: images/button-featured-offers-right-highlight
-
-    MiniPanel
-      id:HomeRecentlyAdded
-      anchors.top: HomeImagen.bottom
-      anchors.left: parent.left
-      anchors.bottom: parent.bottom
-      size: 530 407
-      margin-top:10
-      text: Recently Added
-      UIScrollArea
-        id: HomeProductos
-        size: 505 190
-        vertical-scrollbar: scrollList2
-        image-border: 3
-        layout: verticalBox
-        margin-right:10
-
-
-        auto-focus: none
-        anchors.fill: parent
-        layout:
-          type: grid
-          cell-size: 254 94
-          flow: true
-
-      
-      VerticalScrollBar
-        id: scrollList2
-        anchors.top: HomeProductos.top
-        anchors.bottom: HomeProductos.bottom
-        anchors.left: HomeProductos.right
-        step: 14
-        pixels-scroll: true
+      margin-bottom: 7
+      margin-right: 7
+      !text: tr('Next Page')
+      @onClick: modules.game_store.requestTransactionHistory(self)

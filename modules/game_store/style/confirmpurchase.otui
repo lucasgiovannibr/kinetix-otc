@@ -1,0 +1,114 @@
+// "Confirmation of Purchase" (384x210)
+StoreConfirmText < Label
+  font: verdana-11px-antialised
+  color: #c0c0c0
+  anchors.top: parent.top
+  anchors.left: parent.left
+  anchors.right: parent.right
+  margin-left: 22
+  margin-right: 5
+  height: 14
+  text-align: left
+  phantom: true
+
+MainWindow
+  id: storeConfirmWindow
+  !text: tr('Confirmation of Purchase')
+  size: 384 210
+  padding: 0
+  color: #909090
+  font: verdana-11px-antialised
+  text-offset: 0 1
+
+  Label
+    id: question
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 30
+    margin-left: 4
+    size: 376 14
+    text-align: center
+    font: verdana-11px-antialised
+    color: #909090
+    text: Do you really want to buy the following product for this ...
+    tooltip: Do you really want to buy the following product for this character?
+
+  UIWidget
+    id: image
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 48
+    margin-left: 18
+    size: 82 82
+    padding: 9
+    background-color: #404040
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 3
+
+  UIWidget
+    id: details
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 48
+    margin-left: 108
+    size: 259 82
+    background-color: #404040
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 3
+
+    StoreConfirmText
+      id: product
+      margin-top: 23
+
+    StoreConfirmText
+      id: price
+      margin-top: 43
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 138
+    margin-left: 18
+    size: 347 24
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 3
+
+    CheckBox
+      id: dontShowAgain
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 5
+      margin-left: 6
+      text-offset: 18 -1
+      width: 320
+      font: verdana-11px-antialised
+      color: #c0c0c0
+      text: Do not show this dialog again!
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 170
+    margin-left: 13
+    margin-right: 13
+
+  Button
+    id: yes
+    size: 43 20
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 180
+    margin-left: 272
+    text-offset: 0 0
+    text: Yes
+
+  Button
+    id: no
+    size: 43 20
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 180
+    margin-left: 325
+    text-offset: 0 0
+    text: No

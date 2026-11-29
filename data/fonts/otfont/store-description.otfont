@@ -1,0 +1,7 @@
+Font
+  name: store-description
+  texture: Verdana Bold-11px
+  height: 15
+  glyph-size: 22 15
+  space-width: 3
+  spacing: 0 -2

@@ -117,34 +117,51 @@ local function getPageLabelHistory()
     return tonumber(currentPage), tonumber(pageCount)
 end
 
+-- the pictures of the products, categories and banners all come from the address that the server
+-- sends at login (coinImagesURL in its config.lua)
 local function setImagenHttp(widget, url, isIcon)
-    if GameStore.website.IMAGES_URL then
-        HTTP.downloadImage(GameStore.website.IMAGES_URL .. url, function(path, err)
-            if err then
-                g_logger.warning("HTTP error: " .. err .. " - " .. GameStore.website.IMAGES_URL .. url)
-                if isIcon then
-                    widget:setIcon("/game_store/images/dynamic-image-error")
-                else
-                    widget:setImageSource("/game_store/images/dynamic-image-error")
-                    widget:setImageFixedRatio(false)
-                end
-                return
-            end
-            if isIcon then
-                widget:setIcon(path)
-            else
-                widget:setImageSource(path)
-            end
-        end)
-    else
-        if not g_resources.fileExists("/game_store/images/" .. url) then
-            widget:setImageSource("/game_store/images/dynamic-image-error")
-            widget:setImageFixedRatio(false)
+    local function apply(path)
+        if isIcon then
+            widget:setIcon(path)
         else
-            widget:setImageSource("/game_store/images/" .. url)
+            widget:setIcon("")
+            widget:setImageSource(path)
         end
-
     end
+    -- the "loading" and "error" figures keep their own size in the middle, they are not stretched
+    local function placeholder(path)
+        if isIcon then
+            widget:setIcon(path)
+        else
+            widget:setImageSource("")
+            widget:setIconAlign(AlignCenter)
+            widget:setIcon(path)
+        end
+    end
+
+    local errorImage = "/game_store/images/dynamic-image-error" .. (isIcon and "_13x13" or "")
+    local base = GameStore.website.IMAGES_URL
+    if not base or not base:find("^http") then
+        widget.imageAddress = nil
+        return placeholder(errorImage)
+    end
+
+    local address = base:gsub("/+$", "") .. "/" .. (url:gsub("^/+", ""))
+    -- a widget can be given another picture before the first one arrives (banners)
+    widget.imageAddress = address
+    if not isIcon then
+        placeholder("/game_store/images/dynamic-image-loading")
+    end
+    HTTP.downloadImage(address, function(downloaded, err)
+        if widget:isDestroyed() or widget.imageAddress ~= address then
+            return
+        end
+        if err then
+            g_logger.warning("HTTP error: " .. err .. " - " .. address)
+            return placeholder(errorImage)
+        end
+        apply(downloaded)
+    end)
 end
 
 local STORE_ICON_PATH = "/game_store/images/store-icons-inline"
@@ -194,21 +211,24 @@ local function matchIconTag(line)
     end
 end
 
-local function addDescriptionLine(container, lineText, color)
-    if not lineText:match("%S") then return end
-    lineText = lineText:gsub("<[^>]+>", ""):gsub("&nbsp;", " "):gsub("&#8226;", "- ")
+local ICON_INDENT = "     " -- room for the 13px icon at the start of the first line
 
+local function addDescriptionLine(container, lineText, style)
     local widget = g_ui.createWidget('DescriptionLine', container)
-    if not widget then return end
-
-    local iconWidget = widget:getChildById('icon')
     local textWidget = widget:getChildById('text')
-    if not iconWidget or not textWidget then return end
-    if color then textWidget:setColor(color) end
+    local iconWidget = widget:getChildById('icon')
 
-    local info, tagEnd, cap = matchIconTag(lineText)
+    local info, tagEnd, cap = nil, nil, nil
+    local top = 0 -- lines with an icon take 1px more
+    if lineText:byte(1) == 123 then
+        info, tagEnd, cap = matchIconTag(lineText)
+    end
     if info then
         iconWidget:setVisible(true)
+        iconWidget:setMarginTop(1)
+        textWidget:setMarginTop(1)
+        textWidget:setWidth(261)
+        top = 1
         if info.localImg then
             iconWidget:setImageSource(info.localImg)
         else
@@ -216,15 +236,49 @@ local function addDescriptionLine(container, lineText, color)
             iconWidget:setImageClip(info.clip)
         end
         local tagText = (cap and info.text:format(cap)) or info.text
-        local rest    = lineText:sub(tagEnd + 1):match("^%s*(.-)%s*$")
-        textWidget:setMarginLeft(16)
-        textWidget:setText(tagText ~= "" and (tagText .. " " .. rest) or rest)
-    else
-        textWidget:setMarginLeft(0)
-        textWidget:setText(lineText:match("^%s*(.-)%s*$"))
+        local rest = lineText:sub(tagEnd + 1):match("^%s*(.-)%s*$")
+        lineText = ICON_INDENT .. (tagText ~= "" and (tagText .. " " .. rest) or rest)
     end
 
-    widget:setHeight(math.max(14, textWidget:getTextSize().height + 2))
+    if style.italic then
+        textWidget:setFont('store-description-italic')
+        textWidget:setWidth(261)
+    end
+    if style.color then
+        textWidget:setColor(style.color)
+    end
+    textWidget:setText(lineText)
+
+    -- the font draws lines 13px apart; the last one still takes its 15px
+    local size = textWidget:getTextSize()
+    local height = lineText == "" and 13 or math.max(13, size.height - 2)
+    textWidget:setHeight(height + 2)
+    widget:setHeight(height + top)
+
+    if style.underline and lineText ~= "" then
+        local underline = widget:getChildById('underline')
+        underline:setWidth(size.width)
+        underline:setVisible(true)
+    end
+end
+
+local function addDescriptionText(container, text, color)
+    local italic = false
+    text = text:gsub("<br%s*/?>", "\n"):gsub("&nbsp;", " "):gsub("&#8226;", "\149")
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+        line = line:gsub("\r", "")
+        local style = { color = color }
+        if line:find("<i>", 1, true) then
+            italic = true
+        end
+        style.italic = italic
+        style.underline = line:find("<u>", 1, true) ~= nil
+        if line:find("</i>", 1, true) then
+            italic = false
+        end
+        line = line:gsub("<[^>]+>", ""):match("^%s*(.-)%s*$")
+        addDescriptionLine(container, line, style)
+    end
 end
 
 local function renderDescription(panel, text, errorText)
@@ -234,15 +288,11 @@ local function renderDescription(panel, text, errorText)
     container:destroyChildren()
 
     if errorText then
-        for line in errorText:gmatch("[^\r\n]+") do
-            addDescriptionLine(container, line, "#d33c3c")
-        end
+        addDescriptionText(container, errorText, "#d33c3c")
     end
 
     if text and text ~= "" then
-        for line in text:gmatch("[^\r\n]+") do
-            addDescriptionLine(container, line, nil)
-        end
+        addDescriptionText(container, text, nil)
     end
 end
 
@@ -304,177 +354,251 @@ local function convert_timestamp(timestamp)
 end
 
 local function getProductData(product)
+    local outfit = product.outfit or {}
+    local colors = {
+        head = product.outfitHead or outfit.lookHead,
+        body = product.outfitBody or outfit.lookBody,
+        legs = product.outfitLegs or outfit.lookLegs,
+        feet = product.outfitFeet or outfit.lookFeet,
+    }
     if product.itemId or product.itemType then
-        return {
-            VALOR = "item",
-            ID = product.itemId or product.itemType
-        }
+        return { VALOR = "item", ID = product.itemId or product.itemType }
     elseif product.icon then
-        return {
-            VALOR = "icon",
-            ID = product.icon
-        }
-    elseif product.outfitId or product.mountId or product.sexId then
-        return {
-            VALOR = "mountId",
-            ID = product.outfitId or product.mountId or product.sexId
-        }
+        return { VALOR = "icon", ID = product.icon }
+    elseif product.outfitId or product.mountId or product.mountClientId or product.sexId then
+        return { VALOR = "outfit", ID = product.outfitId or product.mountId or product.mountClientId or product.sexId,
+                 colors = colors }
     elseif product.maleOutfitId then
-        return {
-            VALOR = "outfitId",
-            ID = product.maleOutfitId
-        }
+        return { VALOR = "outfit", ID = product.maleOutfitId, colors = colors }
     end
 end
 
 local function createProductImage(imageParent, data)
+    local widget
     if data.VALOR == "item" then
-        local itemWidget = g_ui.createWidget('Item', imageParent)
-        itemWidget:setId(data.ID)
-        itemWidget:setItemId(data.ID)
-        itemWidget:setVirtual(true)
-        itemWidget:fill('parent')
+        widget = g_ui.createWidget('UIItem', imageParent)
+        widget:setVirtual(true)
+        widget:setItemId(data.ID)
+        widget:setCenterContent(true) -- real size, not stretched over the box
     elseif data.VALOR == "icon" then
-        local widget = g_ui.createWidget('UIWidget', imageParent)
-        setImagenHttp(widget, "/64/" .. data.ID, false)
-        widget:fill('parent')
-    elseif data.VALOR == "mountId" or data.VALOR:find("outfitId") then
-        local creature = g_ui.createWidget('Creature', imageParent)
-        creature:setOutfit({
-            type = data.ID
-        })
-        creature:getCreature():setStaticWalking(1000)
-        creature:fill('parent')
+        widget = g_ui.createWidget('UIWidget', imageParent)
+        widget:setImageSmooth(false)
+        setImagenHttp(widget, "64/" .. data.ID, false)
+    else
+        widget = g_ui.createWidget('UICreature', imageParent)
+        widget:setCenter(true)
+        local outfit = { type = data.ID }
+        for part, color in pairs(data.colors or {}) do
+            outfit[part] = color
+        end
+        widget:setOutfit(outfit)
+        widget:getCreature():setStaticWalking(1000)
     end
+    widget:setPhantom(true)
+    widget:fill('parent')
+end
+
+local function isTransferableCoin(offer)
+    return offer.coinType == GameStore.CoinType.Transferable
+end
+
+local function canAfford(offer)
+    local normalCoins, transferableCoins = getCoinsBalance()
+    local balance = isTransferableCoin(offer) and transferableCoins or (normalCoins + transferableCoins)
+    return balance >= offer.price
+end
+
+local function setPrice(widget, offer, centered)
+    widget:setText(formatNumberWithCommas(offer.price))
+    widget:setIcon(isTransferableCoin(offer) and "/game_store/images/icon-tibiacointransferable" or
+        "/game_store/images/icon-tibiacoin")
+    widget:setColor(canAfford(offer) and "#c0c0c0" or "#d33c3c")
+    if centered then
+        widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2), y = 0 })
+    end
+end
+
+-- product of a list: picture, name and one price per amount
+local function createProductRow(list, product, offers)
+    local row = g_ui.createWidget('StoreProductRow', list)
+    row.product, row.type = product, product.type
+    row:getChildById('lblName'):setText(product.name)
+
+    local stack = row:getChildById('StackOffers')
+    stack:setHeight(#offers * 23 - 3)
+    for _, offer in ipairs(offers) do
+        local line = g_ui.createWidget('StoreRowPrice', stack)
+        line:setId(tostring(offer.id))
+        setPrice(line:getChildById('price'), offer)
+        if #offers > 1 or (offer.count and offer.count > 1) then
+            line:getChildById('count'):setText((offer.count and offer.count > 0 and offer.count or 1) .. "x")
+        end
+        if offer.disabled then
+            row:setOpacity(0.5)
+        end
+    end
+
+    local state = offers[1] and offers[1].state
+    if state == GameStore.States.STATE_NEW or state == GameStore.States.STATE_SALE then
+        local flag = row:getChildById('flag')
+        -- the green "new" triangle is drawn for the left corner, the red "sale" one for the right corner
+        if state == GameStore.States.STATE_NEW then
+            flag:breakAnchors()
+            flag:addAnchor(AnchorTop, 'image', AnchorTop)
+            flag:addAnchor(AnchorLeft, 'image', AnchorLeft)
+            flag:setMarginLeft(1)
+        end
+        flag:setImageSource(state == GameStore.States.STATE_NEW and "/game_store/images/button-store-new" or
+            "/game_store/images/button-store-sale")
+        flag:setVisible(true)
+    end
+
+    local data = getProductData(product)
+    if data then
+        createProductImage(row:getChildById('image'), data)
+    end
+    return row
 end
 
 -- /*=============================================
 -- =    behavior categories and subcategories    =
 -- =============================================*/
 
+local function forEachMenuButton(callback)
+    local list = controllerShop.ui.menuPanel.listCategory
+    for _, widget in ipairs(list:getChildren()) do
+        if widget.Button then
+            callback(widget.Button)
+            for subId in ipairs(widget.subCategories or {}) do
+                local subWidget = widget:getChildById(subId)
+                if subWidget and subWidget.Button then
+                    callback(subWidget.Button)
+                end
+            end
+        end
+    end
+end
+
 local function disableAllButtons()
     local panel = controllerShop.ui.panelItem
     panel:getChildById('StackOffers'):destroyChildren()
     panel:getChildById('image'):destroyChildren()
-    for i = 1, controllerShop.ui.listCategory:getChildCount() do
-        local widget = controllerShop.ui.listCategory:getChildByIndex(i)
-        if widget and widget.Button then
-            widget.Button:setEnabled(false)
-            if widget.subCategories then
-                for subId, _ in ipairs(widget.subCategories) do
-                    local subWidget = widget:getChildById(subId)
-                    if subWidget and subWidget.Button then
-                        subWidget.Button:setEnabled(false)
-                    end
-                end
-            end
-        end
-    end
+    forEachMenuButton(function(button) button:setEnabled(false) end)
     offerDescriptions = {}
 end
 
 local function enableAllButtons()
-    for i = 1, controllerShop.ui.listCategory:getChildCount() do
-        local widget = controllerShop.ui.listCategory:getChildByIndex(i)
-        if widget and widget.Button then
-            widget.Button:setEnabled(true)
-            if widget.subCategories then
-                for subId, _ in ipairs(widget.subCategories) do
-                    local subWidget = widget:getChildById(subId)
-                    if subWidget and subWidget.Button then
-                        subWidget.Button:setEnabled(true)
-                    end
-                end
-            end
+    forEachMenuButton(function(button) button:setEnabled(true) end)
+end
+
+local function setSelected(button, selected)
+    button:setChecked(selected)
+end
+
+local function setOpened(widget, opened)
+    local count = #(widget.subCategories or {})
+    for subId = 1, count do
+        local subWidget = widget:getChildById(subId)
+        subWidget:setVisible(opened)
+        subWidget.Marker:setVisible(false)
+        setSelected(subWidget.Button, false)
+    end
+    widget:setHeight(opened and (22 + count * 20) or 22)
+    widget.Button.Arrow:setVisible(count > 0 and not opened)
+end
+
+local SEARCH_ID = "SearchResults"
+
+local function resetMenu()
+    for _, widget in ipairs(controllerShop.ui.menuPanel.listCategory:getChildren()) do
+        -- the entry of the search results only exists while they are shown
+        if widget:getId() == SEARCH_ID then
+            widget:destroy()
+        elseif widget.Button then
+            setSelected(widget.Button, false)
+            setOpened(widget, false)
         end
     end
 end
 
-local function toggleSubCategories(parent, isOpen)
-    for subId, _ in ipairs(parent.subCategories) do
-        local subWidget = parent:getChildById(subId)
-        if subWidget then
-            subWidget:setVisible(isOpen)
-            if subId == 1 then
-                subWidget.Button:setChecked(true)
-                subWidget.Button.Arrow:setVisible(true)
-                subWidget.Button.Arrow:setImageSource("/images/ui/icon-arrow7x7-right")
+local function selectSubCategory(widget, subWidget)
+    for subId in ipairs(widget.subCategories) do
+        local other = widget:getChildById(subId)
+        other.Marker:setVisible(other == subWidget)
+        setSelected(other.Button, other == subWidget)
+    end
+end
+
+-- a category with subcategories opens and marks the first one; the others stay pressed
+local function selectCategory(widget)
+    resetMenu()
+    if widget.subCategories then
+        setOpened(widget, true)
+        selectSubCategory(widget, widget:getChildById(1))
+    else
+        setSelected(widget.Button, true)
+    end
+    controllerShop.ui.openedCategory = widget
+end
+
+-- "Search Results": last entry of the menu, pressed while the results are on screen
+local function showSearchEntry()
+    resetMenu()
+    local widget = g_ui.createWidget("StoreCategory", controllerShop.ui.menuPanel.listCategory)
+    widget:setId(SEARCH_ID)
+    widget.open = SEARCH_ID
+    widget.Button:setIcon("/game_store/images/icon-store-search-result")
+    widget.Button:setText("Search Results")
+    setSelected(widget.Button, true)
+    controllerShop.ui.openedCategory = widget
+end
+
+-- marks the category or subcategory whose products are on screen: they can also be reached from
+-- outside the menu (an item of Home, a link of the server)
+local function showInMenu(name)
+    local list = controllerShop.ui.menuPanel.listCategory
+    for _, widget in ipairs(list:getChildren()) do
+        if widget:getId() == name then
+            -- a group already open keeps its marked subcategory
+            if controllerShop.ui.openedCategory ~= widget then
+                selectCategory(widget)
             end
+            return
         end
-    end
-    parent:setHeight(isOpen and parent.openedSize or parent.closedSize)
-    parent.opened = isOpen
-    parent.Button.Arrow:setVisible(not isOpen)
-end
-
-local function close(parent)
-    if parent.subCategories then
-        toggleSubCategories(parent, false)
-    end
-end
-
-local function open(parent)
-    local oldOpen = controllerShop.ui.openedCategory
-    if oldOpen and oldOpen ~= parent then
-        close(oldOpen)
-    end
-    toggleSubCategories(parent, true)
-    controllerShop.ui.openedCategory = parent
-end
-
-local function closeCategoryButtons()
-    for i = 1, controllerShop.ui.listCategory:getChildCount() do
-        local widget = controllerShop.ui.listCategory:getChildByIndex(i)
-        if widget and widget.subCategories then
-            for subId, _ in ipairs(widget.subCategories) do
-                local subWidget = widget:getChildById(subId)
-                if subWidget then
-                    subWidget.Button:setChecked(false)
-                    subWidget.Button.Arrow:setVisible(false)
-                end
+        for subId in ipairs(widget.subCategories or {}) do
+            local subWidget = widget:getChildById(subId)
+            if subWidget and subWidget.open == name then
+                selectCategory(widget)
+                selectSubCategory(widget, subWidget)
+                return
             end
         end
     end
 end
 
 local function createSubWidget(parent, subId, subButton)
-    local subWidget = g_ui.createWidget("storeCategory", parent)
+    local subWidget = g_ui.createWidget("StoreSubCategory", parent)
     subWidget:setId(subId)
-    setImagenHttp(subWidget.Button.Icon, subButton.icon, true)
-    subWidget.Button.Title:setText(subButton.text)
-    subWidget:setVisible(false)
+    setImagenHttp(subWidget.Button, subButton.icon, true)
+    subWidget.Button:setText(subButton.text)
     subWidget.open = subButton.open
-    subWidget:setMarginLeft(15)
-    subWidget.Button:setSize('163 20')
+
+    subWidget:addAnchor(AnchorLeft, "parent", AnchorLeft)
+    if subId == 1 then
+        subWidget:addAnchor(AnchorTop, "Button", AnchorBottom)
+    else
+        subWidget:addAnchor(AnchorTop, "prev", AnchorBottom)
+    end
+
     function subWidget.Button.onClick()
         disableAllButtons()
-        local selectedOption = controllerShop.ui.selectedOption
-        closeCategoryButtons()
-        parent.Button:setChecked(false)
-        parent.Button.Arrow:setVisible(true)
-        parent.Button.Arrow:setImageSource("")
-        subWidget.Button:setChecked(true)
-        subWidget.Button.Arrow:setVisible(true)
-        subWidget.Button.Arrow:setImageSource("/images/ui/icon-arrow7x7-right")
-        controllerShop.ui.openedSubCategory = subWidget
-
-        if selectedOption then
-            selectedOption:hide()
-        end
+        selectCategory(parent)
+        selectSubCategory(parent, subWidget)
         if subWidget.open == "Home" then
             g_game.sendRequestStoreHome()
         else
-            g_game.requestStoreOffers(subButton.text,"", 0, 1)
+            g_game.requestStoreOffers(subButton.text, "", 0, 1)
         end
-    end
-
-    subWidget:addAnchor(AnchorHorizontalCenter, "parent", AnchorHorizontalCenter)
-    if subId == 1 then
-        subWidget:addAnchor(AnchorTop, "parent", AnchorTop)
-        subWidget:setMarginTop(20)
-    else
-        subWidget:addAnchor(AnchorTop, "prev", AnchorBottom)
-        subWidget:setMarginTop(-1)
     end
 
     return subWidget
@@ -489,12 +613,16 @@ controllerShop:setUI('game_store')
 function controllerShop:onInit()
     controllerShop.ui:hide()
 
-    for k, v in pairs({{'Most Popular Fist', 'MostPopularFist'}, {'Alphabetically', 'Alphabetically'},
-                       {'Newest Fist', 'NewestFist'}}) do
-        controllerShop.ui.panelItem.comboBoxContainer.MostPopularFirst:addOption(v[1], v[2])
+    local combos = controllerShop.ui.panelItem.comboBoxContainer
+    for _, name in ipairs({ 'Most Popular First', 'Alphabetically', 'Newest First' }) do
+        combos.MostPopularFirst:addOption(name)
+    end
+    combos.MostPopularFirst.onOptionChange = function()
+        renderProductList()
     end
 
     controllerShop.ui.transferPoints.onClick = transferPoints
+    controllerShop.ui.menuPanel.SearchEdit.onKeyPress = onSearchKeyPress
     controllerShop.ui.panelItem.listProduct.onChildFocusChange = chooseOffert
     controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos.onChildFocusChange = chooseHome
     -- /*=============================================
@@ -535,7 +663,7 @@ end
 -- =============================================*/
 
 function onStoreInit(url, coinsPacketSize)
-    if not GameStore.website.IMAGES_URL then
+    if url and url ~= "" then
         GameStore.website.IMAGES_URL = url
     end
 end
@@ -587,68 +715,74 @@ function onParseStoreGetPurchaseStatus(purchaseStatus)
     end
 end
 
-function onParseStoreCreateProducts(storeProducts)
-    local comboBox = controllerShop.ui.panelItem.comboBoxContainer.showAll
-    comboBox:clearOptions()
-    comboBox:addOption("Disable", 0)
+local currentProducts = {}
 
-    if #storeProducts.menuFilter > 0 then
-        for k, t in pairs(storeProducts.menuFilter) do
-            comboBox:addOption(t, k - 1)
-        end
---[[         comboBox.onOptionChange = function(a, b, c, d)
-            pdump(a:getCurrentOption())
-        end ]]
+local function sortedProducts()
+    local products = {}
+    for index, product in ipairs(currentProducts) do
+        products[#products + 1] = { product = product, index = index }
     end
-    reasonCategory = storeProducts.disableReasons
+    local option = controllerShop.ui.panelItem.comboBoxContainer.MostPopularFirst:getCurrentOption()
+    local order = option and option.text or 'Most Popular First'
+    if order == 'Alphabetically' then
+        table.sort(products, function(a, b)
+            return a.product.name:lower() < b.product.name:lower()
+        end)
+    elseif order == 'Newest First' then
+        table.sort(products, function(a, b)
+            local x, y = a.product.stateNewUntil or 0, b.product.stateNewUntil or 0
+            if x ~= y then
+                return x > y
+            end
+            return a.index < b.index
+        end)
+    end
+    return products
+end
+
+function renderProductList()
     local listProduct = controllerShop.ui.panelItem.listProduct
     listProduct:destroyChildren()
+    fixServerNoSend0xF2()
+    if #currentProducts == 0 then
+        local panel = controllerShop.ui.panelItem
+        panel:getChildById('lblName'):setText("")
+        renderDescription(panel, "")
+    end
+    for _, entry in ipairs(sortedProducts()) do
+        local product = entry.product
+        createProductRow(listProduct, product, product.subOffers or { product })
+    end
+end
+
+function onParseStoreCreateProducts(storeProducts)
     if not storeProducts then
         return
     end
-    for _, product in ipairs(storeProducts.offers) do
-        local row = g_ui.createWidget('RowStore', listProduct)
-        row.product, row.type = product, product.type
+    local comboBox = controllerShop.ui.panelItem.comboBoxContainer.showAll
+    comboBox:clearOptions()
+    comboBox:addOption("Show All")
+    local filters = storeProducts.menuFilter or {}
+    for _, filter in ipairs(filters) do
+        comboBox:addOption(filter)
+    end
+    comboBox:setEnabled(#filters > 0)
 
-        local nameLabel = row:getChildById('lblName')
-        nameLabel:setText(product.name)
-        nameLabel:setTextAlign(AlignCenter)
-        nameLabel:setMarginRight(10)
-
-        local subOffers = product.subOffers or { product }
-        for _, subOffer in ipairs(subOffers) do
-            local offerI = g_ui.createWidget('stackOfferPanel', row:getChildById('StackOffers'))
-            offerI:setId(subOffer.id)
-            if subOffer.disabled then
-                offerI:disable()
-                row:setOpacity(0.5)
-            end
-            local priceLabel = offerI:getChildById('lblPrice')
-            priceLabel:setText(subOffer.price)
-
-            if subOffer.count and subOffer.count > 0 then
-                offerI:getChildById('count'):setText(subOffer.count .. "x")
-            end
-            fixServerNoSend0xF2()
-            local coinsBalance2, coinsBalance1 = getCoinsBalance()
-            local isTransferable = subOffer.coinType == GameStore.CoinType.Transferable
-            local price = subOffer.price
-            local balance = isTransferable and coinsBalance1 or (coinsBalance1 + coinsBalance2)
-            priceLabel:setColor(balance < price and "#d33c3c" or "white")
-
-            if isTransferable then
-                priceLabel:setIcon("/game_store/images/icon-tibiacointransferable")
-            end
-        end
-        local data = getProductData(product)
-        if data then
-            createProductImage(row:getChildById('image'), data)
-        end
+    if storeProducts.categoryName == "Search" then
+        showSearchEntry()
+    else
+        showInMenu(storeProducts.categoryName)
     end
 
+    reasonCategory = storeProducts.disableReasons
+    currentProducts = storeProducts.offers
+    showPanel("panelItem")
+    renderProductList()
+
+    local listProduct = controllerShop.ui.panelItem.listProduct
     controllerShop:scheduleEvent(function()
         local redirectId = storeProducts.redirectId
-        if redirectId and type(redirectId) == "number" and redirectId ~= 0 then -- home behavior 
+        if redirectId and type(redirectId) == "number" and redirectId ~= 0 then -- home behavior
             for _, child in ipairs(listProduct:getChildren()) do
                 for _, subOffer in ipairs(child.product.subOffers or { child.product }) do
                     if subOffer.id == redirectId then
@@ -668,38 +802,31 @@ function onParseStoreCreateProducts(storeProducts)
     end, 300, 'onParseStoreOfferDescriptionsSafeDelay')
 
     enableAllButtons()
-    showPanel("panelItem")
     fixServerNoSend0xF2()
 end
 
 function onParseStoreCreateHome(offer)
     local homeProductos = controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos
+    homeProductos:destroyChildren()
+    fixServerNoSend0xF2()
     for _, product in ipairs(offer.offers) do
-        local row = g_ui.createWidget('RowStore', homeProductos)
-        row.product, row.type = product, product.type
-
-        local nameLabel = row:getChildById('lblName')
-        nameLabel:setText(product.name)
-        nameLabel:setTextAlign(AlignCenter)
-        nameLabel:setMarginRight(10)
-        
-        local subOfferWidget = g_ui.createWidget('stackOfferPanel', row:getChildById('StackOffers'))
-
-        subOfferWidget.lblPrice:setText(product.price)
-        if product.coinType == GameStore.CoinType.Transferable then
-            subOfferWidget.lblPrice:setIcon("/game_store/images/icon-tibiacointransferable")
-        end
-
-        local data = getProductData(product)
-        if data then
-            createProductImage(row:getChildById('image'), data)
-        end
+        createProductRow(homeProductos, product, { { id = product.id, price = product.price, coinType = product.coinType,
+                                                    disabled = product.disabled } })
     end
 
-    local ramdomImg = offer.banners[math.random(1, #offer.banners)].image
-    setImagenHttp(controllerShop.ui.HomePanel.HomeImagen, ramdomImg, false)
+    bannersHome = table.copy(offer.banners or {})
+    currentIndex = #bannersHome > 0 and math.random(1, #bannersHome) or 1
+    local banner = bannersHome[currentIndex]
+    local bannerImage = controllerShop.ui.HomePanel.bannerFrame.HomeImagen
+    if banner then
+        setImagenHttp(bannerImage, banner.image, false)
+    else
+        bannerImage.imageAddress = nil
+        bannerImage:setIcon("")
+        bannerImage:setImageSource("")
+    end
+
     enableAllButtons()
-    bannersHome = table.copy(offer.banners)
     showPanel("HomePanel")
     fixServerNoSend0xF2()
 end
@@ -707,34 +834,32 @@ end
 function onParseStoreGetHistory(currentPage, pageCount, historyData)
     local transferHistory = controllerShop.ui.transferHistory.historyPanel
     transferHistory:destroyChildren()
-    local headerRow = g_ui.createWidget("historyData2", transferHistory)
+    local headerRow = g_ui.createWidget("StoreHistoryRow", transferHistory)
     headerRow:setBackgroundColor("#363636")
-    headerRow:setBorderColor("#00000077")
-    headerRow:setBorderWidth(1)
     headerRow.date:setText("Date")
     headerRow.Balance:setText("Balance")
     headerRow.Description:setText("Description")
     controllerShop.ui.transferHistory.lblPage:setText(string.format("Page %d/%d", currentPage + 1, pageCount))
     for i, data in ipairs(historyData) do
-        local row = g_ui.createWidget("historyData2", transferHistory)
+        local row = g_ui.createWidget("StoreHistoryRow", transferHistory)
         row.date:setText(convert_timestamp(data[1]))
         local balance = data[3]
         row.Balance:setText(formatNumberWithCommas(balance))
-        row.Balance:setColor(balance < 0 and "#D33C3C" or "#3CD33C")
+        row.Balance:setColor(balance < 0 and "#d33c3c" or "#3cd33c")
         row.Description:setText(data[5])
-        row.Balance:setIcon(data[4] == GameStore.CoinType.Transferable and 
-                            "/game_store/images/icon-tibiacointransferable" or 
-                            "images/ui/tibiaCoin")
-        row:setBackgroundColor(i % 2 == 0 and "#ffffff12" or "#00000012")
+        row.Balance:setIcon(data[4] == GameStore.CoinType.Transferable and
+                            "/game_store/images/icon-tibiacointransferable" or
+                            "/game_store/images/icon-tibiacoin")
+        row:setBackgroundColor(i % 2 == 0 and "#484848" or "#414141")
     end
     showPanel("transferHistory")
 end
 
 function onParseStoreGetCategories(buttons)
-    if controllerShop.ui.listCategory:getChildCount() > 0 then
+    local listCategory = controllerShop.ui.menuPanel.listCategory
+    if listCategory:getChildCount() > 0 then
         return
     end
-    controllerShop.ui.listCategory:destroyChildren()
 
     local categories = {}
     if not oldProtocol then
@@ -767,8 +892,8 @@ function onParseStoreGetCategories(buttons)
         end
     end
 
-    local orderedCategoryNames = {"Home", "Premium Time", "Consumables", "Cosmetics", "Houses", "Boosts", "Extras",
-                                "Tournament"}
+    local orderedCategoryNames = {"Home", "Premium Time", "Consumables", "Bundles", "Cosmetics", "Houses", "Boosts",
+                                "Extras", "Tournament"}
 
     local priority = {}
     for index, name in ipairs(orderedCategoryNames) do
@@ -788,100 +913,44 @@ function onParseStoreGetCategories(buttons)
     end)
 
     for _, category in ipairs(categoryArray) do
-        local widget = g_ui.createWidget("storeCategory", controllerShop.ui.listCategory)
+        local widget = g_ui.createWidget("StoreCategory", listCategory)
         widget:setId(category.name)
-            -- widget.Button.Icon:setIcon("/game_store/images/13/" .. category.icons[1])
-            if category.icons[1] == "icon-store-home.png" then
-                widget.Button.Icon:setIcon("/game_store/images/icon-store-home")
+        if category.icons[1] == "icon-store-home.png" then
+            widget.Button:setIcon("/game_store/images/icon-store-home")
+        else
+            setImagenHttp(widget.Button, "13/" .. category.icons[1], true)
+        end
+
+        widget.Button:setText(category.name)
+        widget.open = category.name
+
+        if #category.subCategories > 0 then
+            widget.subCategories = category.subCategories
+            widget.Button.Arrow:setVisible(true)
+            for subId, subButton in ipairs(category.subCategories) do
+                createSubWidget(widget, subId, {
+                    text = subButton.name,
+                    icon = "13/" .. subButton.icons[1],
+                    open = subButton.name
+                })
+            end
+        end
+
+        widget.Button.onClick = function()
+            disableAllButtons()
+            selectCategory(widget)
+            if category.name == "Home" then
+                g_game.sendRequestStoreHome()
             else
-                setImagenHttp(widget.Button.Icon, "/13/" .. category.icons[1], true)
-            end
-
-            widget.Button.Title:setText(category.name)
-            widget.open = category.name
-
-            if #category.subCategories > 0 then
-                widget.subCategories = category.subCategories
-                widget.subCategoriesSize = #category.subCategories
-                widget.Button.Arrow:setVisible(true)
-
-                for subId, subButton in ipairs(category.subCategories) do
-                    local subWidget = createSubWidget(widget, subId, {
-                        text = subButton.name,
-                        icon = "/13/" .. subButton.icons[1],
-                        open = subButton.name
-                    })
-                end
-            end
-
-            widget:setMarginTop(10)
-
-            widget.Button.onClick = function()
-                disableAllButtons()
-                local parent = widget
-                local oldOpen = controllerShop.ui.openedCategory
-                local panel = controllerShop.ui.panelItem
-                local btnBuy = panel:getChildById('btnBuy')
-                local image = panel:getChildById('image')
-                local lblPrice = panel:getChildById('lblPrice')
-                local btnBuy = panel:getChildById('StackOffers')
-
-                image:setImageSource("")
-                btnBuy:destroyChildren()
-
-                local firstChild = image:getFirstChild()
-                if image:getChildCount() ~= 0 and firstChild then
-                    local styleClass = firstChild:getStyle().__class
-                    if styleClass == "UIItem" then
-                        firstChild:setItemId(nil)
-                    elseif styleClass == "UICreature" then
-                        firstChild:setOutfit({
-                            type = nil
-                        })
-                    else
-                        firstChild:setImageSource("")
-                    end
-                end
-
-                if oldOpen and oldOpen ~= parent then
-                    if oldOpen.Button then
-                        oldOpen.Button:setChecked(false)
-                        oldOpen.Button.Arrow:setImageSource("/images/ui/icon-arrow7x7-down")
-                    end
-                    close(oldOpen)
-                end
-
-                if parent.subCategoriesSize then
-                    parent.closedSize = parent.closedSize or parent:getHeight() / (parent.subCategoriesSize + 1) + 15
-                    parent.openedSize = parent.openedSize or parent:getHeight() * (parent.subCategoriesSize + 1) - 6
-
-                    open(parent)
-
-                else
-                    widget.Button:setChecked(true)
-                end
-
-                widget.Button.Arrow:setImageSource("/images/ui/icon-arrow7x7-right")
-                widget.Button.Arrow:setVisible(true)
-
-                if controllerShop.ui.selectedOption then
-                    controllerShop.ui.selectedOption:hide()
-                end
-                if category.name == "Home" then
-                    controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos:destroyChildren()
-                    g_game.sendRequestStoreHome()
-                else
-                    g_game.requestStoreOffers(category.name,"", 0, 1)
-                end
-                controllerShop.ui.openedCategory = parent
+                g_game.requestStoreOffers(category.name, "", 0, 1)
             end
         end
-        local firstCategory = controllerShop.ui.listCategory:getChildByIndex(1)
-        if controllerShop.ui.openedCategory == nil and firstCategory then
-            controllerShop.ui.openedCategory = firstCategory
-            firstCategory.Button:onClick()
-        end
+    end
 
+    local firstCategory = listCategory:getChildByIndex(1)
+    if controllerShop.ui.openedCategory == nil and firstCategory then
+        firstCategory.Button:onClick()
+    end
 end
 
 function onParseStoreError(errorMessage)
@@ -922,7 +991,7 @@ function show()
 
     g_game.openStore()
     controllerShop:scheduleEvent(function()
-        if controllerShop.ui.listCategory:getChildCount() == 0 then
+        if controllerShop.ui.menuPanel.listCategory:getChildCount() == 0 then
             g_game.sendRequestStoreHome() -- fix 13.10
             local packet1 = GameStore.RecivedPackets.C_OpenStore
             g_logger.warning(string.format("[game_store BUG] Check 0x%X (%d) L827", packet1, packet1))
@@ -968,6 +1037,59 @@ function requestTransactionHistory(widget)
     end
 end
 
+-- option of client_options (Options > Gameplay); the key used before it existed is moved to it once
+local CONFIRM_OPTION = "confirmStorePurchases"
+local OLD_SKIP_KEY = "store_skip_purchase_confirmation"
+
+local function confirmPurchases()
+    local options = modules.client_options
+    if g_settings.getBoolean(OLD_SKIP_KEY) then
+        g_settings.remove(OLD_SKIP_KEY)
+        if options then
+            options.setOption(CONFIRM_OPTION, false)
+        end
+        return false
+    end
+    if not options then
+        return true
+    end
+    return options.getOption(CONFIRM_OPTION) ~= false
+end
+
+-- "Confirmation of Purchase": picture, name and price; "Yes" calls accept
+local function showPurchaseConfirmation(product, offer, data, accept)
+    local window = g_ui.displayUI('style/confirmpurchase')
+    local count = (offer.count and offer.count > 1) and (offer.count .. "x ") or ""
+    window.details.product:setText(count .. product.name)
+    window.details.price:setText("Price: " .. formatNumberWithCommas(offer.price) ..
+        (isTransferableCoin(offer) and " Transferable Coins" or " Coins"))
+    if data then
+        createProductImage(window.image, data)
+    end
+
+    local checkbox = window:recursiveGetChildById('dontShowAgain')
+    local function confirm()
+        -- only remembered with a "Yes", so that a refused purchase never buys by itself later
+        if checkbox:isChecked() then
+            if modules.client_options then
+                modules.client_options.setOption(CONFIRM_OPTION, false)
+            end
+        end
+        accept()
+    end
+    local function cancel()
+        destroyWindow(window)
+    end
+
+    window.yes.onClick = confirm
+    window.no.onClick = cancel
+    window.onEnter = confirm
+    window.onEscape = cancel
+    window:raise()
+    window:focus()
+    return window
+end
+
 -- /*=============================================
 -- =            focusedChild                     =
 -- =============================================*/
@@ -997,17 +1119,15 @@ function chooseOffert(self, focusedChild)
     end
     fixServerNoSend0xF2()
 
-    -- example use getCoinsBalance
-    local normalCoins, transferableCoins = getCoinsBalance()
     local offerStackPanel = panel:getChildById('StackOffers')
     offerStackPanel:destroyChildren()
 
     local offers = not table.empty(subOffers) and subOffers or { product }
     for _, offer in ipairs(offers) do
-        local offerPanel = g_ui.createWidget('OfferPanel2', offerStackPanel)
+        local offerPanel = g_ui.createWidget('StoreOfferPanel', offerStackPanel)
 
         local priceLabel = offerPanel:getChildById('lblPrice')
-        priceLabel:setText(offer.price)
+        setPrice(priceLabel, offer, true)
 
         local itemCount = (offer.count and offer.count > 0) and offer.count or 1
         if itemCount > 1 then
@@ -1018,22 +1138,8 @@ function chooseOffert(self, focusedChild)
             offerPanel:getChildById('btnBuy'):setText("Configurable")
         end
 
-        local isTransferable = offer.coinType == GameStore.CoinType.Transferable
-        local currentBalance = isTransferable and transferableCoins or (normalCoins + transferableCoins)
-
-        if isTransferable then
-            priceLabel:setIcon("/game_store/images/icon-tibiacointransferable")
-        else
-            priceLabel:setIcon("images/ui/tibiaCoin")
-        end
-
-        if currentBalance < offer.price then
-            priceLabel:setColor("#d33c3c")
-            offerPanel:getChildById('btnBuy'):disable()
-        else
-            priceLabel:setColor("white")
-            offerPanel:getChildById('btnBuy'):enable()
-        end
+        local isTransferable = isTransferableCoin(offer)
+        offerPanel:getChildById('btnBuy'):setEnabled(canAfford(offer))
 
         if offer.disabled then
             local btnBuy = offerPanel:getChildById('btnBuy')
@@ -1045,8 +1151,6 @@ function chooseOffert(self, focusedChild)
                 local tooltipOverlay = g_ui.createWidget('UIWidget', offerPanel)
                 tooltipOverlay:setId('tooltipOverlay')
                 tooltipOverlay:setFocusable(false)
-                tooltipOverlay:setSize(btnBuy:getSize())
-                tooltipOverlay:setPosition(btnBuy:getPosition())
                 local reasonText = oldProtocol and offer.reasonIdDisable or reasonCategory[offer.reasonIdDisable + 1]
                 tooltipOverlay:parseColoreDisplayToolTip(string.format(
                     "[color=#ff0000]The product is not available for this character:\n\n- %s[/color]",
@@ -1054,7 +1158,9 @@ function chooseOffert(self, focusedChild)
                 ))
                 tooltipOverlay:setOpacity(0)
                 tooltipOverlay:addAnchor(AnchorLeft, btnBuy:getId(), AnchorLeft)
+                tooltipOverlay:addAnchor(AnchorRight, btnBuy:getId(), AnchorRight)
                 tooltipOverlay:addAnchor(AnchorTop, btnBuy:getId(), AnchorTop)
+                tooltipOverlay:addAnchor(AnchorBottom, btnBuy:getId(), AnchorBottom)
             end
         end
 
@@ -1097,42 +1203,10 @@ function chooseOffert(self, focusedChild)
                 destroyWindow(acceptWindow)
             end
 
-            local function cancelFunc()
-                destroyWindow(acceptWindow)
+            if not confirmPurchases() then
+                return acceptFunc()
             end
-
-            local coinType = isTransferable and "transferable coins" or "regular coins"
-            local confirmationMessage = string.format(
-                'Do you want to buy the product "%s" for %d %s?', 
-                product.name, 
-                offer.price, 
-                coinType
-            )
-
-            local itemCountConfirm = (offer.count and offer.count > 0) and offer.count or 1
-            local detailsMessage = string.format(
-                "%dx %s\nPrice: %d %s",
-                itemCountConfirm,
-                product.name,
-                offer.price,
-                coinType
-            )
-
-            acceptWindow = displayGeneralSHOPBox(
-                tr('Confirmation of Purchase'),
-                confirmationMessage,
-                detailsMessage,
-                {
-                    { text = tr('Buy'), callback = acceptFunc },
-                    { text = tr('Cancel'), callback = cancelFunc },
-                    anchor = AnchorHorizontalCenter
-                },
-                acceptFunc,
-                cancelFunc
-            )
-            if data then
-                createProductImage(acceptWindow.Box, data)
-            end
+            acceptWindow = showPurchaseConfirmation(product, offer, data, acceptFunc)
         end
     end
 end
@@ -1152,20 +1226,15 @@ function chooseHome(self, focusedChild)
 end
 
 function changeImagenHome(direction)
-    if direction == "nextImagen" then
-        currentIndex = currentIndex + 1
-        if currentIndex > #bannersHome then
-            currentIndex = 1
-        end
-    elseif direction == "prevImagen" then
-        currentIndex = currentIndex - 1
-        if currentIndex < 1 then
-            currentIndex = #bannersHome
-        end
+    if #bannersHome == 0 then
+        return
     end
-    local currentBanner = bannersHome[currentIndex]
-    local imagePath = currentBanner.image
-    setImagenHttp(controllerShop.ui.HomePanel.HomeImagen, imagePath, false)
+    if direction == "nextImagen" then
+        currentIndex = currentIndex % #bannersHome + 1
+    elseif direction == "prevImagen" then
+        currentIndex = (currentIndex - 2) % #bannersHome + 1
+    end
+    setImagenHttp(controllerShop.ui.HomePanel.bannerFrame.HomeImagen, bannersHome[currentIndex].image, false)
 end
 
 -- /*=============================================
@@ -1205,6 +1274,8 @@ function transferPoints()
     destroyWindow(transferPointsWindow)
     transferPointsWindow = g_ui.displayUI('style/transferpoints')
     transferPointsWindow:show()
+    transferPointsWindow:raise()
+    transferPointsWindow:focus()
 
     local playerBalance = g_game.getLocalPlayer():getResourceBalance(ResourceTypes.COIN_TRANSFERRABLE)
     fixServerNoSend0xF2()
@@ -1239,6 +1310,15 @@ function transferPoints()
     transferPointsWindow.onEscape = function()
         destroyWindow(transferPointsWindow)
     end
+
+    -- "Gift" only works with a recipient and an amount
+    local recipient = transferPointsWindow.transferPointsText
+    local function updateGiftButton()
+        transferPointsWindow.buttonOk:setEnabled(recipient:getText():trim():len() >= 3 and initialValue > 0)
+    end
+    recipient.onTextChange = updateGiftButton
+    updateGiftButton()
+    recipient:focus()
 
     local lastDisplayedValue = initialValue
     transferPointsWindow.amountBar.onValueChange = function(scrollbar, value)
@@ -1280,8 +1360,27 @@ end
 -- =============================================*/
 
 function search()
-    if  controllerShop.ui.openedCategory ~= nil then
-        close(controllerShop.ui.openedCategory)
+    local field = controllerShop.ui.menuPanel.SearchEdit
+    local text = field:getText()
+    if text == "" then
+        return
     end
-    g_game.sendRequestStoreSearch(controllerShop.ui.SearchEdit:getText(), 0, 1)
+    g_game.sendRequestStoreSearch(text, 0, 1)
+    field:setText("")
+end
+
+function onSearchTextChange(widget)
+    local button = controllerShop.ui.menuPanel.SearchButton
+    local empty = widget:getText() == ""
+    button:setEnabled(not empty)
+    button.dither:setVisible(empty)
+end
+
+-- connected in onInit: the callbacks written in the OTUI only receive "self"
+function onSearchKeyPress(widget, keyCode)
+    if keyCode == KeyEnter then
+        search()
+        return true
+    end
+    return false
 end

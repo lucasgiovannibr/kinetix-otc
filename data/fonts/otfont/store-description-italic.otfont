@@ -1,0 +1,7 @@
+Font
+  name: store-description-italic
+  texture: store-description-italic
+  height: 15
+  glyph-size: 22 15
+  space-width: 4
+  spacing: -1 -2

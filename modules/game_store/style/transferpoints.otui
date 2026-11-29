@@ -1,137 +1,123 @@
-StoreWindow
-  id: storeWindow
-  size: 278 227
-  padding: 3
-  visible: false
-  @onEscape: transferCancel()
+// "Gift Tibia Coins" (280x238)
+StoreGiftText < Label
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  anchors.top: parent.top
+  anchors.left: parent.left
+  height: 14
+  text-auto-resize: true
+  phantom: true
 
-  Label
-    id: transferPointsLabel
-    !text: tr('Gift Tibia Coins')
-    text-align: center
-    font: verdana-11px-antialised
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    height: 20
-  
+StoreGiftCoin < UIWidget
+  size: 12 12
+  image-source: /game_store/images/icon-tibiacointransferable
+  phantom: true
+
+MainWindow
+  id: storeWindow
+  !text: tr('Gift Tibia Coins')
+  size: 280 238
+  padding: 0
+  color: #909090
+  font: Verdana Bold-11px
+  text-offset: 0 1
+
   Label
     id: descriptionText
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 28
+    margin-left: 16
+    size: 252 54
+    font: store-description
+    color: #c0c0c0
+    text-align: topLeft
     !text: tr('Please select the amount of Tibia\nCoins you like to gift and enter the\nname of the character that should\nreceive the Tibia Coins.')
-    text-wrap: true
-    text-auto-resize:true
-    anchors.top: transferPointsLabel.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin: 7
 
-  Label
-    id: recipient
+  StoreGiftText
+    margin-top: 92
+    margin-left: 16
     !text: tr('Recipient:')
-    anchors.top: descriptionText.bottom
-    anchors.left: parent.left
-    size: 57 12
-    margin: 7
-    margin-top: 12
 
   TextEdit
     id: transferPointsText
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 91
+    margin-left: 114
     size: 150 16
-    color: #c0c0c0
-    anchors.verticalCenter: recipient.verticalCenter
-    anchors.right: parent.right
-    margin: 7
-    margin-right: 13
-    text-align: left
-    text-offset: -18 0
+    max-length: 29
 
-  Label
-    id: transferableAmount
+  StoreGiftText
+    id: transferableText
+    margin-top: 116
+    margin-left: 16
     !text: tr('Transferable Tibia Coins:')
-    anchors.top: recipient.bottom
-    anchors.left: parent.left
-    size: 155 12
-    margin: 7
-    margin-top: 10
 
-  Label
+  StoreGiftText
     id: giftable
-    anchors.top: prev.top
-    anchors.left: prev.right
-    margin-left: 7
-    color: #c0c0c0
-    font: verdana-11px-monochrome
-    text-auto-resize: true
-
-  UIWidget
-    anchors.verticalCenter: prev.verticalCenter
-    anchors.left: prev.right
-    image-source: /game_store/images/icon-tibiacointransferable
+    anchors.left: transferableText.right
+    margin-top: 116
     margin-left: 4
-  
-  Label
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    margin-top: 10
-    color: #c0c0c0
-    font: verdana-11px-monochrome
-    text: Amount to gift:
-    margin-left: 10
-  Label
+
+  StoreGiftCoin
+    anchors.verticalCenter: giftable.verticalCenter
+    anchors.left: giftable.right
+    margin-left: 5
+
+  StoreGiftText
+    id: amountText
+    margin-top: 139
+    margin-left: 16
+    !text: tr('Amount to gift:')
+
+  StoreGiftText
     id: amount
-    anchors.top: prev.top
-    anchors.left: prev.right
-    margin-left: 7
-    color: #c0c0c0
-    font: verdana-11px-monochrome
-    text-auto-resize: true
-
-
-  UIWidget
-    anchors.verticalCenter: prev.verticalCenter
-    anchors.left: prev.right
-    image-source: /game_store/images/icon-tibiacointransferable
+    anchors.left: amountText.right
+    margin-top: 139
     margin-left: 4
-  
+
+  StoreGiftCoin
+    anchors.verticalCenter: amount.verticalCenter
+    anchors.left: amount.right
+    margin-left: 5
+
   HorizontalScrollBar
     id: amountBar
-    anchors.top: prev.bottom
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 10
-    height: 16
+    margin-top: 163
+    margin-left: 16
+    size: 248 12
     step: 25
     pixels-scroll: true
-    margin-left: 10
-    margin-right: 10
+    // small square handle, as in the reference
+    default-scroll: true
 
   HorizontalSeparator
+    anchors.top: parent.top
     anchors.left: parent.left
-    margin-left: 5
-    anchors.right: parent.right
-    margin-right: 12
-    anchors.top: closeButton.top
-    margin-top: -12
+    margin-top: 190
+    margin-left: 16
+    width: 248
 
-
-  StoreButton
-    id: closeButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 12
-    margin-bottom: 7
-    !text: tr('Cancel')
-    font: cipsoftFont
-    size: 43 20
-    color: #ffffff
-
-  StoreButton
+  Button
     id: buttonOk
-    anchors.right: closeButton.left
-    anchors.bottom: parent.bottom
-    margin-right: 10
-    margin-bottom: 7
-    !text: tr('Gift')
-    font: cipsoftFont
     size: 43 20
-    color: #ffffff
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 202
+    margin-left: 168
+    text-offset: 0 1
+    enabled: false
+    !text: tr('Gift')
+
+  Button
+    id: closeButton
+    size: 43 20
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 202
+    margin-left: 221
+    text-offset: 0 1
+    text: Cancel

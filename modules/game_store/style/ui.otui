@@ -1,127 +1,42 @@
+// line of the description: 13px apart; "heading" lines are underlined by the line below the text
 DescriptionLine < UIWidget
-  height: 14
+  height: 13
+  phantom: true
+
+  Label
+    id: text
+    anchors.top: parent.top
+    anchors.left: parent.left
+    width: 252
+    font: store-description
+    color: #f4f4f4
+    text-align: topLeft
+    text-wrap: true
+    phantom: true
+
+  UIWidget
+    id: underline
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 12
+    height: 1
+    background-color: #f4f4f4
+    visible: false
+    phantom: true
 
   UIWidget
     id: icon
     size: 13 13
-    anchors.left: parent.left
     anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 2
     phantom: true
     visible: false
-    image-smooth: true
 
-  Label
-    id: text
-    font: verdana-11px-antialised
-    color: #dfdfdf
-    text-wrap: true
-    text-auto-resize: true
-    anchors.left: parent.left
-    anchors.right: parent.right
-    phantom: true
-
-historyData2 < UIWidget
-  height: 15
-  Label
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.bottom : parent.bottom
-    id: date
-    width: 148
-    text-align: left
-    color: #dfdfdfcf
-    phantom: false
-    margin-left: 4
-
-  VerticalSeparator
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom: parent.bottom
-
-    
-  Label
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom : parent.bottom
-    id: Balance
-    width: 87
-    text-align: right
-    phantom: true
-    text-offset: -16 0
-    icon-align: right
-  VerticalSeparator
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom: parent.bottom
-    
-  Label
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.bottom : parent.bottom
-    id: Description
-    width: 259
-    text-align: left
-    phantom: true
-    margin-left: 5
-
-  
-OfferPanel2 < Panel
-  StoreButton
-    id: btnBuy
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    !text: tr('Buy')
-    font: cipsoftFont
-    image-color: #75bfff
-
-  StoreFlatPanel
-    id: lblPrice
-    size: 104 20
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin: 3 1 0 1
-    text-align: center
-    text-offset: -18 0
-    image-color: #1111118c
-    text: 8900
-    icon: /images/ui/tibiaCoin
-    icon-align: center
-    icon-offset: 10 0
-  
-stackOfferPanel < Panel
-  Label
-    id: count
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    margin: 0 5 5 0
-    text-align: center
-    text-auto-resize: true
-
-  StoreFlatPanel
-    id: lblPrice
-    size: 104 20
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    margin: 0 5 5 0
-    text-align: center
-    text-offset: 15 0
-    image-color: #1111118c
-    icon: /images/ui/tibiaCoin
-    icon-align: right
-    icon-offset: -2 0
-  
 StoreFlatPanel < UIWidget
   phantom: true
   auto-focus: first
   image-source: /game_store/images/panel
-  image-border: 3
-
-StoreLightFlatPanel < UIWidget
-  phantom: true
-  auto-focus: first
-  image-source:  /game_store/images/panel_container
   image-border: 3
 
 StoreButton < UIButton
@@ -181,71 +96,12 @@ StoreFlatLabel < UILabel
   $disabled:
     color: #dfdfdf88
 
-storeCategory < UIWidget
-  size: 180 22
-
-  image-source: /images/ui/1pixel_down_frame
-  image-border: 5
-  
-  UIWidget
-    id: Button
-    size: 178 20
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left: 1
-    margin-top: 1
-    image-source: /images/ui/button-grey-up
-    image-border: 5
-    opacity: 1.0
-    $pressed:
-      image-source: /images/ui/button-grey-down
-    $checked:
-      image-source: /images/ui/button-grey-down
-    UIWidget
-      id: Icon
-      size: 13 13
-      anchors.left: parent.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-left: 10
-      phantom: true
-      $checked:
-        margin-left: 11
-        margin-top: 1
-      $!checked:
-        margin-left: 10
-        margin-top: 0
-    Label
-      id: Title
-      anchors.left: Icon.right
-      anchors.verticalCenter: Icon.verticalCenter
-      margin-left: 10
-      text-align: center
-      text-auto-resize: true
-      !text: tr('General Stats')
-      color: #ffffff
-      font: cipsoftFont
-      $checked:
-        text-offset: 12 10
-      $!checked:
-        text-offset: 0 0
-    UIWidget
-      id: Arrow
-      size: 7 7
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 5
-      phantom: true
-      image-source: /images/ui/icon-arrow7x7-down
-      visible: false
-
-
-
 confirmarSHOP < UIMessageBox
   icon-rect: 4 4 16 16
   size: 390 165
-  image-source: /images/ui/window_new
+  image-source: /images/ui/popupwindow
   image-border: 4
-  image-border-top: 16
+  image-border-top: 17
   image-border-bottom: 4
   &minimizedHeight: 17
   anchors.centerIn: parent
