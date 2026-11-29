@@ -1,0 +1,76 @@
+# Skill: comportamento do OTUI e do motor HTML
+
+## Objetivo e escopo
+
+Usar ao criar ou editar telas em `.otui` ou em `.html/.css` (motor HTML do OTClient). Cobre as
+armadilhas que já causaram bugs nesta conversa e o jeito certo de contorná-las.
+
+## Regras e padrões consolidados
+
+### OTUI
+
+- Callbacks escritos no `.otui` (`@onClick:`, `@onKeyPress:`, `@onTextChange:` etc.) viram
+  `function(self) ... end`. **Só recebem `self`.** Variáveis como `keyCode` ou `...` não existem ali.
+  Quando o callback precisa dos argumentos, ligar em Lua: `widget.onKeyPress = funcao`.
+- `phantom: true` faz o widget ignorar o mouse: bloqueia clique, hover e **tooltip**. Painéis
+  costumam vir `phantom` por padrão; se o elemento precisa de tooltip, usar `phantom: false`.
+- Redeclarar numa instância um filho que o estilo já cria (ex.: `miniwindowScrollBar` do `MiniWindow`) cria um **segundo** widget com o mesmo id, sem âncoras, e quebra o layout. Ajustar o existente em Lua (`getChildById(...):setMarginRight`).
+- `signalcall`: um handler que retorna verdadeiro interrompe a cadeia.
+- Não criar subclasse de `ComboBox` com nome próprio: o popup procura o estilo `<Estilo>PopupMenu`
+  e deixa de abrir.
+- `UICheckBox` já alterna sozinho no `onClick` (`corelib/ui/uicheckbox.lua`); não acrescentar outro
+  `@onClick` que alterne de novo.
+- Barra horizontal com alça quadrada pequena: `default-scroll: true` no `HorizontalScrollBar`.
+- Estado desativado de texto: usar `$disabled:` com `color` e `opacity` no próprio estilo.
+- Ícones e figuras pequenas que não devem esticar: usar `icon` com `icon-align: center` em vez de
+  `image-source` (a imagem estica ao tamanho do widget).
+- `Item.getName` só existe em builds de editor; para o nome use
+  `g_things.getThingType(id, ThingCategoryItem):getName()`.
+- `UICreature` desenha a criatura deslocada 16px para cima e para a esquerda dentro de 64px;
+  `setCenter(true)` centraliza.
+
+### Motor HTML (ex.: `game_forge`)
+
+- Texto e ícone lado a lado não são re-alinhados quando o valor muda.
+- A cor herdada do CSS sobrescreve `*color` ligado no HTML.
+- Tags que são widgets OTUI próprios ignoram tamanho do `style` e às vezes margem: definir
+  `width`/`height`/`text-align` por tag no CSS e usar `div` espaçador no lugar de margem.
+- Elementos removidos por `*if` deixam a scrollbar deles para trás: envolver a lista num contêiner
+  com o `*if`.
+- A scrollbar de `overflow: scroll` é criada como **irmã** da lista; dentro de um `flex` ela entra
+  na distribuição de espaço. Dar a cada lista uma caixa própria (`.transfer-list-box`) e
+  `flex-shrink: 0`.
+- A altura desenhada de um painel vem de `--image-size`, não de `height`.
+- Posicionamento absoluto é instável; preferir fluxo normal e espaçadores.
+- O primeiro seletor do CSS não tem quebra de linha antes; arquivos podem ter BOM UTF-8 e CRLF.
+  Editar preservando BOM e quebras.
+- Uma regra CSS apagada por engano quebra o layout em cascata (já aconteceu com `.footer`):
+  sempre conferir o arquivo depois de patches automáticos.
+
+## Checklist / fluxo de trabalho
+
+1. Antes de usar argumento num callback de `.otui`, verificar se ele chega; se não, ligar em Lua.
+2. Elemento com tooltip ou clique: conferir que ele e os pais imediatos não são `phantom`.
+3. Testar o evento pelo **mesmo caminho** que o jogo usa (chamar `widget.onKeyPress(widget, tecla)`,
+   não a função interna diretamente).
+4. Em HTML, depois de mudar valores, conferir se texto, ícone e cor acompanham.
+5. Listas com `*if`: conferir que a scrollbar some junto.
+6. Validar a sintaxe do Lua com o LuaJIT do build:
+   `"D:/OT SERVER/CLIENTES/otclient-build/vcpkg_installed/x64-windows-static-release/tools/luajit/luajit.exe" -e "assert(loadfile('arquivo.lua'))"`.
+7. Capturar e conferir visualmente.
+
+## Exemplos práticos desta conversa
+
+- **Busca da Store**: `@onKeyPress: modules.game_store.onSearchKeyPress(self, keyCode)` passava
+  `keyCode = nil`, o código tratava toda tecla como Enter, pesquisava e limpava o campo a cada
+  letra. Correção: `SearchEdit.onKeyPress = onSearchKeyPress` no `onInit`.
+- **Imbuement tracker**: o tooltip do slot não aparecia porque o slot era `phantom`; corrigido com
+  `phantom: false` no `ImbuementSlot`.
+- **Highscores**: `HighscoreCombo < ComboBox` quebrou o popup; voltou a `ComboBox` simples.
+- **Forge**: caixas de valor viraram widgets próprios (`forge_values.otui`, `ForgeDustValue` etc.)
+  que posicionam o ícone sozinhos (`layoutForgeValue`), porque o HTML não realinhava.
+- **Forge, Transfer/Fusion**: scrollbar das listas saía do lugar dentro do flex; resolvido com
+  `.transfer-list-box` (165x82) e moldura por borda CSS em vez de imagem.
+- **Store, carregando**: o ícone 32x32 de "carregando" esticava pelo quadro; passou a ser `icon`
+  centralizado.
+- **Confirmação de compra**: um `@onClick` extra no checkbox anulava a alternância padrão; removido.

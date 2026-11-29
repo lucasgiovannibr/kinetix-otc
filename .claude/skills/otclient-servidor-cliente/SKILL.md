@@ -1,0 +1,77 @@
+---
+name: otclient-servidor-cliente
+description: Integração entre o servidor Canary (D:\OT SERVER\CANARY SERVER\canary-main, só leitura) e o OTClient 1511: caminho de um pacote do servidor até o evento Lua, Store (coinImagesURL, pedidos e respostas, busca), lista de casas da Cyclopedia, Highscores. Use quando uma tela depende de dados do servidor ou é preciso saber se o defeito é do cliente ou do servidor.
+---
+
+> Cópia de `docs/skills/otclient-servidor-cliente.md`. Ao alterar uma, altere a outra.
+
+# Skill: integração entre o servidor Canary e o cliente
+
+## Objetivo e escopo
+
+Usar quando uma tela depende de dados do servidor (Store, Cyclopedia Houses, Highscores, Forge,
+Bosstiary) ou quando é preciso descobrir se um defeito é do cliente ou do servidor. O servidor do
+usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`; o cliente usa a versão 1511.
+
+## Regras e padrões consolidados
+
+- O servidor é **só lido**. Não alterar nada no Canary sem o usuário pedir; quando houver problema
+  lá, descrever onde e deixar a decisão com o usuário.
+- Para senhas ou contas de teste que o usuário passar em chat: não gravar em arquivo nem memória, não
+  repetir.
+- Caminho de leitura de um pacote: servidor (`src/server/network/protocol/protocolgame.cpp`,
+  `data/libs/...`) -> cliente (`src/client/protocolgameparse.cpp`) -> conversão para Lua
+  (`src/client/luavaluecasts_client.cpp`) -> evento Lua (`g_game.onParse...`).
+- Pacotes que o motor lê e descarta podem ser lidos no Lua com `ProtocolGame.registerOpcode`
+  (exemplo: lista de casas, opcode 199, e mensagem de leilão, opcode 195).
+- Campo novo vindo do servidor: adicionar em `staticdata.h`, ler em `protocolgameparse.cpp` e
+  expor em `luavaluecasts_client.cpp`.
+
+### Store
+
+- No login, o servidor manda `coinImagesURL` (config do Canary) e o tamanho do pacote de coins;
+  o cliente recebe em `onStoreInit(url, coinsPacketSize)` e **sempre usa o último endereço**.
+- Pedidos: `g_game.openStore`, `sendRequestStoreHome`, `requestStoreOffers(nome, "", 0, 1)`,
+  `sendRequestStoreOfferById(id)`, `sendRequestStoreSearch(texto, 0, 1)`, `buyStoreOffer`,
+  `transferCoins`, `requestTransactionHistory`.
+- Respostas: `onParseStoreGetCategories`, `onParseStoreCreateHome`, `onParseStoreCreateProducts`
+  (busca vem com `categoryName == "Search"`), `onParseStoreOfferDescriptions`,
+  `onParseStoreGetCoin`, `onParseStoreGetHistory`, `onParseStoreGetPurchaseStatus`,
+  `onParseStoreError`.
+- Catálogo do Canary: `data/modules/scripts/gamestore/catalog/*.lua` (nomes de ícone como
+  `Premium_Time_30.png`, `Category_PremiumTime.png`).
+- A busca do Canary (`data/libs/gamestore/parsers.lua`, `fuzzySearchOffer`) usa `string.match`
+  com o texto como padrão Lua: caracteres como `[` ou `(` podem dar erro no servidor (não alterado).
+- Home: oferta bloqueada vem com `hasDisabledReason`; o cliente agora expõe `disabled`.
+
+### Cyclopedia Houses
+
+- Pedido de lista: tipo 0 com nome da cidade; vazio = casas do personagem.
+- Servidor (`Game::playerCyclopediaHousesByTown`): com cidade, todas as casas da cidade; sem cidade,
+  casas cujo dono é o personagem mais a casa em que ele é o maior lance.
+- Lista enviada em `ProtocolGame::sendCyclopediaHouseList` com estados 0 disponível, 2 alugada,
+  3 transferência, 4 mudança.
+
+### Highscores
+
+- `sendHighscoreInfo`: a página só é enviada quando a ação é 0. Só Vocation e Category vão para o
+  servidor; os demais filtros são visuais.
+
+## Checklist / fluxo de trabalho
+
+1. Reproduzir o problema com dados simulados no cliente (teste offline).
+2. Ler o envio no Canary e a leitura no cliente, campo a campo, e comparar.
+3. Se o dado chega e some, corrigir no cliente; se não chega, explicar ao usuário o ponto do servidor.
+4. Ao adicionar campo no C++: `staticdata.h`, `protocolgameparse.cpp`, `luavaluecasts_client.cpp`,
+   recompilar e testar.
+5. Testar com o servidor real quando possível e dizer claramente quando o teste foi simulado.
+
+## Exemplos práticos desta conversa
+
+- **Guildhall em Own Houses**: confirmado no Canary que ela vinha na lista; o defeito era filtro no
+  cliente.
+- **Imagens da Store**: `config.lua` do Canary aponta `coinImagesURL = "http://127.0.0.1/images/store/"`;
+  nada respondia na porta 80, por isso a loja mostrava "carregando" e depois "?".
+- **Item bloqueado da Home**: o campo de motivo era lido mas não exposto; adicionado `disabled`.
+- **Busca "days"**: servidor responde como categoria `Search`, cliente cria "Search Results".
+- **Highscore**: o envio da página foi restrito à ação 0 em `protocolgamesend.cpp`.

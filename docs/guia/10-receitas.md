@@ -1,0 +1,83 @@
+# Receitas
+
+## 1. Nova janela / funcionalidade só no cliente
+
+1. Criar `modules/game_nome/` com `.otmod`, `.lua`, `.otui`.
+2. Adicionar `game_nome` ao `load-later` de `modules/game_interface/interface.otmod`.
+3. Usar `Controller`.
+
+```lua
+nomeController = Controller:new()
+
+function nomeController:onInit()
+    self:bindKeyDown('Ctrl+Shift+N', function() self:toggle() end)
+end
+
+function nomeController:onGameStart()
+    self.window = g_ui.loadUI('nome', modules.game_interface.getRootPanel())
+    self.window:hide()
+end
+
+function nomeController:onGameEnd()
+    if self.window then
+        self.window:destroy()
+        self.window = nil
+    end
+end
+
+function nomeController:toggle()
+    if self.window then
+        self.window:setVisible(not self.window:isVisible())
+    end
+end
+```
+
+Antes de usar, confira os nomes em um módulo parecido (por exemplo `game_stash`, `game_highscore`).
+
+## 2. Integração com o servidor sem compilar
+
+Usar extended opcode (ver `04-protocolo-rede.md`).
+
+1. Escolher um código livre (0–255, exceto 0 e 2) e anotá-lo no guia.
+2. Cliente: `self:registerExtendedOpcode(...)` / `self:sendExtendedOpcode(...)`.
+3. Servidor: handler correspondente (TFS/Canary).
+4. Garantir que o servidor envie o opcode 0 de ativação.
+
+## 3. Pacote binário novo
+
+1. Opcode em `src/client/protocolcodes.h`.
+2. Declaração em `protocolgame.h`.
+3. Leitura em `protocolgameparse.cpp` (função + `case`) ou envio em `protocolgamesend.cpp`.
+4. Envio: método em `game.h/.cpp` e binding em `luafunctions.cpp`.
+5. Evento: `g_lua.callGlobalField("g_game", "onXxx", ...)`.
+6. `meta.lua`.
+7. Compilar e testar contra o servidor.
+
+Protótipo sem compilar: `ProtocolGame.registerOpcode(op, function(protocol, msg) ... end)`.
+
+## 4. Variação de protocolo (feature flag)
+
+1. `const.h`: nova entrada antes de `LastGameFeature` (o enum é `uint8_t`).
+2. `modules/gamelib/const.lua`: mesmo nome e número.
+3. `modules/game_features/features.lua`: ligar por versão, ou o servidor liga pelo opcode 67.
+4. Condicionar o parser com `g_game.getFeature(Otc::GameXxx)`.
+
+## 5. Mudar a tela existente
+
+1. Achar o módulo em `07-catalogo-modulos.md`.
+2. Buscar o texto visível ou o `id` do widget.
+3. Layout no `.otui`/`.html`; comportamento no `.lua`; estilo compartilhado em `data/styles/`.
+4. Traduções em `data/locales/pt.lua`.
+
+## 6. Configurar o próprio servidor
+
+Editar `Servers_init` no `init.lua`; assets em `data/things/<versão>/`.
+
+## Checklist antes de concluir
+
+- [ ] Eventos e opcodes desregistrados (relogar duas vezes sem erro duplicado)
+- [ ] `otclient.log` sem erros novos
+- [ ] Testado na versão de protocolo em uso e sem quebrar versões antigas (flags/condições)
+- [ ] Arquivos novos em CMake **e** vcxproj
+- [ ] `meta.lua` e este guia atualizados
+- [ ] Se tocou em assets: regras do `AGENTS.md`

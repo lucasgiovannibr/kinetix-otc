@@ -1,0 +1,71 @@
+# Ambiente local e pendências
+
+Observado em **2026-11-25**. Confirme antes de confiar: isto muda.
+
+## Estado
+
+- Pasta: `D:\OT SERVER\CLIENTES\otclient`, branch `main`.
+- Alteração não commitada em `init.lua`: servidor `http://127.0.0.1/login.php` porta 80 → `http://localhost:8080/login.php` porta 8080, protocolo 1525.
+- `otclient.exe` (com `.pdb`) na raiz, compilado em 2026-11-25. O anterior, de 2026-11-22, está em `backup-exe/2026-11-22/`.
+- Ao abrir, o cliente apaga outros `otclient*.exe` da mesma pasta, mantendo o mais novo (`ResourceManager::launchCorrect`). Guardar cópias sempre em subpasta.
+- Em 2026-11-28 o `otclient.exe` da raiz foi recompilado (Party List); o anterior está em `backup-exe/2026-11-28/`.
+- `data/things/` tem só `1511`; `data/sounds/` tem `1511`, `1513`, `1525`.
+- `otclient.log` registra instalação de assets 15.11 em `D:/PROGRAMACAO/Github/otclient` (outra pasta).
+- `bin/` contém extras do pacote oficial.
+
+## Versão do servidor (2026-11-28)
+
+O `canary.exe` em `canary-main` passou a ser compilado da própria pasta (protocolo **15.25**): entrar com a versão **1525**. O executável anterior (22/11) aceitava 1511 e está em `D:\OT SERVER\backup\social-team-finder-2026-11-28\exe-2026-11-22`. Com 1511 contra o servidor novo o cliente falha ao entrar (`Unhandled opcode 0x00 ... previous opcode: 0xE5`, `invalid packet size`). Com 1525 o login funcionou (testado pelo usuário). `data/things/1525` já existe. Isto atualiza o que está abaixo sobre 1511 e assets 1525.
+
+## Pendências a verificar (por leitura de código, não testadas)
+
+### 1. Servidor salvo sobrepõe o `init.lua`
+
+A porta da entrada local foi trocada de 7171 para 8080 (7171 forçaria login TCP; ver `04-protocolo-rede.md`). Login ainda não testado.
+
+`%APPDATA%/otcr/otclient/otclient/config.otml` tem salvo outro servidor: `http://127.0.0.1:8000/api/login`, porta 7175, versão 1511. Com host salvo e mais de uma entrada em `Servers_init`, a tela de login mostra o salvo. Para usar a entrada nova, digitar host, porta 8080 e versão 1525 na tela.
+
+Em 2026-11-25 nada escutava nas portas 8080, 7171 ou 7172.
+
+### 2. Assets 1525
+
+O servidor local usa protocolo 1525, mas `data/things/1525` não existe. No primeiro login o cliente deve oferecer o download.
+
+### 3. Imagens da loja
+
+O log mostra falhas ao baixar `http://127.0.0.1/images/store/...`: o servidor aponta as imagens da loja para um endereço que não respondeu.
+
+### 4. Painel inferior do login (observado em 2026-11-28)
+
+Store Mount, Event Schedule e Boosted vêm de `Services.status` (`init.lua`), hoje `http://127.0.0.1:8000/api/login`, atendido por `D:\OT SERVER\WEBSITE` (`ClientLoginController`).
+
+- Corrigido no site em 2026-11-28: a resposta agora leva `Content-Length` (sem ele o `HTTP.post` falhava com `Cannot read http body`) e o corpo JSON é lido mesmo rotulado como formulário (sem isso vinha `UNSUPPORTED_REQUEST_TYPE`).
+- Boosted na abertura: `entergame.lua` (`preloadAssets`) carrega os assets da versão mostrada na tela de login, se estiverem instalados; sem eles não há aviso e o download fica para o login. Testado em 2026-11-28 com duas entradas em `Servers_init` e 1511 salva: criatura e boss apareceram. Com uma entrada só (`setUniqueServer`) não foi testado; hoje a entrada local usa protocolo 1525, sem `data/things/1525`.
+- Janela da esquerda (Random Hint, Store Mount etc.): como o cliente oficial, que baixa `hints.json` e sorteia um item (não existe `showoff` no original). Endereço em `Services.hints` (`init.lua`); `bottommenu.lua` (`refreshHint`) baixa na abertura e a cada volta à tela de login, e usa a última lista se o download falhar.
+- Formato: `[{title, richText, displayAfter?, displayUntil?}]`; `richText` é uma tabela HTML com `<img>` e texto. As datas em segundos Unix são escolha nossa (o formato oficial das datas não foi confirmado). Texto UTF-8 é convertido para Latin-1.
+- Site: `GET /hints.json` (`HintsController`) usa as notícias `type = hint` (`title`, `summary`, `image`, `published_at`, `expires_at`). Em 2026-11-28 a migração de `expires_at` foi aplicada e o banco local recebeu 116 dicas do `rocketaac` (`app/Controller/Api/Hints.php`), com 35 imagens em `public/images/hints/`. Para repetir: `php artisan hints:import` (lê `database/data/hints.json`, não duplica). São textos do jogo oficial: alguns citam CipSoft e Tibia.
+- O `events.json` devolvido tinha eventos de 2024, então Active e Upcoming ficam vazios.
+- Janela Event Schedule (refeita em 2026-11-28 a partir de prints do cliente oficial, 780x566): `calendar.otui` tem a moldura e `bottommenu.lua` (`buildCalendarBoard`, `fillDayCell`) monta a grade de 6 semanas começando na segunda. Eventos do mesmo dia: maior `displaypriority` em cima; com mais de 3, aparecem 2 e uma linha `+N more` com tooltip. Navega de 1 mês atrás até 11 à frente. Testada só com eventos simulados. O ícone de temporada segue `isseasonal` (regra do oficial não confirmada).
+
+## Perguntas em aberto
+
+- Qual servidor é usado (TFS, Canary, outro) e onde está o código dele?
+- Quais versões de cliente precisam ser suportadas?
+- Quais plataformas serão distribuídas?
+
+## Ambiente de compilação (funcionando em 2026-11-25)
+
+Compilar:
+
+```powershell
+& "D:\OT SERVER\CLIENTES\otclient\tools\build_local.cmd"
+```
+
+A saída é `D:\OT SERVER\CLIENTES\otclient-build\bin\otclient.exe`. Para usar na raiz, fazer backup do atual e copiar `otclient.exe` e `otclient.pdb`.
+
+- Visual Studio 2026 (18.12, MSVC 14.52) com ATL e idioma inglês.
+- `D:\vcpkg` fixado no commit `builtin-baseline` do `vcpkg.json`. Com o vcpkg mais novo, a biblioteca `angle` falha (Python 3.15). Ao atualizar o baseline, fazer `git checkout` do novo commit e `bootstrap-vcpkg.bat`.
+- Build em `D:\OT SERVER\CLIENTES\otclient-build` (escolha do usuário; compilou apesar dos espaços no caminho, com as bibliotecas vindo do cache do vcpkg). O projeto exige que `vcpkg_installed` fique dentro da pasta de build. Recompilar as bibliotecas do zero nesse caminho não foi testado.
+- `VCPKG_ROOT` não está gravado no sistema; o script define.
+- Primeira compilação das bibliotecas: 23 min.
+- O executável novo abriu e fechou sem erros no log. O usuário entrou no jogo e confirmou os cursores animando (2026-11-25).

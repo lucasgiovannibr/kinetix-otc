@@ -1,0 +1,62 @@
+# Skill: renderização e alterações no motor C++
+
+## Objetivo e escopo
+
+Usar quando a correção não é possível só em Lua/OTUI: imagem borrada, item com tamanho errado,
+efeito ou míssil cortado, criatura fora de posição, campo de pacote que o Lua não recebe.
+Cobre `src/client/uiitem.*`, `uieffect.cpp`, `uimissile.cpp`, `thingtype.*`, `item.*`,
+`src/framework/graphics/drawpool*`, bindings Lua e compilação.
+
+## Regras e padrões consolidados
+
+- Chamada OpenGL só na thread principal; desenhar sempre via `g_drawPool`.
+- `UIItem`, `UIEffect` e `UIMissile` desenham num framebuffer temporário e depois escalam para o
+  retângulo do widget. O primeiro framebuffer temporário do pool FOREGROUND é suavizado.
+- `releaseFrameBuffer(dest, flipDirection, nearest)`: com `nearest = true` o framebuffer é desenhado
+  sem suavização só naquele desenho. `UIItem` usa isso quando a ampliação é fator inteiro.
+- `antialiasingMode` das opções afeta só o mapa (framebuffer do `MapView`), não a interface.
+- Itens de vários tiles (2x2) têm área desenhada menor que o sprite; para mostrá-los bem, usar
+  a área visível: `ThingType::getContentRect` / `Item::getContentRect`.
+- `UIItem:setCenterContent(true)` (Lua): desenha só os pixels visíveis, centralizados, sem esticar;
+  1x em áreas até 127px, 2x em 128px+.
+- Efeitos e mísseis: framebuffer com o tamanho completo do sprite (`m_width/height`), senão cortam.
+- Medidas de sprite (`getExactSize`) retornam 0 antes da textura carregar (carga assíncrona).
+- Binding novo para Lua: registrar em `src/client/luafunctions.cpp` **e** documentar em `meta.lua`.
+- Arquivo `.cpp` novo: `src/CMakeLists.txt` **e** `vc18/otclient.vcxproj`.
+- `GameFeature` nova: `src/client/const.h` e `modules/gamelib/const.lua` com o mesmo número.
+- Funções inline no header não podem usar tipos só declarados (ex.: `ThingType` em `item.h`):
+  mover a implementação para o `.cpp`.
+
+### Compilação e instalação
+
+- Compilar: `tools\build_local.cmd` (no bash: `cmd //c 'tools\build_local.cmd'`).
+  Saída: `D:\OT SERVER\CLIENTES\otclient-build\bin\otclient.exe`.
+- Instalar: copiar `otclient.exe` e `otclient.pdb` para a raiz do projeto **só com o cliente
+  fechado**. Backups antigos ficam em `backup-exe\`.
+- Lua/OTUI/HTML/CSS/imagens não precisam recompilar: basta reabrir o cliente.
+
+## Checklist / fluxo de trabalho
+
+1. Confirmar com captura ampliada que o defeito é de renderização (borrado, cortado, deslocado).
+2. Medir no cliente (`getExactSize`, retângulos) depois que a textura carregou.
+3. Fazer a mudança mais restrita possível (parâmetro novo com padrão antigo) para não afetar outras
+   telas.
+4. Se expor algo ao Lua: `luafunctions.cpp` + `meta.lua`.
+5. Compilar, verificar erros, instalar com o cliente fechado.
+6. Capturar antes/depois e conferir outras telas que usam o mesmo widget.
+7. Avisar o usuário o que mudou fora da tela pedida.
+
+## Exemplos práticos desta conversa
+
+- **Dust da Forge borrado**: item de 32px em widget de 64px saía suavizado; com `nearest` em
+  ampliação inteira ficou nítido. Vale para qualquer item em 2x/3x.
+- **Primeiro dust do limite da Forge borrado**: ficava 64x62 (cortado em 2px), escala quebrada;
+  virou o widget `ForgeDustPair` com os dois itens em 64x64.
+- **Móveis da Store grandes e borrados** (Artist Chest 39px, Vengothic Table 43px, Artist Shelf 64px,
+  Verdant Cabinet 61px, Artist Table 53px): eram esticados até o quadro; com `setCenterContent`
+  ficaram em tamanho real na lista e 2x no detalhe.
+- **Previews do Magical Archive**: efeitos como Rage of the Skies cortados; framebuffer passou a
+  usar o tamanho completo do sprite.
+- **Home da Store**: campo `disabled` adicionado em `HomeOffer`.
+- **Erro de compilação**: `getContentRect` inline em `item.h` usava `ThingType` incompleto; movido
+  para `item.cpp`.

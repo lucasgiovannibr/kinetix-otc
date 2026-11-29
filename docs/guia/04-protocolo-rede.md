@@ -1,0 +1,125 @@
+# Protocolo e rede
+
+## Login
+
+Controlado por `modules/client_entergame/entergame.lua` (`EnterGame.doLogin`).
+
+1. Se versão >= 1281 e os assets faltam, `client_assets` oferece o download.
+2. Escolha do caminho:
+
+```lua
+if clientVersion >= 1281 and G.port ~= 7171 then  -- HTTP
+else                                              -- ProtocolLogin (TCP)
+```
+
+> A caixa "HTTP login" **não** decide o caminho; só escolhe HTTP ou HTTPS dentro do caminho HTTP. Com a porta 7171 o cliente sempre usa TCP.
+
+### Caminho HTTP
+
+- `EnterGame.tryHttpLogin` separa host, path e porta da URL (porta na URL sobrescreve a do campo).
+- `net/httplogin.cpp` faz POST JSON `{email, password, stayloggedin, type:"login"}` (+ `token`).
+- Resposta precisa ter `session` e `playdata.{worlds, characters}`.
+- Mundo usa `externaladdressprotected` / `externalportprotected`.
+- Porta 443 ou `https://` força HTTPS primeiro, com fallback para HTTP.
+
+### Caminho TCP
+
+`modules/gamelib/protocollogin.lua`.
+
+### Entrada no mundo
+
+`characterlist.lua` → `g_game.loginWorld(...)` → `ProtocolGame::login` → `sendLoginPacket` (`protocolgamesend.cpp`). Um módulo pode anexar dados ao pacote implementando `getLoginExtendedData`.
+
+### RSA
+
+`g_game.chooseRsa(host)` em `modules/gamelib/game.lua`: chave CipSoft para `*.tibia.com` / `*.cipsoft.com`, chave OTServ para o resto.
+
+## Versões
+
+Lista em `modules/gamelib/game.lua` (`supportedClients`, até **1525**). `getClientProtocolVersion` converte as exceções 980–1002.
+
+## Enquadramento do pacote (`net/protocol.cpp`)
+
+Envio: padding (>= 1405) → XTEA → sequência ou checksum → tamanho. Recebimento faz o inverso, com descompressão zlib quando há sequência de pacotes.
+
+## Recebimento
+
+`ProtocolGame::parseMessage` (`protocolgameparse.cpp`):
+
+1. Chama primeiro o Lua: `onOpcode(opcode, msg)`. Se um módulo registrou o opcode, **o parser C++ é ignorado**.
+2. Senão, `switch (opcode)` com os `parseXxx`. Vários opcodes mudam de significado conforme versão ou feature.
+
+Constantes: `Proto::GameServerOpcodes` e `Proto::ClientOpcodes` em `protocolcodes.h`. Faixa reservada ao OTClient: 50 em diante (51–99 no servidor, 51–94 no cliente, com alguns já usados).
+
+Atenção: um byte lido a mais ou a menos desalinha o resto do pacote. Confira o código do servidor ao mudar um parser.
+
+## Opcodes customizados do OTClient (servidor → cliente)
+
+| Opcode | Uso |
+|---|---|
+| 50 | extended opcode |
+| 51 | alcance do mapa |
+| 52 / 53 | anexar / remover efeito |
+| 54 / 55 | shader de criatura / mapa |
+| 56 | "digitando" |
+| 60 / 61 | paperdoll |
+| 67 | liga/desliga features |
+| 75 | descrição de andar |
+| 91 | Task Board |
+
+## Extended opcode (forma mais simples de integrar com o servidor)
+
+Texto ou JSON sem tocar em C++. O servidor precisa enviar o extended opcode `0` para liberar o envio do cliente. `0` e `2` (ping) são reservados.
+
+```lua
+-- receber
+ProtocolGame.registerExtendedOpcode(100, function(protocol, opcode, buffer) end)
+-- ou JSON, com partes S/P/E remontadas automaticamente
+ProtocolGame.registerExtendedJSONOpcode(101, function(protocol, opcode, data) end)
+
+-- enviar
+local protocol = g_game.getProtocolGame()
+protocol:sendExtendedOpcode(100, "texto")
+protocol:sendExtendedJSONOpcode(101, { action = "x" })
+```
+
+Sempre fazer o `unregister` correspondente no `terminate`. Em módulos com `Controller`, `self:registerExtendedOpcode` já faz isso.
+
+Em uso hoje: locales (`client_locales`), `game_shop`, `mods/game_tasks` (215). Patch para TFS: `tools/tfs_extendedopcode.patch`.
+
+## Features de protocolo
+
+`Otc::GameFeature` (`const.h`) controla variações do formato. Ligadas em `modules/game_features/features.lua` conforme a versão; o servidor pode sobrescrever pelo opcode 67.
+
+```lua
+g_game.enableFeature(GameAllowPreWalk)
+if g_game.getFeature(GameTaskboard) then ... end
+```
+
+## Outros recursos de rede
+
+- `HTTP.get/post/download/ws*` em `modules/corelib/http.lua` sobre `g_http`.
+- Gravação e reprodução de sessão (`.cam`): ver `records/README.md`.
+- `g_proxy`: conexões por proxy.
+- `g_game.ping`, `g_game.changeMapAwareRange`.
+
+## Dados de criaturas da party (opcode 0x8B)
+
+`parseCreatureData`: tipo 0 criatura completa; 11 mana em % (`Creature:setManaPercent`, evento `onManaPercentChange`); 12 mostrar ou esconder o status do membro (evento `onPartyShowStatusChange`); 13 vocação (evento `onCreatureVocationChange`); 14 ícones. Até 2026-11-28 os tipos 11 e 12 eram lidos como vocação.
+
+## Team Finder (0x2C e 0x2D)
+
+Tratado em Lua com `ProtocolGame.registerOpcode` (`modules/game_social/protocol.lua`), sem C++. 0x2C = próprio time (ações 0 pedir, 1 retirar, 2 status de um membro, 3 publicar); 0x2D = lista de times (0 pedir, 1 pedir para entrar, 2 sair). O servidor não responde ao retirar.
+
+Corrigido no Canary local em 2026-11-28 (`protocolgame.cpp`; original em `D:\OT SERVER\backup\social-team-finder-2026-11-28`; exige recompilar o servidor): `sendLeaderTeamFinder` escrevia a contagem por cima do primeiro membro, e `parseMemberFinderWindow` procurava o time de quem pedia em vez do líder. O cliente ainda lê o formato antigo (nele o primeiro membro fica sem id).
+
+Acrescentado no Canary local em 2026-11-28 (compilado no fork `lucasgiovannibr/canary`, branch `social-team-finder`, workflow `build-windows-teamfinder.yml`, e instalado no mesmo dia; subiu sem erros, Team Finder não testado em jogo; originais em `D:\OT SERVER\backup\social-team-finder-2026-11-28\antes-dos-tres`):
+
+- Canal de chat do time (`Chat::createTeamChannel`, ids 10000+): criado ao publicar; entram o líder e quem está convidado ou aceito; sai quem é rejeitado ou desiste; fecha junto com o anúncio.
+- O anúncio expira 30 minutos depois do horário marcado ("Immediately": depois da primeira publicação). O servidor manda 0x2C com o byte 1, que também passou a ser enviado ao retirar.
+- O líder recebe 0x2C sem pedir quando alguém pede para entrar ou desiste.
+- Ignore List: ela só existe no cliente, então quem rejeita é o cliente do líder (`rejectIgnored` em `game_social/tab_assemble.lua`), usando `game_console`.
+
+## Tipo de criatura (opcode 0x95)
+
+`parseCreatureType`: id (u32), tipo (u8) e, em 1281+ quando o tipo é summon (3), o id do dono (u32); se o dono não é o jogador local, vira `CreatureTypeSummonOther`. Até 2026-11-28 o id do dono não era lido.

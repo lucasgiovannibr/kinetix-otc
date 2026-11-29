@@ -1,0 +1,208 @@
+# Interface: OTUI e HTML
+
+Há dois sistemas, ambos geram `UIWidget`.
+
+## OTUI
+
+Sintaxe OTML: indentação com 2 espaços define a hierarquia.
+
+```
+StashWindow < MainWindow          // estilo novo herdando de outro
+  id: stashWindow
+  !text: tr('Supply Stash')       // ! = expressão Lua
+  size: 789 544
+  @onEscape: onSupplyStashClose() // @ = evento
+  &minimizedHeight: 20            // & = campo Lua (e variável OTML)
+
+  Button
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 8
+    $hover !disabled:             // $ = estado
+      color: #ffffff
+```
+
+- `Nome < Base` declara um estilo; nomes começando com `UI` são classes nativas (C++ ou `corelib/ui`).
+- Posicionamento: `anchors.*` (`parent`, `prev`, `next` ou `<id>`) com `margin-*`; ou `layout:` (`verticalBox`, `horizontalBox`, `grid`).
+- Variáveis `&nome: valor` + `$nome`: ver `docs/otml-variables.md`. Paleta em `data/styles/0-vars.otui`.
+- Variantes por dispositivo: arquivo `<dispositivo|os>.<nome>.otui` ao lado do original.
+- Propriedades aceitas: `ui/uiwidgetbasestyle.cpp`, `uiwidgettext.cpp`, `uiwidgetimage.cpp`.
+
+### API
+
+```lua
+local w = g_ui.displayUI('arquivo')           -- na raiz
+local w = g_ui.loadUI('arquivo', pai)
+local w = g_ui.createWidget('Button', pai)
+g_ui.importStyle('arquivo')
+w:getChildById('id')
+w:recursiveGetChildById('id')
+w:show() w:hide() w:destroy()
+```
+
+Criação (`UIManager::createWidgetFromOTML`): `Classe.create` → `onCreate` → aplica estilo → cria filhos → `onSetup`.
+
+## Estilos globais (`data/styles/`)
+
+O prefixo numérico define a ordem: `0-vars`, `10-*` (botões, labels, painéis, janelas...), `20-*`, `30-*` (miniwindow, minimapa, caixas), `40-*`. Carregados por `client_styles`. `html.css` e `custom.css` valem para telas HTML.
+
+## Molduras e janelas
+
+Imagens oficiais em `graphics_resources.rcc/images/`; as usadas ficam em `data/images/ui/` com o nome original (com hífen).
+
+| Imagem | Uso | `image-border` |
+|---|---|---|
+| `popupwindow` (cabeçalho `2pixel-up-header-smoother`) | Diálogos: `Window`, `NewWindow`, `WindowPanel`, `FloatingInputWindow`, caixas de mensagem | 4, topo 17 |
+| `widget-borderimage` | Só mini janelas (painéis do jogo) | 4, topo 15 |
+| `2pixel-up-frame-borderimage-dark` | `QtPanel` | 2 |
+| `2pixel-up-frame-borderimage-dark-upside-down` | `SmallReversedQtPanel` (afundado) | 2 |
+| `1pixel-up-frame`, `2pixel-up-frame-borderimage-upside-down`, `2pixel-up-header-smoother` | Copiadas, ainda sem uso | |
+
+- Título de diálogo: 17 px; de mini janela: 15 px. `Window` usa `padding-top: 36` (mantido, há telas com margem negativa que dependem dele) e `text-offset: 0 2`.
+- Em `MiniWindow` o cabeçalho vem na própria imagem; `miniwindowHeader` e os widgets de linha existem só como âncoras.
+- `window.png`, `window_new.png` e `miniwindow.png` ainda são usados como fundo genérico em Cyclopedia, Highscore, Prey, Proficiency, Taskboard, comércio com NPC e vBot (bordas próprias, não convertidos).
+- Nomes com sublinhado (`2pixel_up_frame_borderimage`, `1pixel_down_frame` etc.) são cópias idênticas das oficiais com hífen.
+
+## Janela de opções (`modules/client_options`)
+
+Layout igual ao cliente de referência do usuário (682x556): menu lateral, página em `optionsTabContent`, rodapé com idioma, exportar/importar, versão, Repair, Ok, Apply e Cancel.
+
+- Controls: `styles/controls/general.otui` (grupos Mouse, Keyboard, Movement e Reset) com os atrasos e o botão Hotkeys Manager.
+- O quadro de ações do mouse vem de `updateMouseHelp` (`options.lua`); ao mudar `processMouseAction` em `game_interface`, atualize os textos.
+- "Hold Ctrl to Drag Whole Stacks" é o inverso da opção `moveStack`.
+- `useDefaultKeyDelay`, `keyboardDelay` e `rotateWith{Ctrl,Shift,Alt}` são aplicados por `applyKeyboardSettings` (`game_walk/walk.lua`).
+- Menu lateral: texto `cipsoftFont` branco (a textura já é cinza) centralizado no botão; categoria aberta tem `22 + 20 por subitem` de altura. Recordings usa o ícone de Misc. por falta de imagem.
+- Atalhos: General, Action Bar e Custom usam a mesma página (`styles/controls/keybinds.otui`); `setHotkeyPage` (`keybins.lua`) troca o conteúdo. Action Bar lê e grava por `getActionBarHotkeys`/`setActionBarHotkey` (`game_actionbar/logics/ActionHotkeys.lua`), só a First Key. Custom está vazio, com New Action e Reset desativados.
+- Interface: `styles/interface/{interface,HUD,console,gamewindow}.otui`. Linhas usam `OptionRow` + `OptionInlineCheckBox` (id = opção) ou `UnavailableCheckBox` (sem função). Não há abas Advanced: o que a referência não tem fica na aba do mesmo assunto.
+- Cada id de opção deve existir em uma única página (`setOption` atualiza só a primeira que achar).
+- Reset de página: `resetOptions({ ... })`. "Show Messages" é `displayText` e desativa `messageChildren`.
+- HUD: "Show Name/Health" (coluna Other Creatures) são `displayNames/displayHealth` e valem para todas as criaturas. Os arcos e o estilo das barras de status ficam aqui; a aba HP/MP Circle foi removida e `game_healthcircle` usa os widgets dessa página (`optionPanel = panels.interfaceHUD`).
+- Graphics, Effects, Sound, Misc., Gameplay e Action Bars: `styles/{graphics,sound,misc,interface}/`.  "Stop Chasing When Moving" é `autoChaseOverride`.
+- Sliders por fonte de efeito (`spellEffectGroup`) só ativam com `GameEffectSource`; sem ela `globalEffectGroup` aparece no lugar.
+- Control Buttons (`game_mainpanel/option_control_buttons.otui`): `mainpanel.lua` percorre `optionControlButtonsScrollArea.panel...`; os botões só existem depois do login.
+- Reset (com confirmação, só no preset e modo de chat exibidos): em Custom Hotkeys apaga as ações; em Action Bar Hotkeys volta para F1–F12 nos 12 primeiros botões da barra de baixo e remove as demais (`resetActionBarHotkeys`).
+- Custom Hotkeys: são os hotkeys de `corelib/keybind.lua` (`Keybind.newHotkey` etc., salvos em `/controls/hotkeys/<preset>.otml`). New Action usa as janelas de `game_actionbar` (`assignCustomSpell/Text/Object`); `assignSpell` e `assignText` aceitam um terceiro argumento `custom`, e as janelas são as mesmas da action bar.
+- Desativados, sem implementação: Second Key da action bar, "Use at cursor position" em custom hotkey, Recordings, exportar, importar, Repair, "Always turn towards the direction of movement". Para criar item desativado no menu, use `disabled = true` na tabela `buttons`.
+
+## Checkbox e radio
+
+Oficiais em `graphics_resources.rcc/images/skin/classic/`, 12x12. `data/images/ui/checkbox.png` e `checkboxcircle.png` são tiras 12x36 montadas com elas (desmarcado, marcado, marcado e desativado). Usadas por `CheckBox`, `CheckBoxCircle` e `QtCheckBox` (este também é o `input` checkbox/radio das telas HTML). Imagem própria num subestilo de `CheckBox` precisa ter o terceiro quadro se puder ser desativada.
+
+## Controles que já batem com os oficiais
+
+Comparados pixel a pixel em 2026-11-26; não precisam de troca de imagem:
+
+- Botões (`buttons`, `button`, `tabbutton_rounded`, `button-grey-qt`, `button-blue-qt`, `button-grey-up/down`): iguais ou quase (bordas diferem no máximo ~5 níveis).
+- Seta do select (`combobox_square`), botões e alça da rolagem vertical (`scrollbar_new_vertical`), botões de slider (`scrollbar`): idênticos ou quase.
+- `HorizontalQtScrollBar` usa as peças oficiais soltas (`slider-texture`, `slider-button*`, `scrollbar-handle-horizontal`), 12 px de altura; a alça some quando desativado. A antiga tira `scrollbar_new_horizontal` tinha alça e setas espelhadas.
+- `slider-size: N` fixa a largura da alça de um `UIScrollBar` (sem isso, a horizontal tem no mínimo 40 px).
+- `UIWidget` só restaura, ao sair de um estado (`$disabled` etc.), propriedades que também existam no estilo base: declare o valor base sempre (ex.: `opacity: 1`, `color`).
+- Nunca declare `@onSetup` num `UIScrollBar`: substitui o `onSetup` da classe, que liga arrastar, setas e clique. Mínimo e máximo vão no pai (`&minimumScrollValue`, `&maximumScrollValue`).
+- `VerticalQtScrollBar` tem 12 px de largura (como botões e alça), trilho `scrollbar-texture-vertical`. O antigo `VerticalScrollBar` (sem "Qt") não mudou.
+- Sem equivalente direto: barras de progresso (`progressbar`) e separadores.
+
+Antes de trocar um componente, compare os pixels: a diferença visual costuma estar no estilo (tamanho, cor do texto, layout), não na imagem.
+
+## Janelas Assign Spell / Assign Text (`game_actionbar/html`)
+
+Medidas tiradas das referências (375x609 e 275x148), usadas pela action bar e pelos Custom Hotkeys. Cuidados do renderizador HTML: `<button>` ignora o tamanho (usar `<QtButton>` com `padding: 0` e `height: 10px`, que resulta em 20 px); `input` soma 4 px de padding à largura; `setTitle` força a cor do título (definir a cor depois). Para conferir, capture a janela e compare pixel a pixel.
+
+Assign Spell segue o print do cliente alvo de 2026-11-28: 13 px entre as linhas (`Verdana Bold-11px-13line`, na prévia e em `SpellPreview`), lista sem fundo próprio, com borda preta em cima; busca, lista, filtro e Parameter terminam na mesma coluna (x=359 na janela) e o X da busca recua 1px (`left: 340px`) para a borda do campo aparecer, ícones recuados 2 px e campo Parameter com fundo sólido mesmo desativado (`:disabled { opacity: 1 }`). `--padding-left` e bordas no CSS entram no tamanho do `input`: confira o `getRect`. `cipsoftFont` escurece a cor (`#ffffff` aparece como `#c0c0c0`).
+
+Assign Object (275x198) é montada em OTUI (`AssignObjectBody`, em `game_actionbar/otui/style.otui`) dentro da janela HTML: o código acha os controles por `recursiveGetChildById`.
+
+## Listas com scrollbar
+
+Vale para qualquer objeto encostado numa área com borda (barra, botão X etc.): ele recua para a moldura aparecer. A barra fica **dentro** da moldura de 1px, com a borda clara aparecendo à direita dela. Já vem do estilo: `TextList` tem borda direita/inferior `#747474` e `VerticalQtScrollBar` tem margem 1 (topo, direita, base). Use `VerticalQtScrollBar` e não zere essas margens; em painel que não seja `TextList`, use moldura `1pixel_down_frame`. Em HTML, a área com `overflow: scroll` e borda direita recua a barra sozinha (`uihtml.lua`).
+
+## Select
+
+Desativado: terceiro quadro de `combobox_new.png` (moldura normal com seta apagada) e texto `#707070`.
+
+`QtComboBox` e sua lista usam `Verdana Bold-11px`, cor `#c0c0c0` (`data/styles/10-comboboxes.otui`), como na referência.
+
+## Página Screenshots
+
+`game_notifications/templates/screenshot.otui` + `controllers/screenshot.lua`. Misc. → Screenshots só é criada ao entrar no jogo (cliente 11.80+). Usa os estilos `OptionGroup`/`OptionRow` de `client_options`; os eventos são posicionados em duas colunas pelo Lua.
+
+## HTML/CSS
+
+Exemplo completo em `modules/game_htmlsample/`; exemplos de flexbox em `docs/exampleHTML_flex/`.
+
+```lua
+MeuController = Controller:new()
+function MeuController:onInit()
+  self.titulo = "Teste"
+  self.itens = {}
+  self:loadHtml('tela.html')
+end
+```
+
+```html
+<link href="tela.css" />
+<html>
+  <window placement="center" *title="self.titulo">
+    <input type="text" *value="self.nome" />
+    <div *visible="self.nome ~= ''">{{self.nome}}</div>
+    <ul>
+      <li *for="local item in self.itens">{{index}} - {{item}}</li>
+    </ul>
+    <button onclick="self:unloadHtml()">Fechar</button>
+  </window>
+</html>
+```
+
+| Recurso | Significado |
+|---|---|
+| `{{ expr }}` | texto reativo |
+| `*prop="expr"` | atributo ligado ao controller |
+| `*if`, `*visible`, `*for` | condição e repetição |
+| `onclick`, `onchange` | eventos em Lua |
+
+Widgets nativos viram tags (`<uicreature *outfit="...">`). Código: `framework/html/` e `ui/uiwidgethtml.cpp`, `uilayoutflexbox.cpp`. O suporte é um subconjunto de HTML/CSS, não um navegador.
+
+## Painéis do jogo
+
+`game_interface` cria a tela principal (mapa + painéis laterais). Janelas encaixáveis usam `MiniWindow`; obtenha o painel com `modules.game_interface.getMainRightPanel()` e funções equivalentes em `gameinterface.lua`.
+
+## Ferramenta
+
+`modules/dev_otui`: editor/inspetor de `.otui` dentro do cliente.
+
+## Textos e fontes
+
+- Traduções: `tr('...')`, arquivos em `data/locales/` (inclui `pt.lua`).
+- Fontes em `data/fonts/`; TTF com `nome|tamanho|contorno|cor` (`config.ini`).
+- Codificação de strings: `docs/string-encoding-policy.md`.
+
+## Tooltips
+
+Um só para o cliente inteiro (`modules/corelib/ui/tooltip.lua`, também usado pelo atributo `title` do HTML): fundo `#c0c0c0`, borda preta, texto `#3f3f3f` em `Verdana Bold-11px-new`, 4px de folga. Mude as constantes no topo do arquivo; não crie tooltip próprio num módulo.
+
+## Cursores do mouse
+
+Definidos em `data/cursors/cursors.otml` (nome, imagem, hot-spot), carregados por `client_styles`. PNG animado (APNG) é animado no Windows e no X11; macOS e Web mostram só o primeiro quadro.
+
+Os `cursor-*.png` são gerados a partir das tiras originais (fora do git, em `graphics_resources.rcc/cursors`):
+
+```powershell
+python tools/make_cursors.py graphics_resources.rcc/cursors --delay 100
+```
+
+| Nome | Imagem | Quando aparece |
+|---|---|---|
+| `default` | cursor-default | padrão |
+| `walk`, `attack`, `talk` | animados | chão, monstro, NPC (`MapView::updateMouseCursor`) |
+| `containercursor`, `quicklootcursor` | cursor-open, cursor-quick-loot | container, corpo |
+| `pointinghand` | cursor-use (animado) | item usável no mapa |
+| `target` | cursor-crosshair | "usar com", arrastar |
+| `pointerbutton` | cursor-pointinghand | botões e links |
+| `horizontal`, `vertical` | cursor-resize-* | bordas redimensionáveis |
+| `text`, `window` | textcursor, default_window | campos de texto, cursor nativo |
+| `lookcursor`, `reject`, `default-reject`, `target-reject`, `lenshelp`, `resize-diagonal-*` | | carregados, sem uso |
+
+Os cursores do mapa só mudam com a opção "Show Animated Mouse Cursor" ligada.
+
+`highlight-baseplate.png` não é cursor e não é usado.
+
+Os PNG antigos (`attackcursor`, `walkcursor`, `default_tibia`...) continuam na pasta, sem referência.
