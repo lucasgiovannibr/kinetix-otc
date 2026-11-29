@@ -1,0 +1,9 @@
+Module
+  name: game_social
+  description: Social window (team finder, friends, badges)
+  author: OTClient
+  website: https://github.com/mehah/otclient
+  sandboxed: true
+  scripts: [ data, protocol, widgets, social, tab_join, tab_assemble, tab_friends, tab_badges, tab_config ]
+  @onLoad: init()
+  @onUnload: terminate()

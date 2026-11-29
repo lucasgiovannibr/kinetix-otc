@@ -1,0 +1,200 @@
+// "Social"; positions measured on the reference, relative to the window
+SocialText < Label
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  height: 13
+  phantom: true
+
+SocialTitleText < SocialText
+  color: #909090
+
+SocialCenterText < SocialText
+  text-align: center
+
+SocialRightText < SocialText
+  text-align: right
+
+SocialButton < Button
+  font: cipsoftFont
+  color: #ffffff
+  size: 43 20
+  text-offset: 0 2
+
+SocialPanel < UIWidget
+
+// titled box
+SocialBox < UIWidget
+  image-source: /images/ui/t2pixel-up-frame-borderimage
+  image-border: 4
+  image-border-top: 17
+  font: Verdana Bold-11px
+  color: #909090
+  text-align: top
+  text-offset: 0 2
+
+SocialRaised < UIWidget
+  image-source: /images/ui/2pixel_up_frame_borderimage
+  image-border: 2
+
+SocialSunken < UIWidget
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+
+SocialTable < SocialSunken
+  background-color: #414141
+
+SocialHeader < UIWidget
+  background-color: #363636
+  phantom: true
+
+SocialLine < UIWidget
+  background-color: #737373
+  phantom: true
+
+SocialClip < UIWidget
+  clipping: true
+
+SocialEmpty < UIWidget
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: center
+  phantom: true
+
+SocialCheck < CheckBox
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  width: 70
+  height: 12
+  $disabled:
+    color: #707070
+
+SocialRadio < CheckBoxCircle
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  width: 100
+  height: 12
+  $disabled:
+    color: #707070
+
+SocialEdit < TextEdit
+  size: 50 16
+  text-offset: 0 1
+
+// search fields
+SocialSearchEdit < SocialEdit
+  placeholder: Type to search
+  placeholder-color: #707070
+  placeholder-font: Verdana Bold-11px
+
+SocialClearButton < UIButton
+  size: 16 16
+  image-source: /images/ui/buttons/button-clear-18x18-up
+  tooltip: Clear all text from the search field.
+  $pressed:
+    image-source: /images/ui/buttons/button-clear-18x18-down
+
+SocialInfo < UIWidget
+  size: 12 12
+  image-source: /game_social/images/icon-info
+
+SocialIcon < UIWidget
+  phantom: true
+
+SocialPremiumButton < BigPremiumButton
+  image-clip: 0 0 128 37
+  $!on:
+    image-clip: 0 0 128 37
+  $pressed:
+    image-clip: 0 37 128 37
+
+SocialTab < UIButton
+  size: 34 33
+  image-source: /images/ui/2pixel_up_frame_borderimage
+  image-border: 2
+
+  UIWidget
+    id: icon
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 1
+    phantom: true
+
+  Label
+    id: title
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 30
+    size: 118 13
+    text-align: center
+    phantom: true
+
+SocialTabActive < SocialTab
+  size: 150 33
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+
+// row of the activity list: bold type, then the name
+SocialActivityRow < UIWidget
+  focusable: false
+
+  SocialText
+    id: kind
+    color: #f4f4f4
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+    text-auto-resize: true
+
+  SocialText
+    id: name
+    anchors.left: kind.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 5
+
+SocialRow < UIWidget
+
+SocialWindow < MainWindow
+  id: socialWindow
+  !text: tr('Social')
+  font: Verdana Bold-11px
+  color: #909090
+  size: 750 540
+  padding: 0
+  @onEscape: modules.game_social.hide()
+
+  SocialSunken
+    id: tabBar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 28
+    margin-left: 14
+    size: 720 36
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 495
+    margin-left: 14
+    width: 720
+
+  SocialButton
+    id: refreshButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 506
+    margin-left: 644
+    !text: tr('Refresh')
+    @onClick: modules.game_social.refresh()
+
+  SocialButton
+    id: closeButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 506
+    margin-left: 692
+    !text: tr('Close')
+    @onClick: modules.game_social.hide()

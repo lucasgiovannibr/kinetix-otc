@@ -1,0 +1,203 @@
+// Filter buttons (BattlePlayers, BattleKnights...) and the sort menu entries
+// (BattleListMenuButton, BattleListMenuOption) come from game_battle.
+
+// UICreatureButton class: "use with" (runes) accepts a click on the row
+PartyListButton < UICreatureButton
+  height: 25
+  margin-bottom: 1
+
+  UICreature
+    id: creature
+    size: 20 20
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-top: 2
+    phantom: true
+
+  UIWidget
+    id: shield
+    size: 11 11
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-top: 2
+    image-smooth: false
+    phantom: true
+
+  Label
+    id: label
+    anchors.left: creature.right
+    anchors.right: shield.left
+    anchors.top: parent.top
+    height: 13
+    color: #c0c0c0
+    phantom: true
+
+  LifeProgressBar
+    id: lifeBar
+    anchors.left: creature.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin: 0
+    margin-top: 14
+    height: 5
+    phantom: true
+
+  LifeProgressBar
+    id: manaBar
+    anchors.left: creature.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin: 0
+    margin-top: 20
+    height: 5
+    background-color: #0000ff
+    phantom: true
+
+PartyListSubMenu < PopupMenu
+  id: partyListSubMenu
+  width: 285
+
+  BattleListMenuButton
+    id: editName
+    !text: tr('Edit Name')
+
+  HorizontalSeparator
+    margin-top: 2
+    margin-bottom: 3
+
+  BattleListMenuOption
+    id: sortAscByDisplayTime
+    !text: tr('Sort Ascending by Display Time')
+
+  BattleListMenuOption
+    id: sortDescByDisplayTime
+    !text: tr('Sort Descending by Display Time')
+
+  BattleListMenuOption
+    id: sortAscByDistance
+    !text: tr('Sort Ascending by Distance')
+
+  BattleListMenuOption
+    id: sortDescByDistance
+    !text: tr('Sort Descending by Distance')
+
+  BattleListMenuOption
+    id: sortAscByHitPoints
+    !text: tr('Sort Ascending by %% Hit Points')
+
+  BattleListMenuOption
+    id: sortDescByHitPoints
+    !text: tr('Sort Descending by %% Hit Points')
+
+  BattleListMenuOption
+    id: sortAscByName
+    !text: tr('Sort Ascending by Name')
+
+  BattleListMenuOption
+    id: sortDescByName
+    !text: tr('Sort Descending by Name')
+
+MiniWindow
+  id: partyListWindow
+  height: 192
+  image-smooth: false
+  &save: true
+  @onOpen: modules.game_partylist.onOpen()
+  @onClose: modules.game_partylist.onClose()
+
+  UIWidget
+    id: miniwindowIcon
+    anchors.top: miniwindowHeader.top
+    anchors.left: miniwindowHeader.left
+    margin-top: 2
+    margin-left: 4
+    size: 12 12
+    image-source: /images/game/battle/icon-battlelist-party-widget
+    image-smooth: false
+
+  Label
+    id: miniwindowTitle
+    anchors.top: miniwindowHeader.top
+    anchors.left: miniwindowHeader.left
+    anchors.right: miniwindowHeader.right
+    margin-top: 1
+    margin-left: 19
+    margin-right: 50
+    font: Verdana Bold-11px
+    height: 13
+    color: #909090
+    !text: tr('Party List')
+
+  Panel
+    id: filterPanel
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 17
+    height: 20
+    width: 152
+    layout:
+      type: horizontalBox
+      spacing: 2
+
+    BattlePlayers
+      id: hidePlayers
+      !tooltip: tr('Hide players')
+
+    BattleKnights
+      id: hideKnights
+      !tooltip: tr('Hide knights')
+
+    BattlePaladins
+      id: hidePaladins
+      !tooltip: tr('Hide paladins')
+
+    BattleDruids
+      id: hideDruids
+      !tooltip: tr('Hide druids')
+
+    BattleSorcerers
+      id: hideSorcerers
+      !tooltip: tr('Hide sorcerers')
+
+    BattleMonks
+      id: hideMonks
+      !tooltip: tr('Hide monks')
+
+    BattleSummons
+      id: hideSummons
+      !tooltip: tr('Hide summons')
+
+  HorizontalSeparator
+    id: filterSeparator
+    anchors.top: filterPanel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 3
+    margin-left: 3
+    margin-right: 3
+    height: 2
+
+  MiniWindowContents
+    id: contentsPanel
+    anchors.top: filterSeparator.bottom
+    margin-top: 1
+
+    Panel
+      id: partyPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: parent.top
+      margin-top: 2
+      padding-right: 1
+      layout:
+        type: verticalBox
+        fit-children: true
+
+    UIWidget
+      id: resizeIndicator
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      image-source: /images/ui/miniborder
+      image-smooth: false
+      focusable: false
+      phantom: true

@@ -11,8 +11,47 @@ local buttonConfigs = {}
 local buttonOrder = {}
 local COLORS = {
     BASE_1 = "#484848",
-    BASE_2 = "#414141"
+    BASE_2 = "#414141",
+    FOCUS = "#585858"
 }
+
+-- names shown in Options > Interface > Control Buttons (button tooltips carry
+-- shortcuts and verbs like "Open ... dialog", so they are not used as is)
+local CONTROL_BUTTON_NAMES = {
+    skillsButton = 'Skills',
+    battleButton = 'Battle List',
+    partyListButton = 'Party List',
+    socialButton = 'Social',
+    vipListButton = 'VIP List',
+    spelllistButton = 'Spell List',
+    wheelButton = 'Wheel of Destiny',
+    questLogButton = 'Quest Log',
+    QuestLogTracker = 'Quest Tracker',
+    unjustifiedPointsButton = 'Unjustified Points',
+    preyButton = 'Prey Dialog',
+    preyTrackerButton = 'Prey Tracker',
+    taskboardTrackerButton = 'Kill Tracker',
+    taskHuntButton = 'Task Hunt',
+    rewardWall = 'Reward Wall',
+    analyzerButton = 'Analytics Selector',
+    compendiumButton = 'Compendium',
+    CyclopediaButton = 'Cyclopedia',
+    bosstiary = 'Bosstiary',
+    bossSlot = 'Boss Slots',
+    bosstiarytrackerButton = 'Bosstiary Tracker',
+    trackerButton = 'Bestiary Tracker',
+    imbuementTrackerButton = 'Imbuement Tracker',
+    ForgeButton = 'Exaltation Forge',
+    ProficiencyButton = 'Weapon Proficiency',
+    controButtons = 'Manage Control Buttons',
+    highscore = 'Highscores',
+    hotkeysWindowButton = 'Hotkeys'
+}
+
+local function controlButtonName(id, tooltip)
+    -- other buttons: the tooltip without its shortcut
+    return CONTROL_BUTTON_NAMES[id] or (tostring(tooltip or id):gsub('%s*%b()%s*$', ''))
+end
 
 local PANEL_CONSTANTS = {
     ICON_WIDTH = 18,
@@ -393,19 +432,24 @@ local function updateList(listWidget, isVisibleList)
         local buttonConfig = buttonData.config
         local item = existingItems[buttonId]
         if not item then
-            item = g_ui.createWidget('HotkeyListLabel', listWidget)
+            item = g_ui.createWidget('ControlButtonItem', listWidget)
             item:setId(buttonId)
             item.buttonId = buttonId
-            item:setText(buttonConfig.tooltip)
-            item:setTextAlign(AlignLeft)
+            item:setText(controlButtonName(buttonId, buttonConfig.tooltip))
+            item.onFocusChange = function(widget, focused)
+                widget:setBackgroundColor(focused and COLORS.FOCUS or widget.baseColor)
+            end
         end
-        if not item:isFocused() then
-            item:setBackgroundColor((i % 2 == 0) and COLORS.BASE_1 or COLORS.BASE_2)
-        end
+        item.baseColor = (i % 2 == 0) and COLORS.BASE_1 or COLORS.BASE_2
+        item:setBackgroundColor(item:isFocused() and COLORS.FOCUS or item.baseColor)
 
         table.insert(currentChildren, item)
     end
     listWidget:reorderChildren(currentChildren)
+    -- like the reference, the displayed list always has a selected row
+    if not focusedId and isVisibleList and currentChildren[1] then
+        focusedId = currentChildren[1].buttonId
+    end
     if focusedId then
         for _, child in ipairs(listWidget:getChildren()) do
             if child.buttonId == focusedId then
@@ -448,7 +492,7 @@ function moveToAvailable()
 end
 
 function moveToDisplayed()
-    local availableList = optionPanel.panelAvailableButtons.displayedAvailableButtonsList
+    local availableList = optionPanel.optionControlButtonsScrollArea.panelAvailableButtons.displayedAvailableButtonsList
     local selectedItem = availableList:getFocusedChild()
 
     if not selectedItem then

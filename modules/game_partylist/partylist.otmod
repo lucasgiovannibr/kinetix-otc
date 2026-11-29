@@ -1,0 +1,8 @@
+Module
+  name: game_partylist
+  description: Party List window
+  sandboxed: true
+  dependencies: [ game_battle ]
+  scripts: [ partylist ]
+  @onLoad: init()
+  @onUnload: terminate()

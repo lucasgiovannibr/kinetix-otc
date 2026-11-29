@@ -1,0 +1,234 @@
+-- static data of the Social window: vocations, activities and account badges
+
+ActivityType = { Boss = 1, Hunt = 2, Quest = 3, Other = 4 }
+ActivityNames = { 'Boss', 'Hunt', 'Quest', 'Other' }
+
+-- status of a character in a team (values used by the server)
+MemberStatus = { None = 0, Pending = 1, Invited = 2, Accepted = 3, Rejected = 4 }
+
+-- in the order of the window (two columns); id is the client vocation without promotion.
+-- The team's vocation mask uses 2^id (the server only stores and echoes it).
+Vocations = {
+    { id = 4, name = 'Druid' },
+    { id = 1, name = 'Knight' },
+    { id = 2, name = 'Paladin' },
+    { id = 3, name = 'Sorcerer' },
+    { id = 5, name = 'Monk' },
+}
+
+function baseVocation(clientId)
+    clientId = tonumber(clientId) or 0
+    if clientId > 10 then
+        return clientId - 10
+    end
+    return clientId
+end
+
+function vocationById(clientId)
+    local id = baseVocation(clientId)
+    for _, vocation in ipairs(Vocations) do
+        if vocation.id == id then
+            return vocation
+        end
+    end
+end
+
+function vocationName(clientId)
+    local vocation = vocationById(clientId)
+    return vocation and vocation.name or 'None'
+end
+
+function hasVocation(mask, id)
+    return math.floor(mask / 2 ^ id) % 2 == 1
+end
+
+-- game texts are Latin-1; the asset files are UTF-8
+local function toLatin1(text)
+    return (text:gsub('([\194-\244])([\128-\191]+)', function(lead, tail)
+        local byte = lead:byte()
+        if (byte == 194 or byte == 195) and #tail == 1 then
+            return string.char((byte - 192) * 64 + tail:byte() - 128)
+        end
+        if lead == '\226' and tail:byte(1) == 128 then
+            return "'"
+        end
+        return '?'
+    end))
+end
+
+-- minimal protobuf reader: calls fn(field, value) for numbers and strings
+local function readFields(buffer, fn)
+    local pos, size = 1, #buffer
+    local function varint()
+        local result, factor = 0, 1
+        while pos <= size do
+            local byte = buffer:byte(pos)
+            pos = pos + 1
+            result = result + (byte % 128) * factor
+            if byte < 128 then
+                break
+            end
+            factor = factor * 128
+        end
+        return result
+    end
+
+    while pos <= size do
+        local key = varint()
+        local field, wire = math.floor(key / 8), key % 8
+        if wire == 0 then
+            fn(field, varint())
+        elseif wire == 2 then
+            local length = varint()
+            fn(field, buffer:sub(pos, pos + length - 1))
+            pos = pos + length
+        elseif wire == 5 then
+            pos = pos + 4
+        elseif wire == 1 then
+            pos = pos + 8
+        else
+            return
+        end
+    end
+end
+
+local function readEntry(buffer)
+    local id, name
+    readFields(buffer, function(field, value)
+        if field == 1 and type(value) == 'number' then
+            id = value
+        elseif field == 2 and type(value) == 'string' then
+            name = value
+        end
+    end)
+    return id, name
+end
+
+-- map areas: 1 = region, 2 = hunting area inside a region
+local function areaType(buffer)
+    local kind
+    readFields(buffer, function(field, value)
+        if field == 3 and type(value) == 'number' then
+            kind = value
+        end
+    end)
+    return kind
+end
+
+local function readAssetFile(version, prefix)
+    local folder = string.format('/data/things/%d', version)
+    for _, file in ipairs(g_resources.listDirectoryFiles(folder)) do
+        if file:starts(prefix) and file:ends('.dat') then
+            return g_resources.readFileContents(folder .. '/' .. file)
+        end
+    end
+end
+
+local activityCache = {}
+
+-- bosses and quests come from staticdata, hunting areas from the map data
+local function loadActivities(version)
+    local lists = { [ActivityType.Boss] = {}, [ActivityType.Hunt] = {}, [ActivityType.Quest] = {}, [ActivityType.Other] = {} }
+    local seen = {}
+
+    local function add(kind, id, name)
+        if not id or not name or name == '' then
+            return
+        end
+        name = toLatin1(name)
+        local key = kind .. ':' .. name:lower()
+        if not seen[key] then
+            seen[key] = true
+            table.insert(lists[kind], { type = kind, id = id, name = name })
+        end
+    end
+
+    local ok, err = pcall(function()
+        local staticData = readAssetFile(version, 'staticdata-')
+        if staticData then
+            readFields(staticData, function(field, value)
+                if field == 4 then
+                    add(ActivityType.Boss, readEntry(value))
+                elseif field == 5 then
+                    add(ActivityType.Quest, readEntry(value))
+                end
+            end)
+        end
+
+        local mapData = readAssetFile(version, 'map-')
+        if mapData then
+            readFields(mapData, function(field, value)
+                if field == 1 and areaType(value) == 2 then
+                    add(ActivityType.Hunt, readEntry(value))
+                end
+            end)
+        end
+    end)
+    if not ok then
+        g_logger.warning('[game_social] could not read the activity lists: ' .. tostring(err))
+    end
+
+    local all, byKey = {}, {}
+    for kind = 1, #ActivityNames do
+        table.sort(lists[kind], function(a, b)
+            return a.name:lower() < b.name:lower()
+        end)
+        table.insert(lists[kind], 1, { type = kind, id = 0, name = '-- unspecified --' })
+        for _, entry in ipairs(lists[kind]) do
+            table.insert(all, entry)
+            byKey[kind .. ':' .. entry.id] = entry
+        end
+    end
+    return { all = all, byKey = byKey }
+end
+
+function getActivities()
+    local version = g_game.getClientVersion()
+    if not activityCache[version] then
+        activityCache[version] = loadActivities(version)
+    end
+    return activityCache[version]
+end
+
+function activityName(kind, id)
+    local entry = getActivities().byKey[kind .. ':' .. id]
+    local prefix = ActivityNames[kind] or 'Other'
+    return prefix, entry and entry.name or ('#' .. id)
+end
+
+local function badge(id, name, description)
+    return { id = id, name = name, description = description }
+end
+
+local function ageBadge(id, name, years)
+    return badge(id, name, string.format('The account is older than %d year%s.', years, years == 1 and '' or 's'))
+end
+
+local function graded(first, name, text, amounts)
+    local list = {}
+    for grade, amount in ipairs(amounts) do
+        table.insert(list, badge(first + grade - 1, string.format('%s (Grade %d)', name, grade), string.format(text, amount)))
+    end
+    return list
+end
+
+-- ids are the server's and the position in friend-badge-icons.png
+AccountBadges = {
+    ageBadge(5, 'Exalted Hero', 20),
+    ageBadge(4, 'Ancient Hero', 15),
+    ageBadge(3, 'Senior Hero', 10),
+    ageBadge(2, 'Veteran Hero', 5),
+    ageBadge(1, 'Fledgeling Hero', 1),
+}
+table.insertall(AccountBadges, graded(6, 'Tibia Loyalist', 'The account has over %d loyalty points.', { 100, 1000, 5000 }))
+table.insertall(AccountBadges, graded(9, 'Global Player', 'All character levels add up to %d or more.', { 500, 1000, 2000 }))
+table.insertall(AccountBadges, graded(12, 'Master Class', 'All vocations have reached level %d.', { 100, 250, 500 }))
+table.insertall(AccountBadges, {
+    badge(15, 'Freshman of the Tournament', 'Participated in 1 Tournament.'),
+    badge(16, 'Regular of the Tournament', 'Participated in 5 Tournaments.'),
+    badge(17, 'Hero of the Tournament', 'Participated in 10 Tournaments.'),
+    badge(18, 'Tournament Competitor', 'Earned at least 1000 Tournament points.'),
+    badge(19, 'Tournament Challenger', 'Earned at least 2500 Tournament points.'),
+    badge(20, 'Tournament Master', 'Earned at least 5000 Tournament points.'),
+    badge(21, 'Tournament Champion', 'Earned at least 10000 Tournament points.'),
+})

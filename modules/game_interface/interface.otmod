@@ -26,6 +26,7 @@ Module
     - game_containers
     - game_viplist
     - game_battle
+    - game_partylist
     - game_npctrade
     - game_textwindow
     - game_playertrade
@@ -47,6 +48,7 @@ Module
     - game_shop
     - game_notifications
     - game_highscore
+    - game_social
     - game_blessing
     - game_store
     - game_quickloot
