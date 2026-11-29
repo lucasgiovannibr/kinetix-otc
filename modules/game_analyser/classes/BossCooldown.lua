@@ -59,7 +59,7 @@ function BossCooldown.create()
 		contextMenuButton:breakAnchors()
 		contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
 		contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-		contextMenuButton:setMarginRight(7)
+		contextMenuButton:setMarginRight(4)
 		contextMenuButton:setMarginTop(0)
 
 		contextMenuButton.onClick = function(widget, mousePos)
@@ -69,14 +69,8 @@ function BossCooldown.create()
 	end
 
 	local lockButton = BossCooldown.window:recursiveGetChildById("lockButton")
-
-	if lockButton and contextMenuButton then
-		lockButton:setVisible(true)
-		lockButton:breakAnchors()
-		lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-		lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-		lockButton:setMarginRight(2)
-		lockButton:setMarginTop(0)
+	if lockButton then
+		lockButton:setVisible(false)
 	end
 
 	local cl = openedWindows["bossButton"]:recursiveGetChildById("clickablePanel")
@@ -288,7 +282,7 @@ function BossCooldown:updateWindow()
 				bossName = "Boss " .. (info.bossId or "Unknown")
 			end
 
-			local displayName = short_text(string.capitalize(bossName), 13)
+			local displayName = short_text(string.capitalize(bossName), 17)
 			bossNameLabel:setText(displayName)
 			widget:setTooltip(string.capitalize(bossName))
 		else

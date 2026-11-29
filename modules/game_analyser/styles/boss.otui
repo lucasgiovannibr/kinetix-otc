@@ -1,7 +1,7 @@
 BossInfo < UIWidget
   id: bossInfoPanel
   size: 147 31
-  margin: 3 0 0 4
+  margin: 1 0 0 4
 
   UICreature
     id: creature
@@ -14,11 +14,11 @@ BossInfo < UIWidget
 
   Label
     id: bossName
-    anchors.left: prev.right
-    anchors.top: prev.top
+    anchors.left: parent.left
+    anchors.top: parent.top
     text-auto-resize: true
     margin-top: 1
-    margin-left: 5
+    margin-left: 39
     !text: tr('Test Boss Name')
     font: Verdana Bold-11px
     color: #f4f4f4
@@ -28,10 +28,10 @@ BossInfo < UIWidget
   Label
     id: bossNCooldown
     anchors.top: prev.bottom
-    anchors.left: creature.right
+    anchors.left: parent.left
     text-auto-resize: true
     margin-top: 1
-    margin-left: 5
+    margin-left: 39
     !text: tr('No Cooldown')
     font: Verdana Bold-11px
     color: #c0c0c0
@@ -51,7 +51,7 @@ ClickableBossPanel < UIButton
 MiniWindow
   id: bossCdAnalyserMiniWindow
   &type: 'bossCooldowns'
-  !text: tr('Boss Cooldowns')
+  text:
   height: 225
   &save: true
   &autoOpen: true
@@ -98,6 +98,7 @@ MiniWindow
       margin-left: 4
       margin-top: 2
       box-text-padding: 27
+      padding-left: 6
       @onTextChange: modules.game_analyser.checkBossSearch(self:getText())
       @onFocusChange: modules.game_analyser.onBossSearchFocusChange(self, focused)
       !placeholder: tr('Type to search')
@@ -127,7 +128,7 @@ MiniWindow
       anchors.top: prev.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-      margin-top: 5
+      margin-top: 2
       @onFocusChange: modules.game_analyser.updateBossFocus()
       layout:
         type: verticalBox

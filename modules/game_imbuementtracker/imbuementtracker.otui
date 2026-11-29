@@ -1,42 +1,23 @@
-ImbuementTrackerMenuOption < ThickCheckBox
-  text-offset: 18 1
-  text-align: left
-  color: white
-  background-color: alpha
-  font: verdana-11px-rounded
-  padding: 3 6
-
-  $hover:
-    background-color: #ffffff1a
-
-  $disabled:
-    color: #c0c0c0ff
-
-ImbuementTrackerMenu < PopupMenu
-  id: imbuementTrackerMenu
-  width: 304
-
-  ImbuementTrackerMenuOption
-    id: showLessThan1h
-    !text: tr('Show imbuements that last less than 1h')
-  
-  ImbuementTrackerMenuOption
-    id: showBetween1hAnd3h
-    !text: tr('Show imbuements that last between 1h and 3h')
-  
-  ImbuementTrackerMenuOption
-    id: showMoreThan3h
-    !text: tr('Show imbuements that last more than 3h')
-  
-  ImbuementTrackerMenuOption
-    id: showNoImbuements
-    !text: tr('Show items with no active imbuement')
-
+// active imbuement: the 64px icon at half size inside a sunken frame, with the time left on top
 ImbuementSlot < Panel
-  image-source: /images/game/imbuing/icons/0
-  image-clip: 0 0 64 64
   width: 34
   height: 34
+  // panels ignore the mouse, which would hide the tooltip
+  phantom: false
+
+  UIWidget
+    id: icon
+    anchors.fill: parent
+    margin: 1
+    image-source: /images/game/imbuing/icons/0
+    image-smooth: true
+    phantom: true
+
+  UIWidget
+    anchors.fill: parent
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    phantom: true
 
   Label
     id: duration
@@ -45,8 +26,8 @@ ImbuementSlot < Panel
     anchors.right: parent.right
     anchors.left: parent.left
     font: verdana-11px-rounded
-    color: #ffff00
-    margin-top: 3
+    color: #c0c0c0
+    margin-top: -1
 
 ImbuementSlotInactive < Panel
   image-source: /images/game/imbuing/slot_inactive
@@ -96,13 +77,22 @@ ImbuementTracker < MiniWindow
     anchors.top: miniwindowHeader.top
     anchors.left: miniwindowHeader.left
     anchors.right: miniwindowHeader.right
-    margin-top: 2
+    margin-top: 1
     margin-left: 20
     margin-right: 50
-    font: verdana-11px-monochrome
+    font: Verdana Bold-11px
     height: 13
     !text: tr('Imbuements')
-    color: #9d9d9dff
+    color: #909090
+
+  UIWidget
+    id: miniborder
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    image-source: /images/ui/miniborder
+    size: 14 14
+    margin-left: 2
+    margin-bottom: 2
 
   MiniWindowContents
     id: contentsPanel
@@ -114,7 +104,7 @@ ImbuementTracker < MiniWindow
     margin-top: -2
     margin-right: 1
     vertical-scrollbar: miniwindowScrollBar
-    padding-left: 5
-    padding-right: 5
+    padding-left: 8
+    padding-right: 1
     padding-bottom: 3
     layout: verticalBox

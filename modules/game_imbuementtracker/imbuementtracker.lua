@@ -45,6 +45,26 @@ function setFilter(filter)
     g_game.imbuementDurations(imbuementTrackerButton:isOn())
 end
 
+local FILTER_OPTIONS = {
+    { 'showLessThan1h', 'Show imbuements that last less than 1h' },
+    { 'showBetween1hAnd3h', 'Show imbuements that last between 1h and 3h' },
+    { 'showMoreThan3h', 'Show imbuements that last more than 3h' },
+    { 'showNoImbuements', 'Show items with no active imbuement' }
+}
+
+local function showFilterMenu(mousePos)
+    local menu = g_ui.createWidget('PopupMenu')
+    menu:setGameMenu(true)
+    for _, option in ipairs(FILTER_OPTIONS) do
+        local id = option[1]
+        menu:addCheckBox(tr(option[2]), getFilter(id), function()
+            setFilter(id)
+            menu:destroy()
+        end)
+    end
+    menu:display(mousePos)
+end
+
 function initialize()
     g_ui.importStyle('imbuementtracker')
     connect(g_game, {
@@ -71,46 +91,21 @@ function initialize()
         newWindowButton:setVisible(false)
     end
 
-    -- Make sure contextMenuButton is visible and set up its positioning and click handler
+    -- header, right to left: close, minimize, menu
     local contextMenuButton = imbuementTracker:recursiveGetChildById('contextMenuButton')
     local lockButton = imbuementTracker:recursiveGetChildById('lockButton')
-    local minimizeButton = imbuementTracker:recursiveGetChildById('minimizeButton')
-    
-    if contextMenuButton then
-        contextMenuButton:setVisible(true)
-        
-        -- Position contextMenuButton where toggleFilterButton was (similar to containers without upButton)
-        if minimizeButton then
-            contextMenuButton:breakAnchors()
-            contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-            contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-            contextMenuButton:setMarginRight(7)
-            contextMenuButton:setMarginTop(0)
-        end
-        
-        -- Position lockButton to the left of contextMenu
-        if lockButton then
-            lockButton:breakAnchors()
-            lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-            lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-            lockButton:setMarginRight(2)
-            lockButton:setMarginTop(0)
-        end
-        
-        contextMenuButton.onClick = function(widget, mousePos, mouseButton)
-            local menu = g_ui.createWidget('ImbuementTrackerMenu')
-            menu:setGameMenu(true)
-            for _, choice in ipairs(menu:getChildren()) do
-                local choiceId = choice:getId()
-                choice:setChecked(getFilter(choiceId))
-                choice.onCheckChange = function()
-                    setFilter(choiceId)
-                    menu:destroy()
-                end
-            end
-            menu:display(mousePos)
-            return true
-        end
+    if lockButton then
+        lockButton:setVisible(false)
+    end
+    contextMenuButton:breakAnchors()
+    contextMenuButton:addAnchor(AnchorTop, 'minimizeButton', AnchorTop)
+    contextMenuButton:addAnchor(AnchorRight, 'minimizeButton', AnchorLeft)
+    contextMenuButton:setMarginRight(7)
+    contextMenuButton:setMarginTop(0)
+    contextMenuButton:setVisible(true)
+    contextMenuButton.onClick = function(_, mousePos)
+        showFilterMenu(mousePos)
+        return true
     end
 
     imbuementTracker:setup()
@@ -163,6 +158,9 @@ function toggle()
     g_game.imbuementDurations(imbuementTrackerButton:isOn())
 end
 
+-- order of the list: head, armor, both hands, feet and the backpack last
+local SLOT_ORDER = { [1] = 1, [4] = 2, [5] = 3, [6] = 4, [8] = 5, [3] = 6 }
+
 local function getTrackedItems(items)
     local trackedItems = {}
     for _, item in ipairs(items) do
@@ -170,6 +168,7 @@ local function getTrackedItems(items)
             trackedItems[#trackedItems + 1] = item
         end
     end
+    table.sort(trackedItems, function(a, b) return SLOT_ORDER[a['slot']] < SLOT_ORDER[b['slot']] end)
     return trackedItems
 end
 
@@ -190,10 +189,30 @@ local function setDuration(label, duration)
         label:setColor('#ffff00')
         label:setText(string.format('%2.fh%02.f', hours, minutes))
     else
-        label:setColor('#ffffff')
+        label:setColor('#c0c0c0')
         label:setText(string.format('%02.fh', hours))
     end
     label:setVisible(true)
+end
+
+-- "13h 15min", "45min" or "30s"
+local function formatRemaining(duration)
+    if duration < 60 then
+        return duration .. 's'
+    end
+    local hours = math.floor(duration / 3600)
+    local minutes = math.floor((duration % 3600) / 60)
+    if hours == 0 then
+        return minutes .. 'min'
+    end
+    return string.format('%dh %02dmin', hours, minutes)
+end
+
+-- "golden helmet" -> "Golden Helmet"
+local function itemTitle(item)
+    local thing = item and g_things.getThingType(item:getId(), ThingCategoryItem)
+    local name = thing and thing:getName() or ''
+    return (name:gsub("(%a)([%w']*)", function(first, rest) return first:upper() .. rest end))
 end
 
 local function addTrackedItem(item)
@@ -201,6 +220,7 @@ local function addTrackedItem(item)
     trackedItem.item:setItem(item['item'])
     ItemsDatabase.setTier(trackedItem.item, trackedItem.item:getItem())
     trackedItem.item:setVirtual(true)
+    trackedItem.item:setTooltip(itemTitle(item['item']))
     local maxDuration = 0
     
     -- Create a table to track which slots are active
@@ -217,9 +237,11 @@ local function addTrackedItem(item)
             -- Active slot with imbuement
             local slot = g_ui.createWidget('ImbuementSlot')
             slot:setId('slot' .. imbuementSlot['id'])
-            slot:setImageSource('/images/game/imbuing/icons/' .. imbuementSlot['iconId'])
+            slot.icon:setImageSource('/images/game/imbuing/icons/' .. imbuementSlot['iconId'])
             slot:setMarginLeft(3)
             setDuration(slot.duration, imbuementSlot['duration'])
+            slot:setTooltip(imbuementSlot['name'] .. '\n\n' .. tr('Time remaining') .. ': ' ..
+                formatRemaining(imbuementSlot['duration']))
             trackedItem.imbuementSlots:addChild(slot)
             if imbuementSlot['duration'] > maxDuration then
                 maxDuration = imbuementSlot['duration']

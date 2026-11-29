@@ -44,6 +44,75 @@ local BattleListManager = {
     isRestoring = false
 }
 
+local PREMIUM_COLOR = '#1872c3'
+
+-- secondary battle lists are a premium feature
+local function isFreeAccount()
+    local player = g_game.isOnline() and g_game.getLocalPlayer()
+    return player and g_game.getClientVersion() >= 950 and not player:isPremium() or false
+end
+
+local function openSecondaryList()
+    if not isFreeAccount() then
+        BattleListManager:createNewInstance()
+    end
+end
+
+-- header of the official window: new list, menu, filters, minimize, close
+local function setupHeader(window)
+    window:getChildById('toggleFilterButton'):setMarginRight(6)
+    window:getChildById('contextMenuButton'):setMarginRight(1)
+    window:getChildById('lockButton'):setVisible(false)
+    window:getChildById('closeButton'):setTooltip(tr('Close this window'))
+    window:getChildById('minimizeButton'):setTooltip(tr('Maximise or minimise window'))
+    window:getChildById('contextMenuButton'):setTooltip(tr('Click here to configure the battle list.'))
+    window:getChildById('toggleFilterButton'):setTooltip(tr('Click here to configure the battle list.'))
+    -- recessed so the frame of the list area stays visible
+    window:getChildById('miniwindowScrollBar'):setMarginRight(5)
+
+    local newWindowButton = window:getChildById('newWindowButton')
+    newWindowButton:setMarginRight(0)
+    local premium = g_ui.createWidget('UIWidget', newWindowButton)
+    premium:setId('premiumCorner')
+    premium:setImageSource('/images/game/battle/button-secondary-premium')
+    premium:setImageSmooth(false)
+    premium:setPhantom(true)
+    premium:fill('parent')
+    premium:setVisible(false)
+end
+
+local function updatePremiumState(window)
+    local newWindowButton = window and window:getChildById('newWindowButton')
+    local premium = newWindowButton and newWindowButton:getChildById('premiumCorner')
+    if not premium then
+        return
+    end
+
+    local free = isFreeAccount()
+    premium:setVisible(free)
+    newWindowButton:removeTooltip()
+    if free then
+        newWindowButton:parseColoreDisplayToolTip('[color=#3f3f3f]' .. tr('Open secondary battle list') ..
+            ' [/color][color=' .. PREMIUM_COLOR .. ']' .. tr('(Premium feature)') .. '[/color]')
+    else
+        newWindowButton:setTooltip(tr('Open secondary battle list'))
+    end
+end
+
+-- BattleMonks hides itself when it is created offline
+local function updateMonkButton(window)
+    local button = window and window:recursiveGetChildById('hideMonks')
+    if button then
+        button:setVisible(g_game.getFeature(GameVocationMonk))
+    end
+end
+
+function onPremiumChange()
+    for _, instance in pairs(BattleListManager.instances) do
+        updatePremiumState(instance.window)
+    end
+end
+
 function BattleListManager:saveInstancesState()
     local instancesData = {}
     for id, instance in pairs(self.instances) do
@@ -142,11 +211,7 @@ function BattleListManager:restoreInstancesState()
                         instance.window:setSize(data.windowSize)
                     end
                     
-                    if data.isLocked then
-                        instance.window:lock(true)
-                    else
-                        instance.window:unlock(true)
-                    end
+                    instance.window:unlock(true)
                     
                     -- Restore minimized state if window was minimized
                     if data.isMinimized then
@@ -156,11 +221,7 @@ function BattleListManager:restoreInstancesState()
                     end
                     
                     scheduleEvent(function()
-                        if not instance.filterPanel.originalHeight then
-                            instance.filterPanel.originalHeight = instance.filterPanel:getHeight()
-                        end
-                        
-                        if data.isHidingFilters then
+                        if toboolean(tostring(data.isHidingFilters)) then
                             instance:hideFilterPanel()
                         else
                             instance:showFilterPanel()
@@ -272,10 +333,9 @@ function BattleListManager:createWindowForInstance(instance)
     
     local newWindowButton = newWindow:recursiveGetChildById('newWindowButton')
     if newWindowButton then
-        newWindowButton.onClick = function()
-            BattleListManager:createNewInstance()
-        end
+        newWindowButton.onClick = openSecondaryList
     end
+    setupHeader(newWindow)
     
     if instance.toggleFilterButton then
         instance.toggleFilterButton.onClick = function()
@@ -331,7 +391,7 @@ function BattleListManager:createWindowForInstance(instance)
         if button == MouseRightButton then
             local menu = g_ui.createWidget('PopupMenu')
             menu:addOption('Edit Name', function() instance:openEditNameDialog() end)
-            menu:addOption('Create New Battle List', function() BattleListManager:createNewInstance() end)
+            menu:addOption('Create New Battle List', openSecondaryList)
             if instance.id ~= 0 then
                 menu:addOption('Clear Configurations', function() instance:clearAllConfigurations() end)
                 menu:addOption('Close Battle List', function() instance:destroy(false) end)
@@ -352,13 +412,15 @@ function BattleListManager:createWindowForInstance(instance)
     newWindow.onMinimize = function(...)
         if originalOnMinimize then originalOnMinimize(...) end
         newWindow.onResize = nil
+        instance:applyFilterPanel()
     end
     
     newWindow.onMaximize = function(...)
         if originalOnMaximize then originalOnMaximize(...) end
         restrictResize()
+        instance:applyFilterPanel()
     end
-    
+
     newWindow:setup()
     
     local panel = modules.game_interface.findContentPanelAvailable(newWindow, newWindow:getMinimumHeight())
@@ -367,13 +429,10 @@ function BattleListManager:createWindowForInstance(instance)
         newWindow:open()
     end
     
-    -- Set initial scrollbar position for new instances (filters visible by default)
-    local scrollbar = newWindow:getChildById('miniwindowScrollBar')
-    if scrollbar then
-        -- Header (16px) + filterPanel height (46px) + spacing panel (18px) + separator (2px)
-        scrollbar:setMarginTop(82) -- 16 + 46 + 18 + 2 = 82
-    end
-    
+    instance:applyFilterPanel()
+    updateMonkButton(newWindow)
+    updatePremiumState(newWindow)
+
     if g_game.isOnline() then
         instance:checkCreatures()
     end
@@ -500,29 +559,12 @@ function BattleListInstance:saveLockState()
 end
 
 function BattleListInstance:loadLockState()
-    if not self.window then
-        return false
-    end
-    
-    local settings = g_settings.getNode(self:getSettingsKey())
-    if settings and settings['isLocked'] ~= nil then
-        local isLocked = settings['isLocked']
-        local lockButton = self.window:getChildById('lockButton')
-        if isLocked then
-            self.window:lock(true)
-            if lockButton then
-                lockButton:setOn(true)
-            end
-        else
-            self.window:unlock(true)
-            if lockButton then
-                lockButton:setOn(false)
-            end
-        end
-        return isLocked
+    if self.window then
+        self.window:unlock(true)
     end
     return false
 end
+
 function BattleListInstance:loadHideButtonStates()
     if not self.hideButtons then return end
     
@@ -692,7 +734,7 @@ function BattleListInstance:clearAllConfigurations()
     
     self:updateTitle()
     
-    if self.filterPanel and not self.filterPanel:isVisible() then
+    if self.filterPanel then
         self:showFilterPanel()
     end
     
@@ -760,6 +802,7 @@ end
 function BattleListInstance:showContextMenu(widget, mousePos, mouseButton)
     local menu = g_ui.createWidget('BattleListSubMenu')
     menu:setGameMenu(true)
+    menu:recursiveGetChildById('premiumTag'):setVisible(isFreeAccount())
     for _, choice in ipairs(menu:getChildren()) do
         local choiceId = choice:getId()
         if choiceId and choiceId ~= 'HorizontalSeparator' then
@@ -797,7 +840,7 @@ function BattleListInstance:onMenuAction(actionId)
     if actionId == 'editBattleListName' then
         self:openEditNameDialog()
     elseif actionId == 'openNewBattleList' then
-        BattleListManager:createNewInstance()
+        openSecondaryList()
     else
         self:setFilter(actionId)
     end
@@ -845,91 +888,38 @@ function BattleListInstance:openEditNameDialog()
 end
 
 function BattleListInstance:toggleFilterPanel()
-    if self.filterPanel:isVisible() then
-        self:hideFilterPanel()
-    else
-        self:showFilterPanel()
-    end
+    self:setHidingFilters(not toboolean(tostring(self:isHidingFilters())))
+    self:applyFilterPanel()
 end
 
 function BattleListInstance:hideFilterPanel()
-    self.filterPanel.originalHeight = self.filterPanel:getHeight()
-    self.filterPanel:setHeight(0)
-    if self.toggleFilterButton then
-        self.toggleFilterButton:getParent():setMarginTop(0)
-        self.toggleFilterButton:setOn(false)
-    end
     self:setHidingFilters(true)
-    local HorizontalSeparator = self.window:recursiveGetChildById('HorizontalSeparator')
-    if HorizontalSeparator then HorizontalSeparator:setVisible(false) end
-    self.filterPanel:setVisible(false)
-    local contentsPanel = self.window:recursiveGetChildById('contentsPanel')
-    -- Reduce margin by the full filter panel space: 46px (filter) + 18px (spacing) + 2px (separator) + 6px (margin) = 72px
-    if contentsPanel then contentsPanel:setMarginTop(-23) end
-    
-    -- Adjust scrollbar to start at header bottom when filter is hidden
-    local scrollbar = self.window:getChildById('miniwindowScrollBar')
-    if scrollbar then
-        scrollbar:setMarginTop(16) -- Default header height
-    end
-    
-    -- Update resize restrictions
-    if self.window.onResize then
-        local function restrictResize()
-            self.window.onResize = function()
-                local minHeight = 80 -- Base minimum height
-                if not self:isHidingFilters() then
-                    minHeight = minHeight + 60 -- Add extra height for visible filters
-                end
-                if self.window:getHeight() < minHeight then
-                    self.window:setHeight(minHeight)
-                end
-            end
-        end
-        restrictResize()
-    end
+    self:applyFilterPanel()
 end
 
 function BattleListInstance:showFilterPanel()
-    if self.toggleFilterButton then
-        self.toggleFilterButton:getParent():setMarginTop()
-        self.toggleFilterButton:setOn(true)
-    end
-    -- Ensure originalHeight is set, fallback to a default height
-    if not self.filterPanel.originalHeight then
-        self.filterPanel.originalHeight = 40  -- Default filter panel height
-    end
-    self.filterPanel:setHeight(self.filterPanel.originalHeight)
     self:setHidingFilters(false)
-    local HorizontalSeparator = self.window:recursiveGetChildById('HorizontalSeparator')
-    if HorizontalSeparator then HorizontalSeparator:setVisible(true) end
-    self.filterPanel:setVisible(true)
-    local contentsPanel = self.window:recursiveGetChildById('contentsPanel')
-    if contentsPanel then contentsPanel:setMarginTop(0) end
-    
-    -- Adjust scrollbar to start at filter panel bottom when filter is visible
-    local scrollbar = self.window:getChildById('miniwindowScrollBar')
-    if scrollbar then
-        -- Header (16px) + filterPanel height + spacing panel (18px) + separator (2px)
-        local totalMargin = 16 + self.filterPanel.originalHeight + 18 + 2
-        scrollbar:setMarginTop(totalMargin)
+    self:applyFilterPanel()
+end
+
+function BattleListInstance:applyFilterPanel()
+    local window = self.window
+    if not window or not self.filterPanel then
+        return
     end
-    
-    -- Update resize restrictions
-    if self.window.onResize then
-        local function restrictResize()
-            self.window.onResize = function()
-                local minHeight = 80 -- Base minimum height
-                if not self:isHidingFilters() then
-                    minHeight = minHeight + 60 -- Add extra height for visible filters
-                end
-                if self.window:getHeight() < minHeight then
-                    self.window:setHeight(minHeight)
-                end
-            end
-        end
-        restrictResize()
-    end
+
+    local hidden = toboolean(tostring(self:isHidingFilters()))
+    -- the filter rows are outside contentsPanel, so minimizing does not hide them
+    local visible = not hidden and not window:isOn()
+    local separator = window:getChildById('HorizontalSeparator')
+    self.filterPanel:setVisible(visible)
+    self.filterPanel:setHeight(hidden and 0 or 42)
+    separator:setVisible(visible)
+    separator:setHeight(hidden and 0 or 2)
+    separator:setMarginTop(hidden and 0 or 3)
+    self.toggleFilterButton:setOn(not hidden)
+    -- the scrollbar starts right below the header or the filters
+    window:getChildById('miniwindowScrollBar'):setMarginTop(hidden and 16 or 64)
 end
 
 function BattleListInstance:setHidingFilters(state)
@@ -1489,19 +1479,6 @@ function init()
     contentsPanel = battleWindow:recursiveGetChildById('contentsPanel')
     miniwindowScrollBar = battleWindow:getChildById('miniwindowScrollBar')
 
-    -- Setup filter panel
-    local settings = g_settings.getNode(mainInstance:getSettingsKey())
-    if settings and settings['hidingFilters'] then
-        mainInstance:hideFilterPanel()
-    else
-        -- Set initial scrollbar position when filters are visible
-        local scrollbar = battleWindow:getChildById('miniwindowScrollBar')
-        if scrollbar then
-            -- Header (16px) + filterPanel height (46px) + spacing panel (18px) + separator (2px) + margin (6px)
-            scrollbar:setMarginTop(88) -- 16 + 46 + 18 + 2 + 6 = 88
-        end
-    end
-
     -- Setup filter buttons
     local options = { 'hidePlayers', 'hideNPCs', 'hideMonsters', 'hideSkulls', 'hideParty', 'hideKnights', 'hidePaladins', 'hideDruids', 'hideSorcerers', 'hideMonks', 'hideSummons', 'hideMembersOwnGuild' }
     for i, v in ipairs(options) do
@@ -1545,10 +1522,9 @@ function init()
     
     local newWindowButton = battleWindow:recursiveGetChildById('newWindowButton')
     if newWindowButton then
-        newWindowButton.onClick = function()
-            BattleListManager:createNewInstance()
-        end
+        newWindowButton.onClick = openSecondaryList
     end
+    setupHeader(battleWindow)
     
     battleWindow:setContentMinimumHeight(80)
     
@@ -1593,15 +1569,20 @@ function init()
     battleWindow.onMinimize = function(...)
         if originalOnMinimize then originalOnMinimize(...) end
         battleWindow.onResize = nil
+        mainInstance:applyFilterPanel()
     end
     
     battleWindow.onMaximize = function(...)
         if originalOnMaximize then originalOnMaximize(...) end
         restrictResize()
+        mainInstance:applyFilterPanel()
     end
-    
+
     battleWindow:setup()
+    mainInstance:applyFilterPanel()
+    updatePremiumState(battleWindow)
     updateBattleListTitle()
+    connect(LocalPlayer, { onPremiumChange = onPremiumChange })
     
     battleWindow.onMousePress = function(widget, mousePos, button)
         if button == MouseRightButton then
@@ -1705,6 +1686,8 @@ function onGameStart()
             instance.window:setupOnStart()
         end
         instance:updateTitle()
+        updateMonkButton(instance.window)
+        updatePremiumState(instance.window)
     end
 
     -- Restore saved battle list instances
@@ -2609,6 +2592,7 @@ function terminate() -- Terminating the Module (unload)
     toggleFilterButton = nil
 
     Keybind.delete("Windows", "Show/hide battle list")
+    disconnect(LocalPlayer, { onPremiumChange = onPremiumChange })
 
     disconnect(g_game, {
         onAttackingCreatureChange = onAttack,
