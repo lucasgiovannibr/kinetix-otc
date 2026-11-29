@@ -946,14 +946,15 @@ void WIN32Window::setMouseCursor(int cursorId)
         if (cursorId >= static_cast<int>(m_cursors.size()) || cursorId < 0)
             return;
 
-        m_currentCursorId = cursorId;
-        m_cursorFrame = 0;
-        m_cursor = m_cursors[cursorId].cursors[0];
-        
-        if (m_cursors[cursorId].cursors.size() > 1) {
+        // The map asks for the same cursor on every mouse move; restarting here
+        // would keep animated cursors stuck on their first frame.
+        if (m_currentCursorId != cursorId) {
+            m_currentCursorId = cursorId;
+            m_cursorFrame = 0;
             m_cursorTimer.restart();
         }
-        
+        m_cursor = m_cursors[cursorId].cursors[m_cursorFrame];
+
         SetCursor(m_cursor);
         ShowCursor(true);
     });
@@ -963,6 +964,7 @@ void WIN32Window::restoreMouseCursor()
 {
     g_mainDispatcher.addEvent([this] {
         if (m_cursor) {
+            m_currentCursorId = -1; // stop animating the previous cursor
             m_cursor = nullptr;
             SetCursor(m_defaultCursor);
             ShowCursor(true);
@@ -1007,6 +1009,7 @@ void WIN32Window::setSystemCursor(const std::string& cursorName)
         
         const HCURSOR systemCursor = LoadCursor(nullptr, cursorId);
         if (systemCursor) {
+            m_currentCursorId = -1; // stop animating the previous cursor
             m_cursor = systemCursor;
             SetCursor(systemCursor);
             ShowCursor(true);

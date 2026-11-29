@@ -1,43 +1,67 @@
+// Os arquivos cursor-*.png são gerados por tools/make_cursors.py.
+// Os animados são APNG. Os nomes abaixo são os usados pelo C++ e pelo Lua.
 Cursors
   default:
-    image: default_tibia
+    image: cursor-default
     hot-spot: 0 0
   window:
     image: default_window
     hot-spot: 0 0
   walk:
-    image: walkcursor
+    image: cursor-walk
     hot-spot: 0 0
   talk:
-    image: talkcursor
+    image: cursor-talk
     hot-spot: 0 0
   attack:
-    image: attackcursor
-    hot-spot: 0 0	  
+    image: cursor-attack
+    hot-spot: 0 0
   quicklootcursor:
-    image: quicklootcursor
-    hot-spot: 0 0  
+    image: cursor-quick-loot
+    hot-spot: 0 0
   containercursor:
-    image: containercursor
+    image: cursor-open
     hot-spot: 0 0
   lookcursor:
-    image: lookcursor
-    hot-spot: 0 0	
+    image: cursor-look
+    hot-spot: 0 0
   target:
-    image: targetcursor
+    image: cursor-crosshair
     hot-spot: 9 9
   horizontal:
-    image: horizontalcursor
+    image: cursor-resize-horizontal
     hot-spot: 9 4
   vertical:
-    image: verticalcursor
+    image: cursor-resize-vertical
     hot-spot: 4 9
   text:
     image: textcursor
     hot-spot: 4 9
+  // botões e links da interface
   pointerbutton:
-    image: pointerbutton
-    hot-spot: 5 0
+    image: cursor-pointinghand
+    hot-spot: 1 1
+  // item usável no mapa (nome pedido por MapView::updateMouseCursor)
   pointinghand:
-    image: pointinghand
-    hot-spot: 5 0           
+    image: cursor-use
+    hot-spot: 0 0
+
+  // carregados, ainda sem uso no cliente
+  reject:
+    image: cursor-reject
+    hot-spot: 7 7
+  default-reject:
+    image: cursor-default-reject
+    hot-spot: 0 0
+  target-reject:
+    image: cursor-crosshair-reject
+    hot-spot: 9 9
+  lenshelp:
+    image: cursor-lenshelp
+    hot-spot: 6 6
+  resize-diagonal-bltr:
+    image: cursor-resize-diagonal-bltr
+    hot-spot: 7 7
+  resize-diagonal-tlbr:
+    image: cursor-resize-diagonal-tlbr
+    hot-spot: 7 7

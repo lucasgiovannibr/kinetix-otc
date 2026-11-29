@@ -1121,6 +1121,10 @@ void X11Window::setMouseCursor(int cursorId)
         if (cursorId >= (int)m_cursors.size() || cursorId < 0)
             return;
 
+        // Same cursor requested again: keep the animation running.
+        if (m_currentCursorId == cursorId && m_cursor != X11None)
+            return;
+
         if (m_cursor != X11None)
             restoreMouseCursorNow();
 
