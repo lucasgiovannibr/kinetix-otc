@@ -1,499 +1,866 @@
+// positions measured on the reference, relative to the Cyclopedia contentContainer
+
+// filter button of the Display panel: sunken, with a light border while selected
+MapMarkButton < UICheckBox
+  size: 16 16
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+  change-cursor-image: true
+  cursor: pointer
+  border-width: 0
+  border-color: #c0c0c0
+  !tooltip: tr('Show or hide this kind of mark')
+
+  $checked:
+    border-width: 1
+
+  UIWidget
+    id: Icon
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 3
+    margin-left: 3
+    size: 11 11
+    image-source: /game_cyclopedia/images/markers
+    phantom: true
+
+// panel with a title bar and a button that folds it
+MapPanel < UIWidget
+  image-source: /images/ui/t2pixel-up-frame-borderimage
+  image-border: 4
+  image-border-top: 17
+  font: Verdana Bold-11px
+  color: #909090
+  text-align: top
+  text-offset: 0 1
+  clipping: true
+
+  UICheckBox
+    id: Fold
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 3
+    margin-right: 3
+    size: 12 12
+    image-source: /game_cyclopedia/images/map/button-expand-12x12-up
+    @onCheckChange: modules.game_cyclopedia.Cyclopedia.foldMapPanel(self:getParent(), self:isChecked())
+
+    $checked:
+      image-source: /game_cyclopedia/images/map/button-expand-12x12-down
+
+MapValueBox < UIWidget
+  image-source: /images/ui/backdrop-dark-grey
+  image-repeated: true
+  border-width: 1
+  border-color-top: #161616
+  border-color-left: #161616
+  border-color-right: #747474
+  border-color-bottom: #747474
+  font: Verdana Bold-11px
+  color: #c0c0c0
+
+// shape of the selected subarea, blinking over the map
+MapSubareaHighlight < UIWidget
+  image-color: #ffe000
+  phantom: true
+  focusable: false
+  clipping: true
+
+// area names drawn over the map
+MapAreaLabel < UIWidget
+  size: 180 14
+  font: verdana-11px-rounded
+  color: #ffffff
+  phantom: true
+  focusable: false
+
 UIWidget
   id: Cat4
   anchors.fill: parent
   visible: false
+
   UIWidget
     id: InformationBase
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    margin-bottom: 8
-    margin-top: 10
-    width: 180
+    margin-top: 1
+    margin-left: 0
+    size: 170 415
+    image-source: /images/ui/2pixel-up-frame-borderimage
+    image-border: 2
 
+    UIWidget
+      id: ScrollFrame
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 5
+      margin-left: 5
+      size: 160 406
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 1
 
-    UIScrollArea
-      id: InternalBase
-      anchors.fill: parent
-      margin: 5 5 5 5
-      image-source: /images/ui/panel_flat
-      image-border: 10
-      padding-right: 16
-      margin-bottom: 25
-      vertical-scrollbar: FilterListScrollBar
-      layout: verticalBox
-      UIWidget
-        id: DisplayBase
-        height: 280
-        image-source: /images/ui/window
-        image-border: 20
-        color: #929292
-        text-offset: 0 3
-        text-align: top
-        !text: tr('Display')
-        UIScrollArea
-          id: MarkList
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.top: parent.top
-          margin-left: 10
-          margin-right: 10
-          margin-top: 40
-          height: 110
-          image-source: /images/ui/panel_flat
-          image-border: 10
-          padding-left: 5
-          padding-top: 5
-          layout:
-            type: grid
-            cell-size: 17 17
-            cell-spacing: 4
-            flow: true
-          CheckBoxButton
-            id: 0
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 0 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 1
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 11 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 2
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 22 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 3
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 33 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 4
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 44 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 20
-            icon: /game_cyclopedia/images/icon-map-npc
-            icon-offset: 4 4
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 5
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 55 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 6
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 66 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 7
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 77 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 8
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 88 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 9
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 99 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 10
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 110 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 11
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 121 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 12
-            icon: /game_cyclopedia/images/icon-map-passage-idle
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 13
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 143 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 14
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 154 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 21
-            icon: /game_cyclopedia/images/icon-map-house
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 15
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 165 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 16
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 176 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 17
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 187 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 18
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 198 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-          CheckBoxButton
-            id: 19
-            icon: /game_cyclopedia/images/markers
-            icon-clip: 209 0 11 11
-            @onCheckChange: modules.game_cyclopedia.Cyclopedia.toggleMapFlag(self, self:isChecked())
-        CheckBox
-          id: ShowAllBox
-          anchors.left: MarkList.left
-          anchors.bottom: MarkList.bottom
-          margin-left: 5
-          margin-bottom: 5
-          text-auto-resize: true
-          !text: tr('Show All')
-          @onCheckChange: modules.game_cyclopedia.Cyclopedia.showAllFlags(self:isChecked())
-        Label
-          id: MarkLabel
-          anchors.bottom: MarkList.top
-          anchors.horizontalCenter: MarkList.horizontalCenter
-          margin-bottom: 5
-          text-auto-resize: true
-          color: #BEBEBE
-          !text: tr('Filter Marks')
-        Label
-          id: ViewBaseLabel
-          anchors.top: MarkList.bottom
-          anchors.horizontalCenter: parent.horizontalCenter
-          margin-top: 8
-          text-auto-resize: true
-          color: #BEBEBE
-          !text: tr('Views')
-        UIWidget
-          id: ViewBase1
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.top: ViewBaseLabel.bottom
-          margin-left: 10
-          margin-right: 10
-          margin-top: 4
-          margin-bottom: 10
-          height: 85
-          image-source: /images/ui/panel_flat
-          image-border: 10
-          CheckBoxCircle
-            id: SurfaceCheck
+      ScrollablePanel
+        id: InternalBase
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 1
+        margin-left: 1
+        size: 146 404
+        vertical-scrollbar: MapScrollBar
+        layout:
+          type: verticalBox
+          spacing: 5
+
+        MapPanel
+          id: DisplayBase
+          height: 253
+          !text: tr('Display')
+
+          Label
+            id: MarkLabel
             anchors.top: parent.top
             anchors.left: parent.left
-            margin-top: 7
-            margin-left: 7
-            !text: tr('Surface View')
-            text-auto-resize: true
-          CheckBoxCircle
-            id: MapCheck
-            anchors.top: SurfaceCheck.bottom
-            anchors.left: SurfaceCheck.left
-            margin-top: 7
-            !text: tr('Map View')
-            text-auto-resize: true
-          Label
-            id: SeparatorLabel
-            anchors.left: MapCheck.left
-            anchors.bottom: SeparatorScroll.top
-            margin-bottom: 4
-            !text: tr('Level separator')
-            color: #dfdfdf
-            $disabled:
-              color: #767676
-          HorizontalScrollBar
-            id: SeparatorScroll
-            anchors.left: MapCheck.left
             anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            margin-right: 7
-            margin-bottom: 5
-            minimum: 0
-            maximum: 100
-            value: 100
-      UIWidget
-        id: NavigationBase
-        height: 108
-        image-source: /images/ui/window
-        image-border: 20
-        color: #929292
-        text-offset: 0 3
-        text-align: top
-        !text: tr('Navigation')
-        UIWidget
-          id: rosePanel
-          anchors.top: parent.top
-          anchors.horizontalCenter: parent.horizontalCenter
-          size: 43 43
-          margin-top: 30
-          margin-left: -20
+            margin-top: 21
+            height: 15
+            font: Verdana Bold-11px
+            color: #c0c0c0
+            text-align: top
+            !text: tr('Filter Marks')
 
           UIWidget
-            id: ambients
-            anchors.centerIn: parent
-            size: 31 31
+            id: MarkList
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-top: 40
+            margin-left: 7
+            size: 132 107
+            image-source: /images/ui/1pixel_down_frame
+            image-border: 1
+
+            MapMarkButton
+              id: 0
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 5
+              margin-left: 5
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 0, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 1
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 5
+              margin-left: 26
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 11, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 2
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 5
+              margin-left: 47
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 22, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 3
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 5
+              margin-left: 68
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 33, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 4
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 5
+              margin-left: 89
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 44, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 20
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 5
+              margin-left: 111
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                local icon = self:getChildById('Icon')
+                icon:setImageSource('/game_cyclopedia/images/icon-map-npc')
+                icon:setSize({ width = 24, height = 24 })
+                icon:setMarginLeft(0)
+                icon:setMarginTop(-1)
+            MapMarkButton
+              id: 5
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 26
+              margin-left: 5
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 55, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 6
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 26
+              margin-left: 26
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 66, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 7
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 26
+              margin-left: 47
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 77, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 8
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 26
+              margin-left: 68
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 88, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 9
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 26
+              margin-left: 89
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 99, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 22
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 26
+              margin-left: 111
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                local icon = self:getChildById('Icon')
+                icon:setImageSource('/game_cyclopedia/images/icon-map-passage-idle')
+                icon:setSize({ width = 16, height = 16 })
+                icon:setMarginLeft(0)
+                icon:setMarginTop(0)
+            MapMarkButton
+              id: 10
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 47
+              margin-left: 5
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 110, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 11
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 47
+              margin-left: 26
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 121, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 12
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 47
+              margin-left: 47
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 132, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 13
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 47
+              margin-left: 68
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 143, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 14
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 47
+              margin-left: 89
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 154, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 21
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 47
+              margin-left: 111
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                local icon = self:getChildById('Icon')
+                icon:setImageSource('/game_cyclopedia/images/icon-map-house')
+                icon:setSize({ width = 12, height = 12 })
+                icon:setMarginLeft(2)
+                icon:setMarginTop(2)
+            MapMarkButton
+              id: 15
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 68
+              margin-left: 5
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 165, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 16
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 68
+              margin-left: 26
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 176, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 17
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 68
+              margin-left: 47
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 187, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 18
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 68
+              margin-left: 68
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 198, y = 0, width = 11, height = 11 })
+            MapMarkButton
+              id: 19
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 68
+              margin-left: 89
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onSetup: |
+                self:getChildById('Icon'):setImageClip({ x = 209, y = 0, width = 11, height = 11 })
+
+            CheckBox
+              id: ShowAllBox
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 89
+              margin-left: 5
+              text-auto-resize: true
+              !text: tr('Show All')
+              font: Verdana Bold-11px
+              color: #c0c0c0
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+
+          Label
+            id: ViewBaseLabel
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            margin-top: 151
+            height: 15
+            font: Verdana Bold-11px
+            color: #c0c0c0
+            text-align: top
+            !text: tr('Views')
+
+          UIWidget
+            id: ViewBase1
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-top: 170
+            margin-left: 7
+            size: 132 76
+            image-source: /images/ui/1pixel_down_frame
+            image-border: 1
+
+            CheckBoxCircle
+              id: SurfaceCheck
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 5
+              margin-left: 5
+              !text: tr('Surface View')
+              font: Verdana Bold-11px
+              color: #c0c0c0
+              text-auto-resize: true
+
+              $disabled:
+                color: #707070
+
+            CheckBoxCircle
+              id: MapCheck
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 23
+              margin-left: 5
+              !text: tr('Map View')
+              font: Verdana Bold-11px
+              color: #c0c0c0
+              text-auto-resize: true
+
+              $disabled:
+                color: #707070
+
+            Label
+              id: SeparatorLabel
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 40
+              margin-left: 6
+              !text: tr('Level Separator')
+              font: Verdana Bold-11px
+              color: #c0c0c0
+              text-auto-resize: true
+
+              $disabled:
+                color: #707070
+
+            HorizontalScrollBar
+              id: SeparatorScroll
+              anchors.top: parent.top
+              anchors.left: parent.left
+              margin-top: 59
+              margin-left: 5
+              size: 122 12
+              minimum: 0
+              maximum: 100
+              value: 0
+              &sliderSize: 12
+
+        MapPanel
+          id: NavigationBase
+          height: 133
+          !text: tr('Navigation')
+
+          UIWidget
+            id: InfoIcon
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-top: 22
+            margin-left: 7
+            size: 12 12
+            image-source: /game_cyclopedia/images/map/show-gui-help-grey
+            !tooltip: tr('Gain a speed bonus while travelling through fully discovered areas,\nincreasing with each one.\n\nYour current speed bonus from fully discovered areas amounts to\n0.')
+
+          Label
+            id: AreaTitle
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-top: 21
+            margin-left: 30
+            !text: tr('Current area:')
+            font: Verdana Bold-11px
+            color: #c0c0c0
+            text-auto-resize: true
+
+          Label
+            id: CurrentArea
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            margin-top: 39
+            height: 15
+            font: Verdana Bold-11px
+            color: #c0c0c0
+            text-align: top
+            text: -
+
+          UIWidget
+            id: rosePanel
+            anchors.top: parent.top
+            anchors.left: parent.left
+            size: 43 43
+            margin-top: 58
+            margin-left: 39
 
             UIWidget
-              id: main
-              image-source: /images/automap/timedisplay_scroll
+              id: ambients
+              anchors.centerIn: parent
+              size: 31 31
+
+              UIWidget
+                id: main
+                image-source: /images/automap/timedisplay_scroll
+                anchors.left: parent.left
+                anchors.top: parent.top
+                image-clip: 100 0 24 31
+                size: 24 31
+                phantom: true
+
+              UIWidget
+                id: secondary
+                image-source: /images/automap/timedisplay_scroll
+                anchors.left: main.right
+                anchors.top: parent.top
+                image-clip: 0 0 7 31
+                size: 7 31
+                phantom: true
+
+
+            UIWidget
+              id: rose
+              anchors.fill: parent
+              image-source: /images/automap/automap_rose
+              image-clip: 0 0 43 43
+              phantom: true
+
+            Button
+              image-source: /images/automap/automap_rose
+              image-clip: 14 0 15 8
               anchors.left: parent.left
               anchors.top: parent.top
-              image-clip: 100 0 24 31
-              size: 24 31
-              phantom: true
+              margin-left: 14
+              size: 15 8
+              @onClick: |
+                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('north')
 
-            UIWidget
-              id: secondary
-              image-source: /images/automap/timedisplay_scroll
-              anchors.left: main.right
+              $hover !disabled:
+                image-clip: 14 0 15 8
+
+              $pressed !disabled:
+                image-clip: 57 0 15 8
+
+            Button
+              image-source: /images/automap/automap_rose
+              image-clip: 28 0 15 15
+              anchors.left: parent.left
               anchors.top: parent.top
-              image-clip: 0 0 7 31
-              size: 7 31
-              phantom: true
+              margin-left: 28
+              size: 15 15
+              @onClick: |
+                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('north-east')
 
+              $hover !disabled:
+                image-clip: 28 0 15 15
+
+              $pressed !disabled:
+                image-clip: 114 0 15 15
+
+            Button
+              image-source: /images/automap/automap_rose
+              image-clip: 35 14 8 15
+              anchors.left: parent.left
+              anchors.top: parent.top
+              margin-left: 35
+              margin-top: 14
+              size: 8 15
+              @onClick: |
+                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('east')
+
+              $hover !disabled:
+                image-clip: 35 14 8 15
+
+              $pressed !disabled:
+                image-clip: 164 14 8 15  
+
+            Button
+              image-source: /images/automap/automap_rose
+              image-clip: 28 28 15 15
+              anchors.left: parent.left
+              anchors.top: parent.top
+              margin-left: 28
+              margin-top: 28
+              size: 15 15
+              @onClick: |
+                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('south-east')
+
+              $hover !disabled:
+                image-clip: 28 28 15 15
+
+              $pressed !disabled:
+                image-clip: 200 28 15 15
+
+            Button
+              image-source: /images/automap/automap_rose
+              image-clip: 14 35 15 8
+              anchors.left: parent.left
+              anchors.top: parent.top
+              margin-left: 14
+              margin-top: 35
+              size: 15 8
+              @onClick: |
+                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('south')
+
+              $hover !disabled:
+                image-clip: 14 35 15 8
+
+              $pressed !disabled:
+                image-clip: 229 35 15 8
+
+            Button
+              image-source: /images/automap/automap_rose
+              image-clip: 0 28 15 15
+              anchors.left: parent.left
+              anchors.top: parent.top
+              margin-top: 28
+              size: 15 15
+              @onClick: |
+                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('south-west')
+
+              $hover !disabled:
+                image-clip: 0 28 15 15
+
+              $pressed !disabled:
+                image-clip: 258 28 15 15
+
+            Button
+              image-source: /images/automap/automap_rose
+              image-clip: 0 14 8 15
+              anchors.left: parent.left
+              anchors.top: parent.top
+              margin-top: 14
+              size: 8 15
+              @onClick: |
+                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('west')
+
+              $hover !disabled:
+                image-clip: 0 14 8 15
+
+              $pressed !disabled:
+                image-clip: 301 14 8 15
+
+            Button
+              image-source: /images/automap/automap_rose
+              image-clip: 0 0 15 15
+              anchors.left: parent.left
+              anchors.top: parent.top
+              size: 15 15
+              @onClick: |
+                modules.game_cyclopedia.Cyclopedia.onClickRoseButton('north-west')
+
+              $hover !disabled:
+                image-clip: 0 0 15 15
+
+              $pressed !disabled:
+                image-clip: 344 0 15 15
 
           UIWidget
-            id: rose
-            anchors.fill: parent
-            image-source: /images/automap/automap_rose
-            image-clip: 0 0 43 43
-            phantom: true
-
-          Button
-            image-source: /images/automap/automap_rose
-            image-clip: 14 0 15 8
-            anchors.left: parent.left
+            id: ZoomOutButton
             anchors.top: parent.top
-            margin-left: 14
-            size: 15 8
-            @onClick: |
-              modules.game_cyclopedia.Cyclopedia.onClickRoseButton('north')
-
-            $hover !disabled:
-              image-clip: 14 0 15 8
-
-            $pressed !disabled:
-              image-clip: 57 0 15 8
-
-          Button
-            image-source: /images/automap/automap_rose
-            image-clip: 28 0 15 15
             anchors.left: parent.left
+            margin-top: 106
+            margin-left: 39
+            size: 20 20
+            image-source: /images/automap/automap_buttons
+            image-clip: 0 20 20 20
+            @onClick: modules.game_cyclopedia.Cyclopedia.setZoom(false)
+            $pressed:
+              image-clip: 20 20 20 20
+
+          UIWidget
+            id: ZoomInButton
             anchors.top: parent.top
-            margin-left: 28
-            size: 15 15
-            @onClick: |
-              modules.game_cyclopedia.Cyclopedia.onClickRoseButton('north-east')
-
-            $hover !disabled:
-              image-clip: 28 0 15 15
-
-            $pressed !disabled:
-              image-clip: 114 0 15 15
-
-          Button
-            image-source: /images/automap/automap_rose
-            image-clip: 35 14 8 15
             anchors.left: parent.left
+            margin-top: 106
+            margin-left: 62
+            size: 20 20
+            image-source: /images/automap/automap_buttons
+            image-clip: 0 40 20 20
+            @onClick: modules.game_cyclopedia.Cyclopedia.setZoom(true)
+            $pressed:
+              image-clip: 20 40 20 20
+
+          UIWidget
+            id: automapLayers
             anchors.top: parent.top
-            margin-left: 35
-            margin-top: 14
-            size: 8 15
-            @onClick: |
-              modules.game_cyclopedia.Cyclopedia.onClickRoseButton('east')
-
-            $hover !disabled:
-              image-clip: 35 14 8 15
-
-            $pressed !disabled:
-              image-clip: 164 14 8 15  
-
-          Button
-            image-source: /images/automap/automap_rose
-            image-clip: 28 28 15 15
             anchors.left: parent.left
+            margin-top: 59
+            margin-left: 87
+            size: 14 67
+            image-source: /images/automap/automap_indicator_maplayers
+            image-clip: 98 0 14 67
+
+          UIWidget
             anchors.top: parent.top
-            margin-left: 28
+            anchors.left: parent.left
+            margin-top: 59
+            margin-left: 104
+            size: 1 67
+            image-source: /images/ui/vertical_line_dark
+
+          UIWidget
+            id: layersMark
+            anchors.left: parent.left
+            anchors.top: automapLayers.top
+            margin-left: 102
             margin-top: 28
-            size: 15 15
-            @onClick: |
-              modules.game_cyclopedia.Cyclopedia.onClickRoseButton('south-east')
+            image-source: /images/automap/automap_indicator_slider_left
 
-            $hover !disabled:
-              image-clip: 28 28 15 15
+          UIButton
+            anchors.left: automapLayers.left
+            anchors.right: automapLayers.right
+            anchors.top: automapLayers.top
+            anchors.bottom: automapLayers.verticalCenter
+            @onClick: modules.game_cyclopedia.Cyclopedia.upLayer()
 
-            $pressed !disabled:
-              image-clip: 200 28 15 15
+          UIButton
+            anchors.left: automapLayers.left
+            anchors.right: automapLayers.right
+            anchors.top: automapLayers.verticalCenter
+            anchors.bottom: automapLayers.bottom
+            @onClick: modules.game_cyclopedia.Cyclopedia.downLayer()
 
-          Button
-            image-source: /images/automap/automap_rose
-            image-clip: 14 35 15 8
-            anchors.left: parent.left
+        // opens when a subarea is clicked on the map. The server sends no progress, donation
+        // or point of interest data
+        MapPanel
+          id: SubareaBase
+          visible: false
+          height: 236
+          !text: tr('Subarea')
+
+          Label
+            id: AreaName
             anchors.top: parent.top
-            margin-left: 14
-            margin-top: 35
-            size: 15 8
-            @onClick: |
-              modules.game_cyclopedia.Cyclopedia.onClickRoseButton('south')
-
-            $hover !disabled:
-              image-clip: 14 35 15 8
-
-            $pressed !disabled:
-              image-clip: 229 35 15 8
-
-          Button
-            image-source: /images/automap/automap_rose
-            image-clip: 0 28 15 15
             anchors.left: parent.left
+            anchors.right: parent.right
+            margin-top: 21
+            height: 15
+            font: Verdana Bold-11px
+            color: #c0c0c0
+            text-align: top
+            text: -
+
+          MapValueBox
+            id: AreaProgress
             anchors.top: parent.top
-            margin-top: 28
-            size: 15 15
-            @onClick: |
-              modules.game_cyclopedia.Cyclopedia.onClickRoseButton('south-west')
-
-            $hover !disabled:
-              image-clip: 0 28 15 15
-
-            $pressed !disabled:
-              image-clip: 258 28 15 15
-
-          Button
-            image-source: /images/automap/automap_rose
-            image-clip: 0 14 8 15
             anchors.left: parent.left
+            margin-top: 40
+            margin-left: 7
+            size: 132 20
+            text: -
+
+          Label
+            id: RespawnLabel
             anchors.top: parent.top
-            margin-top: 14
-            size: 8 15
-            @onClick: |
-              modules.game_cyclopedia.Cyclopedia.onClickRoseButton('west')
-
-            $hover !disabled:
-              image-clip: 0 14 8 15
-
-            $pressed !disabled:
-              image-clip: 301 14 8 15
-
-          Button
-            image-source: /images/automap/automap_rose
-            image-clip: 0 0 15 15
             anchors.left: parent.left
+            anchors.right: parent.right
+            margin-top: 62
+            height: 30
+            font: Verdana Bold-11-px-lowspace
+            color: #c0c0c0
+            text-align: top
+            !text: tr('Improved Respawn\nRate')
+
+          MapValueBox
+            id: RespawnBar
             anchors.top: parent.top
-            size: 15 15
-            @onClick: |
-              modules.game_cyclopedia.Cyclopedia.onClickRoseButton('north-west')
+            anchors.left: parent.left
+            margin-top: 96
+            margin-left: 7
+            size: 132 20
+            text: -
 
-            $hover !disabled:
-              image-clip: 0 0 15 15
+          UIWidget
+            id: Amount
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-top: 123
+            margin-left: 7
+            size: 68 16
+            image-source: /images/ui/1pixel_down_frame
+            image-border: 1
+            background-color: #363636
+            font: Verdana Bold-11px
+            color: #707070
+            text-align: left
+            text-offset: 5 0
+            text: Amount
 
-            $pressed !disabled:
-              image-clip: 344 0 15 15
+            UIWidget
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              margin-right: 2
+              size: 9 9
+              image-source: /game_cyclopedia/images/icon_gold
 
+          QtButton
+            id: DonateButton
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-top: 121
+            margin-left: 80
+            size: 59 20
+            padding: 0 0 0 0
+            !text: tr('Donate')
+            enabled: false
 
-        UIWidget
-          id: ZoomOutButton
-          anchors.left: rosePanel.left
-          anchors.top: rosePanel.bottom
-          margin-top: 5
-          image-source: /images/automap/automap_buttons
-          image-clip: 0 20 20 20
-          size: 20 20
-          @onClick: modules.game_cyclopedia.Cyclopedia.setZoom(false)
-          $pressed:
-            image-clip: 20 20 20 20
-        UIWidget
-          id: ZoomInButton
-          size: 20 20
-          anchors.right: rosePanel.right
-          anchors.top: rosePanel.bottom
-          margin-top: 5
-          image-source: /images/automap/automap_buttons
-          image-clip: 0 40 20 20
-          @onClick: modules.game_cyclopedia.Cyclopedia.setZoom(true)
-          $pressed:
-            image-clip: 20 40 20 20
+          Label
+            id: SubareaName
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            margin-top: 144
+            height: 15
+            font: Verdana Bold-11px
+            color: #c0c0c0
+            text-align: top
+            text: -
 
-        UIWidget
-          id: automapLayers
-          image-source: /images/automap/automap_indicator_maplayers
-          anchors.left: rosePanel.right
-          anchors.top: rosePanel.top
-          image-clip: 98 0 14 67
-          size: 14 67
-          margin-left: 22
+          MapValueBox
+            id: PointsOfInterest
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-top: 164
+            margin-left: 7
+            size: 132 20
+            text: -
 
-        UIWidget
-          image-source: /images/ui/vertical_line_dark
-          margin-left: 2
-          margin-top: 22
-          margin-bottom: 4
-          anchors.left: automapLayers.right
-          anchors.top: parent.top
-          anchors.bottom: parent.bottom
-          width: 1
+          QtButton
+            id: ResetPointsButton
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-top: 189
+            margin-left: 7
+            size: 132 20
+            padding: 0 0 0 0
+            !text: tr('Reset Points of Interest')
+            enabled: false
 
-        UIWidget
-          id: layersMark
-          anchors.left: prev.right
-          anchors.top: automapLayers.top
-          image-source: /images/automap/automap_indicator_slider_left
-          margin-top: 28
+      VerticalQtScrollBar
+        id: MapScrollBar
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 1
+        margin-left: 147
+        size: 12 404
+        step: 40
+        pixels-scroll: true
 
-        Button
-          image-source: /images/automap/automap_phantom
-          anchors.left: automapLayers.left
-          anchors.right: automapLayers.right
-          anchors.top: automapLayers.top
-          anchors.bottom: automapLayers.verticalCenter
-          @onClick: modules.game_cyclopedia.Cyclopedia.upLayer()
-
-        Button
-          image-source: /images/automap/automap_phantom
-          anchors.left: automapLayers.left
-          anchors.right: automapLayers.right
-          anchors.top: automapLayers.verticalCenter
-          anchors.bottom: automapLayers.bottom
-          @onClick: modules.game_cyclopedia.Cyclopedia.downLayer()
-    VerticalScrollBar
-      id: FilterListScrollBar
-      anchors.top: InternalBase.top
-      anchors.right: InternalBase.right
-      anchors.bottom: InternalBase.bottom
-      margin-right: 2
-      margin-top: 2
-      margin-bottom: 2
-      step: 80
-      pixel-scroll: true
   UIWidget
     id: MapBase
-    anchors.top: InformationBase.top
-    anchors.left: InformationBase.right
-    anchors.right: parent.right
-    anchors.bottom: InformationBase.bottom
-    margin-left: 10
-    margin-bottom: 25
-    image-source: /images/ui/panel_flat
-    image-border: 10
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 175
+    size: 493 415
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    padding: 1
+
     UIMinimap
       id: minimap
       anchors.fill: parent
+      // names, icons and the highlight follow map positions: cut them at the edge
+      clipping: true
       draggable: true
       focusable: false
       cross: true
@@ -501,7 +868,6 @@ UIWidget
       zoom: 1
       min-zoom: -1
       max-zoom: 5
-
 
 MapLayerSelector < UIWidget
   UIWidget

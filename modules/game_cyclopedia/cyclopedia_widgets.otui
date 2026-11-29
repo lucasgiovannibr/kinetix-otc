@@ -340,41 +340,86 @@ SkillCharacterPercentPanel < ProgressBar
   phantom: false
 SelectBossBossSlots < UICheckBox
   image-source: /images/ui/outfits/minipanel
-  text-offset: 0 3
-  text-align: top
   image-border: 5
+  font: Verdana Bold-11px
+  text-offset: 0 2
+  text-align: top
   !text: tr('?')
-  color: #BEBEBE
-  border: 0 white
+  color: #909090
   @onClick: modules.game_cyclopedia.Cyclopedia.bossSlotSelectBoss(self)
-  $checked:
-    border: 1 white
-  $!checked:
-    border: 0 white
+
   UICreature
     id: Sprite
     size: 64 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     margin-bottom: 10
-    margin-right: 5
+    margin-right: 11
     phantom: true
+
   UIWidget
     id: TypeIcon
-    anchors.right: Sprite.left
-    anchors.top: Sprite.top
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 6
+    margin-top: 21
+    size: 13 13
     image-source: images/boss/icon_bane
+
+  // white outline of the chosen boss; four lines inside the card, so no side is ever cut
+  UIWidget
+    id: Selection
+    anchors.fill: parent
+    visible: false
+    phantom: true
+
+    UIWidget
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 1
+      background-color: #ffffff
+      phantom: true
+
+    UIWidget
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 1
+      background-color: #ffffff
+      phantom: true
+
+    UIWidget
+      anchors.left: parent.left
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      width: 1
+      background-color: #ffffff
+      phantom: true
+
+    UIWidget
+      anchors.right: parent.right
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      width: 1
+      background-color: #ffffff
+      phantom: true
+
 SlotBossSlots < UIWidget
   size: 222 360
   image-source: /images/ui/outfits/minipanel
   image-border: 20
-  color: #929292
+  font: Verdana Bold-11px
+  color: #909090
   text-offset: 0 3
   text-align: top
   Label
     id: LockLabel
     anchors.centerIn: parent
+    margin-top: -10
     text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #c0c0c0
     !text: tr('Unlocks if you reach the\nProwess level for any boss')
     text-align: center
     visible: true
@@ -389,17 +434,17 @@ SlotBossSlots < UIWidget
     visible: false
     BorderBox
       id: ListBase
-      size: 212 281
+      size: 213 281
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 5
+      margin-top: 3
       margin-left: 2
       UIScrollArea
         id: List
         vertical-scrollbar: ListScrollbar
         anchors.fill: parent
-        padding-left: 6
-        padding-top: 6
+        padding-left: 7
+        padding-top: 8
         padding-bottom: 4
         layout:
           type: grid
@@ -415,35 +460,48 @@ SlotBossSlots < UIWidget
         pixel-scroll: true
     TextEdit
       id: SearchEdit
-      height: 20
+      height: 19
       anchors.top: ListBase.bottom
       anchors.right: ListBase.right
       anchors.left: ListBase.left
-      margin-top: 6
-      padding-top: 2
-      padding-right: 15
+      margin-top: 7
+      margin-right: 20
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 1
+      background-color: #363636
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      padding: 1 3 0 4
       placeholder: Type to search
-      placeholder-color: #6E706F
+      placeholder-font: Verdana Bold-11px
+      placeholder-color: #6e706f
       @onTextChange: modules.game_cyclopedia.Cyclopedia.SelectBossSearchText(self:getText(), false, self)
-    UIWidget
+    UIButton
       id: SearchClearButton
-      anchors.right: SearchEdit.right
+      anchors.right: ListBase.right
       anchors.top: SearchEdit.top
       margin-top: 1
       margin-right: 1
-      image-source: /images/ui/button-clear-18x18-up
+      size: 18 18
+      image-source: /images/ui/1pixel-up-frame
+      image-border: 1
       @onClick: modules.game_cyclopedia.Cyclopedia.SelectBossSearchText("", true, self)
-      $pressed:
-        image-source: /images/ui/button-clear-18x18-down
+
+      UIWidget
+        anchors.centerIn: parent
+        size: 12 12
+        image-source: /game_cyclopedia/images/boss/button-clear-20x20-up
+        image-clip: 4 4 12 12
+        phantom: true
     Button
       id: SelectButton
       size: 43 20
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      !text: tr('Select')
+      text: Select
       //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      color: #C0C0C0
+      text-offset: 0 2
+      color: #f4f4f4
       enabled: false
       margin-bottom: 2
       margin-right: 2
@@ -486,6 +544,8 @@ SlotBossSlots < UIWidget
       text-auto-resize: true
       !text: ('Equipment loot bonus: 118%')
       text-align: center
+      font: Verdana Bold-11px
+      color: #c0c0c0
       margin-top: 18
     ProgressBackground
       id: ValueBackground
@@ -512,85 +572,100 @@ SlotBossSlots < UIWidget
       anchors.right: ValueBackground.right
       anchors.left: ValueBackground.left
       margin-bottom: 25
-      !text: tr('Remove')
+      text: Remove
       //font: verdana-bold-8px-antialiased
       text-offset: 0 -1
-      color: #C0C0C0
+      color: #f4f4f4
 BossSlotProgress < UIWidget
-  size: 140 35
-  ProgressBackground
-    id: ProgressBorder2
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.bottom: parent.bottom
-    margin-bottom: 20
-    size: 42 14
+  size: 128 35
+
   ProgressBackground
     id: ProgressBorder1
-    anchors.right: ProgressBorder2.left
-    anchors.bottom: ProgressBorder2.bottom
-    margin-right: 2
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 0
+    margin-top: 1
     size: 42 14
+
+  ProgressBackground
+    id: ProgressBorder2
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 43
+    margin-top: 1
+    size: 42 14
+
   ProgressBackground
     id: ProgressBorder3
-    anchors.left: ProgressBorder2.right
-    anchors.bottom: ProgressBorder2.bottom
-    margin-left: 2
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 86
+    margin-top: 1
     size: 42 14
+
   UIWidget
     id: ProgressBack
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-bottom: 21
-    margin-right: 7
-    margin-left: 7
-    height: 13
-    image-border: 10
-    phantom: true
-  UIWidget
-    id: fill
-    anchors.fill: ProgressBack
-    image-source: /game_cyclopedia/images/boss/fill
+    anchors.left: ProgressBorder1.left
+    anchors.top: ProgressBorder1.top
+    margin-left: 1
     margin-top: 1
+    height: 12
+    visible: false
     phantom: true
+
   UIWidget
-    anchors.left: ProgressBorder1.right
-    anchors.top: ProgressBorder1.top
-    image-source: /images/ui/progress-separator
-    margin-right: 4
+    id: ProgressBack33
+    anchors.left: ProgressBorder2.left
+    anchors.top: ProgressBorder2.top
+    margin-left: 1
+    margin-top: 1
+    height: 12
+    visible: false
     phantom: true
+
   UIWidget
-    anchors.left: ProgressBorder2.right
-    anchors.top: ProgressBorder1.top
-    image-source: /images/ui/progress-separator
+    id: ProgressBack55
+    anchors.left: ProgressBorder3.left
+    anchors.top: ProgressBorder3.top
+    margin-left: 1
+    margin-top: 1
+    height: 12
+    visible: false
     phantom: true
+
+  Label
+    id: ProgressValue
+    anchors.horizontalCenter: ProgressBorder2.horizontalCenter
+    anchors.verticalCenter: ProgressBorder2.verticalCenter
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    phantom: true
+    !text: tr('0')
+
   UIWidget
     id: bronzeStar
     anchors.top: ProgressBorder1.bottom
     anchors.horizontalCenter: ProgressBorder1.horizontalCenter
     margin-top: 3
-    image-source: images/boss/icon_star_dark
+    size: 9 10
+    image-source: /game_cyclopedia/images/boss/stars_dark_1
+
   UIWidget
     id: silverStar
     anchors.top: ProgressBorder2.bottom
     anchors.horizontalCenter: ProgressBorder2.horizontalCenter
     margin-top: 3
-    image-source: images/boss/icon_star_dark
-    image-repeated: true
-    width: 18
+    size: 20 10
+    image-source: /game_cyclopedia/images/boss/stars_dark_2
+
   UIWidget
     id: goldStar
     anchors.top: ProgressBorder3.bottom
     anchors.horizontalCenter: ProgressBorder3.horizontalCenter
     margin-top: 3
-    image-source: images/boss/icon_star_dark
-    image-repeated: true
-    width: 27
-  Label
-    id: ProgressValue
-    anchors.centerIn: ProgressBorder2
-    text-auto-resize: true
-    !text: tr('0')
+    size: 31 10
+    image-source: /game_cyclopedia/images/boss/stars_dark_3
 ProgressBackground < UIWidget
   image-source: /images/ui/1pixel_down_frame
   image-border: 5
@@ -618,33 +693,45 @@ SubPanel < UIWidget
   text-offset: 0 3
   text-align: top
 ItemCategory < UIWidget
-  color: #C0C0C0
+  height: 16
+  font: Verdana Bold-11px
+  color: #c0c0c0
   text-align: left
+  text-offset: 3 0
   @onCheckChange: modules.game_cyclopedia.Cyclopedia.onCategoryChange(self)
   $checked:
-    color: #F6F6F6
+    color: #f4f4f4
 ItemsListBaseItem < UIWidget
+  height: 36
   UIWidget
-    size: 32 32
+    size: 34 34
     id: ItemBackground
+    phantom: true
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     image-source: /images/ui/item
     margin-left: 1
   UIWidget
     id: Rarity
+    phantom: true
     anchors.fill: ItemBackground
+  // 32px sprite at its own size: stretched over the 34px slot it gets blurred
   UIItem
     id: Sprite
-    anchors.fill: ItemBackground
+    phantom: true
+    anchors.centerIn: ItemBackground
+    size: 32 32
   Label
     id: Name
+    phantom: true
     anchors.left: ItemBackground.right
+    anchors.right: parent.right
     anchors.verticalCenter: ItemBackground.verticalCenter
-    margin-left: 5
-    text-auto-resize: true
+    margin-left: 4
+    height: 15
+    font: Verdana Bold-11px
     !text: tr('Item Name')
-    color: #C0C0C0
+    color: #c0c0c0
 ItemBasicDetail < UIWidget
   UIWidget
     id: background
@@ -831,203 +918,263 @@ CharacterCategoryItem < UIWidget
       phantom: true
       image-source: images/icon-arrow7x7-down
       visible: false
+BestiaryText < Label
+  font: Verdana Bold-11px
+  color: #c0c0c0
+
+BestiaryCheck < QtCheckBox
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-offset: 18 0
+  text-auto-resize: true
+
+// one segment of the kill progress
+BestiarySegment < UIWidget
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+  background-color: #262626
+
+BestiaryCharmSlot < UIButton
+  image-source: /images/ui/backdrop-dark-grey
+  image-repeated: true
+  border-width: 1
+  border-color-top: #121212
+  border-color-left: #121212
+  border-color-right: #747474
+  border-color-bottom: #747474
+
+  $on:
+    border-color-top: #ffffff
+    border-color-left: #ffffff
+    border-color-right: #ffffff
+    border-color-bottom: #ffffff
+
+  UIWidget
+    id: Grade
+    anchors.fill: parent
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: Icon
+    anchors.centerIn: parent
+    size: 32 32
+    image-source: /game_cyclopedia/images/charms/monster-bonus-effects
+    phantom: true
+    visible: false
+
 BestiaryCategory < UIWidget
-  image-source: /images/ui/outfits/minipanel
-  image-border: 20
-  !text: tr('Name')
+  size: 126 118
+  image-source: /images/ui/t2pixel-up-frame-borderimage
+  image-border: 4
+  image-border-top: 17
+  font: Verdana Bold-11px
   text-align: top
-  text-offset: 0 4
+  text-offset: -1 1
   color: #909090
   UIWidget
     id: ClassBase
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 22
+    margin-top: 19
     size: 64 64
-    image-source: /images/ui/2pixel_up_frame_borderimage
-    image-border: 10
-    $pressed:
-      image-source: /images/ui/2pixel_up_frame_borderimage_dark_reversed
+    image-source: /images/ui/1pixel-up-frame
+    image-border: 1
   UIWidget
     id: ClassIcon
     anchors.centerIn: ClassBase
+    size: 64 64
     phantom: true
-  Label
-    id: KnownValue
-    anchors.bottom: parent.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-bottom: 5
-    !text: tr('Known: ') .. '00'
-    color: #C2C2C2
-  Label
+  BestiaryText
     id: TotalValue
-    anchors.bottom: KnownValue.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-bottom: 0
-    !text: tr('Total: ') .. '00'
-    color: #C2C2C2
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-right: 1
+    margin-top: 88
+    text-align: center
+  BestiaryText
+    id: KnownValue
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-right: 1
+    margin-top: 101
+    text-align: center
 BosstiaryItem < UIWidget
-  image-source: /images/ui/outfits/minipanel
-  image-border: 20
+  image-source: /images/ui/t2pixel-up-frame-borderimage
+  image-border: 4
+  image-border-top: 17
   !text: tr('?')
+  font: Verdana Bold-11px
   text-align: top
-  text-offset: 0 4
-  color: #919191
+  text-offset: 0 2
+  color: #909090
+
   UIWidget
     id: TypeIcon
     anchors.left: parent.left
     anchors.top: parent.top
-    margin-left: 7
+    margin-left: 8
     margin-top: 22
-    image-source: images/boss/icon_bane
-  ProgressBackground
-    id: ProgressBorder2
+    image-source: /game_cyclopedia/images/boss/icon_bane
+    size: 13 13
+
+  UICreature
+    id: Sprite
+    anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    anchors.bottom: parent.bottom
-    margin-bottom: 20
-    size: 47 14
+    margin-top: 26
+    size: 64 64
+
+  Label
+    id: KillsLabel
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 101
+    !text: tr('Total Kills')
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
   ProgressBackground
     id: ProgressBorder1
-    anchors.right: ProgressBorder2.left
-    anchors.bottom: ProgressBorder2.bottom
-    margin-right: 2
-    size: 47 14
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 7
+    margin-top: 118
+    size: 48 14
+
+  ProgressBackground
+    id: ProgressBorder2
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 56
+    margin-top: 118
+    size: 48 14
+
   ProgressBackground
     id: ProgressBorder3
-    anchors.left: ProgressBorder2.right
-    anchors.bottom: ProgressBorder2.bottom
-    margin-left: 2
-    size: 47 14
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 105
+    margin-top: 118
+    size: 48 14
+
   UIWidget
     id: ProgressBack
     anchors.left: ProgressBorder1.left
-    anchors.bottom: ProgressBorder2.bottom
+    anchors.top: ProgressBorder1.top
+    margin-left: 1
+    margin-top: 1
     height: 12
+    visible: false
     phantom: true
-    image-source: /game_cyclopedia/images/bestiary/fill
+
   UIWidget
     id: ProgressBack33
     anchors.left: ProgressBorder2.left
-    anchors.bottom: ProgressBorder2.bottom
+    anchors.top: ProgressBorder2.top
+    margin-left: 1
+    margin-top: 1
     height: 12
+    visible: false
     phantom: true
-    image-source: /game_cyclopedia/images/bestiary/fill
+
   UIWidget
     id: ProgressBack55
     anchors.left: ProgressBorder3.left
-    anchors.bottom: ProgressBorder2.bottom
+    anchors.top: ProgressBorder3.top
+    margin-left: 1
+    margin-top: 1
     height: 12
+    visible: false
     phantom: true
-    image-source: /game_cyclopedia/images/bestiary/fill
-  UIWidget
-    anchors.left: ProgressBorder1.right
-    anchors.top: ProgressBorder1.top
-    image-source: /images/ui/progress-separator
-    phantom: true
-  UIWidget
-    anchors.left: ProgressBorder2.right
-    anchors.top: ProgressBorder1.top
-    image-source: /images/ui/progress-separator
-    phantom: true
+
   Label
     id: ProgressValue
-    anchors.centerIn: ProgressBorder2
+    anchors.horizontalCenter: ProgressBorder2.horizontalCenter
+    anchors.verticalCenter: ProgressBorder2.verticalCenter
     text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    phantom: true
     !text: tr('0')
+
   UIWidget
     id: bronzeStar
     anchors.top: ProgressBorder1.bottom
     anchors.horizontalCenter: ProgressBorder1.horizontalCenter
     margin-top: 3
-    image-source: images/boss/icon_star_dark
+    size: 9 10
+    image-source: /game_cyclopedia/images/boss/stars_dark_1
+
   UIWidget
     id: silverStar
     anchors.top: ProgressBorder2.bottom
     anchors.horizontalCenter: ProgressBorder2.horizontalCenter
     margin-top: 3
-    margin-right: 5
-    image-source: images/boss/icon_star_dark
-    image-repeated: true
-    width: 18
+    size: 20 10
+    image-source: /game_cyclopedia/images/boss/stars_dark_2
+
   UIWidget
     id: goldStar
     anchors.top: ProgressBorder3.bottom
     anchors.horizontalCenter: ProgressBorder3.horizontalCenter
     margin-top: 3
-    image-source: images/boss/icon_star_dark
-    image-repeated: true
-    width: 27
-  Label
-    id: KillsLabel
-    anchors.left: ProgressBorder1.left
-    anchors.bottom: ProgressBorder1.top
-    margin-bottom: 5
-    !text: tr('Total Kills')
-    text-auto-resize: true
-    color: #C1C1C1
-  CheckBox
-    id: TrackCheck
-    anchors.right: ProgressBorder3.right
-    anchors.bottom: ProgressBorder1.top
-    margin-bottom: 5
-    !text: tr('Track')
-    text-auto-resize: true
-    color: #C1C1C1
-    @onCheckChange: modules.game_cyclopedia.Cyclopedia.onBosstiaryTrackCheckChange(self)
-  UICreature
-    id: Sprite
-    anchors.bottom: TrackCheck.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-bottom: 5
-    size: 64 64
+    size: 31 10
+    image-source: /game_cyclopedia/images/boss/stars_dark_3
+
 BestiaryCreature < UIWidget
-  image-source: /images/ui/outfits/minipanel
-  image-border: 20
-  Label
+  size: 125 118
+  image-source: /images/ui/widget-borderimage
+  image-border: 4
+  image-border-top: 15
+  font: Verdana Bold-11px
+  text-align: top
+  text-offset: 0 2
+  color: #909090
+  BestiaryText
     id: Name
-    height: 20
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-left: 2
-    margin-right: 2
+    margin-top: 3
+    color: #909090
     text-align: center
-    text-offset: 0 3
-    color: #919191
   UIWidget
     id: ClassBase
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 22
-    size: 64 64
-    image-source: /images/ui/2pixel_up_frame_borderimage
-    image-border: 10
-    $pressed:
-      image-source: /images/ui/2pixel_up_frame_borderimage_dark_reversed
+    margin-top: 19
+    size: 66 66
+    image-source: /images/ui/1pixel-up-frame
+    image-border: 1
   UICreature
     id: Sprite
     anchors.fill: ClassBase
+    margin: 1
     phantom: true
   UIWidget
     id: AnimusMastery
-    anchors.top: prev.top
-    anchors.left: prev.left
+    anchors.top: ClassBase.top
+    anchors.left: ClassBase.left
     image-source: /game_cyclopedia/images/indicator_soulcore
   UIWidget
     id: Finalized
     image-source: images/checkmark-icon
     anchors.horizontalCenter: ClassBase.horizontalCenter
     anchors.top: ClassBase.bottom
-    margin-top: 5
+    margin-top: 6
     visible: false
-  Label
+  BestiaryText
     id: KillsLabel
-    anchors.horizontalCenter: ClassBase.horizontalCenter
-    anchors.top: ClassBase.bottom
-    margin-top: 5
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 91
+    text-align: center
     !text: tr('?')
-    text-auto-resize: true
-    color: #C1C1C1
   UIWidget
     id: CompleteIcon
     anchors.horizontalCenter: parent.horizontalCenter
@@ -1052,13 +1199,11 @@ BestiaryResistProgress < UIWidget
     image-source: /game_cyclopedia/images/bestiary/barra
     phantom: true
 BestiaryItem < UIItem
-  image-source: /images/ui/2pixel_up_frame_borderimage
-  image-border: 10
+  image-source: /images/ui/1pixel-up-frame
+  image-border: 1
   size: 34 34
   anchors.verticalCenter: parent.verticalCenter
   padding: 1
-  $checked:
-    image-source: /images/ui/panel_flat
   $first:
     anchors.left: parent.left
   $!first:
@@ -1068,15 +1213,18 @@ BestiaryItem < UIItem
     id: undefinedItem
     image-source: /images/ui/undefined_item
     anchors.fill: parent
+    // covers the whole slot (the parent has 1px of padding), so only one frame shows
+    margin: -1
     visible: false
   Label
     id: Stackable
     text-auto-resize: true
-    font: verdana-11px-rounded
+    font: Verdana Bold-11px-outline
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    color: #BFBFBF
-    margin-bottom: -1
+    color: #c0c0c0
+    margin-bottom: 1
+    margin-right: 2
   UIWidget
     id: Rarity
     image-border: 5
@@ -1087,8 +1235,10 @@ BestiaryItemGroup < UIWidget
   UIWidget
     id: Items
     anchors.fill: parent
-    margin-left: 108
+    margin-left: 105
   Label
+    font: Verdana Bold-11px
+    color: #c0c0c0
     id: Title
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
@@ -1184,101 +1334,118 @@ RuneSlot < InventoryItemCyclopedia
   &position: {x=65535, y=18, z=0}
   
 TrackerButton < Panel
-  height: 34
+  height: 32
   margin-bottom: 5
   phantom: false
-  border-width: 1
-  border-color: alpha
-  padding: 1
 
-  $hover:
-    border-color: white
-
+  // the creature is drawn on a 64px canvas scaled to this widget: the Lua code grows it for
+  // small creatures so every icon fills the same 16px box, centred at 8,8
   UICreature
     id: creature
-    size: 16 16
+    size: 32 32
     anchors.left: parent.left
     anchors.top: parent.top
+    margin-left: -8
+    margin-top: -8
     phantom: true
 
+  // kept for the code that still binds clicks to it
   UIWidget
     id: spacer
-    width: 3
-    anchors.left: creature.right
-    anchors.top: creature.top
+    size: 22 16
+    anchors.left: parent.left
+    anchors.top: parent.top
+    phantom: false
 
   Label
     id: label
-    anchors.left: spacer.right
-    anchors.top: creature.top
+    phantom: false
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 22
+    margin-top: 1
+    font: Verdana Bold-11px
     text-auto-resize: true
-    color: #888888
-    margin-left: 2
+    color: #c0c0c0
 
-  Label
-    id: kills
-    anchors.right: parent.right
-    anchors.top: creature.top
-    text-align: right
-    text-auto-resize: true
-    color: #888888
-    margin-left: 2
-
-  LifeProgressBar
-    id: killsBar
-    height: 8
-    anchors.left: spacer.right
-    anchors.right: parent.right
-    anchors.top: label.bottom
-    margin-top: 2
-    phantom: true
-    visible: false
-    
-  ProgressBackground
-    id: ProgressBorder2
-    anchors.left: spacer.right
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.top: creature.bottom
-    margin-top: 2
-    size: 54 15
-  ProgressBackground
+  BestiarySegment
     id: ProgressBorder1
-    anchors.right: ProgressBorder2.left
-    anchors.top: creature.bottom
-    margin-right: 2
-    margin-top: 2
-    size: 54 15
-  ProgressBackground
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 18
+    margin-left: 0
+    size: 51 13
+    phantom: true
+
+  BestiarySegment
+    id: ProgressBorder2
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 18
+    margin-left: 52
+    size: 51 13
+    phantom: true
+
+  BestiarySegment
     id: ProgressBorder3
-    anchors.left: ProgressBorder2.right
-    anchors.top: creature.bottom
-    margin-top: 2
-    margin-left: 2
-    size: 54 15
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 18
+    margin-left: 104
+    size: 51 13
+    phantom: true
+
   UIWidget
     id: killsBar2
-    anchors.left: ProgressBorder1.left
-    anchors.top: creature.bottom
-    height: 12
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 19
+    margin-left: 1
+    size: 49 11
+    image-source: /game_cyclopedia/images/bestiary/progressbar-orange-small
     phantom: true
-    margin-top: 3
+    visible: false
 
   UIWidget
     id: ProgressBack33
-    anchors.left: ProgressBorder2.left
-    anchors.top: creature.bottom
-    height: 12
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 19
+    margin-left: 53
+    size: 49 11
+    image-source: /game_cyclopedia/images/bestiary/progressbar-orange-small
     phantom: true
-    margin-top: 3
+    visible: false
 
   UIWidget
     id: ProgressBack55
-    anchors.left: ProgressBorder3.left
-    anchors.top: creature.bottom
-    height: 12
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 19
+    margin-left: 105
+    size: 49 11
+    image-source: /game_cyclopedia/images/bestiary/progressbar-orange-small
     phantom: true
-    margin-top: 3
+    visible: false
 
+  Label
+    id: kills
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 18
+    size: 155 13
+    font: Verdana Bold-11px
+    text-align: center
+    color: #c0c0c0
+
+  // kept for the code that still sets it
+  LifeProgressBar
+    id: killsBar
+    anchors.left: parent.left
+    anchors.top: parent.top
+    size: 1 1
+    visible: false
+    phantom: true
 
 BestiaryTracker < MiniWindow
   id: BestiaryTracker
@@ -1302,9 +1469,9 @@ BestiaryTracker < MiniWindow
     margin-top: 2
     margin-left: 20
     margin-right: 50
-    font: verdana-11px-monochrome
+    font: Verdana Bold-11px
     height: 13
-    color: #9d9d9dff
+    color: #909090
 
   MiniWindowContents
     id: contentsPanel
@@ -1316,37 +1483,45 @@ BestiaryTracker < MiniWindow
     margin-top: -2
     margin-right: 1
     vertical-scrollbar: miniwindowScrollBar
-    padding-left: 5
-    padding-right: 5
+    padding-left: 1
+    padding-right: 0
     padding-bottom: 3
     layout: verticalBox
 
 
 bestiaryTrackerMenu < PopupMenu
   id: imbuementTrackerMenu
-  width: 304
+  width: 266
 
   ImbuementTrackerMenuOption
     id: sortByName
-    !text: tr('sort by name')
+    text: Sort by name
+    height: 19
 
   ImbuementTrackerMenuOption
     id: ShortByPercentage
-    !text: tr('Short by completion percentage')
+    text: Sort by completion percentage
+    height: 19
 
   ImbuementTrackerMenuOption
     id: sortByKills
-    !text: tr('sort by remaining kills')
+    text: Sort by remaining kills
+    height: 19
 
   HorizontalSeparator
+    margin-top: 3
+    margin-bottom: 3
 
   ImbuementTrackerMenuOption
     id: sortByAscending
-    !text: tr('sort by ascending')
+    text: Sort ascending
+    height: 19
 
   ImbuementTrackerMenuOption
     id: sortByDescending
-    !text: tr('sort by descending')
+    text: Sort descending
+    height: 19
+
 StoreFlatPanel < UIWidget
   phantom: true
   auto-focus: first
@@ -1429,3 +1604,137 @@ BlessCreate < UIWidget
     anchors.left: prev.right
     anchors.verticalCenter: parent.verticalCenter
     focusable: false
+
+// Charms tab (1410+)
+CharmPriceBox < UIWidget
+  image-source: /images/ui/backdrop-dark-grey
+  image-repeated: true
+  border-width: 1
+  border-color-top: #161616
+  border-color-left: #161616
+  border-color-right: #747474
+  border-color-bottom: #747474
+
+  Label
+    id: Value
+    anchors.centerIn: parent
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-auto-resize: true
+
+  UIWidget
+    id: Icon
+    anchors.left: Value.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 1
+    phantom: true
+
+// 46px box: grade backdrop when unlocked, sunken dithered slot while locked
+CharmIconBox < UIWidget
+  size: 46 46
+
+  UIWidget
+    id: Grade
+    anchors.fill: parent
+    phantom: true
+
+  UIWidget
+    id: Slot
+    anchors.centerIn: parent
+    size: 42 42
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    phantom: true
+
+  UIWidget
+    id: Image
+    anchors.centerIn: parent
+    size: 32 32
+    image-source: /game_cyclopedia/images/charms/monster-bonus-effects
+    phantom: true
+
+  UIWidget
+    id: Mask
+    anchors.centerIn: parent
+    size: 40 40
+    image-source: /images/ui/ditherpattern
+    phantom: true
+
+CharmCreatureBox < UIWidget
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+  background-color: #404040
+  phantom: true
+
+  UICreature
+    id: Sprite
+    anchors.centerIn: parent
+    size: 64 64
+    phantom: true
+    visible: false
+
+CharmTypeButton < UIButton
+  image-source: /game_cyclopedia/images/tabs/button-9grid-idle
+  image-border: 3
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-offset: 8 0
+
+  $checked:
+    image-source: /game_cyclopedia/images/tabs/button-9grid-pressed
+
+// 160x99 grid cell holding a 149x95 card and the 2px selection outline
+CharmCard < UIWidget
+  size: 160 99
+
+  UIWidget
+    id: Frame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 2
+    margin-left: 2
+    size: 149 95
+    image-source: /images/ui/t2pixel-up-frame-borderimage
+    image-border: 4
+    image-border-top: 17
+    font: Verdana Bold-11px
+    color: #909090
+    text-align: top
+    text-offset: 0 1
+    phantom: true
+
+  CharmIconBox
+    id: ItemBase
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 34
+    margin-left: 21
+    phantom: true
+
+  CharmCreatureBox
+    id: CreatureBox
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 24
+    margin-left: 78
+    size: 66 66
+
+  UIWidget
+    id: Selection
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 153 99
+    border-width: 2
+    border-color: #ffffff
+    phantom: true
+    visible: false
+
+CharmCreatureEntry < UIWidget
+  height: 16
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: left
+  text-offset: 2 0
+
+  $disabled:
+    color: #707070

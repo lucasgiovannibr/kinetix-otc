@@ -1,0 +1,95 @@
+// Magical Archive; positions measured from the reference, relative to contentContainer
+ArchiveText < Label
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  height: 13
+
+ArchivePanel < UIWidget
+  image-source: /images/ui/widget-borderimage
+  image-border: 4
+  image-border-top: 15
+  font: Verdana Bold-11px
+  color: #909090
+  text-align: top
+  text-offset: 0 2
+
+ArchiveFrame < UIWidget
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+
+ArchiveRaisedFrame < UIWidget
+  image-source: /images/ui/2pixel-up-frame-borderimage
+  image-border: 2
+
+ArchiveDarkFrame < ArchiveFrame
+  background-color: #363636
+
+ArchiveSpellRow < UIWidget
+  height: 22
+  focusable: true
+  background-color: alpha
+
+  $focus:
+    background-color: #585858
+
+  UIWidget
+    id: icon
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    size: 20 20
+    phantom: true
+
+    UIWidget
+      id: gray
+      anchors.fill: parent
+      image-source: /images/ui/ditherpattern
+      // 1px checker: clipped to the icon size, scaling it would enlarge the squares
+      image-clip: 0 0 20 20
+      visible: false
+      phantom: true
+
+  ArchiveText
+    id: name
+    anchors.left: icon.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    phantom: true
+
+ArchiveTab < QtButton
+  size: 159 36
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-offset: 9 1
+  padding: 0
+
+  $on:
+    image-clip: 0 46 22 23
+
+  // the base button swaps the offset while pressed, which made the name jump to the left
+  $pressed:
+    text-offset: 9 1
+
+  UIWidget
+    id: icon
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    size: 32 32
+    phantom: true
+
+// one of the four columns of the combat stats table
+ArchiveColumn < ArchiveFrame
+  size: 117 78
+
+  ArchiveText
+    id: text
+    anchors.fill: parent
+    margin-top: 5
+    margin-left: 5
+    margin-right: 3
+    text-align: topleft
+    // 13px between lines, as in the reference
+    font: Verdana Bold-11-px-lowspace
+

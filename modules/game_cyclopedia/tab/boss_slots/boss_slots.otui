@@ -7,84 +7,96 @@ UIWidget
     anchors.left: parent.left
     anchors.top: parent.top
     anchors.right: parent.right
-    margin-top: 10
-    height: 50
-    image-source: /images/ui/window_new
-    image-border: 10
-    color: #929292
-    text-offset: 0 3
+    margin-top: 1
+    height: 48
+    image-source: /images/ui/t2pixel-up-frame-borderimage
+    image-border: 4
+    image-border-top: 17
+    font: Verdana Bold-11px
+    color: #909090
+    text-offset: 0 2
     text-align: top
     !text: tr('Progress')
     Label
       id: PointsLabel
       anchors.left: parent.left
-      anchors.bottom: parent.bottom
+      anchors.top: parent.top
       margin-left: 10
-      margin-bottom: 10
+      margin-top: 26
       !text: tr('Boss Points')
-      color: #C0C0C0
+      font: Verdana Bold-11px
+      color: #c0c0c0
       text-auto-resize: true
     ProgressBackground
       id: PointsBar
       size: 278 20
-      anchors.left: PointsLabel.right
-      anchors.verticalCenter: PointsLabel.verticalCenter
-      margin-left: 10
-      image-border: 5
+      anchors.left: parent.left
+      anchors.top: parent.top
+      margin-left: 94
+      margin-top: 22
+      image-border: 1
       UIWidget
         id: fill
         anchors.left: parent.left
         anchors.top: parent.top
-        image-border: 5
-        image-source: /game_cyclopedia/images/boss/fill
+        margin-left: 1
+        margin-top: 1
+        height: 18
+        image-source: /game_cyclopedia/images/bestiary/progressbar-orange-large
       Label
         id: Value
         anchors.centerIn: parent
         text-auto-resize: true
+        font: Verdana Bold-11px
+        color: #ffffff
         !text: tr('0 / 0')
     UIWidget
       id: InfoIcon
       anchors.right: parent.right
-      anchors.bottom: parent.bottom
+      anchors.top: parent.top
       margin-right: 10
-      margin-bottom: 10
-      image-source:/images/icons/show_gui_help_grey
+      margin-top: 26
+      size: 12 12
+      image-source: /images/skin/show-gui-help-grey
       !tooltip: ('Whenever you defat a creature, it drops a set of loot with a\ncertain chance. The equipment loot bonus shows your chance to\nget a second set of loot, but limited to equipment.')
     Label
       id: InfoLabel
       anchors.right: InfoIcon.left
-      anchors.bottom: parent.bottom
-      margin-right: 35
-      margin-bottom: 9
+      anchors.top: parent.top
+      margin-right: 12
+      margin-top: 26
       text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
       !text: tr('')
   SlotBossSlots
     id: LeftBase
     !text: tr('Slot 1: Locked')
     anchors.left: parent.left
     anchors.top: TopBase.bottom
-    margin-top: 10
-    margin-bottom: 10
+    margin-top: 8
   SlotBossSlots
     id: RightBase
     anchors.right: parent.right
     anchors.top: TopBase.bottom
-    margin-top: 10
-    margin-bottom: 10
+    margin-top: 8
     !text: tr('Slot 2: Locked')
   Label
     id: MidTitle
     anchors.left: LeftBase.right
     anchors.right: RightBase.left
     anchors.top: RightBase.top
+    margin-top: 3
+    margin-right: 2
+    text-align: center
     !text: tr('Boosted Boss: The Source Of Co...')
-    color: #C0C0C0
-    margin-left: 5
+    font: Verdana Bold-11px
+    color: #c0c0c0
   UIWidget
     id: PedestalBase
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 100
+    margin-top: 92
     image-source: /game_cyclopedia/images/boss/boss_base
   UICreature
     id: Sprite
@@ -96,26 +108,29 @@ UIWidget
     id: TypeIcon
     anchors.top: PedestalBase.top
     anchors.right: PedestalBase.left
-    margin-right: 25
-    margin-top: 2
+    margin-right: 28
+    margin-top: 0
     image-source: /game_cyclopedia/images/boss/icon_archfoe
   BossSlotProgress
     id: BoostedProgress
     anchors.top: PedestalBase.bottom
-    anchors.horizontalCenter: PedestalBase.horizontalCenter
-    margin-top: 25
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 27
   Label
     anchors.horizontalCenter: BoostedProgress.horizontalCenter
     anchors.bottom: BoostedProgress.top
     margin-bottom: 3
     text-auto-resize: true
     !text: tr('Total Kills')
-    color: #BEBEBE
+    font: Verdana Bold-11px
+    color: #c0c0c0
   Label
     id: MainLabel
     anchors.centerIn: parent
-    margin-top: 45
+    margin-top: 26
+    margin-left: -1
     text-auto-resize: true
     text-align: center
     !text: tr('')
-    color: #C2C2C2
+    font: Verdana Bold-11px
+    color: #c0c0c0

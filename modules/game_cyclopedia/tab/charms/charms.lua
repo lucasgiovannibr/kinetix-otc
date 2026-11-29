@@ -262,11 +262,335 @@ local charms = {
     }
 }
 
+-- the 1410+ protocol sends neither names nor descriptions; %s is the value of the tier
+local tierDescriptions = {
+    [charmRune_t.CHARM_WOUND] = "Triggers on a creature with a %s%% chance to deal 5%% of its initial HP as physical damage.",
+    [charmRune_t.CHARM_ENFLAME] = "Triggers on a creature with a %s%% chance to deal 5%% of its initial HP as fire damage.",
+    [charmRune_t.CHARM_POISON] = "Triggers on a creature with a %s%% chance to deal 5%% of its initial HP as earth damage.",
+    [charmRune_t.CHARM_FREEZE] = "Triggers on a creature with a %s%% chance to deal 5%% of its initial HP as ice damage.",
+    [charmRune_t.CHARM_ZAP] = "Triggers on a creature with a %s%% chance to deal 5%% of its initial HP as energy damage.",
+    [charmRune_t.CHARM_CURSE] = "Triggers on a creature with a %s%% chance to deal 5%% of its initial HP as death damage.",
+    [charmRune_t.CHARM_DIVINE] = "Triggers on a creature with a %s%% chance to deal 5%% of its initial HP as holy damage.",
+    [charmRune_t.CHARM_CRIPPLE] = "Each time you hit, you have a %s%% chance to paralyse the creature for 10 seconds.",
+    [charmRune_t.CHARM_PARRY] = "Grants a %s%% chance to reflect incoming damage to the aggressor.",
+    [charmRune_t.CHARM_DODGE] = "Grants a %s%% chance to dodge an attack.",
+    [charmRune_t.CHARM_ADRENALINE] = "Each time you're hit, you have a %s%% chance to trigger a burst of adrenaline, boosting your speed by 150%% for 10 seconds.",
+    [charmRune_t.CHARM_NUMB] = "Each time you're hit, you have a %s%% chance to paralyse the creature for 10 seconds.",
+    [charmRune_t.CHARM_CLEANSE] = "Each time you're hit, you have a %s%% chance to remove a negative status effect and become immune to it for a while.",
+    [charmRune_t.CHARM_BLESS] = "Reduces skill and experience loss by %s%% when killed by the chosen creature.",
+    [charmRune_t.CHARM_SCAVENGE] = "Enhances your chances to successfully skin or dust the creature by %s%%.",
+    [charmRune_t.CHARM_GUT] = "Gutting the creature yields %s%% more creature products.",
+    [charmRune_t.CHARM_LOW] = "Adds %s%% critical hit chance to attacks with critical hit weapons.",
+    [charmRune_t.CHARM_VAMP] = "Adds %s%% life leech to attacks if wearing life-leeching equipment.",
+    [charmRune_t.CHARM_VOID] = "Adds %s%% mana leech to attacks if wearing mana-leeching equipment.",
+    [charmRune_t.CHARM_SAVAGE] = "Adds %s%% critical extra damage to attacks with critical hit weapons.",
+    [charmRune_t.CHARM_FATAL] = "Each time you hit, you have a %s%% chance to prevent the creature from fleeing for 30 seconds.",
+    [charmRune_t.CHARM_VOIDINVERSION] = "Grants a %s%% chance to gain mana instead of losing it when taking mana drain damage.",
+    [charmRune_t.CHARM_CARNAGE] = "Killing the creature has a %s%% chance to deal physical damage to nearby monsters.",
+    [charmRune_t.CHARM_OVERPOWER] = "Triggers on a creature with a %s%% chance to deal physical damage based on your maximum health.",
+    [charmRune_t.CHARM_OVERFLUX] = "Triggers on a creature with a %s%% chance to deal physical damage based on your maximum mana."
+}
+
+-- a locked charm shows what the first tier gives
+local function charmDescription(id, tier)
+    local info = charms[id]
+    local value = info.chance and info.chance[math.max(1, tier)]
+    if tierDescriptions[id] and value then
+        return string.format(tierDescriptions[id], value)
+    end
+    return info.description
+end
+
+-- ==========================================================================================
+-- 1410+ screen (charms1410.otui)
+-- ==========================================================================================
+local modern = {
+    selected = nil,    -- charm id
+    creature = nil,    -- race id picked in the list
+    slots = 0          -- charms that can still be assigned
+}
+
+local COLOR_TEXT = "#c0c0c0"
+local COLOR_MISSING = "#d33c3c"
+
+local function selectedCategory()
+    local widget = TypeCharmRadioGroup and TypeCharmRadioGroup:getSelectedWidget()
+    return widget and widget:getId() == "MinorCharms" and charmCategory_t.CHARM_MINOR or charmCategory_t.CHARM_MAJOR
+end
+
+local function raceName(raceId)
+    local name = g_things.getRaceData(raceId).name
+    if name == "" then
+        return string.format("unnamed_%d", raceId)
+    end
+    return name:capitalizeWords()
+end
+
+local function showCreature(box, raceId)
+    box.Sprite:setVisible(raceId ~= nil)
+    if raceId then
+        box.Sprite:setOutfit(g_things.getRaceData(raceId).outfit)
+        box.Sprite:getCreature():setStaticWalking(1000)
+    end
+end
+
+local function showCharmIcon(box, id, tier)
+    box.Image:setImageClip({ x = id * 32, y = 0, width = 32, height = 32 })
+    box.Slot:setVisible(tier == 0)
+    box.Mask:setVisible(tier == 0)
+    box.Grade:setVisible(tier > 0)
+    if tier > 0 then
+        box.Grade:setImageSource("/game_cyclopedia/images/charms/border/backdrop_charmgrade" .. math.min(tier, 3))
+    end
+end
+
+local function showPrice(box, amount, icon, affordable)
+    local isGold = icon == "/game_cyclopedia/images/icon_gold"
+    local size = isGold and 9 or 12
+    box.Icon:setImageSource(icon)
+    box.Icon:setSize({ width = size, height = size })
+    box.Value:setText(comma_value(amount))
+    box.Value:setColor(affordable and COLOR_TEXT or COLOR_MISSING)
+    -- keeps "value + icon" centred
+    box.Value:setMarginRight(size + 1)
+end
+
+local function setSearchEnabled(info, enabled)
+    info.SearchEdit:setEnabled(enabled)
+    info.SearchClear:setEnabled(enabled)
+    info.SearchClear.Icon:setVisible(enabled)
+end
+
+local function selectCreatureEntry(info, entry)
+    for _, child in ipairs(info.CreaturesBase.CreatureList:getChildren()) do
+        child:setBackgroundColor(child == entry and "#585858" or child.zebra)
+    end
+    modern.creature = entry.raceId
+    showCreature(info.CreatureBox, entry.raceId)
+    info.SelectButton:setEnabled(true)
+end
+
+local function fillCreatureList(info, raceIds, enabled)
+    local list = info.CreaturesBase.CreatureList
+    list:destroyChildren()
+    for index, raceId in ipairs(raceIds) do
+        local entry = g_ui.createWidget("CharmCreatureEntry", list)
+        entry:setText(raceName(raceId))
+        entry.raceId = raceId
+        entry.zebra = index % 2 == 1 and "#484848" or "#404040"
+        entry:setBackgroundColor(entry.zebra)
+        entry:setEnabled(enabled)
+        if enabled then
+            entry.onClick = function()
+                selectCreatureEntry(info, entry)
+            end
+        end
+    end
+end
+
+local function selectModernCharm(card)
+    local data = card.data
+    local info = UI.InformationBase
+    local player = g_game.getLocalPlayer()
+    local entry = charms[data.id]
+    local tier = data.tier or 0
+    local assigned = data.asignedStatus and data.raceId and data.raceId > 0
+
+    modern.selected = data.id
+    modern.creature = nil
+    UI.InformationBase.data = data
+    for _, child in ipairs(card:getParent():getChildren()) do
+        child.Selection:setVisible(child == card)
+    end
+
+    info:setText(entry.name)
+    info.Description:setText(charmDescription(data.id, tier))
+    showCharmIcon(info.ItemBase, data.id, tier)
+
+    -- unlock / upgrade
+    local major = entry.category == charmCategory_t.CHARM_MAJOR
+    local cost = entry.points[tier + 1]
+    local pointsIcon = major and "/game_cyclopedia/images/charms/charm-points" or
+                           "/game_cyclopedia/images/minor-charm-echoes"
+    local balance = player:getResourceBalance(major and ResourceTypes.CHARM or ResourceTypes.MINOR_CHARM)
+    if not cost then
+        info.UpgradeButton:setText("Fully Unlocked")
+    elseif tier == 0 then
+        info.UpgradeButton:setText("Unlock")
+    else
+        info.UpgradeButton:setText(string.format("Upgrade to %s%%", entry.chance[tier + 1]))
+    end
+    info.UpgradeButton:setEnabled(cost ~= nil and cost <= balance)
+    showPrice(info.PointsPrice, cost or 0, pointsIcon, not cost or cost <= balance)
+
+    -- removal
+    local removeCost = assigned and data.removeRuneCost or 0
+    local canRemove = removeCost <= player:getTotalMoney()
+    info.ClearButton:setEnabled(assigned and canRemove)
+    showPrice(info.GoldPrice, removeCost, "/game_cyclopedia/images/icon_gold", canRemove)
+
+    -- creature
+    local canAssign = tier > 0 and not assigned
+    info.SearchEdit:setText("")
+    setSearchEnabled(info, canAssign)
+    info.SelectButton:setEnabled(false)
+    showCreature(info.CreatureBox, assigned and data.raceId or nil)
+    if assigned then
+        fillCreatureList(info, { data.raceId }, false)
+    else
+        fillCreatureList(info, canAssign and Cyclopedia.Charms.Monsters or {}, true)
+    end
+end
+
+local function createModernCard(data)
+    local list = UI.mainPanelCharmsType.panelCharmList.CharmList
+    local card = g_ui.createWidget("CharmCard", list)
+    local tier = data.tier or 0
+
+    card:setId(tostring(data.id))
+    card.data = data
+    card.category = data.category
+    card.Frame:setText(charms[data.id].name)
+    showCharmIcon(card.ItemBase, data.id, tier)
+    local assigned = data.asignedStatus and data.raceId and data.raceId > 0
+    showCreature(card.CreatureBox, assigned and data.raceId or nil)
+    card.onClick = function()
+        selectModernCharm(card)
+    end
+end
+
+-- shows the cards of the chosen type; keeps `wanted` selected when it belongs to it
+local function showCharmCategory(wanted)
+    local list = UI.mainPanelCharmsType.panelCharmList.CharmList
+    local category = selectedCategory()
+    local first, chosen
+    for _, card in ipairs(list:getChildren()) do
+        local visible = card.category == category
+        card:setVisible(visible)
+        if visible then
+            first = first or card
+            if card.data.id == wanted then
+                chosen = card
+            end
+        end
+    end
+    list:getLayout():update()
+    if chosen or first then
+        selectModernCharm(chosen or first)
+    end
+end
+
+local function loadModernCharms(charmsData, formattedData)
+    local player = g_game.getLocalPlayer()
+    local formatBalance = function(resourceType, maxResourceType)
+        return string.format("%d / %d", player:getResourceBalance(resourceType),
+            player:getResourceBalance(maxResourceType))
+    end
+    controllerCyclopedia.ui.CharmsBase.Value:setText(formatBalance(ResourceTypes.CHARM, ResourceTypes.MAX_CHARM))
+    controllerCyclopedia.ui.CharmsBase1410.Value:setText(formatBalance(ResourceTypes.MINOR_CHARM,
+        ResourceTypes.MAX_MINOR_CHARM))
+
+    modern.slots = charmsData.availableCharmSlots or 0
+    local panel = UI.anotherPanel
+    panel.AssignLabel:setText(string.format("You can assign\n%d more Charms", modern.slots))
+    local canReset = charmsData.resetAllCharmsCost <= player:getTotalMoney()
+    showPrice(panel.ResetPrice, charmsData.resetAllCharmsCost, "/game_cyclopedia/images/icon_gold", canReset)
+    panel.resetAllButton:setEnabled(canReset)
+
+    table.sort(formattedData, function(a, b)
+        local tierA, tierB = a.tier or 0, b.tier or 0
+        if tierA ~= tierB then
+            return tierA > tierB
+        end
+        return charms[a.id].name:lower() < charms[b.id].name:lower()
+    end)
+
+    local list = UI.mainPanelCharmsType.panelCharmList.CharmList
+    list:destroyChildren()
+    for _, data in ipairs(formattedData) do
+        local success, err = pcall(createModernCard, data)
+        if not success then
+            g_logger.error(string.format("Error creating charm %s: %s", tostring(data.id), err))
+        end
+    end
+
+    local wanted = Cyclopedia.Charms.redirect or modern.selected
+    Cyclopedia.Charms.redirect = nil
+    if wanted and charms[wanted] then
+        local button = charms[wanted].category == charmCategory_t.CHARM_MINOR and "MinorCharms" or "MajorCharms"
+        local widget = UI.mainPanelCharmsType.typeCharmPanel[button]
+        if TypeCharmRadioGroup:getSelectedWidget() ~= widget then
+            -- selecting the type redraws the list through onTypeCharmRadioGroup
+            modern.selected = wanted
+            TypeCharmRadioGroup:selectWidget(widget)
+        end
+    end
+    showCharmCategory(wanted)
+end
+
+function Cyclopedia.filterCharmCreatures(text)
+    if not UI or UI:isDestroyed() then
+        return
+    end
+    text = text:lower()
+    for _, entry in ipairs(UI.InformationBase.CreaturesBase.CreatureList:getChildren()) do
+        entry:setVisible(entry:getText():lower():find(text, 1, true) ~= nil)
+    end
+end
+
+local function confirmCharmAction(title, message, action)
+    local window
+    local function close()
+        if window then
+            window:destroy()
+            window = nil
+        end
+    end
+    local function yes()
+        close()
+        action()
+    end
+    window = displayGeneralBox(title, message, {
+        { text = tr("Yes"), callback = yes },
+        { text = tr("No"), callback = close },
+        anchor = AnchorHorizontalCenter
+    }, yes, close)
+end
+
+function Cyclopedia.upgradeCharm()
+    local data = UI.InformationBase.data
+    local entry = data and charms[data.id]
+    local cost = entry and entry.points[(data.tier or 0) + 1]
+    if not cost then
+        return
+    end
+    local locked = (data.tier or 0) == 0
+    confirmCharmAction(tr("Confirm Unlocking of Charm"),
+        string.format("Do you want to %s the Charm %s? This will cost you %s %s.", locked and "unlock" or "upgrade",
+            entry.name, comma_value(cost),
+            entry.category == charmCategory_t.CHARM_MAJOR and "Charm Points" or "Minor Charm Echoes"), function()
+            Cyclopedia.Charms.redirect = data.id
+            g_game.BuyCharmRune(0, data.id, 0)
+        end)
+end
+
+function Cyclopedia.assignCharm()
+    local data = UI.InformationBase.data
+    local raceId = modern.creature
+    if not data or not raceId then
+        return
+    end
+    confirmCharmAction(tr("Confirm Selected Charm"),
+        string.format("Do you want to use the Charm %s for this creature?", charms[data.id].name), function()
+            Cyclopedia.Charms.redirect = data.id
+            g_game.BuyCharmRune(1, data.id, raceId)
+        end)
+end
+
 local isModernUI = false
 function showCharms()
     isModernUI = g_game.getClientVersion() >= 1410
-    local UIUX = isModernUI and "charms1410" or "charms"
-    UI = g_ui.loadUI(UIUX, contentContainer)
+    UI = g_ui.loadUI(isModernUI and "charms1410" or "charms", contentContainer)
     UI:show()
     g_game.requestBestiary()
     controllerCyclopedia.ui.CharmsBase:setVisible(true)
@@ -274,10 +598,12 @@ function showCharms()
     controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
     if isModernUI then
         controllerCyclopedia.ui.CharmsBase1410:setVisible(true)
+        modern.selected = nil
+        local types = UI.mainPanelCharmsType.typeCharmPanel
         TypeCharmRadioGroup = UIRadioGroup.create()
-        TypeCharmRadioGroup:addWidget(UI.mainPanelCharmsType.typeCharmPanel.MajorCharms)
-        TypeCharmRadioGroup:addWidget(UI.mainPanelCharmsType.typeCharmPanel.MinorCharms)
-        TypeCharmRadioGroup:selectWidget(TypeCharmRadioGroup:getFirstWidget())
+        TypeCharmRadioGroup:addWidget(types.MajorCharms)
+        TypeCharmRadioGroup:addWidget(types.MinorCharms)
+        TypeCharmRadioGroup:selectWidget(types.MajorCharms)
         connect(TypeCharmRadioGroup, {
             onSelectionChange = onTypeCharmRadioGroup
         })
@@ -294,23 +620,18 @@ function onTerminateCharm()
     end
 end
 
+function onTypeCharmRadioGroup(radioGroup, selectedWidget)
+    showCharmCategory(modern.selected)
+end
+
 function Cyclopedia.CreateCharmItem(data)
-    local CharmList = isModernUI and UI.mainPanelCharmsType.panelCharmList.CharmList or UI.CharmList
-    local widget = g_ui.createWidget("CharmItem", CharmList)
+    local widget = g_ui.createWidget("CharmItem", UI.CharmList)
     local value = widget.PriceBase.Value
 
     widget:setId(data.id)
     widget.charmBase.image:setImageSource("/game_cyclopedia/images/charms/monster-bonus-effects")
-
-    if data.id ~= nil then
-        widget.charmBase.image:setImageClip((data.id * 32) .. ' 0 32 32')
-    else
-        g_logger.error(string.format("Cyclopedia.CreateCharmItem - charm %s is nil", data.id))
-        return
-    end
-
-    local charmData = charms[data.id]
-    widget:setText(isModernUI and charmData.name or data.name)
+    widget.charmBase.image:setImageClip((data.id * 32) .. ' 0 32 32')
+    widget:setText(data.name)
     widget.data = data
 
     if data.asignedStatus then
@@ -324,10 +645,8 @@ function Cyclopedia.CreateCharmItem(data)
     end
 
     local isUnlocked = data.tier > 0 or data.unlocked
-    if not isModernUI then
-        widget.PriceBase.Charm:setVisible(not isUnlocked)
-        widget.PriceBase.Gold:setVisible(isUnlocked)
-    end
+    widget.PriceBase.Charm:setVisible(not isUnlocked)
+    widget.PriceBase.Gold:setVisible(isUnlocked)
     widget.charmBase.lockedMask:setVisible(not isUnlocked)
     widget.icon = isUnlocked and 1 or 0
 
@@ -346,49 +665,45 @@ function Cyclopedia.CreateCharmItem(data)
         value:setColor(canAfford and "#C0C0C0" or "#D33C3C")
     end
 
-    widget.category = charmData.category
+    widget.category = charms[data.id].category
+end
 
-    if isModernUI and data.tier > 0 then
-        widget.charmBase.border:setImageSource("/game_cyclopedia/images/charms/border/backdrop_charmgrade" .. data.tier)
+-- charms assigned to a creature, keyed by the slot of the Bestiary detail screen
+function Cyclopedia.getAssignedCharms(raceId)
+    local assigned = {}
+    local data = Cyclopedia.Charms.Data
+    for _, charm in pairs(data and data.charms or {}) do
+        local info = charms[charm.id]
+        if info and charm.asignedStatus and charm.raceId == raceId then
+            local slot = info.category == charmCategory_t.CHARM_MINOR and "CharmMinor" or "CharmMajor"
+            local tier = charm.tier or 0
+            local description = charm.description
+            if not description or description == "" then
+                description = charmDescription(charm.id, tier)
+            end
+            assigned[slot] = { id = charm.id, tier = tier, name = info.name, tooltip = info.name .. ": " .. description }
+        end
     end
+    return assigned
 end
 
 function Cyclopedia.loadCharms(charmsData)
-    if not UI then
+    -- kept even when the Charms tab is closed: the Bestiary shows the assigned charms
+    Cyclopedia.Charms.Data = charmsData
+    if not UI or UI:isDestroyed() then
         return
     end
     if isModernUI and not UI.mainPanelCharmsType then
         return
     end
-    local CharmList = isModernUI and UI.mainPanelCharmsType.panelCharmList.CharmList or UI.CharmList
-    local player = g_game.getLocalPlayer()
-    if not CharmList then
+    if not isModernUI and not UI.CharmList then
         return
-    end
-    if isModernUI then
-        local formatResourceBalance = function(resourceType, maxResourceType)
-            return string.format("%d/%d", player:getResourceBalance(resourceType),
-                player:getResourceBalance(maxResourceType))
-        end
-
-        controllerCyclopedia.ui.CharmsBase.Value:setText(formatResourceBalance(ResourceTypes.CHARM,
-            ResourceTypes.MAX_CHARM))
-        controllerCyclopedia.ui.CharmsBase1410.Value:setText(
-            formatResourceBalance(ResourceTypes.MINOR_CHARM, ResourceTypes.MAX_MINOR_CHARM))
-        local canAfford = charmsData.resetAllCharmsCost <= player:getTotalMoney()
-        UI.anotherPanel.CharmsBase1410.Value:setText(Cyclopedia.formatGold(charmsData.resetAllCharmsCost))
-        UI.anotherPanel.CharmsBase1410.Value:setColor(canAfford and "#BDBDBD" or "#D33C3C")
-        UI.anotherPanel.resetAllButton:setEnabled(canAfford)
-    else
-        controllerCyclopedia.ui.CharmsBase.Value:setText(Cyclopedia.formatGold(charmsData.points))
     end
 
     UI.CharmsPoints = charmsData.points
     UI.resetAllCharmsCost = charmsData.resetAllCharmsCost
 
-    Cyclopedia.Charms.Monsters = {}
     local raceIdNamePairs = {}
-
     for _, raceId in ipairs(charmsData.finishedMonsters) do
         local raceData = g_things.getRaceData(raceId)
         local raceName = raceData.name ~= "" and raceData.name or string.format("unnamed_%d", raceId)
@@ -397,25 +712,22 @@ function Cyclopedia.loadCharms(charmsData)
             name = raceName
         })
     end
-
     table.sort(raceIdNamePairs, function(a, b)
         return a.name:lower() < b.name:lower()
     end)
-
+    Cyclopedia.Charms.Monsters = {}
     for _, pair in ipairs(raceIdNamePairs) do
         table.insert(Cyclopedia.Charms.Monsters, pair.raceId)
     end
 
-    CharmList:destroyChildren()
-
     local formattedData = {}
     for _, charmData in pairs(charmsData.charms) do
-        local internalId = charmData.id
-        if internalId and charms[internalId] then
-            local charm = charms[internalId]
+        local charm = charmData.id and charms[charmData.id]
+        if charm then
             charmData.name = charmData.name ~= "" and charmData.name or charm.name
-            charmData.description = charmData.description ~= "" and charmData.description or charm.description
-            charmData.internalId = internalId
+            charmData.description = charmData.description ~= "" and charmData.description or
+                                        charmDescription(charmData.id, charmData.tier or 0)
+            charmData.internalId = charmData.id
             charmData.typePriority = charm.type
             charmData.category = charm.category
             table.insert(formattedData, charmData)
@@ -423,323 +735,169 @@ function Cyclopedia.loadCharms(charmsData)
     end
 
     if isModernUI then
-        table.sort(formattedData, function(a, b)
-            local tierA, tierB = a.tier or 0, b.tier or 0
-            if tierA ~= tierB then
-                return tierA > tierB
-            end
-            return a.name:lower() < b.name:lower()
-        end)
-    else
-        table.sort(formattedData, function(a, b)
-            if a.unlocked ~= b.unlocked then
-                return a.unlocked and not b.unlocked
-            end
-            return a.name:lower() < b.name:lower()
-        end)
+        loadModernCharms(charmsData, formattedData)
+        return
     end
 
+    controllerCyclopedia.ui.CharmsBase.Value:setText(Cyclopedia.formatGold(charmsData.points))
+    table.sort(formattedData, function(a, b)
+        if a.unlocked ~= b.unlocked then
+            return a.unlocked and not b.unlocked
+        end
+        return a.name:lower() < b.name:lower()
+    end)
+
+    UI.CharmList:destroyChildren()
     for _, value in ipairs(formattedData) do
-        if value and value.name and value.description and value.internalId and value.typePriority then
-            local success, error = pcall(Cyclopedia.CreateCharmItem, value)
-            if not success then
-                g_logger.error(string.format("Error creating charm item: %s for charm ID: %s (%s)", error,
-                    tostring(value.internalId), tostring(value.name)))
-            end
-        else
-            g_logger.error(string.format("Incomplete charm data: ID: %s",
-                value and tostring(value.internalId or "unknown") or "nil"))
+        local success, err = pcall(Cyclopedia.CreateCharmItem, value)
+        if not success then
+            g_logger.error(string.format("Error creating charm item for charm ID %s: %s", tostring(value.id), err))
         end
     end
 
-    if isModernUI then
-        local selectedWidget = TypeCharmRadioGroup:getSelectedWidget()
-        if selectedWidget then
-            local charmCategory = selectedWidget:getId() == "MajorCharms" and charmCategory_t.CHARM_MAJOR or
-                                      charmCategory_t.CHARM_MINOR
-
-            for _, widget in ipairs(CharmList:getChildren()) do
-                widget:setVisible(widget.category == charmCategory)
-            end
-
-            CharmList:getLayout():update()
-        end
-    end
-
-    local firstCharm = Cyclopedia.Charms.redirect and CharmList:getChildById(Cyclopedia.Charms.redirect) or
-                           CharmList:getChildByIndex(1)
-
+    local firstCharm = Cyclopedia.Charms.redirect and UI.CharmList:getChildById(Cyclopedia.Charms.redirect) or
+                           UI.CharmList:getChildByIndex(1)
     if firstCharm then
         Cyclopedia.selectCharm(firstCharm, firstCharm:isChecked())
         Cyclopedia.Charms.redirect = nil
     end
 end
 
-local function getUIBase()
-    if isModernUI then
-        return {
-            CreatureList = UI.InformationBase.PanelCreatureList.CreaturesBase.CreatureList,
-            InfoBase = UI.InformationBase.panelSelectCreature.InfoBase,
-            TextBase = UI.InformationBase.TextBase,
-            ItemBase = UI.InformationBase.ItemBase,
-            PriceBase = UI.InformationBase.verticalPanelUnLockClearChram.PriceBaseGold,
-            UnlockButton = UI.InformationBase.verticalPanelUnLockClearChram.UnlockButton,
-            SearchEdit = UI.InformationBase.PanelCreatureList.SearchPanel.SearchEdit,
-            SearchLabel = UI.InformationBase.SearchLabel,
-            CreaturesBase = UI.InformationBase.PanelCreatureList.CreaturesBase,
-            CreaturesLabel = UI.InformationBase.panelSelectCreature.CreaturesLabel
-        }
-    else
-        return {
-            CreatureList = UI.InformationBase.CreaturesBase.CreatureList,
-            InfoBase = UI.InformationBase.InfoBase,
-            TextBase = UI.InformationBase.TextBase,
-            ItemBase = UI.InformationBase.ItemBase,
-            PriceBase = UI.InformationBase.PriceBase,
-            UnlockButton = UI.InformationBase.UnlockButton,
-            SearchEdit = UI.InformationBase.SearchEdit,
-            SearchLabel = UI.InformationBase.SearchLabel,
-            CreaturesBase = UI.InformationBase.CreaturesBase,
-            CreaturesLabel = UI.InformationBase.CreaturesLabel
-        }
-    end
-end
-
 local function formatCreatureName(text)
-    local capitalizedText = text:gsub("(%l)(%w*)", function(first, rest)
-        return first:upper() .. rest
-    end)
+    local capitalizedText = text:capitalizeWords()
     return #capitalizedText > 19 and capitalizedText:sub(1, 16) .. "..." or capitalizedText
 end
 
-local function updateUIColors(widget, UI_BASE)
+local function updateUIColors(widget)
     local player = g_game.getLocalPlayer()
-    local priceValue = UI_BASE.PriceBase.Value
-    if isModernUI then
-        local charmEntry = charms[widget.data.id]
-        if charmEntry and charmEntry.points and charmEntry.points[widget.data.tier + 1] then
-            local selectedWidget = TypeCharmRadioGroup:getSelectedWidget()
-            if selectedWidget then
-                local charmCategory = selectedWidget:getId() == "MajorCharms" and ResourceTypes.CHARM or
-                                          ResourceTypes.MINOR_CHARM
-                local pointsValue = charmEntry.points[widget.data.tier + 1]
-                local canAfford = pointsValue <= player:getResourceBalance(charmCategory)
-                UI.InformationBase.verticalPanelUnLockClearChram.PriceBaseCharm.Value:setColor(
-                    canAfford and "#C0C0C0" or "#D33C3C")
-                UI.InformationBase.verticalPanelUnLockClearChram.UnlockButton:setEnabled(canAfford)
-            end
-        else
-            UI.InformationBase.verticalPanelUnLockClearChram.PriceBaseCharm.Value:setColor("#C0C0C0")
-            UI.InformationBase.verticalPanelUnLockClearChram.UnlockButton:setEnabled(false)
-        end
-        priceValue:setText(comma_value(widget.data.removeRuneCost))
+    local priceValue = UI.InformationBase.PriceBase.Value
+    local button = UI.InformationBase.UnlockButton
+    if widget.icon == 1 and player:getTotalMoney() then
         local canAfford = widget.data.removeRuneCost <= player:getTotalMoney()
         priceValue:setColor(canAfford and "#C0C0C0" or "#D33C3C")
-        UI.InformationBase.verticalPanelUnLockClearChram.ClearButton:setEnabled(canAfford and widget.data.asignedStatus)
-    else
-        if widget.icon == 1 and player:getTotalMoney() then
-            local canAfford = widget.data.removeRuneCost <= player:getTotalMoney()
-            priceValue:setColor(canAfford and "#C0C0C0" or "#D33C3C")
-            UI_BASE.UnlockButton:setEnabled(canAfford)
-
-            local priceText = (widget.data.unlocked and not widget.data.asignedStatus) and 0 or
-                                  comma_value(widget.data.removeRuneCost)
-            priceValue:setText(priceText)
-        elseif widget.icon == 0 then
-            local canAfford = widget.data.unlockPrice <= UI.CharmsPoints
-            priceValue:setColor(canAfford and "#C0C0C0" or "#D33C3C")
-            UI_BASE.UnlockButton:setEnabled(canAfford)
-            priceValue:setText(widget.data.unlockPrice)
-        end
+        button:setEnabled(canAfford)
+        priceValue:setText((widget.data.unlocked and not widget.data.asignedStatus) and 0 or
+                               comma_value(widget.data.removeRuneCost))
+    elseif widget.icon == 0 then
+        local canAfford = widget.data.unlockPrice <= UI.CharmsPoints
+        priceValue:setColor(canAfford and "#C0C0C0" or "#D33C3C")
+        button:setEnabled(canAfford)
+        priceValue:setText(widget.data.unlockPrice)
     end
 end
 
-local function setupCreatureList(widget, UI_BASE)
-    if (widget.data.unlocked and not widget.data.asignedStatus) or isModernUI then
-        UI_BASE.UnlockButton:setText("Select")
-
-        local color = "#484848"
-        for index, raceId in ipairs(Cyclopedia.Charms.Monsters) do
-            local creatureWidget = g_ui.createWidget("CharmCreatureName", UI_BASE.CreatureList)
-            creatureWidget:setId(index)
-            creatureWidget:setText(formatCreatureName(g_things.getRaceData(raceId).name))
-            creatureWidget.raceId = raceId
-            creatureWidget:setBackgroundColor(color)
-            creatureWidget.color = color
-            color = color == "#484848" and "#414141" or "#484848"
-        end
-
-        UI_BASE.UnlockButton:setEnabled(false)
-        UI_BASE.SearchEdit:setEnabled(true)
-        if UI_BASE.SearchLabel then
-            UI_BASE.SearchLabel:setEnabled(true)
-        end
-        UI_BASE.CreaturesLabel:setEnabled(true)
+local function setCreatureControlsEnabled(enabled)
+    local base = UI.InformationBase
+    base.SearchEdit:setEnabled(enabled)
+    if base.SearchLabel then
+        base.SearchLabel:setEnabled(enabled)
     end
+    base.CreaturesLabel:setEnabled(enabled)
 end
 
-local function setupModernVersionUpgrade(widget, UI_BASE)
-    if not isModernUI then
+local function setupCreatureList(widget)
+    if not (widget.data.unlocked and not widget.data.asignedStatus) then
         return
     end
+    local base = UI.InformationBase
+    base.UnlockButton:setText("Select")
 
-    local charmId = widget.data.id
-    local tier = widget.data.tier or 0
-    local charmEntry = charms[charmId]
-
-    if charmEntry and charmEntry.points and charmEntry.points[tier + 1] then
-        local pointsValue = charmEntry.points[tier + 1]
-        local chanceValue = charmEntry.chance and charmEntry.chance[tier + 1] or 0
-
-        UI.InformationBase.verticalPanelUnLockClearChram.PriceBaseCharm.Value:setText(comma_value(pointsValue))
-        local tierButtons = {
-            [3] = "Fully Unlocked",
-            [2] = string.format("Upgrade to %d%%", charmEntry.chance[3] or 0),
-            [1] = string.format("Upgrade to %d%%", charmEntry.chance[2] or 0),
-            [0] = "Unlock"
-        }
-        UI_BASE.UnlockButton:setText(tierButtons[tier])
-        if tier >= 0 and tier < 3 then
-            UI_BASE.UnlockButton:setEnabled(true)
-        end
-        UI_BASE.UnlockButton:getParent().data = widget.data
-    else
-        UI_BASE.UnlockButton:setText("Fully Unlocked")
-        UI.InformationBase.verticalPanelUnLockClearChram.PriceBaseCharm.Value:setText(comma_value(0))
+    local color = "#484848"
+    for index, raceId in ipairs(Cyclopedia.Charms.Monsters) do
+        local creatureWidget = g_ui.createWidget("CharmCreatureName", base.CreaturesBase.CreatureList)
+        creatureWidget:setId(index)
+        creatureWidget:setText(formatCreatureName(g_things.getRaceData(raceId).name))
+        creatureWidget.raceId = raceId
+        creatureWidget:setBackgroundColor(color)
+        creatureWidget.color = color
+        color = color == "#484848" and "#414141" or "#484848"
     end
+
+    base.UnlockButton:setEnabled(false)
+    setCreatureControlsEnabled(true)
 end
 
 function Cyclopedia.selectCharm(widget, isChecked)
-    local UI_BASE = getUIBase()
-    UI_BASE.CreatureList:destroyChildren()
+    local base = UI.InformationBase
+    base.CreaturesBase.CreatureList:destroyChildren()
 
     local parent = widget:getParent()
-    UI.InformationBase.data = widget.data
+    base.data = widget.data
     for i = 1, parent:getChildCount() do
         local internalWidget = parent:getChildByIndex(i)
         if internalWidget:isChecked() and widget:getId() ~= internalWidget:getId() then
             internalWidget:setChecked(false)
         end
     end
-
     if not isChecked then
         widget:setChecked(true)
     end
 
-    UI_BASE.TextBase:setText(widget.data.description)
-    UI_BASE.ItemBase.image:setImageSource(widget.charmBase.image:getImageSource())
-    UI_BASE.ItemBase.image:setImageClip(widget.charmBase.image:getImageClip())
-
-    if isModernUI then
-        UI.InformationBase:setText(widget:getText())
-        if widget.data.tier > 0 then
-            UI_BASE.ItemBase.border:setImageSource("/game_cyclopedia/images/charms/border/backdrop_charmgrade" ..
-                                                       widget.data.tier)
-            UI_BASE.ItemBase.lockedMask:setVisible(false)
-        else
-            UI_BASE.ItemBase.lockedMask:setVisible(true)
-            UI_BASE.ItemBase.border:setImageSource("")
-        end
-    end
+    base.TextBase:setText(widget.data.description)
+    base.ItemBase.image:setImageSource(widget.charmBase.image:getImageSource())
+    base.ItemBase.image:setImageClip(widget.charmBase.image:getImageClip())
 
     if widget.data.asignedStatus then
-        local sprite = UI_BASE.InfoBase.sprite
+        local sprite = base.InfoBase.sprite
         sprite:setVisible(true)
         sprite:setOutfit(g_things.getRaceData(widget.data.raceId).outfit)
         sprite:getCreature():setStaticWalking(1000)
         sprite:setOpacity(1)
     else
-        UI_BASE.InfoBase.sprite:setVisible(false)
+        base.InfoBase.sprite:setVisible(false)
     end
 
-    if not isModernUI then
-        UI_BASE.PriceBase.Gold:setVisible(widget.icon == 1)
-        UI_BASE.PriceBase.Charm:setVisible(widget.icon == 0)
-    end
+    base.PriceBase.Gold:setVisible(widget.icon == 1)
+    base.PriceBase.Charm:setVisible(widget.icon == 0)
 
-    updateUIColors(widget, UI_BASE)
-
-    setupCreatureList(widget, UI_BASE)
+    updateUIColors(widget)
+    setupCreatureList(widget)
 
     if widget.data.asignedStatus then
-        UI_BASE.UnlockButton:setText("Remove")
-        local creatureWidget = g_ui.createWidget("CharmCreatureName", UI_BASE.CreatureList)
+        base.UnlockButton:setText("Remove")
+        local creatureWidget = g_ui.createWidget("CharmCreatureName", base.CreaturesBase.CreatureList)
         creatureWidget:setText(formatCreatureName(g_things.getRaceData(widget.data.raceId).name))
         creatureWidget:setEnabled(false)
         creatureWidget:setColor("#707070")
-
-        if not isModernUI then
-            UI_BASE.SearchEdit:setEnabled(false)
-            if UI_BASE.SearchLabel then
-                UI_BASE.SearchLabel:setEnabled(false)
-            end
-            UI_BASE.CreaturesLabel:setEnabled(false)
-        end
+        setCreatureControlsEnabled(false)
     end
 
     if not widget.data.unlocked then
-        UI_BASE.UnlockButton:setText("Unlock")
-        if not isModernUI then
-            UI_BASE.SearchEdit:setEnabled(false)
-            if UI_BASE.SearchLabel then
-                UI_BASE.SearchLabel:setEnabled(false)
-            end
-            UI_BASE.CreaturesLabel:setEnabled(false)
-        end
+        base.UnlockButton:setText("Unlock")
+        setCreatureControlsEnabled(false)
     end
-
-    setupModernVersionUpgrade(widget, UI_BASE)
 end
 
 function Cyclopedia.selectCreatureCharm(widget, isChecked)
-    local UI_BASE = {}
-
-    if isModernUI then
-        UI_BASE.InfoBase = UI.InformationBase.panelSelectCreature.InfoBase
-        UI_BASE.UnlockButton = UI.InformationBase.verticalPanelUnLockClearChram.UnlockButton
-    else
-        UI_BASE.InfoBase = UI.InformationBase.InfoBase
-        UI_BASE.UnlockButton = UI.InformationBase.UnlockButton
-    end
+    local base = UI.InformationBase
     local parent = widget:getParent()
 
     for i = 1, parent:getChildCount() do
         local internalWidget = parent:getChildByIndex(i)
-
         if internalWidget:isChecked() and widget:getId() ~= internalWidget:getId() then
             internalWidget:setChecked(false)
             internalWidget:setBackgroundColor(internalWidget.color)
         end
     end
-
     if not isChecked then
         widget:setChecked(true)
     end
 
-    UI_BASE.InfoBase.sprite:setVisible(true)
-    UI_BASE.InfoBase.sprite:setOutfit(g_things.getRaceData(widget.raceId).outfit)
-    UI_BASE.InfoBase.sprite:getCreature():setStaticWalking(1000)
-    UI_BASE.InfoBase.sprite:setOpacity(0.5)
-    UI_BASE.UnlockButton:setEnabled(true)
+    base.InfoBase.sprite:setVisible(true)
+    base.InfoBase.sprite:setOutfit(g_things.getRaceData(widget.raceId).outfit)
+    base.InfoBase.sprite:getCreature():setStaticWalking(1000)
+    base.InfoBase.sprite:setOpacity(0.5)
+    base.UnlockButton:setEnabled(true)
 
     Cyclopedia.Charms.SelectedCreature = widget.raceId
 end
 
 function Cyclopedia.searchCharmMonster(text)
-    local UI_BASE = {}
-
-    if isModernUI then
-        UI_BASE.CreaturesBase = UI.InformationBase.PanelCreatureList.CreaturesBase
-    else
-        UI_BASE.CreaturesBase = UI.InformationBase.CreaturesBase
-    end
-
-    UI_BASE.CreaturesBase.CreatureList:destroyChildren()
+    local list = UI.InformationBase.CreaturesBase.CreatureList
+    list:destroyChildren()
 
     local function format(string)
-        local capitalizedText = string:gsub("(%l)(%w*)", function(first, rest)
-            return first:upper() .. rest
-        end)
+        local capitalizedText = string:capitalizeWords()
 
         if #capitalizedText > 19 then
             return capitalizedText:sub(1, 16) .. "..."
@@ -768,7 +926,7 @@ function Cyclopedia.searchCharmMonster(text)
     local color = "#484848"
 
     for _, raceId in ipairs(searchedMonsters) do
-        local internalWidget = g_ui.createWidget("CharmCreatureName", UI_BASE.CreaturesBase.CreatureList)
+        local internalWidget = g_ui.createWidget("CharmCreatureName", list)
         internalWidget:setId(raceId)
         internalWidget:setText(format(g_things.getRaceData(raceId).name))
         internalWidget.raceId = raceId
@@ -785,11 +943,7 @@ function Cyclopedia.actionCharmButton(widget)
 
     if type == "Unlock" then
         local function yesCallback()
-            if isModernUI then
-                g_game.BuyCharmRune(0, data.id, 0)
-            else
-                g_game.BuyCharmRune(data.id)
-            end
+            g_game.BuyCharmRune(data.id)
             if confirmWindow then
                 confirmWindow:destroy()
                 confirmWindow = nil
@@ -824,11 +978,7 @@ function Cyclopedia.actionCharmButton(widget)
     end
     if type == "Select" or type == "Select Creature" then
         local function yesCallback()
-            if isModernUI then
-                g_game.BuyCharmRune(1, data.id, Cyclopedia.Charms.SelectedCreature)
-            else
-                g_game.BuyCharmRune(data.id, 1, Cyclopedia.Charms.SelectedCreature)
-            end
+            g_game.BuyCharmRune(data.id, 1, Cyclopedia.Charms.SelectedCreature)
             if confirmWindow then
                 confirmWindow:destroy()
                 confirmWindow = nil
@@ -881,103 +1031,6 @@ function Cyclopedia.actionCharmButton(widget)
             confirmWindow = displayGeneralBox(tr("Confirm Charm Removal"),
                 tr("Do you want to remove the Charm %s from this creature? This will cost you %s gold pieces.",
                     data.name, comma_value(data.removeRuneCost)), {
-                    {
-                        text = tr("Yes"),
-                        callback = yesCallback
-                    },
-                    {
-                        text = tr("No"),
-                        callback = noCallback
-                    },
-                    anchor = AnchorHorizontalCenter
-                }, yesCallback, noCallback)
-        end
-    end
-    if isModernUI and type:match("^Upgrade") then
-        local function yesCallback()
-            g_game.BuyCharmRune(0, data.id, 0)
-            if confirmWindow then
-                confirmWindow:destroy()
-                confirmWindow = nil
-            end
-            Cyclopedia.Charms.redirect = data.id
-        end
-
-        local function noCallback()
-            if confirmWindow then
-                confirmWindow:destroy()
-                confirmWindow = nil
-            end
-        end
-
-        if not confirmWindow then
-            confirmWindow = displayGeneralBox(tr("Confirm Unlocking of Charm"), tr(
-                "Do you want to upgrade the Charm %s? This will cost you %d Charm Points?", data.name, data.unlockPrice),
-                {
-                    {
-                        text = tr("Yes"),
-                        callback = yesCallback
-                    },
-                    {
-                        text = tr("No"),
-                        callback = noCallback
-                    },
-                    anchor = AnchorHorizontalCenter
-                }, yesCallback, noCallback)
-        end
-    end
-end
-
-function onTypeCharmRadioGroup(radioGroup, selectedWidget)
-    local charmCategory = selectedWidget:getId() == "MajorCharms" and charmCategory_t.CHARM_MAJOR or
-                              charmCategory_t.CHARM_MINOR
-    local CharmList = UI.mainPanelCharmsType.panelCharmList.CharmList
-    if charmCategory == charmCategory_t.CHARM_MAJOR then
-        UI.InformationBase.verticalPanelUnLockClearChram.PriceBaseCharm.Charm:setImageSource(
-            "/game_cyclopedia/images/monster-icon-bonuspoints")
-    else
-        UI.InformationBase.verticalPanelUnLockClearChram.PriceBaseCharm.Charm:setImageSource(
-            "/game_cyclopedia/images/minor-charm-echoes")
-    end
-    for _, widget in ipairs(CharmList:getChildren()) do
-        if widget.category == charmCategory then
-            widget:setVisible(true)
-        else
-            widget:setVisible(false)
-        end
-    end
-
-    CharmList:getLayout():update()
-end
-
-function Cyclopedia.actionSelectCharmButton(widget)
-    local confirmWindow
-    local type = widget:getText()
-    local data = UI.InformationBase.data
-    if type == "Select" or type == "Select Creature" then
-        local function yesCallback()
-            if isModernUI then
-                g_game.BuyCharmRune(1, data.id, Cyclopedia.Charms.SelectedCreature)
-            else
-                g_game.BuyCharmRune(data.id, 1, Cyclopedia.Charms.SelectedCreature)
-            end
-            if confirmWindow then
-                confirmWindow:destroy()
-                confirmWindow = nil
-            end
-            Cyclopedia.Charms.redirect = data.id
-        end
-
-        local function noCallback()
-            if confirmWindow then
-                confirmWindow:destroy()
-                confirmWindow = nil
-            end
-        end
-
-        if not confirmWindow then
-            confirmWindow = displayGeneralBox(tr("Confirm Selected Charm"),
-                tr("Do you want to use the Charm %s for this creature?", data.name), {
                     {
                         text = tr("Yes"),
                         callback = yesCallback
@@ -1074,27 +1127,4 @@ function Cyclopedia.resetAllCharms()
             callback = noCallback
         }
     }, yesCallback, noCallback)
-end
-
-function Cyclopedia.onSearchTextChange(text, panel)
-    local creaturesBase = panel:getChildById('CreaturesBase')
-    if not creaturesBase then
-        return
-    end
-
-    local creatureList = creaturesBase:getChildById('CreatureList')
-    if not creatureList then
-        return
-    end
-
-    local children = creatureList:getChildren()
-    text = text:lower()
-    for _, child in ipairs(children) do
-        local name = child:getText():lower()
-        if name:find(text, 1, true) then
-            child:show()
-        else
-            child:hide()
-        end
-    end
 end

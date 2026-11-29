@@ -37,24 +37,6 @@ local SLOTS = {
     [2] = "RightBase"
 }
 
-local CONFIG = {
-    [0] = {
-        EXPERTISE = 100,
-        PROWESS = 25,
-        MASTERY = 300
-    },
-    {
-        EXPERTISE = 20,
-        PROWESS = 5,
-        MASTERY = 60
-    },
-    {
-        EXPERTISE = 3,
-        PROWESS = 1,
-        MASTERY = 5
-    }
-}
-
 Cyclopedia.BossSlots = {}
 
 function Cyclopedia.loadBossSlots(data)
@@ -71,55 +53,21 @@ function Cyclopedia.loadBossSlots(data)
     UI.TopBase.InfoLabel:setText(string.format("Equipment Loot Bonus: %d%% Next: %d%%", data.currentBonus,
         data.nextBonus))
 
-    local fullText = ""
-    if data.playerPoints >= CONFIG[data.todaySlotData.bossRace].MASTERY then
-        fullText = "(fully unlocked)"
-    end
-
-    local progress = UI.BoostedProgress
-    progress.ProgressBorder1:setTooltip(string.format(" %d / %d %s", data.playerPoints,
-        CONFIG[data.todaySlotData.bossRace].PROWESS, fullText))
-    progress.ProgressBorder2:setTooltip(string.format(" %d / %d %s", data.playerPoints,
-        CONFIG[data.todaySlotData.bossRace].EXPERTISE, fullText))
-    progress.ProgressBorder3:setTooltip(string.format(" %d / %d %s", data.playerPoints,
-        CONFIG[data.todaySlotData.bossRace].MASTERY, fullText))
-
-    if data.playerPoints >= CONFIG[data.todaySlotData.bossRace].PROWESS then
-        progress.bronzeStar:setImageSource("/game_cyclopedia/images/boss/icon_star_bronze")
-    else
-        progress.bronzeStar:setImageSource("/game_cyclopedia/images/boss/icon_star_dark")
-    end
-
-    if data.playerPoints >= CONFIG[data.todaySlotData.bossRace].EXPERTISE then
-        progress.silverStar:setImageSource("/game_cyclopedia/images/boss/icon_star_silver")
-    else
-        progress.silverStar:setImageSource("/game_cyclopedia/images/boss/icon_star_dark")
-    end
-
-    if data.playerPoints >= CONFIG[data.todaySlotData.bossRace].MASTERY then
-        progress.goldStar:setImageSource("/game_cyclopedia/images/boss/icon_star_gold")
-    else
-        progress.goldStar:setImageSource("/game_cyclopedia/images/boss/icon_star_dark")
-    end
-
     UI.MainLabel:setText(string.format("Equipment loot bonus: %d%%\nKill bonus: %dx", data.todaySlotData.lootBonus,
         data.todaySlotData.killBonus))
 
     Cyclopedia.setBosstiarySlotsProgress(data.playerPoints, data.totalPointsNextBonus)
 
-    local function format(string)
-        if #string > 18 then
-            return string:sub(1, 15) .. "..."
-        else
-            return string
-        end
-    end
-
     local unlockedBosses = data.bossIdSlotTwo
 
-    UI.MidTitle:setText(string.format("Boosted Boss: %s", format(raceData.name)))
-    Cyclopedia.setBosstiarySlotsBossProgress(UI.BoostedProgress, data.todaySlotData.killCount,
-        CONFIG[data.todaySlotData.bossRace].MASTERY)
+    -- the name is shortened only when the title does not fit between the two slots
+    local name = raceData.name
+    UI.MidTitle:setText("Boosted Boss: " .. name)
+    while #name > 3 and UI.MidTitle:getTextSize().width > 220 do
+        name = name:sub(1, -2)
+        UI.MidTitle:setText("Boosted Boss: " .. name:trim() .. "...")
+    end
+    Cyclopedia.setBossProgress(UI.BoostedProgress, data.todaySlotData.bossRace, data.todaySlotData.killCount)
     UI.TypeIcon:setImageSource(ICONS[data.todaySlotData.bossRace])
 
     local tooltip =
@@ -238,6 +186,26 @@ function Cyclopedia.setLockedSlot(widget, slot, unlockedBosses)
     end
 end
 
+local function updateRemovePrice(slotWidget)
+    local active = slotWidget.ActivedBoss
+    local player = g_game.getLocalPlayer()
+    if not player or not active.removePrice then
+        return
+    end
+    local affordable = player:getTotalMoney() >= active.removePrice
+    active.Value:setColor(affordable and "#C0C0C0" or "#D33C3C")
+    active.RemoveButton:setEnabled(affordable)
+end
+
+function Cyclopedia.updateBossSlotPrices()
+    if not UI or UI:isDestroyed() or not UI.LeftBase then
+        return
+    end
+    for _, side in ipairs(SLOTS) do
+        updateRemovePrice(UI[side])
+    end
+end
+
 function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
     local raceData = g_things.getRaceData(bossId)
     widget.LockLabel:setVisible(false)
@@ -246,8 +214,7 @@ function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
     widget:setText(string.format("Slot %d: %s", slot, raceData.name))
     widget.ActivedBoss.TypeIcon:setImageSource(ICONS[slotData.bossRace])
 
-    Cyclopedia.setBosstiarySlotsBossProgress(widget.ActivedBoss.Progress, slotData.killCount,
-        CONFIG[slotData.bossRace].MASTERY)
+    Cyclopedia.setBossProgress(widget.ActivedBoss.Progress, slotData.bossRace, slotData.killCount)
 
     local tooltip = slotData.bossRace == CATEGORY.ARCHFOE and
                         "Archfoe\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60" or
@@ -259,46 +226,23 @@ function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
     end
 
     widget.ActivedBoss.TypeIcon:setTooltip(tooltip)
-    widget.ActivedBoss.Progress.ProgressBorder1:setTooltip()
-
-    local fullText = slotData.killCount >= CONFIG[slotData.bossRace].MASTERY and "(fully unlocked)" or ""
-
-    local progress = widget.ActivedBoss.Progress
-    progress.ProgressBorder1:setTooltip(string.format(" %d / %d %s", slotData.killCount,
-        CONFIG[slotData.bossRace].PROWESS, fullText))
-    progress.ProgressBorder2:setTooltip(string.format(" %d / %d %s", slotData.killCount,
-        CONFIG[slotData.bossRace].EXPERTISE, fullText))
-    progress.ProgressBorder3:setTooltip(string.format(" %d / %d %s", slotData.killCount,
-        CONFIG[slotData.bossRace].MASTERY, fullText))
-
-    progress.bronzeStar:setImageSource(slotData.killCount >= CONFIG[slotData.bossRace].PROWESS and
-                                           "/game_cyclopedia/images/boss/icon_star_bronze" or
-                                           "/game_cyclopedia/images/boss/icon_star_dark")
-    progress.silverStar:setImageSource(slotData.killCount >= CONFIG[slotData.bossRace].EXPERTISE and
-                                           "/game_cyclopedia/images/boss/icon_star_silver" or
-                                           "/game_cyclopedia/images/boss/icon_star_dark")
-    progress.goldStar:setImageSource(slotData.killCount >= CONFIG[slotData.bossRace].MASTERY and
-                                         "/game_cyclopedia/images/boss/icon_star_gold" or
-                                         "/game_cyclopedia/images/boss/icon_star_dark")
-
     widget.ActivedBoss.Sprite:setOutfit(raceData.outfit)
     widget.ActivedBoss.Sprite:getCreature():setStaticWalking(1000)
     widget.ActivedBoss.EquipmentLabel:setText(string.format("Equipment loot bonus: %d%%", slotData.lootBonus))
     widget.ActivedBoss.Value:setText(comma_value(slotData.removePrice))
 
-    local player = g_game.getLocalPlayer()
-    local playerMoney = player and player:getTotalMoney() or 0
-
-    if slotData.removePrice > playerMoney then
-        widget.ActivedBoss.Value:setColor("#D33C3C")
-        widget.ActivedBoss.RemoveButton:setEnabled(false)
-    else
-        widget.ActivedBoss.Value:setColor("#C0C0C0")
-        widget.ActivedBoss.RemoveButton:setEnabled(true)
-    end
+    widget.ActivedBoss.removePrice = slotData.removePrice
+    updateRemovePrice(widget)
 
     widget.ActivedBoss.RemoveButton.onClick = function()
         g_game.requestBossSlotAction(slot, 0)
+        -- the server does not send the slots again on its own
+        scheduleEvent(function()
+            if UI and not UI:isDestroyed() then
+                Cyclopedia.BossSlots.UnlockBosses = {}
+                g_game.requestBossSlootInfo()
+            end
+        end, 500)
     end
 
     widget.ActivedBoss.RemoveButton:setTooltip(string.format(
@@ -307,41 +251,11 @@ function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
 end
 
 function Cyclopedia.setBosstiarySlotsProgress(value, maxValue)
-    local rect = {
-        height = 18,
-        x = 0,
-        y = 0,
-        width = (maxValue < value and maxValue or value) / maxValue * 278
-    }
-
-    if value >= 0 and rect.width < 1 then
-        rect.width = 1
-    end
-
-    UI.TopBase.PointsBar.fill:setImageRect(rect)
+    local width = maxValue > 0 and math.floor(math.min(value / maxValue, 1) * 276) or 0
+    local fill = UI.TopBase.PointsBar.fill
+    fill:setVisible(width > 0)
+    fill:setWidth(width)
     UI.TopBase.PointsBar.Value:setText(string.format("%d/%d", value, maxValue))
-end
-
-function Cyclopedia.setBosstiarySlotsBossProgress(object, value, maxValue)
-    local rect = {
-        height = 12,
-        x = 0,
-        y = 0,
-        width = (maxValue < value and maxValue or value) / maxValue * 126
-    }
-
-    if value >= 0 and rect.width < 1 then
-        object.fill:setVisible(false)
-    else
-        object.fill:setVisible(true)
-    end
-
-    object.fill:setImageRect(rect)
-    object.ProgressValue:setText(value)
-
-    if maxValue <= value then
-        object.fill:setImageSource("/game_cyclopedia/images/bestiary/fill")
-    end
 end
 
 function Cyclopedia.bossSlotSelectBoss(widget)
@@ -350,9 +264,11 @@ function Cyclopedia.bossSlotSelectBoss(widget)
     for i = 1, widget:getParent():getChildCount() do
         local child = widget:getParent():getChildByIndex(i)
         child:setChecked(false)
+        child.Selection:setVisible(false)
     end
 
     widget:setChecked(true)
+    widget.Selection:setVisible(true)
     Cyclopedia.BossSlots.lastSelected = widget
     button:setEnabled(true)
 end

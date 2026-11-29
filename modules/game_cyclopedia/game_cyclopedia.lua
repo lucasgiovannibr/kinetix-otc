@@ -46,6 +46,36 @@ function controllerCyclopedia:onInit()
     })
 end
 
+-- icon and name shown by each top tab
+local TABS = {
+    items = { 'iteminfo', 'Items' },
+    bestiary = { 'monsterinfo', 'Bestiary' },
+    charms = { 'monsterbonusinfo', 'Charms' },
+    map = { 'map', 'Map', 31, 30 },
+    houses = { 'houses', 'Houses', 23, 29 },
+    character = { 'characterinfo', 'Character', 31, 28 },
+    bosstiary = { 'bosstiary', 'Bosstiary' },
+    bossSlot = { 'bossslots', 'Boss Slots' },
+    magicalArchives = { 'magicalarchive', 'Magical Archive' },
+}
+
+local function setupTabs()
+    for id, tab in pairs(TABS) do
+        local button = buttonSelection:recursiveGetChildById(id)
+        local icon = button:getChildById('icon')
+        local width = tab[3] or 32
+        icon:setImageSource('/game_cyclopedia/images/tabs/icon-cyclopedia-' .. tab[1])
+        -- not every icon is 32x32: keep the natural size, centred
+        icon:setSize({ width = width, height = tab[4] or 32 })
+        local function refresh()
+            button:setText(button:isOn() and tab[2] or '')
+            icon:setMarginLeft((button:isOn() and 12 or 1) + math.floor((32 - width) / 2))
+        end
+        button.refreshTab = refresh
+        refresh()
+    end
+end
+
 function controllerCyclopedia:onGameStart()
     local versionClient = g_game.getClientVersion()
     if versionClient < 1310 then
@@ -73,6 +103,7 @@ function controllerCyclopedia:onGameStart()
         bosstiary = buttonSelection:recursiveGetChildById('bosstiary')
         bossSlot = buttonSelection:recursiveGetChildById('bossSlot')
         magicalArchives = buttonSelection:recursiveGetChildById('magicalArchives')
+        setupTabs()
 
         windowTypes = {
             items = { obj = items, func = showItems },
@@ -103,6 +134,7 @@ function controllerCyclopedia:onGameStart()
             onParseCyclopediaCharacterGeneralStats = Cyclopedia.loadCharacterGeneralStats,
             onParseCyclopediaCharacterCombatStats = Cyclopedia.loadCharacterCombatStats,
             onParseCyclopediaCharacterBadges = Cyclopedia.loadCharacterBadges,
+            onParseCyclopediaCharacterInspection = Cyclopedia.loadCharacterInspection,
             onCyclopediaCharacterRecentDeaths = Cyclopedia.loadCharacterRecentDeaths,
             onCyclopediaCharacterRecentKills = Cyclopedia.loadCharacterRecentKills,
             onUpdateCyclopediaCharacterItemSummary = Cyclopedia.loadCharacterItems,
@@ -186,6 +218,7 @@ function controllerCyclopedia:onGameStart()
             end
 
             trackerMiniWindow:setup()
+            trackerMiniWindow:getChildById('lockButton'):hide()
             trackerMiniWindow:hide()
         end
 
@@ -267,6 +300,7 @@ function controllerCyclopedia:onGameStart()
             end
 
             trackerMiniWindowBosstiary:setup()
+            trackerMiniWindowBosstiary:getChildById('lockButton'):hide()
             trackerMiniWindowBosstiary:hide()
         end
         trackerMiniWindow:setupOnStart()
@@ -365,6 +399,7 @@ function hide()
     end
     resetCyclopediaTabs()
     controllerCyclopedia.ui:hide()
+    Cyclopedia.stopWatchingBalances()
     if CyclopediaButton then
         CyclopediaButton:setOn(false)
     end
@@ -383,6 +418,7 @@ function resetCyclopediaTabs()
         local previousWindow = windowTypes[previousType]
         previousWindow.obj:enable()
         previousWindow.obj:setOn(false)
+        previousWindow.obj.refreshTab()
         previousType = nil;
     end
 end
@@ -396,6 +432,7 @@ function show(defaultWindow)
     controllerCyclopedia.ui:raise()
     controllerCyclopedia.ui:focus()
     SelectWindow(defaultWindow, false)
+    Cyclopedia.watchBalances()
     controllerCyclopedia.ui.GoldBase.Value:setText(Cyclopedia.formatGold(g_game.getLocalPlayer():getTotalMoney()))
 end
 
@@ -424,11 +461,70 @@ function toggleBack()
     SelectWindow(previousTab, true)
 end
 
+-- Canary answers the 0xED request (sent by preyRequest) with every resource balance
+function Cyclopedia.requestBalances()
+    if g_game.isOnline() then
+        g_game.preyRequest()
+    end
+end
+
+-- the server does not push the balance when gold is picked up, so it is asked again while the window is open
+local balanceEvent = nil
+local function stopWatchingBalances()
+    removeEvent(balanceEvent)
+    balanceEvent = nil
+end
+
+local function watchBalances()
+    stopWatchingBalances()
+    balanceEvent = cycleEvent(function()
+        local ui = controllerCyclopedia.ui
+        if not ui or ui:isDestroyed() or not ui:isVisible() or not g_game.isOnline() then
+            return stopWatchingBalances()
+        end
+        Cyclopedia.requestBalances()
+    end, 1000)
+end
+
+Cyclopedia.watchBalances = watchBalances
+Cyclopedia.stopWatchingBalances = stopWatchingBalances
+
+-- keeps the sky inside a compass rose (children "main" and "secondary") at the game time, with the
+-- same 124px strip the HUD minimap uses
+function Cyclopedia.followWorldTime(sky)
+    local event
+    local function update()
+        if sky:isDestroyed() then
+            removeEvent(event)
+            return
+        end
+        local time = modules.game_minimap and modules.game_minimap.getDayTime()
+        if not time then
+            return
+        end
+        local minutes = (time.h * 60 + time.m) % 1440
+        local position = math.floor(124 / 1440 * minutes)
+        local secondaryWidth = position + 31 >= 124 and position + 31 - 124 + 1 or 0
+        local mainWidth = 31 - secondaryWidth
+
+        sky.main:setWidth(mainWidth)
+        sky.main:setImageClip({ x = position, y = 0, width = mainWidth, height = 31 })
+        sky.main:setVisible(mainWidth > 0)
+        sky.secondary:setWidth(secondaryWidth)
+        sky.secondary:setImageClip({ x = 0, y = 0, width = secondaryWidth, height = 31 })
+        sky.secondary:setVisible(secondaryWidth > 0)
+    end
+    update()
+    event = cycleEvent(update, 5000)
+end
+
 function SelectWindow(type, isBackButtonPress)
+    Cyclopedia.requestBalances()
     if previousType then
         local previousWindow = windowTypes[previousType]
         previousWindow.obj:enable()
         previousWindow.obj:setOn(false)
+        previousWindow.obj.refreshTab()
         if not isBackButtonPress then
             table.insert(tabStack, previousType)
             controllerCyclopedia.ui.BackButton:setEnabled(true)
@@ -440,6 +536,7 @@ function SelectWindow(type, isBackButtonPress)
     if window then
         window.obj:setOn(true)
         window.obj:disable()
+        window.obj.refreshTab()
         previousType = type
         if window.func then
             window.func(contentContainer)
@@ -467,9 +564,15 @@ function Cyclopedia.onResourcesBalanceChange()
     end
 
     controllerCyclopedia.ui.GoldBase.Value:setText(Cyclopedia.formatGold(player:getTotalMoney()))
+    if Cyclopedia.updateHouseBalance then
+        Cyclopedia.updateHouseBalance()
+    end
+    if Cyclopedia.updateBossSlotPrices then
+        Cyclopedia.updateBossSlotPrices()
+    end
 
     local formatResourceBalance = function(resourceType, maxResourceType)
-        return string.format("%d/%d", player:getResourceBalance(resourceType),
+        return string.format("%d / %d", player:getResourceBalance(resourceType),
             player:getResourceBalance(maxResourceType))
     end
 

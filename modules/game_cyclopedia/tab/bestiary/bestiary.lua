@@ -133,8 +133,9 @@ function showBestiary()
     controllerCyclopedia.ui.GoldBase:setVisible(true)
     controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(true)
     if g_game.getClientVersion() >= 1410 then
-        controllerCyclopedia.ui.CharmsBase1410:hide()
+        controllerCyclopedia.ui.CharmsBase1410:setVisible(true)
     end
+    Cyclopedia.onResourcesBalanceChange()
     
     Cyclopedia.initializeTrackerData()
     Cyclopedia.ensureStoredRaceIDsPopulated()
@@ -155,58 +156,31 @@ Cyclopedia.Bestiary.Stage = STAGES.CATEGORY
 Cyclopedia.Bestiary.DetailBackStage = STAGES.CATEGORY
 
 function Cyclopedia.SetBestiaryProgress(fit, firstBar, secondBar, thirdBar, killCount, firstGoal, secondGoal, thirdGoal)
-    local function calculateWidth(value, max)
-        return math.min(math.floor((value / max) * fit), fit)
-    end
-
-    local function setBarVisibility(bar, isVisible, width, isCompleted)
-        isVisible = isVisible and width > 0
-        bar:setVisible(isVisible)
-        if isVisible then
-            -- Use fill image only when bestiary is completed, otherwise use orange progress bar
-            if isCompleted then
-                bar:setImageRect({
-                    height = 12,
-                    x = 0,
-                    y = 0,
-                    width = width
-                })
-                bar:setImageSource("/game_cyclopedia/images/bestiary/fill")
-            else
-                -- For orange progress bar, set the widget width and use image as background
-                bar:setWidth(width)
-                bar:setImageSource("/game_cyclopedia/images/bestiary/progressbar-orange-small")
-                -- Clear any image rect to use the full image as background
-                bar:setImageRect({})
-            end
+    -- each segment fills between two goals; the golden gradient is the one of the reference
+    -- every segment turns green once the last goal is reached
+    local color = (thirdGoal > 0 and killCount >= thirdGoal) and "green" or "orange"
+    local function setSegment(bar, value, goal)
+        local width = goal > 0 and math.floor(math.max(0, math.min(value / goal, 1)) * fit) or 0
+        bar:setVisible(width > 0)
+        if width > 0 then
+            bar:setImageRect({})
+            bar:setImageSource("/game_cyclopedia/images/bestiary/progressbar-" .. color .. "-" ..
+                (bar:getHeight() > 12 and "large" or "small"))
+            bar:setWidth(width)
         end
     end
 
-    -- Check if bestiary is completed (reached final goal)
-    local isCompleted = killCount >= thirdGoal
-
-    local firstWidth = calculateWidth(math.min(killCount, firstGoal), firstGoal)
-    setBarVisibility(firstBar, killCount > 0, firstWidth, isCompleted)
-
-    local secondWidth = 0
-    if killCount > firstGoal then
-        secondWidth = calculateWidth(math.min(killCount - firstGoal, secondGoal - firstGoal), secondGoal - firstGoal)
-    end
-    setBarVisibility(secondBar, killCount > firstGoal, secondWidth, isCompleted)
-
-    local thirdWidth = 0
-    if killCount > secondGoal then
-        thirdWidth = calculateWidth(math.min(killCount - secondGoal, thirdGoal - secondGoal), thirdGoal - secondGoal)
-    end
-    setBarVisibility(thirdBar, killCount > secondGoal, thirdWidth, isCompleted)
+    setSegment(firstBar, killCount, firstGoal)
+    setSegment(secondBar, killCount - firstGoal, secondGoal - firstGoal)
+    setSegment(thirdBar, killCount - secondGoal, thirdGoal - secondGoal)
 end
 
 function Cyclopedia.SetBestiaryStars(value)
-    UI.ListBase.CreatureInfo.StarFill:setWidth(value * 9)
+    UI.ListBase.CreatureInfo.StarFill:setWidth(value * 11)
 end
 
 function Cyclopedia.SetBestiaryDiamonds(value)
-    UI.ListBase.CreatureInfo.DiamondFill:setWidth(value * 9)
+    UI.ListBase.CreatureInfo.DiamondFill:setWidth(value * 11)
 end
 
 function Cyclopedia.CreateCreatureItems(data)
@@ -283,7 +257,24 @@ function Cyclopedia.CreateCreatureItems(data)
                 end
             end
 
-            ItemsDatabase.setRarityItem(itemWidget, itemWidget:getItem())
+            if itemData.id > 0 then
+                local _, _, clip = ItemsDatabase.getClipAndImagePath(itemWidget:getItem())
+                itemWidget:setImageSource("/game_cyclopedia/images/bestiary/loot-frames")
+                itemWidget:setImageBorder(0)
+                itemWidget:setImageClip({ x = clip and clip.x / 32 * 34 or 0, y = 0, width = 34, height = 34 })
+
+                local name = itemData.name
+                if not name or name == "" then
+                    name = thing:getName()
+                    if name == "" then
+                        name = thing:getMarketData().name or ""
+                    end
+                end
+                if name ~= "" then
+                    local article = name:lower():match("^[aeiou]") and "an " or "a "
+                    itemWidget:setTooltip(article .. name)
+                end
+            end
 
             itemWidget.onMouseRelease = onAddLootClick
         end
@@ -299,9 +290,7 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
     }
 
     local raceData = g_things.getRaceData(data.id)
-    local formattedName = raceData.name:gsub("(%l)(%w*)", function(first, rest)
-        return first:upper() .. rest
-    end)
+    local formattedName = raceData.name:capitalizeWords()
 
     UI.ListBase.CreatureInfo:setText(formattedName)
     Cyclopedia.SetBestiaryDiamonds(occurence[data.ocorrence])
@@ -313,19 +302,19 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
         UI.ListBase.CreatureInfo.ProgressBack55, data.killCounter, data.thirdDifficulty, data.secondUnlock,
         data.lastProgressKillCount)
 
-    UI.ListBase.CreatureInfo.ProgressValue:setText(data.killCounter)
+    UI.ListBase.CreatureInfo.ProgressValue:setText(comma_value(data.killCounter))
 
     local fullText = ""
     if data.killCounter >= data.lastProgressKillCount then
-        fullText = "(fully unlocked)"
+        fullText = " (fully unlocked)"
     end
 
-    UI.ListBase.CreatureInfo.ProgressBorder1:setTooltip(string.format(" %d / %d %s", data.killCounter,
-        data.thirdDifficulty, fullText))
-    UI.ListBase.CreatureInfo.ProgressBorder2:setTooltip(string.format(" %d / %d %s", data.killCounter,
-        data.secondUnlock, fullText))
-    UI.ListBase.CreatureInfo.ProgressBorder3:setTooltip(string.format(" %d / %d %s", data.killCounter,
-        data.lastProgressKillCount, fullText))
+    UI.ListBase.CreatureInfo.ProgressBorder1:setTooltip(string.format("%s / %s%s", comma_value(data.killCounter),
+        comma_value(data.thirdDifficulty), fullText))
+    UI.ListBase.CreatureInfo.ProgressBorder2:setTooltip(string.format("%s / %s%s", comma_value(data.killCounter),
+        comma_value(data.secondUnlock), fullText))
+    UI.ListBase.CreatureInfo.ProgressBorder3:setTooltip(string.format("%s / %s%s", comma_value(data.killCounter),
+        comma_value(data.lastProgressKillCount), fullText))
     UI.ListBase.CreatureInfo.LeftBase.TrackCheck.raceId = data.id
     UI.ListBase.CreatureInfo.LeftBase.TrackCheck.trackerData = {
         data.id,
@@ -343,6 +332,37 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
         UI.ListBase.CreatureInfo.LeftBase.TrackCheck:disable()
     end ]]
 
+    local info = UI.ListBase.CreatureInfo
+    local reasons = {
+        CharmMajor = data.currentLevel >= 4 and "No Major Charms usable" or "Bestiary Stage 3 needed",
+        CharmMinor = "No Minor Charms usable"
+    }
+    local slotNames = { CharmMajor = "Major Charm Slot", CharmMinor = "Minor Charm Slot" }
+    local assigned = Cyclopedia.getAssignedCharms(data.id)
+    info.CharmCombo:clearOptions()
+    for id, reason in pairs(reasons) do
+        local charm = assigned[id]
+        local slot = info[id]
+        slot:setOn(false)
+        slot.Icon:setVisible(charm ~= nil)
+        slot.Grade:setVisible(charm ~= nil and charm.tier > 0)
+        if charm then
+            slot.Icon:setImageClip({ x = charm.id * 32, y = 0, width = 32, height = 32 })
+            if charm.tier > 0 then
+                slot.Grade:setImageSource("/game_cyclopedia/images/charms/border/backdrop_charmgrade" ..
+                    math.min(charm.tier, 3))
+            end
+        end
+        slot:setTooltip(charm and charm.tooltip or slotNames[id])
+        slot.onClick = function()
+            info.CharmMajor:setOn(false)
+            info.CharmMinor:setOn(false)
+            slot:setOn(true)
+            info.CharmCombo:clearOptions()
+            info.CharmCombo:addOption(charm and charm.name or reason)
+        end
+    end
+
     Cyclopedia.ensureStoredRaceIDsPopulated()
 
     if table.find(storedRaceIDs, data.id) then
@@ -352,8 +372,8 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
     end
 
     if data.currentLevel > 1 then
-        UI.ListBase.CreatureInfo.Value1:setText(data.maxHealth)
-        UI.ListBase.CreatureInfo.Value2:setText(data.experience)
+        UI.ListBase.CreatureInfo.Value1:setText(comma_value(data.maxHealth))
+        UI.ListBase.CreatureInfo.Value2:setText(comma_value(data.experience))
         UI.ListBase.CreatureInfo.Value3:setText(data.speed)
         UI.ListBase.CreatureInfo.Value4:setText(data.armor)
         UI.ListBase.CreatureInfo.Value5:setText(data.mitigation .. "%")
@@ -367,27 +387,37 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
         UI.ListBase.CreatureInfo.BonusValue:setText("?")
     end
 
-    if data.attackMode == 1 then
-        local rect = {
-            height = 9,
-            x = 18,
-            y = 0,
-            width = 18
-        }
+    -- attack type icons: 0 melee, 1 ranged (both followed by the magic orb), 2 does not attack
+    local icons = "/game_cyclopedia/images/bestiary/icons/monster-icon-"
+    local attackIcons = { [0] = "melee", [1] = "ranged", [2] = "noattack" }
+    local attack = data.currentLevel > 1 and attackIcons[data.attackMode] or nil
+    UI.ListBase.CreatureInfo.SubTextLabel:setVisible(attack ~= nil)
+    UI.ListBase.CreatureInfo.SpellIcon:setVisible(attack ~= nil and attack ~= "noattack")
+    if attack then
+        UI.ListBase.CreatureInfo.SubTextLabel:setImageSource(icons .. attack)
+    end
 
-        UI.ListBase.CreatureInfo.SubTextLabel:setImageSource("/images/icons/icons-skills")
-        UI.ListBase.CreatureInfo.SubTextLabel:setImageClip(rect)
-        UI.ListBase.CreatureInfo.SubTextLabel:setSize("18 9")
-    else
-        local rect = {
-            height = 9,
-            x = 0,
-            y = 0,
-            width = 18
-        }
-        UI.ListBase.CreatureInfo.SubTextLabel:setImageSource("/images/icons/icons-skills")
-        UI.ListBase.CreatureInfo.SubTextLabel:setImageClip(rect)
-        UI.ListBase.CreatureInfo.SubTextLabel:setSize("18 9")
+    local difficulties = { [0] = "Harmless", "Trivial", "Easy", "Medium", "Hard", "Challenging" }
+    local occurrences = { "Common", "Uncommon", "Rare", "Very Rare" }
+    local attackTooltips = {
+        melee = "Creature attacks in melee range",
+        ranged = "Creature attacks from a distance",
+        noattack = "Creature does not attack"
+    }
+    local function setInfoTooltip(text, ...)
+        for _, id in ipairs({ ... }) do
+            local widget = UI.ListBase.CreatureInfo[id]
+            widget:setPhantom(false)
+            widget:setTooltip(text)
+        end
+    end
+    setInfoTooltip("Difficulty: " .. (difficulties[data.difficulty] or "?"), "StarBase", "StarFill")
+    setInfoTooltip("Occurrence: " .. (occurrences[occurence[data.ocorrence]] or "?"), "DiamondBase", "DiamondFill")
+    setInfoTooltip(attackTooltips[attack] or "", "SubTextLabel")
+    setInfoTooltip("Creature casts spells or uses spells", "SpellIcon")
+    setInfoTooltip("Charm Points (if fully unlocked)", "BonusIcon", "BonusValue")
+    for i, text in ipairs({ "Hit Points", "Experience", "Speed", "Armor", "Mitigation" }) do
+        setInfoTooltip(text, "Icon" .. i, "Value" .. i)
     end
 
     local resists = {"PhysicalProgress", "FireProgress", "EarthProgress", "EnergyProgress", "IceProgress",
@@ -463,10 +493,9 @@ end
 
 function Cyclopedia.CreateBestiaryCategoryItem(Data)
     local widget = g_ui.createWidget("BestiaryCategory", UI.ListBase.CategoryList)
-    widget:setText(Data.name)
+    widget:setText(#Data.name > 15 and Data.name:sub(1, 14) .. "..." or Data.name)
     widget.ClassIcon:setImageSource("/game_cyclopedia/images/bestiary/creatures/" .. Data.name:lower():gsub(" ", "_"))
     widget.Category = Data.name
-    widget:setColor("#C0C0C0")
     widget.TotalValue:setText(string.format("Total: %d", Data.amount))
     widget.KnownValue:setText(string.format("Known: %d", Data.know))
 
@@ -593,22 +622,18 @@ end
 function Cyclopedia.CreateBestiaryCreaturesItem(data)
     local raceData = g_things.getRaceData(data.id)
 
-    local function verify(name)
-        if #name > 18 then
-            return name:sub(1, 15) .. "..."
-        else
-            return name
-        end
-    end
-
     local widget = g_ui.createWidget("BestiaryCreature", UI.ListBase.CreatureList)
     widget:setId(data.id)
 
-    local formattedName = raceData.name:gsub("(%l)(%w*)", function(first, rest)
-        return first:upper() .. rest
-    end)
+    local formattedName = raceData.name:capitalizeWords()
 
-    widget.Name:setText(verify(formattedName))
+    -- cut by width, as the card only has room for about 119px of title
+    widget.Name:setText(formattedName)
+    local length = #formattedName
+    while widget.Name:getTextSize().width > 119 and length > 1 do
+        length = length - 1
+        widget.Name:setText(formattedName:sub(1, length) .. "...")
+    end
     widget.Sprite:setOutfit(raceData.outfit)
     widget.Sprite:getCreature():setStaticWalking(1000)
 
@@ -665,7 +690,19 @@ function Cyclopedia.loadBestiaryCreature(page, search)
     end
 end
 
-function Cyclopedia.loadBestiaryCategories(data)
+function Cyclopedia.loadBestiaryCategories(raceList)
+    -- the server sends every race it knows: one without any monster comes with no name. The list is
+    -- shown in alphabetical order, as in the reference
+    local data = {}
+    for _, race in ipairs(raceList) do
+        if race.bestClass and race.bestClass ~= "" and race.count > 0 then
+            data[#data + 1] = race
+        end
+    end
+    table.sort(data, function(a, b)
+        return a.bestClass:lower() < b.bestClass:lower()
+    end)
+
     Cyclopedia.Bestiary.Categories = {}
     Cyclopedia.Bestiary.Page = 1
 
@@ -970,6 +1007,62 @@ function Cyclopedia.setBarPercent(widget, percent)
     widget.killsBar:setPercent(percent)
 end
 
+-- visible size of each tracked outfit, measured once
+local trackerCreatureSizes = {}
+
+-- the widget shows a 64px canvas: a 32px creature needs a widget twice the 16px icon box
+local function applyTrackerCreatureSize(uiCreature, size)
+    local box = math.floor(16 * 64 / math.max(32, math.min(size, 64)))
+    uiCreature:setSize({ width = box, height = box })
+    uiCreature:setMarginLeft(8 - math.floor(box / 2))
+    uiCreature:setMarginTop(8 - math.floor(box / 2))
+end
+
+function Cyclopedia.fitTrackerCreature(uiCreature, outfit, tries)
+    local key = outfit.type or 0
+    if trackerCreatureSizes[key] then
+        applyTrackerCreatureSize(uiCreature, trackerCreatureSizes[key])
+        return
+    end
+
+    applyTrackerCreatureSize(uiCreature, 32)
+    -- measure only after the creature has been drawn, so its texture is already loaded: asked
+    -- earlier, getExactSize() starts an asynchronous load and answers 32 for every creature.
+    -- A separate Creature is measured because the answer is kept by the instance.
+    scheduleEvent(function()
+        if uiCreature:isDestroyed() then
+            return
+        end
+        if not uiCreature:isVisible() then
+            if (tries or 0) < 20 then
+                Cyclopedia.fitTrackerCreature(uiCreature, outfit, (tries or 0) + 1)
+            end
+            return
+        end
+        local probe = Creature.create()
+        probe:setOutfit(outfit)
+        trackerCreatureSizes[key] = probe:getExactSize()
+        applyTrackerCreatureSize(uiCreature, trackerCreatureSizes[key])
+    end, 200)
+end
+
+-- hand cursor over the clickable parts of a tracker entry
+local function setTrackerHandCursor(widget)
+    local pushed = false
+    local function set(hovered)
+        if hovered and not pushed then
+            g_mouse.pushCursor('pointerbutton')
+            pushed = true
+        elseif not hovered and pushed then
+            g_mouse.popCursor('pointerbutton')
+            pushed = false
+        end
+    end
+    widget.onHoverChange = function(_, hovered) set(hovered) end
+    -- the list is rebuilt on every kill: do not leave the hand behind
+    widget.onDestroy = function() set(false) end
+end
+
 function Cyclopedia.onParseCyclopediaTracker(trackerType, data)
     if not data then
         return
@@ -1020,19 +1113,21 @@ function Cyclopedia.onParseCyclopediaTracker(trackerType, data)
         widget:setId(raceId)
         widget.trackerType = trackerType
         widget.creature:setOutfit(raceData.outfit)
-        local killsText = kills .. "/" .. maxKills
-        widget.kills:setText(killsText)
+        Cyclopedia.fitTrackerCreature(widget.creature, raceData.outfit)
+        widget.kills:setText(comma_value(kills))
+        widget.kills:setTooltip(kills .. " / " .. maxKills)
 
-        local maxLen = math.max(11, 18 - string.len(killsText))
-        widget.label:setTextOverflowLength(maxLen)
-        widget.label:setText(name)
+        widget.label:setTextOverflowLength(18)
+        widget.label:setText(name:capitalizeWords())
 
         bindTrackerWidgetClicks(widget.creature, widget)
         bindTrackerWidgetClicks(widget.spacer, widget)
         bindTrackerWidgetClicks(widget.label, widget)
         bindTrackerWidgetClicks(widget.kills, widget)
+        setTrackerHandCursor(widget.spacer)
+        setTrackerHandCursor(widget.label)
 
-        Cyclopedia.SetBestiaryProgress(54,widget.killsBar2, widget.ProgressBack33, widget.ProgressBack55, kills, uno, dos, maxKills)
+        Cyclopedia.SetBestiaryProgress(49, widget.killsBar2, widget.ProgressBack33, widget.ProgressBack55, kills, uno, dos, maxKills)
     end
 end
 

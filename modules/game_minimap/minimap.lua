@@ -43,6 +43,11 @@ end
 mapController = Controller:new()
 mapController:setUI('minimap', modules.game_interface.getMainRightPanel())
 
+-- game time shown by the compass rose (also used by the Cyclopedia)
+function getDayTime()
+    return currentDayTime
+end
+
 function onChangeWorldTime(hour, minute)
 --[[ 
 

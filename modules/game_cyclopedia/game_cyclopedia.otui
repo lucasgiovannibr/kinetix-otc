@@ -1,7 +1,40 @@
+// top tabs: icon only, or pressed with the page name when selected
+CyclopediaTab < UIButton
+  // width on its own: the base must declare what $on overrides, or closing the tab keeps 200px
+  width: 34
+  height: 34
+  image-source: /game_cyclopedia/images/tabs/button-9grid-idle
+  image-border: 3
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-offset: 12 0
+
+  $!on:
+    text:
+
+  $pressed !on:
+    image-source: /game_cyclopedia/images/tabs/button-9grid-pressed
+
+  $on:
+    width: 200
+    image-source: /game_cyclopedia/images/tabs/button-9grid-pressed
+
+  UIWidget
+    id: icon
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 1
+    size: 32 32
+    phantom: true
 
 MainWindow
-  size: 700 560
+  // size and top padding of the reference: tabs 28px below the top of a 536px window
+  size: 700 536
+  padding-top: 28
   !text: tr('Cyclopedia')
+  font: Verdana Bold-11px
+  color: #909090
+  text-offset: 0 0
   visible: false
   @onEscape: toggle()
 
@@ -20,205 +53,70 @@ MainWindow
     border-width-right: 1
     border-color-right: #747474
 
-    UIButton
+    CyclopediaTab
       id: items
       anchors.top: parent.top
       anchors.left: parent.left
+      margin-top: 1
       margin-left: 1
-      size: 668 36
       @onClick: SelectWindow("items")
 
-      $on:
-        size: 150 34
-        image-clip: 0 0 150 34
-        image-source: /images/game/cyclopedia/items_on
-
-      $!on:
-        size: 34 34
-        image-clip: 0 0 34 34
-        image-source: /images/game/cyclopedia/items_off
-
-      $pressed:
-        size: 34 34
-        image-clip: 0 34 34 34
-        image-source: /images/game/cyclopedia/items_off
-
-    UIButton
+    CyclopediaTab
       id: bestiary
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 1
       @onClick: SelectWindow("bestiary")
 
-      $on:
-        size: 150 34
-        image-clip: 0 0 150 34
-        image-source: /images/game/cyclopedia/bestiary_on
-
-      $!on:
-        size: 34 34
-        image-clip: 0 0 34 34
-        image-source: /images/game/cyclopedia/bestiary_off
-
-      $pressed:
-        size: 34 34
-        image-clip: 0 34 34 34
-        image-source: /images/game/cyclopedia/bestiary_off
-
-    UIButton
+    CyclopediaTab
       id: charms
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 1
       @onClick: SelectWindow("charms")
 
-      $on:
-        size: 150 34
-        image-clip: 0 0 150 34
-        image-source: /images/game/cyclopedia/charms_on
-
-      $!on:
-        size: 34 34
-        image-clip: 0 0 34 34
-        image-source: /images/game/cyclopedia/charms_off
-
-      $pressed:
-        size: 34 34
-        image-clip: 0 34 34 34
-        image-source: /images/game/cyclopedia/charms_off
-
-    UIButton
+    CyclopediaTab
       id: map
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 1
       @onClick: SelectWindow("map")
 
-      $on:
-        size: 150 34
-        image-clip: 0 0 150 34
-        image-source: /images/game/cyclopedia/map_on
-
-      $!on:
-        size: 34 34
-        image-clip: 0 0 34 34
-        image-source: /images/game/cyclopedia/map_off
-
-      $pressed:
-        size: 34 34
-        image-clip: 0 34 34 34
-        image-source: /images/game/cyclopedia/map_off
-
-    UIButton
+    CyclopediaTab
       id: houses
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 1
       @onClick: SelectWindow("houses")
 
-      $on:
-        size: 150 34
-        image-clip: 0 0 150 34
-        image-source: /images/game/cyclopedia/houses_on
-
-      $!on:
-        size: 34 34
-        image-clip: 0 0 34 34
-        image-source: /images/game/cyclopedia/houses_off
-
-      $pressed:
-        size: 34 34
-        image-clip: 0 34 34 34
-        image-source: /images/game/cyclopedia/houses_off
-
-    UIButton
+    CyclopediaTab
       id: character
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 1
       @onClick: SelectWindow("character")
 
-      $on:
-        size: 150 34
-        image-clip: 0 0 150 34
-        image-source: /images/game/cyclopedia/character_on
-
-      $!on:
-        size: 34 34
-        image-clip: 0 0 34 34
-        image-source: /images/game/cyclopedia/character_off
-
-      $pressed:
-        size: 34 34
-        image-clip: 0 34 34 34
-        image-source: /images/game/cyclopedia/character_off
-
-    UIButton
+    CyclopediaTab
       id: bosstiary
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 1
       @onClick: SelectWindow("bosstiary")
 
-      $on:
-        size: 150 34
-        image-clip: 0 0 150 34
-        image-source: /images/game/cyclopedia/bosstiary_on
-
-      $!on:
-        size: 34 34
-        image-clip: 0 0 34 34
-        image-source: /images/game/cyclopedia/bosstiary_off
-
-      $pressed:
-        size: 34 34
-        image-clip: 0 34 34 34
-        image-source: /images/game/cyclopedia/bosstiary_off
-
-    UIButton
+    CyclopediaTab
       id: bossSlot
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 1
       @onClick: SelectWindow("bossSlot")
 
-      $on:
-        size: 150 34
-        image-clip: 0 0 150 34
-        image-source: /images/game/cyclopedia/bossSlot_on
-
-      $!on:
-        size: 34 34
-        image-clip: 0 0 34 34
-        image-source: /images/game/cyclopedia/bossSlot_off
-
-      $pressed:
-        size: 34 34
-        image-clip: 0 34 34 34
-        image-source: /images/game/cyclopedia/bossSlot_off
-
-    UIButton
+    CyclopediaTab
       id: magicalArchives
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 1
       @onClick: SelectWindow("magicalArchives")
 
-      $on:
-        size: 150 34
-        image-clip: 0 0 150 34
-        image-source: /images/game/cyclopedia/magical_on
-
-      $!on:
-        size: 34 34
-        image-clip: 0 0 34 34
-        image-source: /images/game/cyclopedia/magical_off
-
-      $pressed:
-        size: 34 34
-        image-clip: 0 34 34 34
-        image-source: /images/game/cyclopedia/magical_off
-        
   UIWidget
     id: contentContainer
     anchors.top: prev.bottom
@@ -230,24 +128,24 @@ MainWindow
 
   Button
     id: CloseButton
-    size: 40 20
+    size: 43 20
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    !text: tr('Close')
+    text: Close
     //font: verdana-bold-8px-antialiased
-    text-offset: 0 -1
-    color: #C0C0C0
+    text-offset: 0 2
+    color: #f4f4f4
     @onClick: toggle()
   Button
     id: BackButton
-    size: 40 20
+    size: 43 20
     anchors.bottom: parent.bottom
     anchors.right: CloseButton.left
-    margin-right: 10
+    margin-right: 5
     !text: tr('Back')
     //font: verdana-bold-8px-antialiased
-    text-offset: 0 -1
-    color: #C0C0C0
+    text-offset: 0 2
+    color: #f4f4f4
     enabled: false
     @onClick: toggleBack()
   HorizontalSeparator
@@ -260,9 +158,14 @@ MainWindow
     id: GoldBase
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    image-source: /images/ui/item
-    image-border: 10
-    size: 131 20
+    image-source: /images/ui/backdrop-dark-grey
+    image-repeated: true
+    size: 130 20
+    border-width: 1
+    border-color-top: #161616
+    border-color-left: #161616
+    border-color-right: #747474
+    border-color-bottom: #747474
     UIWidget
       id: Icon
       anchors.right: parent.right
@@ -276,15 +179,21 @@ MainWindow
       margin-right: 4
       !text: tr('0')
       text-auto-resize: true
-      color: #BDBDBD
+      font: Verdana Bold-11px
+      color: #c0c0c0
   UIWidget
     id: CharmsBase
     anchors.bottom: parent.bottom
     anchors.left: GoldBase.right
     margin-left: 5
-    image-source: /images/ui/item
-    image-border: 10
-    size: 100 20
+    image-source: /images/ui/backdrop-dark-grey
+    image-repeated: true
+    size: 130 20
+    border-width: 1
+    border-color-top: #161616
+    border-color-left: #161616
+    border-color-right: #747474
+    border-color-bottom: #747474
     UIWidget
       id: Icon
       anchors.right: parent.right
@@ -298,7 +207,8 @@ MainWindow
       margin-right: 4
       !text: tr('0')
       text-auto-resize: true
-      color: #BDBDBD
+      font: Verdana Bold-11px
+      color: #c0c0c0
 
   UIWidget
     id: CharmsBase1410
@@ -306,9 +216,14 @@ MainWindow
     anchors.bottom: parent.bottom
     anchors.left: prev.right
     margin-left: 5
-    image-source: /images/ui/item
-    image-border: 10
-    size: 100 20
+    image-source: /images/ui/backdrop-dark-grey
+    image-repeated: true
+    size: 130 20
+    border-width: 1
+    border-color-top: #161616
+    border-color-left: #161616
+    border-color-right: #747474
+    border-color-bottom: #747474
     !tooltip: tr("Minor Charm echoes\nEarned by unlocking or upgrading major charm and promotion your character")
     UIWidget
       id: Icon
@@ -323,15 +238,13 @@ MainWindow
       margin-right: 4
       !text: tr('0 / 0')
       text-auto-resize: true
-      color: #BDBDBD
-  Button
+      font: Verdana Bold-11px
+      color: #c0c0c0
+  QtButton
     id: BestiaryTrackerButton
-    size: 90 20
+    size: 86 20
     anchors.bottom: parent.bottom
     anchors.left: prev.right
     margin-left: 5
     !text: tr('Bestiary Tracker')
-    font: small-9px
     @onClick: modules.game_cyclopedia.Cyclopedia.toggleBestiaryTracker()
-    text-offset: 0 -1
-    color: #C0C0C0

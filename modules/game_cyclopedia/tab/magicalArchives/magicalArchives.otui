@@ -1,139 +1,343 @@
-ArchiveSpellLabel < UIWidget
-  font: verdana-11px-antialised
-  height: 20
-  text-align: left
-  text-offset: 5 3
-  color: #C0C0C0
-  background-color: alpha
-  focusable: true
-  phantom: false
-
-  $focus:
-    background-color: #ffffff22
-    color: #F6F6F6
-
-  $hover !focus:
-    background-color: #ffffff11
-
-ArchiveDetailRow < Panel
-  height: 18
-
-  Label
-    id: caption
-    anchors.left: parent.left
-    anchors.top: parent.top
-    width: 110
-    font: verdana-11px-antialised
-    color: #909090
-
-  Label
-    id: value
-    anchors.left: caption.right
-    anchors.right: parent.right
-    anchors.top: parent.top
-    font: verdana-11px-antialised
-    color: #C0C0C0
-
 UIWidget
   id: Cat5
   anchors.fill: parent
-  visible: false
-  UIWidget
-    id: InformationBase
+
+  ArchivePanel
+    id: selectSpell
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    margin-bottom: 8
-    margin-top: 10
-    width: 180
-    MiniPanel
-      id: selectSpell
-      anchors.fill: parent
-      image-border: 10
-      padding-right: 16
-      margin-bottom: 25
-      !text: tr('Select Spell')
-      layout:
-        type: verticalBox
-        spacing: 6
+    margin-top: 0
+    margin-left: 0
+    width: 169
+    height: 415
+    !text: tr('Select Spell')
 
-      ComboBox
-        id: VocationFilter
-      TextListQuestLog
-        id: SpellListBase
-        height: 330
-      TextEditQuestLog
-        id: SearchBase
+    UIButton
+      id: filterButton
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 22
+      margin-left: 5
+      width: 160
+      height: 20
+      image-source: /images/ui/combobox_new
+      image-border: 2
+      image-border-right: 22
+      image-clip: 0 0 91 20
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      text-offset: -10 0
+      !text: tr('Filter')
 
-  MiniPanel
-    id: spellAndRune
-    text: Spell / Rune Information
-    anchors.top: InformationBase.top
-    anchors.left: InformationBase.right
-    anchors.right: parent.right
-    anchors.bottom: InformationBase.bottom
-    margin-left: 10
-    margin-bottom: 25
+      $pressed:
+        image-clip: 0 20 91 20
 
-    Label
-      id: PlaceholderLabel
-      anchors.centerIn: parent
-      text: select a spell to view detailed information.
+    ArchiveFrame
+      id: listFrame
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 45
+      margin-left: 5
+      width: 160
+      height: 339
 
-    Panel
-      id: DetailPanel
-      anchors.fill: parent
-      visible: false
-      padding: 12
+      TextList
+        id: spellList
+        anchors.fill: parent
+        margin: 1
+        padding: 0
+        border-width: 0
+        // the window texture shows through
+        background-color: alpha
+        vertical-scrollbar: spellScrollBar
+        auto-focus: none
+
+      VerticalQtScrollBar
+        id: spellScrollBar
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        step: 22
+        pixels-scroll: true
+
+    TextEdit
+      id: search
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 389
+      margin-left: 5
+      width: 160
+      height: 20
+      font: Verdana Bold-11px
+      placeholder: Type to search
+      placeholder-color: #707070
+      placeholder-font: Verdana Bold-11px
+      padding-left: 5
+
+      UIButton
+        id: searchClear
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 1
+        size: 18 18
+        image-source: /images/ui/buttons/button-clear-18x18-up
+        $pressed:
+          image-source: /images/ui/buttons/button-clear-18x18-down
+
+  ArchivePanel
+    id: information
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 0
+    margin-left: 175
+    width: 493
+    height: 415
+    !text: tr('Spell/Rune Information')
+
+    ArchiveRaisedFrame
+      id: header
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 22
+      margin-left: 5
+      width: 483
+      height: 44
 
       UIWidget
-        id: SpellIcon
+        id: icon
         anchors.top: parent.top
         anchors.left: parent.left
-        size: 32 32
+        margin-top: 5
+        margin-left: 5
+        width: 32
+        height: 32
 
-      Label
-        id: NameLabel
+      ArchiveText
+        id: name
         anchors.top: parent.top
-        anchors.left: SpellIcon.right
-        anchors.right: parent.right
-        margin-left: 10
-        margin-top: 1
-        font: Verdana Bold-11px
-        color: #F6F6F6
+        anchors.left: parent.left
+        margin-top: 9
+        margin-left: 43
+        width: 320
+        color: #c0c0c0
 
-      Label
-        id: FormulaLabel
-        anchors.top: NameLabel.bottom
-        anchors.left: SpellIcon.right
-        anchors.right: parent.right
-        margin-left: 10
-        margin-top: 3
-        font: verdana-11px-antialised
-        color: #C0C0C0
+      ArchiveText
+        id: words
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 22
+        margin-left: 43
+        width: 320
 
       Panel
-        id: DetailRows
-        anchors.top: SpellIcon.bottom
-        anchors.left: parent.left
+        id: vocations
+        anchors.top: parent.top
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        margin-top: 16
-        layout:
-          type: verticalBox
-          spacing: 4
+        margin-top: 9
+        margin-right: 5
+        height: 12
+        width: 90
 
-        ArchiveDetailRow
-          id: RowVocation
-        ArchiveDetailRow
-          id: RowGroup
-        ArchiveDetailRow
-          id: RowType
-        ArchiveDetailRow
-          id: RowCooldown
-        ArchiveDetailRow
-          id: RowLevel
-        ArchiveDetailRow
-          id: RowMana
-        ArchiveDetailRow
-          id: RowPremium
+      ArchiveText
+        id: level
+        anchors.top: parent.top
+        anchors.right: parent.right
+        margin-top: 24
+        margin-right: 6
+        width: 100
+        text-align: right
+
+    ArchiveRaisedFrame
+      id: body
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 71
+      margin-left: 5
+      width: 483
+      height: 339
+
+    ArchiveDarkFrame
+      id: tabs
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 73
+      margin-left: 7
+      width: 479
+      height: 38
+
+      ArchiveTab
+        id: combatTab
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 1
+        margin-left: 1
+        !text: tr('Combat Stats')
+
+      ArchiveTab
+        id: additionalTab
+        anchors.top: parent.top
+        anchors.left: combatTab.right
+        margin-top: 1
+        !text: tr('Additional')
+
+      ArchiveTab
+        id: runeTab
+        width: 160
+        anchors.top: parent.top
+        anchors.left: additionalTab.right
+        margin-top: 1
+        !text: tr('Rune Spell')
+
+    Panel
+      id: combatPage
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 121
+      margin-left: 12
+      width: 469
+      height: 282
+
+      ArchiveColumn
+        id: leftNames
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 0
+        margin-left: 0
+
+      ArchiveColumn
+        id: leftValues
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 0
+        margin-left: 117
+
+      ArchiveColumn
+        id: rightNames
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 0
+        margin-left: 234
+
+      ArchiveColumn
+        id: rightValues
+        width: 118
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 0
+        margin-left: 351
+
+      // animated preview of the spell (preview.lua)
+      ArchiveFrame
+        id: area
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 83
+        margin-left: 0
+        width: 469
+        height: 199
+
+    Panel
+      id: additionalPage
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 121
+      margin-left: 12
+      width: 469
+      height: 282
+      visible: false
+
+      ArchiveFrame
+        id: sourceCaption
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 0
+        margin-left: 0
+        width: 80
+        height: 23
+
+        ArchiveText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 6
+          width: 70
+          !text: tr('Source')
+
+      ArchiveFrame
+        id: sourceValue
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 0
+        margin-left: 81
+        width: 387
+        height: 23
+
+        ArchiveText
+          id: text
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 6
+
+      ArchiveFrame
+        id: descriptionFrame
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 29
+        margin-left: 0
+        width: 469
+        height: 253
+
+        ScrollablePanel
+          id: descriptionScroll
+          anchors.fill: parent
+          margin: 1
+          padding: 5
+          padding-right: 18
+          vertical-scrollbar: descriptionScrollBar
+          layout:
+            type: verticalBox
+
+          ArchiveText
+            id: description
+            text-wrap: true
+            text-auto-resize: true
+
+        VerticalQtScrollBar
+          id: descriptionScrollBar
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          anchors.right: parent.right
+          step: 13
+          pixels-scroll: true
+
+    Panel
+      id: runePage
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 121
+      margin-left: 12
+      width: 469
+      height: 282
+      visible: false
+
+      ArchiveColumn
+        id: runeNames
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 0
+        margin-left: 0
+
+      ArchiveColumn
+        id: runeValues
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 0
+        margin-left: 117
+        width: 351
+
+  QtButton
+    id: assignButton
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    size: 168 20
+    !text: tr('Assign Spell to Action Bar')

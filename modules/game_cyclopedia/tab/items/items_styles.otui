@@ -1,0 +1,122 @@
+// Cyclopedia "Items"; positions measured from the reference, relative to contentContainer
+ItemsText < Label
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-auto-resize: true
+
+// framed list background
+ItemsFrame < UIWidget
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+  background-color: #404040
+
+ItemsFilterButton < fakeCheckBox
+  font: cipsoftFont
+  text-align: center
+  color: #dfdfdf
+  image-color: #dfdfdf
+  checkable: true
+
+  $checked:
+    image-clip: 0 46 22 23
+    text-offset: 1 1
+
+  $!checked:
+    image-clip: 0 0 22 23
+    text-offset: 0 0
+
+  $disabled:
+    color: #a0a0a0
+    opacity: 1
+
+// dark field of a gold value
+ItemsGoldField < UIWidget
+  size: 104 20
+  image-source: /images/ui/backdrop-dark-grey
+  image-repeated: true
+  border-width: 1
+  border-color-top: #161616
+  border-color-left: #161616
+  border-color-right: #747474
+  border-color-bottom: #747474
+
+  // 9-slice: the glow of the rarity keeps its thickness around the wide field
+  UIWidget
+    id: Rarity
+    anchors.fill: parent
+    margin: 0
+    image-border: 8
+    phantom: true
+
+  UIWidget
+    id: Icon
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 3
+    size: 9 9
+    image-source: /game_cyclopedia/images/icon-goldcoin
+    // only the coin explains itself, not the whole field
+    !tooltip: tr('Gold Coins')
+
+  Label
+    id: Value
+    anchors.right: Icon.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 1
+    phantom: true
+    font: Verdana Bold-11px
+    text: 0
+    text-auto-resize: true
+    color: #c0c0c0
+
+ItemsCheck < QtCheckBox
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-offset: 18 0
+  text-auto-resize: true
+
+ItemsRadio < CheckBoxCircle
+  height: 12
+  image-rect: 0 0 12 12
+  text-offset: 17 0
+  font: Verdana Bold-11px
+  color: #c0c0c0
+
+// "key: value" line of the details, the colon column is fixed
+ItemsDetailRow < UIWidget
+  height: 20
+
+  Label
+    id: key
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-top: 3
+    width: 153
+    height: 15
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: right
+
+  // long values wrap and the row grows with them (see addRow)
+  Label
+    id: value
+    anchors.left: key.right
+    anchors.top: parent.top
+    margin-top: 3
+    margin-left: 8
+    size: 266 15
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-wrap: true
+    text-align: topLeft
+
+// one NPC of "Sell To" and "Buy From"
+ItemsSaleRow < UIWidget
+  height: 28
+  font: Verdana Bold-11-px-lowspace
+  color: #c0c0c0
+  text-align: left
+  text-offset: 3 0
+  background-color: alpha
+  focusable: true
+

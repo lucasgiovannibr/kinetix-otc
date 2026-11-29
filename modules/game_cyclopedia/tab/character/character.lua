@@ -1211,6 +1211,10 @@ function Cyclopedia.characterButton(widget)
 end
 
 function Cyclopedia.loadCharacterBadges(showAccountInformation, playerOnline, playerPremium, loyaltyTitle, badgesVector)
+    -- the Social window also asks for the badges
+    if not UI or not UI.CharacterStats then
+        return
+    end
     UI.CharacterStats.ListBadge:destroyChildren()
 
     local playerOnlineStatus = "Offline"

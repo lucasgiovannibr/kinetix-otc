@@ -1,0 +1,1325 @@
+// Character tab for 1410+; positions measured on the reference, relative to the Cyclopedia
+// contentContainer. Older clients keep character.otui
+
+// ---- shared pieces ---------------------------------------------------------------------------------
+CharLabel < UILabel
+  height: 14
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  phantom: true
+  text-auto-resize: true
+
+// sunken column or box
+CharBox < UIWidget
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+
+CharTitledBox < UIWidget
+  image-source: /images/ui/t2pixel-up-frame-borderimage
+  image-border: 4
+  image-border-top: 17
+  font: Verdana Bold-11px
+  color: #909090
+  text-align: top
+  text-offset: 0 1
+
+// flat two tone lines (dark, then light)
+CharSeparator < UIWidget
+  height: 2
+  background-color: #272727
+  phantom: true
+
+  UIWidget
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 1
+    background-color: #737373
+    phantom: true
+
+CharColumnLine < UIWidget
+  width: 2
+  background-color: #272727
+  phantom: true
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    width: 1
+    background-color: #737373
+    phantom: true
+
+// thin black outline with a flat fill
+CharBar < UIProgressBar
+  height: 5
+  background-color: #c00000
+  background-border: 1
+  border-width: 1
+  border-color: #000000
+  phantom: false
+
+// raised frame of the filter boxes
+CharRaised < UIWidget
+  image-source: /images/ui/2pixel-up-frame-borderimage
+  image-border: 2
+
+// dark textured box, as the balances of the footer
+CharBackdrop < UIWidget
+  image-source: /images/ui/backdrop-dark-grey
+  image-repeated: true
+  border-width: 1
+  border-color-top: #161616
+  border-color-left: #161616
+  border-color-right: #747474
+  border-color-bottom: #747474
+
+// scrollable list with the bar inside its frame
+CharScroll < UIWidget
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+
+  ScrollablePanel
+    id: list
+    anchors.fill: parent
+    margin: 1 13 1 1
+    vertical-scrollbar: bar
+    layout:
+      type: verticalBox
+
+  VerticalQtScrollBar
+    id: bar
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 1 1 1 0
+    width: 12
+    step: 36
+    pixels-scroll: true
+
+CharTable < UIWidget
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+  background-color: #404040
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 1 13 0 1
+    height: 15
+    background-color: #363636
+    phantom: true
+
+  CharSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 15 13 0 1
+
+  UIWidget
+    id: Header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-right: 13
+    height: 17
+    phantom: true
+
+  ScrollablePanel
+    id: list
+    anchors.fill: parent
+    margin: 17 13 1 1
+    vertical-scrollbar: bar
+    layout:
+      type: verticalBox
+
+  VerticalQtScrollBar
+    id: bar
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 1 1 1 0
+    width: 12
+    step: 36
+    pixels-scroll: true
+
+// stat column of Offence, Defence and Misc., without a frame of its own
+CharColumn < UIWidget
+  ScrollablePanel
+    id: list
+    anchors.fill: parent
+    padding-top: 2
+    vertical-scrollbar: bar
+    layout:
+      type: verticalBox
+
+  VerticalQtScrollBar
+    id: bar
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    width: 12
+    step: 36
+    pixels-scroll: true
+
+CharRadio < CheckBoxCircle
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-offset: 15 -1
+  text-auto-resize: true
+
+CharCheck < CheckBox
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-offset: 15 -1
+  text-auto-resize: true
+
+CharSearch < TextEdit
+  height: 16
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+  background-color: #363636
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  padding: 0 3 1 3
+  placeholder: Type to search
+  placeholder-font: Verdana Bold-11px
+  placeholder-color: #6e706f
+
+CharCombo < ComboBox
+  height: 20
+  color: #c0c0c0
+  font: Verdana Bold-11px
+  text-align: center
+  text-offset: -10 0
+
+CharComboPopupMenu < ComboBoxPopupMenu
+CharComboPopupMenuButton < ComboBoxPopupMenuButton
+CharComboPopupScrollMenu < ComboBoxPopupScrollMenu
+CharComboPopupScrollMenuButton < ComboBoxPopupScrollMenuButton
+
+// ---- left menu ------------------------------------------------------------------------------------
+CharMenuGroup < UIWidget
+  width: 150
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+  padding: 1
+  layout:
+    type: verticalBox
+
+CharMenuButton < UIButton
+  height: 20
+  image-source: /game_cyclopedia/images/character/menu-button-up
+  image-border: 1
+  font: cipsoftFont
+  color: #ffffff
+  text-align: left
+  text-offset: 23 1
+
+  $pressed:
+    image-source: /game_cyclopedia/images/character/menu-button-down
+
+  $on:
+    image-source: /game_cyclopedia/images/character/menu-button-down
+    text-offset: 25 2
+
+  UIWidget
+    id: Icon
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 7
+    margin-top: 3
+    size: 13 13
+    phantom: true
+
+  UIWidget
+    id: Arrow
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    size: 7 7
+    phantom: true
+
+// ---- stat rows ------------------------------------------------------------------------------------
+// "name ........ value" of the stat columns
+CharStatRow < UIWidget
+  height: 18
+  phantom: true
+
+  CharLabel
+    id: Name
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 4
+    margin-top: 2
+
+  CharLabel
+    id: Value
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 10
+    margin-top: 2
+
+  UIWidget
+    id: Icon
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 4
+    margin-top: 6
+    size: 9 9
+    phantom: true
+
+// "  56 from Flat Bonus" lines under a stat
+CharSubRow < UIWidget
+  height: 18
+  phantom: true
+
+  CharLabel
+    id: Value
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 2
+    margin-left: 4
+    width: 78
+    text-auto-resize: false
+    text-align: right
+
+  CharLabel
+    id: Name
+    anchors.top: parent.top
+    anchors.left: Value.right
+    margin-top: 2
+    margin-left: 7
+
+// gap between two groups of a column
+CharLine < UIWidget
+  height: 5
+  phantom: true
+
+// label left, value right, with an optional bar below (Character Stats)
+CharMainRow < UIWidget
+  CharLabel
+    id: Name
+    anchors.left: parent.left
+    anchors.top: parent.top
+
+  CharLabel
+    id: Value
+    anchors.right: parent.right
+    anchors.top: parent.top
+
+  CharBar
+    id: Bar
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 1
+    margin-top: 14
+    visible: false
+
+CharSkillRow < UIWidget
+  height: 29
+
+  CharLabel
+    id: Name
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 4
+    margin-top: 1
+
+  CharLabel
+    id: Value
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 6
+    margin-top: 1
+
+  UIWidget
+    id: Icon
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 5
+    margin-top: 14
+    size: 9 9
+    image-source: /game_cyclopedia/images/character/icons-skills
+
+  CharBar
+    id: Bar
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 19
+    margin-right: 5
+    margin-top: 17
+    background-color: #00c000
+
+// "key: value" of the inspection
+CharDetailRow < UIWidget
+  height: 20
+
+  UILabel
+    id: Title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 4
+    size: 151 14
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: right
+
+  CharLabel
+    id: Value
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 4
+    margin-left: 158
+    width: 306
+    text-auto-resize: false
+    text-wrap: true
+    text-align: topLeft
+
+// ---- list entries -----------------------------------------------------------------------------------
+CharTableRow < UIWidget
+  height: 16
+  focusable: false
+
+CharCell < UILabel
+  height: 16
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-offset: 3 0
+  text-align: left
+  phantom: true
+
+CharItemRow < UIWidget
+  height: 36
+  background-color: #404040
+
+  CharColumnLine
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-left: 349
+
+  UIWidget
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 2
+    margin-top: 1
+    size: 34 34
+    image-source: /images/ui/item
+
+  UIItem
+    id: Item
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 3
+    margin-top: 2
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  CharCell
+    id: Name
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 38
+    margin-top: 11
+    width: 300
+
+  CharCell
+    id: Amount
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 348
+    margin-top: 11
+    width: 100
+
+CharItemCell < UIWidget
+  size: 36 36
+  image-source: /images/ui/item
+
+  UIItem
+    id: Item
+    anchors.centerIn: parent
+    size: 32 32
+    virtual: true
+    phantom: true
+
+  CharLabel
+    id: Amount
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-right: 3
+
+CharAppearance < UIWidget
+  image-source: /images/ui/1pixel-up-frame
+  image-border: 1
+
+  UICreature
+    id: Creature
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.top: parent.top
+    margin-top: 12
+    size: 64 64
+    phantom: true
+
+  CharLabel
+    id: Name
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.bottom: parent.bottom
+    margin-bottom: 18
+
+CharAchievement < CharTitledBox
+  text:
+  margin: 5 5 0 4
+
+  UIWidget
+    id: Stars
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 3
+    margin-left: 6
+    size: 48 11
+    layout:
+      type: horizontalBox
+
+  UIWidget
+    id: Header
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 1
+    height: 14
+    layout:
+      type: horizontalBox
+      fit-children: true
+
+  CharLabel
+    id: Date
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 1
+    margin-right: 6
+    color: #909090
+
+  CharLabel
+    id: Description
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 21
+    font: Verdana Bold-11-px-lowspace
+    margin-left: 9
+    width: 455
+    text-auto-resize: false
+    text-wrap: true
+    text-align: topLeft
+
+CharBadge < UIWidget
+  size: 64 64
+  image-source: /game_cyclopedia/images/character_icons/friend-badge-icons
+
+CharStoreSection < CharTitledBox
+  margin-left: 5
+  margin-right: 10
+  padding: 19 6 0 6
+  layout:
+    type: verticalBox
+
+// ---- the tab ---------------------------------------------------------------------------------------
+UIWidget
+  id: Cat6New
+  anchors.fill: parent
+  visible: false
+
+  CharTitledBox
+    id: CharacterBox
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    size: 164 145
+    text-offset: 0 0
+
+    CharLabel
+      id: Title
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 21
+      margin-left: 18
+      margin-right: 18
+      height: 27
+      text-auto-resize: false
+      text-align: top
+      text-wrap: true
+      font: Verdana Bold-11-px-lowspace
+
+    UICreature
+      id: Outfit
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 49
+      size: 64 64
+      phantom: true
+
+    CharLabel
+      id: Info
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 111
+      height: 27
+      text-auto-resize: false
+      text-align: top
+      font: Verdana Bold-11-px-lowspace
+
+  UIWidget
+    id: Menu
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 151
+    size: 164 265
+    image-source: /images/ui/2pixel-up-frame-borderimage-dark
+    image-border: 2
+
+    UIWidget
+      id: Groups
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 7
+      margin-left: 7
+      size: 150 254
+      layout:
+        type: verticalBox
+        spacing: 3
+
+  // ---- You are inspecting ----------------------------------------------------------------------------
+  UIWidget
+    id: Inspect
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 174
+    size: 494 415
+    visible: false
+
+    CharBox
+      anchors.fill: parent
+
+    UIWidget
+      id: Equipment
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 120 150
+
+    UIButton
+      id: DetailsButton
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 5
+      margin-left: 116
+      size: 33 33
+      image-source: /images/ui/1pixel-up-frame
+      image-border: 1
+      !tooltip: tr('Show Outfit')
+
+      UIWidget
+        id: Icon
+        anchors.centerIn: parent
+        size: 30 28
+        image-source: /game_cyclopedia/images/icon-playerdetails
+        phantom: true
+
+    UIButton
+      id: WheelButton
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 5
+      margin-left: 151
+      size: 33 33
+      image-source: /images/ui/1pixel-up-frame
+      image-border: 1
+      !tooltip: tr('Wheel of Destiny')
+
+      UIWidget
+        anchors.centerIn: parent
+        size: 26 26
+        image-source: /game_cyclopedia/images/button_wheel
+        phantom: true
+
+    UICreature
+      id: BigOutfit
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 30
+      margin-left: 14
+      size: 96 96
+      visible: false
+      phantom: true
+
+    CharLabel
+      id: InspectLabel
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 151
+      margin-left: 5
+
+    CharScroll
+      id: Details
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 170
+      margin-left: 5
+      size: 484 240
+      background-color: #404040
+
+  // ---- Character Stats -------------------------------------------------------------------------------
+  UIWidget
+    id: Stats
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 174
+    size: 494 415
+    visible: false
+
+    CharBox
+      anchors.fill: parent
+
+    UIWidget
+      id: Left
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 246 415
+
+      UIWidget
+        id: Rows
+        anchors.fill: parent
+        margin: 0 6 0 4
+
+    CharColumnLine
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 5
+      margin-left: 246
+      height: 405
+
+    UIWidget
+      id: Right
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 247
+      size: 247 415
+
+      CharLabel
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-top: 3
+        margin-right: 1
+        text: Skills
+
+      UIWidget
+        id: Skills
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 22
+        height: 232
+        layout:
+          type: verticalBox
+
+      CharLabel
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-top: 253
+        text: Account Badges
+
+      CharScroll
+        id: Badges
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 272
+        margin-left: 5
+        size: 237 138
+
+  // ---- Offence, Defence and Misc. Stats --------------------------------------------------------------
+  UIWidget
+    id: Columns
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 174
+    size: 494 415
+    visible: false
+
+    CharBox
+      anchors.fill: parent
+
+    CharColumnLine
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 6
+      margin-left: 246
+      height: 405
+
+    CharColumn
+      id: Left
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 1
+      size: 245 413
+
+    CharColumn
+      id: Right
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 248
+      size: 244 413
+
+  // ---- Recent Deaths and Recent PvP Kills ------------------------------------------------------------
+  UIWidget
+    id: History
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 174
+    size: 494 415
+    visible: false
+
+    CharTable
+      id: Table
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 494 381
+
+    QtButton
+      id: Previous
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 385
+      size: 86 20
+      text: Previous
+
+    CharLabel
+      id: Page
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 388
+
+    QtButton
+      id: Next
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 385
+      size: 86 20
+      text: Next
+
+  // ---- Achievements ----------------------------------------------------------------------------------
+  UIWidget
+    id: Achievements
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 174
+    size: 494 415
+    visible: false
+
+    CharLabel
+      id: Points
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 2
+      margin-left: -1
+
+    UIWidget
+      id: Grades
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 17
+      margin-left: 29
+      size: 120 54
+      layout:
+        type: verticalBox
+
+    CharBox
+      id: Filters
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 175
+      size: 114 69
+
+      CharRadio
+        id: all
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 10
+        margin-left: 4
+        text: All
+
+      CharRadio
+        id: locked
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 28
+        margin-left: 4
+        text: Locked
+
+      CharRadio
+        id: accomplished
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 46
+        margin-left: 4
+        text: Accomplished
+
+    CharLabel
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 3
+      margin-left: 315
+      text: Sort
+
+    CharCombo
+      id: Sort
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-left: 349
+      width: 145
+
+    CharLabel
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 27
+      margin-left: 293
+      text: Regular
+
+    CharBackdrop
+      id: Regular
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 25
+      margin-left: 349
+      size: 145 20
+
+    CharLabel
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 52
+      margin-left: 299
+      text: Secret
+
+    CharBackdrop
+      id: Secret
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 50
+      margin-left: 349
+      size: 145 20
+
+    CharScroll
+      id: List
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 75
+      size: 494 340
+
+  // ---- Item Summary ----------------------------------------------------------------------------------
+  UIWidget
+    id: Items
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 174
+    size: 494 415
+    visible: false
+
+    CharRaised
+      id: Filters
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 494 45
+
+      CharCheck
+        id: inventory
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 7
+        margin-left: 7
+        text: Inventory
+
+      CharCheck
+        id: depot
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 7
+        margin-left: 122
+        text: Depot
+
+      CharCheck
+        id: inbox
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 7
+        margin-left: 201
+        text: Inbox
+
+      CharCheck
+        id: stash
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 25
+        margin-left: 122
+        text: Stash
+
+      CharCheck
+        id: store
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 25
+        margin-left: 201
+        text: Store Inbox
+
+      CharSearch
+        id: Search
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 15
+        margin-left: 367
+        width: 120
+
+    CharRaised
+      id: Mode
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 50
+      size: 494 20
+
+      CharRadio
+        id: list
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 3
+        margin-left: 142
+        text: show as list
+
+      CharRadio
+        id: grid
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 3
+        margin-left: 254
+        text: show as grid
+
+    CharTable
+      id: List
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 75
+      size: 494 340
+
+      UIWidget
+        anchors.top: parent.top
+        anchors.left: parent.left
+        size: 481 17
+        phantom: true
+
+        CharCell
+          anchors.top: parent.top
+          anchors.left: parent.left
+          margin-left: -1
+          width: 100
+          text: Name
+
+        CharColumnLine
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          anchors.left: parent.left
+          margin-left: 350
+
+        CharCell
+          anchors.top: parent.top
+          anchors.left: parent.left
+          margin-left: 349
+          width: 100
+          text: Amount
+
+    CharBox
+      id: GridBase
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 75
+      size: 494 340
+      visible: false
+
+      ScrollablePanel
+        id: grid
+        anchors.fill: parent
+        margin: 4 14 4 6
+        vertical-scrollbar: gridBar
+        layout:
+          type: grid
+          cell-size: 36 36
+          cell-spacing: 3
+          flow: true
+
+      VerticalQtScrollBar
+        id: gridBar
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        margin: 1 1 1 0
+        width: 12
+        step: 39
+        pixels-scroll: true
+
+  // ---- Appearances -----------------------------------------------------------------------------------
+  UIWidget
+    id: Appearances
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 174
+    size: 494 415
+    visible: false
+
+    CharRaised
+      id: Filters
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 494 34
+
+      CharRadio
+        id: outfits
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 11
+        margin-left: 7
+        text: Outfits
+
+      CharRadio
+        id: mounts
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 11
+        margin-left: 86
+        text: Mounts
+
+      CharRadio
+        id: familiars
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 11
+        margin-left: 169
+        text: Familiars
+
+      CharCombo
+        id: Show
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 7
+        margin-left: 267
+        width: 220
+        text-offset: -13 0
+
+    CharBox
+      id: GridBase
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 39
+      size: 494 376
+
+      ScrollablePanel
+        id: grid
+        anchors.fill: parent
+        margin: 6 14 2 5
+        vertical-scrollbar: gridBar
+        layout:
+          type: grid
+          cell-size: 152 110
+          cell-spacing: 5
+          flow: true
+
+      VerticalQtScrollBar
+        id: gridBar
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        margin: 1 1 1 0
+        width: 12
+        step: 38
+        pixels-scroll: true
+
+  // ---- Store Summary ---------------------------------------------------------------------------------
+  CharScroll
+    id: Store
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 174
+    size: 494 415
+    visible: false
+
+  // ---- Character Titles ------------------------------------------------------------------------------
+  UIWidget
+    id: Titles
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    margin-left: 174
+    size: 494 415
+    visible: false
+
+    CharTitledBox
+      id: CurrentBox
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 494 49
+      text: Your Current Character Title
+
+      CharLabel
+        id: Current
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-top: 24
+        color: #f7f7f7
+
+      // the reference shows it disabled; there is no request to remove a title
+      UIWidget
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 22
+        margin-left: 467
+        size: 20 20
+        image-source: /images/ui/1pixel-up-frame
+        image-border: 1
+        opacity: 0.6
+
+        UIWidget
+          anchors.centerIn: parent
+          size: 5 8
+          image-source: /game_cyclopedia/images/character/icon-delete
+          phantom: true
+
+    CharTitledBox
+      id: AvailableBox
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 54
+      size: 494 361
+      text: Available Character Titles
+
+      CharRadio
+        id: all
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 21
+        margin-left: 7
+        text: All
+
+      CharRadio
+        id: permanent
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 21
+        margin-left: 50
+        text: Permanent
+
+      CharRadio
+        id: temporary
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 39
+        margin-left: 50
+        text: Temporary
+
+      CharRadio
+        id: unlocked
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 21
+        margin-left: 148
+        text: Unlocked
+
+      CharRadio
+        id: locked
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 39
+        margin-left: 148
+        text: Locked
+
+      CharSearch
+        id: Search
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 30
+        margin-left: 234
+        size: 253 16
+        padding: 0 18 1 3
+
+      UIButton
+        id: SearchClear
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 31
+        margin-left: 472
+        size: 14 15
+        image-source: /images/ui/1pixel-up-frame
+        image-border: 1
+
+        UIWidget
+          anchors.centerIn: parent
+          size: 12 12
+          image-source: /game_cyclopedia/images/character/button-clear-20x20-up
+          image-clip: 4 4 12 12
+          phantom: true
+
+      CharTable
+        id: List
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 58
+        margin-left: 7
+        size: 480 296
+
+        UIWidget
+          anchors.top: parent.top
+          anchors.left: parent.left
+          size: 467 17
+          phantom: true
+
+          CharCell
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-left: 0
+            width: 100
+            text: Name
+
+          CharColumnLine
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            margin-left: 305
+
+          CharCell
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-left: 305
+            width: 80
+            text: Permanent
+
+          CharColumnLine
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            margin-left: 385
+
+          CharCell
+            anchors.top: parent.top
+            anchors.left: parent.left
+            margin-left: 385
+            width: 80
+            text: Unlocked

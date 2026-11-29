@@ -1,355 +1,324 @@
+// positions measured on the reference, relative to the Cyclopedia contentContainer
 UIWidget
   id: Cat3
   anchors.fill: parent
   visible: false
-  MiniPanel
+
+  UIWidget
     id: InformationBase
-    text: carnage
     anchors.top: parent.top
     anchors.left: parent.left
-    size: 551 122
-    layout:
-      type: horizontalBox
-      spacing: -1
+    margin-top: 1
+    size: 550 120
+    image-source: /images/ui/t2pixel-up-frame-borderimage
+    image-border: 4
+    image-border-top: 17
+    font: Verdana Bold-11px
+    color: #909090
+    text-align: top
+    text-offset: 0 1
 
     Label
-      id: TextBase
-      text: "killin a monster has 10% chance to deal physical damage equal to 15& of its maximum health to all monsters in a small rabius"
-      width: 165
+      id: Description
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 17
+      margin-left: 8
+      size: 166 101
+      font: Verdana Bold-11-px-lowspace
+      color: #c0c0c0
+      text-align: left
+      text-offset: 0 -1
       text-wrap: true
-      margin-top: 25
-      margin-right: 5
-    BorderBox
+
+    CharmIconBox
       id: ItemBase
-      image-source: /images/ui/panel_flat
-      image-border: 10
-      size: 46 46
-      margin-top: 23
-      margin-bottom: 22
-      phantom: true
-      border-width-top: 1
-      border-color-top: black
-      border-width-left: 1
-      border-color-left: black
-      border-width-bottom: 1
-      border-color-bottom: gray
-      border-width-right: 1
-      border-color-right: gray
-      UIWidget
-        size: 32 32
-        id: image
-        anchors.centerIn: parent
-        phantom: true
-      UIWidget
-        id: lockedMask
-        size: 42 42
-        anchors.centerIn: parent
-        image-source: /images/ui/ditherpattern
-        phantom: true
-      UIWidget
-        id: border
-        anchors.centerIn: parent
-        phantom: true
-
-    Panel
-      id: verticalPanelUnLockClearChram
-      width: 92
-      margin-left: 5
-      QtButton
-        id: UnlockButton
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        text: UnLock
-        @onClick: modules.game_cyclopedia.Cyclopedia.actionCharmButton(self)
-      UIWidget
-        id: PriceBaseCharm
-        anchors.top: prev.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 3
-        height: 20
-        image-source: /images/ui/item
-        image-border: 10
-        phantom: true
-        Label
-          id: Value
-          anchors.centerIn: parent
-          !text: tr('0')
-          text-auto-resize: true
-        UIWidget
-          id: Charm
-          anchors.left: Value.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 2
-          image-source: /game_cyclopedia/images/monster-icon-bonuspoints
-
-      QtButton
-        id: ClearButton
-        anchors.top: prev.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        text: Clear Charm
-        margin-top: 3
-        @onClick: modules.game_cyclopedia.Cyclopedia.clearCharm()
-
-
-      UIWidget
-        id: PriceBaseGold
-        anchors.top: prev.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin-top: 3
-        height: 20
-        image-source: /images/ui/item
-        image-border: 10
-        phantom: true
-        Label
-          id: Value
-          anchors.centerIn: parent
-          !text: tr('0')
-          text-auto-resize: true
-        UIWidget
-          id: Gold
-          anchors.left: Value.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 2
-          image-source: /game_cyclopedia/images/icon_gold
-          visible: true
-    Panel
-      id: PanelCreatureList
-      width: 140
-      margin-left: 5
-      Panel
-        id: SearchPanel
-        height: 20
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-
-        TextEdit
-          id: SearchEdit
-          anchors.fill: parent
-          margin-left: 5
-          height: 17
-          placeholder: Type to search
-          placeholder-color: #6E706F
-          @onTextChange: modules.game_cyclopedia.Cyclopedia.onSearchTextChange(self:getText(), self:getParent():getParent())
-
-        UIWidget
-          id: SearchClearButton
-          anchors.right: SearchEdit.right
-          anchors.top: SearchEdit.top
-          margin-top: 1
-          margin-right: 2
-          image-source: /game_cyclopedia/images/button_clear_search
-          image-color: white
-          opacity: 0.8
-          @onClick: self:getParent():getChildById('SearchEdit'):clearText()
-          $hover:
-            opacity: 1.0
-            image-color: white
-          $pressed:
-            opacity: 1.0
-            image-color: gray
-      BorderBox
-        id: CreaturesBase
-        anchors.top: prev.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 68
-        margin-left: 5
-        margin-top: 5
-        image-source: /images/ui/panel_flat
-        image-border: 10
-        phantom: true
-        UIScrollArea
-          id: CreatureList
-          vertical-scrollbar: CreatureListScrollbar
-          anchors.fill: parent
-          margin-right: 13
-          padding-left: 3
-          padding-top: 3
-          padding-bottom: 2
-          layout:
-            type: grid
-            cell-size: 125 15
-            cell-spacing: 2
-            flow: true
-          CharmCreatureName
-            background-color: #484848
-          CharmCreatureName
-            background-color: #414141
-        VerticalQtScrollBar
-          id: CreatureListScrollbar
-          anchors.top: parent.top
-          anchors.right: parent.right
-          anchors.bottom: parent.bottom
-          step: 80
-          pixel-scroll: true
-
-    Panel
-      id: panelSelectCreature
-      width: 80
-      margin-left: 5
-      QtButton 
-        id: CreaturesLabel
-        height: 20
-        text: Select Creature
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        @onClick: modules.game_cyclopedia.Cyclopedia.actionSelectCharmButton(self)
-      BorderBox
-        id: InfoBase
-        anchors.top: prev.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 68
-        margin-top: 5
-        image-source: /images/ui/panel_flat
-        image-border: 10
-        phantom: true
-        UICreature
-          id: sprite
-          anchors.centerIn: parent
-          size: 64 64
-
-  QtPanel
-    id: anotherPanel
-    size: 112 122
-    anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 5
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 45
+      margin-left: 174
 
     QtButton
-      id: resetAllButton
-      text: Reset all charms
+      id: UpgradeButton
+      anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      margin-top: -15
-      @onClick: modules.game_cyclopedia.Cyclopedia.resetAllCharms()
+      margin-top: 22
+      margin-left: 223
+      size: 92 20
+      text: Unlock
+      @onClick: modules.game_cyclopedia.Cyclopedia.upgradeCharm()
 
-    UIWidget
-      id: CharmsBase1410
+    CharmPriceBox
+      id: PointsPrice
+      anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      image-source: /images/ui/item
-      image-border: 10
-      margin-top: 15
-      size: 100 20
-      !tooltip: tr("Minor Charm echoes\nEarned by unlocking or upgrading major charm and promotion your character")
+      margin-top: 46
+      margin-left: 223
+      size: 92 20
+
+    QtButton
+      id: ClearButton
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 70
+      margin-left: 223
+      size: 92 20
+      text: Clear Charm
+      @onClick: modules.game_cyclopedia.Cyclopedia.clearCharm()
+
+    CharmPriceBox
+      id: GoldPrice
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 94
+      margin-left: 223
+      size: 92 20
+
+    TextEdit
+      id: SearchEdit
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 22
+      margin-left: 320
+      size: 140 20
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 1
+      background-color: #363636
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      padding: 3 20 0 3
+      placeholder: Type to search
+      placeholder-font: Verdana Bold-11px
+      placeholder-color: #808080
+      @onTextChange: modules.game_cyclopedia.Cyclopedia.filterCharmCreatures(self:getText())
+
+      $disabled:
+        placeholder-color: #414141
+        opacity: 1.0
+
+    UIButton
+      id: SearchClear
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 23
+      margin-left: 441
+      size: 18 18
+      image-source: /images/ui/button
+      image-clip: 0 0 22 23
+      image-border: 3
+      @onClick: self:getParent().SearchEdit:setText('')
+
       UIWidget
         id: Icon
+        anchors.centerIn: parent
+        size: 16 16
+        image-source: /game_cyclopedia/images/button_clear_search
+        phantom: true
+
+    UIWidget
+      id: CreaturesBase
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 47
+      margin-left: 320
+      size: 140 67
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 1
+      background-color: #404040
+
+      ScrollablePanel
+        id: CreatureList
+        anchors.fill: parent
+        margin: 1 13 1 1
+        vertical-scrollbar: CreatureScrollbar
+        layout:
+          type: verticalBox
+
+      VerticalQtScrollBar
+        id: CreatureScrollbar
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
         anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        margin-right: 4
-        image-source: /game_cyclopedia/images/icon_gold
-      Label
-        id: Value
-        anchors.right: Icon.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-right: 4
-        !text: tr('0')
-        text-auto-resize: true
-        color: #BDBDBD
+        margin: 1 1 1 0
+        width: 12
+        step: 16
+        pixels-scroll: true
 
-  QtPanel
-    id: mainPanelCharmsType
-    height: 299
-    anchors.top: prev.bottom
+    QtButton
+      id: SelectButton
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 22
+      margin-left: 465
+      size: 78 20
+      text: Select Creature
+      padding: 0 0 0 0
+      @onClick: modules.game_cyclopedia.Cyclopedia.assignCharm()
+
+    CharmCreatureBox
+      id: CreatureBox
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 47
+      margin-left: 465
+      size: 78 67
+
+  UIWidget
+    id: anotherPanel
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 5
+    margin-top: 3
+    margin-left: 555
+    size: 113 117
+    image-source: /images/ui/2pixel-up-frame-borderimage
+    image-border: 2
 
-    Panel
-      id: typeCharmPanel
-      height: 38
+    Label
+      id: AssignLabel
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
-      QtButton
-        id: MajorCharms
-        !text: tr('Major Charms')
-        font: verdana-11px-antialised
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: 322
-        margin: 1
-        $on:
-          margin-top: -1
-        $checked:
-          image-clip: 0 46 22 23
-          text-offset: 1 1
+      margin-top: 8
+      height: 30
+      font: Verdana Bold-11-px-lowspace
+      color: #c0c0c0
+      text-align: top
 
-        UIWidget
-          image-source: /game_cyclopedia/images/charms/icon-charms-major
-          anchors.verticalCenter: parent.verticalCenter
-          anchors.left: parent.left
-          phantom: true
-      QtButton
-        id: MinorCharms
-        !text: tr('Minor Charms')
-        font: verdana-11px-antialised
-        width: 322
-        anchors.top: parent.top
-        anchors.left: prev.right
-        anchors.bottom: parent.bottom
-        margin: 1
-        $on:
-          margin-top: -1
-        $checked:
-          image-clip: 0 46 22 23
-          text-offset: 1 1
-
-        
-        UIWidget
-          image-source: /game_cyclopedia/images/charms/icon-charms-minor
-          anchors.verticalCenter: parent.verticalCenter
-          anchors.left: parent.left
-          phantom: true
-
-    Panel
-      id: panelCharmList
-      font: verdana-11px-antialised
-      text-offset: 24 5
-      text-align: topLeft
-      border-width: 1
-      border-color: #00000077
-      anchors.top: prev.bottom
+    UIWidget
+      id: InfoIcon
+      anchors.top: parent.top
       anchors.left: parent.left
-      anchors.right: parent.right
-      height: 232
-      margin-top: 10
-      image-border: 4
-      image-border-top: 23
-      image-border-bottom: 4
-      focusable: true
+      margin-top: 43
+      margin-left: 7
+      size: 12 12
+      image-source: /game_cyclopedia/images/charms/show-gui-help-grey
+      !tooltip: tr('The number of Charms you can assign to creatures is limited.\nA Charm Expansion from the Store raises this limit.')
+
+    UIButton
+      id: StoreButton
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 39
+      margin-left: 25
+      size: 78 20
+      image-source: /game_cyclopedia/images/charms/button-blue-up
+      image-border: 3
+      @onClick: modules.game_mainpanel.toggleStore()
+      !tooltip: tr('Go to the Store')
+
+      $pressed:
+        image-source: /game_cyclopedia/images/charms/button-blue-down
+
+      UIWidget
+        anchors.centerIn: parent
+        size: 16 10
+        image-source: /game_cyclopedia/images/charms/icon-store-16x10
+        phantom: true
+
+    QtButton
+      id: resetAllButton
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 64
+      margin-left: 7
+      size: 100 20
+      padding: 0 0 0 0
+      text: Reset all Charms
+      @onClick: modules.game_cyclopedia.Cyclopedia.resetAllCharms()
+
+    CharmPriceBox
+      id: ResetPrice
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 89
+      margin-left: 7
+      size: 100 20
+
+  UIWidget
+    id: mainPanelCharmsType
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 126
+    size: 668 294
+    image-source: /images/ui/2pixel-up-frame-borderimage
+    image-border: 2
+
+    UIWidget
+      id: typeCharmPanel
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 4
+      margin-left: 4
+      size: 661 38
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 1
+
+      CharmTypeButton
+        id: MajorCharms
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 1
+        margin-left: 1
+        size: 330 36
+        !text: tr('Major Charms')
+
+        UIWidget
+          anchors.top: parent.top
+          anchors.left: parent.left
+          margin-top: 3
+          margin-left: 7
+          size: 32 32
+          image-source: /game_cyclopedia/images/charms/icon-charms-major
+          phantom: true
+
+      CharmTypeButton
+        id: MinorCharms
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 1
+        margin-left: 331
+        size: 329 36
+        !text: tr('Minor Charms')
+
+        UIWidget
+          anchors.top: parent.top
+          anchors.left: parent.left
+          margin-top: 3
+          margin-left: 6
+          size: 32 32
+          image-source: /game_cyclopedia/images/charms/icon-charms-minor
+          phantom: true
+
+    UIWidget
+      id: panelCharmList
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 47
+      margin-left: 4
+      size: 660 243
+      image-source: /images/ui/1pixel_down_frame
+      image-border: 1
+
       UIScrollArea
         id: CharmList
-        vertical-scrollbar: spellsScrollBar
-        anchors.fill: parent
-        padding: 1
-        width: 10
-        focusable: true
-        background-color: #404040
-        border-width: 1
-        border-color: #272727
-        padding: 1
-        auto-focus: first
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 1
+        margin-left: 4
+        size: 640 241
+        vertical-scrollbar: CharmScrollbar
         layout:
           type: grid
-          cell-size: 158 100
-          cell-spacing: 2
+          cell-size: 160 99
+          cell-spacing: 0
           flow: true
+
       VerticalQtScrollBar
-        id: spellsScrollBar
-        anchors.top: prev.top
-        anchors.bottom: prev.bottom
-        anchors.right: prev.right
+        id: CharmScrollbar
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        margin: 1 1 1 0
+        width: 12
         step: 50
         pixels-scroll: true
-        margin-right: -2

@@ -4,8 +4,34 @@ local viewRadioGroup = nil
 local loadedAssetsDir = nil
 local loadedFloorSet = {} -- floors already indexed for loadedAssetsDir
 
--- Forward declaration — defined later in the file.
+local mapData = nil
+local markers = {}          -- widgets built from the asset data
+local markersCenter = nil   -- camera position they were built around
+
+-- Forward declarations — defined later in the file.
 local refreshVirtualFloors
+local refreshAssetWidgets
+local refreshAreaNames
+
+local selected = nil        -- subarea clicked on the map
+local stopBlinkingSelection
+local updateHighlightSize -- keeps the highlight on its tiles at any zoom
+local highlight = nil       -- blinking shape drawn over it
+local blinkEvent = nil
+
+-- colour of a subarea name according to the exploration state of the character
+local SUBAREA_COLORS = {
+    unexplored = "#ffffff",  -- nothing discovered yet
+    inProgress = "#ff55ff",  -- some points of interest found
+    complete = "#44ff44",    -- the 7 points of interest found
+    locked = "#a0a0a0"       -- cannot be discovered (or discovered automatically)
+}
+local SELECTED_COLOR = "#ffcc00"
+local HIGHLIGHT_MIN, HIGHLIGHT_MAX = 0.1, 0.6
+local HIGHLIGHT_PERIOD = 1600 -- milliseconds, fade in and out
+-- the protocol sends no exploration data: every subarea stays "unexplored" until something
+-- calls Cyclopedia.setSubareaState (for a server that provides it)
+local subareaStates = {}
 
 -- Surface View is only available for floors 0-7 (surface and above).
 -- Underground floors (8-15) always use Map View.
@@ -53,26 +79,31 @@ local function updateViewMode()
     end
 
     local minimapWidget = UI.MapBase.minimap
-    local viewBase = UI.InformationBase.InternalBase.DisplayBase.ViewBase1
+    local viewBase = UI.InformationBase.ScrollFrame.InternalBase.DisplayBase.ViewBase1
     local surfaceCheck = viewBase.SurfaceCheck
+    local mapCheck = viewBase.MapCheck
     local separatorScroll = viewBase.SeparatorScroll
     local separatorLabel = viewBase.SeparatorLabel
 
-    local canUseSurface = isSurfaceFloor(virtualFloor) and g_satelliteMap.hasChunksForView(virtualFloor)
+    local surfaceFloor = isSurfaceFloor(virtualFloor)
+    local canUseSurface = surfaceFloor and g_satelliteMap.hasChunksForView(virtualFloor)
 
-    -- Underground: force Map View and lock the Surface option.
-    -- selectWidget must come BEFORE setEnabled: UIRadioGroup calls setChecked(false)
-    -- on the deselected widget, which does not work correctly on a disabled widget.
-    if not canUseSurface then
-        viewRadioGroup:selectWidget(viewBase.MapCheck)
+    mapCheck:setEnabled(surfaceFloor)
+    surfaceCheck:setEnabled(surfaceFloor)
+    -- without satellite pictures only Map View works. selectWidget must come BEFORE setEnabled:
+    -- UIRadioGroup calls setChecked(false) on the other widget, which fails if it is disabled
+    if surfaceFloor and not canUseSurface then
+        viewRadioGroup:selectWidget(mapCheck)
+        surfaceCheck:setEnabled(false)
     end
-    surfaceCheck:setEnabled(canUseSurface)
 
-    -- Level separator scroll is only meaningful in Surface View on floors above z7 (z < 7).
-    -- At z7 itself the composite has no lower floor to blend with, so the scroll is unused.
-    local inSurfaceMode = canUseSurface and surfaceCheck:isChecked() and virtualFloor < SEA_FLOOR
-    separatorScroll:setEnabled(inSurfaceMode)
-    separatorLabel:setEnabled(inSurfaceMode)
+    local inSurface = canUseSurface and surfaceCheck:isChecked()
+    minimapWidget:setSatelliteMode(inSurface)
+
+    -- at floor 7 there is no lower floor to blend with, so the separator is unused
+    local canSeparate = inSurface and virtualFloor < SEA_FLOOR
+    separatorScroll:setEnabled(canSeparate)
+    separatorLabel:setEnabled(canSeparate)
 end
 
 function showMap()
@@ -84,6 +115,7 @@ function showMap()
     }):execute()
 
     Cyclopedia.loadMap()
+    Cyclopedia.followWorldTime(UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.rosePanel.ambients)
 
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
     controllerCyclopedia.ui.GoldBase:setVisible(true)
@@ -139,10 +171,14 @@ function Cyclopedia.loadMap()
     -- Load satellite chunks for the floors needed by the current view only.
     -- Additional floors are indexed on demand when the user navigates deeper.
     ensureViewFloorsLoaded()
-    local chunkCount = g_satelliteMap.hasChunksForView(virtualFloor) and 1 or 0
+    -- opened underground, the surface pictures still have to be indexed to choose the view
+    if not loadedFloorSet[SEA_FLOOR] then
+        g_satelliteMap.loadFloors(loadedAssetsDir, SEA_FLOOR, SEA_FLOOR)
+        loadedFloorSet[SEA_FLOOR] = true
+    end
 
     -- Views panel is always visible; satellite chunks determine whether Surface View is enabled.
-    local viewBase = UI.InformationBase.InternalBase.DisplayBase.ViewBase1
+    local viewBase = UI.InformationBase.ScrollFrame.InternalBase.DisplayBase.ViewBase1
     local surfaceCheck = viewBase.SurfaceCheck
     local mapCheck = viewBase.MapCheck
 
@@ -170,17 +206,24 @@ function Cyclopedia.loadMap()
     end
 
     -- Default: Surface View when satellite data exists and on a surface floor, else Map View
-    viewRadioGroup:selectWidget((chunkCount > 0 and isSurfaceFloor(virtualFloor)) and surfaceCheck or mapCheck)
+    viewRadioGroup:selectWidget(g_satelliteMap.hasChunksForView(SEA_FLOOR) and surfaceCheck or mapCheck)
 
     -- Hook separator scroll: adjusts floor compositing opacity (1.0 = all visible, 0.0 = target only)
     local separatorScroll = viewBase.SeparatorScroll
     separatorScroll.onValueChange = function(self, value)
-        minimapWidget:setFloorSeparatorOpacity(value / 100.0)
+        minimapWidget:setFloorSeparatorOpacity(1 - value / 100.0)
     end
     -- Reset opacity on (re-)open
-    minimapWidget:setFloorSeparatorOpacity(separatorScroll:getValue() / 100.0)
+    minimapWidget:setFloorSeparatorOpacity(1 - separatorScroll:getValue() / 100.0)
+    -- the knob stays visible while the control is disabled
+    separatorScroll:getChildById('sliderButton'):mergeStyle({ ['$disabled'] = { opacity = 1 } })
 
     updateViewMode()
+
+    if player then
+        minimapWidget:setCameraPosition(player:getPosition())
+        minimapWidget:setCrossPosition(player:getPosition(), true)
+    end
 
     -- Sync flags from main minimap's live table (avoids stale g_settings on first open).
     local mainMinimap = modules.game_minimap and modules.game_minimap.getMiniMapUi and
@@ -193,40 +236,291 @@ function Cyclopedia.loadMap()
         end
     end
 
-    -- Apply initial filter state: hide flags whose filter checkbox is unchecked.
-    local markList = UI.InformationBase.InternalBase.DisplayBase.MarkList
-    for _, flag in pairs(minimapWidget.flags) do
-        local btn = markList:getChildById(tostring(flag.icon))
-        flag:setVisible(btn ~= nil and btn:isChecked())
+    mapData = CyclopediaMapData.get(g_game.getClientVersion())
+    markers = {}
+    -- keep markers and area names following the camera
+    minimapWidget.onCameraPositionChange = function(self, cameraPos, oldPos)
+        UIMinimap.onCameraPositionChange(self, cameraPos, oldPos)
+        if cameraPos.z ~= virtualFloor then
+            virtualFloor = cameraPos.z
+            ensureViewFloorsLoaded()
+            refreshVirtualFloors()
+            updateViewMode()
+        end
+        if not markersCenter or markersCenter.z ~= cameraPos.z or math.abs(markersCenter.x - cameraPos.x) > 100 or
+            math.abs(markersCenter.y - cameraPos.y) > 100 then
+            refreshAssetWidgets()
+        end
     end
+    -- the Cyclopedia map never walks: a left click (not a drag) only selects the subarea
+    minimapWidget.autowalk = false
+    local pressedAt = nil
+    minimapWidget.onMousePress = function(self, mousePos, button)
+        pressedAt = button == MouseLeftButton and { x = mousePos.x, y = mousePos.y } or nil
+        return UIMinimap.onMousePress(self, mousePos, button)
+    end
+    minimapWidget.onMouseRelease = function(self, mousePos, button)
+        -- right button (create mark) and the GM teleport keep the default behaviour
+        if button ~= MouseLeftButton or (g_keyboard.isCtrlPressed() and g_keyboard.isShiftPressed()) then
+            return UIMinimap.onMouseRelease(self, mousePos, button)
+        end
+        if pressedAt and math.abs(mousePos.x - pressedAt.x) <= 4 and math.abs(mousePos.y - pressedAt.y) <= 4 then
+            local tile = self:getTilePosition(mousePos)
+            if tile then
+                Cyclopedia.selectSubarea(tile)
+            end
+        end
+        pressedAt = nil
+        self.allowNextRelease = false
+        return true
+    end
+    -- nor do the marks, which walk on a left click by default
+    local function keepStill(flag)
+        local release = flag.onMouseRelease
+        flag.onMouseRelease = function(widget, mousePos, button)
+            if button == MouseLeftButton then
+                return true
+            end
+            return release(widget, mousePos, button)
+        end
+    end
+    for _, flag in pairs(minimapWidget.flags) do
+        keepStill(flag)
+    end
+    minimapWidget.addFlag = function(self, pos, icon, description, temporary)
+        local count = #self.flags
+        UIMinimap.addFlag(self, pos, icon, description, temporary)
+        if #self.flags > count then
+            keepStill(self.flags[#self.flags])
+        end
+    end
+    minimapWidget.onZoomChange = function(self, zoom, oldZoom)
+        UIMinimap.onZoomChange(self, zoom, oldZoom)
+        updateHighlightSize()
+        refreshAssetWidgets()
+    end
+    stopBlinkingSelection()
+
+    markersCenter = nil
+    Cyclopedia.refreshMapMarks()
+    refreshAreaNames()
 
     refreshVirtualFloors()
 end
 
-function Cyclopedia.toggleMapFlag(widget, checked)
-    local flagType = tonumber(widget:getId())
-    if not flagType then
+local function markEnabled(id)
+    local display = UI.InformationBase.ScrollFrame.InternalBase.DisplayBase
+    if display.MarkList.ShowAllBox and display.MarkList.ShowAllBox:isChecked() then
+        return true
+    end
+    local button = display.MarkList:getChildById(tostring(id))
+    return button ~= nil and button:isChecked()
+end
+
+local function addAssetWidget(minimapWidget, style, pos)
+    local widget = g_ui.createWidget(style)
+    minimapWidget:insertChild(1, widget)
+    widget.pos = pos
+    minimapWidget:centerInPosition(widget, pos)
+    table.insert(markers, widget)
+    return widget
+end
+
+-- what the 493x415 view can show at this zoom, plus the margin walked before the next rebuild
+local function isNear(pos, center)
+    local scale = UI.MapBase.minimap:getScale()
+    return pos.z == center.z and math.abs(pos.x - center.x) <= 250 / scale + 150 and
+               math.abs(pos.y - center.y) <= 210 / scale + 150
+end
+
+-- area names, NPCs and houses around the camera, on the visible floor
+refreshAssetWidgets = function()
+    if not UI or UI:isDestroyed() or not mapData then
         return
     end
     local minimapWidget = UI.MapBase.minimap
-    for _, flag in pairs(minimapWidget.flags) do
-        if flag.icon == flagType then
-            flag:setVisible(checked)
+    local center = minimapWidget:getCameraPosition()
+    if not center then
+        return
+    end
+    markersCenter = { x = center.x, y = center.y, z = center.z }
+
+    for _, widget in ipairs(markers) do
+        widget:destroy()
+    end
+    markers = {}
+
+    -- each insert goes below the previous ones: the names come first to stay on top
+    -- subarea names; zoomed out, the names of the areas instead
+    local wantedType = minimapWidget:getZoom() < 0 and 1 or 2
+    for _, area in pairs(mapData.areas) do
+        if area.pos and area.type == wantedType and isNear(area.pos, center) then
+            local widget = addAssetWidget(minimapWidget, "MapAreaLabel", area.pos)
+            widget:setText(area.name)
+            if area == selected then
+                widget:setColor(SELECTED_COLOR)
+            else
+                widget:setColor(SUBAREA_COLORS[area.locked and "locked" or subareaStates[area.id] or "unexplored"])
+            end
         end
+    end
+
+    -- like the reference, "Show All" does not bring the NPCs: only their own button does
+    local npcButton = UI.InformationBase.ScrollFrame.InternalBase.DisplayBase.MarkList:getChildById("20")
+    local showNpcs, showHouses = npcButton:isChecked(), markEnabled(21)
+    if showNpcs then
+        for _, npc in ipairs(mapData.npcs) do
+            if isNear(npc.pos, center) then
+                local widget = addAssetWidget(minimapWidget, "MinimapFlag", npc.pos)
+                widget:setSize({ width = 24, height = 24 })
+                widget:setImageSource("/game_cyclopedia/images/icon-map-npc")
+                widget:setTooltip(npc.name)
+            end
+        end
+    end
+    if showHouses then
+        for _, house in ipairs(mapData.houses) do
+            if isNear(house.pos, center) then
+                local widget = addAssetWidget(minimapWidget, "MinimapFlag", house.pos)
+                widget:setSize({ width = 16, height = 16 })
+                widget:setImageSource("/game_cyclopedia/images/map/icon-map-house-status")
+                widget:setImageClip({ x = 32, y = 0, width = 16, height = 16 })
+                widget:setTooltip(house.name .. "\n" .. tr('This house is currently rented or unrentable.'))
+            end
+        end
+    end
+
+    if highlight and not highlight:isDestroyed() then
+        highlight:setVisible(highlight.floor == center.z)
+        minimapWidget:lowerChild(highlight)
     end
 end
 
-function Cyclopedia.showAllFlags(checked)
-    local list = UI.InformationBase.InternalBase.DisplayBase.MarkList
-    for i = 0, list:getChildCount() - 1 do
-        local btn = list:getChildByIndex(i)
-        if btn then
-            btn:setChecked(checked)
+refreshAreaNames = function()
+    local player = g_game.getLocalPlayer()
+    if not player or not mapData then
+        return
+    end
+    local subarea, area = CyclopediaMapData.locate(mapData, player:getPosition())
+    local areaName = area and area.name or subarea and subarea.name or "-"
+    UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.CurrentArea:setText(areaName)
+end
+
+local function stopBlinking()
+    removeEvent(blinkEvent)
+    blinkEvent = nil
+    if highlight and not highlight:isDestroyed() then
+        highlight:destroy()
+    end
+    highlight = nil
+end
+
+stopBlinkingSelection = function()
+    selected = nil
+    stopBlinking()
+end
+
+-- half a tile from the centres of the corner tiles to the edges of the shape
+updateHighlightSize = function()
+    if highlight and not highlight:isDestroyed() then
+        local half = math.floor(UI.MapBase.minimap:getScale() / 2)
+        highlight:setMarginLeft(-half)
+        highlight:setMarginTop(-half)
+        highlight:setMarginRight(-half)
+        highlight:setMarginBottom(-half)
+    end
+end
+
+local function showHighlight(subarea)
+    stopBlinking()
+    local image = subarea.image
+    local picture = image and CyclopediaSubareaMask.picture(mapData.version, image)
+    if not picture then
+        return
+    end
+
+    local minimapWidget = UI.MapBase.minimap
+    highlight = g_ui.createWidget("MapSubareaHighlight")
+    minimapWidget:insertChild(1, highlight)
+    highlight:setImageSource(picture)
+    highlight.floor = image.pos.z
+
+    local first = { x = image.pos.x, y = image.pos.y, z = image.pos.z }
+    local last = { x = image.pos.x + image.width - 1, y = image.pos.y + image.height - 1, z = image.pos.z }
+    -- the engine's tile rectangle is much larger than a tile: only its centre is reliable
+    minimapWidget:anchorPosition(highlight, AnchorLeft, first, AnchorHorizontalCenter)
+    minimapWidget:anchorPosition(highlight, AnchorTop, first, AnchorVerticalCenter)
+    minimapWidget:anchorPosition(highlight, AnchorRight, last, AnchorHorizontalCenter)
+    minimapWidget:anchorPosition(highlight, AnchorBottom, last, AnchorVerticalCenter)
+    updateHighlightSize()
+    highlight:setVisible(minimapWidget:getCameraPosition().z == image.pos.z)
+
+    -- the yellow fades in and out at a constant rate
+    local start = g_clock.millis()
+    highlight:setOpacity(HIGHLIGHT_MIN)
+    blinkEvent = cycleEvent(function()
+        if not highlight or highlight:isDestroyed() then
+            removeEvent(blinkEvent)
+            return
+        end
+        local phase = ((g_clock.millis() - start) % HIGHLIGHT_PERIOD) / HIGHLIGHT_PERIOD
+        local rise = phase < 0.5 and phase * 2 or 2 - phase * 2
+        highlight:setOpacity(HIGHLIGHT_MIN + rise * (HIGHLIGHT_MAX - HIGHLIGHT_MIN))
+    end, 30)
+end
+
+-- click on the map: highlights the subarea and opens its box; outside any subarea, closes it
+function Cyclopedia.selectSubarea(pos)
+    if not UI or UI:isDestroyed() or not mapData then
+        return
+    end
+    local subarea = CyclopediaMapData.subareaAt(mapData, pos)
+    local base = UI.InformationBase.ScrollFrame.InternalBase.SubareaBase
+    selected = subarea
+    base:setVisible(subarea ~= nil)
+    if not subarea then
+        stopBlinking()
+        refreshAssetWidgets()
+        return
+    end
+
+    local areaName = subarea.parent and subarea.parent.name or subarea.name
+    base.AreaName:setText(areaName)
+    base.SubareaName:setText(subarea.name)
+    showHighlight(subarea)
+    refreshAssetWidgets()
+end
+
+function Cyclopedia.setSubareaState(subareaId, state)
+    subareaStates[subareaId] = SUBAREA_COLORS[state] and state or nil
+    refreshAssetWidgets()
+end
+
+function Cyclopedia.refreshMapMarks()
+    if not UI or UI:isDestroyed() or not UI.MapBase then
+        return
+    end
+    for _, flag in pairs(UI.MapBase.minimap.flags or {}) do
+        flag:setVisible(markEnabled(flag.icon))
+    end
+    refreshAssetWidgets()
+end
+
+function Cyclopedia.foldMapPanel(panel, folded)
+    if not panel.openHeight then
+        panel.openHeight = panel:getHeight()
+    end
+    for _, child in ipairs(panel:getChildren()) do
+        if child:getId() ~= "Fold" then
+            child:setVisible(not folded)
         end
     end
-    local minimapWidget = UI.MapBase.minimap
-    for _, flag in pairs(minimapWidget.flags) do
-        flag:setVisible(checked)
+    panel:setHeight(folded and 19 or panel.openHeight)
+end
+
+function Cyclopedia.focusMap(pos)
+    if UI and not UI:isDestroyed() and UI.MapBase then
+        UI.MapBase.minimap:setCameraPosition({ x = pos.x, y = pos.y, z = pos.z })
     end
 end
 
@@ -279,13 +573,17 @@ function ConvertLayer(Value)
 end
 
 refreshVirtualFloors = function()
-    local mark = UI.InformationBase.InternalBase.NavigationBase.layersMark
+    local mark = UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.layersMark
     mark:setMarginTop(((virtualFloor + 1) * 4) - 3)
-    UI.InformationBase.InternalBase.NavigationBase.automapLayers:setImageClip((virtualFloor * 14) .. ' 0 14 67')
+    UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.automapLayers:setImageClip((virtualFloor * 14) .. ' 0 14 67')
 
     -- Update player marker (cross) visibility on the minimap
     local cross = UI.MapBase.minimap.cross
     if cross then
+        cross:setSize({ width = 31, height = 31 })
+        cross:setIcon('/game_cyclopedia/images/map/icon-map-player')
+        cross:setPhantom(false)
+        cross:setTooltip(tr('Character position'))
         if virtualFloor > SEA_FLOOR then
             cross:setVisible(false)
         elseif virtualFloor < SEA_FLOOR then
@@ -316,6 +614,7 @@ function Cyclopedia.onUpdateCameraPosition()
         end
 
         minimapWidget:setCrossPosition(player:getPosition(), true)
+        refreshAreaNames()
     end
 
     local prevFloor = virtualFloor
@@ -359,25 +658,13 @@ function Cyclopedia.setZoom(zoom)
 end
 
 function Cyclopedia.downLayer()
-    if virtualFloor == 15 then
-        return
+    if virtualFloor < 15 then
+        UI.MapBase.minimap:floorDown(1)
     end
-
-    UI.MapBase.minimap:floorDown(1)
-    virtualFloor = virtualFloor + 1
-    ensureViewFloorsLoaded()
-    refreshVirtualFloors()
-    updateViewMode()
 end
 
 function Cyclopedia.upLayer()
-    if virtualFloor == 0 then
-        return
+    if virtualFloor > 0 then
+        UI.MapBase.minimap:floorUp(1)
     end
-
-    UI.MapBase.minimap:floorUp(1)
-    virtualFloor = virtualFloor - 1
-    ensureViewFloorsLoaded()
-    refreshVirtualFloors()
-    updateViewMode()
 end

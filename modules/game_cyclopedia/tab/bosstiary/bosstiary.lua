@@ -105,14 +105,6 @@ local function getEffectiveBosstiaryTrackerState(raceId, serverState, confirmSer
     return desiredState
 end
 
-local function setBosstiaryTrackCheck(widget, checked)
-    local originalCallback = widget.onCheckChange
-    widget.onCheckChange = nil
-    widget:setChecked(checked)
-    widget.onCheckChange = originalCallback
-    widget.bosstiaryTrackerState = checked
-end
-
 local function updateBosstiaryTrackerState(raceId, checked)
     if not Cyclopedia.Bosstiary then
         return
@@ -274,14 +266,6 @@ function Cyclopedia.setBosstiaryTrackerStatus(raceId, checked, sendToServer)
     setBosstiaryTrackerOverride(raceId, checked)
     updateBosstiaryTrackerState(raceId, checked)
 
-    if UI and UI.ListBase and UI.ListBase.BossList then
-        for _, child in ipairs(UI.ListBase.BossList:getChildren()) do
-            if tonumber(child:getId()) == raceId and child.TrackCheck then
-                setBosstiaryTrackCheck(child.TrackCheck, checked)
-            end
-        end
-    end
-
     local trackerData = {}
     for _, entry in ipairs(Cyclopedia.storedBosstiaryTrackerData or {}) do
         if entry[1] ~= raceId then
@@ -303,40 +287,41 @@ function Cyclopedia.setBosstiaryTrackerStatus(raceId, checked, sendToServer)
     end
 end
 
-function Cyclopedia.onBosstiaryTrackCheckChange(widget)
-    local raceId = tonumber(widget.raceId or widget:getParent():getId())
-    if not raceId then
-        return
+-- stars of the three levels, lit once the level is reached
+function Cyclopedia.setBossStars(widget, category, kills)
+    local goals = CONFIG[category]
+    local function image(reached, color, count)
+        return string.format("/game_cyclopedia/images/boss/stars_%s_%d", reached and color or "dark", count)
     end
-
-    local checked = widget:isChecked()
-    if widget.bosstiaryTrackerState == checked then
-        return
-    end
-
-    widget.bosstiaryTrackerState = checked
-    Cyclopedia.setBosstiaryTrackerStatus(raceId, checked, true)
+    widget.bronzeStar:setImageSource(image(kills >= goals.PROWESS, "bronze", 1))
+    widget.silverStar:setImageSource(image(kills >= goals.EXPERTISE, "silver", 2))
+    widget.goldStar:setImageSource(image(kills >= goals.MASTERY, "gold", 3))
 end
 
---[[ function Cyclopedia.SetBosstiaryProgress(object, value, maxValue)
-    local rect = {
-        height = 12,
-        x = 0,
-        y = 0,
-        width = (maxValue < value and maxValue or value) / maxValue * 141
-    }
+-- the bars (golden, green once the mastery is reached), value and stars of the cards and boss slots
+function Cyclopedia.setBossProgress(widget, category, kills)
+    local goals = CONFIG[category]
+    local fit = widget.ProgressBorder1:getWidth() - 2
+    Cyclopedia.SetBestiaryProgress(fit, widget.ProgressBack, widget.ProgressBack33, widget.ProgressBack55, kills,
+        goals.PROWESS, goals.EXPERTISE, goals.MASTERY)
+    widget.ProgressValue:setText(kills)
 
-    if value >= 0 and rect.width < 1 then
-        object.fill:setVisible(false)
-    else
-        object.fill:setVisible(true)
-    end
+    local full = kills >= goals.MASTERY and "(fully unlocked)" or ""
+    widget.ProgressBorder1:setTooltip(string.format(" %d / %d %s", kills, goals.PROWESS, full))
+    widget.ProgressBorder2:setTooltip(string.format(" %d / %d %s", kills, goals.EXPERTISE, full))
+    widget.ProgressBorder3:setTooltip(string.format(" %d / %d %s", kills, goals.MASTERY, full))
+    Cyclopedia.setBossStars(widget, category, kills)
+end
 
-    object.fill:setImageRect(rect)
-    object.ProgressValue:setText(value)
-    object.fill:setImageSource("/game_cyclopedia/images/bestiary/fill")
-
-end ]]
+local function openBossMenu(data, mousePos)
+    local menu = g_ui.createWidget("PopupMenu")
+    menu:setGameMenu(true)
+    local tracked = data.isTrackerActived == 1
+    menu:addOption(tracked and tr("Stop tracking") or tr("Track kills"), function()
+        Cyclopedia.setBosstiaryTrackerStatus(data.raceId, not tracked, true)
+    end)
+    menu:display(mousePos)
+end
 
 function Cyclopedia.CreateBosstiaryCreature(data)
     if not data.visible then
@@ -360,35 +345,6 @@ function Cyclopedia.CreateBosstiaryCreature(data)
         end
     end
 
-    local fullText = ""
-
-    if data.kills >= CONFIG[data.category].MASTERY then
-        fullText = "(fully unlocked)"
-    end
-
-    widget.ProgressBorder1:setTooltip(string.format(" %d / %d %s", data.kills, CONFIG[data.category].PROWESS, fullText))
-    widget.ProgressBorder2:setTooltip(
-        string.format(" %d / %d %s", data.kills, CONFIG[data.category].EXPERTISE, fullText))
-    widget.ProgressBorder3:setTooltip(string.format(" %d / %d %s", data.kills, CONFIG[data.category].MASTERY, fullText))
-
-    if data.kills >= CONFIG[data.category].PROWESS then
-        widget.bronzeStar:setImageSource("/game_cyclopedia/images/boss/icon_star_bronze")
-    else
-        widget.silverStar:setImageSource("/game_cyclopedia/images/boss/icon_star_dark")
-    end
-
-    if data.kills >= CONFIG[data.category].EXPERTISE then
-        widget.silverStar:setImageSource("/game_cyclopedia/images/boss/icon_star_silver")
-    else
-        widget.silverStar:setImageSource("/game_cyclopedia/images/boss/icon_star_dark")
-    end
-
-    if data.kills >= CONFIG[data.category].MASTERY then
-        widget.goldStar:setImageSource("/game_cyclopedia/images/boss/icon_star_gold")
-    else
-        widget.goldStar:setImageSource("/game_cyclopedia/images/boss/icon_star_dark")
-    end
-
     widget.TypeIcon:setImageSource(icons[data.category])
 
     if data.category == CATEGORY.BANE then
@@ -404,9 +360,7 @@ function Cyclopedia.CreateBosstiaryCreature(data)
             "Nemesis\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60")
         -- widget.TypeIcon:setTooltipAlign(AlignTopLeft)
     end
-    widget.ProgressValue:setText(data.kills)
-
-    Cyclopedia.SetBestiaryProgress(46,widget.ProgressBack, widget.ProgressBack33, widget.ProgressBack55,  data.kills, CONFIG[data.category].PROWESS, CONFIG[data.category].EXPERTISE, CONFIG[data.category].MASTERY)
+    Cyclopedia.setBossProgress(widget, data.category, data.kills)
 
     widget.Sprite:setOutfit(raceData.outfit)
     widget.Sprite:getCreature():setStaticWalking(1000)
@@ -414,16 +368,15 @@ function Cyclopedia.CreateBosstiaryCreature(data)
         widget.Sprite:getCreature():setShader("")
         widget:setText(format(data.name))
         if g_game.getClientVersion() >= 1320 then
-            widget.TrackCheck:enable()
-            widget.TrackCheck.raceId = data.raceId
-            setBosstiaryTrackCheck(widget.TrackCheck, data.isTrackerActived == 1)
-        else
-            widget.TrackCheck:hide()
+            widget.onMouseRelease = function(_, mousePos, mouseButton)
+                if mouseButton == MouseRightButton then
+                    openBossMenu(data, mousePos)
+                    return true
+                end
+            end
         end
     else
         widget.Sprite:getCreature():setShader("Outfit - cyclopedia-black")
-        widget.TrackCheck:disable()
-
     end
 end
 

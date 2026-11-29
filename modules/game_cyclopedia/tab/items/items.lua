@@ -50,6 +50,41 @@ Cyclopedia.CategoryItems = {
 
 local UI = nil
 
+-- frame of a value: setRarityItem reads a number as an item id, so wrap the price
+local function setValueRarity(widget, price)
+    ItemsDatabase.setRarityItem(widget, { getMeanPrice = function() return price end })
+end
+
+local function selectSaleRow(list, row)
+    for _, child in ipairs(list:getChildren()) do
+        child:setBackgroundColor(child.BaseColor)
+        child:setColor('#c0c0c0')
+    end
+    row:setBackgroundColor('#585858')
+    row:setColor('#f4f4f4')
+end
+
+local function updateOwnValueHint()
+    local edit = UI and UI.InfoBase and UI.InfoBase.OwnValueEdit
+    if edit then
+        edit:getChildById('hint'):setVisible(edit:getText() == '')
+    end
+end
+
+-- typing an own loot value is a premium feature: free accounts see the store button instead
+local function updatePremiumPrice()
+    local info = UI and UI.InfoBase
+    local player = g_game.getLocalPlayer()
+    if not info or not player then
+        return
+    end
+    local premium = player:isPremium() == true
+    info.storeButton:setVisible(not premium)
+    info.OwnValueEdit:setEnabled(premium)
+    -- barely visible while locked, as in the reference
+    info.OwnValueEdit:getChildById('hint'):setColor(premium and "#707070" or "#4a4a4a")
+end
+
 focusCategoryList = nil
 
 -- JSON Data Management Functions
@@ -193,26 +228,10 @@ function Cyclopedia.Items.getNpcValue(itemOrThingType, useBuyPrice)
 	return npcValue
 end
 
--- Function to calculate market offer averages: (sell offers average + buy offers average) / 2
+-- "Average Market Price": the mean price the client has for the item (0 when unknown)
 function Cyclopedia.Items.getMarketOfferAverages(itemId)
-	-- TODO: Access market statistics from game_market module to get:
-	-- 1. Sell offers average price (from saleOfferStatistic in Market.updateDetails)
-	-- 2. Buy offers average price (from purchaseOfferStatistic in Market.updateDetails)
-	-- 3. Calculate (sellAverage + buyAverage) / 2
-	
-	-- The market statistics are processed in modules/game_market/market.lua in the updateDetails function
-	-- We need to either:
-	-- A) Add a public function in Market module to get averages for a specific itemId
-	-- B) Request market details for the itemId and cache the results
-	-- C) Access the market statistics data structures directly if they're made global
-	
-	-- Current market average calculation logic from market.lua (for reference):
-	-- if totalPrice > 0 and transactions > 0 then
-	--     averagePrice = math.floor(totalPrice / transactions)
-	-- end
-	
-	-- For now, return 0 until market statistics access is implemented
-	return 0
+    local thingType = itemId and g_things.getThingType(itemId, ThingCategoryItem)
+    return thingType and thingType:getMeanPrice() or 0
 end
 
 -- Advanced Item Value Functions
@@ -281,6 +300,8 @@ function Cyclopedia.Items.showItemPrice(obj)
 			UI.InfoBase.OwnValueEdit:clearText(true)
 		end
 	end
+
+	updateOwnValueHint()
 
 	-- Update ResultGoldBase.Value using the new calculation logic
 	Cyclopedia.Items.updateResultGoldValue(itemId, resulting, avgMarket, npcValue)
@@ -401,7 +422,7 @@ function Cyclopedia.Items.updateResultGoldValue(itemId, customValue, avgMarket, 
 	
 	-- Update rarity visual indicator based on final value
 	if finalValue > 0 and UI.InfoBase.ResultGoldBase.Rarity then
-		ItemsDatabase.setRarityItem(UI.InfoBase.ResultGoldBase.Rarity, finalValue)
+		setValueRarity(UI.InfoBase.ResultGoldBase.Rarity, finalValue)
 	elseif UI.InfoBase.ResultGoldBase.Rarity then
 		UI.InfoBase.ResultGoldBase.Rarity:setImageSource("")
 	end
@@ -617,6 +638,7 @@ function Cyclopedia.Items.onChangeCustomPrice(widget)
 end
 
 function showItems()
+    g_ui.importStyle("items_styles")
     UI = g_ui.loadUI("items", contentContainer)
     UI:show()
     Cyclopedia.Items.VocFilter = false
@@ -630,6 +652,13 @@ function showItems()
     UI.EmptyLabel:setVisible(true)
     UI.InfoBase:setVisible(false)
     UI.LootValue:setVisible(false)
+    updatePremiumPrice()
+    for _, id in ipairs({ "H1Button", "H2Button" }) do
+        local cover = UI[id .. "Cover"]
+        UI[id].onEnabled = function(_, enabled)
+            cover:setVisible(not enabled)
+        end
+    end
     UI.H1Button:disable()
     UI.H2Button:disable()
     UI.ItemFilter:disable()
@@ -659,16 +688,17 @@ function showItems()
     local CategoryColor = "#484848"
 
     for _, data in ipairs(Cyclopedia.CategoryItems) do
-        local ItemCat = g_ui.createWidget("ItemCategory", UI.CategoryList)
+        local ItemCat = g_ui.createWidget("ItemCategory", UI.CategoryFrame.List)
 
         ItemCat:setId(data.id)
         ItemCat:setText(data.name)
         ItemCat:setBackgroundColor(CategoryColor)
+        ItemCat:setFocusable(true)
         ItemCat:setPhantom(false)
         ItemCat.BaseColor = CategoryColor
 
         function ItemCat:onClick()
-            Cyclopedia.ResetItemCategorySelection(UI.CategoryList)
+            Cyclopedia.ResetItemCategorySelection(UI.CategoryFrame.List)
             self:setChecked(true)
             self:setBackgroundColor("#585858")
             Cyclopedia.onCategoryChange(self)
@@ -681,7 +711,7 @@ function showItems()
     Cyclopedia.AllItemList = {}
     Cyclopedia.loadItemsCategories()
 
-    focusCategoryList = UI.CategoryList
+    focusCategoryList = UI.CategoryFrame.List
 
     g_keyboard.bindKeyPress('Down', function()
         focusCategoryList:focusNextChild(KeyboardFocusReason)
@@ -842,11 +872,12 @@ function Cyclopedia.internalCreateItem(data)
     item:setId(data:getId())
     item.Sprite:setItemId(data:getId())
     item.Name:setText(marketData.name)
+    item:setTooltip(marketData.name)
     local price = data:getMeanPrice()
 
     item.Value = price
     item.Vocation = marketData.restrictVocation
-    ItemsDatabase.setRarityItem(item.Sprite, item.Sprite:getItem())
+    ItemsDatabase.setRarityItem(item.Rarity, item.Sprite:getItem())
     
     -- Add visual feedback for tracked items
     if Cyclopedia.Items.isInDropTracker(data:getId()) then
@@ -877,6 +908,7 @@ function Cyclopedia.internalCreateItem(data)
 
         UI.EmptyLabel:setVisible(false)
         UI.InfoBase:setVisible(true)
+        updatePremiumPrice()
         UI.InfoBase.ResultGoldBase.Value:setText(Cyclopedia.formatGold(item.Value))
         UI.SelectedItem.Sprite:setItemId(data:getId())
 
@@ -890,8 +922,8 @@ function Cyclopedia.internalCreateItem(data)
         end
 
         if price > 0 then
-            ItemsDatabase.setRarityItem(UI.SelectedItem.Rarity, price)
-            ItemsDatabase.setRarityItem(UI.InfoBase.ResultGoldBase.Rarity, price)
+            setValueRarity(UI.SelectedItem.Rarity, price)
+            setValueRarity(UI.InfoBase.ResultGoldBase.Rarity, price)
         else
             UI.InfoBase.ResultGoldBase.Rarity:setImageSource("")
             UI.SelectedItem.Rarity:setImageSource("")
@@ -928,14 +960,18 @@ function Cyclopedia.internalCreateItem(data)
 
         -- Setup quick sell whitelist if available
         if UI.InfoBase.quickSellCheck then
-            local inWhitelist = Cyclopedia.Items.isInQuickSellWhitelist(data:getId())
-            UI.InfoBase.quickSellCheck:setChecked(inWhitelist)
-            UI.InfoBase.quickSellCheck.itemId = data:getId()  -- Store item ID for callback
+            local check = UI.InfoBase.quickSellCheck
+            local callback = check.onCheckChange
+            check.onCheckChange = nil
+            check.itemId = data:getId()  -- Store item ID for callback
+            check:setChecked(Cyclopedia.Items.isInQuickSellWhitelist(data:getId()))
+            check.onCheckChange = callback
         end
 
         -- Setup custom price edit handler
         if UI.InfoBase.OwnValueEdit then
             UI.InfoBase.OwnValueEdit.onTextChange = function(self)
+                updateOwnValueHint()
                 Cyclopedia.Items.onChangeCustomPrice(self)
             end
         end
@@ -944,19 +980,19 @@ function Cyclopedia.internalCreateItem(data)
         local sellColor = "#484848"
 
         for index, value in ipairs(sell) do
-            local t_widget = g_ui.createWidget("UIWidget", UI.InfoBase.SellBase.List)
+            local t_widget = g_ui.createWidget("ItemsSaleRow", UI.InfoBase.SellBase.List)
 
             t_widget:setId(index)
             t_widget:setText(value)
-            t_widget:setTextAlign(AlignLeft)
             t_widget:setBackgroundColor(sellColor)
 
             t_widget.BaseColor = sellColor
 
             function t_widget:onClick()
-                Cyclopedia.ResetItemCategorySelection(UI.InfoBase.SellBase.List)
-                self:setChecked(true)
-                self:setBackgroundColor("#585858")
+                selectSaleRow(UI.InfoBase.SellBase.List, self)
+            end
+            if index == 1 then
+                selectSaleRow(UI.InfoBase.SellBase.List, t_widget)
             end
 
             sellColor = sellColor == "#484848" and "#414141" or "#484848"
@@ -965,19 +1001,19 @@ function Cyclopedia.internalCreateItem(data)
         local buyColor = "#484848"
 
         for index, value in ipairs(buy) do
-            local t_widget = g_ui.createWidget("UIWidget", UI.InfoBase.BuyBase.List)
+            local t_widget = g_ui.createWidget("ItemsSaleRow", UI.InfoBase.BuyBase.List)
 
             t_widget:setId(index)
             t_widget:setText(value)
-            t_widget:setTextAlign(AlignLeft)
             t_widget:setBackgroundColor(buyColor)
 
             t_widget.BaseColor = buyColor
 
             function t_widget:onClick()
-                Cyclopedia.ResetItemCategorySelection(UI.InfoBase.BuyBase.List)
-                self:setChecked(true)
-                self:setBackgroundColor("#585858")
+                selectSaleRow(UI.InfoBase.BuyBase.List, self)
+            end
+            if index == 1 then
+                selectSaleRow(UI.InfoBase.BuyBase.List, t_widget)
             end
 
             buyColor = buyColor == "#484848" and "#414141" or "#484848"
@@ -1142,17 +1178,21 @@ function Cyclopedia.loadItemDetail(data)
     local internalData = g_things.getThingType(itemId, ThingCategoryItem)
     local classification = internalData:getClassification()
 
+    local function addRow(key, value)
+        local row = g_ui.createWidget("ItemsDetailRow", UI.InfoBase.DetailsBase.List)
+        row.key:setText(key .. ":")
+        row.value:setText(value)
+        local height = math.max(15, row.value:getTextSize().height)
+        row.value:setHeight(height)
+        row:setHeight(height + 5)
+    end
+
     for _, description in ipairs(data.descriptions) do
-        local widget = g_ui.createWidget("UIWidget", UI.InfoBase.DetailsBase.List)
-        widget:setText(description.key .. ": " .. description.value)
-        widget:setColor("#C0C0C0")
-        widget:setTextWrap(true)
+        addRow(description.key, tostring(description.value))
     end
 
     if classification > 0 then
-        local widget = g_ui.createWidget("UIWidget", UI.InfoBase.DetailsBase.List)
-        widget:setText("Classification: " .. classification)
-        widget:setColor("#C0C0C0")
+        addRow("Classification", tostring(classification))
     end
 end
 
