@@ -3,11 +3,11 @@ Window < UIWindow
   size: 200 200
   opacity: 1
   color: #dfdfdf
-  text-offset: 0 6
+  text-offset: 0 2
   text-align: top
-  image-source: /images/ui/window
-  image-border: 6
-  image-border-top: 27
+  image-source: /images/ui/popupwindow
+  image-border: 4
+  image-border-top: 17
   padding-top: 36
   padding-left: 16
   padding-right: 16
@@ -187,7 +187,7 @@ ActionAssignWindow < MainWindow
     text: Ok
 
 WindowPanel < Panel
-  image-source: /images/ui/window
+  image-source: /images/ui/popupwindow
   padding-top: 3
   padding-left: 7
   padding-bottom: 7

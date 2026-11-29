@@ -1,12 +1,26 @@
 -- @docclass
 g_tooltip = {}
 
+-- the look of the reference: light grey box with a black border, 13px lines of bold text
+local FONT = 'Verdana Bold-11px-new'
+local BACKGROUND = '#c0c0c0ff'
+local TEXT_COLOR = '#3f3f3fff'
+local BORDER_COLOR = '#000000ff'
+-- space around the text, border included
+local PADDING = 4
+
 -- private variables
 local toolTipLabel
 local SpecialToolTipLabel
 local currentHoveredWidget
 
 -- private functions
+-- resizeToText would also count the text offset, leaving the right side wider
+local function resizeToolTip()
+    local size = toolTipLabel:getTextSize()
+    toolTipLabel:resize(size.width + 2 * PADDING, size.height + 2 * PADDING)
+end
+
 local function moveToolTip(first)
     if not first and (not toolTipLabel:isVisible() or toolTipLabel:getOpacity() < 0.1) then
         return
@@ -142,23 +156,23 @@ function g_tooltip.init()
     addEvent(function()
         toolTipLabel = g_ui.createWidget('UILabel', rootWidget)
         toolTipLabel:setId('toolTip')
-        toolTipLabel:setBackgroundColor('#c0c0c0ff')
+        toolTipLabel:setBackgroundColor(BACKGROUND)
+        toolTipLabel:setFont(FONT)
         toolTipLabel:setTextAlign(AlignLeft)
-        toolTipLabel:setColor('#3f3f3fff')
-        toolTipLabel:setBorderColor("#4c4c4cff")
+        toolTipLabel:setColor(TEXT_COLOR)
+        toolTipLabel:setBorderColor(BORDER_COLOR)
         toolTipLabel:setBorderWidth(1)
-        toolTipLabel:setTextOffset(topoint('5 3'))
+        -- where the text of the reference sits inside the box
+        toolTipLabel:setTextOffset({ x = PADDING - 1, y = 4 })
         toolTipLabel:hide()
         toolTipLabel:setPhantom(true)
     end)
 
     addEvent(function()
         SpecialToolTipLabel = g_ui.createWidget('UIWidget', rootWidget)
-        SpecialToolTipLabel:setBackgroundColor('#c0c0c0ff')
-        SpecialToolTipLabel:setBorderColor("#4c4c4cff")
+        SpecialToolTipLabel:setBackgroundColor(BACKGROUND)
+        SpecialToolTipLabel:setBorderColor(BORDER_COLOR)
         SpecialToolTipLabel:setBorderWidth(1)
-        SpecialToolTipLabel:setWidth(455)
-        SpecialToolTipLabel:setPaddingTop(2)
         SpecialToolTipLabel:hide()
         SpecialToolTipLabel:setPhantom(true)
     end)
@@ -197,8 +211,7 @@ function g_tooltip.display(text)
     end
 
     toolTipLabel:setText(text)
-    toolTipLabel:resizeToText()
-    toolTipLabel:resize(toolTipLabel:getWidth() + 4, toolTipLabel:getHeight() + 4)
+    resizeToolTip()
     toolTipLabel:show()
     toolTipLabel:raise()
     toolTipLabel:enable()
@@ -219,8 +232,7 @@ function g_tooltip.parseColoreDisplay(text)
     end
 
     toolTipLabel:parseColoredText(text)
-    toolTipLabel:resizeToText()
-    toolTipLabel:resize(toolTipLabel:getWidth() + 4, toolTipLabel:getHeight() + 4)
+    resizeToolTip()
     toolTipLabel:show()
     toolTipLabel:raise()
     toolTipLabel:enable()
@@ -237,47 +249,49 @@ function g_tooltip.displaySpecial(special)
         return
     end
 
-    local width = 4
-    local height = 4
+    -- same box as the plain tooltip, with each header underlined
+    local width = 0
+    local height = 0
     SpecialToolTipLabel:destroyChildren()
-    for index, data in ipairs(special) do
-        local headerW = 0
-        local headerH = 0
-        if string.len(data.header) > 0 then
-            local header = g_ui.createWidget('UILabel', SpecialToolTipLabel)
-            if index == 1 then
-                header:addAnchor(AnchorTop, 'parent', AnchorTop)
-            else
-                header:addAnchor(AnchorTop, 'prev', AnchorBottom)
-            end
-            header:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-            header:setText(data.header)
-            header:setTextAlign(AlignLeft)
-            header:setColor("#4c4c4cff")
-            header:setFont('verdana-11px-monochrome-underline')
-            header:setTextOffset(topoint('5 0'))
-            header:resizeToText()
-            header:resize(header:getWidth(), header:getHeight())
-            headerW = header:getWidth()
-            headerH = header:getHeight()
-        end
 
-        local info = g_ui.createWidget('UILabel', SpecialToolTipLabel)
-        if string.len(data.header) > 0 then
-            info:addAnchor(AnchorTop, 'prev', AnchorBottom)
-        else
-            info:addAnchor(AnchorTop, 'parent', AnchorTop)
-        end
-        info:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        info:setText(data.info:wrap(445))
-        info:setTextAlign(AlignLeft)
-        info:setColor("#4c4c4cff")
-        info:setTextOffset(topoint('5 0'))
-        info:resizeToText()
-        info:resize(info:getWidth(), info:getHeight())
-        width = width + math.max(headerW, info:getWidth())
-        height = height + headerH + info:getHeight()
+    local function place(widget, left, top, size)
+        widget:addAnchor(AnchorTop, 'parent', AnchorTop)
+        widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        widget:setMarginLeft(left)
+        widget:setMarginTop(top)
+        widget:resize(size.width, size.height)
     end
+
+    local function addText(text)
+        local label = g_ui.createWidget('UILabel', SpecialToolTipLabel)
+        label:setFont(FONT)
+        label:setColor(TEXT_COLOR)
+        label:setTextAlign(AlignTopLeft)
+        label:setText(text)
+        local size = label:getTextSize()
+        if size.width > 445 then
+            label:setWidth(445)
+            label:setTextWrap(true)
+            size = label:getTextSize()
+        end
+        place(label, PADDING - 1, PADDING + height, size)
+        width = math.max(width, size.width)
+        height = height + size.height
+        return size
+    end
+
+    for _, data in ipairs(special) do
+        if string.len(data.header) > 0 then
+            local size = addText(data.header)
+            local line = g_ui.createWidget('UIWidget', SpecialToolTipLabel)
+            line:setBackgroundColor(TEXT_COLOR)
+            place(line, PADDING, PADDING + height - 2, { width = size.width, height = 1 })
+        end
+        addText(data.info)
+    end
+
+    width = width + 2 * PADDING
+    height = height + 2 * PADDING
 
     SpecialToolTipLabel:resize(width, height)
     SpecialToolTipLabel:show()

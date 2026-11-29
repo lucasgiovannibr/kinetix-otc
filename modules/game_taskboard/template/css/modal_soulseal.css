@@ -68,7 +68,7 @@
     height: 225px;
     display: block;
     margin-top: 4px;
-    --image-source: /images/ui/2pixel_up_frame_borderimage_dark_reversed;
+    --image-source: /images/ui/2pixel-up-frame-borderimage-dark-upside-down;
     --image-border: 2;
     padding: 2px;
     overflow: hidden;

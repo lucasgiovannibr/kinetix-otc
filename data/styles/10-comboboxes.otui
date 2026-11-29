@@ -109,15 +109,15 @@ ComboBoxRounded < ComboBox
 
 QtComboBoxPopupScrollMenuButton < UIButton
   height: 23
-  font: verdana-11px-antialised
+  font: Verdana Bold-11px
   text-align: left
   text-offset: 4 0
-  color: #dfdfdf
+  color: #c0c0c0
   background-color: alpha
   margin: 1
 
   $hover !disabled:
-    color: #dfdfdf
+    color: #f4f4f4
     background-color: #355d89
 
   $disabled:
@@ -130,6 +130,7 @@ QtComboBoxPopupScrollMenu < UIPopupScrollMenu
 
 QtComboBoxPopupMenuButton < UIButton
   height: 20
+  font: Verdana Bold-11px
   text-align: left
   text-offset: 5 0
   color: #c0c0c0ff
@@ -153,6 +154,7 @@ QtComboBoxPopupMenu < UIPopupMenu
   image-border: 2
 
 QtComboBox < UIComboBox
+  font: Verdana Bold-11px
   color: #c0c0c0ff
   size: 91 20
   text-offset: -11 0
@@ -172,3 +174,4 @@ QtComboBox < UIComboBox
 
   $disabled:
     image-clip: 0 40 91 20
+    color: #707070

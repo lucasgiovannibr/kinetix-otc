@@ -79,6 +79,13 @@ function string.empty(str)
     return str == nil or str == "" or #str == 0  
 end
 
+--- Capital initial in every word, the other letters untouched ("pale count" -> "Pale Count").
+function string:capitalizeWords()
+    return (self:gsub("(%a)([%w']*)", function(first, rest)
+        return first:upper() .. rest
+    end))
+end
+
 function string:titleCase()
     return self:gsub("(%a)([%w_']*)", function(first, rest)
         return first:upper() .. rest:lower()

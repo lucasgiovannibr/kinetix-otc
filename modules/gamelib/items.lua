@@ -97,12 +97,19 @@ function ItemsDatabase.setRarityItem(widget, item, style)
     if not imagePath then
         -- no frame applies (empty slot or frames disabled): clear a frame left by a previous item,
         -- but only if this widget is currently showing one, to avoid clobbering custom backgrounds
-        local currentSource = widget:getImageSource()
+        local currentSource = widget:getImageSource():gsub("%-34$", "")
         if currentSource == "/images/ui/rarity_frames" or currentSource == "/images/ui/containerslot-coloredges" then
             widget:setImageClip(nil)
             widget:setImageSource('/images/ui/item')
         end
         return
+    end
+
+    -- 34px slots include their own border: use the 34px sheet instead of stretching the 32px one
+    if clip and widget:getWidth() >= 34 and imagePath ~= '/images/ui/item' then
+        local x = tonumber(clip:match("^(%d+)"))
+        clip = (x / 32 * 34) .. " 0 34 34"
+        imagePath = imagePath .. "-34"
     end
 
     widget:setImageClip(clip)

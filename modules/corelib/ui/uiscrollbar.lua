@@ -44,6 +44,10 @@ local function calcValues(self)
         px = 13
     end
 
+    if self.sliderSize then
+        px = self.sliderSize
+    end
+
     local offset = 0
     if range == 0 or self.value == self.minimum then
         if self.orientation == 'vertical' then
@@ -275,6 +279,8 @@ function UIScrollBar:onStyleApply(styleName, styleNode)
             self.symbol = value
         elseif name == 'mouse-scroll' then
             self.mouseScroll = value
+        elseif name == 'slider-size' then
+            self.sliderSize = tonumber(value)
         elseif name == 'default-scroll' then
             self.defaultSlider = value
         elseif name == 'increment' then

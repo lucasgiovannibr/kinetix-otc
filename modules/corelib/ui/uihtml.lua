@@ -135,6 +135,13 @@ function UIHTML:updateScrollBars()
     local scrollHeight = math.max(contentHeight - paddingRect.height, 0)
 
     local scrollbar = self.verticalScrollBar
+    -- keep the scrollbar inside the frame of the area, so its right edge stays visible
+    local frame = scrollbar and self:getBorderRightWidth() or 0
+    if frame > 0 and scrollbar:getMarginRight() ~= frame then
+        scrollbar:setMarginRight(frame)
+        scrollbar:setMarginTop(frame)
+        scrollbar:setMarginBottom(frame)
+    end
     if scrollbar then
         if self.inverted then
             scrollbar:setMinimum(-scrollHeight)

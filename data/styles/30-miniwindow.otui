@@ -2,9 +2,9 @@ MiniWindow < UIMiniWindow
   font: verdana-11px-antialised
   width: 192
   height: 200
-  image-source: /images/ui/miniwindow_body
+  image-source: /images/ui/widget-borderimage
   image-border: 4
-  image-border-top: 4
+  image-border-top: 15
   image-border-bottom: 4
   focusable: false
   &minimizedHeight: 20
@@ -18,10 +18,6 @@ MiniWindow < UIMiniWindow
     anchors.right: parent.right
     anchors.left: parent.left
     height: 15
-    image-source: /images/ui/miniwindow_header
-    image-border: 4
-    image-border-top: 4
-    image-border-bottom: 4
     phantom: true
 
   UIWidget
@@ -40,7 +36,6 @@ MiniWindow < UIMiniWindow
       anchors.left: parent.left
       anchors.right: parent.right
       height: 1
-      background-color: #66666640
       phantom: true
 
     UIWidget
@@ -49,7 +44,6 @@ MiniWindow < UIMiniWindow
       anchors.left: parent.left
       anchors.right: parent.right
       height: 1
-      background-color: #31313160
       phantom: true
 
   UIWidget
@@ -60,7 +54,6 @@ MiniWindow < UIMiniWindow
     height: 1
     margin-left: 3
     margin-right: 3
-    background-color: #2a2a2a
     phantom: true
 
   UIWidget
@@ -251,9 +244,9 @@ MiniQtScrollableWindow < UIMiniWindow
   icon-rect: 4 4 16 16
   width: 192
   height: 200
-  image-source: /images/ui/window_new
+  image-source: /images/ui/widget-borderimage
   image-border: 4
-  image-border-top: 16
+  image-border-top: 15
   image-border-bottom: 4
   focusable: false
   &minimizedHeight: 17
@@ -297,9 +290,9 @@ MiniQtWindow < UIMiniWindow
   icon-rect: 4 4 16 16
   width: 192
   height: 200
-  image-source: /images/ui/window_new
+  image-source: /images/ui/widget-borderimage
   image-border: 4
-  image-border-top: 16
+  image-border-top: 15
   image-border-bottom: 4
   &minimizedHeight: 17
   draggable: true
@@ -347,11 +340,11 @@ FloatingInputWindow < UIWindow
   size: 200 200
   opacity: 1
   color: #dfdfdf
-  text-offset: 0 6
+  text-offset: 0 2
   text-align: top
-  image-source:   /images/ui/window_new
-  image-border: 6
-  image-border-top: 27
+  image-source:   /images/ui/popupwindow
+  image-border: 4
+  image-border-top: 17
   padding-top: 36
   padding-left: 16
   padding-right: 16

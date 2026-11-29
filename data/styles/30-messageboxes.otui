@@ -1,9 +1,9 @@
 MessageBoxWindow < UIMessageBox
   icon-rect: 4 4 16 16
   size: 246 116
-  image-source: /images/ui/window
+  image-source: /images/ui/popupwindow
   image-border: 4
-  image-border-top: 16
+  image-border-top: 17
   image-border-bottom: 4
   &minimizedHeight: 17
   anchors.centerIn: parent
@@ -23,17 +23,17 @@ MessageBoxWindow < UIMessageBox
     height: 18
     phantom: true
 
+  // centred in the 17px title bar, like the title of the other dialogs
   Label
     id: title
-    font: verdana-11px-antialised
+    font: Verdana Bold-11px
+    color: #909090
     text-offset: 0 2
     text-align: top
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    opacity: 0.5
-    margin-top: 3
 
   Label
     id: content
@@ -66,9 +66,9 @@ MessageBoxWindow < UIMessageBox
 MessageBoxShopWindow < UIMessageBox
   icon-rect: 4 4 16 16
   size: 246 116
-  image-source: /images/ui/window_new
+  image-source: /images/ui/popupwindow
   image-border: 4
-  image-border-top: 16
+  image-border-top: 17
   image-border-bottom: 4
   &minimizedHeight: 17
   anchors.centerIn: parent
@@ -90,7 +90,8 @@ MessageBoxShopWindow < UIMessageBox
 
   Label
     id: title
-    font: verdana-11px-antialised
+    font: Verdana Bold-11px
+    color: #909090
     text-offset: 0 2
     text-align: top
     anchors.top: parent.top
@@ -98,7 +99,6 @@ MessageBoxShopWindow < UIMessageBox
     anchors.left: parent.left
     anchors.right: parent.right
     text-vertical-auto-resize: true
-    opacity: 0.5
     margin-right: 10
   Label
     id: content

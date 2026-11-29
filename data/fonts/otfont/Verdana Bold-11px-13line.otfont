@@ -1,0 +1,7 @@
+Font
+  name: Verdana Bold-11px-13line
+  texture: Verdana Bold-11px
+  height: 15
+  glyph-size: 22 15
+  spacing: 0 -2
+  space-width: 3
