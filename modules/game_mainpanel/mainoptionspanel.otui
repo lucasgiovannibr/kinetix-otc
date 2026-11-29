@@ -25,7 +25,7 @@ PhantomMiniWindow
   UIWidget
     id: onPanel
     anchors.fill: parent
-    margin-top: 8
+    margin-top: 5
     phantom: true
 
     UIWidget

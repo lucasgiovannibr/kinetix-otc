@@ -119,6 +119,9 @@ function online()
             end
             widget:setVisible(visible)
             widget:setWidth(visible and 22 or 0)
+            if not visible then
+                widget:setMarginLeft(0)
+            end
         end
     end
 

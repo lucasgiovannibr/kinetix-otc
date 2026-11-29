@@ -11,7 +11,7 @@ PhantomMiniWindow
     anchors.left: parent.left
     margin-top: 5
     margin-left: 8
-    size: 115 111
+    size: 108 110
     image-source: /images/ui/1pixel_down_frame
 
     Minimap

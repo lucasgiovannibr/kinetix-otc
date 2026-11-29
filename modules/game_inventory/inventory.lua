@@ -258,6 +258,58 @@ end
 
 inventoryController = Controller:new()
 inventoryController:setUI('inventory', modules.game_interface.getMainRightPanel())
+-- 15.25+ has no fight modes: the posture buttons take the column of the attack
+-- buttons, as in the official client
+local function refreshFightModeButtons()
+    local hasFightModes = not g_game.getFeature(GameTacticsWithoutFightMode)
+    local onPanel = inventoryController.ui.onPanel
+    local offPanel = inventoryController.ui.offPanel
+
+    for _, panel in ipairs({ onPanel, offPanel }) do
+        panel.attack:setVisible(hasFightModes)
+        panel.balanced:setVisible(hasFightModes)
+        panel.defense:setVisible(hasFightModes)
+    end
+
+    onPanel.standPosture:setMarginRight(hasFightModes and 7 or 30)
+    onPanel.pvp:setMarginRight(hasFightModes and 0 or -23)
+    onPanel.stop:addAnchor(AnchorLeft, hasFightModes and 'defense' or 'standPosture', AnchorLeft)
+    onPanel.stop:addAnchor(AnchorRight, 'parent', AnchorRight)
+    onPanel.stop:setMarginRight(7)
+
+    if hasFightModes then
+        return
+    end
+
+    -- shrunk panel: soul and capacity box, the three buttons beside it and the
+    -- blessings button inside the condition icons bar
+    local stand = offPanel.standPosture
+    stand:breakAnchors()
+    stand:addAnchor(AnchorTop, 'changeSize', AnchorTop)
+    stand:addAnchor(AnchorLeft, 'soulAndCapacity', AnchorRight)
+    stand:setMarginTop(2)
+    stand:setMarginLeft(5)
+    offPanel.followPosture:setMarginLeft(0)
+    offPanel.pvp:setMarginLeft(0)
+
+    local icons = offPanel.icons
+    icons:breakAnchors()
+    icons:addAnchor(AnchorLeft, 'changeSize', AnchorLeft)
+    icons:addAnchor(AnchorRight, 'pvp', AnchorRight)
+    icons:addAnchor(AnchorTop, 'soulAndCapacity', AnchorBottom)
+    icons:addAnchor(AnchorBottom, 'parent', AnchorBottom)
+    icons:setMarginTop(2)
+    icons:setPaddingLeft(14)
+
+    local blessings = offPanel.blessings
+    blessings:breakAnchors()
+    blessings:addAnchor(AnchorLeft, 'icons', AnchorLeft)
+    blessings:addAnchor(AnchorVerticalCenter, 'icons', AnchorVerticalCenter)
+    blessings:setMarginTop(0)
+    blessings:setMarginLeft(1)
+    blessings:raise()
+end
+
 
 function inventoryController:onInit()
     refreshInventory_panel()
@@ -326,11 +378,7 @@ function inventoryController:onGameStart()
 
     local elements = {
         {inventoryController.ui.offPanel.blessings, inventoryController.ui.onPanel.blessings},
-        {inventoryController.ui.offPanel.expert, inventoryController.ui.onPanel.expert},
-        {inventoryController.ui.onPanel.whiteDoveBox},
-        {inventoryController.ui.onPanel.whiteHandBox},
-        {inventoryController.ui.onPanel.yellowHandBox},
-        {inventoryController.ui.onPanel.redFistBox}
+        {inventoryController.ui.offPanel.expert, inventoryController.ui.onPanel.expert}
     }
     
     local showBlessings = g_game.getClientVersion() >= 1000
@@ -347,6 +395,15 @@ function inventoryController:onGameStart()
         end
     end
     inventoryController.ui.onPanel.purseButton:setVisible(g_game.getFeature(GamePurseSlot))
+
+    -- the hand buttons are only shown while expert mode is on
+    local onPanel = inventoryController.ui.onPanel
+    local expertOn = showPVPMode and onPanel.expert:isChecked()
+    for _, box in ipairs({ onPanel.whiteDoveBox, onPanel.whiteHandBox, onPanel.yellowHandBox, onPanel.redFistBox }) do
+        box:setVisible(expertOn)
+    end
+
+    refreshFightModeButtons()
 
     if isPlayerMonk() and player then
         local leftItem = player:getInventoryItem(InventorySlotLeft)
@@ -452,6 +509,10 @@ end
 
 function expertMode(self, checked)
     local ui = getInventoryUi()
+    -- the shrunk panel has no hand buttons
+    if not ui.whiteDoveBox then
+        return
+    end
 
     ui.whiteDoveBox:setVisible(checked)
     ui.whiteHandBox:setVisible(checked)
