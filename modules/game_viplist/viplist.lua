@@ -172,6 +172,17 @@ end
 
 local function vipTooltip(vip)
     local text = tr('Name: %s', vip.name) .. '\n' .. tr('Status: %s', tr(STATE_NAMES[vip.state] or 'Offline'))
+    local groupNames = {}
+    if hasGroups() then
+        for _, group in ipairs(sortedGroups()) do
+            if table.contains(vip.groups, group.id) then
+                table.insert(groupNames, group.name)
+            end
+        end
+    end
+    if #groupNames > 0 then
+        text = text .. '\n' .. wrapText(tr('Group: %s', table.concat(groupNames, ', ')), TOOLTIP_LINE_LENGTH)
+    end
     if vip.description ~= '' then
         text = text .. '\n' .. wrapText(tr('Description: %s', vip.description), TOOLTIP_LINE_LENGTH)
     end
@@ -726,6 +737,13 @@ end
 
 -- windows
 
+-- only one window of the list is open at a time: a new one replaces the previous
+local function closeWindows()
+    destroyAddWindow()
+    destroyAddGroupWindow()
+    destroyEditWindow()
+end
+
 local function createNameWindow(title, question, maxLength, onConfirm, onClose)
     local window = g_ui.displayUI('addvip')
     window:getChildById('title'):setText(title)
@@ -752,7 +770,7 @@ local function createNameWindow(title, question, maxLength, onConfirm, onClose)
 end
 
 function createAddWindow()
-    destroyAddWindow()
+    closeWindows()
     addVipWindow = createNameWindow(tr('Add to VIP list'), tr('Please enter a character name') .. ':',
         MAX_NAME_LENGTH, function(name)
             g_game.addVip(name)
@@ -767,13 +785,13 @@ function destroyAddWindow()
 end
 
 function createAddGroupWindow()
+    closeWindows()
     if groupsLeft < 1 then
         displayInfoBox(tr('Maximum of User-Created Groups Reached'),
             tr('You have already reached the maximum of groups you can create yourself.'))
         return
     end
 
-    destroyAddGroupWindow()
     addGroupWindow = createNameWindow(tr('Add VIP Group'), tr('Please enter a group name:'), MAX_GROUP_NAME_LENGTH,
         function(name)
             g_game.editVipGroups(1, 0, name)
@@ -781,7 +799,7 @@ function createAddGroupWindow()
 end
 
 function createEditGroupWindow(groupName, groupId)
-    destroyAddGroupWindow()
+    closeWindows()
     addGroupWindow = createNameWindow(tr('Edit VIP Group'), tr('Please enter a group name:'), MAX_GROUP_NAME_LENGTH,
         function(name)
             if name ~= groupName then
@@ -818,7 +836,7 @@ function createEditWindow(id)
         return
     end
 
-    destroyEditWindow()
+    closeWindows()
     editVipWindow = g_ui.displayUI('editvip')
     editVipWindow:getChildById('title'):setText(tr('Edit VIP'))
     editVipWindow:getChildById('nameLabel'):setText(vip.name)
