@@ -2606,6 +2606,11 @@ function LocalPlayer:getSkillBaseLevel(skill) end
 ---@return integer
 function LocalPlayer:getSkillLevelPercent(skill) end
 
+---Percent of the current skill level in hundredths (0-10000); 0 on protocols below 1281.
+---@param skill integer
+---@return integer
+function LocalPlayer:getSkillLevelPercentExact(skill) end
+
 ---@return number
 function LocalPlayer:getHealth() end
 
@@ -2635,6 +2640,10 @@ function LocalPlayer:getMagicLevel() end
 
 ---@return integer
 function LocalPlayer:getMagicLevelPercent() end
+
+---Percent of the current magic level in hundredths (0-10000); 0 on protocols below 1281.
+---@return integer
+function LocalPlayer:getMagicLevelPercentExact() end
 
 ---@return integer
 function LocalPlayer:getSoul() end

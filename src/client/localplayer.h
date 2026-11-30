@@ -39,6 +39,7 @@ public:
     void setStates(uint64_t states);
     void setSkill(Otc::Skill skillId, uint16_t level, uint16_t levelPercent);
     void setBaseSkill(Otc::Skill skill, uint16_t baseLevel);
+    void setSkillPercentExact(Otc::Skill skillId, uint16_t percentExact);
     void setHealth(uint32_t health, uint32_t maxHealth);
     void setFreeCapacity(uint32_t freeCapacity);
     void setTotalCapacity(uint32_t totalCapacity);
@@ -49,6 +50,7 @@ public:
     void setManaShield(uint32_t manaShield, uint32_t maxManaShield);
     void setMagicLevel(uint16_t magicLevel, uint16_t magicLevelPercent);
     void setBaseMagicLevel(uint16_t baseMagicLevel);
+    void setMagicLevelPercentExact(uint16_t percentExact);
     void setSoul(uint8_t soul);
     void setStamina(uint16_t stamina);
     void setKnown(const bool known) { m_known = known; }
@@ -82,6 +84,7 @@ public:
     uint16_t getMagicLevel() { return m_magicLevel; }
     uint16_t getMagicLevelPercent() { return m_magicLevelPercent; }
     uint16_t getBaseMagicLevel() { return m_baseMagicLevel; }
+    uint16_t getMagicLevelPercentExact() { return m_magicLevelPercentExact; }
     uint8_t getSoul() { return m_soul; }
     uint16_t getLevelPercent();
     uint8_t getHarmony() { return m_harmony; }
@@ -90,6 +93,7 @@ public:
     uint16_t getSkillLevel(const Otc::Skill skill) { return m_skills[skill].level; }
     uint16_t getSkillBaseLevel(const Otc::Skill skill) { return m_skills[skill].baseLevel; }
     uint16_t getSkillLevelPercent(const Otc::Skill skill) { return m_skills[skill].levelPercent; }
+    uint16_t getSkillLevelPercentExact(const Otc::Skill skill) { return m_skills[skill].percentExact; }
     uint16_t getStamina() { return m_stamina; }
     uint16_t getBlessings() { return m_blessings; }
     uint16_t getRegenerationTime() { return m_regenerationTime; }
@@ -157,6 +161,7 @@ private:
         uint16_t level{ 0 };
         uint16_t baseLevel{ 0 };
         uint16_t levelPercent{ 0 };
+        uint16_t percentExact{ 0 }; // hundredths of a percent (0-10000)
     };
 
     void onWalking() override;
@@ -219,6 +224,7 @@ private:
     uint32_t m_maxManaShield{ 0 };
     uint16_t m_magicLevel{ 0 };
     uint16_t m_magicLevelPercent{ 0 };
+    uint16_t m_magicLevelPercentExact{ 0 };
     uint16_t m_baseMagicLevel{ 0 };
     uint8_t m_soul{ 0 };
     uint16_t m_stamina{ 0 };

@@ -6,6 +6,23 @@ skillsSettings = nil
 local ExpRating = {}
 local smallSkillsCache = {}
 
+local TEXT_ROW_HEIGHT = 14
+-- altura da janela fora do conteúdo (cabeçalho e bordas), já sem as margens do contentsPanel
+local WINDOW_CHROME_HEIGHT = 14
+local savedHeight = nil
+local savedHeightEvent = nil
+
+local GROUP_SEPARATORS = {
+    offence = 'separadorOnOffenceInfoChange',
+    defence = 'separadorOnDefenseInfoChange',
+    misc = 'separadorOnForgeBonusesChange'
+}
+
+-- altura da linha com a barra visível (as linhas com ícone são mais altas)
+local function barRowHeight(button)
+    return button:getChildById('icon') and 23 or 20
+end
+
 -- Cache for stats data when UI elements are hidden
 local statsCache = {
     flatDamageHealing = 0,
@@ -122,6 +139,11 @@ function skillController:onInit()
 
     setupUIButtons()
     skillsWindow:setup()
+
+    local lockButton = skillsWindow:recursiveGetChildById('lockButton')
+    if lockButton then
+        lockButton:setVisible(false)
+    end
 end
 
 function skillController:onTerminate()
@@ -174,7 +196,7 @@ local function setSkillGroupVisibility(groupName, visible)
                 local text = valueWidget and valueWidget:getText() or ""
                 if g_game.getClientVersion() >= 1410 then
                     skill:setVisible(text ~= "" and text ~= "0" and text ~= "0%" and
-                        text ~= "+ 0%" and text ~= "0.0%" and text ~= "+ 0.0%")
+                        text ~= "+0%" and text ~= "0.0%" and text ~= "+0.0%")
                 else
                     skill:setVisible(true)
                 end
@@ -182,6 +204,16 @@ local function setSkillGroupVisibility(groupName, visible)
                 skill:setVisible(false)
             end
         end
+    end
+
+    local separator = GROUP_SEPARATORS[groupName] and skillsWindow:recursiveGetChildById(GROUP_SEPARATORS[groupName])
+    if separator then
+        local hasRow = false
+        for _, skillId in pairs(skills) do
+            local skill = skillsWindow:recursiveGetChildById(skillId)
+            hasRow = hasRow or (skill ~= nil and skill:isExplicitlyVisible())
+        end
+        separator:setVisible(visible and hasRow)
     end
 
     if groupName == 'offence' then
@@ -195,22 +227,12 @@ local function setSkillGroupVisibility(groupName, visible)
 end
 
 local function areStatsVisible(groupName)
-    if g_game.getClientVersion() < 1412 and groupName ~= 'individual' then
+    if g_game.getClientVersion() < 1412 then
         return false
     end
-    
-    local skills = SKILL_GROUPS[groupName]
-    if not skills then 
-        return false
-    end
-    
-    for _, skillId in pairs(skills) do
-        local skill = skillsWindow:recursiveGetChildById(skillId)
-        if skill and skill:isVisible() then
-            return true
-        end
-    end
-    return false
+
+    local settings = skillSettings[g_game.getCharacterName()]
+    return not settings or settings[groupName .. 'Stats_visible'] ~= false
 end
 
 local function refreshGroupData(groupName)
@@ -257,19 +279,15 @@ local function toggleGroupVisibility(groupName)
     end
     skillSettings[char][groupName .. 'Stats_visible'] = shouldShow
     g_settings.setNode('skills-hide', skillSettings)
+    updateHeight()
 end
 
 local function hideOldClientStats()
     local features = {
-        newAppearance = g_game.getFeature(GameEnterGameShowAppearance),
         charSkills = g_game.getFeature(GameCharacterSkillStats),
         additionalSkills = g_game.getFeature(GameAdditionalSkills),
         forgeSkills = g_game.getFeature(GameForgeSkillStats)
     }
-    if features.newAppearance then
-        skillsWindow:recursiveGetChildById('regenerationTime'):getChildByIndex(1):setText('Food')
-        skillsWindow:recursiveGetChildById('experience'):getChildByIndex(1):setText('XP')
-    end
     local version = g_game.getClientVersion()
     setSkillGroupVisibility('offence', features.charSkills)
     setSkillGroupVisibility('defence', features.charSkills)
@@ -437,11 +455,7 @@ function toggleSkillProgressBar(skillId)
             end
             
             -- Adjust skill button height
-            if not isVisible then
-                skill:setHeight(21) -- Show progress bar
-            else
-                skill:setHeight(15) -- Hide progress bar
-            end
+            skill:setHeight(isVisible and TEXT_ROW_HEIGHT or barRowHeight(skill))
             
             -- Save the setting
             local char = g_game.getCharacterName()
@@ -470,11 +484,7 @@ function toggleSkillVisibility(skillId)
             end
             
             -- Adjust skill button height
-            if not isVisible then
-                skill:setHeight(21) -- Show progress bar
-            else
-                skill:setHeight(15) -- Hide progress bar
-            end
+            skill:setHeight(isVisible and TEXT_ROW_HEIGHT or barRowHeight(skill))
             
             -- Save the setting
             local char = g_game.getCharacterName()
@@ -490,6 +500,10 @@ end
 function resetExperienceCounter()
     local player = g_game.getLocalPlayer()
     if player then
+        -- zera o histórico usado no "XP por hora" do tooltip
+        player.lastExps = nil
+        player.expSpeed = 0
+        onExperienceChange(player, player:getExperience())
         modules.game_textmessage.displayGameMessage('Experience counter has been reset.')
     end
 end
@@ -547,7 +561,7 @@ function toggleAllSkillBars()
                     skillIcon:setVisible(shouldShow)
                 end
                 
-                skill:setHeight(shouldShow and 21 or 15)
+                skill:setHeight(shouldShow and barRowHeight(skill) or TEXT_ROW_HEIGHT)
                 
                 local char = g_game.getCharacterName()
                 if not skillSettings[char] then
@@ -572,12 +586,18 @@ end
 function resetSkillColor(id)
     local skill = skillsWindow:recursiveGetChildById(id)
     local widget = skill:getChildById('value')
-    widget:setColor('#bbbbbb')
+    widget:setColor('#c0c0c0')
 end
 
 function toggleSkill(id, state)
     local skill = skillsWindow:recursiveGetChildById(id)
     skill:setVisible(state)
+end
+
+-- nas linhas com barra, o percentual continua no tooltip junto do valor base
+local function percentLine(skill)
+    local bar = skill:getChildById('icon') and skill:getChildById('percent')
+    return bar and bar:getTooltip()
 end
 
 function setSkillBase(id, value, baseValue)
@@ -589,13 +609,20 @@ function setSkillBase(id, value, baseValue)
 
     if value > baseValue then
         widget:setColor('#008b00') -- green
-        skill:setTooltip(baseValue .. ' +' .. (value - baseValue))
+        local line = percentLine(skill)
+        skill:setTooltip(baseValue .. ' +' .. (value - baseValue) .. (line and ('\n' .. line) or ''))
     elseif value < baseValue then
         widget:setColor('#b22222') -- red
-        skill:setTooltip(baseValue .. ' ' .. (value - baseValue))
+        local line = percentLine(skill)
+        skill:setTooltip(baseValue .. ' ' .. (value - baseValue) .. (line and ('\n' .. line) or ''))
     else
-        widget:setColor('#bbbbbb') -- default
-        skill:removeTooltip()
+        widget:setColor('#c0c0c0') -- default
+        local line = percentLine(skill)
+        if line then
+            skill:setTooltip(line)
+        else
+            skill:removeTooltip()
+        end
     end
 end
 
@@ -643,7 +670,7 @@ function setSkillValue(id, value)
                 widget:setColor(ratio <= 20 and '#b22222' or '#C0C0C0')
             end
             if totalCap > 0 then
-                skill:setTooltip(tr('You have %s of %s capacity left', comma_value(freeCap), comma_value(totalCap)))
+                skill:setTooltip(string.format('You have %s of %s capacity left', comma_value(freeCap), comma_value(totalCap)))
             end
         end
     end
@@ -699,8 +726,12 @@ function setSkillPercent(id, percent, tooltip, color)
             end
 
             if color then
-                widget:setBackgroundColor(color)
+                widget.fillColor = color
+            elseif not widget.fillColor then
+                widget.fillColor = widget:getBackgroundColor()
             end
+            -- o preenchimento mínimo tem 1px; em 0% a barra fica vazia
+            widget:setBackgroundColor(math.floor(percent) > 0 and widget.fillColor or 'alpha')
         end
     end
 end
@@ -777,7 +808,15 @@ function update()
 end
 
 function skillController:onGameStart()
+    savedHeight = skillsWindow:getSettings('height')
     skillsWindow:setupOnStart()
+    skillsWindow:unlock()
+    -- as estatísticas chegam depois; até lá a altura máxima é menor que a salva
+    removeEvent(savedHeightEvent)
+    savedHeightEvent = scheduleEvent(function()
+        savedHeight = nil
+        savedHeightEvent = nil
+    end, 3000)
     refresh()
 
     local newWindowButton = skillsWindow:recursiveGetChildById('newWindowButton')
@@ -790,17 +829,6 @@ function skillController:onGameStart()
         local sepDefense = skillsWindow:recursiveGetChildById('separadorOnDefenseInfoChange')
         if sepDefense and sepDefense:isVisible() then
             sepDefense:setVisible(false)
-        end
-
-        local lockButton = skillsWindow:recursiveGetChildById('lockButton')
-        local contextMenuButton = skillsWindow:recursiveGetChildById('contextMenuButton')
-        
-        if lockButton and contextMenuButton then
-            lockButton:breakAnchors()
-            lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-            lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-            lockButton:setMarginRight(2)
-            lockButton:setMarginTop(0)
         end
     end
     
@@ -874,7 +902,7 @@ function loadSkillsVisibilitySettings()
                         skillIcon:setVisible(shouldShow)
                     end
                     
-                    skill:setHeight(shouldShow and 21 or 15)
+                    skill:setHeight(shouldShow and barRowHeight(skill) or TEXT_ROW_HEIGHT)
                 end
             end
         end
@@ -901,7 +929,7 @@ function loadSkillsVisibilitySettings()
 end
 
 function updateHeight()
-    local maximumHeight = 8 -- margin top and bottom
+    local maximumHeight = WINDOW_CHROME_HEIGHT
     local minimumHeight = 80 -- ensure minimum height is maintained
 
     if g_game.isOnline() then
@@ -916,20 +944,35 @@ function updateHeight()
         for _, skillButton in pairs(skillsButtons) do
             local percentBar = skillButton:getChildById('percent')
 
-            if skillButton:isVisible() then
+            if skillButton:isExplicitlyVisible() then
                 if percentBar then
                     showPercentBar(skillButton, skillSettings[char][skillButton:getId()] ~= 1)
                 end
-                maximumHeight = maximumHeight + skillButton:getHeight() + skillButton:getMarginBottom()
+                maximumHeight = maximumHeight + skillButton:getMarginTop() + skillButton:getHeight() + skillButton:getMarginBottom()
             end
         end
     else
         maximumHeight = 390
     end
 
-    local contentsPanel = skillsWindow:getChildById('contentsPanel')
+    if skillsWindow:isOn() then -- minimizada: não mexer na altura
+        return
+    end
+    local wasFull = skillsWindow:getHeight() >= skillsWindow:getMaximumHeight()
     skillsWindow:setContentMinimumHeight(math.max(minimumHeight, 44))
     skillsWindow:setContentMaximumHeight(maximumHeight)
+    -- na altura máxima a janela acompanha o conteúdo; menor, só encolhe se sobrar espaço
+    local newMaximum = skillsWindow:getMaximumHeight()
+    if skillsWindow:getHeight() > newMaximum or (wasFull and skillsWindow:getHeight() < newMaximum) then
+        skillsWindow:setHeight(newMaximum)
+    end
+
+    if savedHeight and g_game.isOnline() then
+        local height = math.min(savedHeight, skillsWindow:getMaximumHeight())
+        if height ~= skillsWindow:getHeight() then
+            skillsWindow:setHeight(height)
+        end
+    end
 end
 
 local function resetTable(t)
@@ -943,6 +986,9 @@ local function resetTable(t)
 end
 
 function skillController:onGameEnd()
+    removeEvent(savedHeightEvent)
+    savedHeightEvent = nil
+    savedHeight = nil
     skillsWindow:setParent(nil, true)
     if expSpeedEvent then
         expSpeedEvent:cancel()
@@ -1040,10 +1086,10 @@ function onSkillButtonClick(button)
 
         local char = g_game.getCharacterName()
         if percentBar:isVisible() then
-            skillsWindow:modifyMaximumHeight(6)
+            skillsWindow:modifyMaximumHeight(barRowHeight(button) - TEXT_ROW_HEIGHT)
             skillSettings[char][button:getId()] = 0
         else
-            skillsWindow:modifyMaximumHeight(-6)
+            skillsWindow:modifyMaximumHeight(TEXT_ROW_HEIGHT - barRowHeight(button))
             skillSettings[char][button:getId()] = 1
         end
     end
@@ -1056,40 +1102,47 @@ function showPercentBar(button, show)
         percentBar:setVisible(show)
         skillIcon:setVisible(show)
         if show then
-            button:setHeight(21)
+            button:setHeight(barRowHeight(button))
         else
-            button:setHeight(21 - 6)
+            button:setHeight(TEXT_ROW_HEIGHT)
         end
     end
 end
 
-local function getExperienceTooltip(localPlayer)
-    local currentLevel = localPlayer:getLevel()
-    local currentExp = localPlayer:getExperience()
-    local nextLevelExp = expForLevel(currentLevel + 1)
-    local expNeeded = nextLevelExp - currentExp
-    
-    if expNeeded <= 0 then
-        return nil
+-- percentual que falta, com duas casas: o servidor só manda o inteiro, então as casas vêm
+-- da experiência; se a fórmula não bater (servidor com tabela própria), usa o inteiro
+local function getLevelPercentToGo(localPlayer)
+    local percent = localPlayer:getLevelPercent()
+    local level = localPlayer:getLevel()
+    local base = expForLevel(level)
+    local done = (localPlayer:getExperience() - base) * 100 / (expForLevel(level + 1) - base)
+    if math.abs(done - percent) > 1 then
+        done = percent
     end
-    
-    if localPlayer.expSpeed and localPlayer.expSpeed > 0 then
-        local expPerHour = math.floor(localPlayer.expSpeed * 3600)
+    return string.format('%.2f', 100 - math.floor(done * 100) / 100)
+end
+
+local function getPercentToGoTooltip(localPlayer)
+    return string.format('You have %s percent to go', getLevelPercentToGo(localPlayer))
+end
+
+local function getExperienceTooltip(localPlayer)
+    local expNeeded = expToAdvance(localPlayer:getLevel(), localPlayer:getExperience())
+    if expNeeded <= 0 then
+        return getPercentToGoTooltip(localPlayer)
+    end
+
+    local text = string.format('%s XP for next level', comma_value(expNeeded)) .. '\n' ..
+                     getPercentToGoTooltip(localPlayer)
+
+    local expPerHour = math.floor((localPlayer.expSpeed or 0) * 3600)
+    if expPerHour > 0 then
         local hoursLeft = expNeeded / expPerHour
         local minutesLeft = math.floor((hoursLeft - math.floor(hoursLeft)) * 60)
-        hoursLeft = math.floor(hoursLeft)
-        return tr('%s of experience per hour', comma_value(expPerHour)) .. '\n' ..
-               tr('Next level in %d hours and %d minutes', hoursLeft, minutesLeft)
+        text = text .. '\n' .. string.format('%s of experience per hour', comma_value(expPerHour)) .. '\n' ..
+                   string.format('Next level in %d hours and %d minutes', math.floor(hoursLeft), minutesLeft)
     end
-    
-    local states = localPlayer:getStates()
-    local isInBattle = Player.isStateActive(states, PlayerStates.Swords) or Player.isStateActive(states, PlayerStates.RedSwords)
-    
-    if not isInBattle then
-        return tr('%s XP for next level', comma_value(expNeeded))
-    end
-    
-    return nil
+    return text
 end
 
 function onExperienceChange(localPlayer, value)
@@ -1097,7 +1150,6 @@ function onExperienceChange(localPlayer, value)
         return
     end
     setSkillValue('experience', comma_value(value))
-    setSkillTooltip('experience', getExperienceTooltip(localPlayer))
     onLevelChange(localPlayer, localPlayer:getLevel(), localPlayer:getLevelPercent())
 end
 
@@ -1111,17 +1163,22 @@ function onLevelChange(localPlayer, value, percent)
     -- bar renders full and the tooltip reads "-5500 percent to go" at high levels.
     percent = localPlayer:getLevelPercent()
     setSkillValue('level', comma_value(value))
-    local text = tr('You have %s percent to go', 100 - percent)
-    setSkillPercent('level', percent, text)
+    setSkillPercent('level', percent, getPercentToGoTooltip(localPlayer))
+
+    local tooltip = getExperienceTooltip(localPlayer)
+    setSkillTooltip('level', tooltip)
+    setSkillTooltip('experience', tooltip)
 end
 
 function onHealthChange(localPlayer, health, maxHealth)
     setSkillValue('health', comma_value(health))
+    setSkillTooltip('health', string.format('You have %s of %s Hit Points left', comma_value(health), comma_value(maxHealth)))
     checkAlert('health', health, maxHealth, 30)
 end
 
 function onManaChange(localPlayer, mana, maxMana)
     setSkillValue('mana', comma_value(mana))
+    setSkillTooltip('mana', string.format('You have %s of %s Mana left', comma_value(mana), comma_value(maxMana)))
     checkAlert('mana', mana, maxMana, 30)
 end
 
@@ -1157,23 +1214,24 @@ local function formatTime(minutes)
 end
 
 local function getStaminaTooltip(hours, minutes, stamina)
-    local timeText = tr('You have %s hours and %s minutes left', hours, minutes)
+    local timeText = string.format('You have %s hours and %s minutes left', hours, minutes)
     
     if stamina > 2400 and g_game.getClientVersion() >= 1038 then
         local player = g_game.getLocalPlayer()
         if player:isPremium() then
-            return timeText .. '\n' .. tr('Now you will gain 50%% more experience')
+            return string.format('You have %s hours and %s minutes left and receive 50%% more\nexperience (Premium only)',
+                                 hours, minutes)
         else
-            return timeText .. '\n' .. tr('You will not gain 50%% more experience because you aren\'t premium player, now you receive only 1x experience points')
+            return timeText .. '\n' .. 'You will not gain 50% more experience because you aren\'t premium player, now you receive only 1x experience points'
         end
     elseif stamina >= 2400 and g_game.getClientVersion() < 1038 then
-        return timeText .. '\n' .. tr('If you are premium player, you will gain 50%% more experience')
+        return timeText .. '\n' .. 'If you are premium player, you will gain 50% more experience'
     elseif stamina < 2400 and stamina > 840 then
         return timeText
     elseif stamina <= 840 and stamina > 0 then
-        return timeText .. '\n' .. tr('You gain only 50%% experience and you don\'t may gain loot from monsters')
+        return timeText .. '\n' .. 'You gain only 50% experience and may not gain loot from monsters'
     elseif stamina == 0 then
-        return timeText .. '\n' .. tr('You don\'t may receive experience and loot from monsters')
+        return timeText .. '\n' .. 'You may not receive experience and loot from monsters'
     end
     return timeText
 end
@@ -1189,14 +1247,15 @@ function onStaminaChange(localPlayer, stamina)
     local color = 'orange'
     
     if stamina > 2400 then
-        color = g_game.getClientVersion() >= 1038 and localPlayer:isPremium() and 'green' or '#89F013'
+        color = g_game.getClientVersion() >= 1038 and localPlayer:isPremium() and '#00ff00' or '#89F013'
     elseif stamina <= 840 and stamina > 0 then
-        color = 'red'
+        color = '#c00000'
     elseif stamina == 0 then
         color = 'black'
     end
     
     setSkillPercent('stamina', percent, tooltip, color)
+    setSkillTooltip('stamina', tooltip)
 end
 
 function onOfflineTrainingChange(localPlayer, offlineTrainingTime)
@@ -1205,34 +1264,27 @@ function onOfflineTrainingChange(localPlayer, offlineTrainingTime)
     end
     local percent = 100 * offlineTrainingTime / (12 * 60)
     setSkillValue('offlineTraining', formatTime(offlineTrainingTime))
-    setSkillPercent('offlineTraining', percent, tr('You have %s percent', percent))
+    local tooltip = string.format('You have %d hours and %d minutes of offline training time left',
+                                  math.floor(offlineTrainingTime / 60), offlineTrainingTime % 60)
+    setSkillPercent('offlineTraining', percent, tooltip)
+    setSkillTooltip('offlineTraining', tooltip)
 end
 
 function onRegenerationChange(localPlayer, regenerationTime)
     if not g_game.getFeature(GamePlayerRegenerationTime) or regenerationTime < 0 then
         return
     end
-    local hours = math.floor(regenerationTime / 3600)
     local minutes = math.floor(regenerationTime / 60)
     local seconds = regenerationTime % 60
-    if seconds < 10 then
-        seconds = '0' .. seconds
-    end
-    if minutes < 10 then
-        minutes = '0' .. minutes
-    end
-    if hours < 10 then
-        hours = '0' .. hours
-    end
-    local fmt = ""
-    local alert = 300
-    if g_game.getFeature(GameEnterGameShowAppearance) then
-        fmt = string.format("%02d:%02d:%02d", hours, minutes, seconds)
-        alert = 0
-    else
-        fmt = string.format("%02d:%02d", minutes, seconds)
-    end
+    local fmt = string.format("%02d:%02d", minutes, seconds)
+    local alert = g_game.getFeature(GameEnterGameShowAppearance) and 0 or 300
     setSkillValue('regenerationTime', fmt)
+    if regenerationTime == 0 then
+        setSkillTooltip('regenerationTime', 'You are hungry.\nEat something to regenerate hit points and mana faster over time.')
+    else
+        setSkillTooltip('regenerationTime', string.format(
+            'You are regenerating hit points and mana faster for %d minutes and %d seconds', minutes, seconds))
+    end
     checkAlert('regenerationTime', regenerationTime, false, alert)
     if g_game.getFeature(GameEnterGameShowAppearance) then
         modules.game_interface.StatsBar.onHungryChange(regenerationTime, alert)
@@ -1249,9 +1301,21 @@ function onBaseSpeedChange(localPlayer, baseSpeed)
     setSkillBase('speed', localPlayer:getSpeed(), baseSpeed)
 end
 
+-- "You have 37.89 percent to go"; as casas vêm do executável (getSkillLevelPercentExact)
+local function getSkillToGoTooltip(percent, exact)
+    local done = percent
+    if exact and exact > 0 and math.floor(exact / 100) == percent then
+        done = exact / 100
+    end
+    return string.format('You have %.2f percent to go', 100 - done)
+end
+
 function onMagicLevelChange(localPlayer, magiclevel, percent)
     setSkillValue('magiclevel', magiclevel)
-    setSkillPercent('magiclevel', percent, tr('You have %s percent to go', 100 - percent))
+    local exact = localPlayer.getMagicLevelPercentExact and localPlayer:getMagicLevelPercentExact()
+    local tooltip = getSkillToGoTooltip(percent, exact)
+    setSkillPercent('magiclevel', percent, tooltip)
+    setSkillTooltip('magiclevel', tooltip)
 
     onBaseMagicLevelChange(localPlayer, localPlayer:getBaseMagicLevel())
 end
@@ -1262,7 +1326,12 @@ end
 
 function onSkillChange(localPlayer, id, level, percent)
     setSkillValue('skillId' .. id, level)
-    setSkillPercent('skillId' .. id, percent, tr('You have %s percent to go', 100 - percent))
+    if id <= Skill.Fishing then
+        local exact = localPlayer.getSkillLevelPercentExact and localPlayer:getSkillLevelPercentExact(id)
+        local tooltip = getSkillToGoTooltip(percent, exact)
+        setSkillPercent('skillId' .. id, percent, tooltip)
+        setSkillTooltip('skillId' .. id, tooltip)
+    end
 
     onBaseSkillChange(localPlayer, id, localPlayer:getSkillBaseLevel(id))
 
@@ -1301,7 +1370,7 @@ local function updateExperienceRate(localPlayer)
     widget:setText(math.floor(expRateTotal) .. "%")
 
     local tooltip = string.format("Your current XP gain rate amounts to %d%%.", math.floor(expRateTotal))
-    tooltip = tooltip .. string.format("\nYour XP gain rate is calculated as follows:\n- Base XP gain rate %d%%", baseRate)
+    tooltip = tooltip .. string.format("\nYour XP gain rate is calculated as follows:\n- Base XP gain rate: %d%%", baseRate)
 
     if (ExpRating[ExperienceRate.VOUCHER] or 0) > 0 then
         tooltip = tooltip .. string.format("\n- Voucher: %d%%", ExpRating[ExperienceRate.VOUCHER])
@@ -1316,8 +1385,10 @@ local function updateExperienceRate(localPlayer)
         tooltip = tooltip .. string.format("\n- Low Level Bonus: %d%%", ExpRating[ExperienceRate.LOW_LEVEL])
     end
 
-    tooltip = tooltip .. string.format("\n- Stamina multiplier: x%.1f (%s h remaining)", staminaMultiplier / 100,
-        formatTimeByMinutes(localPlayer:getStamina() - 2340))
+    if staminaMultiplier ~= 100 then
+        tooltip = tooltip .. string.format("\n- Stamina multiplier: x%.1f (%s h remaining)", staminaMultiplier / 100,
+            formatTimeByMinutes(localPlayer:getStamina() - 2340))
+    end
 
     xpgainrate:setTooltip(tooltip)
 
@@ -1325,7 +1396,7 @@ local function updateExperienceRate(localPlayer)
         [0] = "#ff4a4a",
         ["greater"] = "#00cc00",
         ["less"] = "#ff9429",
-        ["equal"] = "#ffffff"
+        ["equal"] = "#c0c0c0"
     }
     
     local colorKey = expRateTotal == 0 and 0 or 
@@ -1340,7 +1411,25 @@ function onExperienceRateChange(localPlayer, type, value)
     updateExperienceRate(localPlayer)
 end
 
+local heightUpdatePending = false
+
+-- as estatísticas chegam depois do login; sem recalcular, a janela não cresce até elas
+local function queueHeightUpdate()
+    if heightUpdatePending then
+        return
+    end
+    heightUpdatePending = true
+    scheduleEvent(function()
+        heightUpdatePending = false
+        if skillsWindow and g_game.isOnline() then
+            updateHeight()
+        end
+    end, 100)
+end
+
 local function setSkillValueWithTooltips(id, value, tooltip, showPercentage, color)
+    queueHeightUpdate()
+
     local skill = skillsWindow:recursiveGetChildById(id)
     if not skill then
         return
@@ -1387,7 +1476,7 @@ local function setSkillValueWithTooltips(id, value, tooltip, showPercentage, col
         if value == 0 or (type(value) == "number" and math.abs(value) < 0.0001) then
             shouldHide = true
         elseif showPercentage then
-            local percentValue = math.floor(value * 10000) / 100
+            local percentValue = math.floor(value * 10000 + 0.5) / 100
             shouldHide = (percentValue == 0 or math.abs(percentValue) < 0.01)
         end
         if shouldHide then
@@ -1404,8 +1493,8 @@ local function setSkillValueWithTooltips(id, value, tooltip, showPercentage, col
             widget:setColor(color)
         end
         if showPercentage then
-            local percentValue = math.floor(value * 10000) / 100
-            local sign = percentValue > 0 and "+ " or ""
+            local percentValue = math.floor(value * 10000 + 0.5) / 100
+            local sign = percentValue > 0 and "+" or ""
             widget:setText(sign .. percentValue .. "%")
             if percentValue < 0 then
                 widget:setColor("#FF9854")
@@ -1432,7 +1521,7 @@ function onFlatDamageHealingChange(localPlayer, flatBonus)
     if char and skillSettings and skillSettings[char] and skillSettings[char]['offenceStats_visible'] ~= false then
         skillsWindow:recursiveGetChildById("separadorOnOffenceInfoChange"):setVisible(true)
     end
-    local tooltips = "This flat bonus is the main source of your character's power, added \nto most of the damage and healing values you cause."
+    local tooltips = "This flat bonus is the main source of your character's power, added\nto most of the damage and healing values you cause."
     setSkillValueWithTooltips('damageHealing', flatBonus, tooltips, false)
 end
 
@@ -1445,7 +1534,7 @@ function onAttackInfoChange(localPlayer, attackValue, attackElement)
     if char and skillSettings and skillSettings[char] and skillSettings[char]['offenceStats_visible'] ~= false then
         skillsWindow:recursiveGetChildById("separadorOnOffenceInfoChange"):setVisible(true)
     end
-    local tooltips = "This is your character's basic attack power whenever you enter a \nfight with a weapon or your fists. It does not apply to any spells \nyou cast. The attack value is calculated from the weapon's attack\n value, the corresponding weapon skill, combat tactics, the bonus \nreceived from the Revelation Perks and the player's level. The \nvalue represents the average damage you would inflict on a\ncreature which had no kind of defence or protection."
+    local tooltips = "This is your character's basic attack power whenever you enter a\nfight with a weapon or your fists. It does not apply to any spells\nyou cast. The attack value is calculated from the weapon's attack\nvalue, the corresponding weapon skill, combat tactics, the bonus\nreceived from the Revelation Perks and the player's level. The\nvalue represents the average damage you would inflict on a\ncreature which had no kind of defence or protection."
     setSkillValueWithTooltips('attackValue', attackValue, tooltips, false)
     local skill = skillsWindow:recursiveGetChildById("attackValue")
     if skill then
@@ -1479,12 +1568,18 @@ function onImbuementsChange(localPlayer, lifeLeech, manaLeech, critChance, critD
         skillsWindow:recursiveGetChildById("separadorOnOffenceInfoChange"):setVisible(true)
     end
     
+    local function asPercent(value)
+        return math.floor((value or 0) * 10000 + 0.5) / 100
+    end
+    local critical = string.format('You have a +%s%% chance to cause +%s%% extra damage', asPercent(critChance),
+                                   asPercent(critDamage))
     local tooltips = {
-        lifeLeech = "You have a +11.4% chance to trigger Onslaught, granting you 60% increased damage for all attacks.",
-        manaLeech = "You have a +1% chance to cause +1% extra damage.",
-        critChance = "Critical Hits deal more damage than normal attacks. They have a chance to be \ntriggered during combat, inflicting additional damage beyond the standard amount.",
-        critDamage = "You get +1% of the damage dealt as mana",
-        onslaught = "You get +1% of the damage dealt as hit points"
+        lifeLeech = string.format('You get +%s%% of the damage dealt as hit points', asPercent(lifeLeech)),
+        manaLeech = string.format('You get +%s%% of the damage dealt as mana', asPercent(manaLeech)),
+        critChance = critical,
+        critDamage = critical,
+        onslaught = string.format('You have a +%s%% chance to trigger Onslaught, granting you 60%% increased\ndamage for all attacks.',
+                                  asPercent(onslaught))
     }
     
     setSkillValueWithTooltips('lifeLeech', lifeLeech, tooltips.lifeLeech, true)
@@ -1500,6 +1595,7 @@ function onImbuementsChange(localPlayer, lifeLeech, manaLeech, critChance, critD
             return char and skillSettings and skillSettings[char] and skillSettings[char]['offenceStats_visible'] == false
         end)()
         criticalHitWidget:setVisible(hasCritValue and not groupHidden)
+        criticalHitWidget:setTooltip(critical)
     end
 end
 
@@ -1553,11 +1649,12 @@ function onDefenseInfoChange(localPlayer, defense, armor, mantra, mitigation, do
     end
     
     local tooltips = {
-        defense = "When attacked, you have a +9.6% chance to trigger Dodge, which \nwill fully mitigate the damage.",
-        armor = "Mitigation reduces most of the damage you take and varies based\non your shielding skill, equipped weapon, chosen combat tactics \nand any mitigation multipliers acquired in your Wheel of Destiny.",
+        defense = "This is your protection against all physical attacks in close combat\nas well as all distance physical attacks. The higher the defence value,\nthe less damage you will take from melee physical hits. The defence\nvalue is calculated from your shield and/or weapon defence and the\ncorresponding skill. Careful! Your defence value protects you only\nfrom hits of two creatures in a single round.",
+        armor = "This shows how well your armor protects you from all physical\nattacks.",
         mantra = "Mantra is a special bonus stat granted by certain monk equipment.\nIt improves your monk-specific abilities and combat effectiveness.",
-        mitigation = "This shows how well your armor protects you from all physical\nattacks.",
-        dodge = "This is your protection against all physical attacks in close combat \nas well as all distance physical attacks. The higher the defence value, the less damage you will take from melee physical hits. The defence\n value is calculated from your shield and/or weapon\n defence and the corresponding skill. Careful! \nYour defence value protects you only from hits of two creatures in a single round."
+        mitigation = "Mitigation reduces most of the damage you take and varies based\non your shielding skill, equipped weapon, chosen combat tactics\nand any mitigation multipliers acquired in your Wheel of Destiny.",
+        dodge = string.format('You have a +%s%% chance to trigger Dodge, which\nwill fully mitigate the damage.',
+                              math.floor((dodge or 0) * 10000 + 0.5) / 100)
     }
     
     setSkillValueWithTooltips('defenceValue', defense, tooltips.defense, false)
@@ -1576,11 +1673,12 @@ function onForgeBonusesChange(localPlayer, momentum, transcendence, amplificatio
     
     local char = g_game.getCharacterName()
     if char and skillSettings and skillSettings[char] and skillSettings[char]['miscStats_visible'] ~= false then
-        skillsWindow:recursiveGetChildById("separadorOnForgeBonusesChange"):setVisible(true)
+        local hasValue = statsCache.momentum ~= 0 or statsCache.transcendence ~= 0 or statsCache.amplification ~= 0
+        skillsWindow:recursiveGetChildById("separadorOnForgeBonusesChange"):setVisible(hasValue)
     end
     
     local tooltips = {
-        momentum = "During combat, you have a +" .. math.floor(momentum * 10000) / 100 .. "% chance to trigger Momentum\n, which reduces all spell cooldowns by 2 seconds.",
+        momentum = "During combat, you have a +" .. math.floor(momentum * 10000) / 100 .. "% chance to trigger Momentum,\nwhich reduces all spell cooldowns by 2 seconds.",
         transcendence = "During combat, you have a +" .. math.floor(transcendence * 10000) / 100 .. "% chance to trigger\nTranscendence, which transforms your character into a vocation-\nspecific avatar for 7 seconds. While in this form, you will benefit\nfrom a 15% damage reduction and guaranteed critical hits that \ndeal an additional 15% damage.",
         amplification = "Effects of tiered items are amplified by +" .. math.floor(amplification * 10000) / 100 .. "%."
     }

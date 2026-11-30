@@ -2703,9 +2703,10 @@ void ProtocolGame::parsePlayerSkills(const InputMessagePtr& msg) const
         const uint16_t magicLevel = msg->getU16();
         const uint16_t baseMagicLevel = msg->getU16();
         msg->getU16(); // base + loyalty bonus(?)
-        const uint8_t percent = msg->getU16() / 100;
+        const uint16_t percentExact = msg->getU16();
 
-        m_localPlayer->setMagicLevel(magicLevel, percent);
+        m_localPlayer->setMagicLevel(magicLevel, percentExact / 100);
+        m_localPlayer->setMagicLevelPercentExact(percentExact);
         m_localPlayer->setBaseMagicLevel(baseMagicLevel);
     }
 
@@ -2720,15 +2721,18 @@ void ProtocolGame::parsePlayerSkills(const InputMessagePtr& msg) const
         }
 
         uint16_t levelPercent = 0;
+        uint16_t percentExact = 0;
 
         if (g_game.getClientVersion() >= 1281) {
             msg->getU16(); // base + loyalty bonus(?)
-            levelPercent = msg->getU16() / 100;
+            percentExact = msg->getU16();
+            levelPercent = percentExact / 100;
         } else {
             levelPercent = msg->getU8();
         }
 
         m_localPlayer->setSkill(static_cast<Otc::Skill>(skill), level, levelPercent);
+        m_localPlayer->setSkillPercentExact(static_cast<Otc::Skill>(skill), percentExact);
         m_localPlayer->setBaseSkill(static_cast<Otc::Skill>(skill), baseLevel);
     }
 

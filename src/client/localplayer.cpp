@@ -287,6 +287,21 @@ void LocalPlayer::setSkill(const Otc::Skill skillId, const uint16_t level, const
     callLuaField("onSkillChange", skillId, level, levelPercent, oldLevel, oldLevelPercent);
 }
 
+void LocalPlayer::setSkillPercentExact(const Otc::Skill skillId, const uint16_t percentExact)
+{
+    if (skillId >= Otc::LastSkill) {
+        g_logger.traceError("invalid skill");
+        return;
+    }
+
+    auto& skill = m_skills[skillId];
+    if (skill.percentExact == percentExact)
+        return;
+
+    skill.percentExact = percentExact;
+    callLuaField("onSkillChange", skillId, skill.level, skill.levelPercent, skill.level, skill.levelPercent);
+}
+
 void LocalPlayer::setBaseSkill(const Otc::Skill skill, const uint16_t baseLevel)
 {
     if (skill >= Otc::LastSkill) {
@@ -420,6 +435,15 @@ void LocalPlayer::setMagicLevel(const uint16_t magicLevel, const uint16_t magicL
     m_magicLevelPercent = magicLevelPercent;
 
     callLuaField("onMagicLevelChange", magicLevel, magicLevelPercent, oldMagicLevel, oldMagicLevelPercent);
+}
+
+void LocalPlayer::setMagicLevelPercentExact(const uint16_t percentExact)
+{
+    if (m_magicLevelPercentExact == percentExact)
+        return;
+
+    m_magicLevelPercentExact = percentExact;
+    callLuaField("onMagicLevelChange", m_magicLevel, m_magicLevelPercent, m_magicLevel, m_magicLevelPercent);
 }
 
 void LocalPlayer::setBaseMagicLevel(const uint16_t baseMagicLevel)
