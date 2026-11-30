@@ -30,6 +30,8 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
 - Erros ao descarregar `game_forge` ("expired lua function", `cancel` nil) já existiam antes e não
   vêm das mudanças.
 - Dizer sempre ao usuário quando o teste foi simulado e não com o servidor real.
+- Botão novo: conferir quem está por cima no centro dele (`rootWidget:recursiveGetChildByPos`);
+  chamar `onClick` direto não pega um widget sobreposto (o "Try On" ficou sem clique assim).
 - Testar eventos pelo mesmo caminho do jogo (o callback que o widget tem), senão bugs escapam.
 
 ## Checklist / fluxo de trabalho

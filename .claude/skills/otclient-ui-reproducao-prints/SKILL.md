@@ -76,5 +76,11 @@ componentes e comparação lado a lado.
 - **Gift Tibia Coins**: 280x238, botão deslizante quadrado (`default-scroll: true`).
 - **Tooltip global**: fonte `Verdana Bold-11px-new`, fundo `#c0c0c0`, texto `#3f3f3f`, borda preta,
   padding 4, aplicado no cliente todo em `modules/corelib/ui/tooltip.lua`.
+- **Try Hireling Dress** (752x466): o print vinha ampliado 1,07x; reduzido para a escala nativa (768x482),
+  achada pela repetição do piso (64px), as medidas passaram a bater pixel a pixel.
+- Painéis `MiniPanel` têm título 3px mais alto que o oficial: usar `tryhireling-panel.png` com
+  `image-border-top: 19`. Abas de cor: bisel claro em cima e à esquerda, escuro à direita, 1px entre elas.
+- `tryhireling-floor.png` é recorte de print do cliente oficial (quatro blocos de piso diferentes, não há
+  imagem em `graphics_resources.rcc`): avisar antes de distribuir ou commitar.
 - **Imagens do cache oficial**: ícones de categoria e figuras de produto da Store foram identificados
   no cache do cliente oficial instalado (depois o usuário pediu que a Store usasse só a URL).

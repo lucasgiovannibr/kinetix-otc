@@ -5,7 +5,7 @@ Observado em **2026-11-25**. Confirme antes de confiar: isto muda.
 ## Estado
 
 - Pasta: `D:\OT SERVER\CLIENTES\otclient`, branch `main`.
-- Em 2026-11-29 todo o trabalho local foi commitado e enviado ao fork (`origin/main`); `graphics_resources.rcc/` continua só local. O `init.lua` aponta para `http://127.0.0.1:8000/api/login`, porta 7175, protocolo 1525 (trocado de 1511 em 2026-11-29, login não testado). Um servidor salvo no `config.otml` ainda tem prioridade (ver pendência 1).
+- Em 2026-11-29 todo o trabalho local foi commitado e enviado ao fork (`origin/main`); `graphics_resources.rcc/` continua só local. O trabalho da Store feito no mesmo dia foi commitado e enviado depois (ver `docs/analise-store.md`). O `init.lua` aponta para `http://127.0.0.1:8000/api/login`, porta 7175, protocolo 1525 (trocado de 1511 em 2026-11-29, login não testado). Um servidor salvo no `config.otml` ainda tem prioridade (ver pendência 1).
 - `otclient.exe` (com `.pdb`) na raiz, compilado em 2026-11-25. O anterior, de 2026-11-22, está em `backup-exe/2026-11-22/`.
 - Ao abrir, o cliente apaga outros `otclient*.exe` da mesma pasta, mantendo o mais novo (`ResourceManager::launchCorrect`). Guardar cópias sempre em subpasta.
 - Em 2026-11-28 o `otclient.exe` da raiz foi recompilado (Party List); o anterior está em `backup-exe/2026-11-28/`.
@@ -46,7 +46,7 @@ O servidor local usa protocolo 1525, mas `data/things/1525` não existe. No prim
 
 ### 3. Imagens da loja
 
-O log mostra falhas ao baixar `http://127.0.0.1/images/store/...`: o servidor aponta as imagens da loja para um endereço que não respondeu.
+As imagens estão em `D:\OT SERVER\WEBSITE\public\images\store`, servidas na porta 8000. O `coinImagesURL` do Canary deve ser `http://127.0.0.1:8000/images/store/`, **não** `localhost`: o `php artisan serve` escuta só em IPv4, o cliente tenta `::1` primeiro e isso consome o timeout de 2 s ("Cannot connect ... Cancelled" no `otclient.log`). Trocado no `config.lua` em 2026-11-29 (vale após reiniciar o servidor; ainda não conferido no jogo).
 
 ### 4. Painel inferior do login (observado em 2026-11-28)
 
@@ -82,3 +82,15 @@ A saída é `D:\OT SERVER\CLIENTES\otclient-build\bin\otclient.exe`. Para usar n
 - `VCPKG_ROOT` não está gravado no sistema; o script define.
 - Primeira compilação das bibliotecas: 23 min.
 - O executável novo abriu e fechou sem erros no log. O usuário entrou no jogo e confirmou os cursores animando (2026-11-25).
+
+## Details do History (2026-11-29)
+
+Código enviado ao fork (`container-sort`, commit `fa1fea9`) e já copiado para a pasta local do Canary.
+O `canary.exe` do build (Actions, run 46323467564) foi instalado em 2026-11-29; o anterior está em
+`canary-main\backup-exe\2026-11-29-history-details\`. Falta iniciar o servidor (a migration 60 cria
+`store_history_market`) e testar uma venda real. Só vendas de coins feitas depois disso aparecem no
+History com Details.
+
+## Pendências da Store (2026-11-29)
+
+Character Auction e destino do clique nos banners da Home: ver a seção "Pendente" de `docs/analise-store.md`.

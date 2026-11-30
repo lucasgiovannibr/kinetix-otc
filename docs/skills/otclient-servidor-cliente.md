@@ -35,6 +35,19 @@ usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`; o cliente usa 
   `Premium_Time_30.png`, `Category_PremiumTime.png`).
 - A busca do Canary (`data/libs/gamestore/parsers.lua`, `fuzzySearchOffer`) usa `string.match`
   com o texto como padrão Lua: caracteres como `[` ou `(` podem dar erro no servidor (não alterado).
+- Todo pedido de loja (opcode de ofertas) a partir da 12.00 termina em dois bytes (ordenação e tipo
+  de serviço); o Canary os lê mesmo na Home, Premium Boost e Useful Things. Se faltarem, o console
+  do servidor mostra "Not enough data to read a byte" (`addStoreRequestTail` em `protocolgamesend.cpp`).
+- Details do History (venda de coins no Market): o servidor grava em `store_history` e
+  `store_history_market` (`game.cpp`, `recordMarketCoinSale`; migration 60), marca a linha com
+  `details = 1` e responde pelo extended opcode 225 (`store_history_details.lua`):
+  `ok|time|coins|piecePrice|total|character|description`, `none|data` ou `wait`.
+- Saldo de coins: a tela só muda quando o servidor envia o saldo; coins postas pelo site ou banco só
+  aparecem ao reabrir a Store (a consulta periódica foi removida a pedido do usuário).
+- `player:addTransferableCoins` não envia saldo: o item de coin (`actions/items/store_coins.lua`) chama
+  `sendUpdatedStoreBalances` logo depois. O NPC de teste e as coins por tempo online fazem o mesmo.
+- Store: os produtos vão na ordem do catálogo e a busca é por texto puro (antes: `pairs` e padrão Lua).
+  Para checar Lua do servidor sem abrir o jogo: `otclient-build/vcpkg_installed/*/tools/luajit/luajit.exe`.
 - Home: oferta bloqueada vem com `hasDisabledReason`; o cliente agora expõe `disabled`.
 
 ### Cyclopedia Houses

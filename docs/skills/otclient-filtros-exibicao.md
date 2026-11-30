@@ -47,6 +47,41 @@ Houses da Cyclopedia, a Store (menu, busca, ordenação, Home) e estados de bot�
 - Cor do custo depende do saldo: prefixo `\1` = vermelho, `\2` = cinza. Os dois são marcados para
   que o texto ligado sempre mude e a cor seja reavaliada.
 
+### Janelas da Store
+
+- Nenhuma janela da Store fica por cima dela: abrir por `openOverStore`, que esconde a Store e a
+  traz de volta quando a última janela é destruída. Mensagens usam `showStoreMessage`.
+- Busca sem resultado: título "Information", "There are no search results for 'x'." em negrito.
+- O número da oferta é quantidade, menos em exercise weapons, kegs, casks e gold converters, que são
+  cargas (`isChargeOffer`, pelo nome do produto): como no print, não aparecem na lista nem no botão
+  (só "Buy"); a descrição já informa "usable N times".
+- Hireling Apprentice: botões masculino/feminino sobre a figura (`createGenderButtons`); o sexo
+  escolhido vai na compra. Produto configurável usa o botão "Configure".
+- Trajes de hireling: botões de sexo e "Try On" (janela `tryhireling.lua`/`.otui`, só prévia). "Only
+  mine" fica desativado: o servidor não informa os trajes que o jogador tem.
+- Hireling Sex Change compra direto (o servidor pergunta qual hireling depois); Hireling Name Change
+  é enviado como troca de nome (tipo 1), não como hireling novo (tipo 3).
+- Try On: só Banker, Trader, Cook, Steward e Servant têm cores (`colors = true`); nos outros as abas e
+  a grade ficam sob o quadriculado (`ditherpattern`), e "Copy (colours)" e "Paste" desativados.
+- Hireling Apprentice abre "Customise Hireling" (nome e sexo, "Buy Now" com 3+ letras); a janela de
+  nome fica só para renomear (personagem ou hireling).
+- Botão de compra desativado: tooltip vermelho "The product is not available for this character:" com um
+  "•" por motivo (do servidor, mais falta de coins), quebrado em 450px, e o aviso vermelho na descrição.
+- Depois de uma compra a Store pede de novo a página atual (categoria, busca ou Home) e mantém o
+  produto selecionado (`reloadCurrentPage`); não vai mais para Boosts.
+- Coins: o primeiro número do rodapé é o total. Oferta "Transferable" (1) paga com o total; "Coin" (0) só
+  com as não transferíveis; casks só com transferíveis (`canAfford(offer, product)`).
+- Atalho de outra janela para a Store: `modules.game_store.openShortcut(pedido)`, com os ids de
+  `StoreConst` iguais aos `SubActions` do servidor.
+- Try On (trajes, outfits e mounts) é uma janela só: `createTryWindow` em `tryhireling.lua`; a lista traz
+  os produtos do mesmo tipo que estão na categoria.
+- Banners da Home: giram a cada `bannerDelay` segundos (só com a Home na tela; seta reinicia a contagem)
+  e abrem `offerId` quando o servidor manda um número diferente de 0.
+- History é um painel dentro da própria Store, não uma janela.
+- History pede 26 linhas por página (`HISTORY_PAGE_SIZE`); pedir 0 faz o servidor responder que não
+  há registros. Prev/Next só aparecem quando existe a página. A 4ª coluna tem o botão Details nas
+  linhas que o servidor marca (vendas de coins no Market); ver a skill de servidor-cliente.
+
 ## Checklist / fluxo de trabalho
 
 1. Confirmar no servidor se o dado chega (ler o pacote no Canary). Se chega, o problema é filtro

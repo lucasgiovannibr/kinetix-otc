@@ -34,12 +34,20 @@ diagnosticar por que uma imagem não aparece. Cobre `config.otml`, `clientoption
 - Store: figuras de produto, categoria e banner vêm **somente** de `coinImagesURL`
   (`13/<ícone>`, `64/<produto>`, caminho do banner). Locais ficam só as figuras da interface
   (botões, moedas, ícone Home, `dynamic-image-loading`, `dynamic-image-error`).
+- Exceção: camas não precisam de imagem no site. O servidor manda só o nome da figura, e o cliente as
+  desenha pelos dois itens (tabela `STORE_BEDS` em `game_store.lua`, `UIItem:setSouthPartnerId`).
+  Cama nova no catálogo do servidor precisa de uma linha na tabela, senão volta a usar a imagem.
+- O mesmo vale para as figuras `Hireling_*.png` (habilidades, trajes, troca de nome e sexo):
+  tabela `STORE_HIRELINGS`, com o outfit masculino de `HIRELING_OUTFITS_TABLE` e as cores do jogador.
+  Traje novo no servidor precisa de uma linha na tabela.
 - O servidor web das imagens precisa responder em **HTTP/1.1** (Apache, nginx e XAMPP respondem;
   `python -m http.server` precisa de `--protocol HTTP/1.1`). Em 1.0 o cliente dá
   "Cannot parse response code".
 - Timeout de download: cerca de 2 s por imagem, uma por vez; com o endereço fora do ar a loja fica
   muito tempo com "carregando".
 - `127.0.0.1` só serve para o próprio computador; para jogadores remotos usar IP/domínio do servidor.
+- Não usar `localhost` no `coinImagesURL` com `php artisan serve`: ele escuta só em IPv4, o cliente
+  tenta `::1` primeiro e o timeout de 2 s estoura ("Cannot connect ... Cancelled"). Usar `127.0.0.1`.
 - Imagens com direitos da CipSoft (cache do cliente oficial, recortes de print): avisar antes de
   distribuir ou commitar.
 
