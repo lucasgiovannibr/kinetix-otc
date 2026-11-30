@@ -20,7 +20,11 @@ Cobre `src/client/uiitem.*`, `uieffect.cpp`, `uimissile.cpp`, `thingtype.*`, `it
 - `UIItem:setCenterContent(true)` (Lua): desenha só os pixels visíveis, centralizados, sem esticar;
   1x em áreas até 127px, 2x em 128px+.
 - Efeitos e mísseis: framebuffer com o tamanho completo do sprite (`m_width/height`), senão cortam.
-- Medidas de sprite (`getExactSize`) retornam 0 antes da textura carregar (carga assíncrona).
+- A textura carrega em segundo plano. Antes disso `ThingType`/`Item:getExactSize()` retorna 0; a criatura
+  retorna ao menos o tamanho do sprite (32) e **guarda** o valor. Medir só depois de desenhar.
+- `UICreature:setSharpScaling(true)` amplia a criatura por fator inteiro sem suavizar (padrão desligado).
+- Função nova chamada pelo Lua é testada antes (`if widget.setSharpScaling then`): o usuário pode estar com
+  um executável anterior.
 - Binding novo para Lua: registrar em `src/client/luafunctions.cpp` **e** documentar em `meta.lua`.
 - Arquivo `.cpp` novo: `src/CMakeLists.txt` **e** `vc18/otclient.vcxproj`.
 - `GameFeature` nova: `src/client/const.h` e `modules/gamelib/const.lua` com o mesmo número.
@@ -32,7 +36,9 @@ Cobre `src/client/uiitem.*`, `uieffect.cpp`, `uimissile.cpp`, `thingtype.*`, `it
 - Compilar: `tools\build_local.cmd` (no bash: `cmd //c 'tools\build_local.cmd'`).
   Saída: `D:\OT SERVER\CLIENTES\otclient-build\bin\otclient.exe`.
 - Instalar: copiar `otclient.exe` e `otclient.pdb` para a raiz do projeto **só com o cliente
-  fechado**. Backups antigos ficam em `backup-exe\`.
+  fechado**, depois de guardar o anterior em `backup-exe\<data>-<motivo>\` (nunca como `otclient*.exe`
+  na raiz: o cliente apaga).
+- `LNK1235` em `otclient_core.lib`: apagar a lib e o `.obj` recém-gerado e compilar de novo.
 - Lua/OTUI/HTML/CSS/imagens não precisam recompilar: basta reabrir o cliente.
 
 ## Checklist / fluxo de trabalho
@@ -46,7 +52,7 @@ Cobre `src/client/uiitem.*`, `uieffect.cpp`, `uimissile.cpp`, `thingtype.*`, `it
 6. Capturar antes/depois e conferir outras telas que usam o mesmo widget.
 7. Avisar o usuário o que mudou fora da tela pedida.
 
-## Exemplos práticos desta conversa
+## Exemplos já resolvidos
 
 - **Dust da Forge borrado**: item de 32px em widget de 64px saía suavizado; com `nearest` em
   ampliação inteira ficou nítido. Vale para qualquer item em 2x/3x.

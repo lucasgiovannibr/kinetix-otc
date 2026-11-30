@@ -37,6 +37,22 @@ Arquivos `.cpp`/`.h` novos precisam entrar em `src/CMakeLists.txt` **e** `vc18/o
 - Web: `Dockerfile.browser`
 - Docker: `Dockerfile`
 
+### Problemas já vistos nesta máquina
+
+- `LNK1235` (`otclient_core.lib` corrompida): apagar a lib e o `.obj` recém-gerado em `otclient-build/src` e compilar de novo.
+- vcpkg mais novo que o `builtin-baseline` falha ao compilar `angle`.
+- Instalar o executável só com o cliente fechado, guardando o anterior em `backup-exe/<data>-<motivo>/`.
+
+## Conferir Lua sem abrir o cliente
+
+O CI compila cada `.lua` de `data/`, `modules/` e `mods/` com LuaJIT. Localmente:
+
+```powershell
+& "D:\OT SERVER\CLIENTES\otclient-build\vcpkg_installed\x64-windows-static-release\tools\luajit\luajit.exe" -b "modules\game_store\game_store.lua" NUL
+```
+
+Telas são verificadas pelo teste offline com capturas (skill [otclient-testes-offline](../skills/otclient-testes-offline.md)).
+
 ## Testes (GoogleTest)
 
 ```powershell
@@ -51,7 +67,7 @@ cmake --build --preset windows-tests
 ctest --test-dir build/windows-tests --output-on-failure
 ```
 
-Cobertura atual é pequena: `tests/map` (spectators), `tests/otml` (aliases), `tests/stdext` (codificação), `tests/ui` (nomes de estilo por dispositivo). Não há testes de Lua.
+Cobertura atual é pequena (nada cobre as telas): `tests/map` (spectators), `tests/otml` (aliases), `tests/stdext` (codificação), `tests/ui` (nomes de estilo por dispositivo). Não há testes de Lua.
 
 ## CI (`.github/workflows/`)
 

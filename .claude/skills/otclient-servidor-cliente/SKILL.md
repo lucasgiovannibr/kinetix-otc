@@ -11,19 +11,26 @@ description: Integração entre o servidor Canary (D:\OT SERVER\CANARY SERVER\ca
 
 Usar quando uma tela depende de dados do servidor (Store, Cyclopedia Houses, Highscores, Forge,
 Bosstiary) ou quando é preciso descobrir se um defeito é do cliente ou do servidor. O servidor do
-usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`; o cliente usa a versão 1511.
+usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`, protocolo 15.25: o cliente entra com
+**1525**.
 
 ## Regras e padrões consolidados
 
-- O servidor é **só lido**. Não alterar nada no Canary sem o usuário pedir; quando houver problema
-  lá, descrever onde e deixar a decisão com o usuário.
+- Por padrão o servidor é **só lido**. Não alterar nada no Canary sem o usuário pedir; quando houver
+  problema lá, descrever onde e deixar a decisão com o usuário.
+- Quando ele pede a mudança: guardar os originais em `D:\OT SERVER\backup\<assunto>-<data>\`. O Canary
+  não compila nesta máquina; o build é o GitHub Actions do fork `lucasgiovannibr/canary` (público: nunca
+  enviar `config.lua`, chaves ou dados). Nunca enviar nada ao repositório oficial. Antes de trocar o
+  `canary.exe`, comparar a versão de protocolo e pedir confirmação.
 - Para senhas ou contas de teste que o usuário passar em chat: não gravar em arquivo nem memória, não
   repetir.
 - Caminho de leitura de um pacote: servidor (`src/server/network/protocol/protocolgame.cpp`,
   `data/libs/...`) -> cliente (`src/client/protocolgameparse.cpp`) -> conversão para Lua
   (`src/client/luavaluecasts_client.cpp`) -> evento Lua (`g_game.onParse...`).
 - Pacotes que o motor lê e descarta podem ser lidos no Lua com `ProtocolGame.registerOpcode`
-  (exemplo: lista de casas, opcode 199, e mensagem de leilão, opcode 195).
+  (exemplo: lista de casas, opcode 199, e mensagem de leilão, opcode 195). Tabela completa de opcodes lidos
+  em Lua e de extended opcodes: `docs/guia/04-protocolo-rede.md`.
+- `registerOpcode` toma o opcode do motor; retornar `false` sem ler devolve ao C++.
 - Campo novo vindo do servidor: adicionar em `staticdata.h`, ler em `protocolgameparse.cpp` e
   expor em `luavaluecasts_client.cpp`.
 
@@ -40,8 +47,6 @@ usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`; o cliente usa 
   `onParseStoreError`.
 - Catálogo do Canary: `data/modules/scripts/gamestore/catalog/*.lua` (nomes de ícone como
   `Premium_Time_30.png`, `Category_PremiumTime.png`).
-- A busca do Canary (`data/libs/gamestore/parsers.lua`, `fuzzySearchOffer`) usa `string.match`
-  com o texto como padrão Lua: caracteres como `[` ou `(` podem dar erro no servidor (não alterado).
 - Todo pedido de loja (opcode de ofertas) a partir da 12.00 termina em dois bytes (ordenação e tipo
   de serviço); o Canary os lê mesmo na Home, Premium Boost e Useful Things. Se faltarem, o console
   do servidor mostra "Not enough data to read a byte" (`addStoreRequestTail` em `protocolgamesend.cpp`).
@@ -70,6 +75,14 @@ usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`; o cliente usa 
 - `sendHighscoreInfo`: a página só é enviada quando a ação é 0. Só Vocation e Category vão para o
   servidor; os demais filtros são visuais.
 
+### Limites conhecidos do Canary local
+
+- `0xF2` (Report Name, Report Bot/Macro) está comentado em `protocolgame.cpp`: o envio é descartado sem
+  mensagem.
+- Só inspeciona o próprio personagem, pela Cyclopedia; `0xCE` é lido e descartado.
+- Não implementa Friend List, Invitations, Search nem Display Badge da janela Social.
+- Desconecta acima de 25 pacotes por segundo.
+
 ## Checklist / fluxo de trabalho
 
 1. Reproduzir o problema com dados simulados no cliente (teste offline).
@@ -79,7 +92,7 @@ usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`; o cliente usa 
    recompilar e testar.
 5. Testar com o servidor real quando possível e dizer claramente quando o teste foi simulado.
 
-## Exemplos práticos desta conversa
+## Exemplos já resolvidos
 
 - **Guildhall em Own Houses**: confirmado no Canary que ela vinha na lista; o defeito era filtro no
   cliente.

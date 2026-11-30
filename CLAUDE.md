@@ -20,6 +20,7 @@ Responder ao usuário em português.
 | Assets e configurações | `docs/guia/08-assets-e-dados.md` |
 | Compilar, testar, CI | `docs/guia/09-build-testes.md` |
 | Passo a passo para nova funcionalidade | `docs/guia/10-receitas.md` |
+| Criar ou refazer uma tela: padrões e armadilhas | `docs/guia/12-padroes-e-armadilhas.md` |
 | Ambiente local deste usuário e pendências | `docs/guia/11-ambiente-local.md` |
 
 Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (índice em `docs/skills/README.md`). As mesmas skills estão em `.claude/skills/` para o Claude Code carregar sozinho; ao alterar uma, altere a outra.

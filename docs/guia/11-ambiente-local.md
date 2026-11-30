@@ -1,24 +1,19 @@
 # Ambiente local e pendências
 
-Observado em **2026-11-25**. Confirme antes de confiar: isto muda.
+Atualizado em **2026-11-30**; cada seção tem a própria data. Confirme antes de confiar: isto muda.
 
-## Estado
+## Estado atual (2026-11-30)
 
-- Pasta: `D:\OT SERVER\CLIENTES\otclient`, branch `main`.
-- Em 2026-11-29 todo o trabalho local foi commitado e enviado ao fork (`origin/main`); `graphics_resources.rcc/` continua só local. O trabalho da Store feito no mesmo dia foi commitado e enviado depois (ver `docs/analise-store.md`). O `init.lua` aponta para `http://127.0.0.1:8000/api/login`, porta 7175, protocolo 1525 (trocado de 1511 em 2026-11-29, login não testado). Um servidor salvo no `config.otml` ainda tem prioridade (ver pendência 1).
-- `otclient.exe` (com `.pdb`) na raiz, compilado em 2026-11-25. O anterior, de 2026-11-22, está em `backup-exe/2026-11-22/`.
-- Ao abrir, o cliente apaga outros `otclient*.exe` da mesma pasta, mantendo o mais novo (`ResourceManager::launchCorrect`). Guardar cópias sempre em subpasta.
-- Em 2026-11-28 o `otclient.exe` da raiz foi recompilado (Party List); o anterior está em `backup-exe/2026-11-28/`.
-- Em 2026-11-29 o `otclient.exe` da raiz foi recompilado (preços de itens para o Stash); o anterior está em `backup-exe/2026-11-29/`. A primeira compilação falhou com `LNK1235` (`otclient_core.lib` corrompida); apagar a lib e o `.obj` recém-gerado em `otclient-build/src` resolveu.
-- Em 2026-11-29 o `otclient.exe` foi recompilado de novo (Search Locker do depot); o anterior está em `backup-exe/2026-11-29-depot/`. Testado só com pacotes simulados.
-- Em 2026-11-29 o `otclient.exe` foi recompilado (FPS com duas casas); o anterior está em `backup-exe/2026-11-29-fps/`.
-- `data/things/` tem só `1511`; `data/sounds/` tem `1511`, `1513`, `1525`.
-- `otclient.log` registra instalação de assets 15.11 em `D:/PROGRAMACAO/Github/otclient` (outra pasta).
+- Pasta: `D:\OT SERVER\CLIENTES\otclient`, branch `main`; `origin` é o fork do usuário e `upstream` o oficial.
+- Commits e push só quando o usuário pede. `graphics_resources.rcc/` fica só local.
+- Servidor: Canary em `D:\OT SERVER\CANARY SERVER\canary-main`, protocolo **15.25**. `init.lua`: `http://127.0.0.1:8000/api/login`, porta 7175, protocolo 1525.
+- `data/things/` tem `1511` e `1525`; `data/sounds/` tem `1511`, `1513` e `1525`.
+- Executáveis anteriores em `backup-exe/<data>-<motivo>/`. Ao abrir, o cliente apaga outros `otclient*.exe` da mesma pasta, mantendo o mais novo (`ResourceManager::launchCorrect`).
 - `bin/` contém extras do pacote oficial.
 
 ## Versão do servidor (2026-11-28)
 
-O `canary.exe` em `canary-main` passou a ser compilado da própria pasta (protocolo **15.25**): entrar com a versão **1525**. O executável anterior (22/11) aceitava 1511 e está em `D:\OT SERVER\backup\social-team-finder-2026-11-28\exe-2026-11-22`. Com 1511 contra o servidor novo o cliente falha ao entrar (`Unhandled opcode 0x00 ... previous opcode: 0xE5`, `invalid packet size`). Com 1525 o login funcionou (testado pelo usuário). `data/things/1525` já existe. Isto atualiza o que está abaixo sobre 1511 e assets 1525.
+O `canary.exe` em `canary-main` passou a ser compilado da própria pasta (protocolo **15.25**): entrar com a versão **1525**. O executável anterior (22/11) aceitava 1511 e está em `D:\OT SERVER\backup\social-team-finder-2026-11-28\exe-2026-11-22`. Com 1511 contra o servidor novo o cliente falha ao entrar (`Unhandled opcode 0x00 ... previous opcode: 0xE5`, `invalid packet size`). Com 1525 o login funcionou (testado pelo usuário). `data/things/1525` já existe.
 
 ## Mensagem do depot (servidor, 2026-11-29)
 
@@ -30,19 +25,9 @@ O `canary.exe` em `canary-main` passou a ser compilado da própria pasta (protoc
 - Alterados em `canary-main`: `src/items/containers/container.hpp/.cpp` (`Container::sortItems`), `src/lua/functions/items/container_functions.hpp/.cpp` (binding), `data/scripts/creaturescripts/player/login.lua` (registra `ContainerSort`) e o novo `data/scripts/creaturescripts/others/container_sort.lua`. Originais em `D:/OT SERVER/backup/container-sort-2026-11-29/`.
 - O `canary.exe` não é compilado nesta máquina: vem do GitHub Actions no fork `lucasgiovannibr/canary` (público). Esta versão é o branch `container-sort` (sai do `social-team-finder`; o workflow `build-windows-teamfinder.yml` ganhou esse branch), artefato `canary-windows-cmake-release`. Instalada em 2026-11-29; o executável anterior (28/11) está em `D:/OT SERVER/backup/container-sort-2026-11-29/exe-2026-11-28/`. Subiu sem erros e `Container.sortItems` existe; a ordenação foi testada em jogo pelo usuário.
 
-## Pendências a verificar (por leitura de código, não testadas)
+## Pendências a verificar
 
-### 1. Servidor salvo sobrepõe o `init.lua`
-
-A porta da entrada local foi trocada de 7171 para 8080 (7171 forçaria login TCP; ver `04-protocolo-rede.md`). Login ainda não testado.
-
-`%APPDATA%/otcr/otclient/otclient/config.otml` tem salvo outro servidor: `http://127.0.0.1:8000/api/login`, porta 7175, versão 1511. Com host salvo e mais de uma entrada em `Servers_init`, a tela de login mostra o salvo. Para usar a entrada nova, digitar host, porta 8080 e versão 1525 na tela.
-
-Em 2026-11-25 nada escutava nas portas 8080, 7171 ou 7172.
-
-### 2. Assets 1525
-
-O servidor local usa protocolo 1525, mas `data/things/1525` não existe. No primeiro login o cliente deve oferecer o download.
+As antigas pendências 1 (servidor salvo no `config.otml` sobrepõe o `init.lua`) e 2 (faltavam os assets 1525) deixaram de impedir o login: o usuário entrou com 1525 em 2026-11-28. A regra continua valendo: com host salvo e mais de uma entrada em `Servers_init`, a tela de login mostra o salvo.
 
 ### 3. Imagens da loja
 
@@ -62,8 +47,7 @@ Store Mount, Event Schedule e Boosted vêm de `Services.status` (`init.lua`), ho
 
 ## Perguntas em aberto
 
-- Qual servidor é usado (TFS, Canary, outro) e onde está o código dele?
-- Quais versões de cliente precisam ser suportadas?
+- Quais versões de cliente precisam ser suportadas além da 1525?
 - Quais plataformas serão distribuídas?
 
 ## Ambiente de compilação (funcionando em 2026-11-25)

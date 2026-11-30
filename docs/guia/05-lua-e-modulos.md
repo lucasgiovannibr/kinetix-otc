@@ -30,7 +30,7 @@ Com `sandboxed: true`, os globais do módulo ficam em um ambiente próprio. De f
 
 ## Controller (`modules/modulelib/controller.lua`)
 
-Padrão recomendado: limpa eventos, teclas, timers, opcodes e UI automaticamente.
+Padrão recomendado: limpa eventos, teclas, timers, opcodes e UI automaticamente (em momentos diferentes, ver abaixo).
 
 ```lua
 exemploController = Controller:new()
@@ -60,7 +60,9 @@ function exemploController:onTerminate() end
 | `registerOpcode`, `registerExtendedOpcode`, `sendExtendedOpcode` | rede |
 | `openModal` / `closeModal` | janelas avulsas |
 
-Tudo registrado dentro de `onGameStart` é desfeito ao sair do jogo; o registrado em `onInit` vive até o módulo ser descarregado.
+Ao sair do jogo são desfeitos os eventos, timers e teclas registrados em `onGameStart` e a UI marcada para ele. **Opcodes (`registerOpcode`, `registerExtendedOpcode`) só são removidos quando o módulo é descarregado**, mesmo registrados em `onGameStart`: registre em `onInit`, senão o segundo login dá erro de opcode já registrado. O registrado em `onInit` vive até o descarregamento.
+
+Os eventos de `registerEvents` são conectados uma vez, logo depois de `onInit` ou de `onGameStart` (este roda adiado por `addEvent`). Chamado depois disso, o evento não é conectado. Mais armadilhas em [12-padroes-e-armadilhas](12-padroes-e-armadilhas.md).
 
 Módulos antigos usam funções soltas `init()` / `terminate()` com `connect` / `disconnect`.
 

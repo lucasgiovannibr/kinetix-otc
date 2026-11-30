@@ -1,6 +1,6 @@
 # Guia de desenvolvimento do OTClient Redemption
 
-Documentação interna, escrita a partir da leitura do código (commit `4955a3fa2`, branch `main`).
+Documentação interna, escrita a partir da leitura do código (commit `4955a3fa2`) e atualizada com as mudanças do fork (até `80704adff`, branch `main`).
 
 ## O que é
 
@@ -29,6 +29,7 @@ Regra prática: **interface e comportamento de tela → Lua**. **Protocolo, dese
 9. [Build, testes e CI](09-build-testes.md)
 10. [Receitas](10-receitas.md)
 11. [Ambiente local e pendências](11-ambiente-local.md)
+12. [Padrões, decisões de design e armadilhas](12-padroes-e-armadilhas.md)
 
 ## Documentação que já existia no repositório
 
@@ -41,4 +42,4 @@ Regra prática: **interface e comportamento de tela → Lua**. **Protocolo, dese
 
 ## Alcance deste guia
 
-Foi lido o suficiente para entender a estrutura e o fluxo de cada subsistema. Não é uma leitura linha a linha de ~112 mil linhas de C++ e de todos os módulos Lua: antes de alterar uma área, abra o código dela. Nada foi compilado ou executado para escrever o guia.
+Foi lido o suficiente para entender a estrutura e o fluxo de cada subsistema. Não é uma leitura linha a linha de ~112 mil linhas de C++ e de todos os módulos Lua: antes de alterar uma área, abra o código dela. O que foi testado, e como (simulado ou no servidor), está no catálogo e em [11-ambiente-local](11-ambiente-local.md).

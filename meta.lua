@@ -1845,6 +1845,9 @@ function Creature:setIconTexture(filename) end
 ---@param v integer
 function Creature:setStaticWalking(v) end
 
+---@param value integer
+function Creature:setManaPercent(value) end
+
 ---@param color Color | string
 function Creature:showStaticSquare(color) end
 

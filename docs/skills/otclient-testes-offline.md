@@ -12,7 +12,9 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
 - O teste cria `mods/zz_tmp_shot` (`autoload`, prioridade 9999), espera, fecha o cliente e **apaga**
   o módulo. Conferir no fim que não sobrou `zz_` em `mods/`.
 - Backup e restauração de `config.otml` e `settings/clientoptions.json` em toda rodada.
-- Versão do cliente simulada: `g_game.setClientVersion(1511)` e o protocolo correspondente.
+- Versão simulada: `g_game.setClientVersion(1525)` **e** `g_game.setProtocolVersion` correspondente (sem o
+  segundo, desenhar itens derruba o cliente).
+- Se o teste abrir o mapa da Cyclopedia, desativar `g_minimap.saveOtmm` para não gravar o minimapa real.
 - Jogador falso: tabela com `getLevel`, `getVocation`, `getResourceBalance`, `getTotalMoney`,
   `getName` etc., colocada em `g_game.getLocalPlayer`.
 - Pacotes simulados: substituir funções `g_game.send...`/`request...` e chamar os
@@ -29,7 +31,7 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
 
 ## Checklist / fluxo de trabalho
 
-1. Gerar o script a partir de um anterior (Python escreve o `.ps1`), trocando só os passos.
+1. Escrever o `.ps1` e o módulo na pasta de rascunho da sessão (não há script versionado no repositório).
 2. Simular os dados mínimos que a tela precisa.
 3. Incluir passos para cada estado: vazio, com dados, selecionado, desativado, erro.
 4. Registrar medidas (`getRect`, `getTextSize`, `isEnabled`, `isChecked`, cores).
@@ -38,7 +40,7 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
    lado a lado e ampliado.
 7. Conferir limpeza (`mods/` sem `zz_`, configs restauradas, servidores temporários parados).
 
-## Exemplos práticos desta conversa
+## Exemplos já resolvidos
 
 - **Store**: catálogo falso (Premium Time, Consumables, Bundles), Home com banner e quatro produtos,
   histórico, busca; quatro capturas comparadas com os prints.

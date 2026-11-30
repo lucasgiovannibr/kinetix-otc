@@ -34,11 +34,13 @@ end
 
 Antes de usar, confira os nomes em um módulo parecido (por exemplo `game_stash`, `game_highscore`).
 
+Opcodes ficam em `onInit`, não em `onGameStart` (ver [12-padroes-e-armadilhas](12-padroes-e-armadilhas.md)).
+
 ## 2. Integração com o servidor sem compilar
 
 Usar extended opcode (ver `04-protocolo-rede.md`).
 
-1. Escolher um código livre (0–255, exceto 0 e 2) e anotá-lo no guia.
+1. Escolher um código livre (0–255) fora da tabela de `04-protocolo-rede.md` e anotá-lo nela.
 2. Cliente: `self:registerExtendedOpcode(...)` / `self:sendExtendedOpcode(...)`.
 3. Servidor: handler correspondente (TFS/Canary).
 4. Garantir que o servidor envie o opcode 0 de ativação.

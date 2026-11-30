@@ -57,7 +57,7 @@ componentes e comparação lado a lado.
 10. Conferir todos os estados, os textos longos e as listas vazias.
 11. Atualizar o guia e informar diferenças que restaram.
 
-## Exemplos práticos desta conversa
+## Exemplos já resolvidos
 
 - **Exaltation Forge**: refinamento "por blocos". Cada bloco (topo, painel de seleção, requisitos,
   descrição, rodapé) foi recortado da referência e da captura com a mesma origem e comparado.

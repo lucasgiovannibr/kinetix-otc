@@ -3,7 +3,7 @@
 ## Objetivo e escopo
 
 Usar ao criar ou editar telas em `.otui` ou em `.html/.css` (motor HTML do OTClient). Cobre as
-armadilhas que já causaram bugs nesta conversa e o jeito certo de contorná-las.
+armadilhas que já já causaram bugs e o jeito certo de contorná-las.
 
 ## Regras e padrões consolidados
 
@@ -16,8 +16,18 @@ armadilhas que já causaram bugs nesta conversa e o jeito certo de contorná-las
   costumam vir `phantom` por padrão; se o elemento precisa de tooltip, usar `phantom: false`.
 - Redeclarar numa instância um filho que o estilo já cria (ex.: `miniwindowScrollBar` do `MiniWindow`) cria um **segundo** widget com o mesmo id, sem âncoras, e quebra o layout. Ajustar o existente em Lua (`getChildById(...):setMarginRight`).
 - `signalcall`: um handler que retorna verdadeiro interrompe a cadeia.
-- Não criar subclasse de `ComboBox` com nome próprio: o popup procura o estilo `<Estilo>PopupMenu`
-  e deixa de abrir.
+- Estilo derivado de `ComboBox` com nome próprio precisa dos quatro estilos de popup com o mesmo
+  prefixo (`<Estilo>PopupMenu`, `PopupMenuButton`, `PopupScrollMenu`, `PopupScrollMenuButton`), senão a
+  lista não abre (modelo: `StashComboBox` em `game_stash.otui`). Sem estilo próprio, usar `ComboBox`.
+- Nunca declarar `@onSetup` num `UIScrollBar`: substitui o `onSetup` da classe (arrastar, setas, clique).
+- Ao sair de um estado (`$disabled`, `$hover`), só volta a propriedade que existe no estilo base:
+  declarar sempre o valor base.
+- Estilo criado dentro de painel com `layout` não pode ter `anchors` (é aplicado pela metade).
+- `UILabel` é `phantom` por padrão: não recebe clique.
+- `MiniWindow` não é focável: um `TextEdit` dentro dela não recebe o teclado só com o clique (ver a
+  busca em `game_spelllist/spelllist.lua`).
+- Filho fora do retângulo do pai não é desenhado.
+- `setRotation` só gira o desenho; o clique continua no retângulo sem giro.
 - `UICheckBox` já alterna sozinho no `onClick` (`corelib/ui/uicheckbox.lua`); não acrescentar outro
   `@onClick` que alterne de novo.
 - Barra horizontal com alça quadrada pequena: `default-scroll: true` no `HorizontalScrollBar`.
@@ -56,17 +66,17 @@ armadilhas que já causaram bugs nesta conversa e o jeito certo de contorná-las
 4. Em HTML, depois de mudar valores, conferir se texto, ícone e cor acompanham.
 5. Listas com `*if`: conferir que a scrollbar some junto.
 6. Validar a sintaxe do Lua com o LuaJIT do build:
-   `"D:/OT SERVER/CLIENTES/otclient-build/vcpkg_installed/x64-windows-static-release/tools/luajit/luajit.exe" -e "assert(loadfile('arquivo.lua'))"`.
+   `"D:/OT SERVER/CLIENTES/otclient-build/vcpkg_installed/x64-windows-static-release/tools/luajit/luajit.exe" -b arquivo.lua NUL`.
 7. Capturar e conferir visualmente.
 
-## Exemplos práticos desta conversa
+## Exemplos já resolvidos
 
 - **Busca da Store**: `@onKeyPress: modules.game_store.onSearchKeyPress(self, keyCode)` passava
   `keyCode = nil`, o código tratava toda tecla como Enter, pesquisava e limpava o campo a cada
   letra. Correção: `SearchEdit.onKeyPress = onSearchKeyPress` no `onInit`.
 - **Imbuement tracker**: o tooltip do slot não aparecia porque o slot era `phantom`; corrigido com
   `phantom: false` no `ImbuementSlot`.
-- **Highscores**: `HighscoreCombo < ComboBox` quebrou o popup; voltou a `ComboBox` simples.
+- **Highscores**: `HighscoreCombo < ComboBox` sem os estilos de popup quebrou a lista; voltou a `ComboBox`.
 - **Forge**: caixas de valor viraram widgets próprios (`forge_values.otui`, `ForgeDustValue` etc.)
   que posicionam o ícone sozinhos (`layoutForgeValue`), porque o HTML não realinhava.
 - **Forge, Transfer/Fusion**: scrollbar das listas saía do lugar dentro do flex; resolvido com

@@ -82,6 +82,15 @@ Houses da Cyclopedia, a Store (menu, busca, ordenação, Home) e estados de bot�
   há registros. Prev/Next só aparecem quando existe a página. A 4ª coluna tem o botão Details nas
   linhas que o servidor marca (vendas de coins no Market); ver a skill de servidor-cliente.
 
+### Prey, Charms, Bosstiary e Bestiary
+
+- Prey: a opção de reroll automático ou lock só é marcada quando o servidor devolve o slot; custos em
+  wildcards vêm do servidor (`onPreyRerollPrice`); recusa chega em `onServerError` código 20.
+- Charms: a lista segue o que o servidor aceita (um charm por tipo; maior só em bestiary completo); sem
+  slot livre a escolha fica desativada (255 = sem limite).
+- Bosstiary: tipo, nível e busca são combinados (`applyBosstiaryFilters`), faixas sem sobreposição.
+- Bestiary: uma busca sempre volta sem nome, mesmo vazia.
+
 ## Checklist / fluxo de trabalho
 
 1. Confirmar no servidor se o dado chega (ler o pacote no Canary). Se chega, o problema é filtro
@@ -93,7 +102,7 @@ Houses da Cyclopedia, a Store (menu, busca, ordenação, Home) e estados de bot�
 5. Testar botões em todos os estados (sem dados, dados parciais, completos).
 6. Testar ida e volta (ex.: cidade -> Own Houses; History -> lista; busca -> categoria).
 
-## Exemplos práticos desta conversa
+## Exemplos já resolvidos
 
 - **Warriors' Guildhall** (client id 10801) do personagem não aparecia em "Own Houses": o servidor
   enviava, o cliente escondia pelo radio "Houses and Flats". Teste: Own Houses = 1 casa; Thais +

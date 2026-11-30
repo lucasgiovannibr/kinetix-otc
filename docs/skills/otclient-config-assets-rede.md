@@ -15,9 +15,10 @@ diagnosticar por que uma imagem não aparece. Cobre `config.otml`, `clientoption
 - `settings\clientoptions.json`: opções do cliente, atalhos e conjuntos de hotkeys.
 - Testes não podem estragar esses arquivos: fazer backup antes e restaurar depois
   (o `clientoptions.json` precisa de backup explícito).
-- Pendente: o usuário perdeu os atalhos F1/F2 do Druid (`hotkeyOptions/hotkeySets/Druid/chatOn`,
-  `TriggerActionButton_1.23` e `_1.24`); há cópia em `scratchpad/clientoptions.safe.json`.
-  Não restaurar sem um "sim" do usuário.
+- Nunca restaurar nem sobrescrever atalhos do usuário sem um "sim" (já houve perda de F1/F2 num set de
+  hotkeys durante testes). A cópia de segurança de um teste vive na pasta de rascunho da sessão, que é
+  temporária.
+- Dados por personagem: `characterdata/<id>/` na pasta de escrita.
 
 ### Chave da Store
 
@@ -51,6 +52,10 @@ diagnosticar por que uma imagem não aparece. Cobre `config.otml`, `clientoption
 - Imagens com direitos da CipSoft (cache do cliente oficial, recortes de print): avisar antes de
   distribuir ou commitar.
 
+### Codificação
+
+- `data/locales/pt.lua`, `de`, `es` e `sv` são cp1252: editar sem regravar em UTF-8.
+
 ### Fontes
 
 - Formato `.otfont`: `name`, `texture`, `height`, `glyph-size`, `space-width`, `spacing`,
@@ -72,7 +77,7 @@ diagnosticar por que uma imagem não aparece. Cobre `config.otml`, `clientoption
 4. Fonte nova: medir larguras no cliente e comparar com o print.
 5. Antes de testar, backup de `config.otml` e `clientoptions.json`; restaurar no fim.
 
-## Exemplos práticos desta conversa
+## Exemplos já resolvidos
 
 - **Store só pela URL**: removidas as imagens copiadas para o módulo e o mapeamento de nomes; teste
   com servidor temporário em `127.0.0.1:8765` mostrou imagens carregando e "?" nas ausentes.

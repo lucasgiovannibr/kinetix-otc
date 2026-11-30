@@ -63,3 +63,19 @@ Concentra o estado da sessão (online, personagem, features, containers, VIPs, a
 | >= 1281 | protobuf `appearances` + folhas de sprite | `g_things.loadAppearances`, `loadStaticData` |
 
 Decidido em `Game::isUsingProtobuf()` e `modules/game_things/things.lua`.
+
+## Acrescentado neste fork
+
+Parâmetros e funções novos têm padrão que mantém o comportamento antigo.
+
+| Função (Lua) | O que faz |
+|---|---|
+| `UIItem:setCenterContent(true)` | desenha só os pixels visíveis, centralizados, sem esticar |
+| `UIItem:setSouthPartnerId(id)` | desenha as duas metades de um móvel de dois tiles (camas da Store) |
+| `UICreature:setSharpScaling(true)` | criatura ampliada por fator inteiro sem suavização |
+| `LocalPlayer:getSkillLevelPercentExact` / `getMagicLevelPercentExact` | porcentagem com centésimos (1281+) |
+| `Creature:setManaPercent` | mana dos membros da party (pacote 0x8B) |
+| `g_game.changeOutfit(outfit, randomMount)` e `g_game.onOutfitWindowMountState` | montaria aleatória |
+| `g_app.onFps(fps, exactFps)` | FPS médio com casas decimais |
+
+Também: envio e leitura do Search Locker (0x92-0x95; `g_game.onDepotSearchItems`, `onDepotSearchDetail`, `onDepotSearchClose`), preços de itens (0xCD, `g_game.onItemsPrice`) e o fim extra dos pedidos da Store (`addStoreRequestTail`).

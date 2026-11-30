@@ -85,7 +85,29 @@ protocol:sendExtendedJSONOpcode(101, { action = "x" })
 
 Sempre fazer o `unregister` correspondente no `terminate`. Em módulos com `Controller`, `self:registerExtendedOpcode` já faz isso.
 
-Em uso hoje: locales (`client_locales`), `game_shop`, `mods/game_tasks` (215). Patch para TFS: `tools/tfs_extendedopcode.patch`.
+Em uso hoje (conferido em 2026-11-30):
+
+| Código | Uso | Servidor |
+|---|---|---|
+| 0 / 2 | ativação / ping | protocolo |
+| `ExtendedIds.Locale` | idioma (`client_locales`) | opcional |
+| 201 | `game_shop` | script em `modules/game_shop/serverSIDE` |
+| 215 | `mods/game_tasks` (não carregado) | `mods/game_tasks/serverSIDE` |
+| 224 | ordenar container (`game_containers/sorting.lua`) | `creaturescripts/others/container_sort.lua` (nosso) |
+| 225 | Details do History da Store (`game_store.lua`) | `creaturescripts/others/store_history_details.lua` (nosso) |
+
+Patch para TFS: `tools/tfs_extendedopcode.patch`.
+
+## Pacotes binários lidos em Lua
+
+`ProtocolGame.registerOpcode` passa na frente do parser C++. Há um handler por opcode no cliente inteiro (registrar de novo é erro). O handler consome o pacote, a não ser que devolva `false` sem ter lido nada.
+
+| Opcode | Conteúdo | Arquivo |
+|---|---|---|
+| 0x2C / 0x2D | Team Finder | `game_social/protocol.lua` |
+| 195 / 199 | leilão e lista de casas | `game_cyclopedia/tab/house/house.lua` |
+| 217 (0xD9) | estágio do bestiary mudou | `game_cyclopedia/tab/bestiary/bestiary.lua` |
+| 218 | dados do personagem (os demais tipos voltam ao motor) | `game_cyclopedia/tab/character/character1410.lua` |
 
 ## Features de protocolo
 
