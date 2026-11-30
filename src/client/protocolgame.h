@@ -102,7 +102,7 @@ public:
     void sendRequestTrackerQuestLog(const std::vector<uint16_t>& missionIds, bool autoTrackNewQuests, bool autoUntrackCompletedQuests, uint8_t extra);
     void sendRequestOutfit();
     void sendTyping(bool typing);
-    void sendChangeOutfit(const Outfit& outfit);
+    void sendChangeOutfit(const Outfit& outfit, bool randomMount);
     void sendMountStatus(bool mount);
     void sendAddVip(std::string_view name);
     void sendRemoveVip(uint32_t playerId);

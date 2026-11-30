@@ -847,7 +847,7 @@ void ProtocolGame::sendTyping(const bool typing)
     send(msg);
 }
 
-void ProtocolGame::sendChangeOutfit(const Outfit& outfit)
+void ProtocolGame::sendChangeOutfit(const Outfit& outfit, const bool randomMount)
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientChangeOutfit);
@@ -888,7 +888,7 @@ void ProtocolGame::sendChangeOutfit(const Outfit& outfit)
     }
 
     if (g_game.getClientVersion() >= 1281) {
-        msg->addU8(0x00); //randomizeMount
+        msg->addU8(randomMount);
     }
     if (g_game.getFeature(Otc::GameWingsAurasEffectsShader)) {
         msg->addU16(outfit.getWing());  // wings

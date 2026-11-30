@@ -859,7 +859,8 @@ function g_game.partyShareExperience(active) end
 function g_game.requestOutfit() end
 
 ---@param outfit Outfit
-function g_game.changeOutfit(outfit) end
+---@param randomMount? boolean the server picks one of the owned mounts (12.81+)
+function g_game.changeOutfit(outfit, randomMount) end
 
 ---@param name string
 function g_game.addVip(name) end

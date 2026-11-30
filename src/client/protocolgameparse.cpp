@@ -3263,8 +3263,10 @@ void ProtocolGame::parseOpenOutfitWindow(const InputMessagePtr& msg) const
 
     if (g_game.getClientVersion() >= 1281) {
         msg->getU8(); // Try outfit mode (?)
-        msg->getU8(); // (bool) mounted
-        msg->getU8(); // (bool) randomize mount
+        const bool mounted = static_cast<bool>(msg->getU8());
+        const bool randomMount = static_cast<bool>(msg->getU8());
+        // sent before the window itself, which is opened by processOpenOutfitWindow
+        g_lua.callGlobalField("g_game", "onOutfitWindowMountState", mounted, randomMount);
     }
 
     std::vector<std::tuple<uint16_t, std::string>> wingList;

@@ -1220,12 +1220,12 @@ void Game::requestOutfit()
     m_protocolGame->sendRequestOutfit();
 }
 
-void Game::changeOutfit(const Outfit& outfit)
+void Game::changeOutfit(const Outfit& outfit, const bool randomMount)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendChangeOutfit(outfit);
+    m_protocolGame->sendChangeOutfit(outfit, randomMount);
 }
 
 void Game::sendTyping(const bool typing)
