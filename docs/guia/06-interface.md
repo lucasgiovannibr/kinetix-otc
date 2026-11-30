@@ -165,6 +165,46 @@ Widgets nativos viram tags (`<uicreature *outfit="...">`). Código: `framework/h
 
 `game_interface` cria a tela principal (mapa + painéis laterais). Janelas encaixáveis usam `MiniWindow`; obtenha o painel com `modules.game_interface.getMainRightPanel()` e funções equivalentes em `gameinterface.lua`.
 
+## Menu de clique direito e inspeção
+
+- `createThingMenu` (`game_interface/gameinterface.lua`) monta o menu do mapa, da Battle List e da Party
+  List com o estilo `GameMenu` (`data/styles/20-popupmenus.otui`): linhas de 20px; `fitThingMenu` tira
+  separadores sobrando e usa largura = maior opção + maior atalho + 14.
+- Ordem: Look, Use, Browse Field | Report Coordinate | ações da criatura | (jogadores) Report Name e
+  Report Bot/Macro | Copy Name. NPC tem Talk no lugar de Attack (Alt+clique também conversa).
+- Os atalhos mostrados seguem o preset de mouse das Opções: Regular mostra (Shift), (Ctrl) e (Alt); Classic
+  Controls não mostra nenhum; Left Smart-Click mostra (Shift) e (Alt), e (Ctrl) só em contêiner no chão.
+  O que cada clique faz está em `processMouseAction`; confira os três presets ao mexer ali.
+- Menus de nome no chat (`processMessageMenu`) e na VIP (`viplist.lua`): linhas de 19px, largura = maior
+  opção + 49.
+- Report Coordinate abre a janela de bug report e envia a categoria "mapa" com a posição (0xE6 montado em Lua).
+- O Canary só inspeciona o próprio personagem, pela Cyclopedia (`requestCharacterInfo(0, 9)`,
+  `modules.game_inspect.inspectOwnCharacter()`); o pacote 0xCE é lido e descartado por ele.
+- Sem suporte no servidor, mostram só um aviso: Ask to inspect e Invite to inspect me.
+- Denúncias e bugs ficam em `game_bugreport`: `report.lua` (Report Name e Report Bot/Macro, 3 passos, 545x455,
+  pacote 0xF2) e `bugreport.lua` ("Reporting", 300x317, categorias do Canary, pacote 0xE6), estilos em
+  `report.otui`. Os motivos de nome usam os códigos `ReportReason_t`; o motivo escolhido vai no começo do comentário.
+- `officialConfirmation` troca a mensagem de confirmação do Canary pelo texto do oficial (chamado em
+  `game_textmessage`); se o texto do servidor mudar em `data/events/scripts/player.lua`, ajustar os padrões.
+- Parágrafos com linhas de 13px: fonte `Verdana Bold-11-px-lowspace`.
+- Janela de inspect (`game_inspect`): clicar num item mostra os dados dele. Os espaços de imbuement vêm das
+  linhas `Imbuement Slot N` da descrição (o servidor só envia o ícone dos preenchidos); `empty` mostra o
+  espaço vazio.
+- Layout em `game_inspect/inspect.otui` (OTUI, não mais HTML): 700x404, medido do oficial; slots de 66px
+  com passo de 71, caixa de 450px, linhas de 20px. A janela de um objeto avulso usa as mesmas peças em 482x328
+  (posições em `InspectConst.LAYOUTS`).
+- Slot vazio: a silhueta de 32px (`/images/inventory/inventory_*`) é desenhada a 64px (`setIconSize`), como no oficial.
+- A prévia do outfit é um `UICreature` de 192px com `setSharpScaling(true)` (ampliação 3x sem suavizar).
+- A visão de inspeção da Cyclopedia (`character1410.lua`) também abre os itens ao clicar; a mão da arma
+  (`InventorySlotLeft`) fica na coluna da esquerda.
+
+## Trade com jogador
+
+- `game_playertrade` (miniwindow 176x100): sua oferta à esquerda, contraproposta à direita, uma única barra de
+  rolagem (`offers`). A barra padrão da miniwindow fica escondida. Esperando: aviso e "Cancel"; com a
+  contraproposta: "Accept" e "Reject". Textos em `cipsoftFont` branco; nomes longos terminam em "...". O seu nome é alinhado à
+  esquerda e o do outro jogador à direita.
+
 ## Ferramenta
 
 `modules/dev_otui`: editor/inspetor de `.otui` dentro do cliente.

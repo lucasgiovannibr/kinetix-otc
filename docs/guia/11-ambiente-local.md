@@ -110,3 +110,25 @@ Character Auction e destino do clique nos banners da Home: ver a seção "Penden
   com "Preset" escolhido as cores ficam fechadas. No "Ok", partes não possuídas de um preset ficam de fora.
 - Wings, aura, efeitos e shader não existem no oficial: só aparecem quando o servidor envia. Estilo criado
   dentro de painel com `layout` não pode ter `anchors` (o cliente aplica o estilo pela metade).
+
+## Menus de clique direito e janela de inspect (2026-11-30)
+
+- Refeitos pelos prints (próprio personagem, jogador, NPC, monstro e Inspect Character); detalhes em
+  `06-interface.md`. Textos novos traduzidos em `data/locales/pt.lua` (Latin-1).
+- Testado só offline (dados simulados). Falta conferir no servidor: o relatório de coordenada (vai para
+  `data/reports/bugs/<nome>/report.txt`) e a resposta do inspect do próprio personagem.
+- O servidor manda o nome do outfit sem os addons e só mostra o cônjuge se ele existir.
+- Layout da janela de inspect refeito em OTUI. Exigiu C++: `UICreature:setSharpScaling` (padrão desligado,
+  as outras telas não mudam). Executável anterior em `backup-exe/2026-11-30-before-sharp-creature/`.
+- **Pendente no servidor:** Report Name e Report Bot/Macro só são gravados depois de reativar, em
+  `src/server/network/protocol/protocolgame.cpp`, a linha comentada `// case 0xF2: parseRuleViolationReport(msg); break;`
+  e recompilar o Canary. Até lá o envio é descartado sem mensagem. O arquivo vai para `data/reports/players/`
+  (conferir se a pasta existe). Report Coordinate e Ctrl+Z já são aceitos.
+
+## Revisão das telas de menus, inspect, denúncias e trade (2026-11-30)
+
+- Corrigidos: pedido de inspect sem resposta expira em 5s; bug report em protocolo até 10.00 usa `g_game.reportBug`;
+  `uitextedit.lua` não falha mais quando o widget é destruído antes do evento da barra de rolagem.
+- Sem print de referência: trade com contraproposta, inspect de item avulso, menu no Classic Controls.
+- Ainda em inglês no cliente em português: janela de inspect, parte das janelas de denúncia e o aviso do trade.
+- Report Statement (chat) continua só com aviso; o Canary aceitaria (`REPORT_TYPE_STATEMENT`) junto com o 0xF2.
