@@ -98,9 +98,30 @@ function Cyclopedia.onBestiaryTrackCheckChange(widget)
     Cyclopedia.setBestiaryTrackerStatus(raceId, checked, widget.trackerData, true)
 end
 
-function Cyclopedia.loadBestiaryOverview(name, creatures, animusMasteryPoints)
-    if (name == "Result" or name == "") and #creatures > 0 then
-        if #creatures == 1 then
+-- the server sends the Animus Mastery bonus as (multiplier - 1) * 1000: 20 is 2%
+local function animusTooltip(bonus, points)
+    return string.format("The Animus Mastery for this creature is unlocked.\nIt yields 2%% bonus experience points, " ..
+        "plus an additional 0.1%% for every 10 Animus Masteries unlocked, up to a maximum of 4%%.\n" ..
+        "You currently benefit from %s%% bonus experience points due to having unlocked %d Animus Masteries.",
+        tostring(bonus / 10), points)
+end
+
+function Cyclopedia.loadBestiaryOverview(name, creatures, masteryPoints)
+    animusMasteryPoints = masteryPoints or animusMasteryPoints
+    if Cyclopedia.Charms.onBestiaryProgress and Cyclopedia.Charms.onBestiaryProgress(creatures) then
+        -- answer to the progress the Charms tab asked for
+        return
+    end
+    if not UI or UI:isDestroyed() then
+        return
+    end
+
+    -- a search always comes back without a name, even when nothing was found
+    if name == "Result" or name == "" then
+        if #creatures == 0 then
+            Cyclopedia.pendingBestiaryDetailBackStage = nil
+            Cyclopedia.loadBestiarySearchCreatures(creatures)
+        elseif #creatures == 1 then
             if Cyclopedia.pendingBestiaryDetailBackStage == STAGES.SEARCH then
                 Cyclopedia.loadBestiarySearchCreatures(creatures)
             end
@@ -109,14 +130,10 @@ function Cyclopedia.loadBestiaryOverview(name, creatures, animusMasteryPoints)
                 Cyclopedia.pendingBestiaryDetailBackStage or Cyclopedia.Bestiary.Stage)
             Cyclopedia.pendingBestiaryDetailBackStage = nil
         else
-        Cyclopedia.loadBestiarySearchCreatures(creatures)
+            Cyclopedia.loadBestiarySearchCreatures(creatures)
         end
     else
         Cyclopedia.loadBestiaryCreatures(creatures)
-    end
-
-    if animusMasteryPoints and animusMasteryPoints > 0 then
-        animusMasteryPoints = animusMasteryPoints
     end
 end
 
@@ -148,6 +165,7 @@ function showBestiary()
     end, UI.SearchEdit)
 
     Cyclopedia.Bestiary.Page = 1
+    Cyclopedia.Charms.waitingProgress = false
     g_game.requestBestiary()
 end
 
@@ -187,7 +205,8 @@ function Cyclopedia.CreateCreatureItems(data)
     UI.ListBase.CreatureInfo.ItemsBase.Itemlist:destroyChildren()
     local itemsPerRow = 15
     local itemSlotSpacing = 36
-    for index, _ in pairs(data) do
+    for index = 0, 4 do
+        if data[index] then
         local widget = g_ui.createWidget("BestiaryItemGroup", UI.ListBase.CreatureInfo.ItemsBase.Itemlist)
         widget:setId(index)
         local rowCount = math.max(1, math.ceil(#data[index] / itemsPerRow))
@@ -277,6 +296,7 @@ function Cyclopedia.CreateCreatureItems(data)
             end
 
             itemWidget.onMouseRelease = onAddLootClick
+        end
         end
     end
 end
@@ -376,7 +396,7 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
         UI.ListBase.CreatureInfo.Value2:setText(comma_value(data.experience))
         UI.ListBase.CreatureInfo.Value3:setText(data.speed)
         UI.ListBase.CreatureInfo.Value4:setText(data.armor)
-        UI.ListBase.CreatureInfo.Value5:setText(data.mitigation .. "%")
+        UI.ListBase.CreatureInfo.Value5:setText(string.format("%.2f%%", data.mitigation or 0))
         UI.ListBase.CreatureInfo.BonusValue:setText(data.charmValue)
     else
         UI.ListBase.CreatureInfo.Value1:setText("?")
@@ -434,6 +454,7 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
     else
         for i = 1, 8 do
             UI.ListBase.CreatureInfo[resists[i]].Fill:setMarginRight(65)
+            UI.ListBase.CreatureInfo[resists[i]]:removeTooltip()
         end
     end
 
@@ -444,7 +465,7 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
             id = value.itemId,
             type = value.type,
             difficulty = value.diffculty,
-            stackable = value.stackable == 1 and true or false
+            stackable = value.amount == 1
         }
 
         if not lootData[value.diffculty] then
@@ -457,8 +478,10 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
     Cyclopedia.CreateCreatureItems(lootData)
     UI.ListBase.CreatureInfo.LocationField.Textlist.Text:setText(data.location)
 
-    if data.AnimusMasteryPoints and data.AnimusMasteryPoints > 1 then
-        UI.ListBase.CreatureInfo.AnimusMastery:setTooltip("The Animus Mastery for this creature is unlocked.\nIt yields "..(data.AnimusMasteryBonus / 10).."% bonus experience points, plus an additional 0.1% for every 10 Animus Masteries unlocked, up to a maximum of 4%.\nYou currently benefit from "..(data.AnimusMasteryBonus / 10).."% bonus experience points due to having unlocked ".. data.AnimusMasteryPoints .." Animus Masteries.")
+    -- the bonus tells the mastery is unlocked (a single mastery is a valid count)
+    if (data.AnimusMasteryBonus or 0) > 0 then
+        UI.ListBase.CreatureInfo.AnimusMastery:setTooltip(animusTooltip(data.AnimusMasteryBonus,
+            data.AnimusMasteryPoints or 0))
         UI.ListBase.CreatureInfo.AnimusMastery:setVisible(true)
     else
         UI.ListBase.CreatureInfo.AnimusMastery:removeTooltip()
@@ -582,7 +605,7 @@ function Cyclopedia.loadBestiaryCreatures(data)
         local creature = {
             id = data[i].id,
             currentLevel = data[i].currentLevel,
-            AnimusMasteryBonus = data[i].creatureAnimusMasteryBonus,
+            AnimusMasteryBonus = data[i].creatureAnimusMasteryBonus or 0,
 
         }
 
@@ -637,8 +660,8 @@ function Cyclopedia.CreateBestiaryCreaturesItem(data)
     widget.Sprite:setOutfit(raceData.outfit)
     widget.Sprite:getCreature():setStaticWalking(1000)
 
-    if data.AnimusMasteryBonus > 0 then
-        widget.AnimusMastery:setTooltip("The Animus Mastery for this creature is unlocked.\nIt yields ".. data.AnimusMasteryBonus.. "% bonus experience points, plus an additional 0.1% for every 10 Animus Masteries unlocked, up to a maximum of 4%.\nYou currently benefit from ".. data.AnimusMasteryBonus.. "% bonus experience points due to having unlocked ".. animusMasteryPoints.." Animus Masteries.")
+    if (data.AnimusMasteryBonus or 0) > 0 then
+        widget.AnimusMastery:setTooltip(animusTooltip(data.AnimusMasteryBonus, animusMasteryPoints))
         widget.AnimusMastery:setVisible(true)
     else
         widget.AnimusMastery:removeTooltip()
@@ -709,7 +732,8 @@ function Cyclopedia.loadBestiaryCategories(raceList)
     local maxCategoriesPerPage = 15
     Cyclopedia.Bestiary.TotalCategoriesPages = math.ceil(#data / maxCategoriesPerPage)
 
-    if UI == nil or UI.PageValue == nil then -- I know, don't change it
+    -- the races also come when another tab (Charms) asks for the bestiary
+    if UI == nil or UI:isDestroyed() or UI.PageValue == nil then
         return
     end
 
@@ -1420,7 +1444,10 @@ end
 
 function onAddLootClick(widget, mousePosition, mouseButton)
     local itemId = widget:getItemId()
-    local quickLoot = modules.game_quickloot.QuickLoot
+    local quickLoot = modules.game_quickloot and modules.game_quickloot.QuickLoot
+    if not quickLoot or not itemId or itemId == 0 then
+        return false
+    end
     local lootFilterValue = quickLoot.data.filter
     local menu = g_ui.createWidget("PopupMenu")
 
@@ -1438,7 +1465,7 @@ function onAddLootClick(widget, mousePosition, mouseButton)
         end)
     end
 
-    menu:display(menuPosition)
+    menu:display(mousePosition)
 
     return true
 end

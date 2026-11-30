@@ -70,13 +70,7 @@ function Cyclopedia.loadBossSlots(data)
     Cyclopedia.setBossProgress(UI.BoostedProgress, data.todaySlotData.bossRace, data.todaySlotData.killCount)
     UI.TypeIcon:setImageSource(ICONS[data.todaySlotData.bossRace])
 
-    local tooltip =
-        "Bane\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 5\nExpertise: 15\nMastery: 30"
-
-    tooltip = data.todaySlotData.bossRace == CATEGORY.ARCHFOE and
-                  "Archfoe\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60" or
-                  "Nemesis\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60"
-
+    local tooltip = Cyclopedia.bossCategoryTooltip(data.todaySlotData.bossRace)
     UI.TypeIcon:setTooltip(tooltip)
     -- UI.TypeIcon:setTooltipAlign(AlignTopLeft)
 
@@ -126,10 +120,9 @@ function Cyclopedia.BossSlotChangeSlot(data, unlockedBosses)
 
             if slotInfo.slotData then
                 Cyclopedia.setActiveSlot(widget, slotInfo.slotNumber, slotInfo.slotData, data, slotInfo.bossId)
-            elseif data.bossesUnlocked and #data.bossesUnlockedData > 0 then
-                Cyclopedia.setLockedSlot(widget, slotInfo.slotNumber, unlockedBosses)
             else
-                Cyclopedia.setEmptySlot(widget, slotInfo.slotNumber, slotInfo.bossId)
+                -- an unlocked slot always offers the list, even when no boss can be chosen yet
+                Cyclopedia.setLockedSlot(widget, slotInfo.slotNumber, unlockedBosses)
             end
         end
     end
@@ -167,22 +160,20 @@ function Cyclopedia.setLockedSlot(widget, slot, unlockedBosses)
         internalWidget.Sprite:getCreature():setStaticWalking(1000)
         internalWidget.TypeIcon:setImageSource(ICONS[internalData.category])
 
-        local tooltip = internalData.category == CATEGORY.ARCHFOE and
-                            "Archfoe\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60" or
-                            "Nemesis\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60"
-
-        if internalData.category ~= CATEGORY.ARCHFOE then
-            tooltip =
-                "Bane\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 5\nExpertise: 15\nMastery: 30"
-        end
+        local tooltip = Cyclopedia.bossCategoryTooltip(internalData.category)
 
         internalWidget.TypeIcon:setTooltip(tooltip)
     end
 
     widget.SelectBoss.SelectButton:setEnabled(false)
+    widget.SelectBoss.selected = nil
     widget.SelectBoss.SelectButton.onClick = function()
-        g_game.requestBossSlotAction(slot, Cyclopedia.BossSlots.lastSelected:getId())
-        Cyclopedia.BossSlots.UnlockBosses = {}
+        local chosen = widget.SelectBoss.selected
+        if not chosen or chosen:isDestroyed() then
+            return
+        end
+        g_game.requestBossSlotAction(slot, tonumber(chosen:getId()))
+        Cyclopedia.refreshBossSlots()
     end
 end
 
@@ -206,6 +197,16 @@ function Cyclopedia.updateBossSlotPrices()
     end
 end
 
+-- the server does not send the slots again after a choice or a removal
+function Cyclopedia.refreshBossSlots()
+    scheduleEvent(function()
+        if UI and not UI:isDestroyed() then
+            Cyclopedia.BossSlots.UnlockBosses = {}
+            g_game.requestBossSlootInfo()
+        end
+    end, 500)
+end
+
 function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
     local raceData = g_things.getRaceData(bossId)
     widget.LockLabel:setVisible(false)
@@ -216,14 +217,7 @@ function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
 
     Cyclopedia.setBossProgress(widget.ActivedBoss.Progress, slotData.bossRace, slotData.killCount)
 
-    local tooltip = slotData.bossRace == CATEGORY.ARCHFOE and
-                        "Archfoe\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60" or
-                        "Nemesis\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60"
-
-    if slotData.bossRace ~= CATEGORY.ARCHFOE then
-        tooltip =
-            "Bane\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 5\nExpertise: 15\nMastery: 30"
-    end
+    local tooltip = Cyclopedia.bossCategoryTooltip(slotData.bossRace)
 
     widget.ActivedBoss.TypeIcon:setTooltip(tooltip)
     widget.ActivedBoss.Sprite:setOutfit(raceData.outfit)
@@ -236,13 +230,7 @@ function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
 
     widget.ActivedBoss.RemoveButton.onClick = function()
         g_game.requestBossSlotAction(slot, 0)
-        -- the server does not send the slots again on its own
-        scheduleEvent(function()
-            if UI and not UI:isDestroyed() then
-                Cyclopedia.BossSlots.UnlockBosses = {}
-                g_game.requestBossSlootInfo()
-            end
-        end, 500)
+        Cyclopedia.refreshBossSlots()
     end
 
     widget.ActivedBoss.RemoveButton:setTooltip(string.format(
@@ -269,7 +257,8 @@ function Cyclopedia.bossSlotSelectBoss(widget)
 
     widget:setChecked(true)
     widget.Selection:setVisible(true)
-    Cyclopedia.BossSlots.lastSelected = widget
+    -- each slot keeps its own choice
+    widget:getParent():getParent():getParent().selected = widget
     button:setEnabled(true)
 end
 
@@ -305,18 +294,14 @@ function Cyclopedia.readjustSelectBoss(selectBoss, text)
             internalWidget.Sprite:getCreature():setStaticWalking(1000)
             internalWidget.TypeIcon:setImageSource(icons[internalData.category])
 
-            local tooltip =
-                "Bane\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 5\nExpertise: 15\nMastery: 30"
-
-            tooltip = internalData.category == CATEGORY.ARCHFOE and
-                          "Archfoe\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60" or
-                          "Nemesis\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60"
+            local tooltip = Cyclopedia.bossCategoryTooltip(internalData.category)
 
             internalWidget.TypeIcon:setTooltip(tooltip)
         end
     end
 
     selectBoss.SelectButton:setEnabled(false)
+    selectBoss.selected = nil
 end
 
 function Cyclopedia.SelectBossSearchText(text, clear, widget)

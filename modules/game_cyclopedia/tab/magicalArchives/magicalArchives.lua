@@ -219,6 +219,11 @@ function showMagicalArchives()
     filter.search = ''
     selected = pendingSpell
     pendingSpell = nil
+    -- a spell of another vocation (opened from the Spell List) is only listed with every vocation
+    local pendingInfo = selected and SpellInfo[PROFILE][selected]
+    if pendingInfo and not MagicalArchive.matchesVocation(pendingInfo, filter.vocation) then
+        filter.vocation = 0
+    end
 
     local filterButton = UI:recursiveGetChildById('filterButton')
     filterButton.onClick = function()

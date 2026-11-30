@@ -132,3 +132,12 @@ Character Auction e destino do clique nos banners da Home: ver a seção "Penden
 - Sem print de referência: trade com contraproposta, inspect de item avulso, menu no Classic Controls.
 - Ainda em inglês no cliente em português: janela de inspect, parte das janelas de denúncia e o aviso do trade.
 - Report Statement (chat) continua só com aviso; o Canary aceitaria (`REPORT_TYPE_STATEMENT`) junto com o 0xF2.
+
+## Revisão da Cyclopedia (2026-11-30)
+
+- Correções no cliente (Items, Bestiary, Charms, Bosstiary, Boss Slots, Map, Magical Archive) testadas só offline, com dados simulados.
+- Pontos do servidor Canary encontrados e **não alterados**:
+  - Remover boss do slot desconta o gold sem checar o saldo (`Game::playerBosstiarySlot`).
+  - O teto do Animus Mastery compara 4.0 com o multiplicador (~1.02), então nunca limita (`AnimusMastery::getExperienceMultiplier`).
+  - Atribuir charm maior a criatura sem bestiary completo é recusado sem mensagem (o cliente agora nem oferece).
+- O pacote 0xD9 (estágio do bestiary mudou) é lido e ignorado pelo cliente: a tela do Bestiary não se atualiza sozinha.

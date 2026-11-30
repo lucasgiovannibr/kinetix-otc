@@ -110,9 +110,9 @@ function showMap()
     g_minimap.saveOtmm('/minimap.otmm')
     UI = g_ui.loadUI("map", contentContainer)
     UI:show()
-    controllerCyclopedia:registerEvents(LocalPlayer, {
-        onPositionChange = Cyclopedia.onUpdateCameraPosition
-    }):execute()
+    -- the map starts at the character. An event registered here was never connected (the controller
+    -- connects only the ones registered at game start) and piled up at every opening: it is just called
+    Cyclopedia.onUpdateCameraPosition()
 
     Cyclopedia.loadMap()
     Cyclopedia.followWorldTime(UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.rosePanel.ambients)
@@ -597,6 +597,10 @@ refreshVirtualFloors = function()
 end
 
 function Cyclopedia.onUpdateCameraPosition()
+    -- the map is destroyed when another tab is chosen
+    if not UI or UI:isDestroyed() or not UI.MapBase then
+        return
+    end
     local player = g_game.getLocalPlayer()
     if not player then
         return
@@ -609,9 +613,7 @@ function Cyclopedia.onUpdateCameraPosition()
 
     local minimapWidget = UI.MapBase.minimap
     if not minimapWidget:isDragging() then
-        if not fullmapView then
-            minimapWidget:setCameraPosition(player:getPosition())
-        end
+        minimapWidget:setCameraPosition(player:getPosition())
 
         minimapWidget:setCrossPosition(player:getPosition(), true)
         refreshAreaNames()

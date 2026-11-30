@@ -4,15 +4,9 @@ function showBosstiary()
     UI:show()
     Cyclopedia.Bosstiary.Page = 1
     g_game.requestBosstiaryInfo()
-    UI.FilterBase.BaneIcon:setTooltip(
-        "Bane\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 5\nExpertise: 15\nMastery: 30")
-    -- UI.FilterBase.BaneIcon:setTooltipAlign(AlignTopLeft)
-    UI.FilterBase.ArchfoeIcon:setTooltip(
-        "Archfoe\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60")
-    -- UI.FilterBase.ArchfoeIcon:setTooltipAlign(AlignTopLeft)
-    UI.FilterBase.NemesisIcon:setTooltip(
-        "Nemesis\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60")
-    -- UI.FilterBase.NemesisIcon:setTooltipAlign(AlignTopLeft)
+    UI.FilterBase.BaneIcon:setTooltip(Cyclopedia.bossCategoryTooltip(0))
+    UI.FilterBase.ArchfoeIcon:setTooltip(Cyclopedia.bossCategoryTooltip(1))
+    UI.FilterBase.NemesisIcon:setTooltip(Cyclopedia.bossCategoryTooltip(2))
     UI.StarBase.Info1:setTooltip("Once you have reached the Prowess level, you can assign the boss\nto a boss slot.")
     -- UI.StarBase.Info1:setTooltipAlign(AlignTopLeft)
     UI.StarBase.Info2:setTooltip(
@@ -53,6 +47,18 @@ local CONFIG = {
         MASTERY = 5
     }
 }
+
+-- boss points given by each level (Canary: IOBosstiary::levelInfos)
+local CATEGORY_TOOLTIPS = {
+    [CATEGORY.BANE] = "Bane\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 5\nExpertise: 15\nMastery: 30",
+    [CATEGORY.ARCHFOE] = "Archfoe\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60",
+    [CATEGORY.NEMESIS] = "Nemesis\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60"
+}
+
+-- also used by the Boss Slots tab
+function Cyclopedia.bossCategoryTooltip(category)
+    return CATEGORY_TOOLTIPS[category] or ""
+end
 
 local BOSSTIARY_TRACKER_OVERRIDE_TTL = 5000
 
@@ -346,20 +352,7 @@ function Cyclopedia.CreateBosstiaryCreature(data)
     end
 
     widget.TypeIcon:setImageSource(icons[data.category])
-
-    if data.category == CATEGORY.BANE then
-        widget.TypeIcon:setTooltip(
-            "Bane\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 5\nExpertise: 15\nMastery: 30")
-        -- widget.TypeIcon:setTooltipAlign(AlignTopLeft)
-    elseif data.category == CATEGORY.ARCHFOE then
-        widget.TypeIcon:setTooltip(
-            "Archfoe\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60")
-        -- widget.TypeIcon:setTooltipAlign(AlignTopLeft)
-    elseif data.category == CATEGORY.NEMESIS then
-        widget.TypeIcon:setTooltip(
-            "Nemesis\n\nFor unlocking a level, you will receive the following boss points:\nProwess: 10\nExpertise: 30\nMastery: 60")
-        -- widget.TypeIcon:setTooltipAlign(AlignTopLeft)
-    end
+    widget.TypeIcon:setTooltip(Cyclopedia.bossCategoryTooltip(data.category))
     Cyclopedia.setBossProgress(widget, data.category, data.kills)
 
     widget.Sprite:setOutfit(raceData.outfit)
@@ -383,7 +376,7 @@ end
 function Cyclopedia.LoadBosstiaryCreatures(data)
     Cyclopedia.syncBosstiaryTrackerFromBosstiaryInfo(data)
 
-    if not UI or not UI.PageValue then
+    if not UI or UI:isDestroyed() or not UI.PageValue then
         return
     end
     local maxCategoriesPerPage = 8
@@ -453,14 +446,13 @@ function Cyclopedia.LoadBosstiaryCreatures(data)
         end
     end
 
+    -- the checkboxes and the search stay as they were
+    Cyclopedia.applyBosstiaryFilters()
+
     if Cyclopedia.pendingBosstiaryRaceId and Cyclopedia.focusBosstiaryRace and
         Cyclopedia.focusBosstiaryRace(Cyclopedia.pendingBosstiaryRaceId) then
         Cyclopedia.pendingBosstiaryRaceId = nil
-        return
     end
-
-    Cyclopedia.LoadBosstiaryCreature(Cyclopedia.Bosstiary.Page)
-    Cyclopedia.verifyBosstiaryButtons()
 end
 
 function Cyclopedia.LoadBosstiaryCreature(page)
@@ -532,95 +524,78 @@ function Cyclopedia.changeBosstiaryPage(prev, next)
     Cyclopedia.verifyBosstiaryButtons()
 end
 
-function Cyclopedia.BosstiarySearchText(text, clear)
-    local allCreatures = {}
+local CATEGORY_CHECKS = {
+    [CATEGORY.BANE] = "BaneCheck",
+    [CATEGORY.ARCHFOE] = "ArchfoeCheck",
+    [CATEGORY.NEMESIS] = "NemesisCheck"
+}
+local LEVEL_CHECKS = { "NoKillsCheck", "FewKillsCheck", "ProwessCheck", "ExpertiseCheck", "MasteryCheck" }
 
-    if clear then
-        UI.SearchEdit:setText("")
+-- 1 no kills, 2 below Prowess, 3 Prowess, 4 Expertise, 5 Mastery
+local function bossLevel(creature)
+    local goals = CONFIG[creature.category]
+    local kills = creature.kills or 0
+    if kills < 1 or not goals then
+        return 1
+    elseif kills < goals.PROWESS then
+        return 2
+    elseif kills < goals.EXPERTISE then
+        return 3
+    elseif kills < goals.MASTERY then
+        return 4
     end
+    return 5
+end
 
-    for _, creatures in ipairs(Cyclopedia.Bosstiary.Creatures) do
+local function isFilterChecked(id)
+    local widget = UI:recursiveGetChildById(id)
+    return not widget or widget:isChecked()
+end
+
+local function allBosstiaryCreatures()
+    local allCreatures = {}
+    for _, creatures in ipairs(Cyclopedia.Bosstiary.Creatures or {}) do
         for _, creature in ipairs(creatures) do
             table.insert(allCreatures, creature)
         end
     end
-
-    for _, creature in ipairs(Cyclopedia.Bosstiary.NotVisibleCreatures) do
+    for _, creature in ipairs(Cyclopedia.Bosstiary.NotVisibleCreatures or {}) do
         table.insert(allCreatures, creature)
     end
+    return allCreatures
+end
 
-    if text ~= "" then
-        for _, creature in ipairs(allCreatures) do
-            if not creature.unlocked then
-                creature.visible = false
-            elseif string.find(creature.name:lower(), text:lower()) == nil then
-                creature.visible = false
-            else
-                creature.visible = true
-            end
-        end
-    else
-        for _, creature in ipairs(allCreatures) do
-            creature.visible = true
-        end
+-- a boss is shown only when its type, its level and the search all allow it
+function Cyclopedia.applyBosstiaryFilters()
+    if not UI or UI:isDestroyed() or not UI.PageValue then
+        return
     end
-
+    local text = UI.SearchEdit:getText():lower()
+    for _, creature in ipairs(allBosstiaryCreatures()) do
+        local categoryCheck = CATEGORY_CHECKS[creature.category]
+        local visible = (not categoryCheck or isFilterChecked(categoryCheck)) and
+                            isFilterChecked(LEVEL_CHECKS[bossLevel(creature)])
+        if visible and text ~= "" then
+            -- the name of a boss never killed is unknown
+            visible = creature.unlocked and creature.name:lower():find(text, 1, true) ~= nil
+        end
+        creature.visible = visible
+    end
     Cyclopedia.ReadjustPages()
+end
+
+function Cyclopedia.BosstiarySearchText(text, clear)
+    if clear and UI.SearchEdit:getText() ~= "" then
+        -- the text change calls this function again
+        UI.SearchEdit:setText("")
+        return
+    end
+    Cyclopedia.applyBosstiaryFilters()
 end
 
 function Cyclopedia.changeBosstiaryFilter(widget, isCheck)
     widget:setChecked(not isCheck)
-
-    local id = widget:getId()
-    local allCreatures = {}
-
-    for _, creatures in ipairs(Cyclopedia.Bosstiary.Creatures) do
-        for _, creature in ipairs(creatures) do
-            table.insert(allCreatures, creature)
-        end
-    end
-
-    for _, creature in ipairs(Cyclopedia.Bosstiary.NotVisibleCreatures) do
-        table.insert(allCreatures, creature)
-    end
-
-    for _, creature in ipairs(allCreatures) do
-        if id == "BaneCheck" then
-            if creature.category == CATEGORY.BANE then
-                creature.visible = widget:isChecked()
-            end
-        elseif id == "ArchfoeCheck" then
-            if creature.category == CATEGORY.ARCHFOE then
-                creature.visible = widget:isChecked()
-            end
-        elseif id == "NemesisCheck" then
-            if creature.category == CATEGORY.NEMESIS then
-                creature.visible = widget:isChecked()
-            end
-        elseif id == "NoKillsCheck" then
-            if creature.kills < 1 then
-                creature.visible = widget:isChecked()
-            end
-        elseif id == "FewKillsCheck" then
-            if creature.kills ~= 0 and creature.kills < CONFIG[creature.category].PROWESS then
-                creature.visible = widget:isChecked()
-            end
-        elseif id == "ProwessCheck" then
-            if creature.kills ~= 0 and creature.kills >= CONFIG[creature.category].PROWESS and creature.kills <=
-                CONFIG[creature.category].EXPERTISE then
-                creature.visible = widget:isChecked()
-            end
-        elseif id == "ExpertiseCheck" then
-            if creature.kills ~= 0 and creature.kills >= CONFIG[creature.category].EXPERTISE and creature.kills <=
-                CONFIG[creature.category].MASTERY then
-                creature.visible = widget:isChecked()
-            end
-        elseif id == "MasteryCheck" and creature.kills ~= 0 and creature.kills >= CONFIG[creature.category].MASTERY then
-            creature.visible = widget:isChecked()
-        end
-    end
-
-    Cyclopedia.ReadjustPages()
+    Cyclopedia.applyBosstiaryFilters()
 end
 
 function Cyclopedia.ReadjustPages()
@@ -677,7 +652,7 @@ function Cyclopedia.ReadjustPages()
         totalVisible = totalVisible + #pageCreatures
     end
 
-    Cyclopedia.Bosstiary.TotalPages = math.ceil(totalVisible / maxCategoriesPerPage)
+    Cyclopedia.Bosstiary.TotalPages = math.max(1, math.ceil(totalVisible / maxCategoriesPerPage))
 
     if Cyclopedia.Bosstiary.Page > Cyclopedia.Bosstiary.TotalPages then
         Cyclopedia.Bosstiary.Page = 1

@@ -92,12 +92,45 @@ function Cyclopedia.Items.terminate()
 	Cyclopedia.Items.saveJson()
 end
 
+-- prices are kept per character, next to the analyser files (the Drop Tracker also reads this file).
+-- LoadedPlayer is never filled in, so the id comes from the game; the data remembers its owner so a
+-- save after the logout still goes to the right file
+local itemsDataOwner = nil
+local saveEvent = nil
+
+local function pricesFile(playerId)
+	return "/characterdata/" .. playerId .. "/itemprices.json"
+end
+
+-- changes are written a moment later, so typing a price does not write the file at every key
+local function scheduleSave()
+	removeEvent(saveEvent)
+	saveEvent = scheduleEvent(function()
+		saveEvent = nil
+		Cyclopedia.Items.saveJson()
+	end, 1000)
+end
+Cyclopedia.Items.scheduleSave = scheduleSave
+
+-- leaving the game: write what is pending and forget this character's data
+function Cyclopedia.Items.onGameEnd()
+	Cyclopedia.Items.saveJson()
+	itemsData = {}
+	itemsDataOwner = nil
+end
+
 function Cyclopedia.Items.loadJson()
-	if not LoadedPlayer or not LoadedPlayer:isLoaded() then
+	local player = g_game.getLocalPlayer()
+	local playerId = player and player:getId() or 0
+	if playerId == 0 then
 		return true
 	end
+	if itemsDataOwner == playerId then
+		return true
+	end
+	itemsDataOwner = playerId
 
-	local file = "/characterdata/" .. LoadedPlayer:getId() .. "/itemprices.json"
+	local file = pricesFile(playerId)
 	if g_resources.fileExists(file) then
 		local status, result = pcall(function()
 			return json.decode(g_resources.readFileContents(file))
@@ -169,11 +202,16 @@ function Cyclopedia.Items.loadJson()
 end
 
 function Cyclopedia.Items.saveJson()
-	if not LoadedPlayer or not LoadedPlayer:isLoaded() then
+	removeEvent(saveEvent)
+	saveEvent = nil
+	if not itemsDataOwner or table.empty(itemsData) then
 		return true
 	end
 
-	local file = "/characterdata/" .. LoadedPlayer:getId() .. "/itemprices.json"
+	local directory = "/characterdata/" .. itemsDataOwner
+	pcall(function() g_resources.makeDir("/characterdata") end)
+	pcall(function() g_resources.makeDir(directory) end)
+	local file = pricesFile(itemsDataOwner)
 	local status, result = pcall(function() return json.encode(itemsData, 2) end)
 	if not status then
 		g_logger.error("Error while saving profile itemsData. Data won't be saved. Details: " .. result)
@@ -464,6 +502,7 @@ function Cyclopedia.Items.onSourceValueChange(checked, npcSource)
 		itemsData["primaryLootValueSources"] = {}
 	end
 
+	scheduleSave()
 	if npcSource then
 		local newItemList = {}
 		newItemList["primaryLootValueSources"] = {}
@@ -575,6 +614,7 @@ function Cyclopedia.Items.onChangeCustomPrice(widget)
 		end
 
 		itemsData["customSalePrices"] = newItemList["customSalePrices"]
+		scheduleSave()
 		Cyclopedia.Items.showItemPrice(item)
 		
 		-- Get the current item value (NPC or market based on selection)
@@ -614,6 +654,7 @@ function Cyclopedia.Items.onChangeCustomPrice(widget)
 	end
 
 	itemsData["customSalePrices"][itemIdStr] = numericValue
+	scheduleSave()
 	
 	-- Update result display using our new logic
 	-- Get necessary values for the update function
@@ -673,11 +714,6 @@ function showItems()
     
     -- Load JSON data
     Cyclopedia.Items.loadJson()
-    
-    -- Register inspection handler
-    if g_game.sendInspectionObject then
-        connect(g_game, { onInspectionObject = Cyclopedia.Items.onInspection })
-    end
     
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
     controllerCyclopedia.ui.GoldBase:setVisible(false)
@@ -1040,19 +1076,27 @@ function Cyclopedia.ItemSearch(text, clearTextEdit)
         end
 
         local searchTermLower = string.lower(text)
+        -- one letter matches almost every item: the list starts at two
+        if #searchTermLower < 2 then
+            if clearTextEdit then
+                UI.SearchEdit:setText("")
+            end
+            return
+        end
 
         for _, data in pairs(Cyclopedia.AllItemList) do
             local marketData = data:getMarketData()
             local itemNameLower = string.lower(marketData.name)
-            local _, endIndex = itemNameLower:find(searchTermLower, 1, true)
-
-            if endIndex and (itemNameLower:sub(endIndex + 1, endIndex + 1) == " " or endIndex == #itemNameLower) then
+            if itemNameLower:find(searchTermLower, 1, true) then
                 table.insert(searchedItems, data)
             end
         end
 
+        table.sort(searchedItems, function(a, b)
+            return a:getMarketData().name:lower() < b:getMarketData().name:lower()
+        end)
         for _, data in ipairs(searchedItems) do
-            local item = Cyclopedia.internalCreateItem(data)
+            Cyclopedia.internalCreateItem(data)
         end
 
         local firstChild = UI.ItemListBase.List:getFirstChild()
@@ -1172,9 +1216,12 @@ function Cyclopedia.loadItemDetail(data)
         return
     end
     
+    local itemId = data.item and data.item:getId()
+    if not itemId or itemId ~= Cyclopedia.Items.currentItemId then
+        return
+    end
     UI.InfoBase.DetailsBase.List:destroyChildren()
 
-    local itemId = data.item:getId()
     local internalData = g_things.getThingType(itemId, ThingCategoryItem)
     local classification = internalData:getClassification()
 
@@ -1231,6 +1278,7 @@ function comma_value(amount)
     if not amount then return "0" end
     local formatted = tostring(amount)
     while true do  
+        local k
         formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", '%1,%2')
         if k == 0 then
             break
@@ -1458,6 +1506,7 @@ function Cyclopedia.Items.onChangeLootValue(self)
                 -- NPC checkbox is checked - remove from market list (default to NPC)
                 itemsData["primaryLootValueSources"][currentItemID] = nil
             end
+            scheduleSave()
             
             -- Update the player's market list on the server
             local player = g_game.getLocalPlayer()

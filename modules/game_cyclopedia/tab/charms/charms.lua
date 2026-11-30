@@ -388,6 +388,31 @@ local function fillCreatureList(info, raceIds, enabled)
     end
 end
 
+-- bestiary stage (4 = completed) of the creatures offered, asked to the server by loadCharms
+Cyclopedia.Charms.progress = {}
+
+-- creatures the server accepts for this charm (Canary: IOBestiary::sendBuyCharmRune): one charm of
+-- each type per creature, and a major charm only on a completed bestiary entry
+local function eligibleCreatures(entry)
+    local taken = {}
+    local data = Cyclopedia.Charms.Data
+    for _, charm in pairs(data and data.charms or {}) do
+        local info = charms[charm.id]
+        if info and info.category == entry.category and charm.asignedStatus and (charm.raceId or 0) > 0 then
+            taken[charm.raceId] = true
+        end
+    end
+    local major = entry.category == charmCategory_t.CHARM_MAJOR
+    local list = {}
+    for _, raceId in ipairs(Cyclopedia.Charms.Monsters or {}) do
+        local stage = Cyclopedia.Charms.progress[raceId]
+        if not taken[raceId] and (not major or stage == nil or stage >= 4) then
+            table.insert(list, raceId)
+        end
+    end
+    return list
+end
+
 local function selectModernCharm(card)
     local data = card.data
     local info = UI.InformationBase
@@ -430,7 +455,8 @@ local function selectModernCharm(card)
     showPrice(info.GoldPrice, removeCost, "/game_cyclopedia/images/icon_gold", canRemove)
 
     -- creature
-    local canAssign = tier > 0 and not assigned
+    -- 255 means no limit (Charm Expansion)
+    local canAssign = tier > 0 and not assigned and modern.slots > 0
     info.SearchEdit:setText("")
     setSearchEnabled(info, canAssign)
     info.SelectButton:setEnabled(false)
@@ -438,7 +464,7 @@ local function selectModernCharm(card)
     if assigned then
         fillCreatureList(info, { data.raceId }, false)
     else
-        fillCreatureList(info, canAssign and Cyclopedia.Charms.Monsters or {}, true)
+        fillCreatureList(info, canAssign and eligibleCreatures(entry) or {}, true)
     end
 end
 
@@ -528,6 +554,27 @@ local function loadModernCharms(charmsData, formattedData)
     showCharmCategory(wanted)
 end
 
+-- called by the Bestiary with every overview: true when it was the answer asked by loadCharms
+function Cyclopedia.Charms.onBestiaryProgress(creatures)
+    if not Cyclopedia.Charms.waitingProgress then
+        return false
+    end
+    Cyclopedia.Charms.waitingProgress = false
+    for _, creature in ipairs(creatures or {}) do
+        Cyclopedia.Charms.progress[creature.id] = creature.currentLevel
+    end
+    -- the list of the selected charm is rebuilt with the stages
+    local selected = modern.selected and charms[modern.selected]
+    if UI and not UI:isDestroyed() and UI.mainPanelCharmsType and selected and
+        selected.category == charmCategory_t.CHARM_MAJOR then
+        local card = UI.mainPanelCharmsType.panelCharmList.CharmList:getChildById(tostring(modern.selected))
+        if card and card:isVisible() then
+            selectModernCharm(card)
+        end
+    end
+    return true
+end
+
 function Cyclopedia.filterCharmCreatures(text)
     if not UI or UI:isDestroyed() then
         return
@@ -592,6 +639,7 @@ function showCharms()
     isModernUI = g_game.getClientVersion() >= 1410
     UI = g_ui.loadUI(isModernUI and "charms1410" or "charms", contentContainer)
     UI:show()
+    Cyclopedia.Charms.waitingProgress = false
     g_game.requestBestiary()
     controllerCyclopedia.ui.CharmsBase:setVisible(true)
     controllerCyclopedia.ui.GoldBase:setVisible(true)
@@ -736,6 +784,11 @@ function Cyclopedia.loadCharms(charmsData)
 
     if isModernUI then
         loadModernCharms(charmsData, formattedData)
+        -- the charm list does not say which creatures are completed: the bestiary search does
+        if #charmsData.finishedMonsters > 0 then
+            Cyclopedia.Charms.waitingProgress = true
+            g_game.requestBestiaryOverview("", true, charmsData.finishedMonsters)
+        end
         return
     end
 

@@ -316,6 +316,8 @@ function controllerCyclopedia:onGameStart()
         end
         
         Cyclopedia.BossSlots.UnlockBosses = {}
+        -- own item prices of this character, before the Items tab is opened
+        Cyclopedia.Items.loadJson()
         Keybind.new("Windows", "Show/hide Bosstiary Tracker", "", "")
 
         Keybind.bind("Windows", "Show/hide Bosstiary Tracker", {{
@@ -341,6 +343,10 @@ function controllerCyclopedia:onGameEnd()
     if Cyclopedia.saveTrackerFilters then
         Cyclopedia.saveTrackerFilters("bestiary")
         Cyclopedia.saveTrackerFilters("bosstiary")
+    end
+
+    if Cyclopedia.Items and Cyclopedia.Items.onGameEnd then
+        Cyclopedia.Items.onGameEnd()
     end
 
     if Cyclopedia.clearTrackerDataForCharacterChange then
