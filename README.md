@@ -1,609 +1,249 @@
-
 <h1>
-  <img src="https://github.com/mehah/otclient/blob/main/data/images/clienticon.png?raw=true" width="32" alt="logo"/>
+  <img src="data/images/clienticon.png" width="32" alt=""/>
   OTClient - Redemption
 </h1>
 
-[![Discord Shield](https://discordapp.com/api/guilds/888062548082061433/widget.png?style=shield)](https://discord.gg/tUjTBZzMCy)
-[![CI](https://github.com/opentibiabr/otclient/actions/workflows/ci.yml/badge.svg)](https://github.com/opentibiabr/otclient/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+Cliente alternativo de Tibia para OTServ. O motor é escrito em **C++20** (`src/`), as telas e regras de interface em **Lua** (`modules/`, `mods/`) e os assets ficam em `data/`.
 
----
+Este repositório é um fork de [opentibiabr/otclient](https://github.com/opentibiabr/otclient), voltado para um servidor [Canary](https://github.com/opentibiabr/canary) no protocolo **15.25**, com as janelas do jogo refeitas para se aproximarem do cliente oficial.
 
-## <a id="table-of-contents"></a>📋 Table of Contents
-1. ![Logo](https://raw.githubusercontent.com/mehah/otclient/main/src/otcicon.ico)  [What is OTClient?](#what-is-otclient)
-2. 🚀 [Features](#features)
-3. <img height="16" src="https://raw.githubusercontent.com/github/explore/80688e429a7d4ef2fca1e82350fe8e3517d3494d/topics/android/android.png"/> [The Mobile Project](#the-mobile-project)
-4. 🔨 [Compiling](#compiling)
-5. 🐳 [Docker](#docker)
-6. 🩺 [Need Help?](#need-help)
-7. 📑 [Bugs](#bugs)
-8. ❤️ [Roadmap](#roadmap)
-9. 💯 [Support Protocol](#support-protocol)
-10. ©️ [License](#license)
-11. ❤️ [Contributors](#contributors)
-12. 📦 [Client Assets Auto-Install](docs/client-assets-auto-install.md)
+As atualizações deste fork são feitas e mantidas por **Lucas Giovanni** ([@lucasgiovannibr](https://github.com/lucasgiovannibr)). A base do cliente é obra do projeto original e de seus contribuidores (veja [Créditos e licença](#créditos-e-licença)).
 
----
+## Sumário
 
-## <a id="what-is-otclient"></a>![Logo](https://raw.githubusercontent.com/mehah/otclient/main/src/otcicon.ico) What is OTClient?
-OTClient is an alternative Tibia client for usage with OTServ. It aims to be **complete** and **flexible**:
+- [Destaques deste fork](#destaques-deste-fork)
+- [Começo rápido](#começo-rápido)
+- [Configuração](#configuração)
+- [Versões suportadas](#versões-suportadas)
+- [Compilação](#compilação)
+- [Testes e CI](#testes-e-ci)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Documentação](#documentação)
+- [Contribuindo](#contribuindo)
+- [Créditos e licença](#créditos-e-licença)
 
-- **LUA scripting** for all game interface functionality
-- **CSS-like syntax** for UI design
-- **Modular system**: each functionality is a separate module, allowing easy customization
-- Users can create new mods and extend the interface
-- Written in **C++20** and heavily scripted in **LUA**
+## Destaques deste fork
 
-For a server to connect to, you can build your own with **theforgottenserver** or **canary**.
+### Telas refeitas ou revisadas
 
-> [!NOTE]
-> Based on [edubart/otclient](https://github.com/edubart/otclient) • Rev: [2.760](https://github.com/edubart/otclient/commit/fc39ee4adba8e780a2820bfda66fc942d74cedf4)
+| Área | O que há |
+|---|---|
+| Tela de login | Painel inferior (Boosted, Store Mount, Event Schedule) e dicas, alimentados por um serviço web |
+| Tela principal | Barra de status personalizável (topo, rodapé e laterais), action bars com multi-action, modos de redimensionamento, lag e FPS sobre o mapa |
+| Chat | Abas, menus de contexto, Open Channel, Ignore List e Whitelist |
+| Personagem | Skills, Customise Character (com presets), Spell List, VIP |
+| Combate | Battle List, Party List, Analyser com Boss Cooldowns |
+| Itens e comércio | Containers (com ordenação), Search Locker do depot, Stash, Manage Containers, Store, menus de clique direito e janela de inspect |
+| Sistemas | Cyclopedia (Items, Bestiary, Charms, Bosstiary, Boss Slots, Map, Houses, Character, Magical Archive), Prey, Task Board e Kill Tracker, Exaltation Forge, Imbuement, Weapon Proficiency, Blessings, Quest Log, Highscores, Social |
 
----
+O comportamento de cada módulo, inclusive o que ainda não funciona, está no [catálogo de módulos](docs/guia/07-catalogo-modulos.md).
 
-## <a id="features"></a>🚀 Features
+### Recursos do motor
 
-Beyond its flexibility with scripts, OTClient comes with many features that enable client-side innovation in OTServ: **sound system**, **graphics effects with shaders**, **modules/addons**, **animated textures**, **styleable UI**, **transparency**, **multi-language**, **in-game LUA terminal**, and an **OpenGL 2.0 ES engine** that allows porting to mobile platforms. It is also flexible enough to create Tibia tools like map editors using scripts—OTClient is a **framework + Tibia APIs**.
+- Scripts Lua para toda a interface, com módulos independentes que podem ser recarregados
+- Interface em OTUI (sintaxe parecida com CSS) ou em HTML/CSS
+- Renderização em várias threads, com OpenGL e opção de build DirectX no Windows
+- Shaders, partículas, efeitos anexados (aura, asas) e sistema de som
+- Download automático de assets para versões 12.81 ou mais novas
+- HTTP, HTTPS e WebSocket
+- Terminal Lua dentro do jogo e interface em vários idiomas (de, en, es, pl, pt, sv)
+- Ports para Android e navegador (WebAssembly), herdados do projeto original
 
-### ⚡ Performance & Engine
-<details>
-  <summary>🖼️ Draw Render (optimization showcase)</summary>
+### Integração com o servidor
 
-  https://github.com/user-attachments/assets/fe5f1d7f-7195-4d65-bca6-c2b5d62d3890
-</details>
+A maior parte funciona com um Canary comum. Alguns pontos dependem do servidor:
 
-<details>
-  <summary>📦 Asynchronous Texture Loading</summary>
+- **Ordenação de containers pelo servidor** e algumas correções do Team Finder usam alterações feitas em um [fork do Canary](https://github.com/lucasgiovannibr/canary). Sem elas, a ordenação é feita pelo próprio cliente, com limitações.
+- **Imagens da Store** vêm apenas do endereço que o servidor envia no login (`coinImagesURL` no `config.lua` dele).
+- **Painel do login e dicas** precisam de um site que responda aos endereços de `Services` no [init.lua](init.lua).
+- **Só interface:** Friend List, Invitations, Search, Friends Config e Display Badge, na janela Social, não são implementados pelo Canary.
+- **Denúncias** (Report Name, Report Bot/Macro) são descartadas pelo Canary enquanto ele não tratar o pacote `0xF2`.
 
-- **Description**: with this the spr file is not cached, consequently, less RAM is consumed.
-- **Video**:
+## Começo rápido
 
-  https://github.com/kokekanon/otclient.readme/assets/114332266/f3b7916a-d6ed-46f5-b516-30421de4616d
-</details>
+1. Clone o repositório:
 
-<details>
-  <summary>🧵 Multi-threading</summary>
+   ```powershell
+   git clone https://github.com/lucasgiovannibr/otclient.git
+   ```
 
-**Main Thread**
-- Sound
-- Particles
-- Load Textures (files)
-- Windows Events (keyboard, mouse, ...)
-- Draw texture
+2. [Compile o cliente](#compilação). O repositório não inclui executável.
+3. Aponte o cliente para o seu servidor no [init.lua](init.lua) (veja [Configuração](#configuração)).
+4. Execute o `otclient` na pasta que contém o `init.lua`.
+5. No primeiro login, para versões 12.81 ou mais novas, aceite o download dos assets.
 
-**Thread 2**
-- Connection
-- Events (g_dispatcher)
-- Collect information on what will be drawn on the Map
+Mudanças apenas em Lua, OTUI, HTML, CSS ou imagens **não exigem recompilar**: reinicie o cliente ou recarregue o módulo.
 
-**Thread 3**
-- Collect information on what will be drawn in the UI
+## Configuração
 
-**Image:**  
-![multinucleo](https://github.com/kokekanon/otclient.readme/assets/114332266/95fb15ac-553f-4eca-937d-8c8f49990f3e)
-</details>
+### Servidores
 
-<details>
-  <summary>🧹 Garbage Collection</summary>
+`Servers_init`, no [init.lua](init.lua), lista os servidores. A chave é o host ou a URL de login:
 
-**Description (1):**
+```lua
+Servers_init = {
+    ["http://127.0.0.1:8000/api/login"] = {
+        port = 7175,
+        protocol = 1525,
+        httpLogin = true,
+        useAuthenticator = false
+    }
+}
 ```
-Garbage Collection is the feature responsible for automatically managing memory by identifying and releasing objects that are no longer in use. This allows the client to maintain efficient memory usage, avoid unnecessary data accumulation, and improve overall stability.
+
+- Com **uma** entrada, a tela de login esconde host, porta e versão.
+- Para versões 12.81 ou mais novas, qualquer porta diferente de `7171` usa **login HTTP**; a porta `7171` usa sempre o login TCP.
+- Um servidor já salvo nas preferências do usuário tem prioridade sobre a lista.
+
+Os valores que vêm no repositório apontam para um ambiente local de desenvolvimento. Troque-os antes de distribuir o cliente.
+
+### Serviços
+
+`Services`, no mesmo arquivo, define os endereços opcionais:
+
+| Chave | Uso |
+|---|---|
+| `status` | Dados do painel inferior da tela de login |
+| `hints` | Dicas exibidas na tela de login |
+| `getCoinsUrl` | Página de compra de coins |
+| `clientAssets` | Download automático de assets ([detalhes](docs/client-assets-auto-install.md)) |
+| `updater` | Atualização automática do cliente (desligada por padrão) |
+| `createAccount`, `websites` | Criação de conta e recuperação de senha (desligadas por padrão) |
+
+### Assets
+
+| Versão | Onde ficam |
+|---|---|
+| Anterior a 12.81 | `data/things/<versão>/Tibia.dat` e `Tibia.spr` (copiados manualmente) |
+| 12.81 ou mais nova | `data/things/<versão>/` e `data/sounds/<versão>/` (baixados pelo cliente) |
+
+Os assets do jogo não são versionados neste repositório.
+
+### Outros arquivos
+
+| Arquivo | Para quê |
+|---|---|
+| `data/setup.otml` | Parâmetros do jogo (viewport, tempos, fontes) |
+| `config.ini` | Atlas gráfico e fontes |
+| `otclientrc.lua` | Código próprio executado ao final do boot |
+| `src/framework/config.h` | Opções de compilação (criptografia, Discord RPC) |
+
+## Versões suportadas
+
+O cliente aceita protocolos de **7.40 a 15.25**; a lista completa está em `supportedClients`, em [modules/gamelib/game.lua](modules/gamelib/game.lua). O desenvolvimento e os testes deste fork se concentram no **Canary 15.25**. Versões antigas vêm do projeto original e não são verificadas aqui.
+
+Para protocolos abaixo de 8.60, se o andar engasgar ou os itens animarem rápido demais, ajuste `force-new-walking-formula` e `item-ticks-per-frame` em `data/setup.otml`.
+
+## Compilação
+
+Dependências são gerenciadas pelo **vcpkg** em modo manifesto ([vcpkg.json](vcpkg.json)). Defina a variável `VCPKG_ROOT` e use o commit indicado em `builtin-baseline`.
+
+### Windows (CMake)
+
+Requisitos: Windows 11, Visual Studio 2026 com C++, ATL e o pacote de idioma inglês. No "Developer PowerShell":
+
+```powershell
+cmake --preset windows-release -DTOGGLE_BIN_FOLDER=ON -DOPTIONS_ENABLE_IPO=OFF
 ```
 
-**Description (2):**  
-Garbage collector is used to check what is no longer being used and remove it from memory. *(lua, texture, drawpool, thingtype)*
-</details>
+```powershell
+cmake --build --preset windows-release
+```
 
-<details>
-  <summary>🧭 Texture Atlas System</summary>
+O executável sai em `build/windows-release/bin/`. Sem `TOGGLE_BIN_FOLDER=ON`, ele é gravado na raiz do projeto e substitui o `otclient.exe` existente.
 
-*(coming with engine improvements and draw-call reduction)*
-</details>
+O script [tools/build_local.cmd](tools/build_local.cmd) faz os dois passos, mas tem os caminhos do Visual Studio e do vcpkg fixos: ajuste-os para a sua máquina.
 
-- C++20 ( v17 , Unity build and Manifest Mode *(vcpkg.json)* ) build in x32 and x64  
-- Walking System Improvements  
-- Supports sequenced packages and compression  
-- Asserts load (Tibia 13)
+Guias: [CMake](docs/building/windows-%28cmake%29.md) · [solução do Visual Studio](docs/building/windows-%28visual-studio-solution%29.md) (`vc18/otclient.sln`)
 
----
+### Linux e macOS
 
-### 🎛️ UI & UX
-<details>
-  <summary>🧩 UIWidgets Improvements</summary>
-
-- **Description:** Improvements in the UI algorithm; better performance in add/remove/reposition widgets. Visible in the **battle module**.
-- **Video:**  
-
-  https://github.com/user-attachments/assets/35c79819-b78b-4578-a4a2-af1235139807
-</details>
-
-<details>
-  <summary>🔁 Auto Reload Module</summary>
-
-Activate: `g_modules.enableAutoReload()` ([init.lua](https://github.com/mehah/otclient/blob/main/init.lua#L114))  
-Video:  
-
-https://github.com/kokekanon/otclient.readme/assets/114332266/0c382d93-6217-4efa-8f22-b51844801df4
-</details>
-
-<details>
-  <summary>✨ Attached Effects System (aura, wings…)</summary>
-
-- Compatible with **.APNG**
-  - ThingCategoryEffect
-  - ThingCategoryCreature
-  - ThingExternalTexture: images in **PNG | APNG**
-- **Wiki:** https://github.com/mehah/otclient/wiki/Tutorial-Attached-Effects
-- **Example Code:** [effects.lua](https://github.com/mehah/otclient/blob/main/modules/game_attachedeffects/effects.lua) • [test code](https://github.com/mehah/otclient/blob/main/modules/game_attachedeffects/attachedeffects.lua#L1)  
-- **Specific lookType settings:** [outfit_618.lua](https://github.com/mehah/otclient/blob/main/modules/game_attachedeffects/configs/outfit_618.lua)
-
-> [!TIP]
-> You can adjust offsets per looktype using **ThingConfig** when a default offset doesn’t align perfectly for a given sprite.
-
-<p align="center">
-<table>
-<tr>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Attached%20Effect/Creature/001_Bone.gif?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Attached%20Effect/Creature/002_aura.gif?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Attached%20Effect/Creature/003_particula.gif?raw=true" width="250"></td>
-</tr>
-<tr>
-<td align="center">ThingCategory Attached Effect</td>
-<td align="center">Texture (PNG) Attached Effect</td>
-<td align="center">Particule</td>
-</tr>
-</table>
-</p>
-</details>
-<details>
-  <summary>🧭 Module Controller System</summary>
-
-A safer way to create modules, without the need to unbind keys, disconnect events, or destroy widgets.  
-**Example:** ([modules/game_minimap/minimap.lua](https://github.com/mehah/otclient/blob/cache-for-all/modules/game_minimap/minimap.lua))
-</details>
-
-<details>
-  <summary>🖼️ Anti-Aliasing Mode Options</summary>
-
-- *Note*: **Smooth Retro** will consume a little more GPU.
-
-**GIF:**  
-![aa](https://github.com/kokekanon/otclient.readme/assets/114332266/5a411525-7d5a-4b16-8bb6-2c6462152d39)
-</details>
-
-<details>
-  <summary>🧩 Creature Information by UIWidget</summary>
-
-- Enable: [setup.otml](https://github.com/mehah/otclient/blob/e2c5199e52bd86f573c9bb582d7548cfe7a8b026/data/setup.otml#L20)
-- Style: [modules/game_creatureinformation](https://github.com/mehah/otclient/tree/main/modules/game_creatureinformation)
-- **Note:** There is a performance degradation vs direct Draw Pool, about ~20%, tested with 60 monsters attacking each other.
-
-**Video:**  
-
-https://github.com/kokekanon/otclient.readme/assets/114332266/c2567f3f-136e-4e11-964f-3ade89c0056b
-</details>
-
-<details>
-  <summary>🧱 Tile Widget</summary>
-
-Wiki: https://github.com/mehah/otclient/wiki/Tutorial-Attached-Effects
-
-<p align="center">
-<table>
-<tr>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Attached%20Effect/Tile/001_attachedeffect.gif?raw=true" width="250"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Attached%20Effect/Tile/002_widget.png?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/raw/main/Picture/Attached%20Effect/Tile/003_particulas.gif?raw=true" width="310"></td>
-</tr>
-<tr>
-<td align="center">Title Attached Effect</td>
-<td align="center">Title Widget</td>
-<td align="center">Title Particule</td>
-</tr>
-</table>
-</p>
-</details>
-
-<details>
-  <summary>🧩 Support HTML/CSS Syntax</summary>
-
-https://github.com/user-attachments/assets/b16359d3-09a4-4181-bcb8-c76339b64b37
-
-https://github.com/user-attachments/assets/d3844223-7e35-45da-a872-3141f1c5860a
-
-https://github.com/user-attachments/assets/9f20814f-0aed-4b70-8852-334ac745ec11  
-
-https://github.com/user-attachments/assets/3ac8473c-8e90-4639-b815-ef183c7e2adf
-
-**Module examples:**  
-- [Shader](https://github.com/mehah/otclient/tree/main/modules/game_shaders)  
-- [Blessing](https://github.com/mehah/otclient/pull/825)
-</details>
-
-<details>
-  <summary>🎥 Latency-adaptive camera</summary>
-
-Basically the camera adapts to the server latency to always remain smooth and avoid stuttering while walking.  
-If the ping gets high, the camera moves slower to keep up with the server's response time; if the ping drops, the camera moves faster. *(Depends on character speed.)*
-</details>
-
-<details>
-  <summary>🧭 Support Negative Offset (.dat)</summary>
-
-- Compatible with [ObjectBuilderV0.5.5](https://github.com/punkice3407/ObjectBuilder/releases/tag/v0.5.5)  
-- Enable: `g_game.enableFeature(GameNegativeOffset)`
-
-**Video:**  
-
-https://github.com/kokekanon/otclient.readme/assets/114332266/16aaa78b-fc55-4c6e-ae63-7c4063c5b032
-</details>
-
-- Floor Shadowing  
-- Highlight Mouse Target *(press **Shift** to select any object)*  
-- Floor View Mode *(Normal, Fade, Locked, Always, Always with transparency)*  
-- Floating Effects Option  
-- Refactored Walk System  
-- Support for more mouse buttons *(e.g., 4 and 5)*
-- Support DirectX  
-- Hud Scale
-
----
-
-### 🔗 Compatibility & Protocols
-- Client **7.6 ~ 12.85 ~ 12.92**, **13.00 ~ 15.25** support *(protobuf)*  
-- Market rewritten (compatible with TFS and Canary)  
-- Async Texture Loading *(engine-level feature)*  
-- Supports sequenced packages and compression  
-
-> [!NOTE]
-> See section **[💯 Support Protocol](#support-protocol)** for a full compatibility matrix and required flags.
-
----
-
-### 🧩 Community Mods & Integrations
-
-#### 🙋 Community (Features)
-
-<details>
-  <summary>🕹️ Discord RPC — @SkullzOTS</summary>
-
-- by [@SkullzOTS](https://github.com/SkullzOTS), [@surfaceflinger](https://github.com/surfaceflinger) and [@libergod](https://github.com/libergod)
-- To enable just go to [config.h](https://github.com/mehah/otclient/blob/main/src/framework/config.h#L43), set **1** in `ENABLE_DISCORD_RPC` and configure the others definitions
-- If using CMake execute: 
-  - Removes Content of Build Folder if needed
-  - `if (Test-Path -Path build) { Remove-Item -Path build -Recurse -Force; New-Item -Path build -ItemType Directory }` 
-  - Configure CMake
-  - `cmake -B build -G "Ninja" -DENABLE_DISCORD_RPC=ON`
-  - Build it
-  - `cmake --build build`
-- Step-by-step on **YouTube**: https://www.youtube.com/watch?v=zCHYtRlD58g
-
-<p align="center">
-<table>
-<tr>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Discord/001.png?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Discord/002_ingame.png?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Discord/003_future.png?raw=true" width="200"></td>
-</tr>
-<tr>
-<td align="center">Example interface</td>
-<td align="center">Example in game</td>
-<td align="center">future discord-game-sdk</td>
-</tr>
-</table>
-</p>
-</details>
-<details>
-  <summary>🔐 Encryption System — @Mrpox *(unsafe implementation)*</summary>
-
-- by [@Mrpox](https://github.com/Mrpox)  
-- Enable via [config.h](https://github.com/mehah/otclient/blob/main/src/framework/config.h#L33): set **ENABLE_ENCRYPTION=1** and change **ENCRYPTION_PASSWORD**  
-- To enable building encryption with `--encrypt`, set **ENABLE_ENCRYPTION_BUILDER=1** (by [@TheMaoci](https://github.com/TheMaoci)) — removes encryption code from production build
-- Generate encrypted files by running client with: `--encrypt SET_YOUR_PASSWORD_HERE` (or omit to use the password from [config.h](https://github.com/mehah/otclient/blob/main/src/framework/config.h#L38))
-
-> [!WARNING]
-> This encryption implementation is considered **unsafe**. Use at your own risk.
-</details>
-<details>
-  <summary>⬆️ Client Updater — @conde2</summary>
-
-- by [@conde2](https://github.com/conde2)  
-- Paste the **API** folder in your www folder: https://github.com/mehah/otclient/tree/main/tools/api  
-- Create a folder called `files` in your www and paste `init.lua`, `modules`, `data`, and `exe`  
-- Uncomment and change this line: https://github.com/mehah/otclient/blob/main/init.lua#L6
-</details>
-
-<details>
-  <summary>🌈 Colored Text — @conde2</summary>
-
-- by [@conde2](https://github.com/conde2)  
-- Usage: `widget:setColoredText("{Colored text, #ff00ff} normal text")`
-</details>
-
-<details>
-  <summary>🔳 QR Code support — @conde2</summary>
-
-- by [@conde2](https://github.com/conde2)  
-- **UIQrCode** properties example:
-  - `code-border: 2`
-  - `code: Hail OTClient Redemption - Conde2 Dev`
-</details>
-
-<details>
-  <summary>💬 Typing Icon — @SkullzOTS</summary>
-
-- by [@SkullzOTS](https://github.com/SkullzOTS)  
-- Enable in [setup.otml](https://github.com/mehah/otclient/blob/main/data/setup.otml): set `draw-typing: true`
-
-<p align="center">
-  <img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/typing%20ico/001.gif?raw=true" width="200">
-</p>
-</details>
-
-<details>
-  <summary>🪜 Smooth Walk Elevation — @SkullzOTS</summary>
-
-- by [@SkullzOTS](https://github.com/SkullzOTS)  
-- Preview: [Gyazo](https://i.gyazo.com/af0ed0f15a9e4d67bd4d0b2847bd6be7.gif)  
-- Enable in [modules/game_features/features.lua](https://github.com/mehah/otclient/blob/main/modules/game_features/features.lua#L5): uncomment line 5 (`g_game.enableFeature(GameSmoothWalkElevation)`)
-
-<p align="center">
-  <img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/smooth/001_smooth.gif?raw=true" width="200">
-</p>
-</details>
-
-<details>
-  <summary>🗺️ Layout based on Tibia 13 — @marcosvf132</summary>
-
-- by [@marcosvf132](https://github.com/marcosvf132)  
-- **Game_shop** based on Store by [@Oskar1121](https://github.com/Oskar1121/Store), modified/fixed by [@Nottinghster](https://github.com/Nottinghster/)
-- **Minimap WorldTime**
-  - TFS C++ (old): `void ProtocolGame::sendWorldTime()`
-  - TFS LUA (new): `function Player.sendWorldTime(self, time)`
-  - Canary: `void ProtocolGame::sendTibiaTime(int32_t time)`
-- **Outfit windows** compatible with attachEffect, shader  
-  - Canary  
-  - **1.4.2**: https://github.com/kokekanon/TFS-1.4.2-Compatible-Aura-Effect-Wings-Shader-MEHAH/commit/77f80d505b01747a7c519e224d11c124de157a8f  
-  - **Downgrade**:  
-    - https://github.com/kokekanon/forgottenserver-downgrade/pull/2  
-    - https://github.com/kokekanon/forgottenserver-downgrade/pull/7  
-    - https://github.com/kokekanon/forgottenserver-downgrade/pull/9
-- Calendar
-- `client_bottommenu` (activate `Services.status` array in `init.lua`)
-
-**Status service**  
-Put `./otclient/tools/api/status.php` in:  
-`C:/UniServerZ/www/api/`
-
-If it doesn't work, enable **curl**:
-
-![image](https://github.com/Nottinghster/otclient/assets/114332266/99ad2ce7-d70f-47f4-aa19-083140fb5814)
-![image](https://github.com/Nottinghster/otclient/assets/114332266/84349388-a458-4eb5-b1d6-cce5693cfd5a)
-
-<p align="center">
-<table>
-<tr>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Layout%2013/001_interface.png?raw=true" width="300"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Layout%2013/002_ingame.png?raw=true" width="300"></td>
-</tr>
-<tr>
-<td align="center">Interface</td>
-<td align="center">In-game</td>
-</tr>
-</table>
-</p>
-
-- Imbuement tracker — by [@Reyaleman](https://github.com/reyaleman)  
-- Blessing  
-- Screenshot  
-- Highscores  
-- Store *(compatible with 1098, 12.91 ~ 15.25)*  
-- QuickLoot  
-- Groups Vip  
-- Reward Wall *(Daily Rewards)*
-</details>
-
-<details>
-  <summary>🌐 Browser Client — @OTArchive</summary>
-
-- by [@OTArchive](https://github.com/OTArchive)  
-- Wiki: https://github.com/OTArchive/otclient-web/wiki/Guia-%E2%80%90-OTClient-Redemption-Web  
-- Video: https://github.com/user-attachments/assets/e8ab58c7-1be3-4c76-bc6d-bd831e846826
-</details>
-
-- Mobile Support — by [@tuliomagalhaes](https://github.com/tuliomagalhaes) • [@BenDol](https://github.com/BenDol) • [@SkullzOTS](https://github.com/SkullzOTS)
-
-<p align="center">
-<table>
-<tr>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Android/001_ingame.png?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Android/001_interface.png?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Android/003_patrikq.jpg?raw=true" width="270"></td>
-</tr>
-<tr>
-<td align="center">Interface</td>
-<td align="center">Density Pixel</td>
-<td align="center">Joystick</td>
-</tr>
-</table>
-</p>
-
-- Support **HTTP/HTTPS/WS/WSS** — by [@alfuveam](https://github.com/alfuveam)
-- Support Tibia 12.85/protobuf by [@Nekiro](https://github.com/nekiro)
-- Action Bar — by [@DipSet](https://github.com/Dip-Set1)  
-- Access to widget children via `widget.childId` — by [@Hugo0x1337](https://github.com/Hugo0x1337)  
-- Shader System Fix *(CTRL + Y)* — by [@FreshyPeshy](https://github.com/FreshyPeshy)
-
-<p align="center">
-<table>
-<tr>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Shader/001_creature.gif?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Shader/003_map.gif?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Shader/002_mount.gif?raw=true" width="200"></td>
-</tr>
-<tr>
-<td align="center">Creature</td>
-<td align="center">Map</td>
-<td align="center">Mount</td>
-</tr>
-</table>
-</p>
-
-- Refactored Battle Module — by [@andersonfaaria](https://github.com/andersonfaaria)  
-- Health & Mana Circle — by [@EgzoT](https://github.com/EgzoT), [@GustavoBlaze](https://github.com/GustavoBlaze), [@Tekadon58](https://github.com/Tekadon58) • [Project](https://github.com/EgzoT/-OTClient-Mod-health_and_mana_circle)  
-- Tibia Theme 1.2 by **Zews** — [Forum Thread](https://otland.net/threads/otc-tibia-theme-v1-2.230988/)  
-- Add option `ADJUST_CREATURE_INFORMATION_BASED_ON_CROP_SIZE` in [setup.otml](https://github.com/mehah/otclient/blob/main/data/setup.otml#L24) — by [@SkullzOTS](https://github.com/SkullzOTS)
-- **Lua Debugger for VSCode** — [see wiki](https://github.com/mehah/otclient/wiki/Lua-Debugging-(VSCode)) — by [@BenDol](https://github.com/BenDol)  
-- **3D Sound and Sound Effects!** — by [@Codinablack](https://github.com/codinablack)
-
-| Example 1 | Example 2 | Example 3 |
-|---------|---------|---------|
-| <video src="https://github.com/kokekanon/otclient.readme/assets/114332266/4547907a-8eb9-42f5-b445-901cb5270509" width="200" controls></video> | <video src="https://github.com/kokekanon/otclient.readme/assets/114332266/0bb4739f-e902-4370-85dc-e796564aac8e" width="200" controls></video> | <video src="https://github.com/kokekanon/otclient.readme/assets/114332266/95db3fa1-a793-4ab7-86a3-e21a8543a23c" width="200" controls></video> |
-
-#### 💸 Sponsored (Features)
-- **Bot V8** — ([@luanluciano93](https://github.com/luanluciano93), [@SkullzOTS](https://github.com/SkullzOTS), [@kokekanon](https://github.com/kokekanon), [@FranciskoKing](https://github.com/FranciskoKing), [@Kizuno18](https://github.com/Kizuno18))  
-  - Adapted **85%**  
-  - [VS Solution](https://github.com/mehah/otclient/blob/68e4e1b94c2041bd235441244156e6477058250c/vc17/settings.props#L9) / [CMAKE](https://github.com/mehah/otclient/blob/68e4e1b94c2041bd235441244156e6477058250c/src/CMakeLists.txt#L13)
-
-- **Shader with Framebuffer** — ([@SkullzOTS](https://github.com/SkullzOTS), [@Mryukiimaru](https://github.com/Mryukiimaru), [@JeanTheOne](https://github.com/JeanTheOne), [@KizaruHere](https://github.com/KizaruHere))
-
-<p align="center">
-<table>
-<tr>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Shader/Framebuffer/001_creature.gif?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Shader/Framebuffer/002_items.gif?raw=true" width="200"></td>
-<td><img src="https://github.com/kokekanon/OTredemption-Picture-NODELETE/blob/main/Picture/Shader/Framebuffer/003_UICreature.gif?raw=true" width="110"></td>
-</tr>
-<tr>
-<td align="center">Creature</td>
-<td align="center">Items</td>
-<td align="center">UICreature</td>
-</tr>
-</table>
-</p>
-
-- **Full Cyclopedia** — ([@luanluciano93](https://github.com/luanluciano93), [@kokekanon](https://github.com/kokekanon), [@MUN1Z](https://github.com/MUN1Z), [@qatari](https://github.com/qatari))
-
-- **Wheel of Destiny** — (R!ck, ZLukSrT#8740, Christianlb, [@andreoam](https://github.com/andreoam), [@Libergod](https://github.com/libergod))
-
-#### 🔦 OTClient V8 (Features)
-- Lighting System  
-- Floor Fading  
-- Path Finding  
-- Module Shop  
-- Module Outfit  
-- Placeholder  
-- UIGraph  
-- Keybinds  
-- Cam system
-
----
-
-## <a id="the-mobile-project"></a><img height="20" src="https://raw.githubusercontent.com/github/explore/80688e429a7d4ef2fca1e82350fe8e3517d3494d/topics/android/android.png"/> The Mobile Project
-This is a fork of edubart's OTClient. The objective of this fork is to develop a runnable OTClient on mobile devices.
-
-**Tasks**
-- [x] Compile on Android devices
-- [ ] Compile on Apple devices
-- [ ] Adapt the UI reusing the existing LUA code
-
----
-
-## <a id="compiling"></a>🔨 Compiling
-If you are interested in compiling this project, visit the **[Wiki](https://github.com/mehah/otclient/wiki)**.
-
-For content-addressed vcpkg reuse across CMake presets, Visual Studio Solutions,
-worktrees, and compatible forks, see the [shared build cache guide](docs/development/shared-build-cache.md).
-
----
-
-## <a id="docker"></a>🐳 Docker
-
-In order to build the app for production, run the following commands:
-
-**1) Build the image**
 ```bash
-docker build -t mehah/otclient .
+cmake --preset linux-release    # ou macos-release
+cmake --build --preset linux-release
 ```
 
-**2) Run the built image**
-```bash
-# Disable access control for the X server.
-xhost +
+Guias: [Ubuntu](docs/building/ubuntu.md) · [Debian](docs/building/debian.md) · [WSL Ubuntu](docs/building/wsl-ubuntu.md) · [WSL Debian](docs/building/wsl-debian.md)
 
-# Run the container image with the required bindings to the host devices and volumes.
-docker run -it --rm \
-  --env DISPLAY \
-  --volume /tmp/.X11-unix:/tmp/.X11-unix \
-  --device /dev/dri \
-  --device /dev/snd mehah/otclient /bin/bash
+### Android, Web e Docker
 
-# Enable access control for the X server.
-xhost -
+| Alvo | Referência |
+|---|---|
+| Android | [android/BUILDING.md](android/BUILDING.md) |
+| Navegador | `Dockerfile.browser` e `Dockerfile.browser.sh` |
+| Docker (Linux) | `docker build -t otclient .` |
+
+Para reaproveitar o cache do vcpkg entre presets, worktrees e forks, veja o [cache de build compartilhado](docs/development/shared-build-cache.md).
+
+## Testes e CI
+
+Os testes em C++ usam GoogleTest:
+
+```powershell
+cmake --preset windows-tests
 ```
 
----
+```powershell
+cmake --build --preset windows-tests
+```
 
-## <a id="need-help"></a>🩺 Need Help?
-Ask questions on **Discord**: https://discord.gg/tUjTBZzMCy
+```powershell
+ctest --test-dir build/windows-tests --output-on-failure
+```
 
----
+A cobertura é pequena (mapa, OTML, codificação de texto e estilos de interface) e não há testes de Lua. O CI em `.github/workflows/` compila para Windows, Linux, macOS, Android, Web e Docker, confere a sintaxe dos arquivos Lua e roda análise estática.
 
-## <a id="bugs"></a>📑 Bugs
-Found a bug? Please create an issue in our **[bug tracker](https://github.com/mehah/otclient/issues)**.
+## Estrutura do projeto
 
-> [!TIP]
-> If using **Nostalrius 7.2**, **Nekiro TFS-1.5-Downgrades-7.72** OR any protocol below **860** and the walking system is **stuttering**, set  
-> [`force-new-walking-formula: true`](https://github.com/mehah/otclient/blob/cf7badda978de88cb3724615688e3d9da2ff4207/data/setup.otml#L21) in `data/setup.otml`.  
-> In old protocols, if item speed feels too fast, adjust  
-> [`item-ticks-per-frame: 75`](https://github.com/mehah/otclient/blob/cf7badda978de88cb3724615688e3d9da2ff4207/data/setup.otml#L32) in `data/setup.otml`.
+| Caminho | Conteúdo |
+|---|---|
+| `src/framework/` | Motor: janela, gráficos, UI, rede, som |
+| `src/client/` | Lógica do Tibia: mapa, criaturas, itens, protocolo |
+| `modules/` | Módulos oficiais em Lua, OTUI e HTML |
+| `mods/` | Módulos extras (bot, perfis, botões) |
+| `data/` | Imagens, fontes, estilos, idiomas, partículas e assets |
+| `tests/` | Testes em C++ |
+| `tools/` | Scripts auxiliares e API PHP de updater e status |
+| `android/`, `browser/` | Ports para Android e WebAssembly |
+| `vc18/` | Solução do Visual Studio |
+| `records/` | Gravações de sessão `.cam` ([como usar](records/README.md)) |
 
-> if you use TVP or Nostalrius 7.72 activate the feature `g_game.enableFeature(GameTileAddThingWithStackpos)` in game_feature .
+O `mods/game_bot` permite automação no cliente. Se o seu servidor não aceita bot, remova-o de `load-later` em `mods/client_mods/mods.otmod`.
 
----
+## Documentação
 
-## <a id="roadmap"></a>❤️ Roadmap
-| TO-DO list | Status | PR |
-|---|---|---|
-| 11.50 - Loot Container | ![](https://geps.dev/progress/0) | None |
-| 11.80 - Cyclopedia Map | ![](https://geps.dev/progress/0) | None |
-| 12.20 - Search Locker | ![](https://geps.dev/progress/0) | None |
-| 12.20 - Party List | ![](https://geps.dev/progress/0) | None |
-| 12.30 - Prey Hunt + Tracker | ![](https://geps.dev/progress/0) | None |
-| 12.90 - Podium System | ![](https://geps.dev/progress/0) | None |
-| 14.12 - Quickloot Keybind | ![](https://geps.dev/progress/0) | None |
-| 14.12 - Cyclopedia Magical Archive | ![](https://geps.dev/progress/5) | [#1676](https://github.com/opentibiabr/otclient/pull/1676) |
-| 15.00 - Aim At A Target | ![](https://geps.dev/progress/0) | None |
-| 15.12 - UI Map Conditions | ![](https://geps.dev/progress/0) | None |
-| 15.14 - Battle List Keybinds | ![](https://geps.dev/progress/0) | None |
-| 15.25 - Protocol Features | ![](https://geps.dev/progress/100) | [#1604](https://github.com/opentibiabr/otclient/pull/1604) |
+| Assunto | Guia |
+|---|---|
+| Arquitetura, boot e threads | [01-arquitetura](docs/guia/01-arquitetura.md) |
+| Motor C++ | [02-framework-cpp](docs/guia/02-framework-cpp.md) |
+| Mapa, criaturas e itens | [03-cliente-cpp](docs/guia/03-cliente-cpp.md) |
+| Login, pacotes e features | [04-protocolo-rede](docs/guia/04-protocolo-rede.md) |
+| Módulos Lua e bindings | [05-lua-e-modulos](docs/guia/05-lua-e-modulos.md) |
+| Interface (OTUI, HTML/CSS) | [06-interface](docs/guia/06-interface.md) |
+| Catálogo de módulos | [07-catalogo-modulos](docs/guia/07-catalogo-modulos.md) |
+| Assets e configurações | [08-assets-e-dados](docs/guia/08-assets-e-dados.md) |
+| Compilação, testes e CI | [09-build-testes](docs/guia/09-build-testes.md) |
+| Receitas para novas funcionalidades | [10-receitas](docs/guia/10-receitas.md) |
 
+Também há [skills](docs/skills/README.md) com regras e checklists já testados, e o [CHANGELOG](CHANGELOG.md) do projeto original.
 
----
+## Contribuindo
 
-## <a id="support-protocol"></a>💯 Support Protocol
+- Arquivo `.cpp` novo entra em `src/CMakeLists.txt` **e** em `vc18/otclient.vcxproj`.
+- Binding novo de C++ para Lua também é declarado em `meta.lua`.
+- `GameFeature` nova entra em `src/client/const.h` **e** em `modules/gamelib/const.lua`, com o mesmo número.
+- Chamadas OpenGL só na thread principal (`g_mainDispatcher`).
+- Mudanças no download de assets seguem as regras do [AGENTS.md](AGENTS.md).
+- Estilo definido em `.editorconfig`.
+- Ao mudar algo que o guia descreve, atualize o guia na mesma tarefa.
 
-| Protocol / version | Description | Required Feature | Compatibility |
-|---|---|---|---|
-| TFS (7.72) | Downgrade nekiro / Nostalrius | [force-new-walking-formula: true](https://github.com/mehah/otclient/blob/cf7badda978de88cb3724615688e3d9da2ff4207/data/setup.otml#L21) • [item-ticks-per-frame: 500](https://github.com/mehah/otclient/blob/cf7badda978de88cb3724615688e3d9da2ff4207/data/setup.otml#L32) | ✅ |
-| TFS 0.4 (8.6) | Fir3element | [item-ticks-per-frame: 500](https://github.com/mehah/otclient/blob/cf7badda978de88cb3724615688e3d9da2ff4207/data/setup.otml#L32) | ✅ |
-| TFS 1.5 (8.0 / 8.60) | Downgrade nekiro / MillhioreBT | [force-new-walking-formula: true](https://github.com/mehah/otclient/blob/cf7badda978de88cb3724615688e3d9da2ff4207/data/setup.otml#L21) • [item-ticks-per-frame: 500](https://github.com/mehah/otclient/blob/cf7badda978de88cb3724615688e3d9da2ff4207/data/setup.otml#L32) | ✅ |
-| TFS 1.4.2 (10.98) | Release Otland |  | ✅ |
-| TFS 1.6 (13.10) | Main repo otland (2024) | [See wiki](https://github.com/mehah/otclient/wiki/Tutorial-to-Use-OTC-in-TFS-main) | ✅ |
-| Canary (13.21 / 13.32 / 13.40) | OpenTibiaBr | [See Wiki](https://github.com/opentibiabr/otclient/wiki/Tutorial-to-use-OTC-in-Canary-main) | ✅ |
-| Canary (14.00 ~ 14.12) | OpenTibiaBr | [See Wiki](https://github.com/opentibiabr/otclient/wiki/Tutorial-to-use-OTC-in-Canary-main) | ✅ |
-| Canary (15.00 ~ 15.25) | OpenTibiaBr | [See Wiki](https://github.com/opentibiabr/otclient/wiki/Tutorial-to-use-OTC-in-Canary-main) | ✅ |
+Problemas deste fork: [issues](https://github.com/lucasgiovannibr/otclient/issues). Problemas do cliente em geral: [issues do projeto original](https://github.com/opentibiabr/otclient/issues).
 
----
+## Créditos e licença
 
-## <a id="license"></a>©️ License
-OTClient is made available under the **MIT License** — you are free to use it for commercial, non-commercial, closed or open projects.  
-See: [MIT License](http://opensource.org/licenses/MIT)
+- [Lucas Giovanni](https://github.com/lucasgiovannibr): atualizações e manutenção deste fork
+- [edubart/otclient](https://github.com/edubart/otclient): projeto que deu origem ao cliente
+- [mehah/otclient](https://github.com/mehah/otclient) e [opentibiabr/otclient](https://github.com/opentibiabr/otclient): OTClient Redemption, base deste fork, com [seus contribuidores](https://github.com/opentibiabr/otclient/graphs/contributors)
+- Comunidade no [Discord do OTClient Redemption](https://discord.gg/tUjTBZzMCy)
 
----
-
-## <a id="contributors"></a>❤️ Contributors
-If you are interested in supporting the project, donate here:  
-**[PayPal](https://www.paypal.com/donate/?business=CV9D5JF8E46LY&no_recurring=0&item_name=Thank+you+very+much+for+your+donation.&currency_code=BRL)**
+Distribuído sob a [licença MIT](LICENSE). Tibia é marca da CipSoft GmbH; este projeto não é afiliado à CipSoft.
