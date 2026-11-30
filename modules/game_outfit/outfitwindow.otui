@@ -1,7 +1,686 @@
-FloorTile < UIWidget
-  image-source: /images/ui/outfits/floor
-  size: 32 32
+// "Customise Character" (752x534), measured from the official client. It shares the layout of the
+// Store's "Try On" window (game_store/style/tryhireling.otui) and its pictures.
+
+OutfitPanel < MiniPanel
+  anchors.top: parent.top
+  anchors.left: parent.left
+  image-source: /game_store/images/tryhireling-panel
+  image-border-top: 19
+  font: Verdana Bold-11px
+  color: #909090
+  text-offset: 0 0
+
+// checkered cover of a disabled control
+OutfitDither < UIWidget
+  image-source: /images/ui/ditherpattern
+  image-repeated: true
+  opacity: 0.65
+  phantom: true
+  visible: false
+
+OutfitCheck < UICheckBox
+  height: 12
+  image-source: /game_store/images/checkbox-unchecked
+  image-rect: 0 0 12 12
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: left
+  text-offset: 16 0
+
+  $checked:
+    image-source: /game_store/images/checkbox-checked
+
+  $disabled:
+    color: #c0c0c0
+    opacity: 1
+
+  OutfitDither
+    id: dither
+    anchors.fill: parent
+
+// a check inside its sunken frame, as in "Preview" and "Configure"
+OutfitOption < UIWidget
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 23
+  size: 132 22
+  image-source: /images/ui/1pixel_down_frame
+  image-border: 1
+
+  OutfitCheck
+    id: check
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 5
+    margin-left: 5
+    margin-right: 3
+
+// inside a box layout: no anchors here, or the rest of the style is not applied
+OutfitExtraCheck < OutfitCheck
+  // 14px so that "g" keeps its tail
+  height: 14
+  margin-left: 6
+  margin-right: 3
+
+// one line of "Change Appearance": radio, label and the name of what is chosen
+OutfitRow < UIWidget
+  height: 20
+
+  UIWidget
+    id: radio
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 4
+    size: 12 12
+    image-source: /images/ui/checkboxcircle
+    image-clip: 0 0 12 12
+    phantom: true
+
+  Label
+    id: label
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 3
+    margin-left: 14
+    size: 66 14
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    phantom: true
+
+  UIWidget
+    id: name
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-left: 81
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: center
+    phantom: true
+
+// the four colour tabs: the selected one is open to the colours below it
+OutfitColorMode < UIButton
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 368
+  height: 18
+  font: cipsoftFont
+  color: #f4f4f4
+  text-offset: 0 1
+  background-color: #373737
+  border-width: 1
+  border-color-top: #737373
+  border-color-left: #737373
+  border-color-right: #262626
+  border-color-bottom: #737373
+
+  $on:
+    background-color: alpha
+    border-width-bottom: 0
+
+OutfitSideButton < Button
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 432
+  width: 55
+  padding: 0
+
+  $disabled:
+    color: #ffffff
+    opacity: 1
+
+// the two lines of the "Copy" buttons, 10px apart
+OutfitButtonLine < Label
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.top: parent.top
+  height: 10
+  font: cipsoftFont
+  color: #ffffff
+  text-align: center
   phantom: true
 
-OutfitWindow
+OutfitPresetButton < Button
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 50
+  size: 43 20
+  padding: 0
+  visible: false
 
+  $disabled:
+    color: #ffffff
+    opacity: 1
+
+  OutfitDither
+    id: dither
+    anchors.fill: parent
+    margin: 1
+
+OutfitRotate < UIButton
+  anchors.bottom: parent.bottom
+  size: 20 20
+  margin-bottom: 1
+
+// one outfit, mount or familiar of the list
+OutfitCell < UIButton
+  size: 108 100
+  focusable: true
+  image-border: 3
+  border-width: 1
+  border-color-top: #737373
+  border-color-left: #737373
+  border-color-right: #262626
+  border-color-bottom: #262626
+
+  $focus:
+    border-color-top: #dfdfdf
+    border-color-left: #dfdfdf
+    border-color-right: #dfdfdf
+    border-color-bottom: #dfdfdf
+
+  UICreature
+    id: outfit
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 23
+    margin-top: 13
+    size: 64 64
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 3
+    margin-right: 3
+    margin-bottom: 4
+    height: 28
+    // long names take two lines; a short one stays on the bottom line
+    text-wrap: true
+    text-align: bottom
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    phantom: true
+
+  UIWidget
+    id: info
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 4
+    margin-right: 3
+    size: 12 12
+    image-source: /images/skin/show-gui-help-grey
+    visible: false
+
+// a preset takes the whole width: the character with its mount and, beside it, the familiar
+OutfitPresetCell < OutfitCell
+  size: 218 100
+
+  UICreature
+    id: familiar
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 114
+    margin-top: 8
+    size: 64 64
+    phantom: true
+
+  Panel
+    id: rename
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 3
+    height: 21
+    visible: false
+
+    TextEdit
+      id: input
+      anchors.fill: parent
+      font: Verdana Bold-11px
+      max-length: 24
+
+MainWindow
+  id: outfitWindow
+  !text: tr('Customise Character')
+  size: 752 534
+  padding: 0
+  color: #909090
+  font: Verdana Bold-11px
+  text-offset: 0 0
+  @onEnter: modules.game_outfit.accept()
+  @onEscape: modules.game_outfit.destroy()
+
+  // ------------------------------------------------------------------ preview
+  OutfitPanel
+    margin-top: 29
+    margin-left: 16
+    size: 477 219
+    text: Preview
+
+  OutfitOption
+    id: movement
+    margin-top: 50
+
+  OutfitOption
+    id: showOutfit
+    margin-top: 77
+
+  OutfitOption
+    id: showFamiliar
+    margin-top: 104
+
+  OutfitOption
+    id: showFloor
+    margin-top: 131
+
+  // wings, aura, effects and shader, only when the server sends them
+  UIWidget
+    id: extras
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 158
+    margin-left: 23
+    size: 132 84
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    padding-top: 4
+    visible: false
+    layout:
+      type: verticalBox
+      spacing: 5
+
+  UIWidget
+    id: view
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 50
+    margin-left: 168
+    size: 319 192
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    padding: 1
+    clipping: true
+
+    UIWidget
+      id: floor
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: -289
+      margin-left: -291
+      size: 1024 768
+      image-source: /images/ui/outfits/floor-stone
+      image-repeated: true
+      phantom: true
+
+    UICreature
+      id: familiar
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 42
+      margin-left: 168
+      size: 128 128
+      visible: false
+
+    UICreature
+      id: creature
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 42
+      margin-left: 104
+      size: 128 128
+
+    OutfitRotate
+      id: rotateLeft
+      anchors.left: parent.left
+      margin-left: 2
+      image-source: /game_store/images/button-rotate-left-up
+      @onClick: modules.game_outfit.rotate(1)
+
+      $pressed:
+        image-source: /game_store/images/button-rotate-left-down
+
+    OutfitRotate
+      id: rotateRight
+      anchors.right: parent.right
+      margin-right: 2
+      image-source: /game_store/images/button-rotate-right-up
+      @onClick: modules.game_outfit.rotate(-1)
+
+      $pressed:
+        image-source: /game_store/images/button-rotate-right-down
+
+  // ------------------------------------------------------------------ configure
+  OutfitPanel
+    margin-top: 254
+    margin-left: 16
+    size: 146 233
+    text: Configure
+
+  OutfitOption
+    id: addon1
+    margin-top: 276
+
+  OutfitOption
+    id: addon2
+    margin-top: 303
+
+  OutfitOption
+    id: mount
+    margin-top: 330
+
+  OutfitOption
+    id: randomMount
+    margin-top: 357
+
+  // ------------------------------------------------------------------ appearance
+  OutfitPanel
+    margin-top: 254
+    margin-left: 167
+    size: 326 233
+    text: Change Appearance
+
+  ScrollablePanel
+    id: settings
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 276
+    margin-left: 176
+    size: 310 86
+    vertical-scrollbar: settingsScroll
+    layout:
+      type: verticalBox
+      spacing: 2
+
+  VerticalQtScrollBar
+    id: settingsScroll
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 276
+    margin-left: 475
+    size: 12 86
+    step: 22
+    pixels-scroll: true
+    visible: false
+
+  // frame of the colours, joined to the selected tab
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 385
+    margin-left: 174
+    size: 253 96
+    border-width: 1
+    border-width-top: 0
+    border-color-left: #737373
+    border-color-right: #262626
+    border-color-bottom: #262626
+
+  OutfitColorMode
+    id: head
+    margin-left: 174
+    width: 63
+    text: Head
+
+  OutfitColorMode
+    id: body
+    margin-left: 238
+    width: 63
+    text: Primary
+
+  OutfitColorMode
+    id: legs
+    margin-left: 302
+    width: 62
+    text: Secondary
+
+  OutfitColorMode
+    id: feet
+    margin-left: 365
+    width: 62
+    text: Detail
+
+  Panel
+    id: colors
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 387
+    margin-left: 178
+    size: 247 91
+    layout:
+      type: grid
+      cell-size: 13 13
+      num-columns: 19
+      num-lines: 7
+
+  // "Preset" chosen: the colours are closed
+  OutfitDither
+    id: colorDither1
+    opacity: 0.85
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 369
+    margin-left: 175
+    size: 61 16
+
+  OutfitDither
+    id: colorDither2
+    opacity: 0.85
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 369
+    margin-left: 239
+    size: 61 16
+
+  OutfitDither
+    id: colorDither3
+    opacity: 0.85
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 369
+    margin-left: 303
+    size: 60 16
+
+  OutfitDither
+    id: colorDither4
+    opacity: 0.85
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 369
+    margin-left: 366
+    size: 60 16
+
+  OutfitDither
+    id: paletteDither
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 386
+    margin-left: 175
+    size: 251 94
+    opacity: 0.85
+
+  OutfitSideButton
+    id: copyAll
+    margin-top: 395
+    height: 27
+
+    OutfitButtonLine
+      margin-top: 4
+      text: Copy
+
+    OutfitButtonLine
+      margin-top: 14
+      text: (all)
+
+  OutfitSideButton
+    id: copyColors
+    margin-top: 424
+    height: 28
+
+    OutfitButtonLine
+      margin-top: 4
+      text: Copy
+
+    OutfitButtonLine
+      margin-top: 14
+      text: (colours)
+
+  OutfitSideButton
+    id: paste
+    margin-top: 454
+    height: 26
+    text: Paste
+
+  OutfitDither
+    id: copyColorsDither
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 425
+    margin-left: 433
+    size: 53 26
+
+  OutfitDither
+    id: pasteDither
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 455
+    margin-left: 433
+    size: 53 24
+
+  // ------------------------------------------------------------------ list
+  OutfitPanel
+    id: filterPanel
+    margin-top: 29
+    margin-left: 499
+    size: 238 50
+    text: Filter Outfits
+
+  OutfitCheck
+    id: onlyMine
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 55
+    margin-left: 505
+    width: 88
+    text: Only mine
+
+  TextEdit
+    id: search
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 50
+    margin-left: 596
+    size: 114 21
+    // same top and bottom: the placeholder is centred between the paddings
+    padding-top: 3
+    padding-bottom: 3
+    padding-left: 4
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    placeholder: Type to search
+    placeholder-color: #6e706f
+    placeholder-font: Verdana Bold-11px
+
+  UIButton
+    id: clearSearch
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 50
+    margin-left: 710
+    size: 21 21
+    image-source: /game_store/images/button-clear-20x20-up
+
+    $pressed:
+      image-source: /game_store/images/button-clear-20x20-down
+
+  OutfitPresetButton
+    id: presetNew
+    margin-left: 524
+    text: New
+    @onClick: modules.game_outfit.newPreset()
+
+  OutfitPresetButton
+    id: presetRename
+    margin-left: 572
+    text: Rename
+    @onClick: modules.game_outfit.renamePreset()
+
+  OutfitPresetButton
+    id: presetSave
+    margin-left: 620
+    text: Save
+    @onClick: modules.game_outfit.savePreset()
+
+  OutfitPresetButton
+    id: presetDelete
+    margin-left: 668
+    text: Delete
+    @onClick: modules.game_outfit.deletePreset()
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 85
+    margin-left: 499
+    size: 238 402
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+
+  ScrollablePanel
+    id: list
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 88
+    margin-left: 502
+    size: 220 398
+    vertical-scrollbar: listScroll
+    auto-focus: none
+    layout:
+      type: grid
+      cell-size: 108 100
+      cell-spacing: 2
+      num-columns: 2
+      flow: true
+
+  VerticalQtScrollBar
+    id: listScroll
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 86
+    margin-left: 724
+    size: 12 400
+    step: 50
+    pixels-scroll: true
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 493
+    margin-left: 16
+    width: 721
+
+  Button
+    id: okButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 500
+    margin-left: 642
+    size: 43 20
+    text: Ok
+    @onClick: modules.game_outfit.accept()
+
+  Button
+    id: cancelButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 500
+    margin-left: 695
+    size: 43 20
+    text: Cancel
+    @onClick: modules.game_outfit.destroy()
