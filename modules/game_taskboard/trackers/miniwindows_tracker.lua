@@ -65,8 +65,8 @@ local function openPreyDialog()
 end
 
 local function openTaskBoard(tab)
+    TaskBoardController.activeTab = tab
     TaskBoardController:show()
-    TaskBoardController:selectTab(tab)
 end
 
 -- ---------------------------------------------------------------- rows
@@ -436,18 +436,6 @@ function Tracker.Weekly.loadFromServerData(monsters, expired)
         })
     end
     renderWeekly()
-end
-
-function Tracker.Weekly.onKillUpdate(raceId, currentKills, totalKills, isCompleted)
-    for _, task in ipairs(weeklyTasks) do
-        if task.raceId == raceId then
-            task.current = currentKills
-            task.total = totalKills
-            task.completed = isCompleted == 1
-            renderWeekly()
-            return
-        end
-    end
 end
 
 -- ---------------------------------------------------------------- window

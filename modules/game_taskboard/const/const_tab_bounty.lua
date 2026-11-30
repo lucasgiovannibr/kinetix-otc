@@ -15,7 +15,6 @@ BOUNTY_PREF_ACTION_SET_UNWANTED     = 3
 BOUNTY_PREF_ACTION_REMOVE_PREFERRED = 4
 BOUNTY_PREF_ACTION_REMOVE_UNWANTED  = 5
 -- LuaFormatter on
-BOUNTY_PREF_BATCH_SIZE = 10
 
 TALISMAN_ICONS = {
     [1] = '/game_taskboard/assets/images/icon-bountyring-damageagainstmonster',
@@ -28,13 +27,14 @@ TALISMAN_TITLES = {
     [1] = 'Damage Against\nCreatures',
     [2] = 'Life Leech',
     [3] = 'More Loot',
-    [4] = 'Chance for Double\nBeast Scroll Progress'
+    [4] = 'Chance for extra\nBestiary Progress'
 }
 
 REROLL_TOKEN_CAP = 10
 
-RARITY_BACKDROPS = {
-    [0] = '/game_taskboard/assets/images/backdrop_tasksystem_normal_task',
-    [1] = '/game_taskboard/assets/images/backdrop_tasksystem_silver_task',
-    [2] = '/game_taskboard/assets/images/backdrop_tasksystem_gold_task'
+-- Shield over the banner of a silver, gold or platinum task (server marker 1, 2, 3)
+RARITY_SHIELDS = {
+    [1] = '/game_taskboard/assets/images/icon-bounty-task-silver',
+    [2] = '/game_taskboard/assets/images/icon-bounty-task-gold',
+    [3] = '/game_taskboard/assets/images/icon-bounty-task-platinum'
 }

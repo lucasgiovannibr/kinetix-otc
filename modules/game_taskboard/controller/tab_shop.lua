@@ -1,7 +1,6 @@
 -- Shop tab logic — methods added to TaskBoardController
-local confirmBox = nil
 
---  Server data handler 
+--  Server data handler
 
 function TaskBoardController:onShopData(items)
     local parsed = {}
@@ -9,83 +8,159 @@ function TaskBoardController:onShopData(items)
         table.insert(parsed, self:parseShopItem(raw))
     end
     self.shopItems = parsed
+    self:renderShop()
+    self:checkPurchase()
 end
 
-function TaskBoardController:onShopResult(itemId, result)
-    if result == 0 then
-        -- Success — server will send updated shop data
+function TaskBoardController:showPurchaseError(message)
+    self:closeConfirmation()
+    local function close()
+        self:closeConfirmation()
+    end
+    self.confirmBox = displayGeneralBox(tr('Purchase Failed'), message, { { text = tr('Ok'), callback = close } },
+        close, close)
+end
+
+--  Drawing
+
+local function drawPreview(self, preview, item)
+    if item.previewType == 'creature' then
+        self:setPreviewOutfit(preview, item.outfit)
+    elseif item.previewType == 'item' then
+        local thingType = g_things.getThingType(item.itemId, ThingCategoryItem)
+        local big = thingType and (thingType:getWidth() > 1 or thingType:getHeight() > 1)
+        preview.item:setSize(big and { width = 62, height = 62 } or { width = 32, height = 32 })
+        preview.item:setItemId(item.itemId)
+        preview.item:setVisible(true)
+    elseif item.previewType == 'icon' then
+        preview.image:setSize({ width = 62, height = 62 })
+        preview.image:setImageSource(item.imageSource)
+        preview.image:setVisible(true)
+    end
+end
+
+-- Why an offer cannot be bought, or nil when it can
+local function getBlockReason(item, balance)
+    if item.bought then
+        return tr('You already own this offer.')
+    end
+    if item.status == SHOP_STATUS_REQUIRES_OUTFIT then
+        return tr('You need the base outfit first.')
+    end
+    if item.status == SHOP_STATUS_NOT_AVAILABLE then
+        return tr('This offer is not available.')
+    end
+    -- The balance may have changed since the list was sent
+    if balance < item.price then
+        return tr('Not enough Hunting Task Points.')
+    end
+    return nil
+end
+
+local function updateBuyButton(card, item, balance)
+    local reason = getBlockReason(item, balance)
+    card.buy:setText(item.bought and tr('Bought') or tr('Buy'))
+    card.buy:setEnabled(reason == nil)
+    card.buy:setTooltip(reason or '')
+end
+
+function TaskBoardController:renderShop()
+    local panel = self:getPanel('shop')
+    if not panel then
         return
     end
-    local errorMessages = {
-        [SHOP_ERR_NOT_FOUND] = "Item not found.",
-        [SHOP_ERR_ALREADY_BOUGHT] = "Already purchased.",
-        [SHOP_ERR_NO_POINTS] = "Not enough Hunting Task Points.",
-        [SHOP_ERR_NEED_BASE] = "You need the base outfit first.",
-        [SHOP_ERR_STORE_INBOX] = "Store inbox error."
-    }
-    local msg = errorMessages[result] or ("Purchase failed (code " .. result .. ").")
-    local errBox
-    local function close()
-        if errBox then
-            errBox:destroy();
-            errBox = nil
+
+    local list = panel.list
+    list:destroyChildren()
+    local balance = self:getBalance(ResourceTypes.TASK_HUNTING)
+
+    for _, item in ipairs(self.shopItems) do
+        local card = g_ui.createWidget('TaskBoardShopCard', list)
+        card.itemId = item.id
+        card.title:setText(item.title)
+        card.description:setText(item.description)
+        card.price.value:setText(comma_value(item.price))
+        card.category:setImageSource(item.backdrop)
+        drawPreview(self, card.preview, item)
+        updateBuyButton(card, item, balance)
+        card.buy.onClick = function()
+            self:buyItem(item.id)
         end
     end
-    errBox = displayGeneralBox(tr('Purchase Failed'), msg, {{
-        text = tr('Ok'),
-        callback = close
-    }}, close, close)
 end
 
---  Actions 
+-- Only the buttons depend on the balance: keeps the scroll position
+function TaskBoardController:updateShopBalance()
+    local panel = self:getPanel('shop')
+    if not panel then
+        return
+    end
+
+    local balance = self:getBalance(ResourceTypes.TASK_HUNTING)
+    for _, card in ipairs(panel.list:getChildren()) do
+        for _, item in ipairs(self.shopItems) do
+            if item.id == card.itemId then
+                updateBuyButton(card, item, balance)
+                break
+            end
+        end
+    end
+end
+
+--  Actions
 
 function TaskBoardController:buyItem(itemId)
     local item = nil
-    local itemIndex = nil
-    for index, it in ipairs(self.shopItems or {}) do
+    for _, it in ipairs(self.shopItems) do
         if it.id == tonumber(itemId) then
             item = it
-            itemIndex = index
             break
         end
     end
     if not item then
         return
     end
-    local msg = tr("Do you really want to buy '%s' for %s Hunting Task Points?", item.title, comma_value(item.price))
-    local function yes()
-        g_game.taskHuntingShopPurchase(item.id)
-        if confirmBox then
-            confirmBox:destroy();
-            confirmBox = nil
-        end
-    end
-    local function cancel()
-        if confirmBox then
-            confirmBox:destroy();
-            confirmBox = nil
-        end
-    end
-    confirmBox = displayGeneralBox(tr('Confirm Purchase'), msg, {{
-        text = tr('Yes'),
-        callback = yes
-    }, {
-        text = tr('Cancel'),
-        callback = cancel
-    }}, yes, cancel)
+
+    self:confirm(tr('Confirm Purchase'),
+        tr("Do you really want to buy '%s' for %s Hunting Task Points?", item.title, comma_value(item.price)),
+        function()
+            self.pendingPurchase = { balance = self:getBalance(ResourceTypes.TASK_HUNTING) }
+            g_game.taskHuntingShopPurchase(item.id)
+        end)
 end
 
-function TaskBoardController:updateShopBalance(balance)
-    balance = tonumber(balance) or 0
-    self.shopBalance = balance
-    -- shopItems canAfford field needs to be updated
-    for i, item in ipairs(self.shopItems or {}) do
-        self.shopItems[i].canAfford = balance >= item.price
+-- The server refuses without any message: it only sends the list again, followed by the
+-- balances. A purchase that went through always spends points.
+function TaskBoardController:checkPurchase()
+    local purchase = self.pendingPurchase
+    if not purchase then
+        return
     end
-    self.shopItems = self.shopItems
+    self.pendingPurchase = nil
+
+    self:scheduleEvent(function()
+        if self:getBalance(ResourceTypes.TASK_HUNTING) == purchase.balance and purchase.balance > 0 then
+            self:showPurchaseError(tr(
+                'The server refused the purchase. Check that your Store Inbox has free space.'))
+        end
+    end, 500, 'checkTaskShopPurchase')
 end
 
---  Item parser 
+--  Item parser
+
+-- Outfits are previewed with the colours of the character
+local function previewOutfit(lookType, addons)
+    local player = g_game.getLocalPlayer()
+    local own = player and player.getOutfit and player:getOutfit() or {}
+    return {
+        type = lookType,
+        head = own.head or 0,
+        body = own.body or 0,
+        legs = own.legs or 0,
+        feet = own.feet or 0,
+        addons = addons or 0
+    }
+end
 
 function TaskBoardController:parseShopItem(raw)
     local offerType = tonumber(raw.offerType) or SHOP_OFFER_TYPE_ITEM
@@ -95,75 +170,37 @@ function TaskBoardController:parseShopItem(raw)
         description = raw.description or "",
         price = tonumber(raw.price) or 0,
         bought = (tonumber(raw.bought) or 0) == 1,
+        status = tonumber(raw.status) or SHOP_STATUS_AVAILABLE,
         offerType = offerType,
         backdrop = SHOP_BACKDROP_IMAGES[offerType] or SHOP_BACKDROP_IMAGES[SHOP_OFFER_TYPE_ITEM],
-        canAfford = false,
-        lookMount = 0,
         previewType = nil
     }
 
-    if offerType == SHOP_OFFER_TYPE_OUTFIT then
-        local parsedLookType = tonumber(raw.lookType) or 0
-        if parsedLookType > 0 then
-            data.lookType = parsedLookType
+    if offerType == SHOP_OFFER_TYPE_OUTFIT or offerType == SHOP_OFFER_TYPE_MOUNT then
+        local lookType = tonumber(raw.lookType) or 0
+        if lookType > 0 then
+            -- A mount is shown on its own, without a rider
+            if offerType == SHOP_OFFER_TYPE_MOUNT then
+                data.outfit = { type = lookType }
+            else
+                data.outfit = previewOutfit(lookType, tonumber(raw.lookAddons))
+            end
+            data.previewType = 'creature'
         else
-            g_logger.warning(string.format("[TaskBoard][Shop] Outfit without lookType (id=%s, title=%s)",
+            g_logger.warning(string.format("[TaskBoard][Shop] Offer without lookType (id=%s, title=%s)",
                 tostring(data.id), tostring(data.title)))
         end
-        data.lookHead = tonumber(raw.lookHead) or 0
-        data.lookBody = tonumber(raw.lookBody) or 0
-        data.lookLegs = tonumber(raw.lookLegs) or 0
-        data.lookFeet = tonumber(raw.lookFeet) or 0
-        data.lookAddons = tonumber(raw.lookAddons) or 0
-        data.lookMount = 0
-        data.isOutfit = parsedLookType > 0
-        data.isCreaturePreview = data.isOutfit
-        data.previewType = data.isCreaturePreview and 'creature' or nil
-    elseif offerType == SHOP_OFFER_TYPE_MOUNT then
-        local parsedMountType = tonumber(raw.lookType) or 0
-        if parsedMountType > 0 then
-            data.lookMount = parsedMountType
-        else
-            g_logger.warning(string.format("[TaskBoard][Shop] Mount without lookType (id=%s, title=%s)",
-                tostring(data.id), tostring(data.title)))
-        end
-        data.lookType = 128
-        data.lookHead = 95
-        data.lookBody = 114
-        data.lookLegs = 95
-        data.lookFeet = 114
-        data.lookAddons = 0
-        data.isMount = parsedMountType > 0
-        data.isCreaturePreview = data.isMount
-        data.previewType = data.isCreaturePreview and 'creature' or nil
     elseif offerType == SHOP_OFFER_TYPE_ITEM or offerType == SHOP_OFFER_TYPE_ITEM_DOUBLE then
         data.itemId = tonumber(raw.itemId) or 0
-        data.lookMount = 0
-        data.isItem = (data.itemId > 0)
-        data.previewType = data.isItem and 'item' or nil
+        data.previewType = data.itemId > 0 and 'item' or nil
     elseif offerType == SHOP_OFFER_TYPE_BONUS_PROMOTION then
         local defaults = SHOP_BONUS_DEFAULTS[SHOP_OFFER_TYPE_BONUS_PROMOTION] or {}
-        data.title = defaults.title or data.title
-        data.description = defaults.description or data.description
+        data.title = defaults.title and tr(defaults.title) or data.title
         data.imageSource = defaults.image or ""
-        data.maxPurchases = tonumber(raw.maxPurchases) or 0
-        data.currentPurchases = tonumber(raw.currentPurchases) or 0
-        data.nextCost = tonumber(raw.nextCost) or 0
-        data.price = data.nextCost
-        data.description = string.format(data.description, data.currentPurchases)
-        data.lookMount = 0
-        data.isBonus = true
+        data.price = tonumber(raw.nextCost) or 0
+        data.description = tr(defaults.description or "%d", tonumber(raw.currentPurchases) or 0)
         data.previewType = 'icon'
     end
-
-    local balance = tonumber(self.shopBalance)
-    if not balance or balance <= 0 then
-        local player = g_game.getLocalPlayer()
-        balance = player and player:getResourceBalance(ResourceTypes.TASK_HUNTING) or balance or 0
-    end
-
-    data.canAfford = balance >= data.price
-    data.displayPrice = comma_value(data.price)
 
     return data
 end

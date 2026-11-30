@@ -1,11 +1,49 @@
 -- Weekly tasks tab logic — methods added to TaskBoardController
---  Server data handler 
+local CARD_X, CARD_Y = 10, 27
+local CARD_STEP_X, CARD_STEP_Y = 149, 104
+local CARDS_PER_ROW = 3
+local MAX_ROWS = 3
+local BAR_INNER_WIDTH = 577
+local TITLE_WIDTH = 137
+
+local COLOR_MISSING = '#d33c3c'
+local COLOR_READY = '#3cd33c'
+
+local HELP_SOULSEALS = 'You receive %d Soulseal for each completed task. Soulseals can be\nused in the Soulpit. Click the obelisk there, then your character to\nopen a menu where you can select a creature you want to\nchallenge on your own.'
+
+local function titleCase(text)
+    return (text:gsub("(%a)([%w']*)", function(first, rest)
+        return first:upper() .. rest
+    end))
+end
+
 local function getItemServerName(itemId)
     local thingType = g_things.getThingType(itemId, ThingCategoryItem)
-    if thingType then
-        return thingType:getName()
+    local name = thingType and thingType:getName() or ''
+    if name == '' then
+        return tr('Unknown Item')
     end
-    return "Unknown Item"
+    return name
+end
+
+-- Card title cut with "..." when it does not fit. The official client measures a space one
+-- pixel wider than the bitmap font does: counting it gives the same cuts as its screenshots.
+local function setFittedTitle(widget, text)
+    local function fits(value)
+        widget:setText(value)
+        local _, spaces = value:gsub(' ', '')
+        return widget:getTextSize().width + spaces <= TITLE_WIDTH
+    end
+    local length = #text
+    if fits(text) then
+        return
+    end
+    while length > 1 do
+        length = length - 1
+        if fits(text:sub(1, length) .. '...') then
+            return
+        end
+    end
 end
 
 local function countFinishedEntries(entries)
@@ -18,60 +56,237 @@ local function countFinishedEntries(entries)
     return total
 end
 
-function TaskBoardController:refreshWeeklySummary()
-    local header = self.weeklyHdr or {}
-    local completedKillTasks = tonumber(header.completedKillTasks)
-    if completedKillTasks == nil then
-        completedKillTasks = countFinishedEntries(self.weeklyMonsters)
+local function getRewardMultiplier(completed)
+    local multiplier = 1
+    for index, threshold in ipairs(WEEKLY_THRESHOLDS) do
+        if completed >= threshold then
+            multiplier = WEEKLY_MULTIPLIERS[index] or multiplier
+        end
     end
-    local completedDeliveryTasks = tonumber(header.completedDeliveryTasks) or 0
-    local totalTaskSlots = tonumber(header.totalTaskSlots) or WEEKLY_DEFAULT_TASK_SLOTS
-    local maxExperience = tonumber(header.maxExperience) or 0
-    local maxDeliveryExperience = tonumber(header.maxDeliveryExperience) or 0
-    local difficultyId = tonumber(header.difficulty) or 0
-    local killTaskPoints = WEEKLY_KILL_TASK_POINTS[difficultyId] or WEEKLY_KILL_TASK_POINTS[1]
-    local deliveryTaskPoints = WEEKLY_DELIVERY_TASK_POINTS
-    local soulsealPointsPerTask = WEEKLY_SOULSEAL_POINTS_PER_TASK
-    local totalCompleted = completedKillTasks + completedDeliveryTasks
-    local pointsEarned = tonumber(header.pointsEarned) or 0
-    local soulsealsEarned = tonumber(header.soulsealsEarned) or 0
-    local killBase = completedKillTasks * killTaskPoints
-    local deliveryBase = completedDeliveryTasks * deliveryTaskPoints
-    local basePoints = killBase + deliveryBase
-    local rewardMultiplier = (basePoints > 0) and math.max(1, math.floor(pointsEarned / basePoints + 0.5)) or 1
-
-    self.weeklyHdr.completedKillTasks = completedKillTasks
-
-    self.weeklyRewardTokens = comma_value(pointsEarned)
-    self.weeklyRewardSeals = comma_value(soulsealsEarned)
-    self.weeklyRemainingDays = tonumber(header.remainingDays) or 0
-    self.weeklyShowExtraSlotUnlock = not ((tonumber(header.extraSlot) or 0) == 1 or header.extraSlot == true)
-    self.weeklyProgressPct = self:calcProgressWidth(totalCompleted)
-    self.weeklyXpText = (maxExperience > 0) and
-                            tr(
-            'Each kill task rewards you with %s XP and each delivery task will reward you with %s XP.',
-            comma_value(maxExperience), comma_value(maxDeliveryExperience)) or ""
-
-    self.weeklyProgressTooltip = string.format('Kill Tasks: %d\nDelivery Tasks: %d\nTotal: %d', completedKillTasks,
-        completedDeliveryTasks, totalCompleted)
-
-    self.weeklyRewardTokensTooltip = string.format(
-        'Hunting Task Points:\n\n   %d * %d  (Kill Tasks)\n+ %d * %d  (Delivery Tasks)\n--------------------------------------\n= %s  base points\nx %d  reward multiplier\n= %s  Hunting Task Points',
-        completedKillTasks, killTaskPoints, completedDeliveryTasks, deliveryTaskPoints,
-        comma_value(killBase + deliveryBase), rewardMultiplier, comma_value(pointsEarned))
-
-    self.weeklyRewardSealsTooltip = string.format(
-        'You receive %d Soulseal for each completed task. Soulseals can be\nused in the Soulpit. Click the obelisk there, then your character to\nopen a menu where you can select a creature you want to\nchallenge on your own.',
-        soulsealPointsPerTask)
-
-    self.weeklyDifficultySummaryVisible = completedKillTasks > 0 or completedDeliveryTasks > 0
-    self.weeklyDifficultyKillSummary = string.format('You have completed %d / %d kill tasks.', completedKillTasks,
-        totalTaskSlots)
-    self.weeklyDifficultyDeliverySummary = string.format('You have completed %d / %d delivery tasks.',
-        completedDeliveryTasks, totalTaskSlots)
-    self.weeklyDifficultyPointsEarned = comma_value(pointsEarned)
-    self.weeklyDifficultySealsEarned = comma_value(soulsealsEarned)
+    return multiplier
 end
+
+--  Static parts of the panel
+
+function TaskBoardController:setupWeeklyPanel()
+    local panel = self:getPanel('weekly')
+    panel.kills.title:setText(tr('Kill Tasks'))
+    panel.deliveries.title:setText(tr('Delivery Tasks'))
+    panel.progress.title:setText(tr('Weekly Progress'))
+    panel.rewards.title:setText(tr('Weekly Rewards'))
+    panel.dialog.title:setText(tr('Weekly Progress'))
+
+    panel.rewards.soulseals.icon:setSize({ width = 9, height = 9 })
+    panel.rewards.soulseals.icon:setImageSource('/game_taskboard/assets/images/icon-currency-soulseals')
+    panel.rewards.soulsealsHelp:setTooltip(tr(HELP_SOULSEALS, WEEKLY_SOULSEAL_POINTS_PER_TASK))
+
+    for _, difficulty in ipairs(WEEKLY_DIFFICULTIES) do
+        local button = panel.dialog['difficulty' .. difficulty.id]
+        button:setText(tr(difficulty.name))
+        button.onClick = function()
+            self:selectDifficulty(difficulty.id)
+        end
+    end
+end
+
+--  Drawing
+
+local function createCard(style, box, index)
+    local card = g_ui.createWidget(style, box)
+    local column = (index - 1) % CARDS_PER_ROW
+    local row = math.floor((index - 1) / CARDS_PER_ROW)
+    card:addAnchor(AnchorTop, 'parent', AnchorTop)
+    card:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+    card:setMarginLeft(CARD_X + column * CARD_STEP_X)
+    card:setMarginTop(CARD_Y + row * CARD_STEP_Y)
+    return card
+end
+
+local function clearBox(box)
+    for _, child in ipairs(box:getChildren()) do
+        if child:getId() ~= 'title' then
+            child:destroy()
+        end
+    end
+end
+
+-- The Store offer takes the first row that has no task
+local function addUnlockButton(self, box, taskCount)
+    local row = math.ceil(taskCount / CARDS_PER_ROW)
+    if row >= MAX_ROWS then
+        return
+    end
+
+    local button = g_ui.createWidget('TaskBoardUnlock', box)
+    button:addAnchor(AnchorTop, 'parent', AnchorTop)
+    button:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+    button:setMarginLeft(CARD_X)
+    button:setMarginTop(CARD_Y + row * CARD_STEP_Y)
+
+    local label = tr('Unlock permanently')
+    if label ~= 'Unlock permanently' then
+        button.picture:setVisible(false)
+        button.translated:setText(label)
+        button.translated:setWidth(button.translated:getTextSize().width + 24)
+        button.translated:setVisible(true)
+    end
+    button.onClick = function()
+        self:openTaskStore()
+    end
+end
+
+local function setProgress(card, current, total, done, color)
+    card.current:setText(current)
+    card.total:setText(total)
+    card.current:setColor(color)
+    card.current:setVisible(not done)
+    card.of:setVisible(not done)
+    card.total:setVisible(not done)
+    card.done:setVisible(done)
+end
+
+function TaskBoardController:renderKillTasks()
+    local panel = self:getPanel('weekly')
+    local box = panel.kills
+    clearBox(box)
+
+    local count = self.weeklyDifficultyPending and 0 or math.min(#self.weeklyMonsters, CARDS_PER_ROW * MAX_ROWS)
+    for index = 1, count do
+        local task = self.weeklyMonsters[index]
+        local card = createCard('TaskBoardKillCard', box, index)
+        setFittedTitle(card.title, task.name)
+        card:setTooltip(task.name)
+
+        if task.anyCreature then
+            card.preview.image:setImageSource('/game_taskboard/assets/images/icon-arbitrarymonster64x64')
+            card.preview.image:setVisible(true)
+        else
+            self:setPreviewOutfit(card.preview, task.outfit)
+        end
+
+        setProgress(card, task.current, task.total, task.finished, COLOR_MISSING)
+    end
+
+    if self.weeklyHdr.extraSlot ~= true then
+        addUnlockButton(self, box, count)
+    end
+end
+
+function TaskBoardController:renderDeliveryTasks()
+    local panel = self:getPanel('weekly')
+    local box = panel.deliveries
+    clearBox(box)
+
+    local count = self.weeklyDifficultyPending and 0 or math.min(#self.weeklyItems, CARDS_PER_ROW * MAX_ROWS)
+    for index = 1, count do
+        local item = self.weeklyItems[index]
+        local card = createCard('TaskBoardDeliveryCard', box, index)
+        setFittedTitle(card.title, item.itemName)
+        card:setTooltip(item.itemName)
+
+        card.preview.item:setItemId(item.itemId)
+        card.preview.item:setVisible(item.itemId > 0)
+
+        -- Numbers sit higher than on kill cards, to leave room for the button
+        card.current:setMarginTop(27)
+        card.of:setMarginTop(42)
+        card.total:setMarginTop(57)
+        setProgress(card, item.current, item.total, item.delivered, item.canDeliver and COLOR_READY or COLOR_MISSING)
+
+        card.deliver:setVisible(not item.delivered)
+        card.deliver:setEnabled(item.canDeliver)
+        card.deliver.onClick = function()
+            self:deliverItem(item.itemId, item.slotIndex)
+        end
+        card.onMouseRelease = function(_, mousePos, mouseButton)
+            if mouseButton == MouseRightButton and item.itemId > 0 then
+                self:showDeliveryItemMenu(item.itemId, item.itemName, mousePos)
+                return true
+            end
+        end
+    end
+
+    if self.weeklyHdr.extraSlot ~= true then
+        addUnlockButton(self, box, count)
+    end
+end
+
+function TaskBoardController:renderWeeklySummary()
+    local panel = self:getPanel('weekly')
+    local header = self.weeklyHdr
+    local completedKills = tonumber(header.completedKillTasks) or countFinishedEntries(self.weeklyMonsters)
+    local completedDeliveries = tonumber(header.completedDeliveryTasks) or 0
+    local completed = completedKills + completedDeliveries
+    local points = tonumber(header.pointsEarned) or 0
+    local soulseals = tonumber(header.soulsealsEarned) or 0
+    local experience = self.weeklyDifficultyPending and 0 or tonumber(header.maxExperience) or 0
+
+    if experience > 0 then
+        panel.experience:setText(tr(
+            'Each kill task will reward you with %s XP and each delivery task will reward you with %s XP.',
+            comma_value(experience), comma_value(tonumber(header.maxDeliveryExperience) or 0)))
+    else
+        panel.experience:setText('')
+    end
+
+    local width = math.floor(BAR_INNER_WIDTH * math.min(completed, WEEKLY_MAX_TASKS) / WEEKLY_MAX_TASKS)
+    local bar = panel.progress.bar
+    bar.fill:setVisible(width > 0)
+    bar.fill:setWidth(width)
+    bar:setTooltip(tr('Kill Tasks: %d\nDelivery Tasks: %d\nTotal: %d', completedKills, completedDeliveries, completed))
+
+    panel.rewards.points.value:setText(comma_value(points))
+    panel.rewards.soulseals.value:setText(comma_value(soulseals))
+
+    -- The server sends the total with the multiplier already applied
+    local multiplier = getRewardMultiplier(completed)
+    panel.rewards.pointsHelp:setTooltip(tr(
+        'Hunting Task Points:\n\nKill Tasks completed: %d\nDelivery Tasks completed: %d\nBase points: %s\nReward multiplier: x%d\nTotal: %s',
+        completedKills, completedDeliveries, comma_value(math.floor(points / multiplier)), multiplier,
+        comma_value(points)))
+
+    local days = self.weeklyDifficultyPending and 0 or tonumber(header.remainingDays) or 0
+    panel.rewards.remaining:setText(days > 0 and tr('%d day(s) remaining', days) or tr('%d hour(s) remaining', 0))
+
+    local dialog = panel.dialog
+    local slots = tonumber(header.totalTaskSlots) or WEEKLY_DEFAULT_TASK_SLOTS
+    local hasSummary = completed > 0
+    dialog.killSummary:setText(hasSummary and tr('You have completed %d / %d kill tasks.', completedKills, slots) or '')
+    dialog.deliverySummary:setText(hasSummary and
+        tr('You have completed %d / %d delivery tasks.', completedDeliveries, slots) or '')
+    dialog.earnedSummary:setText(hasSummary and
+        tr('Total earned: %s Hunting Task Points and %s Soulseals', comma_value(points), comma_value(soulseals)) or '')
+end
+
+function TaskBoardController:renderDifficultyDialog()
+    local panel = self:getPanel('weekly')
+    local pending = self.weeklyDifficultyPending
+    panel.overlay:setVisible(pending)
+    panel.dialog:setVisible(pending)
+    if not pending then
+        return
+    end
+
+    for _, difficulty in ipairs(self.weeklyDifficulties) do
+        local button = panel.dialog['difficulty' .. difficulty.id]
+        button:setEnabled(difficulty.canSelect)
+        button:setTooltip(difficulty.tooltip or '')
+    end
+    panel.overlay:raise()
+    panel.dialog:raise()
+end
+
+function TaskBoardController:renderWeekly()
+    if not self:getPanel('weekly') then
+        return
+    end
+    self:renderKillTasks()
+    self:renderDeliveryTasks()
+    self:renderWeeklySummary()
+    self:renderDifficultyDialog()
+end
+
+--  Server data handler
 
 function TaskBoardController:onWeeklyServerData(header, monsters, items)
     if type(header) ~= 'table' then
@@ -89,7 +304,7 @@ function TaskBoardController:onWeeklyServerData(header, monsters, items)
                             (g_game.getLocalPlayer() and g_game.getLocalPlayer():getLevel() or 0)
     local data = {
         difficulty = tonumber(header.difficulty) or 0,
-        remainingDays = tonumber(header.remainingDays) or 7,
+        remainingDays = tonumber(header.remainingDays) or 0,
         totalTaskSlots = tonumber(header.totalTaskSlots) or WEEKLY_DEFAULT_TASK_SLOTS,
         maxExperience = tonumber(header.maxExperience) or 0,
         maxDeliveryExperience = tonumber(header.maxDeliveryExperience) or 0,
@@ -101,202 +316,85 @@ function TaskBoardController:onWeeklyServerData(header, monsters, items)
         weeklyProgressFinished = (tonumber(header.weeklyProgressFinished) or 0) == 1
     }
 
-    -- Build weeklyMonsters list
     local monsterList = {}
     for _, m in ipairs(monsters) do
         m = type(m) == 'table' and m or {}
         local raceId = tonumber(m.raceId) or 0
         local raceData = raceId > 0 and g_things.getRaceData(raceId) or nil
-        local fullName = raceId == 0 and 'Any Creature' or ((raceData and raceData.name) or 'Unknown')
+        local name = tr('Any Creature')
         if raceId > 0 then
-            fullName = fullName:capitalize()
+            name = titleCase(raceData and raceData.name or 'Unknown')
         end
-        local shortName = fullName
-        if #shortName > 20 then
-            shortName = shortName:sub(1, 17) .. '...'
-        end
-        local finished = (tonumber(m.state) or 0) == 1
         table.insert(monsterList, {
             raceId = raceId,
-            name = shortName,
-            fullName = fullName,
+            name = name,
             outfit = raceData and raceData.outfit or nil,
             current = tonumber(m.current) or 0,
             total = tonumber(m.total) or 0,
-            finished = finished,
-            showProgress = not finished,
+            finished = (tonumber(m.state) or 0) == 1,
             anyCreature = raceId == 0
         })
     end
     self.weeklyMonsters = monsterList
 
-    -- Build weeklyItems list
     local itemList = {}
     for i, it in ipairs(items) do
         it = type(it) == 'table' and it or {}
         local itemId = tonumber(it.itemId) or 0
-        local itemName = itemId > 0 and (getItemServerName(itemId) or tostring(itemId)) or "Unknown Item"
-        local current = tonumber(it.current) or 0
-        local total = tonumber(it.total) or 0
         local delivered = (tonumber(it.claimed) or 0) == 1
-        local finished = (tonumber(it.state) or 0) == 1
-        local canDeliver = finished and not delivered
         table.insert(itemList, {
             itemId = itemId,
-            itemName = itemName,
-            current = current,
-            total = total,
+            itemName = titleCase(itemId > 0 and getItemServerName(itemId) or tr('Unknown Item')),
+            current = tonumber(it.current) or 0,
+            total = tonumber(it.total) or 0,
             delivered = delivered,
-            finished = finished,
             slotIndex = tonumber(it.slotIndex) or (i - 1),
-            canDeliver = canDeliver,
-            showProgress = not delivered
+            canDeliver = (tonumber(it.state) or 0) == 1 and not delivered
         })
     end
     self.weeklyItems = itemList
 
-    -- Build difficulties list for modal (from client-side constant — server does not send it)
-    local diffList = {}
+    -- The server sends the highest difficulty allowed for the character
+    local unlocked = tonumber(header.unlockedDifficulty)
+    local difficulties = {}
     for _, d in ipairs(WEEKLY_DIFFICULTIES) do
-        local canSelect = playerLevel >= d.minLevel
-        table.insert(diffList, {
+        local canSelect = unlocked and d.id <= unlocked or (not unlocked and playerLevel >= d.minLevel)
+        table.insert(difficulties, {
             id = d.id,
-            name = d.name,
-            minLevel = d.minLevel,
             canSelect = canSelect,
-            tooltip = (not canSelect) and string.format('The minimum level to start this difficulty is %d', d.minLevel) or
-                nil
+            tooltip = not canSelect and tr('The minimum level to start this difficulty is %d', d.minLevel) or nil
         })
     end
-    self.weeklyDifficulties = diffList
+    self.weeklyDifficulties = difficulties
 
     self.weeklyHdr = data
-    self:refreshWeeklySummary()
-
-    -- Difficulty modal
     self.weeklyDifficultyPending = data.difficulty == 0 or data.weeklyProgressFinished
-    self.diffModalVisible = false
-
-    self:onWeeklyTabSelected()
+    self:renderWeekly()
 end
 
---  Kill update 
+--  Actions
 
-function TaskBoardController:onWeeklyKillUpdate(raceId, currentKills, totalKills, isCompleted)
-    if Tracker and Tracker.Weekly then
-        Tracker.Weekly.onKillUpdate(raceId, currentKills, totalKills, isCompleted)
-    end
-    if type(self.weeklyMonsters) ~= "table" then
-        self.weeklyMonsters = {}
+function TaskBoardController:selectDifficulty(difficultyId)
+    local id = tonumber(difficultyId) or 0
+    if id <= 0 then
         return
     end
-
-    -- Update matching entry in weeklyMonsters
-    local completionChanged = false
-    for i, m in ipairs(self.weeklyMonsters) do
-        if m.raceId == raceId then
-            completionChanged = m.finished ~= (isCompleted == 1)
-            self.weeklyMonsters[i].current = currentKills
-            self.weeklyMonsters[i].total = totalKills
-            self.weeklyMonsters[i].finished = isCompleted == 1
-            self.weeklyMonsters[i].showProgress = isCompleted ~= 1
-            self.weeklyMonsters = self.weeklyMonsters
-            break
-        elseif raceId == 0 and m.anyCreature then
-            completionChanged = m.finished ~= (isCompleted == 1)
-            self.weeklyMonsters[i].current = currentKills
-            self.weeklyMonsters[i].total = totalKills
-            self.weeklyMonsters[i].finished = isCompleted == 1
-            self.weeklyMonsters[i].showProgress = isCompleted ~= 1
-            self.weeklyMonsters = self.weeklyMonsters
-            break
-        end
-    end
-
-    local completedKillTasks = countFinishedEntries(self.weeklyMonsters)
-    self.weeklyHdr.completedKillTasks = completedKillTasks
-    self:refreshWeeklySummary()
-
-    if completionChanged and g_game.weeklyTaskAction then
-        g_game.weeklyTaskAction(WEEKLY_ACTION_REFRESH_DATA, 0)
-    end
-end
-
---  Tab selection 
-
-function TaskBoardController:onWeeklyTabSelected()
-    if not self.ui or not self.ui:isVisible() then
-        return
-    end
-    self.diffModalVisible = self.activeTab == self.TAB_WEEKLY and self.weeklyDifficultyPending
-end
-
---  Actions 
-
-function TaskBoardController:selectDifficulty(diffId)
-    local parsedId = tonumber(diffId) or 0
-    if parsedId <= 0 then
-        return
-    end
-    g_game.weeklyTaskAction(WEEKLY_ACTION_SELECT_DIFFICULTY, parsedId)
+    g_game.weeklyTaskAction(WEEKLY_ACTION_SELECT_DIFFICULTY, id)
     self.weeklyDifficultyPending = false
-    self.diffModalVisible = false
-    return
+    if self:getPanel('weekly') then
+        self:renderDifficultyDialog()
+    end
 end
 
 function TaskBoardController:deliverItem(itemId, slotIndex)
-    local parsedItemId = tonumber(itemId) or 0
-    local itemName = parsedItemId > 0 and (getItemServerName(parsedItemId) or tostring(parsedItemId)) or "Unknown Item"
-    local msgBox
-    local function yes()
-        if msgBox then
-            msgBox:destroy();
-            msgBox = nil
-        end
+    local id = tonumber(itemId) or 0
+    local name = id > 0 and getItemServerName(id) or tr('Unknown Item')
+    self:confirm(tr('Deliver Item'), tr('Do you want to deliver %s?', name), function()
         g_game.weeklyTaskAction(WEEKLY_ACTION_DELIVER_ITEM, tonumber(slotIndex) or 0)
-    end
-    local function no()
-        if msgBox then
-            msgBox:destroy();
-            msgBox = nil
-        end
-    end
-    msgBox = displayGeneralBox(tr('Deliver Item'), tr('Do you want to deliver %s?', itemName), {{
-        text = tr('Yes'),
-        callback = yes
-    }, {
-        text = tr('No'),
-        callback = no
-    }}, yes, no)
+    end, tr('No'))
 end
 
 --  Delivery item right-click context menu
-
-function TaskBoardController:onDeliveryItemsRendered()
-    local container = self:findWidget("#deliveryTasksBox")
-    if not container then
-        return
-    end
-    local ctrl = self
-    for i = 1, container:getChildCount() do
-        local card = container:getChildByIndex(i)
-        if card and not card:isDestroyed() and card.__for_values then
-            local item = card.__for_values[1]
-            if item then
-                local itemId = tonumber(item.itemId) or 0
-                local itemName = tostring(item.itemName or "")
-                if itemId > 0 then
-                    card.onMouseRelease = function(widget, mousePos, mouseButton)
-                        if mouseButton == MouseRightButton then
-                            ctrl:showDeliveryItemMenu(itemId, itemName, mousePos)
-                            return true
-                        end
-                    end
-                end
-            end
-        end
-    end
-end
 
 function TaskBoardController:showDeliveryItemMenu(itemId, itemName, mousePos)
     local menu = g_ui.createWidget('PopupMenu')
@@ -331,28 +429,4 @@ function TaskBoardController:showDeliveryItemMenu(itemId, itemName, mousePos)
         end, 100, "showDeliveryItemMarket")
     end)
     menu:display(mousePos)
-end
-
---  Progress bar helper
-
-function TaskBoardController:calcProgressWidth(completedTasks)
-    local sectionIndex = 0
-    for i = 1, WEEKLY_SECTIONS do
-        if completedTasks >= WEEKLY_THRESHOLDS[i + 1] then
-            sectionIndex = i
-        else
-            break
-        end
-    end
-
-    local sectionWidth = 100 / WEEKLY_SECTIONS
-
-    if sectionIndex >= WEEKLY_SECTIONS then
-        return 100
-    end
-
-    local sectionStart = WEEKLY_THRESHOLDS[sectionIndex + 1]
-    local sectionEnd = WEEKLY_THRESHOLDS[sectionIndex + 2]
-    local fraction = (completedTasks - sectionStart) / (sectionEnd - sectionStart)
-    return math.min(math.floor((sectionIndex + fraction) * sectionWidth), 100)
 end

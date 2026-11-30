@@ -1,672 +1,350 @@
--- Preferred monsters modal - methods added to TaskBoardController
--- Uses openModal/closeModal to open a secondary HTML window without
--- affecting self.ui which points to taskboard.html
-local cachedRemoveCost = 0
-local cachedAllRaceIds = {}
-local cachedRawSlots = {}
+-- Preferred List - methods added to TaskBoardController
+-- Drawn over the Task Board window. The list keeps only the visible rows as widgets.
+local ROW_HEIGHT = 36
+local LIST_HEIGHT = 371
+local SLOT_X = 10
+local MAIN_SLOT_Y = 39
+local EXTRA_SLOT_Y = 114
+local EXTRA_SLOT_STEP = 79
+local ROW_COLORS = { '#484848', '#414141' }
+local ROW_SELECTED = '#585858'
+local IMAGES = '/game_taskboard/assets/images/'
 
-local MONSTER_ROW_HEIGHT_PX = 44
-local MONSTER_OVERSCAN_ROWS = 2
-local MONSTER_BIND_RETRY_DELAY_MS = 25
-local MONSTER_BIND_MAX_RETRIES = 20
-local MONSTER_SPACER_SEGMENT_PX = 20000
-local MONSTER_ROW_HEIGHT_MIN_PX = 36
-local MONSTER_ROW_HEIGHT_MAX_PX = 72
+local HELP_PREFERRED = 'Preferred creatures are more likely to appear when rolling tasks.'
+local HELP_UNWANTED = 'Unwanted creatures are less likely to appear when rolling tasks.'
 
--- Split a large pixel value across three spacer segments (max 20000px each).
--- Needed because OTClient widget heights are capped; three divs simulate tall spacers.
-local function splitSpacerPx(totalPx)
-    local px = math.max(0, tonumber(totalPx) or 0)
-    local a = math.min(px, MONSTER_SPACER_SEGMENT_PX)
-    px = px - a
-    local b = math.min(px, MONSTER_SPACER_SEGMENT_PX)
-    local c = px - b
-    return a, b, c
+local cachedRaceIds = {}
+local cachedSlots = {}
+
+local function titleCase(text)
+    return (text:gsub("(%a)([%w']*)", function(first, rest)
+        return first:upper() .. rest
+    end))
 end
 
-local function clampRowHeightPx(value)
-    local px = math.floor((tonumber(value) or MONSTER_ROW_HEIGHT_PX) + 0.5)
-    return math.max(MONSTER_ROW_HEIGHT_MIN_PX, math.min(MONSTER_ROW_HEIGHT_MAX_PX, px))
+local function getRace(raceId)
+    local data = raceId > 0 and g_things.getRaceData(raceId) or nil
+    return titleCase(data and data.name or 'Unknown'), data and data.outfit or nil
 end
 
-local function getPreferredUnlockPrice(slotNum, serverPrice)
-    local slot = tonumber(slotNum) or 0
-    local price = tonumber(serverPrice) or 0
-    if price > 0 then
-        return price
-    end
-    return tonumber(PREFERRED_UNLOCK_COST and PREFERRED_UNLOCK_COST[slot]) or 0
+-- Small sprites are drawn at their own size and large ones shrunk into the row.
+-- The creature is rendered into a 64px buffer, of which creature-size is the drawn side.
+local function fitCreature(widget)
+    local creature = widget:getCreature()
+    local small = creature ~= nil and creature:getExactSize() <= 32
+    local side = small and 64 or 40
+    widget:setCreatureSize(side)
+    widget:setSize({ width = side, height = side })
+    widget:setMarginLeft(4 + math.floor((32 - side) / 2))
+    widget:setMarginTop(2 + math.floor((32 - side) / 2))
 end
 
-local function getPreferredActionCost()
-    local assignCost = tonumber(PREFERRED_SLOT_ASSIGN_COST) or 0
-    if assignCost > 0 then
-        return assignCost
-    end
-    return tonumber(cachedRemoveCost) or 0
+local function getBox(self)
+    return self.ui and self.ui.preferred
 end
 
-local function updateCachedSlot(slotNum, key, value)
-    local slot = tonumber(slotNum) or 0
-    if slot <= 0 then
-        return
-    end
+--  Open / close
 
-    for index, slotData in ipairs(cachedRawSlots) do
-        if (tonumber(slotData.slot) or index) == slot then
-            slotData[key] = value
-            break
-        end
-    end
+function TaskBoardController:isPreferredOpen()
+    local box = getBox(self)
+    return box ~= nil and box:isVisible()
 end
 
--- Modal open / close
 function TaskBoardController:showPreferred()
-    if self.preferredModal then
+    local box = getBox(self)
+    if not box or box:isVisible() then
         return
     end
 
-    self.preferredModal = self:openModal('template/html/modal_preferred.html', {
-        mode = 'html'
-    })
-    addEvent(function()
-        if not self.preferredModal or not self.preferredModal.ui then
-            return
-        end
-        self:ensurePreferredMonsterScrollBound()
-        self:resetPreferredMonsterScroll()
-    end)
+    self.searchText = ''
+    self.selectedRaceId = 0
+    box.list.search:setText('', true)
+    self.ui.preferredOverlay:setVisible(true)
+    box:setVisible(true)
+    self.ui.preferredOverlay:raise()
+    box:raise()
+
+    self:rebuildAvailableMonsters()
+    self:rebuildPreferredSlots()
     g_game.bountyPreferredAction(BOUNTY_PREF_ACTION_REQUEST, 0, 0)
 end
 
 function TaskBoardController:hidePreferred()
-    if self._preferredBindRetryEvent then
-        removeEvent(self._preferredBindRetryEvent)
-        self._preferredBindRetryEvent = nil
+    local box = getBox(self)
+    if not box then
+        return
     end
-
-    local scrollWidget = self:getPreferredMonsterScrollWidget()
-    if scrollWidget and scrollWidget.verticalScrollBar then
-        local sb = scrollWidget.verticalScrollBar
-        if sb._preferredValueHook then
-            disconnect(sb, 'onValueChange', sb._preferredValueHook)
-            sb._preferredValueHook = nil
-        end
-    end
-
-    if self.preferredModal then
-        self:closeModal(self.preferredModal)
-        self.preferredModal = nil
-    end
-
-    self.allAvailableMonsters = {}
-    self.visibleMonsters = {}
-    self.availableMonsters = {}
-    self.monsterTopSpacerPxA = 0
-    self.monsterTopSpacerPxB = 0
-    self.monsterTopSpacerPxC = 0
-    self.monsterBottomSpacerPxA = 0
-    self.monsterBottomSpacerPxB = 0
-    self.monsterBottomSpacerPxC = 0
-    self.preferredSlots = {}
+    self.ui.preferredOverlay:setVisible(false)
+    box:setVisible(false)
     self.selectedRaceId = 0
-    self.searchText = ""
-
-    self._preferredViewportStart = 0
-    self._preferredViewportEnd = 0
-    self._preferredViewportRowHeight = 0
-    self._preferredApplyingScrollSnap = false
-    self._preferredViewportRefreshing = false
-    self._preferredRowHeightPx = MONSTER_ROW_HEIGHT_PX
-    self._preferredRowHeightMeasured = false
-
-    cachedRemoveCost = 0
-    cachedAllRaceIds = {}
-    cachedRawSlots = {}
 end
 
--- Server data
-function TaskBoardController:onPreferredServerData(slots, removeCost, availableRaceIds)
-    cachedRawSlots = slots or {}
-    cachedRemoveCost = tonumber(removeCost) or 0
-    cachedAllRaceIds = availableRaceIds or {}
+function TaskBoardController:setupPreferred()
+    local box = self.ui.preferred
+    local list = box.list
 
-    self:rebuildPreferredSlots()
-    self:rebuildAvailableMonsters()
-end
-
--- Slots
-function TaskBoardController:rebuildPreferredSlots()
-    local result = self.preferredSlots or {}
-    table.clear(result)
-    local actionCost = getPreferredActionCost()
-    local selectedRaceId = tonumber(self.selectedRaceId) or 0
-    local player = g_game.getLocalPlayer()
-    local balance = player and player:getResourceBalance(ResourceTypes.BOUNTY_POINTS) or 0
-
-    for index, slotData in ipairs(cachedRawSlots) do
-        local slotNum = tonumber(slotData.slot) or index
-        local unlocked = index == 1 or tonumber(slotData.locked) ~= 1
-        local preferredId = tonumber(slotData.preferred) or 0
-        local unwantedId = tonumber(slotData.unwanted) or 0
-        local lockPrice = getPreferredUnlockPrice(slotNum, slotData.price)
-
-        local prefName, prefOutfit, unwName, unwOutfit
-        if preferredId > 0 then
-            local rd = g_things.getRaceData(preferredId)
-            prefName = rd and rd.name and rd.name:capitalize() or 'Unknown'
-            prefOutfit = rd and rd.outfit or nil
-        else
-            prefName = 'Empty'
-        end
-        if unwantedId > 0 then
-            local rd = g_things.getRaceData(unwantedId)
-            unwName = rd and rd.name and rd.name:capitalize() or 'Unknown'
-            unwOutfit = rd and rd.outfit or nil
-        else
-            unwName = 'Empty'
-        end
-
-        local hasPreferred = preferredId > 0
-        local hasUnwanted = unwantedId > 0
-        local canAssign = selectedRaceId ~= 0
-
-        table.insert(result, {
-            slotNum = slotNum,
-            slotTitle = slotNum == 1 and 'Main Slot' or 'Additional Slots',
-            unlocked = unlocked and 1 or 0,
-            locked = unlocked and 0 or 1,
-            lockPrice = lockPrice,
-            canUnlock = lockPrice > 0 and balance >= lockPrice,
-            preferredId = preferredId,
-            preferredName = prefName,
-            preferredOutfit = prefOutfit,
-            showPreferredCreature = hasPreferred and 1 or 0,
-            showPreferredPlaceholder = hasPreferred and 0 or 1,
-            showPreferredAssign = hasPreferred and 0 or 1,
-            showPreferredClear = hasPreferred and 1 or 0,
-            unwantedId = unwantedId,
-            unwantedName = unwName,
-            unwantedOutfit = unwOutfit,
-            showUnwantedCreature = hasUnwanted and 1 or 0,
-            showUnwantedPlaceholder = hasUnwanted and 0 or 1,
-            showUnwantedAssign = hasUnwanted and 0 or 1,
-            showUnwantedClear = hasUnwanted and 1 or 0,
-            actionCost = actionCost,
-            preferredButtonText = hasPreferred and 'Clear' or 'Assign',
-            unwantedButtonText = hasUnwanted and 'Clear' or 'Assign',
-            preferredAction = hasPreferred and 'clearPreferred' or 'assignPreferred',
-            unwantedAction = hasUnwanted and 'clearUnwanted' or 'assignUnwanted',
-            canPreferredAct = hasPreferred or canAssign,
-            canUnwantedAct = hasUnwanted or canAssign,
-            clearCost = actionCost,
-            canClear = balance >= actionCost
-        })
+    list.search.onTextChange = function(_, text)
+        self.searchText = text
+        self:rebuildAvailableMonsters()
     end
-    self.preferredSlots = result
-end
-
--- Monster list
-function TaskBoardController:getPreferredMonsterScrollWidget()
-    if not self.preferredModal or not self.preferredModal.ui then
-        return nil
-    end
-    return self.preferredModal.ui:querySelector("#monsterListScroll")
-end
-
-function TaskBoardController:onPreferredMonsterScrollChange(widget, virtualOffset)
-    if self._preferredApplyingScrollSnap then
-        return
-    end
-    self:refreshMonsterViewport((virtualOffset and virtualOffset.y) or 0)
-end
-
-function TaskBoardController:bindPreferredMonsterScroll()
-    local scrollWidget = self:getPreferredMonsterScrollWidget()
-    if not scrollWidget then
-        return
-    end
-    if scrollWidget._preferredVirtualized then
-        return
+    list.clear.onClick = function()
+        list.search:setText('')
     end
 
-    scrollWidget._preferredVirtualized = true
-    scrollWidget._skipScrollLayoutRecalc = true
-    scrollWidget._preferredOriginalUpdateScrollBars = scrollWidget.updateScrollBars
-    scrollWidget.updateScrollBars = function()
+    list.area.scrollBar.onValueChange = function()
+        self:renderMonsterRows()
     end
-
-    -- Without AutoFocusNone, OTClient calls focusPreviousChild() automatically when a
-    -- focused row widget is destroyed during virtual-scroll re-renders (uiwidget.cpp
-    -- removeChild), shifting focus to an adjacent row without any user interaction.
-    scrollWidget:setAutoFocusPolicy(AutoFocusNone)
-
-    scrollWidget.onScrollChange = function(widget, virtualOffset)
-        self:onPreferredMonsterScrollChange(widget, virtualOffset)
-    end
-
-    if scrollWidget.verticalScrollBar then
-        local sb = scrollWidget.verticalScrollBar
-        sb:setStep(self:getPreferredMonsterRowHeight(scrollWidget))
-    end
-end
-
-function TaskBoardController:ensurePreferredMonsterScrollBound(retryCount)
-    local scrollWidget = self:getPreferredMonsterScrollWidget()
-    if scrollWidget and scrollWidget.verticalScrollBar then
-        self:bindPreferredMonsterScroll()
-        self:refreshMonsterViewport(tonumber(scrollWidget.verticalScrollBar:getValue()) or 0)
+    list.area.rows.onMouseWheel = function(_, _, direction)
+        local scrollBar = list.area.scrollBar
+        local step = direction == MouseWheelUp and -ROW_HEIGHT or ROW_HEIGHT
+        scrollBar:setValue(scrollBar:getValue() + step)
         return true
     end
 
-    retryCount = tonumber(retryCount) or 0
-    if retryCount >= MONSTER_BIND_MAX_RETRIES then
-        g_logger.warning('[taskboard/preferred] failed to bind monster scroll: vertical scrollbar not ready')
-        return false
+    box.slots.preferredHelp:setMarginLeft(box.slots.preferredLabel:getMarginLeft() +
+        box.slots.preferredLabel:getTextSize().width + 6)
+    box.slots.unwantedHelp:setMarginLeft(box.slots.unwantedLabel:getMarginLeft() +
+        box.slots.unwantedLabel:getTextSize().width + 6)
+    box.slots.preferredHelp:setTooltip(tr(HELP_PREFERRED))
+    box.slots.unwantedHelp:setTooltip(tr(HELP_UNWANTED))
+    box.close.onClick = function()
+        self:hidePreferred()
     end
-
-    if self._preferredBindRetryEvent then
-        removeEvent(self._preferredBindRetryEvent)
-        self._preferredBindRetryEvent = nil
-    end
-
-    self._preferredBindRetryEvent = scheduleEvent(function()
-        self._preferredBindRetryEvent = nil
-        if self.preferredModal then
-            self:ensurePreferredMonsterScrollBound(retryCount + 1)
-        end
-    end, MONSTER_BIND_RETRY_DELAY_MS)
-
-    return false
 end
 
-function TaskBoardController:updatePreferredMonsterScrollRange(totalRows, viewportHeight, rowHeight)
-    local scrollWidget = self:getPreferredMonsterScrollWidget()
-    rowHeight = math.max(1, math.floor((tonumber(rowHeight) or self:getPreferredMonsterRowHeight(scrollWidget)) + 0.5))
-    local visibleRows = math.max(1, math.floor(viewportHeight / rowHeight))
-    local maxScroll = math.max((math.max(1, totalRows - visibleRows + 1) - 1) * rowHeight, 0)
+--  Server data
 
-    if scrollWidget and scrollWidget.verticalScrollBar then
-        local sb = scrollWidget.verticalScrollBar
-        sb:setMinimum(0)
-        sb:setMaximum(maxScroll)
-        sb:setStep(rowHeight)
-
-        if (tonumber(sb:getValue()) or 0) > maxScroll then
-            self._preferredApplyingScrollSnap = true
-            sb:setValue(maxScroll)
-            self._preferredApplyingScrollSnap = false
-        end
+function TaskBoardController:onPreferredServerData(slots, removeCost, availableRaceIds)
+    cachedSlots = slots or {}
+    cachedRaceIds = availableRaceIds or {}
+    if self:isPreferredOpen() then
+        self:rebuildAvailableMonsters()
+        self:rebuildPreferredSlots()
     end
-
-    return maxScroll, visibleRows
 end
 
-function TaskBoardController:getPreferredMonsterRowHeight(scrollWidget)
-    local measured = clampRowHeightPx(self._preferredRowHeightPx)
-    if self._preferredRowHeightMeasured then
-        return measured
-    end
-
-    scrollWidget = scrollWidget or self:getPreferredMonsterScrollWidget()
-    if not scrollWidget or not scrollWidget.querySelectorAll then
-        return measured
-    end
-
-    local rows = scrollWidget:querySelectorAll(".monsterRow")
-    local h = 0
-    if rows and #rows >= 2 then
-        local delta = math.abs((tonumber(rows[#rows]:getY()) or 0) - (tonumber(rows[1]:getY()) or 0))
-        local pitch = delta / (#rows - 1)
-        if pitch > 0 then
-            h = pitch
-        end
-    elseif rows and #rows == 1 then
-        h = tonumber(rows[1]:getHeight()) or 0
-        if rows[1].getMarginTop and rows[1].getMarginBottom then
-            h = h + (tonumber(rows[1]:getMarginTop()) or 0) + (tonumber(rows[1]:getMarginBottom()) or 0)
-        end
-    end
-
-    if h > 0 then
-        local rounded = math.floor(h + 0.5)
-        if rounded >= MONSTER_ROW_HEIGHT_MIN_PX and rounded <= MONSTER_ROW_HEIGHT_MAX_PX then
-            self._preferredRowHeightPx = rounded
-            self._preferredRowHeightMeasured = true
-            return rounded
-        end
-    end
-
-    return measured
+function TaskBoardController:resetPreferredData()
+    cachedSlots = {}
+    cachedRaceIds = {}
+    self.allAvailableMonsters = {}
+    self.searchText = ''
+    self.selectedRaceId = 0
 end
 
-function TaskBoardController:resetPreferredMonsterScroll()
-    local scrollWidget = self:getPreferredMonsterScrollWidget()
-    if not scrollWidget or not scrollWidget.verticalScrollBar then
-        self:ensurePreferredMonsterScrollBound()
-        scrollWidget = self:getPreferredMonsterScrollWidget()
-    end
-
-    if scrollWidget and scrollWidget.verticalScrollBar then
-        self._preferredApplyingScrollSnap = true
-        scrollWidget.verticalScrollBar:setValue(0)
-        self._preferredApplyingScrollSnap = false
-    elseif scrollWidget then
-        scrollWidget:setVirtualOffset({
-            x = 0,
-            y = 0
-        })
-    end
-
-    self:refreshMonsterViewport(0)
-end
-
-function TaskBoardController:refreshMonsterViewport(scrollValue)
-    if self._preferredViewportRefreshing then
-        return
-    end
-    self._preferredViewportRefreshing = true
-
-    local list = self.allAvailableMonsters or {}
-    local total = #list
-    local viewportHeight = 400
-
-    local scrollWidget = self:getPreferredMonsterScrollWidget()
-    local rowHeight = self:getPreferredMonsterRowHeight(scrollWidget)
-    if scrollWidget and scrollWidget.getPaddingRect then
-        local paddingRect = scrollWidget:getPaddingRect()
-        if paddingRect and paddingRect.height and paddingRect.height > 0 then
-            viewportHeight = paddingRect.height
-        end
-    end
-
-    if total == 0 then
-        local visible = self.visibleMonsters or {}
-        table.clear(visible)
-        self.visibleMonsters = visible
-        self.availableMonsters = self.visibleMonsters
-        self.monsterTopSpacerPxA, self.monsterTopSpacerPxB, self.monsterTopSpacerPxC = 0, 0, 0
-        self.monsterBottomSpacerPxA, self.monsterBottomSpacerPxB, self.monsterBottomSpacerPxC = 0, 0, 0
-        self._preferredViewportStart = 0
-        self._preferredViewportEnd = 0
-        self._preferredViewportRowHeight = rowHeight
-        self:updatePreferredMonsterScrollRange(0, viewportHeight, rowHeight)
-        self._preferredViewportRefreshing = false
-        return
-    end
-
-    local y = tonumber(scrollValue) or 0
-    local maxScroll, visibleRows = self:updatePreferredMonsterScrollRange(total, viewportHeight, rowHeight)
-    y = math.max(0, math.min(y, maxScroll))
-
-    local snappedY = math.min(math.floor(y / rowHeight) * rowHeight, maxScroll)
-
-    if scrollWidget and scrollWidget.verticalScrollBar and not self._preferredApplyingScrollSnap then
-        local currentY = scrollWidget.verticalScrollBar:getValue()
-        if currentY ~= snappedY then
-            self._preferredApplyingScrollSnap = true
-            scrollWidget.verticalScrollBar:setValue(snappedY)
-            self._preferredApplyingScrollSnap = false
-            y = snappedY
-        else
-            y = currentY
-        end
-    end
-
-    local firstVisibleIndex = math.min(math.floor(y / rowHeight) + 1, math.max(1, total - visibleRows + 1))
-    local startIndex = math.max(1, firstVisibleIndex - MONSTER_OVERSCAN_ROWS)
-    local endIndex = math.min(total, firstVisibleIndex + visibleRows + MONSTER_OVERSCAN_ROWS - 1)
-
-    if self._preferredViewportStart == startIndex and self._preferredViewportEnd == endIndex and
-        self._preferredViewportRowHeight == rowHeight then
-        self._preferredViewportRefreshing = false
-        return
-    end
-
-    local visible = self.visibleMonsters or {}
-    table.clear(visible)
-    for i = startIndex, endIndex do
-        visible[#visible + 1] = list[i]
-    end
-
-    self.visibleMonsters = visible
-    self.availableMonsters = visible
-    self.monsterTopSpacerPxA, self.monsterTopSpacerPxB, self.monsterTopSpacerPxC =
-        splitSpacerPx((startIndex - 1) * rowHeight)
-    self.monsterBottomSpacerPxA, self.monsterBottomSpacerPxB, self.monsterBottomSpacerPxC = splitSpacerPx((total -
-                                                                                                              endIndex) *
-                                                                                                              rowHeight)
-    self._preferredViewportStart = startIndex
-    self._preferredViewportEnd = endIndex
-    self._preferredViewportRowHeight = rowHeight
-    self._preferredViewportRefreshing = false
-end
+--  Creature list
 
 function TaskBoardController:rebuildAvailableMonsters()
-    local usedIds = {}
-    for _, slotData in ipairs(cachedRawSlots) do
-        local prefId = tonumber(slotData.preferred) or 0
-        local unwId = tonumber(slotData.unwanted) or 0
-        if prefId > 0 then
-            usedIds[prefId] = true
-        end
-        if unwId > 0 then
-            usedIds[unwId] = true
-        end
+    if not getBox(self) then
+        return
     end
 
-    local filter = (self.searchText or ""):lower()
+    local used = {}
+    for _, slot in ipairs(cachedSlots) do
+        used[tonumber(slot.preferred) or 0] = true
+        used[tonumber(slot.unwanted) or 0] = true
+    end
 
-    local sorted = {}
-    for _, raceId in ipairs(cachedAllRaceIds) do
-        if not usedIds[raceId] then
-            local rd = g_things.getRaceData(raceId)
-            local name = rd and rd.name or 'Unknown'
-            name = name:capitalize()
+    local filter = (self.searchText or ''):lower()
+    local monsters = {}
+    for _, raceId in ipairs(cachedRaceIds) do
+        if not used[raceId] then
+            local name, outfit = getRace(raceId)
             if filter == '' or name:lower():find(filter, 1, true) then
-                table.insert(sorted, {
-                    raceId = raceId,
-                    name = name,
-                    outfit = rd and rd.outfit or nil
-                })
+                table.insert(monsters, { raceId = raceId, name = name, outfit = outfit })
             end
         end
     end
-
-    table.sort(sorted, function(a, b)
+    table.sort(monsters, function(a, b)
         return a.name < b.name
     end)
+    self.allAvailableMonsters = monsters
 
-    self.allAvailableMonsters = sorted
-    self._preferredViewportStart = 0
-    self._preferredViewportEnd = 0
-    self._preferredViewportRowHeight = 0
-    self._preferredRowHeightMeasured = false
-    self._preferredRowHeightPx = MONSTER_ROW_HEIGHT_PX
-    self:ensurePreferredMonsterScrollBound()
-    self:resetPreferredMonsterScroll()
+    -- A creature that left the list can no longer be assigned
+    local stillListed = false
+    for _, monster in ipairs(monsters) do
+        stillListed = stillListed or monster.raceId == self.selectedRaceId
+    end
+    if not stillListed then
+        self.selectedRaceId = 0
+    end
+
+    local scrollBar = getBox(self).list.area.scrollBar
+    scrollBar:setMinimum(0)
+    scrollBar:setMaximum(math.max(0, #monsters * ROW_HEIGHT - LIST_HEIGHT))
+    self:renderMonsterRows()
 end
 
--- HTML event handlers
-function TaskBoardController:filterMonsters(text)
-    self.searchText = text or ""
-    self:rebuildAvailableMonsters()
+function TaskBoardController:renderMonsterRows()
+    local box = getBox(self)
+    if not box then
+        return
+    end
+
+    local rows = box.list.area.rows
+    local needed = math.ceil(LIST_HEIGHT / ROW_HEIGHT) + 1
+    while rows:getChildCount() < needed do
+        local row = g_ui.createWidget('TaskBoardMonsterRow', rows)
+        row:addAnchor(AnchorTop, 'parent', AnchorTop)
+        row:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        row.onClick = function(widget)
+            self:selectMonster(widget.raceId)
+        end
+    end
+
+    local offset = box.list.area.scrollBar:getValue()
+    local first = math.floor(offset / ROW_HEIGHT)
+    for index, row in ipairs(rows:getChildren()) do
+        local position = first + index
+        local monster = self.allAvailableMonsters[position]
+        row:setVisible(monster ~= nil)
+        if monster then
+            row.raceId = monster.raceId
+            row:setMarginTop((position - 1) * ROW_HEIGHT - offset)
+            row.name:setText(monster.name)
+            row.creature:setVisible(monster.outfit ~= nil)
+            if monster.outfit then
+                -- The list stays still; only the chosen creatures walk
+                row.creature:setOutfit(monster.outfit)
+                fitCreature(row.creature)
+            end
+            local selected = monster.raceId == self.selectedRaceId
+            row:setBackgroundColor(selected and ROW_SELECTED or ROW_COLORS[(position - 1) % 2 + 1])
+        end
+    end
 end
 
 function TaskBoardController:selectMonster(raceId)
     self.selectedRaceId = tonumber(raceId) or 0
+    self:renderMonsterRows()
     self:rebuildPreferredSlots()
 end
 
-function TaskBoardController:isRaceAssigned(raceId, targetSlotNum, targetField)
-    local targetRaceId = tonumber(raceId) or 0
-    local targetSlot = tonumber(targetSlotNum) or 0
-    if targetRaceId == 0 then
-        return false
-    end
+--  Slots
 
-    for index, slotData in ipairs(cachedRawSlots) do
-        local slotNum = tonumber(slotData.slot) or index
-        local preferredId = tonumber(slotData.preferred) or 0
-        local unwantedId = tonumber(slotData.unwanted) or 0
-
-        if preferredId == targetRaceId and not (slotNum == targetSlot and targetField == 'preferred') then
-            return true
-        end
-
-        if unwantedId == targetRaceId and not (slotNum == targetSlot and targetField == 'unwanted') then
-            return true
+local function getSlotData(slotNum)
+    for index, slot in ipairs(cachedSlots) do
+        if (tonumber(slot.slot) or index) == slotNum then
+            return slot
         end
     end
-
-    return false
+    return nil
 end
 
-function TaskBoardController:onPreferredSlotAction(slotNum, action, cost)
-    if action == 'assignPreferred' then
-        self:assignPreferred(slotNum)
-    elseif action == 'assignUnwanted' then
-        self:assignUnwanted(slotNum)
-    elseif action == 'clearPreferred' then
-        self:clearPreferred(slotNum, cost)
-    elseif action == 'clearUnwanted' then
-        self:clearUnwanted(slotNum, cost)
+local function isUnlocked(slotNum)
+    local data = getSlotData(slotNum)
+    return slotNum == 1 or (data ~= nil and tonumber(data.locked) ~= 1)
+end
+
+local function drawChoice(self, widgets, slotNum, raceId, isPreferred, balance)
+    local preview, button, price = widgets.preview, widgets.button, widgets.price
+    local assigned = raceId > 0
+
+    preview.creature:setVisible(false)
+    preview:setTooltip('')
+    if assigned then
+        local name, outfit = getRace(raceId)
+        preview:setTooltip(name)
+        if outfit then
+            self:animateCreature(preview.creature, outfit)
+            preview.creature:setVisible(true)
+        end
+    end
+
+    price:setVisible(assigned)
+    price.value:setText(PREFERRED_CLEAR_COST)
+    button:setMarginTop(assigned and 5 or 20)
+    if assigned then
+        button:setText(tr('Clear'))
+        button:setEnabled(balance >= PREFERRED_CLEAR_COST)
+        button.onClick = function()
+            self:clearPreference(slotNum, isPreferred)
+        end
+    else
+        button:setText(tr('Assign'))
+        button:setEnabled((self.selectedRaceId or 0) > 0)
+        button.onClick = function()
+            self:assignPreference(slotNum, isPreferred)
+        end
     end
 end
 
-function TaskBoardController:assignPreferred(slotNum)
-    if self.selectedRaceId == 0 then
-        return
-    end
-    local parsedSlot = tonumber(slotNum) or 0
-    if parsedSlot == 0 then
-        return
-    end
-    if self:isRaceAssigned(self.selectedRaceId, parsedSlot, 'preferred') then
+function TaskBoardController:rebuildPreferredSlots()
+    local box = getBox(self)
+    if not box then
         return
     end
 
-    g_game.bountyPreferredAction(BOUNTY_PREF_ACTION_SET_PREFERRED, parsedSlot, self.selectedRaceId)
-    updateCachedSlot(parsedSlot, 'preferred', self.selectedRaceId)
+    local area = box.slots.area
+    area:destroyChildren()
+    local balance = self:getBalance(ResourceTypes.BOUNTY_POINTS)
+    local firstLocked = nil
+
+    for slotNum = 1, PREFERRED_SLOTS do
+        local unlocked = isUnlocked(slotNum)
+        local widget = g_ui.createWidget(unlocked and 'TaskBoardPreferredSlot' or 'TaskBoardLockedSlot', area)
+        widget:addAnchor(AnchorTop, 'parent', AnchorTop)
+        widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        widget:setMarginLeft(SLOT_X)
+        widget:setMarginTop(slotNum == 1 and MAIN_SLOT_Y or EXTRA_SLOT_Y + (slotNum - 2) * EXTRA_SLOT_STEP)
+
+        if unlocked then
+            local data = getSlotData(slotNum) or {}
+            for _, price in ipairs({ widget.preferredPrice, widget.unwantedPrice }) do
+                price.icon:setSize({ width = 9, height = 9 })
+                price.icon:setImageSource(IMAGES .. 'icon-currency-bountypoints')
+            end
+            drawChoice(self, {
+                preview = widget.preferred,
+                button = widget.preferredButton,
+                price = widget.preferredPrice
+            }, slotNum, tonumber(data.preferred) or 0, true, balance)
+            drawChoice(self, {
+                preview = widget.unwanted,
+                button = widget.unwantedButton,
+                price = widget.unwantedPrice
+            }, slotNum, tonumber(data.unwanted) or 0, false, balance)
+        else
+            firstLocked = firstLocked or slotNum
+            local cost = PREFERRED_UNLOCK_COST[slotNum] or 0
+            widget.price.icon:setSize({ width = 9, height = 9 })
+            widget.price.icon:setImageSource(IMAGES .. 'icon-currency-bountypoints')
+            widget.price.value:setText(cost)
+            -- The server always unlocks the next slot in order
+            widget.unlock:setEnabled(slotNum == firstLocked and balance >= cost)
+            widget.unlock.onClick = function()
+                self:buyPreferredSlot(slotNum, cost)
+            end
+        end
+    end
+end
+
+--  Actions
+-- The server counts the slots from 0. The screen changes when it answers.
+
+function TaskBoardController:assignPreference(slotNum, isPreferred)
+    local raceId = self.selectedRaceId or 0
+    if raceId == 0 then
+        return
+    end
+    local action = isPreferred and BOUNTY_PREF_ACTION_SET_PREFERRED or BOUNTY_PREF_ACTION_SET_UNWANTED
     self.selectedRaceId = 0
+    g_game.bountyPreferredAction(action, slotNum - 1, raceId)
+    self:renderMonsterRows()
     self:rebuildPreferredSlots()
-    self:rebuildAvailableMonsters()
 end
 
-function TaskBoardController:assignUnwanted(slotNum)
-    if self.selectedRaceId == 0 then
-        return
-    end
-    local parsedSlot = tonumber(slotNum) or 0
-    if parsedSlot == 0 then
-        return
-    end
-    if self:isRaceAssigned(self.selectedRaceId, parsedSlot, 'unwanted') then
-        return
-    end
-
-    g_game.bountyPreferredAction(BOUNTY_PREF_ACTION_SET_UNWANTED, parsedSlot, self.selectedRaceId)
-    updateCachedSlot(parsedSlot, 'unwanted', self.selectedRaceId)
-    self.selectedRaceId = 0
-    self:rebuildPreferredSlots()
-    self:rebuildAvailableMonsters()
-end
-
-function TaskBoardController:clearPreferred(slotNum, cost)
-    local parsedSlot = tonumber(slotNum) or 0
-    if parsedSlot == 0 then
-        return
-    end
-    local parsedCost = tonumber(cost) or getPreferredActionCost()
-
-    local msgBox
-    local function yes()
-        if msgBox then
-            msgBox:destroy();
-            msgBox = nil
-        end
-        g_game.bountyPreferredAction(BOUNTY_PREF_ACTION_REMOVE_PREFERRED, parsedSlot, 0)
-        updateCachedSlot(parsedSlot, 'preferred', 0)
-        self:rebuildPreferredSlots()
-        self:rebuildAvailableMonsters()
-    end
-    local function cancel()
-        if msgBox then
-            msgBox:destroy();
-            msgBox = nil
-        end
-    end
-    msgBox = displayGeneralBox(tr('Clear Preferred'),
-        tr('Remove preferred monster? This costs %d Bounty Task Points.', parsedCost), {{
-            text = tr('Yes'),
-            callback = yes
-        }, {
-            text = tr('Cancel'),
-            callback = cancel
-        }}, yes, cancel)
-end
-
-function TaskBoardController:clearUnwanted(slotNum, cost)
-    local parsedSlot = tonumber(slotNum) or 0
-    if parsedSlot == 0 then
-        return
-    end
-    local parsedCost = tonumber(cost) or getPreferredActionCost()
-
-    local msgBox
-    local function yes()
-        if msgBox then
-            msgBox:destroy();
-            msgBox = nil
-        end
-        g_game.bountyPreferredAction(BOUNTY_PREF_ACTION_REMOVE_UNWANTED, parsedSlot, 0)
-        updateCachedSlot(parsedSlot, 'unwanted', 0)
-        self:rebuildPreferredSlots()
-        self:rebuildAvailableMonsters()
-    end
-    local function cancel()
-        if msgBox then
-            msgBox:destroy();
-            msgBox = nil
-        end
-    end
-    msgBox = displayGeneralBox(tr('Clear Unwanted'),
-        tr('Remove unwanted monster? This costs %d Bounty Task Points.', parsedCost), {{
-            text = tr('Yes'),
-            callback = yes
-        }, {
-            text = tr('Cancel'),
-            callback = cancel
-        }}, yes, cancel)
+function TaskBoardController:clearPreference(slotNum, isPreferred)
+    local action = isPreferred and BOUNTY_PREF_ACTION_REMOVE_PREFERRED or BOUNTY_PREF_ACTION_REMOVE_UNWANTED
+    local title = isPreferred and tr('Clear Preferred') or tr('Clear Unwanted')
+    local message = isPreferred and tr('Remove preferred monster? This costs %d Bounty Task Points.', PREFERRED_CLEAR_COST) or
+                        tr('Remove unwanted monster? This costs %d Bounty Task Points.', PREFERRED_CLEAR_COST)
+    self:confirm(title, message, function()
+        g_game.bountyPreferredAction(action, slotNum - 1, 0)
+    end)
 end
 
 function TaskBoardController:buyPreferredSlot(slotNum, price)
-    local parsedSlot = tonumber(slotNum) or 0
-    if parsedSlot == 0 then
-        return
-    end
-    local parsedPrice = tonumber(price) or getPreferredUnlockPrice(parsedSlot, 0)
-
-    local msgBox
-    local function yes()
-        if msgBox then
-            msgBox:destroy();
-            msgBox = nil
-        end
-        g_game.bountyPreferredAction(BOUNTY_PREF_ACTION_BUY_SLOT, parsedSlot, 0)
-    end
-    local function cancel()
-        if msgBox then
-            msgBox:destroy();
-            msgBox = nil
-        end
-    end
-    msgBox = displayGeneralBox(tr('Unlock Slot'),
-        tr('Unlock this preferred slot for %d Bounty Task Points?', parsedPrice), {{
-            text = tr('Yes'),
-            callback = yes
-        }, {
-            text = tr('Cancel'),
-            callback = cancel
-        }}, yes, cancel)
+    self:confirm(tr('Unlock Slot'), tr('Unlock this preferred slot for %d Bounty Task Points?', price), function()
+        g_game.bountyPreferredAction(BOUNTY_PREF_ACTION_BUY_SLOT, slotNum - 1, 0)
+    end)
 end

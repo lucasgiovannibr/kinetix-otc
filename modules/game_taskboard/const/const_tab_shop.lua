@@ -24,10 +24,11 @@ SHOP_BONUS_DEFAULTS = {
     }
 }
 
--- Purchase result codes from server
-SHOP_ERR_NOT_FOUND    = 1
-SHOP_ERR_ALREADY_BOUGHT = 2
-SHOP_ERR_NO_POINTS    = 3
-SHOP_ERR_NEED_BASE    = 4
-SHOP_ERR_STORE_INBOX  = 5
+-- Offer states sent with the shop list
+SHOP_STATUS_AVAILABLE         = 0
+SHOP_STATUS_NOT_AVAILABLE     = 1
+SHOP_STATUS_NOT_ENOUGH_POINTS = 2
+SHOP_STATUS_REQUIRES_OUTFIT   = 3
+SHOP_STATUS_BOUGHT            = 4
+
 -- LuaFormatter on

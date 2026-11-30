@@ -4572,44 +4572,26 @@ namespace
 
     using TaskBoardRaceIdSet = std::unordered_set<uint16_t>;
 
-    uint8_t getTaskBoardTalismanMaxLevel(const uint8_t pathIndex)
-    {
-        switch (pathIndex) {
-            case 0:
-            case 1:
-            case 2:
-                return 166;
-            case 3:
-                return 180;
-            default:
-                return 166;
-        }
-    }
+    constexpr uint16_t TASK_BOARD_TALISMAN_MAX_LEVEL = 355;
 
-    uint16_t getTaskBoardTalismanBonusHundredths(const uint8_t level, const uint8_t pathIndex)
+    // Bonus applied at a talisman level, in hundredths of percent. Same steps as the server
+    // (taskboard/rules.lua): fast up to level 15, slower up to 55, then slowest.
+    // Level 0 is the starting value shown by the official client (2.5% / 5%).
+    uint16_t getTaskBoardTalismanBonusHundredths(const uint16_t level, const uint8_t pathIndex)
     {
-        if (level == 0) {
-            return 0;
-        }
+        // The fourth path (extra bestiary progress) has its own steps
+        const bool bestiary = pathIndex == 3;
+        const uint32_t clamped = std::min<uint32_t>(level, TASK_BOARD_TALISMAN_MAX_LEVEL);
+        const uint32_t first = std::min<uint32_t>(clamped, 15U);
+        const uint32_t second = clamped > 15U ? std::min<uint32_t>(clamped - 15U, 40U) : 0U;
+        const uint32_t third = clamped > 55U ? clamped - 55U : 0U;
 
-        switch (pathIndex) {
-            case 0:
-            case 1:
-            case 2: {
-                if (level <= 26) {
-                    return static_cast<uint16_t>(250 + (static_cast<uint32_t>(level) - 1U) * 50U);
-                }
-                return static_cast<uint16_t>(std::min<uint32_t>(1500U + (static_cast<uint32_t>(level) - 26U) * 25U, 5000U));
-            }
-            case 3: {
-                if (level <= 20) {
-                    return static_cast<uint16_t>(static_cast<uint32_t>(level) * 100U);
-                }
-                return static_cast<uint16_t>(std::min<uint32_t>(2000U + (static_cast<uint32_t>(level) - 20U) * 50U, 10000U));
-            }
-            default:
-                return 0;
-        }
+        const uint32_t base = bestiary ? 500U : 250U;
+        const uint32_t firstStep = bestiary ? 100U : 50U;
+        const uint32_t secondStep = bestiary ? 50U : 25U;
+        const uint32_t thirdStep = bestiary ? 20U : 10U;
+
+        return static_cast<uint16_t>(base + first * firstStep + second * secondStep + third * thirdStep);
     }
 
     uint8_t getRemainingDaysUntil(const uint32_t unixTimestamp)
@@ -4822,7 +4804,8 @@ namespace
             { "itemId", std::to_string(item.itemId) },
             { "maxPurchases", std::to_string(item.maxPurchases) },
             { "currentPurchases", std::to_string(item.currentPurchases) },
-            { "nextCost", std::to_string(item.nextCost) }
+            { "nextCost", std::to_string(item.nextCost) },
+            { "status", std::to_string(item.status) }
         };
     }
 
@@ -4881,17 +4864,15 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
     talismans.reserve(TASK_BOARD_TALISMAN_PATHS);
     for (uint8_t i = 0; std::cmp_less(i, TASK_BOARD_TALISMAN_PATHS); ++i) {
         TaskBoardTalismanData talisman;
-        const uint8_t currentLevel = msg->getU8();
-        msg->getU8(); // multiplier2 is unused on server
+        const uint16_t currentLevel = msg->getU16();
         talisman.isActiveUpgrade = msg->getU8();
         talisman.upgradeCost = msg->getU16();
         talisman.currentValue = getTaskBoardTalismanBonusHundredths(currentLevel, i);
 
-        const uint8_t maxLevel = getTaskBoardTalismanMaxLevel(i);
-        if (currentLevel >= maxLevel || talisman.upgradeCost == 0) {
+        if (currentLevel >= TASK_BOARD_TALISMAN_MAX_LEVEL || talisman.upgradeCost == 0) {
             talisman.nextValue = 0;
         } else {
-            talisman.nextValue = getTaskBoardTalismanBonusHundredths(static_cast<uint8_t>(currentLevel + 1), i);
+            talisman.nextValue = getTaskBoardTalismanBonusHundredths(static_cast<uint16_t>(currentLevel + 1), i);
         }
         talismans.emplace_back(talisman);
     }
@@ -5032,6 +5013,7 @@ void ProtocolGame::parseTaskBoardShopData(const InputMessagePtr& msg)
             item.nextCost = msg->getU32();
             const uint8_t status = msg->getU8();
 
+            item.status = status;
             item.price = item.nextCost;
             item.currentPurchases = purchasedDisplayValue > 0 ? purchasedDisplayValue - 1 : 0;
             item.bought = (status == Otc::TASK_BOARD_SHOP_STATUS_BOUGHT || item.nextCost == 0) ? 1 : 0;
@@ -5062,6 +5044,7 @@ void ProtocolGame::parseTaskBoardShopData(const InputMessagePtr& msg)
                 item.itemId = looktypeOrItemId;
             }
 
+            item.status = status;
             item.bought = status == Otc::TASK_BOARD_SHOP_STATUS_BOUGHT ? 1 : 0;
         }
 

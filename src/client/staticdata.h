@@ -177,6 +177,7 @@ struct TaskBoardShopItemData
     uint16_t maxPurchases{ 0 };
     uint16_t currentPurchases{ 0 };
     uint32_t nextCost{ 0 };
+    uint8_t status{ 0 }; // Otc::TaskBoardShopStatus_t
 };
 
 struct TaskBoardSoulsealEntryData

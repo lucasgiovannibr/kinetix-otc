@@ -33,7 +33,9 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
 
 1. Escrever o `.ps1` e o módulo na pasta de rascunho da sessão (não há script versionado no repositório).
 2. Simular os dados mínimos que a tela precisa.
-3. Incluir passos para cada estado: vazio, com dados, selecionado, desativado, erro.
+3. Incluir passos para cada estado: vazio, com dados, selecionado, desativado, erro. Capturar em inglês e em
+   português: chamar `modules.client_locales.setLocale('en')` ou `('pt')` **antes** de criar a janela (o `tr()`
+   é avaliado na criação). O `config.otml` é restaurado no fim.
 4. Registrar medidas (`getRect`, `getTextSize`, `isEnabled`, `isChecked`, cores).
 5. Rodar, ler `WTEST` e erros do log.
 6. Recortar a janela na captura (janela centralizada em 1920x1009) e comparar com o print,

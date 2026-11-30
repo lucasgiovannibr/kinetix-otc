@@ -97,6 +97,22 @@ local skillNames = {
 }
 
 local infoPopUp = {
+    [eventCategory.CLIENT_EVENT_TYPE_BOUNTY_TASK] = {
+        --type(int), raceId(int)
+        {
+            title = "Bounty Task Completed",
+            description = "Claim your reward for '%s'",
+            img = "/game_notifications/assets/images/nodo/icon-infobanner-unlock"
+        }
+    },
+    [eventCategory.CLIENT_EVENT_TYPE_WEEKLY_TASK] = {
+        --type(int), raceId(int)
+        {
+            title = "Weekly Task Completed",
+            description = "You have finished hunting '%s'",
+            img = "/game_notifications/assets/images/nodo/icon-infobanner-weeklytask"
+        }
+    },
     [eventCategory.CLIENT_EVENT_TYPE_COSMETIC] = {
         --type(int), lookType(int), skinName(string), skinType(int)
         {
@@ -291,6 +307,16 @@ function notificationsController:onClientEvent(eventCat, ...)
         local progressLevel = args[2]
         description = type(description) == 'string' and description:format(progressLevel) or description
         if popupTemplate.hasRaceId then
+            extraData.raceId = raceId
+        end
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_BOUNTY_TASK or eventCat == eventCategory.CLIENT_EVENT_TYPE_WEEKLY_TASK then
+        local raceId = args[1]
+        local race = g_things.getRaceData(raceId)
+        local name = race and race.name ~= '' and race.name:capitalizeWords() or tr('Unknown')
+        title = tr(title)
+        description = tr(description, name)
+        if eventCat == eventCategory.CLIENT_EVENT_TYPE_BOUNTY_TASK then
             extraData.raceId = raceId
         end
 

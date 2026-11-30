@@ -1968,25 +1968,22 @@ void Game::bountyPreferredAction(const uint8_t actionType, const uint16_t slot, 
                 m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_PREFERRED_UNLOCK, slot);
             }
             break;
+        // The slots of these four are counted from 0: the main slot is 0
         case Otc::PREFERRED_ACTION_SET_PREFERRED:
-            if (std::cmp_not_equal(slot, 0) && std::cmp_not_equal(raceId, 0)) {
+            if (std::cmp_not_equal(raceId, 0)) {
                 m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_PREFERRED_ASSIGN, slot, raceId);
             }
             break;
         case Otc::PREFERRED_ACTION_SET_UNWANTED:
-            if (std::cmp_not_equal(slot, 0) && std::cmp_not_equal(raceId, 0)) {
+            if (std::cmp_not_equal(raceId, 0)) {
                 m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_UNWANTED_ASSIGN, slot, raceId);
             }
             break;
         case Otc::PREFERRED_ACTION_REMOVE_PREFERRED:
-            if (std::cmp_not_equal(slot, 0)) {
-                m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_PREFERRED_CLEAR, slot);
-            }
+            m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_PREFERRED_CLEAR, slot);
             break;
         case Otc::PREFERRED_ACTION_REMOVE_UNWANTED:
-            if (std::cmp_not_equal(slot, 0)) {
-                m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_UNWANTED_CLEAR, slot);
-            }
+            m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_UNWANTED_CLEAR, slot);
             break;
         default:
             g_logger.warning("Unknown bounty preferred action type {}", static_cast<int>(actionType));

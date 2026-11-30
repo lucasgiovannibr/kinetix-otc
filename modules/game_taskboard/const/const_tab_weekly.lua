@@ -5,29 +5,19 @@ WEEKLY_ACTION_REFRESH_DATA = 2
 
 MAX_WEEKLY_TRACKER_SLOTS = 9
 
--- Progress bar thresholds: completed tasks at each section boundary
-WEEKLY_THRESHOLDS = {0, 4, 8, 12, 16, 18}
-WEEKLY_SECTIONS = 5
+-- Reward multiplier reached at each number of completed tasks
+WEEKLY_THRESHOLDS = {0, 4, 8, 12, 16}
+WEEKLY_MULTIPLIERS = {1, 2, 3, 5, 8}
+WEEKLY_MAX_TASKS = 18
 
--- Difficulties available for the weekly task board. The server does not send
--- this table in the 15.21 protocol, so it lives client-side.
+-- Difficulties of the weekly task board. The server sends the highest one allowed;
+-- the levels only explain a locked button (they follow the Canary rules).
 WEEKLY_DIFFICULTIES = {
     { id = 1, name = "Beginner", minLevel = 8 },
     { id = 2, name = "Adept",    minLevel = 30 },
     { id = 3, name = "Expert",   minLevel = 150 },
-    { id = 4, name = "Master",   minLevel = 300 }
+    { id = 4, name = "Master",   minLevel = 400 }
 }
-
--- Points rewarded per completed kill task, indexed by difficulty id.
-WEEKLY_KILL_TASK_POINTS = {
-    [1] = 25,  -- Beginner
-    [2] = 50,  -- Adept
-    [3] = 100, -- Expert
-    [4] = 200  -- Master
-}
-
--- Points rewarded per completed delivery task (same across difficulties).
-WEEKLY_DELIVERY_TASK_POINTS = 75
 
 -- Default number of task slots (kill or delivery) per week.
 WEEKLY_DEFAULT_TASK_SLOTS = 6

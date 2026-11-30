@@ -39,7 +39,23 @@ Explicação das regras: `docs/guia/12-padroes-e-armadilhas.md`.
 - Preferência global em `g_settings`; dado por personagem em `characterdata/<id>/`
   (id de `g_game.getLocalPlayer()`).
 - Função nova do C++ é testada antes de chamar (`if widget.funcao then`).
-- Texto: seguir o módulo (`tr()` ou fixo em inglês). `data/locales/pt.lua` é cp1252.
+- Texto: **sempre em inglês e português**, na mesma tarefa (ver "Tradução"). Nada de texto fixo.
+
+## Tradução (obrigatória em tela nova ou refeita)
+
+- Decisão do usuário (2026-11-30): toda tela criada ou refeita sai com inglês e português.
+- O inglês é a própria chave: `tr('Select Task')`. O português entra em `data/locales/pt.lua`, que é
+  **cp1252** (não regravar em UTF-8), antes do fechamento da tabela `translation`.
+- No `.otui`: `!text: tr('...')`, `!tooltip: tr('...')`, `!placeholder: tr('...')`. No Lua: também as opções de
+  combo, tooltips, caixas de confirmação, avisos e nomes de tecla de atalho.
+- Constante com texto (tabela de títulos, ajuda longa) é traduzida na hora de desenhar: `tr(CONSTANTE)`.
+- Frase com valores é uma chave só, com `%s`/`%d` (`%%` para o sinal de porcentagem). Não montar por pedaços.
+- Chave já existente vale para o cliente todo: conferir antes de adicionar e não repetir.
+- O português é mais comprido: rótulo com folga ou `text-auto-resize`, ícone posicionado pela largura do texto
+  (`getTextSize().width`), e conferir botões estreitos.
+- Imagem com palavras: usar a oficial só em inglês; nos outros idiomas, ícone e texto.
+- Ficam em inglês: nomes de criaturas e itens (assets), textos enviados pelo servidor e nomes próprios de
+  sistemas e moedas (Soulseals, Hunting Task Points). Dizer isso na entrega.
 
 ## Checklist antes de entregar
 
@@ -50,6 +66,7 @@ Explicação das regras: `docs/guia/12-padroes-e-armadilhas.md`.
 - [ ] Estados: vazio, com dados, selecionado, desativado, recusa do servidor, sem resposta, conta free
 - [ ] Janela reaberta e personagem trocado não mostram dados do anterior
 - [ ] Executável anterior não quebra (se houve C++)
+- [ ] Todo texto passa por `tr()` e tem tradução em `data/locales/pt.lua`; nada cortado em português nem em inglês
 - [ ] Catálogo e pendências atualizados
 
 ## Exemplos reais

@@ -30,6 +30,8 @@ componentes e comparação lado a lado.
   no print (ver checklist).
 - Itens e sprites ampliados só em fator inteiro (2x, 3x) para continuarem nítidos.
 - Quando restar diferença de 1 a 3 px ou de fonte que não dá para eliminar, dizer qual é e onde.
+- Toda tela criada ou refeita já sai em inglês e português (regras em `otclient-modulo-janela`, "Tradução").
+  Os prints são do cliente em inglês: comparar em inglês e conferir o português à parte.
 - Ao mudar algo descrito no guia, atualizar `docs/guia/` na mesma tarefa.
 
 ## Checklist / fluxo de trabalho
@@ -48,7 +50,8 @@ componentes e comparação lado a lado.
    imagem lado a lado ampliada.
 9. Corrigir diferenças em rodadas curtas e recapturar até bater.
 10. Conferir todos os estados, os textos longos e as listas vazias.
-11. Atualizar o guia e informar diferenças que restaram.
+11. Adicionar o português em `data/locales/pt.lua` e capturar a tela também em português.
+12. Atualizar o guia e informar diferenças que restaram.
 
 ## Exemplos já resolvidos
 

@@ -1,0 +1,309 @@
+// Soulseals (Soulpit creature selection), measured on a screenshot of the official client:
+// window 358x412. The window pads its content by 4px (sides) and 17px (title).
+
+TaskBoardSoulsealRow < UIButton
+  size: 292 36
+  background-color: #414141
+  focusable: false
+
+  UICreature
+    id: creature
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 2
+    margin-left: 3
+    size: 32 32
+    phantom: true
+    creature-center: true
+
+  TaskBoardText
+    id: name
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 8
+    margin-left: 38
+    width: 155
+
+  // Animus Mastery already unlocked
+  TaskBoardIcon
+    id: done
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 11
+    margin-left: 180
+    size: 14 14
+    image-source: /game_cyclopedia/images/indicator_beast
+    visible: false
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-left: 196
+    width: 1
+    background-color: #707070
+    phantom: true
+
+  TaskBoardText
+    id: cost
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 7
+    margin-left: 197
+    width: 79
+    text-align: right
+
+  TaskBoardIcon
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 11
+    margin-left: 278
+    size: 9 9
+    image-source: /game_taskboard/assets/images/icon-currency-soulseals
+
+TaskBoardSoulsealWindow < NewMainWindow
+  !text: tr('Soulseals')
+  size: 358 412
+  visible: false
+
+  RaisedBox
+    id: content
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 12
+    margin-left: 12
+    size: 326 329
+
+    TextQtEdit
+      id: search
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 12
+      margin-left: 13
+      size: 120 20
+      !placeholder: tr('Type to search')
+      placeholder-color: #707070
+
+    UIButton
+      id: clear
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 12
+      margin-left: 133
+      size: 20 20
+      image-source: /images/ui/buttons/button-clear-20x20-up
+
+      $pressed:
+        image-source: /images/ui/buttons/button-clear-20x20-down
+
+    QtComboBox
+      id: category
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 12
+      margin-left: 164
+      width: 150
+
+    TaskBoardWell
+      id: list
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 41
+      margin-left: 10
+      size: 306 204
+
+      UIWidget
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 1
+        margin-left: 1
+        size: 292 15
+        background-color: #363636
+
+      UIWidget
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 16
+        margin-left: 1
+        size: 292 1
+        background-color: #707070
+
+      TaskBoardText
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 1
+        margin-left: 3
+        width: 100
+        !text: tr('Creatures')
+
+      UIWidget
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 1
+        margin-left: 197
+        size: 1 15
+        background-color: #707070
+
+      TaskBoardText
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 1
+        margin-left: 201
+        width: 90
+        !text: tr('Soulseals')
+
+      // Only the visible rows exist; they are moved as the list scrolls
+      UIWidget
+        id: rows
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 17
+        margin-left: 1
+        size: 292 186
+        clipping: true
+
+      TaskBoardCentered
+        id: empty
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 100
+        margin-left: 1
+        width: 292
+        visible: false
+
+      VerticalQtScrollBar
+        id: scrollBar
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        parent-scroll: false
+        step: 36
+
+    DarkField
+      id: preview
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 255
+      margin-left: 10
+      size: 64 64
+
+      UICreature
+        id: creature
+        anchors.centerIn: parent
+        size: 62 62
+        creature-size: 62
+        creature-center: true
+        phantom: true
+        visible: false
+
+    TaskBoardText
+      id: name
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 265
+      margin-left: 89
+      width: 225
+
+    TaskBoardButton
+      id: fight
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 288
+      margin-left: 89
+      size: 43 20
+      !text: tr('Fight')
+
+    TaskBoardPrice
+      id: cost
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 288
+      margin-left: 132
+      width: 52
+
+    TaskBoardHelp
+      id: help
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 292
+      margin-left: 189
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 351
+    margin-left: 12
+    width: 326
+
+  TaskBoardPrice
+    id: balance
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 363
+    margin-left: 12
+    width: 104
+
+  TaskBoardButton
+    id: close
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 363
+    margin-left: 295
+    size: 43 20
+    !text: tr('Close')
+
+// "Are you sure you want to fight ..." with the Soulseal icon after the price
+TaskBoardSoulsealConfirm < NewMainWindow
+  !text: tr('Confirm')
+  size: 375 96
+
+  TaskBoardText
+    id: question
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 10
+    margin-left: 12
+    text-auto-resize: true
+
+  TaskBoardIcon
+    id: icon
+    anchors.top: question.top
+    anchors.left: question.right
+    margin-top: 2
+    margin-left: 1
+    size: 9 9
+    image-source: /game_taskboard/assets/images/icon-currency-soulseals
+
+  TaskBoardText
+    id: mark
+    anchors.top: question.top
+    anchors.left: icon.right
+    margin-left: 1
+    text-auto-resize: true
+    text: ?
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 35
+    margin-left: 8
+    margin-right: 8
+
+  TaskBoardButton
+    id: ok
+    anchors.top: parent.top
+    anchors.right: cancel.left
+    margin-top: 46
+    margin-right: 4
+    size: 43 20
+    !text: tr('Ok')
+
+  TaskBoardButton
+    id: cancel
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 46
+    margin-right: 8
+    size: 43 20
+    !text: tr('Cancel')

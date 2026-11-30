@@ -8,7 +8,7 @@ TaskBoardController.TAB_SHOP   = 3
 -- widget button
 TaskBoardButton = nil
 
--- HTML-bound reactive state
+-- Window state (drawn by the render functions of each tab)
 -- Bounty tab
 TaskBoardController.activeTab             = 1
 TaskBoardController.bountyTasks           = {}
@@ -25,71 +25,23 @@ TaskBoardController.weeklyItems           = {}
 TaskBoardController.weeklyHdr             = {}
 TaskBoardController.weeklyDifficultyPending = false
 TaskBoardController.weeklyDifficulties    = {}
-TaskBoardController.diffModalVisible      = false
-TaskBoardController.weeklyRewardTokens    = 0
-TaskBoardController.weeklyRewardSeals     = 0
-TaskBoardController.weeklyRemainingDays   = 0
-TaskBoardController.weeklyXpText          = ""
-TaskBoardController.weeklyProgressPct     = 0
-TaskBoardController.weeklyProgressTooltip = ""
-TaskBoardController.weeklyRewardTokensTooltip = ""
-TaskBoardController.weeklyRewardSealsTooltip = ""
-TaskBoardController.weeklyShowExtraSlotUnlock = false
-TaskBoardController.weeklyDifficultySummaryVisible = false
-TaskBoardController.weeklyDifficultyKillSummary = ""
-TaskBoardController.weeklyDifficultyDeliverySummary = ""
-TaskBoardController.weeklyDifficultyPointsEarned = "0"
-TaskBoardController.weeklyDifficultySealsEarned = "0"
 
 -- Shop tab
 TaskBoardController.shopItems             = {}
-TaskBoardController.shopBalance           = 0
 
--- Soulseal modal
-TaskBoardController.soulsealEntries       = {}
-TaskBoardController.soulsealSearchText    = ""
-TaskBoardController.soulsealCategoryIndex = 1
-TaskBoardController.soulsealSelectedIndex = 0
-TaskBoardController.soulsealSelectedName  = "No creature selected"
-TaskBoardController.soulsealSelectedRaceId= 0
-TaskBoardController.soulsealSelectedOutfit= nil
-TaskBoardController.soulsealSelectedPoints= "0"
-TaskBoardController.soulsealSelectedDone  = false
-TaskBoardController.soulsealSelectedCanFight = false
-TaskBoardController.soulsealSelectedCategoryLabel = ""
-TaskBoardController.soulsealSelectedHint  = "Select a creature from the list."
-TaskBoardController.soulsealHasSelection  = false
-TaskBoardController.soulsealHasEntries    = false
-TaskBoardController.soulsealEmptyText     = "No Soulseal creatures available."
-TaskBoardController.soulsealTopSpacerPxA  = 0
-TaskBoardController.soulsealTopSpacerPxB  = 0
-TaskBoardController.soulsealTopSpacerPxC  = 0
-TaskBoardController.soulsealBottomSpacerPxA = 0
-TaskBoardController.soulsealBottomSpacerPxB = 0
-TaskBoardController.soulsealBottomSpacerPxC = 0
-
--- Info bar (always visible)
+-- Balances
 TaskBoardController.bountyPoints          = 0
 TaskBoardController.taskShopPoints        = 0
 TaskBoardController.soulpitPoints         = 0
 
--- Preferred modal state
-TaskBoardController.availableMonsters     = {}
+-- Preferred List state
 TaskBoardController.allAvailableMonsters  = {}
-TaskBoardController.visibleMonsters       = {}
-TaskBoardController.monsterTopSpacerPx    = 0
-TaskBoardController.monsterBottomSpacerPx = 0
-TaskBoardController.monsterTopSpacerPxA   = 0
-TaskBoardController.monsterTopSpacerPxB   = 0
-TaskBoardController.monsterTopSpacerPxC   = 0
-TaskBoardController.monsterBottomSpacerPxA = 0
-TaskBoardController.monsterBottomSpacerPxB = 0
-TaskBoardController.monsterBottomSpacerPxC = 0
-TaskBoardController.preferredSlots        = {}
 TaskBoardController.searchText            = ""
 TaskBoardController.selectedRaceId        = 0
-TaskBoardController.preferredModal        = nil
-TaskBoardController.soulsealModal         = nil
+
+-- Elite Bounty Tasks: not sent by the 15.25 protocol
+TaskBoardController.eliteActive           = false
+
 -- LuaFormatter on
 function TaskBoardController:resetSessionState()
     self.activeTab = self.TAB_BOUNTY
@@ -107,43 +59,13 @@ function TaskBoardController:resetSessionState()
     self.weeklyHdr = {}
     self.weeklyDifficultyPending = false
     self.weeklyDifficulties = {}
-    self.diffModalVisible = false
-    self.weeklyRewardTokens = 0
-    self.weeklyRewardSeals = 0
-    self.weeklyRemainingDays = 0
-    self.weeklyXpText = ""
-    self.weeklyProgressPct = 0
-    self.weeklyProgressTooltip = ""
-    self.weeklyRewardTokensTooltip = ""
-    self.weeklyRewardSealsTooltip = ""
-    self.weeklyShowExtraSlotUnlock = false
-    self.weeklyDifficultySummaryVisible = false
-    self.weeklyDifficultyKillSummary = ""
-    self.weeklyDifficultyDeliverySummary = ""
-    self.weeklyDifficultyPointsEarned = "0"
-    self.weeklyDifficultySealsEarned = "0"
 
     self.shopItems = {}
-    self.shopBalance = 0
 
-    self.availableMonsters = {}
-    self.allAvailableMonsters = {}
-    self.visibleMonsters = {}
-    self.monsterTopSpacerPx = 0
-    self.monsterBottomSpacerPx = 0
-    self.monsterTopSpacerPxA = 0
-    self.monsterTopSpacerPxB = 0
-    self.monsterTopSpacerPxC = 0
-    self.monsterBottomSpacerPxA = 0
-    self.monsterBottomSpacerPxB = 0
-    self.monsterBottomSpacerPxC = 0
-    self.preferredSlots = {}
-    self.searchText = ""
-    self.selectedRaceId = 0
+    self.eliteActive = false
+    self:resetPreferredData()
 
-    if self.resetSoulsealState then
-        self:resetSoulsealState(true)
-    end
+    self:resetSoulsealState(true)
 
     self.bountyPoints = 0
     self.taskShopPoints = 0
@@ -153,7 +75,20 @@ end
 --  Lifecycle
 
 function TaskBoardController:onInit()
+    g_ui.importStyle('template/taskboard')
+    g_ui.importStyle('template/soulseals')
     Tracker.Prey.connect()
+
+    -- Configurable in Options, no default key
+    Keybind.new("Windows", "Show/hide Task Board", "", "")
+    Keybind.bind("Windows", "Show/hide Task Board", { {
+        type = KEY_DOWN,
+        callback = function()
+            if g_game.isOnline() then
+                self:toggle()
+            end
+        end
+    } })
 end
 
 function TaskBoardController:onGameStart()
@@ -169,11 +104,8 @@ function TaskBoardController:onGameStart()
     self:registerEvents(g_game, {
         onResourcesBalanceChange = function(...) self:onResourceBalance(...) end,
         onTaskHuntingShopData    = function(...) self:onShopData(...) end,
-        onTaskHuntingShopResult  = function(...) self:onShopResult(...) end,
         onWeeklyTaskData         = function(...) self:onWeeklyServerData(...) end,
         onBountyTaskData         = function(...) self:onBountyServerData(...) end,
-        onBountyKillUpdate       = function(...) self:onBountyKillUpdate(...) end,
-        onWeeklyKillUpdate       = function(...) self:onWeeklyKillUpdate(...) end,
         onBountyPreferredData    = function(...) self:onPreferredServerData(...) end,
         onSoulsealsData          = function(...) self:onSoulsealsData(...) end,
     })
@@ -191,115 +123,174 @@ end
 
 function TaskBoardController:onGameEnd()
     self:hide()
-    if self.hideSoulseal then
-        self:hideSoulseal()
-    end
+    self:hideSoulseal()
+    self.pendingPurchase = nil
     self:resetSessionState()
     Tracker.reset()
 end
 
 function TaskBoardController:onTerminate()
+    Keybind.delete("Windows", "Show/hide Task Board")
     if TaskBoardButton then
         TaskBoardButton:destroy()
         TaskBoardButton = nil
     end
-    self:hidePreferred()
-    if self.hideSoulseal then
-        self:hideSoulseal()
-    end
-    if self.ui then
-        self:unloadHtml()
-    end
+    self:hideSoulseal()
+    self:closeConfirmation()
+    self:destroyWindow()
     self:terminateTracker()
 end
 
 --  Window management
 
+function TaskBoardController:createWindow()
+    local window = g_ui.createWidget('TaskBoardWindow', g_ui.getRootWidget())
+    window.tabBounty.icon:setImageSource('/game_taskboard/assets/images/icon-bountytasks')
+    window.tabWeekly.icon:setImageSource('/game_taskboard/assets/images/icon-weeklytasks')
+    window.tabShop.icon:setImageSource('/game_taskboard/assets/images/icon-huntingtaskshop')
+
+    window.bountyPoints.icon:setSize({ width = 9, height = 9 })
+    window.bountyPoints.icon:setImageSource('/game_taskboard/assets/images/icon-currency-bountypoints')
+    window.soulseals.icon:setSize({ width = 9, height = 9 })
+    window.soulseals.icon:setImageSource('/game_taskboard/assets/images/icon-currency-soulseals')
+    window.elitePoints.icon:setSize({ width = 12, height = 12 })
+    window.elitePoints.icon:setImageSource('/game_taskboard/assets/images/icon-currency-elite-bountypoints')
+    -- Elite Bounty Points are not part of the 15.25 protocol
+    window.elitePoints.value:setText('0')
+
+    -- The module is sandboxed: callbacks written in the .otui cannot see it
+    window.tabBounty.onClick = function()
+        self:selectTab(self.TAB_BOUNTY)
+    end
+    window.tabWeekly.onClick = function()
+        self:selectTab(self.TAB_WEEKLY)
+    end
+    window.tabShop.onClick = function()
+        self:selectTab(self.TAB_SHOP)
+    end
+    window.close.onClick = function()
+        self:hide()
+    end
+    window.onEscape = function()
+        self:onEscape()
+    end
+
+    self.ui = window
+    self:setupBountyPanel()
+    self:setupWeeklyPanel()
+    self:setupPreferred()
+    return window
+end
+
+function TaskBoardController:destroyWindow()
+    if self.ui then
+        self.ui:destroy()
+        self.ui = nil
+    end
+end
+
+function TaskBoardController:isShown()
+    return self.ui ~= nil and self.ui:isVisible()
+end
+
+function TaskBoardController:getPanel(name)
+    return self.ui and self.ui.content[name]
+end
+
 function TaskBoardController:show()
     if not self.ui then
-        self:loadHtml('template/html/main_taskboard.html')
+        self:createWindow()
     end
-    self:syncResourceBalances()
     self.ui:show()
     self.ui:raise()
     self.ui:focus()
-    -- TaskBoardButton.highlight:show()
     if TaskBoardButton then
         TaskBoardButton:setOn(true)
     end
-    local tabToShow = self.weeklyDifficultyPending and self.TAB_WEEKLY or self.activeTab
-    self:selectTab(tabToShow)
-    self:syncBountyDifficultySelect()
+    self:syncResourceBalances()
+    self:selectTab(self.activeTab)
+end
+
+function TaskBoardController:onEscape()
+    if self:isPreferredOpen() then
+        self:hidePreferred()
+    else
+        self:hide()
+    end
 end
 
 function TaskBoardController:hide()
-    self:hidePreferred()
+    self:closeConfirmation()
     self.shopItems = {}
-    if self.ui then
-        self:unloadHtml()
-    end
+    self:destroyWindow()
     if TaskBoardButton then
         TaskBoardButton:setOn(false)
     end
 end
 
 function TaskBoardController:toggle()
-    if self.ui and self.ui:isVisible() then
+    if self:isShown() then
         self:hide()
     else
         self:show()
     end
 end
 
---  Tab switching
+--  Confirmation boxes (one at a time)
 
-function TaskBoardController:selectTab(n)
-    if self.weeklyDifficultyPending and n ~= self.TAB_WEEKLY then
-        return
-    end
-    self.activeTab = n
-    local tabDaily = self:findWidget("#tabDaily")
-    local tabWeekly = self:findWidget("#tabWeekly")
-    local tabShop = self:findWidget("#tabShop")
-    if tabDaily then
-        tabDaily:setChecked(n == self.TAB_BOUNTY)
-    end
-    if tabWeekly then
-        tabWeekly:setChecked(n == self.TAB_WEEKLY)
-    end
-    if tabShop then
-        tabShop:setChecked(n == self.TAB_SHOP)
-    end
-    if n == self.TAB_BOUNTY and g_game.bountyTaskAction then
-        g_game.bountyTaskAction(BOUNTY_ACTION_REQUEST, 0)
-        self:syncBountyDifficultySelect()
-    elseif n == self.TAB_WEEKLY and g_game.weeklyTaskAction then
-        g_game.weeklyTaskAction(WEEKLY_ACTION_REFRESH_DATA, 0)
-        self:onWeeklyTabSelected()
-    elseif n == self.TAB_SHOP and g_game.taskHuntingShopRequest then
-        g_game.taskHuntingShopRequest()
+function TaskBoardController:closeConfirmation()
+    if self.confirmBox then
+        self.confirmBox:destroy()
+        self.confirmBox = nil
     end
 end
 
-function TaskBoardController:syncBountyDifficultySelect()
-    local combo = self:findWidget("#dailyDifficultySelect")
-    if not combo then
+function TaskBoardController:confirm(title, message, onYes, noText)
+    self:closeConfirmation()
+    local function yes()
+        self:closeConfirmation()
+        onYes()
+    end
+    local function no()
+        self:closeConfirmation()
+    end
+    self.confirmBox = displayGeneralBox(title, message, {
+        { text = tr('Yes'), callback = yes },
+        { text = noText or tr('Cancel'), callback = no }
+    }, yes, no)
+end
+
+--  Tab switching
+
+function TaskBoardController:selectTab(n)
+    self.activeTab = n
+    if not self.ui then
         return
     end
+    self:hidePreferred()
 
-    local optionText = ({
-        [1] = 'Beginner',
-        [2] = 'Adept',
-        [3] = 'Expert',
-        [4] = 'Master'
-    })[tonumber(self.bountyDifficulty) or 1]
+    self.ui.tabBounty:setOn(n == self.TAB_BOUNTY)
+    self.ui.tabWeekly:setOn(n == self.TAB_WEEKLY)
+    self.ui.tabShop:setOn(n == self.TAB_SHOP)
+    self.ui.content.bounty:setVisible(n == self.TAB_BOUNTY)
+    self.ui.content.weekly:setVisible(n == self.TAB_WEEKLY)
+    self.ui.content.shop:setVisible(n == self.TAB_SHOP)
 
-    if combo.setCurrentOptionByData then
-        combo:setCurrentOptionByData(tostring(self.bountyDifficulty), true)
-    end
-
-    if optionText and combo.setCurrentOption then
-        combo:setCurrentOption(optionText, true)
+    if n == self.TAB_BOUNTY then
+        self:renderBounty()
+        if g_game.bountyTaskAction then
+            g_game.bountyTaskAction(BOUNTY_ACTION_REQUEST, 0)
+        end
+    elseif n == self.TAB_WEEKLY then
+        self:renderWeekly()
+        if g_game.weeklyTaskAction then
+            g_game.weeklyTaskAction(WEEKLY_ACTION_REFRESH_DATA, 0)
+        end
+    elseif n == self.TAB_SHOP then
+        self:renderShop()
+        if g_game.taskHuntingShopRequest then
+            g_game.taskHuntingShopRequest()
+        end
     end
 end
 
@@ -309,49 +300,55 @@ function TaskBoardController:openTaskStore()
     end)
 end
 
-function TaskBoardController:syncResourceBalances()
+--  Balances
+
+function TaskBoardController:getBalance(resourceType)
     local player = g_game.getLocalPlayer()
-    if not player then
-        return
-    end
-
-    self.taskShopPoints = comma_value(tonumber(player:getResourceBalance(ResourceTypes.TASK_HUNTING)) or 0)
-    self.soulpitPoints = comma_value(tonumber(player:getResourceBalance(ResourceTypes.SOULSEALS)) or 0)
-    self.bountyPoints = comma_value(tonumber(player:getResourceBalance(ResourceTypes.BOUNTY_POINTS)) or 0)
-
-    local rerollBalance = tonumber(self.rerollPoints) or 0
-    self.rerollPoints = rerollBalance
-    self.claimDailyWarning = rerollBalance >= REROLL_TOKEN_CAP
-    self.claimDailyAvailable = self.claimDailyServerAvailable and rerollBalance < REROLL_TOKEN_CAP
-
-    if self.preferredModal then
-        self:rebuildPreferredSlots()
-    end
-
-    self:updateShopBalance(tonumber(player:getResourceBalance(ResourceTypes.TASK_HUNTING)) or 0)
+    return player and tonumber(player:getResourceBalance(resourceType)) or 0
 end
 
---  Resource balance handler
+function TaskBoardController:renderBalances()
+    self.taskShopPoints = comma_value(self:getBalance(ResourceTypes.TASK_HUNTING))
+    self.soulpitPoints = comma_value(self:getBalance(ResourceTypes.SOULSEALS))
+    self.bountyPoints = comma_value(self:getBalance(ResourceTypes.BOUNTY_POINTS))
 
-function TaskBoardController:onResourceBalance(balance, oldBalance, resourceType)
-    if not self.ui or not self.ui:isVisible() then
+    if not self.ui then
         return
     end
-    if resourceType == nil then
+    self.ui.taskPoints.value:setText(self.taskShopPoints)
+    self.ui.soulseals.value:setText(self.soulpitPoints)
+    self.ui.bountyPoints.value:setText(self.bountyPoints)
+end
+
+function TaskBoardController:syncResourceBalances()
+    self:renderBalances()
+    if self:isPreferredOpen() then
+        self:rebuildPreferredSlots()
+    end
+    if self.ui then
+        self:renderTalismans()
+        self:updateShopBalance()
+    end
+end
+
+function TaskBoardController:onResourceBalance(balance, oldBalance, resourceType)
+    -- The Soulseals window opens on its own, without the Task Board
+    if resourceType == ResourceTypes.SOULSEALS then
+        self:refreshSoulsealAffordability()
+    end
+    if not self:isShown() or resourceType == nil then
         return
     end
 
     if resourceType == ResourceTypes.TASK_HUNTING then
-        self.taskShopPoints = comma_value(balance)
-        self:updateShopBalance(balance)
+        self:renderBalances()
+        self:updateShopBalance()
     elseif resourceType == ResourceTypes.SOULSEALS then
-        self.soulpitPoints = comma_value(balance)
-        if self.refreshSoulsealAffordability then
-            self:refreshSoulsealAffordability()
-        end
+        self:renderBalances()
     elseif resourceType == ResourceTypes.BOUNTY_POINTS then
-        self.bountyPoints = comma_value(balance)
-        if self.preferredModal then
+        self:renderBalances()
+        self:renderTalismans()
+        if self:isPreferredOpen() then
             self:rebuildPreferredSlots()
         end
     end

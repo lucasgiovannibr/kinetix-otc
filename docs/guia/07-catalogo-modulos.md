@@ -90,6 +90,21 @@ A tabela `vips` de `viplist.lua` é a única fonte do que aparece: os eventos `o
 
 Cores do nome: verde online, vermelho offline, laranja pendente, roxo treinando (`VipState.Training = 3`) e branco por 1 segundo logo após entrar. Menus: o do botão do cabeçalho e o da área vazia são iguais; "Add new group" aparece enquanto o servidor informar vaga para mais grupos (regra oficial: 20 VIPs e só os 3 grupos padrão na conta free; 100 VIPs e mais 5 grupos próprios na premium); "Edit/Remove group", no menu do título de um grupo criado pelo jogador. "Report Name" só avisa que não está disponível (o Canary não trata o pacote `0xF2`). Janelas: `addvip.otui` (adicionar VIP, criar e renomear grupo) e `editvip.otui` (altura `299 + 15 x grupos`; 259 sem `GameVipGroups`). O cabeçalho não tem botão de trava, e uma trava salva antes é removida.
 
+### Task Board (`game_taskboard`)
+
+Janela de 1000x633 em OTUI (`template/taskboard.otui`, antes HTML), medida em prints do cliente oficial: abas Bounty Tasks, Weekly Tasks e Hunting Task Shop, saldos no rodapé e a Preferred List desenhada por cima do conteúdo. Cada aba tem um `render*` em `controller/` que redesenha a partir do estado; os pacotes só atualizam o estado. A janela Soulseals (`template/soulseals.otui`, 358x412) abre sozinha quando o servidor envia a lista da Soulpit, com confirmação própria (ícone dentro do texto). Imagens oficiais em `assets/images/`.
+
+- **Bounty**: três cards; com tarefa escolhida o servidor manda só ela, que aparece no meio. O reroll abandona a tarefa ativa (com aviso) e fica desligado quando ela está concluída. O escudo segue o marcador (1 prata, 2 ouro, 3 platina).
+- **Elite**: o desenho marcado existe (caveira nos cards, "Elite Bounty Points" e dust), mas o protocolo 15.25 não tem o campo: a caixa fica desligada e só `header.elite = 1` a marcaria. O saldo de Elite no rodapé é fixo em 0.
+- **Weekly**: barra proporcional a 18 tarefas; "Unlock permanently" ocupa a primeira linha sem tarefa (some com a expansão). A dificuldade liberada vem do servidor (`unlockedDifficulty`). Enquanto a escolha está pendente a aba fica vazia atrás do aviso; as outras abrem normalmente.
+- **Shop**: o estado de cada oferta vem do servidor (`status`) e bloqueia o Buy com o motivo no tooltip. O Canary recusa uma compra sem avisar: se os pontos não mudarem 500 ms depois da lista voltar, o cliente mostra o aviso. Outfits usam as cores do personagem.
+- **Talisman**: o percentual é calculado em C++ com os mesmos degraus do servidor (nível lido como U16, máximo 355). No nível 0 mostra 2.5% (5% no bestiário), como o oficial; o Canary não aplica bônus nesse nível.
+- **Preferred List**: os slots do servidor contam a partir de 0 (o principal é 0) e só o próximo bloqueado pode ser comprado. Atribuir é grátis, limpar custa 10. A lista mantém só as linhas visíveis. Exige o executável de 2026-11-30 para o slot principal.
+- A fonte de 13px entre linhas que não corta descendentes é `Verdana Bold-11px-13line`; rótulos de uma linha precisam de 15px de altura.
+- O módulo é `sandboxed`: `@onClick` e `@onEscape` escritos no `.otui` não enxergam o controller. Ligue os callbacks em Lua (`createWindow`) e teste pelo callback do widget, não chamando a função.
+
+Tradução em português no fim de `data/locales/pt.lua` (cp1252). Todo texto novo da janela passa por `tr()` e ganha a chave lá. Nomes de criaturas e itens (assets) e textos que o servidor envia (ofertas da loja, mensagens) ficam em inglês. Fora do inglês, o botão "Unlock permanently" usa ícone e texto no lugar da imagem oficial.
+
 ### Kill Tracker (`game_taskboard/trackers`)
 
 Mini janela "Kill Tracker" com três blocos: Prey Creatures, Bounty Task e Weekly Tasks. O estado fica em `miniwindows_tracker.lua` e cada bloco é reconstruído a partir dele; o layout (posições medidas do cliente oficial) está em `styles/kill_tracker.otui`. A altura da janela acompanha o número de linhas.

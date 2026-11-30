@@ -162,6 +162,7 @@ o "Estado da migração" do guia.
 - [ ] Estados capturados: normal, hover, pressionado, marcado, desativado, vazio, texto longo ("...")
 - [ ] Itens e criaturas nítidos (fator inteiro)
 - [ ] Nenhum controle antigo ao lado de um novo
+- [ ] Textos por `tr()`, com inglês e português; larguras conferidas nos dois (ver `otclient-modulo-janela`)
 - [ ] Captura comparada com o print; diferenças restantes informadas
 - [ ] Guia 13 atualizado (estado da migração, nova decisão ou inconsistência)
 

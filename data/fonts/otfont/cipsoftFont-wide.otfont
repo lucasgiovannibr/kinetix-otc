@@ -1,0 +1,7 @@
+Font
+  name: cipsoftFont-wide
+  texture: cipsoftFont-wide
+  height: 8
+  glyph-size: 8 8
+  spacing: 1 0
+  space-width: 2
