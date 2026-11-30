@@ -1,107 +1,151 @@
-TradeWindow < MiniWindow
-  !text: tr('Trade')
-  height: 150
+// "Trade" with another player, measured from the official client: own offer on the left,
+// counteroffer on the right, one scrollbar for both
 
-  Item
-    id: tradeItem
-    virtual: true
-    size: 16 16
+TradeName < Label
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 16
+  height: 9
+  width: 70
+  font: cipsoftFont
+  // the font itself is light grey: white keeps it as bright as the official one
+  color: #ffffff
+  text-align: left
+
+TradeOffer < Panel
+  anchors.top: parent.top
+  anchors.left: parent.left
+  width: 69
+  height: 34
+  layout:
+    type: grid
+    cell-size: 34 34
+    cell-spacing: 1
+    num-columns: 2
+    flow: true
+
+TradeLine < HorizontalSeparator
+  anchors.top: parent.top
+  anchors.left: parent.left
+  anchors.right: parent.right
+  margin-left: 3
+  margin-right: 3
+
+TradeButton < Button
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 74
+  size: 43 20
+  padding: 0
+
+TradeWindow < MiniWindow
+  height: 100
+
+  UIWidget
+    id: miniwindowIcon
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 4
+    margin-top: 2
     margin-left: 4
+    size: 12 12
+    image-source: /images/game/trade/icon-trade
+    image-smooth: false
 
+  Label
+    id: miniwindowTitle
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 2
+    margin-left: 19
+    margin-right: 30
+    height: 13
+    font: Verdana Bold-11px
+    color: #909090
+    text-align: left
+    !text: tr('Trade')
+
+  // everything below the title goes away when the window is minimized
   MiniWindowContents
-    padding: 4
+    // the whole width: the offers have their own scrollbar
+    anchors.right: parent.right
+    margin: 0
+    padding: 0
+    always-show-vertical-scrollbar: false
 
-    ScrollableFlatPanel
-      id: ownTradeContainer
+    TradeName
+      id: ownName
+      margin-top: 2
+      margin-left: 5
+
+    TradeName
+      id: counterName
+      margin-top: 2
+      // own name on the left edge, the other player's on the right one
+      margin-left: 101
+      text-align: right
+
+    TradeLine
+      margin-top: 10
+
+    ScrollablePanel
+      id: offers
       anchors.top: parent.top
-      anchors.bottom: acceptButton.top
       anchors.left: parent.left
-      anchors.right: ownTradeScrollBar.left
-      margin-top: 16
-      margin-bottom: 4
-      padding: 2
-      layout:
-        type: grid
-        cell-size: 34 34
-        flow: true
-        cell-spacing: 1
-      vertical-scrollbar: ownTradeScrollBar
+      margin-top: 14
+      margin-left: 5
+      size: 154 40
+      vertical-scrollbar: offersScroll
+
+      TradeOffer
+        id: ownOffer
+
+      TradeOffer
+        id: counterOffer
+        margin-left: 79
+
+    VerticalSeparator
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 12
+      margin-left: 80
+      height: 38
 
     VerticalScrollBar
-      id: ownTradeScrollBar
+      id: offersScroll
       anchors.top: parent.top
-      anchors.bottom: acceptButton.top
-      anchors.right: parent.horizontalCenter
-      margin-top: 16
-      margin-bottom: 4
-      margin-right: 2
-      step: 14
+      anchors.left: parent.left
+      margin-top: 13
+      margin-left: 159
+      height: 42
+      step: 35
       pixels-scroll: true
-      $!on:
-        width: 0
 
-    ScrollableFlatPanel
-      id: counterTradeContainer
-      anchors.top: parent.top
-      anchors.bottom: acceptButton.top
-      anchors.left: parent.horizontalCenter
-      anchors.right: counterTradeScrollBar.left
-      margin-top: 16
-      margin-bottom: 4
-      margin-left: 2
-      padding: 2
-      layout:
-        type: grid
-        cell-size: 34 34
-        flow: true
-        cell-spacing: 1
-      vertical-scrollbar: counterTradeScrollBar
-
-    VerticalScrollBar
-      id: counterTradeScrollBar
-      anchors.top: parent.top
-      anchors.bottom: acceptButton.top
-      anchors.right: parent.right
-      margin-top: 16
-      margin-bottom: 4
-      margin-right: 1
-      step: 14
-      pixels-scroll: true
-      $!on:
-        width: 0
+    TradeLine
+      margin-top: 55
 
     Label
-      id: ownTradeLabel
-      anchors.bottom: ownTradeContainer.top
-      anchors.left: ownTradeContainer.left
-      anchors.right: parent.horizontalCenter
-      margin-bottom: 2
+      id: waiting
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 60
+      margin-left: 8
+      size: 108 22
+      font: cipsoftFont
+      color: #ffffff
+      text-align: center
+      text-wrap: true
+      !text: tr('Please wait for a counteroffer')
 
-    Label
-      id: counterTradeLabel
-      anchors.bottom: counterTradeContainer.top
-      anchors.left: parent.horizontalCenter
-      anchors.right: counterTradeScrollBar.right
-      margin-bottom: 2
-
-    Button
-      !text: tr('Accept')
+    TradeButton
       id: acceptButton
-      anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      anchors.right: parent.horizontalCenter
-      margin-right: 2
-      enabled: false
-      @onClick: g_game.acceptTrade(); self:disable()
+      margin-top: 59
+      margin-left: 78
+      visible: false
+      !text: tr('Accept')
 
-    Button
-      !text: tr('Reject')
+    TradeButton
       id: rejectButton
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      anchors.left: parent.horizontalCenter
-      margin-left: 2
-      @onClick: g_game.rejectTrade()
+      margin-top: 59
+      margin-left: 126
+      !text: tr('Cancel')

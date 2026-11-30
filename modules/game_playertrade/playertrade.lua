@@ -24,6 +24,24 @@ function terminate()
     end
 end
 
+local function child(id)
+    return tradeWindow:recursiveGetChildById(id)
+end
+
+-- names that do not fit end in "...", the whole name stays in the tooltip
+local function setShortName(label, name)
+    label:setText(name)
+    local length = #name
+    while length > 1 and label:getTextSize().width > label:getWidth() do
+        length = length - 1
+        label:setText(name:sub(1, length):trim() .. '...')
+    end
+    if length < #name then
+        label:setTooltip(name)
+        label:setPhantom(false)
+    end
+end
+
 function createTrade()
     tradeWindow = g_ui.createWidget('TradeWindow', modules.game_interface.getRightPanel())
     tradeWindow.onClose = function()
@@ -31,6 +49,26 @@ function createTrade()
         tradeWindow:hide()
     end
     tradeWindow:setup()
+
+    -- the offers have their own scrollbar
+    tradeWindow:getChildById('miniwindowScrollBar'):setWidth(0)
+    tradeWindow:getChildById('miniwindowScrollBar'):setVisible(false)
+
+    -- only minimize and close, as in the official client
+    for _, id in ipairs({ 'toggleFilterButton', 'contextMenuButton', 'newWindowButton', 'lockButton' }) do
+        local button = tradeWindow:getChildById(id)
+        if button then
+            button:setVisible(false)
+        end
+    end
+
+    child('acceptButton').onClick = function(button)
+        g_game.acceptTrade()
+        button:disable()
+    end
+    child('rejectButton').onClick = function()
+        g_game.rejectTrade()
+    end
 end
 
 function fillTrade(name, items, counter)
@@ -38,24 +76,12 @@ function fillTrade(name, items, counter)
         createTrade()
     end
 
-    local tradeItemWidget = tradeWindow:getChildById('tradeItem')
-    tradeItemWidget:setItemId(items[1]:getId())
+    local offer = child(counter and 'counterOffer' or 'ownOffer')
+    setShortName(child(counter and 'counterName' or 'ownName'), name)
 
-    local tradeContainer
-    local label
-    if counter then
-        tradeContainer = tradeWindow:recursiveGetChildById('counterTradeContainer')
-        label = tradeWindow:recursiveGetChildById('counterTradeLabel')
-
-        tradeWindow:recursiveGetChildById('acceptButton'):enable()
-    else
-        tradeContainer = tradeWindow:recursiveGetChildById('ownTradeContainer')
-        label = tradeWindow:recursiveGetChildById('ownTradeLabel')
-    end
-    label:setText(name)
-
+    offer:destroyChildren()
     for index, item in ipairs(items) do
-        local itemWidget = g_ui.createWidget('Item', tradeContainer)
+        local itemWidget = g_ui.createWidget('Item', offer)
         itemWidget:setItem(item)
         ItemsDatabase.setTier(itemWidget, item)
         itemWidget:setVirtual(true)
@@ -63,6 +89,15 @@ function fillTrade(name, items, counter)
         itemWidget.onClick = function()
             g_game.inspectTrade(counter, index - 1)
         end
+    end
+    offer:setHeight(math.max(1, math.ceil(#items / 2)) * 35 - 1)
+
+    -- the counteroffer is here: it can be accepted or rejected
+    if counter then
+        child('waiting'):setVisible(false)
+        child('acceptButton'):setVisible(true)
+        child('acceptButton'):enable()
+        child('rejectButton'):setText(tr('Reject'))
     end
 end
 
