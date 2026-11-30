@@ -131,6 +131,14 @@ function InspectController:onGameStart()
         onParseCharacterInspection = function(...)
             self:onInspection(...)
         end,
+        -- own character: the answer to the Cyclopedia request, which the Cyclopedia also uses
+        onParseCyclopediaCharacterInspection = function(data)
+            if self.awaitingOwnInspection then
+                self.awaitingOwnInspection = nil
+                data.creatureId = g_game.getLocalPlayer():getId()
+                self:onInspection(data)
+            end
+        end,
         onInspectionState = function(creatureId, state)
             g_logger.info(string.format("[InspectController] onInspectionState: creatureId=%s, state=%s TODO: forward state to UI when behavior is defined" ,
                 tostring(creatureId), tostring(state)))
@@ -142,6 +150,7 @@ function InspectController:onGameEnd()
     self.state = nil
     self.layout = nil
     self.pendingCreatureId = nil
+    self.awaitingOwnInspection = nil
     self:hide()
 end
 
@@ -173,8 +182,18 @@ function InspectController:onInspection(data)
     self.pendingCreatureId = nil
 
     self.state = buildState(data)
-    self.layout = self.state.isCyclopedia and InspectConst.LAYOUTS.CYCLOPEDIA or InspectConst.LAYOUTS.NPCTRADE
     self:show()
+end
+
+-- Canary answers the character inspection through the Cyclopedia, and only for yourself
+function inspectOwnCharacter()
+    InspectController.awaitingOwnInspection = true
+    -- without an answer, a later request of the Cyclopedia must not open this window
+    removeEvent(InspectController.awaitingTimeout)
+    InspectController.awaitingTimeout = scheduleEvent(function()
+        InspectController.awaitingOwnInspection = nil
+    end, 5000)
+    g_game.requestCharacterInfo(0, CyclopediaCharacterInfoTypes.Ispection)
 end
 
 -- /*=============================================
@@ -188,6 +207,17 @@ end
 function InspectController:isItemCyclopediaable()
     local item = self.state and self.state.activeItem
     return item ~= nil and modules.game_cyclopedia ~= nil and item:getCyclopediaType() > 0
+end
+
+-- your own character view also offers the Cyclopedia, on its Character tab
+function InspectController:isOwnCharacterView()
+    local s = self.state
+    local player = g_game.getLocalPlayer()
+    return s ~= nil and s.isCyclopedia and s.activeItem == nil and player ~= nil and s.creatureId == player:getId()
+end
+
+function InspectController:hasCyclopediaButton()
+    return modules.game_cyclopedia ~= nil and (self:isOwnCharacterView() or self:isItemCyclopediaable())
 end
 
 function InspectController:isItemProficiencyable()
@@ -204,7 +234,7 @@ function InspectController:show()
         return
     end
     if not self.ui then
-        self:loadHtml(InspectConst.HTML_PATH)
+        self:createWindow()
     end
     self:render()
     self.ui:show()
@@ -212,9 +242,31 @@ function InspectController:show()
     self.ui:focus()
 end
 
+function InspectController:createWindow()
+    g_ui.importStyle('/game_inspect/inspect')
+    self.ui = g_ui.createWidget('InspectWindow', g_ui.getRootWidget())
+
+    for slotIndex, id in pairs(InspectConst.CYCLOPEDIA_SLOT_WIDGETS) do
+        self:widget(id).onClick = function()
+            self:onCyclopediaSlotClick(slotIndex)
+        end
+    end
+    self:widget('previewButton').onClick = function() self:toggleCyclopediaPreview() end
+    self:widget('wheelButton').onClick = function() self:showWheel() end
+    self:widget('copyButton').onClick = function() self:copyInformation() end
+    self:widget('closeButton').onClick = function() self:hide() end
+    self:widget('cyclopediaButton').onClick = function() self:toggleCyclopedia() end
+    self:widget('proficiencyButton').onClick = function() self:toggleProficiency() end
+end
+
+function InspectController:widget(id)
+    return self.ui and self.ui:recursiveGetChildById(id)
+end
+
 function InspectController:hide()
     if self.ui then
-        self:unloadHtml()
+        self.ui:destroy()
+        self.ui = nil
     end
 end
 
@@ -230,246 +282,185 @@ end
 -- =            Render Engine            =
 -- =============================================*/
 
-function InspectController:_scheduleResize()
-    self:scheduleEvent(function()
-        self:resizeDetailRows()
-    end, 50, "resizeDetailRows")
+local function place(widget, x, y)
+    widget:setMarginLeft(x)
+    widget:setMarginTop(y)
 end
 
-function InspectController:_renderActive()
+-- One entry per imbuement slot of the item, left to right: the icon id, or false when empty.
+-- The server only sends the icons of the filled slots; the descriptions list every slot.
+local function imbuementSlots(descriptions, icons)
+    local slots = {}
+    local nextIcon = 1
+    for _, d in ipairs(descriptions) do
+        if d.detail:match("^Imbuement Slot %d+$") then
+            if d.description == "empty" then
+                slots[#slots + 1] = false
+            else
+                slots[#slots + 1] = tonumber(icons[nextIcon]) or false
+                nextIcon = nextIcon + 1
+            end
+        end
+    end
+    if #slots == 0 then
+        for _, icon in ipairs(icons) do
+            slots[#slots + 1] = tonumber(icon) or false
+        end
+    end
+    return slots
+end
+
+-- window size and the fixed pieces that move between the character and the object view
+function InspectController:renderLayout()
+    local character = self.state.isCyclopedia
+    local layout = character and InspectConst.LAYOUTS.CYCLOPEDIA or InspectConst.LAYOUTS.NPCTRADE
+    self.layout = layout
+    self.ui:setSize({ width = layout.width, height = layout.height })
+
+    self:widget('equipment'):setVisible(character)
+    self:widget('previewButton'):setVisible(character)
+    self:widget('wheelButton'):setVisible(character)
+    self:widget('outfit'):setVisible(false)
+    self:widget('object'):setVisible(not character)
+
+    place(self:widget('separator'), 16, layout.footer - 12)
+    self:widget('separator'):setWidth(layout.width - 32)
+    self:widget('copyButton'):setMarginTop(layout.footer)
+end
+
+function InspectController:renderHeader()
+    local s = self.state
+    local layout = self.layout
+    local imbuements = imbuementSlots(s.activeDesc, s.activeImbu)
+    local count = math.min(#imbuements, 3)
+    local right = layout.boxLeft + InspectConst.BOX_WIDTH
+
+    for i = 1, 3 do
+        local widget = self:widget('imbuement' .. i)
+        widget:setVisible(i <= count)
+        if i <= count then
+            local icon = imbuements[i]
+            widget:setImageSource(icon and icon > 0 and InspectConst.SLOT_ACTIVE_SOURCE_PREFIX .. icon or
+                                      InspectConst.SLOT_EMPTY_SOURCE)
+            -- against the right edge of the box, in slot order
+            widget:setMarginLeft(right - 66 - (count - i) * 72)
+        end
+    end
+
+    -- the imbuements (or the object itself) push the box down
+    local boxTop = (count > 0 or not s.isCyclopedia) and layout.tallBoxTop or layout.boxTop
+    local box = self:widget('box')
+    place(box, layout.boxLeft, boxTop)
+    box:setHeight(layout.boxBottom - boxTop)
+
+    local nameLeft = s.isCyclopedia and layout.boxLeft or layout.boxLeft + 74
+    local name = self:widget('name')
+    name:setWidth(right - nameLeft - count * 72)
+    place(name, nameLeft, boxTop - 32)
+    name:setText(s.activeName ~= "" and tr("You are inspecting: ") .. s.activeName or tr("You are inspecting:"))
+
+    if not s.isCyclopedia then
+        local object = self:widget('object')
+        if s.activeItem then
+            object:setItem(s.activeItem)
+            ItemsDatabase.setTier(object, object:getItem(), false)
+        else
+            object:clearItem()
+        end
+    end
+end
+
+function InspectController:renderDescriptions()
+    local list = self:widget('details')
+    list:destroyChildren()
+    for _, d in ipairs(self.state.activeDesc) do
+        local row = g_ui.createWidget('InspectDetailRow', list)
+        row.key:setText(d.detail ~= "" and d.detail .. ":" or "")
+        row.value:setText(d.description)
+        -- 20px for one line, as in the official client
+        local height = math.max(15, row.value:getTextSize().height)
+        row.value:setHeight(height)
+        row:setHeight(height + 5)
+    end
+    self:widget('detailsScroll'):setValue(0)
+end
+
+function InspectController:renderFooter()
+    local y = self.layout.footer
+    local x = self.layout.width - 16
+    for _, entry in ipairs({
+        { 'closeButton', true },
+        { 'cyclopediaButton', self:hasCyclopediaButton() },
+        { 'proficiencyButton', self:isItemProficiencyable() },
+    }) do
+        local button = self:widget(entry[1])
+        button:setVisible(entry[2])
+        if entry[2] then
+            x = x - button:getWidth()
+            place(button, x, y)
+            x = x - 5
+        end
+    end
+end
+
+function InspectController:renderActive()
     self:renderHeader()
     self:renderDescriptions()
-    self:_scheduleResize()
+    self:renderFooter()
+end
+
+function InspectController:renderInventorySlots()
+    local s = self.state
+    local equipment = s.viewState == InspectConst.CYCLOPEDIA_VIEW_INVENTORY
+    self:widget('equipment'):setVisible(equipment)
+    self:widget('outfit'):setVisible(not equipment)
+    self:widget('previewButton'):setIcon(equipment and InspectConst.CYCLOPEDIA_PLAYER_ICON or
+                                             InspectConst.CYCLOPEDIA_EQUIPMENT_ICON)
+
+    for slotIndex, id in pairs(InspectConst.CYCLOPEDIA_SLOT_WIDGETS) do
+        local widget = self:widget(id)
+        local entry = s.bySlot[slotIndex]
+        widget:setBorderWidth(s.selectedSlot == slotIndex and 1 or 0)
+        if entry and entry.item then
+            widget:setItem(entry.item)
+            ItemsDatabase.setTier(widget, widget:getItem(), false)
+            widget:setTooltip(entry.name)
+            widget:setIcon("")
+        else
+            widget:clearItem()
+            widget:removeTooltip()
+            widget:setIcon(InspectConst.CYCLOPEDIA_SLOT_ICONS[slotIndex])
+            -- the 32px silhouette fills the slot at 2x, like the items
+            widget:setIconSize({ width = 64, height = 64 })
+        end
+    end
+end
+
+function InspectController:renderOutfit()
+    local outfit = self.state.outfit
+    if outfit then
+        local creature = self:widget('outfit')
+        creature:setOutfit(outfit)
+        creature:setCenter(true)
+        -- older executables do not have it
+        if creature.setSharpScaling then
+            creature:setSharpScaling(true)
+        end
+    end
 end
 
 function InspectController:render()
     if not self.ui or not self.state then
         return
     end
-    self.ui:setTitle(self.state.windowTitle)
+    self.ui:setText(self.state.windowTitle)
+    self:renderLayout()
     if self.state.isCyclopedia then
         self:renderInventorySlots()
         self:renderOutfit()
-        self:renderPanelMode()
-    else
-        local panel = self:findWidget("#cyclopediaPanel")
-        if panel then
-            panel:setVisible(false)
-        end
     end
-    self:_renderActive()
+    self:renderActive()
 end
-
-function InspectController:renderHeader()
-    local s = self.state
-    if not s then
-        return
-    end
-    local label = self:findWidget("#inspectName")
-    if label then
-        label:setText(s.activeName ~= "" and tr("You are inspecting: ") .. s.activeName or tr("You are inspecting:"))
-    end
-    local itemWidget = self:findWidget("#inspectItem")
-    if itemWidget then
-        if s.activeItem then
-            itemWidget:setItem(s.activeItem)
-            ItemsDatabase.setTier(itemWidget, itemWidget:getItem(), false)
-        else
-            itemWidget:clearItem()
-        end
-    end
-    local slotRow = self:findWidget("#slotRow")
-    local hasImbuements = false
-    if slotRow then
-        slotRow:destroyChildren()
-        for i = 1, 3 do
-            local val = s.activeImbu[4 - i]
-            if val ~= nil then
-                hasImbuements = true
-                local slot = self:createWidgetFromHTML([[<UIButton class="QtBorder imbuementSlot"></UIButton>]], slotRow)
-                local active = val and tonumber(val) and tonumber(val) > 0
-                slot:setImageSource(active and InspectConst.SLOT_ACTIVE_SOURCE_PREFIX .. val or
-                                        InspectConst.SLOT_INACTIVE_SOURCE)
-                slot:setImageClip(InspectConst.SLOT_EMPTY_CLIP)
-            end
-        end
-        slotRow:setVisible(hasImbuements)
-    end
-    local header = self:findWidget("#headerRow")
-    local scroll = self:findWidget("#itemInfoScroll")
-    if header and scroll then
-        local layout = self.layout
-        local baseHeaderHeight = layout.headerRow.height
-        local baseScrollHeight = layout.itemInfoScroll.height
-
-        if hasImbuements then
-            baseHeaderHeight = 66
-            local totalAvailable = layout.mainColumn.height
-            local gap = 11
-            baseScrollHeight = math.max(0, totalAvailable - baseHeaderHeight - gap)
-        end
-        if header:getHeight() ~= baseHeaderHeight then
-            header:setHeight(baseHeaderHeight)
-        end
-        if scroll:getHeight() ~= baseScrollHeight then
-            scroll:setHeight(baseScrollHeight)
-        end
-    end
-end
-
-function InspectController:renderInventorySlots()
-    local s = self.state
-    if not s then
-        return
-    end
-    local isOutfit = s.viewState == InspectConst.CYCLOPEDIA_VIEW_OUTFIT
-    local inv = self:findWidget("#inventoryPanel")
-    local out = self:findWidget("#outfitPanel")
-    if inv then
-        inv:setVisible(not isOutfit)
-    end
-    if out then
-        out:setVisible(isOutfit)
-    end
-    local selBorder = InspectConst.CYCLOPEDIA_SELECTED_SLOT_BORDER
-    local normBorder = InspectConst.CYCLOPEDIA_SLOT_BORDER
-    for slotIndex, widgetId in pairs(InspectConst.CYCLOPEDIA_SLOT_WIDGETS) do
-        local w = self:findWidget("#" .. widgetId)
-        if w then
-            local entry = s.bySlot[slotIndex]
-            local selected = s.selectedSlot == slotIndex
-            w:setBorderWidth(1)
-            w:setBorderColor(selected and selBorder or normBorder)
-            if entry and entry.item then
-                w:setItem(entry.item)
-                ItemsDatabase.setTier(w, w:getItem(), false)
-                w:setTooltip(entry.name)
-                w:setIcon("")
-            else
-                w:clearItem()
-                w:setTooltip("")
-                local icon = InspectConst.CYCLOPEDIA_SLOT_ICONS[slotIndex]
-                if icon then
-                    w:setIcon(icon)
-                end
-            end
-        end
-    end
-end
-
-function InspectController:renderOutfit()
-    local s = self.state
-    if not s then
-        return
-    end
-    local creature = self:findWidget("#outfitCreature")
-    if creature and s.outfit then
-        creature:setOutfit(s.outfit)
-        creature:setCenter(true)
-    end
-end
-
-function InspectController:renderPanelMode()
-    local s = self.state
-    if not s then
-        return
-    end
-    local btn = self:findWidget("#previewOutfit")
-    if btn then
-        local isOutfit = s.viewState == InspectConst.CYCLOPEDIA_VIEW_OUTFIT
-        btn:setIcon(isOutfit and InspectConst.CYCLOPEDIA_EQUIPMENT_ICON or InspectConst.CYCLOPEDIA_PLAYER_ICON)
-    end
-end
-
-local function updateRowHeight(widget, oldRect, newRect)
-    if oldRect.height == newRect.height then
-        return
-    end
-    local parent = widget:getParent()
-    if not parent then
-        return
-    end
-    local k = parent:querySelector(".detailKey")
-    local v = parent:querySelector(".detailValue")
-    parent:setHeight(math.max(19, k and k:getHeight() or 0, v and v:getHeight() or 0) + 2)
-end
-
-function InspectController:renderDescriptions()
-    local list = self:findWidget("#itemInfo")
-    local s = self.state
-    if not list or not s then
-        return
-    end
-    list:destroyChildren()
-    for _, d in ipairs(s.activeDesc) do
-        local row = self:createWidgetFromHTML([[
-            <div class="detailRow">
-                <label class="detailKey"></label>
-                <label class="detailValue"></label>
-            </div>
-        ]], list)
-        if row then
-            local key = row:querySelector(".detailKey")
-            local val = row:querySelector(".detailValue")
-            if key then
-                key:setText(d.detail ~= "" and d.detail .. ":" or "")
-                key.onGeometryChange = updateRowHeight
-            end
-            if val then
-                val:setText(d.description)
-                val.onGeometryChange = updateRowHeight
-            end
-        end
-    end
-end
-
-local function widgetTextHeight(w)
-    if not w then
-        return 0
-    end
-    local h = w:getHeight()
-    local ts = w.getTextSize and w:getTextSize() or nil
-    if ts and ts.height then
-        local tsh = ts.height + w:getPaddingTop() + w:getPaddingBottom()
-        if tsh > h then
-            h = tsh
-        end
-    end
-    return h
-end
-
-function InspectController:resizeDetailRows()
-    local rows = self:findWidgets(".detailRow")
-    if not rows then
-        return
-    end
-    for _, row in ipairs(rows) do
-        if not row:isDestroyed() then
-            local key = row:querySelector(".detailKey")
-            local val = row:querySelector(".detailValue")
-            local rw = row:getWidth()
-            if key and val and rw > 0 then
-                local expectedWidth = rw - key:getWidth() - 5
-                if expectedWidth > 0 and val:getWidth() ~= expectedWidth then
-                    val:setWidth(expectedWidth)
-                end
-            end
-            local kh = widgetTextHeight(key)
-            local vh = widgetTextHeight(val)
-            local h = math.max(19, kh, vh)
-            if key and kh > 0 and key:getHeight() ~= kh then
-                key:setHeight(kh)
-            end
-            if val and vh > 0 and val:getHeight() ~= vh then
-                val:setHeight(vh)
-            end
-            if row:getHeight() ~= h + 2 then
-                row:setHeight(h + 2)
-            end
-        end
-    end
-end
--- LuaFormatter off
 
 -- /*=============================================
 -- =            Cyclopedia Interactions            =
@@ -490,7 +481,7 @@ function InspectController:onCyclopediaSlotClick(slotIndex)
     s.activeDesc = entry.descriptions
     s.activeImbu = entry.imbuements
     self:renderInventorySlots()
-    self:_renderActive()
+    self:renderActive()
 end
 
 function InspectController:toggleCyclopediaPreview()
@@ -507,8 +498,7 @@ function InspectController:toggleCyclopediaPreview()
     s.activeImbu = {}
     self:renderInventorySlots()
     self:renderOutfit()
-    self:renderPanelMode()
-    self:_renderActive()
+    self:renderActive()
 end
 -- LuaFormatter on
 
@@ -516,6 +506,11 @@ end
 -- =            External Integrations            =
 -- =============================================*/
 function InspectController:toggleCyclopedia()
+    if self:isOwnCharacterView() then
+        self:hide()
+        modules.game_cyclopedia.show('character')
+        return
+    end
     if not self:isItemCyclopediaable() then
         return
     end

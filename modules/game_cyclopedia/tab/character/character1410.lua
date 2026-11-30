@@ -147,10 +147,20 @@ end
 -- inspection ----------------------------------------------------------------------------------------
 local SLOTS = {
     { InventorySlotHead, 41, 5 }, { InventorySlotNeck, 5, 22 }, { InventorySlotBack, 77, 22 },
-    { InventorySlotBody, 41, 39 }, { InventorySlotRight, 5, 58 }, { InventorySlotLeft, 77, 58 },
+    { InventorySlotBody, 41, 39 }, { InventorySlotLeft, 5, 58 }, { InventorySlotRight, 77, 58 },
     { InventorySlotFinger, 5, 93 }, { InventorySlotLeg, 41, 75 }, { InventorySlotAmmo, 77, 93 },
     { InventorySlotFeet, 41, 111 }
 }
+
+local renderInspection
+
+local function selectEquipment(slot)
+    state.inspectionSlot = slot
+    for _, cell in ipairs(UI.Inspect.Equipment:getChildren()) do
+        cell:setBorderWidth(cell.slot == slot and 1 or 0)
+    end
+    renderInspection()
+end
 
 local function buildEquipment()
     local panel = UI.Inspect.Equipment
@@ -165,6 +175,16 @@ local function buildEquipment()
         widget:setMarginTop(y)
         widget:setMarginLeft(x)
         widget.Amount:setText("")
+        widget.slot = id
+        widget:setBorderColor("#ffffff")
+        widget:setBorderWidth(0)
+        widget.Item:setPhantom(true)
+        widget.onClick = function()
+            -- the descriptions come with the answer of the inspection request
+            if state.inspectionItems and state.inspectionItems[id] then
+                selectEquipment(id)
+            end
+        end
         local item = player and player:getInventoryItem(id)
         if item then
             widget.Item:setItem(item)
@@ -183,7 +203,7 @@ local function buildEquipment()
     end
 end
 
-local function renderInspection()
+function renderInspection()
     if not alive() then
         return
     end
@@ -195,8 +215,15 @@ local function renderInspection()
     view.InspectLabel:setText("You are inspecting: " .. player:getName())
     view.BigOutfit:setOutfit(player:getOutfit())
 
+    local selected = state.inspectionSlot and state.inspectionItems and state.inspectionItems[state.inspectionSlot]
     local rows = state.inspection
-    if not rows then
+    if selected then
+        view.InspectLabel:setText("You are inspecting: " .. selected.name)
+        rows = {}
+        for _, d in ipairs(selected.descriptions or {}) do
+            table.insert(rows, { key = d.detail or d.key or d[1], value = d.description or d.value or d[2] })
+        end
+    elseif not rows then
         rows = {
             { key = "Level", value = tostring(player:getLevel()) },
             { key = "Vocation", value = player:getVocationNameByClientId() }
@@ -1144,6 +1171,10 @@ local function readCharacterInfo(protocol, msg)
 end
 
 local function loadInspection(data)
+    state.inspectionItems = {}
+    for _, entry in ipairs(data.inventoryItems or {}) do
+        state.inspectionItems[entry.slot] = entry
+    end
     if data.playerDescriptions and #data.playerDescriptions > 0 then
         state.inspection = data.playerDescriptions
         renderInspection()
@@ -1177,7 +1208,10 @@ local function combo(widget, options, current, onChange)
 end
 
 local function setupControls()
-    UI.Inspect.DetailsButton.onClick = function() showEquipment(not UI.Inspect.Equipment:isVisible()) end
+    UI.Inspect.DetailsButton.onClick = function()
+        showEquipment(not UI.Inspect.Equipment:isVisible())
+        selectEquipment(nil)
+    end
     UI.Inspect.WheelButton.onClick = function()
         if modules.game_wheel then
             modules.game_wheel.toggle()
@@ -1247,6 +1281,7 @@ local function showModern()
     controllerCyclopedia.ui.CharmsBase1410:setVisible(true)
 
     state.view, state.group, state.inspection = "inspect", nil, nil
+    state.inspectionItems, state.inspectionSlot = nil, nil
     state.itemSearch, state.titleSearch = "", ""
     setupControls()
     buildStats()

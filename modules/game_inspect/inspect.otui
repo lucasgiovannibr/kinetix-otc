@@ -1,0 +1,246 @@
+// "Inspect Character" (700x404), measured from the official client. Inspecting a single object
+// uses the same pieces in a narrower window (the positions are set in inspect.lua).
+
+// equipment slot: the item is drawn at 2x; the white border marks the one being described
+InspectSlot < Item
+  anchors.top: parent.top
+  anchors.left: parent.left
+  size: 66 66
+  padding: 1
+  image-source: /images/ui/item66
+  virtual: true
+  draggable: false
+  border-width: 0
+  border-color: #ffffff
+
+InspectImbuement < UIWidget
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 29
+  size: 66 66
+  visible: false
+
+// the small buttons under the slots
+InspectViewButton < Button
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 313
+  size: 33 33
+  padding: 0
+  text-offset: 0 0
+
+InspectFooterButton < Button
+  anchors.top: parent.top
+  anchors.left: parent.left
+  height: 20
+  padding: 0
+
+// one "Name: value" line; the value wraps and the row grows with it
+InspectDetailRow < UIWidget
+  height: 20
+
+  Label
+    id: key
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 3
+    size: 152 14
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: topright
+
+  Label
+    id: value
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 3
+    margin-left: 160
+    size: 268 14
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: topleft
+    text-wrap: true
+
+InspectWindow < MainWindow
+  size: 700 404
+  padding: 0
+  color: #909090
+  font: Verdana Bold-11px
+  text-offset: 0 0
+  @onEscape: modules.game_inspect.InspectController:hide()
+
+  // ------------------------------------------------------------------ equipment
+  Panel
+    id: equipment
+    anchors.fill: parent
+    // let the mouse reach the slots only
+    phantom: true
+
+    InspectSlot
+      id: headSlot
+      margin-top: 29
+      margin-left: 87
+
+    InspectSlot
+      id: amuletSlot
+      margin-top: 65
+      margin-left: 16
+
+    InspectSlot
+      id: bagSlot
+      margin-top: 65
+      margin-left: 158
+
+    InspectSlot
+      id: armorSlot
+      margin-top: 100
+      margin-left: 87
+
+    InspectSlot
+      id: leftSlot
+      margin-top: 136
+      margin-left: 16
+
+    InspectSlot
+      id: rightSlot
+      margin-top: 136
+      margin-left: 158
+
+    InspectSlot
+      id: legsSlot
+      margin-top: 171
+      margin-left: 87
+
+    InspectSlot
+      id: ringSlot
+      margin-top: 207
+      margin-left: 16
+
+    InspectSlot
+      id: ammoSlot
+      margin-top: 207
+      margin-left: 158
+
+    InspectSlot
+      id: feetSlot
+      margin-top: 242
+      margin-left: 87
+
+  // the outfit takes the place of the equipment, at 2x
+  UICreature
+    id: outfit
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 75
+    margin-left: 28
+    size: 192 192
+    phantom: true
+    visible: false
+
+  InspectViewButton
+    id: previewButton
+    margin-left: 86
+
+  InspectViewButton
+    id: wheelButton
+    margin-left: 121
+    icon: /game_cyclopedia/images/button_wheel
+
+  // ------------------------------------------------------------------ header
+  InspectSlot
+    id: object
+    margin-top: 29
+    margin-left: 16
+    visible: false
+
+  // up to two lines, resting 4px above the box
+  Label
+    id: name
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 450 28
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: bottomleft
+    text-wrap: true
+
+  InspectImbuement
+    id: imbuement1
+
+  InspectImbuement
+    id: imbuement2
+
+  InspectImbuement
+    id: imbuement3
+
+  // ------------------------------------------------------------------ descriptions
+  UIWidget
+    id: box
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 450 299
+    background-color: #363636
+    border-width: 1
+    border-color-top: #161616
+    border-color-left: #161616
+    border-color-right: #757575
+    border-color-bottom: #757575
+
+  ScrollablePanel
+    id: details
+    anchors.top: box.top
+    anchors.bottom: box.bottom
+    anchors.left: box.left
+    anchors.right: detailsScroll.left
+    margin-top: 3
+    margin-bottom: 1
+    margin-left: 1
+    vertical-scrollbar: detailsScroll
+    layout:
+      type: verticalBox
+
+  VerticalQtScrollBar
+    id: detailsScroll
+    anchors.top: box.top
+    anchors.bottom: box.bottom
+    anchors.right: box.right
+    step: 20
+    pixels-scroll: true
+
+  // ------------------------------------------------------------------ footer
+  HorizontalSeparator
+    id: separator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 356
+    margin-left: 16
+    width: 668
+
+  UIButton
+    id: copyButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 368
+    margin-left: 16
+    size: 20 20
+    image-source: /images/game/wheel/change_preset_icon
+    image-clip: 0 0 20 20
+    !tooltip: tr('Copy information')
+
+    $pressed:
+      image-clip: 0 20 20 20
+
+  InspectFooterButton
+    id: proficiencyButton
+    width: 64
+    !text: tr('Proficiency')
+
+  InspectFooterButton
+    id: cyclopediaButton
+    width: 64
+    !text: tr('Cyclopedia')
+
+  InspectFooterButton
+    id: closeButton
+    width: 43
+    !text: tr('Close')
