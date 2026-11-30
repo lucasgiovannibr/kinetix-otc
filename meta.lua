@@ -2954,6 +2954,10 @@ function UICreature:setOutfit(outfit) end
 ---@param size integer
 function UICreature:setCreatureSize(size) end
 
+--- Draws the creature without smoothing when it is enlarged by a whole factor.
+---@param sharp boolean
+function UICreature:setSharpScaling(sharp) end
+
 ---@return Creature | nil
 function UICreature:getCreature() end
 

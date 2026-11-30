@@ -139,7 +139,7 @@ void Creature::drawLight(const Point& dest, LightView* lightView) {
         paperdoll->drawLight(dest, m_outfit.hasMount(), lightView);
 }
 
-void Creature::draw(const Rect& destRect, const uint8_t size, const bool center)
+void Creature::draw(const Rect& destRect, const uint8_t size, const bool center, const bool sharp)
 {
     if (!canDraw())
         return;
@@ -163,7 +163,8 @@ void Creature::draw(const Rect& destRect, const uint8_t size, const bool center)
 
     Rect out = destRect;
     if (size > 0) out = Rect(destRect.topLeft(), Size(size, size));
-    g_drawPool.releaseFrameBuffer(out);
+    // sharp: no smoothing when the enlargement is a whole factor
+    g_drawPool.releaseFrameBuffer(out, 0, sharp && out.width() > fbSize && out.width() % fbSize == 0);
 }
 
 void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, const int drawFlags)

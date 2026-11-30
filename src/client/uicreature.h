@@ -40,6 +40,7 @@ public:
 
     void setCenter(const bool v) { m_center = v; }
     bool isCentered() { return m_center; }
+    void setSharpScaling(const bool v) { m_sharpScaling = v; }
 
     void setShader(std::string_view name) override;
     bool hasShader() override;
@@ -58,4 +59,5 @@ protected:
     Otc::Direction m_direction{ Otc::South };
     Outfit m_outfit;
     bool m_center{ true };
+    bool m_sharpScaling{ false };
 };
