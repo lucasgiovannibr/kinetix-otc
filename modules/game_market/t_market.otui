@@ -818,7 +818,7 @@ MarketMainWindow < Panel
 
     Panel
       id: goldCoin
-      image-source: /images/game/cyclopedia/icons/icon-goldcoin
+      image-source: /images/icons/icon-goldcoin
       anchors.top: prev.top
       anchors.right: prev.left
       margin-right: 6
@@ -1070,7 +1070,7 @@ MarketMainWindow < Panel
 
     Panel
       id: bGoldCoin
-      image-source: /images/game/cyclopedia/icons/icon-goldcoin
+      image-source: /images/icons/icon-goldcoin
       anchors.top: prev.top
       anchors.right: prev.left
       margin-right: 6
@@ -1331,7 +1331,7 @@ MarketMainWindow < Panel
       only-number: true
       @onTextChange: modules.game_market.onPiecePriceEdit(self)
       Panel
-        image-source: /images/game/cyclopedia/icons/icon-goldcoin
+        image-source: /images/icons/icon-goldcoin
         anchors.top: parent.top
         anchors.right: parent.right
         margin-right: 3
@@ -1360,7 +1360,7 @@ MarketMainWindow < Panel
 
     Panel
       id: grossCoin
-      image-source: /images/game/cyclopedia/icons/icon-goldcoin
+      image-source: /images/icons/icon-goldcoin
       anchors.top: grossProfit.top
       anchors.right: parent.right
       margin-top: 3
@@ -1387,7 +1387,7 @@ MarketMainWindow < Panel
 
     Panel
       id: feeCoin
-      image-source: /images/game/cyclopedia/icons/icon-goldcoin
+      image-source: /images/icons/icon-goldcoin
       anchors.top: feeLabel.top
       anchors.right: parent.right
       margin-top: 3
@@ -1423,7 +1423,7 @@ MarketMainWindow < Panel
 
     Panel
       id: profitCoin
-      image-source: /images/game/cyclopedia/icons/icon-goldcoin
+      image-source: /images/icons/icon-goldcoin
       anchors.top: profitLabel.top
       anchors.right: parent.right
       margin-top: 3
@@ -1487,7 +1487,7 @@ MarketMainWindow < Panel
     image-source: /images/ui/progress
     image-border: 7
     Panel
-      image-source: /images/game/cyclopedia/icons/icon-goldcoin
+      image-source: /images/icons/icon-goldcoin
       anchors.right: parent.right
       anchors.top: parent.top
       margin-top: 5
@@ -1513,7 +1513,7 @@ MarketMainWindow < Panel
     image-source: /images/ui/progress
     image-border: 7
     Panel
-      image-source: /images/store/icon-tibiacointransferable
+      image-source: /images/icons/icon-tibiacointransferable
       anchors.right: parent.right
       anchors.top: parent.top
       margin-top: 5
@@ -2057,7 +2057,7 @@ MarketHistory < Panel
       image-source: /images/ui/progress
       image-border: 7
       Panel
-        image-source: /images/game/cyclopedia/icons/icon-goldcoin
+        image-source: /images/icons/icon-goldcoin
         anchors.right: parent.right
         anchors.top: parent.top
         margin-top: 5
@@ -2082,7 +2082,7 @@ MarketHistory < Panel
       image-source: /images/ui/progress
       image-border: 7
       Panel
-        image-source: /images/store/icon-tibiacointransferable
+        image-source: /images/icons/icon-tibiacointransferable
         anchors.right: parent.right
         anchors.top: parent.top
         margin-top: 5
@@ -2520,7 +2520,7 @@ MarketHistory < Panel
       image-source: /images/ui/progress
       image-border: 7
       Panel
-        image-source: /images/game/cyclopedia/icons/icon-goldcoin
+        image-source: /images/icons/icon-goldcoin
         anchors.right: parent.right
         anchors.top: parent.top
         margin-top: 5
@@ -2545,7 +2545,7 @@ MarketHistory < Panel
       image-source: /images/ui/progress
       image-border: 7
       Panel
-        image-source: /images/store/icon-tibiacointransferable
+        image-source: /images/icons/icon-tibiacointransferable
         anchors.right: parent.right
         anchors.top: parent.top
         margin-top: 5

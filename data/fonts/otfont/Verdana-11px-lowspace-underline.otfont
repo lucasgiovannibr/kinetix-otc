@@ -1,6 +1,6 @@
 Font
   name: Verdana-11px-lowspace-underline
-  texture: Verdana-11px-lowspace-underline
+  texture: verdana-11px-monochrome_underline_cp1252
   height: 13
   glyph-size: 16 16
   space-width: 3

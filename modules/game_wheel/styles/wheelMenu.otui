@@ -26,7 +26,7 @@ PerksPanel < Panel
     anchors.top: prev.top
     anchors.right: parent.right
     margin-top: 2
-    image-source: /images/game/wheel/show-gui-help-grey
+    image-source: /images/icons/show-gui-help-grey
     !tooltip: tr('Increase your mitigation multiplicatively.')
     tooltip-font: Verdana Bold-11px-wheel
     visible: false
@@ -109,7 +109,7 @@ Panel
         anchors.right: parent.right
         margin-top: 6
         margin-right: 5
-        image-source: /images/game/wheel/show-gui-help-grey
+        image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('Gems can be revealed within the Gem Atelier. Different gem\nqualities yield different amounts of mods:\n* Lesser gem: one basic mod\n* Regular gem: two basic mods\n* Greater gem: two basic mods and one supreme mod')
         tooltip-font: Verdana Bold-11px-wheel
 
@@ -166,7 +166,7 @@ Panel
         anchors.right: parent.right
         margin-top: 136
         margin-right: 5
-        image-source: /images/game/wheel/show-gui-help-grey
+        image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('')
         tooltip-font: Verdana Bold-11px-wheel
 
@@ -239,7 +239,7 @@ Panel
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 1
-        image-source: /images/game/wheel/show-gui-help-grey
+        image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('toDo')
         tooltip-font: Verdana Bold-11px-wheel
       Label
@@ -268,7 +268,7 @@ Panel
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 1
-        image-source: /images/game/wheel/show-gui-help-grey
+        image-source: /images/icons/show-gui-help-grey
         tooltip-font: Verdana Bold-11px-wheel
       UIWidget
         id: conviction
@@ -879,7 +879,7 @@ Panel
           anchors.top: prev.top
           anchors.right: parent.right
           margin-top: 2
-          image-source: /images/game/wheel/show-gui-help-grey
+          image-source: /images/icons/show-gui-help-grey
           !tooltip: tr('Increase your mitigation multiplicatively.')
           tooltip-font: Verdana Bold-11px-wheel
 
@@ -1023,7 +1023,7 @@ Panel
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 2
-        image-source: /images/game/wheel/show-gui-help-grey
+        image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('Unlocked Revelation Perks grant a bonus to all damage and \nhealing:\n* Stage 1 grants a bonus of +4 damage and healing\n* Stage 2 increases this bonus to +9\n* Stage 3 increases this bonus to +20')
         tooltip-font: Verdana Bold-11px-wheel
       Panel
@@ -1057,7 +1057,7 @@ Panel
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 2
-        image-source: /images/game/wheel/show-gui-help-grey
+        image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('Transforms you into a\npowerful form that reduces\ndamage taken and increases\ndamage dealt.')
         tooltip-font: Verdana Bold-11px-wheel
 
@@ -1092,7 +1092,7 @@ Panel
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 2
-        image-source: /images/game/wheel/show-gui-help-grey
+        image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('Increase your mitigation multiplicatively.')
         tooltip-font: Verdana Bold-11px-wheel
 
@@ -1127,7 +1127,7 @@ Panel
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 2
-        image-source: /images/game/wheel/show-gui-help-grey
+        image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('Increase your mitigation multiplicatively.')
         tooltip-font: Verdana Bold-11px-wheel
 
@@ -1162,7 +1162,7 @@ Panel
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 2
-        image-source: /images/game/wheel/show-gui-help-grey
+        image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('Increase your mitigation multiplicatively.')
         tooltip-font: Verdana Bold-11px-wheel
 

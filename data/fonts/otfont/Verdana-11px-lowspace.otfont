@@ -1,6 +1,6 @@
 Font
   name: Verdana-11px-lowspace
-  texture: Verdana-11px-lowspace
+  texture: verdana-11px-monochrome_cp1252
   height: 13
   glyph-size: 16 16
   space-width: 3

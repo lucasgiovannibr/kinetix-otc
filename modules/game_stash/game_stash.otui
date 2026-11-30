@@ -163,7 +163,7 @@ StashToolTipText < UILabel
 
 StashToolTipCoin < UIWidget
   size: 9 9
-  image-source: /images/game/cyclopedia/icons/icon-goldcoin
+  image-source: /images/icons/icon-goldcoin
   anchors.top: parent.top
   anchors.left: parent.left
   phantom: true

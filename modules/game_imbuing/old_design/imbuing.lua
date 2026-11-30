@@ -146,10 +146,10 @@ local function ensureWindow()
                     -- Habilitar/desabilitar botÃ£o de imbue baseado em itens E gold
                     if hasAllItems and hasEnoughGold then
                         emptyImbue.imbue:setEnabled(true)
-                        emptyImbue.imbue:setImageSource('/game_imbuing/images/imbue_green')
+                        emptyImbue.imbue:setImageSource('/images/game/imbuing/imbue_green')
                     else
                         emptyImbue.imbue:setEnabled(false)
-                        emptyImbue.imbue:setImageSource('/game_imbuing/images/imbue_empty')
+                        emptyImbue.imbue:setImageSource('/images/game/imbuing/imbue_empty')
                     end
 
                     -- Verificar se o botÃ£o de proteÃ§Ã£o deve ser desabilitado
@@ -159,7 +159,7 @@ local function ensureWindow()
                         emptyImbue.protectionCost:setColor('red')
                     else
                         protectionBtn:setEnabled(true)
-                        emptyImbue.protection:setImageSource('/game_imbuing/old_design/images/100percent')
+                        emptyImbue.protection:setImageSource('/images/game/imbuing/100percent')
                         emptyImbue.protectionCost:setColor('white')
                     end
                     emptyImbue.successRate:setText(imbuement['successRate'] .. '%')
@@ -264,10 +264,10 @@ setProtection = function(value)
         -- Habilitar/desabilitar botão de imbue baseado em itens E gold
         if hasAllItems and hasEnoughGold then
             emptyImbue.imbue:setEnabled(true)
-            emptyImbue.imbue:setImageSource('/game_imbuing/images/imbue_green')
+            emptyImbue.imbue:setImageSource('/images/game/imbuing/imbue_green')
         else
             emptyImbue.imbue:setEnabled(false)
-            emptyImbue.imbue:setImageSource('/game_imbuing/images/imbue_empty')
+            emptyImbue.imbue:setImageSource('/images/game/imbuing/imbue_empty')
         end
     end
 end
@@ -327,7 +327,7 @@ selectSlot = function(widget, slotId, activeSlot)
         clearImbue.cost:setText(comma_value(activeSlot[3]))
         if (bankGold + inventoryGold) < activeSlot[3] then
             clearImbue.clear:setEnabled(false)
-            clearImbue.clear:setImageSource('/game_imbuing/images/imbue_empty')
+            clearImbue.clear:setImageSource('/images/game/imbuing/imbue_empty')
             clearImbue.cost:setColor('red')
         end
 
@@ -498,7 +498,7 @@ function oldDesignApi.onResourcesBalanceChange(balance, oldBalance, type)
                     emptyImbue.protectionCost:setColor('red')
                 else
                     protectionBtn:setEnabled(true)
-                    emptyImbue.protection:setImageSource('/game_imbuing/old_design/images/100percent')
+                    emptyImbue.protection:setImageSource('/images/game/imbuing/100percent')
                     emptyImbue.protectionCost:setColor('white')
                 end
                 
@@ -542,10 +542,10 @@ function oldDesignApi.onResourcesBalanceChange(balance, oldBalance, type)
                 -- Habilitar/desabilitar botão de imbue baseado em itens E gold
                 if hasAllItems and hasEnoughGold then
                     emptyImbue.imbue:setEnabled(true)
-                    emptyImbue.imbue:setImageSource('/game_imbuing/images/imbue_green')
+                    emptyImbue.imbue:setImageSource('/images/game/imbuing/imbue_green')
                 else
                     emptyImbue.imbue:setEnabled(false)
-                    emptyImbue.imbue:setImageSource('/game_imbuing/images/imbue_empty')
+                    emptyImbue.imbue:setImageSource('/images/game/imbuing/imbue_empty')
                 end
             end
         end

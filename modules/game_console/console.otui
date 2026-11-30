@@ -129,7 +129,7 @@ ConsoleTabBarPanel < MoveableTabBarPanel
   ScrollablePanel
     id: consoleBuffer
     anchors.fill: parent
-    image-source: /images/ui/3pixel_frame_borderimage
+    image-source: /images/ui/3pixel-frame-borderimage
     image-border: 4
     padding: 1
     padding-right: 12
@@ -182,7 +182,7 @@ Panel
   anchors.fill: parent
 
   UIWidget
-    image-source: /images/ui/2pixel_up_frame_borderimage
+    image-source: /images/ui/2pixel-up-frame-borderimage
     image-border: 3
     anchors.fill: parent
     margin-top: 14
@@ -216,7 +216,7 @@ Panel
       id: panel
       anchors.fill: parent
       vertical-scrollbar: consoleScrollBarReadOnlyPanel
-      image-source: /images/ui/3pixel_frame_borderimage
+      image-source: /images/ui/3pixel-frame-borderimage
       image-border: 4
       padding: 1
       padding-right: 12

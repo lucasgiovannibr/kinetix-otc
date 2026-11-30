@@ -15,7 +15,7 @@
     width: 350px;
     height: 360px;
     display: block;
-    --image-source: /images/ui/2pixel_up_frame_borderimage;
+    --image-source: /images/ui/2pixel-up-frame-borderimage;
     --image-border: 2;
     padding: 10px;
 }

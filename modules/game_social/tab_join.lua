@@ -178,8 +178,8 @@ end
 local StatusIcons = {
     [MemberStatus.Pending] = { 'icon-pending', 8, 13, 'Your request is pending.' },
     [MemberStatus.Invited] = { 'icon-invite', 11, 13, 'You are invited to this team.' },
-    [MemberStatus.Accepted] = { 'icon-yes', 12, 9, 'You are a member of this team.' },
-    [MemberStatus.Rejected] = { 'icon-no', 12, 9, 'Your request was rejected.' },
+    [MemberStatus.Accepted] = { '/images/icons/icon-yes', 12, 9, 'You are a member of this team.' },
+    [MemberStatus.Rejected] = { '/images/icons/icon-no', 12, 9, 'Your request was rejected.' },
 }
 
 function setStatusIcon(widget, status, tooltips)
@@ -188,7 +188,7 @@ function setStatusIcon(widget, status, tooltips)
     if not icon then
         return
     end
-    widget:setImageSource('/game_social/images/' .. icon[1])
+    widget:setImageSource(socialImage(icon[1]))
     widget:setSize({ width = icon[2], height = icon[3] })
     widget:setPhantom(false)
     widget:setTooltip(tooltips and tooltips[status] or tr(icon[4]))
@@ -211,7 +211,7 @@ local function createRow(row)
     row.leader = label(row, 549, 1, '', 94)
     row.status = create('SocialIcon', row, 662, 3, 12, 9)
     row.edit = create('SocialButton', row, 684, 0, 20, 16)
-    row.edit:setIcon('/game_social/images/icon-edit')
+    row.edit:setIcon('/images/icons/icon-edit')
     createRowLines(row, { 210, 290, 355, 455, 545, 645 })
 end
 
@@ -443,7 +443,7 @@ Tabs.join = {
             { rowStyle = 'SocialRow', rowHeight = 16, render = renderRow })
 
         ui.noPremium = create('SocialIcon', ui.frame, 150, 100, 20, 19)
-        ui.noPremium:setImageSource('/game_social/images/icon-nopremium')
+        ui.noPremium:setImageSource('/images/icons/icon-nopremium')
         ui.noPremiumText = label(ui.frame, 175, 103, tr('Get Premium Time in order to see, join and assemble teams.'))
 
         ui.premiumBox = create('SocialRaised', panel, 15, 369, 720, 50)

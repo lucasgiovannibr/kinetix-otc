@@ -8,9 +8,9 @@ SelectBagButton < UIWidget
 
 RemoveBagButton < UIWidget
   size: 20 20
-  image-source: /game_quickloot/images/clear-up
+  image-source: /images/ui/buttons/button-clear-20x20-up
   $pressed:
-    image-source: /game_quickloot/images/clear-down
+    image-source: /images/ui/buttons/button-clear-20x20-down
 
 QuickLootText < Label
   font: Verdana Bold-11px
@@ -18,7 +18,7 @@ QuickLootText < Label
   height: 14
 
 QuickLootFrame < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
 QuickLootPanel < UIWidget
@@ -225,7 +225,7 @@ Window
       margin-top: 5
       margin-right: 5
       size: 12 12
-      image-source: /images/skin/show-gui-help-grey
+      image-source: /images/icons/show-gui-help-grey
       !tooltip: tr('Tick this check box to loot into your main container if you cannot \nloot into the container for the particular loot category and \nunassigned loot. Note that "Auto-Sort \nPurchases" and "Auto-Sort Stash into Containers" are not afflected by this option.')
 
   QuickLootText
@@ -370,7 +370,7 @@ Window
       margin-top: 206
       margin-left: 7
       size: 128 37
-      image-source: /game_quickloot/images/getpremium
+      image-source: /images/ui/getpremium
       image-clip: 0 0 128 37
       @onClick: modules.game_mainpanel.toggleStore()
 
@@ -387,7 +387,7 @@ Window
     margin-top: 29
     margin-left: 447
     size: 236 22
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     background-color: #363636
     font: Verdana Bold-11px
@@ -405,10 +405,10 @@ Window
     margin-top: 30
     margin-left: 663
     size: 20 20
-    image-source: /game_quickloot/images/clear-up
+    image-source: /images/ui/buttons/button-clear-20x20-up
     @onClick: QuickLoot.clearSearch()
     $pressed:
-      image-source: /game_quickloot/images/clear-down
+      image-source: /images/ui/buttons/button-clear-20x20-down
 
   QuickLootList
     id: ignored

@@ -1,0 +1,56 @@
+// Shared boxes of the redesigned windows (docs/guia/13-design-visual.md).
+// Each one replaces a copy that existed in several modules; modules move to them one at a time,
+// with a screenshot of the window before and after.
+
+// Card: raised 2px frame with the official 17px title bar, as the slots of the Prey window.
+// The title is the child "title": box.title:setText(...). Content starts at margin-top 22.
+TitledBox < UIWidget
+  image-source: /images/ui/2pixel-up-frame-borderimage
+  image-border: 2
+
+  UIWidget
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 17
+    image-source: /images/ui/2pixel-up-header-smoother
+    image-border: 2
+    image-border-bottom: 1
+    font: Verdana Bold-11px
+    color: #909090
+    text-align: center
+    text-offset: 0 1
+    phantom: true
+
+// Raised area without a title
+RaisedBox < UIWidget
+  image-source: /images/ui/2pixel-up-frame-borderimage
+  image-border: 2
+
+// Sunken 1px frame (lists, previews, slots); no background of its own
+SunkenBox < UIWidget
+  image-source: /images/ui/1pixel-down-frame
+  image-border: 1
+
+// Dark textured field of values, prices and balances, with a sunken 1px edge
+DarkField < UIWidget
+  image-source: /images/ui/backdrop-dark-grey
+  image-repeated: true
+  border-width: 1
+  border-color-top: #161616
+  border-color-left: #161616
+  border-color-right: #747474
+  border-color-bottom: #747474
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: center
+
+// Checkered cover of a disabled control; the 1px margin keeps its edge visible
+DitherCover < UIWidget
+  anchors.fill: parent
+  margin: 1
+  image-source: /images/ui/ditherpattern
+  image-repeated: true
+  phantom: true
+  visible: false

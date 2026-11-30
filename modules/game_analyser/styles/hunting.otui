@@ -148,7 +148,7 @@ MiniWindow
     UIWidget
       size: 9 9
       image-auto-resize: true
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       anchors.top: xpHourLabel.bottom
       anchors.right: parent.right
       margin-top: 8
@@ -177,7 +177,7 @@ MiniWindow
     UIWidget
       size: 9 9
       image-auto-resize: true
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       anchors.top: lootLabel.bottom
       anchors.right: parent.right
       margin-top: 8
@@ -206,7 +206,7 @@ MiniWindow
     UIWidget
       size: 9 9
       image-auto-resize: true
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       anchors.top: suppliesLabel.bottom
       anchors.right: parent.right
       margin-top: 8

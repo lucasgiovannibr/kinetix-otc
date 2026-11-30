@@ -99,7 +99,7 @@ NewMainWindow
     image-source: /images/ui/progress
     image-border: 7
     Panel
-      image-source: /images/game/cyclopedia/icons/icon-goldcoin
+      image-source: /images/icons/icon-goldcoin
       anchors.right: parent.right
       anchors.top: parent.top
       margin-top: 5

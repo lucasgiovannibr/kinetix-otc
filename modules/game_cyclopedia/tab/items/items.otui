@@ -198,12 +198,12 @@ UIWidget
     margin-top: 332
     margin-left: 183
     size: 17 17
-    image-source: /images/ui/buttons/button-clear-18x18-up
+    image-source: /images/ui/buttons/button-clear-20x20-up
     tooltip: Clear all text from the search field.
     @onClick: modules.game_cyclopedia.Cyclopedia.ItemSearch("", true)
 
     $pressed:
-      image-source: /images/ui/buttons/button-clear-18x18-down
+      image-source: /images/ui/buttons/button-clear-20x20-down
 
   UIWidget
     id: LootValue

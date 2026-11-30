@@ -1020,8 +1020,8 @@ function CharacterList.updateCharactersAppearance(widget, characterInfo, showOut
 
     if statusDailyReward then
         local dailyRewardCollected = tonumber(characterInfo.dailyreward) == 0
-        statusDailyReward:setImageSource(dailyRewardCollected and '/images/game/entergame/dailyreward_collected' or
-            '/images/game/entergame/dailyreward_notcollected')
+        statusDailyReward:setImageSource(dailyRewardCollected and '/images/game/entergame/icon-dailyrewarddone' or
+            '/images/game/entergame/icon-dailyrewardready')
     end
 
     if statusHidden then

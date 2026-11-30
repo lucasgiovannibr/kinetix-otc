@@ -43,6 +43,8 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
 | `displayGeneralBox` / `displayErrorBox` | `corelib` | confirmações e erros (ajustar fonte só na caixa criada, como `styleConfirmation` da Prey) |
 | `openOverStore`, `showStoreMessage`, `openShortcut` | `game_store/game_store.lua` | janelas e atalhos da Store |
 | Tooltip global | `corelib/ui/tooltip.lua` | não criar tooltip próprio |
+| `TitledBox`, `RaisedBox`, `SunkenBox`, `DarkField`, `DitherCover` | `data/styles/15-boxes.otui` | cards e caixas (ver [13-design-visual](13-design-visual.md)) |
+| `ItemsDatabase.setRarityItem` / `setTier` | `gamelib/items.lua` | moldura de raridade e tier de qualquer slot |
 
 ## Armadilhas
 
@@ -100,7 +102,7 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
 
 ### Layout
 
-Ver [06-interface](06-interface.md) e a skill
+Ver [06-interface](06-interface.md), [13-design-visual](13-design-visual.md) e a skill
 [otclient-otui-html-limitacoes](../skills/otclient-otui-html-limitacoes.md).
 
 ## O que não fazer

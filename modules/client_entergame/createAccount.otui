@@ -44,12 +44,12 @@ PanelCreateYourAccount < Panel
 
   UIWidget
     id: icons
-    image-source: /images/ui/icon-yes
+    image-source: /images/icons/icon-yes
     image-size: 12 9
     margin-top: 12
     enabled: false
     $disabled:
-      image-source: /images/ui/createaccount/icon-no
+      image-source: /images/icons/icon-no
 
 MainWindow
   id: mainWindow
@@ -158,13 +158,13 @@ MainWindow
 
         UIWidget
           id: icons
-          image-source: /images/ui/icon-yes
+          image-source: /images/icons/icon-yes
           image-size: 12 9
           margin-top: 12
           margin-left: 2
           enabled: false
           $disabled:
-            image-source: /images/ui/createaccount/icon-no
+            image-source: /images/icons/icon-no
     MiniPanel
       id: createYourCharacter
       height: 95
@@ -198,13 +198,13 @@ MainWindow
         
         UIWidget
           id: icons
-          image-source: /images/ui/icon-yes
+          image-source: /images/icons/icon-yes
           image-size: 12 9
           margin-top: 12
           margin-left: 3
           enabled: false
           $disabled:
-            image-source: /images/ui/createaccount/icon-no
+            image-source: /images/icons/icon-no
 
         Button
           text: "Suggest Name"
@@ -239,11 +239,11 @@ MainWindow
           width: 100
         UIWidget
           id: icons
-          image-source: /images/ui/icon-yes
+          image-source: /images/icons/icon-yes
           image-size: 12 9
           margin-top: 12
           $disabled:
-            image-source: /images/ui/createaccount/icon-no
+            image-source: /images/icons/icon-no
       Panel
         id: panelRecommendedWorld
         anchors.left: parent.left
@@ -264,11 +264,11 @@ MainWindow
           text-auto-resize: true
         UIWidget
           id: icons
-          image-source: /images/ui/icon-yes
+          image-source: /images/icons/icon-yes
           image-size: 12 9
           margin-top: 12
           $disabled:
-            image-source: /images/ui/createaccount/icon-no
+            image-source: /images/icons/icon-no
         Button
           text: "Change World"
           font: cipsoftFont
@@ -417,13 +417,13 @@ MainWindow
 
         UIWidget
           id: icons
-          image-source: /images/ui/icon-yes
+          image-source: /images/icons/icon-yes
           image-size: 12 9
           margin-top: 12
           enabled: false
           margin-left: 5
           $disabled:
-            image-source: /images/ui/createaccount/icon-no
+            image-source: /images/icons/icon-no
 
         Label
           text-auto-resize: true
@@ -438,13 +438,13 @@ MainWindow
 
         UIWidget
           id: icons
-          image-source: /images/ui/icon-yes
+          image-source: /images/icons/icon-yes
           image-size: 12 9
           margin-left: 5
           margin-top: 12
           enabled: false
           $disabled:
-            image-source: /images/ui/createaccount/icon-no
+            image-source: /images/icons/icon-no
 
         Label
           text-auto-resize: true
@@ -458,14 +458,14 @@ MainWindow
         id: HasLowerCase
         UIWidget
           id: icons
-          image-source: /images/ui/icon-yes
+          image-source: /images/icons/icon-yes
           image-size: 12 9
           margin-left: 5
           margin-top: 12
           enabled: false
 
           $disabled:
-            image-source: /images/ui/createaccount/icon-no
+            image-source: /images/icons/icon-no
 
         Label
           text-auto-resize: true
@@ -479,13 +479,13 @@ MainWindow
 
         UIWidget
           id: icons
-          image-source: /images/ui/icon-yes
+          image-source: /images/icons/icon-yes
           image-size: 12 9
           margin-left: 5
           enabled: false
           margin-top: 12
           $disabled:
-            image-source: /images/ui/createaccount/icon-no
+            image-source: /images/icons/icon-no
 
         Label
           text-auto-resize: true
@@ -499,13 +499,13 @@ MainWindow
 
         UIWidget
           id: icons
-          image-source: /images/ui/icon-yes
+          image-source: /images/icons/icon-yes
           image-size: 12 9
           margin-left: 5
           enabled: false
           margin-top: 12
           $disabled:
-            image-source: /images/ui/createaccount/icon-no
+            image-source: /images/icons/icon-no
 
         Label
           text-auto-resize: true

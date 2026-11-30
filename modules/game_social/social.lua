@@ -18,6 +18,11 @@ local panels = {}
 local tabButtons = {}
 local currentTab = 'join'
 
+-- a picture of this module by name, or a shared one by its full path (/images/icons/...)
+function socialImage(name)
+    return name:sub(1, 1) == '/' and name or '/game_social/images/' .. name
+end
+
 function isPremium()
     local player = g_game.getLocalPlayer()
     return player ~= nil and player:isPremium()

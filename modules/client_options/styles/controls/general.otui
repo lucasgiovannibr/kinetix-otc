@@ -22,7 +22,7 @@ OptionInfo < UIWidget
   size: 12 12
   anchors.right: parent.right
   margin-right: 6
-  image-source: /images/icons/show_gui_help_grey
+  image-source: /images/icons/show-gui-help-grey
 
 OptionRow < UIWidget
   height: 18

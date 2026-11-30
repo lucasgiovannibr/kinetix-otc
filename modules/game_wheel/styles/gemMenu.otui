@@ -177,7 +177,7 @@ GemPanel < UIWidget
   UIButton
     id: locker
     size: 8 12
-    image-source: /images/game/wheel/icon-unlocked
+    image-source: /images/icons/icon-unlocked
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 12
@@ -185,7 +185,7 @@ GemPanel < UIWidget
     tooltip: Click to lock or unlock your gems.
     tooltip-delayed: true
     $checked:
-      image-source: /images/game/wheel/icon-locked
+      image-source: /images/icons/icon-locked
 
   UIButton
     id: gemDomainImage
@@ -655,7 +655,7 @@ Panel
       anchors.right: parent.right
       margin-right: 5
       margin-top: 3
-      image-source: /images/game/wheel/show-gui-help-grey
+      image-source: /images/icons/show-gui-help-grey
       !tooltip: tr('Revealing a gem gives you a gem of matching quality and\nrandom mods based on the quality:\n\n* Lesser gems will have one random basic mod.\n* Regular gems will have two random basic mods.\n* Greater gems will have two random basic mods and\none supreme mod.')
 
     Panel
@@ -724,7 +724,7 @@ Panel
         image-source: /images/ui/progress
         image-border: 7
         Panel
-          image-source: /images/game/cyclopedia/icons/icon-goldcoin
+          image-source: /images/icons/icon-goldcoin
           anchors.right: parent.right
           anchors.top: parent.top
           margin-top: 5
@@ -805,7 +805,7 @@ Panel
         image-source: /images/ui/progress
         image-border: 7
         Panel
-          image-source: /images/game/cyclopedia/icons/icon-goldcoin
+          image-source: /images/icons/icon-goldcoin
           anchors.right: parent.right
           anchors.top: parent.top
           margin-top: 5
@@ -886,7 +886,7 @@ Panel
         image-source: /images/ui/progress
         image-border: 7
         Panel
-          image-source: /images/game/cyclopedia/icons/icon-goldcoin
+          image-source: /images/icons/icon-goldcoin
           anchors.right: parent.right
           anchors.top: parent.top
           margin-top: 5
@@ -1055,7 +1055,7 @@ Panel
         image-border: 7
         focusable: true
         UIWidget
-          image-source: /images/game/cyclopedia/icons/icon-goldcoin
+          image-source: /images/icons/icon-goldcoin
           anchors.right: parent.right
           anchors.top: parent.top
           margin-top: 5

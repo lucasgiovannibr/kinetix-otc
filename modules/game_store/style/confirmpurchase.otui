@@ -42,7 +42,7 @@ MainWindow
     size: 82 82
     padding: 9
     background-color: #404040
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 3
 
   UIWidget
@@ -53,7 +53,7 @@ MainWindow
     margin-left: 108
     size: 259 82
     background-color: #404040
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 3
 
     StoreConfirmText
@@ -70,7 +70,7 @@ MainWindow
     margin-top: 138
     margin-left: 18
     size: 347 24
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 3
 
     CheckBox

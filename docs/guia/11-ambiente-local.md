@@ -85,7 +85,7 @@ Character Auction e destino do clique nos banners da Home: ver a seção "Penden
   `data/styles/40-outfitwindow.otui` ficou só com os estilos usados por outras telas.
 - Figuras novas: `data/images/ui/outfits/floor-stone.png` (montada com os pisos de
   `tryhireling-floor.png`, recortados de print do cliente oficial; o piso não existe em
-  `graphics_resources.rcc`). O "i" é o oficial `images/skin/show-gui-help-grey`.
+  `graphics_resources.rcc`). O "i" é o oficial `show-gui-help-grey` (hoje em `data/images/icons/`).
 - "Random Mount" exigiu C++: `g_game.onOutfitWindowMountState(mounted, randomMount)` e
   `g_game.changeOutfit(outfit, randomMount)`. Executável anterior em `backup-exe/2026-11-29-before-random-mount/`.
 - Com "Mount" desmarcado o cliente envia montaria 0, porque o servidor monta sempre que recebe uma.

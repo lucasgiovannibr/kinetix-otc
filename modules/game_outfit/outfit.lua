@@ -258,14 +258,14 @@ local function updateRows()
             name:setText(text)
             -- something sold in the Store is only being tried: blue, with the store icon before the name
             if state == IN_STORE then
-                name:setImageSource("/game_store/images/button-blue-up")
+                name:setImageSource("/images/ui/buttons/button-blue-up")
                 name:setImageBorder(3)
-                name:setIcon("/game_store/images/icon-tibiastore")
+                name:setIcon("/images/icons/icon-tibiastore")
                 name:setIconAlign(AlignCenter)
                 name:setTextOffset({ x = 11, y = 0 })
                 name:setIconOffset({ x = -math.floor(name:getTextSize().width / 2) - 1, y = 0 })
             else
-                name:setImageSource("/images/ui/1pixel_down_frame")
+                name:setImageSource("/images/ui/1pixel-down-frame")
                 name:setImageBorder(1)
                 name:setIcon("")
                 name:setTextOffset({ x = 0, y = 0 })
@@ -353,7 +353,7 @@ local function createCell(list, id, name, state)
     cell.state = state or OWNED
     cell.name:setText(name)
     if state == IN_STORE then
-        cell:setImageSource("/game_store/images/button-blue-up")
+        cell:setImageSource("/images/ui/buttons/button-blue-up")
     elseif SPECIAL_TIPS[state] then
         cell.info:setVisible(true)
         cell.info:setTooltip(SPECIAL_TIPS[state])

@@ -159,7 +159,7 @@ fakeCheckBox < UICheckBox
 
 CheckBoxButton < UICheckBox
   size: 106 23
-  image-source: /images/ui/button-9grid-idle
+  image-source: /images/ui/button-grey-up
   image-border: 3
   text-align: center
   padding: 5 10 5 10
@@ -167,7 +167,7 @@ CheckBoxButton < UICheckBox
   cursor: pointer
   color: #BDBDBD
   $checked:
-    image-source: /images/ui/button-9grid-pressed
+    image-source: /images/ui/button-grey-down
     text-offset: 1 1
   $!checked:
     text-offset: 0 0

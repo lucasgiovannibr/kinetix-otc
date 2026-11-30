@@ -12,7 +12,7 @@ PhantomMiniWindow
     margin-top: 5
     margin-left: 8
     size: 108 110
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
 
     Minimap
       id: minimap

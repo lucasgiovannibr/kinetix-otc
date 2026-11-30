@@ -42,7 +42,7 @@ HouseCard < UIWidget
       margin-top: 16
       margin-left: 4
       size: 384 37
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 1
       phantom: true
 
@@ -106,7 +106,7 @@ HouseCard < UIWidget
       margin-top: 22
       margin-left: 300
       size: 9 9
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       phantom: true
 
     HouseCardLabel
@@ -198,7 +198,7 @@ HouseGoldRow < HouseRow
     margin-top: 3
     margin-left: 234
     size: 9 9
-    image-source: /game_cyclopedia/images/icon_gold
+    image-source: /images/icons/icon-goldcoin
 
 UIWidget
   id: Cat5
@@ -284,7 +284,7 @@ UIWidget
       margin-top: 7
       margin-left: 7
       size: 188 212
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 1
       padding: 1
 
@@ -456,7 +456,7 @@ UIWidget
       margin-top: 103
       margin-left: 225
       size: 14 67
-      image-source: /game_cyclopedia/images/houses/automap-indicator-maplayers
+      image-source: /images/automap/automap_indicator_maplayers
       image-clip: 98 0 14 67
 
     UIWidget
@@ -532,7 +532,7 @@ UIWidget
     margin-top: 58
     margin-left: 255
     size: 413 358
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
 
     UIScrollArea

@@ -10,7 +10,7 @@ StoreGiftText < Label
 
 StoreGiftCoin < UIWidget
   size: 12 12
-  image-source: /game_store/images/icon-tibiacointransferable
+  image-source: /images/icons/icon-tibiacointransferable
   phantom: true
 
 MainWindow

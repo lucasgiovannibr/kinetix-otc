@@ -153,7 +153,7 @@ AssignObjectBody < UIWidget
     margin-top: 11
     margin-left: 16
     size: 86 86
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
 
     UIItem
@@ -242,7 +242,7 @@ AssignTextBody < UIWidget
     margin-top: 51
     margin-left: 16
     size: 244 22
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     focusable: false
 
@@ -297,7 +297,7 @@ AssignHotkeyBody < UIWidget
     margin-top: 35
     margin-left: 16
     size: 370 33
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     font: Verdana Bold-11px
     color: #c0c0c0

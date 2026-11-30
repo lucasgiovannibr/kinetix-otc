@@ -2,7 +2,7 @@ BottomMultiAction < QtPanel
   id: multiActionPanel
   size: 67 116
   draggable: false
-  image-source: /images/ui/2pixel_up_frame_borderimage
+  image-source: /images/ui/2pixel-up-frame-borderimage
   @onEscape: modules.game_actionbar.closeCurrentMultiActionPanel()
   ActionButton
     id: actionButton3
@@ -59,7 +59,7 @@ BottomMultiAction < QtPanel
 LeftMultiAction < QtPanel
   id: multiActionPanel
   size: 116 67
-  image-source: /images/ui/2pixel_up_frame_borderimage
+  image-source: /images/ui/2pixel-up-frame-borderimage
   draggable: false
   @onEscape: modules.game_actionbar.closeCurrentMultiActionPanel()
   ActionButton
@@ -115,7 +115,7 @@ LeftMultiAction < QtPanel
 RightMultiAction < QtPanel
   id: multiActionPanel
   size: 116 67
-  image-source: /images/ui/2pixel_up_frame_borderimage
+  image-source: /images/ui/2pixel-up-frame-borderimage
   draggable: false
   @onEscape: modules.game_actionbar.closeCurrentMultiActionPanel()
   ActionButton

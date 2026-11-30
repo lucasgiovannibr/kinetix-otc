@@ -1741,10 +1741,10 @@ function WeaponProficiency:updateStarWidget(starWidget, levelIndex, currentLevel
         if percent >= 100 then
             -- Level complete - show gold or silver star
             local iconType = masteryAchieved and "gold" or "silver"
-            starIcon:setImageSource(proficiencyImage('icon-star-' .. iconType))
+            starIcon:setImageSource('/images/icons/icon-star-' .. iconType)
         else
             -- Level not complete - show dark star
-            starIcon:setImageSource(proficiencyImage('icon-star-dark'))
+            starIcon:setImageSource('/images/icons/icon-star-dark')
         end
     end
 end

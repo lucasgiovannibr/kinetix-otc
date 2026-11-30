@@ -2,13 +2,13 @@
 
 StorePrice < UIWidget
   size: 100 20
-  image-source: images/price-box
+  image-source: /images/ui/price-box
   image-border: 3
   font: Verdana Bold-11px
   color: #c0c0c0
   text-align: right
   text-offset: -16 1
-  icon: images/icon-tibiacoin
+  icon: /images/icons/icon-tibiacoin
   icon-align: right
   icon-offset: -3 0
   phantom: true
@@ -55,7 +55,7 @@ StoreProductRow < UIWidget
     id: frame
     anchors.fill: parent
     margin: 2
-    image-source: /images/ui/2pixel_up_frame_borderimage
+    image-source: /images/ui/2pixel-up-frame-borderimage
     image-border: 3
     phantom: true
 
@@ -67,7 +67,7 @@ StoreProductRow < UIWidget
     margin-top: 6
     margin-left: 6
     padding: 3
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 3
     phantom: true
 
@@ -166,7 +166,7 @@ StoreMenuButton < UIWidget
 
 StoreCategory < UIWidget
   size: 166 22
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 3
 
   StoreMenuButton
@@ -328,7 +328,7 @@ StoreHistoryColumn < UIWidget
     background-color: #767676
 
 StoreList < UIScrollArea
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 3
   auto-focus: none
 
@@ -350,7 +350,7 @@ MainWindow
     anchors.left: parent.left
     margin-top: 29
     margin-left: 16
-    image-source: /images/ui/2pixel_up_frame_borderimage_dark
+    image-source: /images/ui/2pixel-up-frame-borderimage-dark
     image-border: 3
 
     UIScrollArea
@@ -419,7 +419,7 @@ MainWindow
     anchors.left: parent.left
     margin-top: 501
     margin-left: 16
-    image-source: images/price-box
+    image-source: /images/ui/price-box
     image-border: 3
     phantom: true
 
@@ -440,7 +440,7 @@ MainWindow
       anchors.right: lblClose.left
       anchors.verticalCenter: parent.verticalCenter
       margin-right: 1
-      image-source: images/icon-tibiacointransferable
+      image-source: /images/icons/icon-tibiacointransferable
 
     Label
       id: lblTibiaTransfer
@@ -458,7 +458,7 @@ MainWindow
       anchors.right: lblTibiaTransfer.left
       anchors.verticalCenter: parent.verticalCenter
       margin-right: 6
-      image-source: images/icon-tibiacoin
+      image-source: /images/icons/icon-tibiacoin
 
     Label
       id: lblTibiaCoins
@@ -483,7 +483,7 @@ MainWindow
     !tooltip: tr('Get Tibia Coins')
     !text: tr('Get')
     text-offset: -9 1
-    icon: images/icon-tibiacoin
+    icon: /images/icons/icon-tibiacoin
     icon-align: center
     icon-offset: 12 0
     @onClick: modules.game_store.getCoinsWebsite()
@@ -538,7 +538,7 @@ MainWindow
     anchors.left: parent.left
     margin-top: 29
     margin-left: 201
-    image-source: /images/ui/2pixel_up_frame_borderimage
+    image-source: /images/ui/2pixel-up-frame-borderimage
     image-border: 3
 
     UIWidget
@@ -613,7 +613,7 @@ MainWindow
       margin-top: 61
       margin-left: 277
       padding: 1
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 3
 
     UIWidget
@@ -646,7 +646,7 @@ MainWindow
       margin-top: 201
       margin-left: 277
       background-color: #404040
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 3
 
       UIScrollArea
@@ -676,7 +676,7 @@ MainWindow
     anchors.left: parent.left
     margin-top: 29
     margin-left: 201
-    image-source: /images/ui/2pixel_up_frame_borderimage
+    image-source: /images/ui/2pixel-up-frame-borderimage
     image-border: 3
 
     UIWidget
@@ -686,7 +686,7 @@ MainWindow
       anchors.left: parent.left
       margin-top: 6
       margin-left: 7
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 3
 
       UIWidget
@@ -725,7 +725,7 @@ MainWindow
       anchors.left: parent.left
       margin-top: 212
       margin-left: 7
-      image-source: /images/ui/2pixel_up_frame_borderimage
+      image-source: /images/ui/2pixel-up-frame-borderimage
       image-border: 3
 
       Label
@@ -784,7 +784,7 @@ MainWindow
     anchors.left: parent.left
     margin-top: 29
     margin-left: 201
-    image-source: /images/ui/2pixel_up_frame_borderimage
+    image-source: /images/ui/2pixel-up-frame-borderimage
     image-border: 3
     visible: false
 
@@ -797,7 +797,7 @@ MainWindow
       margin: 7 7 32 7
       padding: 1
       background-color: #414141
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 3
       layout: verticalBox
 

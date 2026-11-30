@@ -117,7 +117,7 @@
   width: 468px;
 }
 .transfer-select-container {
-  --image-source: "/modules/game_forge/images/window-upper";
+  --image-source: "/images/ui/t2pixel-up-frame-borderimage";
   --image-size: 468 111;
   --image-border: 30;
   position: relative;
@@ -127,7 +127,7 @@
 }
 /* the second panel is taller than the first; image-size is what sets the height drawn */
 .transfer-select-lower {
-  --image-source: "/modules/game_forge/images/window-upper";
+  --image-source: "/images/ui/t2pixel-up-frame-borderimage";
   --image-size: 468 116;
   --image-border: 30;
   position: relative;
@@ -274,7 +274,7 @@
 .transfer-description {
   --image-size: 468 74;
   height: 75px;
-  --image-source: "/images/ui/2pixel_up_frame_borderimage";
+  --image-source: "/images/ui/2pixel-up-frame-borderimage";
   --image-border: 3;
   margin-top: -5px;
   text-align: left;
@@ -392,7 +392,7 @@
 .description {
   --image-size: 468 53;
   height: 53px;
-  --image-source: "/images/ui/2pixel_up_frame_borderimage";
+  --image-source: "/images/ui/2pixel-up-frame-borderimage";
   --image-border: 3;
   margin-top: 6px;
   color: #c0c0c0;
@@ -476,7 +476,7 @@
 /* HISTORY MENU */
 
 .base-gold-bg {
-  --image-source: "/modules/game_forge/images/balanceBg";
+  --image-source: "/images/ui/price-box";
   width: 130px;
   height: 20px;
   align-items: center;
@@ -491,7 +491,7 @@
   text-align: center;
 }
 .base-dust-resource-bg {
-  --image-source: "/modules/game_forge/images/balanceBg";
+  --image-source: "/images/ui/price-box";
   width: 130px;
   height: 20px;
 }

@@ -37,7 +37,7 @@
   padding-bottom: 10px;
   overflow: scroll;
   --image-border: 3;
-  --image-source: /images/ui/2pixel_up_frame_borderimage_dark;
+  --image-source: /images/ui/2pixel-up-frame-borderimage-dark;
 }
 
 .content-panel {

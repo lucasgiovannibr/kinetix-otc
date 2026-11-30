@@ -136,7 +136,7 @@ TopMenuPanel
       width: 50
 
     Panel
-      image-source: /images/icons/icon_viewers
+      image-source: /images/icons/icon-viewers
       anchors.bottom: parent.bottom
       anchors.left: youtubeIcon.right
       margin-left: 5

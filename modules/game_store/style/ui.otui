@@ -70,7 +70,7 @@ StoreWindow < UIWindow
   color: #dfdfdf
   text-offset: 0 6
   text-align: top
-  image-source:   /game_store/images/window
+  image-source:   /images/ui/window
   image-border: 6
   image-border-top: 27
   padding-top: 36
@@ -89,7 +89,7 @@ StoreFlatLabel < UILabel
   color: #dfdfdf
   size: 86 20
   text-offset: 3 3
-  image-source:  /game_store/images/panel_flat
+  image-source:  /images/ui/panel_flat
   image-border: 1
   clipping: true
 
@@ -162,7 +162,7 @@ confirmarSHOP < UIMessageBox
     margin-left: 10
     text-wrap: true
     text-align: topLeft
-    image-source:  /game_store/images/panel_flat
+    image-source:  /images/ui/panel_flat
     image-border: 1
   Button
     id: buttonAnimation

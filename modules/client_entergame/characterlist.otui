@@ -101,7 +101,7 @@ CharacterWidget < UIWidget
     anchors.left: parent.left
     margin-left: 252
     margin-top: 2
-    image-source: /images/game/entergame/dailyreward_collected
+    image-source: /images/game/entergame/icon-dailyrewarddone
     image-clip: 0 0 11 19
     @onSetup: |
       if not(g_game.getFeature(GameEnterGameShowAppearance)) then

@@ -259,7 +259,7 @@ function Cyclopedia.SetBestiaryProgress(fit, firstBar, secondBar, thirdBar, kill
         bar:setVisible(width > 0)
         if width > 0 then
             bar:setImageRect({})
-            bar:setImageSource("/game_cyclopedia/images/bestiary/progressbar-" .. color .. "-" ..
+            bar:setImageSource("/images/bars/progressbar-" .. color .. "-" ..
                 (bar:getHeight() > 12 and "large" or "small"))
             bar:setWidth(width)
         end
@@ -486,7 +486,7 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
     end
 
     -- attack type icons: 0 melee, 1 ranged (both followed by the magic orb), 2 does not attack
-    local icons = "/game_cyclopedia/images/bestiary/icons/monster-icon-"
+    local icons = "/images/game/bestiary/icons/monster-icon-"
     local attackIcons = { [0] = "melee", [1] = "ranged", [2] = "noattack" }
     local attack = data.currentLevel > 1 and attackIcons[data.attackMode] or nil
     UI.ListBase.CreatureInfo.SubTextLabel:setVisible(attack ~= nil)

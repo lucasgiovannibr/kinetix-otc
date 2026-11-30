@@ -3,7 +3,7 @@
 // filter button of the Display panel: sunken, with a light border while selected
 MapMarkButton < UICheckBox
   size: 16 16
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
   change-cursor-image: true
   cursor: pointer
@@ -42,11 +42,11 @@ MapPanel < UIWidget
     margin-top: 3
     margin-right: 3
     size: 12 12
-    image-source: /game_cyclopedia/images/map/button-expand-12x12-up
+    image-source: /images/ui/miniwindow/button-expand-12x12-up
     @onCheckChange: modules.game_cyclopedia.Cyclopedia.foldMapPanel(self:getParent(), self:isChecked())
 
     $checked:
-      image-source: /game_cyclopedia/images/map/button-expand-12x12-down
+      image-source: /images/ui/miniwindow/button-expand-12x12-down
 
 MapValueBox < UIWidget
   image-source: /images/ui/backdrop-dark-grey
@@ -96,7 +96,7 @@ UIWidget
       margin-top: 5
       margin-left: 5
       size: 160 406
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 1
 
       ScrollablePanel
@@ -135,7 +135,7 @@ UIWidget
             margin-top: 40
             margin-left: 7
             size: 132 107
-            image-source: /images/ui/1pixel_down_frame
+            image-source: /images/ui/1pixel-down-frame
             image-border: 1
 
             MapMarkButton
@@ -389,7 +389,7 @@ UIWidget
             margin-top: 170
             margin-left: 7
             size: 132 76
-            image-source: /images/ui/1pixel_down_frame
+            image-source: /images/ui/1pixel-down-frame
             image-border: 1
 
             CheckBoxCircle
@@ -458,7 +458,7 @@ UIWidget
             margin-top: 22
             margin-left: 7
             size: 12 12
-            image-source: /game_cyclopedia/images/map/show-gui-help-grey
+            image-source: /images/icons/show-gui-help-grey
             !tooltip: tr('Gain a speed bonus while travelling through fully discovered areas,\nincreasing with each one.\n\nYour current speed bonus from fully discovered areas amounts to\n0.')
 
           Label
@@ -776,7 +776,7 @@ UIWidget
             margin-top: 123
             margin-left: 7
             size: 68 16
-            image-source: /images/ui/1pixel_down_frame
+            image-source: /images/ui/1pixel-down-frame
             image-border: 1
             background-color: #363636
             font: Verdana Bold-11px
@@ -790,7 +790,7 @@ UIWidget
               anchors.verticalCenter: parent.verticalCenter
               margin-right: 2
               size: 9 9
-              image-source: /game_cyclopedia/images/icon_gold
+              image-source: /images/icons/icon-goldcoin
 
           QtButton
             id: DonateButton
@@ -852,7 +852,7 @@ UIWidget
     margin-top: 1
     margin-left: 175
     size: 493 415
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     padding: 1
 

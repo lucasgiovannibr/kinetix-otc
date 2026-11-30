@@ -52,7 +52,7 @@ LeaderInfo < UIWidget
     id: gold
     size: 9 9
     image-auto-resize: true
-    image-source: /game_cyclopedia/images/icon_gold
+    image-source: /images/icons/icon-goldcoin
     anchors.top: balanceIcon.top
     anchors.right: parent.right
     margin-top: 2
@@ -135,7 +135,7 @@ Info < UIWidget
     id: gold
     size: 9 9
     image-auto-resize: true
-    image-source: /game_cyclopedia/images/icon_gold
+    image-source: /images/icons/icon-goldcoin
     anchors.top: balanceIcon.top
     anchors.right: parent.right
     margin-top: 2
@@ -264,7 +264,7 @@ MiniWindow
     UIWidget
       size: 9 9
       image-auto-resize: true
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       anchors.top: lootType.bottom
       anchors.right: parent.right
       margin-top: 8
@@ -293,7 +293,7 @@ MiniWindow
     UIWidget
       size: 9 9
       image-auto-resize: true
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       anchors.top: lootLabel.bottom
       anchors.right: parent.right
       margin-top: 8
@@ -322,7 +322,7 @@ MiniWindow
     UIWidget
       size: 9 9
       image-auto-resize: true
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       anchors.top: suppliesLabel.bottom
       anchors.right: parent.right
       margin-top: 8

@@ -71,7 +71,7 @@
     margin: 6px 12px 0 12px;
     display: block;
     position: relative;
-    --image-source: /images/ui/2pixel_up_frame_borderimage;
+    --image-source: /images/ui/2pixel-up-frame-borderimage;
     --image-border: 2;
 }
 
@@ -147,7 +147,7 @@
     vertical-align: middle;
     margin-left: 4px;
     margin-right: 6px;
-    --image-source: /images/skin/show-gui-help-grey;
+    --image-source: /images/icons/show-gui-help-grey;
 }
 
 .vSep {

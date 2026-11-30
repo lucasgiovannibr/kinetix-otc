@@ -30,6 +30,7 @@ Regra prática: **interface e comportamento de tela → Lua**. **Protocolo, dese
 10. [Receitas](10-receitas.md)
 11. [Ambiente local e pendências](11-ambiente-local.md)
 12. [Padrões, decisões de design e armadilhas](12-padroes-e-armadilhas.md)
+13. [Design visual: molduras, textos, cores e componentes](13-design-visual.md)
 
 ## Documentação que já existia no repositório
 

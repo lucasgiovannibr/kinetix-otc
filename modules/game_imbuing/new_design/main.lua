@@ -486,7 +486,7 @@ local function layoutClearPanel(active)
     fill:setWidth(width)
     if remaining >= duration then
         -- 1px wide gradient, stretched over the bar.
-        fill:setImageSource(IMAGES .. 'progressbar-green-large')
+        fill:setImageSource('/images/bars/progressbar-green-large')
         fill:setImageClip({ x = 0, y = 0, width = 1, height = 18 })
     else
         fill:setImageSource('/game_imbuing/images/imbui-progress')

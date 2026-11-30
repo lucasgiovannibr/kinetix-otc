@@ -705,7 +705,7 @@ local function updateCustomHotkeys()
             action:setTextOffset('2 0')
         end
         action.edit:setImageSource('/images/ui/button')
-        action.edit:setIcon('/images/ui/icon-edit')
+        action.edit:setIcon('/images/icons/icon-edit')
         action.edit.onClick = showCustomActionMenu
         row:getChildByIndex(3).edit.onClick = function(button) editCustomKey(button, 'primary') end
         row:getChildByIndex(5).edit.onClick = function(button) editCustomKey(button, 'secondary') end

@@ -15,7 +15,7 @@ UIWidget
     UIWidget
       id: ListFrame
       anchors.fill: parent
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 1
 
     UIScrollArea
@@ -145,7 +145,7 @@ UIWidget
         margin-top: 38
         margin-left: 144
         size: 60 17
-        image-source: /game_cyclopedia/images/bestiary/progressbar-orange-large
+        image-source: /images/bars/progressbar-orange-large
         phantom: true
         visible: false
 
@@ -156,7 +156,7 @@ UIWidget
         margin-top: 38
         margin-left: 208
         size: 60 17
-        image-source: /game_cyclopedia/images/bestiary/progressbar-orange-large
+        image-source: /images/bars/progressbar-orange-large
         phantom: true
         visible: false
 
@@ -167,7 +167,7 @@ UIWidget
         margin-top: 38
         margin-left: 271
         size: 60 17
-        image-source: /game_cyclopedia/images/bestiary/progressbar-orange-large
+        image-source: /images/bars/progressbar-orange-large
         phantom: true
         visible: false
 
@@ -237,7 +237,7 @@ UIWidget
         margin-top: 92
         margin-left: 154
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-spellcaster
+        image-source: /images/game/bestiary/icons/monster-icon-spellcaster
 
       UIWidget
         id: BonusIcon
@@ -246,7 +246,7 @@ UIWidget
         margin-top: 106
         margin-left: 143
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-bonuspoints
+        image-source: /images/game/bestiary/icons/monster-icon-bonuspoints
 
       BestiaryText
         id: BonusValue
@@ -272,7 +272,7 @@ UIWidget
         margin-top: 60
         margin-left: 259
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-hitpoints
+        image-source: /images/game/bestiary/icons/monster-icon-hitpoints
 
       BestiaryText
         id: Value1
@@ -290,7 +290,7 @@ UIWidget
         margin-top: 75
         margin-left: 259
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-experience
+        image-source: /images/game/bestiary/icons/monster-icon-experience
 
       BestiaryText
         id: Value2
@@ -308,7 +308,7 @@ UIWidget
         margin-top: 90
         margin-left: 259
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-speed
+        image-source: /images/game/bestiary/icons/monster-icon-speed
 
       BestiaryText
         id: Value3
@@ -326,7 +326,7 @@ UIWidget
         margin-top: 105
         margin-left: 259
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-armor
+        image-source: /images/game/bestiary/icons/monster-icon-armor
 
       BestiaryText
         id: Value4
@@ -344,7 +344,7 @@ UIWidget
         margin-top: 120
         margin-left: 259
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-mitigation
+        image-source: /images/game/bestiary/icons/monster-icon-mitigation
 
       BestiaryText
         id: Value5
@@ -397,7 +397,7 @@ UIWidget
         margin-top: 31
         margin-left: 343
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-physical-resist
+        image-source: /images/game/bestiary/icons/monster-icon-physical-resist
 
       BestiaryResistProgress
         id: PhysicalProgress
@@ -414,7 +414,7 @@ UIWidget
         margin-top: 31
         margin-left: 424
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-earth-resist
+        image-source: /images/game/bestiary/icons/monster-icon-earth-resist
 
       BestiaryResistProgress
         id: EarthProgress
@@ -431,7 +431,7 @@ UIWidget
         margin-top: 31
         margin-left: 505
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-fire-resist
+        image-source: /images/game/bestiary/icons/monster-icon-fire-resist
 
       BestiaryResistProgress
         id: FireProgress
@@ -448,7 +448,7 @@ UIWidget
         margin-top: 31
         margin-left: 586
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-death-resist
+        image-source: /images/game/bestiary/icons/monster-icon-death-resist
 
       BestiaryResistProgress
         id: DeathProgress
@@ -465,7 +465,7 @@ UIWidget
         margin-top: 51
         margin-left: 343
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-energy-resist
+        image-source: /images/game/bestiary/icons/monster-icon-energy-resist
 
       BestiaryResistProgress
         id: EnergyProgress
@@ -482,7 +482,7 @@ UIWidget
         margin-top: 51
         margin-left: 424
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-holy-resist
+        image-source: /images/game/bestiary/icons/monster-icon-holy-resist
 
       BestiaryResistProgress
         id: HolyProgress
@@ -499,7 +499,7 @@ UIWidget
         margin-top: 51
         margin-left: 505
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-ice-resist
+        image-source: /images/game/bestiary/icons/monster-icon-ice-resist
 
       BestiaryResistProgress
         id: IceProgress
@@ -516,7 +516,7 @@ UIWidget
         margin-top: 51
         margin-left: 586
         size: 9 9
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-healing-resist
+        image-source: /images/game/bestiary/icons/monster-icon-healing-resist
 
       BestiaryResistProgress
         id: HealingProgress
@@ -542,7 +542,7 @@ UIWidget
         margin-top: 91
         margin-left: 343
         size: 320 106
-        image-source: /images/ui/1pixel_down_frame
+        image-source: /images/ui/1pixel-down-frame
         image-border: 1
         background-color: #363636
 
@@ -580,7 +580,7 @@ UIWidget
         margin-top: 207
         margin-left: 5
         size: 659 177
-        image-source: /images/ui/1pixel_down_frame
+        image-source: /images/ui/1pixel-down-frame
         image-border: 1
 
         UIScrollArea
@@ -622,10 +622,10 @@ UIWidget
     margin-left: 303
     size: 20 20
     padding: 0
-    icon-source: /game_cyclopedia/images/icon-left-arrow
+    icon-source: /images/icons/icon-arrow
     @onClick: modules.game_cyclopedia.Cyclopedia.changeBestiaryPage(true, false)
     $disabled:
-      icon-source: /game_cyclopedia/images/icon-left-arrow-disabled
+      icon-source: /images/icons/icon-arrow-disabled
 
   QtButton
     id: NextPageButton
@@ -635,10 +635,10 @@ UIWidget
     margin-left: 375
     size: 20 20
     padding: 0
-    icon-source: /game_cyclopedia/images/icon-right-arrow
+    icon-source: /images/ui/icon-arrow7x7-right
     @onClick: modules.game_cyclopedia.Cyclopedia.changeBestiaryPage(false, true)
     $disabled:
-      icon-source: /game_cyclopedia/images/icon-right-arrow-disabled
+      icon-source: /images/icons/icon-arrow-right-disabled
 
   BestiaryText
     id: PageValue

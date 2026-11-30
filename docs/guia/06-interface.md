@@ -48,6 +48,8 @@ O prefixo numérico define a ordem: `0-vars`, `10-*` (botões, labels, painéis,
 
 ## Molduras e janelas
 
+Padrão visual completo (textos, cores, cards, estados, inconsistências): [13-design-visual](13-design-visual.md).
+
 Imagens oficiais em `graphics_resources.rcc/images/`; as usadas ficam em `data/images/ui/` com o nome original (com hífen).
 
 | Imagem | Uso | `image-border` |
@@ -56,12 +58,16 @@ Imagens oficiais em `graphics_resources.rcc/images/`; as usadas ficam em `data/i
 | `widget-borderimage` | Só mini janelas (painéis do jogo) | 4, topo 15 |
 | `2pixel-up-frame-borderimage-dark` | `QtPanel` | 2 |
 | `2pixel-up-frame-borderimage-dark-upside-down` | `SmallReversedQtPanel` (afundado) | 2 |
-| `1pixel-up-frame`, `2pixel-up-frame-borderimage-upside-down`, `2pixel-up-header-smoother` | Copiadas, ainda sem uso | |
+| `t2pixel-up-frame-borderimage` (não oficial, veio do upstream) | Bloco com título dentro de diálogos (Blessings, Social, Cyclopedia, Highscores, Imbuing) | 4, topo 17 |
+| `2pixel-up-frame-borderimage` | Bloco em relevo sem título | 2 |
+| `1pixel-down-frame` | Caixa afundada (listas, prévias, slots) | 1 |
+| `2pixel-up-header-smoother` | Cabeçalho de 17px sobre um bloco em relevo (Prey) | 2, base 1 |
+| `1pixel-up-frame`, `2pixel-up-frame-borderimage-upside-down` | Copiadas, pouco uso | |
 
 - Título de diálogo: 17 px; de mini janela: 15 px. `Window` usa `padding-top: 36` (mantido, há telas com margem negativa que dependem dele) e `text-offset: 0 2`.
 - Em `MiniWindow` o cabeçalho vem na própria imagem; `miniwindowHeader` e os widgets de linha existem só como âncoras.
 - `window.png`, `window_new.png` e `miniwindow.png` ainda são usados como fundo genérico em Cyclopedia, Highscore, Prey, Proficiency, Taskboard, comércio com NPC e vBot (bordas próprias, não convertidos).
-- Nomes com sublinhado (`2pixel_up_frame_borderimage`, `1pixel_down_frame` etc.) são cópias idênticas das oficiais com hífen.
+- As cópias com sublinhado (`2pixel_up_frame_borderimage`, `1pixel_down_frame` etc.) foram removidas em 2026-11-30: use os nomes oficiais com hífen.
 
 ## Janela de opções (`modules/client_options`)
 
@@ -92,7 +98,7 @@ Oficiais em `graphics_resources.rcc/images/skin/classic/`, 12x12. `data/images/u
 
 Comparados pixel a pixel em 2026-11-26; não precisam de troca de imagem:
 
-- Botões (`buttons`, `button`, `tabbutton_rounded`, `button-grey-qt`, `button-blue-qt`, `button-grey-up/down`): iguais ou quase (bordas diferem no máximo ~5 níveis).
+- Botões (`buttons`, `button` (o antigo `tabbutton_rounded` era a mesma figura), `button-grey-qt`, `button-blue-qt`, `button-grey-up/down`): iguais ou quase (bordas diferem no máximo ~5 níveis).
 - Seta do select (`combobox_square`), botões e alça da rolagem vertical (`scrollbar_new_vertical`), botões de slider (`scrollbar`): idênticos ou quase.
 - `HorizontalQtScrollBar` usa as peças oficiais soltas (`slider-texture`, `slider-button*`, `scrollbar-handle-horizontal`), 12 px de altura; a alça some quando desativado. A antiga tira `scrollbar_new_horizontal` tinha alça e setas espelhadas.
 - `slider-size: N` fixa a largura da alça de um `UIScrollBar` (sem isso, a horizontal tem no mínimo 40 px).
@@ -113,7 +119,7 @@ Assign Object (275x198) é montada em OTUI (`AssignObjectBody`, em `game_actionb
 
 ## Listas com scrollbar
 
-Vale para qualquer objeto encostado numa área com borda (barra, botão X etc.): ele recua para a moldura aparecer. A barra fica **dentro** da moldura de 1px, com a borda clara aparecendo à direita dela. Já vem do estilo: `TextList` tem borda direita/inferior `#747474` e `VerticalQtScrollBar` tem margem 1 (topo, direita, base). Use `VerticalQtScrollBar` e não zere essas margens; em painel que não seja `TextList`, use moldura `1pixel_down_frame`. Em HTML, a área com `overflow: scroll` e borda direita recua a barra sozinha (`uihtml.lua`).
+Vale para qualquer objeto encostado numa área com borda (barra, botão X etc.): ele recua para a moldura aparecer. A barra fica **dentro** da moldura de 1px, com a borda clara aparecendo à direita dela. Já vem do estilo: `TextList` tem borda direita/inferior `#747474` e `VerticalQtScrollBar` tem margem 1 (topo, direita, base). Use `VerticalQtScrollBar` e não zere essas margens; em painel que não seja `TextList`, use moldura `1pixel-down-frame`. Em HTML, a área com `overflow: scroll` e borda direita recua a barra sozinha (`uihtml.lua`).
 
 ## Select
 
@@ -193,7 +199,7 @@ Widgets nativos viram tags (`<uicreature *outfit="...">`). Código: `framework/h
 - Layout em `game_inspect/inspect.otui` (OTUI, não mais HTML): 700x404, medido do oficial; slots de 66px
   com passo de 71, caixa de 450px, linhas de 20px. A janela de um objeto avulso usa as mesmas peças em 482x328
   (posições em `InspectConst.LAYOUTS`).
-- Slot vazio: a silhueta de 32px (`/images/inventory/inventory_*`) é desenhada a 64px (`setIconSize`), como no oficial.
+- Slot vazio: a silhueta de 32px (`/images/inventory/inventory-*`) é desenhada a 64px (`setIconSize`), como no oficial.
 - A prévia do outfit é um `UICreature` de 192px com `setSharpScaling(true)` (ampliação 3x sem suavizar).
 - A visão de inspeção da Cyclopedia (`character1410.lua`) também abre os itens ao clicar; a mão da arma
   (`InventorySlotLeft`) fica na coluna da esquerda.
@@ -245,4 +251,4 @@ Os cursores do mapa só mudam com a opção "Show Animated Mouse Cursor" ligada.
 
 `highlight-baseplate.png` não é cursor e não é usado.
 
-Os PNG antigos (`attackcursor`, `walkcursor`, `default_tibia`...) continuam na pasta, sem referência.
+Os PNG antigos que eram cópias dos `cursor-*` (`default_tibia`, `targetcursor`, `pointinghand`, `horizontalcursor`, `verticalcursor`) foram removidos em 2026-11-30. Outros antigos e diferentes (`attackcursor`, `walkcursor`, `usecursor`...) continuam na pasta, sem referência. O nome `pointinghand` que aparece em `mapview.cpp` e nos estilos é o nome do cursor no `cursors.otml`, não um arquivo.

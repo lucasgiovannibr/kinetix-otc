@@ -159,7 +159,7 @@ local function renderMember(row, member)
         row.vocation = label(row, 193, 1, '', 74)
         row.status = create('SocialIcon', row, 280, 2, 12, 9)
         row.edit = create('SocialButton', row, 305, 0, 20, 16)
-        row.edit:setIcon('/game_social/images/icon-edit')
+        row.edit:setIcon('/images/icons/icon-edit')
         createRowLines(row, { 139, 189, 269 })
     end
     fitLabel(row.name, member.name)
@@ -378,16 +378,16 @@ local function createTeamPanel(panel)
     label(box, 1, 75, tr('Team Status:'), 109, 'SocialRightText')
     ui.statuses = {}
     local statusRow = {
-        { MemberStatus.Accepted, 'icon-yes', 12, 9, 140 },
+        { MemberStatus.Accepted, '/images/icons/icon-yes', 12, 9, 140 },
         { MemberStatus.Invited, 'icon-invite', 11, 13, 172 },
         { MemberStatus.Pending, 'icon-pending', 8, 13, 203 },
-        { MemberStatus.Rejected, 'icon-no', 12, 9, 231 },
+        { MemberStatus.Rejected, '/images/icons/icon-no', 12, 9, 231 },
     }
     local x = 131
     for _, entry in ipairs(statusRow) do
         ui.statuses[entry[1]] = label(box, x, 75, '0')
         local icon = create('SocialIcon', box, x + 10, entry[4] == 9 and 77 or 75, entry[3], entry[4])
-        icon:setImageSource('/game_social/images/' .. entry[2])
+        icon:setImageSource(socialImage(entry[2]))
         icon:setPhantom(false)
         icon:setTooltip(tr(MemberTooltips[entry[1]]))
         x = x + 32

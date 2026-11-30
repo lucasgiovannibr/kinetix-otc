@@ -11,7 +11,7 @@ CharLabel < UILabel
 
 // sunken column or box
 CharBox < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
 CharTitledBox < UIWidget
@@ -76,7 +76,7 @@ CharBackdrop < UIWidget
 
 // scrollable list with the bar inside its frame
 CharScroll < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
   ScrollablePanel
@@ -98,7 +98,7 @@ CharScroll < UIWidget
     pixels-scroll: true
 
 CharTable < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
   background-color: #404040
 
@@ -177,7 +177,7 @@ CharCheck < CheckBox
 
 CharSearch < TextEdit
   height: 16
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
   background-color: #363636
   font: Verdana Bold-11px
@@ -202,7 +202,7 @@ CharComboPopupScrollMenuButton < ComboBoxPopupScrollMenuButton
 // ---- left menu ------------------------------------------------------------------------------------
 CharMenuGroup < UIWidget
   width: 150
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
   padding: 1
   layout:
@@ -342,7 +342,7 @@ CharSkillRow < UIWidget
     margin-left: 5
     margin-top: 14
     size: 9 9
-    image-source: /game_cyclopedia/images/character/icons-skills
+    image-source: /images/icons/icons-skills
 
   CharBar
     id: Bar
@@ -1273,7 +1273,7 @@ UIWidget
         UIWidget
           anchors.centerIn: parent
           size: 12 12
-          image-source: /game_cyclopedia/images/character/button-clear-20x20-up
+          image-source: /images/ui/buttons/button-clear-20x20-up
           image-clip: 4 4 12 12
           phantom: true
 

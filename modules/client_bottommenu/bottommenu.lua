@@ -73,9 +73,9 @@ function init()
         monsterImage = boostedWindow:recursiveGetChildById('monsterImage')
         bossImage = boostedWindow:recursiveGetChildById('bossImage')
 
-        monsterImage:setImageSource("images/icon-questionmark")
+        monsterImage:setImageSource("/images/icons/icon-questionmark")
         monsterImage:setVisible(true)
-        bossImage:setImageSource("images/icon-questionmark")
+        bossImage:setImageSource("/images/icons/icon-questionmark")
         bossImage:setVisible(true)
     end
     if g_game.isOnline() then

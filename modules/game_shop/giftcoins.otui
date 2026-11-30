@@ -88,7 +88,7 @@ MainWindow
     id: taskPointsCoin
     anchors.left: prev.right
     anchors.verticalcenter: prev.verticalcenter
-    image-source: images/coin_second
+    image-source: /images/icons/icon-tibiacointransferable
     margin-left: 6
     phantom: true
 
@@ -105,7 +105,7 @@ MainWindow
     id: taskPointsLabelCoin
     anchors.left: prev.right
     anchors.verticalcenter: prev.verticalcenter
-    image-source: images/coin_second
+    image-source: /images/icons/icon-tibiacointransferable
     margin-left: 6
     phantom: true
 

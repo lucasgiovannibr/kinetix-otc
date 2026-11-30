@@ -225,7 +225,7 @@ MainWindow
     margin-top: 152
     margin-left: 16
     size: 668 338
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
 
     UIWidget
@@ -373,10 +373,10 @@ MainWindow
     anchors.left: parent.left
     margin-top: 495
     margin-left: 210
-    icon: /game_highscore/images/first
+    icon: /images/icons/icon-arrowskip
     @onClick: modules.game_highscore.prevEndPage()
     $disabled:
-      icon: /game_highscore/images/first-disabled
+      icon: /images/icons/icon-arrowskip-disabled
 
   HighscorePageButton
     id: prev
@@ -384,10 +384,10 @@ MainWindow
     anchors.left: parent.left
     margin-top: 495
     margin-left: 235
-    icon: /game_highscore/images/prev
+    icon: /images/icons/icon-arrow
     @onClick: modules.game_highscore.prevPage()
     $disabled:
-      icon: /game_highscore/images/prev-disabled
+      icon: /images/icons/icon-arrow-disabled
 
   HighscoreText
     id: page
@@ -404,10 +404,10 @@ MainWindow
     anchors.left: parent.left
     margin-top: 495
     margin-left: 345
-    icon: /game_highscore/images/next
+    icon: /images/icons/icon-arrow-right
     @onClick: modules.game_highscore.nextPage()
     $disabled:
-      icon: /game_highscore/images/next-disabled
+      icon: /images/icons/icon-arrow-right-disabled
 
   HighscorePageButton
     id: nextLast
@@ -415,10 +415,10 @@ MainWindow
     anchors.left: parent.left
     margin-top: 495
     margin-left: 370
-    icon: /game_highscore/images/last
+    icon: /images/icons/icon-arrowskip-right
     @onClick: modules.game_highscore.nextEndPage()
     $disabled:
-      icon: /game_highscore/images/last-disabled
+      icon: /images/icons/icon-arrowskip-right-disabled
 
   HighscoreText
     id: last_update

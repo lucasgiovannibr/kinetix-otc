@@ -446,7 +446,7 @@ local function fillStatus(parent, entry)
             statusPiece(parent, " (Bid: " .. formatThousands(entry.highestBid) .. " ")
             local coin = g_ui.createWidget("UIWidget", parent)
             coin:setSize({ width = 9, height = 9 })
-            coin:setImageSource("/game_cyclopedia/images/icon_gold")
+            coin:setImageSource("/images/icons/icon-goldcoin")
             coin:setMarginTop(3)
             statusPiece(parent, " Ends in: " .. formatRemaining(entry.bidEnd) .. ")")
         end

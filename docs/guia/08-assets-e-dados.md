@@ -6,7 +6,7 @@
 |---|---|
 | `things/<versão>/` | sprites e appearances do Tibia (não versionado) |
 | `sounds/<versão>/` | sons (opcionais; falha não bloqueia o login) |
-| `images/` | imagens da interface |
+| `images/` | imagens da interface (onde cada tipo mora e como evitar cópias: `13-design-visual.md`, "Imagens compartilhadas") |
 | `styles/` | estilos OTUI e CSS |
 | `fonts/` | bitmap e TTF |
 | `locales/` | de, en, es, pl, pt, sv |

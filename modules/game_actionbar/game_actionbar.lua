@@ -151,7 +151,7 @@ function setupActionBar(n)
                widget:setId(n .. "." .. i)
                widget:setSize({width = 34, height = 34})
                widget:setMarginLeft(2)
-               widget:setImageSource('/images/game/actionbar/actionbarslot')
+               widget:setImageSource('/images/game/actionbar/slot-actionbar')
                widget:setDraggable(false)
                
                widget.onDrop = function(self, draggedWidget, mousePos)

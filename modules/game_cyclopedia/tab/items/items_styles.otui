@@ -6,7 +6,7 @@ ItemsText < Label
 
 // framed list background
 ItemsFrame < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
   background-color: #404040
 
@@ -54,7 +54,7 @@ ItemsGoldField < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 3
     size: 9 9
-    image-source: /game_cyclopedia/images/icon-goldcoin
+    image-source: /images/icons/icon-goldcoin
     // only the coin explains itself, not the whole field
     !tooltip: tr('Gold Coins')
 

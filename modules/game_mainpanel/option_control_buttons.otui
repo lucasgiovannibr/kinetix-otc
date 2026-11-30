@@ -22,7 +22,7 @@ ControlButtonsList < TextList
   anchors.left: parent.left
   margin-top: 22
   width: 232
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
   background-color: #404040
   padding: 1
@@ -68,11 +68,11 @@ UIWidget
         margin-top: 52
         margin-left: 240
         size: 20 20
-        image-source: /images/ui/buttons/button-clear-18x18-up
+        image-source: /images/ui/buttons/button-clear-20x20-up
         image-clip: 0 0 20 20
         @onClick: moveToAvailable()
         $pressed:
-          image-source: /images/ui/buttons/button-clear-18x18-down
+          image-source: /images/ui/buttons/button-clear-20x20-down
 
       UIButton
         id: reordenUp

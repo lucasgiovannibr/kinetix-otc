@@ -20,7 +20,7 @@ OutfitDither < UIWidget
 
 OutfitCheck < UICheckBox
   height: 12
-  image-source: /game_store/images/checkbox-unchecked
+  image-source: /images/ui/checkbox-unchecked
   image-rect: 0 0 12 12
   font: Verdana Bold-11px
   color: #c0c0c0
@@ -28,7 +28,7 @@ OutfitCheck < UICheckBox
   text-offset: 16 0
 
   $checked:
-    image-source: /game_store/images/checkbox-checked
+    image-source: /images/ui/checkbox-checked
 
   $disabled:
     color: #c0c0c0
@@ -44,7 +44,7 @@ OutfitOption < UIWidget
   anchors.left: parent.left
   margin-left: 23
   size: 132 22
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
   OutfitCheck
@@ -95,7 +95,7 @@ OutfitRow < UIWidget
     anchors.left: parent.left
     anchors.right: parent.right
     margin-left: 81
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     font: Verdana Bold-11px
     color: #c0c0c0
@@ -215,7 +215,7 @@ OutfitCell < UIButton
     margin-top: 4
     margin-right: 3
     size: 12 12
-    image-source: /images/skin/show-gui-help-grey
+    image-source: /images/icons/show-gui-help-grey
     visible: false
 
 // a preset takes the whole width: the character with its mount and, beside it, the familiar
@@ -288,7 +288,7 @@ MainWindow
     margin-top: 158
     margin-left: 23
     size: 132 84
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     padding-top: 4
     visible: false
@@ -303,7 +303,7 @@ MainWindow
     margin-top: 50
     margin-left: 168
     size: 319 192
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     padding: 1
     clipping: true
@@ -594,10 +594,10 @@ MainWindow
     margin-top: 50
     margin-left: 710
     size: 21 21
-    image-source: /game_store/images/button-clear-20x20-up
+    image-source: /images/ui/buttons/button-clear-20x20-up
 
     $pressed:
-      image-source: /game_store/images/button-clear-20x20-down
+      image-source: /images/ui/buttons/button-clear-20x20-down
 
   OutfitPresetButton
     id: presetNew
@@ -629,7 +629,7 @@ MainWindow
     margin-top: 85
     margin-left: 499
     size: 238 402
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
 
   ScrollablePanel

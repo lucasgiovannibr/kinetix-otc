@@ -3,7 +3,7 @@ CyclopediaTab < UIButton
   // width on its own: the base must declare what $on overrides, or closing the tab keeps 200px
   width: 34
   height: 34
-  image-source: /game_cyclopedia/images/tabs/button-9grid-idle
+  image-source: /images/ui/button-grey-up
   image-border: 3
   font: Verdana Bold-11px
   color: #c0c0c0
@@ -13,11 +13,11 @@ CyclopediaTab < UIButton
     text:
 
   $pressed !on:
-    image-source: /game_cyclopedia/images/tabs/button-9grid-pressed
+    image-source: /images/ui/button-grey-down
 
   $on:
     width: 200
-    image-source: /game_cyclopedia/images/tabs/button-9grid-pressed
+    image-source: /images/ui/button-grey-down
 
   UIWidget
     id: icon
@@ -171,7 +171,7 @@ MainWindow
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       margin-right: 4
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
     Label
       id: Value
       anchors.right: Icon.left

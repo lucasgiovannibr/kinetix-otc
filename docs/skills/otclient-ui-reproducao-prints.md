@@ -59,8 +59,8 @@ componentes e comparação lado a lado.
   colunas da ponta com 152px, caixas de custo alinhadas à caixa do item, quadriculado cobrindo só
   o miolo do botão desativado (borda visível).
 - **Store**: janela de 780x537 medida a partir de quatro prints (Home, Premium Time, Blessings,
-  Bundles). Menu com botões `button-grey-up/down`, painéis com `2pixel_up_frame_borderimage`,
-  listas com `1pixel_down_frame`, preço com fundo escuro (`price-box.png`).
+  Bundles). Menu com botões `button-grey-up/down`, painéis com `2pixel-up-frame-borderimage`,
+  listas com `1pixel-down-frame`, preço com fundo escuro (`ui/price-box`).
 - **Confirmation of Purchase**: a fonte que bate com o print é `verdana-11px-antialised`
   (larguras 148/173/91/342 px contra 147/169/89/339 no print).
 - **Cuidado com nomes de fonte**: o nome usado é o `name:` de dentro do `.otfont`, não o nome do

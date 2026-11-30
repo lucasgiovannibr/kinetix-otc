@@ -183,7 +183,7 @@ Tabs.search = {
         searchUi.field = create('SocialSearchEdit', box, 324, 10, 179, 22)
         searchUi.field:setMaxLength(30)
         searchUi.button = create('SocialButton', box, 503, 10, 21, 22)
-        searchUi.button:setIcon('/game_social/images/icon-search')
+        searchUi.button:setIcon('/images/icons/icon-search')
         searchUi.button:setEnabled(false)
         searchUi.button:setIconColor('#ffffff40')
         searchUi.button.onClick = doSearch

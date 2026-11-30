@@ -31,7 +31,7 @@ PopupMenuSeparator < UIWidget
 
 PopupMenu < UIPopupMenu
   width: 80
-  image-source: /images/ui/3pixel_frame_borderimage
+  image-source: /images/ui/3pixel-frame-borderimage
   image-border: 4
   padding: 3
 
@@ -70,7 +70,7 @@ PopupScrollMenuSeparator < UIWidget
 
 PopupScrollMenu < UIPopupScrollMenu
   width: 50
-  image-source: /images/ui/3pixel_frame_borderimage
+  image-source: /images/ui/3pixel-frame-borderimage
   image-border: 4
   padding: 3
 

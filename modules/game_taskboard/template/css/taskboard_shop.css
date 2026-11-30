@@ -3,7 +3,7 @@
     width: 100%;
     height: 100%;
     display: block;
-    --image-source: /images/ui/2pixel_up_frame_borderimage;
+    --image-source: /images/ui/2pixel-up-frame-borderimage;
     --image-border: 2;
 }
 
@@ -12,7 +12,7 @@
     height: 100%;
     overflow: scroll;
     padding: 5px 0px 1px 5px;
-    --image-source: /images/ui/background_dark;
+    --image-source: /images/ui/background-dark;
     --image-repeated: true;
     text-align: left;
 }

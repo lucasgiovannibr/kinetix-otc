@@ -39,7 +39,7 @@ QuestLogLabel < UIWidget
 
 // framed list with its scrollbar: the Lua code uses <id>.questList
 QuestLogList < Panel
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
   TextList
@@ -62,7 +62,7 @@ QuestLogList < Panel
     pixels-scroll: true
 
 QuestLogInfo < Panel
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
   MultilineTextEdit

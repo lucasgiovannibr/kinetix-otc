@@ -96,7 +96,7 @@ UIWidget
         @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
         UIWidget
           id: toolTipWidget
-          image-source: /images/icons/show_gui_help_grey
+          image-source: /images/icons/show-gui-help-grey
           size: 12 12
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
@@ -112,7 +112,7 @@ UIWidget
         @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
         UIWidget
           id: toolTipWidget
-          image-source: /images/icons/show_gui_help_grey
+          image-source: /images/icons/show-gui-help-grey
           size: 12 12
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
@@ -132,7 +132,7 @@ UIWidget
         @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
         UIWidget
           id: toolTipWidget
-          image-source: /images/icons/show_gui_help_grey
+          image-source: /images/icons/show-gui-help-grey
           size: 12 12  
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter

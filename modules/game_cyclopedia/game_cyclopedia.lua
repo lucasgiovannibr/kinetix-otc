@@ -333,7 +333,7 @@ function controllerCyclopedia:onGameStart()
         }})
     end
     if versionClient >= 1410 then
-        controllerCyclopedia.ui.CharmsBase.Icon:setImageSource("/game_cyclopedia/images/monster-icon-bonuspoints")
+        controllerCyclopedia.ui.CharmsBase.Icon:setImageSource("/images/game/bestiary/icons/monster-icon-bonuspoints")
     end
 end
 

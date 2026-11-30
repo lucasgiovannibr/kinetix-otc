@@ -36,7 +36,7 @@ SpecialConditionLabelSettings < UIWidget
 
 OptionsCategory < UIWidget
   size: 115 22
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 5
   UIWidget
     id: Button
@@ -101,7 +101,7 @@ OptionCheckBox < QtCheckBox
 OptionCheckBoxMarked < OptionCheckBox
   UIWidget
     id: toolTipWidget
-    image-source: /images/icons/show_gui_help_grey
+    image-source: /images/icons/show-gui-help-grey
     size: 12 12  
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
@@ -135,7 +135,7 @@ OptionLabelMarked < Label
 
   UIWidget
     id: toolTipWidget
-    image-source: /images/icons/show_gui_help_grey
+    image-source: /images/icons/show-gui-help-grey
     size: 12 12
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
@@ -151,7 +151,7 @@ OptionScaleScrollMarked < Label
 
   UIWidget
     id: toolTipWidget
-    image-source: /images/icons/show_gui_help_grey
+    image-source: /images/icons/show-gui-help-grey
     size: 12 12
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter

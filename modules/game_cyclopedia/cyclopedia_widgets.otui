@@ -22,7 +22,7 @@ HouseBidArea < UIWidget
     margin-top: 1
     margin-left: 5
   UIWidget
-    image-source: /game_cyclopedia/images/icon_gold
+    image-source: /images/icons/icon-goldcoin
     anchors.top: prev.top
     anchors.left: prev.right
     margin-top: 3
@@ -30,7 +30,7 @@ HouseBidArea < UIWidget
   UIWidget
     anchors.right: parent.right
     anchors.top: prev.top
-    image-source: /images/icons/show_gui_help_grey
+    image-source: /images/icons/show-gui-help-grey
   Label
     id: information
     color: #C0C0C0
@@ -89,7 +89,7 @@ House < UICheckBox
     anchors.left: rent.right
     anchors.verticalCenter: rent.verticalCenter
     margin-left: 3
-    image-source: /game_cyclopedia/images/icon_gold
+    image-source: /images/icons/icon-goldcoin
   Panel
     id: icons
     height: 12
@@ -111,10 +111,10 @@ CharacterBadge < UIWidget
   image-source: /game_cyclopedia/images/character_icons/friend-badge-icons
 
 CharacterAppearance < UIWidget
-  image-source: /images/ui/button-9grid-idle
+  image-source: /images/ui/button-grey-up
   image-border: 5
   $pressed:
-    image-source: /images/ui/button-9grid-pressed
+    image-source: /images/ui/button-grey-down
   UICreature
     id: creature
     size: 64 64
@@ -207,7 +207,7 @@ Achievement < UICheckBox
     anchors.horizontalCenter: parent.horizontalCenter
   UIWidget
     id: icon
-    image-source: /game_cyclopedia/images/icon-achievement
+    image-source: /game_cyclopedia/images/character/icon-achievement
     image-repeated: true
     width: 22
     anchors.top: title.top
@@ -466,7 +466,7 @@ SlotBossSlots < UIWidget
       anchors.left: ListBase.left
       margin-top: 7
       margin-right: 20
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 1
       background-color: #363636
       font: Verdana Bold-11px
@@ -490,7 +490,7 @@ SlotBossSlots < UIWidget
       UIWidget
         anchors.centerIn: parent
         size: 12 12
-        image-source: /game_cyclopedia/images/boss/button-clear-20x20-up
+        image-source: /images/ui/buttons/button-clear-20x20-up
         image-clip: 4 4 12 12
         phantom: true
     Button
@@ -560,7 +560,7 @@ SlotBossSlots < UIWidget
       !text: ('0')
       text-align: center
     UIWidget
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       anchors.left: Value.right
       anchors.verticalCenter: Value.verticalCenter
       margin-left: 2
@@ -667,7 +667,7 @@ BossSlotProgress < UIWidget
     size: 31 10
     image-source: /game_cyclopedia/images/boss/stars_dark_3
 ProgressBackground < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 5
   padding: 1
   UIWidget
@@ -818,7 +818,7 @@ CharmItem < UICheckBox
       anchors.left: Value.right
       anchors.verticalCenter: parent.verticalCenter
       margin-left: 2
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       visible: false
   BorderBox
     id: charmBase
@@ -867,7 +867,7 @@ MarkListItem < ButtonBox
   icon-offset: 3 3
 CharacterCategoryItem < UIWidget
   size: 150 22
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 5
   UIWidget
     id: Button
@@ -916,7 +916,7 @@ CharacterCategoryItem < UIWidget
       anchors.verticalCenter: parent.verticalCenter
       margin-right: 5
       phantom: true
-      image-source: images/icon-arrow7x7-down
+      image-source: /images/ui/icon-arrow7x7-down
       visible: false
 BestiaryText < Label
   font: Verdana Bold-11px
@@ -930,7 +930,7 @@ BestiaryCheck < QtCheckBox
 
 // one segment of the kill progress
 BestiarySegment < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
   background-color: #262626
 
@@ -1162,7 +1162,7 @@ BestiaryCreature < UIWidget
     image-source: /game_cyclopedia/images/indicator_soulcore
   UIWidget
     id: Finalized
-    image-source: images/checkmark-icon
+    image-source: /images/icons/icon-yes
     anchors.horizontalCenter: ClassBase.horizontalCenter
     anchors.top: ClassBase.bottom
     margin-top: 6
@@ -1180,7 +1180,7 @@ BestiaryCreature < UIWidget
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
     margin-bottom: 15
-    image-source: images/checkmark-icon
+    image-source: /images/icons/icon-yes
     visible: false
 BestiaryResistProgress < UIWidget
   image-source: /game_cyclopedia/images/bestiary/barra
@@ -1402,7 +1402,7 @@ TrackerButton < Panel
     margin-top: 19
     margin-left: 1
     size: 49 11
-    image-source: /game_cyclopedia/images/bestiary/progressbar-orange-small
+    image-source: /images/bars/progressbar-orange-small
     phantom: true
     visible: false
 
@@ -1413,7 +1413,7 @@ TrackerButton < Panel
     margin-top: 19
     margin-left: 53
     size: 49 11
-    image-source: /game_cyclopedia/images/bestiary/progressbar-orange-small
+    image-source: /images/bars/progressbar-orange-small
     phantom: true
     visible: false
 
@@ -1424,7 +1424,7 @@ TrackerButton < Panel
     margin-top: 19
     margin-left: 105
     size: 49 11
-    image-source: /game_cyclopedia/images/bestiary/progressbar-orange-small
+    image-source: /images/bars/progressbar-orange-small
     phantom: true
     visible: false
 
@@ -1578,7 +1578,7 @@ RowStore2 < UIWidget
     text-align: center
     text-offset: 15 0
     image-color: #1111118c
-    icon: /images/ui/tibiaCoin
+    icon: /images/icons/icon-tibiacoin
     icon-align: right
     icon-offset: -2 0
 
@@ -1642,7 +1642,7 @@ CharmIconBox < UIWidget
     id: Slot
     anchors.centerIn: parent
     size: 42 42
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     phantom: true
 
@@ -1661,7 +1661,7 @@ CharmIconBox < UIWidget
     phantom: true
 
 CharmCreatureBox < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
   background-color: #404040
   phantom: true
@@ -1674,14 +1674,14 @@ CharmCreatureBox < UIWidget
     visible: false
 
 CharmTypeButton < UIButton
-  image-source: /game_cyclopedia/images/tabs/button-9grid-idle
+  image-source: /images/ui/button-grey-up
   image-border: 3
   font: Verdana Bold-11px
   color: #c0c0c0
   text-offset: 8 0
 
   $checked:
-    image-source: /game_cyclopedia/images/tabs/button-9grid-pressed
+    image-source: /images/ui/button-grey-down
 
 // 160x99 grid cell holding a 149x95 card and the 2px selection outline
 CharmCard < UIWidget

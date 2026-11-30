@@ -2,7 +2,7 @@ SideActionButton < UIButton
   font: cipsoftFont
   size: 34 34
   margin-top: 2
-  image-source: /images/game/actionbar/actionbarslot
+  image-source: /images/game/actionbar/slot-actionbar
   Item
     id: item
     anchors.fill: parent
@@ -14,7 +14,7 @@ SideActionButton < UIButton
     font: verdana-8px-rounded
     always-show-count: true
     $!on:
-      image-source: /images/game/actionbar/actionbarslot
+      image-source: /images/game/actionbar/slot-actionbar
       image-color: #dfdfdf
       image-clip: 0 0 34 34
       image-border: 0

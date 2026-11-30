@@ -1193,7 +1193,7 @@ BottomStatsSkillElement < UIWidget
     id: xpBoostBtn
     size: 76 14
     visible: false
-    image-source: /images/ui/button-storexp
+    image-source: /images/ui/button-storexp-noborder-idle
     anchors.verticalCenter: levelBottom.verticalCenter
     margin-left: 2
     @onClick: |

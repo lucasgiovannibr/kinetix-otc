@@ -74,7 +74,7 @@ EnterGameWindow
 
   UIWidget
     id: rememberEmailTip
-    image-source: /images/icons/show_gui_help_grey
+    image-source: /images/icons/show-gui-help-grey
     !specialtooltip: 'Be aware that your email address will be stored on your configuration file "config.otml" if you activate this option.'
     anchors.right: accountNameTextEdit.right
     anchors.verticalCenter: rememberEmailBox.verticalCenter

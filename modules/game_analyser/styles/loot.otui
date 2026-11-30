@@ -55,7 +55,7 @@ MiniWindow
     UIWidget
       size: 9 9
       image-auto-resize: true
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       anchors.top: parent.top
       anchors.right: parent.right
       margin-top: 3
@@ -83,7 +83,7 @@ MiniWindow
     UIWidget
       size: 9 9
       image-auto-resize: true
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       anchors.top: prev.top
       anchors.right: parent.right
       margin-top: 3
@@ -138,7 +138,7 @@ MiniWindow
       id: goldLabelIcon
       size: 9 9
       image-auto-resize: true
-      image-source: /game_cyclopedia/images/icon_gold
+      image-source: /images/icons/icon-goldcoin
       anchors.top: prev.top
       anchors.right: parent.right
       margin-top: 3

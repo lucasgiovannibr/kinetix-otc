@@ -35,7 +35,7 @@ EditableKeybindsTableColumn < Label
     anchors.right: parent.right
     size: 13 13
     margin-right: 2
-    icon: /images/ui/icon-edit
+    icon: /images/icons/icon-edit
     visible: false
 
 EditableHotkeysTableColumn < Label
@@ -60,7 +60,7 @@ EditableHotkeysTableColumn < Label
     anchors.right: parent.right
     size: 13 13
     margin-right: 2
-    icon: /images/ui/icon-edit
+    icon: /images/icons/icon-edit
     visible: false
 
 KeybindsTableHeaderRow < TableHeaderRow
@@ -162,7 +162,7 @@ UIWidget
     anchors.left: autoSwitchPreset.right
     margin-left: 5
     size: 12 12
-    image-source: /images/icons/show_gui_help_grey
+    image-source: /images/icons/show-gui-help-grey
     !tooltip: tr('If you have named your hotkey presets the same like your\ncharacters and have checked this option, the preset with the same\nname as the corresponding character will be activated upon login\nautomatically.')
 
   UIWidget
@@ -225,11 +225,11 @@ UIWidget
       anchors.right: parent.right
       anchors.top: parent.top
       size: 20 20
-      image-source: /images/ui/button-clear-18x18-up
+      image-source: /images/ui/buttons/button-clear-20x20-up
       image-clip: 0 0 20 20
 
       $pressed:
-        image-source: /images/ui/button-clear-18x18-down
+        image-source: /images/ui/buttons/button-clear-20x20-down
 
     TextEdit
       id: field
@@ -250,7 +250,7 @@ UIWidget
     margin-bottom: 4
     margin-left: 4
     margin-right: 4
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     background: #404040
 

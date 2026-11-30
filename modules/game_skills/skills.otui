@@ -87,7 +87,7 @@ XpBoostButton < UIWidget
     margin-top: 9
   UIWidget
     id: xpBoostButton
-    image-source: /images/ui/button-storexp
+    image-source: /images/ui/button-storexp-noborder-idle
     tooltip: Increase your experience gain with a temporary XP Boost!
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.top: parent.top
@@ -441,7 +441,7 @@ MiniWindow
         text: Physical
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-physical-resist
+        image-source: /images/game/bestiary/icons/monster-icon-physical-resist
     SmallSkillButton
       id: fireResist
       visible: false
@@ -449,7 +449,7 @@ MiniWindow
         text: Fire
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-fire-resist
+        image-source: /images/game/bestiary/icons/monster-icon-fire-resist
 
     SmallSkillButton
       id: earthResist
@@ -458,7 +458,7 @@ MiniWindow
         text: Earth
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-earth-resist
+        image-source: /images/game/bestiary/icons/monster-icon-earth-resist
     SmallSkillButton
       id: energyResist
       visible: false
@@ -466,7 +466,7 @@ MiniWindow
         text: Energy
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-energy-resist
+        image-source: /images/game/bestiary/icons/monster-icon-energy-resist
     SmallSkillButton
       id: IceResist
       visible: false
@@ -474,7 +474,7 @@ MiniWindow
         text: Ice
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-ice-resist
+        image-source: /images/game/bestiary/icons/monster-icon-ice-resist
     SmallSkillButton
       id: HolyResist
       visible: false
@@ -482,7 +482,7 @@ MiniWindow
         text: Holy
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-holy-resist
+        image-source: /images/game/bestiary/icons/monster-icon-holy-resist
 
     SmallSkillButton
       id: manadRainResist
@@ -491,7 +491,7 @@ MiniWindow
         text: Mana Drain
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-manadrain-resist
+        image-source: /images/game/bestiary/icons/monster-icon-manadrain-resist
     SmallSkillButton
       id: deathResist
       visible: false
@@ -499,7 +499,7 @@ MiniWindow
         text: Death
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-death-resist
+        image-source: /images/game/bestiary/icons/monster-icon-death-resist
     SmallSkillButton
       id: HealingResist
       visible: false
@@ -507,7 +507,7 @@ MiniWindow
         text: Healing
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-healing-resist
+        image-source: /images/game/bestiary/icons/monster-icon-healing-resist
     SmallSkillButton
       id: drowResist
       visible: false
@@ -515,7 +515,7 @@ MiniWindow
         text: Drown
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-drowning-resist
+        image-source: /images/game/bestiary/icons/monster-icon-drowning-resist
     SmallSkillButton
       id: lifedrainResist
       visible: false
@@ -523,7 +523,7 @@ MiniWindow
         text: Life Drain
       SkillIconValueLabel
       ImageAbsorb
-        image-source: /game_cyclopedia/images/bestiary/icons/monster-icon-lifedrain-resist
+        image-source: /images/game/bestiary/icons/monster-icon-lifedrain-resist
     SmallSkillButton
       id: defenceValue
       visible: false

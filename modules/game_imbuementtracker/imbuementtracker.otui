@@ -15,7 +15,7 @@ ImbuementSlot < Panel
 
   UIWidget
     anchors.fill: parent
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     phantom: true
 

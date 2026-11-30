@@ -2732,8 +2732,8 @@ function returnChat()
         child:setVisible(true)
     end
     consoleTabBar:getCurrentTab().tabPanel:getChildById('consoleBuffer'):setImageSource(
-        "/images/ui/3pixel_frame_borderimage")
-    gameBottomPanel:setImageSource("/images/ui/background_dark")
+        "/images/ui/3pixel-frame-borderimage")
+    gameBottomPanel:setImageSource("/images/ui/background-dark")
     gameBottomPanel:setPhantom(false)
 end
 

@@ -130,7 +130,7 @@ HistoryWidget < UIWidget
     margin-bottom: 1
     phantom: true
     $on:
-      image-source: images/coin_second
+      image-source: /images/icons/icon-tibiacointransferable
 
   VerticalSeparator
     anchors.top: parent.top
@@ -181,7 +181,7 @@ OfferBuyPrice < FlatPanel
   $disabled:
     color: #ff1f1f
   $on:
-    icon: images/coin_second
+    icon: /images/icons/icon-tibiacointransferable
 
 OfferDescriptionLabel < Label
   text-align: topLeft
@@ -210,7 +210,7 @@ ShopBalanceWidget < FlatPanel
     margin-right: 3
     phantom: true
     $on:
-      image-source: images/coin_second
+      image-source: /images/icons/icon-tibiacointransferable
 
 ShopBalanceSecondWidget < FlatPanel
   image-color: #A0A0A0
@@ -227,7 +227,7 @@ ShopBalanceSecondWidget < FlatPanel
   UIWidget
     anchors.right: parent.right
     anchors.verticalcenter: parent.verticalcenter
-    image-source: images/coin_second
+    image-source: /images/icons/icon-tibiacointransferable
     margin-right: 3
     phantom: true
 
@@ -435,7 +435,7 @@ MainWindow
       text-offset: 17 1
       icon-offset: 41 5
     $on:
-      icon: images/coin_second
+      icon: /images/icons/icon-tibiacointransferable
 
   Button
     anchors.top: prev.top

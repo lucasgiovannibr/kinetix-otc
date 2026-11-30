@@ -109,7 +109,7 @@ function Helpers.formatHistoryDate(timestamp)
     return 'Unknown'
 end
 
-Helpers.rightArrow = "/modules/game_forge/images/arrows/icon-arrow-rightlarge.png"
+Helpers.rightArrow = "/images/icons/icon-arrow-rightlarge"
 Helpers.filledRightArrow = "/modules/game_forge/images/arrows/icon-arrow-rightlarge-filled.png"
 
 Helpers.baseResult = {

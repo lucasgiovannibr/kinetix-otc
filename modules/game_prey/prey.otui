@@ -9,7 +9,7 @@ PreyDescription < PreyText
   height: 15
 
 PreySunken < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
 PreyRaised < UIWidget
@@ -19,7 +19,7 @@ PreyRaised < UIWidget
 // dark field of prices and balances
 PreyField < UIWidget
   // official dark texture, tiled, with a sunken 1px frame
-  image-source: /images/game/prey/official/backdrop-dark-grey
+  image-source: /images/ui/backdrop-dark-grey
   image-repeated: true
   border-width: 1
   border-color-top: #161616
@@ -29,7 +29,7 @@ PreyField < UIWidget
 
 PreyStar < UIWidget
   size: 9 10
-  image-source: /images/game/prey/prey_nostar
+  image-source: /images/icons/icon-star-inactive
 
 // value followed by gold coin or wildcard icon, centred in the field
 PreyPrice < PreyField
@@ -99,7 +99,7 @@ PreyAction < UIButton
       anchors.bottom: parent.bottom
       margin: 1
       width: 0
-      image-source: /images/game/prey/official/progressbar-orange-small
+      image-source: /images/bars/progressbar-orange-small
       phantom: true
 
     PreyText
@@ -111,11 +111,11 @@ PreyAction < UIButton
 
 PreyUnlockButton < UIButton
   size: 204 67
-  image-source: /images/game/prey/official/button-blue-up
+  image-source: /images/ui/buttons/button-blue-up
   image-border: 3
 
   $pressed:
-    image-source: /images/game/prey/official/button-blue-down
+    image-source: /images/ui/buttons/button-blue-down
 
   UIWidget
     id: label
@@ -259,7 +259,7 @@ PreySlot < PreyRaised
       anchors.bottom: parent.bottom
       margin: 1
       width: 0
-      image-source: /images/game/prey/official/progressbar-orange-large
+      image-source: /images/bars/progressbar-orange-large
       phantom: true
 
     PreyText

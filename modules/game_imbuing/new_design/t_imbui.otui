@@ -77,7 +77,7 @@ ImbuingCost < ImbuingValueBox
     anchors.left: prev.right
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 1
-    image-source: /images/game/cyclopedia/icons/icon-goldcoin
+    image-source: /images/icons/icon-goldcoin
     phantom: true
 
 // Raised button. "$on" is the pressed look of the selected option.
@@ -378,7 +378,7 @@ NewMainWindow
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 59
-      image-source: /game_imbuing/new_design/images/icon-arrow-rightlarge
+      image-source: /images/icons/icon-arrow-rightlarge
       phantom: true
 
     ImbuingActionButton

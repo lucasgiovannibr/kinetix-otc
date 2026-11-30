@@ -41,13 +41,13 @@ local RED = '#d33c3c'
 local BLUE = '#1b7fd0'
 
 local BONUS = {
-    [PREY_BONUS_DAMAGE_BOOST] = { name = 'Damage Boost', image = 'damage-boost', small = 'prey_damage',
+    [PREY_BONUS_DAMAGE_BOOST] = { name = 'Damage Boost', image = 'damage-boost',
         text = 'You deal +%s%% extra damage against your prey creature.' },
-    [PREY_BONUS_DAMAGE_REDUCTION] = { name = 'Damage Reduction', image = 'damage-reduction', small = 'prey_defense',
+    [PREY_BONUS_DAMAGE_REDUCTION] = { name = 'Damage Reduction', image = 'damage-reduction',
         text = 'You take +%s%% less damage from your prey creature.' },
-    [PREY_BONUS_XP_BONUS] = { name = 'XP Bonus', image = 'improved-xp', small = 'prey_xp',
+    [PREY_BONUS_XP_BONUS] = { name = 'XP Bonus', image = 'improved-xp',
         text = 'Killing your prey creature rewards +%s%% extra XP.' },
-    [PREY_BONUS_IMPROVED_LOOT] = { name = 'Improved Loot', image = 'improved-loot', small = 'prey_loot',
+    [PREY_BONUS_IMPROVED_LOOT] = { name = 'Improved Loot', image = 'improved-loot',
         text = 'Your creature has a +%s%% chance to drop additional loot.' }
 }
 
@@ -178,7 +178,7 @@ local function showHelp(lines)
             image:setPhantom(true)
         end
         for _, left in ipairs(icons) do
-            addImage(left, 1, 12, 12, '/images/game/prey/prey_wildcard')
+            addImage(left, 1, 12, 12, '/images/game/prey/official/prey-wildcards-icon')
         end
         if line.stars then
             -- as many solid stars as the grade of the prey, the rest hollow
@@ -473,11 +473,11 @@ local function setPrice(widget, value, icon, color, old)
 
     local iconWidth = 0
     if icon == 'gold' then
-        iconWidget:setImageSource('/images/game/prey/prey_gold')
+        iconWidget:setImageSource('/images/icons/icon-goldcoin')
         iconWidget:setSize({ width = 9, height = 9 })
         iconWidth = 10
     elseif icon == 'wildcard' then
-        iconWidget:setImageSource('/images/game/prey/prey_wildcard')
+        iconWidget:setImageSource('/images/game/prey/official/prey-wildcards-icon')
         iconWidget:setSize({ width = 12, height = 12 })
         iconWidth = 12
     end
@@ -516,7 +516,7 @@ local function setStars(panel, grade)
     for i = 1, 10 do
         local star = g_ui.createWidget('PreyStar', panel)
         if i <= grade then
-            star:setImageSource('/images/game/prey/prey_star')
+            star:setImageSource('/images/icons/icon-star-gold')
         end
         star:setPhantom(true)
     end
@@ -838,7 +838,7 @@ local function updateTracker(slot)
     if bonus then
         tracker.creatureName:setText(data.name)
         tracker.creature:setOutfit(data.outfit)
-        tracker.preyType:setImageSource('/images/game/prey/' .. bonus.small)
+        tracker.preyType:setImageSource(IMAGES .. 'prey-bonus-' .. bonus.image .. '-small')
         tracker.time:setPercent(data.timeLeft / DURATION * 100)
         tooltip = tr('Creature: %s\nDuration: %s\nValue: %d/10\nType: %s\n%s\n\nClick in this window to ' ..
             'open the prey dialog.', data.name, clockText(math.floor(data.timeLeft / 60)), data.bonusGrade,
@@ -846,7 +846,7 @@ local function updateTracker(slot)
     else
         tracker.creatureName:setText(tr('Inactive'))
         tracker.time:setPercent(0)
-        tracker.preyType:setImageSource('/images/game/prey/prey_no_bonus')
+        tracker.preyType:setImageSource('/images/game/prey/official/prey-bonus-none-small')
     end
 
     for _, element in pairs({ tracker.creatureName, tracker.creature, tracker.preyType, tracker.time }) do
@@ -1037,7 +1037,7 @@ local function createTracker()
     end
     local icon = preyTracker:getChildById('miniwindowIcon')
     if icon then
-        icon:setImageSource('/images/game/prey/icon-prey-widget')
+        icon:setImageSource('/images/icons/icon-prey-widget')
     end
 
     -- the lock button takes the place of the filter button

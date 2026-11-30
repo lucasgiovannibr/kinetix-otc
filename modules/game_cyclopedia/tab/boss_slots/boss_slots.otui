@@ -42,7 +42,7 @@ UIWidget
         margin-left: 1
         margin-top: 1
         height: 18
-        image-source: /game_cyclopedia/images/bestiary/progressbar-orange-large
+        image-source: /images/bars/progressbar-orange-large
       Label
         id: Value
         anchors.centerIn: parent
@@ -57,7 +57,7 @@ UIWidget
       margin-right: 10
       margin-top: 26
       size: 12 12
-      image-source: /images/skin/show-gui-help-grey
+      image-source: /images/icons/show-gui-help-grey
       !tooltip: ('Whenever you defat a creature, it drops a set of loot with a\ncertain chance. The equipment loot bonus shows your chance to\nget a second set of loot, but limited to equipment.')
     Label
       id: InfoLabel

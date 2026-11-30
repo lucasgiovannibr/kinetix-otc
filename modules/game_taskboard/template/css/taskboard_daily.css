@@ -84,7 +84,7 @@
     height: 271px;
     display: block;
     margin-bottom: 8px;
-    --image-source: /images/ui/background_dark;
+    --image-source: /images/ui/background-dark;
     --image-repeated: true;
     text-align: center;
     padding: 10px 0;
@@ -95,7 +95,7 @@
     height: 251px;
     display: inline-block;
     margin: 0 5px;
-    --image-source: /images/ui/2pixel_up_frame_borderimage;
+    --image-source: /images/ui/2pixel-up-frame-borderimage;
     --image-border: 10;
     position: relative;
     vertical-align: top;

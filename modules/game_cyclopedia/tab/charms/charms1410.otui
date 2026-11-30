@@ -81,7 +81,7 @@ UIWidget
       margin-top: 22
       margin-left: 320
       size: 140 20
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 1
       background-color: #363636
       font: Verdana Bold-11px
@@ -122,7 +122,7 @@ UIWidget
       margin-top: 47
       margin-left: 320
       size: 140 67
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 1
       background-color: #404040
 
@@ -191,7 +191,7 @@ UIWidget
       margin-top: 43
       margin-left: 7
       size: 12 12
-      image-source: /game_cyclopedia/images/charms/show-gui-help-grey
+      image-source: /images/icons/show-gui-help-grey
       !tooltip: tr('The number of Charms you can assign to creatures is limited.\nA Charm Expansion from the Store raises this limit.')
 
     UIButton
@@ -201,18 +201,18 @@ UIWidget
       margin-top: 39
       margin-left: 25
       size: 78 20
-      image-source: /game_cyclopedia/images/charms/button-blue-up
+      image-source: /images/ui/buttons/button-blue-up
       image-border: 3
       @onClick: modules.game_mainpanel.toggleStore()
       !tooltip: tr('Go to the Store')
 
       $pressed:
-        image-source: /game_cyclopedia/images/charms/button-blue-down
+        image-source: /images/ui/buttons/button-blue-down
 
       UIWidget
         anchors.centerIn: parent
         size: 16 10
-        image-source: /game_cyclopedia/images/charms/icon-store-16x10
+        image-source: /images/icons/icon-store-16x10
         phantom: true
 
     QtButton
@@ -250,7 +250,7 @@ UIWidget
       margin-top: 4
       margin-left: 4
       size: 661 38
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 1
 
       CharmTypeButton
@@ -296,7 +296,7 @@ UIWidget
       margin-top: 47
       margin-left: 4
       size: 660 243
-      image-source: /images/ui/1pixel_down_frame
+      image-source: /images/ui/1pixel-down-frame
       image-border: 1
 
       UIScrollArea

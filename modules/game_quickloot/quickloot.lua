@@ -110,7 +110,7 @@ function QuickLoot.Define()
                 row["item" .. suffix].Lock:setVisible(locked)
                 local remove = row["removeBag" .. suffix]
                 remove:setEnabled(not locked)
-                remove:setImageSource("/game_quickloot/images/" .. (locked and "remove-disabled" or "clear-up"))
+                remove:setImageSource(locked and "/game_quickloot/images/remove-disabled" or "/images/ui/buttons/button-clear-20x20-up")
             end
         end
     end

@@ -32,7 +32,7 @@ MainInventoryItem < UIWidget
 
   UIWidget
     id: backpack
-    image-source: /images/inventory/inventory_back
+    image-source: /images/inventory/inventory-back
     anchors.centerIn: parent
     phantom: true
     enabled: false
@@ -46,7 +46,7 @@ MainInventoryItem < UIWidget
 
   UIWidget
     id: boots
-    image-source: /images/inventory/inventory_feet
+    image-source: /images/inventory/inventory-feet
     anchors.centerIn: parent
     phantom: true
     enabled: false
@@ -60,7 +60,7 @@ MainInventoryItem < UIWidget
 
   UIWidget
     id: ring
-    image-source: /images/inventory/inventory_finger
+    image-source: /images/inventory/inventory-finger
     anchors.centerIn: parent
     phantom: true
     enabled: false
@@ -74,7 +74,7 @@ MainInventoryItem < UIWidget
 
   UIWidget
     id: helmet
-    image-source: /images/inventory/inventory_head
+    image-source: /images/inventory/inventory-head
     anchors.centerIn: parent
     phantom: true
     enabled: false
@@ -88,7 +88,7 @@ MainInventoryItem < UIWidget
 
   UIWidget
     id: tools
-    image-source: /images/inventory/inventory_hip
+    image-source: /images/inventory/inventory-hip
     anchors.centerIn: parent
     phantom: true
     enabled: false
@@ -102,7 +102,7 @@ MainInventoryItem < UIWidget
 
   UIWidget
     id: sword
-    image-source: /images/inventory/inventory_left_hand
+    image-source: /images/inventory/inventory-left-hand
     anchors.centerIn: parent
     phantom: true
     enabled: false
@@ -116,7 +116,7 @@ MainInventoryItem < UIWidget
 
   UIWidget
     id: legs
-    image-source: /images/inventory/inventory_legs
+    image-source: /images/inventory/inventory-legs
     anchors.centerIn: parent
     phantom: true
     enabled: false
@@ -130,7 +130,7 @@ MainInventoryItem < UIWidget
 
   UIWidget
     id: amulet
-    image-source: /images/inventory/inventory_neck
+    image-source: /images/inventory/inventory-neck
     anchors.centerIn: parent
     phantom: true
     enabled: false
@@ -144,7 +144,7 @@ MainInventoryItem < UIWidget
 
   UIWidget
     id: shield
-    image-source: /images/inventory/inventory_right_hand
+    image-source: /images/inventory/inventory-right-hand
     anchors.centerIn: parent
     phantom: true
     enabled: false
@@ -158,7 +158,7 @@ MainInventoryItem < UIWidget
 
   UIWidget
     id: armor
-    image-source: /images/inventory/inventory_torso
+    image-source: /images/inventory/inventory-torso
     anchors.centerIn: parent
     phantom: true
     enabled: false

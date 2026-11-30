@@ -225,6 +225,7 @@ O `mods/game_bot` permite automação no cliente. Se o seu servidor não aceita 
 | Compilação, testes e CI | [09-build-testes](docs/guia/09-build-testes.md) |
 | Receitas para novas funcionalidades | [10-receitas](docs/guia/10-receitas.md) |
 | Padrões, decisões e armadilhas | [12-padroes-e-armadilhas](docs/guia/12-padroes-e-armadilhas.md) |
+| Design visual | [13-design-visual](docs/guia/13-design-visual.md) |
 
 Também há [skills](docs/skills/README.md) com regras e checklists já testados, e o [CHANGELOG](CHANGELOG.md) do projeto original.
 

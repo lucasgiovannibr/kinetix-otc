@@ -12,7 +12,7 @@ ForgeValue < UIWidget
   @onGeometryChange: modules.game_forge.layoutForgeValue(self)
 
 ForgeDustValue < ForgeValue
-  icon: /modules/game_forge/images/icon-currency-dust
+  icon: /images/icons/icon-currency-dust
 
 ForgeCoreValue < ForgeValue
   icon: /modules/game_forge/images/icon-currency-exaltedcore
@@ -26,13 +26,13 @@ ForgeSliverValue < ForgeValue
 
 ForgePrice < ForgeValue
   size: 128 20
-  image-source: /modules/game_forge/images/balanceBg
-  icon: /images/game/prey/prey_gold
+  image-source: /images/ui/price-box
+  icon: /images/icons/icon-goldcoin
 
 // balances of the footer: they end next to their icon, on the right
 ForgeBalance < UIWidget
   size: 130 20
-  image-source: /modules/game_forge/images/balanceBg
+  image-source: /images/ui/price-box
   image-border: 3
   font: Verdana Bold-11px
   color: #c0c0c0
@@ -41,10 +41,10 @@ ForgeBalance < UIWidget
   @onGeometryChange: modules.game_forge.layoutForgeValue(self)
 
 ForgeGoldBalance < ForgeBalance
-  icon: /images/game/prey/prey_gold
+  icon: /images/icons/icon-goldcoin
 
 ForgeDustBalance < ForgeBalance
-  icon: /modules/game_forge/images/icon-currency-dust
+  icon: /images/icons/icon-currency-dust
 
 ForgeSmallBalance < ForgeBalance
   size: 52 20

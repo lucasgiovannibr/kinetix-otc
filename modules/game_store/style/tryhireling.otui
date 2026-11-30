@@ -27,7 +27,7 @@ TryHirelingCheck < UICheckBox
   anchors.top: parent.top
   anchors.left: parent.left
   height: 12
-  image-source: /game_store/images/checkbox-unchecked
+  image-source: /images/ui/checkbox-unchecked
   image-rect: 0 0 12 12
   font: Verdana Bold-11px
   color: #c0c0c0
@@ -35,7 +35,7 @@ TryHirelingCheck < UICheckBox
   text-offset: 16 0
 
   $checked:
-    image-source: /game_store/images/checkbox-checked
+    image-source: /images/ui/checkbox-checked
 
 // the four colour tabs, bevelled (light top and left, dark right): the selected one is open to the
 // colours below it
@@ -121,7 +121,7 @@ TryHirelingRotate < UIButton
 TryHirelingOutfit < UIButton
   size: 108 100
   focusable: true
-  image-source: /game_store/images/button-blue-up
+  image-source: /images/ui/buttons/button-blue-up
   image-border: 3
   border-width: 0
   border-color: #dfdfdf
@@ -176,7 +176,7 @@ MainWindow
     margin-top: 50
     margin-left: 23
     size: 132 22
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
 
   TryHirelingCheck
@@ -194,7 +194,7 @@ MainWindow
     margin-top: 50
     margin-left: 168
     size: 319 192
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     padding: 1
     clipping: true
@@ -282,13 +282,13 @@ MainWindow
     margin-top: 275
     margin-left: 257
     size: 229 20
-    image-source: /game_store/images/button-blue-up
+    image-source: /images/ui/buttons/button-blue-up
     image-border: 3
     font: Verdana Bold-11px
     color: #c0c0c0
     text-align: center
     text-offset: 11 0
-    icon: /game_store/images/icon-tibiastore
+    icon: /images/icons/icon-tibiastore
     icon-align: center
 
   // frame of the colours, joined to the selected tab
@@ -465,10 +465,10 @@ MainWindow
     margin-top: 50
     margin-left: 710
     size: 21 21
-    image-source: /game_store/images/button-clear-20x20-up
+    image-source: /images/ui/buttons/button-clear-20x20-up
 
     $pressed:
-      image-source: /game_store/images/button-clear-20x20-down
+      image-source: /images/ui/buttons/button-clear-20x20-down
 
   UIWidget
     anchors.top: parent.top
@@ -476,7 +476,7 @@ MainWindow
     margin-top: 85
     margin-left: 499
     size: 238 336
-    image-source: /images/ui/1pixel_down_frame
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
 
   ScrollablePanel

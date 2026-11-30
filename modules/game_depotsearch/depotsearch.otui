@@ -441,7 +441,7 @@ DepotSearchWindow < MiniWindow
       UIWidget
         anchors.fill: detailFrame
         margin: 1
-        image-source: /images/ui/background_dark
+        image-source: /images/ui/background-dark
         image-repeated: true
         phantom: true
 
@@ -544,7 +544,7 @@ DepotSearchWindow < MiniWindow
         margin-bottom: 6
         size: 20 20
         padding: 0
-        icon: /images/game/depot/icon-refresh
+        icon: /images/icons/icon-refresh
         !tooltip: tr('Reset filters and refresh')
         focusable: false
 

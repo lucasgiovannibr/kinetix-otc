@@ -80,9 +80,9 @@ UIWidget
         anchors.verticalCenter: parent.verticalCenter
         margin-right: 1
         size: 18 18
-        image-source: /images/ui/buttons/button-clear-18x18-up
+        image-source: /images/ui/buttons/button-clear-20x20-up
         $pressed:
-          image-source: /images/ui/buttons/button-clear-18x18-down
+          image-source: /images/ui/buttons/button-clear-20x20-down
 
   ArchivePanel
     id: information

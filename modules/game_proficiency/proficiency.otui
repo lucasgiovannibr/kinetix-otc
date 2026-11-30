@@ -63,7 +63,7 @@ StarWidget < UIWidget
     phantom: true
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.verticalCenter: parent.verticalCenter
-    image-source: /modules/game_proficiency/images/icon-star-dark
+    image-source: /images/icons/icon-star-dark
 
 BonusIcon < UIWidget
   id: bonusIcon
@@ -267,12 +267,12 @@ ProficiencyField < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 6
     size: 9 6
-    image-source: /modules/game_proficiency/images/icon-currency-dust
+    image-source: /images/icons/icon-currency-dust
     phantom: true
 
 ProficiencyHelp < UIWidget
   size: 12 12
-  image-source: /modules/game_proficiency/images/show-gui-help-grey
+  image-source: /images/icons/show-gui-help-grey
 
 MainWindow
   id: weaponProficiencyWindow
@@ -484,12 +484,12 @@ MainWindow
         margin-top: 274
         margin-left: 198
         size: 18 18
-        image-source: /images/ui/buttons/button-clear-18x18-up
+        image-source: /images/ui/buttons/button-clear-20x20-up
         tooltip-delayed: true
         tooltip: Clear all text from the search field.
 
         $pressed:
-          image-source: /images/ui/buttons/button-clear-18x18-down
+          image-source: /images/ui/buttons/button-clear-20x20-down
 
       TextList
         id: itemList

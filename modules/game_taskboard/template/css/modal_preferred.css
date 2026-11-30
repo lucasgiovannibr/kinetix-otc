@@ -16,7 +16,7 @@
     height: 440px;
     float: left;
     display: block;
-    --image-source: /images/ui/2pixel_up_frame_borderimage;
+    --image-source: /images/ui/2pixel-up-frame-borderimage;
     --image-border: 2;
     padding: 6px;
 }
@@ -95,7 +95,7 @@
     height: 440px;
     float: right;
     display: block;
-    --image-source: /images/ui/2pixel_up_frame_borderimage;
+    --image-source: /images/ui/2pixel-up-frame-borderimage;
     --image-border: 2;
     padding: 6px;
     overflow: hidden;
@@ -389,7 +389,7 @@
     width: 257px;
     height: 64px;
     display: block;
-    --image-source: /images/ui/2pixel_up_frame_borderimage;
+    --image-source: /images/ui/2pixel-up-frame-borderimage;
     --image-border: 2;
     padding: 8px;
     text-align: center;

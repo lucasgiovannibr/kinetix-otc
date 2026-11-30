@@ -287,7 +287,7 @@ local STORE_ICON_TAGS = {
     ["{useicon}"]                 = {clip = "169 0 13 13", text = ""},
     ["{transferableprice}"]       = {clip = "182 0 13 13", text = "can be purchased with transferable Tibia Coins"},
     ["{transferablepriceicon}"]   = {clip = "182 0 13 13", text = ""},
-    ["{star}"]                    = {localImg = "/game_store/images/icon-star-gold", text = ""},
+    ["{star}"]                    = {localImg = "/images/icons/icon-star-gold", text = ""},
 }
 
 local function matchIconTag(line)
@@ -646,8 +646,8 @@ end
 
 local function setPrice(widget, offer, centered, product)
     widget:setText(formatNumberWithCommas(offer.price))
-    widget:setIcon(isTransferableCoin(offer) and "/game_store/images/icon-tibiacointransferable" or
-        "/game_store/images/icon-tibiacoin")
+    widget:setIcon(isTransferableCoin(offer) and "/images/icons/icon-tibiacointransferable" or
+        "/images/icons/icon-tibiacoin")
     widget:setColor(canAfford(offer, product) and "#c0c0c0" or "#d33c3c")
     if centered then
         widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2), y = 0 })
@@ -1284,8 +1284,8 @@ function onParseStoreGetHistory(currentPage, pageCount, historyData)
         row.Balance:setText((balance > 0 and "+" or "") .. formatNumberWithCommas(balance))
         row.Balance:setColor(balance < 0 and "#d33c3c" or "#3cd33c")
         row.Balance:setIcon(data[4] == GameStore.CoinType.Transferable and
-                            "/game_store/images/icon-tibiacointransferable" or
-                            "/game_store/images/icon-tibiacoin")
+                            "/images/icons/icon-tibiacointransferable" or
+                            "/images/icons/icon-tibiacoin")
         setElidedText(row.Description, data[5])
         local transactionId, hasDetails = data[6], data[7]
         if hasDetails and hasDetails ~= 0 then

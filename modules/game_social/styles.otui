@@ -33,11 +33,11 @@ SocialBox < UIWidget
   text-offset: 0 2
 
 SocialRaised < UIWidget
-  image-source: /images/ui/2pixel_up_frame_borderimage
+  image-source: /images/ui/2pixel-up-frame-borderimage
   image-border: 2
 
 SocialSunken < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
 SocialTable < SocialSunken
@@ -88,14 +88,14 @@ SocialSearchEdit < SocialEdit
 
 SocialClearButton < UIButton
   size: 16 16
-  image-source: /images/ui/buttons/button-clear-18x18-up
+  image-source: /images/ui/buttons/button-clear-20x20-up
   tooltip: Clear all text from the search field.
   $pressed:
-    image-source: /images/ui/buttons/button-clear-18x18-down
+    image-source: /images/ui/buttons/button-clear-20x20-down
 
 SocialInfo < UIWidget
   size: 12 12
-  image-source: /game_social/images/icon-info
+  image-source: /images/icons/show-gui-help-grey
 
 SocialIcon < UIWidget
   phantom: true
@@ -109,7 +109,7 @@ SocialPremiumButton < BigPremiumButton
 
 SocialTab < UIButton
   size: 34 33
-  image-source: /images/ui/2pixel_up_frame_borderimage
+  image-source: /images/ui/2pixel-up-frame-borderimage
   image-border: 2
 
   UIWidget
@@ -133,7 +133,7 @@ SocialTab < UIButton
 
 SocialTabActive < SocialTab
   size: 150 33
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
 // row of the activity list: bold type, then the name

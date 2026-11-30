@@ -14,7 +14,7 @@ ArchivePanel < UIWidget
   text-offset: 0 2
 
 ArchiveFrame < UIWidget
-  image-source: /images/ui/1pixel_down_frame
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
 ArchiveRaisedFrame < UIWidget

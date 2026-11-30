@@ -1,7 +1,7 @@
 local UI = nil
 
 local PROFILE = 'Default'
--- offsets of images/ui/spells/icons-vocations (9x9 each), by base vocation id
+-- offsets of images/icons/icons-vocations (9x9 each), by base vocation id
 local VOCATION_ICONS = { { id = 4, x = 0, name = 'Knight' }, { id = 3, x = 9, name = 'Paladin' },
     { id = 1, x = 18, name = 'Sorcerer' }, { id = 2, x = 27, name = 'Druid' }, { id = 9, x = 36, name = 'Monk' } }
 local BASE_VOCATION = { [5] = 1, [6] = 2, [7] = 3, [8] = 4, [10] = 9 }
@@ -91,13 +91,13 @@ local function setVocations(info)
     end
 
     if info.premium then
-        add('UIWidget', 12, 12, '/images/ui/spells/pic-premium'):setTooltip(tr('Premium'))
+        add('UIWidget', 12, 12, '/images/icons/pic-premium'):setTooltip(tr('Premium'))
         add('VerticalSeparator', 2, 12)
     end
     for i = #VOCATION_ICONS, 1, -1 do
         local vocation = VOCATION_ICONS[i]
         if MagicalArchive.matchesVocation(info, vocation.id) then
-            add('UIWidget', 9, 9, '/images/ui/spells/icons-vocations', vocation.x .. ' 0 9 9')
+            add('UIWidget', 9, 9, '/images/icons/icons-vocations', vocation.x .. ' 0 9 9')
                 :setTooltip(tr(vocation.name))
         end
     end

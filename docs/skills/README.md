@@ -6,6 +6,7 @@ Explicações e decisões de design: [guia 12](../guia/12-padroes-e-armadilhas.m
 | Arquivo | Quando usar |
 |---|---|
 | [otclient-modulo-janela.md](otclient-modulo-janela.md) | Criar ou refazer um módulo ou janela (Lua, eventos, opcodes) |
+| [otclient-design-visual.md](otclient-design-visual.md) | Padrão visual: estilos base, itens reutilizáveis, textos, cores, migração e checklist |
 | [otclient-ui-reproducao-prints.md](otclient-ui-reproducao-prints.md) | Deixar uma tela igual a prints de referência |
 | [otclient-otui-html-limitacoes.md](otclient-otui-html-limitacoes.md) | Criar ou editar `.otui` e telas HTML/CSS |
 | [otclient-filtros-exibicao.md](otclient-filtros-exibicao.md) | Filtros, ordenação, menus e estados de botões (Houses, Store, Forge) |

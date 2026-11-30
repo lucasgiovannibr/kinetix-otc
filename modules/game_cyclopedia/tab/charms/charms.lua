@@ -345,7 +345,7 @@ local function showCharmIcon(box, id, tier)
 end
 
 local function showPrice(box, amount, icon, affordable)
-    local isGold = icon == "/game_cyclopedia/images/icon_gold"
+    local isGold = icon == "/images/icons/icon-goldcoin"
     local size = isGold and 9 or 12
     box.Icon:setImageSource(icon)
     box.Icon:setSize({ width = size, height = size })
@@ -452,7 +452,7 @@ local function selectModernCharm(card)
     local removeCost = assigned and data.removeRuneCost or 0
     local canRemove = removeCost <= player:getTotalMoney()
     info.ClearButton:setEnabled(assigned and canRemove)
-    showPrice(info.GoldPrice, removeCost, "/game_cyclopedia/images/icon_gold", canRemove)
+    showPrice(info.GoldPrice, removeCost, "/images/icons/icon-goldcoin", canRemove)
 
     -- creature
     -- 255 means no limit (Charm Expansion)
@@ -520,7 +520,7 @@ local function loadModernCharms(charmsData, formattedData)
     local panel = UI.anotherPanel
     panel.AssignLabel:setText(string.format("You can assign\n%d more Charms", modern.slots))
     local canReset = charmsData.resetAllCharmsCost <= player:getTotalMoney()
-    showPrice(panel.ResetPrice, charmsData.resetAllCharmsCost, "/game_cyclopedia/images/icon_gold", canReset)
+    showPrice(panel.ResetPrice, charmsData.resetAllCharmsCost, "/images/icons/icon-goldcoin", canReset)
     panel.resetAllButton:setEnabled(canReset)
 
     table.sort(formattedData, function(a, b)

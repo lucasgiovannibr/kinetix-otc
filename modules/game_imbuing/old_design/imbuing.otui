@@ -73,12 +73,12 @@ ItemInformation < Panel
       !text: tr("Slot 1")
       text-align: center
       anchors.left: parent.left
-      image-source: /game_imbuing/old_design/images/slot_inactive
+      image-source: /images/game/imbuing/slot_inactive
       image-clip: 0 0 66 66
       $hover !pressed:
         image-clip: 0 0 66 66
       $pressed:
-        image-source: /game_imbuing/old_design/images/slot
+        image-source: /images/game/imbuing/slot
         image-clip: 0 0 66 66
 
     Slot
@@ -86,12 +86,12 @@ ItemInformation < Panel
       !text: tr("Slot 2")
       anchors.left: prev.right
       margin-left: 10
-      image-source: /game_imbuing/old_design/images/slot_inactive
+      image-source: /images/game/imbuing/slot_inactive
       image-clip: 0 0 66 66
       $hover !pressed:
         image-clip: 0 0 66 66
       $pressed:
-        image-source: /game_imbuing/old_design/images/slot
+        image-source: /images/game/imbuing/slot
         image-clip: 0 0 66 66
 
     Slot
@@ -100,12 +100,12 @@ ItemInformation < Panel
       text-align: center
       margin-left: 10
       anchors.left: prev.right
-      image-source: /game_imbuing/old_design/images/slot_inactive
+      image-source: /images/game/imbuing/slot_inactive
       image-clip: 0 0 66 66
       $hover !pressed:
         image-clip: 0 0 66 66
       $pressed:
-        image-source: /game_imbuing/old_design/images/slot
+        image-source: /images/game/imbuing/slot
         image-clip: 0 0 66 66
 
   Label
@@ -201,7 +201,7 @@ EmptyImbue < Panel
     height: 66
     anchors.top: prev.top
     anchors.left: prev.right
-    image-source: /game_imbuing/old_design/images/100percent
+    image-source: /images/game/imbuing/100percent
     image-clip: 0 0 66 66
     margin-left: 15
     !tooltip: ("Bribe the fates! Click here to raise your chance to 100%. For guaranteed success use gold.")
@@ -233,7 +233,7 @@ EmptyImbue < Panel
     height: 66
     anchors.top: requiredItems.top
     anchors.right: parent.right
-    image-source: /game_imbuing/images/imbue_empty
+    image-source: /images/game/imbuing/imbue_empty
     image-clip: 0 0 128 66
     margin-left: 15
     !tooltip: tr("Click here to carry out the selected imbuement. This will consume the required astral sources and gold.")
@@ -248,7 +248,7 @@ EmptyImbue < Panel
     anchors.left: prev.left
     anchors.right: prev.right
     anchors.top: prev.bottom
-    image-source: /images/game/prey/balanceBg
+    image-source: /images/ui/price-box
 
 ClearImbue < Panel
   height: 240
@@ -339,7 +339,7 @@ ClearImbue < Panel
     height: 66
     anchors.top: time.top
     anchors.right: parent.right
-    image-source: /game_imbuing/images/clear
+    image-source: /images/game/imbuing/clear
     image-clip: 0 0 128 66
     margin-left: 15
     !tooltip: tr("Your needs have changed? Click here to clear the imbuement from your item for a fee.")
@@ -354,12 +354,12 @@ ClearImbue < Panel
     anchors.left: prev.left
     anchors.right: prev.right
     anchors.top: prev.bottom
-    image-source: /images/game/prey/balanceBg
+    image-source: /images/ui/price-box
 
 infoPanelTolltip < Panel
   height: 75
   padding: 10
-  image-source: /images/ui/2pixel_up_frame_borderimage
+  image-source: /images/ui/2pixel-up-frame-borderimage
   image-border: 5
 
   Label
@@ -421,10 +421,10 @@ MainWindow
     anchors.bottom: parent.bottom
     text-align: right
     text-offset: -20 0
-    image-source: /images/game/prey/balanceBg
+    image-source: /images/ui/price-box
     UIWidget
       id: Icon
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       margin-right: 4
-      image-source: /game_cyclopedia/images/icon-goldcoin
+      image-source: /images/icons/icon-goldcoin

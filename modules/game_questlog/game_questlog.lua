@@ -292,7 +292,7 @@ local function fillTrackerLabel(label, questName, missionName, description)
     end
     mission:setText(name)
     if completed then
-        mission:setIcon('/game_cyclopedia/images/checkmark-icon')
+        mission:setIcon('/images/icons/icon-yes')
         mission:setTextOffset('13 0')
     else
         mission:setIcon('')
@@ -837,7 +837,7 @@ local function onQuestLog(questList)
         if _ == 2 and true then
             questCompleted = false
         end
-        local icon = questCompleted and "/game_cyclopedia/images/checkmark-icon" or ""
+        local icon = questCompleted and "/images/icons/icon-yes" or ""
         local itemCat = createQuestItem(UITextList.questLogList, id, questName, categoryColor, icon)
         setupQuestItemClickHandler(itemCat, true)
         categoryColor = categoryColor == COLORS.BASE_1 and COLORS.BASE_2 or COLORS.BASE_1

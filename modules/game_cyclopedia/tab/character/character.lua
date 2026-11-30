@@ -109,43 +109,43 @@ Cyclopedia.Character = {}
 Cyclopedia.Character.Achievements = {}
 Cyclopedia.InventorySlotStyles = {
     [InventorySlotHead] = {
-        icon = "/images/game/slots/inventory-head",
+        icon = "/images/inventory/inventory-head",
         name = "HeadSlot"
     },
     [InventorySlotNeck] = {
-        icon = "/images/game/slots/inventory-neck",
+        icon = "/images/inventory/inventory-neck",
         name = "NeckSlot"
     },
     [InventorySlotBack] = {
-        icon = "/images/game/slots/inventory-back",
+        icon = "/images/inventory/inventory-back",
         name = "BackSlot"
     },
     [InventorySlotBody] = {
-        icon = "/images/game/slots/inventory-torso",
+        icon = "/images/inventory/inventory-torso",
         name = "BodySlot"
     },
     [InventorySlotRight] = {
-        icon = "/images/game/slots/inventory-right-hand",
+        icon = "/images/inventory/inventory-right-hand",
         name = "RightSlot"
     },
     [InventorySlotLeft] = {
-        icon = "/images/game/slots/inventory-left-hand",
+        icon = "/images/inventory/inventory-left-hand",
         name = "LeftSlot"
     },
     [InventorySlotLeg] = {
-        icon = "/images/game/slots/inventory-legs",
+        icon = "/images/inventory/inventory-legs",
         name = "LegSlot"
     },
     [InventorySlotFeet] = {
-        icon = "/images/game/slots/inventory-feet",
+        icon = "/images/inventory/inventory-feet",
         name = "FeetSlot"
     },
     [InventorySlotFinger] = {
-        icon = "/images/game/slots/inventory-finger",
+        icon = "/images/inventory/inventory-finger",
         name = "FingerSlot"
     },
     [InventorySlotAmmo] = {
-        icon = "/images/game/slots/inventory-hip",
+        icon = "/images/inventory/inventory-hip",
         name = "AmmoSlot"
     }
 }
@@ -968,12 +968,12 @@ function Cyclopedia.configureCharacterCategories()
     local buttons = {
         {
             text = "General Stats",
-            icon = "/game_cyclopedia/images/character_icons/icon_generalstats",
+            icon = "/game_cyclopedia/images/character/icon-character-generalstats",
             subCategories = function()
                 local categories = {
                     {
                         text = "Character Stats",
-                        icon = "/game_cyclopedia/images/character_icons/icon-character-generalstats-overview",
+                        icon = "/game_cyclopedia/images/character/icon-character-generalstats-overview",
                         open = "CharacterStats"
                     }
                 }
@@ -992,12 +992,12 @@ function Cyclopedia.configureCharacterCategories()
                     })
                     table.insert(categories, {
                         text = "Defence Stats",
-                        icon = "/game_cyclopedia/images/character_icons/icon-character-generalstats-defence",
+                        icon = "/game_cyclopedia/images/character/icon-character-generalstats-defence",
                         open = "DeffenceStats"
                     })
                     table.insert(categories, {
                         text = "Misc. Stats",
-                        icon = "/game_cyclopedia/images/character_icons/icon-character-generalstats-misc",
+                        icon = "/game_cyclopedia/images/character/icon-character-generalstats-misc",
                         open = "MiscStats"
                     })
                 end
@@ -1007,43 +1007,43 @@ function Cyclopedia.configureCharacterCategories()
         },
         {
             text = "Battle Results",
-            icon = "/game_cyclopedia/images/character_icons/icon_battleresults",
+            icon = "/game_cyclopedia/images/character/icon-character-battleresults-recentdeaths",
             subCategories = {
                 {
                     text = "Recent Deaths",
-                    icon = "/game_cyclopedia/images/character_icons/icon-character-battleresults-recentdeaths",
+                    icon = "/game_cyclopedia/images/character/icon-character-battleresults-recentdeaths",
                     open = "RecentDeaths"
                 },
                 {
                     text = "Recent PvP Kills",
-                    icon = "/game_cyclopedia/images/character_icons/icon-character-battleresults-recentpvpkills",
+                    icon = "/game_cyclopedia/images/character/icon-character-battleresults-recentpvpkills",
                     open = "RecentKills"
                 }
             }
         },
         {
             text = "Achievements",
-            icon = "/game_cyclopedia/images/character_icons/icon_achievement",
+            icon = "/game_cyclopedia/images/character/icon-character-achievement",
             open = "CharacterAchievements"
         },
         {
             text = "Item Summary",
-            icon = "/game_cyclopedia/images/character_icons/icon_items",
+            icon = "/game_cyclopedia/images/character/icon-character-items",
             open = "CharacterItems"
         },
         {
             text = "Appearances",
-            icon = "/game_cyclopedia/images/character_icons/icon_outfitsmounts",
+            icon = "/game_cyclopedia/images/character/icon-character-outfitsmounts",
             open = "CharacterAppearances"
         },
         {
             text = "Store Summary",
-            icon = "/game_cyclopedia/images/character_icons/icon-character-store",
+            icon = "/game_cyclopedia/images/character/icon-character-store",
             open = "StoreSummary"
         },
         {
             text = "Character Titles",
-            icon = "/game_cyclopedia/images/character_icons/icon-character-titles",
+            icon = "/game_cyclopedia/images/character/icon-character-titles",
             open = "CharacterTitles"
         }
     }
@@ -1081,7 +1081,7 @@ function Cyclopedia.configureCharacterCategories()
                     Cyclopedia.closeCharacterButtons()
                     subWidget.Button:setChecked(true)
                     subWidget.Button.Arrow:setVisible(true)
-                    subWidget.Button.Arrow:setImageSource("/game_cyclopedia/images/icon-arrow7x7-right")
+                    subWidget.Button.Arrow:setImageSource("/images/ui/icon-arrow7x7-right")
                     subWidget.Button.Icon:setChecked(true)
                     UI[selectedOption]:setVisible(false)
                     UI[subWidget.open]:setVisible(true)
@@ -1156,7 +1156,7 @@ function Cyclopedia.configureCharacterCategories()
                 local selectedOption = UI.selectedOption
 
                 Cyclopedia.closeCharacterButtons()
-                this.Arrow:setImageSource("/game_cyclopedia/images/icon-arrow7x7-right")
+                this.Arrow:setImageSource("/images/ui/icon-arrow7x7-right")
                 this.Arrow:setVisible(true)
 
                 if oldOpen ~= nil and oldOpen ~= parent then
