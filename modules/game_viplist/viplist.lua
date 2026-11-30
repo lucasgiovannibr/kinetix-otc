@@ -588,11 +588,12 @@ local function addSeparator(menu)
     separator:setMarginRight(0)
 end
 
-local function displayMenu(menu, mousePos, minWidth)
+-- padding: what is left beside the longest option
+local function displayMenu(menu, mousePos, minWidth, padding)
     local width = minWidth
     for _, child in ipairs(menu:getChildren()) do
         if child:getText() ~= '' then
-            width = math.max(width, child:getTextSize().width + 18)
+            width = math.max(width, child:getTextSize().width + (padding or 18))
         end
     end
     menu:setWidth(width)
@@ -722,8 +723,7 @@ function onVipListLabelMousePress(widget, mousePos, mouseButton)
 
     addSeparator(menu)
     menu:addOption(tr('Report Name'), function()
-        -- the server has no packet for name reports yet
-        modules.game_textmessage.displayFailureMessage(tr('Name reports are not available on this server.'))
+        modules.game_bugreport.showNameReport(name)
     end)
 
     addSeparator(menu)
@@ -731,7 +731,8 @@ function onVipListLabelMousePress(widget, mousePos, mouseButton)
         g_window.setClipboardText(name)
     end)
 
-    displayMenu(menu, mousePos, ENTRY_MENU_WIDTH)
+    -- the menu of a name is as roomy as the one of a name in the chat
+    displayMenu(menu, mousePos, ENTRY_MENU_WIDTH, 49)
     return true
 end
 

@@ -657,12 +657,60 @@ function removeMenuHook(category, name)
     end
 end
 
+local function unavailableMenuOption(message)
+    return function()
+        modules.game_textmessage.displayFailureMessage(message)
+    end
+end
+
+-- map position of what was clicked, nil for things inside containers or the inventory
+local function getMenuMapPosition(...)
+    for i = 1, select('#', ...) do
+        local thing = select(i, ...)
+        local position = thing and thing:getPosition()
+        if position and position.x ~= 0xffff then
+            return position
+        end
+    end
+end
+
+-- Layout of the official client: no leading, doubled or trailing separators, and the width is
+-- the longest option plus the longest shortcut
+local function fitThingMenu(menu)
+    local textWidth, shortcutWidth = 0, 0
+    local pendingSeparator = nil
+    local hasOption = false
+    for _, child in ipairs(menu:getChildren()) do
+        if child:getText() == '' then
+            if pendingSeparator or not hasOption then
+                child:destroy()
+            else
+                pendingSeparator = child
+                child:setMarginTop(2)
+                child:setMarginBottom(5)
+            end
+        else
+            pendingSeparator = nil
+            hasOption = true
+            textWidth = math.max(textWidth, child:getTextSize().width)
+            local shortcut = child:getChildren()[1]
+            if shortcut then
+                shortcutWidth = math.max(shortcutWidth, shortcut:getTextSize().width)
+            end
+        end
+    end
+    if pendingSeparator then
+        pendingSeparator:destroy()
+    end
+    menu:setWidth(textWidth + shortcutWidth + 14)
+end
+
 function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
     if not g_game.isOnline() then
         return
     end
 
-    local menu = g_ui.createWidget('PopupMenu')
+    local menu = g_ui.createWidget('GameMenu')
     menu:setGameMenu(true)
 
     local classic = modules.client_options.getOption('classicControl')
@@ -670,7 +718,8 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
     local mobile = g_platform.isMobile()
     local shortcut = nil
 
-    if not classic and not mobile and not smartLeftClick then
+    -- the shortcuts follow the mouse preset of the Options window: Classic Controls shows none
+    if not classic and not mobile then
         shortcut = '(Shift)'
     else
         shortcut = nil
@@ -681,17 +730,13 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         end, shortcut)
         local clientVersion = g_game.getClientVersion()
         local canInspect = lookThing:isItem() and not lookThing:isNotMoveable() and lookThing:isPickupable()
-        if clientVersion >= 1281 and modules.game_inspect and (lookThing:isCreature() or canInspect) then
+        if clientVersion >= 1281 and modules.game_inspect and canInspect then
             menu:addOption(tr('Inspect'), function()
-                if lookThing:isCreature() then
-                    g_game.inspectCharacter(lookThing:getId(), InspectCreaturesTypes.INSPECT_CREATURE)
-                elseif canInspect then
-                    local pos = lookThing:getPosition()
-                    if pos and pos.x and pos.y and pos.z then
-                        g_game.inspectionNormalObject(pos)
-                    else
-                        g_game.inspectionObject(InspectObjectTypes.INSPECT_CYCLOPEDIA, lookThing:getId())
-                    end
+                local pos = lookThing:getPosition()
+                if pos and pos.x and pos.y and pos.z then
+                    g_game.inspectionNormalObject(pos)
+                else
+                    g_game.inspectionObject(InspectObjectTypes.INSPECT_CYCLOPEDIA, lookThing:getId())
                 end
             end, shortcut)
         end
@@ -707,7 +752,10 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         end
     end
 
-    if not classic and not mobile then
+    -- with Left Smart-Click, Ctrl+click opens this menu, except on a container lying on the map
+    local ctrlUses = not smartLeftClick or
+                         (useThing and useThing:isContainer() and not useThing:getParentContainer())
+    if not classic and not mobile and not creatureThing and ctrlUses then
         shortcut = '(Ctrl)'
     else
         shortcut = nil
@@ -782,6 +830,14 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         end
     end
 
+    local reportPosition = getMenuMapPosition(useThing, lookThing, creatureThing)
+    if reportPosition and modules.game_bugreport then
+        menu:addSeparator()
+        menu:addOption(tr('Report Coordinate'), function()
+            modules.game_bugreport.show(reportPosition)
+        end)
+    end
+
     if creatureThing then
         local localPlayer = g_game.getLocalPlayer()
         menu:addSeparator()
@@ -790,12 +846,6 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             menu:addOption(tr(g_game.getClientVersion() >= 1000 and "Customise Character" or "Set Outfit"), function()
                 g_game.requestOutfit()
             end)
-
-            if g_game.getFeature(GamePrey) then
-                menu:addOption(tr('Prey Dialog'), function()
-                    modules.game_prey.show()
-                end)
-            end
 
             if g_game.getFeature(GamePlayerMounts) then
                 if not localPlayer:isMounted() then
@@ -807,6 +857,18 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                         localPlayer:dismount()
                     end)
                 end
+            end
+
+            if g_game.getFeature(GamePrey) then
+                menu:addOption(tr('Open Prey Dialog'), function()
+                    modules.game_prey.show()
+                end)
+            end
+
+            if g_game.getClientVersion() >= 1281 and modules.game_inspect then
+                menu:addOption(tr('Inspect %s', creatureThing:getName()), function()
+                    modules.game_inspect.inspectOwnCharacter()
+                end)
             end
 
             if creatureThing:isPartyMember() then
@@ -836,10 +898,8 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 if creatureThing:isNpc() then
                     menu:addOption(tr('Talk'), function()
                         g_game.talk("hi")
-                    end)
-                end
-
-                if g_game.getAttackingCreature() ~= creatureThing then
+                    end, shortcut)
+                elseif g_game.getAttackingCreature() ~= creatureThing then
                     menu:addOption(tr('Attack'), function()
                         g_game.attack(creatureThing)
                     end, shortcut)
@@ -866,6 +926,29 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 menu:addOption(tr('Message to %s', creatureName), function()
                     g_game.openPrivateChannel(creatureName)
                 end)
+                if not localPlayer:hasVip(creatureName) then
+                    menu:addOption(tr('Add %s to VIP list', creatureName), function()
+                        g_game.addVip(creatureName)
+                    end)
+                end
+
+                if modules.game_console.isIgnored(creatureName) then
+                    menu:addOption(tr('Unignore %s', creatureName), function()
+                        modules.game_console.removeIgnoredPlayer(creatureName)
+                    end)
+                else
+                    menu:addOption(tr('Ignore %s', creatureName), function()
+                        modules.game_console.addIgnoredPlayer(creatureName)
+                    end)
+                end
+
+                if g_game.getClientVersion() >= 1281 then
+                    -- Canary reads and discards these requests
+                    local unavailable = unavailableMenuOption(tr('Character inspection is not available on this server.'))
+                    menu:addOption(tr('Ask to inspect %s', creatureName), unavailable)
+                    menu:addOption(tr('Invite %s to inspect me', creatureName), unavailable)
+                end
+
                 if modules.game_console.getOwnPrivateTab() then
                     menu:addOption(tr('Invite to private chat'), function()
                         g_game.inviteToOwnChannel(creatureName)
@@ -873,21 +956,6 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                     menu:addOption(tr('Exclude from private chat'), function()
                         g_game.excludeFromOwnChannel(creatureName)
                     end) -- [TODO] must be removed after message's popup labels been implemented
-                end
-                if not localPlayer:hasVip(creatureName) then
-                    menu:addOption(tr('Add to VIP list'), function()
-                        g_game.addVip(creatureName)
-                    end)
-                end
-
-                if modules.game_console.isIgnored(creatureName) then
-                    menu:addOption(tr('Unignore') .. ' ' .. creatureName, function()
-                        modules.game_console.removeIgnoredPlayer(creatureName)
-                    end)
-                else
-                    menu:addOption(tr('Ignore') .. ' ' .. creatureName, function()
-                        modules.game_console.addIgnoredPlayer(creatureName)
-                    end)
                 end
 
                 local localPlayerShield = localPlayer:getShield()
@@ -927,6 +995,17 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                     end
                 end
             end
+        end
+
+        if creatureThing:isPlayer() and not creatureThing:isLocalPlayer() and modules.game_bugreport then
+            menu:addSeparator()
+            local targetName = creatureThing:getName()
+            menu:addOption(tr('Report Name'), function()
+                modules.game_bugreport.showNameReport(targetName)
+            end)
+            menu:addOption(tr('Report Bot/Macro'), function()
+                modules.game_bugreport.showBotReport(targetName)
+            end)
         end
 
         if modules.game_ruleviolation.hasWindowAccess() and creatureThing:isPlayer() then
@@ -1004,6 +1083,7 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         end
     end
 
+    fitThingMenu(menu)
     menu:display(menuPosition)
 end
 
@@ -1254,6 +1334,10 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
         elseif useThing and useThing:isContainer() and g_keyboard.isPrimaryShiftModifierOnly(keyboardModifiers) and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
             g_game.open(useThing)
+            return true
+        elseif creatureThing and creatureThing:isNpc() and g_keyboard.isAltPressed() and
+            (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
+            g_game.talk("hi")
             return true
         elseif attackCreature and not attackCreature:isNpc() and g_keyboard.isAltPressed() and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
@@ -1513,6 +1597,10 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
         elseif useThing and g_keyboard.isPrimaryModifierOnly(keyboardModifiers) and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
             createThingMenu(menuPosition, lookThing, useThing, creatureThing)
+            return true
+        elseif creatureThing and creatureThing:isNpc() and g_keyboard.isAltPressed() and
+            (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
+            g_game.talk("hi")
             return true
         elseif attackCreature and not attackCreature:isNpc() and g_keyboard.isAltPressed() and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then

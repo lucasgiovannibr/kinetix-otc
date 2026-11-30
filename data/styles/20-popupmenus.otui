@@ -88,6 +88,18 @@ PopupMenuCheckBox < ThickCheckBox
   $disabled:
     color: #c0c0c0ff
 
+// right click on the map, battle and party lists: 20px rows, as in the official client
+GameMenu < PopupMenu
+  padding: 4
+
+GameMenuButton < PopupMenuButton
+  height: 20
+  size: 0 20
+  text-offset: 3 0
+
+GameMenuShortcutLabel < PopupMenuShortcutLabel
+  font: verdana-11px-rounded
+
 // right click on the status bars: 19px rows, as in the official client
 StatusBarMenu < PopupMenu
 

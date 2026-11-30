@@ -1685,8 +1685,7 @@ function processMessageMenu(mousePos, mouseButton, creatureName, text, label, ta
             end
         end)
         menu:addOption(tr('Report Name'), function()
-            -- the server has no packet for name reports yet
-            unavailable(tr('Name reports are not available on this server.'))
+            modules.game_bugreport.showNameReport(creatureName)
         end)
     end
 

@@ -534,6 +534,19 @@ locale = {
     ["Your connection has been lost.\nEither your network or the server went down."] = "Sua conexão foi perdida.\nOu sua rede ou o servidor caiu.",
     ["Your request has been closed"] = "Sua solicitação foi encerrada",
     ["on %s.\n"] = "em %s.\n",
+    ["Report Coordinate"] = "Reportar Coordenada",
+    ["Talk"] = "Conversar",
+    ["Open Prey Dialog"] = "Abrir janela de Prey",
+    ["Inspect %s"] = "Inspecionar %s",
+    ["Add %s to VIP list"] = "Adicionar %s à lista VIP",
+    ["Ignore %s"] = "Ignorar %s",
+    ["Unignore %s"] = "Deixar de ignorar %s",
+    ["Ask to inspect %s"] = "Pedir para inspecionar %s",
+    ["Invite %s to inspect me"] = "Convidar %s para me inspecionar",
+    ["Report Name"] = "Reportar Nome",
+    ["Report Bot/Macro"] = "Reportar Bot/Macro",
+    ["Customise Character"] = "Personalizar Personagem",
+    ["Character inspection is not available on this server."] = "A inspeção de personagens não está disponível neste servidor.",
   }
 }
 
