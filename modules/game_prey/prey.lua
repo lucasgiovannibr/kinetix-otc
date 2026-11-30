@@ -5,8 +5,8 @@ preyWindow = nil
 preyButton = nil
 local preyTracker = nil
 local preyTrackerButton = nil
-local msgWindow = nil
 local confirmWindow = nil
+local freeRerollEvent = nil
 
 local PREY_BONUS_DAMAGE_BOOST = 0
 local PREY_BONUS_DAMAGE_REDUCTION = 1
@@ -27,11 +27,13 @@ local PREY_OPTION_TOGGLE_LOCK_PREY = 2
 local UNLOCK_STORE_AND_PREMIUM = 0
 local UNLOCK_NONE = 2
 
-local PICK_COST = 5
-local BONUS_COST = 1
+-- wildcard costs; the server sends them with the reroll price (these are the defaults)
+local PICK_COST = 5 -- choosing from the whole list, also the cost of each Lock Prey
+local BONUS_COST = 1 -- bonus reroll, also the cost of each Automatic Bonus Reroll
 local LOCK_COST = 5
 local DURATION = 2 * 60 * 60 -- seconds a prey stays active
 local FREE_REROLL = 20 * 60  -- minutes between free list rerolls
+local SERVER_MESSAGE = 20 -- code of the message dialogs sent by the server
 
 local IMAGES = '/images/game/prey/official/'
 local TEXT_COLOR = '#c0c0c0'
@@ -42,7 +44,7 @@ local BONUS = {
     [PREY_BONUS_DAMAGE_BOOST] = { name = 'Damage Boost', image = 'damage-boost', small = 'prey_damage',
         text = 'You deal +%s%% extra damage against your prey creature.' },
     [PREY_BONUS_DAMAGE_REDUCTION] = { name = 'Damage Reduction', image = 'damage-reduction', small = 'prey_defense',
-        text = 'You take %s%% less damage from your prey creature.' },
+        text = 'You take +%s%% less damage from your prey creature.' },
     [PREY_BONUS_XP_BONUS] = { name = 'XP Bonus', image = 'improved-xp', small = 'prey_xp',
         text = 'Killing your prey creature rewards +%s%% extra XP.' },
     [PREY_BONUS_IMPROVED_LOOT] = { name = 'Improved Loot', image = 'improved-loot', small = 'prey_loot',
@@ -92,13 +94,28 @@ local function capitalize(text)
     return table.concat(words, ' ')
 end
 
-local function fitTitle(widget, text)
+-- cuts the text with "..." when it is wider than "width"
+local function fitText(widget, text, width)
     widget:setText(text)
     local size = #text
-    while size > 1 and widget:getTextSize().width > widget:getWidth() - 12 do
+    while size > 1 and widget:getTextSize().width > width do
         size = size - 1
         widget:setText(text:sub(1, size) .. '...')
     end
+end
+
+-- title bar of a slot, cut when it does not fit
+local function setTitle(slotWidget, text)
+    local title = slotWidget:getChildById('title')
+    fitText(title, text, title:getWidth() - 8)
+end
+
+-- the slots abbreviate big gold prices: 42000 is shown as "42 k"
+local function shortPrice(value)
+    if value < 10000 then
+        return comma_value(value)
+    end
+    return comma_value(math.floor(value / 1000)) .. ' k'
 end
 
 -- ---------------------------------------------------------------- description box
@@ -215,21 +232,40 @@ local function activeHelp(slot)
         return {}
     end
     return {
-        'Creature: ' .. data.name,
-        'Duration: ' .. clockText(math.floor(data.timeLeft / 60)),
-        { text = 'Value: ', stars = data.bonusGrade },
-        'Type: ' .. bonus.name,
-        string.format(bonus.text, data.bonusValue)
+        tr('Creature: %s', data.name),
+        tr('Duration: %s', clockText(math.floor(data.timeLeft / 60))),
+        { text = tr('Value: '), stars = data.bonusGrade },
+        tr('Type: %s', tr(bonus.name)),
+        tr(bonus.text, data.bonusValue)
     }
 end
 
 local function inactiveHelp()
-    return { 'This prey is currently inactive.', 'To activate this prey, roll for a new creature list.',
-        'A prey stays active for 2 hours hunting time.' }
+    return { tr('This prey is currently inactive.'), tr('To activate this prey, roll for a new creature list.'),
+        tr('A prey stays active for 2 hours hunting time.') }
 end
 
-local function selectionHelp()
-    return { 'Select a new prey creature for the next 2 hours hunting time. ' .. RANDOM_BONUS }
+-- the bonus of the slot, when choosing a creature will not change it
+local function keptBonus(data)
+    if not data then
+        return nil
+    end
+    if data.state == 'active' and BONUS[data.bonusType] then
+        return { type = data.bonusType, value = data.bonusValue }
+    end
+    return data.keptBonus
+end
+
+local function bonusOutcome(slot)
+    local kept = keptBonus(getSlot(slot))
+    if not kept or not BONUS[kept.type] then
+        return tr(RANDOM_BONUS)
+    end
+    return tr('Your current bonus +%s%% %s will not be affected.', kept.value, tr(BONUS[kept.type].name))
+end
+
+local function selectionHelp(slot)
+    return { tr('Select a new prey creature for the next 2 hours hunting time.') .. ' ' .. bonusOutcome(slot) }
 end
 
 local function stateHelp(slot)
@@ -237,35 +273,36 @@ local function stateHelp(slot)
     if state == 'active' then
         return activeHelp(slot)
     elseif state == 'selection' or state == 'list' then
-        return selectionHelp()
+        return selectionHelp(slot)
     elseif state == 'locked' then
-        return { 'This prey is not available for your character yet.',
-            'Check the large blue button(s) to learn how to unlock this prey slot.' }
+        return { tr('This prey is not available for your character yet.'),
+            tr('Check the large blue button(s) to learn how to unlock this prey slot.') }
     end
     return inactiveHelp()
 end
 
 local function listRerollHelp(slot)
     if getSlot(slot).state == 'inactive' then
-        return { 'Click here for a new list with 9 creatures to select a new prey creature from.',
-            'This prey will be active for the next 2 hours hunting time.', RANDOM_BONUS }
+        return { tr('Click here for a new list with 9 creatures to select a new prey creature from.'),
+            tr('This prey will be active for the next 2 hours hunting time.'), tr(RANDOM_BONUS) }
     end
-    return { 'If you like to select another prey creature, click here to get a new list with 9 creatures to choose from.',
-        'The newly selected prey will be active for 2 hours hunting time again.' }
+    return { tr('If you like to select another prey creature, click here to get a new list with 9 creatures to choose from.'),
+        tr('The newly selected prey will be active for 2 hours hunting time again.') }
 end
 
 local function listPriceHelp(slot)
     local data = getSlot(slot)
     if data.freeTime == 0 then
-        return { 'Your next List Reroll is free of charge.', 'You get a Free List Reroll every 20 hours for each slot.' }
+        return { tr('Your next List Reroll is free of charge.'),
+            tr('You get a Free List Reroll every 20 hours for each slot.') }
     end
     if getGold() < rerollPrice then
-        return { 'You do not have enough gold to buy a List Reroll. You get a Free List Reroll every 20 hours for each ' ..
+        return { tr('You do not have enough gold to buy a List Reroll. You get a Free List Reroll every 20 hours for each ' ..
             'prey slot. You can also purchase further List Rerolls. The gold for the purchase needs to be in your ' ..
-            'inventory or in your bank account.' }
+            'inventory or in your bank account.') }
     end
-    return { 'You can buy a List Reroll for ' .. comma_value(rerollPrice) .. ' gold. You get a Free List Reroll every ' ..
-        '20 hours for each prey slot. The gold for the purchase needs to be in your inventory or in your bank account.' }
+    return { tr('You can buy a List Reroll for %s gold. You get a Free List Reroll every 20 hours for each prey slot. ' ..
+        'The gold for the purchase needs to be in your inventory or in your bank account.', comma_value(rerollPrice)) }
 end
 
 -- opens the Store on the product asked by this window; a client without the Store keeps its old shop
@@ -284,63 +321,97 @@ end
 local function pickHelp(slot)
     if getWildcards() < PICK_COST then
         return { {
-            text = 'Go to the Store to get more Prey Wildcards.',
+            text = tr('Go to the Store to get more Prey Wildcards.'),
             color = BLUE,
             onClick = openWildcardStore
-        }, 'You do not have enough Prey Wildcards to choose a creature directly from all possible creatures.' }
+        }, tr('You do not have enough Prey Wildcards to choose a creature directly from all possible creatures.') }
     end
-    local data = getSlot(slot)
-    local bonus = data.state == 'active' and BONUS[data.bonusType]
-    return { 'If you like to select another prey creature, click here to choose from all available creatures.',
-        'The newly selected prey will be active for 2 hours hunting time again.',
-        bonus and string.format('Your current bonus +%s%% %s will not be affected.', data.bonusValue, bonus.name) or
-            'Your current bonus will not be affected.' }
+    local kept = keptBonus(getSlot(slot))
+    local bonus = kept and BONUS[kept.type]
+    return { tr('If you like to select another prey creature, click here to choose from all available creatures.'),
+        tr('The newly selected prey will be active for 2 hours hunting time again.'),
+        bonus and tr('Your current bonus +%s%% %s will not be affected.', kept.value, tr(bonus.name)) or
+            tr('Your current bonus will not be affected.') }
 end
 
 local function bonusRerollHelp()
-    return { 'Click here to get a bonus with a higher value. ' .. RANDOM_BONUS ..
-        ' Your prey will be active for 2 hours hunting time again. Your prey creature will stay the same.' }
+    return { tr('Click here to get a bonus with a higher value.') .. ' ' .. tr(RANDOM_BONUS) .. ' ' ..
+        tr('Your prey will be active for 2 hours hunting time again. Your prey creature will stay the same.') }
 end
 
+-- these lines carry the wildcard icon, so they come already broken
 local function autoRerollHelp()
-    return { 'If you tick this option, you will automatically roll for a new prey bonus whenever your prey is about',
-        'to expire. This will also extend the hunting time of your active prey creature for another 2 hours.',
+    return { tr('If you tick this option, you will automatically roll for a new prey bonus whenever your prey is about'),
+        tr('to expire. This will also extend the hunting time of your active prey creature for another 2 hours.'),
         ' ',
-        { text = 'Beware! Each time the Automatic Bonus Reroll is triggered, 1 of your Prey Wildcards \1 will be',
-            color = RED },
-        { text = 'consumed. If there are not enough Prey Wildcards \1 left, this function will be deactivated.',
+        { text = tr('Beware! Each time the Automatic Bonus Reroll is triggered, %d of your Prey Wildcards \1 will be',
+            BONUS_COST), color = RED },
+        { text = tr('consumed. If there are not enough Prey Wildcards \1 left, this function will be deactivated.'),
             color = RED } }
 end
 
 local function lockPreyHelp()
-    return { 'If you tick this option, you will lock your prey creature and prey bonus. This means whenever your',
-        'prey is about to expire its hunting time is simply extended by another 2 hours.',
+    return { tr('If you tick this option, you will lock your prey creature and prey bonus. This means whenever your'),
+        tr('prey is about to expire its hunting time is simply extended by another 2 hours.'),
         ' ',
-        { text = 'Beware! Each time the Lock Prey is triggered, 5 of your Prey Wildcards \1 will be consumed. If there',
-            color = RED },
-        { text = 'are not enough Prey Wildcards \1 left, this function will be deactivated.', color = RED } }
+        { text = tr('Beware! Each time the Lock Prey is triggered, %d of your Prey Wildcards \1 will be consumed. If there',
+            LOCK_COST), color = RED },
+        { text = tr('are not enough Prey Wildcards \1 left, this function will be deactivated.'), color = RED } }
 end
 
 local function unlockPermanentHelp()
-    return { 'Go to the Store to purchase the Permanent Prey Slot. Once you have completed the purchase, you can ' ..
-        'activate a prey here, no matter if your character is on a free or a Premium account.' }
+    return { tr('Go to the Store to purchase the Permanent Prey Slot. Once you have completed the purchase, you can ' ..
+        'activate a prey here, no matter if your character is on a free or a Premium account.') }
 end
 
 local function unlockTemporaryHelp()
-    return { 'You can activate this prey whenever your account has Premium Status.' }
+    return { tr('You can activate this prey whenever your account has Premium Status.') }
 end
 
 local function confirmHelp(slot)
     local data = getSlot(slot)
     local name = data.selected and data.selected.name
     if not name then
-        return selectionHelp()
+        return selectionHelp(slot)
     end
-    return { 'Click on this button to confirm ' .. name .. ' as your prey creature for the next 2 hours hunting time. ' ..
-        RANDOM_BONUS }
+    return { tr('Click on this button to confirm %s as your prey creature for the next 2 hours hunting time.', name) ..
+        ' ' .. bonusOutcome(slot) }
 end
 
 -- ---------------------------------------------------------------- confirmations
+
+-- the questions of this window use the bold font and 43px buttons; only these boxes are changed
+local function styleConfirmation(box, message)
+    -- no wrapping: the box takes the width of the longest line of the message
+    local content = box:getChildById('content')
+    content:setTextWrap(false)
+    content:setFont('Verdana Bold-11px')
+    content:setText(message)
+    content:resizeToText()
+    box:setWidth(math.max(246, content:getTextSize().width + 30))
+    box:setHeight(content:getHeight() + 84)
+
+    for index, button in ipairs(box:getChildById('holder'):getChildren()) do
+        button:setWidth(43)
+        if index > 1 then
+            button:setMarginRight(8)
+        end
+    end
+end
+
+local function closeDialog()
+    if not confirmWindow then
+        return
+    end
+    local box = confirmWindow
+    confirmWindow = nil
+    box:destroy()
+    if preyWindow then
+        preyWindow:show()
+        preyWindow:raise()
+        preyWindow:focus()
+    end
+end
 
 -- the question replaces the prey window until it is answered
 local function askConfirmation(title, message, onYes, onNo)
@@ -348,19 +419,7 @@ local function askConfirmation(title, message, onYes, onNo)
         return
     end
 
-    local function close()
-        if not confirmWindow then
-            return
-        end
-        local box = confirmWindow
-        confirmWindow = nil
-        box:destroy()
-        if preyWindow then
-            preyWindow:show()
-            preyWindow:raise()
-            preyWindow:focus()
-        end
-    end
+    local close = closeDialog
     local function yes()
         close()
         onYes()
@@ -374,9 +433,10 @@ local function askConfirmation(title, message, onYes, onNo)
 
     preyWindow:hide()
     confirmWindow = displayGeneralBox(title, message, {
-        { text = 'No', callback = no },
-        { text = 'Yes', callback = yes }
+        { text = tr('No'), callback = no },
+        { text = tr('Yes'), callback = yes }
     }, yes, no)
+    styleConfirmation(confirmWindow, message)
 end
 
 local function askListReroll(slot)
@@ -407,7 +467,7 @@ local function setPrice(widget, value, icon, color, old)
     label:setTextAutoResize(true)
     oldLabel:setText(old or '')
     oldLabel:setWidth(old and oldLabel:getTextSize().width or 0)
-    label:setMarginLeft(old and 5 or 0)
+    label:setMarginLeft(old and 6 or 0)
     label:setText(value)
     label:setColor(color or TEXT_COLOR)
 
@@ -422,8 +482,16 @@ local function setPrice(widget, value, icon, color, old)
         iconWidth = 12
     end
     iconWidget:setVisible(iconWidth > 0)
-    iconWidget:setMarginLeft(1)
-    content:setWidth((old and oldLabel:getTextSize().width + 5 or 0) + label:getTextSize().width + 1 + iconWidth)
+    iconWidget:setMarginLeft(2)
+
+    -- gold prices of the slots are right aligned, wildcard costs are centred
+    if icon == 'gold' then
+        content:breakAnchors()
+        content:addAnchor(AnchorRight, 'parent', AnchorRight)
+        content:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+        content:setMarginRight(0)
+    end
+    content:setWidth((old and oldLabel:getTextSize().width + 6 or 0) + label:getTextSize().width + 2 + iconWidth)
 end
 
 local function setCard(button, image, width, height, enabled, onClick)
@@ -468,21 +536,24 @@ local function renderRerollButtons(slot, widget)
         function() askListReroll(slot) end)
     local timer = listReroll:getChildById('timer')
     timer:setVisible(true)
-    listReroll:getChildById('card'):setMarginTop(3)
+    listReroll:getChildById('card'):setMarginTop(selecting and 3 or 2)
     setBar(timer, free and 0 or data.freeTime / FREE_REROLL, free and tr('Free') or clockText(data.freeTime))
     if free then
-        setPrice(child(widget, 'listPrice'), '0', 'gold', nil, comma_value(rerollPrice))
+        setPrice(child(widget, 'listPrice'), '0', 'gold', nil, shortPrice(rerollPrice))
     else
-        setPrice(child(widget, 'listPrice'), comma_value(rerollPrice), 'gold', not affordable and RED)
+        setPrice(child(widget, 'listPrice'), shortPrice(rerollPrice), 'gold', not affordable and RED)
     end
 
     -- pick a creature from the whole list
     setCard(child(widget, 'pickSpecific'), inactive and 'prey-choose-prey-reactivate' or 'prey-choose-prey', 64, 64,
-        wildcards >= PICK_COST and not selecting, function()
+        wildcards >= PICK_COST and data.state ~= 'list', function()
             askWildcards(PICK_COST, function()
                 g_game.preyAction(slot, PREY_ACTION_REQUEST_ALL_MONSTERS, 0)
             end)
         end)
+    if selecting then
+        child(widget, 'pickSpecific'):getChildById('card'):setMarginTop(3)
+    end
     setPrice(child(widget, 'pickPrice'), tostring(PICK_COST), 'wildcard', wildcards < PICK_COST and RED)
 
     setCard(child(widget, 'bonusReroll'), 'prey-bonus-reroll', 35, 52,
@@ -500,15 +571,16 @@ local function renderOptions(slot, widget)
     local data = getSlot(slot)
     local rows = {
         { id = 'autoReroll', option = PREY_OPTION_TOGGLE_AUTOREROLL, label = 'Automatic Bonus Reroll',
-            question = 'Do you want to enable the Automatic Bonus Reroll?\nEach time the Automatic Bonus Reroll is ' ..
-                'triggered, 1 of your Prey Wildcards will be consumed.' },
+            question = tr('Do you want to enable the Automatic Bonus Reroll?\nEach time the Automatic Bonus Reroll is ' ..
+                'triggered, %d of your Prey Wildcards will be consumed.', BONUS_COST) },
         { id = 'lockPrey', option = PREY_OPTION_TOGGLE_LOCK_PREY, label = 'Lock Prey',
-            question = 'Do you want to enable the Lock Prey?\nEach time the Lock Prey is triggered, 5 of your Prey ' ..
-                'Wildcards will be consumed.' }
+            question = tr('Do you want to enable the Lock Prey?\nEach time the Lock Prey is triggered, %d of your Prey ' ..
+                'Wildcards will be consumed.', LOCK_COST) }
     }
     for _, row in ipairs(rows) do
         local check = child(widget, row.id):getChildById('check')
-        check:setText(tr(row.label))
+        -- 150px is what the row fits: "Automatic Bonus Rer..."
+        fitText(check, tr(row.label), 150)
         check.onCheckChange = nil
         check:setChecked(data.state == 'active' and data.option == row.option)
         check.onCheckChange = function(_, checked)
@@ -520,14 +592,28 @@ local function renderOptions(slot, widget)
             else
                 -- only marked after the question is answered with yes
                 check:setChecked(false)
-                askConfirmation(tr('Confirmation of Using Prey Wildcards'), tr(row.question), function()
-                    data.option = row.option
+                askConfirmation(tr('Confirmation of Using Prey Wildcards'), row.question, function()
+                    -- the server answers with the slot data, which marks the box
                     g_game.preyAction(slot, PREY_ACTION_OPTION, row.option)
-                    renderOptions(slot, widget)
                 end)
             end
         end
     end
+end
+
+-- title and confirm button of a slot that is choosing a creature
+local function updateSelection(slot)
+    local data = getSlot(slot)
+    local widget = getSlotWidget(slot)
+    local entry = data.selected
+    setTitle(widget, entry and tr('Selected: %s', entry.name) or tr('Select your prey creature'))
+    setCard(child(widget, 'confirm'), 'prey-confirm-monster-selection', 44, 35, entry ~= nil, function()
+        if data.state == 'list' then
+            g_game.preyAction(slot, PREY_ACTION_CHANGE_FROM_ALL, entry.raceId)
+        else
+            g_game.preyAction(slot, PREY_ACTION_MONSTERSELECTION, entry.index)
+        end
+    end)
 end
 
 local function selectCreature(slot, entry, widgetSelected)
@@ -538,25 +624,22 @@ local function selectCreature(slot, entry, widgetSelected)
     for _, item in ipairs(container:getChildren()) do
         item:setOn(item == widgetSelected)
     end
-    fitTitle(widget, entry and ('Selected: ' .. entry.name) or 'Select your prey creature')
-    setCard(child(widget, 'confirm'), 'prey-confirm-monster-selection', 44, 35, entry ~= nil, function()
-        if data.state == 'list' then
-            g_game.preyAction(slot, PREY_ACTION_CHANGE_FROM_ALL, entry.raceId)
-        else
-            g_game.preyAction(slot, PREY_ACTION_MONSTERSELECTION, entry.index)
-        end
-    end)
+    updateSelection(slot)
 end
 
 local function renderGrid(slot, widget)
     local data = getSlot(slot)
     local grid = child(widget, 'grid')
+    if grid.builtFor == data then
+        return
+    end
+    grid.builtFor = data
     grid:destroyChildren()
     for index, creature in ipairs(data.creatures) do
         local box = g_ui.createWidget('PreyCreatureBox', grid)
         box:getChildById('creature'):setOutfit(creature.outfit)
         box:setTooltip(creature.name)
-        setHelp(box, selectionHelp)
+        setHelp(box, function() return selectionHelp(slot) end)
         box.onClick = function()
             selectCreature(slot, { index = index - 1, name = creature.name }, box)
         end
@@ -567,13 +650,14 @@ local function renderRaces(slot, widget)
     local data = getSlot(slot)
     local races = child(widget, 'races')
     local filter = child(widget, 'search'):getText():lower()
+    races.builtFor = data
     races:destroyChildren()
     for _, entry in ipairs(data.races) do
         if filter == '' or entry.name:lower():find(filter, 1, true) then
             local label = g_ui.createWidget('PreyRaceLabel', races)
             label:setText(entry.name)
             label:setOn(data.selected ~= nil and data.selected.raceId == entry.raceId)
-            setHelp(label, selectionHelp)
+            setHelp(label, function() return selectionHelp(slot) end)
             label.onClick = function()
                 selectCreature(slot, entry, label)
             end
@@ -608,23 +692,23 @@ local function renderSlot(slot)
         visible(id, not locked and not selecting)
     end
     visible('unlockPermanent', locked and data.unlockState ~= UNLOCK_NONE)
-    visible('unlockTemporary', locked and data.unlockState == UNLOCK_STORE_AND_PREMIUM)
+    -- a Premium account opens only the second slot; the server sends the same state for the third one
+    visible('unlockTemporary', locked and slot == 1 and data.unlockState == UNLOCK_STORE_AND_PREMIUM)
 
     -- while choosing, the two reroll buttons move below the creature grid
-    local top = selecting and 230 or 183
     for _, id in ipairs({ 'listReroll', 'pickSpecific' }) do
-        child(widget, id):setMarginTop(top)
-        child(widget, id):setHeight(selecting and 67 or 66)
+        child(widget, id):setMarginTop(selecting and 231 or 183)
+        child(widget, id):setHeight(selecting and 69 or 66)
     end
-    child(widget, 'listPrice'):setMarginTop(selecting and 301 or 251)
-    child(widget, 'pickPrice'):setMarginTop(selecting and 301 or 251)
+    child(widget, 'listPrice'):setMarginTop(selecting and 302 or 251)
+    child(widget, 'pickPrice'):setMarginTop(selecting and 302 or 251)
 
     if locked then
-        widget:setText('Locked')
+        setTitle(widget, tr('Locked'))
     elseif active then
-        fitTitle(widget, data.name)
+        setTitle(widget, data.name)
     elseif not selecting then
-        widget:setText('Inactive')
+        setTitle(widget, tr('Inactive'))
     end
 
     local creature = child(widget, 'creature')
@@ -646,13 +730,16 @@ local function renderSlot(slot)
 
     if state == 'selection' then
         renderGrid(slot, widget)
-        selectCreature(slot, nil)
+        updateSelection(slot)
     elseif state == 'list' then
         child(widget, 'search').onTextChange = function()
             renderRaces(slot, widget)
         end
-        renderRaces(slot, widget)
-        selectCreature(slot, nil)
+        -- hundreds of rows: a redraw of prices must not build them again
+        if child(widget, 'races').builtFor ~= data then
+            renderRaces(slot, widget)
+        end
+        updateSelection(slot)
     end
 end
 
@@ -662,7 +749,7 @@ local function renderBalances()
     end
     setPrice(preyWindow:getChildById('gold'), comma_value(getGold()), 'gold')
     setPrice(preyWindow:getChildById('wildcards'), tostring(getWildcards()), 'wildcard')
-    -- balances are right aligned, unlike the prices of the slots
+    -- both balances are right aligned, close to the border of the field
     for _, id in ipairs({ 'gold', 'wildcards' }) do
         local content = preyWindow:getChildById(id):getChildById('content')
         content:breakAnchors()
@@ -681,6 +768,12 @@ end
 
 local function setupSlotHelp(slot)
     local widget = getSlotWidget(slot)
+    -- the big creature of an active prey is scaled without blur
+    local creature = child(widget, 'creature')
+    if creature.setSharpScaling then
+        creature:setSharpScaling(true)
+    end
+
     local function help(id, lines)
         setHelp(child(widget, id), function() return lines(slot) end)
     end
@@ -738,7 +831,7 @@ local function updateTracker(slot)
     end
     tracker:show()
 
-    local tooltip = 'Inactive Prey. \n\nClick in this window to open the prey dialog.'
+    local tooltip = tr('Inactive Prey. \n\nClick in this window to open the prey dialog.')
     local bonus = data.state == 'active' and BONUS[data.bonusType]
     tracker.creature:setVisible(bonus ~= nil and bonus ~= false)
     tracker.noCreature:setVisible(not bonus)
@@ -747,11 +840,11 @@ local function updateTracker(slot)
         tracker.creature:setOutfit(data.outfit)
         tracker.preyType:setImageSource('/images/game/prey/' .. bonus.small)
         tracker.time:setPercent(data.timeLeft / DURATION * 100)
-        tooltip = string.format('Creature: %s\nDuration: %s\nValue: %d/10\nType: %s\n%s\n\nClick in this window to ' ..
-            'open the prey dialog.', data.name, clockText(math.floor(data.timeLeft / 60)), data.bonusGrade, bonus.name,
-            string.format(bonus.text, data.bonusValue))
+        tooltip = tr('Creature: %s\nDuration: %s\nValue: %d/10\nType: %s\n%s\n\nClick in this window to ' ..
+            'open the prey dialog.', data.name, clockText(math.floor(data.timeLeft / 60)), data.bonusGrade,
+            tr(bonus.name), tr(bonus.text, data.bonusValue))
     else
-        tracker.creatureName:setText('Inactive')
+        tracker.creatureName:setText(tr('Inactive'))
         tracker.time:setPercent(0)
         tracker.preyType:setImageSource('/images/game/prey/prey_no_bonus')
     end
@@ -765,6 +858,8 @@ local function updateTracker(slot)
 end
 
 local function refresh(slot)
+    local data = getSlot(slot)
+    data.freeAt = os.time() + data.freeTime * 60
     updateTracker(slot)
     renderSlot(slot)
     renderBalances()
@@ -782,7 +877,9 @@ local function freeMinutes(seconds)
 end
 
 local function onPreyFreeRerolls(slot, timeLeft)
-    getSlot(slot).freeTime = timeLeft or 0
+    local data = getSlot(slot)
+    data.freeTime = timeLeft or 0
+    data.freeAt = os.time() + data.freeTime * 60
     renderSlot(slot)
 end
 
@@ -796,8 +893,16 @@ local function onPreyTimeLeft(slot, timeLeft)
     end
 end
 
-local function onPreyRerollPrice(price)
+local function setCosts(bonusCost, pickCost)
+    BONUS_COST = bonusCost
+    PICK_COST = pickCost
+    LOCK_COST = pickCost
+end
+
+local function onPreyRerollPrice(price, bonusCost, pickCost)
     rerollPrice = price
+    -- old protocols send zero
+    setCosts((bonusCost or 0) > 0 and bonusCost or 1, (pickCost or 0) > 0 and pickCost or 5)
     renderAll()
 end
 
@@ -842,6 +947,7 @@ end
 
 local function onPreySelectionChangeMonster(slot, names, outfits, bonusType, bonusValue, bonusGrade, nextFreeReroll)
     setSelectionState(slot, names, outfits, nextFreeReroll)
+    getSlot(slot).keptBonus = { type = bonusType, value = bonusValue }
 end
 
 local function onPreyListSelection(slot, raceList, nextFreeReroll)
@@ -855,7 +961,8 @@ local function onPreyListSelection(slot, raceList, nextFreeReroll)
         }
     end
     table.sort(races, function(a, b) return a.name < b.name end)
-    slots[slot] = { state = 'list', races = races, freeTime = freeMinutes(nextFreeReroll), timeLeft = 0 }
+    slots[slot] = { state = 'list', races = races, freeTime = freeMinutes(nextFreeReroll), timeLeft = 0,
+        keptBonus = keptBonus(slots[slot]) }
     local widget = getSlotWidget(slot)
     if widget then
         child(widget, 'search'):clearText()
@@ -863,8 +970,11 @@ local function onPreyListSelection(slot, raceList, nextFreeReroll)
     refresh(slot)
 end
 
-local function onPreyWildcardSelection(slot)
-    renderSlot(slot)
+-- the server refuses an action with a message dialog; without this the click seems to do nothing
+local function onServerError(code, message)
+    if code == SERVER_MESSAGE and preyWindow and preyWindow:isVisible() then
+        showMessage(tr('Prey'), message)
+    end
 end
 
 function Prey.onResourcesBalanceChange(balance, oldBalance, type)
@@ -885,10 +995,27 @@ local events = {
     onPreySelection = onPreySelection,
     onPreySelectionChangeMonster = onPreySelectionChangeMonster,
     onPreyListSelection = onPreyListSelection,
-    onPreyWildcardSelection = onPreyWildcardSelection
+    -- same arguments as the list selection
+    onPreyWildcardSelection = onPreyListSelection,
+    onServerError = onServerError
 }
 
 -- ---------------------------------------------------------------- module
+
+-- the server only sends the time of the free reroll with the slot data; rounded up,
+-- so "Free" is never shown before the server agrees
+function updateFreeRerolls()
+    for slot = 0, 2 do
+        local data = slots[slot]
+        if data and data.freeAt then
+            local minutes = math.ceil(math.max(0, data.freeAt - os.time()) / 60)
+            if minutes ~= data.freeTime then
+                data.freeTime = minutes
+                renderSlot(slot)
+            end
+        end
+    end
+end
 
 local function createTracker()
     preyTracker = g_ui.createWidget('PreyTracker', modules.game_interface.getRightPanel())
@@ -906,7 +1033,7 @@ local function createTracker()
 
     local title = preyTracker:getChildById('miniwindowTitle')
     if title then
-        title:setText('Prey')
+        title:setText(tr('Prey'))
     end
     local icon = preyTracker:getChildById('miniwindowIcon')
     if icon then
@@ -936,6 +1063,7 @@ function init()
     end
     createTracker()
     renderAll()
+    freeRerollEvent = cycleEvent(updateFreeRerolls, 10000)
 
     if g_game.isOnline() then
         check()
@@ -945,6 +1073,8 @@ end
 function terminate()
     disconnect(g_game, { onGameStart = check, onGameEnd = onGameEnd })
     disconnect(g_game, events)
+    removeEvent(freeRerollEvent)
+    freeRerollEvent = nil
 
     if preyButton then
         preyButton:destroy()
@@ -957,10 +1087,6 @@ function terminate()
     if confirmWindow then
         confirmWindow:destroy()
         confirmWindow = nil
-    end
-    if msgWindow then
-        msgWindow:destroy()
-        msgWindow = nil
     end
     preyWindow:destroy()
     preyWindow = nil
@@ -994,6 +1120,7 @@ end
 function onGameEnd()
     slots = {}
     rerollPrice = 0
+    setCosts(1, 5)
     if confirmWindow then
         confirmWindow:destroy()
         confirmWindow = nil
@@ -1037,15 +1164,17 @@ function hide()
     if preyButton then
         preyButton:setOn(false)
     end
-    if msgWindow then
-        msgWindow:destroy()
-        msgWindow = nil
-    end
 end
 
 function show()
     if not g_game.getFeature(GamePrey) then
         return hide()
+    end
+    -- an open question keeps the place of the window
+    if confirmWindow then
+        confirmWindow:raise()
+        confirmWindow:focus()
+        return
     end
     showHelp()
     renderAll()
@@ -1066,11 +1195,10 @@ function toggle()
 end
 
 function showMessage(title, message)
-    if msgWindow then
-        msgWindow:destroy()
+    if confirmWindow then
+        return
     end
-    msgWindow = displayInfoBox(title, message)
-    msgWindow:show()
-    msgWindow:raise()
-    msgWindow:focus()
+    preyWindow:hide()
+    confirmWindow = displayGeneralBox(title, message, { { text = tr('Ok'), callback = closeDialog } },
+        closeDialog, closeDialog)
 end

@@ -135,7 +135,15 @@ Abas do topo da Cyclopedia: estilo `CyclopediaTab` (`game_cyclopedia.otui`) com 
 
 TextEdit dentro de janelinha (`MiniWindow` não é focável): use `auto-focus: none` no contêiner e religue a cadeia de foco no `onMousePress` (ver busca em `spelllist.lua`), senão o clique não leva o teclado ao campo.
 
-`game_prey`: janela 696x563 em `prey.otui`; `prey.lua` guarda o estado de cada slot (`inactive`, `selection`, `list`, `active`, `locked`) e redesenha com `renderSlot`. Os textos do quadro de baixo seguem o mouse (`setHelp`/`showHelp`; `` vira o ícone de wildcard). Imagens oficiais em `data/images/game/prey/official/`. O mini rastreador não mudou.
+`game_prey`: janela 698x563 em `prey.otui` (sem aba Hunting Tasks, que não existe mais); `prey.lua` guarda o estado de cada slot (`inactive`, `selection`, `list`, `active`, `locked`) e redesenha com `renderSlot`. Os textos do quadro de baixo seguem o mouse (`setHelp`/`showHelp`; `` vira o ícone de wildcard). Imagens oficiais em `data/images/game/prey/official/`. Preço em gold dos slots a partir de 10.000 aparece como "42 k" (`shortPrice`); saldo, tooltips e confirmações mostram o valor inteiro. A linha do preço riscado é um widget de 1px, e o título de cada slot usa `2pixel-up-header-smoother` (sempre centralizado). `show()` também é chamado pelo Kill Tracker. As confirmações (wildcards, List Reroll, Lock Prey) usam `displayGeneralBox` ajustado só aqui por `styleConfirmation` (Verdana Bold-11px, sem quebra automática, botões de 43px). Os custos em wildcards vêm do servidor (`onPreyRerollPrice`). Recusas do servidor chegam como `onServerError` com código 20 e aparecem numa caixa "Ok". A opção de reroll automático ou lock só é marcada quando o servidor devolve o slot. A criatura escolhida e as listas só são refeitas quando chega um pacote novo do slot (não a cada mudança de saldo). Textos em `tr()` com português em `data/locales/pt.lua` (cp1252); os botões "Unlock" são imagens em inglês. As frases com o ícone de wildcard (`\1`) já vêm quebradas: ao mudá-las, confira se cabem nas 7 linhas do quadro.
+
+Regras da Prey no Canary local (`src/io/ioprey.cpp`, conferidas em 2026-11-30; valores de `config.lua` e da Store):
+
+- Reroll da lista: `level x 200` gold (inventário e banco), sem aumento por uso; um grátis por slot a cada 20 h (um slot novo espera 20 h). Reroll pago não reinicia o grátis.
+- Wildcards: reroll de bônus 1; escolher na lista completa 5 (cobrados ao abrir a lista); reroll automático 1 e Lock Prey 5 a cada vez que o tempo acaba. Sem wildcards, o slot volta para a seleção e perde o bônus.
+- Bônus: cada reroll de bônus aumenta as estrelas até 10; com 10, só o tipo muda. Máximos: dano 25%, defesa 30%, XP 40%, loot 40%. Trocar de criatura mantém o bônus.
+- Tempo: 2 h, gasto só ao ganhar experiência (precisa de `staminaSystem`).
+- Slots: o 2º exige Premium; o 3º é a compra única "Permanent Prey Slot" (900 coins). Wildcard: 10 coins (ou 5 por 50), máximo 50 pela Store (a recompensa diária não respeita o limite).
 
 `game_proficiency`: janela 998x570 com posições absolutas em `proficiency.otui`. "Modify" aparece desativado (o cliente não tem essa ação no protocolo); o custo (250) e o saldo de dust no rodapé são preenchidos por `updateDustFields`. As setas do perk clicado são criadas por `markPerk` no painel da coluna (filho fora do retângulo do pai não é desenhado).
 

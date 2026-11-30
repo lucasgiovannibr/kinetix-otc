@@ -1,4 +1,4 @@
-// Prey dialog; positions measured from the reference (696x563)
+// Prey dialog; positions measured from the reference (698x563)
 PreyText < Label
   font: Verdana Bold-11px
   color: #c0c0c0
@@ -46,8 +46,17 @@ PreyPrice < PreyField
       id: old
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      font: Verdana-Strikethrough-11px
+      font: Verdana Bold-11px
       color: #707070
+
+      UIWidget
+        id: strike
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        height: 1
+        background-color: #707070
+        phantom: true
 
     PreyText
       id: value
@@ -64,8 +73,8 @@ PreyPrice < PreyField
 // raised button with one of the card images
 PreyAction < UIButton
   size: 66 66
-  image-source: /images/ui/2pixel-up-frame-borderimage
-  image-border: 2
+  image-source: /images/ui/1pixel-up-frame
+  image-border: 1
 
   UIWidget
     id: card
@@ -96,6 +105,7 @@ PreyAction < UIButton
     PreyText
       id: text
       anchors.fill: parent
+      margin-bottom: 1
       text-align: center
       phantom: true
 
@@ -114,7 +124,7 @@ PreyUnlockButton < UIButton
     phantom: true
 
 PreyCheckRow < PreySunken
-  size: 175 21
+  size: 176 22
 
   QtCheckBox
     id: check
@@ -124,7 +134,7 @@ PreyCheckRow < PreySunken
     margin-left: 5
     font: Verdana Bold-11px
     color: #c0c0c0
-    text-offset: 17 0
+    text-offset: 15 0
 
 // one of the 9 creatures of a reroll list
 PreyCreatureBox < UIWidget
@@ -154,15 +164,24 @@ PreyRaceLabel < UIWidget
     color: #f4f4f4
     background-color: #585858
 
-PreySlot < UIWidget
-  size: 219 329
-  image-source: /images/ui/widget-borderimage
-  image-border: 4
-  image-border-top: 15
-  font: Verdana Bold-11px
-  color: #909090
-  text-align: top
-  text-offset: 0 2
+// raised panel with the official title bar
+PreySlot < PreyRaised
+  size: 218 329
+
+  UIWidget
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 17
+    image-source: /images/ui/2pixel-up-header-smoother
+    image-border: 2
+    image-border-bottom: 1
+    font: Verdana Bold-11px
+    color: #909090
+    text-align: center
+    text-offset: 0 1
+    phantom: true
 
   PreySunken
     id: creatureBox
@@ -282,7 +301,7 @@ PreySlot < UIWidget
       margin: 3
       height: 20
       font: Verdana Bold-11px
-      placeholder: Type to search
+      !placeholder: tr('Type to search')
       placeholder-color: #707070
       placeholder-font: Verdana Bold-11px
 
@@ -319,7 +338,7 @@ PreySlot < UIWidget
     anchors.left: parent.left
     margin-top: 183
     margin-left: 75
-    size: 65 66
+    size: 66 66
 
   PreyAction
     id: bonusReroll
@@ -333,7 +352,7 @@ PreySlot < UIWidget
     id: confirm
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 230
+    margin-top: 231
     margin-left: 145
     size: 66 91
     visible: false
@@ -352,7 +371,7 @@ PreySlot < UIWidget
     anchors.left: parent.left
     margin-top: 251
     margin-left: 75
-    size: 65 20
+    size: 66 20
 
   PreyPrice
     id: bonusPrice
@@ -366,17 +385,17 @@ PreySlot < UIWidget
     id: autoReroll
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 277
+    margin-top: 276
     margin-left: 7
-    size: 175 21
+    size: 176 22
 
   PreyPrice
     id: autoPrice
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 277
+    margin-top: 276
     margin-left: 185
-    size: 26 21
+    size: 26 22
 
   PreyCheckRow
     id: lockPrey
@@ -384,7 +403,7 @@ PreySlot < UIWidget
     anchors.left: parent.left
     margin-top: 300
     margin-left: 7
-    size: 175 21
+    size: 176 22
 
   PreyPrice
     id: lockPrice
@@ -392,7 +411,7 @@ PreySlot < UIWidget
     anchors.left: parent.left
     margin-top: 300
     margin-left: 185
-    size: 26 21
+    size: 26 22
 
   PreyUnlockButton
     id: unlockPermanent
@@ -414,33 +433,37 @@ PreySlot < UIWidget
 
 MainWindow
   id: preyWindow
-  text: Prey
-  size: 696 563
+  !text: tr('Prey')
+  size: 698 563
   padding: 0
   font: Verdana Bold-11px
   color: #909090
-  text-offset: 0 2
+  text-offset: 0 1
   @onEscape: modules.game_prey.hide()
 
-  PreyRaised
+  // the only tab of the window, drawn as pressed
+  UIWidget
     id: header
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 29
-    margin-left: 14
-    size: 668 37
+    margin-left: 16
+    size: 666 36
+    image-source: /images/ui/2pixel-up-frame-borderimage-upside-down
+    image-border: 2
 
     UIWidget
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      margin-left: 9
+      margin-left: 8
       size: 29 29
       image-source: /images/game/prey/official/icon-prey-preycreature
       phantom: true
 
     PreyText
       anchors.fill: parent
-      margin-left: 8
+      margin-top: 4
+      margin-left: 13
       text-align: center
       !text: tr('Prey Creatures')
 
@@ -449,32 +472,32 @@ MainWindow
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 70
-    margin-left: 14
-    size: 219 329
+    margin-left: 16
+    size: 218 329
 
   PreySlot
     id: slot2
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 70
-    margin-left: 238
-    size: 219 329
+    margin-left: 240
+    size: 218 329
 
   PreySlot
     id: slot3
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 70
-    margin-left: 462
-    size: 219 329
+    margin-left: 464
+    size: 218 329
 
   PreyRaised
     id: description
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 404
-    margin-left: 14
-    size: 668 101
+    margin-left: 16
+    size: 666 101
     padding: 4
     layout:
       type: verticalBox
@@ -484,16 +507,16 @@ MainWindow
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 516
-    margin-left: 14
-    margin-right: 14
+    margin-top: 515
+    margin-left: 16
+    margin-right: 16
 
   PreyPrice
     id: gold
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 527
-    margin-left: 14
+    margin-left: 16
     size: 130 20
 
   PreyPrice
@@ -501,7 +524,7 @@ MainWindow
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 527
-    margin-left: 149
+    margin-left: 151
     size: 52 20
 
   UIButton
@@ -509,10 +532,10 @@ MainWindow
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 527
-    margin-left: 206
+    margin-left: 208
     size: 26 20
     image-source: /images/game/prey/prey_smallstore
-    tooltip: Go to the Store to get more Prey Wildcards!
+    !tooltip: tr('Go to the Store to get more Prey Wildcards!')
     @onClick: modules.game_prey.openWildcardStore()
 
   QtButton
@@ -520,9 +543,9 @@ MainWindow
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 527
-    margin-left: 638
+    margin-left: 639
     size: 43 20
-    text: Close
+    !text: tr('Close')
     @onClick: modules.game_prey.hide()
 
 PreyCreature < Panel
@@ -559,7 +582,7 @@ PreyCreature < Panel
     anchors.bottom: prev.bottom
     margin-bottom: 7
     anchors.right: parent.right
-    text: Inactive
+    !text: tr('Inactive')
     font: verdana-11px-rounded
     text-align: left
 
