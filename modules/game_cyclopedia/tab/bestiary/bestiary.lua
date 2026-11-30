@@ -137,6 +137,83 @@ function Cyclopedia.loadBestiaryOverview(name, creatures, masteryPoints)
     end
 end
 
+-- 0xD9: the server tells a bestiary entry changed (first kill or a new stage). The engine reads it
+-- and drops it, so it is read here and the open screen asks its data again
+local OPCODE_BESTIARY_ENTRY_CHANGED = 217
+local changedRaces = {}
+local refreshEvent = nil
+
+local function bestiaryOpen()
+    return UI and not UI:isDestroyed() and controllerCyclopedia.ui and controllerCyclopedia.ui:isVisible()
+end
+
+local function refreshChangedEntries()
+    refreshEvent = nil
+    local races = changedRaces
+    changedRaces = {}
+    if not g_game.isOnline() then
+        return
+    end
+
+    -- the Charms tab: the creatures it offers depend on the stages
+    if Cyclopedia.Charms.isOpen and Cyclopedia.Charms.isOpen() and controllerCyclopedia.ui:isVisible() then
+        g_game.requestBestiary()
+        return
+    end
+    if not bestiaryOpen() then
+        return
+    end
+
+    local stage = Cyclopedia.Bestiary.Stage
+    if stage == STAGES.CREATURE then
+        local shown = Cyclopedia.Bestiary.ShownRaceId
+        if shown and races[shown] then
+            g_game.requestBestiarySearch(shown)
+        end
+    elseif stage == STAGES.CREATURES then
+        if Cyclopedia.Bestiary.CurrentCategory then
+            g_game.requestBestiaryOverview(Cyclopedia.Bestiary.CurrentCategory, false, {})
+        end
+    elseif stage == STAGES.SEARCH then
+        local ids = {}
+        for _, page in ipairs(Cyclopedia.Bestiary.Search or {}) do
+            for _, creature in ipairs(page) do
+                ids[#ids + 1] = creature.id
+            end
+        end
+        -- a search answered with one creature opens it, so only lists are asked again
+        if #ids > 1 then
+            g_game.requestBestiaryOverview("Result", true, ids)
+        end
+    else
+        -- the "Known" count of the categories
+        g_game.requestBestiary()
+    end
+end
+
+function Cyclopedia.onBestiaryEntryChanged(raceId)
+    changedRaces[raceId] = true
+    -- several kills of a party come together: one request
+    if not refreshEvent then
+        refreshEvent = scheduleEvent(refreshChangedEntries, 300)
+    end
+end
+
+function Cyclopedia.registerBestiaryPackets()
+    ProtocolGame.unregisterOpcode(OPCODE_BESTIARY_ENTRY_CHANGED)
+    ProtocolGame.registerOpcode(OPCODE_BESTIARY_ENTRY_CHANGED, function(protocol, msg)
+        Cyclopedia.onBestiaryEntryChanged(msg:getU16())
+        return true
+    end)
+end
+
+function Cyclopedia.unregisterBestiaryPackets()
+    ProtocolGame.unregisterOpcode(OPCODE_BESTIARY_ENTRY_CHANGED)
+    removeEvent(refreshEvent)
+    refreshEvent = nil
+    changedRaces = {}
+end
+
 function showBestiary()
     UI = g_ui.loadUI("bestiary", contentContainer)
     UI:show()
@@ -336,6 +413,7 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
     UI.ListBase.CreatureInfo.ProgressBorder3:setTooltip(string.format("%s / %s%s", comma_value(data.killCounter),
         comma_value(data.lastProgressKillCount), fullText))
     UI.ListBase.CreatureInfo.LeftBase.TrackCheck.raceId = data.id
+    Cyclopedia.Bestiary.ShownRaceId = data.id
     UI.ListBase.CreatureInfo.LeftBase.TrackCheck.trackerData = {
         data.id,
         data.killCounter,
@@ -507,6 +585,7 @@ function Cyclopedia.openBestiaryCreatureDetail(raceId, backStage)
 end
 
 function Cyclopedia.ShowBestiaryCreatures(Category)
+    Cyclopedia.Bestiary.CurrentCategory = Category
     UI.ListBase.CreatureList:destroyChildren()
     UI.ListBase.CategoryList:setVisible(false)
     UI.ListBase.CreatureInfo:setVisible(false)

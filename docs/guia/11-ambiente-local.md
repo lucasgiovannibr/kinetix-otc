@@ -140,4 +140,4 @@ Character Auction e destino do clique nos banners da Home: ver a seção "Penden
   - Remover boss do slot desconta o gold sem checar o saldo (`Game::playerBosstiarySlot`).
   - O teto do Animus Mastery compara 4.0 com o multiplicador (~1.02), então nunca limita (`AnimusMastery::getExperienceMultiplier`).
   - Atribuir charm maior a criatura sem bestiary completo é recusado sem mensagem (o cliente agora nem oferece).
-- O pacote 0xD9 (estágio do bestiary mudou) é lido e ignorado pelo cliente: a tela do Bestiary não se atualiza sozinha.
+- O pacote 0xD9 (estágio do bestiary mudou) agora atualiza a aba aberta (Bestiary ou Charms); testado só com o pacote simulado.

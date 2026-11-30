@@ -658,6 +658,11 @@ function showCharms()
     end
 end
 
+-- the Bestiary refreshes this tab when a stage changes
+function Cyclopedia.Charms.isOpen()
+    return UI ~= nil and not UI:isDestroyed() and (UI.mainPanelCharmsType ~= nil or UI.CharmList ~= nil)
+end
+
 function onTerminateCharm()
     if TypeCharmRadioGroup then
         disconnect(TypeCharmRadioGroup, {
