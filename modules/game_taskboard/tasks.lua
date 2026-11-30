@@ -153,6 +153,7 @@ end
 --  Lifecycle
 
 function TaskBoardController:onInit()
+    Tracker.Prey.connect()
 end
 
 function TaskBoardController:onGameStart()
@@ -194,6 +195,7 @@ function TaskBoardController:onGameEnd()
         self:hideSoulseal()
     end
     self:resetSessionState()
+    Tracker.reset()
 end
 
 function TaskBoardController:onTerminate()

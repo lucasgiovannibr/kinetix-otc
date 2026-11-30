@@ -82,7 +82,7 @@ function TaskBoardController:onWeeklyServerData(header, monsters, items)
 
     -- Update tracker regardless of UI state
     if Tracker and Tracker.Weekly then
-        Tracker.Weekly.loadFromServerData(monsters)
+        Tracker.Weekly.loadFromServerData(monsters, (tonumber(header.weeklyProgressFinished) or 0) == 1)
     end
 
     local playerLevel = tonumber(header.currentPlayerLevel) or

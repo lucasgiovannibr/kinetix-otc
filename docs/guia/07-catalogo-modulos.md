@@ -90,6 +90,19 @@ A tabela `vips` de `viplist.lua` é a única fonte do que aparece: os eventos `o
 
 Cores do nome: verde online, vermelho offline, laranja pendente, roxo treinando (`VipState.Training = 3`) e branco por 1 segundo logo após entrar. Menus: o do botão do cabeçalho e o da área vazia são iguais; "Add new group" aparece enquanto o servidor informar vaga para mais grupos (regra oficial: 20 VIPs e só os 3 grupos padrão na conta free; 100 VIPs e mais 5 grupos próprios na premium); "Edit/Remove group", no menu do título de um grupo criado pelo jogador. "Report Name" só avisa que não está disponível (o Canary não trata o pacote `0xF2`). Janelas: `addvip.otui` (adicionar VIP, criar e renomear grupo) e `editvip.otui` (altura `299 + 15 x grupos`; 259 sem `GameVipGroups`). O cabeçalho não tem botão de trava, e uma trava salva antes é removida.
 
+### Kill Tracker (`game_taskboard/trackers`)
+
+Mini janela "Kill Tracker" com três blocos: Prey Creatures, Bounty Task e Weekly Tasks. O estado fica em `miniwindows_tracker.lua` e cada bloco é reconstruído a partir dele; o layout (posições medidas do cliente oficial) está em `styles/kill_tracker.otui`. A altura da janela acompanha o número de linhas.
+
+- **Prey**: escuta os eventos `onPrey*` do `g_game` desde o `onInit` (não depende do `game_prey`). Slot travado não aparece. O ícone de bônus só é conhecido em slot ativo ou em `onPreySelectionChangeMonster`; nos demais casos mostra "?". O ícone à direita da barra indica reroll automático ou lock prey, com os custos enviados em `onPreyRerollPrice`. Tempo e saldo atualizam a linha existente, sem recriá-la (o tooltip não pisca).
+- **Bounty**: alimentado por `onBountyTaskData` e `onBountyKillUpdate`; sem tarefa ativa mostra "Inactive".
+- **Weekly**: só tarefas de abate (até 9), via `onWeeklyTaskData` e `onWeeklyKillUpdate`; sem tarefas ou com `weeklyProgressFinished` mostra "Expired".
+- Clicar numa linha abre a Prey Dialog ou a aba correspondente do Task Board.
+- Nomes com cada palavra em maiúscula, cortados pela largura (106 px) com "...". Barra laranja em andamento e verde quando completa.
+- O desenho da criatura é ampliado para o sprite caber em 18x18 (`fitCreature`, por `getExactSize`); o tamanho é recalculado depois porque o sprite carrega em segundo plano.
+
+`icon-killtracker-widget.png` (12x12) foi refeito a partir de um print do cliente oficial; a versão de `graphics_resources.rcc` tem 11x11.
+
 ## Mods (`mods/`)
 
 | Mod | Função | Carregado |
