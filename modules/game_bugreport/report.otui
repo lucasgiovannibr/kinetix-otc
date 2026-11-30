@@ -1,0 +1,312 @@
+// "Report Name", "Report Bot/Macro" (545x455) and "Reporting" (300x317), measured from the
+// official client
+
+ReportLabel < Label
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 16
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: topleft
+
+// red warning or "characters left", right under a text area
+ReportNotice < ReportLabel
+  width: 513
+  height: 14
+  text-align: topright
+
+// the dark box of lists, texts and read-only fields
+ReportBox < UIWidget
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 16
+  width: 513
+  background-color: #363636
+  border-width: 1
+  border-color-top: #161616
+  border-color-left: #161616
+  border-color-right: #757575
+  border-color-bottom: #757575
+
+ReportScrollBar < VerticalQtScrollBar
+  anchors.top: parent.top
+  anchors.bottom: parent.bottom
+  anchors.right: parent.right
+  step: 16
+  pixels-scroll: true
+
+ReportRow < UIButton
+  height: 16
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: left
+  text-offset: 3 0
+  background-color: #484848
+
+  $alternate:
+    background-color: #414141
+
+  $checked:
+    background-color: #585858
+    color: #f4f4f4
+
+// a box with rows, one of them chosen
+ReportList < ReportBox
+  background-color: #414141
+  ScrollablePanel
+    id: rows
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: scroll.left
+    margin: 1
+    margin-right: 0
+    vertical-scrollbar: scroll
+    layout:
+      type: verticalBox
+
+  ReportScrollBar
+    id: scroll
+
+// a box with a long text, typed or only shown
+ReportText < ReportBox
+  MultilineTextEdit
+    id: input
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: scroll.left
+    margin: 1
+    margin-right: 0
+    padding: 4
+    image-source:
+    background-color: alpha
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-wrap: true
+    text-align: topleft
+    vertical-scrollbar: scroll
+
+  ReportScrollBar
+    id: scroll
+
+// one line of the summary
+ReportField < ReportBox
+  margin-left: 103
+  width: 426
+  height: 16
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: left
+  text-offset: 4 0
+
+ReportSeparator < HorizontalSeparator
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 16
+  width: 513
+
+ReportButton < Button
+  anchors.top: parent.top
+  anchors.left: parent.left
+  height: 20
+  padding: 0
+
+RuleReportWindow < MainWindow
+  size: 545 455
+  padding: 0
+  color: #909090
+  font: Verdana Bold-11px
+  text-offset: 0 0
+  @onEscape: modules.game_bugreport.closeRuleReport()
+
+  ReportLabel
+    id: step
+    margin-top: 29
+    width: 513
+    height: 41
+    font: Verdana Bold-11-px-lowspace
+    text-wrap: true
+
+  ReportSeparator
+    id: headerLine
+    margin-top: 61
+
+  // ------------------------------------------------------------------ step 1
+  Panel
+    id: reasonPage
+    anchors.fill: parent
+
+    ReportList
+      id: reasons
+      margin-top: 67
+      height: 148
+
+    ReportText
+      id: description
+      margin-top: 221
+      height: 148
+
+    ReportNotice
+      id: reasonError
+      margin-top: 374
+      color: #d33c3c
+      !text: tr('Please select a reason.')
+
+  // ------------------------------------------------------------------ step 2
+  Panel
+    id: detailsPage
+    anchors.fill: parent
+
+    ReportLabel
+      id: translationLabel
+      margin-top: 67
+      width: 513
+      height: 14
+      !text: tr('Please give a translation if you report something that is not in English:')
+
+    ReportText
+      id: translation
+      margin-top: 85
+      height: 122
+
+    ReportNotice
+      id: translationLeft
+      margin-top: 212
+
+    ReportLabel
+      id: commentLabel
+      margin-top: 230
+      width: 513
+      height: 14
+      !text: tr('Please give us more details about your report:')
+
+    ReportText
+      id: comment
+      margin-top: 248
+      height: 121
+
+    ReportNotice
+      id: commentLeft
+      margin-top: 374
+
+  // ------------------------------------------------------------------ step 3
+  Panel
+    id: summaryPage
+    anchors.fill: parent
+
+    ReportLabel
+      margin-top: 79
+      !text: tr('Name:')
+
+    ReportField
+      id: name
+      margin-top: 80
+
+    ReportLabel
+      margin-top: 97
+      !text: tr('Reason:')
+
+    ReportField
+      id: reason
+      margin-top: 98
+
+    ReportLabel
+      id: translationTitle
+      margin-top: 115
+      !text: tr('Translation:')
+
+    ReportText
+      id: translationView
+      margin-top: 116
+      margin-left: 103
+      width: 426
+      height: 135
+
+    ReportLabel
+      id: commentTitle
+      margin-top: 252
+      !text: tr('Comment:')
+
+    ReportText
+      id: commentView
+      margin-top: 253
+      margin-left: 103
+      width: 426
+      height: 134
+
+  // ------------------------------------------------------------------ footer
+  ReportSeparator
+    margin-top: 408
+
+  ReportButton
+    id: previous
+    margin-top: 419
+    width: 64
+    !text: tr('Previous')
+
+  ReportButton
+    id: next
+    margin-top: 419
+    width: 64
+    !text: tr('Next')
+
+  ReportButton
+    id: send
+    margin-top: 419
+    width: 43
+    !text: tr('Send')
+
+  ReportButton
+    id: cancel
+    margin-top: 419
+    margin-left: 486
+    width: 43
+    !text: tr('Cancel')
+
+BugReportWindow < MainWindow
+  size: 300 317
+  padding: 0
+  color: #909090
+  font: Verdana Bold-11px
+  text-offset: 0 0
+  !text: tr('Reporting')
+  @onEscape: self:hide()
+
+  ReportLabel
+    margin-top: 29
+    width: 268
+    height: 28
+    font: Verdana Bold-11-px-lowspace
+    text-wrap: true
+    !text: tr('Please use this dialog only to report bugs. Do not report rule violations here!')
+
+  ReportList
+    id: categories
+    margin-top: 61
+    width: 268
+    height: 50
+
+  ReportText
+    id: comment
+    margin-top: 110
+    width: 268
+    height: 150
+
+  ReportSeparator
+    margin-top: 271
+    width: 268
+
+  ReportButton
+    id: send
+    margin-top: 282
+    margin-left: 193
+    width: 43
+    !text: tr('Send')
+
+  ReportButton
+    id: cancel
+    margin-top: 282
+    margin-left: 241
+    width: 43
+    !text: tr('Cancel')

@@ -1,9 +1,9 @@
 Module
   name: game_bugreport
-  description: Bug report interface (Ctrl+Z)
+  description: Bug (Ctrl+Z), name and bot reports
   author: edubart
   website: https://github.com/edubart/otclient
-  scripts: [ bugreport ]
+  scripts: [ bugreport, report ]
   sandboxed: true
   @onLoad: init()
   @onUnload: terminate()

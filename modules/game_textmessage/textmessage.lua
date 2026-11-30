@@ -244,6 +244,11 @@ function displayMessage(mode, text)
         MessageTypes[MessageModes.MonsterSay] = MessageSettings.consoleOrange
         MessageTypes[MessageModes.MonsterYell] = MessageSettings.consoleOrange
     end
+    -- report confirmations are worded as in the official client
+    if modules.game_bugreport and modules.game_bugreport.officialConfirmation then
+        text = modules.game_bugreport.officialConfirmation(text)
+    end
+
     local msgtype = MessageTypes[mode]
     if not msgtype then
         return
