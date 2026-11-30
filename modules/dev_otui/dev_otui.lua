@@ -3819,13 +3819,13 @@ function selfTest()
   check(hasDynamicChildMapping and characterDynamic,
     'Lua references should explain dynamic child lookup')
   check(hasRuntimeAttribute, 'Lua references should expose runtime widget attributes')
-  local preyReferences = scanLuaReferenceFile(
-    '/modules/game_prey/prey.lua', 'shopPermButton', 'UIWidget')
-  check(#preyReferences == 1 and preyReferences[1].area == 'metadata mapping' and
-      preyReferences[1].functionName == 'module scope',
+  local mappingReferences = scanLuaReferenceFile(
+    '/modules/game_actionbar/logics/const.lua', 'UseOnTarget', 'UIWidget')
+  check(#mappingReferences == 1 and mappingReferences[1].area == 'metadata mapping' and
+      mappingReferences[1].functionName == 'module scope',
     'generic UIWidget scans should keep only the metadata mapping')
-  local preySources = luaReferenceOtuiSources('UIWidget', 'shopPermButton')
-  check(#preySources > 0 and preySources[1].file == '/modules/game_prey/prey.otui',
+  local mappingSources = luaReferenceOtuiSources('UIWidget', 'UseOnTarget')
+  check(#mappingSources > 0 and mappingSources[1].file == '/modules/game_actionbar/otui/style.otui',
     'OTUI source lookup should resolve a generic widget by id')
   local trackerReferences = scanLuaReferenceFile(
     '/modules/game_imbuementtracker/imbuementtracker.lua', 'item', 'Item')
