@@ -43,6 +43,14 @@
 
 A ordem de carregamento do jogo está em `modules/game_interface/interface.otmod`.
 
+### Skills (`game_skills`)
+
+Medidas tiradas de prints do cliente oficial (2026-11-30): fonte `Verdana Bold-11px`, linhas de texto de 14px, `BarSkillButton` (Level, Stamina, Offline Training) de 20px e `IconSkillButton` (Magic a Fishing) de 23px; barras `SkillBar` com moldura preta de 1px, vazias em 0%. Textos fixos em inglês (sem `tr`), como no oficial; o cabeçalho não tem cadeado (uma trava salva antes é removida). O menu de opções tem 243px e linhas de 19px. A altura máxima da janela é recalculada quando as estatísticas chegam (`queueHeightUpdate`). Linha nova precisa usar um desses estilos, senão `updateHeight` e a opção de barras erram a altura.
+
+Tooltips (textos dos prints): as duas casas do "percent to go" do level são calculadas pela experiência (o servidor só entrega o inteiro; se a fórmula padrão divergir dele, usa o inteiro). A linha de multiplicador de stamina do XP gain rate só aparece quando ele não é 100%. Magic e as skills de Fist a Fishing mostram as casas decimais vindas do pacote (`getSkillLevelPercentExact` e `getMagicLevelPercentExact`, protocolo 1281+); exige um executável de 2026-11-30 ou mais novo, os antigos mostram `.00`.
+
+Altura: `updateHeight` soma as linhas visíveis mais `WINDOW_CHROME_HEIGHT` (mude junto se o cabeçalho ou as bordas mudarem); na altura máxima a janela acompanha o conteúdo (menor, só encolhe quando sobra espaço) e a altura salva é devolvida nos 3s após o login. O painel lateral ainda limita a altura ao espaço livre. "Misc. Stats" marcado sem nada na tela é normal: Momentum, Transcendence e Amplification só vêm de elmo, calças e botas com tier; o menu mostra a escolha salva, não as linhas visíveis.
+
 ### Stash (`game_stash`)
 
 - Janela 788x544 (grade de 20 colunas, células de 34px). Abre quando o servidor manda a lista (opcode 0x29), que volta também depois de cada retirada: filtros e rolagem são mantidos.
