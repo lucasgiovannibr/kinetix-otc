@@ -43,6 +43,8 @@ public:
     void setVirtual(const bool virt) { m_virtual = virt; }
     void setFlipDirection(const uint8_t direction) { m_flipDirection = direction; repaint(); }
     void setCenterContent(const bool value) { m_centerContent = value; repaint(); }
+    // second half of a two tile piece (bed), drawn one tile to the south; only with center content
+    void setSouthPartnerId(int id);
     void clearItem() { setItemId(0); }
 
     int getItemId();
@@ -62,6 +64,7 @@ protected:
 
     std::string m_shaderName;
     ItemPtr m_item;
+    ItemPtr m_southPartner;
     uint32_t m_itemId{ 0 };
     bool m_virtual{ false };
     bool m_showId{ false };

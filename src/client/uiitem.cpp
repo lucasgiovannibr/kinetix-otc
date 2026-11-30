@@ -49,7 +49,14 @@ void UIItem::drawSelf(const DrawPoolType drawPane)
         }
 
         m_item->setColor(m_color);
-        const Rect content = m_centerContent ? m_item->getContentRect() : Rect();
+        Rect content = m_centerContent ? m_item->getContentRect() : Rect();
+        const Point partnerOffset(0, g_gameConfig.getSpriteSize());
+        if (content.isValid() && m_southPartner) {
+            m_southPartner->setColor(m_color);
+            const Rect partnerContent = m_southPartner->getContentRect();
+            if (partnerContent.isValid())
+                content = content.united(partnerContent.translated(partnerOffset));
+        }
         if (content.isValid()) {
             // only the visible pixels, centered and never stretched: 1x in a 64px area, 2x in a 128px one
             const Rect area = getPaddingRect();
@@ -61,7 +68,10 @@ void UIItem::drawSelf(const DrawPoolType drawPane)
             const Rect dest(area.left() + (area.width() - size.width()) / 2, area.top() + (area.height() - size.height()) / 2, size);
 
             g_drawPool.bindFrameBuffer(content.size());
-            m_item->draw(Point(-content.left(), -content.top()));
+            const Point origin(-content.left(), -content.top());
+            m_item->draw(origin);
+            if (m_southPartner)
+                m_southPartner->draw(origin + partnerOffset);
             g_drawPool.releaseFrameBuffer(dest, m_flipDirection, size.width() > content.width() && size.width() % content.width() == 0);
         } else {
             const int exactSize = std::max<int>(g_gameConfig.getSpriteSize(), m_item->getExactSize());
@@ -140,6 +150,12 @@ void UIItem::setItemId(const int id)
         m_item->setShader(m_shaderName);
 
     callLuaField("onItemChange");
+}
+
+void UIItem::setSouthPartnerId(const int id)
+{
+    m_southPartner = id == 0 ? nullptr : Item::create(id);
+    repaint();
 }
 
 void UIItem::setItemCount(const int count)

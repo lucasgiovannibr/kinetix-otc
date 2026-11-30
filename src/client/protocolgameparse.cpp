@@ -1039,10 +1039,11 @@ void ProtocolGame::parseStoreTransactionHistory(const InputMessagePtr& msg) cons
     }
 
     const uint8_t entries = msg->getU8();
-    std::vector<std::tuple<uint32_t, uint8_t, int32_t, uint8_t, std::string>> historyData;
+    // time, mode, amount, coin type, description, transaction id, has details
+    std::vector<std::tuple<uint32_t, uint8_t, int32_t, uint8_t, std::string, uint32_t, uint8_t>> historyData;
     for (auto i = 0; i < entries; ++i) {
         if (g_game.getClientVersion() >= 1291) {
-            msg->getU32(); // transactionId
+            const uint32_t transactionId = msg->getU32();
             const uint32_t time = msg->getU32();
             const uint8_t mode = msg->getU8(); //0 = normal, 1 = gift, 2 = refund
             const uint32_t rawAmount = msg->getU32();
@@ -1054,14 +1055,14 @@ void ProtocolGame::parseStoreTransactionHistory(const InputMessagePtr& msg) cons
             }
             const uint8_t coinType = msg->getU8(); // 0 = transferable tibia coin, 1 = normal tibia coin
             const auto& productName = msg->getString();
-            msg->getU8(); //details
-            historyData.emplace_back(time, mode, amount, coinType, productName);
+            const uint8_t details = msg->getU8();
+            historyData.emplace_back(time, mode, amount, coinType, productName, transactionId, details);
         } else {
             const uint32_t time = msg->getU32();
             const uint8_t productType = msg->getU8();
             const uint32_t coinChange = msg->getU32();
             const auto& productName = msg->getString();
-            historyData.emplace_back(time, productType, coinChange, 1, productName);
+            historyData.emplace_back(time, productType, coinChange, 1, productName, 0, 0);
         }
     }
 

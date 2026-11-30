@@ -2874,6 +2874,10 @@ function UIItem:setItemVisible(visible) end
 ---@param value boolean
 function UIItem:setCenterContent(value) end
 
+--- Second half of a two tile item (bed), drawn one tile to the south. Needs setCenterContent(true).
+---@param id integer item id, 0 removes it
+function UIItem:setSouthPartnerId(id) end
+
 ---@param item Item
 function UIItem:setItem(item) end
 

@@ -1316,19 +1316,34 @@ void ProtocolGame::sendRequestStoreOffers(const std::string_view categoryName, c
     send(msg);
 }
 
+namespace
+{
+    // from 12.00 on, every store request ends with the sort order and the service type
+    void addStoreRequestTail(const OutputMessagePtr& msg)
+    {
+        if (g_game.getClientVersion() >= 1200) {
+            msg->addU8(0); // sort order
+            msg->addU8(1); // service type
+        }
+    }
+}
+
 void ProtocolGame::sendRequestStoreHome()
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientRequestStoreOffers);
     msg->addU8(Otc::Store_Type_Actions_t::OPEN_HOME);
+    addStoreRequestTail(msg);
     send(msg);
 }
+
 void ProtocolGame::sendRequestStorePremiumBoost()
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientRequestStoreOffers);
     msg->addU8(Otc::Store_Type_Actions_t::OPEN_PREMIUM_BOOST);
     msg->addU8(1);
+    addStoreRequestTail(msg);
     send(msg);
 }
 
@@ -1338,6 +1353,7 @@ void ProtocolGame::sendRequestUsefulThings(const uint8_t offerId)
     msg->addU8(Proto::ClientRequestStoreOffers);
     msg->addU8(Otc::Store_Type_Actions_t::OPEN_USEFUL_THINGS);
     msg->addU8(offerId);
+    addStoreRequestTail(msg);
     send(msg);
 }
 
