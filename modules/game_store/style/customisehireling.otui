@@ -1,0 +1,86 @@
+// "Customise Hireling" (347x194): name and sex of a new hireling, bought with "Buy Now"
+StoreHirelingLabel < Label
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 15
+  size: 48 14
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  phantom: true
+
+MainWindow
+  id: customiseHirelingWindow
+  text: Customise Hireling
+  size: 347 194
+  padding: 0
+  color: #909090
+  font: Verdana Bold-11px
+  text-offset: 0 1
+
+  Label
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 27
+    margin-left: 15
+    size: 320 52
+    font: store-description
+    color: #c0c0c0
+    text-align: topLeft
+    // a Lua string (not translated), so that the line breaks work
+    !text: 'Here you can customise your hireling. Make\nsure that the name does not violate the Tibia\nRules, or your hireling might get reported and\nreceive an automatically generated name.'
+
+  StoreHirelingLabel
+    margin-top: 91
+    text: Name:
+
+  TextEdit
+    id: hirelingName
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 90
+    margin-left: 65
+    size: 267 16
+    max-length: 29
+
+  StoreHirelingLabel
+    margin-top: 119
+    text: Sex:
+
+  ComboBox
+    id: hirelingSex
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 117
+    margin-left: 65
+    size: 267 20
+    font: Verdana Bold-11px
+    text-align: center
+    text-offset: 0 0
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 147
+    margin-left: 15
+    width: 317
+
+  Button
+    id: buyButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 159
+    margin-left: 194
+    size: 64 20
+    text-offset: 0 1
+    enabled: false
+    text: Buy Now
+
+  Button
+    id: cancelButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 159
+    margin-left: 268
+    size: 64 20
+    text-offset: 0 1
+    text: Cancel

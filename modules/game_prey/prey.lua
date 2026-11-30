@@ -268,12 +268,25 @@ local function listPriceHelp(slot)
         '20 hours for each prey slot. The gold for the purchase needs to be in your inventory or in your bank account.' }
 end
 
+-- opens the Store on the product asked by this window; a client without the Store keeps its old shop
+local function openStoreAt(request)
+    if g_game.getFeature(GameIngameStore) then
+        modules.game_store.openShortcut(request)
+    else
+        modules.game_mainpanel.toggleStore()
+    end
+end
+
+function openWildcardStore()
+    openStoreAt(function() g_game.sendRequestUsefulThings(StoreConst.PREY_WILDCARD) end)
+end
+
 local function pickHelp(slot)
     if getWildcards() < PICK_COST then
         return { {
             text = 'Go to the Store to get more Prey Wildcards.',
             color = BLUE,
-            onClick = function() modules.game_mainpanel.toggleStore() end
+            onClick = openWildcardStore
         }, 'You do not have enough Prey Wildcards to choose a creature directly from all possible creatures.' }
     end
     local data = getSlot(slot)
@@ -699,7 +712,13 @@ local function setupSlotHelp(slot)
         label:setImageSource(IMAGES .. image[1])
         label:setSize({ width = image[2], height = 16 })
         button.onClick = function()
-            modules.game_mainpanel.toggleStore()
+            openStoreAt(function()
+                if id == 'unlockPermanent' then
+                    g_game.sendRequestUsefulThings(StoreConst.PREY_THIRDSLOT_REAL)
+                else
+                    g_game.requestStoreOffers("Premium Time", "", 0, 1)
+                end
+            end)
         end
     end
 end

@@ -34,6 +34,12 @@ StoreRowPrice < UIWidget
     color: #c0c0c0
     phantom: true
 
+// male / female preview of a hireling, over the bottom corners of the big picture
+StoreGenderButton < UIButton
+  size: 12 12
+  anchors.bottom: parent.bottom
+  margin-bottom: 5
+
 // product of a category or of "Recently Added"; the white border of the selection surrounds the frame
 StoreProductRow < UIWidget
   size: 240 82
@@ -198,42 +204,128 @@ StoreSubCategory < UIWidget
       text-offset: 24 2
       icon-offset: 7 4
 
+// history table, 547 wide: date 148, balance 88, description 256, details 51
 StoreHistoryRow < UIWidget
-  height: 16
+  height: 15
+  focusable: false
 
   Label
     id: date
     anchors.top: parent.top
-    anchors.bottom: parent.bottom
     anchors.left: parent.left
-    margin-left: 4
-    width: 140
+    margin-left: 2
+    size: 146 15
     text-align: left
+    text-offset: 0 0
     font: Verdana Bold-11px
     color: #c0c0c0
 
   Label
     id: Balance
     anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: date.right
-    width: 80
+    anchors.left: parent.left
+    margin-left: 150
+    size: 84 15
     text-align: right
+    text-offset: 0 0
+    font: Verdana Bold-11px
+    color: #c0c0c0
     text-offset: -16 0
     icon-align: right
+
+  Label
+    id: Description
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 242
+    size: 252 15
+    text-align: left
+    text-offset: 0 0
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+StoreHistoryHeader < UIWidget
+  height: 16
+  background-color: #363636
+
+  Label
+    id: date
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 2
+    size: 146 14
+    text-align: left
+    text-offset: 0 0
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  Label
+    id: Balance
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 150
+    size: 84 14
+    text-align: right
+    text-offset: 0 0
     font: Verdana Bold-11px
     color: #c0c0c0
 
   Label
     id: Description
     anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: Balance.right
-    anchors.right: parent.right
-    margin-left: 10
+    anchors.left: parent.left
+    margin-left: 242
+    size: 252 14
     text-align: left
+    text-offset: 0 0
     font: Verdana Bold-11px
     color: #c0c0c0
+
+  UIWidget
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 1
+    height: 1
+    background-color: #292929
+
+  UIWidget
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 1
+    background-color: #757575
+
+// "Details" button of a history row, in the 4th column
+StoreHistoryDetailsButton < Button
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 497
+  size: 49 15
+  text-offset: 0 1
+  text: Details
+
+// column line over header and rows (dark then light pixel)
+StoreHistoryColumn < UIWidget
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 8
+  size: 2 409
+  phantom: true
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    width: 1
+    background-color: #262626
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    width: 1
+    background-color: #767676
 
 StoreList < UIScrollArea
   image-source: /images/ui/1pixel_down_frame
@@ -535,6 +627,17 @@ MainWindow
         type: verticalBox
         spacing: 3
 
+    // preview of a hireling dress, under the Buy button; written after StackOffers to stay above it
+    Button
+      id: btnTryOn
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 171
+      margin-left: 412
+      size: 144 20
+      text: Try On
+      visible: false
+
     UIWidget
       id: descriptionPanel
       size: 279 242
@@ -590,7 +693,6 @@ MainWindow
         id: HomeImagen
         anchors.fill: parent
         margin: 1
-        phantom: true
 
       UIButton
         id: prevImagen
@@ -692,19 +794,28 @@ MainWindow
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.bottom: parent.bottom
-      margin: 7 7 34 7
+      margin: 7 7 32 7
       padding: 1
-      background-color: #404040
+      background-color: #414141
       image-source: /images/ui/1pixel_down_frame
       image-border: 3
       layout: verticalBox
 
+    StoreHistoryColumn
+      margin-left: 156
+
+    StoreHistoryColumn
+      margin-left: 246
+
+    StoreHistoryColumn
+      margin-left: 504
+
     Button
       id: btnPrevPage
-      size: 64 20
+      size: 96 20
       anchors.bottom: parent.bottom
       anchors.left: parent.left
-      margin-bottom: 7
+      margin-bottom: 6
       margin-left: 7
       !text: tr('Prev Page')
       @onClick: modules.game_store.requestTransactionHistory(self)
@@ -719,10 +830,10 @@ MainWindow
 
     Button
       id: btnNextPage
-      size: 64 20
+      size: 96 20
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      margin-bottom: 7
+      margin-bottom: 6
       margin-right: 7
       !text: tr('Next Page')
       @onClick: modules.game_store.requestTransactionHistory(self)

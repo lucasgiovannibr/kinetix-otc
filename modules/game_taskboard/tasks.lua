@@ -302,8 +302,9 @@ function TaskBoardController:syncBountyDifficultySelect()
 end
 
 function TaskBoardController:openTaskStore()
-    modules.game_store.toggle()
-    g_game.sendRequestUsefulThings(StoreConst.TASKHUNTING_THIRDSLOT)
+    modules.game_store.openShortcut(function()
+        g_game.sendRequestUsefulThings(StoreConst.WEEKLY_TASK_EXPANSION)
+    end)
 end
 
 function TaskBoardController:syncResourceBalances()

@@ -1313,13 +1313,15 @@ function rewardWallController:onClickToggle()
 end
 
 function rewardWallController:onClickSendStoreRewardWall()
-	modules.game_store.toggle()
-    g_game.sendRequestStorePremiumBoost()
+    modules.game_store.openShortcut(function()
+        g_game.requestStoreOffers("Premium Time", "", 0, 1)
+    end)
 end
 
 function rewardWallController:onClickSendStoreJoker()
-	modules.game_store.toggle()
-    g_game.sendRequestUsefulThings(StoreConst.INSTANT_REWARD)
+    modules.game_store.openShortcut(function()
+        g_game.sendRequestUsefulThings(StoreConst.INSTANT_REWARD)
+    end)
 end
 
 function rewardWallController:onClickDisplayWindowsPickRewardWindow(event)

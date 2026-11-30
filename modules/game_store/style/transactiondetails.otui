@@ -1,0 +1,112 @@
+// "Transaction Details" of a Market sale (600x196)
+StoreDetailsLabel < Label
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 154
+  size: 112 14
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: left
+
+StoreDetailsValue < Label
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 270
+  height: 14
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-auto-resize: true
+
+StoreDetailsCoin < UIWidget
+  anchors.top: prev.top
+  anchors.left: prev.right
+  margin-left: 5
+  size: 12 12
+  phantom: true
+
+MainWindow
+  id: storeDetailsWindow
+  text: Transaction Details
+  size: 600 196
+  padding: 0
+  color: #909090
+  font: Verdana Bold-11px
+  text-offset: 0 1
+
+  StoreDetailsLabel
+    margin-top: 26
+    text: Date:
+
+  StoreDetailsValue
+    id: date
+    margin-top: 26
+
+  StoreDetailsLabel
+    margin-top: 44
+    text: Description:
+
+  StoreDetailsValue
+    id: description
+    margin-top: 44
+
+  StoreDetailsLabel
+    margin-top: 62
+    text: Character:
+
+  StoreDetailsValue
+    id: character
+    margin-top: 62
+
+  StoreDetailsLabel
+    margin-top: 80
+    text: Sold Tibia Coins:
+
+  StoreDetailsValue
+    id: coins
+    margin-top: 80
+
+  StoreDetailsCoin
+    image-source: /game_store/images/icon-tibiacointransferable
+
+  StoreDetailsLabel
+    margin-top: 98
+    text: Piece Price:
+
+  StoreDetailsValue
+    id: piecePrice
+    margin-top: 98
+
+  StoreDetailsCoin
+    image-source: /images/game/cyclopedia/icons/icon-goldcoin
+    size: 9 9
+    margin-top: 2
+
+  StoreDetailsLabel
+    margin-top: 116
+    text: Received Gold:
+
+  StoreDetailsValue
+    id: totalPrice
+    margin-top: 116
+
+  StoreDetailsCoin
+    image-source: /images/game/cyclopedia/icons/icon-goldcoin
+    size: 9 9
+    margin-top: 2
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 146
+    margin-left: 15
+    width: 570
+
+  Button
+    id: closeButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 162
+    margin-left: 542
+    size: 43 20
+    text-offset: 0 1
+    text: Close

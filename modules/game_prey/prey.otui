@@ -513,7 +513,7 @@ MainWindow
     size: 26 20
     image-source: /images/game/prey/prey_smallstore
     tooltip: Go to the Store to get more Prey Wildcards!
-    @onClick: modules.game_mainpanel.toggleStore()
+    @onClick: modules.game_prey.openWildcardStore()
 
   QtButton
     id: closeButton

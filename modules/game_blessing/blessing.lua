@@ -212,8 +212,9 @@ function onUpdateBlessDialog(data)
 end
 
 function BlessingController:onClickSendStore()
-    modules.game_store.toggle()
-    g_game.sendRequestStorePremiumBoost()
+    modules.game_store.openShortcut(function()
+        g_game.requestStoreOffers("Premium Time", "", 0, 1)
+    end)
 end
 
 function onBlessingsChange(player, blessings, oldBlessings, blessVisualState)

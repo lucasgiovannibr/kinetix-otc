@@ -8,6 +8,8 @@ local messageBox = nil
 
 local oldProtocol = false
 local a0xF2 = true
+local coinPacketSize = 25 -- coins are gifted in multiples of it; the server sends it at login
+local openingShortcut = false -- the Store is being opened on the page of a shortcut
 
 local offerDescriptions = {}
 local reasonCategory = {}
@@ -27,7 +29,6 @@ local currentIndex = 1
 GameStore = {}
 -- == Enums ==--
 GameStore.website = {
-    WEBSITE_GETCOINS = "https://github.com/mehah/otclient",
     --IMAGES_URL =  "http://localhost/images/store/" --./game_store --https://docs.opentibiabr.com/opentibiabr/downloads/website-applications/applications#store-for-client-13-1
 }
 
@@ -111,6 +112,52 @@ local function destroyWindow(windows)
     end
 end
 
+-- A dialog of the Store never lies on top of it: the Store is hidden while any dialog is open and comes
+-- back when the last one is destroyed.
+local storeDialogs = {}
+local restoreStore = false
+
+local function openOverStore(window)
+    if next(storeDialogs) == nil then
+        restoreStore = controllerShop.ui:isVisible()
+    end
+    storeDialogs[window] = true
+    controllerShop.ui:hide()
+    connect(window, {
+        onDestroy = function()
+            storeDialogs[window] = nil
+            if next(storeDialogs) == nil and restoreStore and g_game.isOnline() then
+                controllerShop.ui:show()
+                controllerShop.ui:raise()
+                controllerShop.ui:focus()
+            end
+        end
+    })
+    window:raise()
+    window:focus()
+    return window
+end
+
+-- message of the Store: bold text, as wide as the text needs
+local function showStoreMessage(title, message)
+    local box = displayErrorBox(title, message)
+    local content = box.content
+    content:setFont('Verdana Bold-11px')
+    content:setTextAutoResize(false)
+    content:setTextWrap(false)
+    content:resizeToText()
+    local width = math.max(246, math.min(600, content:getTextSize().width + 36))
+    box:setWidth(width)
+    content:setWidth(width - 32)
+    content:setTextWrap(true)
+    content:setText(message) -- wraps again, now with the final width
+    content:resizeToText()
+    content:setWidth(width - 32)
+    content:setMarginTop(28) -- the text sits 4px higher than in the other message boxes
+    box:setHeight(content:getHeight() + 84)
+    return openOverStore(box)
+end
+
 local function getPageLabelHistory()
     local text = controllerShop.ui.transferHistory.lblPage:getText()
     local currentPage, pageCount = text:match("Page (%d+)/(%d+)")
@@ -162,6 +209,51 @@ local function setImagenHttp(widget, url, isIcon)
         end
         apply(downloaded)
     end)
+end
+
+-- banners of the Home: they change by themselves, after the seconds sent by the server, and open the
+-- offer they announce when the server tells which one it is
+local bannerEvent = nil
+local bannerSeconds = 0
+
+local function showBanner(index)
+    local widget = controllerShop.ui.HomePanel.bannerFrame.HomeImagen
+    local banner = bannersHome[index]
+    currentIndex = banner and index or 1
+    if banner then
+        setImagenHttp(widget, banner.image, false)
+    else
+        widget.imageAddress = nil
+        widget:setIcon("")
+        widget:setImageSource("")
+    end
+end
+
+local function stopBannerRotation()
+    if bannerEvent then
+        removeEvent(bannerEvent)
+        bannerEvent = nil
+    end
+end
+
+-- also called after a click on an arrow: the new picture stays the whole time
+local function restartBannerRotation()
+    stopBannerRotation()
+    if #bannersHome < 2 or bannerSeconds <= 0 then
+        return
+    end
+    bannerEvent = cycleEvent(function()
+        if controllerShop.ui:isVisible() and controllerShop.ui.HomePanel:isVisible() then
+            showBanner(currentIndex % #bannersHome + 1)
+        end
+    end, bannerSeconds * 1000)
+end
+
+local function openBanner()
+    local banner = bannersHome[currentIndex]
+    if banner and banner.offerId and banner.offerId > 0 then
+        g_game.sendRequestStoreOfferById(banner.offerId)
+    end
 end
 
 local STORE_ICON_PATH = "/game_store/images/store-icons-inline"
@@ -353,6 +445,76 @@ local function convert_timestamp(timestamp)
     return fecha_hora
 end
 
+-- Beds arrive from the server as a picture name only. They are drawn from the two items instead (the
+-- pillow one and, a tile to the south, the blanket one), so the website does not need these pictures.
+-- Ids as in the server catalog (gamestore/catalog/beds.lua); a bed missing here uses the picture.
+local STORE_BEDS = {
+    ["Flower_Bed.png"] = { 39788, 39789 },
+    ["Grandiose_Bed.png"] = { 35936, 35937 },
+    ["Homely_Bed.png"] = { 34320, 34321 },
+    ["Knightly_Bed.png"] = { 39437, 39438 },
+    ["Kraken_Bed.png"] = { 37201, 37202 },
+    ["Log_Bed.png"] = { 37031, 37032 },
+    ["Magnificent_Bed.png"] = { 35859, 35860 },
+    ["Opulent_Kline.png"] = { 42359, 42360 },
+    ["Ornate_Bed.png"] = { 35871, 35872 },
+    ["Seafarer_Bed.png"] = { 42287, 42288 },
+    ["Sleeping_Mat.png"] = { 37793, 37794 },
+    ["Vengothic_Bed.png"] = { 35883, 35884 },
+    ["Verdant_Bed.png"] = { 26096, 26097 },
+    ["Wrought-Iron_Bed.png"] = { 35206, 35207 },
+}
+
+-- Same for the hireling skills, dresses and changes: drawn as the hireling wearing the dress. Male
+-- outfits of HIRELING_OUTFITS_TABLE (server, libs/systems/hireling.lua), in the player's colors.
+local STORE_HIRELINGS = {
+    ["Hireling_Male.png"] = 1108,
+    ["Hireling_Banker.png"] = 1110,
+    ["Hireling_Trader.png"] = 1112,
+    ["Hireling_Cook.png"] = 1114,
+    ["Hireling_Steward.png"] = 1116,
+    ["Hireling_Servant.png"] = 1118,
+    ["Hireling_Bonelord.png"] = 1124,
+    ["Hireling_Dragon.png"] = 1126,
+    ["Hireling_Hydra.png"] = 1130,
+    ["Hireling_Ferumbras.png"] = 1132,
+}
+
+local function getPlayerColors()
+    local player = g_game.getLocalPlayer()
+    local outfit = player and player:getOutfit() or {}
+    return { head = outfit.head, body = outfit.body, legs = outfit.legs, feet = outfit.feet }
+end
+
+-- sex of a hireling, as in the offers and in the purchase (HIRELING_SEX on the server)
+local SEX_MALE, SEX_FEMALE = 1, 2
+
+-- male and female outfits of a product that shows a hireling, or nil
+local function getHirelingOutfits(product)
+    if product.maleOutfitId then
+        return product.maleOutfitId, product.femaleOutfitId
+    end
+    local male = product.icon and STORE_HIRELINGS[product.icon]
+    if male then
+        return male, male - 1 -- the female outfit of a hireling is the id just before the male one
+    end
+end
+
+-- name of the dress, for the products of "Hireling Dresses"
+local function getDressName(product)
+    local name = (product.name or ""):match("^(.+) Dress$")
+    return name and getHirelingOutfits(product) and name or nil
+end
+
+-- "mount" or "outfit" for the products that the character can try on
+local function getTryOnKind(product)
+    if product.mountId then
+        return "mount"
+    elseif product.outfitId then
+        return "outfit"
+    end
+end
+
 local function getProductData(product)
     local outfit = product.outfit or {}
     local colors = {
@@ -364,12 +526,23 @@ local function getProductData(product)
     if product.itemId or product.itemType then
         return { VALOR = "item", ID = product.itemId or product.itemType }
     elseif product.icon then
+        local bed = STORE_BEDS[product.icon]
+        if bed then
+            return { VALOR = "item", ID = bed[1], southID = bed[2] }
+        end
+        local hireling = STORE_HIRELINGS[product.icon]
+        if hireling then
+            local _, female = getHirelingOutfits(product)
+            return { VALOR = "outfit", ID = product.chosenSex == SEX_FEMALE and female or hireling,
+                     colors = getPlayerColors() }
+        end
         return { VALOR = "icon", ID = product.icon }
     elseif product.outfitId or product.mountId or product.mountClientId or product.sexId then
         return { VALOR = "outfit", ID = product.outfitId or product.mountId or product.mountClientId or product.sexId,
                  colors = colors }
     elseif product.maleOutfitId then
-        return { VALOR = "outfit", ID = product.maleOutfitId, colors = colors }
+        local female = (product.chosenSex or product.sex) == SEX_FEMALE
+        return { VALOR = "outfit", ID = female and product.femaleOutfitId or product.maleOutfitId, colors = colors }
     end
 end
 
@@ -380,6 +553,9 @@ local function createProductImage(imageParent, data)
         widget:setVirtual(true)
         widget:setItemId(data.ID)
         widget:setCenterContent(true) -- real size, not stretched over the box
+        if data.southID then
+            widget:setSouthPartnerId(data.southID)
+        end
     elseif data.VALOR == "icon" then
         widget = g_ui.createWidget('UIWidget', imageParent)
         widget:setImageSmooth(false)
@@ -394,25 +570,85 @@ local function createProductImage(imageParent, data)
         widget:setOutfit(outfit)
         widget:getCreature():setStaticWalking(1000)
     end
+    widget.isPicture = true
     widget:setPhantom(true)
     widget:fill('parent')
+end
+
+-- The server sends the charges of these products in the same field as the amount of the others:
+-- exercise weapons, kegs, casks and gold converters. Their number is not how many items are bought.
+local function isChargeProduct(product)
+    local name = product.name or ""
+    return name:find("Exercise ") ~= nil or name:find("Keg$") ~= nil or name:find("Cask$") ~= nil
+        or name:find("Gold Converter$") ~= nil
+end
+
+-- the two buttons over the picture of a hireling choose which one is shown and bought
+local function createGenderButtons(imagePanel, product)
+    local buttons = {}
+    local function update()
+        for sex, button in pairs(buttons) do
+            local selected = (product.chosenSex or product.sex or SEX_MALE) == sex
+            button:setImageSource(string.format("/game_store/images/button-gender%s-%s",
+                sex == SEX_FEMALE and "female" or "male", selected and "down" or "up"))
+        end
+    end
+    for _, sex in ipairs({ SEX_MALE, SEX_FEMALE }) do
+        local button = g_ui.createWidget('StoreGenderButton', imagePanel)
+        button:setId(sex == SEX_FEMALE and 'female' or 'male')
+        button:addAnchor(sex == SEX_FEMALE and AnchorRight or AnchorLeft, 'parent',
+            sex == SEX_FEMALE and AnchorRight or AnchorLeft)
+        button:setMarginLeft(5)
+        button:setMarginRight(5)
+        button.onClick = function()
+            product.chosenSex = sex
+            for _, child in ipairs(imagePanel:getChildren()) do
+                if child.isPicture then
+                    child:destroy()
+                end
+            end
+            createProductImage(imagePanel, getProductData(product))
+            button:raise()
+            for _, other in pairs(buttons) do
+                other:raise()
+            end
+            update()
+        end
+        buttons[sex] = button
+    end
+    update()
+end
+
+-- true when the number of the offer is charges: nothing shows it, the description already tells it
+local function isChargeOffer(product, offer)
+    return offer.count ~= nil and offer.count > 1 and isChargeProduct(product)
 end
 
 local function isTransferableCoin(offer)
     return offer.coinType == GameStore.CoinType.Transferable
 end
 
-local function canAfford(offer)
-    local normalCoins, transferableCoins = getCoinsBalance()
-    local balance = isTransferableCoin(offer) and transferableCoins or (normalCoins + transferableCoins)
+-- Same rules as the server (canPayForOffer): an offer of coin type "Transferable" can be paid with both
+-- kinds of coins, one of type "Coin" only with the non-transferable ones. The first number of the footer
+-- is the total. Casks are the exception of the official game: only transferable coins buy them.
+local function canAfford(offer, product)
+    local total, transferable = getCoinsBalance()
+    local balance
+    if product and (product.name or ""):find("Cask$") then
+        balance = transferable
+    elseif isTransferableCoin(offer) then
+        balance = total
+    else
+        balance = total - transferable
+    end
     return balance >= offer.price
 end
 
-local function setPrice(widget, offer, centered)
+local function setPrice(widget, offer, centered, product)
     widget:setText(formatNumberWithCommas(offer.price))
     widget:setIcon(isTransferableCoin(offer) and "/game_store/images/icon-tibiacointransferable" or
         "/game_store/images/icon-tibiacoin")
-    widget:setColor(canAfford(offer) and "#c0c0c0" or "#d33c3c")
+    widget:setColor(canAfford(offer, product) and "#c0c0c0" or "#d33c3c")
     if centered then
         widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2), y = 0 })
     end
@@ -421,7 +657,7 @@ end
 -- product of a list: picture, name and one price per amount
 local function createProductRow(list, product, offers)
     local row = g_ui.createWidget('StoreProductRow', list)
-    row.product, row.type = product, product.type
+    row.product, row.type, row.offers = product, product.type, offers
     row:getChildById('lblName'):setText(product.name)
 
     local stack = row:getChildById('StackOffers')
@@ -429,8 +665,8 @@ local function createProductRow(list, product, offers)
     for _, offer in ipairs(offers) do
         local line = g_ui.createWidget('StoreRowPrice', stack)
         line:setId(tostring(offer.id))
-        setPrice(line:getChildById('price'), offer)
-        if #offers > 1 or (offer.count and offer.count > 1) then
+        setPrice(line:getChildById('price'), offer, false, product)
+        if not isChargeOffer(product, offer) and (#offers > 1 or (offer.count and offer.count > 1)) then
             line:getChildById('count'):setText((offer.count and offer.count > 0 and offer.count or 1) .. "x")
         end
         if offer.disabled then
@@ -483,6 +719,7 @@ local function disableAllButtons()
     local panel = controllerShop.ui.panelItem
     panel:getChildById('StackOffers'):destroyChildren()
     panel:getChildById('image'):destroyChildren()
+    panel:getChildById('btnTryOn'):setVisible(false)
     forEachMenuButton(function(button) button:setEnabled(false) end)
     offerDescriptions = {}
 end
@@ -604,6 +841,102 @@ local function createSubWidget(parent, subId, subButton)
     return subWidget
 end
 
+-- "Details" of a history row, answered by the server through an extended opcode:
+-- "ok|time|coins|piecePrice|totalPrice|character|description", "none|date" or "wait"
+local HISTORY_DETAILS_OPCODE = 225
+local detailsWindow = nil
+
+local function showTransactionDetails(time, coins, piecePrice, totalPrice, character, description)
+    destroyWindow(detailsWindow)
+    detailsWindow = g_ui.displayUI('style/transactiondetails')
+    detailsWindow.date:setText(convert_timestamp(time))
+    detailsWindow.description:setText(description)
+    detailsWindow.character:setText(character)
+    detailsWindow.coins:setText(formatNumberWithCommas(coins))
+    detailsWindow.piecePrice:setText(formatNumberWithCommas(piecePrice))
+    detailsWindow.totalPrice:setText(formatNumberWithCommas(totalPrice))
+
+    local window = detailsWindow
+    local function close()
+        window:destroy()
+    end
+    window.closeButton.onClick = close
+    window.onEnter = close
+    window.onEscape = close
+    openOverStore(window)
+end
+
+local function onHistoryDetails(protocol, opcode, buffer)
+    -- the History was closed, or another dialog is already open: nothing to show anymore
+    if next(storeDialogs) or not controllerShop.ui:isVisible() then
+        return
+    end
+
+    local time, coins, piecePrice, totalPrice, character, description =
+        buffer:match("^ok|(%d+)|(%d+)|(%d+)|(%d+)|([^|]*)|(.*)$")
+    if time then
+        return showTransactionDetails(tonumber(time), tonumber(coins), tonumber(piecePrice), tonumber(totalPrice),
+            character, description)
+    end
+
+    local firstDate = buffer:match("^none|(.*)$")
+    if firstDate then
+        showStoreMessage(tr('Failed to retrieve Coins History'), firstDate ~= "" and
+            tr('No transaction details available for transactions before %s.', firstDate) or
+            tr('No transaction details available for this transaction.'))
+    end
+end
+
+local function requestHistoryDetails(transactionId)
+    local protocol = g_game.getProtocolGame()
+    if protocol then
+        protocol:sendExtendedOpcode(HISTORY_DETAILS_OPCODE, tostring(transactionId))
+    end
+end
+
+local customiseHirelingWindow = nil
+
+-- "Customise Hireling": a new hireling needs a name and a sex before it is bought
+local function displayCustomiseHireling(offer, product)
+    destroyWindow(customiseHirelingWindow)
+    local window = g_ui.displayUI('style/customisehireling')
+    customiseHirelingWindow = window
+
+    local name = window:getChildById('hirelingName')
+    local sex = window:getChildById('hirelingSex')
+    local buy = window:getChildById('buyButton')
+    sex:addOption('Male', SEX_MALE)
+    sex:addOption('Female', SEX_FEMALE)
+    -- starts with the sex chosen over the picture of the product
+    sex:setCurrentOptionByData(product.chosenSex or product.sex or SEX_MALE)
+
+    local function ready()
+        return name:getText():trim():len() >= 3
+    end
+    name.onTextChange = function()
+        buy:setEnabled(ready())
+    end
+
+    local function close()
+        window:destroy()
+    end
+    local function confirm()
+        if not ready() then
+            return
+        end
+        g_game.buyStoreOffer(offer.id, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_HIRELING, name:getText():trim(),
+            sex:getCurrentOption().data)
+        close()
+    end
+    buy.onClick = confirm
+    window.onEnter = confirm
+    window:getChildById('cancelButton').onClick = close
+    window.onEscape = close
+
+    openOverStore(window)
+    name:focus()
+end
+
 -- /*=============================================
 -- =            Controller                   =
 -- =============================================*/
@@ -612,6 +945,7 @@ g_ui.importStyle("style/ui.otui")
 controllerShop:setUI('game_store')
 function controllerShop:onInit()
     controllerShop.ui:hide()
+    ProtocolGame.registerExtendedOpcode(HISTORY_DETAILS_OPCODE, onHistoryDetails)
 
     local combos = controllerShop.ui.panelItem.comboBoxContainer
     for _, name in ipairs({ 'Most Popular First', 'Alphabetically', 'Newest First' }) do
@@ -622,6 +956,7 @@ function controllerShop:onInit()
     end
 
     controllerShop.ui.transferPoints.onClick = transferPoints
+    controllerShop.ui.HomePanel.bannerFrame.HomeImagen.onClick = openBanner
     controllerShop.ui.menuPanel.SearchEdit.onKeyPress = onSearchKeyPress
     controllerShop.ui.panelItem.listProduct.onChildFocusChange = chooseOffert
     controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos.onChildFocusChange = chooseHome
@@ -642,19 +977,31 @@ function controllerShop:onInit()
     })
 end
 
+local shownBalance = nil -- last balance received
+
 function controllerShop:onGameStart()
+    shownBalance = nil
     oldProtocol = g_game.getClientVersion() < 1310
 end
 
 function controllerShop:onGameEnd()
+    restoreStore = false
+    stopBannerRotation()
+    destroyWindow(customiseHirelingWindow)
+    destroyWindow(detailsWindow)
+    destroyWindow({transferPointsWindow, changeNameWindow, acceptWindow, processingWindow,messageBox})
+
     if controllerShop.ui:isVisible() then
         controllerShop.ui:hide()
     end
-
-    destroyWindow({transferPointsWindow, changeNameWindow, acceptWindow, processingWindow,messageBox})
 end
 
 function controllerShop:onTerminate()
+    restoreStore = false
+    stopBannerRotation()
+    destroyWindow(customiseHirelingWindow)
+    ProtocolGame.unregisterExtendedOpcode(HISTORY_DETAILS_OPCODE)
+    destroyWindow(detailsWindow)
     destroyWindow({transferPointsWindow, changeNameWindow, acceptWindow, processingWindow,messageBox})
 end
 
@@ -666,6 +1013,31 @@ function onStoreInit(url, coinsPacketSize)
     if url and url ~= "" then
         GameStore.website.IMAGES_URL = url
     end
+    if coinsPacketSize and coinsPacketSize > 0 then
+        coinPacketSize = coinsPacketSize
+    end
+end
+
+-- prices turn red or grey, and the Buy buttons follow, when the balance changes with the Store open
+local function refreshAffordability()
+    for _, list in ipairs({ controllerShop.ui.panelItem.listProduct,
+                            controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos }) do
+        for _, row in ipairs(list:getChildren()) do
+            local stack = row:getChildById('StackOffers')
+            for _, offer in ipairs(row.offers or {}) do
+                local line = stack and stack:getChildById(tostring(offer.id))
+                if line then
+                    setPrice(line:getChildById('price'), offer, false, row.product)
+                end
+            end
+        end
+    end
+
+    local focused = controllerShop.ui.panelItem:isVisible() and
+        controllerShop.ui.panelItem.listProduct:getFocusedChild()
+    if focused then
+        chooseOffert(controllerShop.ui.panelItem.listProduct, focused)
+    end
 end
 
 function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
@@ -673,6 +1045,12 @@ function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
     controllerShop.ui.lblCoins.lblTibiaCoins:setText(formatNumberWithCommas(getTibiaCoins))
     controllerShop.ui.lblCoins.lblTibiaTransfer:setText(string.format("(Including: %s",
         formatNumberWithCommas(getTransferableCoins)))
+
+    local balance = getTibiaCoins .. "/" .. getTransferableCoins
+    if shownBalance ~= balance then
+        shownBalance = balance
+        refreshAffordability()
+    end
 end
 
 function onParseStoreOfferDescriptions(offerId, description)
@@ -682,7 +1060,25 @@ function onParseStoreOfferDescriptions(offerId, description)
     }
 end
 
+-- page on screen, asked again after a purchase: the player goes back to where the product was bought
+local currentPage = { kind = "home" }
+local lastSearchText = ""
+local reselectProduct = nil -- name of the product to focus when that page arrives
+
+-- asking the page again also refreshes its buttons (an XP Boost cannot be bought twice in a row)
+local function reloadCurrentPage()
+    if currentPage.kind == "category" then
+        g_game.requestStoreOffers(currentPage.name, "", 0, 1)
+    elseif currentPage.kind == "search" then
+        g_game.sendRequestStoreSearch(currentPage.text, 0, 1)
+    else
+        g_game.sendRequestStoreHome()
+    end
+end
+
 function onParseStoreGetPurchaseStatus(purchaseStatus)
+    local focused = controllerShop.ui.panelItem.listProduct:getFocusedChild()
+    reselectProduct = currentPage.kind ~= "home" and focused and focused.product.name or nil
     destroyWindow({processingWindow, messageBox})
     controllerShop.ui:hide()
     messageBox = g_ui.createWidget('confirmarSHOP', g_ui.getRootWidget())
@@ -710,7 +1106,7 @@ function onParseStoreGetPurchaseStatus(purchaseStatus)
                 animationEvent = nil
             end
             fixServerNoSend0xF2()
-            g_game.sendRequestStorePremiumBoost() -- fix: request and refresh store to prevent XP Boost purchase bug
+            reloadCurrentPage()
         end, 2000)
     end
 end
@@ -759,6 +1155,7 @@ function onParseStoreCreateProducts(storeProducts)
     if not storeProducts then
         return
     end
+    openingShortcut = false
     local comboBox = controllerShop.ui.panelItem.comboBoxContainer.showAll
     comboBox:clearOptions()
     comboBox:addOption("Show All")
@@ -769,8 +1166,10 @@ function onParseStoreCreateProducts(storeProducts)
     comboBox:setEnabled(#filters > 0)
 
     if storeProducts.categoryName == "Search" then
+        currentPage = { kind = "search", text = lastSearchText }
         showSearchEntry()
     else
+        currentPage = { kind = "category", name = storeProducts.categoryName }
         showInMenu(storeProducts.categoryName)
     end
 
@@ -782,6 +1181,17 @@ function onParseStoreCreateProducts(storeProducts)
     local listProduct = controllerShop.ui.panelItem.listProduct
     controllerShop:scheduleEvent(function()
         local redirectId = storeProducts.redirectId
+        local boughtName = reselectProduct
+        reselectProduct = nil
+        if boughtName then
+            for _, child in ipairs(listProduct:getChildren()) do
+                if child.product.name == boughtName then
+                    listProduct:focusChild(child)
+                    listProduct:ensureChildVisible(child)
+                    return
+                end
+            end
+        end
         if redirectId and type(redirectId) == "number" and redirectId ~= 0 then -- home behavior
             for _, child in ipairs(listProduct:getChildren()) do
                 for _, subOffer in ipairs(child.product.subOffers or { child.product }) do
@@ -806,6 +1216,7 @@ function onParseStoreCreateProducts(storeProducts)
 end
 
 function onParseStoreCreateHome(offer)
+    currentPage = { kind = "home" }
     local homeProductos = controllerShop.ui.HomePanel.HomeRecentlyAdded.HomeProductos
     homeProductos:destroyChildren()
     fixServerNoSend0xF2()
@@ -815,42 +1226,80 @@ function onParseStoreCreateHome(offer)
     end
 
     bannersHome = table.copy(offer.banners or {})
-    currentIndex = #bannersHome > 0 and math.random(1, #bannersHome) or 1
-    local banner = bannersHome[currentIndex]
-    local bannerImage = controllerShop.ui.HomePanel.bannerFrame.HomeImagen
-    if banner then
-        setImagenHttp(bannerImage, banner.image, false)
-    else
-        bannerImage.imageAddress = nil
-        bannerImage:setIcon("")
-        bannerImage:setImageSource("")
-    end
+    bannerSeconds = tonumber(offer.bannerDelay) or 0
+    showBanner(#bannersHome > 0 and math.random(1, #bannersHome) or 1)
+    restartBannerRotation()
 
     enableAllButtons()
     showPanel("HomePanel")
     fixServerNoSend0xF2()
 end
 
+-- rows of one history page: as many as the table shows (the server pages by this number)
+local HISTORY_PAGE_SIZE = 26
+
+-- cuts a text that is wider than its cell, ending it with "..."
+local function setElidedText(label, text)
+    label:setText(text)
+    local length = #text
+    while length > 0 and label:getTextSize().width > label:getWidth() do
+        length = length - 1
+        label:setText(text:sub(1, length):gsub("%s+$", "") .. "...")
+    end
+end
+
+local function selectHistoryRow(row)
+    for _, child in ipairs(row:getParent():getChildren()) do
+        if child.background then
+            local selected = child == row
+            child:setBackgroundColor(selected and "#585858" or child.background)
+            child.date:setColor(selected and "#f4f4f4" or "#c0c0c0")
+            child.Description:setColor(selected and "#f4f4f4" or "#c0c0c0")
+        end
+    end
+end
+
 function onParseStoreGetHistory(currentPage, pageCount, historyData)
-    local transferHistory = controllerShop.ui.transferHistory.historyPanel
-    transferHistory:destroyChildren()
-    local headerRow = g_ui.createWidget("StoreHistoryRow", transferHistory)
-    headerRow:setBackgroundColor("#363636")
-    headerRow.date:setText("Date")
-    headerRow.Balance:setText("Balance")
-    headerRow.Description:setText("Description")
-    controllerShop.ui.transferHistory.lblPage:setText(string.format("Page %d/%d", currentPage + 1, pageCount))
+    local panel = controllerShop.ui.transferHistory
+    local list = panel.historyPanel
+    list:destroyChildren()
+
+    local header = g_ui.createWidget("StoreHistoryHeader", list)
+    header.date:setText("Date")
+    header.Balance:setText("Balance")
+    header.Description:setText("Description")
+
+    local page = currentPage + 1
+    panel.lblPage:setText(string.format("Page %d/%d", page, pageCount))
+    panel.btnPrevPage:setVisible(page > 1)
+    panel.btnNextPage:setVisible(page < pageCount)
+
+    local first
     for i, data in ipairs(historyData) do
-        local row = g_ui.createWidget("StoreHistoryRow", transferHistory)
+        local row = g_ui.createWidget("StoreHistoryRow", list)
+        row.background = i % 2 == 0 and "#414141" or "#484848"
+        row:setBackgroundColor(row.background)
         row.date:setText(convert_timestamp(data[1]))
         local balance = data[3]
-        row.Balance:setText(formatNumberWithCommas(balance))
+        row.Balance:setText((balance > 0 and "+" or "") .. formatNumberWithCommas(balance))
         row.Balance:setColor(balance < 0 and "#d33c3c" or "#3cd33c")
-        row.Description:setText(data[5])
         row.Balance:setIcon(data[4] == GameStore.CoinType.Transferable and
                             "/game_store/images/icon-tibiacointransferable" or
                             "/game_store/images/icon-tibiacoin")
-        row:setBackgroundColor(i % 2 == 0 and "#484848" or "#414141")
+        setElidedText(row.Description, data[5])
+        local transactionId, hasDetails = data[6], data[7]
+        if hasDetails and hasDetails ~= 0 then
+            local button = g_ui.createWidget("StoreHistoryDetailsButton", row)
+            button:setId("details")
+            button.onClick = function()
+                requestHistoryDetails(transactionId)
+            end
+        end
+        row.onClick = selectHistoryRow
+        first = first or row
+    end
+    if first then
+        selectHistoryRow(first)
     end
     showPanel("transferHistory")
 end
@@ -948,14 +1397,18 @@ function onParseStoreGetCategories(buttons)
     end
 
     local firstCategory = listCategory:getChildByIndex(1)
-    if controllerShop.ui.openedCategory == nil and firstCategory then
+    if controllerShop.ui.openedCategory == nil and firstCategory and not openingShortcut then
         firstCategory.Button:onClick()
     end
 end
 
 function onParseStoreError(errorMessage)
     destroyWindow(processingWindow)
-    displayErrorBox(controllerShop.ui:getText(), errorMessage)
+    local searched = errorMessage:match('^No results found for "(.*)"%.$')
+    if searched then
+        return showStoreMessage(tr('Information'), tr("There are no search results for '%s'.", searched))
+    end
+    showStoreMessage(controllerShop.ui:getText(), errorMessage)
 end
 
 -- /*=============================================
@@ -974,10 +1427,28 @@ function toggle()
         return
     end
 
+    local dialog = next(storeDialogs)
+    if dialog then
+        dialog:raise()
+        dialog:focus()
+        return
+    end
+
     if controllerShop.ui:isVisible() then
         return hide()
     end
     show()
+end
+
+-- a shortcut of another window (Prey, Blessings, Reward Wall, Task Board): opens the Store on the page
+-- asked by "request", instead of the Home that a first opening clicks by itself
+function openShortcut(request)
+    if not controllerShop.ui or next(storeDialogs) then
+        return
+    end
+    openingShortcut = true
+    show()
+    request()
 end
 
 function show()
@@ -1006,10 +1477,11 @@ function getUI()
 end
 
 function getCoinsWebsite()
-    if GameStore.website.WEBSITE_GETCOINS ~= "" then
-        g_platform.openUrl(GameStore.website.WEBSITE_GETCOINS)
+    local url = Services and Services.getCoinsUrl
+    if url and url ~= "" then
+        g_platform.openUrl(url)
     else
-        sendMessageBox("Error", "No data for store URL.")
+        showStoreMessage(controllerShop.ui:getText(), "No data for store URL.")
     end
 end
 -- /*=============================================
@@ -1024,7 +1496,7 @@ function toggleTransferHistory()
             showPanel("panelItem")
         end
     else
-        g_game.requestTransactionHistory()
+        g_game.requestTransactionHistory(0, HISTORY_PAGE_SIZE)
     end
 end
 
@@ -1033,7 +1505,7 @@ function requestTransactionHistory(widget)
     local newPage = currentPage + (widget:getId() == "btnNextPage" and 1 or -1)
     
     if newPage > 0 and newPage <= pageCount then
-        g_game.requestTransactionHistory(newPage - 1)
+        g_game.requestTransactionHistory(newPage - 1, HISTORY_PAGE_SIZE)
     end
 end
 
@@ -1059,7 +1531,7 @@ end
 -- "Confirmation of Purchase": picture, name and price; "Yes" calls accept
 local function showPurchaseConfirmation(product, offer, data, accept)
     local window = g_ui.displayUI('style/confirmpurchase')
-    local count = (offer.count and offer.count > 1) and (offer.count .. "x ") or ""
+    local count = (offer.count and offer.count > 1 and not isChargeOffer(product, offer)) and (offer.count .. "x ") or ""
     window.details.product:setText(count .. product.name)
     window.details.price:setText("Price: " .. formatNumberWithCommas(offer.price) ..
         (isTransferableCoin(offer) and " Transferable Coins" or " Coins"))
@@ -1085,14 +1557,68 @@ local function showPurchaseConfirmation(product, offer, data, accept)
     window.no.onClick = cancel
     window.onEnter = confirm
     window.onEscape = cancel
-    window:raise()
-    window:focus()
-    return window
+    return openOverStore(window)
 end
 
 -- /*=============================================
 -- =            focusedChild                     =
 -- =============================================*/
+
+-- widest line of the tooltip of a Buy button, in pixels
+local TOOLTIP_WIDTH = 450
+
+-- breaks a text in lines that fit the tooltip, measured with its font
+local function wrapTooltipText(text)
+    local measure = g_ui.createWidget('Label', g_ui.getRootWidget())
+    measure:hide()
+    measure:setFont('Verdana Bold-11px-new')
+    local lines, line = {}, ""
+    for word in text:gmatch("%S+") do
+        local candidate = line == "" and word or (line .. " " .. word)
+        measure:setText(candidate)
+        if line ~= "" and measure:getTextSize().width > TOOLTIP_WIDTH then
+            lines[#lines + 1] = line
+            line = word
+        else
+            line = candidate
+        end
+    end
+    lines[#lines + 1] = line
+    measure:destroy()
+    return table.concat(lines, "\n")
+end
+
+-- why the offer cannot be bought: the reasons of the server (one per line) and the missing coins
+local function getUnavailableReasons(offer, product)
+    local reasons = {}
+    if offer.disabled and offer.reasonIdDisable then
+        local text = oldProtocol and offer.reasonIdDisable or reasonCategory[offer.reasonIdDisable + 1]
+        for reason in tostring(text or ""):gmatch("[^\n]+") do
+            reasons[#reasons + 1] = reason
+        end
+    end
+    if not canAfford(offer, product) then
+        reasons[#reasons + 1] = (product.name or ""):find("Cask$") and
+            "You do not have enough Transferable Tibia Coins." or "You do not have enough Tibia Coins."
+    end
+    return reasons
+end
+
+-- red list over a disabled Buy button, which does not show tooltips by itself
+local function setUnavailableTooltip(offerPanel, button, reasons)
+    local lines = { "The product is not available for this character:" }
+    for _, reason in ipairs(reasons) do
+        lines[#lines + 1] = wrapTooltipText("\149 " .. reason) -- the bullet of the client fonts (cp1252)
+    end
+    local overlay = g_ui.createWidget('UIWidget', offerPanel)
+    overlay:setId('tooltipOverlay')
+    overlay:setFocusable(false)
+    overlay:parseColoreDisplayToolTip("[color=#d33c3c]" .. table.concat(lines, "\n") .. "[/color]")
+    overlay:setOpacity(0)
+    for _, edge in ipairs({ AnchorLeft, AnchorRight, AnchorTop, AnchorBottom }) do
+        overlay:addAnchor(edge, button:getId(), edge)
+    end
+end
 
 function chooseOffert(self, focusedChild)
     if not focusedChild then
@@ -1116,6 +1642,31 @@ function chooseOffert(self, focusedChild)
     imagePanel:destroyChildren()
     if data then
         createProductImage(imagePanel, data)
+        if product.maleOutfitId or getDressName(product) then
+            createGenderButtons(imagePanel, product)
+        end
+    end
+
+    local tryOn = panel:getChildById('btnTryOn')
+    local dressName = getDressName(product)
+    local kind = getTryOnKind(product)
+    tryOn:setVisible(dressName ~= nil or kind ~= nil)
+    tryOn.onClick = function()
+        if dressName then
+            return openOverStore(createTryHirelingWindow(dressName, product.chosenSex or SEX_MALE, getPlayerColors()))
+        end
+
+        -- the list of the window: the products of the same kind that are on screen
+        local items, selected = {}, nil
+        for _, other in ipairs(currentProducts) do
+            if getTryOnKind(other) == kind then
+                local name = other.name:gsub("^Full ", ""):gsub(" Outfit$", "")
+                items[#items + 1] = { name = name, id = other.mountId or other.outfitId }
+                selected = other == product and name or selected
+            end
+        end
+        local player = g_game.getLocalPlayer()
+        openOverStore(createTryOnWindow(kind, items, selected, player and player:getOutfit() or { type = 128 }))
     end
     fixServerNoSend0xF2()
 
@@ -1127,40 +1678,31 @@ function chooseOffert(self, focusedChild)
         local offerPanel = g_ui.createWidget('StoreOfferPanel', offerStackPanel)
 
         local priceLabel = offerPanel:getChildById('lblPrice')
-        setPrice(priceLabel, offer, true)
+        setPrice(priceLabel, offer, true, product)
 
         local itemCount = (offer.count and offer.count > 0) and offer.count or 1
-        if itemCount > 1 then
+        if itemCount > 1 and not isChargeOffer(product, offer) then
             offerPanel:getChildById('btnBuy'):setText("Buy " .. itemCount .. "x")
         end
 
-        if product.configurable then
-            offerPanel:getChildById('btnBuy'):setText("Configurable")
+        -- changing the sex of a hireling has nothing to configure here: the server asks which one after the purchase
+        local configure = product.configurable and product.name ~= "Hireling Sex Change"
+        if configure then
+            offerPanel:getChildById('btnBuy'):setText("Configure")
         end
 
-        local isTransferable = isTransferableCoin(offer)
-        offerPanel:getChildById('btnBuy'):setEnabled(canAfford(offer))
+        offerPanel:getChildById('btnBuy'):setEnabled(canAfford(offer, product))
 
-        if offer.disabled then
+        local reasons = getUnavailableReasons(offer, product)
+        if offer.disabled or #reasons > 0 then
             local btnBuy = offerPanel:getChildById('btnBuy')
             btnBuy:disable()
             btnBuy:setOpacity(0.8)
             renderDescription(panel, description,
-                "The product is currently not available for this character. See the buy button tooltip for details.")
-            if offer.reasonIdDisable then
-                local tooltipOverlay = g_ui.createWidget('UIWidget', offerPanel)
-                tooltipOverlay:setId('tooltipOverlay')
-                tooltipOverlay:setFocusable(false)
-                local reasonText = oldProtocol and offer.reasonIdDisable or reasonCategory[offer.reasonIdDisable + 1]
-                tooltipOverlay:parseColoreDisplayToolTip(string.format(
-                    "[color=#ff0000]The product is not available for this character:\n\n- %s[/color]",
-                    reasonText
-                ))
-                tooltipOverlay:setOpacity(0)
-                tooltipOverlay:addAnchor(AnchorLeft, btnBuy:getId(), AnchorLeft)
-                tooltipOverlay:addAnchor(AnchorRight, btnBuy:getId(), AnchorRight)
-                tooltipOverlay:addAnchor(AnchorTop, btnBuy:getId(), AnchorTop)
-                tooltipOverlay:addAnchor(AnchorBottom, btnBuy:getId(), AnchorBottom)
+                string.format("The product is currently not available for this character. See the %s button tooltip for details.",
+                    configure and "Configure" or "Buy"))
+            if #reasons > 0 then
+                setUnavailableTooltip(offerPanel, btnBuy, reasons)
             end
         end
 
@@ -1170,23 +1712,19 @@ function chooseOffert(self, focusedChild)
                 destroyWindow(acceptWindow)
             end
 
-            if product.configurable or product.name == "Character Name Change" then
-                return displayChangeName(offer, product)
+            if configure and product.maleOutfitId then
+                return displayCustomiseHireling(offer, product)
             end
 
-            if product.name == "Hireling Apprentice" then
-                return displayErrorBox(controllerShop.ui:getText(), "not yet, UI missing")
+            if configure or product.name == "Character Name Change" then
+                return displayChangeName(offer, product)
             end
 
             local function acceptFunc()
                 fixServerNoSend0xF2()
-                local latestNormal, latestTransferable = getCoinsBalance()
-                local latestCurrentBalance = isTransferable and latestTransferable or (latestNormal + latestTransferable)
-
-                if latestCurrentBalance >= offer.price then
+                if canAfford(offer, product) then
                     g_game.buyStoreOffer(offer.id, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER)
                     local closeWindow = function() destroyWindow(processingWindow) end
-                    controllerShop.ui:hide()
                     processingWindow = displayGeneralBox(
                         'Processing purchase.', 
                         'Your purchase is being processed',
@@ -1197,8 +1735,9 @@ function chooseOffert(self, focusedChild)
                         closeWindow, 
                         closeWindow
                     )
+                    openOverStore(processingWindow)
                 else
-                    displayErrorBox(controllerShop.ui:getText(), tr("You don't have enough coins"))
+                    showStoreMessage(controllerShop.ui:getText(), tr("You don't have enough coins"))
                 end
                 destroyWindow(acceptWindow)
             end
@@ -1230,11 +1769,11 @@ function changeImagenHome(direction)
         return
     end
     if direction == "nextImagen" then
-        currentIndex = currentIndex % #bannersHome + 1
+        showBanner(currentIndex % #bannersHome + 1)
     elseif direction == "prevImagen" then
-        currentIndex = (currentIndex - 2) % #bannersHome + 1
+        showBanner((currentIndex - 2) % #bannersHome + 1)
     end
-    setImagenHttp(controllerShop.ui.HomePanel.bannerFrame.HomeImagen, bannersHome[currentIndex].image, false)
+    restartBannerRotation()
 end
 
 -- /*=============================================
@@ -1242,22 +1781,24 @@ end
 -- =============================================*/
 
 function displayChangeName(offer, product)
-    controllerShop.ui:hide()
     destroyWindow(changeNameWindow)
     changeNameWindow = g_ui.displayUI('style/changename')
     changeNameWindow:show()
+    openOverStore(changeNameWindow)
     local newName = changeNameWindow:getChildById('transferPointsText')
     newName:setText('')
+    -- the same window names a hireling: say so instead of talking about the character
+    local productName = product and product.name or ""
+    if productName:lower():find("hireling") then
+        changeNameWindow:getChildById('transferPointsLabel'):setText(tr('Enter Hireling Name'))
+        changeNameWindow:getChildById('descriptionText'):setText(tr('Please enter the new name for your hireling:'))
+    end
     local function closeWindow()
-        newName:setText('')
-        changeNameWindow:setVisible(false)
+        destroyWindow(changeNameWindow)
     end
     changeNameWindow.closeButton.onClick = closeWindow
     changeNameWindow.buttonOk.onClick = function()
         local offerType = GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_NAMECHANGE
-        if product and (product.name == "Hireling Apprentice" or string.find(string.lower(product.name), "hireling")) then
-            offerType = GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_HIRELING
-        end
         g_game.buyStoreOffer(offer.id, offerType, newName:getText())
         closeWindow()
     end
@@ -1274,8 +1815,7 @@ function transferPoints()
     destroyWindow(transferPointsWindow)
     transferPointsWindow = g_ui.displayUI('style/transferpoints')
     transferPointsWindow:show()
-    transferPointsWindow:raise()
-    transferPointsWindow:focus()
+    openOverStore(transferPointsWindow)
 
     local playerBalance = g_game.getLocalPlayer():getResourceBalance(ResourceTypes.COIN_TRANSFERRABLE)
     fixServerNoSend0xF2()
@@ -1288,15 +1828,16 @@ function transferPoints()
 
     transferPointsWindow.giftable:setText(formatNumberWithCommas(playerBalance))
 
+    local packet = coinPacketSize
     local initialValue, minimumValue = 0, 0
-    if playerBalance >= 25 then
-        initialValue = 25
-        minimumValue = 25
+    if playerBalance >= packet then
+        initialValue = packet
+        minimumValue = packet
     end
 
-    transferPointsWindow.amountBar:setStep(25)
+    transferPointsWindow.amountBar:setStep(packet)
     transferPointsWindow.amountBar:setMinimum(minimumValue)
-    local maxStep = math.floor(playerBalance / 25) * 25 -- coins multiple 25
+    local maxStep = math.floor(playerBalance / packet) * packet -- multiple of the packet
     transferPointsWindow.amountBar:setMaximum(maxStep)
     transferPointsWindow.amountBar:setValue(initialValue)
     transferPointsWindow.amount:setText(formatNumberWithCommas(initialValue))
@@ -1320,11 +1861,15 @@ function transferPoints()
     updateGiftButton()
     recipient:focus()
 
+    local function toPacket(value)
+        -- nearest multiple of the packet, never above what can be gifted
+        return math.min(maxStep, math.floor((value + math.floor(packet / 2)) / packet) * packet)
+    end
+
     local lastDisplayedValue = initialValue
     transferPointsWindow.amountBar.onValueChange = function(scrollbar, value)
-        -- Round to the nearest multiple of 25
-        local val = math.floor((value + 12) / 25) * 25
-        
+        local val = toPacket(value)
+
         -- Only update the display if the value has changed
         if val ~= lastDisplayedValue then
             lastDisplayedValue = val
@@ -1338,7 +1883,7 @@ function transferPoints()
 
     transferPointsWindow.buttonOk.onClick = function()
         local receipient = transferPointsWindow.transferPointsText:getText():trim()
-        local amount = transferPointsWindow.amountBar:getValue()
+        local amount = toPacket(transferPointsWindow.amountBar:getValue()) -- the amount on screen
 
         if receipient:len() < 3 then
             return
@@ -1365,6 +1910,7 @@ function search()
     if text == "" then
         return
     end
+    lastSearchText = text
     g_game.sendRequestStoreSearch(text, 0, 1)
     field:setText("")
 end

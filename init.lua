@@ -8,7 +8,7 @@ Services = {
     hints = "http://127.0.0.1:8000/hints.json", --./client_bottommenu, left window of the login screen
     --websites = "http://localhost/?subtopic=accountmanagement", --./client_entergame "Forgot password and/or email"
     --createAccount = "http://localhost/clientcreateaccount.php", --./client_entergame -- createAccount.lua
-    --getCoinsUrl = "http://localhost/?subtopic=shop&step=terms", --./game_market
+    getCoinsUrl = "http://127.0.0.1:8000/shop", --./game_store, game_market and character list
     clientAssets = {
         enabled = true,
         repository = "dudantas/tibia-client",

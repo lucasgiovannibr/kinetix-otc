@@ -1,0 +1,521 @@
+// "Try Hireling Dress" (752x466), measured from the reference: only a preview, nothing is changed or
+// bought here
+TryHirelingFloorTile < UIWidget
+  image-source: /game_store/images/tryhireling-floor
+  image-clip: 0 0 64 64
+  size: 64 64
+  phantom: true
+
+TryHirelingPanel < MiniPanel
+  anchors.top: parent.top
+  anchors.left: parent.left
+  image-source: /game_store/images/tryhireling-panel
+  image-border-top: 19
+  font: Verdana Bold-11px
+  color: #909090
+  text-offset: 0 0
+
+TryHirelingLabel < Label
+  anchors.top: parent.top
+  anchors.left: parent.left
+  height: 14
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  phantom: true
+
+TryHirelingCheck < UICheckBox
+  anchors.top: parent.top
+  anchors.left: parent.left
+  height: 12
+  image-source: /game_store/images/checkbox-unchecked
+  image-rect: 0 0 12 12
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: left
+  text-offset: 16 0
+
+  $checked:
+    image-source: /game_store/images/checkbox-checked
+
+// the four colour tabs, bevelled (light top and left, dark right): the selected one is open to the
+// colours below it
+TryHirelingColorMode < UIButton
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 300
+  height: 18
+  font: cipsoftFont
+  color: #f4f4f4
+  text-offset: 0 1
+  background-color: #373737
+  border-width: 1
+  border-color-top: #737373
+  border-color-left: #737373
+  border-color-right: #262626
+  border-color-bottom: #737373
+
+  $on:
+    background-color: alpha
+    border-width-bottom: 0
+
+  // a dress without colours: the four tabs are closed
+  // bright text: the checkered cover takes half of it away
+  $disabled:
+    background-color: alpha
+    color: #ffffff
+    opacity: 1
+
+TryHirelingDither < UIWidget
+  anchors.top: parent.top
+  anchors.left: parent.left
+  image-source: /images/ui/ditherpattern
+  image-repeated: true
+  opacity: 0.65
+  phantom: true
+  visible: false
+
+TryHirelingButton < Button
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 432
+  width: 55
+  padding: 0
+
+  $disabled:
+    color: #ffffff
+    opacity: 1
+
+// the two lines of the "Copy" buttons, 10px apart as in the reference
+TryHirelingButtonLine < Label
+  anchors.left: parent.left
+  anchors.right: parent.right
+  anchors.top: parent.top
+  height: 10
+  font: cipsoftFont
+  color: #ffffff
+  text-align: center
+  phantom: true
+
+  $disabled:
+    color: #ffffff
+    opacity: 1
+
+TryHirelingSex < Button
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 301
+  size: 25 20
+
+  UIWidget
+    id: sign
+    anchors.centerIn: parent
+    size: 7 7
+    phantom: true
+
+TryHirelingRotate < UIButton
+  anchors.bottom: parent.bottom
+  size: 20 20
+  margin-bottom: 1
+
+// one dress of the list: figure and name
+TryHirelingOutfit < UIButton
+  size: 108 100
+  focusable: true
+  image-source: /game_store/images/button-blue-up
+  image-border: 3
+  border-width: 0
+  border-color: #dfdfdf
+
+  $focus:
+    border-width: 1
+
+  UICreature
+    id: outfit
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 21
+    margin-top: 4
+    size: 64 64
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 3
+    margin-right: 3
+    margin-bottom: 5
+    height: 28
+    // long names take two lines; a short one stays on the bottom line
+    text-wrap: true
+    text-align: bottom
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    phantom: true
+
+MainWindow
+  id: tryHirelingWindow
+  !text: tr('Try Hireling Dress')
+  size: 752 466
+  padding: 0
+  color: #909090
+  font: Verdana Bold-11px
+  text-offset: 0 0
+
+  // ------------------------------------------------------------------ preview
+  TryHirelingPanel
+    margin-top: 29
+    margin-left: 16
+    size: 477 219
+    text: Preview
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 50
+    margin-left: 23
+    size: 132 22
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+
+  TryHirelingCheck
+    id: showFloor
+    margin-top: 55
+    margin-left: 28
+    width: 110
+    text: Show Floor
+    checked: true
+
+  UIWidget
+    id: view
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 50
+    margin-left: 168
+    size: 319 192
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+    padding: 1
+    clipping: true
+
+    Panel
+      id: floor
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: -33
+      margin-left: -33
+      size: 384 256
+      layout:
+        type: grid
+        cell-size: 64 64
+        flow: true
+
+    UICreature
+      id: creature
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 43
+      margin-left: 108
+      size: 128 128
+
+    TryHirelingRotate
+      id: rotateLeft
+      anchors.left: parent.left
+      margin-left: 2
+      image-source: /game_store/images/button-rotate-left-up
+
+      $pressed:
+        image-source: /game_store/images/button-rotate-left-down
+
+    TryHirelingRotate
+      id: rotateRight
+      anchors.right: parent.right
+      margin-right: 2
+      image-source: /game_store/images/button-rotate-right-up
+
+      $pressed:
+        image-source: /game_store/images/button-rotate-right-down
+
+  // ------------------------------------------------------------------ configure
+  TryHirelingPanel
+    margin-top: 254
+    margin-left: 16
+    size: 146 167
+    text: Configure
+
+  TryHirelingLabel
+    id: nothingToConfigure
+    margin-top: 275
+    margin-left: 18
+    width: 142
+    text-align: center
+    text: Nothing to configure
+
+  // ------------------------------------------------------------------ appearance
+  TryHirelingPanel
+    margin-top: 254
+    margin-left: 167
+    size: 326 167
+    text: Change Appearance
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 279
+    margin-left: 176
+    size: 12 12
+    image-source: /game_store/images/radiobutton-checked
+    phantom: true
+
+  TryHirelingLabel
+    id: outfitLabel
+    margin-top: 278
+    margin-left: 190
+    width: 60
+    text: Outfit:
+
+  UIWidget
+    id: outfitName
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 275
+    margin-left: 257
+    size: 229 20
+    image-source: /game_store/images/button-blue-up
+    image-border: 3
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: center
+    text-offset: 11 0
+    icon: /game_store/images/icon-tibiastore
+    icon-align: center
+
+  // frame of the colours, joined to the selected tab
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 317
+    margin-left: 174
+    size: 253 96
+    border-width: 1
+    border-width-top: 0
+    border-color-left: #737373
+    border-color-right: #262626
+    border-color-bottom: #262626
+
+  TryHirelingColorMode
+    id: head
+    margin-left: 174
+    width: 63
+    text: Head
+
+  TryHirelingColorMode
+    id: body
+    margin-left: 238
+    width: 63
+    text: Primary
+
+  TryHirelingColorMode
+    id: legs
+    margin-left: 302
+    width: 62
+    text: Secondary
+
+  TryHirelingColorMode
+    id: feet
+    margin-left: 365
+    width: 62
+    text: Detail
+
+  Panel
+    id: colors
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 319
+    margin-left: 178
+    size: 247 91
+    layout:
+      type: grid
+      cell-size: 13 13
+      num-columns: 19
+      num-lines: 7
+
+  TryHirelingSex
+    id: male
+    margin-left: 432
+
+  TryHirelingSex
+    id: female
+    margin-left: 462
+
+  TryHirelingButton
+    id: copyAll
+    margin-top: 327
+    height: 27
+
+    TryHirelingButtonLine
+      margin-top: 4
+      text: Copy
+
+    TryHirelingButtonLine
+      margin-top: 14
+      text: (all)
+
+  TryHirelingButton
+    id: copyColors
+    margin-top: 356
+    height: 28
+
+    TryHirelingButtonLine
+      margin-top: 4
+      text: Copy
+
+    TryHirelingButtonLine
+      margin-top: 14
+      text: (colours)
+
+  TryHirelingButton
+    id: paste
+    margin-top: 386
+    height: 27
+    text: Paste
+    enabled: false
+
+  // dress without colours: checkered cover, as in the other disabled controls
+  TryHirelingDither
+    id: dither1
+    margin-top: 301
+    margin-left: 175
+    size: 61 16
+
+  TryHirelingDither
+    id: dither2
+    margin-top: 301
+    margin-left: 239
+    size: 61 16
+
+  TryHirelingDither
+    id: dither3
+    margin-top: 301
+    margin-left: 303
+    size: 60 16
+
+  TryHirelingDither
+    id: dither4
+    margin-top: 301
+    margin-left: 366
+    size: 60 16
+
+  TryHirelingDither
+    id: dither5
+    margin-top: 318
+    margin-left: 175
+    size: 251 94
+    opacity: 0.85
+
+  TryHirelingDither
+    id: dither6
+    margin-top: 357
+    margin-left: 433
+    size: 53 26
+
+  TryHirelingDither
+    id: dither7
+    margin-top: 387
+    margin-left: 433
+    size: 53 25
+
+  // ------------------------------------------------------------------ outfits
+  TryHirelingPanel
+    id: filterPanel
+    margin-top: 29
+    margin-left: 499
+    size: 238 50
+    text: Filter Outfits
+
+  TryHirelingCheck
+    id: onlyMine
+    margin-top: 55
+    margin-left: 505
+    width: 88
+    text: Only mine
+
+  TextEdit
+    id: search
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 50
+    margin-left: 596
+    size: 114 21
+    // same top and bottom: the placeholder is centred between the paddings
+    padding-top: 3
+    padding-bottom: 3
+    padding-left: 4
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    placeholder: Type to search
+    placeholder-color: #6e706f
+    placeholder-font: Verdana Bold-11px
+
+  UIButton
+    id: clearSearch
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 50
+    margin-left: 710
+    size: 21 21
+    image-source: /game_store/images/button-clear-20x20-up
+
+    $pressed:
+      image-source: /game_store/images/button-clear-20x20-down
+
+  UIWidget
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 85
+    margin-left: 499
+    size: 238 336
+    image-source: /images/ui/1pixel_down_frame
+    image-border: 1
+
+  ScrollablePanel
+    id: list
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 88
+    margin-left: 502
+    size: 220 330
+    vertical-scrollbar: listScroll
+    layout:
+      type: grid
+      cell-size: 108 100
+      cell-spacing: 2
+      num-columns: 2
+      flow: true
+
+  VerticalQtScrollBar
+    id: listScroll
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 86
+    margin-left: 724
+    size: 12 334
+    step: 50
+    pixels-scroll: true
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 427
+    margin-left: 16
+    width: 721
+
+  Button
+    id: closeButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 434
+    margin-left: 695
+    size: 43 20
+    text: Close
