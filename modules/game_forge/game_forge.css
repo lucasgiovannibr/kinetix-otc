@@ -60,6 +60,14 @@
   height: 9px;
   width: 12px;
 }
+/* items drawn at 64x64 carry the big tier badge (18x16), as in the official client */
+.item-tier-strip-big {
+  position: absolute;
+  right: 0px;
+  top: 0px;
+  width: 18px;
+  height: 16px;
+}
 .item-count {
   position: absolute;
   right: 2px;
@@ -648,9 +656,16 @@ ForgeCoreBalance {
   height: 13px;
 }
 
+/* measured on the official result window: 400px wide, frame 211px high, items 15px from the sides.
+   images/boxdragon.png (400x277: dragon on top, frame from row 70) is drawn with fixed borders so its
+   middle stretches to that height; without them it keeps 277px and a gap shows under the frame */
 .result-window {
-  width: 400px;
-  height: 220px;
+  width: 368px;
+  height: 229px;
+  --image-border-top: 90;
+  --image-border-bottom: 20;
+  --image-border-left: 10;
+  --image-border-right: 10;
   position: relative;
   display: block;
   overflow: hidden;
@@ -659,29 +674,34 @@ ForgeCoreBalance {
 
 .result-title {
   position: absolute;
-  top: 72px;
+  top: 71px;
   left: 0;
   right: 0;
   width: 390px;
   text-align: center;
-  color: #c0c0c0;
   height: 20px;
+}
+
+/* measured on the official window: Verdana Bold 11px in a darker grey than the texts */
+.result-title span {
+  font: Verdana Bold-11px;
+  color: #909090;
 }
 
 .result-content {
   display: block;
   top: 0px;
-  width: 390px;
+  width: 368px;
   height: 90px;
-  margin-top: 80px;
+  margin-top: 64px;
 }
 
 .result-center {
   height: 80px;
   position: absolute;
+  top: 122px;
   left: 0;
-  right: 0;
-  width: 400px;
+  width: 380px;
   text-align: center;
 }
 
@@ -701,21 +721,49 @@ ForgeCoreBalance {
 
 .result-text {
   position: absolute;
-  bottom: 70px;
+  bottom: 86px;
   left: 20px;
-  right: 20px;
-  width: 400px;
+  width: 360px;
   text-align: center;
   color: #c0c0c0;
   height: 15px;
 }
 
+/* the font goes on the parts: set on the absolute box it moves the box to the top */
+.result-text span {
+  font: Verdana Bold-11px;
+}
+
+/* the bonus text looks like the outcome text */
+.result-bonus-text span {
+  font: Verdana Bold-11px;
+  color: #c0c0c0;
+}
+
+/* disabled, the text stays as it is: the checker over it shows the state */
+.close-btn:disabled {
+  color: #ffffff;
+}
+
+/* the Close/Next of the result window sits in a 20px flex row, like the Close of the forge
+   (outside one the button is not stretched to 20px and its box grows) */
+.result-footer {
+  position: absolute;
+  bottom: 7px;
+  right: 8px;
+  width: 43px;
+  height: 20px;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+
 .result-separator {
   position: absolute;
-  bottom: 40px;
-  left: 10px;
-  right: 10px;
-  width: 380px;
+  bottom: 37px;
+  left: 15px;
+  width: 370px;
   height: 2px;
   margin: 0;
 }

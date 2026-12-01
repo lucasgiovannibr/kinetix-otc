@@ -135,9 +135,116 @@ Helpers.baseResult = {
     buttonLabel = "Close"
 }
 
+local DUST_ITEM = 37160
+local EXALTED_CORE_ITEM = 37110
+local GOLD_ITEM = 3031
+
+-- Bonus of a fusion result, as the server rolls it (Canary forgeBonus and Player::forgeFuseItems):
+-- 1 dust kept, 2 exalted cores kept, 3 gold kept, 4 second item kept one tier lower,
+-- 5 second item kept with its tier, 6 second item kept one tier higher, 7 fused item gained two tiers,
+-- 8 the fusion failed but the exalted core kept the tier of the second item.
+-- (The official list also has "dust refilled to maximum"; the protocol number of that bonus is not known,
+-- so neither the server nor this client has it.)
+-- result.leftItemId/leftTier are the fused item and its tier before the fusion.
+-- Returns the item to show, its tier and the text, or nil when there is nothing to show.
+function Helpers.describeFusionBonus(result, bonus, lastAction)
+    if bonus <= 0 or tonumber(result.actionType) == 1 or result.convergence == true then
+        return nil
+    end
+
+    local itemId = result.leftItemId
+    local tier = tonumber(result.leftTier) or 0
+
+    if bonus == 1 then
+        local dust = tonumber(lastAction.dust) or 0
+        if dust > 0 then
+            return DUST_ITEM, 0, string.format("Near! The %d dust wasn't consumed in the process.", dust)
+        end
+        return DUST_ITEM, 0, "Near! The dust wasn't consumed in the process."
+    elseif bonus == 2 then
+        -- the cores are only kept when some were used
+        local cores = tonumber(result.coreCount) or 0
+        if cores <= 0 then
+            return nil
+        end
+        if cores == 1 then
+            return EXALTED_CORE_ITEM, 0, "Fantastic! The exalted core wasn't consumed in the process."
+        end
+        return EXALTED_CORE_ITEM, 0, string.format("Fantastic! The %d exalted cores weren't consumed in the process.",
+            cores)
+    elseif bonus == 3 then
+        local price = tonumber(lastAction.price) or 0
+        if price > 0 then
+            return GOLD_ITEM, 0, string.format("Awesome! The %s gold wasn't consumed in the process.",
+                comma_value(price))
+        end
+        return GOLD_ITEM, 0, "Awesome! The gold wasn't consumed in the process."
+    elseif bonus == 4 then
+        return itemId, math.max(tier - 1, 0),
+            "What luck! The second item was retained with a decreased tier instead of being consumed."
+    elseif bonus == 5 then
+        return itemId, tier, "What luck! The second item was retained with the same tier instead of being consumed."
+    elseif bonus == 6 then
+        return itemId, tier + 1,
+            "What luck! The second item was retained with an increased tier instead of being consumed."
+    elseif bonus == 7 then
+        -- the server only sends this bonus when the second tier fits the maximum tier of the item
+        return itemId, tier + 2, "Incredible! The fused item gained two tiers instead of one."
+    elseif bonus == 8 then
+        return itemId, tier, "Lucky! The exalted core kept the tier of the second item although the fusion failed."
+    end
+
+    return nil
+end
+
+-- splits a text in lines of at most maxChars, keeping the line breaks it already has
+-- (the HTML spans of the result window do not wrap)
+function Helpers.wrapLines(text, maxChars)
+    local lines = {}
+    for paragraph in (tostring(text or "") .. "\n"):gmatch("(.-)\n") do
+        local line = ""
+        for word in paragraph:gmatch("%S+") do
+            if line ~= "" and #line + 1 + #word > maxChars then
+                lines[#lines + 1] = { text = line }
+                line = word
+            else
+                line = line == "" and word or (line .. " " .. word)
+            end
+        end
+        if line ~= "" then
+            lines[#lines + 1] = { text = line }
+        end
+    end
+    return lines
+end
+
+-- tier badge shown on the items drawn at 64x64 (images/inventory/tiers-strip-big: 18x16 per tier)
+function Helpers.getBigTierClip(tier)
+    local index = math.min(math.max(tonumber(tier) or 1, 1), 10) - 1
+    return { x = index * 18, y = 0, width = 18, height = 16 }
+end
+
 Helpers.green = "#44ad25"
+-- outcome colors of the result window, measured on the official client
+Helpers.resultGreen = "#4a8738"
 Helpers.red = "#d33c3c"
 Helpers.grey = "#c0c0c0"
+
+-- name of an item for the texts, with a neutral fallback when the assets have none
+local function itemName(itemId)
+    local item = itemId and itemId > 0 and Item.create(itemId, 1)
+    if item then
+        local name = item.getName and item:getName() or ""
+        if name == "" and item.getMarketData then
+            local market = item:getMarketData()
+            name = market and market.name or ""
+        end
+        if name ~= "" then
+            return name:sub(1, 1):upper() .. name:sub(2)
+        end
+    end
+    return "The item"
+end
 
 function Helpers.handleDescription(data, currentType)
     if currentType == "convert-dust" then
@@ -165,10 +272,10 @@ function Helpers.handleDescription(data, currentType)
     end
 
     if currentType == "convert-sliver-cost" then
-        local dusts = data.currentDust or 0
+        local slivers = data.currentSlivers or 0
         local necessarySliver = data.conversion.sliverToCore or 0
-        if dusts < necessarySliver then
-            data.description = "You do not have enough dust to generate a sliver."
+        if slivers < necessarySliver then
+            data.description = "You do not have enough slivers to generate an exalted core."
         else
             data.description = string.format("Click here to convert %d slivers into %d exalted cores.",
                 necessarySliver, 1)
@@ -190,8 +297,6 @@ function Helpers.handleDescription(data, currentType)
             data.description = "You do not have enough dust to raise the limit."
         else
             local dustMax = data.conversion.dustMax or 0
-            data.description = "You do not have enough dust to raise the limit."
-
             data.description = string.format("Click here to spend %d dust to increase your limit from %d to %d.",
                 data.conversion.dustMaxIncreaseCost, dustMax, dustMax + 1)
         end
@@ -235,19 +340,19 @@ function Helpers.handleDescription(data, currentType)
         end
 
         data.description = string.format("%s with tier %d will be consumed during the transfer.",
-            "Unknown Item", data.transfer.selected.tier or 0)
+            itemName(data.transfer.selected.id), data.transfer.selected.tier or 0)
         return
     end
 
     if currentType == "transfer-cost-dust" then
         local dusts = data.currentDust or 0
         local necessaryDusts = data.transfer.isConvergence and data.transfer.convergenceDust or data.transfer.dust or 0
+        local action = data.transfer.isConvergence and "A convergence transfer" or "A transfer"
         if dusts < necessaryDusts then
             data.description = string.format(
-                "A transfer requires %d dust. Unfortunately you do not have the needed amount.", necessaryDusts)
+                "%s requires %d dust. Unfortunately you do not have the needed amount.", action, necessaryDusts)
         else
-            data.description = string.format("A transfer requires %d dust.",
-                necessaryDusts)
+            data.description = string.format("%s requires %d dust.", action, necessaryDusts)
         end
         return
     end
@@ -259,14 +364,14 @@ function Helpers.handleDescription(data, currentType)
             return
         end
 
-        local dusts = data.currentExaltedCores or 0
-        local necessaryDusts = data.transfer.necessaryExaltedCores or 0
-        if dusts < necessaryDusts then
+        local cores = data.currentExaltedCores or 0
+        local necessaryCores = data.transfer.necessaryExaltedCores or 0
+        local coresText = necessaryCores == 1 and "1 exalted core" or string.format("%d exalted cores", necessaryCores)
+        if cores < necessaryCores then
             data.description = string.format(
-                "A transfer requires %d exalted cores. Unfortunately you do not have the needed amount.", necessaryDusts)
+                "A transfer requires %s. Unfortunately you do not have the needed amount.", coresText)
         else
-            data.description = string.format("Click here to spend %d dust to perform the transfer.",
-                necessaryDusts)
+            data.description = string.format("A transfer requires %s.", coresText)
         end
         return
     end
@@ -308,13 +413,17 @@ function Helpers.handleDescription(data, currentType)
 
         if dust < necessaryDust then
             data.description = string.format(
-                "A fusion requires %d dust. Unfortunately you do not have the needed amount.", necessaryDust)
+                "%s requires %d dust. Unfortunately you do not have the needed amount.",
+                data.fusion.isConvergence and "A convergence fusion" or "A fusion", necessaryDust)
+        elseif data.fusion.isConvergence then
+            data.description = string.format("A convergence fusion requires %d dust. It always succeeds.",
+                necessaryDust)
         else
             data.description = string.format(
                 "A fusion requires %d dust. Be warned! The dust will be consumed even if the fusion fails.",
                 necessaryDust)
-            return
         end
+        return
     end
 
     if currentType == "fusion-improve-chance" then

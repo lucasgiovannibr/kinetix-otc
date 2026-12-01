@@ -135,9 +135,9 @@
                 />
                 <img
                   *if="self.fusion.selected.targetTier > 0"
-                  class="item-tier-strip"
-                  src="/images/inventory/tiers-strip.png"
-                  *image-clip="self.fusion.selected.targetClip"
+                  class="item-tier-strip-big"
+                  src="/images/inventory/tiers-strip-big.png"
+                  *image-clip="self.fusion.selected.targetBigClip"
                 />
               </div>
             </div>
@@ -153,7 +153,7 @@
               >
                 <div
                   *for="local item in (self.fusion.convergenceItems or {})"
-                  *if="self.fusion.isConvergence and item.tier == self.fusion.selected.tier and self.fusion.selected.id ~= -1"
+                  *if="self.fusion.isConvergence and self.fusion.selected.id ~= -1 and item.tier == self.fusion.selected.tier and item.slot == self.fusion.selected.slot and (item.key ~= self.fusion.selected.key or item.count >= 2)"
                   onclick="self:handleSelectTarget(item, false)"
                 >
                   <div class="item-to-select">
@@ -199,7 +199,7 @@
                     width="8"
                     height="21"
                   />
-                  <div *if="self.fusion.selected ~= -1" class="preview-item">
+                  <div *if="self.fusion.selected.id ~= -1" class="preview-item">
                     <UIItem
                       *item-id="self.fusion.selected.id"
                       style="
@@ -211,9 +211,9 @@
                     />
                     <img
                       *if="self.fusion.selected.tier>0"
-                      class="item-tier-strip"
-                      src="/images/inventory/tiers-strip.png"
-                      *image-clip="self.fusion.selected.clip"
+                      class="item-tier-strip-big"
+                      src="/images/inventory/tiers-strip-big.png"
+                      *image-clip="self.fusion.selected.bigClip"
                     />
                   </div>
                 </div>
@@ -255,7 +255,7 @@
                       onclick="self.fusion.exaltedCoreImprovements('improve-chance')"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.reduceTierLossChecked and self.currentExaltedCores == 1"
                     >
-                      Improve to 65%
+                      {{self.fusion.improveButtonLabel}}
                     </button>
                     <ForgeCoreCost style="margin-left: -7px" *text="self:forgeValue(1, 'improve-chance-cost')"></ForgeCoreCost>
                   </div>
@@ -282,7 +282,7 @@
                       style="width: 108px"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.chanceImprovedChecked and self.currentExaltedCores == 1"
                     >
-                      Reduce to 50%
+                      {{self.fusion.reduceButtonLabel}}
                     </button>
                     <ForgeCoreCost style="margin-left: -7px" *text="self:forgeValue(1, 'reduce-loss-cost')"></ForgeCoreCost>
                   </div>
@@ -363,7 +363,7 @@
                         style="margin-left: 18px; margin-top: 20px"
                       />
                       <div
-                        *if="self.fusion.selected ~= -1"
+                        *if="self.fusion.selected.id ~= -1"
                         class="item-to-select"
                         style="margin-top: 15px; margin-left: 8px"
                       >
@@ -542,7 +542,7 @@
                     width="8"
                     height="21"
                   />
-                  <div *if="self.transfer.selected ~= -1" class="preview-item">
+                  <div *if="self.transfer.selected.id ~= -1" class="preview-item">
                     <UIItem
                       *item-id="self.transfer.selected.id"
                       style="
@@ -554,9 +554,9 @@
                     />
                     <img
                       *if="self.transfer.selected.tier>0"
-                      class="item-tier-strip"
-                      src="/images/inventory/tiers-strip.png"
-                      *image-clip="self.transfer.selected.clip"
+                      class="item-tier-strip-big"
+                      src="/images/inventory/tiers-strip-big.png"
+                      *image-clip="self.transfer.selected.bigClip"
                     />
                   </div>
                 </div>
@@ -609,7 +609,7 @@
                         height="21"
                       />
                       <div
-                        *if="self.transfer.selected ~= -1"
+                        *if="self.transfer.selected.id ~= -1"
                         class="item-to-select"
                         style="margin-top: 15px; margin-left: 10px"
                       >
@@ -650,7 +650,7 @@
                         style="margin-left: 18px; margin-top: 20px"
                       />
                       <div
-                        *if="self.transfer.selectedTarget ~= -1"
+                        *if="self.transfer.selectedTarget.id ~= -1"
                         class="item-to-select"
                         style="margin-top: 15px; margin-left: 8px"
                       >
@@ -680,7 +680,13 @@
             </div>
           </div>
           <div class="transfer-description" *if="self.description ~= ''">{{self.description}}</div>
-          <div class="transfer-description" *if="self.description == ''">
+          <div class="transfer-description" *if="self.description == '' and self.transfer.isConvergence">
+            <div class="default-line"><span>You can transfer the tier of a classification 4 item to another</span></div>
+            <div class="default-line"><span>classification 4 item, even of another slot. To do so, you need at</span></div>
+            <div class="default-line"><span>least a tier 1 item that will be consumed and additional resources.</span></div>
+            <div class="default-line"><span>The other item will receive the full tier of the consumed item.</span></div>
+          </div>
+          <div class="transfer-description" *if="self.description == '' and not self.transfer.isConvergence">
             <div class="default-line"><span>You can transfer the tier of an item to another item of the same</span></div>
             <div class="default-line"><span>classification. To do so, you need at least a tier 2 item that will be</span></div>
             <div class="default-line"><span>consumed during the transfer and additional resources. The other</span></div>
@@ -882,7 +888,7 @@
       *if="self.showResult or self.showBonus"
       image-source="/modules/game_forge/images/boxdragon"
     >
-      <p class="result-title">{{self.result.title}}</p>
+      <p class="result-title"><span>{{self.result.title}}</span></p>
 
       <div
         class="result-content"
@@ -890,14 +896,13 @@
       >
         <UIItem
           *item-id="self.result.leftItemId"
-          style="height: 64px; width: 64px; position: relative; margin-left: 60px; margin-right: 40px;"
+          style="height: 64px; width: 64px; position: relative; margin-left: 0px; margin-right: 0px;"
           *shader="self.result.leftShader"
         >
           <img
-            *if="self.result.leftTier > 0 and self.result.label ~= ''"
-            class="item-tier-strip"
-            src="/images/inventory/tiers-strip.png"
-            style="position: relative; float: left;"
+            *if="(self.result.leftShownTier or 0) > 0"
+            class="item-tier-strip-big"
+            *image-source="self.result.leftShader == 'Outfit - ForgeFlash' and '/modules/game_forge/images/tiers-strip-big-flash.png' or '/images/inventory/tiers-strip-big.png'"
             *image-clip="self.result.leftClip"
           />
         </UIItem>
@@ -913,28 +918,28 @@
         </div>
         <UIItem
           *item-id="self.result.rightItemId"
-          style="height: 64px; width: 64px; position: relative; margin-left:110px;"
+          style="height: 64px; width: 64px; position: relative; margin-left: 240px;"
           *shader="self.result.rightShader"
         >
           <img
-            *if="self.result.rightTier > 0 and self.result.label ~= ''"
-            class="item-tier-strip"
-            src="/images/inventory/tiers-strip.png"
+            *if="(self.result.rightShownTier or 0) > 0"
+            class="item-tier-strip-big"
+            *image-source="self.result.rightShader == 'Outfit - ForgeFlash' and '/modules/game_forge/images/tiers-strip-big-flash.png' or '/images/inventory/tiers-strip-big.png'"
             *image-clip="self.result.rightClip"
           />
         </UIItem>
       </div>
 
       <div class="result-text" *if="self.result.label ~= '' and self.showResult and not self.showBonus">
-        <span>{{self.result.label}} </span
-        ><span style="margin-left: 3px" *color="self.result.color"
+        <span>{{self.result.label}}</span
+        ><span style="margin-left: 4px" *color="self.result.color"
           >{{self.result.labelResult}}</span
-        >
+        ><span>.</span>
       </div>
 
       <div class="result-content" *if="self.showBonus and not self.showResult">
         <div
-          style="width: 400px; text-align: center; top: 0"
+          style="width: 368px; text-align: center; top: 0"
         >
           <UIItem
             *item-id="self.result and self.result.bonusItem"
@@ -942,25 +947,28 @@
           >
             <img
               *if="self.showBonus and self.result.bonusTier > 0 and self.result.bonusItemClip ~= nil"
-              class="item-tier-strip"
-              src="/images/inventory/tiers-strip.png"
+              class="item-tier-strip-big"
+              src="/images/inventory/tiers-strip-big.png"
               *image-clip="self.result.bonusItemClip ~= nil and self.result.bonusItemClip"
             />
           </UIItem>
-          <p
-            *if="self.result and self.result.bonusLabel"
-            style="display: block; text-align: center; width: 400px"
-          >
-            {{self.result.bonusLabel}}
-          </p>
+          <div
+            *for="local line in (self.result.bonusLines or {})"
+            class="result-bonus-text"
+            style="display: block; text-align: center; width: 368px; height: 14px"
+          ><span>{{line.text}}</span></div>
         </div>
       </div>
 
-      <hr id="resultSeparator" class="result-separator HorizontalSeparator" *if="self.result.label ~= ''" />
+      <hr id="resultSeparator" class="result-separator HorizontalSeparator" />
 
-      <button class="close-btn" *if="self.result.label ~= ''" style="position: absolute; bottom: 10px; right: 15px; padding: 3px 10px; min-width: 60px; min-height: 20px" onclick="self.result.bonusAction()">
-        {{self.result.buttonLabel}}
-      </button>
+      <!-- the button waits for the animation: disabled it keeps its text under the checker -->
+      <div class="result-footer">
+        <button class="close-btn" *disabled="not self.result.finished" onclick="self.result.bonusAction()">
+          {{self.result.buttonLabel}}
+        </button>
+        <div class="forge-dither" *if="not self.result.finished" style="width: 41px; height: 18px"></div>
+      </div>
     </window>
   </div>
 </html>

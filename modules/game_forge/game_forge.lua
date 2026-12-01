@@ -46,13 +46,15 @@ function ForgeController:onGameStart()
         self.callbacks.onOpenForge = onOpenForge
         self.callbacks.forgeResultData = forgeResultData
         self.callbacks.onResourcesBalanceChange = function() self:updateResourceBalances() end
-        
+        self.callbacks.onCloseForgeCloseWindows = onCloseForge
+
         self:registerEvents(g_game, {
             onBrowseForgeHistory = self.callbacks.onBrowseForgeHistory,
             forgeData = self.callbacks.forgeData,
             onOpenForge = self.callbacks.onOpenForge,
             onResourcesBalanceChange = self.callbacks.onResourcesBalanceChange,
-            forgeResultData = self.callbacks.forgeResultData
+            forgeResultData = self.callbacks.forgeResultData,
+            onCloseForgeCloseWindows = self.callbacks.onCloseForgeCloseWindows
         })
 
         if not ForgeButton then
@@ -71,8 +73,27 @@ function ForgeController:onGameStart()
     end
 end
 
+-- unchecks the exalted core options of the fusion and puts their labels back
+local function resetCoreOptions()
+    local fusion = ForgeController.fusion
+    fusion.chanceImprovedChecked = false
+    fusion.reduceTierLossChecked = false
+    fusion.chanceImprovedLabel = tostring(fusion.chanceBase) .. "%"
+    fusion.reduceTierLossLabel = tostring(fusion.reduceTierLossBase) .. "%"
+end
+
+-- the item lists are only valid while the server keeps the forge open (it sends them again on each use)
+local function clearForgeItems()
+    ForgeController.rawOpenForgeData = nil
+    ForgeController.fusion.items = {}
+    ForgeController.fusion.convergenceItems = {}
+    ForgeController.transfer.items = { donors = {}, receivers = {} }
+    ForgeController.transfer.convergenceItems = { donors = {}, receivers = {} }
+end
+
 local function resetInfo()
     ForgeController.transfer.exaltedCoresLabel = "???"
+    ForgeController.transfer.necessaryExaltedCores = 0
     ForgeController.transfer.selected = cloneValue(ForgeController.baseSelected)
     ForgeController.transfer.selectedTarget = cloneValue(ForgeController.baseSelected)
     ForgeController.rawPrice = 0
@@ -88,8 +109,7 @@ local function resetInfo()
     ForgeController.fusion.isConvergence = false
     ForgeController.fusion.canTransfer = false
     ForgeController.fusion.canFusion = false
-    ForgeController.fusion.chanceImprovedChecked = false
-    ForgeController.fusion.reduceTierLossChecked = false
+    resetCoreOptions()
     ForgeController.fusion.dustLabel = ForgeController.fusion.dust
     replaceTableContents(ForgeController.fusion.currentList, ForgeController.fusion.items)
     ForgeController.showResult = false
@@ -137,7 +157,10 @@ function ForgeController:show(skipRequest)
     self:updateResourceBalances()
 end
 
-function ForgeController:hide()
+function ForgeController:hide(keepItems)
+    if not keepItems then
+        clearForgeItems()
+    end
     resetInfo()
     if not self.ui then
         return
@@ -190,6 +213,22 @@ function ForgeController:updateResourceBalances()
     self.currentExaltedCores = player:getResourceBalance(ResourceTypes.FORGE_CORES)
     self.rawCurrentGold = player:getTotalMoney() or 0
     self.currentGold = comma_value(self.rawCurrentGold)
+    -- the conversion buttons depend on the balances
+    self.conversion.handleButtons()
+end
+
+-- dust spent by the current mode (convergence costs more)
+local function requiredDust(data)
+    if data.isConvergence then
+        return data.convergenceDust or data.dust or 0
+    end
+    return data.dust or 0
+end
+
+-- exalted cores the checked fusion options cost
+local function requiredFusionCores()
+    local fusion = ForgeController.fusion
+    return (fusion.chanceImprovedChecked and 1 or 0) + (fusion.reduceTierLossChecked and 1 or 0)
 end
 
 ForgeController.baseSelected = {
@@ -301,42 +340,26 @@ function ForgeController:terminate()
 end
 
 function ForgeController:getPrice(prices, itemId, currentTier, isConvergence, isTransfer)
+    -- The tables are indexed by the tier the server charges for (see Helpers.normalizeTierPriceEntries):
+    -- fusion and convergence fusion: the tier the item reaches (current + 1); transfer: the tier of the
+    -- donor item. The convergence transfer charges by the donor tier too, but the server sends that table
+    -- without the "- 1" of the others, so it also sits at current + 1.
     local price = 0
-    local tierIndex = (tonumber(currentTier) or 0) + 1
+    local tier = tonumber(currentTier) or 0
 
-    if isTransfer and isConvergence then
-        for tier, _price in pairs(prices) do
-            if isConvergence then
-                tier = tier > 1 and (tier - 1) or tier
-            end
-            if currentTier == tier then
-                price = tonumber(_price) or 0
-                break
-            end
-        end
-    elseif isConvergence then
-        for tier, _price in pairs(prices) do
-            if tierIndex == tier then
-                price = tonumber(_price) or 0
-                break
-            end
-        end
+    if isConvergence then
+        price = tonumber(prices[tier + 1]) or 0
     else
         local itemPtr = Item.create(itemId, 1)
-
         local classification = itemPtr and itemPtr.getClassification and itemPtr:getClassification() or 0
-        if classification <= 0 then return 0 end
-
-        for class, tiers in pairs(prices) do
-            if class == classification then
-                for tier, _price in pairs(tiers) do
-                    if tier == tierIndex or (isTransfer and tier == currentTier) then
-                        price = tonumber(_price) or 0
-                        break
-                    end
-                end
-            end
+        if classification <= 0 then
+            self.rawPrice = 0
+            self.formattedPrice = "???"
+            return self.formattedPrice
         end
+
+        local tiers = prices[classification] or {}
+        price = tonumber(tiers[isTransfer and tier or (tier + 1)]) or 0
     end
 
     -- Guard against negative prices from server data (e.g. uint64 overflow in pushInteger).
@@ -359,14 +382,16 @@ ForgeController.callbacks.closeResultCallback = function()
     ForgeController.showResult = false
     ForgeController.showBonus = false
 
-    ForgeController:hide()
-    if ForgeController.rawOpenForgeData then
-        onOpenForge(ForgeController.rawOpenForgeData)
+    -- the server sends the forge again with the result: reopen it with the new items
+    local openData = ForgeController.rawOpenForgeData
+    ForgeController:hide(true)
+    if openData then
+        onOpenForge(openData)
     end
 end
 
 ForgeController.callbacks.updateBonusButton = function()
-    ForgeController.result.button = "Close"
+    ForgeController.result.buttonLabel = "Close"
     ForgeController.result.bonusAction = ForgeController.callbacks.closeResultCallback
 end
 
@@ -391,10 +416,12 @@ function ForgeController:forgeAction(isTransfer)
 
     if ForgeController.rawPrice <= 0 then return end
     if ForgeController.rawCurrentGold < ForgeController.rawPrice then return end
-    if ForgeController.currentDust < data.dust then return end
+    if ForgeController.currentDust < requiredDust(data) then return end
 
     if isTransfer then
         if ForgeController.currentExaltedCores < data.necessaryExaltedCores then return end
+    elseif not data.isConvergence then
+        if ForgeController.currentExaltedCores < requiredFusionCores() then return end
     end
 
     local actionType = isTransfer and forgeActions.TRANSFER or forgeActions.FUSION
@@ -402,7 +429,8 @@ function ForgeController:forgeAction(isTransfer)
     local chanceImproved = false
     local reduceTierLoss = false
 
-    if not isTransfer then
+    -- the convergence fusion never uses exalted cores (the server does not read these bytes for it)
+    if not isTransfer and not data.isConvergence then
         chanceImproved = data.chanceImprovedChecked
         reduceTierLoss = data.reduceTierLossChecked
     end
@@ -425,6 +453,14 @@ function ForgeController:forgeAction(isTransfer)
             end
         end
     end
+
+    -- remembered for the result screen: the packet says what was done, these say with which costs
+    ForgeController.lastAction = {
+        isTransfer = isTransfer,
+        isConvergence = data.isConvergence,
+        dust = requiredDust(data),
+        price = ForgeController.rawPrice
+    }
     
     ForgeController.resultTimeout = scheduleForgeEvent('timeoutCallback', ForgeController.callbacks.timeoutCallback,
         5000)
@@ -433,87 +469,108 @@ function ForgeController:forgeAction(isTransfer)
         data.selectedTarget.id, chanceImproved, reduceTierLoss)
 end
 
+-- Result animation, as in the official client (one tick every RESULT_TICK ms):
+-- 1. the arrows fill one by one; 2. the item put in blinks; 3. the arrows empty and both items blink,
+-- the right one already with its new tier; 4. the outcome is shown and the button is enabled.
+local RESULT_TICK = 125
+local RESULT_ARROW_TICKS = 6 -- between two arrows
+local RESULT_BLINK_TICKS = 12 -- each blinking phase
+local FLASH_SHADER = "Outfit - ForgeFlash"
+local HIDDEN_SHADER = "Outfit - cyclopedia-black"
+
+local function resultArrows(filled)
+    local arrows = {}
+    for i = 1, 3 do
+        arrows[i] = { arrow = i <= filled and Helpers.filledRightArrow or Helpers.rightArrow }
+    end
+    return arrows
+end
+
+local function setResultTier(side, tier)
+    local result = ForgeController.result
+    result[side .. "ShownTier"] = tier
+    result[side .. "Clip"] = tier > 0 and Helpers.getBigTierClip(tier) or nil
+end
+
+local function finishResult()
+    local result = ForgeController.result
+    result.arrows = resultArrows(0)
+    result.leftShader = ""
+    result.rightShader = ""
+    if (result.bonus or 0) > 0 then
+        result.buttonLabel = "Next"
+    end
+
+    if result.success then
+        -- the item put in is gone: it was consumed (transfer) or became the result (fusion)
+        result.leftItemId = -1
+        setResultTier("left", 0)
+        setResultTier("right", result.rightTier or 0)
+        result.labelResult = "successful"
+        result.color = Helpers.resultGreen
+    else
+        -- failed fusion: the first item stays as it was, the second one lost its tier or was consumed
+        result.rightItemId = -1
+        setResultTier("right", 0)
+        result.labelResult = "failed"
+        result.color = Helpers.red
+    end
+    result.label = result.actionName == "transfer" and "Your transfer was" or "Your fusion attempt was"
+    result.finished = true
+end
+
 function ForgeController:resultSystemEvent()
-    ForgeController.result.buttonLabel = "Close"
-
-    if not ForgeController.ui or ForgeController.ui:isDestroyed() then
+    if not ForgeController.ui or ForgeController.ui:isDestroyed() or not ForgeController.showResult then
         return
     end
 
-    if ForgeController.result.eventCount == 1 then
-        ForgeController.result.arrows = {
-        { arrow = Helpers.filledRightArrow, },
-            { arrow = Helpers.rightArrow, },
-            { arrow = Helpers.rightArrow, }
+    local result = ForgeController.result
+    local tick = result.tick or 0
+    local fillEnd = RESULT_ARROW_TICKS * 2
+    local blinkEnd = fillEnd + RESULT_BLINK_TICKS
+    local bothEnd = blinkEnd + RESULT_BLINK_TICKS
+    -- blinks every two ticks
+    local lit = math.floor(tick / 2) % 2 == 0
 
-        }
-    elseif ForgeController.result.eventCount == 2 then
-        ForgeController.result.arrows = {
-            { arrow = Helpers.filledRightArrow, },
-            { arrow = Helpers.filledRightArrow, },
-            { arrow = Helpers.rightArrow, }
-        }
-    elseif ForgeController.result.eventCount == 3 then
-        ForgeController.result.arrows = {
-            { arrow = Helpers.filledRightArrow, },
-            { arrow = Helpers.filledRightArrow, },
-            { arrow = Helpers.filledRightArrow, }
-
-        }
-    elseif ForgeController.result.eventCount == 4 then
-        ForgeController.result.arrows = {
-            { arrow = Helpers.rightArrow, },
-            { arrow = Helpers.filledRightArrow, },
-            { arrow = Helpers.filledRightArrow, }
-        }
-    elseif ForgeController.result.eventCount == 5 then
-        ForgeController.result.arrows = {
-            { arrow = Helpers.rightArrow, },
-            { arrow = Helpers.rightArrow, },
-            { arrow = Helpers.filledRightArrow, }
-        }
-    elseif ForgeController.result.eventCount == 6 then
-        ForgeController.result.arrows = {
-            { arrow = Helpers.rightArrow, },
-            { arrow = Helpers.rightArrow, },
-            { arrow = Helpers.rightArrow, }
-        }
-        if (ForgeController.result.bonus or 0) > 0 then
-            ForgeController.result.buttonLabel = "Next"
-        end
-
-        if ForgeController.result.success then
-            ForgeController.result.rightShader = "Outfit - ForgeSuccess"
-            ForgeController.result.label = "Your transfer attempt was "
-            ForgeController.result.labelResult = "successful."
-            ForgeController.result.color = Helpers.green
-
-            ForgeController.result.rightShader = ""
-            ForgeController.result.leftItemId = -1
-            ForgeController.result.leftTier = 0
-        else
-            ForgeController.result.label = "Your transfer attempt was "
-            ForgeController.result.labelResult = "failed."
-            ForgeController.result.rightShader = "Outfit - ForgeFailed"
-            ForgeController.result.leftShader = ""
-            ForgeController.result.color = Helpers.red
-
-            -- Store the callback to maintain reference
-            ForgeController.callbacks.clearRightItem = function()
-                ForgeController.result.rightItemId = -1
-                ForgeController.result.rightTier = 0
+    if tick < fillEnd then
+        result.arrows = resultArrows(math.floor(tick / RESULT_ARROW_TICKS) + 1)
+    elseif tick < blinkEnd then
+        result.arrows = resultArrows(3)
+        result.leftShader = lit and FLASH_SHADER or ""
+    elseif tick < bothEnd then
+        if tick == blinkEnd then
+            result.arrows = resultArrows(0)
+            if result.success then
+                setResultTier("right", result.rightTier or 0)
+                result.rightRevealed = true
             end
-            scheduleForgeEvent('clearRightItem', ForgeController.callbacks.clearRightItem, 1000)
         end
+        result.leftShader = lit and FLASH_SHADER or ""
+        result.rightShader = lit and FLASH_SHADER or (result.rightRevealed and "" or HIDDEN_SHADER)
+    else
+        finishResult()
         return
     end
 
-    ForgeController.result.eventCount = (ForgeController.result.eventCount or 0) + 1
-    -- Store the callback to maintain reference
+    result.tick = tick + 1
     ForgeController.callbacks.continueAnimation = function()
         ForgeController:resultSystemEvent()
     end
-    scheduleForgeEvent('continueAnimation', ForgeController.callbacks.continueAnimation, 750)
+    scheduleForgeEvent('continueAnimation', ForgeController.callbacks.continueAnimation, RESULT_TICK)
+end
+
+-- 0x89: the server refused the action (it shows the reason in a message box) and closes the forge
+function onCloseForge()
+    ForgeController.waitingForResult = false
+    if ForgeController.resultTimeout then
+        removeEvent(ForgeController.resultTimeout)
+        ForgeController.resultTimeout = nil
+    end
+    -- a result being shown stays until the player closes it
+    if ForgeController.showResult or ForgeController.showBonus then
+        return
+    end
+    ForgeController:hide()
 end
 
 function forgeResultData(rawData)
@@ -544,77 +601,53 @@ function forgeResultData(rawData)
         end
     end
 
-    if ForgeController.result.leftTier > 0 then
-        ForgeController.result.leftClip = ItemsDatabase.getTierClip(ForgeController.result.leftTier)
-    end
-
-    if ForgeController.result.rightTier > 0 then
-        ForgeController.result.rightClip = ItemsDatabase.getTierClip(ForgeController.result.rightTier)
-    end
-
-    ForgeController.result.arrows = {
-        { arrow = Helpers.filledRightArrow, },
-        { arrow = Helpers.rightArrow, },
-        { arrow = Helpers.rightArrow, }
-    }
     ForgeController.result.buttonLabel = "Close"
     ForgeController.result.bonusLabel = "-"
 
 
     ForgeController.result.label = ""
-    if ForgeController.fusion.selected and ForgeController.fusion.selected.id ~= -1 then
-        if ForgeController.fusion.isConvergence then
-            ForgeController.result.title = "Convergence Fusion Result"
-        else
-            ForgeController.result.title = "Fusion Result"
-        end
-    end
-    if ForgeController.transfer.selected and ForgeController.transfer.selected.id ~= -1 then
-        if ForgeController.transfer.isConvergence then
-            ForgeController.result.title = "Convergence Transfer Result"
-        else
-            ForgeController.result.title = "Transfer Result"
-        end
-    end
-    if ForgeController.result.bonus == 0 then
+
+    -- the packet says what was done (0 fusion, 1 transfer) and whether it was a convergence
+    local isTransfer = tonumber(ForgeController.result.actionType) == forgeActions.TRANSFER
+    local isConvergence = ForgeController.result.convergence == true
+    ForgeController.result.actionName = isTransfer and "transfer" or "fusion"
+    ForgeController.result.title = string.format("%s%s Result", isConvergence and "Convergence " or "",
+        isTransfer and "Tier Transfer" or "Fusion")
+
+    local lastAction = ForgeController.lastAction or {}
+    local bonus = tonumber(ForgeController.result.bonus) or 0
+    local bonusItem, bonusTier, bonusLabel = Helpers.describeFusionBonus(ForgeController.result, bonus, lastAction)
+
+    if not bonusItem then
+        ForgeController.result.bonus = 0
         ForgeController.result.bonusAction = ForgeController.callbacks.closeResultCallback
     else
         ForgeController.result.buttonLabel = "Next"
-
-        local isConvergence = ForgeController.transfer.selected == -1 and ForgeController.fusion.isConvergence
-        if ForgeController.result.bonus == 1 then
-            ForgeController.result.bonusItem = 37160
-            local dust = isConvergence and ForgeController.fusion.convergenceDust or ForgeController.transfer.dust
-            ForgeController.result.bonusLabel = string.format("Near! The used %s where not consumed.", dust)
-        elseif ForgeController.result.bonus == 2 then
-            if ForgeController.fusion.chanceImprovedChecked or ForgeController.fusion.reduceTierLossChecked then
-                ForgeController.result.bonusItem = 37110
-                ForgeController.result.bonusLabel = string.format("Fantastic! The used %s where not consumed.",
-                    ForgeController.result.coreCount)
-            end
-        elseif ForgeController.result.bonus == 3 then
-            ForgeController.result.bonusItem = 3031
-            ForgeController.result.bonusLabel = string.format("Awesome! The used %s where not consumed.",
-                comma_value(ForgeController.rawPrice))
-        elseif ForgeController.result.bonus == 4 then
-            ForgeController.result.bonusItem = ForgeController.result.leftItemId
-            if ForgeController.result.rightTier >= 2 then
-                ForgeController.result.bonusTier = ForgeController.result.rightTier - 1
-                ForgeController.result.bonusItemClip = ItemsDatabase.getTierClip(ForgeController.result.bonusTier)
-            end
-            ForgeController.result.bonusLabel = "What luck! Your item only lost one tier instead of being\nconsumed."
+        ForgeController.result.bonusItem = bonusItem
+        ForgeController.result.bonusTier = bonusTier
+        if bonusTier > 0 then
+            ForgeController.result.bonusItemClip = Helpers.getBigTierClip(bonusTier)
         end
-
+        ForgeController.result.bonusLabel = bonusLabel
+        ForgeController.result.bonusLines = Helpers.wrapLines(bonusLabel, 52)
         ForgeController.result.bonusAction = ForgeController.callbacks.showBonusCallback
     end
 
-    ForgeController.result.leftShader = "Outfit - ForgeDonor"
-    ForgeController.result.rightShader = "Outfit - cyclopedia-black"
-    ForgeController.result.eventCount = 1
+    -- start: the item put in with its tier; on the right the receiver of a transfer as it is (tier 0),
+    -- or the fusion result still in shadow
+    local result = ForgeController.result
+    result.finished = false
+    result.tick = 0
+    result.leftShader = ""
+    result.rightRevealed = isTransfer
+    result.rightShader = isTransfer and "" or HIDDEN_SHADER
+    setResultTier("left", tonumber(result.leftTier) or 0)
+    setResultTier("right", 0)
+    result.arrows = resultArrows(0)
     ForgeController.callbacks.startResultAnimation = function()
         ForgeController:resultSystemEvent()
     end
-    scheduleForgeEvent('startResultAnimation', ForgeController.callbacks.startResultAnimation, 750)
+    scheduleForgeEvent('startResultAnimation', ForgeController.callbacks.startResultAnimation, RESULT_TICK)
 end
 
 local buttonClip = { x = 0, y = 0, width = 43, height = 20 }
@@ -632,6 +665,8 @@ ForgeController.fusion = {
     reduceTierLossChecked = false,
     reduceTierLossBase = 100,
     chanceImprovedLabel = "50%",
+    improveButtonLabel = "Improve to 65%",
+    reduceButtonLabel = "Reduce to 50%",
     chanceImprovedButtonClip = buttonClip,
     chanceImprovedChecked = false,
     chanceImproved = 15,
@@ -728,6 +763,7 @@ local function handleFusionItems(data)
         item.key = ("%d_%d"):format(item.id, item.tier)
         if item.tier > 0 then
             item.clip = ItemsDatabase.getTierClip(item.tier)
+            item.bigClip = Helpers.getBigTierClip(item.tier)
         end
 
         local _, imagePath, rarityClipObject = ItemsDatabase.getClipAndImagePath(item.id)
@@ -759,6 +795,8 @@ function ForgeController:handleSelect(data, item, isTransfer)
 
     if isTransfer then
         data.selected = item
+        data.exaltedCoresLabel = "???"
+        data.necessaryExaltedCores = 0
         local targetTier = isConvergence and item.tier or (item.tier - 1)
         for _, values in pairs(data.grades) do
             if values.tier == targetTier then
@@ -781,6 +819,7 @@ function ForgeController:handleSelect(data, item, isTransfer)
         data.selected = cloneValue(item)
         data.selected.targetTier = data.selected.tier + 1
         data.selected.targetClip = ItemsDatabase.getTierClip(data.selected.targetTier)
+        data.selected.targetBigClip = Helpers.getBigTierClip(data.selected.targetTier)
         local _, imagePath, rarityClipObject = ItemsDatabase.getClipAndImagePath(data.selected.id)
         if imagePath then
             data.selected.imagePath = imagePath
@@ -802,11 +841,14 @@ function ForgeController:handleSelect(data, item, isTransfer)
     local prices = isConvergence and data.convergencePrices or data.prices
     ForgeController:getPrice(prices, item.id, data.selected.tier, isConvergence, isTransfer)
 
-    if ForgeController.rawPrice > 0 and ForgeController.rawCurrentGold >= ForgeController.rawPrice then
-        if ForgeController.currentDust >= ForgeController.fusion.dust then
-            if isConvergence then return end
-            ForgeController.fusion.canFusion = true
-        end
+    -- a regular fusion has its partner already (the same item); transfers and convergence fusions wait
+    -- for the second item to be chosen
+    if isTransfer or isConvergence then
+        return
+    end
+    if ForgeController.rawPrice > 0 and ForgeController.rawCurrentGold >= ForgeController.rawPrice and
+        ForgeController.currentDust >= requiredDust(data) then
+        data.canFusion = true
     end
 end
 
@@ -845,7 +887,7 @@ function ForgeController:handleSelectTarget(item, isTransfer)
         data.selectedTarget.rarityClipObject = rarityClipObject
     end
 
-    if ForgeController.currentDust < data.dust then return end
+    if ForgeController.currentDust < requiredDust(data) then return end
 
     if ForgeController.rawPrice > 0 and ForgeController.rawCurrentGold >= ForgeController.rawPrice then
         if isTransfer then
@@ -854,9 +896,10 @@ function ForgeController:handleSelectTarget(item, isTransfer)
             end
             data.canTransfer = true
         else
-            -- For convergence fusion, we need at least 2 items of the same type
+            -- convergence fusion: two items of the same slot and tier; picking the selected item itself
+            -- needs a second copy of it
             if data.isConvergence then
-                if item.count >= 2 then
+                if item.key ~= data.selected.key or (tonumber(item.count) or 0) >= 2 then
                     data.canFusion = true
                 end
             else
@@ -878,6 +921,8 @@ function ForgeController:toggleConvergence(isTransfer)
 
     if isTransfer then
         data.canTransfer = false
+        data.exaltedCoresLabel = "???"
+        data.necessaryExaltedCores = 0
         if not data.isConvergence then
             data.title = "Transfer Requirements"
             data.dustLabel = data.dust
@@ -914,6 +959,7 @@ local function handleTransferItems(data)
                 item.slot = slot
                 if item.tier > 0 then
                     item.clip = ItemsDatabase.getTierClip(item.tier)
+                    item.bigClip = Helpers.getBigTierClip(item.tier)
                 end
                 local _, imagePath, rarityClipObject = ItemsDatabase.getClipAndImagePath(item.id)
                 if imagePath then
@@ -945,6 +991,7 @@ local function handleParseConvergenceFusionItems(data)
             item.slot = slot
             if item.tier > 0 then
                 item.clip = ItemsDatabase.getTierClip(item.tier)
+                item.bigClip = Helpers.getBigTierClip(item.tier)
             end
 
             local _, imagePath, rarityClipObject = ItemsDatabase.getClipAndImagePath(item.id)
@@ -961,16 +1008,21 @@ local function handleParseConvergenceFusionItems(data)
 end
 
 function onOpenForge(data)
+    if type(data) ~= 'table' then
+        return
+    end
     ForgeController.rawOpenForgeData = data
-    
+
     -- Don't update if we're showing the result animation or waiting for result
     if ForgeController.showResult or ForgeController.showBonus or ForgeController.waitingForResult then
         return
     end
-    
-    ForgeController.fusion.chanceImprovedChecked = false
-    ForgeController.fusion.reduceTierLossChecked = false
+
+    resetCoreOptions()
     ForgeController.conversion.dustMax = data.dustLevel or ForgeController.conversion.dustMax or 100
+    ForgeController.conversion.dustMaxIncreaseCost = ForgeController.conversion.dustMax -
+        (ForgeController.conversion.dustPercentUpgrade or 75)
+    ForgeController.conversion.handleButtons()
 
     -- FUSION ITEMS
     local items = cloneValue(data.fusionItems or {})
@@ -1015,13 +1067,26 @@ function forgeData(data)
     end
 
     ForgeController.fusion.grades = data.fusionGrades or {}
-    ForgeController.fusion.convergenceDust = data.convergenceFusionDust or 130
+    ForgeController.fusion.convergenceDust = data.convergenceDustFusion or 130
     ForgeController.fusion.dust = data.normalDustFusion or 100
     ForgeController.fusion.reduceTierLoss = data.fusionReduceTierLoss or 50
     ForgeController.fusion.chanceImproved = data.fusionChanceImproved or 15
     ForgeController.fusion.chanceBase = data.fusionChanceBase or 50
     ForgeController.fusion.hasConvergence = data.hasConvergence or false
-    ForgeController.fusion.dustLabel = ForgeController.fusion.dust
+    ForgeController.fusion.dustLabel = requiredDust(ForgeController.fusion)
+    -- the button texts follow the rates of the server
+    ForgeController.fusion.improveButtonLabel = string.format("Improve to %d%%",
+        ForgeController.fusion.chanceBase + ForgeController.fusion.chanceImproved)
+    ForgeController.fusion.reduceButtonLabel = string.format("Reduce to %d%%", ForgeController.fusion.reduceTierLoss)
+    if not ForgeController.fusion.chanceImprovedChecked then
+        ForgeController.fusion.chanceImprovedLabel = tostring(ForgeController.fusion.chanceBase) .. "%"
+    else
+        ForgeController.fusion.chanceImprovedLabel = tostring(ForgeController.fusion.chanceBase +
+            ForgeController.fusion.chanceImproved) .. "%"
+    end
+    if ForgeController.fusion.reduceTierLossChecked then
+        ForgeController.fusion.reduceTierLossLabel = tostring(ForgeController.fusion.reduceTierLoss) .. "%"
+    end
     -- FUSION
 
     -- TRANSFER
@@ -1033,26 +1098,37 @@ function forgeData(data)
     ForgeController.transfer.convergenceDust = data.convergenceDustTransfer or 160
     ForgeController.transfer.dust = data.normalDustTransfer or 100
     ForgeController.transfer.hasConvergence = data.hasConvergence or false
-    ForgeController.transfer.dustLabel = ForgeController.transfer.dust
+    ForgeController.transfer.dustLabel = requiredDust(ForgeController.transfer)
     ForgeController.transfer.grades = data.fusionGrades or {}
     -- TRANSFER
 
     -- CONVERSION
-    ForgeController.conversion.necessaryDustToSliver = 60
-    ForgeController.conversion.dustToSilver = data.dustToSilver or 3
-    ForgeController.conversion.dustToSilverLabel = string.format("Generate %d", ForgeController.conversion.dustToSilver)
-    ForgeController.conversion.sliverToCore = data.sliverToCore or 50
+    -- dustPercent: dust per sliver; dustToSliver: slivers per conversion; dustPercentUpgrade: subtracted from
+    -- the current limit to get the price of the next one
+    local dustPerSliver = tonumber(data.dustPercent) or 0
+    local sliversPerConversion = tonumber(data.dustToSliver) or 0
+    if sliversPerConversion <= 0 then
+        sliversPerConversion = 3
+    end
+    if dustPerSliver <= 0 then
+        dustPerSliver = 20
+    end
+    ForgeController.conversion.dustToSliver = sliversPerConversion
+    ForgeController.conversion.necessaryDustToSliver = dustPerSliver * sliversPerConversion
+    ForgeController.conversion.dustToSilverLabel = string.format("Generate %d", sliversPerConversion)
+    ForgeController.conversion.sliverToCore = (tonumber(data.sliverToCore) or 0) > 0 and data.sliverToCore or 50
     ForgeController.conversion.sliverToCoreLabel = "Generate 1"
-    ForgeController.conversion.dustCap = data.maxDustCap or 225
-    local dustMax = data.maxDustLevel or 100
+    ForgeController.conversion.dustCap = (tonumber(data.maxDustCap) or 0) > 0 and data.maxDustCap or 325
+    ForgeController.conversion.dustPercentUpgrade = (tonumber(data.dustPercentUpgrade) or 0) > 0 and
+        data.dustPercentUpgrade or 75
+    local dustMax = (tonumber(data.maxDustLevel) or 0) > 0 and data.maxDustLevel or 100
     ForgeController.conversion.dustMax = dustMax
-    ForgeController.conversion.dustMaxIncreaseCost = dustMax - 75
-    ForgeController.conversion:handleButtons()
+    ForgeController.conversion.dustMaxIncreaseCost = dustMax - ForgeController.conversion.dustPercentUpgrade
+    ForgeController.conversion.handleButtons()
     -- CONVERSION
 end
 
 function ForgeController:getColor(currentType)
-    ForgeController.conversion:handleButtons()
     local red = Helpers.red
     local base = Helpers.grey
     local green = Helpers.green
@@ -1165,12 +1241,13 @@ end
 -- CONVERSION MENU
 ForgeController.conversion = {
     fusionPrices = {},
-    dustCap = 225,
+    dustCap = 325,
     dustMax = 100,
     necessaryDustToSliver = 60,
     dustToSliver = 3,
     sliverToCore = 50,
-    dustMaxIncreaseCost = 100,
+    dustMaxIncreaseCost = 25,
+    dustPercentUpgrade = 75,
     dustToSilverLabel = "Generate 3",
     sliverToCoreLabel = "Generate 1",
     dustMaxLabel = "Raise limit from\n100 to 101",
@@ -1215,7 +1292,7 @@ function ForgeController.conversion.toggle(conversionType)
 
     if conversionType == ForgeController.conversion.types.DUST2SLIVER then
         local dustBalance = player:getResourceBalance(ResourceTypes.FORGE_DUST) or 0
-        if dustBalance <= ForgeController.conversion.necessaryDustToSliver then
+        if dustBalance < ForgeController.conversion.necessaryDustToSliver then
             return
         end
         g_game.forgeRequest(conversionType)
@@ -1224,7 +1301,7 @@ function ForgeController.conversion.toggle(conversionType)
 
     if conversionType == ForgeController.conversion.types.SLIVER2CORE then
         local sliverBalance = player:getResourceBalance(ResourceTypes.FORGE_SLIVER) or 0
-        if sliverBalance <= ForgeController.conversion.sliverToCore then
+        if sliverBalance < ForgeController.conversion.sliverToCore then
             return
         end
         g_game.forgeRequest(conversionType)
@@ -1289,12 +1366,13 @@ local historyActionLabels = {
     [4] = 'Conversion'
 }
 
+-- The server counts the pages from 0 (the page it sends back and the one it is asked for) and sends the
+-- number of pages as the last page. Here the pages are counted from 1, as shown.
 function onBrowseForgeHistory(page, lastPage, currentCount, historyList)
-    page = math.max(tonumber(page) or 0, 1)
-    lastPage = math.max(tonumber(lastPage) or page, 1)
+    lastPage = math.max(tonumber(lastPage) or 1, 1)
+    page = math.min(math.max((tonumber(page) or 0) + 1, 1), lastPage)
     currentCount = tonumber(currentCount) or 0
-    lastPage = lastPage > 1 and lastPage - 1 or lastPage
-
+    historyList = type(historyList) == 'table' and historyList or {}
 
     ForgeController.history.currentPage = page
     ForgeController.history.lastPage = lastPage
@@ -1309,31 +1387,33 @@ function onBrowseForgeHistory(page, lastPage, currentCount, historyList)
         entry.actionType = historyActionLabels[actionTypeNum] or 'Unknown'
         entry.description = entry.description or ''
         if entry.actionType == historyActionLabels[0] or entry.actionType == historyActionLabels[1] then
-            local firstSpaceIndex = string.find(entry.description, " ")
-            if firstSpaceIndex then
-                entry.description = string.sub(entry.description, 1, firstSpaceIndex - 1)
-            end
+            -- the fusion and transfer details come as HTML; the first line is the outcome
+            -- ("Successful", "Unsuccessful (convergence)")
+            local outcome = entry.description:match('^(.-)%s*<br>') or entry.description
+            entry.description = outcome:gsub('<[^>]*>', ''):gsub('^%s+', ''):gsub('%s+$', '')
         end
     end
-    ForgeController.history.list = historyList or {}
+    ForgeController.history.list = historyList
 end
 
 function ForgeController.history.onHistoryPreviousPage()
-    local currentPage = ForgeController.history.currentPage or 0
+    local currentPage = ForgeController.history.currentPage or 1
     if currentPage <= 1 then
         return
     end
 
-    g_game.sendForgeBrowseHistoryRequest(currentPage - 1)
+    -- the page before the current one, counted from 0
+    g_game.sendForgeBrowseHistoryRequest(currentPage - 2)
 end
 
 function ForgeController.history.onHistoryNextPage()
-    local currentPage = ForgeController.history.currentPage or 0
+    local currentPage = ForgeController.history.currentPage or 1
     local lastPage = ForgeController.history.lastPage or currentPage
 
     if currentPage >= lastPage then
         return
     end
 
-    g_game.sendForgeBrowseHistoryRequest(currentPage + 1)
+    -- the page after the current one, counted from 0
+    g_game.sendForgeBrowseHistoryRequest(currentPage)
 end
