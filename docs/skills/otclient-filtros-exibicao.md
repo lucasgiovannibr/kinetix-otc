@@ -46,6 +46,16 @@ Houses da Cyclopedia, a Store (menu, busca, ordenação, Home) e estados de bot�
 
 - Cor do custo depende do saldo: prefixo `\1` = vermelho, `\2` = cinza. Os dois são marcados para
   que o texto ligado sempre mude e a cor seja reavaliada.
+- Botões e listas seguem as regras do servidor (Canary `Player::forgeFuseItems`/`forgeTransferItemTier`):
+  a poeira exigida é a do modo (`requiredDust`: 100 ou 130 na fusão, 100 ou 160 na transferência);
+  fusão normal confere os núcleos das opções marcadas; fusão por convergência só oferece parceiro do
+  mesmo espaço (`item.slot`) e tier, e o próprio item só com 2 unidades; conversão aceita o saldo exato.
+- Preço: tabela indexada pelo tier cobrado (`tier + 1` na fusão e nas convergências, tier do doador na
+  transferência normal), busca direta, sem depender da ordem do `pairs`.
+- Histórico: o servidor conta as páginas a partir de 0 e manda o total como última página; a tela mostra
+  a partir de 1 e pede `página - 2` (anterior) ou `página` (seguinte).
+- Fechar pelo botão ou Esc limpa as listas de itens (o servidor só as manda quando a forja é usada);
+  o botão da barra abre só com Conversion e History úteis. O pacote 0x89 fecha a janela.
 
 ### Janelas da Store
 
