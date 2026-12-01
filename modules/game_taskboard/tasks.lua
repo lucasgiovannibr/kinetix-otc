@@ -1,3 +1,7 @@
+-- Elite option and Elite Bounty Points are not in the 15.25 protocol: the Canary fork
+-- sends them in an extended opcode, before each board
+local ELITE_OPCODE = 227
+
 TaskBoardController = Controller:new()
 -- LuaFormatter off
 -- tabs
@@ -16,8 +20,6 @@ TaskBoardController.talismans             = {}
 TaskBoardController.bountyDifficulty      = 1
 TaskBoardController.rerollPoints          = 0
 TaskBoardController.claimDailyAvailable   = false
-TaskBoardController.claimDailyWarning     = false
-TaskBoardController.claimDailyServerAvailable = false
 
 -- Weekly tab
 TaskBoardController.weeklyMonsters        = {}
@@ -40,7 +42,6 @@ TaskBoardController.searchText            = ""
 TaskBoardController.selectedRaceId        = 0
 
 -- Elite Bounty Tasks: not sent by the 15.25 protocol
-TaskBoardController.eliteActive           = false
 
 -- LuaFormatter on
 function TaskBoardController:resetSessionState()
@@ -51,8 +52,11 @@ function TaskBoardController:resetSessionState()
     self.bountyDifficulty = 1
     self.rerollPoints = 0
     self.claimDailyAvailable = false
-    self.claimDailyWarning = false
-    self.claimDailyServerAvailable = false
+    self.eliteData = nil
+    self.bountyRewardPending = false
+    self.weeklyTaskFinished = false
+    self.weeklyFinishedCount = nil
+    self:updateButtonHighlight()
 
     self.weeklyMonsters = {}
     self.weeklyItems = {}
@@ -62,7 +66,6 @@ function TaskBoardController:resetSessionState()
 
     self.shopItems = {}
 
-    self.eliteActive = false
     self:resetPreferredData()
 
     self:resetSoulsealState(true)
@@ -75,6 +78,9 @@ end
 --  Lifecycle
 
 function TaskBoardController:onInit()
+    ProtocolGame.registerExtendedOpcode(ELITE_OPCODE, function(_, _, buffer)
+        self:onEliteData(buffer)
+    end)
     g_ui.importStyle('template/taskboard')
     g_ui.importStyle('template/soulseals')
     Tracker.Prey.connect()
@@ -89,6 +95,55 @@ function TaskBoardController:onInit()
             end
         end
     } })
+end
+
+local function parseEliteState(buffer)
+    local fields = {}
+    for field in (buffer .. '|'):gmatch('([^|]*)|') do
+        fields[#fields + 1] = field
+    end
+    if fields[1] ~= 'state' or #fields < 13 then
+        return nil
+    end
+    local function number(index)
+        return tonumber(fields[index]) or 0
+    end
+    local data = {
+        points = number(2),
+        enabled = number(3) == 1,
+        rerollLimit = number(4),
+        offers = {
+            promotion = { bought = number(5), limit = number(6), price = number(7), soldOut = number(8) == 1 },
+            talisman = { price = number(9), soldOut = number(10) == 1 },
+            rerollLimit = { price = number(11), soldOut = number(12) == 1 }
+        },
+        tasks = {}
+    }
+    for elite, points, dust in fields[13]:gmatch('(%d+):(%d+):(%d+)') do
+        data.tasks[#data.tasks + 1] = { elite = elite == '1', points = tonumber(points), dust = tonumber(dust) }
+    end
+    return data
+end
+
+function TaskBoardController:onEliteData(buffer)
+    local data = parseEliteState(buffer)
+    if not data then
+        return
+    end
+    self.eliteData = data
+    if not self.ui then
+        return
+    end
+    self:renderBalances()
+    self:renderBounty()
+    self:updateShopOffers()
+end
+
+function TaskBoardController:sendEliteRequest(request)
+    local protocol = g_game.getProtocolGame()
+    if protocol then
+        protocol:sendExtendedOpcode(ELITE_OPCODE, request)
+    end
 end
 
 function TaskBoardController:onGameStart()
@@ -108,10 +163,11 @@ function TaskBoardController:onGameStart()
         onBountyTaskData         = function(...) self:onBountyServerData(...) end,
         onBountyPreferredData    = function(...) self:onPreferredServerData(...) end,
         onSoulsealsData          = function(...) self:onSoulsealsData(...) end,
+        updateInventoryItems     = function() self:onInventoryItemsChange() end,
     })
 -- LuaFormatter on
     if not TaskBoardButton then
-        TaskBoardButton = modules.game_mainpanel.addToggleButton("taskHuntButton", tr("Task Hunt"),
+        TaskBoardButton = modules.game_mainpanel.addToggleButton("taskHuntButton", tr("Open Task Board"),
             "/images/options/button_taskboard", function()
                 self:toggle()
             end, false, 1006)
@@ -119,6 +175,15 @@ function TaskBoardController:onGameStart()
 
     self:initTracker()
     self:syncResourceBalances()
+    self:updateButtonHighlight()
+    -- the server only sends the boards on request or on a kill: ask once, so the button
+    -- shows what was left pending before this login
+    self:scheduleEvent(function()
+        if g_game.isOnline() then
+            g_game.bountyTaskAction(BOUNTY_ACTION_REQUEST, 0)
+            g_game.weeklyTaskAction(WEEKLY_ACTION_REFRESH_DATA, 0)
+        end
+    end, 1000, 'requestTaskBoardState')
 end
 
 function TaskBoardController:onGameEnd()
@@ -130,6 +195,7 @@ function TaskBoardController:onGameEnd()
 end
 
 function TaskBoardController:onTerminate()
+    ProtocolGame.unregisterExtendedOpcode(ELITE_OPCODE)
     Keybind.delete("Windows", "Show/hide Task Board")
     if TaskBoardButton then
         TaskBoardButton:destroy()
@@ -143,6 +209,33 @@ end
 
 --  Window management
 
+-- Every currency icon names its currency on hover (proper names, the same in all languages)
+local CURRENCY_NAMES = {
+    ['icon-currency-bountypoints'] = 'Bounty Points',
+    ['task-tokens'] = 'Hunting Task Points',
+    ['icon-currency-soulseals'] = 'Soulseals',
+    ['icon-currency-elite-bountypoints'] = 'Elite Bounty Points',
+    ['icon-currency-taskreroll'] = 'Bounty Reroll Token'
+}
+
+-- Looks through a window for currency icons; call it again after creating new widgets
+function addCurrencyTooltips(widget)
+    -- renders also run with the window closed
+    if not widget then
+        return
+    end
+    local source = widget:getImageSource() or ''
+    local name = CURRENCY_NAMES[(source:match('([^/]+)$') or ''):gsub('%.png$', '')]
+    if name then
+        -- a phantom widget is never hovered
+        widget:setPhantom(false)
+        widget:setTooltip(name)
+    end
+    for _, child in ipairs(widget:getChildren()) do
+        addCurrencyTooltips(child)
+    end
+end
+
 function TaskBoardController:createWindow()
     local window = g_ui.createWidget('TaskBoardWindow', g_ui.getRootWidget())
     window.tabBounty.icon:setImageSource('/game_taskboard/assets/images/icon-bountytasks')
@@ -155,8 +248,6 @@ function TaskBoardController:createWindow()
     window.soulseals.icon:setImageSource('/game_taskboard/assets/images/icon-currency-soulseals')
     window.elitePoints.icon:setSize({ width = 12, height = 12 })
     window.elitePoints.icon:setImageSource('/game_taskboard/assets/images/icon-currency-elite-bountypoints')
-    -- Elite Bounty Points are not part of the 15.25 protocol
-    window.elitePoints.value:setText('0')
 
     -- The module is sandboxed: callbacks written in the .otui cannot see it
     window.tabBounty.onClick = function()
@@ -179,6 +270,7 @@ function TaskBoardController:createWindow()
     self:setupBountyPanel()
     self:setupWeeklyPanel()
     self:setupPreferred()
+    addCurrencyTooltips(window)
     return window
 end
 
@@ -197,7 +289,26 @@ function TaskBoardController:getPanel(name)
     return self.ui and self.ui.content[name]
 end
 
+-- Golden frame and passing light of the official client on the main panel button (both
+-- come with MainToggleButton): a bounty reward is waiting, or a weekly task was finished
+-- since the board was last opened
+function TaskBoardController:updateButtonHighlight()
+    if not TaskBoardButton then
+        return
+    end
+    local pending = (self.bountyRewardPending or self.weeklyTaskFinished) == true
+    for _, id in ipairs({ 'brightButton', 'highlight' }) do
+        local effect = TaskBoardButton:getChildById(id)
+        if effect then
+            effect:setVisible(pending)
+        end
+    end
+end
+
 function TaskBoardController:show()
+    self.weeklyTaskFinished = false
+    self:updateButtonHighlight()
+    self:closeConfirmation()
     if not self.ui then
         self:createWindow()
     end
@@ -243,9 +354,20 @@ function TaskBoardController:closeConfirmation()
         self.confirmBox:destroy()
         self.confirmBox = nil
     end
+    -- bring back the window a confirmation took off the screen
+    if self.confirmHidWindow then
+        self.confirmHidWindow = false
+        if self.ui then
+            self.ui:show()
+            self.ui:raise()
+            self.ui:focus()
+        end
+    end
 end
 
-function TaskBoardController:confirm(title, message, onYes, noText)
+-- The affirmative button sits on the left, as in the official client
+-- hideWindow: the official client shows some questions alone, without the board behind them
+function TaskBoardController:confirm(title, message, onYes, yesText, noText, hideWindow)
     self:closeConfirmation()
     local function yes()
         self:closeConfirmation()
@@ -255,9 +377,16 @@ function TaskBoardController:confirm(title, message, onYes, noText)
         self:closeConfirmation()
     end
     self.confirmBox = displayGeneralBox(title, message, {
-        { text = tr('Yes'), callback = yes },
-        { text = noText or tr('Cancel'), callback = no }
+        -- the message box places the first button at the right
+        { text = noText or tr('Cancel'), callback = no },
+        { text = yesText or tr('Yes'), callback = yes }
     }, yes, no)
+    if hideWindow and self.ui then
+        self.confirmHidWindow = true
+        self.ui:hide()
+        self.confirmBox:raise()
+        self.confirmBox:focus()
+    end
 end
 
 --  Tab switching
@@ -318,6 +447,7 @@ function TaskBoardController:renderBalances()
     self.ui.taskPoints.value:setText(self.taskShopPoints)
     self.ui.soulseals.value:setText(self.soulpitPoints)
     self.ui.bountyPoints.value:setText(self.bountyPoints)
+    self.ui.elitePoints.value:setText(comma_value(self.eliteData and self.eliteData.points or 0))
 end
 
 function TaskBoardController:syncResourceBalances()

@@ -8,7 +8,7 @@ local IMAGES = '/game_taskboard/assets/images/'
 -- The bitmap fonts are Latin-1/cp1252: byte 149 is the bullet
 local BULLET = string.char(149)
 
-local HELP_SETUP = 'Select one of three Bounty tasks to complete and earn a reward.\n\nTasks are grouped by difficulty:\n\n   Beginner tasks include easy creatures.\n   Adept tasks include easy and medium creatures.\n   Expert tasks include medium and hard creatures.\n   Master tasks include hard and challenging creatures.\n\nYou can change the difficulty at any time, but it only takes effect\nwhen selecting your next task.\n\nUse the Preferred List to customise which tasks can appear when\nyou roll.\n\nTasks can be re-rolled using Reroll Tokens. One token can be\nclaimed for free each day. You can store up to 10 Reroll Tokens at\na time.\n\nThere is a chance for Silver and Gold tasks to appear, which grant\ngreater rewards.'
+local HELP_SETUP = 'Select one of three Bounty tasks to complete and earn a reward.\n\nTasks are grouped by difficulty:\n\n   Beginner tasks include easy creatures.\n   Adept tasks include easy and medium creatures.\n   Expert tasks include medium and hard creatures.\n   Master tasks include hard and challenging creatures.\n\nWhen Elite is enabled, all new tasks roll as Elite tasks, where\nmonsters deal 75%% more damage and take 25%% less. In return,\nrewards include 100%% more XP and additional dust based on\ndifficulty. Dust is only awarded to Premium accounts.\n\nYou can change the difficulty and Elite setting at any time, but\nchanges only apply to your next task.\n\nUse the Preferred List to customise which tasks can appear when\nyou roll.\n\nTasks can be re-rolled using Reroll Tokens. One token can be\nclaimed for free each day. You can\nstore up to 10 Reroll Tokens at a time. After purchasing the limit\nincrease in the Hunting Task Shop, you can store up to 20 Reroll\nTokens.\n\nThere is a chance for Silver and Gold tasks to appear, which grant\ngreater rewards. Whenever you don\'t choose a monster, its chance\nfor these improved tasks increases and even a chance for Platinum\ntasks is added.'
 
 local HELP_TALISMAN = 'Upgrades to your Bounty Talisman are permanent and bound to\nyour character.\n\nEquip your Bounty Talisman to activate its effects, but they only\napply when battling creatures from your active Bounty Task.\n\nYou can buy a Bounty Talisman from any Jeweller for 5,000 gold.'
 
@@ -28,10 +28,14 @@ function TaskBoardController:setupBountyPanel()
     setup.rerollCount.icon:setSize({ width = 12, height = 12 })
     setup.rerollCount.icon:setImageSource(IMAGES .. 'icon-currency-taskreroll')
 
-    -- The 15.25 protocol has no Elite option: only the server state can mark the box
+    -- the box only changes when the server confirms it
     setup.elite.onCheckChange = function(widget, checked)
-        if checked ~= self.eliteActive then
-            widget:setChecked(self.eliteActive)
+        local enabled = self.eliteData ~= nil and self.eliteData.enabled
+        if checked ~= enabled then
+            widget:setChecked(enabled)
+            if self.eliteData then
+                self:sendEliteRequest(checked and 'toggle|1' or 'toggle|0')
+            end
         end
     end
 
@@ -50,6 +54,12 @@ function TaskBoardController:setupBountyPanel()
     end
     setup.claim.onClick = function()
         self:claimDaily()
+    end
+    -- the icon on the button names the token, so it passes its click on to the button
+    setup.claimIcon.onClick = function()
+        if setup.claim:isEnabled() then
+            signalcall(setup.claim.onClick, setup.claim)
+        end
     end
 
     -- The icon follows the word "Claim", whatever its length in the chosen language
@@ -81,15 +91,18 @@ local function drawTaskCard(self, card, task)
     card.points:setText(task.points)
     card.reroll:setText(task.reroll)
 
-    local elite = self.eliteActive
+    local info = self.eliteData and self.eliteData.tasks[task.taskIndex + 1]
+    local elite = info ~= nil and info.elite
     card.eliteMark:setVisible(elite)
     if elite then
-        card.elitePoints:setText(', ' .. task.elitePoints)
-        card.dust:setText(tr('and %d', task.dust))
+        card.elitePoints:setText(', ' .. info.points)
+        card.dust:setText(tr('and %d', info.dust))
     end
-    for _, id in ipairs({ 'elitePoints', 'elitePointsIcon', 'dust', 'dustIcon' }) do
-        card[id]:setVisible(elite)
-    end
+    card.elitePoints:setVisible(elite)
+    card.elitePointsIcon:setVisible(elite)
+    -- Dust is only for premium accounts
+    card.dust:setVisible(elite and info.dust > 0)
+    card.dustIcon:setVisible(elite and info.dust > 0)
 
     local button = card.action
     if task.isCompleted then
@@ -168,6 +181,8 @@ function TaskBoardController:renderTalismans()
             entry.current:setText(data.current)
             entry.upgrade:setText(data.buttonText)
             entry.upgrade:setEnabled(not data.isMaxed and balance >= data.cost)
+            entry.upgrade:setTooltip(not data.isMaxed and balance < data.cost and
+                tr('You do not have enough Bounty Points.') or '')
             entry.upgrade.onClick = function()
                 self:upgradeTalisman(data.statType)
             end
@@ -191,18 +206,24 @@ function TaskBoardController:renderRerollControls()
         end
     end
 
-    setup.elite:setChecked(self.eliteActive)
-    setup.eliteIcon:setOpacity(self.eliteActive and 1 or 0.4)
-    if self.eliteActive then
-        setup.elite:setTooltip('')
-    end
+    local eliteEnabled = self.eliteData ~= nil and self.eliteData.enabled
+    setup.elite:setChecked(eliteEnabled)
+    setup.eliteIcon:setOpacity(eliteEnabled and 1 or 0.4)
+    setup.elite:setEnabled(self.eliteData ~= nil)
+    setup.elite:setTooltip(self.eliteData and '' or tr('Elite Bounty Tasks are not available on this server yet.'))
     setup.rerollCount.value:setText(self.rerollPoints)
     -- A reroll abandons the active task, but a finished one must be claimed first
     setup.reroll:setEnabled(self.rerollPoints > 0 and not hasFinishedTask)
     setup.claim:setEnabled(self.claimDailyAvailable)
     setup.claimIcon:setOpacity(self.claimDailyAvailable and 1 or 0.4)
-    setup.rerollCount:setTooltip(self.claimDailyWarning and
-        tr('You have reached the maximum of 10 Reroll Tokens.\nComplete tasks or reroll to make room for more.\nDo not worry, unclaimed daily tokens are never lost!') or '')
+    local limit = self.eliteData and self.eliteData.rerollLimit or REROLL_TOKEN_CAP
+    local full = self.rerollPoints >= limit
+    local warning = full and tr('You have reached the maximum of %d Reroll Tokens.\nComplete tasks or reroll to make room for more.\nDo not worry, unclaimed daily tokens are never lost!', limit) or ''
+    setup.rerollCount:setTooltip(warning)
+    setup.rerollWarning:setVisible(full)
+    -- the button moves aside so the warning has room, as in the official client
+    setup.claim:setMarginLeft(full and 826 or 811)
+    setup.rerollWarning:setTooltip(warning)
     setup.difficulty:setCurrentOptionByData(self.bountyDifficulty, true)
 end
 
@@ -210,21 +231,18 @@ function TaskBoardController:renderBounty()
     self:renderBountyTasks()
     self:renderRerollControls()
     self:renderTalismans()
+    addCurrencyTooltips(self.ui)
 end
 
 --  Server data handler
 
 function TaskBoardController:onBountyServerData(header, monsters, talisman)
     local rerollPoints = tonumber(header.rerollPoints) or 0
-    local claimDaily = tonumber(header.claimDaily) or 0
 
-    self.claimDailyServerAvailable = claimDaily == 1
     self.rerollPoints = rerollPoints
-    self.claimDailyAvailable = self.claimDailyServerAvailable and rerollPoints < REROLL_TOKEN_CAP
-    self.claimDailyWarning = rerollPoints >= REROLL_TOKEN_CAP
+    -- the engine already translates the server state: 1 only when there is a token to claim
+    self.claimDailyAvailable = tonumber(header.claimDaily) == 1
     self.bountyDifficulty = tonumber(header.difficulty) or 1
-    -- Absent in the 15.25 protocol (see onBountyTaskData in protocolgameparse.cpp)
-    self.eliteActive = (tonumber(header.elite) or 0) == 1
 
     local tasks = {}
     for _, m in ipairs(monsters) do
@@ -250,8 +268,6 @@ function TaskBoardController:onBountyServerData(header, monsters, talisman)
             xp = comma_value(tonumber(m.rewardXp) or 0),
             points = tostring(tonumber(m.rewardPoints) or 0),
             reroll = tostring(tonumber(m.rewardReroll) or 0),
-            elitePoints = tonumber(m.rewardElitePoints) or 0,
-            dust = tonumber(m.rewardDust) or 0,
             isActive = isActive,
             isCompleted = isCompleted,
             canClaim = not isCompleted and isActive and currentKills >= totalKills
@@ -279,6 +295,14 @@ function TaskBoardController:onBountyServerData(header, monsters, talisman)
     end
     self.talismans = talismans
 
+    self.bountyRewardPending = false
+    for _, task in ipairs(self.bountyTasks) do
+        if task.isCompleted or task.canClaim then
+            self.bountyRewardPending = true
+        end
+    end
+    self:updateButtonHighlight()
+
     self:renderBounty()
     self:updateBountyTracker(monsters)
 end
@@ -289,37 +313,29 @@ function TaskBoardController:rerollMonsters()
     if self.rerollPoints <= 0 then
         return
     end
-    local message = tr('Do you want to reroll your bounty tasks? This will consume 1 reroll token.')
-    for _, task in ipairs(self.bountyTasks) do
-        if task.isActive then
-            message = tr('Do you want to abandon your current task and get new ones? This will consume 1 reroll token.')
-        end
-    end
-    self:confirm(tr('Reroll Tasks'), message, function()
+    self:confirm(tr('Reroll Tasks'), tr('Rerolling tasks will reset your current progress. Continue?'), function()
         g_game.bountyTaskAction(BOUNTY_ACTION_REROLL, 0)
-    end)
+    end, tr('Yes'), tr('No'), true)
 end
 
 function TaskBoardController:selectTask(taskIndex)
     g_game.bountyTaskAction(BOUNTY_ACTION_SELECT, tonumber(taskIndex) or 0)
 end
 
+function TaskBoardController:claimDaily()
+    if self.claimDailyAvailable then
+        g_game.bountyTaskAction(BOUNTY_ACTION_CLAIM_DAILY, 0)
+    end
+end
+
 function TaskBoardController:claimReward()
-    self:confirm(tr('Claim Reward'), tr('Claim reward for completing the bounty task?'), function()
-        g_game.bountyTaskAction(BOUNTY_ACTION_CLAIM_REWARD, 0)
-    end)
+    g_game.bountyTaskAction(BOUNTY_ACTION_CLAIM_REWARD, 0)
 end
 
 function TaskBoardController:changeDifficulty(difficultyId)
     local id = tonumber(difficultyId)
     if id then
         g_game.bountyTaskAction(BOUNTY_ACTION_CHANGE_DIFFICULTY, id)
-    end
-end
-
-function TaskBoardController:claimDaily()
-    if self.claimDailyAvailable then
-        g_game.bountyTaskAction(BOUNTY_ACTION_CLAIM_DAILY, 0)
     end
 end
 

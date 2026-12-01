@@ -33,7 +33,8 @@ local function drawPreview(self, preview, item)
         preview.item:setItemId(item.itemId)
         preview.item:setVisible(true)
     elseif item.previewType == 'icon' then
-        preview.image:setSize({ width = 62, height = 62 })
+        local size = item.imageSize or 62
+        preview.image:setSize({ width = size, height = size })
         preview.image:setImageSource(item.imageSource)
         preview.image:setVisible(true)
     end
@@ -52,7 +53,7 @@ local function getBlockReason(item, balance)
     end
     -- The balance may have changed since the list was sent
     if balance < item.price then
-        return tr('Not enough Hunting Task Points.')
+        return item.elite and tr('Not enough Elite Bounty Points.') or tr('Not enough Hunting Task Points.')
     end
     return nil
 end
@@ -64,6 +65,50 @@ local function updateBuyButton(card, item, balance)
     card.buy:setTooltip(reason or '')
 end
 
+function TaskBoardController:eliteShopItems()
+    local items = {}
+    local data = self.eliteData
+    if not data or #self.shopItems == 0 then
+        return items
+    end
+    for _, offer in ipairs(SHOP_ELITE_OFFERS) do
+        local state = data.offers[offer.name]
+        local description = offer.name == 'promotion' and tr(offer.description, state.bought) or tr(offer.description)
+        items[#items + 1] = {
+            id = 'elite:' .. offer.name,
+            elite = offer.name,
+            title = tr(offer.title),
+            description = description,
+            price = state.price,
+            bought = state.soldOut,
+            status = SHOP_STATUS_AVAILABLE,
+            previewType = 'icon',
+            imageSource = offer.image,
+            imageSize = offer.size,
+            backdrop = SHOP_BACKDROP_IMAGES[SHOP_OFFER_TYPE_BONUS_PROMOTION]
+        }
+    end
+    return items
+end
+
+function TaskBoardController:allShopItems()
+    local list = {}
+    for _, item in ipairs(self.shopItems) do
+        list[#list + 1] = item
+    end
+    for _, item in ipairs(self:eliteShopItems()) do
+        list[#list + 1] = item
+    end
+    return list
+end
+
+function TaskBoardController:shopBalance(item)
+    if item.elite then
+        return self.eliteData and self.eliteData.points or 0
+    end
+    return self:getBalance(ResourceTypes.TASK_HUNTING)
+end
+
 function TaskBoardController:renderShop()
     local panel = self:getPanel('shop')
     if not panel then
@@ -72,20 +117,44 @@ function TaskBoardController:renderShop()
 
     local list = panel.list
     list:destroyChildren()
-    local balance = self:getBalance(ResourceTypes.TASK_HUNTING)
 
-    for _, item in ipairs(self.shopItems) do
+    for _, item in ipairs(self:allShopItems()) do
         local card = g_ui.createWidget('TaskBoardShopCard', list)
         card.itemId = item.id
         card.title:setText(item.title)
         card.description:setText(item.description)
         card.price.value:setText(comma_value(item.price))
+        if item.elite then
+            card.price.icon:setSize({ width = 12, height = 12 })
+            card.price.icon:setImageSource('/game_taskboard/assets/images/icon-currency-elite-bountypoints')
+        end
         card.category:setImageSource(item.backdrop)
         drawPreview(self, card.preview, item)
-        updateBuyButton(card, item, balance)
+        updateBuyButton(card, item, self:shopBalance(item))
         card.buy.onClick = function()
             self:buyItem(item.id)
         end
+    end
+    addCurrencyTooltips(list)
+end
+
+-- The elite offers changed: redraw in place, keeping the scroll position
+function TaskBoardController:updateShopOffers()
+    local panel = self:getPanel('shop')
+    if not panel or #self.shopItems == 0 then
+        return
+    end
+    local cards = panel.list:getChildren()
+    local items = self:allShopItems()
+    if #cards ~= #items then
+        self:renderShop()
+        return
+    end
+    for index, item in ipairs(items) do
+        local card = cards[index]
+        card.description:setText(item.description)
+        card.price.value:setText(comma_value(item.price))
+        updateBuyButton(card, item, self:shopBalance(item))
     end
 end
 
@@ -96,11 +165,10 @@ function TaskBoardController:updateShopBalance()
         return
     end
 
-    local balance = self:getBalance(ResourceTypes.TASK_HUNTING)
     for _, card in ipairs(panel.list:getChildren()) do
-        for _, item in ipairs(self.shopItems) do
+        for _, item in ipairs(self:allShopItems()) do
             if item.id == card.itemId then
-                updateBuyButton(card, item, balance)
+                updateBuyButton(card, item, self:shopBalance(item))
                 break
             end
         end
@@ -111,13 +179,22 @@ end
 
 function TaskBoardController:buyItem(itemId)
     local item = nil
-    for _, it in ipairs(self.shopItems) do
-        if it.id == tonumber(itemId) then
+    for _, it in ipairs(self:allShopItems()) do
+        if it.id == itemId then
             item = it
             break
         end
     end
     if not item then
+        return
+    end
+
+    if item.elite then
+        self:confirm(tr('Confirm Purchase'),
+            tr("Do you really want to buy '%s' for %s Elite Bounty Points?", item.title, comma_value(item.price)),
+            function()
+                self:sendEliteRequest('buy|' .. item.elite)
+            end)
         return
     end
 
@@ -198,7 +275,9 @@ function TaskBoardController:parseShopItem(raw)
         data.title = defaults.title and tr(defaults.title) or data.title
         data.imageSource = defaults.image or ""
         data.price = tonumber(raw.nextCost) or 0
-        data.description = tr(defaults.description or "%d", tonumber(raw.currentPurchases) or 0)
+        -- sold out the packet stops at the last offer, so the count would read 49
+        local purchases = data.bought and PROMOTION_POINT_LIMIT or tonumber(raw.currentPurchases) or 0
+        data.description = tr(defaults.description or "%d", purchases)
         data.previewType = 'icon'
     end
 

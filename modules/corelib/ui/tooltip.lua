@@ -250,6 +250,9 @@ function g_tooltip.displaySpecial(special)
     end
 
     -- same box as the plain tooltip, with each header underlined
+    -- entries: { header, info }, a table row { cells = { { text, left | right } }, height }
+    -- or a dividing line { separator = true, height }
+    local separators = {}
     local width = 0
     local height = 0
     SpecialToolTipLabel:destroyChildren()
@@ -280,14 +283,44 @@ function g_tooltip.displaySpecial(special)
         return size
     end
 
+    local function addRow(data)
+        local rowHeight = data.height or 13
+        for _, cell in ipairs(data.cells) do
+            local label = g_ui.createWidget('UILabel', SpecialToolTipLabel)
+            label:setFont(FONT)
+            label:setColor(TEXT_COLOR)
+            label:setTextAlign(AlignTopLeft)
+            label:setText(cell.text)
+            local size = label:getTextSize()
+            -- positions are counted from the left edge of the box
+            local left = cell.right and cell.right - size.width or cell.left
+            place(label, left, PADDING + height, size)
+            width = math.max(width, left + size.width - PADDING)
+        end
+        height = height + rowHeight
+    end
+
     for _, data in ipairs(special) do
-        if string.len(data.header) > 0 then
-            local size = addText(data.header)
+        if data.cells then
+            addRow(data)
+        elseif data.separator then
             local line = g_ui.createWidget('UIWidget', SpecialToolTipLabel)
             line:setBackgroundColor(TEXT_COLOR)
-            place(line, PADDING, PADDING + height - 2, { width = size.width, height = 1 })
+            separators[#separators + 1] = { widget = line, top = PADDING + height + math.floor((data.height or 13) / 2) }
+            height = height + (data.height or 13)
+        else
+            if string.len(data.header) > 0 then
+                local size = addText(data.header)
+                local line = g_ui.createWidget('UIWidget', SpecialToolTipLabel)
+                line:setBackgroundColor(TEXT_COLOR)
+                place(line, PADDING, PADDING + height - 2, { width = size.width, height = 1 })
+            end
+            addText(data.info)
         end
-        addText(data.info)
+    end
+
+    for _, separator in ipairs(separators) do
+        place(separator.widget, PADDING, separator.top, { width = width, height = 1 })
     end
 
     width = width + 2 * PADDING

@@ -10,11 +10,21 @@ local ROW_COLORS = { '#484848', '#414141' }
 local ROW_SELECTED = '#585858'
 local IMAGES = '/game_taskboard/assets/images/'
 
-local HELP_PREFERRED = 'Preferred creatures are more likely to appear when rolling tasks.'
-local HELP_UNWANTED = 'Unwanted creatures are less likely to appear when rolling tasks.'
+local HELP_PREFERRED = 'Will be rolled 5 times more often.'
+local HELP_UNWANTED = 'Will never be rolled.'
 
 local cachedRaceIds = {}
 local cachedSlots = {}
+
+-- Drawing a creature for the first time reads its sprites on the spot, which stalls the
+-- scrolling. New ones are therefore filled in a few at a time, once the list rests.
+local drawnRaces = {}
+local LOAD_DELAY = 80 -- ms without scrolling before new creatures are drawn
+local LOAD_INTERVAL = 16
+local LOAD_BATCH = 2
+local MEASURE_DELAY = 100 -- ms for a new row to be on screen, with its sprites loaded
+-- whether the art of an outfit fits the 32px box, known once it was measured
+local smallArt = {}
 
 local function titleCase(text)
     return (text:gsub("(%a)([%w']*)", function(first, rest)
@@ -27,16 +37,25 @@ local function getRace(raceId)
     return titleCase(data and data.name or 'Unknown'), data and data.outfit or nil
 end
 
--- Small sprites are drawn at their own size and large ones shrunk into the row.
+-- Art that fits the 32px box is drawn at its own size, anything larger is shrunk into it.
 -- The creature is rendered into a 64px buffer, of which creature-size is the drawn side.
-local function fitCreature(widget)
-    local creature = widget:getCreature()
-    local small = creature ~= nil and creature:getExactSize() <= 32
-    local side = small and 64 or 40
+local function fitCreature(widget, small)
+    local side = small and 64 or 32
     widget:setCreatureSize(side)
     widget:setSize({ width = side, height = side })
     widget:setMarginLeft(4 + math.floor((32 - side) / 2))
     widget:setMarginTop(2 + math.floor((32 - side) / 2))
+end
+
+-- Only for a creature already on screen: before its sprites are loaded getExactSize answers 32.
+-- It also remembers that first answer, which setting another outfit drops.
+local function measureArt(widget, outfit)
+    local creature = widget:getCreature()
+    local other = table.copy(outfit)
+    other.head = outfit.head == 1 and 0 or 1
+    creature:setOutfit(other)
+    creature:setOutfit(outfit)
+    return creature:getExactSize() <= 32
 end
 
 local function getBox(self)
@@ -198,17 +217,100 @@ function TaskBoardController:renderMonsterRows()
         local monster = self.allAvailableMonsters[position]
         row:setVisible(monster ~= nil)
         if monster then
-            row.raceId = monster.raceId
             row:setMarginTop((position - 1) * ROW_HEIGHT - offset)
-            row.name:setText(monster.name)
-            row.creature:setVisible(monster.outfit ~= nil)
-            if monster.outfit then
-                -- The list stays still; only the chosen creatures walk
-                row.creature:setOutfit(monster.outfit)
-                fitCreature(row.creature)
+            if row.raceId ~= monster.raceId then
+                row.raceId = monster.raceId
+                row.name:setText(monster.name)
+                row.pendingOutfit = monster.outfit
+                row.unmeasured = nil
+                row.creature:setVisible(false)
+                row.loading:setVisible(monster.outfit ~= nil)
+                -- already drawn once: its sprites are at hand
+                if drawnRaces[monster.raceId] then
+                    self:drawRowCreature(row)
+                end
             end
             local selected = monster.raceId == self.selectedRaceId
             row:setBackgroundColor(selected and ROW_SELECTED or ROW_COLORS[(position - 1) % 2 + 1])
+        end
+    end
+    -- scheduling again drops the previous wait, so nothing loads while scrolling goes on
+    self:scheduleCreatureLoad(LOAD_DELAY)
+    self:scheduleCreatureMeasure()
+end
+
+function TaskBoardController:drawRowCreature(row)
+    local outfit = row.pendingOutfit
+    if not outfit then
+        return
+    end
+    row.pendingOutfit = nil
+    -- The list stays still; only the chosen creatures walk
+    row.creature:setOutfit(outfit)
+    -- some creatures animate even standing (wisps, wyverns), which this turns off
+    row.creature:getCreature():setAnimate(false)
+    -- shrunk until measured, so it never covers the rows around it
+    local small = smallArt[outfit.type]
+    fitCreature(row.creature, small == true)
+    row.creature:setVisible(true)
+    row.loading:setVisible(false)
+    drawnRaces[row.raceId] = true
+    if small == nil and (outfit.type or 0) > 0 then
+        row.unmeasured = outfit
+        self:scheduleCreatureMeasure()
+    end
+end
+
+function TaskBoardController:scheduleCreatureMeasure()
+    removeEvent(self.creatureMeasureEvent)
+    self.creatureMeasureEvent = scheduleEvent(function()
+        self.creatureMeasureEvent = nil
+        self:measureCreatures()
+    end, MEASURE_DELAY)
+end
+
+function TaskBoardController:measureCreatures()
+    local box = getBox(self)
+    if not box or not box:isVisible() then
+        return
+    end
+    local rows = box.list.area.rows
+    local bottom = rows:getY() + rows:getHeight()
+    for _, row in ipairs(rows:getChildren()) do
+        -- a row below the list was never painted, it is measured once scrolled into view
+        local outfit = row.unmeasured
+        if outfit and row:isExplicitlyVisible() and row:getY() < bottom then
+            row.unmeasured = nil
+            smallArt[outfit.type] = measureArt(row.creature, outfit)
+            fitCreature(row.creature, smallArt[outfit.type])
+        end
+    end
+end
+
+-- Not Controller:scheduleEvent: it cancels a named event that is scheduled again from
+-- inside itself, which the batches need
+function TaskBoardController:scheduleCreatureLoad(delay)
+    removeEvent(self.creatureLoadEvent)
+    self.creatureLoadEvent = scheduleEvent(function()
+        self.creatureLoadEvent = nil
+        self:loadPendingCreatures()
+    end, delay)
+end
+
+function TaskBoardController:loadPendingCreatures()
+    local box = getBox(self)
+    if not box or not box:isVisible() then
+        return
+    end
+    local loaded = 0
+    for _, row in ipairs(box.list.area.rows:getChildren()) do
+        if row:isExplicitlyVisible() and row.pendingOutfit then
+            if loaded == LOAD_BATCH then
+                self:scheduleCreatureLoad(LOAD_INTERVAL)
+                return
+            end
+            self:drawRowCreature(row)
+            loaded = loaded + 1
         end
     end
 end
@@ -316,6 +418,7 @@ function TaskBoardController:rebuildPreferredSlots()
             end
         end
     end
+    addCurrencyTooltips(self.ui)
 end
 
 --  Actions

@@ -127,6 +127,7 @@ function TaskBoardController:createSoulsealWindow()
     window.onEscape = function()
         self:hideSoulseal()
     end
+    addCurrencyTooltips(window)
     return window
 end
 
@@ -242,6 +243,15 @@ function TaskBoardController:renderSoulsealRows()
             self:renderSoulsealRows()
             self:renderSoulsealSelection()
         end
+        addCurrencyTooltips(row)
+        -- the currency icon is hoverable, so it passes its click on to the row
+        for _, child in ipairs(row:getChildren()) do
+            if child:getTooltip() == 'Soulseals' then
+                child.onClick = function()
+                    signalcall(row.onClick, row)
+                end
+            end
+        end
     end
 
     local offset = list.scrollBar:getValue()
@@ -314,6 +324,7 @@ function TaskBoardController:fightSoulseal()
     self:closeSoulsealConfirmation()
     local box = g_ui.createWidget('TaskBoardSoulsealConfirm', g_ui.getRootWidget())
     self.soulsealConfirm = box
+    addCurrencyTooltips(box)
     box.question:setText(tr('Are you sure you want to fight "%s" for %d', entry.name, entry.points))
     -- Wide enough for the text, the icon and the question mark
     box:setWidth(math.max(200, box.question:getTextSize().width + 52))

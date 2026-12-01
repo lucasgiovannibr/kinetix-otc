@@ -1350,6 +1350,7 @@ function connecting()
     connect(Creature, {
         onSkullChange = updateCreatureSkull,
         onEmblemChange = updateCreatureEmblem,
+        onIconsUpdate = updateCreatureIcons,
         onOutfitChange = onCreatureOutfitChange,
         onHealthPercentChange = onCreatureHealthPercentChange,
         onPositionChange = onCreaturePositionChange,
@@ -1375,6 +1376,7 @@ function disconnecting(gameEvent)
     disconnect(Creature, {
         onSkullChange = updateCreatureSkull,
         onEmblemChange = updateCreatureEmblem,
+        onIconsUpdate = updateCreatureIcons,
         onOutfitChange = onCreatureOutfitChange,
         onHealthPercentChange = onCreatureHealthPercentChange,
         onPositionChange = onCreaturePositionChange,
@@ -2132,6 +2134,16 @@ function updateCreatureEmblem(creature, emblemId) -- Update emblem
         local battleButton = instance.battleButtons[creature:getId()]
         if battleButton then
             battleButton:updateEmblem(emblemId)
+        end
+    end
+end
+
+function updateCreatureIcons(creature) -- Update task and monster state icons
+    -- Update all battle list instances
+    for _, instance in pairs(BattleListManager.instances) do
+        local battleButton = instance.battleButtons[creature:getId()]
+        if battleButton then
+            battleButton:updateIcons(creature:getIcons())
         end
     end
 end

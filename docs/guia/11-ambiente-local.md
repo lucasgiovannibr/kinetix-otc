@@ -96,6 +96,31 @@ Originais em `D:/OT SERVER/backup/soulpit-shop-2026-11-30/`. Valem após reinici
 - Fonte `cipsoftFont-wide` (nova, derivada de `cipsoftFont-alpha`: 1px entre letras e "%" redesenhado) no botão de
   aprimorar o Talisman.
 
+## Reward Wall e Daily Reward novos (2026-11-30)
+
+Janela refeita e regras do Winter Update 2026 em `canary-main`; originais em
+`D:/OT SERVER/backup/daily-reward-2026-11-30/`. Testado só offline (janela com dados simulados; script do servidor
+com o motor simulado).
+
+- **Vale ao reiniciar o servidor (Lua)**: sete recompensas novas, resgate com um clique, Cosmetic Tokens
+  (KV `daily-reward/cosmetic-tokens`), XP Boost
+  diário com tempo próprio que soma com o da Store, regeneração de stamina e soul das áreas de descanso pela conta.
+- **C++ compilado e instalado em 2026-11-30** (`container-sort`, commit `e3614d4`, Actions run 46547003606): chance
+  de weapon proficiency XP em dobro, regeneração de HP/mana das áreas de descanso pela conta
+  (`Player::getRestingAreaBonusLevel`) e o XP Boost diário na janela de skills. Executável anterior em
+  `canary-main/backup-exe/2026-11-30-daily-reward/`. Servidor ainda não iniciado com ele.
+- O push não disparou o build (GitHub tinha desativado o Actions do fork); foi disparado à mão com
+  `gh workflow run 434030199 --ref container-sort`.
+
+## Cosmetic Tokens na Store (2026-11-30)
+
+- Servidor (Lua, vale ao reiniciar); originais em `D:/OT SERVER/backup/cosmetic-store-2026-11-30/`. Categorias com
+  `cosmeticTokens = true` no catálogo: Mounts, Outfits, Decorations, Furniture, Beds e Hireling Dresses (a escolha
+  de incluir as quatro últimas é nossa). 1 token = 1 coin; com várias quantidades, só a menor aceita tokens (como
+  no print do oficial). Teste: `tests/lua/test_gamestore_cosmetic_tokens.lua`.
+- Cliente testado só offline (dados simulados); falta comprar no servidor real.
+- A compra entra no History da conta com o ícone do token. Não há confirmação de como o oficial registra.
+
 ## Perguntas em aberto
 
 - Quais versões de cliente precisam ser suportadas além da 1525?

@@ -293,6 +293,7 @@ MainWindow
       height: 15
 
     HighscoreText
+      id: scoreHeader
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 1

@@ -11,6 +11,31 @@ local COLOR_READY = '#3cd33c'
 
 local HELP_SOULSEALS = 'You receive %d Soulseal for each completed task. Soulseals can be\nused in the Soulpit. Click the obelisk there, then your character to\nopen a menu where you can select a creature you want to\nchallenge on your own.'
 
+-- Sum shown by the official client, in columns measured on its tooltip: operator,
+-- number of tasks, points per task (also the column of the results) and origin
+local function pointsTable(kills, deliveries, multiplier, total, killPoints)
+    local function row(operator, count, value, text, height)
+        local cells = {
+            { text = operator, left = 5 },
+            { text = value, right = 52 },
+            { text = text, left = 67 }
+        }
+        if count then
+            table.insert(cells, { text = count, right = 23 })
+            table.insert(cells, { text = '*', left = 27 })
+        end
+        return { cells = cells, height = height or 15 }
+    end
+    return {
+        { cells = { { text = tr('Hunting Task Points:'), left = 4 } }, height = 28 },
+        row('', tostring(kills), tostring(killPoints), tr('(from Kill Tasks)')),
+        row('+', tostring(deliveries), tostring(WEEKLY_DELIVERY_POINTS), tr('(from Delivery Tasks)')),
+        { separator = true, height = 15 },
+        row('*', nil, tostring(multiplier), tr('(from completing Tasks)')),
+        row('=', nil, comma_value(total), tr('Hunting Task Points'), 13)
+    }
+end
+
 local function titleCase(text)
     return (text:gsub("(%a)([%w']*)", function(first, rest)
         return first:upper() .. rest
@@ -196,7 +221,7 @@ function TaskBoardController:renderDeliveryTasks()
         card.deliver:setVisible(not item.delivered)
         card.deliver:setEnabled(item.canDeliver)
         card.deliver.onClick = function()
-            self:deliverItem(item.itemId, item.slotIndex)
+            self:deliverItem(item)
         end
         card.onMouseRelease = function(_, mousePos, mouseButton)
             if mouseButton == MouseRightButton and item.itemId > 0 then
@@ -239,11 +264,8 @@ function TaskBoardController:renderWeeklySummary()
     panel.rewards.soulseals.value:setText(comma_value(soulseals))
 
     -- The server sends the total with the multiplier already applied
-    local multiplier = getRewardMultiplier(completed)
-    panel.rewards.pointsHelp:setTooltip(tr(
-        'Hunting Task Points:\n\nKill Tasks completed: %d\nDelivery Tasks completed: %d\nBase points: %s\nReward multiplier: x%d\nTotal: %s',
-        completedKills, completedDeliveries, comma_value(math.floor(points / multiplier)), multiplier,
-        comma_value(points)))
+    panel.rewards.pointsHelp:setSpecialToolTip(pointsTable(completedKills, completedDeliveries,
+        getRewardMultiplier(completed), points, WEEKLY_KILL_POINTS[header.difficulty] or WEEKLY_KILL_POINTS[1]))
 
     local days = self.weeklyDifficultyPending and 0 or tonumber(header.remainingDays) or 0
     panel.rewards.remaining:setText(days > 0 and tr('%d day(s) remaining', days) or tr('%d hour(s) remaining', 0))
@@ -284,6 +306,7 @@ function TaskBoardController:renderWeekly()
     self:renderDeliveryTasks()
     self:renderWeeklySummary()
     self:renderDifficultyDialog()
+    addCurrencyTooltips(self.ui)
 end
 
 --  Server data handler
@@ -353,6 +376,7 @@ function TaskBoardController:onWeeklyServerData(header, monsters, items)
         })
     end
     self.weeklyItems = itemList
+    self.deliveryCounts = self:getDeliveryCounts()
 
     -- The server sends the highest difficulty allowed for the character
     local unlocked = tonumber(header.unlockedDifficulty)
@@ -368,6 +392,14 @@ function TaskBoardController:onWeeklyServerData(header, monsters, items)
     self.weeklyDifficulties = difficulties
 
     self.weeklyHdr = data
+
+    -- the first board of the session only sets the starting count
+    local finished = data.completedKillTasks + data.completedDeliveryTasks
+    if self.weeklyFinishedCount and finished > self.weeklyFinishedCount and not self:isShown() then
+        self.weeklyTaskFinished = true
+        self:updateButtonHighlight()
+    end
+    self.weeklyFinishedCount = finished
     self.weeklyDifficultyPending = data.difficulty == 0 or data.weeklyProgressFinished
     self:renderWeekly()
 end
@@ -386,12 +418,44 @@ function TaskBoardController:selectDifficulty(difficultyId)
     end
 end
 
-function TaskBoardController:deliverItem(itemId, slotIndex)
-    local id = tonumber(itemId) or 0
-    local name = id > 0 and getItemServerName(id) or tr('Unknown Item')
-    self:confirm(tr('Deliver Item'), tr('Do you want to deliver %s?', name), function()
-        g_game.weeklyTaskAction(WEEKLY_ACTION_DELIVER_ITEM, tonumber(slotIndex) or 0)
-    end, tr('No'))
+function TaskBoardController:deliverItem(item)
+    -- the server takes the whole amount of the task at once
+    self:confirm(tr('Confirm'), tr('Do you really want to deliver %dx %s?', item.total, item.itemName), function()
+        g_game.weeklyTaskAction(WEEKLY_ACTION_DELIVER_ITEM, item.slotIndex)
+    end, tr('Ok'), tr('Cancel'), true)
+end
+
+-- The server counts what the character owns only when it sends the board, so ask
+-- for it again when the amount of a delivery item changes with the tab on screen.
+function TaskBoardController:getDeliveryCounts()
+    local player = g_game.getLocalPlayer()
+    if not player or not player.getInventoryCount then
+        return nil
+    end
+    local counts = {}
+    for _, item in ipairs(self.weeklyItems) do
+        if not item.delivered and item.itemId > 0 then
+            counts[#counts + 1] = item.itemId .. ':' .. player:getInventoryCount(item.itemId, 0)
+        end
+    end
+    return table.concat(counts, ',')
+end
+
+function TaskBoardController:onInventoryItemsChange()
+    if not self.ui or self.activeTab ~= self.TAB_WEEKLY or self.weeklyDifficultyPending then
+        return
+    end
+    local counts = self:getDeliveryCounts()
+    if counts == nil or counts == self.deliveryCounts then
+        return
+    end
+    self.deliveryCounts = counts
+    -- one request for a burst of changes (looting, moving a stack)
+    self:scheduleEvent(function()
+        if self.ui and self.activeTab == self.TAB_WEEKLY then
+            g_game.weeklyTaskAction(WEEKLY_ACTION_REFRESH_DATA, 0)
+        end
+    end, 250, 'refreshWeeklyDeliveries')
 end
 
 --  Delivery item right-click context menu

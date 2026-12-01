@@ -171,23 +171,20 @@ function UICreatureButton:setLifeBarPercent(percent)
 end
 
 function UICreatureButton:updateIcons(icons)
-    if not self.creature or not icons or #icons == 0 then
+    if not self.creature or not self.creature:isMonster() then
         return
     end
-    if not self.creature:isMonster() then
-        return
-    end
-    for index, iconData in pairs(icons) do
-        if index > 3 then
-            break
-        end
-        local iconId = iconData[1] -- uint8_t icon
-        -- local category = iconData[2] -- uint8_t category  
-        -- local count = iconData[3] -- uint16_t count
+    -- the three slots are always redrawn: an icon the server removed must go away
+    for index = 1, 3 do
         local widget = self:getChildById('iconsMonsterSlot' .. index)
+        local iconData = icons and icons[index] -- { icon, category, count }
         if widget then
-            widget:setImageSource("/images/game/creatureicons/modifications")
-            widget:setImageClip(torect((iconId - 1) * 11 .. ' 0 11 11'))
+            if iconData then
+                widget:setImageSource(getIconsImagePath(iconData[2]))
+                widget:setImageClip(torect((iconData[1] - 1) * 11 .. ' 0 11 11'))
+            else
+                widget:setImageSource('')
+            end
         end
     end
 end

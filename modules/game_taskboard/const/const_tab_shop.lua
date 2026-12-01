@@ -16,11 +16,38 @@ SHOP_BACKDROP_IMAGES = {
 }
 
 -- Display texts for offer types that are not provided by the server (bonus promotion).
+PROMOTION_POINT_LIMIT = 50
+
 SHOP_BONUS_DEFAULTS = {
     [SHOP_OFFER_TYPE_BONUS_PROMOTION] = {
         title       = "Bonus Promotion Point",
         description = "Earn up to 50 Promotion Points to spend in your Wheel of Destiny.\nAlready purchased %d / 50.",
         image       = '/game_taskboard/assets/images/icon_tasksystem_promotionpoint'
+    }
+}
+
+-- Offers paid with Elite Bounty Points, listed after the ones of the server
+SHOP_ELITE_OFFERS = {
+    {
+        name = 'promotion',
+        title = 'Bonus Promotion Point (Elite Tasks)',
+        description = 'Earn up to 50 Promotion Points to spend in your Wheel of Destiny.\nAlready purchased %d / 50.',
+        image = '/game_taskboard/assets/images/icon-promotionpoint-elite',
+        size = 60
+    },
+    {
+        name = 'talisman',
+        title = 'Bounty Talisman Weekly Upgrade',
+        description = 'Your Bounty Talisman bonuses\nalso apply to creatures of your\nWeekly Tasks. This does not\napply to "Any Creature" tasks.',
+        image = '/game_taskboard/assets/images/icon-bountytalisman-weekly-tasks',
+        size = 32
+    },
+    {
+        name = 'rerollLimit',
+        title = 'Increased Reroll Token Limit',
+        description = 'Increases the number of\nReroll Tokens you can store\nfrom 10 to 20.',
+        image = '/game_taskboard/assets/images/icon-bounty-rerolletoken-limit-increase',
+        size = 32
     }
 }
 

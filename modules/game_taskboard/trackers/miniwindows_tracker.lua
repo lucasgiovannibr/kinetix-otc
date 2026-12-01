@@ -91,6 +91,11 @@ local function createRow(section, index, kind)
     row.kind:setMarginTop(icon.y)
     if icon.image then
         row.kind:setImageSource(icon.image)
+        addCurrencyTooltips(row.kind)
+        -- no longer phantom: a click on the icon still counts as a click on the row
+        row.kind.onClick = function()
+            signalcall(row.onClick, row)
+        end
     end
     if kind == 'weekly' then
         row.placeholder:setImageSource(TASK_IMAGES .. 'icon-arbitrarymonster')

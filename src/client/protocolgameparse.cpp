@@ -4848,7 +4848,7 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
         monster.rewardPoints = msg->getU8();
         monster.currentKills = msg->getU16();
         const auto bountyState = msg->getU8(); // retail button state: 0 available, 1 active, 2 claimable, 3 claimed/completed
-        monster.rarity = std::min<uint8_t>(msg->getU8(), 2);
+        monster.rarity = std::min<uint8_t>(msg->getU8(), 3); // 1 silver, 2 gold, 3 platinum (Canary fork)
         // Server does not expose per-monster reroll reward; assume 1 for UI display.
         monster.rewardReroll = 1;
         monster.isActive = (bountyState == 1 || bountyState == 2) ? 1 : 0;

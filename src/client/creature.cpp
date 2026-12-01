@@ -1016,6 +1016,9 @@ void Creature::setIcons(const std::vector<std::tuple<uint8_t, uint8_t, uint16_t>
     for (const auto& [icon, category, count] : icons) {
         callLuaField("onIconsChange", icon, category, count);
     }
+
+    // also fired when the list becomes empty, so interfaces can drop old icons
+    callLuaField("onIconsUpdate");
 }
 void Creature::setSkull(const uint8_t v) { if (m_skull != v) callLuaField("onSkullChange", m_skull = v); }
 void Creature::setShield(const uint8_t v) { if (m_shield != v) callLuaField("onShieldChange", m_shield = v); }
