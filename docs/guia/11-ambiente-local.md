@@ -96,6 +96,27 @@ Originais em `D:/OT SERVER/backup/soulpit-shop-2026-11-30/`. Valem após reinici
 - Fonte `cipsoftFont-wide` (nova, derivada de `cipsoftFont-alpha`: 1px entre letras e "%" redesenhado) no botão de
   aprimorar o Talisman.
 
+## Correções da auditoria (2026-12-01)
+
+- Reward Wall, Task Board, Soulseals, Highscores e nome de criatura fiendish; testado só offline (dados simulados).
+- Executável novo (Soulseals semanais só a partir da 15.21 e horário do reset semanal no Lua). Anterior em
+  `backup-exe/2026-12-01-weekly-soulseals-reset/`. A leitura do pacote semanal não foi testada com pacote real.
+- **Servidor corrigido no mesmo dia** (Lua, vale ao reiniciar; originais em
+  `D:/OT SERVER/backup/audit-server-2026-12-01/`):
+  - Daily Reward: o resgate grátis exige a Reward Wall aberta num shrine (`daily_reward_shrine.lua` passa a
+    posição) há até 15 min e o jogador a até 2 sqm dele, no mesmo andar. O byte do cliente é ignorado; fora
+    disso o resgate gasta 1 Instant Reward Access. Um novo pedido da janela perto do shrine continua sendo de
+    shrine. Teste: `tests/lua/test_daily_reward_shrine.lua` (7).
+  - Preferred List (`rules.assignPreference`): só criatura sorteável (estrelas de alguma dificuldade), vaga
+    ocupada só muda limpando (paga) e a mesma raça não fica em dois lugares. Teste novo em
+    `tests/lua/test_taskboard_module.lua` (97 passam).
+  - Opcode 227 termina com o custo de limpar e a base do custo de desbloquear as vagas; o cliente usa esses
+    valores (10 e 300 com servidor antigo).
+  - Jokers necessários: nada a mudar. O Canary gasta os jokers dos dias perdidos no login
+    (`DailyReward.init`), então na janela o número necessário é sempre 0.
+- Não há Lua instalado nesta máquina: os testes do servidor rodaram no LuaJIT do OTClient, com um módulo
+  temporário que carrega o arquivo de teste num ambiente próprio (caminhos relativos à raiz do `canary-main`).
+
 ## Reward Wall e Daily Reward novos (2026-11-30)
 
 Janela refeita e regras do Winter Update 2026 em `canary-main`; originais em

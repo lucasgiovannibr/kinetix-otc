@@ -32,7 +32,13 @@ local state = {}
 local slots = {}
 local timerEvent, claimTimeoutEvent
 local claimPending = false
-local refreshing = false
+-- a wall asked by the client itself (Store purchase, countdown over) must not reopen a closed
+-- window; the mark expires, so an answer that never comes does not swallow a later click
+local REFRESH_WINDOW = 5000
+local refreshUntil = 0
+-- next reward time already asked for: the server keeps sending the same past time until its
+-- next server save, or when the computer clock is ahead of the server
+local requestedRewardTime = 0
 local serverErrorConnected = false
 
 local function getPlayer()
@@ -58,6 +64,12 @@ end
 
 local function requestRewardWall()
     g_game.sendOpenRewardWall()
+end
+
+-- asks for the wall again without bringing it back if the player closes it meanwhile
+local function refreshRewardWall()
+    refreshUntil = g_clock.millis() + REFRESH_WINDOW
+    requestRewardWall()
 end
 
 -- ---------------------------------------------------------------- packets
@@ -89,12 +101,22 @@ local function readRewardDay(msg)
             bundle.minutes = msg:getU16()
             bundle.percent = 50
         else
+            -- the known count types carry one byte; a new type with other data would misread
+            -- everything after it, so it is reported
+            if bundle.type ~= BUNDLE.PREY_WILDCARDS and bundle.type ~= BUNDLE.COSMETIC_TOKENS and
+                bundle.type ~= BUNDLE.BOUNTY_REROLL then
+                g_logger.warning(string.format('[game_rewardwall] unknown reward type %d in 0xE4, read as a count',
+                    bundle.type))
+            end
             bundle.count = msg:getU8()
         end
         table.insert(day, bundle)
     end
     return day
 end
+
+-- defined with the drawing functions below
+local redrawOpenWall
 
 local function onDailyRewardPacket(_, msg)
     days = {}
@@ -110,6 +132,9 @@ local function onDailyRewardPacket(_, msg)
         msg:getU8()
     end
     msg:getU8()
+
+    -- new rewards with the wall on screen (they come once at login, or when the server changes them)
+    redrawOpenWall()
     return true
 end
 
@@ -315,9 +340,10 @@ local function updateCountdowns()
     -- claimed: time until the next reward; not claimed: time left to keep the streak
     if state.nextRewardTime > 0 and slots[state.current] then
         setBoxCountdown(slots[state.current].box, state.nextRewardTime)
-        if state.nextRewardTime <= os.time() then
-            state.nextRewardTime = 0
-            requestRewardWall()
+        -- once per time: the answer may carry the same time, already past for this clock
+        if state.nextRewardTime <= os.time() and requestedRewardTime ~= state.nextRewardTime then
+            requestedRewardTime = state.nextRewardTime
+            refreshRewardWall()
         end
     end
 
@@ -379,7 +405,9 @@ local function drawPremium()
     local daily = window.content.daily
     local premium = isPremium()
     local button = daily.premiumButton
-    local english = modules.client_locales.getCurrentLocale().name == 'en'
+    local locales = modules.client_locales
+    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
+    local english = not locale or locale.name == 'en'
 
     -- the official image is written in English; other languages draw the text over a plain button
     local written = english or premium
@@ -450,6 +478,12 @@ local function draw()
     timerEvent = cycleEvent(updateCountdowns, 1000)
 end
 
+redrawOpenWall = function()
+    if window and window:isVisible() then
+        drawCards()
+    end
+end
+
 local function showHistory(visible)
     local content = window.content
     content.history:setVisible(visible)
@@ -462,7 +496,15 @@ end
 -- ---------------------------------------------------------------- window
 
 local function onServerError(_, message)
+    -- only the answer to a claim: errors of other windows keep their own boxes
+    if not claimPending then
+        return
+    end
     claimPending = false
+    if claimTimeoutEvent then
+        removeEvent(claimTimeoutEvent)
+        claimTimeoutEvent = nil
+    end
     destroyMessageBox()
     messageBox = displayGeneralBox(tr('Reward Wall'), message, { { text = tr('Ok'), callback = destroyMessageBox } },
         destroyMessageBox, destroyMessageBox)
@@ -520,9 +562,9 @@ end
 
 local function onOpenRewardWall(bonusShrine, nextRewardTime, dayStreakDay, wasDailyRewardTaken, _, tokens, timeLeft,
     dayStreakLevel, canGetReward)
-    -- a refresh asked by the Store must not reopen a closed wall
-    local quiet = refreshing
-    refreshing = false
+    -- a refresh asked by the client must not reopen a closed wall
+    local quiet = refreshUntil > g_clock.millis()
+    refreshUntil = 0
     if quiet and not window:isVisible() then
         return
     end
@@ -582,8 +624,15 @@ end
 local function onStorePurchaseComplete()
     -- Instant Reward Access purchases do not push the new balance
     if window:isVisible() and not claimPending then
-        refreshing = true
-        requestRewardWall()
+        refreshRewardWall()
+    end
+end
+
+-- Cosmetic Tokens and Instant Reward Access change without a new wall (Store, rewards)
+local function onResourceBalance(_, _, resourceType)
+    if window and window:isVisible() and
+        (resourceType == ResourceTypes.COSMETIC_TOKENS or resourceType == ResourceTypes.DAILYREWARD_STREAK) then
+        drawBalances()
     end
 end
 
@@ -694,7 +743,8 @@ function rewardWallController:onInit()
         onCloseRewardWall = closeWindow,
         onRewardHistory = onRewardHistory,
         onRestingAreaState = onRestingAreaState,
-        onParseStoreGetPurchaseStatus = onStorePurchaseComplete
+        onParseStoreGetPurchaseStatus = onStorePurchaseComplete,
+        onResourcesBalanceChange = onResourceBalance
     })
 end
 
@@ -730,7 +780,8 @@ function rewardWallController:onGameEnd()
         claimTimeoutEvent = nil
     end
     claimPending = false
-    refreshing = false
+    refreshUntil = 0
+    requestedRewardTime = 0
     rewardWallController.lastZone = nil
     closeWindow()
     resetState()

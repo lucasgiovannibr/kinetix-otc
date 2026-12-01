@@ -14,12 +14,16 @@ local SOUL_CORE_VARIATIONS = {
 
 local entries = {}
 local filtered = {}
+-- nil: not read yet; false: the assets have no soul cores
 local soulCoreNames = nil
+local MEASURE_DELAY = 100
+-- whether the art of an outfit fits the 32px box, known once it was measured on screen
+local smallArt = {}
 
 -- Monster names that have a "<name> soul core" item; read once from the item list
 local function getSoulCoreNames()
-    if soulCoreNames then
-        return soulCoreNames
+    if soulCoreNames ~= nil then
+        return soulCoreNames or nil
     end
     local names, found = {}, false
     for _, thingType in ipairs(g_things.getThingTypes(ThingCategoryItem) or {}) do
@@ -29,8 +33,9 @@ local function getSoulCoreNames()
             found = true
         end
     end
-    -- Assets without soul cores: nothing to filter by
+    -- Assets without soul cores: nothing to filter by (remembered, the list is long)
     if not found then
+        soulCoreNames = false
         return nil
     end
     for _, name in ipairs(SOUL_CORE_VARIATIONS) do
@@ -47,14 +52,26 @@ local function titleCase(text)
 end
 
 -- Small sprites are drawn at their own size and large ones shrunk into the row
-local function fitCreature(widget)
-    local creature = widget:getCreature()
-    local small = creature ~= nil and creature:getExactSize() <= 32
+local function fitCreature(widget, small)
     local side = small and 64 or 40
     widget:setCreatureSize(side)
     widget:setSize({ width = side, height = side })
     widget:setMarginLeft(3 + math.floor((32 - side) / 2))
     widget:setMarginTop(2 + math.floor((32 - side) / 2))
+end
+
+-- Before its sprites are loaded a creature answers 32 and keeps that first answer; setting
+-- another outfit drops it. Only for a creature already drawn (same as the Preferred List).
+local function measureArt(widget, outfit)
+    local creature = widget:getCreature()
+    if not creature then
+        return false
+    end
+    local other = table.copy(outfit)
+    other.head = outfit.head == 1 and 0 or 1
+    creature:setOutfit(other)
+    creature:setOutfit(outfit)
+    return creature:getExactSize() <= 32
 end
 
 local function normalizeEntry(raw)
@@ -150,6 +167,8 @@ end
 
 function TaskBoardController:hideSoulseal()
     self:closeSoulsealConfirmation()
+    removeEvent(self.soulsealMeasureEvent)
+    self.soulsealMeasureEvent = nil
     if self.soulsealWindow then
         self.soulsealWindow:destroy()
         self.soulsealWindow = nil
@@ -261,20 +280,51 @@ function TaskBoardController:renderSoulsealRows()
         local entry = filtered[position]
         row:setVisible(entry ~= nil)
         if entry then
-            row.raceId = entry.raceId
             row:setMarginTop((position - 1) * ROW_HEIGHT - offset)
-            row.name:setText(entry.name)
-            row.cost:setText(entry.points)
-            row.done:setVisible(entry.done)
-            row.creature:setVisible(entry.outfit ~= nil)
-            if entry.outfit then
-                row.creature:setOutfit(entry.outfit)
-                fitCreature(row.creature)
+            -- scrolling only moves the rows: a row keeps its creature until another one takes it
+            if row.raceId ~= entry.raceId then
+                row.raceId = entry.raceId
+                row.name:setText(entry.name)
+                row.cost:setText(entry.points)
+                row.done:setVisible(entry.done)
+                row.creature:setVisible(entry.outfit ~= nil)
+                row.unmeasured = nil
+                if entry.outfit then
+                    row.creature:setOutfit(entry.outfit)
+                    local small = smallArt[entry.outfit.type]
+                    fitCreature(row.creature, small == true)
+                    if small == nil then
+                        row.unmeasured = entry.outfit
+                    end
+                end
             end
             local selected = entry.raceId == self.soulsealRaceId
             row:setBackgroundColor(selected and ROW_SELECTED or ROW_COLORS[(position - 1) % 2 + 1])
+        else
+            row.raceId = nil
         end
     end
+    self:scheduleSoulsealMeasure()
+end
+
+-- measured once the rows were painted, with their sprites loaded
+function TaskBoardController:scheduleSoulsealMeasure()
+    removeEvent(self.soulsealMeasureEvent)
+    self.soulsealMeasureEvent = scheduleEvent(function()
+        self.soulsealMeasureEvent = nil
+        local window = self.soulsealWindow
+        if not window then
+            return
+        end
+        for _, row in ipairs(window.content.list.rows:getChildren()) do
+            local outfit = row.unmeasured
+            if outfit and row:isExplicitlyVisible() then
+                row.unmeasured = nil
+                smallArt[outfit.type] = measureArt(row.creature, outfit)
+                fitCreature(row.creature, smallArt[outfit.type])
+            end
+        end
+    end, MEASURE_DELAY)
 end
 
 function TaskBoardController:renderSoulsealSelection()
@@ -294,16 +344,19 @@ function TaskBoardController:renderSoulsealSelection()
     end
     content.name:setText(entry and entry.name or '')
     content.cost.value:setText(entry and entry.points or 0)
-    content.fight:setEnabled(entry ~= nil and not entry.done and balance >= entry.points)
+    -- Animus Mastery is only a mark: the Soulpit still fights the creature (Canary soulpit.lua
+    -- checks only the Soulseals)
+    content.fight:setEnabled(entry ~= nil and balance >= entry.points)
 
     local hint = tr('Select a creature from the list.')
     if entry then
-        if entry.done then
-            hint = tr('Animus Mastery already unlocked for this creature.')
-        elseif balance >= entry.points then
-            hint = tr('Battle the chosen creature in the Soul Pit.')
-        else
+        if balance < entry.points then
             hint = tr('You do not have enough Soulseals to fight this creature.')
+        elseif entry.done then
+            hint = tr('Battle the chosen creature in the Soul Pit.') .. '\n' ..
+                       tr('Animus Mastery already unlocked for this creature.')
+        else
+            hint = tr('Battle the chosen creature in the Soul Pit.')
         end
     end
     content.help:setTooltip(hint)
@@ -317,7 +370,7 @@ end
 
 function TaskBoardController:fightSoulseal()
     local entry = getSelected(self)
-    if not entry or entry.done or self:getBalance(ResourceTypes.SOULSEALS) < entry.points then
+    if not entry or self:getBalance(ResourceTypes.SOULSEALS) < entry.points then
         return
     end
 

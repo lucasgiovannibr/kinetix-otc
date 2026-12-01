@@ -4967,7 +4967,11 @@ void ProtocolGame::parseTaskBoardWeeklyData(const InputMessagePtr& msg)
     const uint32_t resetTimestamp = msg->getU32();
     const uint8_t weeklyTaskExpansion = msg->getU8();
     headerData.pointsEarned = msg->getU32();
-    headerData.soulsealsEarned = msg->getU32();
+    // The server adds the Soulseals of the week only for clients from 15.21 on (Canary
+    // usesWeeklySoulsealsTail); older clients would read into the next packet
+    if (g_game.getClientVersion() >= 1521) {
+        headerData.soulsealsEarned = msg->getU32();
+    }
 
     const bool hasGeneratedTasks = anyCreatureTotalKills > 0 || anyCreatureCurrentKills > 0 || killTasksCount > 0 || deliveryTasksCount > 0 || weeklyProgressFinished != 0;
     headerData.difficulty = hasGeneratedTasks ? std::clamp<uint8_t>(difficultyMultiplier + 1, 1, 4) : 0;
@@ -4979,6 +4983,8 @@ void ProtocolGame::parseTaskBoardWeeklyData(const InputMessagePtr& msg)
     auto headerMap = toWeeklyHeaderMap(headerData);
     headerMap["unlockedDifficulty"] = std::clamp<uint8_t>(unlockedDifficulty + 1, 1, 4);
     headerMap["weeklyProgressFinished"] = weeklyProgressFinished;
+    // unix time of the weekly reset: the board counts hours on the last day
+    headerMap["resetTimestamp"] = resetTimestamp;
 
     std::vector<std::map<std::string, uint32_t>> monsterData;
     monsterData.reserve(monsters.size());

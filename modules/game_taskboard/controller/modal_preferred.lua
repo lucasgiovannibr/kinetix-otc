@@ -32,9 +32,36 @@ local function titleCase(text)
     end))
 end
 
+-- Bounty tasks are rolled from creatures of 2 to 5 Bestiary stars (easy to challenging), the
+-- client category of the race (Canary settings: minimumStars/maximumStars of each difficulty)
+local MIN_BOUNTY_CATEGORY = 2
+local MAX_BOUNTY_CATEGORY = 5
+local SEARCH_DELAY = 100
+
+-- name, outfit and whether it can be rolled, read once per race
+local raceCache = {}
+
+local function getRaceInfo(raceId)
+    local info = raceCache[raceId]
+    if not info then
+        local data = raceId > 0 and g_things.getRaceData(raceId) or nil
+        local name = titleCase(data and data.name ~= '' and data.name or 'Unknown')
+        local category = data and tonumber(data.category) or 0
+        info = {
+            name = name,
+            lower = name:lower(),
+            outfit = data and data.outfit or nil,
+            rollable = data ~= nil and data.hasCategory == true and category >= MIN_BOUNTY_CATEGORY and
+                category <= MAX_BOUNTY_CATEGORY
+        }
+        raceCache[raceId] = info
+    end
+    return info
+end
+
 local function getRace(raceId)
-    local data = raceId > 0 and g_things.getRaceData(raceId) or nil
-    return titleCase(data and data.name or 'Unknown'), data and data.outfit or nil
+    local info = getRaceInfo(raceId)
+    return info.name, info.outfit
 end
 
 -- Art that fits the 32px box is drawn at its own size, anything larger is shrunk into it.
@@ -96,15 +123,27 @@ function TaskBoardController:hidePreferred()
     self.ui.preferredOverlay:setVisible(false)
     box:setVisible(false)
     self.selectedRaceId = 0
+    self:cancelPreferredEvents()
+end
+
+-- the creature batches use the plain scheduler (see scheduleCreatureLoad)
+function TaskBoardController:cancelPreferredEvents()
+    removeEvent(self.creatureLoadEvent)
+    removeEvent(self.creatureMeasureEvent)
+    self.creatureLoadEvent = nil
+    self.creatureMeasureEvent = nil
 end
 
 function TaskBoardController:setupPreferred()
     local box = self.ui.preferred
     local list = box.list
 
+    -- the list is filtered once typing pauses
     list.search.onTextChange = function(_, text)
         self.searchText = text
-        self:rebuildAvailableMonsters()
+        self:scheduleEvent(function()
+            self:rebuildAvailableMonsters()
+        end, SEARCH_DELAY, 'preferredSearch')
     end
     list.clear.onClick = function()
         list.search:setText('')
@@ -163,13 +202,22 @@ function TaskBoardController:rebuildAvailableMonsters()
         used[tonumber(slot.unwanted) or 0] = true
     end
 
+    -- Only creatures the board can roll; assets without Bestiary data list them all
+    local anyRollable = false
+    for _, raceId in ipairs(cachedRaceIds) do
+        if getRaceInfo(raceId).rollable then
+            anyRollable = true
+            break
+        end
+    end
+
     local filter = (self.searchText or ''):lower()
     local monsters = {}
     for _, raceId in ipairs(cachedRaceIds) do
-        if not used[raceId] then
-            local name, outfit = getRace(raceId)
-            if filter == '' or name:lower():find(filter, 1, true) then
-                table.insert(monsters, { raceId = raceId, name = name, outfit = outfit })
+        local info = getRaceInfo(raceId)
+        if not used[raceId] and (info.rollable or not anyRollable) then
+            if filter == '' or info.lower:find(filter, 1, true) then
+                table.insert(monsters, { raceId = raceId, name = info.name, outfit = info.outfit })
             end
         end
     end
@@ -318,10 +366,26 @@ end
 function TaskBoardController:selectMonster(raceId)
     self.selectedRaceId = tonumber(raceId) or 0
     self:renderMonsterRows()
-    self:rebuildPreferredSlots()
+    self:refreshPreferredButtons()
 end
 
 --  Slots
+
+-- Prices sent by the server with the Elite state; the fixed ones match the Canary defaults
+function TaskBoardController:getPreferredClearCost()
+    local data = self.eliteData
+    return data and data.preferredClearCost or PREFERRED_CLEAR_COST
+end
+
+-- each slot costs one base more than the previous one; the first is free
+function TaskBoardController:getPreferredUnlockCost(slotNum)
+    local data = self.eliteData
+    local base = data and data.preferredUnlockBaseCost
+    if base then
+        return math.max(0, slotNum - 1) * base
+    end
+    return PREFERRED_UNLOCK_COST[slotNum] or 0
+end
 
 local function getSlotData(slotNum)
     for index, slot in ipairs(cachedSlots) do
@@ -337,7 +401,7 @@ local function isUnlocked(slotNum)
     return slotNum == 1 or (data ~= nil and tonumber(data.locked) ~= 1)
 end
 
-local function drawChoice(self, widgets, slotNum, raceId, isPreferred, balance)
+local function drawChoice(self, widgets, slotNum, raceId, isPreferred)
     local preview, button, price = widgets.preview, widgets.button, widgets.price
     local assigned = raceId > 0
 
@@ -353,19 +417,45 @@ local function drawChoice(self, widgets, slotNum, raceId, isPreferred, balance)
     end
 
     price:setVisible(assigned)
-    price.value:setText(PREFERRED_CLEAR_COST)
+    price.value:setText(self:getPreferredClearCost())
     button:setMarginTop(assigned and 5 or 20)
+    -- read by refreshPreferredButtons
+    button.choiceAssigned = assigned
     if assigned then
         button:setText(tr('Clear'))
-        button:setEnabled(balance >= PREFERRED_CLEAR_COST)
         button.onClick = function()
             self:clearPreference(slotNum, isPreferred)
         end
     else
         button:setText(tr('Assign'))
-        button:setEnabled((self.selectedRaceId or 0) > 0)
         button.onClick = function()
             self:assignPreference(slotNum, isPreferred)
+        end
+    end
+end
+
+-- Only the buttons depend on the selection and on the balance: the slots and their walking
+-- creatures stay as they are
+function TaskBoardController:refreshPreferredButtons()
+    local box = getBox(self)
+    if not box then
+        return
+    end
+    local balance = self:getBalance(ResourceTypes.BOUNTY_POINTS)
+    local selected = (self.selectedRaceId or 0) > 0
+    -- getChildById: "unlock" is also a UIWidget method, which widget.unlock returns on an open slot
+    for _, widget in ipairs(box.slots.area:getChildren()) do
+        for _, id in ipairs({ 'preferredButton', 'unwantedButton' }) do
+            local button = widget:getChildById(id)
+            if button then
+                button:setEnabled(button.choiceAssigned and balance >= self:getPreferredClearCost() or
+                    (not button.choiceAssigned and selected))
+            end
+        end
+        local unlock = widget:getChildById('unlock')
+        if unlock then
+            -- the server always unlocks the next slot in order
+            unlock:setEnabled(unlock.isNextSlot == true and balance >= (unlock.cost or 0))
         end
     end
 end
@@ -378,7 +468,6 @@ function TaskBoardController:rebuildPreferredSlots()
 
     local area = box.slots.area
     area:destroyChildren()
-    local balance = self:getBalance(ResourceTypes.BOUNTY_POINTS)
     local firstLocked = nil
 
     for slotNum = 1, PREFERRED_SLOTS do
@@ -399,25 +488,26 @@ function TaskBoardController:rebuildPreferredSlots()
                 preview = widget.preferred,
                 button = widget.preferredButton,
                 price = widget.preferredPrice
-            }, slotNum, tonumber(data.preferred) or 0, true, balance)
+            }, slotNum, tonumber(data.preferred) or 0, true)
             drawChoice(self, {
                 preview = widget.unwanted,
                 button = widget.unwantedButton,
                 price = widget.unwantedPrice
-            }, slotNum, tonumber(data.unwanted) or 0, false, balance)
+            }, slotNum, tonumber(data.unwanted) or 0, false)
         else
             firstLocked = firstLocked or slotNum
-            local cost = PREFERRED_UNLOCK_COST[slotNum] or 0
+            local cost = self:getPreferredUnlockCost(slotNum)
             widget.price.icon:setSize({ width = 9, height = 9 })
             widget.price.icon:setImageSource(IMAGES .. 'icon-currency-bountypoints')
             widget.price.value:setText(cost)
-            -- The server always unlocks the next slot in order
-            widget.unlock:setEnabled(slotNum == firstLocked and balance >= cost)
+            widget.unlock.cost = cost
+            widget.unlock.isNextSlot = slotNum == firstLocked
             widget.unlock.onClick = function()
                 self:buyPreferredSlot(slotNum, cost)
             end
         end
     end
+    self:refreshPreferredButtons()
     addCurrencyTooltips(self.ui)
 end
 
@@ -432,22 +522,23 @@ function TaskBoardController:assignPreference(slotNum, isPreferred)
     local action = isPreferred and BOUNTY_PREF_ACTION_SET_PREFERRED or BOUNTY_PREF_ACTION_SET_UNWANTED
     self.selectedRaceId = 0
     g_game.bountyPreferredAction(action, slotNum - 1, raceId)
+    -- the slot itself changes when the server answers
     self:renderMonsterRows()
-    self:rebuildPreferredSlots()
+    self:refreshPreferredButtons()
 end
 
 function TaskBoardController:clearPreference(slotNum, isPreferred)
     local action = isPreferred and BOUNTY_PREF_ACTION_REMOVE_PREFERRED or BOUNTY_PREF_ACTION_REMOVE_UNWANTED
     local title = isPreferred and tr('Clear Preferred') or tr('Clear Unwanted')
-    local message = isPreferred and tr('Remove preferred monster? This costs %d Bounty Task Points.', PREFERRED_CLEAR_COST) or
-                        tr('Remove unwanted monster? This costs %d Bounty Task Points.', PREFERRED_CLEAR_COST)
+    local message = isPreferred and tr('Remove preferred monster? This costs %d Bounty Points.', self:getPreferredClearCost()) or
+                        tr('Remove unwanted monster? This costs %d Bounty Points.', self:getPreferredClearCost())
     self:confirm(title, message, function()
         g_game.bountyPreferredAction(action, slotNum - 1, 0)
     end)
 end
 
 function TaskBoardController:buyPreferredSlot(slotNum, price)
-    self:confirm(tr('Unlock Slot'), tr('Unlock this preferred slot for %d Bounty Task Points?', price), function()
+    self:confirm(tr('Unlock Slot'), tr('Unlock this preferred slot for %d Bounty Points?', price), function()
         g_game.bountyPreferredAction(BOUNTY_PREF_ACTION_BUY_SLOT, slotNum - 1, 0)
     end)
 end

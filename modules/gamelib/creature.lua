@@ -167,6 +167,23 @@ function Creature:onIconsChange(icon, category, count)
     end
 end
 
+-- Called after every icon list, also an empty one (onIconsChange only runs for each icon):
+-- a monster that is no longer fiendish loses the golden name
+function Creature:onIconsUpdate()
+    if type(self.isMonster) ~= 'function' or not self:isMonster() then
+        return
+    end
+    if not self.getNameShader or self:getNameShader() ~= 'Text - Gold Outline' then
+        return
+    end
+    for _, icon in ipairs(self:getIcons() or {}) do
+        if icon[2] == 1 and icon[1] == 5 then
+            return
+        end
+    end
+    self:setNameShader('Text - Default')
+end
+
 function Creature:onSkullChange(skullId)
     local imagePath = getSkullImagePath(skullId)
     if imagePath then

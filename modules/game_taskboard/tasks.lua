@@ -122,6 +122,9 @@ local function parseEliteState(buffer)
     for elite, points, dust in fields[13]:gmatch('(%d+):(%d+):(%d+)') do
         data.tasks[#data.tasks + 1] = { elite = elite == '1', points = tonumber(points), dust = tonumber(dust) }
     end
+    -- Preferred List prices (Canary fork, 2026-12-01); an older server leaves them out
+    data.preferredClearCost = tonumber(fields[14])
+    data.preferredUnlockBaseCost = tonumber(fields[15])
     return data
 end
 
@@ -130,12 +133,19 @@ function TaskBoardController:onEliteData(buffer)
     if not data then
         return
     end
+    local old = self.eliteData
+    local pricesChanged = not old or old.preferredClearCost ~= data.preferredClearCost or
+                              old.preferredUnlockBaseCost ~= data.preferredUnlockBaseCost
     self.eliteData = data
     if not self.ui then
         return
     end
+    -- prices from the server: the open Preferred List shows them (redrawn only when they change)
+    if pricesChanged and self:isPreferredOpen() then
+        self:rebuildPreferredSlots()
+    end
     self:renderBalances()
-    self:renderBounty()
+    self:queueBountyRender()
     self:updateShopOffers()
 end
 
@@ -275,6 +285,7 @@ function TaskBoardController:createWindow()
 end
 
 function TaskBoardController:destroyWindow()
+    self:cancelPreferredEvents()
     if self.ui then
         self.ui:destroy()
         self.ui = nil
@@ -453,7 +464,7 @@ end
 function TaskBoardController:syncResourceBalances()
     self:renderBalances()
     if self:isPreferredOpen() then
-        self:rebuildPreferredSlots()
+        self:refreshPreferredButtons()
     end
     if self.ui then
         self:renderTalismans()
@@ -465,6 +476,8 @@ function TaskBoardController:onResourceBalance(balance, oldBalance, resourceType
     -- The Soulseals window opens on its own, without the Task Board
     if resourceType == ResourceTypes.SOULSEALS then
         self:refreshSoulsealAffordability()
+    elseif resourceType == ResourceTypes.TASK_HUNTING then
+        self:onPurchaseBalance()
     end
     if not self:isShown() or resourceType == nil then
         return
@@ -479,7 +492,7 @@ function TaskBoardController:onResourceBalance(balance, oldBalance, resourceType
         self:renderBalances()
         self:renderTalismans()
         if self:isPreferredOpen() then
-            self:rebuildPreferredSlots()
+            self:refreshPreferredButtons()
         end
     end
 end

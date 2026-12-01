@@ -68,6 +68,9 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
   argumentos, ligar em Lua.
 - `scheduleEvent` guarda o callback em `event._callback`; com `g_dispatcher.scheduleEvent` direto, guarde a
   referência você mesmo.
+- **`widget.id` devolve um método do `UIWidget` quando não há filho com esse id** (`unlock`, `lock`,
+  `focus`, `show` etc.). Num widget que pode não ter o filho, usar `widget:getChildById('unlock')`
+  (Preferred List do Task Board, 2026-12-01).
 
 ### Dados do jogo e do servidor
 

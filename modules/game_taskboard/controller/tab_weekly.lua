@@ -267,8 +267,7 @@ function TaskBoardController:renderWeeklySummary()
     panel.rewards.pointsHelp:setSpecialToolTip(pointsTable(completedKills, completedDeliveries,
         getRewardMultiplier(completed), points, WEEKLY_KILL_POINTS[header.difficulty] or WEEKLY_KILL_POINTS[1]))
 
-    local days = self.weeklyDifficultyPending and 0 or tonumber(header.remainingDays) or 0
-    panel.rewards.remaining:setText(days > 0 and tr('%d day(s) remaining', days) or tr('%d hour(s) remaining', 0))
+    panel.rewards.remaining:setText(self:getWeeklyRemainingText())
 
     local dialog = panel.dialog
     local slots = tonumber(header.totalTaskSlots) or WEEKLY_DEFAULT_TASK_SLOTS
@@ -278,6 +277,25 @@ function TaskBoardController:renderWeeklySummary()
         tr('You have completed %d / %d delivery tasks.', completedDeliveries, slots) or '')
     dialog.earnedSummary:setText(hasSummary and
         tr('Total earned: %s Hunting Task Points and %s Soulseals', comma_value(points), comma_value(soulseals)) or '')
+end
+
+-- Days while more than one is left, then hours (rounded up) on the last day
+function TaskBoardController:getWeeklyRemainingText()
+    if self.weeklyDifficultyPending then
+        return tr('%d hour(s) remaining', 0)
+    end
+    local header = self.weeklyHdr
+    local reset = tonumber(header.resetTimestamp) or 0
+    if reset == 0 then
+        -- executable older than the reset time in the packet: only whole days are known
+        local days = tonumber(header.remainingDays) or 0
+        return days > 0 and tr('%d day(s) remaining', days) or tr('%d hour(s) remaining', 0)
+    end
+    local seconds = math.max(0, reset - os.time())
+    if seconds > 86400 then
+        return tr('%d day(s) remaining', math.ceil(seconds / 86400))
+    end
+    return tr('%d hour(s) remaining', math.ceil(seconds / 3600))
 end
 
 function TaskBoardController:renderDifficultyDialog()
@@ -328,6 +346,7 @@ function TaskBoardController:onWeeklyServerData(header, monsters, items)
     local data = {
         difficulty = tonumber(header.difficulty) or 0,
         remainingDays = tonumber(header.remainingDays) or 0,
+        resetTimestamp = tonumber(header.resetTimestamp) or 0,
         totalTaskSlots = tonumber(header.totalTaskSlots) or WEEKLY_DEFAULT_TASK_SLOTS,
         maxExperience = tonumber(header.maxExperience) or 0,
         maxDeliveryExperience = tonumber(header.maxDeliveryExperience) or 0,

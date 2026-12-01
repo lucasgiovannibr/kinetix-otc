@@ -70,7 +70,8 @@ local function getVocation(arg)
 end
 
 -- Task Board totals (Canary categories 15 and 16): the official client calls the column "Score"
-local SCORE_CATEGORIES = { ['Bounty Points earned'] = true, ['Weekly Tasks completed'] = true }
+-- by id, so a renamed category keeps its column title
+local SCORE_CATEGORIES = { [15] = true, [16] = true }
 
 highscoreController = Controller:new()
 highscoreController:setUI('game_highscore')
@@ -157,7 +158,7 @@ function onProcessHighscores(serverName, world, worldType, battlEye, vocations, 
     local header = ui:recursiveGetChildById('scoreHeader')
     local option = uiFilters.categoryBox:getCurrentOption()
     if header and option then
-        header:setText(SCORE_CATEGORIES[option.text] and tr('Score') or tr('Points'))
+        header:setText(SCORE_CATEGORIES[getCategory(option.text)] and tr('Score') or tr('Points'))
     end
 
     ui.last_update:setText(getLastUpdateText(entriesTs, os.time()))

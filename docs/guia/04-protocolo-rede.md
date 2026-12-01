@@ -123,6 +123,12 @@ Patch para TFS: `tools/tfs_extendedopcode.patch`.
 | 5 | `u8` | Bounty Reroll Token (não é mais enviado desde 2026-12-01: o token diário é o do "Claim" da Task Board) |
 | 6 | `u16` minutos, `u8` percentual | XP Boost |
 
+Um tipo desconhecido é lido como `u8` e gera aviso no log (um tipo com outro formato desalinha o resto do pacote).
+
+### Weekly Tasks (Task Board)
+
+O quadro semanal termina com `u32` Soulseals da semana só para clientes a partir da 15.21 (Canary `usesWeeklySoulsealsTail`); o cliente lê esse campo só com `getClientVersion() >= 1521`. O horário do reset (`u32`, unix) vai ao Lua como `resetTimestamp`.
+
 Os tipos 4 e 6 só vão para o OTClient (`client.os` 10 a 12). O saldo de Cosmetic Tokens usa o recurso 22 do pacote `0xEE` (`ResourceTypes.COSMETIC_TOKENS`).
 
 ## Features de protocolo

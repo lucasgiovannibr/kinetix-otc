@@ -234,6 +234,16 @@ function TaskBoardController:renderBounty()
     addCurrencyTooltips(self.ui)
 end
 
+-- The Elite state comes right before each board: both packets are drawn once, on the next frame
+function TaskBoardController:queueBountyRender()
+    if not self:getPanel('bounty') then
+        return
+    end
+    self:scheduleEvent(function()
+        self:renderBounty()
+    end, 0, 'renderBounty')
+end
+
 --  Server data handler
 
 function TaskBoardController:onBountyServerData(header, monsters, talisman)
@@ -270,7 +280,7 @@ function TaskBoardController:onBountyServerData(header, monsters, talisman)
             reroll = tostring(tonumber(m.rewardReroll) or 0),
             isActive = isActive,
             isCompleted = isCompleted,
-            canClaim = not isCompleted and isActive and currentKills >= totalKills
+            canClaim = not isCompleted and isActive and totalKills > 0 and currentKills >= totalKills
         })
     end
     self.bountyTasks = tasks
@@ -303,7 +313,7 @@ function TaskBoardController:onBountyServerData(header, monsters, talisman)
     end
     self:updateButtonHighlight()
 
-    self:renderBounty()
+    self:queueBountyRender()
     self:updateBountyTracker(monsters)
 end
 
@@ -313,7 +323,14 @@ function TaskBoardController:rerollMonsters()
     if self.rerollPoints <= 0 then
         return
     end
-    self:confirm(tr('Reroll Tasks'), tr('Rerolling tasks will reset your current progress. Continue?'), function()
+    -- only an active task loses progress; a reroll otherwise just draws three new creatures
+    local active = false
+    for _, task in ipairs(self.bountyTasks) do
+        active = active or (task.isActive and not task.isCompleted)
+    end
+    local message = active and tr('Rerolling tasks will reset your current progress. Continue?') or
+                        tr('Do you want to use 1 Reroll Token to get new tasks?')
+    self:confirm(tr('Reroll Tasks'), message, function()
         g_game.bountyTaskAction(BOUNTY_ACTION_REROLL, 0)
     end, tr('Yes'), tr('No'), true)
 end

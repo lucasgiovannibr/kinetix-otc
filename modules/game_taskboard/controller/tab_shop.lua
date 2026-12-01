@@ -165,12 +165,14 @@ function TaskBoardController:updateShopBalance()
         return
     end
 
+    local byId = {}
+    for _, item in ipairs(self:allShopItems()) do
+        byId[item.id] = item
+    end
     for _, card in ipairs(panel.list:getChildren()) do
-        for _, item in ipairs(self:allShopItems()) do
-            if item.id == card.itemId then
-                updateBuyButton(card, item, self:shopBalance(item))
-                break
-            end
+        local item = byId[card.itemId]
+        if item then
+            updateBuyButton(card, item, self:shopBalance(item))
         end
     end
 end
@@ -207,20 +209,35 @@ function TaskBoardController:buyItem(itemId)
 end
 
 -- The server refuses without any message: it only sends the list again, followed by the
--- balances. A purchase that went through always spends points.
+-- balances. A purchase that went through always spends points, so a lower balance settles it;
+-- the list without a lower balance some time later means a refusal.
+local PURCHASE_ANSWER_WAIT = 1500
+
 function TaskBoardController:checkPurchase()
     local purchase = self.pendingPurchase
-    if not purchase then
+    if not purchase or purchase.listed then
         return
     end
-    self.pendingPurchase = nil
+    purchase.listed = true
 
     self:scheduleEvent(function()
-        if self:getBalance(ResourceTypes.TASK_HUNTING) == purchase.balance and purchase.balance > 0 then
+        if self.pendingPurchase ~= purchase then
+            return
+        end
+        self.pendingPurchase = nil
+        if self:getBalance(ResourceTypes.TASK_HUNTING) >= purchase.balance and purchase.balance > 0 then
             self:showPurchaseError(tr(
                 'The server refused the purchase. Check that your Store Inbox has free space.'))
         end
-    end, 500, 'checkTaskShopPurchase')
+    end, PURCHASE_ANSWER_WAIT, 'checkTaskShopPurchase')
+end
+
+-- a balance that went down answers the purchase
+function TaskBoardController:onPurchaseBalance()
+    local purchase = self.pendingPurchase
+    if purchase and self:getBalance(ResourceTypes.TASK_HUNTING) < purchase.balance then
+        self.pendingPurchase = nil
+    end
 end
 
 --  Item parser
