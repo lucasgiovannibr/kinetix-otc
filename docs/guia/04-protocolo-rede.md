@@ -95,6 +95,7 @@ Em uso hoje (conferido em 2026-11-30):
 | 215 | `mods/game_tasks` (não carregado) | `mods/game_tasks/serverSIDE` |
 | 224 | ordenar container (`game_containers/sorting.lua`) | `creaturescripts/others/container_sort.lua` (nosso) |
 | 225 | Details do History da Store (`game_store.lua`) | `creaturescripts/others/store_history_details.lua` (nosso) |
+| 226 | ofertas da página que aceitam Cosmetic Tokens, `"1,2,3"` (`game_store.lua`) | `libs/gamestore/senders.lua` (nosso) |
 
 Patch para TFS: `tools/tfs_extendedopcode.patch`.
 
@@ -108,6 +109,21 @@ Patch para TFS: `tools/tfs_extendedopcode.patch`.
 | 195 / 199 | leilão e lista de casas | `game_cyclopedia/tab/house/house.lua` |
 | 217 (0xD9) | estágio do bestiary mudou | `game_cyclopedia/tab/bestiary/bestiary.lua` |
 | 218 | dados do personagem (os demais tipos voltam ao motor) | `game_cyclopedia/tab/character/character1410.lua` |
+
+### Daily Reward (fork do Canary, 2026-11-30)
+
+`0xE4` é lido por `game_rewardwall`: `u8` dias; para cada dia, conta free e depois premium: `u8` 2 (resgate direto), `u8` quantidade de pacotes e, em cada um, `u8` tipo e os dados:
+
+| Tipo | Dados | Recompensa |
+|---|---|---|
+| 1 | `u16` item, `string` nome, `u8` quantidade | item (temple teleport scroll) |
+| 2 | `u8` | Prey Wildcards |
+| 3 | `u16` minutos | XP Boost (formato antigo) |
+| 4 | `u8` | Cosmetic Tokens |
+| 5 | `u8` | Bounty Reroll Token (não é mais enviado desde 2026-12-01: o token diário é o do "Claim" da Task Board) |
+| 6 | `u16` minutos, `u8` percentual | XP Boost |
+
+Os tipos 4 e 6 só vão para o OTClient (`client.os` 10 a 12). O saldo de Cosmetic Tokens usa o recurso 22 do pacote `0xEE` (`ResourceTypes.COSMETIC_TOKENS`).
 
 ## Features de protocolo
 

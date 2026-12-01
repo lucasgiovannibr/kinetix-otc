@@ -1,1907 +1,741 @@
--- chunkname: @/game_rewardwall/game_rewardwall.lua
+-- Reward Wall (Daily Reward). The server sends the seven rewards (0xE4), the wall state (0xE2)
+-- and the history (0xE5); one click claims the reward of the day.
 
 rewardWallController = Controller:new()
 
-local ServerPackets = {
-	CloseRewardWall = 227,
-	OpenRewardWall = 226,
-	DailyRewardCollectionState = 222,
-	ShowDialog = 237,
-	DailyRewardHistory = 229,
-	DailyRewardBasic = 228
-}
-local ClientPackets = {
-	JokerResource = 21,
-	OpenRewardWall = 216,
-	CollectionResource = 20,
-	SelectReward = 218,
-	OpenRewardHistory = 217
-}
-local ButtonRewardWall, windowsPickWindow, generalBox
-local bonuses = {}
-local rewardStreakLevel = 0
-local actualUsed = {}
-local bonusShrine = 0
+local OPCODE_DAILY_REWARD = 228
 local DAILY_REWARD_CYCLE = 86400
-local dailyRewardSlotTimerEvent, dailyRewardSlotTimerData, restingAreaTimerEvent, restingAreaTimerData
+local MAX_STREAK_CHANCE = 7
+local IMAGES = '/game_rewardwall/images/'
+
+-- bundle types of the reward packet
+local BUNDLE = {
+    ITEM = 1,
+    PREY_WILDCARDS = 2,
+    XP_BOOST_LEGACY = 3,
+    COSMETIC_TOKENS = 4,
+    BOUNTY_REROLL = 5,
+    XP_BOOST = 6
+}
+
+-- first row of rewardButton.png used by each state of the box under a card
+local BOX_CLIP = {
+    locked = '0 0 66 20',
+    claimed = '0 20 66 20',
+    collected = '0 40 66 20',
+    empty = '0 60 66 20'
+}
+
+local window, rewardButton, messageBox
+local days = {}
+local state = {}
+local slots = {}
+local timerEvent, claimTimeoutEvent
 local claimPending = false
--- FIFO of outstanding client wall requests; true marks a quiet (store-triggered) refresh.
--- The server answers requests in send order, so each reply consumes the oldest entry.
-local pendingWallRequests = {}
-local claimCloseResetEvent
+local refreshing = false
 local serverErrorConnected = false
 
-local function requestRewardWall(quiet)
-	table.insert(pendingWallRequests, quiet == true)
-	g_game.sendOpenRewardWall()
+local function getPlayer()
+    return g_game.getLocalPlayer()
 end
 
-local COLORS = {
-	BASE_1 = "#484848",
-	BASE_2 = "#414141"
-}
-local ZONE = {
-	RESTING_AREA_ZONE = 1,
-	LAST_ZONE = -99,
-	NUMERIC_ICON_ID = 30,
-	ICON_ID = "condition_Rewards"
-}
-local bundleType = {
-	XPBOOST = 3,
-	PREY = 2,
-	ITEMS = 1
-}
-local STATUS = {
-	LOCKED = 3,
-	ACTIVE = 2,
-	COLLECTED = 1
-}
-local OPEN_WINDOWS = {
-	SHRINE = 1,
-	BUTTON_WIDGET = 0
-}
-local DailyRewardStatus = {
-	DAILY_REWARD_COLLECTED = 0,
-	DAILY_REWARD_NOTAVAILABLE = 2,
-	DAILY_REWARD_NOTCOLLECTED = 1
-}
-local CONST_WINDOWS_BOX = {
-	ALREADY = 1,
-	NO_IRA = 4,
-	RELEASE = 2
-}
-local BOX_CONFIGS = {
-	[CONST_WINDOWS_BOX.ALREADY] = {
-		title = "Warning",
-		content = "Sorry, you have already taken your daily reward or you are unable to collect it"
-	},
-	[CONST_WINDOWS_BOX.NO_IRA] = {
-		title = "Warning: No Sufficient Instant Reward Access",
-		content = "Remember! you can always collect your daily reward for free by visiting a reward shrine!\nyou do not have an Instant Reward Access.\nVisit the store to buy more!"
-	}
-}
-
-local function destroyWindows(windows)
-	if type(windows) == "table" then
-		for _, window in pairs(windows) do
-			if window and not window:isDestroyed() then
-				window:destroy()
-			end
-		end
-	elseif windows and not windows:isDestroyed() then
-		windows:destroy()
-	end
-
-	return nil
+local function isPremium()
+    local player = getPlayer()
+    return player ~= nil and player:isPremium()
 end
 
-local function getClaimUsedToken()
-	if bonusShrine == OPEN_WINDOWS.SHRINE then
-		return 0
-	end
-
-	return 1
+local function getBalance(resource)
+    local player = getPlayer()
+    return player and player:getResourceBalance(resource) or 0
 end
 
-local function getSelectedRewardItems()
-	local selected = {}
-
-	for itemId, count in pairs(actualUsed) do
-		if count and count > 0 then
-			selected[itemId] = count
-		end
-	end
-
-	return selected
+local function destroyMessageBox()
+    if messageBox then
+        messageBox:destroy()
+        messageBox = nil
+    end
 end
 
-local function claimInstantDailyReward()
-	g_game.requestGetRewardDaily(getClaimUsedToken(), getSelectedRewardItems())
-
-	generalBox, windowsPickWindow = destroyWindows({
-		generalBox,
-		windowsPickWindow
-	})
+local function requestRewardWall()
+    g_game.sendOpenRewardWall()
 end
 
-local function premiumStatusWindwos(isPremium)
-	rewardWallController.ui.premiumStatus.premiumMessage:setText(isPremium and "Great! You benefit from the best possible rewards and bonuses due to your premium status." or "With a Premium account, you would benefit from even better rewards and bonuses.")
-	rewardWallController.ui.premiumStatus.premiumButton:setOn(not isPremium)
-	rewardWallController.ui.premiumStatus.premiumMessage:setMarginTop(-5)
-	rewardWallController.ui.infoPanel.free:setColor(isPremium and "#909090" or "#FFFFFF")
-	rewardWallController.ui.infoPanel.premium:setColor(isPremium and "#FFFFFF" or "#909090")
+-- ---------------------------------------------------------------- packets
+
+local function readRewardDay(msg)
+    local day = {}
+    local redeemMode = msg:getU8()
+    if redeemMode == 1 then
+        -- old format (pick items from a list): read and ignore the list
+        msg:getU8()
+        for _ = 1, msg:getU8() do
+            msg:getU16()
+            msg:getString()
+            msg:getU32()
+        end
+        return day
+    end
+
+    for _ = 1, msg:getU8() do
+        local bundle = { type = msg:getU8() }
+        if bundle.type == BUNDLE.ITEM then
+            bundle.itemId = msg:getU16()
+            bundle.name = msg:getString()
+            bundle.count = msg:getU8()
+        elseif bundle.type == BUNDLE.XP_BOOST then
+            bundle.minutes = msg:getU16()
+            bundle.percent = msg:getU8()
+        elseif bundle.type == BUNDLE.XP_BOOST_LEGACY then
+            bundle.minutes = msg:getU16()
+            bundle.percent = 50
+        else
+            bundle.count = msg:getU8()
+        end
+        table.insert(day, bundle)
+    end
+    return day
 end
 
-local function updateRestingAreaBonusIcons(dayStreakLevel)
-	rewardStreakLevel = dayStreakLevel or 0
+local function onDailyRewardPacket(_, msg)
+    days = {}
+    for index = 1, msg:getU8() do
+        local free = readRewardDay(msg)
+        local premium = readRewardDay(msg)
+        days[index] = { free = free, premium = premium }
+    end
 
-	local bonusIcons = rewardWallController.ui and rewardWallController.ui.restingAreaPanel and rewardWallController.ui.restingAreaPanel.bonusIcons
-
-	if not bonusIcons then
-		return
-	end
-
-	for i = 1, 6 do
-		local widget = bonusIcons:getChildById("bonusIcon" .. i)
-
-		if not widget then
-			break
-		end
-
-		local requiredStreak = i + 1
-		local locked = rewardStreakLevel < requiredStreak
-		local dither = widget.ditherpattern or widget:getChildById("ditherpattern")
-
-		if dither then
-			dither:setVisible(locked)
-		end
-
-		local banner = widget.dayBanner or widget:getChildById("dayBanner")
-
-		if banner then
-			banner:setVisible(locked)
-		end
-
-		local bannerText = widget.dayBannerText or widget:getChildById("dayBannerText")
-
-		if bannerText then
-			bannerText:setVisible(locked)
-
-			if locked then
-				bannerText:setText(tostring(requiredStreak))
-			end
-		end
-	end
+    -- resting area bonuses and the number of "dragons" of the old layout, not shown anymore
+    for _ = 1, msg:getU8() do
+        msg:getString()
+        msg:getU8()
+    end
+    msg:getU8()
+    return true
 end
 
-local function convert_timestamp(timestamp)
-	return os.date("%Y-%m-%d, %H:%M:%S", timestamp)
+-- ---------------------------------------------------------------- texts
+
+local function describeBundle(bundle)
+    if bundle.type == BUNDLE.COSMETIC_TOKENS then
+        return tr('%dx Cosmetic Token', bundle.count)
+    elseif bundle.type == BUNDLE.PREY_WILDCARDS then
+        return tr('%dx Prey Wildcard', bundle.count)
+    elseif bundle.type == BUNDLE.BOUNTY_REROLL then
+        return tr('%dx Bounty Reroll Token', bundle.count)
+    elseif bundle.type == BUNDLE.ITEM then
+        return string.format('%dx %s', bundle.count, bundle.name)
+    end
+    return tr('%d minutes %d%% XP Boost', bundle.minutes, bundle.percent)
 end
 
-local function formatRewardTimeLeft(timeLeft)
-	if not timeLeft or timeLeft == 0 then
-		return ""
-	end
-
-	if timeLeft == 90001 then
-		return "< 1 min"
-	end
-
-	return os.date("%H:%M", timeLeft)
+local function describeRewards(title, bundles)
+    local lines = { title }
+    for _, bundle in ipairs(bundles) do
+        table.insert(lines, describeBundle(bundle))
+    end
+    return table.concat(lines, '\n')
 end
 
-local function resolveRemainingSeconds(nextRewardTime, elapsedSinceStart)
-	if not nextRewardTime or nextRewardTime == 0 then
-		return 0
-	end
+-- ---------------------------------------------------------------- cards
 
-	if nextRewardTime == 90001 then
-		return 59
-	end
-
-	if nextRewardTime > 1000000000 then
-		return math.max(0, nextRewardTime - os.time())
-	end
-
-	elapsedSinceStart = elapsedSinceStart or 0
-
-	return math.max(0, nextRewardTime - elapsedSinceStart)
+local function getMainBundle(bundles)
+    for _, bundle in ipairs(bundles) do
+        if bundle.type ~= BUNDLE.BOUNTY_REROLL then
+            return bundle
+        end
+    end
+    return nil
 end
 
-local function formatCountdownHHMM(seconds)
-	if seconds == 90001 then
-		return "< 1 min"
-	end
-
-	if not seconds or seconds <= 0 then
-		return "00:00"
-	end
-
-	local hours = math.floor(seconds / 3600)
-	local minutes = math.floor(seconds % 3600 / 60)
-
-	return string.format("%02d:%02d", hours, minutes)
+local function getCardArt(bundle)
+    if bundle.type == BUNDLE.COSMETIC_TOKENS then
+        return 'icon-reward-cosmetic', 'x' .. bundle.count
+    elseif bundle.type == BUNDLE.PREY_WILDCARDS then
+        return 'icon-reward-wildcard', 'x' .. bundle.count
+    elseif bundle.type == BUNDLE.ITEM then
+        return 'icon-reward-temple-teleport', 'x' .. bundle.count
+    end
+    return 'icon-reward-xp-boost', bundle.percent .. '%'
 end
 
-local function getDailyRewardProgressPercent(remainingSeconds, useRemaining)
-	if not remainingSeconds or remainingSeconds <= 0 then
-		return useRemaining and 0 or 100
-	end
-
-	remainingSeconds = math.min(remainingSeconds, DAILY_REWARD_CYCLE)
-
-	if useRemaining then
-		return math.min(100, math.max(0, remainingSeconds / DAILY_REWARD_CYCLE * 100))
-	end
-
-	local elapsed = DAILY_REWARD_CYCLE - remainingSeconds
-
-	return math.min(100, math.max(0, elapsed / DAILY_REWARD_CYCLE * 100))
+local function clearCardInfo()
+    window.content.daily.freeInfo:setText('')
+    window.content.daily.premiumInfo:setText('')
 end
 
-local function stopDailyRewardSlotTimer()
-	if dailyRewardSlotTimerEvent then
-		removeEvent(dailyRewardSlotTimerEvent)
+local function showCardInfo(index)
+    local day = days[index]
+    if not day then
+        return
+    end
 
-		dailyRewardSlotTimerEvent = nil
-	end
-
-	dailyRewardSlotTimerData = nil
+    local daily = window.content.daily
+    local premium = isPremium()
+    daily.freeInfo:setText(describeRewards(tr('Free Account:'), day.free))
+    daily.premiumInfo:setText(describeRewards(tr('Premium Account:'), day.premium))
+    daily.freeInfo:setColor(premium and '#707070' or '#c0c0c0')
+    daily.premiumInfo:setColor(premium and '#c0c0c0' or '#707070')
 end
 
-local function stopRestingAreaTimer()
-	if restingAreaTimerEvent then
-		removeEvent(restingAreaTimerEvent)
+local function claimReward()
+    if claimPending then
+        return
+    end
 
-		restingAreaTimerEvent = nil
-	end
+    claimPending = true
+    -- an answer that never comes must not block the wall forever
+    claimTimeoutEvent = scheduleEvent(function()
+        claimTimeoutEvent = nil
+        claimPending = false
+    end, 5000)
 
-	restingAreaTimerData = nil
+    g_game.requestGetRewardDaily(state.fromShrine and 0 or 1, {})
 end
 
-local function getDailyRewardProgressBar(overlay)
-	if not overlay then
-		return nil
-	end
+local function onClickClaim()
+    if not state.canClaim or claimPending then
+        return
+    end
 
-	if overlay.content and overlay.content.progress then
-		return overlay.content.progress
-	end
+    if state.fromShrine then
+        claimReward()
+        return
+    end
 
-	return overlay:recursiveGetChildById("progress")
+    if getBalance(ResourceTypes.DAILYREWARD_STREAK) < 1 then
+        destroyMessageBox()
+        messageBox = displayGeneralBox(tr('No Instant Reward Access'),
+            tr('You can always claim your daily reward for free at a reward shrine.\nYou do not have an Instant Reward Access. Visit the Store to get more.'),
+            { { text = tr('Ok'), callback = destroyMessageBox } }, destroyMessageBox, destroyMessageBox)
+        return
+    end
+
+    destroyMessageBox()
+    messageBox = displayGeneralBox(tr('Confirm Daily Reward'),
+        tr('Claiming this reward will use 1 Instant Reward Access. Continue?'), {
+            { text = tr('Ok'), callback = function()
+                destroyMessageBox()
+                claimReward()
+            end },
+            { text = tr('Cancel'), callback = destroyMessageBox }
+        }, nil, destroyMessageBox)
 end
 
-local function updateTimerOverlayUI(timerData)
-	if not timerData then
-		return false
-	end
+local function createSlots()
+    local daily = window.content.daily
+    for index = 1, 7 do
+        local left = 13 + (index - 1) * 71
 
-	local overlay = timerData.overlay
+        local card = g_ui.createWidget('RewardDaySlot', daily)
+        card:setId('day' .. index)
+        card:addAnchor(AnchorTop, 'parent', AnchorTop)
+        card:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        card:setMarginTop(22)
+        card:setMarginLeft(left)
 
-	if not overlay or overlay:isDestroyed() then
-		return false
-	end
+        local box = g_ui.createWidget('RewardStateBox', daily)
+        box:setId('state' .. index)
+        box:addAnchor(AnchorTop, 'parent', AnchorTop)
+        box:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        box:setMarginTop(93)
+        box:setMarginLeft(left)
 
-	local nextRewardTime = timerData.nextRewardTime
-	local elapsed = os.time() - timerData.startTime
-	local useRemaining = timerData.useRemainingProgress == true
-	local text, percent
+        local arrow
+        if index < 7 then
+            arrow = g_ui.createWidget('RewardDayArrow', daily)
+            arrow:setId('arrow' .. index)
+            arrow:addAnchor(AnchorTop, 'parent', AnchorTop)
+            arrow:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            arrow:setMarginTop(51)
+            arrow:setMarginLeft(left + 66)
+        end
 
-	if nextRewardTime == 0 then
-		text = "00:00"
-		percent = useRemaining and 0 or 100
-	elseif nextRewardTime == 90001 then
-		text = "< 1 min"
-		percent = getDailyRewardProgressPercent(59, useRemaining)
-	else
-		local remaining = resolveRemainingSeconds(nextRewardTime, elapsed)
+        card.onHoverChange = function(widget, hovered)
+            if hovered then
+                showCardInfo(index)
+            else
+                clearCardInfo()
+            end
+            widget.highlight:setVisible(hovered and state.canClaim and state.current == index)
+        end
+        card.onClick = function()
+            if state.current == index then
+                onClickClaim()
+            end
+        end
 
-		text = formatCountdownHHMM(remaining)
-		percent = getDailyRewardProgressPercent(remaining, useRemaining)
-	end
-
-	if overlay.text then
-		overlay.text:setText(text)
-	end
-
-	local progressBar = getDailyRewardProgressBar(overlay)
-
-	if progressBar then
-		progressBar:setPercent(percent)
-	end
-
-	return true
+        slots[index] = { card = card, box = box, arrow = arrow }
+    end
 end
 
-local function updateDailyRewardSlotTimerUI()
-	if not dailyRewardSlotTimerData then
-		return
-	end
+-- ---------------------------------------------------------------- state boxes and countdown
 
-	local timerData = dailyRewardSlotTimerData
+local function formatTimeLeft(seconds)
+    if seconds < 60 then
+        return '< 1m'
+    end
 
-	if not updateTimerOverlayUI(timerData) then
-		stopDailyRewardSlotTimer()
-
-		return
-	end
-
-	-- Only refresh when a countdown that was running actually reached zero, to avoid request loops on stale times.
-	if timerData.wasCounting and timerData.nextRewardTime ~= 90001 then
-		local remaining = resolveRemainingSeconds(timerData.nextRewardTime, os.time() - timerData.startTime)
-
-		if remaining <= 0 then
-			stopDailyRewardSlotTimer()
-
-			if rewardWallController.ui and rewardWallController.ui:isVisible() then
-				requestRewardWall()
-			end
-		end
-	end
+    local hours = math.floor(seconds / 3600)
+    local minutes = math.floor(seconds % 3600 / 60)
+    if hours == 0 then
+        return string.format('%dm', minutes)
+    end
+    return string.format('%dh %dm', hours, minutes)
 end
 
-local function updateRestingAreaTimerUI()
-	if not restingAreaTimerData then
-		return
-	end
-
-	if not updateTimerOverlayUI(restingAreaTimerData) then
-		stopRestingAreaTimer()
-	end
+local function setBox(box, clip)
+    box:setImageClip(torect(clip))
+    box.progress:setVisible(false)
+    box.text:setText('')
+    box.cost:setVisible(false)
+    box.costIcon:setVisible(false)
+    box:removeTooltip()
 end
 
-local function startDailyRewardSlotTimer(overlay, nextRewardTime)
-	stopDailyRewardSlotTimer()
-
-	if not overlay then
-		return
-	end
-
-	nextRewardTime = nextRewardTime or 0
-
-	dailyRewardSlotTimerData = {
-		useRemainingProgress = true,
-		overlay = overlay,
-		nextRewardTime = nextRewardTime,
-		startTime = os.time(),
-		wasCounting = resolveRemainingSeconds(nextRewardTime, 0) > 0
-	}
-
-	updateDailyRewardSlotTimerUI()
-
-	dailyRewardSlotTimerEvent = cycleEvent(updateDailyRewardSlotTimerUI, 1000)
+local function setBoxCountdown(box, deadline)
+    local remaining = math.max(0, deadline - os.time())
+    local width = math.min(64, math.floor(remaining * 64 / DAILY_REWARD_CYCLE + 0.5))
+    box.progress:setVisible(width > 0)
+    box.progress:setWidth(width)
+    box.text:setText(formatTimeLeft(remaining))
 end
 
-local function startRestingAreaTimer(overlay, nextRewardTime)
-	stopRestingAreaTimer()
-
-	if not overlay then
-		return
-	end
-
-	restingAreaTimerData = {
-		useRemainingProgress = true,
-		overlay = overlay,
-		nextRewardTime = nextRewardTime or 0,
-		startTime = os.time()
-	}
-
-	updateRestingAreaTimerUI()
-
-	restingAreaTimerEvent = cycleEvent(updateRestingAreaTimerUI, 1000)
+local function stopTimer()
+    if timerEvent then
+        removeEvent(timerEvent)
+        timerEvent = nil
+    end
 end
 
-local function getBonusStrings(bonuses)
-	local result = {}
+local function updateCountdowns()
+    if not window or not window:isVisible() then
+        return
+    end
 
-	for _, bonus in ipairs(bonuses) do
-		table.insert(result, bonus.name)
-	end
+    -- claimed: time until the next reward; not claimed: time left to keep the streak
+    if state.nextRewardTime > 0 and slots[state.current] then
+        setBoxCountdown(slots[state.current].box, state.nextRewardTime)
+        if state.nextRewardTime <= os.time() then
+            state.nextRewardTime = 0
+            requestRewardWall()
+        end
+    end
 
-	return table.concat(result, ", ")
+    if state.canClaim and state.deadline > 0 then
+        setBoxCountdown(window.content.bonus.claimState, state.deadline)
+    end
 end
 
-local function visibleHistory(bool)
-	for i, widget in ipairs(rewardWallController.ui:getChildren()) do
-		if widget:getId() == "historyPanel" then
-			widget:setVisible(bool)
-		else
-			widget:setVisible(not bool)
-		end
+-- ---------------------------------------------------------------- drawing
 
-		if i == 5 then
-			break
-		end
-	end
+local function drawCards()
+    local premium = isPremium()
+    for index, slot in ipairs(slots) do
+        local card = slot.card
+        local day = days[index]
+        local bundle = day and getMainBundle(premium and day.premium or day.free)
+        local isCurrent = state.current == index
+
+        if bundle then
+            local icon, amount = getCardArt(bundle)
+            card.icon:setImageSource(IMAGES .. icon)
+            card.amount:setText(amount)
+        else
+            card.icon:setImageSource('')
+            card.amount:setText('')
+        end
+
+        card.banner:setVisible(premium)
+        card.dither:setVisible(not isCurrent)
+
+        if slot.arrow then
+            slot.arrow:setImageSource(IMAGES .. 'icon-rewardarrow-' .. (index < state.current and 'active' or 'inactive'))
+        end
+
+        local box = slot.box
+        if index < state.current then
+            setBox(box, BOX_CLIP.collected)
+            box:setTooltip(tr('You have already collected this daily reward.'))
+        elseif not isCurrent then
+            setBox(box, BOX_CLIP.locked)
+            box:setTooltip(tr('This daily reward is still locked.\nFirst collect the previous daily rewards of this cycle.'))
+        elseif state.canClaim then
+            setBox(box, BOX_CLIP.empty)
+            box.cost:setText('1')
+            box.cost:setFont(state.fromShrine and 'Verdana-11px-lowspace-strikeout' or 'Verdana Bold-11px')
+            box.cost:setColor(state.fromShrine and '#707070' or '#c0c0c0')
+            box.cost:setVisible(true)
+            box.costIcon:setVisible(true)
+            box:setTooltip(state.fromShrine and tr('Click on the reward to claim it for free.') or
+                tr('Click on the reward to claim it.\nIt costs 1 Instant Reward Access outside a reward shrine.'))
+        else
+            setBox(box, BOX_CLIP.empty)
+            box:setTooltip(tr('Your next daily reward.'))
+        end
+    end
 end
 
-local function resetHistoryView()
-	if not rewardWallController.ui or not rewardWallController.ui.historyPanel:isVisible() then
-		return
-	end
+local function drawPremium()
+    local daily = window.content.daily
+    local premium = isPremium()
+    local button = daily.premiumButton
+    local english = modules.client_locales.getCurrentLocale().name == 'en'
 
-	visibleHistory(false)
-	rewardWallController.ui.footerPanel.historyButton:setText("History")
+    -- the official image is written in English; other languages draw the text over a plain button
+    local written = english or premium
+    daily.premiumButton:setVisible(written)
+    daily.premiumButton:setOn(not premium)
+    daily.premiumPlain:setVisible(not written)
+    daily.premiumPlain.caption:setText(tr('Get Premium'))
+
+    daily.premiumText:setText(premium and
+        tr('Great! You benefit from the maximum number of rewards thanks to your Premium status.') or
+        tr('With a Premium account, you would receive even more rewards.'))
 end
 
-local REWARD_CONTAINER_ACTIVE = "/game_rewardwall/images/container-bonus-active"
-local REWARD_CONTAINER_INACTIVE = "/game_rewardwall/images/container-bonus-inactive"
-local REWARD_GOLD_CLIPS = {
-	CHECK_BOTTOM = "0 40 66 20",
-	LOCKED = "0 0 66 20",
-	CHECK_TOP = "0 20 66 20",
-	EMPTY = "0 60 66 20"
-}
-local REWARD_ARROW_CLIPS = {
-	CURRENT_LEFT = "5 0 5 7",
-	DEFAULT = "0 0 5 7"
-}
-local REWARD_BUTTON_MODE = {
-	LOCKED = 3,
-	WAITING = 2,
-	COLLECTABLE = 1,
-	COLLECTED = 4
-}
-local pendingRewardButton
-
-local function setRewardDayButtonState(button, mode)
-	if not button then
-		return
-	end
-
-	button.rewardVisualMode = mode
-
-	local dither = button.ditherpattern
-
-	if mode == REWARD_BUTTON_MODE.COLLECTABLE then
-		button:setImageSource(REWARD_CONTAINER_ACTIVE)
-		button:setImageClip("0 0 66 66")
-
-		if dither then
-			dither:setVisible(false)
-		end
-	elseif mode == REWARD_BUTTON_MODE.WAITING then
-		button:setImageSource(REWARD_CONTAINER_INACTIVE)
-		button:setImageClip("0 0 66 66")
-
-		if dither then
-			dither:setVisible(false)
-		end
-	else
-		button:setImageSource(REWARD_CONTAINER_INACTIVE)
-		button:setImageClip("0 0 66 66")
-
-		if dither then
-			dither:setVisible(true)
-		end
-	end
+local function getStreakIcon(streak)
+    if streak >= 100 then
+        return 'icon-rewardstreak-gold'
+    elseif streak >= 50 then
+        return 'icon-rewardstreak-silver'
+    elseif streak >= 25 then
+        return 'icon-rewardstreak-bronze'
+    end
+    return 'icon-rewardstreak-default'
 end
 
-local function restoreRewardButtonVisual(button)
-	if not button or button.rewardVisualMode ~= REWARD_BUTTON_MODE.COLLECTABLE then
-		return
-	end
+local function drawStreak()
+    local bonus = window.content.bonus
+    local chance = math.min(state.streak, MAX_STREAK_CHANCE)
 
-	button:setImageSource(REWARD_CONTAINER_ACTIVE)
-	button:setImageClip("0 0 66 66")
+    bonus.streak:setImageSource(IMAGES .. getStreakIcon(state.streak))
+    bonus.streak:setText(state.streak)
+    bonus.streak:setTooltip(tr('Your reward streak rises when you claim your daily reward once between two server saves.'))
+    -- jokers needed to keep the streak: missed days are already paid for at login
+    bonus.jokers.value:setText(0)
+    bonus.bonusText:setText(tr('Your reward streak currently grants you a %d%% chance to gain double weapon proficiency XP.', chance))
+
+    local claim = bonus.claimState
+    if state.canClaim then
+        setBox(claim, BOX_CLIP.empty)
+        if state.deadline > 0 then
+            setBoxCountdown(claim, state.deadline)
+        end
+        bonus.claimInfo:setTooltip(tr('Claim your daily reward before the time runs out to keep your reward streak.'))
+    else
+        setBox(claim, BOX_CLIP.claimed)
+        bonus.claimInfo:setTooltip(tr('You have claimed your daily reward. Your reward streak is safe until the next server save.'))
+    end
+
+    bonus.jokerInfo:setTooltip(tr('Jokers needed to keep your reward streak: none.\nDaily Reward Jokers are used automatically on days you cannot claim your reward.\nYou receive one on the first day of each month and can hold up to 3.'))
+    bonus.bonusInfo:setTooltip(tr('Each consecutive daily claim adds a 1%% chance to gain 100%% additional weapon proficiency XP, up to 7%%.\nResting area bonuses: Premium accounts always have all of them, free accounts have hit point and mana regeneration.'))
 end
 
-local function wireRewardButtonClick(button)
-	if not button or button.rewardClickWired then
-		return
-	end
-
-	button.rewardClickWired = true
-	button.onClick = nil
-
-	function button.onMousePress(widget, mousePos, mouseButton)
-		if mouseButton ~= MouseLeftButton then
-			return false
-		end
-
-		if widget.rewardVisualMode ~= REWARD_BUTTON_MODE.COLLECTABLE or claimPending then
-			return true
-		end
-
-		pendingRewardButton = widget
-
-		widget:setImageClip("66 0 66 66")
-
-		return true
-	end
-
-	function button.onMouseRelease(widget, mousePos, mouseButton)
-		if mouseButton ~= MouseLeftButton then
-			return false
-		end
-
-		local wasPending = pendingRewardButton == widget
-
-		pendingRewardButton = nil
-
-		restoreRewardButtonVisual(widget)
-
-		if widget.rewardVisualMode ~= REWARD_BUTTON_MODE.COLLECTABLE then
-			return true
-		end
-
-		if not wasPending or claimPending then
-			return true
-		end
-
-		if not widget:containsPoint(mousePos) then
-			return true
-		end
-
-		onClickPickReward(widget)
-
-		return true
-	end
+local function drawBalances()
+    local content = window.content
+    content.cosmetics.value:setText(getBalance(ResourceTypes.COSMETIC_TOKENS))
+    content.jokerBalance.value:setText(state.jokers or 0)
+    content.accessBalance.value:setText(getBalance(ResourceTypes.DAILYREWARD_STREAK))
 end
 
-local function beginClaim()
-	if claimPending then
-		return false
-	end
+local function draw()
+    drawCards()
+    drawPremium()
+    drawStreak()
+    drawBalances()
+    clearCardInfo()
 
-	claimPending = true
-
-	return true
+    stopTimer()
+    updateCountdowns()
+    timerEvent = cycleEvent(updateCountdowns, 1000)
 end
 
-local function setRewardGoldSlotState(slot)
-	if not slot then
-		return
-	end
-
-	slot:setOn(false)
+local function showHistory(visible)
+    local content = window.content
+    content.history:setVisible(visible)
+    content.daily:setVisible(not visible)
+    content.bonus:setVisible(not visible)
+    content.arrow:setVisible(not visible)
+    content.historyButton:setText(visible and tr('Back') or tr('History'))
 end
 
-local function setupRewardGoldOverlay(slot, styleName)
-	if not slot then
-		return nil
-	end
+-- ---------------------------------------------------------------- window
 
-	slot:destroyChildren()
-
-	local overlay = g_ui.createWidget(styleName, slot)
-
-	overlay:setPhantom(true)
-
-	return overlay
+local function onServerError(_, message)
+    claimPending = false
+    destroyMessageBox()
+    messageBox = displayGeneralBox(tr('Reward Wall'), message, { { text = tr('Ok'), callback = destroyMessageBox } },
+        destroyMessageBox, destroyMessageBox)
 end
 
-local function updateRewardGoldCollectableOverlay(overlay)
-	if not overlay then
-		return
-	end
+local function setServerErrorConnected(connected)
+    if serverErrorConnected == connected then
+        return
+    end
 
-	local balance = 0
-	local player = g_game.getLocalPlayer()
-
-	if player then
-		balance = player:getResourceBalance(ResourceTypes.DAILYREWARD_STREAK) or 0
-	end
-
-	if overlay.balance then
-		overlay.balance:setText(tostring(balance))
-	end
+    serverErrorConnected = connected
+    if connected then
+        connect(g_game, { onServerError = onServerError })
+    else
+        disconnect(g_game, { onServerError = onServerError })
+    end
 end
 
-local function getRestingAreaTimeLeftFrame(widget)
-	if not widget then
-		return nil
-	end
-
-	return widget.frame or widget:getChildById("frame")
+local function showWindow()
+    window:show()
+    window:raise()
+    window:focus()
+    setServerErrorConnected(true)
+    if rewardButton then
+        rewardButton:setOn(true)
+    end
 end
 
-local function updateRestingAreaTimeLeft(notCollected, timeLeft)
-	local timeLeftWidget = rewardWallController.ui.restingAreaPanel.restingAreaInfo.timeLeft
-
-	if not timeLeftWidget then
-		return
-	end
-
-	local frame = getRestingAreaTimeLeftFrame(timeLeftWidget)
-
-	if notCollected then
-		if frame then
-			frame:setImageClip(REWARD_GOLD_CLIPS.EMPTY)
-		end
-
-		if timeLeftWidget.content then
-			timeLeftWidget.content:setVisible(true)
-		end
-
-		if timeLeftWidget.text then
-			timeLeftWidget.text:setVisible(true)
-		end
-
-		startRestingAreaTimer(timeLeftWidget, timeLeft)
-	else
-		stopRestingAreaTimer()
-
-		if frame then
-			frame:setImageClip(REWARD_GOLD_CLIPS.CHECK_TOP)
-		end
-
-		if timeLeftWidget.content then
-			timeLeftWidget.content:setVisible(false)
-		end
-
-		if timeLeftWidget.text then
-			timeLeftWidget.text:setVisible(false)
-			timeLeftWidget.text:setText("")
-		end
-	end
+local function hideWindow()
+    stopTimer()
+    showHistory(false)
+    window:hide()
+    if rewardButton then
+        rewardButton:setOn(false)
+    end
 end
 
-local function initRewardGoldSlots()
-	local panel = rewardWallController.ui and rewardWallController.ui.dailyRewardsPanel
-
-	if not panel then
-		return
-	end
-
-	for i = 1, 7 do
-		local rewardWidget = panel:getChildById("reward" .. i)
-
-		if rewardWidget then
-			setRewardGoldSlotState(rewardWidget:getChildById("rewardGold" .. i))
-		end
-	end
+local function closeWindow()
+    destroyMessageBox()
+    hideWindow()
+    setServerErrorConnected(false)
 end
 
-local function updateDailyRewards(dayStreakDay, wasDailyRewardTaken, nextRewardTime, canGetReward, timeLeft)
-	stopDailyRewardSlotTimer()
-	stopRestingAreaTimer()
-
-	if not dayStreakDay or dayStreakDay < 0 or dayStreakDay > 6 then
-		dayStreakDay = 0
-	end
-
-	if not wasDailyRewardTaken or wasDailyRewardTaken < 0 then
-		wasDailyRewardTaken = 0
-	end
-
-	-- Older client builds don't forward canGetReward; the reward is claimable whenever it hasn't been taken.
-	local canClaim = canGetReward == 2 or (canGetReward == nil and wasDailyRewardTaken == 0)
-	local currentIndex = dayStreakDay + 1
-	local dailyRewardsPanel = rewardWallController.ui.dailyRewardsPanel
-
-	for i = 1, 6 do
-		local rewardArrow = dailyRewardsPanel:getChildById("arrow" .. i)
-
-		if rewardArrow then
-			if i < currentIndex then
-				rewardArrow:setImageClip(REWARD_ARROW_CLIPS.CURRENT_LEFT)
-			else
-				rewardArrow:setImageClip(REWARD_ARROW_CLIPS.DEFAULT)
-			end
-		end
-	end
-
-	for i = 1, 7 do
-		local rewardWidget = dailyRewardsPanel:getChildById("reward" .. i)
-
-		if not rewardWidget then
-			break
-		end
-
-		local rewardButton = rewardWidget:getChildById("rewardButton" .. i)
-		local goldSlot = rewardWidget:getChildById("rewardGold" .. i)
-
-		wireRewardButtonClick(rewardButton)
-
-		if i < currentIndex then
-			setupRewardGoldOverlay(goldSlot, "RewardGoldCollected")
-			setRewardGoldSlotState(goldSlot)
-			setRewardDayButtonState(rewardButton, REWARD_BUTTON_MODE.COLLECTED)
-
-			goldSlot.status = STATUS.COLLECTED
-		elseif i == currentIndex then
-			setRewardGoldSlotState(goldSlot)
-
-			if canClaim then
-				local overlay = setupRewardGoldOverlay(goldSlot, "RewardGoldCollectable")
-
-				updateRewardGoldCollectableOverlay(overlay)
-				setRewardDayButtonState(rewardButton, REWARD_BUTTON_MODE.COLLECTABLE)
-			else
-				local overlay = setupRewardGoldOverlay(goldSlot, "RewardGoldContent")
-
-				startDailyRewardSlotTimer(overlay, nextRewardTime)
-				setRewardDayButtonState(rewardButton, REWARD_BUTTON_MODE.WAITING)
-			end
-
-			goldSlot.status = STATUS.ACTIVE
-		else
-			setupRewardGoldOverlay(goldSlot, "RewardGoldLocked")
-			setRewardGoldSlotState(goldSlot)
-			setRewardDayButtonState(rewardButton, REWARD_BUTTON_MODE.LOCKED)
-
-			goldSlot.status = STATUS.LOCKED
-		end
-	end
-
-	updateRestingAreaTimeLeft(canClaim, timeLeft)
+local function resetState()
+    state = {
+        current = 1,
+        canClaim = false,
+        fromShrine = false,
+        nextRewardTime = 0,
+        deadline = 0,
+        jokers = 0,
+        streak = 0
+    }
 end
 
-local function getDayStreakIcon(dayStreakLevel)
-	local IconConsecutiveDays = {
-		[24] = "icon-rewardstreak-default",
-		[49] = "icon-rewardstreak-bronze",
-		[99] = "icon-rewardstreak-silver",
-		[100] = "icon-rewardstreak-gold"
-	}
+local function onOpenRewardWall(bonusShrine, nextRewardTime, dayStreakDay, wasDailyRewardTaken, _, tokens, timeLeft,
+    dayStreakLevel, canGetReward)
+    -- a refresh asked by the Store must not reopen a closed wall
+    local quiet = refreshing
+    refreshing = false
+    if quiet and not window:isVisible() then
+        return
+    end
 
-	if dayStreakLevel <= 24 then
-		return IconConsecutiveDays[24]
-	elseif dayStreakLevel <= 49 then
-		return IconConsecutiveDays[49]
-	elseif dayStreakLevel <= 99 then
-		return IconConsecutiveDays[99]
-	else
-		return IconConsecutiveDays[100]
-	end
+    claimPending = false
+    if claimTimeoutEvent then
+        removeEvent(claimTimeoutEvent)
+        claimTimeoutEvent = nil
+    end
+
+    local taken = (wasDailyRewardTaken or 0) ~= 0
+    state.current = math.max(0, math.min(dayStreakDay or 0, 6)) + 1
+    state.canClaim = not taken and (canGetReward == nil or canGetReward == 2)
+    state.fromShrine = bonusShrine == 1
+    state.nextRewardTime = nextRewardTime or 0
+    state.deadline = timeLeft or 0
+    state.jokers = (tokens and tokens <= 999999) and tokens or 0
+    state.streak = dayStreakLevel or 0
+
+    if not quiet then
+        destroyMessageBox()
+        showHistory(false)
+        showWindow()
+    end
+    draw()
 end
 
-local function getBonusDescription(bonusName, streakCount, activeBonuses)
-	local isPremium = g_game.getLocalPlayer():isPremium()
+local function onRewardHistory(history)
+    if not window:isVisible() then
+        return
+    end
 
-	return string.format("Allow [color=#909090]%s[/color]%s\nThis bonus is active because you are [color=%s]Premium[/color] and reached a reward streak of at least [color=#44AD25]%d[/color].%s", bonusName, isPremium and "" or "[color=#ff0000](Locked)[/color]", isPremium and "#44AD25" or "#ff0000", streakCount, isPremium and ("\n\nActive bonuses: [color=#909090]%s[/color]."):format(activeBonuses) or "")
+    local list = window.content.history.box.list
+    list:destroyChildren()
+    for index, entry in ipairs(history) do
+        local row = g_ui.createWidget('RewardHistoryRow', list)
+        row.date:setText(os.date('%Y-%m-%d, %H:%M:%S', entry[1]))
+        row.streak:setText(entry[4])
+        row.event:setText(entry[3])
+        row.onFocusChange = function(widget, focused)
+            local color = focused and '#f4f4f4' or '#c0c0c0'
+            widget.date:setColor(color)
+            widget.streak:setColor(color)
+            widget.event:setColor(color)
+        end
+        if index % 2 == 0 then
+            row:setBackgroundColor('#484848')
+        end
+    end
+
+    local first = list:getFirstChild()
+    if first then
+        list:focusChild(first, ActiveFocusReason)
+    end
 end
 
-local function checkRewards(data)
-	local premium = g_game.getLocalPlayer():isPremium()
-	local rewardType = premium and data.premiumRewards or data.freeRewards
-	local altType = premium and data.freeRewards or data.premiumRewards
-
-	for index = 1, #rewardType do
-		local reward = rewardType[index]
-		local altReward = altType[index]
-		local freeReward = data.freeRewards[index]
-		local premiumReward = data.premiumRewards[index]
-		local rewardBundle = reward.bundleItems and reward.bundleItems[1]
-		local altBundle = altReward and altReward.bundleItems and altReward.bundleItems[1]
-		local bundle = rewardBundle or altBundle
-		local freeBundle = freeReward and freeReward.bundleItems and freeReward.bundleItems[1]
-		local premiumBundle = premiumReward and premiumReward.bundleItems and premiumReward.bundleItems[1]
-		local rewardWidget = rewardWallController.ui.dailyRewardsPanel:getChildById("reward" .. index)
-
-		if not rewardWidget then
-			break
-		end
-
-		local rewardButton = rewardWidget:getChildById("rewardButton" .. index)
-
-		if not rewardButton then
-			break
-		end
-
-		local hasSelectableItems = reward.selectableItems and next(reward.selectableItems) ~= nil
-		local iconWidget = rewardButton
-
-		if hasSelectableItems then
-			iconWidget:setIcon("game_rewardwall/images/icon-reward-pickitems")
-
-			rewardButton.bundleType = bundleType.ITEMS
-			rewardButton.rewardItem = reward.selectableItems
-			rewardButton.itemsToSelect = {
-				free = freeReward and freeReward.itemsToSelect or 0,
-				premium = premiumReward and premiumReward.itemsToSelect or 0
-			}
-		elseif bundle and bundle.bundleType == bundleType.XPBOOST then
-			iconWidget:setIcon("game_rewardwall/images/icon-reward-xpboost")
-
-			rewardButton.bundleType = bundleType.XPBOOST
-			rewardButton.itemsToSelect = {
-				free = freeBundle and freeBundle.itemId or 0,
-				premium = premiumBundle and premiumBundle.itemId or 0
-			}
-		elseif bundle then
-			iconWidget:setIcon("game_rewardwall/images/icon-reward-fixeditems")
-
-			rewardButton.bundleType = bundleType.PREY
-			rewardButton.itemsToSelect = {
-				free = freeBundle and freeBundle.count or 0,
-				premium = premiumBundle and premiumBundle.count or 0
-			}
-			rewardButton.itemName = bundle.name or "Prey Wildcard"
-		else
-			rewardButton.bundleType = nil
-			rewardButton.rewardItem = nil
-			rewardButton.itemsToSelect = nil
-			rewardButton.itemName = nil
-			print("WARNING: Reward has no selectable items or bundle:", index)
-		end
-	end
-end
-
-local function onDailyRewardCollectionState(state)
-	if not rewardWallController.ui then
-		return
-	end
-
-	local text = {
-		[DailyRewardStatus.DAILY_REWARD_COLLECTED] = "You already claimed your daily reward.",
-		[DailyRewardStatus.DAILY_REWARD_NOTCOLLECTED] = "You did not claim your daily reward in time.\n If you don't claim your reward now, your [color=#D33C3C]streak will be reset[/color].",
-		[DailyRewardStatus.DAILY_REWARD_NOTAVAILABLE] = "Your daily reward is currently not available."
-	}
-
-	if not text[state] then
-		return
-	end
-
-	rewardWallController.ui.restingAreaPanel.streakWarning:parseColoredText(text[state], "#c0c0c0")
-end
-
-local function onRestingAreaState(zone, state, message)
-	--updatePlayerRestingAreaState(zone, state, message)
-
-	if ZONE.LAST_ZONE == zone then
-		return
-	end
-
-	ZONE.LAST_ZONE = zone
-
-	local gameInterface = modules.game_interface
-
-	if zone == ZONE.RESTING_AREA_ZONE then
-		gameInterface.processIcon(ZONE.NUMERIC_ICON_ID, function(icon)
-			icon:setTooltip(message)
-		end, true)
-	else
-		gameInterface.processIcon(ZONE.ICON_ID, function(icon)
-			icon:destroy()
-		end)
-	end
-end
-
-local function onDailyReward(data)
-	if not data then
-		return
-	end
-
-	bonuses = data.bonuses or {}
-
-	checkRewards(data)
-end
-
-local function onServerError(code, error)
-	claimPending = false
-	generalBox = destroyWindows(generalBox)
-
-	local function cancelCallback()
-		generalBox = destroyWindows(generalBox)
-
-		requestRewardWall()
-		rewardWallController.ui:show()
-		rewardWallController.ui:raise()
-        rewardWallController.ui:focus()
-	end
-
-	local standardButtons = {
-		{
-			text = "ok",
-			callback = cancelCallback
-		}
-	}
-
-	generalBox = displayGeneralBox3(rewardWallController.ui:getText(), error, standardButtons)
-end
-
-local function connectOnServerError()
-	if serverErrorConnected then
-		return
-	end
-
-	connect(g_game, {
-		onServerError = onServerError
-	})
-
-	serverErrorConnected = true
-end
-
-local function disconnectOnServerError()
-	if not serverErrorConnected then
-		return
-	end
-
-	disconnect(g_game, {
-		onServerError = onServerError
-	})
-
-	serverErrorConnected = false
-end
-
--- Instant Reward Access purchases don't push a balance update, so re-request the wall data
--- without pulling the wall in front of the store.
 local function onStorePurchaseComplete()
-	if rewardWallController.ui and rewardWallController.ui:isVisible() and not claimPending then
-		requestRewardWall(true)
-	end
+    -- Instant Reward Access purchases do not push the new balance
+    if window:isVisible() and not claimPending then
+        refreshing = true
+        requestRewardWall()
+    end
 end
 
-local function onCloseRewardWall()
-	if claimPending then
-		hide(false)
+local function onRestingAreaState(zone, _, message)
+    if rewardWallController.lastZone == zone then
+        return
+    end
+    rewardWallController.lastZone = zone
 
-		if claimCloseResetEvent then
-			removeEvent(claimCloseResetEvent)
-		end
-
-		claimCloseResetEvent = scheduleEvent(function()
-			claimCloseResetEvent = nil
-
-			if claimPending then
-				claimPending = false
-			end
-
-			if not rewardWallController.ui:isVisible() then
-				disconnectOnServerError()
-			end
-		end, 2000)
-
-		return
-	end
-
-	hide(true)
-end
-
-local function onOpenRewardWall(bonusShrines, nextRewardTime, dayStreakDay, wasDailyRewardTaken, errorMessage, tokens, timeLeft, dayStreakLevel, canGetReward)
-	local quietRefresh = table.remove(pendingWallRequests, 1) == true
-
-	-- Quiet refreshes are only sent with no claim pending, so a pending claim here was started after
-	-- the store refresh; its own reply follows. Also never reopen a dismissed wall.
-	if quietRefresh and (claimPending or not rewardWallController.ui:isVisible()) then
-		return
-	end
-
-	if claimCloseResetEvent then
-		removeEvent(claimCloseResetEvent)
-
-		claimCloseResetEvent = nil
-	end
-
-	claimPending = false
-	pendingRewardButton = nil
-	bonusShrine = bonusShrines
-
-	updateDailyRewards(dayStreakDay, wasDailyRewardTaken, nextRewardTime, canGetReward, timeLeft)
-	premiumStatusWindwos(g_game.getLocalPlayer():isPremium())
-	rewardWallController.ui:show()
-
-	if not quietRefresh then
-		rewardWallController.ui:raise()
-		rewardWallController.ui:focus()
-	end
-
-	connectOnServerError()
-	rewardWallController.ui.restingAreaPanel.restingAreaInfo.rewardStreakIcon:setText(dayStreakLevel)
-	updateRestingAreaBonusIcons(dayStreakLevel)
-
-	if tokens and tokens > 999999 then
-		tokens = 0
-	end
-
-	rewardWallController.ui.restingAreaPanel.restingAreaInfo.restingAreaGold.text:setText(tokens or 0)
-	rewardWallController.ui.footerPanel.footerGold1.text:setText(tokens or 0)
-	rewardWallController.ui.restingAreaPanel.restingAreaInfo.rewardStreakIcon:setImageSource("/game_rewardwall/images/" .. getDayStreakIcon(dayStreakLevel))
-	rewardWallController.ui.footerPanel.footerGold2.text:setText(g_game.getLocalPlayer():getResourceBalance(ResourceTypes.DAILYREWARD_STREAK))
-end
-
-local function historyDescriptionMarginTop(descriptionLabel, text)
-	descriptionLabel:setText(text)
-	descriptionLabel:setTextWrap(false)
-
-	local wraps = descriptionLabel:getTextSize().width > descriptionLabel:getWidth()
-
-	descriptionLabel:setTextWrap(true)
-
-	return wraps and -3 or -16
-end
-
-local function onRewardHistory(rewardHistory)
-	local transferHistory = rewardWallController.ui.historyPanel.historyList.List
-
-	transferHistory:destroyChildren()
-
-	local headerRow = g_ui.createWidget("historyData2", transferHistory)
-
-	headerRow:setBackgroundColor("#363636")
-	headerRow.date:setText("Date")
-	headerRow.Balance:setText("Streak")
-	headerRow.Description:setText("Event")
-
-	for i, data in ipairs(rewardHistory) do
-		local row = g_ui.createWidget("historyData2", transferHistory)
-
-		row:setHeight(30)
-		row.date:setText(convert_timestamp(data[1]))
-		row.date:setMarginTop(-16)
-		row.Balance:setText(data[4])
-		row.Balance:setMarginTop(-12)
-		row.Balance:setTextOffset("-6 -2")
-		row.Description:setMarginTop(historyDescriptionMarginTop(row.Description, data[3]))
-		row:setBackgroundColor(i % 2 == 0 and "#ffffff12" or "#00000012")
-	end
-end
-
-function show()
-	if not rewardWallController.ui then
-		return
-	end
-
-	if not rewardWallController.ui:isVisible() then
-		requestRewardWall()
-	end
-
-	rewardWallController.ui:show()
-	rewardWallController.ui:raise()
-    rewardWallController.ui:focus()
-	connectOnServerError()
-	premiumStatusWindwos(g_game.getLocalPlayer():isPremium())
-end
-
-function hide(bool)
-	if not rewardWallController.ui then
-		return
-	end
-
-	stopDailyRewardSlotTimer()
-	stopRestingAreaTimer()
-	resetHistoryView()
-	rewardWallController.ui:hide()
-
-	if bool then
-		disconnectOnServerError()
-	end
+    local gameInterface = modules.game_interface
+    if zone == 1 then
+        gameInterface.processIcon(30, function(icon)
+            icon:setTooltip(message)
+        end, true)
+    else
+        gameInterface.processIcon('condition_Rewards', function(icon)
+            icon:destroy()
+        end)
+    end
 end
 
 function toggle()
-	if not rewardWallController.ui then
-		return
-	end
+    if not window then
+        return
+    end
 
-	if rewardWallController.ui:isVisible() then
-		if ButtonRewardWall then
-			ButtonRewardWall:setOn(false)
-		end
-
-		return hide(true)
-	end
-
-	show()
+    if window:isVisible() then
+        closeWindow()
+    else
+        requestRewardWall()
+    end
 end
 
-local INFO_PANEL_COLOR = "#c0c0c0"
-
-local function clearInfoPanel()
-	if not rewardWallController.ui or not rewardWallController.ui.infoPanel then
-		return
-	end
-
-	local infoPanel = rewardWallController.ui.infoPanel
-
-	infoPanel.statusText:setText("")
-	infoPanel.statusText:setVisible(true)
-	infoPanel.free:setText("")
-	infoPanel.free:setVisible(false)
-	infoPanel.premium:setText("")
-	infoPanel.premium:setVisible(false)
+function show()
+    if window and not window:isVisible() then
+        requestRewardWall()
+    end
 end
 
-local function showInfoPanelDescription(text, colored)
-	if not rewardWallController.ui or not rewardWallController.ui.infoPanel then
-		return
-	end
-
-	local infoPanel = rewardWallController.ui.infoPanel
-
-	infoPanel.free:setVisible(false)
-	infoPanel.premium:setVisible(false)
-	infoPanel.statusText:setVisible(true)
-	infoPanel.statusText:raise()
-
-	text = text or ""
-
-	if colored then
-		infoPanel.statusText:parseColoredText(text, INFO_PANEL_COLOR)
-	else
-		infoPanel.statusText:setText(text)
-		infoPanel.statusText:setColor(INFO_PANEL_COLOR)
-	end
+function hide()
+    if window then
+        closeWindow()
+    end
 end
 
-local function showInfoPanelRewardSplit(freeText, premiumText)
-	if not rewardWallController.ui or not rewardWallController.ui.infoPanel then
-		return
-	end
-
-	local infoPanel = rewardWallController.ui.infoPanel
-
-	infoPanel.statusText:setText("")
-	infoPanel.statusText:setVisible(false)
-	infoPanel.statusText:lower()
-	infoPanel.free:setVisible(true)
-	infoPanel.premium:setVisible(true)
-	infoPanel.free:raise()
-	infoPanel.premium:raise()
-	infoPanel.free:setText(freeText or "")
-	infoPanel.premium:setText(premiumText or "")
+function rewardWallController:onClickClose()
+    closeWindow()
 end
 
-local function wireHover(widget, handler)
-	if not widget then
-		return
-	end
-
-	function widget:onHoverChange(hovered)
-		handler({
-			target = self,
-			value = hovered
-		})
-	end
+function rewardWallController:onClickHistory()
+    local visible = not window.content.history:isVisible()
+    if visible then
+        window.content.history.box.list:destroyChildren()
+        g_game.requestOpenRewardHistory()
+    end
+    showHistory(visible)
 end
 
-local function setupRewardWallHovers()
-	local ui = rewardWallController.ui
-
-	if not ui then
-		return
-	end
-
-	local restingInfo = ui.restingAreaPanel.restingAreaInfo
-
-	wireHover(restingInfo.rewardStreakIcon, function(e)
-		rewardWallController:onhoverStatusPlayer(e)
-	end)
-	wireHover(restingInfo.timeLeft, function(e)
-		rewardWallController:onhoverStatusPlayer(e)
-	end)
-	wireHover(restingInfo.restingAreaGold, function(e)
-		rewardWallController:onhoverStatusPlayer(e)
-	end)
-
-	for i = 1, 6 do
-		wireHover(ui.restingAreaPanel.bonusIcons:getChildById("bonusIcon" .. i), function(e)
-			rewardWallController:onhoverBonus(e)
-		end)
-	end
-
-	for i = 1, 7 do
-		local rewardPanel = ui.dailyRewardsPanel:getChildById("reward" .. i)
-
-		if rewardPanel then
-			wireRewardButtonClick(rewardPanel:getChildById("rewardButton" .. i))
-			wireHover(rewardPanel:getChildById("rewardButton" .. i), function(e)
-				rewardWallController:onhoverRewardType(e)
-			end)
-			wireHover(rewardPanel:getChildById("rewardGold" .. i), function(e)
-				rewardWallController:onhoverStatusReward(e)
-			end)
-		end
-	end
-end
-
-local function setupRewardWallUi()
-	rewardWallController.ui.footerPanel.footerGold1.text:setTextAlign(AlignRightCenter)
-	clearInfoPanel()
-	setupRewardWallHovers()
-	initRewardGoldSlots()
-end
-
-function onHoverBonusChange(widget, hovered)
-	rewardWallController:onhoverBonus({
-		target = widget,
-		value = hovered
-	})
-end
-
-function onHoverStatusPlayerChange(widget, hovered)
-	rewardWallController:onhoverStatusPlayer({
-		target = widget,
-		value = hovered
-	})
-end
-
-function onHoverRewardTypeChange(widget, hovered)
-	rewardWallController:onhoverRewardType({
-		target = widget,
-		value = hovered
-	})
-end
-
-function onHoverStatusRewardChange(widget, hovered)
-	rewardWallController:onhoverStatusReward({
-		target = widget,
-		value = hovered
-	})
-end
-
-function onClickPickReward(widget)
-	rewardWallController:onClickDisplayWindowsPickRewardWindow({
-		target = widget
-	})
-end
-
-function rewardWallController:onInit()
-	g_ui.importStyle("styles/style.otui")
-	rewardWallController:loadUI("game_rewardwall")
-
-	if not rewardWallController.ui then
-		g_logger.error("[game_rewardwall] failed to load game_rewardwall.otui")
-
-		return
-	end
-
-	rewardWallController.ui:hide()
-	rewardWallController:registerEvents(g_game, {
-		onOpenRewardWall = onOpenRewardWall,
-		onCloseRewardWall = onCloseRewardWall,
-		onDailyReward = onDailyReward,
-		onRewardHistory = onRewardHistory,
-		onRestingAreaState = onRestingAreaState,
-		onDailyRewardCollectionState = onDailyRewardCollectionState,
-		onParseStoreGetPurchaseStatus = onStorePurchaseComplete
-	})
-	setupRewardWallUi()
-end
-
-function rewardWallController:onTerminate()
-	stopDailyRewardSlotTimer()
-	stopRestingAreaTimer()
-
-	generalBox, windowsPickWindow, ButtonRewardWall = destroyWindows({
-		generalBox,
-		windowsPickWindow,
-		ButtonRewardWall
-	})
-end
-
-function rewardWallController:onGameStart()
-	if g_game.getClientVersion() > 1140 then
-		if not ButtonRewardWall then
-			ButtonRewardWall = modules.game_mainpanel.addToggleButton("rewardWall", tr("Open Reward Wall"), "/images/options/button_reward_wall", toggle, false, 21)
-		end
-	else
-		scheduleEvent(function()
-			g_modules.getModule("game_rewardwall"):unload()
-		end, 100)
-	end
-end
-
-function rewardWallController:onGameEnd()
-	stopDailyRewardSlotTimer()
-	stopRestingAreaTimer()
-	disconnectOnServerError()
-
-	if claimCloseResetEvent then
-		removeEvent(claimCloseResetEvent)
-
-		claimCloseResetEvent = nil
-	end
-
-	claimPending = false
-	pendingWallRequests = {}
-	resetHistoryView()
-
-	if rewardWallController.ui:isVisible() then
-		rewardWallController.ui:hide()
-
-		if ButtonRewardWall then
-			ButtonRewardWall:setOn(false)
-		end
-	end
-
-	generalBox, windowsPickWindow = destroyWindows({
-		generalBox,
-		windowsPickWindow
-	})
-end
-
-function rewardWallController:onClickshowHistory()
-	visibleHistory(not rewardWallController.ui.historyPanel:isVisible())
-	g_game.requestOpenRewardHistory()
-	rewardWallController.ui.footerPanel.historyButton:setText(rewardWallController.ui.historyPanel:isVisible() and "Back" or "History")
-end
-
-function rewardWallController:onClickToggle()
-	toggle()
-end
-
-function rewardWallController:onClickSendStoreRewardWall()
+function rewardWallController:onClickPremium()
+    if isPremium() then
+        return
+    end
+    closeWindow()
     modules.game_store.openShortcut(function()
-        g_game.requestStoreOffers("Premium Time", "", 0, 1)
+        g_game.requestStoreOffers('Premium Time', '', 0, 1)
     end)
 end
 
-function rewardWallController:onClickSendStoreJoker()
+function rewardWallController:onClickStore()
+    closeWindow()
     modules.game_store.openShortcut(function()
         g_game.sendRequestUsefulThings(StoreConst.INSTANT_REWARD)
     end)
 end
 
-function rewardWallController:onClickDisplayWindowsPickRewardWindow(event)
-	if event.target.rewardVisualMode ~= REWARD_BUTTON_MODE.COLLECTABLE or claimPending then
-		return
-	end
+function rewardWallController:onInit()
+    resetState()
+    rewardWallController:loadUI('game_rewardwall')
+    window = rewardWallController.ui
+    if not window then
+        g_logger.error('[game_rewardwall] failed to load game_rewardwall.otui')
+        return
+    end
+    window:hide()
 
-	if event.target.bundleType == bundleType.ITEMS then
-		local isPremium = g_game.getLocalPlayer():isPremium()
-		local itemsToSelect = event.target.itemsToSelect
+    local content = window.content
+    content.daily.title:setText(tr('Daily Rewards'))
+    content.bonus.title:setText(tr('Reward Streak Bonus'))
+    content.history.title:setText(tr('History'))
+    content.history.box.header.date:setText(tr('Date'))
+    content.history.box.header.streak:setText(tr('Streak'))
+    content.history.box.header.event:setText(tr('Event'))
+    content.cosmetics.icon:setImageSource('/images/icons/icon-cosmetic-token')
+    content.cosmetics:setTooltip(tr('Cosmetic Tokens: bound to this character, for cosmetic items of the Store.'))
+    content.jokerBalance.icon:setImageSource(IMAGES .. 'icon-daily-reward-joker')
+    content.jokerBalance.icon:setSize({ width = 11, height = 11 })
+    content.jokerBalance:setTooltip(tr('Daily Reward Jokers'))
+    content.accessBalance.icon:setImageSource(IMAGES .. 'instant-reward-access-icon')
+    content.accessBalance.icon:setSize({ width = 11, height = 11 })
+    content.accessBalance:setTooltip(tr('Instant Reward Access'))
+    createSlots()
 
-		if not windowsPickWindow then
-			if type(itemsToSelect) == "table" then
-				itemsToSelect = itemsToSelect[isPremium and "premium" or "free"]
-			else
-				itemsToSelect = itemsToSelect or 1
-			end
+    ProtocolGame.unregisterOpcode(OPCODE_DAILY_REWARD)
+    ProtocolGame.registerOpcode(OPCODE_DAILY_REWARD, onDailyRewardPacket)
 
-			windowsPickWindow = g_ui.displayUI("styles/pickreward")
-
-			windowsPickWindow:show()
-			windowsPickWindow:raise()
-            windowsPickWindow:focus()
-			windowsPickWindow:getChildById("capacity"):setText("Free capacity: " .. g_game:getLocalPlayer():getFreeCapacity() .. " oz")
-
-			local text = string.format("You have selected [color=#D33C3C]0[/color] of %d reward items", itemsToSelect)
-
-			windowsPickWindow:getChildById("rewardLabel"):parseColoredText(text, "#c0c0c0")
-
-			for i, item in pairs(event.target.rewardItem) do
-				local getItem = g_ui.createWidget("ItemReward", windowsPickWindow:getChildById("rewardList"))
-
-				getItem:getChildById("item"):setItemId(item.itemId)
-				getItem:getChildById("title"):setText(item.name)
-				getItem:setBackgroundColor(i % 2 == 0 and COLORS.BASE_1 or COLORS.BASE_2)
-
-				getItem.totalWeight = item.weight or 1
-				getItem.itemsToSelect = itemsToSelect
-			end
-
-			actualUsed = {}
-
-			scheduleEvent(function()
-				refreshAllPickRewardRows()
-			end, 1)
-			hide()
-		else
-			windowsPickWindow:show()
-			windowsPickWindow:raise()
-            windowsPickWindow:focus()
-		end
-	elseif event.target.bundleType == bundleType.XPBOOST or event.target.bundleType == bundleType.PREY then
-		local function claimReward()
-			if not beginClaim() then
-				return
-			end
-
-			hide()
-			actualUsed = {}
-			claimInstantDailyReward()
-		end
-
-		if getClaimUsedToken() == 1 then
-			local buttons = {
-				{
-					text = "Cancel",
-					callback = function()
-						generalBox = destroyWindows(generalBox)
-					end
-				},
-				{
-					text = "OK",
-					callback = claimReward
-				}
-			}
-
-			generalBox = displayGeneralBox3("Confirm Daily Reward", "Claiming this reward will use 1 Instant Reward Access. Continue?", buttons)
-
-			return
-		end
-
-		claimReward()
-	end
+    rewardWallController:registerEvents(g_game, {
+        onOpenRewardWall = onOpenRewardWall,
+        onCloseRewardWall = closeWindow,
+        onRewardHistory = onRewardHistory,
+        onRestingAreaState = onRestingAreaState,
+        onParseStoreGetPurchaseStatus = onStorePurchaseComplete
+    })
 end
 
-function rewardWallController:onhoverBonus(event)
-	if not event.value then
-		clearInfoPanel()
-
-		return
-	end
-
-	local id = event.target:getId()
-	local index = tonumber(id:match("%d+"))
-	local bonus = bonuses[index]
-
-	if not bonus then
-		showInfoPanelDescription("Unknown bonus.", false)
-
-		return
-	end
-
-	local isPremium = g_game.getLocalPlayer():isPremium()
-	local requiresPremium = bonus.name ~= "Hit Point Regeneration" and bonus.name ~= "Mana Regeneration"
-	local isLocked = rewardStreakLevel < bonus.id or (requiresPremium and not isPremium)
-	local lockedTitle = isLocked and "[color=#ff0000](Locked)[/color]" or ""
-	local activeBonuses = isPremium and not isLocked and ("\n\nActive bonuses: %s."):format(getBonusStrings(bonuses)) or ""
-	local bonusText = ""
-
-	if not requiresPremium then
-		bonusText = string.format("%s %s\nThis bonus is active if you reached a reward streak of at least [color=#44AD25]%d[/color].%s", bonus.name, lockedTitle, bonus.id, activeBonuses)
-	else
-		bonusText = string.format("%s %s\nThis bonus is active if you are [color=%s]Premium[/color] and reached a reward streak of at least [color=#44AD25]%d[/color].%s", bonus.name, lockedTitle, isPremium and "#44AD25" or "#ff0000", bonus.id, activeBonuses)
-	end
-
-
-	showInfoPanelDescription(bonusText, true)
+function rewardWallController:onTerminate()
+    ProtocolGame.unregisterOpcode(OPCODE_DAILY_REWARD)
+    stopTimer()
+    destroyMessageBox()
+    setServerErrorConnected(false)
+    if rewardButton then
+        rewardButton:destroy()
+        rewardButton = nil
+    end
+    window = nil
+    slots = {}
 end
 
-function rewardWallController:onhoverStatusPlayer(event)
-	if not event.value then
-		clearInfoPanel()
-
-		return
-	end
-
-	local playerStatus = {
-		rewardStreakIcon = "This is your reward streak. As long as you claim your daily reward once between two regular server saves, your reward streak keeps rising. If you have reached a reward streak of at least 2, your character will benefit from bonuses in resting areas. Characters on free accounts reach the maximum bonus at a reward streak of 3. Premium players with a reward streak of 7 or higher will benefit from the best bonuses in resting areas.",
-		timeLeft = "This is an urgent notification to claim your daily reward within one minute (before the next server save) to raise your reward streak by 1. It mentions that 3 Daily Reward Jokers will be used to prevent resetting your streak. It also encourages raising your streak to benefit from bonuses in resting areas.",
-		restingAreaGold = "Daily Reward Jokers help you to keep your reward streak. If there is a day on which your're unable to claim your daily reward, you can use a joker to continue your streak. The more jokers you have, the more days you can cover. \nEvery Character will receive a Daily Reward Joker on the first day of each month. Characters can have up to 3 jokers. \nTo be on the safe side, remember to collect your reward on a daily basis."
-	}
-	local DEFAULT_MESSAGE = "Unknown bonus."
-	local id = event.target:getId()
-	local info = playerStatus[id]
-
-	showInfoPanelDescription(info or DEFAULT_MESSAGE, true)
+function rewardWallController:onGameStart()
+    if g_game.getClientVersion() > 1140 then
+        if not rewardButton then
+            rewardButton = modules.game_mainpanel.addToggleButton('rewardWall', tr('Open Reward Wall'),
+                '/images/options/button_reward_wall', toggle, false, 21)
+        end
+    else
+        scheduleEvent(function()
+            g_modules.getModule('game_rewardwall'):unload()
+        end, 100)
+    end
 end
 
-function rewardWallController:onhoverRewardType(event)
-	if not event.value then
-		clearInfoPanel()
-
-		return
-	end
-
-	local itemsToSelect = event.target.itemsToSelect or {
-		free = 1,
-		premium = 1
-	}
-	local freeAmount = 0
-	local premiumAmount = 0
-
-	if type(itemsToSelect) == "table" then
-		freeAmount = itemsToSelect.free or 0
-		premiumAmount = itemsToSelect.premium or 0
-	else
-		freeAmount = itemsToSelect
-		premiumAmount = itemsToSelect
-	end
-
-	local rewardType = event.target.bundleType
-	local rewardTexts = {}
-
-	if rewardType == bundleType.ITEMS then
-		rewardTexts = {
-			free = string.format("Reward for Free Accounts:\nPick %d %s from the list. Among\nother items it contains: a training\nsword, a training bow, a training\nwraps", freeAmount, freeAmount == 1 and "item" or "items"),
-			premium = string.format("Reward for Premium Accounts:\nPick %d %s from the list. Among\nother items it contains: a training\nsword, a training bow, a training\nwraps", premiumAmount, premiumAmount == 1 and "item" or "items")
-		}
-	elseif rewardType == bundleType.PREY then
-		local itemName = event.target.itemName or "Prey Wildcard"
-
-		rewardTexts = {
-			free = string.format("Reward for Free Accounts:\n %dx %s", freeAmount, itemName),
-			premium = string.format("Reward for Premium Accounts:\n %dx %s", premiumAmount, itemName)
-		}
-	elseif rewardType == bundleType.XPBOOST then
-		rewardTexts = {
-			free = string.format("Reward for Free Accounts:\n %d minutes 50%% XP Boost", freeAmount),
-			premium = string.format("Reward for Premium Accounts:\n %d minutes 50%% XP Boost", premiumAmount)
-		}
-	else
-		print("WARNING: Unknown rewardType:", rewardType)
-
-		return
-	end
-
-	showInfoPanelRewardSplit(rewardTexts.free, rewardTexts.premium)
-end
-
-function rewardWallController:onhoverStatusReward(event)
-	local statusReward = {
-		[STATUS.COLLECTED] = "You have already collected this daily reward.\nThe daily rewards follow a specific cycle where each day you claim it, you get another reward. The cycle repeats after 7 claimed rewards. You will be able to claim this daily reward again as soon as you have reached this postion in the next cycle.",
-		[STATUS.ACTIVE] = "The daily reward can be claimed now.\nIf you claim this reward now, it will cost you one Instant Reward Access.\nGet your daily reward for free by visiting a reward shrine.\nYou did not claim your daily reward in time.\nToo bad, you do not have enough Daily Reward Jokers.",
-		[STATUS.LOCKED] = "This daily reward is still locked.\nFirst collect the previous daily rewards of this cycle."
-	}
-
-	if not event.value then
-		clearInfoPanel()
-
-		return
-	end
-
-	local status = event.target.status
-
-	showInfoPanelDescription(statusReward[status] or "Unknown reward status.", false)
-end
-
-function onClickBtnOk()
-	if table.empty(getSelectedRewardItems()) or claimPending then
-		return
-	end
-
-	if not beginClaim() then
-		return
-	end
-
-	claimInstantDailyReward()
-end
-
-function destroyPickReward(bool)
-	windowsPickWindow = destroyWindows(windowsPickWindow)
-
-	if bool then
-		requestRewardWall()
-		rewardWallController.ui:show()
-		rewardWallController.ui:raise()
-        rewardWallController.ui:focus()
-	end
-end
-
-local REWARD_ITEM_WEIGHT_SCALE = 100
-
-local function formatRewardItemWeight(weightUnits)
-	return string.format("%.2f oz", (weightUnits or 0) / REWARD_ITEM_WEIGHT_SCALE)
-end
-
-local function getPickRewardMaxAllowed(row, itemId)
-	local thisPanelUsed = actualUsed[itemId] or 0
-	local alreadyUsed = 0
-
-	for _, count in pairs(actualUsed) do
-		alreadyUsed = alreadyUsed + (count or 0)
-	end
-
-	return math.max(0, row.itemsToSelect - (alreadyUsed - thisPanelUsed))
-end
-
-local function resolvePickRewardRow(widget)
-	local row = widget
-
-	while row do
-		if row.itemsToSelect then
-			return row
-		end
-
-		row = row:getParent()
-	end
-
-	return nil
-end
-
-local function updatePickRewardQuantityUi(row)
-	if not row or not row.itemsToSelect or not windowsPickWindow then
-		return
-	end
-
-	local itemWidget = row:recursiveGetChildById("item")
-	local quantity = row:recursiveGetChildById("quantity")
-
-	if not itemWidget or not quantity then
-		return
-	end
-
-	local itemId = itemWidget:getItemId()
-	local maxAllowed = getPickRewardMaxAllowed(row, itemId)
-	local value = math.min(actualUsed[itemId] or 0, maxAllowed)
-
-	actualUsed[itemId] = value
-
-	local numberValue = quantity:recursiveGetChildById("numberValue")
-	local btnMin = quantity:getChildById("btnMin")
-	local btnDec = quantity:getChildById("btnDec")
-	local btnInc = quantity:getChildById("btnInc")
-	local btnMax = quantity:getChildById("btnMax")
-
-	if not numberValue or not btnMin or not btnDec or not btnInc or not btnMax then
-		return
-	end
-
-	numberValue:setText(tostring(value))
-	btnMin:setEnabled(value > 0)
-	btnDec:setEnabled(value > 0)
-	btnInc:setEnabled(value < maxAllowed)
-	btnMax:setEnabled(value < maxAllowed)
-
-	local weightLabel = row:recursiveGetChildById("weight")
-
-	if weightLabel then
-		weightLabel:setText(formatRewardItemWeight(value * row.totalWeight))
-	end
-end
-
-local function refreshPickRewardSummary(referenceRow)
-	if not windowsPickWindow or not referenceRow or not referenceRow.itemsToSelect then
-		return
-	end
-
-	local alreadyUsed = 0
-
-	for _, count in pairs(actualUsed) do
-		alreadyUsed = alreadyUsed + (count or 0)
-	end
-
-	local color = alreadyUsed == 0 and "#D33C3C" or "#00FF00"
-
-	windowsPickWindow:getChildById("btnOk"):setEnabled(alreadyUsed > 0)
-
-	local text = string.format("You have selected [color=%s]%d[/color] of %d reward items", color, alreadyUsed, referenceRow.itemsToSelect)
-
-	windowsPickWindow:getChildById("rewardLabel"):parseColoredText(text, "#c0c0c0")
-
-	local totalWeight = 0
-
-	for _, widget in pairs(windowsPickWindow:getChildById("rewardList"):getChildren()) do
-		if widget.itemsToSelect and widget.totalWeight then
-			local itemWidget = widget:recursiveGetChildById("item")
-
-			if itemWidget then
-				local id = itemWidget:getItemId()
-
-				totalWeight = totalWeight + (actualUsed[id] or 0) * widget.totalWeight
-			end
-		end
-	end
-
-	local weightLabel = windowsPickWindow:getChildById("weight")
-
-	weightLabel:setText(string.format("Total weight: %s", formatRewardItemWeight(totalWeight)))
-	weightLabel:resizeToText()
-end
-
-function refreshAllPickRewardRows()
-	if not windowsPickWindow then
-		return
-	end
-
-	local rewardList = windowsPickWindow:getChildById("rewardList")
-	local referenceRow
-
-	for _, row in pairs(rewardList:getChildren()) do
-		if row.itemsToSelect and row:recursiveGetChildById("quantity") then
-			referenceRow = row
-
-			updatePickRewardQuantityUi(row)
-		end
-	end
-
-	if referenceRow then
-		refreshPickRewardSummary(referenceRow)
-	end
-end
-
-function onPickRewardQtyClick(widget, action)
-	local row = resolvePickRewardRow(widget)
-
-	if not row then
-		return
-	end
-
-	local itemWidget = row:recursiveGetChildById("item")
-
-	if not itemWidget then
-		return
-	end
-
-	local itemId = itemWidget:getItemId()
-	local value = actualUsed[itemId] or 0
-	local maxAllowed = getPickRewardMaxAllowed(row, itemId)
-
-	if action == "min" then
-		value = 0
-	elseif action == "dec" then
-		value = math.max(0, value - 1)
-	elseif action == "inc" then
-		value = math.min(maxAllowed, value + 1)
-	elseif action == "max" then
-		value = maxAllowed
-	end
-
-	actualUsed[itemId] = value
-
-	refreshAllPickRewardRows()
-end
-
-function displayGeneralBox3(title, message, buttons, onEnterCallback, onEscapeCallback)
-	if generalBox then
-		generalBox = destroyWindows(generalBox)
-	end
-
-	generalBox = g_ui.createWidget("MessageBoxWindow", rootWidget)
-
-	if not generalBox then
-		return nil
-	end
-
-	local titleWidget = generalBox:getChildById("title")
-
-	if titleWidget then
-		titleWidget:setText(title)
-	end
-
-	local holder = generalBox:getChildById("holder")
-
-	if holder and buttons then
-		for i = 1, #buttons do
-			local button = g_ui.createWidget("Button", holder)
-			local buttonId = buttons[i].text:lower():gsub(" ", "_")
-
-			button:setId(buttonId)
-			button:setText(buttons[i].text)
-			button:setWidth(math.max(86, 10 + string.len(buttons[i].text) * 8))
-			button:setHeight(20)
-			button:setMarginTop(-5)
-
-			if i == 1 then
-				button:addAnchor(AnchorTop, "parent", AnchorTop)
-				button:addAnchor(AnchorRight, "parent", AnchorRight)
-			else
-				button:addAnchor(AnchorTop, "parent", AnchorTop)
-				button:addAnchor(AnchorRight, "prev", AnchorLeft)
-				button:setMarginRight(5)
-			end
-
-			button.onClick = buttons[i].callback
-		end
-	end
-
-	if onEnterCallback then
-		generalBox.onEnter = onEnterCallback
-	end
-
-	if onEscapeCallback then
-		generalBox.onEscape = onEscapeCallback
-	end
-
-	local content = generalBox:getChildById("content")
-
-	if not content then
-		generalBox = destroyWindows(generalBox)
-
-		return nil
-	end
-
-	content:setText(message)
-	content:resizeToText()
-
-	local contentWidth = content:getWidth() + 32
-	local contentHeight = content:getHeight() + 42 + (holder and holder:getHeight() or 0)
-
-	generalBox:setWidth(math.min(916, math.max(300, contentWidth)))
-	generalBox:setHeight(math.min(616, math.max(119, contentHeight)))
-
-	function generalBox:setContent(newMessage)
-		local content = generalBox:getChildById("content")
-
-		if not content then
-			return
-		end
-
-		content:setText(newMessage)
-		content:resizeToText()
-		content:setTextWrap(false)
-		content:setTextAutoResize(false)
-
-		local holder = generalBox:getChildById("holder")
-
-		if not holder then
-			return
-		end
-
-		local contentWidth = content:getWidth() + 32
-		local contentHeight = content:getHeight() + 50 + holder:getHeight()
-
-		generalBox:setWidth(math.min(736, math.max(300, contentWidth)))
-		generalBox:setHeight(math.min(300, math.max(89, contentHeight)))
-	end
-
-	function generalBox:setTitle(newTitle)
-		local titleWidget = generalBox:getChildById("title")
-
-		if not titleWidget then
-			return
-		end
-
-		titleWidget:setText(newTitle)
-	end
-
-	function generalBox:modifyButton(buttonId, newText, newCallback)
-		local holder = generalBox:getChildById("holder")
-
-		if not holder then
-			return nil
-		end
-
-		local button = holder:getChildById(buttonId)
-
-		if button then
-			if newText then
-				button:setText(newText)
-				button:setWidth(math.max(86, 10 + string.len(newText) * 8))
-			end
-
-			if newCallback then
-				disconnect(button, {
-					onClick = button.onClick
-				})
-				connect(button, {
-					onClick = newCallback
-				})
-
-				button.onClick = newCallback
-			end
-		end
-
-		return button
-	end
-
-	generalBox:show()
-	generalBox:raise()
-    generalBox:focus()
-
-	return generalBox
-end
-
-function managerMessageBoxWindow(id)
-	local config = BOX_CONFIGS[id]
-
-	if not config then
-		return
-	end
-
-	local function cancelCallback()
-		generalBox, windowsPickWindow = destroyWindows({
-			generalBox,
-			windowsPickWindow
-		})
-
-		requestRewardWall()
-		rewardWallController.ui:show()
-		rewardWallController.ui:raise()
-        rewardWallController.ui:focus()
-	end
-
-	local okCallback = config.okCallback or function()
-		generalBox, windowsPickWindow = destroyWindows({
-			generalBox,
-			windowsPickWindow
-		})
-
-		requestRewardWall()
-		rewardWallController.ui:show()
-        rewardWallController.ui:raise()
-        rewardWallController.ui:focus()
-	end
-	local standardButtons = {
-		{
-			text = "cancel",
-			callback = cancelCallback
-		},
-		{
-			text = "ok",
-			callback = okCallback
-		}
-	}
-
-	generalBox = displayGeneralBox3(config.title, config.content, standardButtons)
-
-	rewardWallController.ui:hide()
-
-	if windowsPickWindow then
-		windowsPickWindow = destroyWindows(windowsPickWindow)
-	end
+function rewardWallController:onGameEnd()
+    if claimTimeoutEvent then
+        removeEvent(claimTimeoutEvent)
+        claimTimeoutEvent = nil
+    end
+    claimPending = false
+    refreshing = false
+    rewardWallController.lastZone = nil
+    closeWindow()
+    resetState()
+    days = {}
+    if window then
+        window.content.history.box.list:destroyChildren()
+    end
 end

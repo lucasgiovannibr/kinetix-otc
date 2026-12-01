@@ -110,6 +110,31 @@ StoreProductRow < UIWidget
       align-bottom: true
       spacing: 3
 
+// between the Buy buttons of coins and the ones of Cosmetic Tokens
+StoreOrSeparator < UIWidget
+  height: 12
+  phantom: true
+
+  Label
+    id: text
+    anchors.centerIn: parent
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    !text: tr('or')
+
+  HorizontalSeparator
+    anchors.left: parent.left
+    anchors.right: text.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+
+  HorizontalSeparator
+    anchors.left: text.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+
 // buy button and price of the selected product
 StoreOfferPanel < UIWidget
   height: 42
@@ -470,6 +495,48 @@ MainWindow
       font: Verdana Bold-11px
       color: #c0c0c0
 
+  // Cosmetic Tokens of the character, shown when the server supports them
+  VerticalSeparator
+    id: tokenSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 501
+    margin-left: 488
+    height: 20
+    visible: false
+
+  UIWidget
+    id: lblTokens
+    size: 130 20
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 501
+    margin-left: 494
+    image-source: /images/ui/price-box
+    image-border: 3
+    !tooltip: tr('Cosmetic Tokens: bound to this character, for cosmetic items of the Store.')
+    visible: false
+
+    UIWidget
+      id: icon
+      size: 12 12
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 3
+      image-source: /images/icons/icon-cosmetic-token
+      phantom: true
+
+    Label
+      id: value
+      anchors.right: icon.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 2
+      margin-top: 1
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      phantom: true
+
   Button
     id: btnCoins
     size: 64 20
@@ -625,7 +692,7 @@ MainWindow
       margin-left: 412
       layout:
         type: verticalBox
-        spacing: 3
+        spacing: 5
 
     // preview of a hireling dress, under the Buy button; written after StackOffers to stay above it
     Button

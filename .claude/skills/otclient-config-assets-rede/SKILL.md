@@ -41,7 +41,7 @@ diagnosticar por que uma imagem não aparece. Cobre `config.otml`, `clientoption
 - Referência oficial: `graphics_resources.rcc/images` (+ `skin/classic`, `dynamic`).
 - Store: figuras de produto, categoria e banner vêm **somente** de `coinImagesURL`
   (`13/<ícone>`, `64/<produto>`, caminho do banner). Locais ficam só as figuras da interface
-  (botões, moedas, ícone Home, `dynamic-image-loading`, `dynamic-image-error`).
+  (botões, moedas, ícone Home, `dynamic-image-error`; o `dynamic-image-loading` fica em `data/images/ui/`, também usado pela Task Board).
 - Exceção: camas não precisam de imagem no site. O servidor manda só o nome da figura, e o cliente as
   desenha pelos dois itens (tabela `STORE_BEDS` em `game_store.lua`, `UIItem:setSouthPartnerId`).
   Cama nova no catálogo do servidor precisa de uma linha na tabela, senão volta a usar a imagem.

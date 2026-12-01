@@ -197,7 +197,7 @@ local function setImagenHttp(widget, url, isIcon)
     -- a widget can be given another picture before the first one arrives (banners)
     widget.imageAddress = address
     if not isIcon then
-        placeholder("/game_store/images/dynamic-image-loading")
+        placeholder("/images/ui/dynamic-image-loading")
     end
     HTTP.downloadImage(address, function(downloaded, err)
         if widget:isDestroyed() or widget.imageAddress ~= address then
@@ -644,6 +644,26 @@ local function canAfford(offer, product)
     return balance >= offer.price
 end
 
+-- Cosmetic Tokens (Canary fork): the server sends the ids of the offers of a page that accept them
+-- (extended opcode, before the page itself) and a buy of this product type pays with them
+local COSMETIC_TOKEN_OPCODE = 226
+local COSMETIC_TOKEN_PRODUCT = 100
+local COSMETIC_TOKEN_COIN_TYPE = 2 -- coin type of these purchases in the History
+local COSMETIC_TOKEN_ICON = "/images/icons/icon-cosmetic-token"
+local tokenOffers = {}
+
+local function getTokenBalance()
+    local player = g_game.getLocalPlayer()
+    return player and player:getResourceBalance(ResourceTypes.COSMETIC_TOKENS) or 0
+end
+
+local function setTokenPrice(widget, offer)
+    widget:setText(formatNumberWithCommas(offer.price))
+    widget:setIcon(COSMETIC_TOKEN_ICON)
+    widget:setColor(getTokenBalance() >= offer.price and "#c0c0c0" or "#d33c3c")
+    widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2), y = 0 })
+end
+
 local function setPrice(widget, offer, centered, product)
     widget:setText(formatNumberWithCommas(offer.price))
     widget:setIcon(isTransferableCoin(offer) and "/images/icons/icon-tibiacointransferable" or
@@ -964,7 +984,10 @@ function controllerShop:onInit()
     -- =            Parse                         =
     -- =============================================*/
 
+    ProtocolGame.registerExtendedOpcode(COSMETIC_TOKEN_OPCODE, onTokenOffers)
+
     controllerShop:registerEvents(g_game, {
+        onResourcesBalanceChange = onTokenBalanceChange,
         onParseStoreGetCoin = onParseStoreGetCoin,
         onParseStoreGetCategories = onParseStoreGetCategories,
         onParseStoreCreateHome = onParseStoreCreateHome,
@@ -986,6 +1009,7 @@ end
 
 function controllerShop:onGameEnd()
     restoreStore = false
+    resetTokens()
     stopBannerRotation()
     destroyWindow(customiseHirelingWindow)
     destroyWindow(detailsWindow)
@@ -1001,6 +1025,7 @@ function controllerShop:onTerminate()
     stopBannerRotation()
     destroyWindow(customiseHirelingWindow)
     ProtocolGame.unregisterExtendedOpcode(HISTORY_DETAILS_OPCODE)
+    ProtocolGame.unregisterExtendedOpcode(COSMETIC_TOKEN_OPCODE)
     destroyWindow(detailsWindow)
     destroyWindow({transferPointsWindow, changeNameWindow, acceptWindow, processingWindow,messageBox})
 end
@@ -1038,6 +1063,44 @@ local function refreshAffordability()
     if focused then
         chooseOffert(controllerShop.ui.panelItem.listProduct, focused)
     end
+end
+
+local shownTokens = nil
+
+local function updateTokenBalance()
+    local balance = getTokenBalance()
+    controllerShop.ui.lblTokens.value:setText(formatNumberWithCommas(balance))
+    if shownTokens ~= balance then
+        shownTokens = balance
+        refreshAffordability()
+    end
+end
+
+local function showTokenBox(visible)
+    controllerShop.ui.lblTokens:setVisible(visible)
+    controllerShop.ui.tokenSeparator:setVisible(visible)
+end
+
+-- ids of the offers of the next page that accept Cosmetic Tokens ("1,2,3")
+function onTokenOffers(protocol, opcode, buffer)
+    tokenOffers = {}
+    for id in buffer:gmatch("%d+") do
+        tokenOffers[tonumber(id)] = true
+    end
+    showTokenBox(true)
+    updateTokenBalance()
+end
+
+function onTokenBalanceChange(value, oldBalance, resourceType)
+    if resourceType == ResourceTypes.COSMETIC_TOKENS and controllerShop.ui.lblTokens:isExplicitlyVisible() then
+        updateTokenBalance()
+    end
+end
+
+function resetTokens()
+    tokenOffers = {}
+    shownTokens = nil
+    showTokenBox(false)
 end
 
 function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
@@ -1283,9 +1346,9 @@ function onParseStoreGetHistory(currentPage, pageCount, historyData)
         local balance = data[3]
         row.Balance:setText((balance > 0 and "+" or "") .. formatNumberWithCommas(balance))
         row.Balance:setColor(balance < 0 and "#d33c3c" or "#3cd33c")
-        row.Balance:setIcon(data[4] == GameStore.CoinType.Transferable and
-                            "/images/icons/icon-tibiacointransferable" or
-                            "/images/icons/icon-tibiacoin")
+        local icon = data[4] == GameStore.CoinType.Transferable and "/images/icons/icon-tibiacointransferable" or
+            "/images/icons/icon-tibiacoin"
+        row.Balance:setIcon(data[4] == COSMETIC_TOKEN_COIN_TYPE and COSMETIC_TOKEN_ICON or icon)
         setElidedText(row.Description, data[5])
         local transactionId, hasDetails = data[6], data[7]
         if hasDetails and hasDetails ~= 0 then
@@ -1529,12 +1592,15 @@ local function confirmPurchases()
 end
 
 -- "Confirmation of Purchase": picture, name and price; "Yes" calls accept
-local function showPurchaseConfirmation(product, offer, data, accept)
+local function showPurchaseConfirmation(product, offer, data, accept, useTokens)
     local window = g_ui.displayUI('style/confirmpurchase')
     local count = (offer.count and offer.count > 1 and not isChargeOffer(product, offer)) and (offer.count .. "x ") or ""
     window.details.product:setText(count .. product.name)
-    window.details.price:setText("Price: " .. formatNumberWithCommas(offer.price) ..
-        (isTransferableCoin(offer) and " Transferable Coins" or " Coins"))
+    local currency = isTransferableCoin(offer) and " Transferable Coins" or " Coins"
+    if useTokens then
+        currency = " Cosmetic Tokens"
+    end
+    window.details.price:setText(tr("Price:") .. " " .. formatNumberWithCommas(offer.price) .. currency)
     if data then
         createProductImage(window.image, data)
     end
@@ -1588,8 +1654,8 @@ local function wrapTooltipText(text)
     return table.concat(lines, "\n")
 end
 
--- why the offer cannot be bought: the reasons of the server (one per line) and the missing coins
-local function getUnavailableReasons(offer, product)
+-- why the offer cannot be bought: the reasons of the server (one per line) and the missing balance
+local function getUnavailableReasons(offer, product, useTokens)
     local reasons = {}
     if offer.disabled and offer.reasonIdDisable then
         local text = oldProtocol and offer.reasonIdDisable or reasonCategory[offer.reasonIdDisable + 1]
@@ -1597,16 +1663,20 @@ local function getUnavailableReasons(offer, product)
             reasons[#reasons + 1] = reason
         end
     end
-    if not canAfford(offer, product) then
+    if useTokens then
+        if getTokenBalance() < offer.price then
+            reasons[#reasons + 1] = tr("You do not have enough Cosmetic Tokens.")
+        end
+    elseif not canAfford(offer, product) then
         reasons[#reasons + 1] = (product.name or ""):find("Cask$") and
-            "You do not have enough Transferable Tibia Coins." or "You do not have enough Tibia Coins."
+            tr("You do not have enough Transferable Tibia Coins.") or tr("You do not have enough Tibia Coins.")
     end
     return reasons
 end
 
 -- red list over a disabled Buy button, which does not show tooltips by itself
 local function setUnavailableTooltip(offerPanel, button, reasons)
-    local lines = { "The product is not available for this character:" }
+    local lines = { tr("The product is not available for this character:") }
     for _, reason in ipairs(reasons) do
         lines[#lines + 1] = wrapTooltipText("\149 " .. reason) -- the bullet of the client fonts (cp1252)
     end
@@ -1618,6 +1688,26 @@ local function setUnavailableTooltip(offerPanel, button, reasons)
     for _, edge in ipairs({ AnchorLeft, AnchorRight, AnchorTop, AnchorBottom }) do
         overlay:addAnchor(edge, button:getId(), edge)
     end
+end
+
+-- the buttons of a product can be taller than the picture: Try On and the description go down with them
+local function layoutBuyArea(panel)
+    local stack = panel:getChildById('StackOffers')
+    local height = 0
+    for index, child in ipairs(stack:getChildren()) do
+        height = height + child:getHeight() + (index > 1 and 5 or 0)
+    end
+    stack:setHeight(math.max(135, height))
+
+    local tryOn = panel:getChildById('btnTryOn')
+    local tryOnTop = 61 + math.max(110, height + 12)
+    tryOn:setMarginTop(tryOnTop)
+
+    local bottom = tryOn:isExplicitlyVisible() and tryOnTop + 20 + 10 or 61 + height + 13
+    local top = math.max(201, bottom)
+    local description = panel:getChildById('descriptionPanel')
+    description:setMarginTop(top)
+    description:setHeight(443 - top)
 end
 
 function chooseOffert(self, focusedChild)
@@ -1674,40 +1764,52 @@ function chooseOffert(self, focusedChild)
     offerStackPanel:destroyChildren()
 
     local offers = not table.empty(subOffers) and subOffers or { product }
-    for _, offer in ipairs(offers) do
+    local anyAvailable = false
+    local unavailableButton = nil
+
+    local function addOfferPanel(offer, useTokens)
         local offerPanel = g_ui.createWidget('StoreOfferPanel', offerStackPanel)
-
+        local btnBuy = offerPanel:getChildById('btnBuy')
         local priceLabel = offerPanel:getChildById('lblPrice')
-        setPrice(priceLabel, offer, true, product)
-
-        local itemCount = (offer.count and offer.count > 0) and offer.count or 1
-        if itemCount > 1 and not isChargeOffer(product, offer) then
-            offerPanel:getChildById('btnBuy'):setText("Buy " .. itemCount .. "x")
+        if useTokens then
+            offerPanel:setId('tokenOffer')
+            setTokenPrice(priceLabel, offer)
+        else
+            setPrice(priceLabel, offer, true, product)
         end
 
         -- changing the sex of a hireling has nothing to configure here: the server asks which one after the purchase
         local configure = product.configurable and product.name ~= "Hireling Sex Change"
+        local itemCount = (offer.count and offer.count > 0) and offer.count or 1
         if configure then
-            offerPanel:getChildById('btnBuy'):setText("Configure")
+            btnBuy:setText(tr("Configure"))
+        elseif not isChargeOffer(product, offer) and (itemCount > 1 or #offers > 1) then
+            btnBuy:setText(tr("Buy %dx", itemCount))
+        else
+            btnBuy:setText(tr("Buy"))
         end
 
-        offerPanel:getChildById('btnBuy'):setEnabled(canAfford(offer, product))
+        local function affordable()
+            if useTokens then
+                return getTokenBalance() >= offer.price
+            end
+            return canAfford(offer, product)
+        end
 
-        local reasons = getUnavailableReasons(offer, product)
+        local reasons = getUnavailableReasons(offer, product, useTokens)
         if offer.disabled or #reasons > 0 then
-            local btnBuy = offerPanel:getChildById('btnBuy')
             btnBuy:disable()
             btnBuy:setOpacity(0.8)
-            renderDescription(panel, description,
-                string.format("The product is currently not available for this character. See the %s button tooltip for details.",
-                    configure and "Configure" or "Buy"))
+            unavailableButton = configure and "Configure" or "Buy"
             if #reasons > 0 then
                 setUnavailableTooltip(offerPanel, btnBuy, reasons)
             end
+        else
+            anyAvailable = true
+            btnBuy:setEnabled(true)
         end
 
-        -- 👇 Confirmação corrigida
-        offerPanel:getChildById('btnBuy').onClick = function(widget)
+        btnBuy.onClick = function(widget)
             if acceptWindow then
                 destroyWindow(acceptWindow)
             end
@@ -1722,22 +1824,24 @@ function chooseOffert(self, focusedChild)
 
             local function acceptFunc()
                 fixServerNoSend0xF2()
-                if canAfford(offer, product) then
-                    g_game.buyStoreOffer(offer.id, GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER)
+                if affordable() then
+                    g_game.buyStoreOffer(offer.id, useTokens and COSMETIC_TOKEN_PRODUCT or
+                        GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_OTHER)
                     local closeWindow = function() destroyWindow(processingWindow) end
                     processingWindow = displayGeneralBox(
-                        'Processing purchase.', 
+                        'Processing purchase.',
                         'Your purchase is being processed',
                         {
                           { text = tr('ok'),  callback = closeWindow },
                           anchor = 50
-                        }, 
-                        closeWindow, 
+                        },
+                        closeWindow,
                         closeWindow
                     )
                     openOverStore(processingWindow)
                 else
-                    showStoreMessage(controllerShop.ui:getText(), tr("You don't have enough coins"))
+                    showStoreMessage(controllerShop.ui:getText(), useTokens and
+                        tr("You do not have enough Cosmetic Tokens.") or tr("You don't have enough coins"))
                 end
                 destroyWindow(acceptWindow)
             end
@@ -1745,9 +1849,32 @@ function chooseOffert(self, focusedChild)
             if not confirmPurchases() then
                 return acceptFunc()
             end
-            acceptWindow = showPurchaseConfirmation(product, offer, data, acceptFunc)
+            acceptWindow = showPurchaseConfirmation(product, offer, data, acceptFunc, useTokens)
         end
     end
+
+    for _, offer in ipairs(offers) do
+        addOfferPanel(offer, false)
+    end
+
+    local separated = false
+    for _, offer in ipairs(offers) do
+        if tokenOffers[offer.id] then
+            if not separated then
+                g_ui.createWidget('StoreOrSeparator', offerStackPanel)
+                separated = true
+            end
+            addOfferPanel(offer, true)
+        end
+    end
+
+    if not anyAvailable and unavailableButton then
+        renderDescription(panel, description, tr(
+            "The product is currently not available for this character. See the %s button tooltip for details.",
+            tr(unavailableButton)))
+    end
+
+    layoutBuyArea(panel)
 end
 
 
