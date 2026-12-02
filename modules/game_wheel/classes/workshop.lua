@@ -84,10 +84,37 @@ function Workshop.createFragments()
 	end
 end
 
+-- every unlocked grade of a mod adds hit points, mana and capacity
+function Workshop.updateSummary()
+	local grades, maxed = 0, 0
+	for _, upgrades in ipairs({ WheelOfDestiny.basicModsUpgrade, WheelOfDestiny.supremeModsUpgrade }) do
+		for _, tier in pairs(upgrades or {}) do
+			grades = grades + tier
+			if tier == 3 then
+				maxed = maxed + 1
+			end
+		end
+	end
+
+	local texts = {
+		summaryPoints = tr('+%d Promotion Points', maxed),
+		summaryHealth = tr('+%d Hit Points', grades * 5),
+		summaryMana = tr('+%d Mana', grades * 5),
+		summaryCapacity = tr('+%d Capacity', grades * 5)
+	}
+	for id, text in pairs(texts) do
+		local label = fragmentWindow:recursiveGetChildById(id)
+		if label then
+			label:setText(text)
+		end
+	end
+end
+
 function Workshop.showFragmentList(startUp, nextPage, selectCurrent, searchText, focusIndex)
 	if not fragmentWindow then
 		return true
 	end
+	Workshop.updateSummary()
 
 	local fragmentPanel = fragmentWindow:recursiveGetChildById('fragmentContent')
 	if not fragmentPanel then
@@ -572,21 +599,16 @@ end
 function Workshop.getEquippedGemBonus()
 	local basicMods = {}
 	local supremeMods = {}
-	local function emplaceEquippedBonus(bonus, bonusType, gemID)
-		if bonus ~= -1 then
-			bonusType[tostring(bonus)] = gemID
+	for _, gem in ipairs(GemVessels.activeGems()) do
+		basicMods[tostring(gem.lesserBonus)] = gem.gemID
+		if gem.gemType >= 1 then
+			basicMods[tostring(gem.regularBonus)] = gem.gemID
+		end
+		if gem.gemType >= 2 then
+			supremeMods[tostring(gem.supremeBonus)] = gem.gemID
 		end
 	end
-
-	for _, id in pairs(WheelOfDestiny.equipedGems) do
-		local data = GemAtelier.getGemDataById(id)
-		if data then
-			emplaceEquippedBonus(data.lesserBonus, basicMods, data.gemID)
-			emplaceEquippedBonus(data.regularBonus, basicMods, data.gemID)
-			emplaceEquippedBonus(data.supremeBonus, supremeMods, data.gemID)
-		end
-	end
-	return basicMods, supremeMods;
+	return basicMods, supremeMods
 end
 
 function Workshop.getSortList(sortOption, equippedBasic, equippedSupreme, text)

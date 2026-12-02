@@ -39,25 +39,7 @@ function init()
 
   gemAtelierWindow = g_ui.loadUI('styles/gemMenu', mainPanel)
   gemAtelierWindow:hide()
-  
-  local affinitiesBox = gemAtelierWindow:recursiveGetChildById('affinitiesBox')
-  local qualitiesBox = gemAtelierWindow:recursiveGetChildById('qualitiesBox')
-  
-  if affinitiesBox then
-    affinitiesBox.onOptionChange = function(widget, text, data)
-      if GemAtelier and GemAtelier.onSortAffinity then
-        GemAtelier.onSortAffinity(widget, widget.currentIndex)
-      end
-    end
-  end
-  
-  if qualitiesBox then
-    qualitiesBox.onOptionChange = function(widget, text, data)
-      if GemAtelier and GemAtelier.onSortQuality then
-        GemAtelier.onSortQuality(widget, widget.currentIndex)
-      end
-    end
-  end
+  GemAtelier.init()
 
   fragmentWindow = g_ui.loadUI('styles/fragmentMenu', mainPanel)
   fragmentWindow:hide()
@@ -88,14 +70,14 @@ function init()
     onRmvOne()
   end, 500, nil)
 
+  GemPerks.install()
   loadMenu('wheelMenu')
   toggleTabBarButtons('informationButton')
   hide()
   connect(g_game, {
     onGameEnd = onGameEnd,
     onGameStart = onGameStart,
-    onDestinyWheel = WheelOfDestiny.onDestinyWheel,
-    --onUnlockGem = GemAtelier.onUnlockGem, --disabled because it's in TODO
+    onDestinyWheelVessels = GemVessels.onDestinyWheel,
     onResourcesBalanceChange = onResourceBalance,
   })
   
@@ -110,10 +92,11 @@ function terminate()
   disconnect(g_game, {
     onGameEnd = onGameEnd,
     onGameStart = onGameStart,
-    onDestinyWheel = WheelOfDestiny.onDestinyWheel,
-    --onUnlockGem = GemAtelier.onUnlockGem, --disabled because it's in TODO
+    onDestinyWheelVessels = GemVessels.onDestinyWheel,
     onResourcesBalanceChange = onResourceBalance
   })
+
+  GemAtelier.terminate()
 
   if wheelWindow then
     wheelWindow:destroy()
@@ -130,6 +113,11 @@ function toggle()
     wheelWindow:hide()
     wheelWindow:ungrabMouse()
     wheelWindow:ungrabKeyboard()
+    if wheelButton then
+      wheelButton:setOn(false)
+    end
+  elseif g_game.getClientVersion() < 1540 then
+    displayInfoBox(tr('Wheel of Destiny'), tr('The Wheel of Destiny of this client needs a 15.40 server.'))
     if wheelButton then
       wheelButton:setOn(false)
     end
@@ -242,17 +230,12 @@ function loadMenu(menuId)
     summaryOpenedButton.onClick = function() toggleSummary() end
     toggleTabBarButtons('informationButton')
 
-    if WheelOfDestiny.lastSelectedGemVessel and WheelOfDestiny.lastSelectedGemVessel:isVisible() then
-      local currentDomain = WheelOfDestiny.lastSelectedGemVessel:getId():gsub("selectVessel", "")
-      WheelOfDestiny.onGemVesselClick(tonumber(currentDomain))
-    end
     Workshop.createFragments()
     wheelOfDestinyWindow:show(true)
   elseif menuId == 'gemMenu' then
     Workshop.createFragments()
-    GemAtelier.resetFields()
-    GemAtelier.showGems(true)
     gemAtelierWindow:show(true)
+    GemAtelier.show()
     wheelMenuButton:setChecked(false)
     fragmentMenuButton:setChecked(false)
     gemMenuButton:setChecked(true)

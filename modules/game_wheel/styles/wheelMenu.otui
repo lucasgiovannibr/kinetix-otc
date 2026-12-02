@@ -84,116 +84,6 @@ Panel
       margin-top: 2
 
     Panel
-      id: gemContent
-      size: 209 193
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 17
-      margin-left: 2
-      visible: false
-
-      UILabel
-        id: gemName
-        anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
-        margin-top: 4
-        margin-right: 4
-        font: Verdana Bold-11px-wheel
-        color: #c0c0c0
-        !text: tr('Vessel contains no gem')
-        text-align: center
-        text-auto-resize: true
-      UIWidget
-        size: 12 12
-        anchors.top: parent.top
-        anchors.right: parent.right
-        margin-top: 6
-        margin-right: 5
-        image-source: /images/icons/show-gui-help-grey
-        !tooltip: tr('Gems can be revealed within the Gem Atelier. Different gem\nqualities yield different amounts of mods:\n* Lesser gem: one basic mod\n* Regular gem: two basic mods\n* Greater gem: two basic mods and one supreme mod')
-        tooltip-font: Verdana Bold-11px-wheel
-
-      UILabel
-        id: modification0
-        width: 198
-        anchors.top: gemName.bottom
-        anchors.left: parent.left
-        margin-left: 4
-        margin-top: 2
-        font: Verdana Bold-11px
-        color: #707070
-        text-wrap: true
-        text-auto-resize: true
-
-      UILabel
-        id: modification1
-        width: 198
-        anchors.top: modification0.bottom
-        anchors.left: parent.left
-        margin-left: 4
-        margin-top: 4
-        font: Verdana Bold-11px
-        color: #707070
-        text-wrap: true
-        text-auto-resize: true
-
-      UILabel
-        id: modification2
-        width: 198
-        anchors.top: modification1.bottom
-        anchors.left: parent.left
-        margin-left: 4
-        margin-top: 4
-        font: Verdana Bold-11px
-        color: #707070
-        text-auto-resize: true
-        text-wrap: true
-
-      UILabel
-        id: sealedInfo
-        anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
-        margin-top: 134
-        margin-right: 1
-        font: Verdana Bold-11px
-        color: #c0c0c0
-        !text: tr('Sealed Vessel (VR 0)')
-        text-auto-resize: true
-        text-align: center
-      UIWidget
-        size: 12 12
-        anchors.top: parent.top
-        anchors.right: parent.right
-        margin-top: 136
-        margin-right: 5
-        image-source: /images/icons/show-gui-help-grey
-        !tooltip: tr('')
-        tooltip-font: Verdana Bold-11px-wheel
-
-      UILabel
-        id: VRBonus
-        anchors.top: sealedInfo.bottom
-        anchors.left: parent.left
-        margin-left: 4
-        margin-top: 2
-        font: Verdana Bold-11px
-        color: #707070
-        text-auto-resize: true
-
-      UIButton
-        id: changeGem
-        size: 86 20
-        anchors.top: VRBonus.top
-        anchors.left: parent.left
-        margin-top: 19
-        image-source: /images/game/wheel/change-button
-        anchors.horizontalCenter: parent.horizontalCenter
-        image-clip: 0 0 86 20
-        @onClick: modules.game_wheel.WheelOfDestiny.onChangeGemButton(0)
-        $pressed:
-          image-clip: 0 20 86 20
-
-    Panel
       id: tabContent
       anchors.top: parent.top
       anchors.left: parent.left
@@ -282,6 +172,16 @@ Panel
         tooltip-delayed: true
         tooltip-font: Verdana Bold-11px-wheel
         margin-top: 4
+
+      Button
+        id: openAtelier
+        size: 185 20
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-bottom: 26
+        !text: tr('Open Gem Atelier')
+        visible: false
+        @onClick: modules.game_wheel.loadMenu('gemMenu')
 
       Button
         id: addMax
@@ -1834,13 +1734,6 @@ Panel
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot9/1
 
     Panel
-      id: socketBackground0
-      anchors.top: parent.top
-      anchors.left: parent.left
-      visible: true
-      image-source: /images/game/wheel/backdrop_skillwheel_largebonus_socketdisabled_0
-
-    Panel
       id: revelationBgTL
       anchors.top: parent.top
       anchors.left: parent.left
@@ -1884,13 +1777,6 @@ Panel
       margin-top: 17
       image-source: /images/game/wheel/marker_largeperk
       visible: false
-
-    Panel
-      id: socketBackground1
-      anchors.top: parent.top
-      anchors.right: parent.right
-      visible: true
-      image-source: /images/game/wheel/backdrop_skillwheel_largebonus_socketdisabled_1
 
     Panel
       id: revelationBgTR
@@ -1937,13 +1823,6 @@ Panel
       visible: false
 
     Panel
-      id: socketBackground2
-      anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      visible: true
-      image-source: /images/game/wheel/backdrop_skillwheel_largebonus_socketdisabled_2
-
-    Panel
       id: revelationBgBL
       anchors.bottom: parent.bottom
       anchors.left: parent.left
@@ -1986,13 +1865,6 @@ Panel
       margin-bottom: 17
       image-source: /images/game/wheel/marker_largeperk
       visible: false
-
-    Panel
-      id: socketBackground3
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      visible: true
-      image-source: /images/game/wheel/backdrop_skillwheel_largebonus_socketdisabled_3
 
     Panel
       id: revelationBgBR
@@ -2075,16 +1947,6 @@ Panel
         margin-top: 20
         phantom: true
 
-        UIWidget
-          id: modIcon22
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-basic
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon22
@@ -2116,16 +1978,6 @@ Panel
           margin-top: 10
           phantom: true
 
-        UIWidget
-          id: modIcon15
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-basic
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
       UIWidget
         id: icon16
@@ -2157,16 +2009,6 @@ Panel
         margin-bottom: 71
         phantom: true
 
-        UIWidget
-          id: modIcon10
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-basic
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon10
@@ -2288,16 +2130,6 @@ Panel
         margin-bottom: 35
         phantom: true
 
-        UIWidget
-          id: modIcon18
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-basic
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon18
@@ -2339,16 +2171,6 @@ Panel
         margin-top: 127
         phantom: true
 
-        UIWidget
-          id: modIcon34
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-basic
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon34
@@ -2390,16 +2212,6 @@ Panel
         margin-bottom: 159
         phantom: true
 
-        UIWidget
-          id: modIcon5
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-supreme
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon5
@@ -2501,16 +2313,6 @@ Panel
         margin-top: 73
         phantom: true
 
-        UIWidget
-          id: modIcon27
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-basic
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon27
@@ -2558,35 +2360,6 @@ Panel
 
 
       UIWidget
-        id: selectVessel1
-        size: 36 36
-        anchors.centerIn: parent
-        margin-left: 160
-        margin-bottom: 239
-        image-source: /images/game/wheel/marker_skillwheelsocket
-        @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(1)
-        visible: false
-
-      UIWidget
-        id: gemSocket1
-        anchors.centerIn: parent
-        image-source: /images/game/wheel/icons-skillwheel-sockets
-        image-clip: 34 0 34 34
-        size: 34 34
-        margin-left: 160
-        margin-bottom: 239
-        @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(1)
-        visible: false
-
-        UIWidget
-          id: gemIcon1
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icons-gematelier-gemvariants
-          image-clip: 0 0 32 32
-          size: 32 32
-          @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(1)
-
-      UIWidget
         id: icon35
         anchors.centerIn: parent
         image-source: /images/game/wheel/icons-skillwheel-mediumperks
@@ -2616,16 +2389,6 @@ Panel
         margin-top: 92
         phantom: true
 
-        UIWidget
-          id: modIcon30
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-supreme
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon30
@@ -2667,35 +2430,6 @@ Panel
         margin-top: 220
 
       UIWidget
-        id: selectVessel3
-        size: 36 36
-        anchors.centerIn: parent
-        margin-left: 160
-        margin-top: 239
-        image-source: /images/game/wheel/marker_skillwheelsocket
-        @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(3)
-        visible: false
-
-      UIWidget
-        id: gemSocket3
-        anchors.centerIn: parent
-        image-source: /images/game/wheel/icons-skillwheel-sockets
-        image-clip: 34 0 34 34
-        size: 34 34
-        margin-left: 160
-        margin-top: 239
-        @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(3)
-        visible: false
-
-        UIWidget
-          id: gemIcon3
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icons-gematelier-gemvariants
-          image-clip: 0 0 32 32
-          size: 32 32
-          @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(3)
-
-      UIWidget
         id: icon32
         anchors.centerIn: parent
         image-source: /images/game/wheel/icons-skillwheel-mediumperks
@@ -2705,16 +2439,6 @@ Panel
         margin-top: 158
         phantom: true
 
-        UIWidget
-          id: modIcon32
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-supreme
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon32
@@ -2776,35 +2500,6 @@ Panel
         margin-top: 220
 
       UIWidget
-        id: selectVessel2
-        size: 36 36
-        anchors.centerIn: parent
-        margin-right: 160
-        margin-top: 239
-        image-source: /images/game/wheel/marker_skillwheelsocket
-        @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(2)
-        visible: false
-
-      UIWidget
-        id: gemSocket2
-        anchors.centerIn: parent
-        image-source: /images/game/wheel/icons-skillwheel-sockets
-        image-clip: 34 0 34 34
-        size: 34 34
-        margin-right: 160
-        margin-top: 239
-        @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(2)
-        visible: false
-
-        UIWidget
-          id: gemIcon2
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icons-gematelier-gemvariants
-          image-clip: 0 0 32 32
-          size: 32 32
-          @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(2)
-
-      UIWidget
         id: icon3
         anchors.centerIn: parent
         image-source: /images/game/wheel/icons-skillwheel-mediumperks
@@ -2814,16 +2509,6 @@ Panel
         margin-bottom: 127
         phantom: true
 
-        UIWidget
-          id: modIcon3
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-basic
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon3
@@ -2885,16 +2570,6 @@ Panel
         margin-top: 35
         phantom: true
 
-        UIWidget
-          id: modIcon19
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-basic
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon19
@@ -2976,16 +2651,6 @@ Panel
         margin-bottom: 92
         phantom: true
 
-        UIWidget
-          id: modIcon7
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icon-skillwheel-vesselresonance-supreme
-          image-clip: 0 0 16 16
-          size: 16 16
-          margin-right: 8
-          margin-top: -8
-          phantom: true
-          visible: false
 
         UIWidget
           id: smallicon7
@@ -3025,35 +2690,6 @@ Panel
         size: 34 34
         margin-right: 220
         margin-bottom: 220
-
-      UIWidget
-        id: selectVessel0
-        size: 36 36
-        anchors.centerIn: parent
-        margin-right: 160
-        margin-bottom: 239
-        image-source: /images/game/wheel/marker_skillwheelsocket
-        @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(0)
-        visible: false
-
-      UIWidget
-        id: gemSocket0
-        anchors.centerIn: parent
-        image-source: /images/game/wheel/icons-skillwheel-sockets
-        image-clip: 34 0 34 34
-        size: 34 34
-        margin-right: 160
-        margin-bottom: 239
-        @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(0)
-        visible: false
-
-        UIWidget
-          id: gemIcon0
-          anchors.centerIn: parent
-          image-source: /images/game/wheel/icons-gematelier-gemvariants
-          image-clip: 0 0 32 32
-          size: 32 32
-          @onClick: modules.game_wheel.WheelOfDestiny.onGemVesselClick(0)
 
       UIWidget
         id: centerReferencePoint

@@ -67,10 +67,69 @@ FragmentPanel < UIWidget
 Panel
   anchors.fill: parent
   Panel
-    id: noModGrade
-    size: 352 521
+    id: bonusSummary
+    size: 352 60
     anchors.left: parent.left
     anchors.top: parent.top
+    image-source: /images/ui/t2pixel-up-frame-borderimage
+    image-border: 30
+    Label
+      anchors.horizontalCenter: parent.horizontalCenter
+      anchors.top: parent.top
+      !text: tr('Bonus Summary')
+      color: #909090
+      margin-top: 2
+      text-auto-resize: true
+    UIWidget
+      size: 12 12
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 3
+      margin-right: 5
+      image-source: /images/icons/show-gui-help-grey
+      !tooltip: tr('Each mod grade you unlock grants +5 hit points, +5 mana and\n+5 capacity. Each fully enhanced mod grants a promotion point.')
+    Label
+      id: summaryPoints
+      anchors.left: parent.left
+      anchors.top: parent.top
+      margin-left: 12
+      margin-top: 24
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
+    Label
+      id: summaryMana
+      anchors.left: parent.left
+      anchors.top: parent.top
+      margin-left: 12
+      margin-top: 39
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
+    Label
+      id: summaryHealth
+      anchors.right: parent.right
+      anchors.top: parent.top
+      margin-right: 12
+      margin-top: 24
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
+    Label
+      id: summaryCapacity
+      anchors.right: parent.right
+      anchors.top: parent.top
+      margin-right: 12
+      margin-top: 39
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
+  Panel
+    id: noModGrade
+    size: 352 454
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-top: 67
     image-source: /images/ui/t2pixel-up-frame-borderimage
     image-border: 30
     Label
@@ -88,9 +147,10 @@ Panel
       margin-top: 2
   Panel
     id: modGrade
-    size: 352 521
+    size: 352 454
     anchors.left: parent.left
     anchors.top: parent.top
+    margin-top: 67
     image-source: /images/ui/t2pixel-up-frame-borderimage
     image-border: 30
     visible: false
@@ -190,7 +250,7 @@ Panel
       anchors.right: parent.right
       anchors.bottom: parent.bottom
       anchors.top: parent.top
-      margin-top: 35
+      margin-top: 15
       margin-bottom: 23
       margin-right: 28
       margin-left: 25
@@ -211,7 +271,7 @@ Panel
         size: 54 54
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 38
+        margin-top: 21
         image-source: /images/game/wheel/backdrop_grades_circle_top
         UIWidget
           id: modBgAnim3

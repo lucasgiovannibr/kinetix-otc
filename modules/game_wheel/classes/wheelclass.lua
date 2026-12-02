@@ -9,7 +9,6 @@ WheelOfDestiny.basicModsUpgrade =  {}
 WheelOfDestiny.supremeModsUpgrade =  {}
 WheelOfDestiny.vocationId = 0
 WheelOfDestiny.changeState = 0
-WheelOfDestiny.lastSelectedGemVessel = nil
 WheelOfDestiny.extraGemPoints = 0
 WheelOfDestiny.fromAchievementType = 0
 
@@ -19,7 +18,6 @@ WheelOfDestiny.extraPassivePoints = {}
 WheelOfDestiny.basicModCount = {}
 WheelOfDestiny.supremeModCount = {}
 
-WheelOfDestiny.vesselEnabled = {}
 
 WheelOfDestiny.equipedGemBonuses = {}
 
@@ -32,7 +30,6 @@ WheelOfDestiny.mouseIndex = 0
 WheelOfDestiny.revealedGems = {}
 
 local openWheel = nil
-local lastSelectedGemVessel = nil
 
 local defaultExportString = {
   [0] = "",
@@ -43,44 +40,13 @@ local defaultExportString = {
   [5] = "M0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 }
 
+-- equipedGems holds the gem of each of the eight vessels, -1 for an empty one
 local function normalizeEquipedGems(equipedGems)
-  if type(equipedGems) ~= "table" then
-    return {-1, -1, -1, -1}
-  end
-
   local normalized = {}
-  local hasStruct = false
-  for _, value in pairs(equipedGems) do
-    if type(value) == "table" and value.gemID ~= nil then
-      hasStruct = true
-      break
-    end
+  for i = 1, #GemVessels.QUALITY do
+    local value = type(equipedGems) == "table" and tonumber(equipedGems[i]) or nil
+    normalized[i] = value or -1
   end
-
-  if hasStruct then
-    local domains = {GemDomains.GREEN, GemDomains.RED, GemDomains.ACQUA, GemDomains.PURPLE}
-    for _, domain in ipairs(domains) do
-      local entry = equipedGems[domain]
-      local gemId = type(entry) == "table" and tonumber(entry.gemID) or tonumber(entry)
-      table.insert(normalized, gemId or -1)
-    end
-  else
-    for _, value in ipairs(equipedGems) do
-      local gemId = tonumber(value)
-      table.insert(normalized, gemId or -1)
-    end
-    if #normalized == 0 then
-      for _, value in pairs(equipedGems) do
-        local gemId = tonumber(value)
-        table.insert(normalized, gemId or -1)
-      end
-    end
-  end
-
-  while #normalized < 4 do
-    table.insert(normalized, -1)
-  end
-
   return normalized
 end
 
@@ -290,15 +256,6 @@ function WheelOfDestiny.onWheelClick(position)
     return
   end
 
-  if WheelOfDestiny.lastSelectedGemVessel then
-    WheelOfDestiny.lastSelectedGemVessel:setVisible(false)
-  end
-
-  if wheelOfDestinyWindow.selection.gemContent:isVisible() then
-    wheelOfDestinyWindow.selection.gemContent:setVisible(false)
-    wheelOfDestinyWindow.selection.tabContent:setVisible(true)
-  end
-
   if not wheelWindow:recursiveGetChildById('tabContent'):isVisible() then
     wheelWindow:recursiveGetChildById('tabContent'):setVisible(true)
   end
@@ -323,15 +280,7 @@ function WheelOfDestiny.onWheelClick(position)
 end
 
 function WheelOfDestiny.onRemoveClick()
-  if WheelOfDestiny.lastSelectedGemVessel then
-    WheelOfDestiny.lastSelectedGemVessel:setVisible(false)
-  end
-
-  if wheelOfDestinyWindow.selection.gemContent:isVisible() then
-    wheelOfDestinyWindow.selection.gemContent:setVisible(false)
-    wheelOfDestinyWindow.selection.tabContent:setVisible(true)
-  end
-
+  wheelOfDestinyWindow.selection.tabContent.openAtelier:setVisible(false)
   WheelOfDestiny.clickIndex = 0
   wheelPanel.borderSelectedWheel:setVisible(false)
   wheelOfDestinyWindow:recursiveGetChildById('addMax'):setVisible(false)
@@ -491,50 +440,19 @@ function WheelOfDestiny.insertPoint(index, points)
         maxcolor = 5
       end
       wheelPanel:recursiveGetChildById('colorWheel_'..index):setImageSource(button.colorImageBase .. maxcolor)
-      wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(0.6)
+      wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(1)
       WheelOfDestiny.insertUnlockedThe(index)
 
       local widget = wheelPanel:recursiveGetChildById("icon"..index)
       local modIcon = widget:recursiveGetChildById("modIcon"..index)
       local iconInfo = WheelIcons[WheelOfDestiny.vocationId][index]
 
-      if bonus and table.contains(VesselIndex[bonus.domain - 1], index - 1) then
-        local gem = GemAtelier.getEquipedGem(bonus.domain - 1)
-        if gem then
-          local enabled = WheelOfDestiny.vesselEnabled[bonus.domain - 1]
-          if #enabled == 0 and gem.lesserBonus > -1 then
-            widget:setImageSource("/images/game/wheel/icons-skillwheel-basicmods")
-            widget:setImageClip(30 * gem.lesserBonus .. " 0 30 30")
-            modIcon:setVisible(true)
-            WheelOfDestiny.equipedGemBonuses[index] = {bonusID = gem.lesserBonus, supreme = false, gemID = gem.gemID}
-            table.insert(WheelOfDestiny.vesselEnabled[bonus.domain - 1], index)
-          elseif #enabled == 1 and gem.regularBonus > -1 then
-            widget:setImageSource("/images/game/wheel/icons-skillwheel-basicmods")
-            widget:setImageClip(30 * gem.regularBonus .. " 0 30 30")
-            modIcon:setVisible(true)
-            WheelOfDestiny.equipedGemBonuses[index] = {bonusID = gem.regularBonus, supreme = false, gemID = gem.gemID}
-            table.insert(WheelOfDestiny.vesselEnabled[bonus.domain - 1], index)
-          elseif #enabled == 2 and gem.supremeBonus > -1 then
-            widget:setImageSource("/images/game/wheel/icons-skillwheel-suprememods")
-            widget:setImageClip(35 * gem.supremeBonus .. " 0 35 35")
-            widget:setSize(tosize("35 35"))
-            modIcon:setVisible(true)
-            WheelOfDestiny.equipedGemBonuses[index] = {bonusID = gem.supremeBonus, supreme = false, gemID = gem.gemID}
-            table.insert(WheelOfDestiny.vesselEnabled[bonus.domain - 1], index)
-          end
-        else
-          widget:setImageSource("/images/game/wheel/icons-skillwheel-mediumperks")
-          widget:setImageClip(iconInfo.iconRect)
-          modIcon:setVisible(false)
-        end
-      else
-        widget:setImageClip(iconInfo.iconRect)
-      end
+      widget:setImageClip(iconInfo.iconRect)
     else
       local maxcolor = math.floor(points / 10) + 1
       if maxcolor > 0 then
         wheelPanel:recursiveGetChildById('colorWheel_'..index):setImageSource(button.colorImageBase .. maxcolor)
-        wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(0.6)
+        wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(1)
       end
     end
   elseif index ~= 15 and index ~= 16 and index ~= 21 and index ~= 22 then
@@ -542,69 +460,8 @@ function WheelOfDestiny.insertPoint(index, points)
     wheelPanel:recursiveGetChildById('colorWheel_'..index):setVisible(false)
   end
 
-  WheelOfDestiny.checkFilledVessels(index)
 end
 
-function WheelOfDestiny.checkFilledVessels(originalIndex)
-	local bonus = WheelBonus[originalIndex - 1]
-	local order = WheelDomainOrder[bonus.domain - 1]
-	local function findIndex(value)
-		for i, v in ipairs(order) do
-			if v == value then
-				return i
-			end
-		end
-		return nil
-	end
-
-	local function customSort(a, b)
-	local indexA = findIndex(a)
-	local indexB = findIndex(b)
-		return indexA < indexB
-	end
-
-	table.sort(WheelOfDestiny.vesselEnabled[bonus.domain - 1], customSort)
-
-	local lastModInserted = 0
-	for _, id in pairs(WheelOfDestiny.vesselEnabled[bonus.domain - 1]) do
-		repeat
-		local widget = wheelPanel:recursiveGetChildById("icon"..id)
-		local modIcon = widget:recursiveGetChildById("modIcon"..id)
-		local iconInfo = WheelIcons[WheelOfDestiny.vocationId][id]
-
-		bonus = WheelBonus[id - 1]
-		local gem = GemAtelier.getEquipedGem(bonus.domain - 1)
-		if not gem then
-			break
-		end
-
-		widget:setImageSource("/images/game/wheel/icons-skillwheel-mediumperks")
-		widget:setImageClip(iconInfo.iconRect)
-		widget:setSize(tosize("30 30"))
-
-		if lastModInserted == 0 and gem.lesserBonus > -1 then
-			widget:setImageSource("/images/game/wheel/icons-skillwheel-basicmods")
-			widget:setImageClip(30 * gem.lesserBonus .. " 0 30 30")
-			modIcon:setVisible(true)
-			WheelOfDestiny.equipedGemBonuses[id] = {bonusID = gem.lesserBonus, supreme = false, gemID = gem.gemID}
-			lastModInserted = 1
-		elseif lastModInserted == 1 and gem.regularBonus > -1 then
-			widget:setImageSource("/images/game/wheel/icons-skillwheel-basicmods")
-			widget:setImageClip(30 * gem.regularBonus .. " 0 30 30")
-			modIcon:setVisible(true)
-			WheelOfDestiny.equipedGemBonuses[id] = {bonusID = gem.regularBonus, supreme = false, gemID = gem.gemID}
-			lastModInserted = 2
-		elseif lastModInserted == 2 and gem.supremeBonus > -1 then
-			widget:setImageSource("/images/game/wheel/icons-skillwheel-suprememods")
-			widget:setImageClip(35 * gem.supremeBonus .. " 0 35 35")
-			widget:setSize(tosize("35 35"))
-			modIcon:setVisible(true)
-			WheelOfDestiny.equipedGemBonuses[id] = {bonusID = gem.supremeBonus, supreme = true, gemID = gem.gemID}
-			lastModInserted = 3
-		end
-		until true
-	end
-end
 
 function WheelOfDestiny.removePoint(index, points)
   local bonus = WheelBonus[index - 1]
@@ -628,53 +485,17 @@ function WheelOfDestiny.removePoint(index, points)
       end
 
       wheelPanel:recursiveGetChildById('colorWheel_'..index):setImageSource(button.colorImageBase .. maxcolor)
-      wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(0.6)
+      wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(1)
       WheelOfDestiny.insertUnlockedThe(index)
     else
-      if table.contains(VesselIndex[bonus.domain - 1], index - 1) then
-        local widget = wheelPanel:recursiveGetChildById("icon"..index)
-        local modIcon = widget:recursiveGetChildById("modIcon"..index)
-        local iconInfo = WheelIcons[WheelOfDestiny.vocationId][index]
-        widget:setImageSource("/images/game/wheel/icons-skillwheel-mediumperks")
-        widget:setImageClip(iconInfo.iconRect)
-        widget:setSize(tosize("30 30"))
-        modIcon:setVisible(false)
-        WheelOfDestiny.equipedGemBonuses[index] = {bonusID = -1, supreme = false, gemID = 0}
-        local removeIndex = 0
-        for k, id in pairs(WheelOfDestiny.vesselEnabled[bonus.domain - 1]) do
-          if id == index then
-            removeIndex = k;
-          end
-        end
-        table.remove(WheelOfDestiny.vesselEnabled[bonus.domain - 1], removeIndex)
-		WheelOfDestiny.checkFilledVessels(index)
-      end
 
       local maxcolor = math.floor(points / 10) + 1
       if maxcolor > 0 then
         wheelPanel:recursiveGetChildById('colorWheel_'..index):setImageSource(button.colorImageBase .. maxcolor)
-        wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(0.6)
+        wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(1)
       end
     end
   else
-    if table.contains(VesselIndex[bonus.domain - 1], index - 1) then
-      local widget = wheelPanel:recursiveGetChildById("icon"..index)
-      local modIcon = widget:recursiveGetChildById("modIcon"..index)
-      local iconInfo = WheelIcons[WheelOfDestiny.vocationId][index]
-      widget:setImageSource("/images/game/wheel/icons-skillwheel-mediumperks")
-      widget:setImageClip(iconInfo.iconRect)
-      widget:setSize(tosize("30 30"))
-      modIcon:setVisible(false)
-      WheelOfDestiny.equipedGemBonuses[index] = {bonusID = -1, supreme = false, gemID = 0}
-      local removeIndex = 0
-      for k, id in pairs(WheelOfDestiny.vesselEnabled[bonus.domain - 1]) do
-         if id == index then
-          removeIndex = k;
-         end
-      end
-      table.remove(WheelOfDestiny.vesselEnabled[bonus.domain - 1], removeIndex)
-	  WheelOfDestiny.checkFilledVessels(index)
-    end
 
     wheelPanel:recursiveGetChildById('fullColorWheel_'..index):setVisible(true)
     wheelPanel:recursiveGetChildById('colorWheel_'..index):setVisible(false)
@@ -722,16 +543,8 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
 
   WheelOfDestiny.create(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements)
 
-  if GemAtelier and gemAtelierWindow and gemAtelierWindow:isVisible() then
-    if GemAtelier.setupVesselPanel then
-      GemAtelier.setupVesselPanel()
-    end
-    -- Re-dibujar la lista de gemas con los datos frescos: el server re-manda la ventana tras
-    -- cada acción del atelier (toggle/destroy/switch) y sin esto los candados y la lista quedan
-    -- pintados con el estado anterior hasta cerrar/reabrir la ventana.
-    if GemAtelier.showGems then
-      GemAtelier.showGems(false)
-    end
+  if gemAtelierWindow:isVisible() then
+    GemAtelier.refresh()
   end
 
   wheelPanel.onMouseRelease = WheelOfDestiny.onMouseRelease
@@ -806,59 +619,15 @@ function WheelOfDestiny.onCreate(vocationId)
     if widget then
       local pointInvested = WheelOfDestiny.pointInvested[id]
       local bonus = WheelBonus[id - 1]
-      if bonus and table.contains(VesselIndex[bonus.domain - 1], id - 1) then
-        local gem = GemAtelier.getEquipedGem(bonus.domain - 1)
-        if gem and pointInvested >= bonus.maxPoints then
-          if bonus.modType == 0 and gem.lesserBonus > -1 then
-            widget:setImageSource("/images/game/wheel/icons-skillwheel-basicmods")
-            widget:setImageClip(30 * gem.lesserBonus .. " 0 30 30")
-            modIcon:setVisible(true)
-          elseif bonus.modType == 1 and gem.regularBonus > -1 then
-            widget:setImageSource("/images/game/wheel/icons-skillwheel-basicmods")
-            widget:setImageClip(30 * gem.regularBonus .. " 0 30 30")
-            modIcon:setVisible(true)
-          elseif bonus.modType == 2 and gem.supremeBonus > -1 then
-            widget:setImageSource("/images/game/wheel/icons-skillwheel-suprememods")
-            widget:setImageClip(35 * gem.supremeBonus .. " 0 35 35")
-            widget:setSize(tosize("35 35"))
-            modIcon:setVisible(true)
-          else
-            widget:setImageSource("/images/game/wheel/icons-skillwheel-mediumperks")
-            widget:setImageClip(iconInfo.iconRect)
-            widget:setSize(tosize("30 30"))
-            modIcon:setVisible(false)
-          end
-        else
-          widget:setImageSource("/images/game/wheel/icons-skillwheel-mediumperks")
-          widget:setImageClip(iconInfo.iconRect)
-          widget:setSize(tosize("30 30"))
-          if modIcon then
-            modIcon:setVisible(false)
-          end
-        end
-      else
-        widget:setImageClip(iconInfo.iconRect)
-      end
+      widget:setImageClip(iconInfo.iconRect)
     end
-		
+
     local widget = wheelPanel:recursiveGetChildById("smallicon"..id)
     if widget then
       widget:setImageClip(iconInfo.miniIconRect)
     end
   end
 	
-  for i = 1, 4 do
-    WheelOfDestiny.vesselEnabled[i - 1] = {}
-    for _, index in pairs(WheelDomainOrder[i - 1]) do
-      local bonus = WheelBonus[index - 1]
-      local pointInvested = WheelOfDestiny.pointInvested[index]
-      if pointInvested >= bonus.maxPoints and bonus.conviction == "vessel" then
-        table.insert(WheelOfDestiny.vesselEnabled[bonus.domain - 1], index)
-        WheelOfDestiny.checkFilledVessels(index + 1)
-      end
-    end
-  end
-
   local totalPoints = WheelOfDestiny.points + (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
   wheelOfDestinyWindow.selection.points:setText(totalPoints - WheelOfDestiny.usedPoints .. " / ".. totalPoints)
 	
@@ -872,10 +641,9 @@ function WheelOfDestiny.onCreate(vocationId)
   WheelOfDestiny.configureVessels()
   WheelOfDestiny.configureSummary()
   WheelOfDestiny.configurePassives()
-  WheelOfDestiny.configureEquippedGems()
 	
   if gemAtelierWindow:isVisible() then
-	  GemAtelier.showGems()
+	  GemAtelier.refresh()
   end
 	
   if fragmentWindow:isVisible() then
@@ -1200,12 +968,8 @@ function resetWheel(ignoreprotocol)
     WheelOfDestiny.pointInvested[index] = 0
   end
 
-  for i = 0, 3 do
-    WheelOfDestiny.vesselEnabled[i] = {}
-  end
-
   WheelOfDestiny.equipedGemBonuses = {}
-  WheelOfDestiny.equipedGems = {-1, -1, -1, -1}
+  WheelOfDestiny.equipedGems = normalizeEquipedGems()
 
   WheelOfDestiny.configureDedicationPerk()
   WheelOfDestiny.configureConvictionPerk()
@@ -1228,6 +992,7 @@ end
 
 function WheelOfDestiny.configureConviction(index)
   local bonus = WheelBonus[index - 1]
+  wheelOfDestinyWindow.selection.tabContent.openAtelier:setVisible(bonus.conviction == "vessel")
   local conviction = getConvictionBonus(index)
 
   local tooltip = getConvictionBonusTooltip(index)
@@ -1313,6 +1078,7 @@ function WheelOfDestiny.configureConvictionPerk()
 end
 
 function WheelOfDestiny.configureVessels()
+  GemVessels.rebuildBonuses()
   local container = wheelOfDestinyWindow.vessels.tabContent
   local scrollBar = wheelOfDestinyWindow.vessels.tabContentScroll
 
@@ -1341,7 +1107,7 @@ function WheelOfDestiny.configureVessels()
           widget.value:setText("+" .. value)
         end
       elseif data.text:find("RM") then
-        widget.value:setText("+" .. value)
+        widget.value:setText(value:sub(1, 1) == "+" and value or "+" .. value)
       else
         if data.bonusType == "augment" or data.bonusType == "mitigation" then
           widget.value:setText("+" .. value .. "%")
@@ -1792,10 +1558,7 @@ function WheelOfDestiny.configureSummary()
   -----------------------------------------------------------------------------------
 
   local f_table = {
-    [1] = "vessel.1",
-    [2] = "vessel.2",
-    [3] = "vessel.3",
-    [4] = "vessel.4",
+    [1] = "vessel",
   }
 
   local hasCreated = false
@@ -1956,62 +1719,15 @@ function WheelOfDestiny.resetPassiveFocus()
   end
 end
 
-local function getGemStruct(preset)
-	local struct = {
-		[GemDomains.GREEN] = {gemID = -1},
-		[GemDomains.RED] = {gemID = -1},
-		[GemDomains.ACQUA] = {gemID = -1},
-		[GemDomains.PURPLE] = {gemID = -1},
-	}
 
-  local source = preset ~= nil and preset.equipedGems or WheelOfDestiny.equipedGems
-	for _, id in pairs(source) do
-		local domain = GemAtelier.getGemDomainById(id)
-		if domain ~= -1 then
-			struct[domain].hasGem = true
-			struct[domain].gemID = id
-		end
-	end
-
-	return struct
-end
-
-local function getLocalGemStruct()
-  local struct = {-1, -1, -1, -1}
-
-  for _, id in pairs(WheelOfDestiny.equipedGems) do
-    repeat
-    local domain = GemAtelier.getGemDomainById(id)
-    if domain == -1 then
-      break
-    end
-
-    struct[domain + 1] = id
-    until true
-  end
-
-  return struct
-end
 
 function onWheelOfDestinyApply(close, ignoreprotocol)
-  local struct = getGemStruct()
-
-
   if not ignoreprotocol then
-    local g = struct[GemDomains.GREEN].gemID or 0
-    local r = struct[GemDomains.RED].gemID or 0
-    local a = struct[GemDomains.ACQUA].gemID or 0
-    local p = struct[GemDomains.PURPLE].gemID or 0
-  
+    local vessels = normalizeEquipedGems(WheelOfDestiny.equipedGems)
     if WheelOfDestiny.currentPreset then
-      WheelOfDestiny.currentPreset.equipedGems = normalizeEquipedGems(struct)
+      WheelOfDestiny.currentPreset.equipedGems = table.copy(vessels)
     end
-  
-    g_logger.debug(string.format(
-      "[WheelApply] Sending gems -> GREEN:%d  RED:%d  ACQUA:%d  PURPLE:%d",
-      g, r, a, p))
-  
-    g_game.sendApplyWheelPoints(WheelOfDestiny.pointInvested, g, r, a, p)
+    g_game.sendApplyWheelVessels(WheelOfDestiny.pointInvested, vessels)
   end
 
   -- Update and save current preset (only if local player is available)
@@ -2034,22 +1750,7 @@ end
 function WheelOfDestiny.configurePassives()
   WheelOfDestiny.extraPassivePoints = table.reserve(4, 0)
 
-  for i = 0, 3 do
-    local data = GemAtelier.getEquipedGem(i)
-    local filledCount = GemAtelier.getFilledVesselCount(i)
-    if data and data.supremeBonus > 0 and filledCount == 3 then
-      local vocationId = translateVocation(WheelOfDestiny.vocationId)
-      local supremeList = data.supremeBonus > 5 and VocationSupremeMods[vocationId] or FlatSupremeMods
-      if supremeList then
-        local bonus = supremeList[data.supremeBonus]
-        if bonus and bonus.domain then
-          local gemValue = getBonusValueUpgrade(data.supremeBonus, data.gemID, true, true)
-          local currentValue = WheelOfDestiny.extraPassivePoints[bonus.domain + 1] or 0
-          WheelOfDestiny.extraPassivePoints[bonus.domain + 1] = gemValue + currentValue
-        end
-      end
-    end
-  end
+  GemVessels.addRevelationPoints(WheelOfDestiny.extraPassivePoints)
 
   local passivel = "TL"
   for domain, points in ipairs(WheelOfDestiny.passivePoints) do
@@ -2093,15 +1794,6 @@ function WheelOfDestiny.onWheelPassiveClick(domain)
 
   WheelOfDestiny.resetPassiveFocus()
   wheelPanel:recursiveGetChildById("selectPassive"..domain):setVisible(true)
-
-  if WheelOfDestiny.lastSelectedGemVessel then
-    WheelOfDestiny.lastSelectedGemVessel:setVisible(false)
-  end
-
-  if wheelOfDestinyWindow.selection.gemContent:isVisible() then
-    wheelOfDestinyWindow.selection.gemContent:setVisible(false)
-    wheelOfDestinyWindow.selection.tabContent:setVisible(true)
-  end
 
   wheelOfDestinyWindow.selection.tabContent.dedicationTitle:setText("Revelation Perk")
   wheelOfDestinyWindow.selection.tabContent.convictionTitle:setText("More details: ")
@@ -2395,9 +2087,7 @@ function WheelOfDestiny.onImportConfig(base64Data)
     index = index + 1
   end
 
-  while #equipedGems < 4 do
-    table.insert(equipedGems, -1)
-  end
+  equipedGems = normalizeEquipedGems(equipedGems)
 
   if usedPoints > points then
     return {}
@@ -2468,7 +2158,6 @@ end
 function WheelOfDestiny.onExportConfig()
   local totalPoints = WheelOfDestiny.points + (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
   local pointInvested = WheelOfDestiny.pointInvested or {}
-  local equipedGems = WheelOfDestiny.equipedGems or {}
   local dataParts = {}
 
   local packedHeader = string.pack_custom("I2", totalPoints)
@@ -2484,19 +2173,10 @@ function WheelOfDestiny.onExportConfig()
       end
   end
 
-	-- Pack gems in fixed order: GREEN, RED, ACQUA, PURPLE
-	-- Note: Gem ID 0 is valid! Use 255 as marker for no gem (-1)
-	local gems = getGemStruct()
-	local gemOrder = {GemDomains.GREEN, GemDomains.RED, GemDomains.ACQUA, GemDomains.PURPLE}
-	for _, domain in ipairs(gemOrder) do
-		local gemData = gems[domain]
-		local gemID = gemData and gemData.gemID or -1
-		-- Use 255 as "no gem" marker since gem ID 0 is valid
-		local packedValue = string.pack_custom("I1", gemID < 0 and 255 or gemID)
-		if packedValue and packedValue ~= "" then
-			table.insert(dataParts, packedValue)
-		end
-	end
+  -- gem of each vessel; 255 marks an empty one (gem id 0 is valid)
+  for _, gemID in ipairs(normalizeEquipedGems(WheelOfDestiny.equipedGems)) do
+    table.insert(dataParts, string.pack_custom("I1", gemID < 0 and 255 or gemID))
+  end
 
   local data = table.concat(dataParts)
   if not data or data == "" then
@@ -2515,7 +2195,6 @@ function WheelOfDestiny.getExportCode(preset)
 
   local points = preset.availablePoints
   local pointInvested = preset.pointInvested or {}
-  local equipedGems = preset.equipedGems or {}
   local dataParts = {}
 
   local packedHeader = string.pack_custom("I2", points)
@@ -2556,18 +2235,9 @@ function WheelOfDestiny.getExportCode(preset)
       end
   end
 
-  -- Pack gems in fixed order: GREEN, RED, ACQUA, PURPLE
-  -- Note: Gem ID 0 is valid! Use 255 as marker for no gem (-1)
-  local gems = getGemStruct(preset)
-  local gemOrder = {GemDomains.GREEN, GemDomains.RED, GemDomains.ACQUA, GemDomains.PURPLE}
-  for _, domain in ipairs(gemOrder) do
-    local gemData = gems[domain]
-    local gemID = gemData and gemData.gemID or -1
-    -- Use 255 as "no gem" marker since gem ID 0 is valid
-    local packedValue = string.pack_custom("I1", gemID < 0 and 255 or gemID)
-    if packedValue and packedValue ~= "" then
-      table.insert(dataParts, packedValue)
-    end
+  -- gem of each vessel; 255 marks an empty one (gem id 0 is valid)
+  for _, gemID in ipairs(normalizeEquipedGems(preset.equipedGems)) do
+    table.insert(dataParts, string.pack_custom("I1", gemID < 0 and 255 or gemID))
   end
 
   local data = table.concat(dataParts)
@@ -2706,7 +2376,7 @@ function WheelOfDestiny.onConfirmCreatePreset()
       availablePoints = totalPoints,
       usedPoints = 0,
       pointInvested = table.reserve(36, 0),
-      equipedGems = {-1, -1, -1, -1}
+      equipedGems = normalizeEquipedGems()
     }
 
   else
@@ -2753,10 +2423,8 @@ function WheelOfDestiny.onConfirmCreatePreset()
   WheelOfDestiny.create(WheelOfDestiny.playerId, WheelOfDestiny.canView, WheelOfDestiny.changeState, WheelOfDestiny.vocationId, basePoints, WheelOfDestiny.scrollPoints, dataCopy.pointInvested, WheelOfDestiny.usedPromotionScrolls, dataCopy.equipedGems, currentAtelierGems, currentBasicMods, currentSupremeMods)
   
   -- Update gem atelier vessel panel after create() has set the new gems
-  if GemAtelier and gemAtelierWindow and gemAtelierWindow:isVisible() then
-    if GemAtelier.setupVesselPanel then
-      GemAtelier.setupVesselPanel()
-    end
+  if gemAtelierWindow:isVisible() then
+    GemAtelier.refresh()
   end
   
   -- Update preset label
@@ -3093,15 +2761,13 @@ function WheelOfDestiny.onPresetClick(list, selection, oldSelection)
   WheelOfDestiny.create(WheelOfDestiny.playerId, WheelOfDestiny.canView, WheelOfDestiny.changeState, WheelOfDestiny.vocationId, pointsInvested, WheelOfDestiny.scrollPoints, presetData.pointInvested, WheelOfDestiny.usedPromotionScrolls, presetData.equipedGems, WheelOfDestiny.atelierGems, WheelOfDestiny.basicModsUpgrade, WheelOfDestiny.supremeModsUpgrade)
   
   -- Update gem atelier vessel panel after create() has set the new gems
-  if GemAtelier and gemAtelierWindow and gemAtelierWindow:isVisible() then
-    if GemAtelier.setupVesselPanel then
-      GemAtelier.setupVesselPanel()
-    end
-  end 
+  if gemAtelierWindow:isVisible() then
+    GemAtelier.refresh()
+  end
 end
 
 function WheelOfDestiny.determinateCurrentPreset()
-	local localGems = getLocalGemStruct()
+	local localGems = normalizeEquipedGems(WheelOfDestiny.equipedGems)
 
 	for i, data in pairs(WheelOfDestiny.internalPreset) do
 		local pointsArray = data.pointInvested
@@ -3144,7 +2810,7 @@ function WheelOfDestiny.updateCurrentPreset()
 	end
 
 	WheelOfDestiny.currentPreset.pointInvested = WheelOfDestiny.pointInvested or {}
-	WheelOfDestiny.currentPreset.equipedGems = getLocalGemStruct()
+	WheelOfDestiny.currentPreset.equipedGems = normalizeEquipedGems(WheelOfDestiny.equipedGems)
 	WheelOfDestiny.currentPreset.usedPoints = WheelOfDestiny.usedPoints or 0
 
   local points = WheelOfDestiny.points or 0
@@ -3299,173 +2965,7 @@ function WheelOfDestiny.saveWheelPresets()
   return true
 end
 
-function WheelOfDestiny.configureEquippedGems()
-  for i = 0, 3 do
-    local data = GemAtelier.getEquipedGem(i)
-    local background = wheelPanel:recursiveGetChildById("socketBackground" .. i)
-    local socket = wheelPanel:recursiveGetChildById("gemSocket" .. i)
-    local gemIcon = socket:recursiveGetChildById("gemIcon" .. i)
-    local filledCount = GemAtelier.getFilledVesselCount(i)
 
-    local backGroundImage = (filledCount == 0 and "backdrop_skillwheel_largebonus_socketdisabled_" .. i or "backdrop_skillwheel_largebonus_socketenabled_" .. i)
-    background:setImageSource("/images/game/wheel/" .. backGroundImage)
-
-    local showSocket = filledCount > 0
-    socket:setVisible(showSocket)
-    if showSocket then
-      local startPos = 442
-      if data and filledCount == (data.gemType + 1) then
-        startPos = 34
-      end
-
-      local domainOffset = startPos + (102 * i)
-      local modOffset = 34 * math.max(0, filledCount - 1)
-      socket:setImageClip(domainOffset + modOffset .. " 0 34 34")
-    end
-
-    socket:setVisible(true)
-    gemIcon:setVisible(data ~= nil)
-
-    if data then
-      local typeOffset = data.gemType * 32
-      local domainOffet = data.gemDomain * 96
-      local vocationOffset = (WheelOfDestiny.vocationId - 1) * 384
-      local gemOffset = vocationOffset + domainOffet + typeOffset
-      gemIcon:setImageClip(gemOffset .. " 0 32 32")
-      socket:setImageSource("/images/game/wheel/icons-skillwheel-sockets")
-      socket:setVisible(true)
-      if not showSocket then
-        socket:setImageClip("0 0 34 34")
-      end
-    else
-      socket:setImageSource("/images/game/wheel/backdrop_skillwheel_socket_inactive.png")
-      socket:setImageClip("0 0 34 34")
-    end
-  end
-end
-
-function WheelOfDestiny.onGemVesselClick(domain)
-  if WheelOfDestiny.lastSelectedGemVessel then
-    WheelOfDestiny.lastSelectedGemVessel:setVisible(false)
-  end
-
-  WheelOfDestiny.resetPassiveFocus()
-  wheelPanel.borderSelectedWheel:setVisible(false)
-
-  local widget = wheelPanel:recursiveGetChildById("selectVessel" .. domain)
-  WheelOfDestiny.lastSelectedGemVessel = widget
-  WheelOfDestiny.lastSelectedGemVessel:setVisible(true)
-
-  wheelOfDestinyWindow.selection.tabContent:setVisible(false)
-  wheelOfDestinyWindow.selection.gemContent:setVisible(true)
-
-  local filledCount = GemAtelier.getFilledVesselCount(domain)
-  local data = GemAtelier.getEquipedGem(domain)
-  if not data then
-    wheelOfDestinyWindow.selection.gemContent.gemName:setText("Vessel contains no gem")
-  end
-
-  local romanLetter = {"I", "II", "III"}
-  local vesselStatus = "Sealed"
-  if filledCount == 1 then
-    vesselStatus = "Dormant"
-  elseif filledCount == 2 then
-    vesselStatus = "Awakened"
-  elseif filledCount == 3 then
-    vesselStatus = "Radiant"
-  end
-
-  wheelOfDestinyWindow.selection.gemContent.sealedInfo:setText(tr("%s Vessel (VR %s)", vesselStatus, (filledCount == 0 and "0" or romanLetter[filledCount])))
-  wheelOfDestinyWindow.selection.gemContent.VRBonus:setText("")
-
-  wheelOfDestinyWindow.selection.gemContent.modification0:setText("")
-  wheelOfDestinyWindow.selection.gemContent.modification1:setText("")
-  wheelOfDestinyWindow.selection.gemContent.modification2:setText("")
-
-  if data then
-    local formatedName = GemVocations[WheelOfDestiny.vocationId][data.gemType].name:gsub(" %(x 0%)", "")
-    local gemSlot1, gemSlot2, gemSlot3 = 0
-    local decription = "(Unkown)"
-
-    if data.gemType == 0 then
-      local text = {}
-      decription, gemSlot1 = Workshop.getGemInformationByBonus(data.lesserBonus, false, data.gemID, 0)
-      setStringColor(text, decription, (filledCount >= 1 and "#c0c0c0" or "#707070"))
-      wheelOfDestinyWindow.selection.gemContent.modification0:setColoredText(text)
-    elseif data.gemType == 1 then
-      local text = {}
-      decription, gemSlot1 = Workshop.getGemInformationByBonus(data.lesserBonus, false, data.gemID, 0)
-      setStringColor(text, decription, (filledCount >= 1 and "#c0c0c0" or "#707070"))
-      wheelOfDestinyWindow.selection.gemContent.modification0:setColoredText(text)
-
-      text = {}
-      decription, gemSlot2 = Workshop.getGemInformationByBonus(data.regularBonus, false, data.gemID, 1)
-      setStringColor(text, decription, (filledCount >= 2 and "#c0c0c0" or "#707070"))
-      wheelOfDestinyWindow.selection.gemContent.modification1:setColoredText(text)
-    elseif data.gemType == 2 then
-      local text = {}
-      decription, gemSlot1 = Workshop.getGemInformationByBonus(data.lesserBonus, false, data.gemID, 0)
-      setStringColor(text, decription, (filledCount >= 1 and "#c0c0c0" or "#707070"))
-      wheelOfDestinyWindow.selection.gemContent.modification0:setColoredText(text)
-
-      text = {}
-      decription, gemSlot2 = Workshop.getGemInformationByBonus(data.regularBonus, false, data.gemID, 1)
-      setStringColor(text, decription, (filledCount >= 2 and "#c0c0c0" or "#707070"))
-      wheelOfDestinyWindow.selection.gemContent.modification1:setColoredText(text)
-
-      text = {}
-      decription, gemSlot3 = Workshop.getGemInformationByBonus(data.supremeBonus, true, data.gemID, 2)
-      setStringColor(text, decription, (filledCount == 3 and "#c0c0c0" or "#707070"))
-      wheelOfDestinyWindow.selection.gemContent.modification2:setColoredText(text)
-    end
-
-    local text = {}
-    setStringColor(text, tr("+%s Damage and Healing", (data.gemType == 2 and 2 or 1)), (filledCount == 3 and "#c0c0c0" or "#707070"))
-    wheelOfDestinyWindow.selection.gemContent.VRBonus:setColoredText(text)
-
-
-    local replaceStr = {[0] = "�", [1] = "�", [2] = "�", [3] = "�"}
-    local coloredStr = {}
-    setStringColor(coloredStr, formatedName .. " ", "#c0c0c0")
-    if data then
-      setStringColor(coloredStr, replaceStr[gemSlot1], "white")
-      if data.gemType >= 1 then
-        setStringColor(coloredStr, replaceStr[gemSlot2], "white")
-      end
-
-      if data.gemType >= 2 then
-        setStringColor(coloredStr, replaceStr[gemSlot3], "white")
-      end
-    end
-
-    wheelOfDestinyWindow.selection.gemContent.gemName:setColoredText(coloredStr)
-  end
-end
-
-function WheelOfDestiny.onChangeGemButton(domain)
-  if wheelOfDestinyWindow:isVisible() then
-    wheelOfDestinyWindow:hide()
-  end
-
-  local wheelMenuButton = wheelWindow.optionsTabBar:getChildById('wheelMenu')
-  local gemMenuButton = wheelWindow.optionsTabBar:getChildById('gemMenu')
-
-  wheelMenuButton:setChecked(false)
-  gemMenuButton:setChecked(true)
-
-  gemAtelierWindow:show(true)
-  wheelMenuButton:setChecked(false)
-  gemMenuButton:setChecked(true)
-  
-  local currentDomain = WheelOfDestiny.lastSelectedGemVessel and WheelOfDestiny.lastSelectedGemVessel:getId():gsub("selectVessel", "") or 0
-  local data = GemAtelier.getEquipedGem(tonumber(currentDomain))
-  if data then
-    GemAtelier.redirectToGem(data)
-  else
-    GemAtelier.resetFields()
-    GemAtelier.showGems(true)
-	end
-end
 
 function WheelOfDestiny.setupPointsTooltip()
   local tooltip = tr(WheelPointTooltip, WheelOfDestiny.levelPoints, WheelOfDestiny.extraGemPoints, WheelOfDestiny.scrollPoints)

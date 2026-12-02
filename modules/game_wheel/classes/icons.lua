@@ -16,7 +16,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[3] = {
-			iconRect = "1110 0 30 30",
+			iconRect = "180 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[4] = {
@@ -24,7 +24,7 @@ WheelIcons = {
 			miniIconRect = "16 0 16 16",
 		},
 		[5] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[6] = {
@@ -36,19 +36,19 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[8] = {
-			iconRect = "390 0 30 30",
+			iconRect = "420 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[9] = {
-			iconRect = "180 0 30 30",
+			iconRect = "1380 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[10] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[11] = {
-			iconRect = "420 0 30 30",
+			iconRect = "390 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[12] = {
@@ -72,19 +72,19 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[17] = {
-			iconRect = "180 0 30 30",
+			iconRect = "1410 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[18] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "180 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[19] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "150 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[20] = {
-			iconRect = "150 0 30 30",
+			iconRect = "1440 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[21] = {
@@ -92,7 +92,7 @@ WheelIcons = {
 			miniIconRect = "16 0 16 16",
 		},
 		[22] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[23] = {
@@ -100,7 +100,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[24] = {
-			iconRect = "390 0 30 30",
+			iconRect = "330 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[25] = {
@@ -108,23 +108,23 @@ WheelIcons = {
 			miniIconRect = "48 0 16 16",
 		},
 		[26] = {
-			iconRect = "420 0 30 30",
+			iconRect = "390 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[27] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[28] = {
-			iconRect = "150 0 30 30",
+			iconRect = "1470 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[29] = {
-			iconRect = "330 0 30 30",
+			iconRect = "420 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[30] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[31] = {
@@ -132,7 +132,7 @@ WheelIcons = {
 			miniIconRect = "32 0 16 16",
 		},
 		[32] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[33] = {
@@ -140,7 +140,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[34] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "150 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[35] = {
@@ -162,7 +162,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[3] = {
-			iconRect = "1110 0 30 30",
+			iconRect = "180 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[4] = {
@@ -170,7 +170,7 @@ WheelIcons = {
 			miniIconRect = "16 0 16 16",
 		},
 		[5] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[6] = {
@@ -186,11 +186,11 @@ WheelIcons = {
 			miniIconRect = "0 0 16 16",
 		},
 		[9] = {
-			iconRect = "180 0 30 30",
+			iconRect = "1380 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[10] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[11] = {
@@ -218,19 +218,19 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[17] = {
-			iconRect = "180 0 30 30",
+			iconRect = "1500 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[18] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "180 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[19] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "150 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[20] = {
-			iconRect = "150 0 30 30",
+			iconRect = "1530 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[21] = {
@@ -238,7 +238,7 @@ WheelIcons = {
 			miniIconRect = "16 0 16 16",
 		},
 		[22] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[23] = {
@@ -246,7 +246,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[24] = {
-			iconRect = "630 0 30 30",
+			iconRect = "570 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[25] = {
@@ -258,19 +258,19 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[27] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[28] = {
-			iconRect = "150 0 30 30",
+			iconRect = "1560 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[29] = {
-			iconRect = "570 0 30 30",
+			iconRect = "630 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[30] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[31] = {
@@ -278,7 +278,7 @@ WheelIcons = {
 			miniIconRect = "32 0 16 16",
 		},
 		[32] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[33] = {
@@ -286,7 +286,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[34] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "150 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[35] = {
@@ -308,7 +308,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[3] = {
-			iconRect = "1110 0 30 30",
+			iconRect = "180 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[4] = {
@@ -316,7 +316,7 @@ WheelIcons = {
 			miniIconRect = "16 0 16 16",
 		},
 		[5] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[6] = {
@@ -328,19 +328,19 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[8] = {
-			iconRect = "1080 0 30 30",
+			iconRect = "780 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[9] = {
-			iconRect = "180 0 30 30",
+			iconRect = "1380 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[10] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[11] = {
-			iconRect = "780 0 30 30",
+			iconRect = "1080 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[12] = {
@@ -364,19 +364,19 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[17] = {
-			iconRect = "180 0 30 30",
+			iconRect = "1590 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[18] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "180 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[19] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "150 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[20] = {
-			iconRect = "150 0 30 30",
+			iconRect = "1620 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[21] = {
@@ -384,7 +384,7 @@ WheelIcons = {
 			miniIconRect = "16 0 16 16",
 		},
 		[22] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[23] = {
@@ -392,7 +392,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[24] = {
-			iconRect = "1080 0 30 30",
+			iconRect = "750 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[25] = {
@@ -400,23 +400,23 @@ WheelIcons = {
 			miniIconRect = "48 0 16 16",
 		},
 		[26] = {
-			iconRect = "780 0 30 30",
+			iconRect = "1080 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[27] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[28] = {
-			iconRect = "150 0 30 30",
+			iconRect = "1650 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[29] = {
-			iconRect = "750 0 30 30",
+			iconRect = "780 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[30] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[31] = {
@@ -424,7 +424,7 @@ WheelIcons = {
 			miniIconRect = "32 0 16 16",
 		},
 		[32] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[33] = {
@@ -432,7 +432,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[34] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "150 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[35] = {
@@ -440,7 +440,7 @@ WheelIcons = {
 			miniIconRect = "16 0 16 16",
 		},
 		[36] = {
-			iconRect = "810 0 30 30",
+			iconRect = "690 0 30 30",
 			miniIconRect = "32 0 16 16",
 		},
 	},
@@ -454,7 +454,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[3] = {
-			iconRect = "1110 0 30 30",
+			iconRect = "180 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[4] = {
@@ -462,11 +462,11 @@ WheelIcons = {
 			miniIconRect = "16 0 16 16",
 		},
 		[5] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[6] = {
-			iconRect = "930 0 30 30",
+			iconRect = "870 0 30 30",
 			miniIconRect = "32 0 16 16",
 		},
 		[7] = {
@@ -478,11 +478,11 @@ WheelIcons = {
 			miniIconRect = "0 0 16 16",
 		},
 		[9] = {
-			iconRect = "180 0 30 30",
+			iconRect = "1380 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[10] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[11] = {
@@ -506,31 +506,31 @@ WheelIcons = {
 			miniIconRect = "48 0 16 16",
 		},
 		[16] = {
-			iconRect = "870 0 30 30",
+			iconRect = "930 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[17] = {
-			iconRect = "180 0 30 30",
+			iconRect = "1710 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[18] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "180 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[19] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "150 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[20] = {
-			iconRect = "150 0 30 30",
+			iconRect = "1680 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[21] = {
-			iconRect = "930 0 30 30",
+			iconRect = "870 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[22] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[23] = {
@@ -538,7 +538,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[24] = {
-			iconRect = "960 0 30 30",
+			iconRect = "900 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[25] = {
@@ -550,27 +550,27 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[27] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[28] = {
-			iconRect = "150 0 30 30",
+			iconRect = "1740 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[29] = {
-			iconRect = "900 0 30 30",
+			iconRect = "960 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[30] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[31] = {
-			iconRect = "870 0 30 30",
+			iconRect = "930 0 30 30",
 			miniIconRect = "32 0 16 16",
 		},
 		[32] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[33] = {
@@ -578,7 +578,7 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[34] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "150 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[35] = {
@@ -592,7 +592,7 @@ WheelIcons = {
 	},
 	[MONK] = {
 		[1] = {
-			iconRect = "1260 0 30 30",
+			iconRect = "1170 0 30 30",
 			miniIconRect = "32 0 16 16",
 		},
 		[2] = {
@@ -600,19 +600,19 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[3] = {
-			iconRect = "1110 0 30 30",
+			iconRect = "180 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[4] = {
-			iconRect = "1290 0 30 30",
+			iconRect = "1200 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[5] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[6] = {
-			iconRect = "1410 0 30 30",
+			iconRect = "1320 0 30 30",
 			miniIconRect = "32 0 16 16",
 		},
 		[7] = {
@@ -620,19 +620,19 @@ WheelIcons = {
 			miniIconRect = "64 0 16 16",
 		},
 		[8] = {
-			iconRect = "1350 0 30 30",
+			iconRect = "1260 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[9] = {
-			iconRect = "180 0 30 30",
+			iconRect = "1380 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[10] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[11] = {
-			iconRect = "1380 0 30 30",
+			iconRect = "1290 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[12] = {
@@ -640,11 +640,11 @@ WheelIcons = {
 			miniIconRect = "0 0 16 16",
 		},
 		[13] = {
-			iconRect = "1440 0 30 30",
+			iconRect = "1350 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[14] = {
-			iconRect = "1290 0 30 30",
+			iconRect = "1200 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[15] = {
@@ -652,35 +652,35 @@ WheelIcons = {
 			miniIconRect = "48 0 16 16",
 		},
 		[16] = {
-			iconRect = "1320 0 30 30",
+			iconRect = "1230 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[17] = {
-			iconRect = "180 0 30 30",
+			iconRect = "1770 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[18] = {
-			iconRect = "1140 0 30 30",
+			iconRect = "180 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[19] = {
-			iconRect = "1170 0 30 30",
+			iconRect = "150 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[20] = {
-			iconRect = "150 0 30 30",
+			iconRect = "1800 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[21] = {
-			iconRect = "1410 0 30 30",
+			iconRect = "1320 0 30 30",
 			miniIconRect = "16 0 16 16",
 		},
 		[22] = {
-			iconRect = "1200 0 30 30",
+			iconRect = "1110 0 30 30",
 			miniIconRect = "0 0 16 16",
 		},
 		[23] = {
-			iconRect = "1290 0 30 30",
+			iconRect = "1200 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
 		[24] = {
@@ -692,39 +692,39 @@ WheelIcons = {
 			miniIconRect = "48 0 16 16",
 		},
 		[26] = {
-			iconRect = "1380 0 30 30",
-			miniIconRect = "64 0 16 16",
-		},
-		[27] = {
-			iconRect = "1170 0 30 30",
-			miniIconRect = "0 0 16 16",
-		},
-		[28] = {
-			iconRect = "150 0 30 30",
-			miniIconRect = "64 0 16 16",
-		},
-		[29] = {
-			iconRect = "1440 0 30 30",
-			miniIconRect = "48 0 16 16",
-		},
-		[30] = {
-			iconRect = "1200 0 30 30",
-			miniIconRect = "16 0 16 16",
-		},
-		[31] = {
-			iconRect = "1320 0 30 30",
-			miniIconRect = "32 0 16 16",
-		},
-		[32] = {
-			iconRect = "1170 0 30 30",
-			miniIconRect = "48 0 16 16",
-		},
-		[33] = {
 			iconRect = "1290 0 30 30",
 			miniIconRect = "64 0 16 16",
 		},
-		[34] = {
+		[27] = {
+			iconRect = "1110 0 30 30",
+			miniIconRect = "0 0 16 16",
+		},
+		[28] = {
+			iconRect = "1830 0 30 30",
+			miniIconRect = "64 0 16 16",
+		},
+		[29] = {
+			iconRect = "1260 0 30 30",
+			miniIconRect = "48 0 16 16",
+		},
+		[30] = {
+			iconRect = "1110 0 30 30",
+			miniIconRect = "16 0 16 16",
+		},
+		[31] = {
+			iconRect = "1230 0 30 30",
+			miniIconRect = "32 0 16 16",
+		},
+		[32] = {
+			iconRect = "1110 0 30 30",
+			miniIconRect = "48 0 16 16",
+		},
+		[33] = {
 			iconRect = "1200 0 30 30",
+			miniIconRect = "64 0 16 16",
+		},
+		[34] = {
+			iconRect = "150 0 30 30",
 			miniIconRect = "48 0 16 16",
 		},
 		[35] = {
@@ -732,7 +732,7 @@ WheelIcons = {
 			miniIconRect = "16 0 16 16",
 		},
 		[36] = {
-			iconRect = "1230 0 30 30",
+			iconRect = "1140 0 30 30",
 			miniIconRect = "32 0 16 16",
 		},
 	},
@@ -1141,9 +1141,3 @@ GemSwitchPrice = {
 	[GemEnums.GREATER] = 500000
 }
 
-VesselIndex = {
-	[GemDomains.GREEN] = {2, 6, 14},
-	[GemDomains.RED] = {4, 9, 17},
-	[GemDomains.ACQUA] = {18, 26, 31},
-	[GemDomains.PURPLE] = {21, 29, 33}
-}

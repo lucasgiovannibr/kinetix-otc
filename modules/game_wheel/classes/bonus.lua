@@ -61,7 +61,7 @@ WheelConsts = {
 	},
 	["skill"] = 1,
 	["spell_1"] = {6, 21},
-	["spell_2"] = {8, 24},
+	["spell_2"] = {8, 29},
 	["capacity"] = {
 		[1] = 5, -- Knight
 		[2] = 4, -- Paladin
@@ -70,55 +70,49 @@ WheelConsts = {
 		[5] = 5, -- Monk
 	},
 	["spell_3"] = {11, 26},
-	["spell_4"] = {13, 29},
+	["spell_4"] = {13, 24},
 	["spell_5"] = {16, 31},
 }
 
 WheelBonus = {
 	[0] = {maxPoints = 200, domain = 1, dedication = "lifemana", conviction = "special_1"},
 	[1] = {maxPoints = 150, domain = 1, dedication = "mitigation", conviction = "manaleech"},
-	[2] = {maxPoints = 100, domain = 1, dedication = "health", conviction = "vessel", modType = 1},
+	[2] = {maxPoints = 100, domain = 1, dedication = "health", conviction = "lifeleech"},
 	[3] = {maxPoints = 100, domain = 2, dedication = "mana", conviction = "skill"},
-	[4] = {maxPoints = 150, domain = 2, dedication = "health", conviction = "vessel", modType = 2},
+	[4] = {maxPoints = 150, domain = 2, dedication = "health", conviction = "vessel"},
 	[5] = {maxPoints = 200, domain = 2, dedication = "lifemana", conviction = "spell_1"},
-	[6] = {maxPoints = 150, domain = 1, dedication = "mitigation", conviction = "vessel", modType = 2},
+	[6] = {maxPoints = 150, domain = 1, dedication = "mitigation", conviction = "vessel"},
 	[7] = {maxPoints = 100, domain = 1, dedication = "health", conviction = "spell_2"},
-	[8] = {maxPoints = 75, domain = 1, dedication = "mana", conviction = "lifeleech"},
-	[9] = {maxPoints = 75, domain = 2, dedication = "capacity", conviction = "vessel", modType = 0},
+	[8] = {maxPoints = 75, domain = 1, dedication = "mana", conviction = "mastery"},
+	[9] = {maxPoints = 75, domain = 2, dedication = "capacity", conviction = "vessel"},
 	[10] = {maxPoints = 100, domain = 2, dedication = "mana", conviction = "spell_3"},
 	[11] = {maxPoints = 150, domain = 2, dedication = "health", conviction = "manaleech"},
 	[12] = {maxPoints = 100, domain = 1, dedication = "health", conviction = "spell_4"},
 	[13] = {maxPoints = 75, domain = 1, dedication = "mana", conviction = "skill"},
-	[14] = {maxPoints = 50, domain = 1, dedication = "capacity", conviction = "vessel", modType = 0},
+	[14] = {maxPoints = 50, domain = 1, dedication = "capacity", conviction = "vessel"},
 	[15] = {maxPoints = 50, domain = 2, dedication = "mitigation", conviction = "spell_5"},
-	[16] = {maxPoints = 75, domain = 2, dedication = "capacity", conviction = "lifeleech"},
-	[17] = {maxPoints = 100, domain = 2, dedication = "mana", conviction = "vessel", modType = 1},
-	[18] = {maxPoints = 100, domain = 3, dedication = "mitigation", conviction = "vessel", modType = 1},
-	[19] = {maxPoints = 75, domain = 3, dedication = "health", conviction = "manaleech"},
+	[16] = {maxPoints = 75, domain = 2, dedication = "capacity", conviction = "mastery"},
+	[17] = {maxPoints = 100, domain = 2, dedication = "mana", conviction = "lifeleech"},
+	[18] = {maxPoints = 100, domain = 3, dedication = "mitigation", conviction = "manaleech"},
+	[19] = {maxPoints = 75, domain = 3, dedication = "health", conviction = "mastery"},
 	[20] = {maxPoints = 50, domain = 3, dedication = "mana", conviction = "spell_1"},
-	[21] = {maxPoints = 50, domain = 4, dedication = "health", conviction = "vessel", modType = 0},
+	[21] = {maxPoints = 50, domain = 4, dedication = "health", conviction = "vessel"},
 	[22] = {maxPoints = 75, domain = 4, dedication = "mitigation", conviction = "skill"},
-	[23] = {maxPoints = 100, domain = 4, dedication = "capacity", conviction = "spell_2"},
+	[23] = {maxPoints = 100, domain = 4, dedication = "capacity", conviction = "spell_4"},
 	[24] = {maxPoints = 150, domain = 3, dedication = "capacity", conviction = "lifeleech"},
 	[25] = {maxPoints = 100, domain = 3, dedication = "mitigation", conviction = "spell_3"},
-	[26] = {maxPoints = 75, domain = 3, dedication = "health", conviction = "vessel", modType = 0},
-	[27] = {maxPoints = 75, domain = 4, dedication = "mitigation", conviction = "manaleech"},
-	[28] = {maxPoints = 100, domain = 4, dedication = "capacity", conviction = "spell_4"},
-	[29] = {maxPoints = 150, domain = 4, dedication = "mana", conviction = "vessel", modType = 2},
+	[26] = {maxPoints = 75, domain = 3, dedication = "health", conviction = "vessel"},
+	[27] = {maxPoints = 75, domain = 4, dedication = "mitigation", conviction = "mastery"},
+	[28] = {maxPoints = 100, domain = 4, dedication = "capacity", conviction = "spell_2"},
+	[29] = {maxPoints = 150, domain = 4, dedication = "mana", conviction = "vessel"},
 	[30] = {maxPoints = 200, domain = 3, dedication = "lifemana", conviction = "spell_5"},
-	[31] = {maxPoints = 150, domain = 3, dedication = "capacity", conviction = "vessel", modType = 2},
+	[31] = {maxPoints = 150, domain = 3, dedication = "capacity", conviction = "vessel"},
 	[32] = {maxPoints = 100, domain = 3, dedication = "mitigation", conviction = "skill"},
-	[33] = {maxPoints = 100, domain = 4, dedication = "capacity", conviction = "vessel", modType = 1},
+	[33] = {maxPoints = 100, domain = 4, dedication = "capacity", conviction = "manaleech"},
 	[34] = {maxPoints = 150, domain = 4, dedication = "mana", conviction = "lifeleech"},
 	[35] = {maxPoints = 200, domain = 4, dedication = "lifemana", conviction = "special_2"},
 }
 
-WheelDomainOrder = {
-	[0] = {15, 14, 9, 13, 8 , 3, 7, 2, 1},
-	[1] = {16, 10, 17, 4 ,11, 18 , 5, 12, 6},
-	[2] = {21, 20, 27 , 19, 26, 33, 25, 32 , 31},
-	[3] = {22, 23, 28, 24, 29, 34, 30, 35, 36}
-}
 
 local function firstSpellIsUnlocked(attribute)
   return WheelOfDestiny.isLitFull(attribute[1]) or WheelOfDestiny.isLitFull(attribute[2])
@@ -192,16 +186,9 @@ function getConvictionBonusTooltip(index)
 	local attribute = WheelConsts[bonus.conviction]
 
 	if bonus.conviction == "vessel" then
-		local domain = bonus.domain
-		if domain == 1 then
-			return "Each level of Vessel Resonance unlocks equivalent Gem Mods in its\ndomain. If the Vessel Resonance matches the gem quality, a\ndamage and healing bonus is granted."
-		elseif domain == 2 then
-			return "Each level of Vessel Resonance unlocks equivalent Gem Mods in its\ndomain. If the Vessel Resonance matches the gem quality, a\ndamage and healing bonus is granted."
-		elseif domain == 3 then
-			return "Each level of Vessel Resonance unlocks equivalent Gem Mods in its\ndomain. If the Vessel Resonance matches the gem quality, a\ndamage and healing bonus is granted."
-		elseif domain == 4 then
-			return "Each level of Vessel Resonance unlocks equivalent Gem Mods in its\ndomain. If the Vessel Resonance matches the gem quality, a\ndamage and healing bonus is granted."
-		end
+		return tr(GemVessels.VESSEL_TEXT)
+	elseif bonus.conviction == "mastery" then
+		return tr(GemVessels.MASTERY_TEXT)
 	elseif bonus.conviction == "special_1" then
 		if vocation == KNIGHT then
 			return "Gain +6 shielding and +1 sword/axe/club fighting when 5\ncreatures are on adjacent squares.\nFor each additional creature, up to a maximum of 8, you get +6\nshielding and +1 sword/axe/club fighting more."
@@ -257,32 +244,9 @@ function getConvictionBonus(index, fullMessage)
 	local attribute = WheelConsts[bonus.conviction]
 
 	if bonus.conviction == "vessel" then
-		local domain = bonus.domain
-		if domain == 1 then
-			if not fullMessage then
-				return "Vessel Resonance Top Left\nEach level of Vessel\nResonance unlocks equivalent\nGem Mods in its domain. If the\nVessel Resonance matches t..."
-			else
-				return "Vessel Resonance Top Left\nEach level of Vessel\nResonance unlocks equivalent\nGem Mods in its domain. If the\nVessel Resonance matches\nthe gem quality, a damage\nand healing bonus is granted."
-			end
-		elseif domain == 2 then
-			if not fullMessage then
-				return "Vessel Resonance Top Right\nEach level of Vessel\nResonance unlocks equivalent\nGem Mods in its domain. If the\nVessel Resonance matches t..."
-			else
-				return "Vessel Resonance Top Right\nEach level of Vessel\nResonance unlocks equivalent\nGem Mods in its domain. If the\nVessel Resonance matches\nthe gem quality, a damage\nand healing bonus is granted."
-			end
-		elseif domain == 3 then
-			if not fullMessage then
-				return "Vessel Resonance Bottom Left\nEach level of Vessel\nResonance unlocks equivalent\nGem Mods in its domain. If the\nVessel Resonance matches t..."
-			else
-				return "Vessel Resonance Bottom Left\nEach level of Vessel\nResonance unlocks equivalent\nGem Mods in its domain. If the\nVessel Resonance matches\nthe gem quality, a damage\nand healing bonus is granted."
-			end
-		elseif domain == 4 then
-			if not fullMessage then
-				return "VR Bottom Right\nEach level of Vessel\nResonance unlocks equivalent\nGem Mods in its domain. If the\nVessel Resonance matches t..."
-			else
-				return "VR Bottom Right\nEach level of Vessel\nResonance unlocks equivalent\nGem Mods in its domain. If the\nVessel Resonance matches\nthe gem quality, a damage\nand healing bonus is granted."
-			end
-		end
+		return tr(GemVessels.VESSEL_TEXT)
+	elseif bonus.conviction == "mastery" then
+		return tr(GemVessels.MASTERY_TEXT)
 	elseif bonus.conviction == "skill" then
 		if vocation == KNIGHT then
 			return string.format("+%d Weapon Skill Boost\nApplies to sword, axe and club\nfighting", attribute)
@@ -676,19 +640,7 @@ function getConvictionBonus(index, fullMessage)
 			return t
 		elseif vocation == DRUID then
 			local t = {}
-			setStringColor(t, "Augmented Heal Friend\n", (points >= bonus.maxPoints and "#C0C0C0" or "#707070"))
-			if not firstSpellIsUnlocked(attribute) then
-				setStringColor(t, "�", "white")
-			else
-				setStringColor(t, "�", "white")
-			end
-			setStringColor(t, ": -10 Mana Cost\n", (firstSpellIsUnlocked(attribute) and "#C0C0C0" or "#707070"))
-			if not secondSpellIsUnlocked(attribute) then
-				setStringColor(t, "�", "white")
-			else
-				setStringColor(t, "�", "white")
-			end
-			setStringColor(t, ": +5% Base Healing", (secondSpellIsUnlocked(attribute) and "#C0C0C0" or "#707070"))
+			setStringColor(t, "Augmented Forked Spells\n", (points >= bonus.maxPoints and "#C0C0C0" or "#707070"))
 			return t
 		elseif vocation == MONK then
 			local t = {}
@@ -784,10 +736,8 @@ WheelConvictionOrder = {
 	["spell_3"] = 10,
 	["spell_4"] = 11,
 	["spell_5"] = 12,
-	["vessel.1"] = 13,
-	["vessel.2"] = 14,
-	["vessel.3"] = 15,
-	["vessel.4"] = 16,
+	["vessel"] = 17,
+	["mastery"] = 18,
 }
 
 function getConvictionPerks()
@@ -835,59 +785,12 @@ function getConvictionPerks()
 		end
 		convictions[t].points = convictions[t].points + attribute
 		convictions[t].stringPoint = string.format("+%.2f%%", convictions[t].points)
-	  elseif bonus.conviction ==  "vessel" then
-		  t = "vessel."..bonus.domain
-		  t = order[t]
-			if bonus.domain == 1 then
-				if not convictions[t] then
-				  convictions[t] = {perk = "VR Top Left", points = 0, stringPoint = "I"}
-				end
-			  convictions[t].points = convictions[t].points + 1
-			  if convictions[t].points == 1 then
-				  convictions[t].stringPoint = "I"
-			  elseif convictions[t].points == 2 then
-				  convictions[t].stringPoint = "II"
-			  else
-				  convictions[t].stringPoint = "III"
-			  end
-			elseif bonus.domain == 2 then
-				if not convictions[t] then
-				  convictions[t] = {perk = "VR Top Right", points = 0, stringPoint = "I"}
-				end
-			  convictions[t].points = convictions[t].points + 1
-			  if convictions[t].points == 1 then
-				  convictions[t].stringPoint = "I"
-			  elseif convictions[t].points == 2 then
-				  convictions[t].stringPoint = "II"
-			  else
-				  convictions[t].stringPoint = "III"
-			  end
-			elseif bonus.domain == 3 then
-				if not convictions[t] then
-				  convictions[t] = {perk = "VR Bottom Left", points = 0, stringPoint = "I"}
-				end
-			  convictions[t].points = convictions[t].points + 1
-			  if convictions[t].points == 1 then
-				  convictions[t].stringPoint = "I"
-			  elseif convictions[t].points == 2 then
-				  convictions[t].stringPoint = "II"
-			  else
-				  convictions[t].stringPoint = "III"
-			  end
-		  else
-				if not convictions[t] then
-				  convictions[t] = {perk = "VR Bottom Right", points = 0, stringPoint = "I"}
-				end
-			  convictions[t].points = convictions[t].points + 1
-			  if convictions[t].points == 1 then
-				  convictions[t].stringPoint = "I"
-			  elseif convictions[t].points == 2 then
-				  convictions[t].stringPoint = "II"
-			  else
-				  convictions[t].stringPoint = "III"
-			  end
-			end
-			convictions[t].tooltip = "Each level of Vessel Resonance unlocks equivalent Gem Mods in its\ndomain. If the Vessel Resonance matches the gem quality, a\ndamage and healing bonus is granted."
+	  elseif bonus.conviction == "vessel" then
+		if not convictions[t] then
+		  convictions[t] = {perk = tr('Gem Vessel'), points = 0, tooltip = tr(GemVessels.VESSEL_TEXT)}
+		end
+		convictions[t].points = convictions[t].points + 1
+		convictions[t].stringPoint = "+" .. convictions[t].points
 	  elseif bonus.conviction ==  "skill" then
 		if not convictions[t] then
 		  convictions[t] = {perk = "", points = 0, stringPoint = ""}
@@ -1468,7 +1371,7 @@ function getConvictionPerks()
 			convictions[t].tooltip = message
 		elseif vocation == DRUID then
 			if not convictions[t] then
-				convictions[t] = {perk = "Aug. Heal Friend", points = 0, stringPoint = ""}
+				convictions[t] = {perk = "Aug. Forked Spells", points = 0, stringPoint = ""}
 			end
 			convictions[t].points = convictions[t].points + 1
 			if convictions[t].points == 1 then
@@ -1477,18 +1380,7 @@ function getConvictionPerks()
 				convictions[t].stringPoint = "II"
 			end
 			local message = {}
-			if not firstSpellIsUnlocked(attribute) then
-				setStringColor(message, "�", "white")
-			else
-				setStringColor(message, "�", "white")
-			end
-			setStringColor(message, "-10 Mana Cost\n", "#3F3F3F")
-			if not secondSpellIsUnlocked(attribute) then
-				setStringColor(message, "�", "white")
-			else
-				setStringColor(message, "�", "white")
-			end
-			setStringColor(message, "+5% Base Healing", "#3F3F3F")
+			setStringColor(message, "Augmented Forked Spells", "#3F3F3F")
 			convictions[t].tooltip = message
 		elseif vocation == MONK then
 			if not convictions[t] then
@@ -1979,11 +1871,19 @@ function getVesselBonus()
 		until true
 	end
 
+	-- Revelation Mastery perks
+	for _, mastery in ipairs(GemVessels.filledMasteries()) do
+		local name = getPassiveInfo(mastery):match("^[^\n]+")
+		table.insert(bonuses, {bonusType = "revelation", text = "RM " .. name, value = "+" .. GemVessels.MASTERY_POINTS,
+			tooltip = tr("The Revelation Mastery bonus counts towards the promotion points\ndistributed in the domain of the corresponding Revelation Perk.")})
+	end
+
 	-- Damage and healing
 	local DHcount = GemAtelier:getDamageAndHealing()
 
 	if DHcount > 0 then
-		table.insert(bonuses, 1, {bonusType = "damagehealing", text = "Damage and Healing", value = "+" .. DHcount, tooltip = "If the Vessel Resonance matches the gem quality in this domain, a\nbonus of +1 to all damage and healing is granted. This bonus is\nincreased by 1 for greater gems.\n\nRegardless of the match, gems will always grant mod bonuses\nbased on the Vessel Resonance.\n? Lesser gems match Dormant Vessels (VR I)\n? Regular gems match Awakened Vessels (VR II)\n? Greater gems match Radiant Vessels (VR III)"})
+		table.insert(bonuses, 1, {bonusType = "damagehealing", text = "Damage and Healing", value = "+" .. DHcount,
+			tooltip = tr("Each filled Gem Vessel perk grants +1 damage and healing.")})
 	end
 	return bonuses
 end
