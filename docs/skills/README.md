@@ -14,10 +14,22 @@ Explicações e decisões de design: [guia 12](../guia/12-padroes-e-armadilhas.m
 | [otclient-renderizacao-cpp.md](otclient-renderizacao-cpp.md) | Itens borrados/cortados, bindings, compilação |
 | [otclient-config-assets-rede.md](otclient-config-assets-rede.md) | `config.otml`, imagens, fontes, download HTTP |
 | [otclient-testes-offline.md](otclient-testes-offline.md) | Testar sem servidor, com capturas |
+| [otclient-canary-local.md](otclient-canary-local.md) | Compilar e trocar o Canary local (15.40), backups, versão |
+| [otclient-pesquisa-regras-jogo.md](otclient-pesquisa-regras-jogo.md) | Pesquisar regras do jogo em fontes recentes e confiáveis |
+| [otclient-verificacoes-obrigatorias.md](otclient-verificacoes-obrigatorias.md) | Em toda tarefa: pacotes 15.40, imagens oficiais, pesquisa recente |
 
-Regras gerais: responder em português; não commitar até o usuário pedir; usar imagens de
-`graphics_resources.rcc`; scrollbar dentro da moldura; testar todos os estados; atualizar
-`docs/guia/` junto com a mudança.
+Regras gerais:
+
+- Responder em português.
+- Não commitar até o usuário pedir; nunca enviar ao repositório oficial.
+- Imagens só de `graphics_resources.rcc`, nunca recortadas de print.
+- Pacotes iguais ao oficial 15.40; suposição marcada com `ASSUMED(15.40)`.
+- Scrollbar dentro da moldura; testar todos os estados de cada controle.
+- Atualizar `docs/guia/` junto com a mudança.
+- Skill nova ou alterada: rodar `python tools/sync_skills.py` (cópia em `.claude/skills/`); `--check` confere.
+
+Como escolher: se duas skills se aplicam (ex.: design-visual + ui-reproducao-prints), leia as duas; em conflito,
+vale a mais específica à tarefa.
 
 Cada skill tem uma cópia em `.claude/skills/<nome>/SKILL.md` (com cabeçalho `name`/`description`); alterou
 uma, altere a outra.

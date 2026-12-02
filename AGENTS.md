@@ -6,6 +6,14 @@
 - Codex applies a combined instruction budget (32 KiB by default) across global, root, and nested guidance. Keep mandatory gates first and preserve headroom for narrower scopes.
 - Do not raise `project_doc_max_bytes` as the first response to oversized guidance; remove duplication and route conditional detail first.
 
+## Verificações obrigatórias (todo agente)
+
+- Pacotes/bytes iguais ao oficial 15.40: `D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540`; suposição leva `ASSUMED(15.40)` no código.
+- Imagens só de `D:\OT SERVER\CLIENTES\Imagens Tibia 15.40\rcc\qresource\res\graphics_resources.rcc`; nunca recortar de print.
+- Pesquisar a notícia mais recente em fonte confiável (ver `docs/skills/otclient-pesquisa-regras-jogo.md`).
+- Servidor Canary 15.40 com build local; nunca enviar ao repositório oficial; não commitar sem pedido.
+- Regras completas: `CLAUDE.md` e `docs/skills/`.
+
 ## Client Assets Gate (Mandatory)
 
 Any change touching client-assets auto-installation must preserve the runtime contract below:

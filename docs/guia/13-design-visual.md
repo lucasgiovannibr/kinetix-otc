@@ -253,7 +253,7 @@ Item, slot, preço com ícone e prévia de criatura aparecem em quase todas as j
 | Parte | Fixa (estilo e helpers) | Varia por contexto ou dado |
 |---|---|---|
 | Base | `Item` (`10-items.otui`): 34x34, `padding: 1`, `item.png`, contagem `verdana-11px-rounded` branca, filho `tier` | tamanho: 34 (lista, container), 66 (detalhe: `item66.png`, `InspectSlot`), 32 sem moldura (analyser) |
-| Moldura de raridade | `ItemsDatabase.setRarityItem(widget, item)` (`gamelib/items.lua`): `rarity_frames` ou `containerslot-coloredges` conforme a opção `framesRarity`, versão `-34` no slot de 34px, limpa a moldura ao esvaziar | o item ou o preço |
+| Moldura de raridade | `ItemsDatabase.setRarityItem(widget, item)` (`gamelib/items.lua`): `rarity_frames` ou `containerslot-coloredges` conforme a opção `framesRarity`, versão `-34` no slot de 34px, limpa a moldura ao esvaziar | o item (id, Item ou ThingType) ou um valor pronto (tabela só com `getMeanPrice`, como `setValueRarity` da Cyclopedia) |
 | Tier | `ItemsDatabase.setTier(widget, item, isSmall)` (usa o filho `tier` do estilo `Item`) | o tier |
 | Contagem | `setItemCount`, `setDisplayCount`, `show-count` / `virtual-count` | a quantidade |
 | Ampliação | 2x/3x nítidos pelo motor; `setCenterContent(true)` em móvel e item grande; `setSouthPartnerId` em camas | |
@@ -727,3 +727,14 @@ captura de cada uma.
 - `gamelib/player.lua` aponta para três ícones de estado inexistentes (`states/28`, `39`, `cursev`).
 - Seta direita de 7x7 ao lado da esquerda de 6x9 no Bestiary e no Bosstiary.
 - `LootItem` declarado duas vezes (`game_analyser/styles/loot.otui` e `supply.otui`): o último carregado vence.
+
+## Colourised Loot Value (cor das bordas de itens e do loot)
+
+Regra oficial (compendium 15.40, "Colourised Loot Value"): a cor segue o **valor de loot** do item, que na Cyclopedia > Items pode ser, por item, o preço de compra do NPC, a média do Market ou um valor próprio. Sem borda se o valor é 0; cinza 1-999; verde 1.000-9.999; azul 10.000-99.999; roxo 100.000-999.999; amarelo 1.000.000 ou mais. As mensagens de loot usam as mesmas cores.
+
+- Função única: `ItemsDatabase.getLootValue(itemId)` em `gamelib/items.lua`. Ordem: valor próprio (`customSalePrices`; 0 = sem borda) > fonte escolhida (Market, se `primaryLootValueSources` tem o item) > NPC. Com o Market escolhido e sem preço de Market o valor é 0 (sem borda). Sem preço de NPC (fonte NPC) também é 0. O Resulting Value da Cyclopedia e o LootAnalyser seguem a mesma regra; `getLootValue(id, true)` ainda existe para quem quiser o fallback no NPC. NPC = **maior** `buyPrice` de `getNpcSaleData`.
+- O preço de Market real vem do pacote 0xCD (`g_game.onItemsPrice`, tabela id -> preço); `gamelib` guarda em `ItemsDatabase.marketPrices`, conecta o evento no carregamento (pode chegar durante o login) e limpa em `onGameEnd`.
+- Usam a função: `getClipAndImagePath` / `setRarityItem` (Stash, containers, Depot Search, Cyclopedia, Forge, Market...), `setColorLootMessage` (mensagens de loot) e o `LootAnalyser`. Não use `getMeanPrice` (média dos NPCs) para cor.
+- `TextColors` não tem `purple`; `items.lua` usa `#c07cff` no texto de loot roxo.
+- Opção `framesRarity` (Interface): `none` sem borda, `frames` moldura, `corners` cantos.
+- `ItemsDatabase.getMarketPrice(id)` devolve o Market real (0 se desconhecido); `Cyclopedia.Items.getMarketOfferAverages`, HuntingAnalyser, SupplyAnalyser e DropTrackerAnalyser usam isso (ou `getLootValue`) em vez de `getMeanPrice`, a média dos NPCs. Sem pacote 0xCD o Market vale 0 e cai para o NPC.

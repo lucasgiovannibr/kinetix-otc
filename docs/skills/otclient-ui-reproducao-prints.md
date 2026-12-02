@@ -1,11 +1,19 @@
 # Skill: reproduzir telas do OTClient a partir de prints
 
+> **Imagem só do oficial:** toda imagem vem de `graphics_resources.rcc` (`D:\OT SERVER\CLIENTES\Imagens Tibia 15.40\rcc\qresource\res\graphics_resources.rcc`). Nunca recortar de print nem editar uma imagem para imitar; se não existir lá, avisar o usuário.
+
 ## Objetivo e escopo
 
 Usar quando o usuário mandar prints de um cliente de referência e pedir que uma janela fique "igual",
 "exatamente como no print", ou quando apontar diferenças de alinhamento, espaçamento, cor, fonte ou
 tamanho. Cobre medição pixel a pixel, escolha de imagens oficiais, escolha de fonte, padronização de
 componentes e comparação lado a lado.
+
+## Quando NÃO usar
+
+- Para escolher o padrão de uma tela sem print de referência: `otclient-design-visual`.
+- Para obter a imagem em si: ela vem do `graphics_resources.rcc` (ver `otclient-verificacoes-obrigatorias`), nunca recortada do print.
+- Para limitações do OTUI/HTML ao reproduzir um detalhe: `otclient-otui-html-limitacoes`.
 
 ## Regras e padrões consolidados
 

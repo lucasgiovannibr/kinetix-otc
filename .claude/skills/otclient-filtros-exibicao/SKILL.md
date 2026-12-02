@@ -3,7 +3,7 @@ name: otclient-filtros-exibicao
 description: Regras de filtros, ordenação, menus e estados de botões já definidas no OTClient: Cyclopedia Houses (Own Houses mostra casas e guildhalls juntas), Store (menu segue a categoria, Search Results, ordenações, selos, Buy/Gift), cores de custo da Forge. Use quando uma lista mostra itens a mais ou a menos, ou um menu, filtro ou botão não acompanha a tela.
 ---
 
-> Cópia de `docs/skills/otclient-filtros-exibicao.md`. Ao alterar uma, altere a outra.
+> Cópia de `docs/skills/otclient-filtros-exibicao.md`. Ao alterar uma, altere a outra (ou rode `python tools/sync_skills.py`).
 
 # Skill: lógica de filtros, ordenação e estado de exibição
 
@@ -12,6 +12,12 @@ description: Regras de filtros, ordenação, menus e estados de botões já defi
 Usar quando uma lista mostra itens a mais ou a menos, quando um filtro, ordenação ou seleção não
 acompanha o que está na tela, ou quando botões precisam ligar/desligar conforme dados. Cobre a aba
 Houses da Cyclopedia, a Store (menu, busca, ordenação, Home) e estados de botões.
+
+## Quando NÃO usar
+
+- Para a aparência do botão, do menu ou da lista: `otclient-design-visual`.
+- Quando a lista chega errada do servidor (dado, não filtro): `otclient-servidor-cliente`.
+- Para criar a janela do zero: `otclient-modulo-janela`.
 
 ## Regras e padrões consolidados
 

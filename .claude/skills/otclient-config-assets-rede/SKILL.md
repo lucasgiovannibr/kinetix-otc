@@ -3,7 +3,7 @@ name: otclient-config-assets-rede
 description: Configurações e assets do OTClient: config.otml e clientoptions.json do usuário, chave store_skip_purchase_confirmation, imagens da Store só pela URL (servidor web em HTTP/1.1), fontes .otfont e imagens oficiais. Use ao gravar preferências, adicionar imagens ou fontes, ou investigar por que uma imagem não aparece.
 ---
 
-> Cópia de `docs/skills/otclient-config-assets-rede.md`. Ao alterar uma, altere a outra.
+> Cópia de `docs/skills/otclient-config-assets-rede.md`. Ao alterar uma, altere a outra (ou rode `python tools/sync_skills.py`).
 
 # Skill: configurações, assets, fontes e rede
 
@@ -12,6 +12,12 @@ description: Configurações e assets do OTClient: config.otml e clientoptions.j
 Usar ao gravar preferências do usuário, adicionar imagens ou fontes, baixar imagens por HTTP ou
 diagnosticar por que uma imagem não aparece. Cobre `config.otml`, `clientoptions.json`,
 `g_settings`, `.otfont`, `graphics_resources.rcc` e o download de imagens da Store.
+
+## Quando NÃO usar
+
+- Para o visual de uma janela (molduras, cores, fontes de texto): `otclient-design-visual`.
+- Para copiar um print: `otclient-ui-reproducao-prints` (esta skill só cuida de onde a imagem ou a fonte é gravada e carregada).
+- Para dados que vêm do servidor de jogo: `otclient-servidor-cliente`.
 
 ## Regras e padrões consolidados
 

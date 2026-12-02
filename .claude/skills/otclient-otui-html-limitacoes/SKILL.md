@@ -3,7 +3,7 @@ name: otclient-otui-html-limitacoes
 description: Armadilhas do OTUI e do motor HTML/CSS do OTClient: callbacks do .otui só recebem self, phantom bloqueia tooltip, subclasse de ComboBox quebra o popup, scrollbar de overflow vira irmã da lista no flex, cor do CSS sobrescreve *color. Use ao criar ou editar arquivos .otui, .html ou .css de módulos.
 ---
 
-> Cópia de `docs/skills/otclient-otui-html-limitacoes.md`. Ao alterar uma, altere a outra.
+> Cópia de `docs/skills/otclient-otui-html-limitacoes.md`. Ao alterar uma, altere a outra (ou rode `python tools/sync_skills.py`).
 
 # Skill: comportamento do OTUI e do motor HTML
 
@@ -11,6 +11,12 @@ description: Armadilhas do OTUI e do motor HTML/CSS do OTClient: callbacks do .o
 
 Usar ao criar ou editar telas em `.otui` ou em `.html/.css` (motor HTML do OTClient). Cobre as
 armadilhas que já já causaram bugs e o jeito certo de contorná-las.
+
+## Quando NÃO usar
+
+- Para o padrão visual (qual moldura, qual cor): `otclient-design-visual`.
+- Para a lógica Lua da janela: `otclient-modulo-janela`.
+- Quando a correção só existe no C++ (item borrado, campo novo de pacote): `otclient-renderizacao-cpp`.
 
 ## Regras e padrões consolidados
 

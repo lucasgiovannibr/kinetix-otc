@@ -6,6 +6,12 @@ Usar quando uma lista mostra itens a mais ou a menos, quando um filtro, ordenaç
 acompanha o que está na tela, ou quando botões precisam ligar/desligar conforme dados. Cobre a aba
 Houses da Cyclopedia, a Store (menu, busca, ordenação, Home) e estados de botões.
 
+## Quando NÃO usar
+
+- Para a aparência do botão, do menu ou da lista: `otclient-design-visual`.
+- Quando a lista chega errada do servidor (dado, não filtro): `otclient-servidor-cliente`.
+- Para criar a janela do zero: `otclient-modulo-janela`.
+
 ## Regras e padrões consolidados
 
 ### Cyclopedia > Houses (`modules/game_cyclopedia/tab/house/house.lua`)

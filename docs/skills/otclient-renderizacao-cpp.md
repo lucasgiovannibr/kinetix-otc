@@ -7,6 +7,12 @@ efeito ou míssil cortado, criatura fora de posição, campo de pacote que o Lua
 Cobre `src/client/uiitem.*`, `uieffect.cpp`, `uimissile.cpp`, `thingtype.*`, `item.*`,
 `src/framework/graphics/drawpool*`, bindings Lua e compilação.
 
+## Quando NÃO usar
+
+- Para problema só de layout, cor ou texto em `.otui`/HTML: `otclient-otui-html-limitacoes` ou `otclient-design-visual`.
+- Para compilar o **servidor**: `otclient-canary-local`.
+- Para um módulo novo que só usa bindings existentes: `otclient-modulo-janela` (nenhum C++ necessário).
+
 ## Regras e padrões consolidados
 
 - Chamada OpenGL só na thread principal; desenhar sempre via `g_drawPool`.

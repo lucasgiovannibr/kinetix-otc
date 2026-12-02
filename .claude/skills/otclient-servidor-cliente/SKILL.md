@@ -1,9 +1,9 @@
 ---
 name: otclient-servidor-cliente
-description: Integração entre o servidor Canary (D:\OT SERVER\CANARY SERVER\canary-main, só leitura) e o OTClient 1511: caminho de um pacote do servidor até o evento Lua, Store (coinImagesURL, pedidos e respostas, busca), lista de casas da Cyclopedia, Highscores. Use quando uma tela depende de dados do servidor ou é preciso saber se o defeito é do cliente ou do servidor.
+description: Integração entre o servidor Canary (D:\OT SERVER\CANARY SERVER\canary-main, só leitura) e o OTClient 1540 (protocolo 15.40): caminho de um pacote do servidor até o evento Lua, Store (coinImagesURL, pedidos e respostas, busca), lista de casas da Cyclopedia, Highscores. Use quando uma tela depende de dados do servidor ou é preciso saber se o defeito é do cliente ou do servidor.
 ---
 
-> Cópia de `docs/skills/otclient-servidor-cliente.md`. Ao alterar uma, altere a outra.
+> Cópia de `docs/skills/otclient-servidor-cliente.md`. Ao alterar uma, altere a outra (ou rode `python tools/sync_skills.py`).
 
 # Skill: integração entre o servidor Canary e o cliente
 
@@ -11,17 +11,26 @@ description: Integração entre o servidor Canary (D:\OT SERVER\CANARY SERVER\ca
 
 Usar quando uma tela depende de dados do servidor (Store, Cyclopedia Houses, Highscores, Forge,
 Bosstiary) ou quando é preciso descobrir se um defeito é do cliente ou do servidor. O servidor do
-usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`, protocolo 15.25: o cliente entra com
-**1525**.
+usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`, protocolo **15.40**: o cliente entra com
+**1540** (o 1525 não entra mais). Antes de dar um defeito como do cliente ou do servidor, conferir os
+pacotes com `docs/skills/otclient-verificacoes-obrigatorias.md`.
+
+## Quando NÃO usar
+
+- Para compilar ou trocar o `canary.exe`: `otclient-canary-local`.
+- Para o visual da tela: `otclient-design-visual`.
+- Para conferir bytes de um pacote com o oficial: `otclient-verificacoes-obrigatorias`.
 
 ## Regras e padrões consolidados
 
 - Por padrão o servidor é **só lido**. Não alterar nada no Canary sem o usuário pedir; quando houver
   problema lá, descrever onde e deixar a decisão com o usuário.
 - Quando ele pede a mudança: guardar os originais em `D:\OT SERVER\backup\<assunto>-<data>\`. O Canary
-  não compila nesta máquina; o build é o GitHub Actions do fork `lucasgiovannibr/canary` (público: nunca
-  enviar `config.lua`, chaves ou dados). Nunca enviar nada ao repositório oficial. Antes de trocar o
-  `canary.exe`, comparar a versão de protocolo e pedir confirmação.
+  é **compilado localmente** neste PC (script `D:\canary-build-compilar.cmd`, saída em
+  `D:\canary-build\bin\canary.exe`; passo a passo em `docs/guia/11-ambiente-local.md`). Não enviar ao fork nem usar
+  o GitHub Actions para compilar, salvo pedido do usuário. Nunca enviar nada ao repositório oficial. Antes
+  de trocar o `canary.exe`: servidor fechado, backup do atual em `backup-exe`, comparar a versão de protocolo
+  e pedir confirmação. Ver `docs/skills/otclient-canary-local.md`.
 - Para senhas ou contas de teste que o usuário passar em chat: não gravar em arquivo nem memória, não
   repetir.
 - Caminho de leitura de um pacote: servidor (`src/server/network/protocol/protocolgame.cpp`,

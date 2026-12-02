@@ -6,6 +6,12 @@ Usar ao gravar preferências do usuário, adicionar imagens ou fontes, baixar im
 diagnosticar por que uma imagem não aparece. Cobre `config.otml`, `clientoptions.json`,
 `g_settings`, `.otfont`, `graphics_resources.rcc` e o download de imagens da Store.
 
+## Quando NÃO usar
+
+- Para o visual de uma janela (molduras, cores, fontes de texto): `otclient-design-visual`.
+- Para copiar um print: `otclient-ui-reproducao-prints` (esta skill só cuida de onde a imagem ou a fonte é gravada e carregada).
+- Para dados que vêm do servidor de jogo: `otclient-servidor-cliente`.
+
 ## Regras e padrões consolidados
 
 ### Arquivos de configuração do usuário

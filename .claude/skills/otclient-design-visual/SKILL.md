@@ -3,15 +3,23 @@ name: otclient-design-visual
 description: Padrão visual das janelas do OTClient: janelas NewMainWindow, cards TitledBox, SunkenBox, DarkField, DitherCover, fontes e cores dos textos, botões, estados desativados com ditherpattern, receitas de card e campo, itens reutilizáveis, estilos base de data/styles/15-boxes.otui, migração e checklist de consistência. Use ao criar ou editar qualquer janela, bloco, texto ou controle.
 ---
 
-> Cópia de `docs/skills/otclient-design-visual.md`. Ao alterar uma, altere a outra.
+> Cópia de `docs/skills/otclient-design-visual.md`. Ao alterar uma, altere a outra (ou rode `python tools/sync_skills.py`).
 
 # Skill: design visual das janelas (consistência)
+
+> **Imagem só do oficial:** toda imagem vem de `graphics_resources.rcc` (`D:\OT SERVER\CLIENTES\Imagens Tibia 15.40\rcc\qresource\res\graphics_resources.rcc`). Nunca recortar de print nem editar uma imagem para imitar; se não existir lá, avisar o usuário.
 
 ## Objetivo e escopo
 
 Usar ao criar ou editar qualquer janela, bloco, texto, item ou controle, para que a tela siga o mesmo visual
 das já refeitas. Valores, decisões e o plano de migração estão em `docs/guia/13-design-visual.md`. Para copiar
 um print com precisão, usar junto `otclient-ui-reproducao-prints`.
+
+## Quando NÃO usar
+
+- Para medir um print e copiá-lo pixel a pixel: `otclient-ui-reproducao-prints` (use junto; esta define o padrão, aquela a medição).
+- Para erro de sintaxe ou comportamento estranho do `.otui`/HTML: `otclient-otui-html-limitacoes`.
+- Para lógica, eventos e ciclo de vida do módulo: `otclient-modulo-janela`.
 
 ## Decisões fixas (2026-11-30)
 

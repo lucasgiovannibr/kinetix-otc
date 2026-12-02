@@ -6,6 +6,12 @@ Usar ao criar um módulo, refazer uma janela inteira ou ligar uma tela a eventos
 Para a aparência ver `otclient-ui-reproducao-prints`; para o C++, `otclient-renderizacao-cpp`.
 Explicação das regras: `docs/guia/12-padroes-e-armadilhas.md`.
 
+## Quando NÃO usar
+
+- Para o aspecto da janela: `otclient-design-visual` e, se houver print, `otclient-ui-reproducao-prints`.
+- Para um defeito pontual de `.otui`/HTML (callback, tooltip, scrollbar): `otclient-otui-html-limitacoes`.
+- Para conteúdo que exige mudança no motor C++ (renderização, binding): `otclient-renderizacao-cpp`.
+
 ## Fluxo
 
 1. Ler a entrada do módulo em `docs/guia/07-catalogo-modulos.md` e as pendências em

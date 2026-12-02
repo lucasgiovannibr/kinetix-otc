@@ -5,6 +5,12 @@
 Usar ao criar ou editar telas em `.otui` ou em `.html/.css` (motor HTML do OTClient). Cobre as
 armadilhas que já já causaram bugs e o jeito certo de contorná-las.
 
+## Quando NÃO usar
+
+- Para o padrão visual (qual moldura, qual cor): `otclient-design-visual`.
+- Para a lógica Lua da janela: `otclient-modulo-janela`.
+- Quando a correção só existe no C++ (item borrado, campo novo de pacote): `otclient-renderizacao-cpp`.
+
 ## Regras e padrões consolidados
 
 ### OTUI

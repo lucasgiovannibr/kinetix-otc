@@ -31,6 +31,8 @@ Regra prática: **interface e comportamento de tela → Lua**. **Protocolo, dese
 11. [Ambiente local e pendências](11-ambiente-local.md)
 12. [Padrões, decisões de design e armadilhas](12-padroes-e-armadilhas.md)
 13. [Design visual: molduras, textos, cores e componentes](13-design-visual.md)
+14. [Pendências da 15.40 (cliente e Canary)](14-pendencias-1540.md)
+15. [Roteiro de teste em jogo do Stash](15-roteiro-teste-stash.md)
 
 ## Documentação que já existia no repositório
 

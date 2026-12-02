@@ -3,7 +3,7 @@ name: otclient-modulo-janela
 description: Criar ou refazer um módulo ou janela Lua do OTClient: Controller, ciclo de vida, opcodes, estado e redesenho, dados do servidor, compatibilidade com executável antigo e checklist. Use ao criar módulo, refazer janela ou ligar tela a eventos e pacotes.
 ---
 
-> Cópia de `docs/skills/otclient-modulo-janela.md`. Ao alterar uma, altere a outra.
+> Cópia de `docs/skills/otclient-modulo-janela.md`. Ao alterar uma, altere a outra (ou rode `python tools/sync_skills.py`).
 
 # Skill: criar ou refazer um módulo ou janela (Lua)
 
@@ -12,6 +12,12 @@ description: Criar ou refazer um módulo ou janela Lua do OTClient: Controller, 
 Usar ao criar um módulo, refazer uma janela inteira ou ligar uma tela a eventos e pacotes do servidor.
 Para a aparência ver `otclient-ui-reproducao-prints`; para o C++, `otclient-renderizacao-cpp`.
 Explicação das regras: `docs/guia/12-padroes-e-armadilhas.md`.
+
+## Quando NÃO usar
+
+- Para o aspecto da janela: `otclient-design-visual` e, se houver print, `otclient-ui-reproducao-prints`.
+- Para um defeito pontual de `.otui`/HTML (callback, tooltip, scrollbar): `otclient-otui-html-limitacoes`.
+- Para conteúdo que exige mudança no motor C++ (renderização, binding): `otclient-renderizacao-cpp`.
 
 ## Fluxo
 

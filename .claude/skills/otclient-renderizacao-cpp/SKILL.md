@@ -3,7 +3,7 @@ name: otclient-renderizacao-cpp
 description: Mudanças no motor C++ do OTClient: itens ampliados nítidos (releaseFrameBuffer nearest), UIItem:setCenterContent, framebuffer de efeitos e mísseis, campos novos de pacote, bindings Lua com meta.lua, compilar com tools\build_local.cmd e instalar o exe. Use quando algo aparece borrado, cortado ou com tamanho errado, ou a correção exige C++.
 ---
 
-> Cópia de `docs/skills/otclient-renderizacao-cpp.md`. Ao alterar uma, altere a outra.
+> Cópia de `docs/skills/otclient-renderizacao-cpp.md`. Ao alterar uma, altere a outra (ou rode `python tools/sync_skills.py`).
 
 # Skill: renderização e alterações no motor C++
 
@@ -13,6 +13,12 @@ Usar quando a correção não é possível só em Lua/OTUI: imagem borrada, item
 efeito ou míssil cortado, criatura fora de posição, campo de pacote que o Lua não recebe.
 Cobre `src/client/uiitem.*`, `uieffect.cpp`, `uimissile.cpp`, `thingtype.*`, `item.*`,
 `src/framework/graphics/drawpool*`, bindings Lua e compilação.
+
+## Quando NÃO usar
+
+- Para problema só de layout, cor ou texto em `.otui`/HTML: `otclient-otui-html-limitacoes` ou `otclient-design-visual`.
+- Para compilar o **servidor**: `otclient-canary-local`.
+- Para um módulo novo que só usa bindings existentes: `otclient-modulo-janela` (nenhum C++ necessário).
 
 ## Regras e padrões consolidados
 

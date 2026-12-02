@@ -22,9 +22,28 @@ Responder ao usuário em português.
 | Passo a passo para nova funcionalidade | `docs/guia/10-receitas.md` |
 | Criar ou refazer uma tela: padrões e armadilhas | `docs/guia/12-padroes-e-armadilhas.md` |
 | Visual de janelas: molduras, textos, cores, estados | `docs/guia/13-design-visual.md` |
-| Ambiente local deste usuário e pendências | `docs/guia/11-ambiente-local.md` |
+| Ambiente local deste usuário | `docs/guia/11-ambiente-local.md` |
+| O que falta da 15.40 (cliente e Canary) | `docs/guia/14-pendencias-1540.md` |
+| Testar o Stash em jogo | `docs/guia/15-roteiro-teste-stash.md` |
 
 Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (índice em `docs/skills/README.md`). As mesmas skills estão em `.claude/skills/` para o Claude Code carregar sozinho; ao alterar uma, altere a outra.
+
+## Verificações obrigatórias em toda tarefa
+
+- **Pacotes/bytes** iguais ao oficial: `D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540`.
+- **Imagens** sempre as oficiais de `D:\OT SERVER\CLIENTES\Imagens Tibia 15.40\rcc\qresource\res\graphics_resources.rcc`; nunca recortar de print nem editar para imitar.
+- **Pesquisas**: buscar a notícia mais recente em sites confiáveis (tibiawiki.com.br, tibia.fandom.com, forum.portaltibia.com.br, forums.tibiabr.com, portaltibia.com.br, tibiaqa.com), evitando dado antigo.
+- Suposição de campo de pacote leva o marcador `ASSUMED(15.40)` no código (`grep -rn "ASSUMED(15.40)" src modules`).
+- Detalhes: `docs/skills/otclient-verificacoes-obrigatorias.md` e `docs/skills/otclient-pesquisa-regras-jogo.md`.
+
+## Regras de trabalho (valem sempre)
+
+- **Nunca enviar nada** (push, PR, issue, comentário) ao repositório oficial (`mehah/otclient`, `opentibiabr/canary`); só ao fork do usuário e só quando ele pedir.
+- **Não commitar** nem abrir PR até o usuário pedir. Trabalho fica local.
+- Servidor Canary: protocolo **15.40** (entrar com 1540) e **build local** neste PC; ver `docs/skills/otclient-canary-local.md`. Não enviar ao fork nem usar GitHub Actions para compilar, salvo pedido.
+- Antes de trocar um `canary.exe` ou `otclient.exe`: servidor/cliente fechado, backup em `backup-exe/` e conferência da versão de protocolo.
+- Dizer sempre o que foi testado: em jogo, offline com pacotes simulados ou só sintaxe.
+- Ao alterar uma skill em `docs/skills/`, rodar `python tools/sync_skills.py` (copia para `.claude/skills/`); `--check` confere.
 
 ## Regras rápidas
 

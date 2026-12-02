@@ -111,6 +111,8 @@ Antes de trocar um componente, compare os pixels: a diferença visual costuma es
 
 ## Janelas Assign Spell / Assign Text (`game_actionbar/html`)
 
+Assign Spell tem o bloco **Target Options** (`#aimLabel` + `#aimOptions`, rádios `CheckBoxCircle` num `UIRadioGroup` criados em `showAimOptions`); a seleção na lista vai pelo `onClick` do item, e o campo Parameter mostra o placeholder `"name"` quando a magia aceita parâmetro (`mergeStyle({placeholder=...})`, aspas duplicadas no valor porque o OTML tira as de fora). Medidas de 2026-12-02, conferidas linha a linha contra o print 15.40 (que é a janela 375x646 mais 10 px de jogo em volta): janela 594 px de CSS (646 com a moldura), lista 340, separador do topo com margem 12, separador do Parameter com margem 24. Ver `game_spellaim`.
+
 Medidas tiradas das referências (375x609 e 275x148), usadas pela action bar e pelos Custom Hotkeys. Cuidados do renderizador HTML: `<button>` ignora o tamanho (usar `<QtButton>` com `padding: 0` e `height: 10px`, que resulta em 20 px); `input` soma 4 px de padding à largura; `setTitle` força a cor do título (definir a cor depois). Para conferir, capture a janela e compare pixel a pixel.
 
 Assign Spell segue o print do cliente alvo de 2026-11-28: 13 px entre as linhas (`Verdana Bold-11px-13line`, na prévia e em `SpellPreview`), lista sem fundo próprio, com borda preta em cima; busca, lista, filtro e Parameter terminam na mesma coluna (x=359 na janela) e o X da busca recua 1px (`left: 340px`) para a borda do campo aparecer, ícones recuados 2 px e campo Parameter com fundo sólido mesmo desativado (`:disabled { opacity: 1 }`). `--padding-left` e bordas no CSS entram no tamanho do `input`: confira o `getRect`. `cipsoftFont` escurece a cor (`#ffffff` aparece como `#c0c0c0`).

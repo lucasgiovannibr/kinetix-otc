@@ -6,13 +6,19 @@ Usar para verificar qualquer mudança visual ou de comportamento sem entrar no j
 simular os pacotes do servidor, clicar, digitar, capturar a tela e ler resultados. Cobre o módulo
 temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
 
+## Quando NÃO usar
+
+- Para validar com o servidor real (login, pacotes verdadeiros, comportamento do Canary): testar em jogo; o teste offline só prova o cliente.
+- Para um defeito que não é de tela (rede, protocolo): `otclient-servidor-cliente`.
+- Para dúvidas de como construir a tela: `otclient-modulo-janela`.
+
 ## Regras e padrões consolidados
 
 - O cliente precisa estar **fechado** (o teste abre o `otclient.exe` da raiz).
 - O teste cria `mods/zz_tmp_shot` (`autoload`, prioridade 9999), espera, fecha o cliente e **apaga**
   o módulo. Conferir no fim que não sobrou `zz_` em `mods/`.
 - Backup e restauração de `config.otml` e `settings/clientoptions.json` em toda rodada.
-- Versão simulada: `g_game.setClientVersion(1525)` **e** `g_game.setProtocolVersion` correspondente (sem o
+- Versão simulada: `g_game.setClientVersion(1540)` **e** `g_game.setProtocolVersion` correspondente (sem o
   segundo, desenhar itens derruba o cliente).
 - Se o teste abrir o mapa da Cyclopedia, desativar `g_minimap.saveOtmm` para não gravar o minimapa real.
 - Jogador falso: tabela com `getLevel`, `getVocation`, `getResourceBalance`, `getTotalMoney`,
@@ -28,6 +34,24 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
 - Botão novo: conferir quem está por cima no centro dele (`rootWidget:recursiveGetChildByPos`);
   chamar `onClick` direto não pega um widget sobreposto (o "Try On" ficou sem clique assim).
 - Testar eventos pelo mesmo caminho do jogo (o callback que o widget tem), senão bugs escapam.
+
+## Resultado esperado
+
+Um teste só conta como passou quando **todos** os itens abaixo são verdadeiros; senão, relatar a falha e o que
+foi medido.
+
+| Verificação | Passou quando |
+|---|---|
+| Cliente | abre sem `ERROR`/`Lua error` novos no `otclient.log` e fecha sozinho ao fim do teste |
+| Linhas `WTEST` | cada passo escreveu a sua linha em `wtest.txt` e no log, na ordem do script |
+| Janela | aparece com o tamanho previsto (`getRect`) e centralizada; nada cortado ou fora da moldura |
+| Estados | vazio, com dados, selecionado, desativado e erro foram capturados e cada um difere do anterior como esperado |
+| Controles | `isEnabled`/`isChecked` e as cores batem com o estado que o passo definiu |
+| Clique | `recursiveGetChildByPos` no centro do botão devolve o próprio botão (nada por cima) e o callback do widget roda |
+| Idiomas | captura em inglês e em português, sem texto cortado nem chave de tradução crua |
+| Comparação | lado a lado, ampliado, sem diferença visível para o print de referência (ou a diferença é explicada) |
+| Limpeza | `mods/` sem `zz_`, `config.otml` e `clientoptions.json` restaurados, servidores temporários parados |
+| Relatório | diz que o teste foi **simulado** (pacotes e jogador falsos) e o que ainda precisa de teste em jogo |
 
 ## Checklist / fluxo de trabalho
 

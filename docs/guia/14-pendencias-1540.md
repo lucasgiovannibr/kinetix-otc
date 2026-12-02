@@ -1,0 +1,88 @@
+# Pendências da 15.40 (cliente e servidor Canary)
+
+Estado em **2026-12-02**. Atualize este arquivo a cada entrega. Detalhes de cada área estão em
+`docs/guia/11-ambiente-local.md`. Suposições no código levam o marcador `ASSUMED(15.40)`
+(`grep -rn "ASSUMED(15.40)" src modules`); ver `docs/skills/otclient-verificacoes-obrigatorias.md`.
+
+Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no cliente com pacotes simulados;
+**sintaxe** = só checado de sintaxe; **suposição** = campo não confirmado nos pacotes oficiais.
+
+## Feito
+
+- Roda 15.40 (protocolo, visual, augments por vocação, planner oficial, Reshape): **jogo**.
+- 17 magias novas (ids 298 a 314), ícones, efeitos 318 a 326 e `CONST_ME_*` até 353: **jogo**.
+- Stances (8 novas, exclusividade, recarga compartilhada); Blood Rage, Protector e Sharpshooter como stances:
+  as 8 novas em **jogo**; as 3 antigas ainda sem teste em jogo.
+- Mira no `TALK` 15.40 (opção por botão, Target Options, `talkAimed`; Canary `parseSay`): cliente e Canary compilados e instalados (2026-12-02); usuário confirmou em jogo que **funciona**. Falta só capturar o tráfego oficial para tirar o `ASSUMED(15.40)` das opções 3/4.
+- Modos de mira do Death Echo (`game_spellaim`, opcode 228, caminho antigo): **jogo**. Divine Grenade usa os modos de mira: sem teste.
+- Canary usa o `proficiencies.json` da 1540 (ids de magia remapeados), 36 itens novos no `items.xml`: falta subir
+  o servidor e ver "Weapon proficiencies loaded!".
+- Daily Reward 15.40 (`0xE4`/`0xE2`), Task Board Elite/Platinum, Store com Cosmetic Tokens: **offline** (Canary só
+  **sintaxe**).
+- Calendário de Aniversário (`game_anniversary`): sem teste em jogo; os pacotes `0x5A`/`0x5E` são **suposição** e a
+  lista de dias só tem os dias 1 a 6 dos prints.
+- Auditoria das magias (27 correções de nível, mana, recarga, premium e poder base).
+
+## Falta no servidor
+
+- **Supreme mods novos** (4 por vocação, 73 contra 69): bloqueado por falta de dado. Precisa de prints do Gem
+  Atelier oficial com nome e valores dos graus I a IV.
+- Perks de proficiência: tipo 32 (1% de míssil homing do elemento da arma, 200% do level, em magias ofensivas;
+  Moonsilver) e tipo 33 (+5% da maior skill de combate como dano extra no ataque automático; Rat Claws) no C++.
+- Make Believe Quest (Thalassara, Mimar Haffar, Maior Domus e Phosphorus): precisa de mapa novo.
+- Itens de luz (3 sqm) não configurados; suposições nos itens novos (dano dos Stellar, mana 20 das varinhas,
+  slotType dos katars/claws, imbuements dos elmos e da snowball).
+- Daily Reward: `0xA9` do descanso (oficial manda só bool), `0x5A`/`0x5E`, semântica de `u8 n {u32}` e do `u16`
+  final do `0xE4`. Task Board: significado dos campos novos e preço da Preferred List (cliente usa 10/300).
+- Poder base das magias com fórmula; Swift Foot novo (-30% de dano e permite atacar/lançar).
+- Aproximações: críticos do Master of Thunder/Decay, Magic Level extra das stances (viram % de dano). Sem campo
+  nos dados: +1 de alcance do Flurry of Blows; duração do Divine Dazzle.
+- Nomes das constantes `CONST_ME_EFFECT_<id>` (só 7 magias têm nome).
+
+## Falta no cliente
+
+- Selinho de augment nos ícones da Proficiência; ícones da Proficiência das magias novas além da 304.
+- Ícones incertos: Ethereal Barrage, Thousand Fist Blows, Forked Thorns/Glacier; tile 193 sem magia associada.
+- Testar o clique real do crosshair com o mapa real.
+- **Mira de magias oficial (2026-12-02)**: a escolha é por botão, na janela "Assign Spell" (Target Options: facing
+  direction, cursor position, target; "None" nas magias sem opção), para 17 magias de onda e feixe (anúncio do CM,
+  fórum tibia.com, 03/11/2026). Ainda não existe no cliente; o `game_spellaim` atual é uma opção global com pacote
+  nosso (opcode 228). Pacote: nenhum opcode novo cliente→servidor liga a magia (os 22 opcodes oficiais ausentes no
+  OTClient são de outras telas). **Achado no Ghidra (2026-12-02)**: o escritor do `TALK` 0x96 do client.exe 15.40
+  é `FUN_140684ff0` (slot 0xc0 da vftable `0x141FBEE00`) e grava `u8 modo`, `[u16 canal se modo 7 ou 0x0E]`,
+  `[string destinatário se modo 5 ou 0x10]`, `string texto` e, **novidade, um `u8` final** (campo opcional da
+  mensagem `GameclientMessageTalk`): `0` quando ausente; senão o valor, e **se for 1 ou 2 vem em seguida uma
+  posição** (`ObjectPosition`, gravada pelo mesmo par de chamadas que o `LOOK` 0x8C usa para x `u16`, y `u16`,
+  z `u8`; no `LOOK` a posição pode ser de mapa, inventário ou container, então no `TALK` o ideal é mandar a de
+  mapa). O OTClient atual (`sendTalk`) não envia nada disso.
+  **Quem preenche** (`FUN_14071e170`, ação de jogo `tibia::input`): quando a ação é de tipo 2 ou 0x0B (provável
+  magia/uso com alvo) e **ainda não há alvo, inicia a seleção de alvo (`TGameActionStartTargetSelection`) = o
+  crosshair**; quando já há alvo/posição, monta o `TALK` com as palavras (`+0x40`), o modo e `opção = 1` fixo,
+  mais a posição escolhida. Nenhum outro ponto do client.exe cria a mensagem com opção diferente de 1, então
+  **1 = "lançar na posição"** e o valor 2 não é produzido por esse caminho (possivelmente reservado).
+  Leitura provável das três opções da janela: *facing direction* e *target* não mandam o byte (0; o servidor usa a
+  direção do jogador ou o alvo atacado) e *cursor position* manda `1` + a posição do tile sob o cursor.
+  Confirmar: capturar um cast real de onda/feixe nos três modos. Até lá é `ASSUMED(15.40)`.
+  **Correção/refino (2026-12-02)**: `FUN_14071e170` é o tratador de `TGameActionCrossHairSpell` (tipo 0x14c) em
+  `TCrossHairSpellGameActionHandler`; o "tipo 2 ou 0x0B" é propriedade da magia, não do mapa. O client.exe também
+  tem `TGameActionSpellAtMouseCursor`, `TGameActionAssignSpellToActionButton` e `TAssignSpellActionDialogController`
+  (a janela dos prints). Marcadores do minimapa são outra coisa: `TMinimapMarkerStorage` + `MinimapMarkerFileContent`
+  (arquivo local) e `TGameActionForMinimapMarkerUsingCoordinate`, sem pacote de rede.
+  **Mapa das opções (2026-12-02, leitura do Ghidra, sem captura real)**. `FUN_140269bf0` recebe a ação "falar as
+  palavras da magia" (`+0x10` palavras, `+0x28` volume da fala, **`+0x2c` = opção de mira guardada no botão**),
+  descobre o id da magia pelas palavras e consulta duas flags da magia (vcalls `0xc8` = A e `0xd0` = B; sem id ou
+  com A e B falsas, vai um `TALK` comum com byte final `0`):
+  - opção do botão `2` → ação `SpellAtMouseCursor`, tratada em `FUN_140325320`: pega o tile sob o mouse (se não
+    houver tile válido, não envia nada) e manda `TALK` com **byte `2` + posição do tile**;
+  - opção `0` ou `1` com flag A → ação `CrossHairSpell` (clique no mapa), tratada em `FUN_14071e170`: `TALK` com
+    **byte `1` + posição**; com só a flag B → `TALK` com byte `0` explícito e sem posição;
+  - opção `3` ou `4` → `TALK` com **byte `3` ou `4`, sem posição** (a posição só vai para 1 e 2). Prováveis
+    "alvo" e "em si mesmo" (a "Cast on Self" do anúncio); `ASSUMED(15.40)`, falta captura.
+  Também `ASSUMED(15.40)`: qual valor do botão corresponde a "facing direction" (0 ou 1) e o que são as flags A/B.
+
+## Build e versão
+
+- Servidor Canary: protocolo **15.40**, entrar com 1540; **build local** neste PC (ver
+  `docs/skills/otclient-canary-local.md`).
+- Cliente: `tools\build_local.cmd` (ver `docs/guia/09-build-testes.md`).
+- Nada do otclient foi commitado sem o usuário pedir.
