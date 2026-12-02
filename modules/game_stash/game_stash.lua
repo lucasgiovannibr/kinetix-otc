@@ -8,11 +8,12 @@ local GOLD_COIN_ID = 3031
 local TOOLTIP_COLOR = '#3f3f3f'
 local TOOLTIP_BEST_COLOR = '#0f8c0f'
 
-local SHOW_ALL = 'Show All'
+-- the lists keep an English key in `data`; what the player reads goes through tr()
 local ALL_WEAPONS = 'Weapons: All'
-local COMBO_TEXT_WIDTH = 160 -- the combo button, without its arrow
-local OPTION_TEXT_WIDTH = 184
-local NO_TRADER = 'No Trader Selected'
+local CATEGORY_ALL, CATEGORY_ASTRAL, CATEGORY_DELIVERY, CATEGORY_WEAPONS = 'all', 'astral', 'delivery', 'weapons'
+local NO_TRADER = 'none'
+local COMBO_ARROW_WIDTH = 30 -- the combo button keeps its text off the arrow
+local OPTION_MARGIN = 6
 
 -- names of the market categories, as the lists of the client show them
 local categoryNames = {
@@ -96,10 +97,10 @@ local sortOrders = {
     { name = 'Market Value (Low to High)', compare = byValue(marketValue, false) },
     { name = 'Total Market Value (High to Low)', compare = byValue(total(marketValue), true) },
     { name = 'Total Market Value (Low to High)', compare = byValue(total(marketValue), false) },
-    { name = 'Sell To Value (High to Low)', compare = byValue(sellValue, true) },
-    { name = 'Sell To Value (Low to High)', compare = byValue(sellValue, false) },
-    { name = 'Total Sell To Value (High to Low)', compare = byValue(total(sellValue), true) },
-    { name = 'Total Sell To Value (Low to High)', compare = byValue(total(sellValue), false) },
+    { name = 'NPC Value (High to Low)', compare = byValue(sellValue, true) },
+    { name = 'NPC Value (Low to High)', compare = byValue(sellValue, false) },
+    { name = 'Total NPC Value (High to Low)', compare = byValue(total(sellValue), true) },
+    { name = 'Total NPC Value (Low to High)', compare = byValue(total(sellValue), false) },
     { name = 'Quantity (High to Low)', compare = byValue(quantity, true) },
     { name = 'Quantity (Low to High)', compare = byValue(quantity, false) }
 }
@@ -116,7 +117,7 @@ local function setElidedText(widget, text, maxWidth)
 end
 
 local function showCurrentOption(combo)
-    setElidedText(combo, combo:getCurrentOption().text, COMBO_TEXT_WIDTH)
+    setElidedText(combo, combo:getCurrentOption().text, combo:getWidth() - COMBO_ARROW_WIDTH)
 end
 
 local function openList(combo, mousePos, button)
@@ -127,7 +128,7 @@ local function openList(combo, mousePos, button)
     end
     local options = menu.scrollArea and menu.scrollArea:getChildren() or menu:getChildren()
     for index, widget in ipairs(options) do
-        setElidedText(widget, combo.options[index].text, OPTION_TEXT_WIDTH)
+        setElidedText(widget, combo.options[index].text, combo:getWidth() - OPTION_MARGIN)
         widget:setOn(index == combo.currentIndex)
     end
     menu:setWidth(combo:getWidth())
@@ -143,7 +144,11 @@ local function getMeta(itemId)
         return meta
     end
 
-    meta = { name = '', category = '', weapon = false, buyers = {}, npcValue = 0 }
+    meta = {
+        name = '', category = '', weapon = false, buyers = {}, npcValue = 0,
+        astral = StashItemGroups.astralSources[itemId] == true,
+        delivery = StashItemGroups.deliveryItems[itemId] == true
+    }
     local thingType = g_things.getThingType(itemId, ThingCategoryItem)
     if thingType then
         meta.thingType = thingType
@@ -294,8 +299,10 @@ end
 local function currentState()
     return {
         search = window.searchEdit:getText(),
-        category = window.categoryCombo:getCurrentOption().text,
-        trader = window.traderCombo:getCurrentOption().text,
+        category = window.categoryCombo:getCurrentOption().data,
+        trader = window.traderCombo:getCurrentOption().data,
+        hideDelivery = window.hideDeliveryCheck:isChecked(),
+        hideAstral = window.hideAstralCheck:isChecked(),
         scroll = window.itemsScrollBar:getValue()
     }
 end
@@ -450,6 +457,21 @@ local function setCell(cell, entry)
     ItemsDatabase.setRarityItem(cell, entry.id)
 end
 
+-- the loot value frames follow the player's choices of the Cyclopedia: redraw them when those change
+function refreshValueFrames()
+    if not window then
+        return
+    end
+    for i = 1, window.itemsPanel:getChildCount() do
+        local cell = window.itemsPanel:getChildByIndex(i)
+        if cell and cell.entry then
+            cell:setImageClip({ x = 0, y = 0, width = 34, height = 34 })
+            cell:setImageSource('/images/ui/item')
+            ItemsDatabase.setRarityItem(cell, cell.entry.id)
+        end
+    end
+end
+
 local function loadUpTo(count)
     local panel = window.itemsPanel
     count = math.min(count, #filtered)
@@ -473,6 +495,19 @@ local function onItemsScroll(_, offset)
     end
 end
 
+local function matchesCategory(meta, key)
+    if key == CATEGORY_ALL then
+        return true
+    elseif key == CATEGORY_ASTRAL then
+        return meta.astral
+    elseif key == CATEGORY_DELIVERY then
+        return meta.delivery
+    elseif key == CATEGORY_WEAPONS then
+        return meta.weapon
+    end
+    return meta.category == key
+end
+
 local function refresh(scroll)
     if not window then
         return
@@ -480,19 +515,23 @@ local function refresh(scroll)
     hideToolTip()
 
     local search = window.searchEdit:getText():lower()
-    local category = window.categoryCombo:getCurrentOption().text
-    local trader = window.traderCombo:getCurrentOption().text
-    local buyer = trader ~= NO_TRADER and trader:sub(#'Sell to ' + 1):lower()
-    local sortName = window.sortCombo:getCurrentOption().text
+    local category = window.categoryCombo:getCurrentOption().data
+    local trader = window.traderCombo:getCurrentOption().data
+    local buyer = trader ~= NO_TRADER and trader or nil
+    local sortName = window.sortCombo:getCurrentOption().data
+    local hideDelivery = window.hideDeliveryCheck:isChecked()
+    local hideAstral = window.hideAstralCheck:isChecked()
 
     filtered = {}
     for _, entry in ipairs(contents) do
         local meta = entry.meta
+        -- the two hide boxes apply to every filter, even the one that lists those same items
         local matches = search == '' or meta.name:find(search, 1, true) ~= nil
-        if matches and category == 'Show ' .. ALL_WEAPONS then
-            matches = meta.weapon
-        elseif matches and category ~= SHOW_ALL then
-            matches = category == 'Show ' .. meta.category
+        if matches and ((hideDelivery and meta.delivery) or (hideAstral and meta.astral)) then
+            matches = false
+        end
+        if matches then
+            matches = matchesCategory(meta, category)
         end
         if matches and buyer then
             matches = meta.buyers[buyer] ~= nil
@@ -528,15 +567,33 @@ end
 
 -- window
 
+local function categoryText(key)
+    if key == CATEGORY_ALL then
+        return tr('Show All')
+    elseif key == CATEGORY_ASTRAL then
+        return tr('Show Astral Sources')
+    elseif key == CATEGORY_DELIVERY then
+        return tr('Show Delivery Task Items')
+    elseif key == CATEGORY_WEAPONS then
+        return tr('Show ' .. ALL_WEAPONS)
+    end
+    return tr('Show ' .. key)
+end
+
+-- "selected" is the key of the option to keep, when it is still in the list
 local function fillCategories(selected)
     local present = {}
+    local astral, delivery = false, false
     for _, entry in ipairs(contents) do
-        if entry.meta.category ~= '' then
-            present[entry.meta.category] = true
+        local meta = entry.meta
+        if meta.category ~= '' then
+            present[meta.category] = true
         end
-        if entry.meta.weapon then
+        if meta.weapon then
             present[ALL_WEAPONS] = true
         end
+        astral = astral or meta.astral
+        delivery = delivery or meta.delivery
     end
 
     local names = {}
@@ -548,12 +605,19 @@ local function fillCategories(selected)
     local combo = window.categoryCombo
     combo.onOptionChange = nil
     combo:clearOptions()
-    combo:addOption(SHOW_ALL)
-    for _, name in ipairs(names) do
-        combo:addOption('Show ' .. name)
+    combo:addOption(categoryText(CATEGORY_ALL), CATEGORY_ALL)
+    if astral then
+        combo:addOption(categoryText(CATEGORY_ASTRAL), CATEGORY_ASTRAL)
     end
-    if selected and combo:isOption(selected) then
-        combo:setCurrentOption(selected, true)
+    if delivery then
+        combo:addOption(categoryText(CATEGORY_DELIVERY), CATEGORY_DELIVERY)
+    end
+    for _, name in ipairs(names) do
+        local key = name == ALL_WEAPONS and CATEGORY_WEAPONS or name
+        combo:addOption(categoryText(key), key)
+    end
+    if selected then
+        combo:setCurrentOptionByData(selected, true)
     end
     showCurrentOption(combo)
     combo.onOptionChange = function()
@@ -572,25 +636,28 @@ function openWindow(state)
         window.closeButton.onClick = closeWindow
         window.manageButton.onClick = openManageContainers
 
-        window.traderCombo:addOption(NO_TRADER)
+        window.traderCombo:addOption(tr('No Trader Selected'), NO_TRADER)
         for _, name in ipairs(traders) do
-            window.traderCombo:addOption('Sell to ' .. name)
+            window.traderCombo:addOption(tr('Sell to %s', name), name:lower())
         end
 
         for _, order in ipairs(sortOrders) do
-            window.sortCombo:addOption(order.name)
+            window.sortCombo:addOption(tr(order.name), order.name)
         end
-        local saved = g_settings.getString(SORT_SETTING)
-        if saved ~= '' and window.sortCombo:isOption(saved) then
-            window.sortCombo:setCurrentOption(saved, true)
+        -- the sell-to orders were called "Sell To Value" before the official names were confirmed
+        local saved = g_settings.getString(SORT_SETTING):gsub('Sell To Value', 'NPC Value')
+        if saved ~= '' then
+            window.sortCombo:setCurrentOptionByData(saved, true)
         end
 
         if state.search then
             window.searchEdit:setText(state.search)
         end
         if state.trader then
-            window.traderCombo:setCurrentOption(state.trader, true)
+            window.traderCombo:setCurrentOptionByData(state.trader, true)
         end
+        window.hideDeliveryCheck:setChecked(state.hideDelivery == true)
+        window.hideAstralCheck:setChecked(state.hideAstral == true)
         fillCategories(state.category)
 
         for _, combo in ipairs({ window.categoryCombo, window.traderCombo, window.sortCombo }) do
@@ -603,11 +670,13 @@ function openWindow(state)
             showCurrentOption(window.traderCombo)
             refresh()
         end
-        window.sortCombo.onOptionChange = function(_, text)
-            g_settings.set(SORT_SETTING, text)
+        window.sortCombo.onOptionChange = function(_, _, key)
+            g_settings.set(SORT_SETTING, key)
             showCurrentOption(window.sortCombo)
             refresh()
         end
+        window.hideDeliveryCheck.onCheckChange = function() refresh() end
+        window.hideAstralCheck.onCheckChange = function() refresh() end
         window.searchEdit.onTextChange = function()
             removeEvent(searchEvent)
             searchEvent = scheduleEvent(function() refresh() end, 150)
@@ -620,7 +689,7 @@ function openWindow(state)
     else
         -- the server sends the list again after a withdrawal: keep filters and position
         local scroll = window.itemsScrollBar:getValue()
-        fillCategories(window.categoryCombo:getCurrentOption().text)
+        fillCategories(window.categoryCombo:getCurrentOption().data)
         refresh(scroll)
     end
 end

@@ -1724,8 +1724,9 @@ void ProtocolGame::sendStashStow(const Position& position, const uint16_t itemId
     msg->addU16(itemId);
     msg->addU8(stackpos);
 
+    // official 15.40 (function 140687890): the count of a stow is ONE byte, only for action 0
     if (action == Otc::Supply_Stash_Actions_t::SUPPLY_STASH_ACTION_STOW_ITEM) {
-        msg->addU32(count);
+        msg->addU8(static_cast<uint8_t>(std::min<uint32_t>(count, 0xFF)));
     }
 
     send(msg);

@@ -4,6 +4,6 @@ Module
   author: Aluisio Penna
   website: https://github.com/mehah/otclient
   sandboxed: true
-  scripts: [ game_stash ]
+  scripts: [ stash_items, game_stash ]
   @onLoad: stashController:init()
   @onUnload: stashController:terminate()

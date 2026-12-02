@@ -1077,6 +1077,11 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                         menu:addOption(tr("Stow"), function()
                             stashItem(lookThing)
                         end)
+                        -- action 2 of 0x28: every item of this type the server finds in the backpack (or locker)
+                        menu:addOption(tr("Stow all items of this type"), function()
+                            g_game.stashStowItem(lookThing:getPosition(), lookThing:getId(), 0,
+                                lookThing:getStackPos(), 2)
+                        end)
                     end
                 end
             end

@@ -49,7 +49,7 @@ já existe muda só pela migração descrita mais abaixo.
 - `MainWindow` mantém `padding-top: 36` porque há telas com margem negativa que dependem dele. Telas com
   posições medidas (inspect, report) posicionam os filhos com `anchors.top/left: parent` e `margin-*`
   absolutas a partir da borda da janela.
-- Tamanho da janela é o do print (ex.: inspect 700x404, Store 780x537, Prey 698x563, Stash 788x544).
+- Tamanho da janela é o do print (ex.: inspect 700x404, Store 780x537, Prey 698x563, Stash 788x571).
 - A diferença entre `MainWindow` e `NewMainWindow` não é só o título: o padding muda (36/16 contra 17/4).
   Ao trocar uma janela legada, as margens dos filhos precisam ser revistas (ver migração).
 

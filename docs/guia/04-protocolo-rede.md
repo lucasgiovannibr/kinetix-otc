@@ -125,6 +125,8 @@ Patch para TFS: `tools/tfs_extendedopcode.patch`.
 
 Um tipo desconhecido é lido como `u8` e gera aviso no log (um tipo com outro formato desalinha o resto do pacote).
 
+**15.40 (formato oficial, a partir de `getClientVersion() >= 1540`)**: o `0xE4` não tem o byte de modo (sempre "resgatar tudo") e os tipos são 1 item (`u16`, `string`, `u8`), 2 Prey Wildcards (`u8`), 3 XP Boost (`u16` minutos, `u16` percentual) e 4 Cosmetic Tokens (`u8`); o final é `u8 n {u32}` (ids dos bônus da área de descanso, sem texto) e `u16`. No `0xE2`, com a recompensa já pega, o servidor manda sempre o estado 1 e o `u16` dos tokens (mesmo 0). O pacote de resgate do cliente (`0xDA`: `u8`, `u8 n {u16, u8}`) já era igual. Canary: `data/modules/scripts/daily_reward/daily_reward.lua`; cliente: `game_rewardwall.lua` (`readOfficialRewardDay`). Clientes antigos continuam no formato acima.
+
 ### Weekly Tasks (Task Board)
 
 O quadro semanal termina com `u32` Soulseals da semana só para clientes a partir da 15.21 (Canary `usesWeeklySoulsealsTail`); o cliente lê esse campo só com `getClientVersion() >= 1521`. O horário do reset (`u32`, unix) vai ao Lua como `resetTimestamp`.
@@ -167,3 +169,11 @@ Acrescentado no Canary local em 2026-11-28 (compilado no fork `lucasgiovannibr/c
 ## Tipo de criatura (opcode 0x95)
 
 `parseCreatureType`: id (u32), tipo (u8) e, em 1281+ quando o tipo é summon (3), o id do dono (u32); se o dono não é o jogador local, vira `CreatureTypeSummonOther`. Até 2026-11-28 o id do dono não era lido.
+
+## Stash (0x28 cliente → servidor, 0x29 servidor → cliente)
+
+Conferido em 2026-12-02 contra a função oficial `FUN_140687890` (`D:\OT SERVER\PARSE-CLIENT\dados-protocolo\decompilado\funcoes\140687890.c`) e contra o Canary (`parseStashWithdraw`):
+
+- `0x28` + ação (u8). Ações 0 (guardar item), 1 (guardar conteúdo do container) e 2 (guardar pilha): posição, id (u16), stackpos (u8); só a ação 0 acrescenta a **quantidade em 1 byte (u8)**. Ação 3 (retirar): id (u16), quantidade (u32), stackpos (u8).
+- Até 2026-12-02 `sendStashStow` mandava a quantidade da ação 0 em 4 bytes; o Canary lê 1, então os 3 bytes restantes eram lidos como outro pacote. Agora vai `min(count, 255)` em 1 byte.
+- `0x29`: u16 quantidade de entradas, depois `{u16 id, u32 quantidade}`. Não há mais "free slots" em 1410+.

@@ -42,6 +42,8 @@ Explicação das regras: `docs/guia/12-padroes-e-armadilhas.md`.
 - No `.otui`: `!text: tr('...')`, `!tooltip: tr('...')`, `!placeholder: tr('...')`. No Lua: também as opções de
   combo, tooltips, caixas de confirmação, avisos e nomes de tecla de atalho.
 - Constante com texto (tabela de títulos, ajuda longa) é traduzida na hora de desenhar: `tr(CONSTANTE)`.
+- Chave com quebra de linha (`\n`) fica numa linha só do `pt.lua`, com o `\n` escrito como dois caracteres. Ao gravar o arquivo por script, não deixe o `\n` virar quebra real: o Lua dá erro de sintaxe e o `client_locales` inteiro deixa de carregar. Depois de editar, abra o cliente e confira que as traduções carregam.
+- Lista (combo) com texto traduzido: guardar a chave em inglês em `data` (`addOption(tr(chave), chave)`) e comparar pela chave, nunca pelo texto mostrado.
 - Frase com valores é uma chave só, com `%s`/`%d` (`%%` para o sinal de porcentagem). Não montar por pedaços.
 - Chave já existente vale para o cliente todo: conferir antes de adicionar e não repetir.
 - O português é mais comprido: rótulo com folga ou `text-auto-resize`, ícone posicionado pela largura do texto

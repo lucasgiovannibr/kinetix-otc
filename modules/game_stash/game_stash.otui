@@ -1,9 +1,10 @@
-// Positions measured from the reference: window 788x544, 20 columns of 34px cells, 37px apart
+// Positions measured from the 15.40 reference (print of the winter update, two rows of controls):
+// window 788x571, search/category 243 wide, sort/trader 257 wide, 20 columns of 34px cells, 37px apart
 StashWindow < MainWindow
   id: stashWindow
   !text: tr('Stash')
   color: #909090
-  size: 788 544
+  size: 788 571
   padding: 0
 
   TextEdit
@@ -12,9 +13,10 @@ StashWindow < MainWindow
     anchors.left: parent.left
     margin-top: 29
     margin-left: 16
-    size: 161 20
+    size: 243 20
     padding-right: 20
     !placeholder: tr('Type to search')
+    placeholder-color: #707070
 
     UIButton
       id: clearButton
@@ -31,45 +33,69 @@ StashWindow < MainWindow
         image-source: /images/store/button-erase-small-down
 
   StashComboBox
-    id: categoryCombo
+    id: sortCombo
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 29
-    margin-left: 182
-    size: 190 20
-    text-offset: -10 0
+    margin-left: 265
+    size: 257 20
+    text-offset: -10 1
+    mouse-scroll: false
+
+  CheckBox
+    id: hideDeliveryCheck
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-offset: 15 0
+    !text: tr('Hide Delivery Task Items')
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 33
+    margin-left: 527
+    width: 245
+
+  StashComboBox
+    id: categoryCombo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 54
+    margin-left: 16
+    size: 243 20
+    text-offset: -10 1
     mouse-scroll: false
 
   StashComboBox
     id: traderCombo
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 29
-    margin-left: 377
-    size: 190 20
-    text-offset: -10 0
+    margin-top: 54
+    margin-left: 265
+    size: 257 20
+    text-offset: -10 1
     mouse-scroll: false
     menu-scroll: true
     menu-height: 398
     menu-scroll-step: 18
 
-  StashComboBox
-    id: sortCombo
+  CheckBox
+    id: hideAstralCheck
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-offset: 15 0
+    !text: tr('Hide Astral Sources')
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 29
-    margin-left: 582
-    size: 190 20
-    text-offset: -10 0
-    mouse-scroll: false
+    margin-top: 58
+    margin-left: 527
+    width: 245
 
   UIWidget
     id: itemsFrame
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 59
+    margin-top: 84
     margin-left: 16
-    size: 756 430
+    size: 756 429
     image-source: /images/ui/1pixel-down-frame
     image-border: 1
     phantom: true
@@ -78,7 +104,7 @@ StashWindow < MainWindow
     id: itemsPanel
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 63
+    margin-top: 88
     margin-left: 19
     size: 737 424
     vertical-scrollbar: itemsScrollBar
@@ -99,16 +125,16 @@ StashWindow < MainWindow
   HorizontalSeparator
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 498
-    margin-left: 16
-    width: 756
+    margin-top: 523
+    margin-left: 15
+    width: 758
 
   Button
     id: manageButton
     !text: tr('Manage Containers')
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 510
+    margin-top: 535
     margin-left: 16
     size: 128 20
 
@@ -117,7 +143,7 @@ StashWindow < MainWindow
     !text: tr('Close')
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 510
+    margin-top: 535
     margin-left: 729
     size: 43 20
 
@@ -181,7 +207,7 @@ StashToolTip < UIWidget
 
   StashToolTipText
     id: npcLabel
-    !text: tr('NPC Buy Value:')
+    !text: tr('NPC Value:')
     text-align: topright
     margin-top: 21
 
@@ -196,7 +222,7 @@ StashToolTip < UIWidget
 
   StashToolTipText
     id: marketLabel
-    !text: tr('Market Average Value:')
+    !text: tr('Market Value:')
     text-align: topright
     margin-top: 38
 
