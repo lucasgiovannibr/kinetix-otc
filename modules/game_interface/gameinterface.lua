@@ -534,8 +534,15 @@ function onMouseGrabberRelease(self, mousePosition, mouseButton)
                 onUseWith(clickedWidget, mousePosition)
             elseif selectedType == 'trade' then
                 onTradeWith(clickedWidget, mousePosition)
+            elseif selectedType == 'spell' then
+                local tile = clickedWidget:getTile(mousePosition)
+                finishSpellAim(tile and tile:getPosition() or nil)
             end
+        elseif selectedType == 'spell' then
+            finishSpellAim(nil)
         end
+    elseif selectedType == 'spell' then
+        finishSpellAim(nil)
     end
 
     selectedThing = nil
@@ -598,6 +605,33 @@ function startUseWith(thing)
     selectedThing = thing
     mouseGrabberWidget:grabMouse()
     -- Use native cursor when enabled, otherwise use custom cursor
+    if modules.client_options and modules.client_options.getOption('nativeCursor') then
+        g_window.setSystemCursor('cross')
+    else
+        g_mouse.pushCursor('target')
+    end
+end
+
+-- aiming of a spell with the crosshair: the callback receives the clicked position, or nil when the aim is cancelled
+local spellAimCallback
+
+function finishSpellAim(position)
+    local callback = spellAimCallback
+    spellAimCallback = nil
+    if callback then
+        callback(position)
+    end
+end
+
+function startSpellAim(callback)
+    if g_ui.isMouseGrabbed() then
+        callback(nil)
+        return
+    end
+    spellAimCallback = callback
+    selectedType = 'spell'
+    selectedThing = true
+    mouseGrabberWidget:grabMouse()
     if modules.client_options and modules.client_options.getOption('nativeCursor') then
         g_window.setSystemCursor('cross')
     else

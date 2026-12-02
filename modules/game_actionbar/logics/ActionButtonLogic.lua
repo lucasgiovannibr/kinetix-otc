@@ -143,7 +143,7 @@ function persistMultiSlot(barId, buttonId, slotIndex, slotData)
     end
     if slotData["chatText"] then
         ApiJson.createOrUpdateMultiText(barId, buttonId, slotIndex,
-            slotData["chatText"], slotData["sendAutomatically"])
+            slotData["chatText"], slotData["sendAutomatically"], slotData["aimOption"])
     elseif slotData["useObject"] then
         local useTypeName = resolveMultiUseType(slotData["useType"])
         ApiJson.createOrUpdateMultiAction(barId, buttonId, slotIndex,
@@ -441,7 +441,8 @@ function onExecuteAction(button, isPress)
     if action == UseTypes["chatText"] and button.cache.sendAutomatic then
         if button.cache.isSpell then
             spellGroupPressed[tostring(button.cache.primaryGroup)] = true
-            g_game.talk(button.cache.param)
+            -- 15.40: the aim chosen in Target Options of the button goes with the cast
+            modules.game_spellaim.castSpell(button.cache.param, button.cache.aimOption)
         else
             modules.game_console.sendMessage(button.cache.param)
         end
@@ -666,6 +667,7 @@ function resetButtonCache(button)
     c.specialAction = nil
     c.param = ""
     c.sendAutomatic = false
+    c.aimOption = nil
     c.actionType = 0
     c.upgradeTier = 0
     c.hotkey = nil
@@ -1206,6 +1208,7 @@ function updateButton(button)
         button.item:setOn(true)
         button.cache.param = sendText
         button.cache.sendAutomatic = buttonData["actionsetting"]["sendAutomatically"]
+        button.cache.aimOption = buttonData["actionsetting"]["aimOption"]
         button.cache.actionType = UseTypes["chatText"]
     end
 
@@ -1479,12 +1482,13 @@ function onDragItemLeave(self, mousePos, button)
                     end
                 elseif button.cache.actionType == UseTypes["chatText"] and button.cache.param and button.cache.param ~= "" then
                     ApiJson.createOrUpdateMultiText(tonumber(tBarID), tonumber(tButtonID), targetIndex,
-                        button.cache.param, button.cache.sendAutomatic)
+                        button.cache.param, button.cache.sendAutomatic, button.cache.aimOption)
                     targetButton.cache = getButtonCache(targetButton)
                     targetButton.cache.multiActions = targetButton.cache.multiActions or {{}, {}, {}}
                     targetButton.cache.multiActions[targetIndex] = {
                         chatText = button.cache.param,
-                        sendAutomatically = button.cache.sendAutomatic
+                        sendAutomatically = button.cache.sendAutomatic,
+                        aimOption = button.cache.aimOption
                     }
                 elseif button.cache.itemId and button.cache.itemId > 100 then
                     local useTypeName = resolveMultiUseType(button.cache.actionType)
@@ -1601,7 +1605,7 @@ function onDragItemLeave(self, mousePos, button)
     local isButtonEmpty = buttonIsEmpty(destButton)
     if button.cache.actionType == UseTypes["chatText"] then
         ApiJson.createOrUpdateText(tonumber(destBarID), tonumber(destButtonID), button.cache.param,
-            button.cache.sendAutomatic)
+            button.cache.sendAutomatic, button.cache.aimOption)
     elseif button.cache.actionType == UseTypes["specialAction"] then
         ApiJson.createOrUpdateSpecialAction(tonumber(destBarID), tonumber(destButtonID), button.cache.specialAction)
     elseif itemId ~= 0 then
@@ -1618,7 +1622,7 @@ function onDragItemLeave(self, mousePos, button)
     else
         if destButtonCache.actionType == UseTypes["chatText"] then
             ApiJson.createOrUpdateText(tonumber(draggedBarID), tonumber(draggedButtonID), destButtonCache.param,
-                destButtonCache.sendAutomatic)
+                destButtonCache.sendAutomatic, destButtonCache.aimOption)
         elseif destButtonCache.actionType == UseTypes["specialAction"] then
             ApiJson.createOrUpdateSpecialAction(tonumber(draggedBarID), tonumber(draggedButtonID),
                 destButtonCache.specialAction)

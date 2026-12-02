@@ -32,6 +32,7 @@ end
 local function clearSingleActionCache(button, barID, buttonID)
     button.cache.param = ""
     button.cache.sendAutomatic = false
+    button.cache.aimOption = nil
     button.cache.itemId = 0
     button.cache.actionType = 0
     button.cache.upgradeTier = 0
@@ -42,6 +43,7 @@ local function clearSingleActionCache(button, barID, buttonID)
     if actionsetting then
         actionsetting["chatText"] = nil
         actionsetting["sendAutomatically"] = nil
+        actionsetting["aimOption"] = nil
         actionsetting["useObject"] = nil
         actionsetting["useType"] = nil
         actionsetting["upgradeTier"] = nil
@@ -310,6 +312,7 @@ local function renderSlotOnWidget(widget, slotData, isMainButton)
         widget.item:setOn(true)
         widget.cache.param = slotData["chatText"]
         widget.cache.sendAutomatic = slotData["sendAutomatically"]
+        widget.cache.aimOption = slotData["aimOption"]
         widget.cache.actionType = UseTypes["chatText"]
     end
 
@@ -337,7 +340,8 @@ function updateMultiButtonState(button)
 
     -- Early return: already displaying this chatText action
     if action["chatText"] and button.cache.param == action["chatText"] and button.cache.sendAutomatic ==
-        action["sendAutomatically"] and button.cache.actionType == UseTypes["chatText"] then
+        action["sendAutomatically"] and button.cache.aimOption == action["aimOption"] and
+        button.cache.actionType == UseTypes["chatText"] then
         return
     end
 
@@ -704,9 +708,11 @@ function assignMultiAction(button, skipPrefill)
                 local sendAutomatic = button.cache.sendAutomatic
                 button.cache.multiActions[1] = {
                     chatText = param,
-                    sendAutomatically = sendAutomatic
+                    sendAutomatically = sendAutomatic,
+                    aimOption = button.cache.aimOption
                 }
-                ApiJson.createOrUpdateMultiText(tonumber(barID), tonumber(buttonID), 1, param, sendAutomatic)
+                ApiJson.createOrUpdateMultiText(tonumber(barID), tonumber(buttonID), 1, param, sendAutomatic,
+                    button.cache.aimOption)
                 clearSingleActionCache(button, barID, buttonID)
                 prefilled = true
             elseif button.cache.itemId and button.cache.itemId > 100 then
@@ -925,17 +931,18 @@ function onDragMultiActionItemLeave(self, mousePos, actionButton)
     elseif destButton.cache.param and destButton.cache.param ~= "" then
         destHasAction = true
         ApiJson.createOrUpdateMultiText(tonumber(barID), tonumber(buttonID), sourceIndex, destButton.cache.param,
-            destButton.cache.sendAutomatic)
+            destButton.cache.sendAutomatic, destButton.cache.aimOption)
         parentButton.cache.multiActions[sourceIndex] = {
             chatText = destButton.cache.param,
-            sendAutomatically = destButton.cache.sendAutomatic
+            sendAutomatically = destButton.cache.sendAutomatic,
+            aimOption = destButton.cache.aimOption
         }
     end
 
     if sourceData and not table.empty(sourceData) then
         if sourceData["chatText"] then
             ApiJson.createOrUpdateText(tonumber(dBarID), tonumber(dButtonID), sourceData["chatText"],
-                sourceData["sendAutomatically"])
+                sourceData["sendAutomatically"], sourceData["aimOption"])
         elseif sourceData["useObject"] then
             local actionTypeName = localGetActionName(sourceData["useType"]) or "Use"
             ApiJson.createOrUpdateAction(tonumber(dBarID), tonumber(dButtonID), actionTypeName, sourceData["useObject"],

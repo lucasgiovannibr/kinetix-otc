@@ -40,10 +40,20 @@ function assignSpell(button, multiSlotIndex, custom)
         ui:setTitle(tr('Assign Spell'))
         connect(ui, { onDestroy = function() addEvent(custom.onClose) end })
     else
-        local titleSuffix = multiSlotIndex and (" (Slot " .. multiSlotIndex .. ")") or ""
-        ui:setTitle("Assign Spell to Action Button " .. button:getId() .. titleSuffix)
+        local titleSuffix = multiSlotIndex and (" (" .. tr('Slot') .. " " .. multiSlotIndex .. ")") or ""
+        ui:setTitle(tr('Assign Spell to Action Button') .. " " .. button:getId() .. titleSuffix)
     end
     ui:setColor('#909090') -- title colour of the reference; setTitle forces its own
+
+    -- the HTML has fixed English text: translate it here
+    ActionBarController:findWidget("#preview"):setText(tr('No spell selected'))
+    ActionBarController:findWidget("#searchText"):mergeStyle({ ['placeholder'] = tr('Type to search') })
+    ActionBarController:findWidget("#learnt"):setText(tr('Only show learnt spells'))
+    ActionBarController:findWidget("#paramLabel"):setText(tr('Parameter:'))
+    ActionBarController:findWidget("#aimLabel"):setText(tr('Target Options:'))
+    ActionBarController:findWidget("#buttonClose"):setText(tr('Cancel'))
+    ActionBarController:findWidget("#buttonApply"):setText(tr('Apply'))
+    ActionBarController:findWidget("#buttonOk"):setText(tr('Ok'))
 
     local spellList = ActionBarController:findWidget("#spellList")
     local previewWidget = ActionBarController:findWidget("#preview")
@@ -51,6 +61,10 @@ function assignSpell(button, multiSlotIndex, custom)
     local paramLabel = ActionBarController:findWidget("#paramLabel")
     local paramText = ActionBarController:findWidget("#paramText")
     local learntBox = ActionBarController:findWidget("#learnt")
+    -- 15.40 Target Options: how the spell is aimed (see game_spellaim); saved with the button
+    local aimLabel = ActionBarController:findWidget("#aimLabel")
+    local aimOptions = ActionBarController:findWidget("#aimOptions")
+    local aimGroup
     -- outside the game there is no character to filter by
     local localPlayer = g_game.getLocalPlayer()
     local playerVocation = localPlayer and translateVocation(localPlayer:getVocation()) or 0
@@ -59,7 +73,7 @@ function assignSpell(button, multiSlotIndex, custom)
     local defaultIconsFolder = SpelllistSettings['Default'].iconFile
     local radio
 
-    local preselectSpellData, preselectCastParam = nil, nil
+    local preselectSpellData, preselectCastParam, preselectAimOption = nil, nil, nil
     if custom then
         if custom.words then
             preselectSpellData = Spells.getSpellDataByParamWords(custom.words:lower())
@@ -71,6 +85,7 @@ function assignSpell(button, multiSlotIndex, custom)
             local spellData, param = Spells.getSpellDataByParamWords(slot["chatText"]:lower())
             if spellData then
                 preselectSpellData = spellData
+                preselectAimOption = slot["aimOption"]
                 if param then
                     preselectCastParam = param:gsub('"', '')
                 end
@@ -79,9 +94,55 @@ function assignSpell(button, multiSlotIndex, custom)
     elseif button.cache.spellData and not button.cache.isRuneSpell then
         preselectSpellData = button.cache.spellData
         preselectCastParam = button.cache.castParam
+        preselectAimOption = button.cache.aimOption
+    end
+
+    -- Target Options of the selected spell: radios for the spells that can be aimed, "None" for the others.
+    -- The saved option only applies to the spell that was saved on the button.
+    local function showAimOptions(selected)
+        if aimGroup then
+            aimGroup:destroy()
+            aimGroup = nil
+        end
+        aimOptions:destroyChildren()
+        local words = selected:getText():match("\n(.*)")
+        local options = (not custom and words) and modules.game_spellaim.getAimOptions(words) or nil
+        aimLabel:setColor(options and '#c0c0c0' or '#707070')
+        if not options then
+            local none = g_ui.createWidget('Label', aimOptions)
+            none:setText(tr('None'))
+            none:setFont('Verdana Bold-11px')
+            none:setColor('#707070')
+            none:setHeight(18)
+            return
+        end
+
+        local wanted = modules.game_spellaim.getDefaultAimOption(words)
+        if preselectSpellData and selected:getId() == tostring(preselectSpellData.id) and preselectAimOption and
+            modules.game_spellaim.isValidAimOption(words, preselectAimOption) then
+            wanted = preselectAimOption
+        end
+        aimGroup = UIRadioGroup.create()
+        for _, option in ipairs(options) do
+            local widget = g_ui.createWidget('CheckBoxCircle', aimOptions)
+            widget:setText(tr(option.text))
+            widget:setFont('Verdana Bold-11px')
+            widget:setColor('#c0c0c0')
+            widget:setWidth(300)
+            widget:setHeight(18)
+            widget.aimValue = option.value
+            aimGroup:addWidget(widget)
+            if option.value == wanted then
+                aimGroup:selectWidget(widget)
+            end
+        end
+        if not aimGroup:getSelectedWidget() then
+            aimGroup:selectWidget(aimOptions:getFirstChild())
+        end
     end
 
     local function showSelected(selected)
+        showAimOptions(selected)
         previewWidget:setText(selected:getText())
         imageWidget:setImageSource(selected.source)
         imageWidget:setImageClip(selected.clip)
@@ -89,6 +150,7 @@ function assignSpell(button, multiSlotIndex, custom)
         paramLabel:setColor(selected.param and '#c0c0c0' or '#707070')
         paramText:setEnabled(selected.param)
         paramText:clearText()
+        paramText:mergeStyle({ ['placeholder'] = selected.param and '""name""' or '' })
         if selected:getText():lower():find("levitate") then
             paramText:setText("up|down")
         end
@@ -193,15 +255,17 @@ function assignSpell(button, multiSlotIndex, custom)
             if not string_empty(paramValue) then
                 param = param .. ' "' .. paramValue:gsub('"', '') .. '"'
             end
+            local aimSelected = aimGroup and aimGroup:getSelectedWidget()
+            local aimOption = aimSelected and aimSelected.aimValue or nil
             local barID, buttonID = string.match(button:getId(), "(.*)%.(.*)")
             if multiSlotIndex then
                 if not button.cache.multiActions then button.cache.multiActions = {{}, {}, {}} end
-                button.cache.multiActions[multiSlotIndex] = {chatText = param, sendAutomatically = true}
-                ApiJson.createOrUpdateMultiText(tonumber(barID), tonumber(buttonID), multiSlotIndex, param, true)
+                button.cache.multiActions[multiSlotIndex] = {chatText = param, sendAutomatically = true, aimOption = aimOption}
+                ApiJson.createOrUpdateMultiText(tonumber(barID), tonumber(buttonID), multiSlotIndex, param, true, aimOption)
                 if updateMultiButtonState then updateMultiButtonState(button) end
                 if assignMultiAction then assignMultiAction(button, true) end
             else
-                ApiJson.createOrUpdateText(tonumber(barID), tonumber(buttonID), param, true)
+                ApiJson.createOrUpdateText(tonumber(barID), tonumber(buttonID), param, true, aimOption)
                 updateButton(button)
             end
         end

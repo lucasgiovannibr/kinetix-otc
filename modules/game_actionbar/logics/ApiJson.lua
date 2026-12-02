@@ -596,7 +596,8 @@ function ApiJson.getMapping(barId, buttonId)
     return findMappingEntry(ApiJson.getMappings(), barId, buttonId)
 end
 
-function ApiJson.createOrUpdateText(barId, buttonId, text, sendAutomatic)
+-- `aimOption` (15.40, optional): Target Options chosen for the spell of the button, see game_spellaim
+function ApiJson.createOrUpdateText(barId, buttonId, text, sendAutomatic, aimOption)
     barId = tonumber(barId)
     buttonId = tonumber(buttonId)
     if not barId or not buttonId then
@@ -606,7 +607,8 @@ function ApiJson.createOrUpdateText(barId, buttonId, text, sendAutomatic)
     local entry = getOrCreateMappingEntry(barId, buttonId)
     entry["actionsetting"] = {
         ["chatText"] = text,
-        ["sendAutomatically"] = sendAutomatic
+        ["sendAutomatically"] = sendAutomatic,
+        ["aimOption"] = aimOption
     }
 end
 
@@ -715,7 +717,7 @@ function ApiJson.createOrUpdateMultiAction(barId, buttonId, slotIndex, useMode, 
     }
 end
 
-function ApiJson.createOrUpdateMultiText(barId, buttonId, slotIndex, text, sendAutomatic)
+function ApiJson.createOrUpdateMultiText(barId, buttonId, slotIndex, text, sendAutomatic, aimOption)
     barId = tonumber(barId)
     buttonId = tonumber(buttonId)
     if not barId or not buttonId then
@@ -729,7 +731,8 @@ function ApiJson.createOrUpdateMultiText(barId, buttonId, slotIndex, text, sendA
     end
     multiActions[slot] = {
         ["chatText"] = text,
-        ["sendAutomatically"] = sendAutomatic and true or false
+        ["sendAutomatically"] = sendAutomatic and true or false,
+        ["aimOption"] = aimOption
     }
 end
 
