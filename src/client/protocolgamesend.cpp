@@ -552,7 +552,7 @@ void ProtocolGame::sendLookCreature(const uint32_t creatureId)
     send(msg);
 }
 
-void ProtocolGame::sendTalk(const Otc::MessageMode mode, const uint16_t channelId, const std::string_view receiver, const std::string_view message)
+void ProtocolGame::sendTalk(const Otc::MessageMode mode, const uint16_t channelId, const std::string_view receiver, const std::string_view message, const uint8_t aimOption, const Position& aimPosition)
 {
     if (message.empty())
         return;
@@ -583,6 +583,13 @@ void ProtocolGame::sendTalk(const Otc::MessageMode mode, const uint16_t channelI
     }
 
     msg->addString(message);
+    if (g_game.getClientVersion() >= 1540) {
+        // aimed positions only exist for the crosshair (1) and cursor (2) options
+        const bool withPosition = (aimOption == 1 || aimOption == 2) && aimPosition.isValid();
+        msg->addU8(withPosition || (aimOption != 1 && aimOption != 2) ? aimOption : 0);
+        if (withPosition)
+            addPosition(msg, aimPosition);
+    }
     send(msg);
 }
 
@@ -1002,6 +1009,14 @@ void ProtocolGame::sendWheelGemAction(uint8_t actionType, uint16_t param, uint8_
     msg->addU8(Proto::ClientWheelGemAction); // 0xE7
     msg->addU8(actionType);
 
+    // 15.40: actions 2 and 5 take the gem and one byte; the others are unchanged
+    if (g_game.getClientVersion() >= 1540 && (actionType == 2 || actionType == 5)) {
+        msg->addU16(param);
+        msg->addU8(pos);
+        send(msg);
+        return;
+    }
+
     // Canary lê o índice da gema como U16 em Destroy(0)/SwitchDomain(2)/ToggleLock(3);
     // Reveal(1) e ImproveGrade(4) usam U8
     if (actionType == 0 || actionType == 2 || actionType == 3)
@@ -1276,13 +1291,21 @@ void ProtocolGame::sendBuyStoreOffer(const uint32_t offerId, const uint8_t actio
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientBuyStoreOffer);
     msg->addU32(offerId);
-    msg->addU8(action);
-    if (action > 0 && action < 6) {
+    uint8_t sentAction = action;
+    if (g_game.getClientVersion() >= 1540) {
+        // 15.40: a byte between the id and the product type; the Lua module marks a payment with Cosmetic Tokens with
+        // the product type 100, which here becomes the byte (assumed: 1 pays with Cosmetic Tokens) and the type 0
+        const bool tokens = action == 100;
+        msg->addU8(tokens ? 1 : 0);
+        sentAction = tokens ? 0 : action;
+    }
+    msg->addU8(sentAction);
+    if (sentAction > 0 && sentAction < 6) {
         msg->addString(name);
-        if (action == 3 || action == 5) {
+        if (sentAction == 3 || sentAction == 5) {
             msg->addU8(type);
         }
-        if (action == 5) {
+        if (sentAction == 5) {
             msg->addString(location);
         }
     }
@@ -1757,6 +1780,11 @@ void ProtocolGame::sendTaskBoardAction(const uint8_t option, const uint16_t valu
     msg->addU8(option);
     switch (option) {
         case Otc::TASK_BOARD_OPTION_BOUNTY_CHANGE_DIFFICULTY:
+            msg->addU8(static_cast<uint8_t>(std::clamp<uint16_t>(value, 0, std::numeric_limits<uint8_t>::max())));
+            if (g_game.getClientVersion() >= 1540) {
+                msg->addU8(extraValue != 0 ? 1 : 0); // the Elite option
+            }
+            break;
         case Otc::TASK_BOARD_OPTION_BOUNTY_SELECT_TASK:
         case Otc::TASK_BOARD_OPTION_BOUNTY_TALISMAN_UPGRADE:
         case Otc::TASK_BOARD_OPTION_WEEKLY_DELIVER:
@@ -1768,6 +1796,10 @@ void ProtocolGame::sendTaskBoardAction(const uint8_t option, const uint16_t valu
             msg->addU8(static_cast<uint8_t>(std::clamp<uint16_t>(extraValue, 0, std::numeric_limits<uint8_t>::max())));
             break;
         case Otc::TASK_BOARD_OPTION_PREFERRED_UNLOCK:
+            if (g_game.getClientVersion() < 1540) {
+                msg->addU16(value); // 15.40: no value
+            }
+            break;
         case Otc::TASK_BOARD_OPTION_PREFERRED_CLEAR:
         case Otc::TASK_BOARD_OPTION_UNWANTED_CLEAR:
             msg->addU16(value);
@@ -1877,6 +1909,32 @@ void ProtocolGame::sendOpenWheel(uint32_t playerId) {
     msg->addU8(Proto::ClientOpenWheel); // 0x61  
     msg->addU32(playerId); // Adicionar o ID do jogador  
     send(msg);  
+}
+
+void ProtocolGame::sendApplyWheelVessels(const std::vector<uint16_t>& slotPoints, const std::vector<int32_t>& vessels)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientSaveWheel); // 0x62
+
+    for (int i = 0; i < Otc::WHEEL_SLICES; ++i) {
+        msg->addU16(i < static_cast<int>(slotPoints.size()) ? slotPoints[i] : 0);
+    }
+
+    // one bit per vessel, the first vessel in the highest bit, then the gems of the set bits
+    uint8_t vesselMask = 0;
+    const int count = std::min<int>(Otc::WHEEL_GEM_VESSELS, static_cast<int>(vessels.size()));
+    for (int i = 0; i < count; ++i) {
+        if (vessels[i] >= 0) {
+            vesselMask |= 0x80 >> i;
+        }
+    }
+    msg->addU8(vesselMask);
+    for (int i = 0; i < count; ++i) {
+        if (vessels[i] >= 0) {
+            msg->addU16(static_cast<uint16_t>(vessels[i]));
+        }
+    }
+    send(msg);
 }
 
 void ProtocolGame::sendApplyWheelPoints(const std::vector<uint16_t>& slotPoints,

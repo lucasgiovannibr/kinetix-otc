@@ -283,6 +283,7 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "cancelFollow", &Game::cancelFollow, &g_game);
     g_lua.bindSingletonFunction("g_game", "cancelAttackAndFollow", &Game::cancelAttackAndFollow, &g_game);
     g_lua.bindSingletonFunction("g_game", "talk", &Game::talk, &g_game);
+    g_lua.bindSingletonFunction("g_game", "talkAimed", &Game::talkAimed, &g_game);
     g_lua.bindSingletonFunction("g_game", "talkChannel", &Game::talkChannel, &g_game);
     g_lua.bindSingletonFunction("g_game", "talkPrivate", &Game::talkPrivate, &g_game);
     g_lua.bindSingletonFunction("g_game", "openPrivateChannel", &Game::openPrivateChannel, &g_game);
@@ -452,6 +453,7 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "sendRequestTrackerQuestLog", &Game::sendRequestTrackerQuestLog, &g_game);
     g_lua.bindSingletonFunction("g_game", "openWheel", &Game::openWheel, &g_game);
     g_lua.bindSingletonFunction("g_game", "sendApplyWheelPoints", &Game::sendApplyWheelPoints, &g_game);
+    g_lua.bindSingletonFunction("g_game", "sendApplyWheelVessels", &Game::sendApplyWheelVessels, &g_game);
     g_lua.bindSingletonFunction("g_game", "gemAction", &Game::gemAction, &g_game);
     g_lua.bindSingletonFunction("g_game", "sendWeaponProficiencyAction", &Game::sendWeaponProficiencyAction, &g_game);
     g_lua.bindSingletonFunction("g_game", "sendWeaponProficiencyApply", &Game::sendWeaponProficiencyApply, &g_game);

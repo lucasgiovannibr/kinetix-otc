@@ -668,6 +668,9 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                 case Proto::GameServerOpenWheelWindow: // 0x5F
                     parseOpenWheelWindow(msg);
                     break;
+                case Proto::GameServerGemAtelierResponse: // 0xC5
+                    parseGemAtelierResponse(msg);
+                    break;
                 default: {
                     const auto unreadSize = msg->getUnreadSize();
                     const auto previewSize = std::min<size_t>(unreadSize, 32);
@@ -866,6 +869,9 @@ void ProtocolGame::parsePreset(const InputMessagePtr& msg)
 void ProtocolGame::parseRequestPurchaseData(const InputMessagePtr& msg)
 {
     msg->getU32(); // transactionId
+    if (g_game.getClientVersion() >= 1540) {
+        msg->getU8(); // a bool added in 15.40
+    }
     msg->getU8(); // productType
 }
 
@@ -1118,6 +1124,13 @@ void ProtocolGame::parseStoreOffers(const InputMessagePtr& msg)
                 }
 
                 offer.unknownByte2 = msg->getU8();
+                if (g_game.getClientVersion() >= 1540) {
+                    if (offer.unknownByte2 == Otc::GameStoreInfoStatesType_t::STATE_SALE) {
+                        msg->getU32(); // end of the sale
+                        msg->getU32(); // base price
+                    }
+                    offer.acceptsTokens = msg->getU8() != 0;
+                }
                 offer.type = msg->getU8();
 
                 if (offer.type == Otc::GameStoreInfoType_t::SHOW_NONE) {
@@ -1189,6 +1202,9 @@ void ProtocolGame::parseStoreOffers(const InputMessagePtr& msg)
                 if (subOffer.state == Otc::GameStoreInfoStatesType_t::STATE_SALE) {
                     subOffer.validUntil = msg->getU32();
                     subOffer.basePrice = msg->getU32();
+                }
+                if (g_game.getClientVersion() >= 1540) {
+                    subOffer.acceptsTokens = msg->getU8() != 0; // 15.40
                 }
                 offer.subOffers.push_back(subOffer);
             }
@@ -4710,7 +4726,9 @@ namespace
         return {
             { "rerollPoints", header.rerollPoints },
             { "claimDaily", header.claimDaily },
-            { "difficulty", header.difficulty }
+            { "difficulty", header.difficulty },
+            { "eliteEnabled", header.eliteEnabled },
+            { "rerollLimit", header.rerollLimit }
         };
     }
 
@@ -4726,7 +4744,10 @@ namespace
             { "rewardReroll", monster.rewardReroll },
             { "rarity", monster.rarity },
             { "isActive", monster.isActive },
-            { "isCompleted", monster.isCompleted }
+            { "isCompleted", monster.isCompleted },
+            { "isElite", monster.isElite },
+            { "elitePoints", monster.elitePoints },
+            { "dust", monster.dust }
         };
     }
 
@@ -4845,10 +4866,26 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
         monster.raceId = msg->getU16();
         monster.totalKills = msg->getU16();
         monster.rewardXp = msg->getU32();
-        monster.rewardPoints = msg->getU8();
-        monster.currentKills = msg->getU16();
-        const auto bountyState = msg->getU8(); // retail button state: 0 available, 1 active, 2 claimable, 3 claimed/completed
-        monster.rarity = std::min<uint8_t>(msg->getU8(), 3); // 1 silver, 2 gold, 3 platinum (Canary fork)
+        uint8_t bountyState = 0;
+        if (g_game.getClientVersion() >= 1540) {
+            // 15.40: u32 dust, u16 bounty points, u16 kills, u8 state, u8 marker, bool Elite, u16 Elite Bounty Points,
+            // then bool, bool, u16 (reserved). The meaning of the new fields is assumed, see the guide.
+            monster.dust = msg->getU32();
+            monster.rewardPoints = msg->getU16();
+            monster.currentKills = msg->getU16();
+            bountyState = msg->getU8();
+            monster.rarity = std::min<uint8_t>(msg->getU8(), 3);
+            monster.isElite = msg->getU8() != 0 ? 1 : 0;
+            monster.elitePoints = msg->getU16();
+            msg->getU8();
+            msg->getU8();
+            msg->getU16();
+        } else {
+            monster.rewardPoints = msg->getU8();
+            monster.currentKills = msg->getU16();
+            bountyState = msg->getU8(); // retail button state: 0 available, 1 active, 2 claimable, 3 claimed/completed
+            monster.rarity = std::min<uint8_t>(msg->getU8(), 3); // 1 silver, 2 gold, 3 platinum (Canary fork)
+        }
         // Server does not expose per-monster reroll reward; assume 1 for UI display.
         monster.rewardReroll = 1;
         monster.isActive = (bountyState == 1 || bountyState == 2) ? 1 : 0;
@@ -4859,7 +4896,12 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
     headerData.rerollPoints = msg->getU8();
     const auto rerollMode = static_cast<Otc::TaskBoardBountyRerollMode_t>(msg->getU8());
     headerData.claimDaily = rerollMode == Otc::TASK_BOARD_BOUNTY_REROLL_DAILY_CLAIMABLE ? 1 : 0;
-    headerData.difficulty = std::clamp<uint8_t>(msg->getU8() + 1, 1, 4);
+    const uint8_t serverDifficulty = msg->getU8();
+    headerData.difficulty = std::clamp<uint8_t>(serverDifficulty + 1, 1, 4);
+    if (g_game.getClientVersion() >= 1540) {
+        headerData.eliteEnabled = msg->getU8() != 0 ? 1 : 0;
+        g_game.setBountyState(serverDifficulty, headerData.eliteEnabled != 0);
+    }
 
     talismans.reserve(TASK_BOARD_TALISMAN_PATHS);
     for (uint8_t i = 0; std::cmp_less(i, TASK_BOARD_TALISMAN_PATHS); ++i) {
@@ -4887,6 +4929,10 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
         slot.unwanted = msg->getU16();
         slot.price = 0;
         preferredSlots.emplace_back(slot);
+    }
+
+    if (g_game.getClientVersion() >= 1540) {
+        headerData.rerollLimit = msg->getU8();
     }
 
     std::vector<std::map<std::string, uint32_t>> monsterData;
@@ -4938,6 +4984,9 @@ void ProtocolGame::parseTaskBoardWeeklyData(const InputMessagePtr& msg)
         task.raceId = msg->getU16();
         task.total = msg->getU16();
         task.current = msg->getU16();
+        if (g_game.getClientVersion() >= 1540) {
+            msg->getU8(); // 15.40: a bool after each kill task (assumed: completed)
+        }
         task.state = (task.total > 0 && task.current >= task.total) ? 1 : 0;
         monsters.emplace_back(task);
     }
@@ -5014,7 +5063,17 @@ void ProtocolGame::parseTaskBoardShopData(const InputMessagePtr& msg)
         const auto offerType = static_cast<Otc::TaskBoardShopOfferType_t>(msg->getU8());
         item.offerType = static_cast<uint8_t>(offerType);
 
-        if (offerType == Otc::TASK_BOARD_SHOP_OFFER_BONUS_PROMOTION) {
+        if (g_game.getClientVersion() >= 1540 && item.offerType >= Otc::TASK_BOARD_SHOP_ELITE_PROMOTION && item.offerType <= Otc::TASK_BOARD_SHOP_ELITE_REROLL_LIMIT) {
+            // 15.40: offers of Elite Bounty Points, no title or description; the promotion carries a u16 like the Wheel one
+            if (item.offerType == Otc::TASK_BOARD_SHOP_ELITE_PROMOTION) {
+                const uint16_t purchasedDisplayValue = msg->getU16();
+                item.currentPurchases = purchasedDisplayValue > 0 ? purchasedDisplayValue - 1 : 0;
+            }
+            item.price = msg->getU32();
+            item.nextCost = item.price;
+            item.status = msg->getU8();
+            item.bought = item.status == Otc::TASK_BOARD_SHOP_STATUS_BOUGHT ? 1 : 0;
+        } else if (offerType == Otc::TASK_BOARD_SHOP_OFFER_BONUS_PROMOTION) {
             const uint16_t purchasedDisplayValue = msg->getU16();
             item.nextCost = msg->getU32();
             const uint8_t status = msg->getU8();
@@ -7441,8 +7500,116 @@ void ProtocolGame::parseWeaponProficiencyInfo(const InputMessagePtr& msg)
 }
 
 // 0x5F - parse destiny wheel window
+// 15.40: no gem domain, and eight vessels instead of four domain slots. The structure was read from the
+// official 1540 client; it was not checked against real traffic.
+void ProtocolGame::parseOpenWheelWindowVessels(const InputMessagePtr& msg)
+{
+    const uint32_t playerId = msg->getU32();
+    const uint8_t canView = msg->getU8();
+
+    uint8_t changeState = 0;
+    uint8_t vocationId = 0;
+    uint16_t points = 0;
+    uint16_t extraPoints = 0;
+    std::vector<uint16_t> pointInvested;
+    std::vector<uint16_t> usedPromotionScrolls;
+    std::vector<int32_t> vessels(Otc::WHEEL_GEM_VESSELS, -1);
+    std::vector<GemData> atelierGems;
+    std::map<uint8_t, uint8_t> basicUpgraded;
+    std::map<uint8_t, uint8_t> supremeUpgraded;
+
+    if (canView) {
+        changeState = msg->getU8();
+        vocationId = msg->getU8();
+        points = msg->getU16();
+        extraPoints = msg->getU16();
+
+        pointInvested.reserve(Otc::WHEEL_SLICES);
+        for (int i = 0; i < Otc::WHEEL_SLICES; ++i) {
+            pointInvested.push_back(msg->getU16());
+        }
+
+        const uint16_t scrollCount = msg->getU16();
+        for (uint16_t i = 0; i < scrollCount; ++i) {
+            usedPromotionScrolls.push_back(msg->getU16());
+            msg->getU8(); // points of the scroll
+        }
+
+        msg->getU8(); // monk quest
+        msg->getU16(); // points from the hunting task shop
+
+        // one bit per vessel, the first vessel in the highest bit
+        const uint8_t vesselMask = msg->getU8();
+        for (int i = 0; i < Otc::WHEEL_GEM_VESSELS; ++i) {
+            if (vesselMask & (0x80 >> i)) {
+                vessels[i] = msg->getU16();
+            }
+        }
+
+        const uint16_t revealedCount = msg->getU16();
+        atelierGems.reserve(revealedCount);
+        for (uint16_t i = 0; i < revealedCount; ++i) {
+            GemData gem;
+            gem.gemID = msg->getU16();
+            gem.locked = msg->getU8();
+            gem.gemType = msg->getU8();
+            gem.lesserBonus = msg->getU8();
+            if (gem.gemType == Otc::WheelGemQuality_Regular || gem.gemType == Otc::WheelGemQuality_Greater) {
+                gem.regularBonus = msg->getU8();
+            }
+            if (gem.gemType == Otc::WheelGemQuality_Greater) {
+                gem.supremeBonus = msg->getU8();
+            }
+            atelierGems.push_back(gem);
+        }
+
+        const uint8_t basicCount = msg->getU8();
+        for (uint8_t i = 0; i < basicCount; ++i) {
+            const uint8_t pos = msg->getU8();
+            basicUpgraded[pos] = msg->getU8();
+        }
+
+        const uint8_t supremeCount = msg->getU8();
+        for (uint8_t i = 0; i < supremeCount; ++i) {
+            const uint8_t pos = msg->getU8();
+            supremeUpgraded[pos] = msg->getU8();
+        }
+    }
+
+    g_lua.callGlobalField("g_game", "onDestinyWheelVessels",
+        playerId, canView, changeState, vocationId,
+        points, extraPoints, pointInvested,
+        usedPromotionScrolls, vessels, atelierGems,
+        basicUpgraded, supremeUpgraded);
+}
+
+void ProtocolGame::parseGemAtelierResponse(const InputMessagePtr& msg)
+{
+    const uint8_t type = msg->getU8();
+    if (type == 0) {
+        const uint16_t gemId = msg->getU16();
+        g_lua.callGlobalField("g_game", "onGemAtelierGem", gemId);
+    } else if (type == 1) {
+        // same layout as the mods of a revealed gem
+        const uint8_t quality = msg->getU8();
+        std::vector<uint8_t> mods{ msg->getU8() };
+        if (quality == Otc::WheelGemQuality_Regular || quality == Otc::WheelGemQuality_Greater) {
+            mods.push_back(msg->getU8());
+        }
+        if (quality == Otc::WheelGemQuality_Greater) {
+            mods.push_back(msg->getU8());
+        }
+        g_lua.callGlobalField("g_game", "onGemAtelierMods", quality, mods);
+    }
+}
+
 void ProtocolGame::parseOpenWheelWindow(const InputMessagePtr& msg)
 {
+    if (g_game.getClientVersion() >= 1540) {
+        parseOpenWheelWindowVessels(msg);
+        return;
+    }
+
     // Player ID
     uint32_t playerId = msg->getU32();
     g_logger.debug(fmt::format("[Wheel C++ Parse] parseOpenWheelWindow -> playerId={}", playerId));

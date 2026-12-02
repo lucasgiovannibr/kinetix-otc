@@ -311,7 +311,14 @@ bool ThingTypeManager::loadStaticData(const std::string& file)
         std::stringstream datFileStream;
         g_resources.readFileStream(g_resources.resolvePath(fmt::format("{}{}", file, staticDataFile)), datFileStream);
         auto staticDataLib = staticdata::Staticdata();
-        if (!staticDataLib.ParseFromIstream(&datFileStream)) {
+        if (g_game.getClientVersion() >= 1540) {
+            auto newDataLib = staticdata::Staticdata1540();
+            if (!newDataLib.ParseFromIstream(&datFileStream)) {
+                throw stdext::exception("Couldn't parse staticdata lib.");
+            }
+            staticDataLib.mutable_monsters()->Swap(newDataLib.mutable_monsters());
+            staticDataLib.mutable_bosses()->Swap(newDataLib.mutable_bosses());
+        } else if (!staticDataLib.ParseFromIstream(&datFileStream)) {
             throw stdext::exception("Couldn't parse staticdata lib.");
         }
 

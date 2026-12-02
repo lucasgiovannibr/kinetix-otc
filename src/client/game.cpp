@@ -1049,6 +1049,14 @@ void Game::talk(const std::string_view message)
     talkChannel(Otc::MessageSay, 0, message);
 }
 
+void Game::talkAimed(const std::string_view message, const uint8_t aimOption, const Position& position)
+{
+    if (!canPerformGameAction() || message.empty())
+        return;
+
+    m_protocolGame->sendTalk(Otc::MessageSay, 0, "", message, aimOption, position);
+}
+
 void Game::talkChannel(const Otc::MessageMode mode, const uint16_t channelId, const std::string_view message)
 {
     if (!canPerformGameAction() || message.empty())
@@ -1893,7 +1901,11 @@ void Game::bountyTaskAction(const uint8_t actionType, const uint16_t value)
             m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_BOUNTY_CLAIM_REWARD);
             break;
         case Otc::BOUNTY_ACTION_CHANGE_DIFFICULTY:
-            m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_BOUNTY_CHANGE_DIFFICULTY, toServerDifficulty(value));
+            m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_BOUNTY_CHANGE_DIFFICULTY, toServerDifficulty(value), m_bountyElite ? 1 : 0);
+            break;
+        case Otc::BOUNTY_ACTION_SET_ELITE:
+            // 15.40: the Elite option is sent with the current difficulty
+            m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_BOUNTY_CHANGE_DIFFICULTY, m_bountyServerDifficulty, value != 0 ? 1 : 0);
             break;
         case Otc::BOUNTY_ACTION_CLAIM_DAILY:
             m_protocolGame->sendTaskBoardAction(Otc::TASK_BOARD_OPTION_BOUNTY_CLAIM_DAILY);
@@ -2388,6 +2400,13 @@ void Game::gemAction(const uint8_t actionType, const uint16_t param, const uint8
     if (!canPerformGameAction())
         return;
     m_protocolGame->sendWheelGemAction(actionType, param, pos);
+}
+
+void Game::sendApplyWheelVessels(const std::vector<uint16_t>& slotPoints, const std::vector<int32_t>& vessels)
+{
+    if (!canPerformGameAction())
+        return;
+    m_protocolGame->sendApplyWheelVessels(slotPoints, vessels);
 }
 
 void Game::sendApplyWheelPoints(const std::vector<uint16_t>& slotPoints,uint16_t greenGem,uint16_t redGem,uint16_t acquaGem,uint16_t purpleGem)

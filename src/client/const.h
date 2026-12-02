@@ -385,6 +385,10 @@ namespace Otc
         PREY_TASK_STATE_COMPLETED = 5
     };
 
+    // Wheel of Destiny: slices of the wheel and gem vessels (15.40 protocol)
+    static constexpr int WHEEL_SLICES = 36;
+    static constexpr int WHEEL_GEM_VESSELS = 8;
+
     enum TaskBoardType_t : uint8_t
     {
         TASK_BOARD_BOUNTY = 0,
@@ -407,6 +411,14 @@ namespace Otc
         TASK_BOARD_SHOP_OFFER_ITEM_DOUBLE = 3,
         TASK_BOARD_SHOP_OFFER_BONUS_PROMOTION = 4,
         TASK_BOARD_SHOP_OFFER_WEEKLY_EXPANSION = 5
+    };
+
+    // 15.40: the offers paid with Elite Bounty Points (no title or description in the packet)
+    enum TaskBoardShopEliteOfferType_t : uint8_t
+    {
+        TASK_BOARD_SHOP_ELITE_PROMOTION = 5,
+        TASK_BOARD_SHOP_ELITE_TALISMAN = 6,
+        TASK_BOARD_SHOP_ELITE_REROLL_LIMIT = 7
     };
 
     enum TaskBoardShopStatus_t : uint8_t
@@ -446,7 +458,8 @@ namespace Otc
         BOUNTY_ACTION_CLAIM_REWARD = 2,
         BOUNTY_ACTION_CHANGE_DIFFICULTY = 3,
         BOUNTY_ACTION_REQUEST = 4,
-        BOUNTY_ACTION_CLAIM_DAILY = 5
+        BOUNTY_ACTION_CLAIM_DAILY = 5,
+        BOUNTY_ACTION_SET_ELITE = 6 // 15.40: the Elite option goes with the difficulty
     };
 
     enum TaskBoardWeeklyAction_t : uint8_t
@@ -808,6 +821,7 @@ namespace Otc
         RESOURCE_GREATER_FRAGMENT = 85, // 0x55
         RESOURCE_BOUNTY_POINTS = 86, // 0x56
         RESOURCE_SOULSEALS = 87, // 0x57
+        RESOURCE_ELITE_BOUNTY_POINTS = 88, // 0x58 (15.40)
         RESOURE_COIN_NORMAL = 90, // 0x5A
         RESOURE_COIN_TRANSFERRABLE = 91, // 0x5B
         RESOURE_COIN_AUCTION = 92, // 0x5C

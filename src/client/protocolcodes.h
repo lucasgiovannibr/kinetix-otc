@@ -194,6 +194,7 @@ namespace Proto
         GameServerCyclopediaHouseAuctionMessage = 195,
         GameServerWeaponProficiencyInfo = 196, // TournamentInformation = 196
         GameServerTournamentLeaderboard = 197, /* Unused */
+        GameServerGemAtelierResponse = 197, // 0xC5, 15.40
         GameServerCyclopediaHousesInfo = 198,
         GameServerCyclopediaHouseList = 199,
         GameServerChooseOutfit = 200,

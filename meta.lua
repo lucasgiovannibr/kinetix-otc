@@ -808,6 +808,12 @@ function g_game.cancelAttackAndFollow() end
 ---@param message string
 function g_game.talk(message) end
 
+---15.40: says the words of a spell with an aim option (0 facing, 1 crosshair, 2 cursor, 3 target, 4 self); the position goes only with 1 and 2
+---@param message string
+---@param aimOption integer
+---@param position Position
+function g_game.talkAimed(message, aimOption, position) end
+
 ---@param mode integer
 ---@param channelId integer
 ---@param message string
@@ -1225,6 +1231,11 @@ function g_game.openWheel(playerId) end
 ---@param acquaGem integer
 ---@param purpleGem integer
 function g_game.sendApplyWheelPoints(wheelPoints, greenGem, redGem, acquaGem, purpleGem) end
+
+---15.40 wheel save. `vessels` has eight entries; -1 is an empty vessel.
+---@param wheelPoints integer[]
+---@param vessels integer[]
+function g_game.sendApplyWheelVessels(wheelPoints, vessels) end
 
 ---@param variant integer
 ---@param item ItemPtr

@@ -74,7 +74,9 @@ public:
     void sendEditList(uint32_t id, uint8_t doorId, std::string_view text);
     void sendLook(const Position& position, uint16_t itemId, uint8_t stackpos);
     void sendLookCreature(uint32_t creatureId);
-    void sendTalk(Otc::MessageMode mode, uint16_t channelId, std::string_view receiver, std::string_view message);
+    // 15.40: the TALK ends with an aim option (0 none/facing, 1 crosshair, 2 cursor, 3 target, 4 self) and, for 1 and 2,
+    // the aimed position. ASSUMED(15.40): the meaning of 3 and 4 (read from the official client, not captured).
+    void sendTalk(Otc::MessageMode mode, uint16_t channelId, std::string_view receiver, std::string_view message, uint8_t aimOption = 0, const Position& aimPosition = {});
     void sendRequestChannels();
     void sendJoinChannel(uint16_t channelId);
     void sendLeaveChannel(uint16_t channelId);
@@ -190,6 +192,7 @@ public:
     void sendOpenWheel(uint32_t playerId);
     void sendApplyWheelPoints(const std::vector<uint16_t>& slotPoints,uint16_t greenGem,uint16_t redGem,uint16_t acquaGem,uint16_t purpleGem);
     void sendWheelGemAction(const uint8_t actionType, const uint16_t param, const uint8_t pos);
+    void sendApplyWheelVessels(const std::vector<uint16_t>& slotPoints, const std::vector<int32_t>& vessels);
 
     // Weapon Proficiency
     void sendWeaponProficiencyAction(uint8_t actionType, uint16_t itemId = 0);
@@ -453,6 +456,8 @@ private:
     void parseCreatureShader(const InputMessagePtr& msg);
     void parseMapShader(const InputMessagePtr& msg);
     void parseOpenWheelWindow(const InputMessagePtr& msg);
+    void parseOpenWheelWindowVessels(const InputMessagePtr& msg);
+    void parseGemAtelierResponse(const InputMessagePtr& msg);
 
     void parseAttachedPaperdoll(const InputMessagePtr& msg);
     void parseDetachPaperdoll(const InputMessagePtr& msg);

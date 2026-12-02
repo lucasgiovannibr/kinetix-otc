@@ -203,6 +203,8 @@ public:
 
     // talk related
     void talk(std::string_view message);
+    // 15.40: say the words of a spell with an aim option (see ProtocolGame::sendTalk) and the aimed position
+    void talkAimed(std::string_view message, uint8_t aimOption, const Position& position);
     void talkChannel(Otc::MessageMode mode, uint16_t channelId, std::string_view message);
     void talkPrivate(Otc::MessageMode mode, std::string_view receiver, std::string_view message);
 
@@ -393,6 +395,8 @@ public:
 
     // Task Board / SoulSeals / Offline Training related
     void bountyTaskAction(uint8_t actionType, uint16_t value = 0);
+    // 15.40: the difficulty and the Elite option of the last bounty packet (the next request repeats them)
+    void setBountyState(const uint8_t serverDifficulty, const bool elite) { m_bountyServerDifficulty = serverDifficulty; m_bountyElite = elite; }
     void weeklyTaskAction(uint8_t actionType, uint16_t value = 0);
     void taskHuntingShopRequest();
     void taskHuntingShopPurchase(uint8_t offerIndex);
@@ -482,6 +486,7 @@ public:
 
     //whell of destiny 
     void openWheel(uint32_t playerId);
+    void sendApplyWheelVessels(const std::vector<uint16_t>& slotPoints, const std::vector<int32_t>& vessels);
     void sendApplyWheelPoints(const std::vector<uint16_t>& slotPoints,uint16_t greenGem,uint16_t redGem,uint16_t acquaGem,uint16_t purpleGem);
     void gemAction(uint8_t actionType, uint16_t param, uint8_t pos);
 
@@ -514,6 +519,8 @@ private:
 
     bool m_tileThingsLuaCallback{ false };
     bool m_online{ false };
+    uint8_t m_bountyServerDifficulty{ 0 };
+    bool m_bountyElite{ false };
     bool m_dead{ false };
     bool m_expertPvpMode{ false };
     bool m_connectionFailWarned{ false };

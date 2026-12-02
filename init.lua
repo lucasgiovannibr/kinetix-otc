@@ -10,7 +10,7 @@ Services = {
     --createAccount = "http://localhost/clientcreateaccount.php", --./client_entergame -- createAccount.lua
     getCoinsUrl = "http://127.0.0.1:8000/shop", --./game_store, game_market and character list
     clientAssets = {
-        enabled = true,
+        enabled = false,
         repository = "dudantas/tibia-client",
         installSounds = true,
         strictManifestSha256 = true,
@@ -76,7 +76,7 @@ if ENABLE_SERVERS then
         --
         ["http://127.0.0.1:8000/api/login"] = {
             port = 7175,
-            protocol = 1525,
+            protocol = 1540,
             httpLogin = true,
             useAuthenticator = false
         },

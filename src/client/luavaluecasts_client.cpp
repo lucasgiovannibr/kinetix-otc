@@ -498,6 +498,8 @@ int push_luavalue(const SubOffer& subOffer) {
     }
     g_lua.pushInteger(subOffer.state);
     g_lua.setField("state");
+    g_lua.pushBoolean(subOffer.acceptsTokens);
+    g_lua.setField("acceptsTokens");
     if (subOffer.state == Otc::GameStoreInfoStatesType_t::STATE_SALE) {
         g_lua.pushInteger(subOffer.validUntil);
         g_lua.setField("validUntil");
@@ -632,6 +634,8 @@ int push_luavalue(const HomeOffer& homeOffer) {
     g_lua.setField("disabledReasonIndex");
     g_lua.pushInteger(homeOffer.unknownByte2);
     g_lua.setField("unknownByte2");
+    g_lua.pushBoolean(homeOffer.acceptsTokens);
+    g_lua.setField("acceptsTokens");
     g_lua.pushInteger(homeOffer.type);
     g_lua.setField("type");
 

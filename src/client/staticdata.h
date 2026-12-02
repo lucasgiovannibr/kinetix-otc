@@ -97,6 +97,8 @@ struct TaskBoardBountyHeaderData
     uint8_t rerollPoints{ 0 };
     uint8_t claimDaily{ 0 };
     uint8_t difficulty{ 1 };
+    uint8_t eliteEnabled{ 0 }; // 15.40
+    uint8_t rerollLimit{ 0 }; // 15.40
 };
 
 struct TaskBoardBountyMonsterData
@@ -106,9 +108,12 @@ struct TaskBoardBountyMonsterData
     uint16_t currentKills{ 0 };
     uint16_t totalKills{ 0 };
     uint32_t rewardXp{ 0 };
-    uint8_t rewardPoints{ 0 };
+    uint16_t rewardPoints{ 0 };
     uint8_t rewardReroll{ 0 };
     uint8_t rarity{ 0 };
+    uint8_t isElite{ 0 }; // 15.40
+    uint16_t elitePoints{ 0 }; // 15.40
+    uint32_t dust{ 0 }; // 15.40
     uint8_t isActive{ 0 };
     uint8_t isCompleted{ 0 };
 };
@@ -402,6 +407,7 @@ struct SubOffer
     uint8_t state;
     uint32_t validUntil;
     uint32_t basePrice;
+    bool acceptsTokens{ false }; // 15.40: can be paid with Cosmetic Tokens (assumed)
     std::string name;         // oldProtocol
     std::string description;  // oldProtocol
     std::vector<std::string> icons; // oldProtocol
@@ -446,6 +452,7 @@ struct HomeOffer
     bool disabled{ false };
     uint16_t disabledReasonIndex{ 0 };
     uint8_t unknownByte2;
+    bool acceptsTokens{ false }; // 15.40
     uint8_t type;
     std::string icon;
     uint16_t mountClientId;
