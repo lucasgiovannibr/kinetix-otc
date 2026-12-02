@@ -103,11 +103,27 @@ local function pricesFile(playerId)
 end
 
 -- changes are written a moment later, so typing a price does not write the file at every key
+-- the frames already drawn in the open containers follow the player's values: redraw them
+local refreshEvent = nil
+local function refreshFrames()
+	removeEvent(refreshEvent)
+	refreshEvent = scheduleEvent(function()
+		refreshEvent = nil
+		if g_game.isOnline() and modules.game_containers and modules.game_containers.reloadContainers then
+			modules.game_containers.reloadContainers()
+		end
+		if g_game.isOnline() and modules.game_stash and modules.game_stash.refreshValueFrames then
+			modules.game_stash.refreshValueFrames()
+		end
+	end, 200)
+end
+
 local function scheduleSave()
 	removeEvent(saveEvent)
 	saveEvent = scheduleEvent(function()
 		saveEvent = nil
 		Cyclopedia.Items.saveJson()
+		refreshFrames()
 	end, 1000)
 end
 Cyclopedia.Items.scheduleSave = scheduleSave
@@ -201,6 +217,17 @@ function Cyclopedia.Items.loadJson()
 	end
 end
 
+-- containers opened during the login are drawn before this data exists
+local loadJsonInner = Cyclopedia.Items.loadJson
+function Cyclopedia.Items.loadJson(...)
+	local before = itemsDataOwner
+	local result = loadJsonInner(...)
+	if itemsDataOwner ~= before then
+		refreshFrames()
+	end
+	return result
+end
+
 function Cyclopedia.Items.saveJson()
 	removeEvent(saveEvent)
 	saveEvent = nil
@@ -266,10 +293,18 @@ function Cyclopedia.Items.getNpcValue(itemOrThingType, useBuyPrice)
 	return npcValue
 end
 
--- "Average Market Price": the mean price the client has for the item (0 when unknown)
+-- the player's choice for the item's loot value (itemsData is private to this file):
+-- returns the own value (or nil) and whether the Market was picked as the source
+function Cyclopedia.Items.getLootValueChoice(itemId)
+	local key = tostring(itemId)
+	local custom = itemsData["customSalePrices"] and itemsData["customSalePrices"][key]
+	local isMarket = itemsData["primaryLootValueSources"] and itemsData["primaryLootValueSources"][key] and true or false
+	return custom, isMarket
+end
+
+-- "Average Market Price": the Market price the server sent for the item (0 when unknown)
 function Cyclopedia.Items.getMarketOfferAverages(itemId)
-    local thingType = itemId and g_things.getThingType(itemId, ThingCategoryItem)
-    return thingType and thingType:getMeanPrice() or 0
+    return itemId and ItemsDatabase.getMarketPrice(itemId) or 0
 end
 
 -- Advanced Item Value Functions
@@ -313,10 +348,7 @@ function Cyclopedia.Items.showItemPrice(obj)
 	-- Get NPC value (use thingType if available, fallback to item)
 	local npcValue = Cyclopedia.Items.getNpcValue(thingType or item, true)
 	
-	-- If no NPC buy price found, fallback to market average price
-	if npcValue == 0 then
-		npcValue = avgMarket
-	end
+	-- no NPC buy price: the loot value is 0 (same rule as the item frames)
 
 	-- Priority 1: Custom value always takes precedence
 	local resulting = 0
@@ -378,10 +410,7 @@ function Cyclopedia.Items.getCurrentItemValue(item)
 	-- Get NPC value
 	local npcValue = Cyclopedia.Items.getNpcValue(item, true)
 	
-	-- If no NPC buy price found, fallback to market average price
-	if npcValue == 0 then
-		npcValue = avgMarket
-	end
+	-- no NPC buy price: the loot value is 0 (same rule as the item frames)
 
 	-- Priority 1: Custom value always takes precedence
 	local resulting = 0
@@ -397,6 +426,36 @@ function Cyclopedia.Items.getCurrentItemValue(item)
 	end
 	
 	return resulting
+end
+
+-- redraw every frame of an item in this tab with its loot value (own value > chosen source > NPC)
+function Cyclopedia.Items.updateItemFrames(itemId)
+	if not UI or not UI.InfoBase then
+		return
+	end
+	local value = ItemsDatabase.getLootValue(itemId)
+	local function apply(widget)
+		if not widget then
+			return
+		end
+		if value > 0 then
+			setValueRarity(widget, value)
+		else
+			widget:setImageSource("")
+		end
+	end
+	apply(UI.InfoBase.ResultGoldBase and UI.InfoBase.ResultGoldBase.Rarity)
+	if lastSelectedItemId == itemId then
+		apply(UI.SelectedItem and UI.SelectedItem.Rarity)
+	end
+	local list = UI.ItemListBase and UI.ItemListBase.List
+	local row = list and list:getChildById(tostring(itemId))
+	if row then
+		row.Value = value
+		if row.Rarity then
+			setValueRarity(row.Rarity, value)
+		end
+	end
 end
 
 -- Function to update ResultGoldBase.Value based on conditions
@@ -438,12 +497,8 @@ function Cyclopedia.Items.updateResultGoldValue(itemId, customValue, avgMarket, 
 				marketValue = tonumber(marketValueText) or 0
 			end
 			
-			-- Enhancement: If market value is 0 or nil, fallback to NPC value
-			if marketValue == 0 then
-				finalValue = npcValue
-			else
-				finalValue = marketValue
-			end
+			-- Market chosen without a Market price: 0 (no fallback to the NPC value)
+			finalValue = marketValue
 		else
 			-- Use NPC Buy Value (getNpcValue function output, buyPrice)
 			finalValue = npcValue
@@ -458,12 +513,8 @@ function Cyclopedia.Items.updateResultGoldValue(itemId, customValue, avgMarket, 
 	-- Update the ResultGoldBase.Value display
 	UI.InfoBase.ResultGoldBase.Value:setText(comma_value(finalValue))
 	
-	-- Update rarity visual indicator based on final value
-	if finalValue > 0 and UI.InfoBase.ResultGoldBase.Rarity then
-		setValueRarity(UI.InfoBase.ResultGoldBase.Rarity, finalValue)
-	elseif UI.InfoBase.ResultGoldBase.Rarity then
-		UI.InfoBase.ResultGoldBase.Rarity:setImageSource("")
-	end
+	-- frames of the list row, the selected item and the result follow the new value
+	Cyclopedia.Items.updateItemFrames(itemId)
 	
 	return finalValue
 end
@@ -559,8 +610,8 @@ function Cyclopedia.Items.onSourceValueChange(checked, npcSource)
 				if marketOfferAverages > 0 then
 					currentPrice = marketOfferAverages
 				else
-					-- Enhancement: If market offer averages is 0, fallback to NPC value
-					currentPrice = npcValue
+					-- Market chosen without a Market price: 0 (no fallback)
+					currentPrice = 0
 				end
 			else
 				-- NPC Buy Value is selected (default)
@@ -909,7 +960,7 @@ function Cyclopedia.internalCreateItem(data)
     item.Sprite:setItemId(data:getId())
     item.Name:setText(marketData.name)
     item:setTooltip(marketData.name)
-    local price = data:getMeanPrice()
+    local price = ItemsDatabase.getLootValue(data:getId())
 
     item.Value = price
     item.Vocation = marketData.restrictVocation
@@ -957,9 +1008,10 @@ function Cyclopedia.internalCreateItem(data)
             Cyclopedia.Items.showItemPrice(data)
         end
 
-        if price > 0 then
-            setValueRarity(UI.SelectedItem.Rarity, price)
-            setValueRarity(UI.InfoBase.ResultGoldBase.Rarity, price)
+        local rarityValue = ItemsDatabase.getLootValue(itemId)
+        if rarityValue > 0 then
+            setValueRarity(UI.SelectedItem.Rarity, rarityValue)
+            setValueRarity(UI.InfoBase.ResultGoldBase.Rarity, rarityValue)
         else
             UI.InfoBase.ResultGoldBase.Rarity:setImageSource("")
             UI.SelectedItem.Rarity:setImageSource("")

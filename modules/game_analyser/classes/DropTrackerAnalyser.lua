@@ -35,7 +35,7 @@ end
 local function getItemColor(itemId)
     local thingType = g_things.getThingType(itemId, ThingCategoryItem)
     if thingType then
-        local price = thingType:getMeanPrice() or 0
+        local price = ItemsDatabase.getLootValue(itemId)
         if price >= 1000000 then
             return "#ffff00"  -- yellow
         elseif price >= 100000 then
@@ -44,7 +44,7 @@ local function getItemColor(itemId)
             return "#0080ff"  -- blue
         elseif price >= 1000 then
             return "#00ff00"  -- green
-        elseif price >= 50 then
+        elseif price >= 1 then
             return "#808080"  -- grey
         else
             return "#ffffff"  -- white
@@ -336,7 +336,7 @@ end
 function DropTrackerAnalyser:tryAddingMonsterDrop(item, monsterName, monsterOutfit, dropItems, dropedItems)
 	local itemId = item:getId()
 	local tracker = DropTrackerAnalyser.trackedItems[itemId]
-	local itemPrice = item:getMeanPrice() and item:getMeanPrice() or 0
+	local itemPrice = ItemsDatabase.getLootValue(itemId)
 	
 	-- Check if item is explicitly tracked
 	if tracker then

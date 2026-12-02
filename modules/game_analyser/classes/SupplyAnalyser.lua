@@ -129,99 +129,13 @@ function SupplyAnalyser:create()
 	end
 end
 
--- Function to get supply price based on user's Cyclopedia preference (similar to loot values)
+-- Supply price: the same loot value as the item frames and the Loot Analyser
+-- (own value > source chosen in Cyclopedia > Items, Market or NPC), 0 when it has none
 local function getCurrentPrice(itemPtr)
-	if not itemPtr then
+	if not itemPtr or not itemPtr.getId then
 		return 0
 	end
-	
-	-- Try to get price from Cyclopedia module if available (respects user preference)
-	if Cyclopedia and Cyclopedia.Items and Cyclopedia.Items.getCurrentItemValue then
-		-- For supplies, we need to modify the logic slightly:
-		-- When user selects "NPC Buy Value", we should use NPC sale price (what we pay for supplies)
-		-- When user selects "Market Average Value", we should use market average price
-		
-		-- Get market average price
-		local avgMarket = 0
-		if itemPtr.getMeanPrice then
-			local success, result = pcall(function() return itemPtr:getMeanPrice() end)
-			if success and result then
-				avgMarket = result
-			end
-		elseif itemPtr.getId then
-			-- Use getMarketOfferAverages for market data
-			local itemId = itemPtr:getId()
-			if itemId and modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia and 
-			   modules.game_cyclopedia.Cyclopedia.Items and modules.game_cyclopedia.Cyclopedia.Items.getMarketOfferAverages then
-				avgMarket = modules.game_cyclopedia.Cyclopedia.Items.getMarketOfferAverages(itemId)
-			end
-		end
-		
-		-- Get NPC sale price (what NPCs charge us for supplies)
-		local npcSalePrice = 0
-		if itemPtr.getNpcSaleData then
-			local success, npcSaleData = pcall(function() return itemPtr:getNpcSaleData() end)
-			if success and npcSaleData and #npcSaleData > 0 then
-				-- Get the highest sale price from NPCs (most expensive option for supplies)
-				for _, npcData in ipairs(npcSaleData) do
-					if npcData.salePrice and npcData.salePrice > npcSalePrice then
-						npcSalePrice = npcData.salePrice
-					end
-				end
-			end
-		end
-		
-		-- If no NPC sale price found, fallback to market price
-		if npcSalePrice == 0 then
-			npcSalePrice = avgMarket
-		end
-		
-		-- Use getCurrentItemValue to check user preference, then adapt for supplies
-		local currentValue = Cyclopedia.Items.getCurrentItemValue(itemPtr)
-		
-		-- If the current value equals market price, user prefers market pricing
-		if currentValue == avgMarket then
-			return avgMarket
-		else
-			-- User prefers NPC values, but for supplies we need sale price instead of buy price
-			return npcSalePrice
-		end
-	else
-		-- Fallback implementation when Cyclopedia module is not available
-		local npcSalePrice = 0
-		
-		-- Try to get NPC sale data (what NPCs sell to players)
-		if itemPtr.getNpcSaleData then
-			local success, npcSaleData = pcall(function() return itemPtr:getNpcSaleData() end)
-			if success and npcSaleData and #npcSaleData > 0 then
-				-- Get the highest sale price from NPCs (most expensive option that NPCs charge us for the item)
-				for _, npcData in ipairs(npcSaleData) do
-					if npcData.salePrice and npcData.salePrice > npcSalePrice then
-						npcSalePrice = npcData.salePrice
-					end
-				end
-			end
-		end
-		
-		-- If no NPC sale price found, try market price as fallback
-		if npcSalePrice == 0 then
-			if itemPtr.getMeanPrice then
-				local success, result = pcall(function() return itemPtr:getMeanPrice() end)
-				if success and result then
-					npcSalePrice = result
-				end
-			elseif itemPtr.getId then
-				-- Use getMarketOfferAverages for market data
-				local itemId = itemPtr:getId()
-				if itemId and modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia and 
-				   modules.game_cyclopedia.Cyclopedia.Items and modules.game_cyclopedia.Cyclopedia.Items.getMarketOfferAverages then
-					npcSalePrice = modules.game_cyclopedia.Cyclopedia.Items.getMarketOfferAverages(itemId)
-				end
-			end
-		end
-		
-		return npcSalePrice
-	end
+	return ItemsDatabase.getLootValue(itemPtr:getId())
 end
 
 function onSupplyExtra(mousePosition)

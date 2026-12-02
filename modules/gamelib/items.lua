@@ -4,12 +4,28 @@ ItemsDatabase = {}
 
 ItemsDatabase.rarityColors = {
     ["yellow"] = TextColors.yellow,
-    ["purple"] = TextColors.purple,
+    ["purple"] = TextColors.purple or '#c07cff', -- TextColors has no purple
     ["blue"] = TextColors.blue,
     ["green"] = TextColors.green,
     ["grey"] = TextColors.grey,
 }
 
+-- Market prices sent by the server (0xCD, item id -> price). They can arrive during the login,
+-- before the game starts, so the event is connected here and cleared only when the game ends.
+ItemsDatabase.marketPrices = {}
+
+local function onItemsPrice(prices)
+    ItemsDatabase.marketPrices = prices or {}
+end
+
+local function onGameEndClearPrices()
+    ItemsDatabase.marketPrices = {}
+end
+
+connect(g_game, { onItemsPrice = onItemsPrice, onGameEnd = onGameEndClearPrices })
+
+-- Colourised Loot Value: the color follows the item's loot value
+-- (no frame when 0, grey 1-999, green 1k, blue 10k, purple 100k, yellow 1kk)
 local function getColorForValue(value)
     if value >= 1000000 then
         return "yellow"
@@ -19,7 +35,7 @@ local function getColorForValue(value)
         return "blue"
     elseif value >= 1000 then
         return "green"
-    elseif value >= 50 then
+    elseif value >= 1 then
         return "grey"
     else
         return "white"
@@ -35,10 +51,63 @@ local function clipfunction(value)
         return "64 0 32 32"
     elseif value >= 1000 then
         return "32 0 32 32"
-    elseif value >= 50 then
+    elseif value >= 1 then
         return "0 0 32 32"
     end
     return ""
+end
+
+-- highest price an NPC pays for the item (what the Cyclopedia calls "NPC Buy Value")
+local function getNpcBuyValue(thingType)
+    local best = 0
+    if thingType and thingType.getNpcSaleData then
+        local ok, list = pcall(function() return thingType:getNpcSaleData() end)
+        if ok and list then
+            for _, npc in ipairs(list) do
+                if npc.buyPrice and npc.buyPrice > best then
+                    best = npc.buyPrice
+                end
+            end
+        end
+    end
+    return best
+end
+
+-- Market price sent by the server for the item (0 when unknown)
+function ItemsDatabase.getMarketPrice(itemId)
+    local price = ItemsDatabase.marketPrices[tonumber(itemId)]
+    return price and price > 0 and price or 0
+end
+
+-- Loot value of an item, with the player's choices from Cyclopedia > Items:
+-- own value > chosen source (Market or NPC) > NPC. With the Market chosen and no Market price the value is 0
+-- (no frame); fallbackToNpc = true (gold sums) uses the NPC value instead.
+function ItemsDatabase.getLootValue(itemId, fallbackToNpc)
+    itemId = tonumber(itemId)
+    if not itemId or itemId <= 0 then
+        return 0
+    end
+
+    local custom, isMarket
+    -- the Cyclopedia module is sandboxed: its globals live in modules.game_cyclopedia
+    local cyclopedia = modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia
+    local cyclopediaItems = cyclopedia and cyclopedia.Items
+    if cyclopediaItems and cyclopediaItems.getLootValueChoice then
+        custom, isMarket = cyclopediaItems.getLootValueChoice(itemId)
+    end
+    if custom then
+        return tonumber(custom) or 0
+    end
+
+    if isMarket then
+        local market = ItemsDatabase.getMarketPrice(itemId)
+        if market > 0 or not fallbackToNpc then
+            -- Market chosen without a Market price: no value (no frame)
+            return market
+        end
+    end
+
+    return getNpcBuyValue(g_things.getThingType(itemId, ThingCategoryItem))
 end
 
 function ItemsDatabase.getClipAndImagePath(item)
@@ -53,16 +122,22 @@ function ItemsDatabase.getClipAndImagePath(item)
     local imagePath = '/images/ui/item'
     local clip = nil
 
+    -- item: id, Item/ThingType, or a table with only getMeanPrice (a ready value, see Cyclopedia > Items)
+    local price
     if type(item) == "number" then
-        item = g_things.getThingType(item, ThingCategoryItem)
-    end
-
-    if not item then
+        if not g_things.getThingType(item, ThingCategoryItem) then
+            return nil, nil, nil
+        end
+        price = ItemsDatabase.getLootValue(item)
+    elseif item.getId then
+        price = ItemsDatabase.getLootValue(item:getId())
+    elseif item.getMeanPrice then
+        price = item:getMeanPrice() or 0
+    else
         return nil, nil, nil
     end
 
-    if item then
-        local price = type(item) == "number" and item or (item and item:getMeanPrice()) or 0
+    do
         local itemRarity = getColorForValue(price)
         if itemRarity then
             clip = clipfunction(price)
@@ -141,7 +216,7 @@ function ItemsDatabase.setColorLootMessage(text)
             return itemName
         end
 
-        local itemInfo = thingType:getMeanPrice()
+        local itemInfo = ItemsDatabase.getLootValue(itemId)
         if itemInfo then
             local color = ItemsDatabase.getColorForRarity(getColorForValue(itemInfo))
             return "{" .. itemName .. ", " .. color .. "}"

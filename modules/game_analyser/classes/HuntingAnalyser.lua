@@ -599,12 +599,7 @@ function HuntingAnalyser:addLootedItems(item, name)
 			end
 						
 			-- Market Mean Price
-			if item.getMeanPrice then
-				local success, result = pcall(function() return item:getMeanPrice() end)
-				if success and result then
-					meanPrice = result
-				end
-			end
+			meanPrice = ItemsDatabase.getMarketPrice(item:getId())
 			
 			-- Average Market Value using getMarketOfferAverages
 			local itemId = item:getId()
@@ -660,12 +655,7 @@ local function getCurrentPrice(itemPtr)
 		
 		-- Get market average price
 		local avgMarket = 0
-		if itemPtr.getMeanPrice then
-			local success, result = pcall(function() return itemPtr:getMeanPrice() end)
-			if success and result then
-				avgMarket = result
-			end
-		elseif itemPtr.getId then
+		if itemPtr.getId then
 			-- Use getMarketOfferAverages for market data
 			local itemId = itemPtr:getId()
 			if itemId and modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia and 
@@ -722,12 +712,7 @@ local function getCurrentPrice(itemPtr)
 		
 		-- If no NPC sale price found, try market price as fallback
 		if npcSalePrice == 0 then
-			if itemPtr.getMeanPrice then
-				local success, result = pcall(function() return itemPtr:getMeanPrice() end)
-				if success and result then
-					npcSalePrice = result
-				end
-			elseif itemPtr.getId then
+			if itemPtr.getId then
 				-- Use getMarketOfferAverages for market data
 				local itemId = itemPtr:getId()
 				if itemId and modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia and 

@@ -374,81 +374,8 @@ function LootAnalyser:addLootedItems(item, name)
 	elseif itemId == 3043 then  -- Crystal coin (worth 10,000 gold)
 		price = 10000
 	else
-		-- For non-coin items, use the same exact logic as Cyclopedia.Items.updateResultGoldValue
-		local itemId = item:getId()
-		local itemIdStr = tostring(itemId)
-		
-		-- Priority 1: Check if there's a custom price set in Cyclopedia
-		if modules.game_cyclopedia and modules.game_cyclopedia.itemsData and 
-		   modules.game_cyclopedia.itemsData["customSalePrices"] and 
-		   modules.game_cyclopedia.itemsData["customSalePrices"][itemIdStr] then
-			-- Use custom value from Cyclopedia
-			price = modules.game_cyclopedia.itemsData["customSalePrices"][itemIdStr]
-		else
-			-- Priority 2 & 3: Use selected loot value source (same logic as updateResultGoldValue)
-			local isMarketPrice = false
-			if modules.game_cyclopedia and modules.game_cyclopedia.itemsData and 
-			   modules.game_cyclopedia.itemsData["primaryLootValueSources"] and 
-			   modules.game_cyclopedia.itemsData["primaryLootValueSources"][itemIdStr] then
-				isMarketPrice = true
-			end
-			
-			-- Get the necessary values
-			local avgMarket = 0
-			local npcValue = 0
-			local marketOfferAverages = 0
-			
-			-- Get market offer averages (same as MarketGoldPriceBase.Value in Cyclopedia)
-			if modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia and 
-			   modules.game_cyclopedia.Cyclopedia.Items and 
-			   modules.game_cyclopedia.Cyclopedia.Items.getMarketOfferAverages then
-				marketOfferAverages = modules.game_cyclopedia.Cyclopedia.Items.getMarketOfferAverages(itemId)
-			end
-			
-			-- Get market average price as fallback (use marketOfferAverages if getMeanPrice fails)
-			if item.getMeanPrice then
-				local success, result = pcall(function() return item:getMeanPrice() end)
-				if success and result then
-					avgMarket = result
-				else
-					avgMarket = marketOfferAverages  -- Use the same data as already obtained
-				end
-			else
-				avgMarket = marketOfferAverages  -- Use getMarketOfferAverages data
-			end
-			
-			-- Get NPC value using the same function as Cyclopedia
-			if modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia and 
-			   modules.game_cyclopedia.Cyclopedia.Items and 
-			   modules.game_cyclopedia.Cyclopedia.Items.getNpcValue then
-				npcValue = modules.game_cyclopedia.Cyclopedia.Items.getNpcValue(item, true) -- true for buyPrice
-			elseif item.getDefaultValue then
-				local success, defaultValue = pcall(function() return item:getDefaultValue() end)
-				if success and defaultValue then
-					npcValue = defaultValue
-				end
-			end
-			
-			-- Apply the same enhanced logic as updateResultGoldValue
-			if isMarketPrice then
-				-- Market Average Value is selected
-				-- Use marketOfferAverages (same as MarketGoldPriceBase.Value), fallback to NPC if 0
-				if marketOfferAverages > 0 then
-					price = marketOfferAverages
-				else
-					-- Enhancement: If market offer averages is 0, fallback to NPC value
-					price = npcValue
-				end
-			else
-				-- NPC Buy Value is selected (default)
-				price = npcValue
-			end
-			
-			-- Final fallback: if all values are 0 or nil, set to 0
-			if not price or price == 0 then
-				price = 0
-			end
-		end
+		-- same value as the item frames: own value > chosen source (Market/NPC) > NPC
+		price = ItemsDatabase.getLootValue(itemId)
 	end
 	
 	itemInfo.basePrice = price

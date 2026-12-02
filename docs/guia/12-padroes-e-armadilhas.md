@@ -45,6 +45,7 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
 | Tooltip global | `corelib/ui/tooltip.lua` | não criar tooltip próprio |
 | `TitledBox`, `RaisedBox`, `SunkenBox`, `DarkField`, `DitherCover` | `data/styles/15-boxes.otui` | cards e caixas (ver [13-design-visual](13-design-visual.md)) |
 | `ItemsDatabase.setRarityItem` / `setTier` | `gamelib/items.lua` | moldura de raridade e tier de qualquer slot |
+| `ItemsDatabase.getLootValue(id)` | `gamelib/items.lua` | valor de loot que decide a cor (ver "Colourised Loot Value" em `13-design-visual.md`) |
 
 ## Armadilhas
 
