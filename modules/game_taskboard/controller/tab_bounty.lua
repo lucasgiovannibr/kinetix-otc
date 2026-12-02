@@ -247,6 +247,23 @@ end
 --  Server data handler
 
 function TaskBoardController:onBountyServerData(header, monsters, talisman)
+    if self:usesOfficialElite() then
+        -- 15.40: the Elite option, its tasks and the Reroll Token limit come with the bounty packet
+        local data = self:officialEliteData()
+        data.enabled = tonumber(header.eliteEnabled) == 1
+        data.rerollLimit = tonumber(header.rerollLimit) or data.rerollLimit
+        local player = g_game.getLocalPlayer()
+        data.points = player and player:getResourceBalance(ResourceTypes.ELITE_BOUNTY_POINTS) or data.points
+        data.tasks = {}
+        for _, m in ipairs(monsters) do
+            data.tasks[(tonumber(m.taskIndex) or 0) + 1] = {
+                elite = tonumber(m.isElite) == 1,
+                points = tonumber(m.elitePoints) or 0,
+                dust = tonumber(m.dust) or 0
+            }
+        end
+    end
+
     local rerollPoints = tonumber(header.rerollPoints) or 0
 
     self.rerollPoints = rerollPoints

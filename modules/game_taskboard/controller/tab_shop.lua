@@ -2,10 +2,29 @@
 
 --  Server data handler
 
+local ELITE_OFFER_NAMES = { [5] = 'promotion', [6] = 'talisman', [7] = 'rerollLimit' }
+
 function TaskBoardController:onShopData(items)
     local parsed = {}
+    local official = self:usesOfficialElite()
+    if official then
+        self.eliteOfferIds = {}
+    end
     for _, raw in ipairs(items or {}) do
-        table.insert(parsed, self:parseShopItem(raw))
+        local eliteName = official and ELITE_OFFER_NAMES[tonumber(raw.offerType)] or nil
+        if eliteName then
+            -- 15.40: the offers paid with Elite Bounty Points come in the shop packet; they are drawn by eliteShopItems
+            local data = self:officialEliteData()
+            local offer = data.offers[eliteName]
+            offer.price = tonumber(raw.price) or 0
+            offer.soldOut = tonumber(raw.bought) == 1
+            if eliteName == 'promotion' then
+                offer.bought = tonumber(raw.currentPurchases) or 0
+            end
+            self.eliteOfferIds[eliteName] = tonumber(raw.id)
+        else
+            table.insert(parsed, self:parseShopItem(raw))
+        end
     end
     self.shopItems = parsed
     self:renderShop()

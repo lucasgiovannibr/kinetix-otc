@@ -74,7 +74,48 @@ end
 
 -- ---------------------------------------------------------------- packets
 
+-- 15.40 (official format): no redeem mode byte, always "click to redeem all"; wire types 1 item (u16 id, string, u8),
+-- 2 Prey Wildcards (u8), 3 XP Boost (u16 minutes, u16 percent) and 4 Cosmetic Tokens (u8)
+local OFFICIAL_BUNDLE = {
+    [1] = BUNDLE.ITEM,
+    [2] = BUNDLE.PREY_WILDCARDS,
+    [3] = BUNDLE.XP_BOOST,
+    [4] = BUNDLE.COSMETIC_TOKENS
+}
+
+local function isOfficialFormat()
+    return g_game.getClientVersion() >= 1540
+end
+
+local function readOfficialRewardDay(msg)
+    local day = {}
+    for _ = 1, msg:getU8() do
+        local wireType = msg:getU8()
+        local bundle = { type = OFFICIAL_BUNDLE[wireType] }
+        if bundle.type == BUNDLE.ITEM then
+            bundle.itemId = msg:getU16()
+            bundle.name = msg:getString()
+            bundle.count = msg:getU8()
+        elseif bundle.type == BUNDLE.XP_BOOST then
+            bundle.minutes = msg:getU16()
+            bundle.percent = msg:getU16()
+        elseif bundle.type then
+            bundle.count = msg:getU8()
+        else
+            -- a type that is not known has an unknown size: the rest of the packet cannot be read
+            g_logger.warning(string.format('[game_rewardwall] unknown reward type %d in 0xE4', wireType))
+            return day, false
+        end
+        table.insert(day, bundle)
+    end
+    return day, true
+end
+
 local function readRewardDay(msg)
+    if isOfficialFormat() then
+        return readOfficialRewardDay(msg)
+    end
+
     local day = {}
     local redeemMode = msg:getU8()
     if redeemMode == 1 then
@@ -85,7 +126,7 @@ local function readRewardDay(msg)
             msg:getString()
             msg:getU32()
         end
-        return day
+        return day, true
     end
 
     for _ = 1, msg:getU8() do
@@ -112,7 +153,7 @@ local function readRewardDay(msg)
         end
         table.insert(day, bundle)
     end
-    return day
+    return day, true
 end
 
 -- defined with the drawing functions below
@@ -121,17 +162,28 @@ local redrawOpenWall
 local function onDailyRewardPacket(_, msg)
     days = {}
     for index = 1, msg:getU8() do
-        local free = readRewardDay(msg)
-        local premium = readRewardDay(msg)
+        local free, freeOk = readRewardDay(msg)
+        local premium, premiumOk = readRewardDay(msg)
         days[index] = { free = free, premium = premium }
+        if not (freeOk and premiumOk) then
+            redrawOpenWall()
+            return true
+        end
     end
 
-    -- resting area bonuses and the number of "dragons" of the old layout, not shown anymore
-    for _ = 1, msg:getU8() do
-        msg:getString()
+    -- resting area bonuses and the number of "dragons", not shown
+    if isOfficialFormat() then
+        for _ = 1, msg:getU8() do
+            msg:getU32()
+        end
+        msg:getU16()
+    else
+        for _ = 1, msg:getU8() do
+            msg:getString()
+            msg:getU8()
+        end
         msg:getU8()
     end
-    msg:getU8()
 
     -- new rewards with the wall on screen (they come once at login, or when the server changes them)
     redrawOpenWall()

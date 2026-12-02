@@ -149,7 +149,43 @@ function TaskBoardController:onEliteData(buffer)
     self:updateShopOffers()
 end
 
+-- 15.40: the Elite data comes in the official Task Board packets (and the Elite Bounty Points as a resource),
+-- so there is no extended opcode: the data of the bounty header, of its tasks and of the shop is gathered here
+function TaskBoardController:usesOfficialElite()
+    return g_game.getClientVersion() >= 1540
+end
+
+function TaskBoardController:officialEliteData()
+    local data = self.eliteData
+    if not data then
+        local player = g_game.getLocalPlayer()
+        data = {
+            points = player and player:getResourceBalance(ResourceTypes.ELITE_BOUNTY_POINTS) or 0,
+            enabled = false,
+            rerollLimit = REROLL_TOKEN_CAP,
+            offers = {
+                promotion = { bought = 0, limit = 50, price = 0, soldOut = false },
+                talisman = { price = 0, soldOut = false },
+                rerollLimit = { price = 0, soldOut = false }
+            },
+            tasks = {}
+        }
+        self.eliteData = data
+    end
+    return data
+end
+
 function TaskBoardController:sendEliteRequest(request)
+    if self:usesOfficialElite() then
+        -- the Elite option goes with the difficulty and the offers are bought like the others, by their index
+        local command, argument = request:match('^(%a+)|(%w+)$')
+        if command == 'toggle' then
+            g_game.bountyTaskAction(BOUNTY_ACTION_SET_ELITE, argument == '1' and 1 or 0)
+        elseif command == 'buy' and self.eliteOfferIds and self.eliteOfferIds[argument] then
+            g_game.taskHuntingShopPurchase(self.eliteOfferIds[argument])
+        end
+        return
+    end
     local protocol = g_game.getProtocolGame()
     if protocol then
         protocol:sendExtendedOpcode(ELITE_OPCODE, request)
@@ -478,6 +514,12 @@ function TaskBoardController:onResourceBalance(balance, oldBalance, resourceType
         self:refreshSoulsealAffordability()
     elseif resourceType == ResourceTypes.TASK_HUNTING then
         self:onPurchaseBalance()
+    elseif resourceType == ResourceTypes.ELITE_BOUNTY_POINTS and self:usesOfficialElite() then
+        self:officialEliteData().points = tonumber(balance) or 0
+        if self.ui then
+            self:renderBalances()
+            self:updateShopOffers()
+        end
     end
     if not self:isShown() or resourceType == nil then
         return

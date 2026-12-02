@@ -1214,7 +1214,25 @@ function renderProductList()
     end
 end
 
+-- 15.40: each sub-offer says whether it accepts Cosmetic Tokens (no extended opcode)
+local function readTokenFlags(storeProducts)
+    if g_game.getClientVersion() < 1540 then
+        return
+    end
+    tokenOffers = {}
+    for _, product in ipairs(storeProducts.offers or {}) do
+        for _, sub in ipairs(product.subOffers or {}) do
+            if sub.acceptsTokens then
+                tokenOffers[sub.id] = true
+            end
+        end
+    end
+    showTokenBox(true)
+    updateTokenBalance()
+end
+
 function onParseStoreCreateProducts(storeProducts)
+    readTokenFlags(storeProducts)
     if not storeProducts then
         return
     end
