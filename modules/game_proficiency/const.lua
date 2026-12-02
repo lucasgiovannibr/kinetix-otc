@@ -208,6 +208,14 @@ SpellAugmentIcons = {
     [293] = {name = "Devastating Knockout", imageOffset = "64 192"},
     [294] = {name = "Sweeping Takedown", imageOffset = "128 192"},
     [56]  = {name = "Wrath of Nature", imageOffset = "256 192"},
+    -- ids of the official 15.40 proficiency data (not the ids of our spell scripts); the pairs 302/303 and the Forked
+    -- spell of 318 are inferred from the weapons that use them (Moonsilver bow, rod), the order inside a pair is a guess
+    [301] = {name = "Thousand Fist Blows", imageOffset = "576 192"},
+    [302] = {name = "Ethereal Barrage", imageOffset = "320 192"},
+    [303] = {name = "Divine Barrage", imageOffset = "384 192"},
+    [310] = {name = "Death Echo", imageOffset = "512 192"},
+    [316] = {name = "Shield Slam", imageOffset = "448 192"},
+    [318] = {name = "Forked Thorns", imageOffset = "640 192"},
 }
 
 -- Augment Perk Icons

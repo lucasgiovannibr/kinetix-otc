@@ -1,0 +1,183 @@
+// Anniversary Calendar, rebuilt from the screenshots of the official 15.40 client (window 945x600).
+
+// One day of the calendar: date in the title, reward, state and the Claim button
+AnniversaryCard < TitledBox
+  size: 286 178
+
+  UIWidget
+    id: icon
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 24
+    margin-left: 8
+    size: 32 32
+    phantom: true
+
+  Item
+    id: item
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 24
+    margin-left: 8
+    size: 32 32
+    virtual: true
+    phantom: true
+    visible: false
+
+  Label
+    id: text
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 25
+    margin-left: 52
+    width: 226
+    text-wrap: true
+    text-auto-resize: true
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  Label
+    id: stateText
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-bottom: 9
+    margin-left: 12
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  DarkField
+    id: timer
+    anchors.bottom: parent.bottom
+    anchors.left: stateText.right
+    margin-bottom: 7
+    margin-left: 6
+    size: 76 20
+
+  Button
+    id: claim
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-bottom: 7
+    margin-right: 8
+    size: 66 20
+    !text: tr('Claim')
+
+NewMainWindow
+  id: anniversaryWindow
+  !text: tr('Anniversary Calendar')
+  size: 945 600
+  @onEscape: modules.game_anniversary.anniversaryController:close()
+
+  Panel
+    id: content
+    anchors.fill: parent
+
+    Label
+      id: intro
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 8
+      margin-left: 12
+      width: 900
+      text-wrap: true
+      text-auto-resize: true
+      font: Verdana Bold-11px
+      color: #c0c0c0
+
+    Label
+      id: progressLabel
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 64
+      margin-left: 12
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      !text: tr('Progress:')
+
+    SunkenBox
+      id: bar
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 58
+      margin-left: 86
+      size: 545 22
+      background-color: #262626
+
+      UIWidget
+        id: fill
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        margin: 1
+        width: 0
+        background-color: #1c8a1c
+        phantom: true
+
+    DarkField
+      id: counter
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 54
+      margin-left: 640
+      size: 30 30
+      text: 0
+
+    DarkField
+      id: xp
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 60
+      margin-left: 752
+      size: 130 20
+      text-align: right
+      text-offset: -4 0
+      text: +0%
+
+    Label
+      id: xpLabel
+      anchors.verticalCenter: xp.verticalCenter
+      anchors.left: xp.right
+      margin-left: 6
+      font: Verdana Bold-11px
+      color: #d040d0
+      text: XP
+
+    SunkenBox
+      id: area
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 100
+      margin-left: 12
+      size: 904 424
+      background-color: #3a3a3a
+
+      UIScrollArea
+        id: list
+        anchors.fill: parent
+        margin: 2
+        margin-right: 18
+        vertical-scrollbar: listScroll
+        layout:
+          type: grid
+          cell-size: 290 182
+          cell-spacing: 2
+          flow: true
+
+      VerticalQtScrollBar
+        id: listScroll
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin: 1
+        step: 40
+        pixels-scroll: true
+
+    Button
+      id: close
+      anchors.bottom: parent.bottom
+      anchors.right: parent.right
+      margin-bottom: 8
+      margin-right: 12
+      size: 66 20
+      !text: tr('Close')
+      @onClick: modules.game_anniversary.anniversaryController:close()

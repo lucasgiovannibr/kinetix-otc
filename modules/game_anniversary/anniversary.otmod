@@ -1,0 +1,9 @@
+Module
+  name: game_anniversary
+  description: Anniversary Calendar (Winter Update 2026)
+  author: otclient
+  sandboxed: true
+  scripts: [ anniversary.lua ]
+  minClientVersion: 1540
+  @onLoad: anniversaryController:init()
+  @onUnload: anniversaryController:terminate()
