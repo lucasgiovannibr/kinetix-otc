@@ -139,8 +139,75 @@ com o motor simulado).
   `cosmeticTokens = true` no catálogo: Mounts, Outfits, Decorations, Furniture, Beds e Hireling Dresses (a escolha
   de incluir as quatro últimas é nossa). 1 token = 1 coin; com várias quantidades, só a menor aceita tokens (como
   no print do oficial). Teste: `tests/lua/test_gamestore_cosmetic_tokens.lua`.
-- Cliente testado só offline (dados simulados); falta comprar no servidor real.
+- Cliente testado offline (dados simulados) e, em 2026-12-03, **em jogo com o Canary real**: o usuário seguiu o roteiro `docs/guia/21-roteiro-teste-cosmetic-tokens.md` e relatou que funcionou (sem detalhe por caso; valor de `store_history.coin_type` da compra e logs não foram enviados).
+- **Fonte oficial (notícia da Winter Update 2026, texto colado pelo usuário em 2026-12-03; tibia.com, TibiaWiki e
+  Fandom bloqueiam leitura automática):** Cosmetic Tokens são moeda especial para itens cosméticos da Store
+  ("such as outfits, mounts or house decorations", lista não exaustiva); 1 token vale 1 Tibia Coin; são
+  **ligados ao personagem**. Daily Reward: dia 1 = 2 (Free) / 4 (Premium) e dia 5 = 3 / 6; o servidor já usa
+  esses valores (`daily_reward.lua`). A notícia não diz nada sobre o pacote de compra, o History nem quais
+  categorias exatas aceitam tokens: continuam suposição.
+- **Categorias (confirmado em 2026-12-03):** o resumo do Community Manager Mirade (post 39616073, 29/10/2026,
+  fórum oficial, thread 5002657, só a página 1 do PDF em `D:\OT SERVER\TibiaWiki`) lista mounts, outfits, house
+  decorations, furniture, beds e hireling dresses, exatamente as seis do nosso catálogo; 1 token = 1 Tibia Coin;
+  character-bound. O resumo do tópico cita respostas oficiais de 29/10 sobre "buying with Cosmetic Tokens" e
+  "categories"; o usuário colou as respostas oficiais das páginas 2 a 7 (Mirade, 2026-12-03): **o pagamento é
+  inteiro em tokens ou inteiro em Tibia Coins, sem misturar** (ex.: outfit de 750 coins com 200 tokens não
+  pode pagar 200 tokens + 550 coins); sem tokens retroativos; a streak não zera com o update. Continua sem
+  fonte: só a menor quantidade aceitar tokens, e como o History mostra a compra. O manual da Store não diz quais
+  categorias aceitam tokens.
+- **Protocolo 15.40 (2026-12-03):** o byte novo do `0xFC` de compra é o campo `buyWithCosmeticTokens` (nome
+  achado em `client.exe` oficial; ordem u32 id, bool, u8 tipo confere com `protocolgamesend.cpp` e `parsers.lua`).
+  Home: cliente e servidor usam o mesmo formato próprio (oferta única com o byte de tokens depois do estado, e
+  os dois `u32` da promoção), então o OTClient 15.40 fica consistente; só o cliente oficial divergiria. O bool
+  no fim de cada sub-oferta é, com alta probabilidade, "esta quantidade aceita tokens": o `TQmlStoreOffer` oficial
+  (metadados do `client.exe`) tem as propriedades `quantities`, `cosmeticTokenQuantities`, `canBeBought` e
+  `oneOrMoreQuantitiesDisabled`, ou seja, a decisão é por quantidade; o próprio byte não tem nome, e o
+  consumidor do campo não foi seguido no Ghidra. A janela de confirmação oficial tem a propriedade
+  `buyWithCosmeticTokens`, então a escolha de pagar com tokens também acontece na confirmação. O enum oficial de moeda da Store inclui
+  `STORE_CURRENCY_COSMETIC_TOKENS`, o que sugere que o History oficial também carrega tokens. **Valores
+  lidos da tabela `{ponteiro, tamanho, valor}` do `client.exe` (offset de arquivo 31992272, 24 bytes por
+  entrada): TIBIA_COINS 0, TRUSTED_TIBIA_COINS 1, TOURNAMENT_COINS 2, COSMETIC_TOKENS 3.** Por isso o
+  `coin_type` do token no History passou de 2 para 3 (cliente `COSMETIC_TOKEN_COIN_TYPE` e servidor
+  `GameStore.CosmeticTokens.HistoryCoinType`, original em `D:\OT SERVER\backup\cosmetic-history-cointype-2026-12-03\`).
+  Linhas antigas gravadas com 2 ficam com ícone de moeda comum; para corrigir (não rodei, banco não tocado):
+  `UPDATE store_history SET coin_type = 3 WHERE coin_type = 2;`. Vale ao reiniciar o servidor.
+- **Regra da menor quantidade (confirmada pelo usuário em 2026-12-03):** só a menor quantidade de cada produto aceita
+  tokens; é o que o servidor faz (`gamestore.lua`).
+- **Telas e estados (2026-12-03, teste offline com jogador e pacotes simulados, 1540):** o saldo de tokens fica
+  sempre visível a 6 px à esquerda do History (a partir da 15.40, `initTokenBox`; antes só depois da lista de
+  ofertas); preço em coins, "or" e preço em tokens, cada um com o seu botão Buy; o botão de tokens desativa e o
+  preço fica vermelho quando o saldo não cobre; produto configurável (nome, sexo) não ganha botão de token;
+  clique no botão de token chama `buyStoreOffer(id, 100)`; a linha do History com `coin_type` 3 usa o ícone do
+  token. Falta testar em jogo (compra real, pacote `0xFC` com o byte, resposta do servidor).
+- **History (2026-12-03):** o manual oficial descreve o History só como transações de Tibia Coins (verde soma,
+  vermelho subtrai), também no site; não descreve linha de token. Mantemos a linha com o ícone do token
+  (`coin_type` 2) como suposição nossa, sem o nome do personagem (o History é da conta, o saldo é do personagem).
 - A compra entra no History da conta com o ícone do token. Não há confirmação de como o oficial registra.
+
+## Casks e revalidação da compra (2026-12-03)
+
+- Servidor (Lua, vale ao reiniciar; originais em `D:/OT SERVER/backup/store-casks-2026-12-03/`):
+  - Casks: a categoria `Casks` (`catalog/consumables_casks.lua`) tem `transferableOnly = true`; `gamestore.lua` marca cada
+    oferta e `canPayForOffer`/`makeCoinTransaction` (`player.lua`) cobram só as coins transferíveis, nunca as normais. Alerta:
+    "You don't have enough transferable coins.". O cliente já seguia essa regra (nome termina em "Cask").
+  - Revalidação: `parseBuyStoreOffer` (`parsers.lua`) chama `canBuyOffer` também na compra com coins (antes só com tokens), então um
+    pacote forjado não compra produto indisponível, já possuído ou desativado; o aviso é o motivo do `canBuyOffer`.
+- Testes: `tests/lua/test_gamestore_purchase_rules.lua` (novo; casks com coins normais recusados e sem cobrança, com
+  transferíveis comprados, oferta não-cask ainda usa coins normais, montaria já possuída recusada, oferta desativada
+  recusada). Os demais testes da Store do servidor também passam (bootstrap, entregas, tokens, banners, task board).
+  `test_gamestore_cosmetic_tokens.lua` foi corrigido (jogador simulado sem `getClient` desde a 15.40 e `coin_type` 3).
+  Rodados no LuaJIT do OTClient com módulo temporário. **Falta ver em jogo** (comprar um cask só com coins normais e
+  com transferíveis; tentar comprar algo já possuído).
+
+## Destino dos banners da Home (2026-12-03)
+
+- Servidor (Lua, vale ao reiniciar; originais em `D:/OT SERVER/backup/store-banners-2026-12-03/`): `HomeBanners.offers`
+  em `data/modules/scripts/gamestore/gamestore.lua` (nome do produto na mesma posição de `images`: "Full Armoured
+  Archer Outfit" e "Podium of Tenacity") e `sendHomePage` em `data/libs/gamestore/senders.lua` manda o id da oferta no
+  banner tipo 4 (0 se o nome não existir). O cliente não mudou: `openBanner` pede a oferta e a Store abre a categoria
+  com ela focada.
+- Teste: `tests/lua/test_gamestore_home_banners.lua` (catálogo real: cada banner resolve para uma oferta e uma
+  categoria). Rodado no LuaJIT do OTClient com módulo temporário. **Falta ver em jogo** (clicar nos dois banners).
 
 ## Perguntas em aberto
 
@@ -306,3 +373,22 @@ Na 15.25 viraram stances (nível 20, sem duração): Blood Rage (+30% sword/axe/
 ### Craft do Stellar Moonsilver (2026-12-02)
 
 NPC `Wayland Smythers` (`data-otservbr-global/npc/wayland_smythers.lua`, spawn no templo de Thais em `otservbr-npc.xml`): "craft" + nome da arma (epee, claymore, axe, chopper, crusher, mace, channeler, sceptre, katar, bow, crossbow) + "yes"; troca 1 `auric moon sigil` (id 54480) e 3 armas do mesmo tipo (Soul, Sanguine e Moonsilver) pela Stellar. O tier das armas não é conferido. O sigil cai do Phosphorus (Final) no jogo; aqui só por `/i auric moon sigil`. A Make Believe Quest não existe (mapa novo). Testar: reiniciar o Canary, `/i` dos itens e falar com o NPC.
+
+## Promoção na Store (preço antigo e prazo)
+
+Desde 2026-12-03 o painel do produto (`chooseOffert` em `modules/game_store/game_store.lua`) mostra, sob o preço em coins de uma oferta com `state == STATE_SALE`, as linhas "Before: <basePrice>" (só se for maior que o preço) e "Ends in <tempo>" (`validUntil` em segundos desde 1970, que o servidor envia como `os.stime() + dias * 86400`; formato `Nd`, `Nh` ou `Nm`; some se já passou). Widget `StoreSaleLabel` em `game_store.otui`. O botão de token não recebe essas linhas. Fonte oficial: o client.exe tem os ids `store_offer_state_sale`, `store_offer_sale_short/description`, `store_offer_sale_timed_day/hour/minutes` e a cor `storeColorSale`; os textos em inglês e a cor vermelha `#d33c3c` são `ASSUMED(15.40)`. Testado só offline (pacotes simulados); a lista de produtos continua só com o selo.
+
+## Indicador no botão Store (pacote 0x19)
+
+O servidor envia `0x19` (u8 sale, u8 new) no login a clientes 1540 ou mais (script `data/scripts/creaturescripts/player/store_button_indicators.lua`, só Lua, vale ao reiniciar). Sale = alguma oferta em `STATE_SALE` ainda válida (mesma regra do dia do mês das páginas); new = alguma oferta em `STATE_NEW`. Como o catálogo marca ofertas novas sem prazo, o selo "new" fica aceso enquanto houver alguma. No cliente, `parseStoreButtonIndicators` (C++, precisa do `otclient.exe` recompilado) chama `g_game.onStoreButtonIndicators`, e `modules/game_mainpanel/mainpanel.lua` mostra/esconde `flagNew` e `flagSale` sobre o botão; ao sair do jogo somem. Imagens e posição dos selos no botão: `ASSUMED(15.40)`.
+
+## Grupos, popularidade e novidade na Store
+
+- **Layout 15.40 conferido** em `pacotes 1540/servidor_para_cliente/store/0xFC_STOREOFFERS.txt`: o cabeçalho tem u8 + lista de strings (o menu "Show All") e cada produto termina em u8 tryOn, **string16**, u16, u32, bool, u16. O campo que o OTClient lia como `collection` (u16) é na verdade uma string; vazia tem os mesmos 2 bytes do u16 0. Que essa string seja o nome do grupo do produto é `ASSUMED(15.40)` (combina com o menu do cabeçalho).
+- Cliente: para 1540 o C++ lê `offer.collectionName` (string; 1311 a 1539 continuam com o u16 `collection`). `game_store.lua` filtra pelo grupo escolhido em "Show All" e ordena "Most Popular First" por `popularityScore` (empate: ordem do catálogo); "Newest First" já usava `stateNewUntil`. Precisa do `otclient.exe` recompilado.
+- Servidor (só Lua, vale ao reiniciar): `store.lua` tem `getPopularityScore(name)` (lê `store_history` com `coin_amount < 0`, soma as linhas "Nome (detalhe)", teto u16, cache de 10 min) e `getNewUntil(offer)`; `senders.lua` (`sendShowStoreOffers`) envia os grupos no cabeçalho e, por produto, grupo/popularidade/novidade. Para criar um grupo, ponha `group = "Nome"` nas ofertas do catálogo; nada foi inventado.
+- Testes: `tests/lua/test_gamestore_popularity_groups.lua` (decodifica a página inteira no layout oficial). Backup dos originais em `D:\OT SERVERackup\store-popularity-groups-2026-12-03\`.
+
+## Compras de coins no Market no History
+
+`Game::playerAcceptMarketOffer` (`src/game/game.cpp`, função `recordMarketCoinTransaction`) agora grava no `store_history` a linha de **compra** de coins (coin_type 1, valor positivo, descrição "Purchased via the Market", `ASSUMED(15.40)`: o texto oficial não foi encontrado) e os dados em `store_history_market`, para o comprador, nas duas direções da oferta (aceitar oferta de compra ou de venda). A venda segue como antes ("Transferred via the Market", valor negativo). `senders.lua` marca as duas descrições com o botão Details; o pedido de detalhes (opcode 225) usa a mesma tabela. Compilado com `D:\canary-build-compilar.cmd` (sem instalar). Original em `D:\OT SERVERackup\market-history-purchases-2026-12-03\game.cpp`. Sem o `canary.exe` novo, compras não aparecem no History.

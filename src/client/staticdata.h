@@ -407,7 +407,7 @@ struct SubOffer
     uint8_t state;
     uint32_t validUntil;
     uint32_t basePrice;
-    bool acceptsTokens{ false }; // 15.40: can be paid with Cosmetic Tokens (assumed)
+    bool acceptsTokens{ false }; // 15.40: this quantity can be paid with Cosmetic Tokens (the official TQmlStoreOffer has the property cosmeticTokenQuantities, per quantity; the byte itself is not named in client.exe)
     std::string name;         // oldProtocol
     std::string description;  // oldProtocol
     std::vector<std::string> icons; // oldProtocol
@@ -435,6 +435,7 @@ struct StoreOffer
     uint16_t maleOutfitId, femaleOutfitId;
     uint8_t tryOnType;
     uint16_t collection;
+    std::string collectionName; // 15.40: the group of the product (a string), "" when it has none
     uint16_t popularityScore;
     uint32_t stateNewUntil;
     bool configurable;

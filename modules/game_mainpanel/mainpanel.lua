@@ -212,11 +212,37 @@ optionsController:setUI('mainoptionspanel', modules.game_interface.getMainRightP
 function optionsController:onInit()
     createButton_large('Store shop', tr('Store shop'), '/images/options/store_large', toggleStore,
     false, 8)
+    optionsController:registerEvents(g_game, { onStoreButtonIndicators = onStoreButtonIndicators })
 
     if not optionPanel then
         optionPanel = g_ui.loadUI('option_control_buttons', modules.client_options:getPanel())
         modules.client_options.addButton("Interface", "Control Buttons", optionPanel, function() initControlButtons() end)
     end
+end
+
+-- Official 0x19 (15.40): flags "sale" / "new" over the Store button. The corner triangles of the Store list are
+-- reused here; their place on the button (new at the left corner, sale at the right one) is ASSUMED(15.40).
+local function setStoreButtonFlag(button, id, source, visible, left)
+    local flag = button:getChildById(id)
+    if not flag then
+        flag = g_ui.createWidget('UIWidget', button)
+        flag:setId(id)
+        flag:setSize({ width = 20, height = 20 })
+        flag:setImageSource(source)
+        flag:setPhantom(true)
+        flag:addAnchor(AnchorTop, 'parent', AnchorTop)
+        flag:addAnchor(left and AnchorLeft or AnchorRight, 'parent', left and AnchorLeft or AnchorRight)
+    end
+    flag:setVisible(visible)
+end
+
+function onStoreButtonIndicators(isSale, isNew)
+    local button = optionsController.ui and optionsController.ui.onPanel.store:getChildById('Store shop')
+    if not button then
+        return
+    end
+    setStoreButtonFlag(button, 'flagNew', '/game_store/images/button-store-new', isNew, true)
+    setStoreButtonFlag(button, 'flagSale', '/game_store/images/button-store-sale', isSale, false)
 end
 
 function toggleStore()
@@ -278,6 +304,7 @@ function optionsController:onGameStart()
 end
 
 function optionsController:onGameEnd()
+    onStoreButtonIndicators(false, false)
 end
 
 function changeOptionsSize()

@@ -604,6 +604,8 @@ int push_luavalue(const StoreOffer& offer) {
     g_lua.setField("tryOnType");
     g_lua.pushInteger(offer.collection);
     g_lua.setField("collection");
+    g_lua.pushString(offer.collectionName);
+    g_lua.setField("collectionName");
     g_lua.pushInteger(offer.popularityScore);
     g_lua.setField("popularityScore");
     g_lua.pushInteger(offer.stateNewUntil);

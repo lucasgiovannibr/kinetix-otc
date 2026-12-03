@@ -17,8 +17,12 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 - Modos de mira do Death Echo (`game_spellaim`, opcode 228, caminho antigo): **jogo**. Divine Grenade usa os modos de mira: sem teste.
 - Canary usa o `proficiencies.json` da 1540 (ids de magia remapeados), 36 itens novos no `items.xml`: falta subir
   o servidor e ver "Weapon proficiencies loaded!".
-- Daily Reward 15.40 (`0xE4`/`0xE2`), Task Board Elite/Platinum, Store com Cosmetic Tokens: **offline** (Canary só
-  **sintaxe**).
+- Daily Reward 15.40 (`0xE4`/`0xE2`), Task Board Elite/Platinum: **offline** (Canary só
+  **sintaxe**). Store com Cosmetic Tokens: testada em jogo em 2026-12-03 (roteiro `21-roteiro-teste-cosmetic-tokens.md`).
+- Store, rodada de 2026-12-03 (**offline**, falta teste em jogo; ver `docs/analise-store.md` e `11-ambiente-local.md`): destino dos banners da Home, casks só com coins
+  transferíveis e revalidação da compra, promoção (preço antigo e prazo), selos new/sale no botão Store (`0x19`), popularidade, novidade e grupos
+  (campo `group` do catálogo; nenhum definido), compra de coins no Market no History (`canary.exe` instalado). `0xE1` conferido: nada a fazer.
+  **Character Auction fica para depois** (grande). Textos de promoção e de compra no Market são `ASSUMED(15.40)`.
 - Calendário de Aniversário (`game_anniversary`): sem teste em jogo; os pacotes `0x5A`/`0x5E` são **suposição** e a
   lista de dias só tem os dias 1 a 6 dos prints.
 - Auditoria das magias (27 correções de nível, mana, recarga, premium e poder base).

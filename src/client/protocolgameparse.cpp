@@ -845,8 +845,10 @@ void ProtocolGame::parseEnterGame(const InputMessagePtr&)
 
 void ProtocolGame::parseStoreButtonIndicators(const InputMessagePtr& msg)
 {
-    msg->getU8(); // (bool) IsSaleBannerVisible
-    msg->getU8(); // (bool) IsNewBannerVisible
+    // 15.40 (official 0x19: two bools): the "sale" and "new" flags over the Store button of the main panel
+    const bool isSaleBannerVisible = msg->getU8() != 0;
+    const bool isNewBannerVisible = msg->getU8() != 0;
+    g_lua.callGlobalField("g_game", "onStoreButtonIndicators", isSaleBannerVisible, isNewBannerVisible);
 }
 
 void ProtocolGame::parseSetStoreDeepLink(const InputMessagePtr& msg)
@@ -1239,6 +1241,10 @@ void ProtocolGame::parseStoreOffers(const InputMessagePtr& msg)
 
             if (g_game.getClientVersion() <= 1310) {
                 auto test = msg->getString();
+            } else if (g_game.getClientVersion() >= 1540) {
+                // 15.40 (official 0xFC): a string16 here (ASSUMED(15.40): the group of the product, as listed in the
+                // "Show All" menu of the page header); an empty string has the same two bytes the old u16 0 had
+                offer.collectionName = msg->getString();
             } else {
                 offer.collection = msg->getU16();
             }

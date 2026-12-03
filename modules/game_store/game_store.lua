@@ -648,7 +648,9 @@ end
 -- (extended opcode, before the page itself) and a buy of this product type pays with them
 local COSMETIC_TOKEN_OPCODE = 226
 local COSMETIC_TOKEN_PRODUCT = 100
-local COSMETIC_TOKEN_COIN_TYPE = 2 -- coin type of these purchases in the History
+-- coin type of these purchases in the History: STORE_CURRENCY_COSMETIC_TOKENS = 3 in the official client.exe enum
+-- (TIBIA_COINS 0, TRUSTED_TIBIA_COINS 1, TOURNAMENT_COINS 2); that the official History lists token rows is still unconfirmed
+local COSMETIC_TOKEN_COIN_TYPE = 3
 local COSMETIC_TOKEN_ICON = "/images/icons/icon-cosmetic-token"
 local tokenOffers = {}
 
@@ -672,6 +674,38 @@ local function setPrice(widget, offer, centered, product)
     if centered then
         widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2), y = 0 })
     end
+end
+
+-- Promotion: the server sends the end (seconds since 1970) and the price before the sale of an offer in
+-- state SALE. Official client.exe: texts "store_offer_sale_timed_day/hour/minutes" (+ plural and short forms);
+-- their English wording is not readable in the executable, so the ones below are ASSUMED(15.40).
+local function formatSaleRemaining(validUntil)
+    local left = (validUntil or 0) - os.time()
+    if left <= 0 then
+        return nil
+    end
+    if left >= 86400 then
+        return tr("%dd", math.floor(left / 86400))
+    elseif left >= 3600 then
+        return tr("%dh", math.floor(left / 3600))
+    end
+    return tr("%dm", math.max(1, math.floor(left / 60)))
+end
+
+-- text under the price of an offer in sale: price before and time left; nil when there is nothing to tell
+local function getSaleText(offer)
+    if offer.state ~= GameStore.States.STATE_SALE then
+        return nil
+    end
+    local lines = {}
+    if offer.basePrice and offer.basePrice > offer.price then
+        lines[#lines + 1] = tr("Before: %s", formatNumberWithCommas(offer.basePrice))
+    end
+    local remaining = formatSaleRemaining(offer.validUntil)
+    if remaining then
+        lines[#lines + 1] = tr("Ends in %s", remaining)
+    end
+    return #lines > 0 and table.concat(lines, "\n") or nil
 end
 
 -- product of a list: picture, name and one price per amount
@@ -974,6 +1008,10 @@ function controllerShop:onInit()
     combos.MostPopularFirst.onOptionChange = function()
         renderProductList()
     end
+    -- "Show All" menu: the groups of the page (15.40); picking one lists only the products of that group
+    combos.showAll.onOptionChange = function()
+        renderProductList()
+    end
 
     controllerShop.ui.transferPoints.onClick = transferPoints
     controllerShop.ui.HomePanel.bannerFrame.HomeImagen.onClick = openBanner
@@ -1005,6 +1043,7 @@ local shownBalance = nil -- last balance received
 function controllerShop:onGameStart()
     shownBalance = nil
     oldProtocol = g_game.getClientVersion() < 1310
+    initTokenBox()
 end
 
 function controllerShop:onGameEnd()
@@ -1103,6 +1142,15 @@ function resetTokens()
     showTokenBox(false)
 end
 
+-- 15.40: the balance is always next to the History button, as in the official Store; older versions show it
+-- only after the server sent the offers that accept tokens
+function initTokenBox()
+    if g_game.getClientVersion() >= 1540 and controllerShop.ui then
+        showTokenBox(true)
+        updateTokenBalance()
+    end
+end
+
 function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
     a0xF2 = false
     controllerShop.ui.lblCoins.lblTibiaCoins:setText(formatNumberWithCommas(getTibiaCoins))
@@ -1178,14 +1226,27 @@ local currentProducts = {}
 
 local function sortedProducts()
     local products = {}
+    local group = controllerShop.ui.panelItem.comboBoxContainer.showAll:getCurrentOption()
+    group = group and group.text
     for index, product in ipairs(currentProducts) do
-        products[#products + 1] = { product = product, index = index }
+        if group == nil or group == 'Show All' or product.collectionName == group then
+            products[#products + 1] = { product = product, index = index }
+        end
     end
     local option = controllerShop.ui.panelItem.comboBoxContainer.MostPopularFirst:getCurrentOption()
     local order = option and option.text or 'Most Popular First'
     if order == 'Alphabetically' then
         table.sort(products, function(a, b)
             return a.product.name:lower() < b.product.name:lower()
+        end)
+    elseif order == 'Most Popular First' then
+        -- the server sends how often each product was bought; equal scores keep the order of the catalog
+        table.sort(products, function(a, b)
+            local x, y = a.product.popularityScore or 0, b.product.popularityScore or 0
+            if x ~= y then
+                return x > y
+            end
+            return a.index < b.index
         end)
     elseif order == 'Newest First' then
         table.sort(products, function(a, b)
@@ -1794,6 +1855,13 @@ function chooseOffert(self, focusedChild)
             setTokenPrice(priceLabel, offer)
         else
             setPrice(priceLabel, offer, true, product)
+            local saleText = getSaleText(offer)
+            if saleText then
+                local saleLabel = g_ui.createWidget('StoreSaleLabel', offerPanel)
+                saleLabel:setText(saleText)
+                saleLabel:setHeight(12 * select(2, saleText:gsub("\n", "\n")) + 12)
+                offerPanel:setHeight(offerPanel:getHeight() + saleLabel:getHeight())
+            end
         end
 
         -- changing the sex of a hireling has nothing to configure here: the server asks which one after the purchase
@@ -1877,7 +1945,8 @@ function chooseOffert(self, focusedChild)
 
     local separated = false
     for _, offer in ipairs(offers) do
-        if tokenOffers[offer.id] then
+        -- a product that asks for a name or a sex is configured first and paid with coins
+        if tokenOffers[offer.id] and not product.configurable then
             if not separated then
                 g_ui.createWidget('StoreOrSeparator', offerStackPanel)
                 separated = true

@@ -23,36 +23,37 @@ Os achados vêm de leitura de código; **nenhum foi reproduzido com o servidor n
 - **Servidor:** produtos na ordem do catálogo (`senders.lua`) e busca por texto puro (`parsers.lua`).
   Conferido com LuaJIT, ainda não com o servidor no ar.
 
-Ainda pendente no servidor: os casks aceitam qualquer coin (no oficial, só transferíveis).
+Casks só com coins transferíveis: **feito em 2026-12-03** no servidor (ver o guia 11).
 
 ## Pendente (decidido em 2026-11-29, retomar quando o usuário pedir)
 
 1. **Character Auction:** funcionalidade grande, deixada para depois. O botão continua aparecendo sem fazer nada.
    Precisa de servidor (coins de leilão, personagem à venda) e de site, além das telas do cliente. O manual oficial
    descreve: verificações, preço inicial e data de término, até 4 itens e 5 skills em destaque, confirmação.
-2. **Destino dos banners da Home:** o cliente já troca os banners e abre `offerId` no clique; o servidor envia 0
-   (`sendHomePage` em `senders.lua`). Ajuste combinado quando for feito: cada banner de `HomeBanners`
-   (`gamestore.lua`) informa o nome do produto e o servidor envia o número da oferta.
+2. ~~**Destino dos banners da Home**~~ **feito em 2026-12-03:** `HomeBanners.offers` (`gamestore.lua`) traz o nome do
+   produto de cada banner e `sendHomePage` (`senders.lua`) envia o id da oferta (tipo 4); o cliente abre a oferta
+   pelo pedido `OPEN_OFFER`. Teste: `tests/lua/test_gamestore_home_banners.lua` (passa no LuaJIT do OTClient). Falta ver em
+   jogo. Para trocar o destino, editar `HomeBanners.offers` (mesma posição de `images`).
 
 ## 2. Funcionalidades que faltam
 
 | # | Item | Situação | Onde mexer |
 |---|---|---|---|
 | 2.2 | Botão **Character Auction** | Aparece e não faz nada; o servidor não tem o recurso (envia 0 coins de leilão) | cliente: esconder ou desativar |
-| 2.3 | **Banners da Home**: destino do clique | O cliente já gira e abre a oferta; o servidor manda destino 0 nos dois banners | servidor |
-| 2.4 | **Histórico**: compras no Market | Só a venda é registrada; o manual fala em detalhes por venda **ou compra** | servidor (C++) |
-| 2.6 | Indicador de **novidade/promoção** no botão Store | Pacote `0x19` lido e descartado | C++ e cliente |
-| 2.7 | **Promoção** (preço antigo e prazo) | O servidor envia; o cliente mostra só o selo. Hoje não há oferta em promoção no catálogo | cliente |
-| 2.8 | Pedido de dados pelo servidor (`0xE1`) | Descartado no C++. Hoje não é acionado porque o cliente já envia os tipos certos | C++ (baixa prioridade) |
-| 2.9 | Grupos ("Show All") e ordem por popularidade/novidade | O servidor não envia grupos, popularidade nem data; os controles ficam sem efeito | servidor |
+| 2.3 | **Banners da Home**: destino do clique | Feito em 2026-12-03 (Armoured Archer e Podium of Tenacity); falta ver em jogo | servidor |
+| 2.4 | **Histórico**: compras no Market | **Feito (2026-12-03): código compilado e `canary.exe` instalado; falta testar em jogo:** `recordMarketCoinTransaction` (`game.cpp`) grava também a compra (+coins, "Purchased via the Market", texto `ASSUMED(15.40)`) com os dados em `store_history_market`; as duas pontas da venda continuam gravando a linha de venda. O botão Details vale para as duas descrições | servidor (C++) |
+| 2.6 | Indicador de **novidade/promoção** no botão Store | **Feito (2026-12-03):** `0x19` (2 bools, conferido em `pacotes 1540`) vira `g_game.onStoreButtonIndicators(sale, new)`; `mainpanel.lua` põe os triângulos da Store (`button-store-new` à esquerda, `button-store-sale` à direita, posição `ASSUMED(15.40)`) sobre o botão "Store shop". Servidor: `data/scripts/creaturescripts/player/store_button_indicators.lua` envia no login (cliente >= 1540). Lua do cliente testado offline; C++ e servidor falta ver em jogo | C++, cliente e servidor |
+| 2.7 | **Promoção** (preço antigo e prazo) | **Feito no cliente (2026-12-03):** sob o preço do painel do produto aparece "Before: <preço antigo>" e "Ends in <Nd/Nh/Nm>" (vermelho). Textos e cor são `ASSUMED(15.40)`: o client.exe oficial só mostra os ids `store_offer_sale_*` e a cor `storeColorSale`, sem o texto em inglês legível. Testado offline com pacotes simulados; falta ver em jogo (hoje não há oferta em promoção no catálogo do servidor) | cliente |
+| 2.8 | Pedido de dados pelo servidor (`0xE1`) | **Conferido (2026-12-03): nada a fazer.** Servidor (`sendRequestPurchaseData`) e cliente (`parseRequestPurchaseData`) já usam o layout 15.40 (u32, bool, u8 tipo). Só o servidor aciona (jogador com name lock); o cliente lê e descarta, e o jogador compra o Name Change na Store | — |
+| 2.9 | Grupos ("Show All") e ordem por popularidade/novidade | **Feito (2026-12-03):** popularidade = vezes que o produto aparece em `store_history` (compras com coins/tokens, cache de 10 min); novidade = ofertas `STATE_NEW` valem como novas por 30 dias (ou `newUntil` do catálogo), `ASSUMED(15.40)`; grupos = campo opcional `group` das ofertas do catálogo (menu "Show All" do cabeçalho + string por produto). **Nenhuma oferta do catálogo tem `group` ainda**: o menu continua vazio até alguém definir os grupos oficiais. Testado offline (servidor com decodificação do pacote, cliente com filtro e ordens); falta ver em jogo | servidor e cliente |
 
 ## 3. Problemas no servidor
 
 | Item | Efeito |
 |---|---|
-| Compra não revalida as restrições (`canBuyOffer`) | Já conversado; adiado a pedido |
+| ~~Compra não revalida as restrições (`canBuyOffer`)~~ | **Feito em 2026-12-03** (ver o guia 11) |
 | Contagem diária do XP Boost | Só zera quando o servidor reinicia |
-| Casks sem a regra de coins transferíveis | Ver a seção 1 |
+| ~~Casks sem a regra de coins transferíveis~~ | **Feito em 2026-12-03** |
 | `sendCoinBalance` em C++ (Market) | Envia só as normais no campo do total |
 | Depois das categorias, o cliente lê 2 bytes que o servidor não manda | Funciona porque o pacote seguinte começa com 2 bytes dispensáveis; frágil |
 | Um motivo de indisponibilidade por produto, com textos próprios | Diferente do oficial; mantido a pedido |

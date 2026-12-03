@@ -1294,7 +1294,8 @@ void ProtocolGame::sendBuyStoreOffer(const uint32_t offerId, const uint8_t actio
     uint8_t sentAction = action;
     if (g_game.getClientVersion() >= 1540) {
         // 15.40: a byte between the id and the product type; the Lua module marks a payment with Cosmetic Tokens with
-        // the product type 100, which here becomes the byte (assumed: 1 pays with Cosmetic Tokens) and the type 0
+        // the product type 100, which here becomes the byte (1 pays with Cosmetic Tokens: the official client.exe names
+        // this field buyWithCosmeticTokens; the value 1 for "true" is the usual bool) and the type 0
         const bool tokens = action == 100;
         msg->addU8(tokens ? 1 : 0);
         sentAction = tokens ? 0 : action;

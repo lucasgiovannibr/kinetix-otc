@@ -157,6 +157,19 @@ StoreOfferPanel < UIWidget
     text-offset: -7 1
     icon-align: center
 
+// price before the sale and time left, under the price of an offer in sale (color ASSUMED(15.40): storeColorSale)
+StoreSaleLabel < Label
+  id: lblSale
+  anchors.top: lblPrice.bottom
+  anchors.left: parent.left
+  anchors.right: parent.right
+  margin-top: 2
+  height: 24
+  text-align: center
+  font: Verdana Bold-11px
+  color: #d33c3c
+  phantom: true
+
 // entry of the menu: the same frame holds the category and its subcategories
 StoreMenuButton < UIWidget
   height: 20
@@ -501,7 +514,7 @@ MainWindow
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 501
-    margin-left: 488
+    margin-left: 531
     height: 20
     visible: false
 
@@ -511,7 +524,7 @@ MainWindow
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 501
-    margin-left: 494
+    margin-left: 537
     image-source: /images/ui/price-box
     image-border: 3
     !tooltip: tr('Cosmetic Tokens: bound to this character, for cosmetic items of the Store.')

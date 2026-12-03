@@ -26,6 +26,7 @@ Responder ao usuário em português.
 | O que falta da 15.40 (cliente e Canary) | `docs/guia/14-pendencias-1540.md` |
 | Testar o Stash em jogo | `docs/guia/15-roteiro-teste-stash.md` |
 | Task Board (mapa, fluxo, achados) e seu roteiro de teste em jogo | `docs/guia/19-task-board.md`, `docs/guia/20-roteiro-teste-task-board.md` |
+| Cosmetic Tokens na Store e seu roteiro de teste em jogo | `docs/guia/11-ambiente-local.md` (seção Cosmetic Tokens), `docs/guia/21-roteiro-teste-cosmetic-tokens.md` |
 | Roda do Destino, Gem Atelier, Fragment Workshop | `docs/guia/17-roda-gemas-workshop.md`, `docs/guia/18-mods-supremos-1540.md` |
 
 Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (índice em `docs/skills/README.md`). As mesmas skills estão em `.claude/skills/` para o Claude Code carregar sozinho; ao alterar uma, altere a outra.
