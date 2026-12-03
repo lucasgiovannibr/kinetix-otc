@@ -1,0 +1,56 @@
+# Roteiro de teste em jogo: Daily Reward e áreas de descanso
+
+Criado em 2026-12-03. Até aqui o Daily Reward 15.40 foi testado só offline (cliente com pacote simulado) e o
+servidor só por sintaxe. O `0xA9` (descanso) só com `bool` foi instalado em 2026-12-03 e o usuário o testou em jogo
+(sem detalhe por caso). Este roteiro cobre o que só o servidor real prova. Regras e pacotes:
+`docs/guia/04-protocolo-rede.md` (Daily Reward), `docs/guia/11-ambiente-local.md`.
+
+## Como o servidor decide (resumo do código)
+
+- Dia atual = `getDayStreak()` (0 a 6, storage 14897) + 1; ao pegar o 7º volta a 0. Streak = KV `daily-reward/streak`.
+- Janela de resgate: a cada server save (`global_server_save.lua` chama `UpdateDailyRewardServerSave`). Resgatar
+  uma vez por janela; perder uma janela gasta 1 Joker por janela perdida (no login) ou zera o streak.
+- Resgate grátis: parede aberta num shrine (ids 25720 a 25723, 25802, 25803), a até 2 sqm, no mesmo andar, nos
+  últimos 15 min. Fora disso gasta 1 Instant Reward Access (recurso 20, storage 14901).
+- Descanso: Premium sempre nível 7 (HP e mana dobrados, stamina, soul); Free nível 3 (HP e mana). Vale em
+  qualquer tile de zona de proteção. Texto do ícone montado no cliente (15.40).
+
+## Preparação
+
+1. Feche cliente e servidor. Suba MySQL, site e `canary.exe` (instalado em 2026-12-03, com o `0xA9` só bool).
+2. Entre com 1540 num personagem **god**. Comandos úteis (god): `/setstorage 14897, 0` (dia 1),
+   `/setstorage 14901, 3` (Instant Reward Access), `/setstorage 14903, 1` (Jokers),
+   `/setkv daily-reward.streak,0`, `/getkv daily-reward.cosmetic-tokens`.
+3. Zerar o "já resgatou hoje": `/setstorage 13412, 0` (storage `avoidDouble`).
+
+## Casos
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 1 | Abrir a Reward Wall pelo botão do painel | Janela com 7 cartões, dia atual destacado, saldo de tokens, jokers e Instant Reward Access | |
+| 2 | Passar o mouse nos cartões | Texto Free e Premium; o da sua conta em cor clara | |
+| 3 | Resgatar pelo painel sem Instant Reward Access | Mensagem "No Instant Reward Access", nada resgatado | |
+| 4 | Resgatar pelo painel com 1 acesso | Confirmação; ao aceitar, recompensa entregue e acesso cai para 0 | |
+| 5 | Voltar ao dia 1 (caso 2 do preparo) e abrir a parede **no shrine** | Custo "1" riscado; resgate grátis, acesso não é gasto | |
+| 6 | No shrine, afastar-se mais de 2 sqm e resgatar | Resgate cobrado como painel (gasta acesso) ou erro sem acesso | |
+| 7 | Dia 1 e dia 5: tokens | Free 2 e 3, Premium 4 e 6; saldo muda sem reabrir a Store | |
+| 8 | Dia 2 e 6: Prey Wildcards | Free 1, Premium 2 (conferir em Prey) | |
+| 9 | Dia 3 | 1 Temporary Temple Teleport Scroll no Store Inbox | |
+| 10 | Dia 4 e 7: XP Boost | 30 min, 10% e 20% (Free) ou 25% e 50% (Premium); soma com o da Store na janela de skills | |
+| 11 | Resgatar de novo na mesma janela | Mensagem "already collected"; cartão em estado coletado e contagem até o próximo | |
+| 12 | Botão History | Últimas 15 entradas (data, streak, "Claimed reward no.N") | |
+| 13 | Deslogar/logar após 1 server save sem resgatar, com 1 Joker | Mensagem de joker usado, streak mantido | |
+| 14 | Idem sem Joker | "You just lost your daily reward streak", streak 0 | |
+| 15 | Streak 7 e 30 | Ícone do streak muda (bronze a 25, prata a 50, ouro a 100) | |
+| 16 | Descanso Premium: entrar em PZ ferido | Ícone aparece; tooltip com 4 bônus; HP e mana sobem dobrados; stamina +1 a cada 3 min (6 min acima de 39h) e soul +1 por ciclo | |
+| 17 | Descanso Free | Tooltip só HP e mana; stamina e soul **não** sobem | |
+| 18 | Sair da PZ | Ícone some; regeneração volta ao normal | |
+| 19 | Perder Premium com o jogo aberto (`/removepremium` ou zerar os dias) e ficar na PZ | Stamina e soul **param** de subir; HP e mana seguem no nível Free | |
+
+## Correção do caso 19 (2026-12-03, vale ao reiniciar o servidor)
+
+`RegenStamina` e `RegenSoul` (`data/libs/systems/daily_reward.lua`) agora conferem `getRestingAreaBonusLevel()` a cada ciclo, então quem perde o Premium com o jogo aberto para de regenerar. Original em `D:\OT SERVER\backup\resting-premium-check-2026-12-03\`. Não testado em jogo. Limite: quem **ganha** Premium com o jogo aberto só começa a regenerar stamina e soul depois de relogar ou resgatar a recompensa (os eventos nascem em `loadDailyRewardBonuses`).
+
+## Registro
+
+2026-12-03: o usuário rodou o roteiro (inclusive a correção do caso 19, servidor reiniciado) e relatou **nenhum erro**. A coluna Resultado não foi preenchida caso a caso; valores de recompensa e tempos não foram reportados um a um.

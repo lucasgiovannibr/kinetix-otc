@@ -5624,8 +5624,13 @@ void ProtocolGame::parseBlessDialog(const InputMessagePtr& msg)
 void ProtocolGame::parseRestingAreaState(const InputMessagePtr& msg)
 {
     const uint8_t zone = msg->getU8();
-    const uint8_t state = msg->getU8();
-    const auto& message = msg->getString();
+    // 15.40 (official): only the bool; the bonus text is built by the Lua module
+    uint8_t state = 0;
+    std::string message;
+    if (g_game.getClientVersion() < 1540) {
+        state = msg->getU8();
+        message = msg->getString();
+    }
 
     g_lua.callGlobalField("g_game", "onRestingAreaState", zone, state, message);
 }

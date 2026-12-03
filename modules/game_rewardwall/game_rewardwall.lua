@@ -688,11 +688,25 @@ local function onResourceBalance(_, _, resourceType)
     end
 end
 
+-- 15.40 sends only "in a resting area"; the bonuses follow the account (Premium: all, Free: HP and mana),
+-- the same rule the Canary uses for the older formats
+local function getRestingAreaText()
+    if not isPremium() then
+        return tr('Active Resting Area Bonuses: \nHit Points Regeneration,\nMana Points Regeneration.')
+    end
+    return tr('Active Resting Area Bonuses: \nDouble Hit Points Regeneration,\nDouble Mana Points Regeneration,\nStamina Points Regeneration,\nSoul Points Regeneration.')
+end
+
 local function onRestingAreaState(zone, _, message)
-    if rewardWallController.lastZone == zone then
+    if message == nil or message == '' then
+        message = getRestingAreaText()
+    end
+
+    local key = zone .. message
+    if rewardWallController.lastZone == key then
         return
     end
-    rewardWallController.lastZone = zone
+    rewardWallController.lastZone = key
 
     local gameInterface = modules.game_interface
     if zone == 1 then
