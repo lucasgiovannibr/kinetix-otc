@@ -27,6 +27,8 @@ Responder ao usuário em português.
 | Testar o Stash em jogo | `docs/guia/15-roteiro-teste-stash.md` |
 | Task Board (mapa, fluxo, achados) e seu roteiro de teste em jogo | `docs/guia/19-task-board.md`, `docs/guia/20-roteiro-teste-task-board.md` |
 | Cosmetic Tokens na Store e seu roteiro de teste em jogo | `docs/guia/11-ambiente-local.md` (seção Cosmetic Tokens), `docs/guia/21-roteiro-teste-cosmetic-tokens.md` |
+| Daily Reward e áreas de descanso (protocolo conferido e roteiro de teste em jogo) | `docs/guia/04-protocolo-rede.md` (seção Daily Reward), `docs/guia/22-roteiro-teste-daily-reward.md` |
+| Calendário de Aniversário (0x5A/0x5E, layout conferido no client.exe) e roteiro de teste em jogo | `docs/guia/04-protocolo-rede.md` (seção Calendário de aniversário), `docs/guia/23-roteiro-teste-calendario.md` |
 | Roda do Destino, Gem Atelier, Fragment Workshop | `docs/guia/17-roda-gemas-workshop.md`, `docs/guia/18-mods-supremos-1540.md` |
 
 Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (índice em `docs/skills/README.md`). As mesmas skills estão em `.claude/skills/` para o Claude Code carregar sozinho; ao alterar uma, altere a outra.

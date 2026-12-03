@@ -1,36 +1,46 @@
-// Anniversary Calendar, rebuilt from the screenshots of the official 15.40 client (window 945x600).
+// Anniversary Calendar, rebuilt from the screenshots of the official 15.40 client (window 934x591).
 
 // One day of the calendar: date in the title, reward, state and the Claim button
 AnniversaryCard < TitledBox
   size: 286 178
+  margin-right: 5
+  margin-bottom: 4
+
+  SunkenBox
+    id: inner
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 22
+    margin-left: 5
+    size: 276 124
+    background-color: #00000038
+    phantom: true
 
   UIWidget
     id: icon
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 24
-    margin-left: 8
+    margin-top: 25
+    margin-left: 9
     size: 32 32
     phantom: true
 
-  Item
-    id: item
+  Label
+    id: amount
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 24
-    margin-left: 8
-    size: 32 32
-    virtual: true
-    phantom: true
-    visible: false
+    margin-left: 52
+    font: Verdana Bold-11px
+    color: #c0c0c0
 
   Label
     id: text
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 25
-    margin-left: 52
-    width: 226
+    margin-top: 24
+    margin-left: 100
+    width: 178
     text-wrap: true
     text-auto-resize: true
     font: Verdana Bold-11px
@@ -40,7 +50,7 @@ AnniversaryCard < TitledBox
     id: stateText
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    margin-bottom: 9
+    margin-bottom: 10
     margin-left: 12
     font: Verdana Bold-11px
     color: #c0c0c0
@@ -49,23 +59,32 @@ AnniversaryCard < TitledBox
     id: timer
     anchors.bottom: parent.bottom
     anchors.left: stateText.right
-    margin-bottom: 7
+    margin-bottom: 6
     margin-left: 6
-    size: 76 20
+    size: 85 18
 
   Button
     id: claim
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    margin-bottom: 7
+    margin-bottom: 6
     margin-right: 8
-    size: 66 20
+    size: 73 18
+    icon-align: left
+    icon-offset: 10 4
+    icon-size: 14 8
     !text: tr('Claim')
+
+  UIWidget
+    id: outline
+    anchors.fill: parent
+    border-width: 0
+    phantom: true
 
 NewMainWindow
   id: anniversaryWindow
   !text: tr('Anniversary Calendar')
-  size: 945 600
+  size: 934 591
   @onEscape: modules.game_anniversary.anniversaryController:close()
 
   Panel
@@ -76,8 +95,8 @@ NewMainWindow
       id: intro
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 8
-      margin-left: 12
+      margin-top: 11
+      margin-left: 11
       width: 900
       text-wrap: true
       text-auto-resize: true
@@ -88,8 +107,8 @@ NewMainWindow
       id: progressLabel
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 64
-      margin-left: 12
+      margin-top: 62
+      margin-left: 11
       font: Verdana Bold-11px
       color: #c0c0c0
       !text: tr('Progress:')
@@ -98,10 +117,16 @@ NewMainWindow
       id: bar
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 58
+      margin-top: 63
       margin-left: 86
-      size: 545 22
-      background-color: #262626
+      size: 538 20
+
+      // the gradient rows of the track and of the fill are created in anniversary.lua (buildBarRows)
+      UIWidget
+        id: track
+        anchors.fill: parent
+        margin: 1
+        phantom: true
 
       UIWidget
         id: fill
@@ -110,15 +135,14 @@ NewMainWindow
         anchors.bottom: parent.bottom
         margin: 1
         width: 0
-        background-color: #1c8a1c
         phantom: true
 
     DarkField
       id: counter
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 54
-      margin-left: 640
+      margin-top: 58
+      margin-left: 635
       size: 30 30
       text: 0
 
@@ -126,41 +150,41 @@ NewMainWindow
       id: xp
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 60
-      margin-left: 752
-      size: 130 20
+      margin-top: 69
+      margin-left: 750
+      size: 129 19
       text-align: right
       text-offset: -4 0
       text: +0%
 
-    Label
+    UIWidget
       id: xpLabel
       anchors.verticalCenter: xp.verticalCenter
       anchors.left: xp.right
-      margin-left: 6
-      font: Verdana Bold-11px
-      color: #d040d0
-      text: XP
+      margin-left: 2
+      size: 32 32
+      image-source: /game_anniversary/images/icon-reward-xp
+      phantom: true
 
     SunkenBox
       id: area
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 100
+      margin-top: 108
       margin-left: 12
-      size: 904 424
+      size: 897 411
       background-color: #3a3a3a
 
       UIScrollArea
         id: list
         anchors.fill: parent
-        margin: 2
-        margin-right: 18
+        margin: 6
+        margin-right: 15
         vertical-scrollbar: listScroll
         layout:
           type: grid
-          cell-size: 290 182
-          cell-spacing: 2
+          cell-size: 291 182
+          cell-spacing: 0
           flow: true
 
       VerticalQtScrollBar
@@ -176,7 +200,7 @@ NewMainWindow
       id: close
       anchors.bottom: parent.bottom
       anchors.right: parent.right
-      margin-bottom: 8
+      margin-bottom: 19
       margin-right: 12
       size: 66 20
       !text: tr('Close')

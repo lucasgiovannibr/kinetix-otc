@@ -17,14 +17,16 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 - Modos de mira do Death Echo (`game_spellaim`, opcode 228, caminho antigo): **jogo**. Divine Grenade usa os modos de mira: sem teste.
 - Canary usa o `proficiencies.json` da 1540 (ids de magia remapeados), 36 itens novos no `items.xml`: falta subir
   o servidor e ver "Weapon proficiencies loaded!".
-- Daily Reward 15.40 (`0xE4`/`0xE2`), Task Board Elite/Platinum: **offline** (Canary só
+- Daily Reward 15.40 (`0xE4`/`0xE2`/`0xA9`) e descanso: **testados em jogo em 2026-12-03** com o roteiro `22-roteiro-teste-daily-reward.md`; o usuário relatou que não houve erro (sem resultado por caso). Task Board Elite/Platinum: **offline** (Canary só
   **sintaxe**). Store com Cosmetic Tokens: testada em jogo em 2026-12-03 (roteiro `21-roteiro-teste-cosmetic-tokens.md`).
 - Store, rodada de 2026-12-03 (**offline**, falta teste em jogo; ver `docs/analise-store.md` e `11-ambiente-local.md`): destino dos banners da Home, casks só com coins
   transferíveis e revalidação da compra, promoção (preço antigo e prazo), selos new/sale no botão Store (`0x19`), popularidade, novidade e grupos
   (campo `group` do catálogo; nenhum definido), compra de coins no Market no History (`canary.exe` instalado). `0xE1` conferido: nada a fazer.
   **Character Auction fica para depois** (grande). Textos de promoção e de compra no Market são `ASSUMED(15.40)`.
-- Calendário de Aniversário (`game_anniversary`): sem teste em jogo; os pacotes `0x5A`/`0x5E` são **suposição** e a
-  lista de dias só tem os dias 1 a 6 dos prints.
+- Calendário de Aniversário (`game_anniversary`): layout do `0x5A` conferido no client.exe e testado em jogo em 2026-12-03 (roteiro `23-roteiro-teste-calendario.md`, nenhum erro). Pendente: tipos de recompensa 1 a 6 e estados do dia (`ASSUMED(15.40)`), recompensas dos dias 7 a 38 (só 1 a 6 dos prints, o resto repete), fim do +1% de XP, montaria e ícones oficiais.
+  O `0x5A` foi conferido no `client.exe` em 2026-12-03 (ver `04-protocolo-rede.md`): a data não vai no pacote, os dois
+  bytes "dia/mês" do fork são `bool`, e na recompensa o `u8` após a quantidade é a unidade e o último é o tipo. O fork
+  ainda usa o desenho antigo (funciona entre o Canary e o OTClient, mas não é o oficial).
 - Auditoria das magias (27 correções de nível, mana, recarga, premium e poder base).
 - Marcas do mapa, **Parte 1** (2026-12-02, **offline**; sem teste em jogo): item "Create / Edit / Delete Minimap Mark" no
   menu do tile (posição e textos conferidos com prints do cliente oficial, inclusive NPC e jogador; Report
@@ -52,8 +54,9 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 - Make Believe Quest (Thalassara, Mimar Haffar, Maior Domus e Phosphorus): precisa de mapa novo.
 - Itens de luz (3 sqm) não configurados; suposições nos itens novos (dano dos Stellar, mana 20 das varinhas,
   slotType dos katars/claws, imbuements dos elmos e da snowball).
-- Daily Reward: `0xA9` do descanso (oficial manda só bool), `0x5A`/`0x5E`, semântica de `u8 n {u32}` e do `u16`
-  final do `0xE4`. Task Board: campos do 0x5B, tipos 5/6/7 da shop, `u8` final, `bool` Elite e preços da Preferred List **conferidos no `client.exe` oficial em 2026-12-03** (ver `19-task-board.md` §6b); resta o `bool` das kill tasks semanais e a ligação campo a campo do registro, que dependem de teste em jogo.
+- Daily Reward: `0xA9` do descanso (oficial manda só bool; **confirmado no `client.exe` em 2026-12-03**, ajustado
+  no Canary e no cliente em 2026-12-03 e instalado e testado em jogo sem erro), `0x5A`/`0x5E`. O `u32` do `0xE4` é o id do bônus (confirmado); falta o sentido
+  do `u16` final e o valor do `bool` do `0xDA` (ver `04-protocolo-rede.md`). Task Board: campos do 0x5B, tipos 5/6/7 da shop, `u8` final, `bool` Elite e preços da Preferred List **conferidos no `client.exe` oficial em 2026-12-03** (ver `19-task-board.md` §6b); resta o `bool` das kill tasks semanais e a ligação campo a campo do registro, que dependem de teste em jogo.
 - Poder base das magias com fórmula; Swift Foot novo (-30% de dano e permite atacar/lançar).
 - Aproximações: críticos do Master of Thunder/Decay, Magic Level extra das stances (viram % de dano). Sem campo
   nos dados: +1 de alcance do Flurry of Blows; duração do Divine Dazzle.

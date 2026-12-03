@@ -129,7 +129,7 @@ com o motor simulado).
 - **C++ compilado e instalado em 2026-11-30** (`container-sort`, commit `e3614d4`, Actions run 46547003606): chance
   de weapon proficiency XP em dobro, regeneração de HP/mana das áreas de descanso pela conta
   (`Player::getRestingAreaBonusLevel`) e o XP Boost diário na janela de skills. Executável anterior em
-  `canary-main/backup-exe/2026-11-30-daily-reward/`. Servidor ainda não iniciado com ele.
+  `canary-main/backup-exe/2026-11-30-daily-reward/`. Servidor iniciado e testado em jogo em 2026-12-03 (roteiro `22-roteiro-teste-daily-reward.md`, sem erro relatado, sem detalhe por caso).
 - O push não disparou o build (GitHub tinha desativado o Actions do fork); foi disparado à mão com
   `gh workflow run 434030199 --ref container-sort`.
 

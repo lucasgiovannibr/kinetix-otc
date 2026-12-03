@@ -10,15 +10,21 @@ local REQUIRED_DEFAULT = 30
 local IMAGES = '/game_rewardwall/images/'
 
 local KIND = { COSMETIC_TOKENS = 1, PROFICIENCY_XP = 2, HUNTING_POINTS = 3, TRANSCENDENCE = 4, PRESENTS = 5, PREY_WILDCARDS = 6 }
-local PERCENT_KINDS = { [KIND.PROFICIENCY_XP] = true, [KIND.TRANSCENDENCE] = true }
-local ICONS = {
-    [KIND.COSMETIC_TOKENS] = '/images/icons/icon-cosmetic-token',
-    [KIND.PROFICIENCY_XP] = '/game_proficiency/images/icon-masterylevel-1',
-    [KIND.HUNTING_POINTS] = '/game_taskboard/assets/images/icon-huntingtaskshop',
-    [KIND.TRANSCENDENCE] = '/game_proficiency/images/icon-masterylevel-4-gold',
-    [KIND.PREY_WILDCARDS] = IMAGES .. 'icon-reward-wildcard'
+local UNIT_PERCENT = 37 -- '%': the unit character of the packet makes the amount a percentage
+-- the official client has the titles of the days fixed (December 01 ...): the date is not in the packet
+local START_YEAR, START_MONTH, START_DAY = 2026, 12, 1
+-- official sheet rewardmonth/icons-reward-month.png (16 icons of 32x32); the reward type -> icon pairing is ASSUMED(15.40)
+local ICON_SHEET = '/game_anniversary/images/icons-reward-month'
+local ICON_INDEX = {
+    [KIND.COSMETIC_TOKENS] = 1,
+    [KIND.PROFICIENCY_XP] = 9,
+    [KIND.HUNTING_POINTS] = 3,
+    [KIND.TRANSCENDENCE] = 7,
+    [KIND.PRESENTS] = 4,
+    [KIND.PREY_WILDCARDS] = 0
 }
-local PRESENT_ITEM_ID = 3599 -- candy cane
+local CHECKMARK = '/game_rewardwall/images/icon-checkmark'
+local BORDER_CLAIMED, BORDER_AVAILABLE, BORDER_HOVER = '#008000', '#fefe00', '#ffffff'
 local STATE = { LOCKED = 0, AVAILABLE = 1, CLAIMED = 2, EXPIRED = 3 }
 
 local MONTHS = { 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
@@ -35,16 +41,16 @@ local function formatTime(seconds)
     seconds = math.max(0, math.floor(seconds))
     local hours = math.floor(seconds / 3600)
     local minutes = math.floor((seconds % 3600) / 60)
-    return string.format('%dh %02dmin', hours, minutes)
+    return string.format('%dh %dmin', hours, minutes)
 end
 
 local function lastDayText()
-    local days = data and data.days or {}
-    local last = days[#days]
-    if not last then
+    local count = data and #data.days or 0
+    if count == 0 then
         return ''
     end
-    return string.format('%s %d', tr(MONTHS[last.month] or ''), last.day)
+    local date = os.date('*t', os.time({ year = START_YEAR, month = START_MONTH, day = START_DAY + count - 1, hour = 12 }))
+    return string.format('%s %d', tr(MONTHS[date.month] or ''), date.day)
 end
 
 -- the state and the remaining time of a day now, from what the server sent and the time that went by
@@ -69,21 +75,29 @@ local function currentState(day)
     return day.state, 0
 end
 
-local function rewardText(reward)
-    if PERCENT_KINDS[reward.kind] then
-        return string.format('+%d%%  %s', reward.amount, reward.text)
+-- the amount and the text are two columns (the text wraps under itself, not under the amount)
+local function rewardAmount(reward)
+    if reward.unit == UNIT_PERCENT then
+        return string.format('+%d%%', reward.amount)
     end
-    return string.format('+%d x  %s', reward.amount, reward.text)
+    return string.format('+%d x', reward.amount)
 end
+local TEXT_COLUMN, TEXT_GAP, TEXT_RIGHT = 52, 15, 278
 
 local function drawCardState(card, day)
     local state, remaining = currentState(day)
     local claim = card.claim
     claim:setEnabled(state == STATE.AVAILABLE)
     claim:setText(state == STATE.CLAIMED and tr('Claimed') or tr('Claim'))
-    card.timer:setVisible(state == STATE.LOCKED or state == STATE.AVAILABLE)
-    card.stateText:setVisible(state ~= STATE.CLAIMED)
-    if state == STATE.LOCKED then
+    claim:setIcon(state == STATE.CLAIMED and CHECKMARK or '')
+    claim:setTextOffset({ x = state == STATE.CLAIMED and 10 or 0, y = 0 })
+    -- the official client shows the countdown only on the next locked day and on the day that can be claimed
+    local showTimer = day.hasTimer and (state == STATE.LOCKED or state == STATE.AVAILABLE)
+    card.timer:setVisible(showTimer)
+    card.stateText:setVisible(showTimer or state == STATE.EXPIRED)
+    if state == STATE.LOCKED and not day.hasTimer then
+        card.stateText:setText('')
+    elseif state == STATE.LOCKED then
         card.stateText:setText(tr('Unlocks in:'))
         card.timer:setText(formatTime(remaining))
         card.timer:setColor('#f4f4f4')
@@ -96,8 +110,40 @@ local function drawCardState(card, day)
     else
         card.stateText:setText('')
     end
-    card:setBorderColor(state == STATE.AVAILABLE and '#f2e24a' or '#00000000')
-    card:setBorderWidth(state == STATE.AVAILABLE and 1 or 0)
+    local border = state == STATE.AVAILABLE and BORDER_AVAILABLE or (state == STATE.CLAIMED and BORDER_CLAIMED or nil)
+    if card.hovered then
+        border = BORDER_HOVER
+    end
+    card.outline:setBorderColor(border or '#00000000')
+    card.outline:setBorderWidth(border and 1 or 0)
+end
+
+-- rows of the official progress bar (measured on the 15.40 prints): grey track and green fill, 18 rows of 1 px
+local TRACK_ROWS = { 68, 114, 105, 103, 100, 97, 94, 90, 88, 84, 81, 80, 80, 80, 80, 80, 80, 68 }
+local FILL_ROWS = { '#155b00', '#2dc200', '#29ad00', '#28a900', '#26a300', '#259b00', '#239400', '#218d00', '#208600',
+    '#1e7e00', '#1c7800', '#1b7400', '#1b7400', '#1b7400', '#1b7400', '#1b7400', '#1b7400', '#155b00' }
+
+local function buildBarRows()
+    local bar = window.content.bar
+    for row = 1, #TRACK_ROWS do
+        local grey = TRACK_ROWS[row]
+        local strip = g_ui.createWidget('UIWidget', bar.track)
+        strip:addAnchor(AnchorTop, 'parent', AnchorTop)
+        strip:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        strip:addAnchor(AnchorRight, 'parent', AnchorRight)
+        strip:setMarginTop(row - 1)
+        strip:setHeight(1)
+        strip:setBackgroundColor(string.format('#%02x%02x%02x', grey, grey, grey))
+        strip:setPhantom(true)
+        local green = g_ui.createWidget('UIWidget', bar.fill)
+        green:addAnchor(AnchorTop, 'parent', AnchorTop)
+        green:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        green:addAnchor(AnchorRight, 'parent', AnchorRight)
+        green:setMarginTop(row - 1)
+        green:setHeight(1)
+        green:setBackgroundColor(FILL_ROWS[row])
+        green:setPhantom(true)
+    end
 end
 
 local function drawProgress()
@@ -106,7 +152,7 @@ local function drawProgress()
     window.content.counter:setText(tostring(claims))
     window.content.xp:setText(string.format('+%d%%', claims))
     local bar = window.content.bar
-    local width = math.floor((bar:getWidth() - 2) * math.min(claims, required) / required)
+    local width = math.floor(537 * math.min(claims, required) / required)
     bar.fill:setWidth(width)
     window.content.intro:setText(tr('Claim at least %d rewards by %s to become eligible for the Anniversary Mount.',
         required, lastDayText()) .. '\n' .. tr('Receive bonus XP gain rate for each day you claim a reward!'))
@@ -120,26 +166,30 @@ local function buildTicks()
     end
     window.content.ticks = {}
     for step = 0, required, 5 do
-        local x = math.floor((bar:getWidth() - 2) * step / required)
+        local x = math.floor(537 * step / required) -- 537 px between the first and the last mark, as in the official bar
         if step > 0 and step < required then
-            local line = g_ui.createWidget('UIWidget', bar)
-            line:setBackgroundColor('#0d0d0d')
-            line:setSize({ width = 1, height = bar:getHeight() - 2 })
-            line:addAnchor(AnchorTop, 'parent', AnchorTop)
-            line:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-            line:setMarginTop(1)
-            line:setMarginLeft(1 + x)
-            line:setPhantom(true)
-            table.insert(window.content.ticks, line)
+            -- a dark column and a light one beside it
+            for offset, color in ipairs({ '#282828', '#757575' }) do
+                local line = g_ui.createWidget('UIWidget', bar)
+                line:setBackgroundColor(color)
+                line:setSize({ width = 1, height = bar:getHeight() - 1 })
+                line:addAnchor(AnchorTop, 'parent', AnchorTop)
+                line:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+                line:setMarginTop(1)
+                line:setMarginLeft(x + offset - 1)
+                line:setPhantom(true)
+                table.insert(window.content.ticks, line)
+            end
         end
         local label = g_ui.createWidget('Label', window.content)
         label:setText(tostring(step))
         label:setFont('Verdana Bold-11px')
         label:setColor('#c0c0c0')
         label:addAnchor(AnchorTop, bar:getId(), AnchorBottom)
-        label:addAnchor(AnchorLeft, bar:getId(), AnchorLeft)
+        label:addAnchor(AnchorHorizontalCenter, bar:getId(), AnchorLeft)
+        label:setTextAutoResize(true)
         label:setMarginTop(2)
-        label:setMarginLeft(x - 2)
+        label:setMarginLeft(x - 1)
         table.insert(window.content.ticks, label)
     end
 end
@@ -150,24 +200,31 @@ local function createCards()
     cards = {}
     for index, day in ipairs(data.days) do
         local card = g_ui.createWidget('AnniversaryCard', list)
-        card.title:setText(string.format('%s %02d', tr(MONTHS[day.month] or ''), day.day))
+        local date = os.date('*t', os.time({ year = START_YEAR, month = START_MONTH, day = START_DAY + index - 1, hour = 12 }))
+        card.title:setText(string.format('%s %02d', tr(MONTHS[date.month] or ''), date.day))
         local reward = day.rewards[1]
         if reward then
-            card.text:setText(rewardText(reward))
-            if reward.kind == KIND.PRESENTS then
-                card.item:setItemId(PRESENT_ITEM_ID)
-                card.item:setVisible(true)
-                card.icon:setVisible(false)
-            else
-                card.icon:setImageSource(ICONS[reward.kind] or '')
+            card.amount:setText(rewardAmount(reward))
+            local left = TEXT_COLUMN + card.amount:getTextSize().width + TEXT_GAP
+            card.text:setMarginLeft(left)
+            card.text:setWidth(TEXT_RIGHT - left)
+            card.text:setText(reward.text)
+            local index = ICON_INDEX[reward.kind]
+            if index then
+                card.icon:setImageSource(ICON_SHEET)
+                card.icon:setImageClip({ x = index * 32, y = 0, width = 32, height = 32 })
                 card.icon:setImageSize({ width = 32, height = 32 })
-                card.icon:setVisible(true)
-                card.item:setVisible(false)
             end
+            card.icon:setVisible(index ~= nil)
         end
         local dayIndex = index - 1
         card.claim.onClick = function()
             anniversaryController:claim(dayIndex)
+        end
+        card.title:setTextOffset({ x = 0, y = 0 })
+        card.onHoverChange = function(widget, hovered)
+            widget.hovered = hovered
+            drawCardState(widget, data.days[index])
         end
         cards[index] = card
         drawCardState(card, day)
@@ -243,13 +300,14 @@ local function readCalendar(msg)
     for _ = 1, msg:getU8() do
         local day = { rewards = {} }
         for _ = 1, msg:getU8() do
-            local reward = { amount = msg:getU32(), kind = msg:getU8(), text = msg:getString() }
-            msg:getU8() -- reserved
+            -- official 15.40 order: s32 amount, u8 unit character, string tooltip, u8 reward type (type numbers: ASSUMED(15.40))
+            local reward = { amount = msg:getU32(), unit = msg:getU8(), text = msg:getString() }
+            reward.kind = msg:getU8()
             table.insert(day.rewards, reward)
         end
         day.state = msg:getU8()
-        day.day = msg:getU8()
-        day.month = msg:getU8()
+        day.needsConfirmation = msg:getU8() == 1 -- the server sends 0
+        day.isToday = msg:getU8() ~= 0
         day.hasTimer = msg:getU8() == 1
         day.seconds = day.hasTimer and msg:getU32() or 0
         table.insert(result.days, day)
@@ -293,6 +351,7 @@ function anniversaryController:onInit()
         g_logger.error('[game_anniversary] failed to load anniversary.otui')
         return
     end
+    buildBarRows()
     window:hide()
     ProtocolGame.unregisterOpcode(OPCODE_CALENDAR)
     ProtocolGame.registerOpcode(OPCODE_CALENDAR, onCalendarPacket)

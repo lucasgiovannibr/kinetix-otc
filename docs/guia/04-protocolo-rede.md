@@ -127,6 +127,28 @@ Um tipo desconhecido é lido como `u8` e gera aviso no log (um tipo com outro fo
 
 **15.40 (formato oficial, a partir de `getClientVersion() >= 1540`)**: o `0xE4` não tem o byte de modo (sempre "resgatar tudo") e os tipos são 1 item (`u16`, `string`, `u8`), 2 Prey Wildcards (`u8`), 3 XP Boost (`u16` minutos, `u16` percentual) e 4 Cosmetic Tokens (`u8`); o final é `u8 n {u32}` (ids dos bônus da área de descanso, sem texto) e `u16`. No `0xE2`, com a recompensa já pega, o servidor manda sempre o estado 1 e o `u16` dos tokens (mesmo 0). O pacote de resgate do cliente (`0xDA`: `u8`, `u8 n {u16, u8}`) já era igual. Canary: `data/modules/scripts/daily_reward/daily_reward.lua`; cliente: `game_rewardwall.lua` (`readOfficialRewardDay`). Clientes antigos continuam no formato acima.
 
+**Conferido no `client.exe` oficial 15.40 (Ghidra, 2026-12-03; funções `14066c8d0`, `14066c730`, `14066c700`, `140686b10`, `1406f6030`):**
+
+- `0xE4` é a mensagem protobuf `DailyReward`: lista de dias (cada um com dois `DailyRewardSet`, free e premium), lista de `RewardStreakBonusEntry` (o `u32` é só o id do bônus de descanso por streak; o texto está no cliente) e um `u16` final. **Resolvido:** o `u32` é o id do bônus. **Continua suposição:** a faixa dos ids (o Canary manda 2 a 7) e o significado do `u16` final (o Canary manda 1; no formato antigo era o "máximo de dragões" de contas free).
+- `0xE2`: estado 1 lê `u16` e `u16`; estado 2 lê `u32`, `u16` e `u16`; qualquer outro estado lê só o `u16` final. Confere byte a byte com o que o Canary envia.
+- `0xA9` (`GameserverMessageRestingAreaState`) tem **um único `bool`**. O `0xDE` usa o mesmo leitor. O Canary manda `u8, u8, string` (formato antigo) e o OTClient lê assim; para um cliente oficial isso desalinharia o pacote.
+  **Ajustado em 2026-12-03:** com `getClientVersion() >= 1540` / `clientVersion >= 1540` o Canary (`sendRestingStatus`) manda só o `bool` e o cliente (`parseRestingAreaState`) lê só ele; o texto do ícone é montado em `game_rewardwall.lua` (`getRestingAreaText`: Premium todos os bônus, Free HP e mana). Formatos antigos inalterados. Executáveis instalados com backup em `backup-exe/2026-12-03-resting-a9/` (cliente e servidor).
+- `0xDA`: `bool`, `u8` (quantidade de itens escolhidos, sempre 0 hoje) e, por item, `u16` e `u8`. O `bool` sai de um sinal Qt da interface (`collect(bool)`); a regra de qual valor significa shrine ou painel **não foi decifrada** (o Canary ignora o byte e decide pela posição).
+- O cliente oficial tem as imagens `icon-rewardarrow-loop-active/inactive` (seta do dia 7 de volta ao dia 1), que o nosso ainda não usa.
+
+### Calendário de aniversário: `0x5A` / `0x5E` (conferido no `client.exe`, 2026-12-03)
+
+Nome oficial: `REWARDMONTHDIALOG` / `REWARDMONTHCLAIM` (`TRewardMonthProtocolMessageHandler`, modelo QML `TRewardMonthListModel`, papéis `caption`, `claimType`, `claimEndTimestamp`, `isCurrentDay`, `rewardInformation`, `rewardTooltip`, `isElided`). Funções Ghidra: `140676940` (leitura), `140567270` (conversão para o modelo), `140484a40` (clique em Claim). O que o decompilado mostra, e que **difere do que o fork assumia**:
+
+- Cabeçalho: `bool` (abrir a janela), `u8` resgatados, `u8` mínimo para a montaria, `u8` dias. Confere.
+- **A data de cada dia não vem no pacote**: o cliente tem os títulos fixos "December 01" a "January 09" (40) e usa o índice. Os dois bytes que o fork chamava de "dia" e "mês" são, no oficial, **dois `bool`** (o primeiro lido como `== 1`, o segundo como `!= 0`); no clique em Claim o primeiro decide se o cliente pede uma confirmação antes de resgatar.
+- Cada dia: `u8 n` recompensas, o `u8` de estado (passa por uma tabela e um valor desconhecido lança "unhandled enum value"), os dois `bool` e `bool` + `u32` segundos (o `u32` vira `claimEndTimestamp` = agora + segundos).
+- Cada recompensa: `s32` quantidade, **`u8` = caractere da unidade** (`%` = formata como porcentagem, `x` = "x " antes do texto), `string` = texto do tooltip, **`u8` = tipo** (0 a 13; tabela de tipo para ícone da folha `rewardmonth/icons-reward-month.png`, 16 ícones). O fork manda o tipo no primeiro `u8` e `0` no último: troca de posição em relação ao oficial.
+- No clique, para a recompensa de tipo mapeado 2, o cliente soma o saldo atual com a quantidade e, se passar do teto, mostra um aviso em vez de resgatar (sugere um recurso com limite, por exemplo Hunting Task Points; **não confirmado**).
+- `0xE5`/`0x5E`: o `0x5E` é um `u8` (índice do dia).
+- **Ajustado em 2026-12-03 (Lua, vale ao reiniciar o servidor e o cliente; sem recompilar):** o Canary (`anniversary_calendar.lua`) manda unidade, texto e tipo na ordem oficial e os dois `bool` (confirmação sempre 0; "hoje" = dia que pode ser resgatado agora); o cliente (`anniversary.lua`) lê nessa ordem, monta o título do dia pelo índice a partir de 1 de dezembro de 2026 e formata como porcentagem quando a unidade é `%`. Os números de tipo continuam os nossos (1 a 6), `ASSUMED(15.40)`. Teste offline: `tests/lua/anniversary` (`powershell -File tools\run_lua_tests.ps1 -Suite anniversary`, 6 passam, pacote simulado que confere o tipo de cada leitura). Falta teste em jogo com o Canary real.
+- **Não decifrado**: o nome de cada um dos 14 tipos (0 a 13) e o valor de cada estado do `u8` do dia; o ligação de `isCurrentDay`/`isElided` com os dois `bool`.
+
 ### Weekly Tasks (Task Board)
 
 O quadro semanal termina com `u32` Soulseals da semana só para clientes a partir da 15.21 (Canary `usesWeeklySoulsealsTail`); o cliente lê esse campo só com `getClientVersion() >= 1521`. O horário do reset (`u32`, unix) vai ao Lua como `resetTimestamp`.
