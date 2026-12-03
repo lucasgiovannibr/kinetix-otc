@@ -1,0 +1,171 @@
+// "Perk Shaping Options": table of every option with its effect at rank 0 and rank 10, laid out from the official 15.40
+// print (scaled to the native size, ~0.6): search field with clear button, header row, rows of 138px (name over the gold
+// framed icon, effect cells) and Close. Coordinates are relative to the window padding (4px sides, 17px title).
+ProficiencyOptionCell < UIWidget
+  background-color: #363636
+  border-width: 1
+  border-color: #2d2d2d
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-wrap: true
+  text-align: topLeft
+  text-offset: 7 8
+
+ProficiencyOptionRow < UIWidget
+  height: 138
+
+  ProficiencyOptionCell
+    id: perkCell
+    background-color: #484848
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    width: 160
+    text-align: top
+    text-offset: 0 13
+
+  UIWidget
+    id: frame
+    size: 76 76
+    anchors.top: perkCell.top
+    anchors.horizontalCenter: perkCell.horizontalCenter
+    margin-top: 30
+    image-source: /modules/game_proficiency/images/border-weaponmasterytreeicons-active
+    image-smooth: false
+    phantom: true
+
+  UIWidget
+    id: icon
+    size: 64 64
+    anchors.centerIn: frame
+    image-source: /modules/game_proficiency/images/icons-0
+    image-clip: 0 0 64 64
+    phantom: true
+
+  ProficiencyOptionCell
+    id: rank0
+    anchors.top: parent.top
+    anchors.left: perkCell.right
+    anchors.bottom: parent.bottom
+    width: 220
+    margin-left: -1
+
+  ProficiencyOptionCell
+    id: rank10
+    anchors.top: parent.top
+    anchors.left: rank0.right
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-left: -1
+
+NewMainWindow
+  id: proficiencyOptionsWindow
+  text: Perk Shaping Options
+  size: 646 660
+  @onEscape: modules.game_proficiency.WeaponProficiency:closeOptionsDialog()
+
+  TextQtEdit
+    id: search
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 8 10 0 10
+    placeholder: Type to search
+    @onTextChange: modules.game_proficiency.WeaponProficiency:fillOptionsDialog(self:getText())
+
+  UIButton
+    id: clear
+    size: 20 20
+    anchors.verticalCenter: search.verticalCenter
+    anchors.right: search.right
+    margin-right: 2
+    image-source: /images/ui/buttons/button-clear-20x20-up
+    @onClick: modules.game_proficiency.WeaponProficiency.optionsDialog:recursiveGetChildById('search'):setText('')
+
+    $pressed:
+      image-source: /images/ui/buttons/button-clear-20x20-down
+
+  // header row of the table
+  UIWidget
+    id: headPerk
+    height: 22
+    width: 160
+    anchors.top: search.bottom
+    anchors.left: parent.left
+    margin: 8 0 0 10
+    background-color: #363636
+    border-width: 1
+    border-color: #2d2d2d
+    text: Perk
+    text-align: left
+    text-offset: 6 0
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  UIWidget
+    id: headRank0
+    height: 22
+    width: 220
+    anchors.top: headPerk.top
+    anchors.left: headPerk.right
+    margin-left: -1
+    background-color: #363636
+    border-width: 1
+    border-color: #2d2d2d
+    text: Effect at Rank 0
+    text-align: left
+    text-offset: 6 0
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  UIWidget
+    id: headRank10
+    height: 22
+    anchors.top: headPerk.top
+    anchors.left: headRank0.right
+    anchors.right: scroll.left
+    margin-left: -1
+    background-color: #363636
+    border-width: 1
+    border-color: #2d2d2d
+    text: Effect at Rank 10
+    text-align: left
+    text-offset: 6 0
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  VerticalQtScrollBar
+    id: scroll
+    anchors.top: headPerk.top
+    anchors.bottom: separator.top
+    anchors.right: parent.right
+    margin: 0 10 10 0
+    step: 40
+    pixels-scroll: true
+
+  ScrollablePanel
+    id: list
+    anchors.top: headPerk.bottom
+    anchors.left: parent.left
+    anchors.right: scroll.left
+    anchors.bottom: separator.top
+    margin: -1 0 10 10
+    vertical-scrollbar: scroll
+    layout:
+      type: verticalBox
+
+  HorizontalSeparator
+    id: separator
+    anchors.bottom: closeButton.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 0 10 11 10
+
+  ProficiencyButton
+    id: closeButton
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin: 0 11 8 0
+    size: 43 22
+    text: Close
+    @onClick: modules.game_proficiency.WeaponProficiency:closeOptionsDialog()

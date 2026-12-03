@@ -2431,3 +2431,11 @@ void Game::sendWeaponProficiencyApply(const uint16_t itemId, const std::vector<u
 
     m_protocolGame->sendWeaponProficiencyApply(itemId, levels, perkPositions);
 }
+
+void Game::sendWeaponProficiencyShaping(const uint8_t actionType, const uint16_t itemId, const uint8_t level, const uint8_t perkPosition, const uint8_t option)
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendWeaponProficiencyShaping(actionType, itemId, level, perkPosition, option);
+}

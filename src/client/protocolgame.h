@@ -197,6 +197,7 @@ public:
     // Weapon Proficiency
     void sendWeaponProficiencyAction(uint8_t actionType, uint16_t itemId = 0);
     void sendWeaponProficiencyApply(uint16_t itemId, const std::vector<uint8_t>& levels, const std::vector<uint8_t>& perkPositions);
+    void sendWeaponProficiencyShaping(uint8_t actionType, uint16_t itemId, uint8_t level, uint8_t perkPosition, uint8_t option = 0);
     
     // otclient only
     void sendChangeMapAwareRange(uint8_t xrange, uint8_t yrange);
@@ -441,6 +442,7 @@ private:
     // 15x
     void parseWeaponProficiencyExperience(const InputMessagePtr& msg);
     void parseWeaponProficiencyInfo(const InputMessagePtr& msg);
+    void parseShapedPerkReshapeOffers(const InputMessagePtr& msg);
 
     // 15.2x
     void parseTaskBoardData(const InputMessagePtr& msg);

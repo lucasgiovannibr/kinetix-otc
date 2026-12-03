@@ -1,0 +1,174 @@
+// Shape dialog, laid out from the official 15.40 video print (scaled to the native size, ~0.65): titled card with the
+// perk on the left, panel with Refine / Maximise / Reshape / Clear and their prices on the right, separator, dust and
+// orb balances and Close. Coordinates are relative to the window padding (4px sides, 17px title).
+ProficiencyShapeRow < UIWidget
+  size: 12 12
+  image-source: /images/icons/show-gui-help-grey
+  image-smooth: false
+  tooltip-delayed: true
+
+NewMainWindow
+  id: proficiencyShapeWindow
+  text: Shape
+  size: 500 363
+  @onEscape: modules.game_proficiency.WeaponProficiency:closeShapeDialog()
+
+  ProficiencyPerkCard
+    id: card
+    size: 278 269
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 15 0 0 10
+
+  RaisedBox
+    id: actions
+    size: 182 269
+    anchors.top: card.top
+    anchors.left: card.right
+    margin-left: 11
+
+    ProficiencyButton
+      id: optionsButton
+      size: 30 30
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin: 8 9 0 0
+      tooltip: Show all perk shaping options
+      @onClick: modules.game_proficiency.WeaponProficiency:openOptionsDialog()
+
+      UIWidget
+        id: icon
+        size: 24 24
+        anchors.centerIn: parent
+        image-source: /images/icons/icon-info-list
+        image-smooth: false
+        phantom: true
+
+    UIWidget
+      id: anvil
+      size: 40 40
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 49
+      image-source: /modules/game_proficiency/images/icon_forge
+      image-smooth: false
+      phantom: true
+
+    ProficiencyButton
+      id: refineButton
+      size: 92 27
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin: 136 0 0 8
+      text: Refine
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.REFINE)
+
+    ProficiencyField
+      id: refineCost
+      size: 50 27
+      anchors.top: refineButton.top
+      anchors.left: refineButton.right
+      margin-left: 5
+
+    ProficiencyShapeRow
+      id: refineHelp
+      anchors.verticalCenter: refineButton.verticalCenter
+      anchors.left: refineCost.right
+      margin-left: 7
+
+    ProficiencyButton
+      id: maximiseButton
+      size: 92 27
+      anchors.top: refineButton.bottom
+      anchors.left: refineButton.left
+      margin-top: 6
+      text: Maximise
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.MAXIMISE)
+
+    ProficiencyField
+      id: maximiseCost
+      size: 50 27
+      anchors.top: maximiseButton.top
+      anchors.left: maximiseButton.right
+      margin-left: 5
+
+    ProficiencyShapeRow
+      id: maximiseHelp
+      anchors.verticalCenter: maximiseButton.verticalCenter
+      anchors.left: maximiseCost.right
+      margin-left: 7
+
+    ProficiencyButton
+      id: reshapeButton
+      size: 92 27
+      anchors.top: maximiseButton.bottom
+      anchors.left: refineButton.left
+      margin-top: 6
+      text: Reshape
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.RESHAPE)
+
+    ProficiencyField
+      id: reshapeCost
+      size: 50 27
+      anchors.top: reshapeButton.top
+      anchors.left: reshapeButton.right
+      margin-left: 5
+
+    ProficiencyShapeRow
+      id: reshapeHelp
+      anchors.verticalCenter: reshapeButton.verticalCenter
+      anchors.left: reshapeCost.right
+      margin-left: 7
+
+    ProficiencyButton
+      id: clearButton
+      size: 147 27
+      anchors.top: reshapeButton.bottom
+      anchors.left: refineButton.left
+      margin-top: 6
+      text: Clear
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.CLEAR)
+
+    ProficiencyShapeRow
+      id: clearHelp
+      anchors.verticalCenter: clearButton.verticalCenter
+      anchors.left: clearButton.right
+      margin-left: 7
+
+  HorizontalSeparator
+    id: separator
+    anchors.top: card.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 12 10 0 10
+
+  ProficiencyField
+    id: dustBalance
+    size: 103 22
+    anchors.top: separator.bottom
+    anchors.left: parent.left
+    margin: 9 0 0 10
+
+  ProficiencyField
+    id: orbBalance
+    size: 51 22
+    anchors.top: dustBalance.top
+    anchors.left: dustBalance.right
+    margin-left: 12
+
+  ProficiencyButton
+    id: closeButton
+    size: 43 22
+    anchors.top: dustBalance.top
+    anchors.right: parent.right
+    margin-right: 11
+    text: Close
+    @onClick: modules.game_proficiency.WeaponProficiency:closeShapeDialog()

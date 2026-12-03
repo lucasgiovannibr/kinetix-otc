@@ -1904,6 +1904,21 @@ void ProtocolGame::sendWeaponProficiencyApply(const uint16_t itemId, const std::
     send(msg);
 }
 
+// 0xB3 actions 4-9 (15.40). The structure was read from the official client (FUN_140687ee0); not checked against
+// real traffic. Action 8 (select reshape option) carries one extra byte with the chosen option.
+void ProtocolGame::sendWeaponProficiencyShaping(const uint8_t actionType, const uint16_t itemId, const uint8_t level, const uint8_t perkPosition, const uint8_t option)
+{
+    const auto msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientWeaponProficiency);
+    msg->addU8(actionType);
+    msg->addU16(itemId);
+    msg->addU8(level);
+    msg->addU8(perkPosition);
+    if (actionType == Otc::WEAPON_PROFICIENCY_SELECT_RESHAPE_OPTION)
+        msg->addU8(option);
+    send(msg);
+}
+
 void ProtocolGame::sendOpenWheel(uint32_t playerId) {  
     const auto& msg = std::make_shared<OutputMessage>();  
     msg->addU8(Proto::ClientOpenWheel); // 0x61  

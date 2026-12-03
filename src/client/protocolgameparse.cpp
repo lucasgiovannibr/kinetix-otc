@@ -478,7 +478,10 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                     parseTaskHuntingBasicData(msg);
                     break;
                 case Proto::GameServerTaskHuntingData:
-                    parseTaskHuntingData(msg);
+                    if (g_game.getFeature(Otc::GameWeaponProficiencyShaping))
+                        parseShapedPerkReshapeOffers(msg); // 0xBB is the reshape offers message in 15.40
+                    else
+                        parseTaskHuntingData(msg);
                     break;
                 case Proto::GameServerBosstiaryCooldownTimer:
                     parseBosstiaryCooldownTimer(msg);
@@ -7496,7 +7499,37 @@ void ProtocolGame::parseWeaponProficiencyInfo(const InputMessagePtr& msg)
             }
         }
     }
-    g_lua.callGlobalField("g_game", "onWeaponProficiency", itemId, experience, perks, marketCategory);
+    // 15.40: second list with the shaped perks of the weapon {level, position, X, rank}. Only read when the server
+    // sends it (GameWeaponProficiencyShaping); the official client always reads it.
+    std::vector<std::vector<uint16_t>> shapedPerks;
+    // (a server that does not send it leaves no byte here, so the list is read only when there is data)
+    if (g_game.getFeature(Otc::GameWeaponProficiencyShaping) && msg->getUnreadSize() > 0) {
+        const uint8_t shapedCount = msg->getU8();
+        for (int i = 0; i < shapedCount; ++i) {
+            const uint8_t level = msg->getU8();
+            const uint8_t perkPosition = msg->getU8();
+            const uint16_t effectId = msg->getU16();
+            const uint8_t rank = msg->getU8();
+            shapedPerks.push_back({ level, perkPosition, effectId, rank });
+        }
+    }
+    g_lua.callGlobalField("g_game", "onWeaponProficiency", itemId, experience, perks, marketCategory, shapedPerks);
+}
+
+// 0xBB (15.40) - offers of the Reshape dialog: item, level, position and the options {X, rank}
+void ProtocolGame::parseShapedPerkReshapeOffers(const InputMessagePtr& msg)
+{
+    const uint16_t itemId = msg->getU16();
+    const uint8_t level = msg->getU8();
+    const uint8_t perkPosition = msg->getU8();
+    const uint8_t count = msg->getU8();
+    std::vector<std::vector<uint16_t>> offers;
+    for (int i = 0; i < count; ++i) {
+        const uint16_t effectId = msg->getU16();
+        const uint8_t rank = msg->getU8();
+        offers.push_back({ effectId, rank });
+    }
+    g_lua.callGlobalField("g_game", "onShapedPerkReshapeOffers", itemId, level, perkPosition, offers);
 }
 
 // 0x5F - parse destiny wheel window

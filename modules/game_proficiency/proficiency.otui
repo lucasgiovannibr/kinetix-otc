@@ -129,6 +129,25 @@ BonusIcon < UIWidget
     image-clip: 0 32 32 32
 
   UIWidget
+    id: shapedRank
+    size: 16 16
+    anchors.bottom: icon.bottom
+    anchors.left: icon.left
+    margin-left: -6
+    margin-bottom: -4
+    visible: false
+    phantom: true
+    image-source: /modules/game_proficiency/images/backdrop_manipulation_rank
+
+    Label
+      id: value
+      anchors.fill: parent
+      text-align: center
+      font: Verdana Bold-11px
+      color: #ffffff
+      phantom: true
+
+  UIWidget
     id: locked-perk
     size: 18 28
     anchors.bottom: border.bottom
@@ -274,6 +293,64 @@ ProficiencyHelp < UIWidget
   size: 12 12
   image-source: /images/icons/show-gui-help-grey
 
+// Card of a shaped perk (Shape and Reshape dialogs), as the official 15.40 client: titled card, gold framed icon
+// (the 38px official frame at 2x) with the octagonal rank badge, and the effect in a sunken dark box.
+// Measured on the official Reshape print: frame 76px, 33px under the card top; badge 32px, 10px left of the frame and
+// 11px below it; description box 7px from the sides, 19px under the frame.
+ProficiencyPerkCard < TitledBox
+  size: 200 298
+
+  UIWidget
+    id: frame
+    size: 76 76
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 33
+    image-source: /modules/game_proficiency/images/border-weaponmasterytreeicons-active
+    image-smooth: false
+    phantom: true
+
+  UIWidget
+    id: icon
+    size: 64 64
+    anchors.centerIn: frame
+    image-source: /modules/game_proficiency/images/icons-0
+    image-clip: 0 0 64 64
+    phantom: true
+
+  UIWidget
+    id: rank
+    size: 32 32
+    anchors.bottom: frame.bottom
+    anchors.left: frame.left
+    margin-left: -10
+    margin-bottom: -11
+    image-source: /modules/game_proficiency/images/backdrop_manipulation_rank
+    image-smooth: false
+    phantom: true
+
+    Label
+      id: value
+      anchors.fill: parent
+      text-align: center
+      font: Verdana Bold-11px
+      color: #f4f4f4
+      phantom: true
+
+  SunkenBox
+    id: description
+    anchors.top: frame.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 19 7 6 7
+    background-color: #363636
+    text-offset: 7 5
+    text-wrap: true
+    text-align: topLeft
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
 MainWindow
   id: weaponProficiencyWindow
   text: Weapon Proficiency
@@ -389,11 +466,13 @@ MainWindow
         text-offset: 13 0
         font: Verdana Bold-11px
         enabled: false
+        @onClick: modules.game_proficiency.WeaponProficiency:onModifyClick()
         // keeps the text beside the icon while pressed
         $pressed:
           text-offset: 13 0
 
         UIWidget
+          id: icon
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
           margin-left: 31

@@ -1,0 +1,90 @@
+// Reshape dialog (0xBB offers), laid out from the official 15.40 print (653x476): info text, separator, three titled
+// cards of 200x298 with 10px between them, a Replace button of the card width under each, separator and Cancel.
+// Coordinates are relative to the window padding (4px sides, 17px title).
+NewMainWindow
+  id: proficiencyReshapeWindow
+  text: Reshape
+  size: 652 476
+  @onEscape: modules.game_proficiency.WeaponProficiency:closeReshapeDialog()
+
+  Label
+    id: info
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 12 12 0 12
+    height: 28
+    text-wrap: true
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  HorizontalSeparator
+    id: separatorTop
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 49 12 0 12
+
+  ProficiencyPerkCard
+    id: card1
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 61 0 0 12
+
+  ProficiencyPerkCard
+    id: card2
+    anchors.top: card1.top
+    anchors.left: card1.right
+    margin-left: 10
+
+  ProficiencyPerkCard
+    id: card3
+    anchors.top: card1.top
+    anchors.left: card2.right
+    margin-left: 10
+
+  ProficiencyButton
+    id: replace1
+    anchors.top: card1.bottom
+    anchors.left: card1.left
+    margin-top: 7
+    size: 200 33
+    text: Replace
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  ProficiencyButton
+    id: replace2
+    anchors.top: card2.bottom
+    anchors.left: card2.left
+    margin-top: 7
+    size: 200 33
+    text: Replace
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  ProficiencyButton
+    id: replace3
+    anchors.top: card3.bottom
+    anchors.left: card3.left
+    margin-top: 7
+    size: 200 33
+    text: Replace
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+  HorizontalSeparator
+    id: separatorBottom
+    anchors.top: replace1.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 12 12 0 12
+
+  ProficiencyButton
+    id: cancel
+    anchors.top: separatorBottom.bottom
+    anchors.right: parent.right
+    margin: 11 12 0 0
+    size: 43 20
+    text: Cancel
+    @onClick: modules.game_proficiency.WeaponProficiency:closeReshapeDialog()

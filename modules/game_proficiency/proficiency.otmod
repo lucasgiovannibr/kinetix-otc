@@ -2,7 +2,7 @@ Module
   name: game_proficiency
   description: Weapon Proficiency System
   sandboxed: true
-  scripts: [ const, proficiency_data, proficiency ]
+  scripts: [ const, shaped_perks, proficiency_data, proficiency ]
   autoload: true
   autoload-priority: 1200
   minClientVersion: 1511

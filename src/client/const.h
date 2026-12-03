@@ -680,6 +680,7 @@ namespace Otc
         GameProficiency = 135,
         GameTacticsWithoutFightMode = 136,
         GameManaShield = 137,
+        GameWeaponProficiencyShaping = 138, // 15.40: shaped perks (0xC4 second list, 0xBB offers, actions 4-9)
         LastGameFeature
     };
 
@@ -992,7 +993,13 @@ namespace Otc
         WEAPON_PROFICIENCY_ITEM_INFO = 0,
         WEAPON_PROFICIENCY_LIST_INFO = 1,
         WEAPON_PROFICIENCY_RESET_PERKS = 2,
-        WEAPON_PROFICIENCY_APPLY_PERKS = 3
+        WEAPON_PROFICIENCY_APPLY_PERKS = 3,
+        WEAPON_PROFICIENCY_SHAPE_PERK = 4,
+        WEAPON_PROFICIENCY_REFINE_SHAPED_PERK = 5,
+        WEAPON_PROFICIENCY_MAXIMIZE_SHAPED_PERK = 6,
+        WEAPON_PROFICIENCY_RESHAPE_SHAPED_PERK = 7,
+        WEAPON_PROFICIENCY_SELECT_RESHAPE_OPTION = 8,
+        WEAPON_PROFICIENCY_CLEAR_SHAPED_PERK = 9
     };
 
     enum Imbuement_Window_t : uint8_t

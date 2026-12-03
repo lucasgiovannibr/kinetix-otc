@@ -292,6 +292,11 @@ controller:registerEvents(g_game, {
         if version >= 1525 then
             g_game.enableFeature(GameTacticsWithoutFightMode)
         end
+
+        if version >= 1540 then
+            -- Perk Shaping of Weapon Proficiency: second list of 0xC4 and the Reshape offers (0xBB)
+            g_game.enableFeature(GameWeaponProficiencyShaping)
+        end
         
     end
 })

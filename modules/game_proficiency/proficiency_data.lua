@@ -564,6 +564,7 @@ function ProficiencyData:formatFloatValue(value, roundFloat, perkType)
         return false
     end
 
+    value = tonumber(value) or 0
     local isInteger = math.floor(value) == value
     if not isInteger or (isInteger and isPercentageType(perkType)) then
         local percentage = value * 100
@@ -587,6 +588,9 @@ end
 
 -- Get image source and clip for a perk
 function ProficiencyData:getImageSourceAndClip(perkData)
+    if perkData.IconSource then
+        return proficiencyImage(perkData.IconSource), perkData.IconOffset or "0 0"
+    end
     local perkType = perkData.Type
     local data = PerkVisualData[perkType]
     local source = (data and data.source) or "icons-0"
@@ -624,8 +628,13 @@ function ProficiencyData:getImageSourceAndClip(perkData)
         return imagePath, skillData and skillData.imageOffset or "0 0"
     end
 
+    if perkType == PERK_HOMING_MISSILE then
+        local missileData = PierceElementMask[perkData.ElementId]
+        return imagePath, missileData and missileData.imageOffset or "0 0"
+    end
+
     if perkType == PERK_PIERCE then
-        local pierceData = PierceElementMask[perkData.DamageType]
+        local pierceData = PierceElementMask[perkData.ElementId]
         return imagePath, pierceData and pierceData.imageOffset or "0 0"
     end
 
@@ -638,6 +647,11 @@ function ProficiencyData:getBonusNameAndTooltip(perkData)
     local data = PerkTextData[perkType]
     local value = self:formatFloatValue(perkData.Value, false, perkType)
     local bonusName = data and data.name or "Empty"
+
+    -- shaped "highest combat skill" perks reuse a perk type that has its own text
+    if perkData.TextName then
+        return perkData.TextName, string.format(perkData.TextDesc, self:formatFloatValue(perkData.Value, true, perkType))
+    end
 
     if not data then
         return bonusName, "Empty"
@@ -688,8 +702,15 @@ function ProficiencyData:getBonusNameAndTooltip(perkData)
         return bonusName, description
     end
 
+    if perkType == PERK_HOMING_MISSILE then
+        local missileData = PierceElementMask[perkData.ElementId]
+        local chance = self:formatFloatValue(perkData.Probability, true, PERK_PIERCE)
+        local damage = self:formatFloatValue(perkData.Multiplier, true, PERK_PIERCE)
+        return bonusName, string.format(data.desc, chance, missileData and missileData.name or "Unknown", damage)
+    end
+
     if perkType == PERK_PIERCE then
-        local pierceData = PierceElementMask[perkData.DamageType]
+        local pierceData = PierceElementMask[perkData.ElementId]
         local elementName = pierceData and pierceData.name or "Unknown"
         local description = string.format(data.desc, value, elementName)
         return bonusName, description
