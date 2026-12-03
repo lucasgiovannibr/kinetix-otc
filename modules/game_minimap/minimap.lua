@@ -100,7 +100,75 @@ Canary: void ProtocolGame::sendTibiaTime(int32_t time)
     end
 end
 
+-- Minimap marks (used by the tile menu and the hotkeys)
+function getMarkAt(pos)
+    local minimap = getMiniMapUi()
+    return minimap and pos and minimap:getFlag(pos) or nil
+end
+
+-- opens "Edit Mark" on pos: creates the mark, or edits the one that is already there
+function createMarkAt(pos)
+    local minimap = getMiniMapUi()
+    if minimap and pos then
+        minimap:createFlagWindow(pos)
+    end
+end
+
+function deleteMarkAt(pos)
+    local flag = getMarkAt(pos)
+    if flag then
+        getMiniMapUi():deleteFlag(flag)
+    end
+end
+
+-- the marks are saved a moment after each change, so a crash does not lose them
+local saveMarksEvent = nil
+local function scheduleSaveMarks()
+    removeEvent(saveMarksEvent)
+    saveMarksEvent = scheduleEvent(function()
+        saveMarksEvent = nil
+        local minimap = getMiniMapUi()
+        if minimap and g_game.isOnline() then
+            minimap:save()
+            g_settings.save()
+        end
+    end, 1000)
+end
+
+local function createMarkHere()
+    local player = g_game.getLocalPlayer()
+    if player then
+        createMarkAt(player:getPosition())
+    end
+end
+
+-- hotkeys of the "Minimap" group (General Hotkeys), same names and default keys as the official client
+local MINIMAP_HOTKEYS = {
+    { 'Center', '', function() resetMap() end, KEY_DOWN },
+    { 'Create Mark', '', function() createMarkHere() end, KEY_DOWN },
+    { 'One Floor Down', 'Alt+PageDown', function() downLayer() end, KEY_DOWN },
+    { 'One Floor Up', 'Alt+PageUp', function() upLayer() end, KEY_DOWN },
+    { 'Scroll East', 'Alt+Right', function() onClickRoseButton('east') end, KEY_PRESS },
+    { 'Scroll North', 'Alt+Up', function() onClickRoseButton('north') end, KEY_PRESS },
+    { 'Scroll South', 'Alt+Down', function() onClickRoseButton('south') end, KEY_PRESS },
+    { 'Scroll West', 'Alt+Left', function() onClickRoseButton('west') end, KEY_PRESS },
+    { 'Zoom In', 'Alt+End', function() zoomIn() end, KEY_PRESS },
+    { 'Zoom Out', 'Alt+Home', function() zoomOut() end, KEY_PRESS }
+}
+
 function mapController:onInit()
+    for _, hotkey in ipairs(MINIMAP_HOTKEYS) do
+        Keybind.new('Minimap', hotkey[1], hotkey[2], '')
+        Keybind.bind('Minimap', hotkey[1], { { type = hotkey[4], callback = hotkey[3] } })
+    end
+    self.ui.minimapBorder.minimap.onFlagsChanged = function()
+        scheduleSaveMarks()
+        -- the Cyclopedia map, when open, shows the same marks
+        local cyclopedia = modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia
+        if cyclopedia and cyclopedia.syncMapMarks then
+            cyclopedia.syncMapMarks()
+        end
+    end
     self.ui.minimapBorder.minimap:getChildById('floorUpButton'):hide()
     self.ui.minimapBorder.minimap:getChildById('floorDownButton'):hide()
     self.ui.minimapBorder.minimap:getChildById('zoomInButton'):hide()
@@ -150,6 +218,9 @@ function mapController:onGameEnd()
 end
 
 function mapController:onTerminate()
+    for _, hotkey in ipairs(MINIMAP_HOTKEYS) do
+        Keybind.delete('Minimap', hotkey[1])
+    end
     if iconTopMenu then
         iconTopMenu:destroy()
         iconTopMenu = nil

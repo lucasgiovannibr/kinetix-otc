@@ -44,9 +44,19 @@ function UIMinimap:onVisibilityChange()
     end
 end
 
+-- a mark shows only on its own floor (the engine parks the others at a screen corner) and
+-- while a filter, such as the Cyclopedia one, does not hide it
+function UIMinimap:updateFlagVisibility(flag)
+    local camera = self:getCameraPosition()
+    flag:setVisible(camera ~= nil and flag.pos.z == camera.z and not flag.filterHidden)
+end
+
 function UIMinimap:onCameraPositionChange(cameraPos)
     if self.cross then
         self:setCrossPosition(self.cross.pos)
+    end
+    for _, flag in pairs(self.flags or {}) do
+        self:updateFlagVisibility(flag)
     end
 end
 
@@ -75,7 +85,13 @@ function UIMinimap:load()
         self.zoomMinimap = settings.zoom
         self.zoomFullmap = settings.zoomFull or settings.zoom
         self:setZoom(self.zoomMinimap)
+    end
 
+    -- no marks saved yet: take them from the official file, if one was copied to minimap/minimapmarkers.bin
+    if #self.flags == 0 then
+        for _, mark in ipairs(MinimapMarkers.read() or {}) do
+            self:addFlag(mark.position, mark.icon, mark.description)
+        end
     end
 end
 
@@ -95,6 +111,15 @@ function UIMinimap:save()
     settings.zoom = self.zoomMinimap
     settings.zoomFull = self.zoomFullmap
     g_settings.setNode('Minimap', settings)
+
+    -- same marks in the official file format, so it can be exchanged with the official client
+    local marks = {}
+    for _, flag in ipairs(settings.flags) do
+        if tonumber(flag.icon) then
+            table.insert(marks, { position = flag.position, icon = tonumber(flag.icon), description = flag.description })
+        end
+    end
+    MinimapMarkers.write(marks)
 end
 
 local function onFlagMouseRelease(widget, pos, button)
@@ -113,8 +138,12 @@ local function onFlagMouseRelease(widget, pos, button)
     elseif button == MouseRightButton then
         local menu = g_ui.createWidget('PopupMenu')
         menu:setGameMenu(true)
-        menu:addOption(tr('Delete mark'), function()
-            widget:destroy()
+        local minimap = widget:getParent()
+        menu:addOption(tr('Edit Minimap Mark'), function()
+            minimap:createFlagWindow(widget.pos)
+        end)
+        menu:addOption(tr('Delete Minimap Mark'), function()
+            minimap:deleteFlag(widget)
         end)
         menu:display(pos)
         return true
@@ -143,24 +172,57 @@ function UIMinimap:setCrossPosition(pos)
     end
 end
 
+-- official sheet of the marks: 40 cells of 11x11 (0-19 classic, 20-39 added in 15.40)
+local MARK_SHEET = '/images/game/minimap/markers'
+local MARK_COUNT = 40
+local MARK_SIZE = 11
+
+function UIMinimap.getMarkSheet()
+    return MARK_SHEET, MARK_COUNT, MARK_SIZE
+end
+
+-- makes the marks of this minimap equal to those of another one (no change signal, so two maps can mirror each other)
+function UIMinimap:syncFlags(source)
+    for _, flag in ipairs(table.copy(self.flags)) do
+        if not flag.temporary and not source:getFlag(flag.pos) then
+            flag:destroy()
+        end
+    end
+    for _, other in ipairs(source.flags) do
+        if not other.temporary then
+            local mine = self:getFlag(other.pos)
+            if not mine or mine.icon ~= other.icon or mine.description ~= other.description then
+                self:addFlag(other.pos, other.icon, other.description)
+            end
+        end
+    end
+end
+
+-- a tile holds one mark: adding on a marked tile replaces the old one
 function UIMinimap:addFlag(pos, icon, description, temporary)
     if not pos or not icon then
         return
     end
-    local flag = self:getFlag(pos, icon, description)
-    if flag or not icon then
-        return
+    local old = self:getFlag(pos)
+    if old then
+        old:destroy()
     end
     temporary = temporary or false
 
-    flag = g_ui.createWidget('MinimapFlag')
+    local flag = g_ui.createWidget('MinimapFlag')
     self:insertChild(1, flag)
-    flag.pos = pos
+    flag.pos = { x = pos.x, y = pos.y, z = pos.z }
     flag.description = description
     flag.icon = icon
     flag.temporary = temporary
-    if type(tonumber(icon)) == 'number' then
-        flag:setIcon('/images/game/minimap/flag' .. icon)
+    local index = tonumber(icon)
+    if index then
+        if index < 0 or index >= MARK_COUNT then
+            index = 0
+            flag.icon = 0
+        end
+        flag:setIcon(MARK_SHEET)
+        flag:setIconClip({ x = index * MARK_SIZE, y = 0, width = MARK_SIZE, height = MARK_SIZE })
     else
         flag:setIcon(resolvepath(icon, 1))
     end
@@ -171,6 +233,7 @@ function UIMinimap:addFlag(pos, icon, description, temporary)
     end
     table.insert(self.flags, flag)
     self:centerInPosition(flag, pos)
+    self:updateFlagVisibility(flag)
 end
 
 function UIMinimap:addAlternativeWidget(widget, pos, maxZoom)
@@ -218,6 +281,12 @@ function UIMinimap:getFlag(pos)
         end
     end
     return nil
+end
+
+-- removal asked by the player: also tells the owner of the minimap to save
+function UIMinimap:deleteFlag(flag)
+    flag:destroy()
+    signalcall(self.onFlagsChanged, self)
 end
 
 function UIMinimap:removeFlag(pos, icon, description)
@@ -297,7 +366,7 @@ function UIMinimap:onMouseRelease(pos, button)
     elseif button == MouseRightButton then
         local menu = g_ui.createWidget('PopupMenu')
         menu:setGameMenu(true)
-        menu:addOption(tr('Create mark'), function()
+        menu:addOption(tr('Create Minimap Mark'), function()
             self:createFlagWindow(mapPos)
         end)
         menu:display(pos)
@@ -337,6 +406,7 @@ function UIMinimap:onStyleApply(styleName, styleNode)
     end
 end
 
+-- "Edit Mark" window: creates a mark on pos, or edits the one that is already there
 function UIMinimap:createFlagWindow(pos)
     if self.flagWindow then
         return
@@ -345,27 +415,36 @@ function UIMinimap:createFlagWindow(pos)
         return
     end
 
-    self.flagWindow = g_ui.createWidget('MinimapFlagWindow', rootWidget)
+    local window = g_ui.createWidget('MinimapFlagWindow', rootWidget)
+    self.flagWindow = window
+    local existing = self:getFlag(pos)
 
-    local positionLabel = self.flagWindow:getChildById('position')
-    local description = self.flagWindow:getChildById('description')
-    local okButton = self.flagWindow:getChildById('okButton')
-    local cancelButton = self.flagWindow:getChildById('cancelButton')
+    local description = window:getChildById('description')
+    local grid = window:getChildById('markGrid')
+    local okButton = window:getChildById('okButton')
+    local cancelButton = window:getChildById('cancelButton')
 
-    positionLabel:setText(string.format('%i, %i, %i', pos.x, pos.y, pos.z))
-
-    local flagRadioGroup = UIRadioGroup.create()
-    for i = 0, 19 do
-        local checkbox = self.flagWindow:getChildById('flag' .. i)
-        checkbox.icon = i
-        flagRadioGroup:addWidget(checkbox)
+    local sheet, count, size = UIMinimap.getMarkSheet()
+    local group = UIRadioGroup.create()
+    for i = 0, count - 1 do
+        local button = g_ui.createWidget('MinimapMarkButton', grid)
+        button:getChildById('icon'):setImageClip({ x = i * size, y = 0, width = size, height = size })
+        button.icon = i
+        group:addWidget(button)
     end
 
-    flagRadioGroup:selectWidget(flagRadioGroup:getFirstWidget())
+    local firstIcon = existing and tonumber(existing.icon) or 0
+    group:selectWidget(grid:getChildByIndex(math.min(math.max(firstIcon, 0), count - 1) + 1))
+    if existing and existing.description then
+        description:setText(existing.description)
+    end
+    description:focus()
 
     local successFunc = function()
-        self:addFlag(pos, flagRadioGroup:getSelectedWidget().icon, description:getText())
+        local selected = group:getSelectedWidget()
+        self:addFlag(pos, selected and selected.icon or 0, description:getText())
         self:destroyFlagWindow()
+        signalcall(self.onFlagsChanged, self)
     end
 
     local cancelFunc = function()
@@ -375,11 +454,14 @@ function UIMinimap:createFlagWindow(pos)
     okButton.onClick = successFunc
     cancelButton.onClick = cancelFunc
 
-    self.flagWindow.onEnter = successFunc
-    self.flagWindow.onEscape = cancelFunc
+    window.onEnter = successFunc
+    window.onEscape = cancelFunc
 
-    self.flagWindow.onDestroy = function()
-        flagRadioGroup:destroy()
+    window.onDestroy = function()
+        group:destroy()
+        if self.flagWindow == window then
+            self.flagWindow = nil
+        end
     end
 end
 

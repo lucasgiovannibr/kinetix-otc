@@ -22,6 +22,18 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 - Calendário de Aniversário (`game_anniversary`): sem teste em jogo; os pacotes `0x5A`/`0x5E` são **suposição** e a
   lista de dias só tem os dias 1 a 6 dos prints.
 - Auditoria das magias (27 correções de nível, mana, recarga, premium e poder base).
+- Marcas do mapa, **Parte 1** (2026-12-02, **offline**; sem teste em jogo): item "Create / Edit / Delete Minimap Mark" no
+  menu do tile (posição e textos conferidos com prints do cliente oficial, inclusive NPC e jogador; Report
+  Coordinate passou para o grupo de denúncias), diálogo "Edit Mark" com 40 ícones (folha oficial
+  `images/game/minimap/markers.png`, células 0-19 clássicas e 20-39 novas, ordem da folha = **suposição**),
+  uma marca por tile (adicionar sobre marca troca a antiga), hotkeys do grupo "Minimap" (10 ações, `Create Mark`
+  sem tecla, como no oficial). Formato oficial do arquivo: `minimap/minimapmarkers.bin`, protobuf cru
+  (`position{x,y,z}`, `type`, `description`, `unknown_4`=0). **Parte 2** (**offline**): a marca só aparece no seu andar (antes a de outro andar ia para o canto da tela), edição e exclusão pelo clique direito na marca, salvamento 1 s depois de criar, editar ou apagar. **Parte 3** (**offline**, jogador e pacotes simulados): o "Filter Marks" da aba Map da Cyclopedia tem os 40 ícones (grade de 5 colunas montada por `buildMarkButtons`, folha `images/game/minimap/markers.png`; a cópia antiga em `game_cyclopedia/images/markers.png` foi apagada) e os extras viraram ids de texto (`npc`, `passage`, `house`), sem colidir mais com os ícones 20-22; o filtro esconde a marca por `flag.filterHidden`.
+  **Parte 4** (**offline**): `modules/gamelib/minimapmarkers.lua` lê e grava o `minimap/minimapmarkers.bin` oficial (protobuf cru; aceita campos omitidos e rejeita arquivo corrompido). Cada salvamento (1 s depois da mudança e ao sair) grava também esse arquivo; ao entrar sem marcas salvas, as marcas vêm dele (copie o `.bin` oficial para a pasta de dados do cliente). A Cyclopedia aberta e o minimapa se espelham (`UIMinimap:syncFlags`, `Cyclopedia.syncMapMarks`): criar, editar ou apagar em um aparece no outro e é salvo.
+  **Parte 5** (**offline**): o diálogo "Edit Mark" foi medido no print oficial e refeito: janela 283x215, campo de 253x16, células de 15 px com 6 de espaço (passo 21), separador acima de Ok/Cancel; posições e molduras conferidas na captura ampliada 4x (célula desmarcada em relevo `1pixel-up-frame`, marcada afundada `1pixel-down-frame`).
+  **Parte 6** (**offline**): menu de jogador conferido com o print oficial: "Invite <nome> to party" agora vem logo depois de Ignore e antes de Ask to inspect, com o texto oficial (chave nova `Invite %s to party` nos 5 idiomas); a ordem completa do menu em inglês é idêntica à do print.
+  **Parte 7** (revisão, **offline**): os 5 testes (diálogo, criar/editar/apagar, andares, Cyclopedia, arquivo `.bin`) rodaram sem erro e o diff foi relido. As imagens antigas `flag0..19.png` e `flagcheckbox.png` (sem referência; a folha `markers.png` as substitui) foram apagadas. O filtro "Filter Marks" da Cyclopedia usa a mesma moldura do diálogo: botão desmarcado em relevo, marcado afundado. "Show All" e os botões se acompanham: marcar o "Show All" marca todos, desmarcar um botão desmarca o "Show All", e o filtro abre com tudo marcado (`Cyclopedia.onShowAllChange` / `onMarkButtonChange`).
+  Falta: conferir em jogo (ordem dos ícones 20-39, textos de tradução, arquivo oficial real).
 
 ## Falta no servidor
 

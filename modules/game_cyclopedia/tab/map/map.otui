@@ -3,16 +3,14 @@
 // filter button of the Display panel: sunken, with a light border while selected
 MapMarkButton < UICheckBox
   size: 16 16
-  image-source: /images/ui/1pixel-down-frame
+  image-source: /images/ui/1pixel-up-frame
   image-border: 1
   change-cursor-image: true
   cursor: pointer
-  border-width: 0
-  border-color: #c0c0c0
   !tooltip: tr('Show or hide this kind of mark')
 
   $checked:
-    border-width: 1
+    image-source: /images/ui/1pixel-down-frame
 
   UIWidget
     id: Icon
@@ -21,7 +19,7 @@ MapMarkButton < UICheckBox
     margin-top: 3
     margin-left: 3
     size: 11 11
-    image-source: /game_cyclopedia/images/markers
+    image-source: /images/game/minimap/markers
     phantom: true
 
 // panel with a title bar and a button that folds it
@@ -113,7 +111,7 @@ UIWidget
 
         MapPanel
           id: DisplayBase
-          height: 253
+          height: 337
           !text: tr('Display')
 
           Label
@@ -134,62 +132,17 @@ UIWidget
             anchors.left: parent.left
             margin-top: 40
             margin-left: 7
-            size: 132 107
+            size: 132 191
             image-source: /images/ui/1pixel-down-frame
             image-border: 1
 
             MapMarkButton
-              id: 0
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 5
-              margin-left: 5
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 0, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 1
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 5
-              margin-left: 26
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 11, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 2
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 5
-              margin-left: 47
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 22, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 3
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 5
-              margin-left: 68
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 33, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 4
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 5
-              margin-left: 89
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 44, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 20
+              id: npc
               anchors.top: parent.top
               anchors.left: parent.left
               margin-top: 5
               margin-left: 111
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.onMarkButtonChange(self)
               @onSetup: |
                 local icon = self:getChildById('Icon')
                 icon:setImageSource('/game_cyclopedia/images/icon-map-npc')
@@ -197,57 +150,12 @@ UIWidget
                 icon:setMarginLeft(0)
                 icon:setMarginTop(-1)
             MapMarkButton
-              id: 5
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 26
-              margin-left: 5
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 55, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 6
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 26
-              margin-left: 26
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 66, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 7
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 26
-              margin-left: 47
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 77, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 8
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 26
-              margin-left: 68
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 88, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 9
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 26
-              margin-left: 89
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 99, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 22
+              id: passage
               anchors.top: parent.top
               anchors.left: parent.left
               margin-top: 26
               margin-left: 111
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.onMarkButtonChange(self)
               @onSetup: |
                 local icon = self:getChildById('Icon')
                 icon:setImageSource('/game_cyclopedia/images/icon-map-passage-idle')
@@ -255,127 +163,37 @@ UIWidget
                 icon:setMarginLeft(0)
                 icon:setMarginTop(0)
             MapMarkButton
-              id: 10
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 47
-              margin-left: 5
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 110, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 11
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 47
-              margin-left: 26
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 121, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 12
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 47
-              margin-left: 47
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 132, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 13
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 47
-              margin-left: 68
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 143, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 14
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 47
-              margin-left: 89
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 154, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 21
+              id: house
               anchors.top: parent.top
               anchors.left: parent.left
               margin-top: 47
               margin-left: 111
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.onMarkButtonChange(self)
               @onSetup: |
                 local icon = self:getChildById('Icon')
                 icon:setImageSource('/game_cyclopedia/images/icon-map-house')
                 icon:setSize({ width = 12, height = 12 })
                 icon:setMarginLeft(2)
                 icon:setMarginTop(2)
-            MapMarkButton
-              id: 15
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 68
-              margin-left: 5
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 165, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 16
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 68
-              margin-left: 26
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 176, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 17
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 68
-              margin-left: 47
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 187, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 18
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 68
-              margin-left: 68
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 198, y = 0, width = 11, height = 11 })
-            MapMarkButton
-              id: 19
-              anchors.top: parent.top
-              anchors.left: parent.left
-              margin-top: 68
-              margin-left: 89
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
-              @onSetup: |
-                self:getChildById('Icon'):setImageClip({ x = 209, y = 0, width = 11, height = 11 })
 
             CheckBox
               id: ShowAllBox
               anchors.top: parent.top
               anchors.left: parent.left
-              margin-top: 89
+              margin-top: 173
               margin-left: 5
               text-auto-resize: true
               !text: tr('Show All')
               font: Verdana Bold-11px
               color: #c0c0c0
-              @onCheckChange: modules.game_cyclopedia.Cyclopedia.refreshMapMarks()
+              @onCheckChange: modules.game_cyclopedia.Cyclopedia.onShowAllChange(self)
 
           Label
             id: ViewBaseLabel
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            margin-top: 151
+            margin-top: 235
             height: 15
             font: Verdana Bold-11px
             color: #c0c0c0
@@ -386,7 +204,7 @@ UIWidget
             id: ViewBase1
             anchors.top: parent.top
             anchors.left: parent.left
-            margin-top: 170
+            margin-top: 254
             margin-left: 7
             size: 132 76
             image-source: /images/ui/1pixel-down-frame

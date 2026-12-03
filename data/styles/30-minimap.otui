@@ -88,159 +88,99 @@ Minimap < UIMinimap
     @onClick: self:getParent():reset()
 
 
-// Minimap Flag Create Window
+// Minimap mark window ("Edit Mark"): used to create and to edit a mark.
+// The 40 icons come from the official sheet /images/game/minimap/markers (11x11 cells, 0-19 classic, 20-39 new).
 
-
-MinimapFlagCheckBox < CheckBox
+MinimapMarkButton < UICheckBox
   size: 15 15
-  margin-left: 2
-  image-source: /images/game/minimap/flagcheckbox
-  image-size: 15 15
-  image-border: 3
-  icon-source: /images/game/minimap/mapflags
-  icon-size: 11 11
-  icon-offset: 2 4
-  anchors.left: prev.right
-  anchors.top: prev.top
-  $!checked:
-    image-clip: 26 0 26 26
-  $hover !checked:
-    image-clip: 78 0 26 26
+  image-source: /images/ui/1pixel-up-frame
+  image-border: 1
+  change-cursor-image: true
+  cursor: pointer
+
   $checked:
-    image-clip: 0 0 26 26
-  $hover checked:
-    image-clip: 52 0 26 26
+    image-source: /images/ui/1pixel-down-frame
 
-MinimapFlagWindow < MainWindow
-  !text: tr('Create Map Mark')
-  size: 196 185
+  UIWidget
+    id: icon
+    anchors.centerIn: parent
+    size: 11 11
+    image-source: /images/game/minimap/markers
+    phantom: true
+
+// measures taken from the official dialog: 283x215, cells of 15 with 6 between them
+MinimapFlagWindow < NewMainWindow
+  !text: tr('Edit Mark')
+  size: 283 215
 
   Label
-    !text: tr('Position') .. ':'
-    text-auto-resize: true
+    id: descriptionLabel
+    !text: tr('Enter a short description:')
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 2
-
-  Label
-    id: position
+    margin-top: 11
+    margin-left: 11
     text-auto-resize: true
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-top: 2
+    color: #c0c0c0
+    font: Verdana Bold-11px
 
-  Label
-    !text: tr('Description') .. ':'
-    anchors.left: parent.left
-    anchors.top: prev.bottom
-    margin-top: 7
-
-  TextEdit
+  TextQtEdit
     id: description
-    margin-top: 3
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.top: prev.bottom
     anchors.right: parent.right
+    margin-top: 30
+    margin-left: 11
+    margin-right: 11
+    height: 16
 
-  MinimapFlagCheckBox
-    id: flag0
-    icon-source: /images/game/minimap/flag0
+  Label
+    id: typeLabel
+    !text: tr('Select a type:')
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.top: prev.bottom
-    margin-top: 6
-    margin-left: 0  
+    margin-top: 55
+    margin-left: 11
+    text-auto-resize: true
+    color: #c0c0c0
+    font: Verdana Bold-11px
 
-  MinimapFlagCheckBox
-    id: flag1
-    icon-source: /images/game/minimap/flag1
-
-  MinimapFlagCheckBox
-    id: flag2
-    icon-source: /images/game/minimap/flag2
-
-  MinimapFlagCheckBox
-    id: flag3
-    icon-source: /images/game/minimap/flag3
-
-  MinimapFlagCheckBox
-    id: flag4
-    icon-source: /images/game/minimap/flag4
-
-  MinimapFlagCheckBox
-    id: flag5
-    icon-source: /images/game/minimap/flag5
-
-  MinimapFlagCheckBox
-    id: flag6
-    icon-source: /images/game/minimap/flag6
-
-  MinimapFlagCheckBox
-    id: flag7
-    icon-source: /images/game/minimap/flag7
-
-  MinimapFlagCheckBox
-    id: flag8
-    icon-source: /images/game/minimap/flag8
-
-  MinimapFlagCheckBox
-    id: flag9
-    icon-source: /images/game/minimap/flag9
-
-  MinimapFlagCheckBox
-    id: flag10
-    icon-source: /images/game/minimap/flag10
+  UIWidget
+    id: markGrid
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.top: prev.bottom
-    margin-top: 6
-    margin-left: 0  
+    margin-top: 73
+    margin-left: 11
+    size: 204 78
+    layout:
+      type: grid
+      cell-size: 15 15
+      cell-spacing: 6
+      num-columns: 10
 
-  MinimapFlagCheckBox
-    id: flag11
-    icon-source: /images/game/minimap/flag11
-
-  MinimapFlagCheckBox
-    id: flag12
-    icon-source: /images/game/minimap/flag12
-
-  MinimapFlagCheckBox
-    id: flag13
-    icon-source: /images/game/minimap/flag13
-
-  MinimapFlagCheckBox
-    id: flag14
-    icon-source: /images/game/minimap/flag14
-
-  MinimapFlagCheckBox
-    id: flag15
-    icon-source: /images/game/minimap/flag15
-
-  MinimapFlagCheckBox
-    id: flag16
-    icon-source: /images/game/minimap/flag16
-
-  MinimapFlagCheckBox
-    id: flag17
-    icon-source: /images/game/minimap/flag17
-
-  MinimapFlagCheckBox
-    id: flag18
-    icon-source: /images/game/minimap/flag18
-
-  MinimapFlagCheckBox
-    id: flag19
-    icon-source: /images/game/minimap/flag19
-
-  Button
-    id: okButton
-    !text: tr('Ok')
-    width: 64
-    anchors.right: next.left
+  HorizontalSeparator
+    id: buttonSeparator
+    anchors.left: parent.left
+    anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin-right: 10
+    margin-left: 11
+    margin-right: 11
+    margin-bottom: 34
 
   Button
     id: cancelButton
     !text: tr('Cancel')
-    width: 64
+    size: 43 20
     anchors.right: parent.right
     anchors.bottom: parent.bottom
+    margin-right: 12
+    margin-bottom: 10
+
+  Button
+    id: okButton
+    !text: tr('Ok')
+    size: 43 20
+    anchors.right: prev.left
+    anchors.bottom: parent.bottom
+    margin-right: 11
+    margin-bottom: 10

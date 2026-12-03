@@ -125,9 +125,71 @@ function showMap()
     end
 end
 
+-- "Filter Marks": one button per mark type, 5 per row (the sheet has 40: 0-19 classic, 20-39 new). NPCs,
+-- houses and passages have their own buttons in the sixth column, with text ids so they never clash.
+local MARK_COLUMNS, MARK_PITCH, MARK_FIRST = 5, 21, 5
+
+-- "Show All" and the buttons follow each other: it checks (or unchecks) every button, and it is
+-- unchecked as soon as one button is, and checked again when all of them are
+local syncingMarks = false
+
+local function markList()
+    return UI.InformationBase.ScrollFrame.InternalBase.DisplayBase.MarkList
+end
+
+function Cyclopedia.onShowAllChange(box)
+    if syncingMarks then
+        return
+    end
+    syncingMarks = true
+    for _, child in ipairs(markList():getChildren()) do
+        if child ~= box then
+            child:setChecked(box:isChecked())
+        end
+    end
+    syncingMarks = false
+    Cyclopedia.refreshMapMarks()
+end
+
+function Cyclopedia.onMarkButtonChange()
+    if syncingMarks then
+        return
+    end
+    local list = markList()
+    local all = true
+    for _, child in ipairs(list:getChildren()) do
+        if child:getId() ~= "ShowAllBox" and not child:isChecked() then
+            all = false
+            break
+        end
+    end
+    syncingMarks = true
+    list:getChildById("ShowAllBox"):setChecked(all)
+    syncingMarks = false
+    Cyclopedia.refreshMapMarks()
+end
+
+local function buildMarkButtons()
+    local list = UI.InformationBase.ScrollFrame.InternalBase.DisplayBase.MarkList
+    local _, count, size = UIMinimap.getMarkSheet()
+    for i = 0, count - 1 do
+        local button = g_ui.createWidget("MapMarkButton", list)
+        button:setId(tostring(i))
+        button:addAnchor(AnchorTop, "parent", AnchorTop)
+        button:addAnchor(AnchorLeft, "parent", AnchorLeft)
+        button:setMarginTop(MARK_FIRST + math.floor(i / MARK_COLUMNS) * MARK_PITCH)
+        button:setMarginLeft(MARK_FIRST + (i % MARK_COLUMNS) * MARK_PITCH)
+        button:getChildById("Icon"):setImageClip({ x = i * size, y = 0, width = size, height = size })
+        button.onCheckChange = Cyclopedia.onMarkButtonChange
+    end
+    -- everything starts shown
+    list:getChildById("ShowAllBox"):setChecked(true)
+end
+
 function Cyclopedia.loadMap()
     local clientVersion = g_game.getClientVersion()
     local minimapWidget = UI.MapBase.minimap
+    buildMarkButtons()
 
     -- Prime virtualFloor from current player position before any floor-dependent logic
     local player = g_game.getLocalPlayer()
@@ -285,19 +347,30 @@ function Cyclopedia.loadMap()
         end
     end
     for _, flag in pairs(minimapWidget.flags) do
+        flag.keptStill = true
         keepStill(flag)
     end
     minimapWidget.addFlag = function(self, pos, icon, description, temporary)
-        local count = #self.flags
         UIMinimap.addFlag(self, pos, icon, description, temporary)
-        if #self.flags > count then
-            keepStill(self.flags[#self.flags])
+        -- adding on a marked tile replaces the mark, so the count may not change: look the mark up
+        local flag = pos and self:getFlag(pos)
+        if flag and not flag.keptStill then
+            flag.keptStill = true
+            keepStill(flag)
         end
     end
     minimapWidget.onZoomChange = function(self, zoom, oldZoom)
         UIMinimap.onZoomChange(self, zoom, oldZoom)
         updateHighlightSize()
         refreshAssetWidgets()
+    end
+    -- marks created, edited or deleted on this map are kept by the main minimap, which saves them
+    minimapWidget.onFlagsChanged = function(self)
+        local main = modules.game_minimap and modules.game_minimap.getMiniMapUi()
+        if main then
+            main:syncFlags(self)
+            signalcall(main.onFlagsChanged, main)
+        end
     end
     stopBlinkingSelection()
 
@@ -366,8 +439,8 @@ refreshAssetWidgets = function()
     end
 
     -- like the reference, "Show All" does not bring the NPCs: only their own button does
-    local npcButton = UI.InformationBase.ScrollFrame.InternalBase.DisplayBase.MarkList:getChildById("20")
-    local showNpcs, showHouses = npcButton:isChecked(), markEnabled(21)
+    local npcButton = UI.InformationBase.ScrollFrame.InternalBase.DisplayBase.MarkList:getChildById("npc")
+    local showNpcs, showHouses = npcButton:isChecked(), markEnabled("house")
     if showNpcs then
         for _, npc in ipairs(mapData.npcs) do
             if isNear(npc.pos, center) then
@@ -496,12 +569,26 @@ function Cyclopedia.setSubareaState(subareaId, state)
     refreshAssetWidgets()
 end
 
+-- the main minimap changed its marks while this tab is open
+function Cyclopedia.syncMapMarks()
+    if not UI or UI:isDestroyed() or not UI.MapBase then
+        return
+    end
+    local main = modules.game_minimap and modules.game_minimap.getMiniMapUi()
+    if main then
+        UI.MapBase.minimap:syncFlags(main)
+        Cyclopedia.refreshMapMarks()
+    end
+end
+
 function Cyclopedia.refreshMapMarks()
     if not UI or UI:isDestroyed() or not UI.MapBase then
         return
     end
-    for _, flag in pairs(UI.MapBase.minimap.flags or {}) do
-        flag:setVisible(markEnabled(flag.icon))
+    local minimap = UI.MapBase.minimap
+    for _, flag in pairs(minimap.flags or {}) do
+        flag.filterHidden = not markEnabled(flag.icon)
+        minimap:updateFlagVisibility(flag)
     end
     refreshAssetWidgets()
 end

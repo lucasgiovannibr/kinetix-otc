@@ -848,6 +848,24 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         end
     end
 
+    -- Minimap marks: right after the thing options, before the creature ones (as in the official client)
+    local mapPosition = getMenuMapPosition(useThing, lookThing, creatureThing)
+    if mapPosition and modules.game_minimap then
+        menu:addSeparator()
+        if modules.game_minimap.getMarkAt(mapPosition) then
+            menu:addOption(tr('Edit Minimap Mark'), function()
+                modules.game_minimap.createMarkAt(mapPosition)
+            end)
+            menu:addOption(tr('Delete Minimap Mark'), function()
+                modules.game_minimap.deleteMarkAt(mapPosition)
+            end)
+        else
+            menu:addOption(tr('Create Minimap Mark'), function()
+                modules.game_minimap.createMarkAt(mapPosition)
+            end)
+        end
+    end
+
     if lookThing and not lookThing:isCreature() and not lookThing:isNotMoveable() and lookThing:isPickupable() then
         menu:addSeparator()
         menu:addOption(tr('Trade with ...'), function()
@@ -864,8 +882,9 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         end
     end
 
-    local reportPosition = getMenuMapPosition(useThing, lookThing, creatureThing)
-    if reportPosition and modules.game_bugreport then
+    -- with a creature, Report Coordinate joins the report group at the end of the menu
+    local reportPosition = mapPosition
+    if reportPosition and modules.game_bugreport and not creatureThing then
         menu:addSeparator()
         menu:addOption(tr('Report Coordinate'), function()
             modules.game_bugreport.show(reportPosition)
@@ -976,22 +995,6 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                     end)
                 end
 
-                if g_game.getClientVersion() >= 1281 then
-                    -- Canary reads and discards these requests
-                    local unavailable = unavailableMenuOption(tr('Character inspection is not available on this server.'))
-                    menu:addOption(tr('Ask to inspect %s', creatureName), unavailable)
-                    menu:addOption(tr('Invite %s to inspect me', creatureName), unavailable)
-                end
-
-                if modules.game_console.getOwnPrivateTab() then
-                    menu:addOption(tr('Invite to private chat'), function()
-                        g_game.inviteToOwnChannel(creatureName)
-                    end)
-                    menu:addOption(tr('Exclude from private chat'), function()
-                        g_game.excludeFromOwnChannel(creatureName)
-                    end) -- [TODO] must be removed after message's popup labels been implemented
-                end
-
                 local localPlayerShield = localPlayer:getShield()
                 local creatureShield = creatureThing:getShield()
 
@@ -1001,7 +1004,7 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                             g_game.partyJoin(creatureThing:getId())
                         end)
                     else
-                        menu:addOption(tr('Invite to Party'), function()
+                        menu:addOption(tr('Invite %s to party', creatureThing:getName()), function()
                             g_game.partyInvite(creatureThing:getId())
                         end)
                     end
@@ -1023,23 +1026,48 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                             g_game.partyPassLeadership(creatureThing:getId())
                         end)
                     else
-                        menu:addOption(tr('Invite to Party'), function()
+                        menu:addOption(tr('Invite %s to party', creatureThing:getName()), function()
                             g_game.partyInvite(creatureThing:getId())
                         end)
                     end
                 end
+
+                if g_game.getClientVersion() >= 1281 then
+                    -- Canary reads and discards these requests
+                    local unavailable = unavailableMenuOption(tr('Character inspection is not available on this server.'))
+                    menu:addOption(tr('Ask to inspect %s', creatureName), unavailable)
+                    menu:addOption(tr('Invite %s to inspect me', creatureName), unavailable)
+                end
+
+                if modules.game_console.getOwnPrivateTab() then
+                    menu:addOption(tr('Invite to private chat'), function()
+                        g_game.inviteToOwnChannel(creatureName)
+                    end)
+                    menu:addOption(tr('Exclude from private chat'), function()
+                        g_game.excludeFromOwnChannel(creatureName)
+                    end) -- [TODO] must be removed after message's popup labels been implemented
+                end
+
             end
         end
 
-        if creatureThing:isPlayer() and not creatureThing:isLocalPlayer() and modules.game_bugreport then
+        local canReportPlayer = creatureThing:isPlayer() and not creatureThing:isLocalPlayer()
+        if modules.game_bugreport and (reportPosition or canReportPlayer) then
             menu:addSeparator()
-            local targetName = creatureThing:getName()
-            menu:addOption(tr('Report Name'), function()
-                modules.game_bugreport.showNameReport(targetName)
-            end)
-            menu:addOption(tr('Report Bot/Macro'), function()
-                modules.game_bugreport.showBotReport(targetName)
-            end)
+            if reportPosition then
+                menu:addOption(tr('Report Coordinate'), function()
+                    modules.game_bugreport.show(reportPosition)
+                end)
+            end
+            if canReportPlayer then
+                local targetName = creatureThing:getName()
+                menu:addOption(tr('Report Name'), function()
+                    modules.game_bugreport.showNameReport(targetName)
+                end)
+                menu:addOption(tr('Report Bot/Macro'), function()
+                    modules.game_bugreport.showBotReport(targetName)
+                end)
+            end
         end
 
         if modules.game_ruleviolation.hasWindowAccess() and creatureThing:isPlayer() then
