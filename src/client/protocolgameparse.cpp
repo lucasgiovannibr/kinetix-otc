@@ -4871,18 +4871,22 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
         monster.rewardXp = msg->getU32();
         uint8_t bountyState = 0;
         if (g_game.getClientVersion() >= 1540) {
-            // 15.40: u32 dust, u16 bounty points, u16 kills, u8 state, u8 marker, bool Elite, u16 Elite Bounty Points,
-            // then bool, bool, u16 (reserved). The meaning of the new fields is assumed, see the guide.
-            monster.dust = msg->getU32();
+            // 15.40 (read from the official client's bounty model): u32 Elite experience, u16 bounty points, u16 kills,
+            // u8 state, u8 marker, bool Elite, u16 Elite Bounty Points, bool escalated, bool Bestiary completed, u16 dust.
+            // The order follows the packet dump and the model offsets; the model names come from the QML roles (ASSUMED(15.40): field-to-offset link).
+            const uint32_t eliteXp = msg->getU32();
             monster.rewardPoints = msg->getU16();
             monster.currentKills = msg->getU16();
             bountyState = msg->getU8();
             monster.rarity = std::min<uint8_t>(msg->getU8(), 3);
             monster.isElite = msg->getU8() != 0 ? 1 : 0;
             monster.elitePoints = msg->getU16();
-            msg->getU8();
-            msg->getU8();
-            msg->getU16();
+            msg->getU8(); // isEscalated
+            msg->getU8(); // isBestiaryCompleted
+            monster.dust = msg->getU16();
+            if (monster.isElite && eliteXp > 0) {
+                monster.rewardXp = eliteXp;
+            }
         } else {
             monster.rewardPoints = msg->getU8();
             monster.currentKills = msg->getU16();
@@ -4902,7 +4906,7 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
     const uint8_t serverDifficulty = msg->getU8();
     headerData.difficulty = std::clamp<uint8_t>(serverDifficulty + 1, 1, 4);
     if (g_game.getClientVersion() >= 1540) {
-        headerData.eliteEnabled = msg->getU8() != 0 ? 1 : 0;
+        headerData.eliteEnabled = msg->getU8() != 0 ? 1 : 0; // Elite option (controller setElite/isElite)
         g_game.setBountyState(serverDifficulty, headerData.eliteEnabled != 0);
     }
 
@@ -4935,6 +4939,7 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
     }
 
     if (g_game.getClientVersion() >= 1540) {
+        // Reroll Token limit (10, 20 after the Elite shop upgrade); confirmed by the official texts and controller (isAtRerollTokenLimit)
         headerData.rerollLimit = msg->getU8();
     }
 
@@ -4988,7 +4993,7 @@ void ProtocolGame::parseTaskBoardWeeklyData(const InputMessagePtr& msg)
         task.total = msg->getU16();
         task.current = msg->getU16();
         if (g_game.getClientVersion() >= 1540) {
-            msg->getU8(); // 15.40: a bool after each kill task (assumed: completed)
+            msg->getU8(); // 15.40: a bool after each kill task; purpose not named by any role of the official model (ASSUMED(15.40): completed)
         }
         task.state = (task.total > 0 && task.current >= task.total) ? 1 : 0;
         monsters.emplace_back(task);

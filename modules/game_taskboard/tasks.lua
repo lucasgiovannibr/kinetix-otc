@@ -53,6 +53,7 @@ function TaskBoardController:resetSessionState()
     self.rerollPoints = 0
     self.claimDailyAvailable = false
     self.eliteData = nil
+    self.eliteOfferIds = nil
     self.bountyRewardPending = false
     self.weeklyTaskFinished = false
     self.weeklyFinishedCount = nil

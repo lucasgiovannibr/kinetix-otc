@@ -25,6 +25,7 @@ Responder ao usuário em português.
 | Ambiente local deste usuário | `docs/guia/11-ambiente-local.md` |
 | O que falta da 15.40 (cliente e Canary) | `docs/guia/14-pendencias-1540.md` |
 | Testar o Stash em jogo | `docs/guia/15-roteiro-teste-stash.md` |
+| Task Board (mapa, fluxo, achados) e seu roteiro de teste em jogo | `docs/guia/19-task-board.md`, `docs/guia/20-roteiro-teste-task-board.md` |
 | Roda do Destino, Gem Atelier, Fragment Workshop | `docs/guia/17-roda-gemas-workshop.md`, `docs/guia/18-mods-supremos-1540.md` |
 
 Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (índice em `docs/skills/README.md`). As mesmas skills estão em `.claude/skills/` para o Claude Code carregar sozinho; ao alterar uma, altere a outra.
@@ -34,6 +35,8 @@ Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (
 - **Pacotes/bytes** iguais ao oficial: `D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540`.
 - **Imagens** sempre as oficiais de `D:\OT SERVER\CLIENTES\Imagens Tibia 15.40\rcc\qresource\res\graphics_resources.rcc`; nunca recortar de print nem editar para imitar.
 - **Pesquisas**: buscar a notícia mais recente em sites confiáveis (tibiawiki.com.br, tibia.fandom.com, forum.portaltibia.com.br, forums.tibiabr.com, portaltibia.com.br, tibiaqa.com), evitando dado antigo.
+- **Nunca usar dado de OT server** (servidor privado, wiki de OTS) como regra oficial: só tibia.com, TibiaWiki/Fandom e o cliente oficial; OTS só como pista a confirmar.
+- **Nem tudo é da 15.40**: cada funcionalidade tem versão de origem (pode ser anterior e ter sido alterada na 15.40). Anotar a versão da fonte, manter o comportamento das versões antigas (`getClientVersion()`) e usar `ASSUMED(<versão>)` quando a dúvida for de outra versão.
 - Suposição de campo de pacote leva o marcador `ASSUMED(15.40)` no código (`grep -rn "ASSUMED(15.40)" src modules`).
 - Detalhes: `docs/skills/otclient-verificacoes-obrigatorias.md` e `docs/skills/otclient-pesquisa-regras-jogo.md`.
 

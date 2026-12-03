@@ -18,6 +18,22 @@ Cumprir os itens aplicáveis antes de entregar e informar o que foi conferido.
 - Para o procedimento de pesquisa em si: `otclient-pesquisa-regras-jogo`.
 - Para compilar ou instalar o servidor: `otclient-canary-local`.
 
+## 0. Versão de cada funcionalidade (nem tudo é da 15.40)
+
+O alvo do projeto é o cliente/servidor **15.40**, mas **cada funcionalidade tem a sua versão de origem**: uma mecânica
+pode vir de versões anteriores (15.2x, 14.x...) e continuar igual, ou ter nascido antes e ter sido **alterada** na 15.40
+(ex.: Task Board nasceu na 15.2x e ganhou Elite, dust e limite de reroll na 15.40).
+
+- Antes de implementar, descobrir **desde qual versão** a funcionalidade existe e **o que mudou em cada versão**
+  (notas de atualização, wikis, e o código: `getClientVersion()`/`GameFeature` no cliente, `supportsTaskboard1540` etc. no Canary).
+- Um campo ou regra só é "da 15.40" se a fonte disser; se vem de fonte de versão anterior (ex.: wiki da 15.20), registrar a
+  versão da fonte e tratar como **provável, a confirmar na 15.40**.
+- No código, manter o comportamento antigo para versões antigas (`if getClientVersion() >= 1540`), sem apagar o que ainda
+  vale para elas, e comentar a versão em que cada campo ou regra surgiu ou mudou.
+- Marcadores: `ASSUMED(15.40)` continua sendo o marcador de suposição; quando a dúvida é de outra versão, usar
+  `ASSUMED(<versão>)` com a versão em questão (o `grep` por `ASSUMED(` acha todos).
+- No relatório final, dizer para cada item **a versão da fonte** e se foi conferido na 15.40.
+
 ## 1. Pacotes e bytes
 
 Os pacotes (leitura e escrita, opcodes, ordem e tamanho dos campos) devem ficar iguais ao oficial 15.40.
@@ -63,7 +79,8 @@ A build do servidor é local e o protocolo é 15.40. Ver `docs/skills/otclient-c
 
 ## Checklist
 
-- [ ] Pacotes conferidos com `pacotes 1540`; suposições marcadas com `ASSUMED(15.40)`
+- [ ] Pacotes conferidos com `pacotes 1540`; suposições marcadas com `ASSUMED(15.40)` (ou `ASSUMED(<versão>)`)
+- [ ] Versão de origem de cada funcionalidade/regra anotada; versões antigas preservadas
 - [ ] Imagens vindas do `graphics_resources.rcc`
 - [ ] Regras pesquisadas em fonte recente e confiável, com data
 - [ ] Guia atualizado se algo descrito nele mudou

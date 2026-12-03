@@ -90,8 +90,13 @@ function TaskBoardController:eliteShopItems()
     if not data or #self.shopItems == 0 then
         return items
     end
+    local official = self:usesOfficialElite()
     for _, offer in ipairs(SHOP_ELITE_OFFERS) do
         local state = data.offers[offer.name]
+        -- 15.40: an offer the server did not list cannot be bought, so it is not drawn
+        if official and not (self.eliteOfferIds and self.eliteOfferIds[offer.name]) then
+            goto continue
+        end
         local description = offer.name == 'promotion' and tr(offer.description, state.bought) or tr(offer.description)
         items[#items + 1] = {
             id = 'elite:' .. offer.name,
@@ -106,6 +111,7 @@ function TaskBoardController:eliteShopItems()
             imageSize = offer.size,
             backdrop = SHOP_BACKDROP_IMAGES[SHOP_OFFER_TYPE_BONUS_PROMOTION]
         }
+        ::continue::
     end
     return items
 end

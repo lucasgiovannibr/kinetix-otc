@@ -10,6 +10,8 @@
 
 - Pacotes/bytes iguais ao oficial 15.40: `D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540`; suposição leva `ASSUMED(15.40)` no código.
 - Imagens só de `D:\OT SERVER\CLIENTES\Imagens Tibia 15.40\rcc\qresource\res\graphics_resources.rcc`; nunca recortar de print.
+- **Nunca usar dado de OT server** (servidor privado, wiki de OTS) como regra oficial: só tibia.com, TibiaWiki/Fandom e o cliente oficial; OTS só como pista a confirmar.
+- Nem tudo é da 15.40: cada funcionalidade tem versão de origem; anotar a versão da fonte e manter o comportamento das versões antigas.
 - Pesquisar a notícia mais recente em fonte confiável (ver `docs/skills/otclient-pesquisa-regras-jogo.md`).
 - Servidor Canary 15.40 com build local; nunca enviar ao repositório oficial; não commitar sem pedido.
 - Regras completas: `CLAUDE.md` e `docs/skills/`.

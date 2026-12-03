@@ -23,7 +23,9 @@ Regras gerais:
 - Responder em português.
 - Não commitar até o usuário pedir; nunca enviar ao repositório oficial.
 - Imagens só de `graphics_resources.rcc`, nunca recortadas de print.
-- Pacotes iguais ao oficial 15.40; suposição marcada com `ASSUMED(15.40)`.
+- Pacotes iguais ao oficial 15.40; suposição marcada com `ASSUMED(15.40)` (ou `ASSUMED(<versão>)`).
+- Nunca usar dado de OT server (servidor privado) como regra oficial; só tibia.com, TibiaWiki/Fandom e o cliente oficial.
+- Nem tudo é da 15.40: cada funcionalidade tem versão de origem e pode ter mudado depois; anotar a versão da fonte e manter o comportamento das versões antigas.
 - Scrollbar dentro da moldura; testar todos os estados de cada controle.
 - Atualizar `docs/guia/` junto com a mudança.
 - Skill nova ou alterada: rodar `python tools/sync_skills.py` (cópia em `.claude/skills/`); `--check` confere.

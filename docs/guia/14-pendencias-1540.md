@@ -49,7 +49,7 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 - Itens de luz (3 sqm) não configurados; suposições nos itens novos (dano dos Stellar, mana 20 das varinhas,
   slotType dos katars/claws, imbuements dos elmos e da snowball).
 - Daily Reward: `0xA9` do descanso (oficial manda só bool), `0x5A`/`0x5E`, semântica de `u8 n {u32}` e do `u16`
-  final do `0xE4`. Task Board: significado dos campos novos e preço da Preferred List (cliente usa 10/300).
+  final do `0xE4`. Task Board: campos do 0x5B, tipos 5/6/7 da shop, `u8` final, `bool` Elite e preços da Preferred List **conferidos no `client.exe` oficial em 2026-12-03** (ver `19-task-board.md` §6b); resta o `bool` das kill tasks semanais e a ligação campo a campo do registro, que dependem de teste em jogo.
 - Poder base das magias com fórmula; Swift Foot novo (-30% de dano e permite atacar/lançar).
 - Aproximações: críticos do Master of Thunder/Decay, Magic Level extra das stances (viram % de dano). Sem campo
   nos dados: +1 de alcance do Flurry of Blows; duração do Divine Dazzle.

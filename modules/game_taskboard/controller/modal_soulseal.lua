@@ -213,10 +213,11 @@ function TaskBoardController:filterSoulseals()
     end
 
     local search = (self.soulsealSearch or ''):lower()
+    -- option 1 is "All"; the next ones are Bestiary categories 0 (Harmless) to 5 (Challenging)
     local category = self.soulsealCategory or 1
     filtered = {}
     for _, entry in ipairs(entries) do
-        if (search == '' or entry.searchName:find(search, 1, true)) and (category == 1 or entry.category == category - 1) then
+        if (search == '' or entry.searchName:find(search, 1, true)) and (category == 1 or entry.category == category - 2) then
             table.insert(filtered, entry)
         end
     end

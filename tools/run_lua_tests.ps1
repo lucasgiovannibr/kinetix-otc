@@ -1,7 +1,7 @@
 # Runs the Lua unit tests of tests/lua/* inside the client (headless enough: it opens and closes the window).
 # Usage: powershell -File tools\run_lua_tests.ps1 [-Exe otclient.exe]
 # The test module is copied to mods/zz_lua_tests only for the run and removed afterwards.
-param([string]$Exe = "otclient.exe")
+param([string]$Exe = "otclient.exe", [string]$Suite = "proficiency")
 $root = Split-Path -Parent $PSScriptRoot
 $mod = Join-Path $root "mods\zz_lua_tests"
 $cfgDir = Join-Path $env:APPDATA "otcr\otclient\otclient"
@@ -10,7 +10,7 @@ if (-not (Test-Path $logFile)) { $logFile = Join-Path $root "otclient.log" }
 
 Remove-Item $mod -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $mod | Out-Null
-Get-ChildItem (Join-Path $root "tests\lua") -Recurse -File | Where-Object { $_.Name -like "zz_lua_tests*" } |
+Get-ChildItem (Join-Path $root "tests\lua\$Suite") -Recurse -File | Where-Object { $_.Name -like "zz_lua_tests*" } |
     ForEach-Object { Copy-Item $_.FullName $mod -Force }
 
 # keep the user's config untouched
