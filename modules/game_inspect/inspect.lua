@@ -124,6 +124,11 @@ function InspectController:onGameStart()
     end
     self:registerEvents(g_game, {
         onParseItemDetail = function(...)
+            local proficiency = modules.game_proficiency
+            -- the Weapon Proficiency asks for the look text of a weapon for its tooltip: no window for that answer
+            if proficiency and proficiency.isItemTooltipReply and proficiency.isItemTooltipReply(...) then
+                return
+            end
             if not (modules.game_cyclopedia and modules.game_cyclopedia.isVisible()) then
                 self:onInspection(...)
             end

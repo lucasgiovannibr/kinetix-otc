@@ -1,7 +1,7 @@
 # Weapon Proficiency: Reshape (modificar perks) na 15.40
 
 Estado em **2026-12-02**. Levantamento feito no `client.exe` oficial 15.40 (Ghidra, só leitura) e no
-`client.en.qm`. **Nada disso está implementado ainda** no cliente nem no Canary.
+`client.en.qm`. O cliente e o Canary já implementam o fluxo (ver "Implementação no cliente" e "Servidor Canary" abaixo); o texto desta seção é o levantamento original.
 
 ## Fontes
 
@@ -30,13 +30,12 @@ Os nomes e números vêm da tabela de enum do client.exe (`WEAPON_PROFICIENCY_CO
 | 9 | CLEAR_SHAPED_PERK | `u16 item, [u8 nível, u8 posição]` |
 
 O par `[nível, posição]` é uma lista de 0 ou 1 elemento (o escritor testa "contagem == 1"; nos
-mandados reais vem sempre 1). O Canary hoje lê as ações 4 a 9 e **descarta** os bytes.
+mandados reais vem sempre 1). (Levantamento original: o Canary descartava as ações 4 a 9; hoje elas são executadas.)
 
 ## Respostas do servidor, estrutura confirmada
 
 - `0xC4` WEAPONPROFICIENCY: `u16 item, u32 xp, u8 n {u8 nível, u8 pos}` (perks escolhidos) e **depois
-  `u8 m {u8 nível, u8 pos, u16 X, u8 rank}`** (perks modificados). O cliente OTClient ignora a segunda lista.
-  O Canary só a manda (vazia) para builds 15.25 conhecidas; para 15.40 não manda.
+  `u8 m {u8 nível, u8 pos, u16 X, u8 rank}`** (perks modificados). (Originalmente o OTClient ignorava a segunda lista e o Canary só a mandava vazia; hoje ambos a tratam no 15.40.)
 - `0xBB` SHAPEDPERKRESHAPEOFFERS: `u16 item, u8 nível, u8 pos, u8 n {u16 X, u8 rank}` (as ofertas). No
   OTClient o `0xBB` é Task Hunting; a janela precisa de tratamento por contexto.
 - `0x5C` já está implementado.
@@ -88,7 +87,8 @@ mandados reais vem sempre 1). O Canary hoje lê as ações 4 a 9 e **descarta** 
 
 `proficiency.otui` tem o botão "Modify" (desativado) e o campo de custo (250 fixo, `MODIFY_COST` em
 `proficiency.lua`), e as imagens oficiais `icon_manipulation*.png`, `backdrop_manipulation_rank*.png` e
-`backdrop_weaponmastery_manipulate_highlight.png` já estão em `modules/game_proficiency/images`.
+`backdrop_weaponmastery_manipulate_highlight.png` (a última entrou na tarefa do destaque, ver "Destaque e selo") estão em
+`modules/game_proficiency/images`.
 
 ## Resultado da descompilação no Ghidra (até agora)
 
@@ -221,8 +221,49 @@ proficiency_shape.otui,proficiency_reshape.otui,proficiency_data.lua,const.lua}`
 - Imagens novas (do `graphics_resources.rcc`): `backdrop_manipulation_rank*`, `icon_manipulation`,
   `icons-weaponmastery-gainExtraDamageSpells/HealingSpells` (2x com a linha cinza, igual às outras folhas).
 - Não implementado: número de Lunar Ascension Orbs do Maximise (o cliente oficial mostra `%1`; aqui o texto não
-  traz número e o servidor decide), saldo de orbs, bloqueio de zona de proteção (o servidor responde), destaque
-  `backdrop_weaponmastery_manipulate_highlight` nos perks modificados.
+  traz número e o servidor decide), saldo de orbs, bloqueio de zona de proteção (o servidor responde).
+
+## Destaque e selo (2026-12-03)
+
+- **Destaque do perk modificado:** `BonusIcon` ganhou `manipulateHighlight` (80x80) com a imagem oficial
+  `backdrop_weaponmastery_manipulate_highlight.png`, que é uma tira de 27 quadros de 40x40 (1080x40). `proficiency.lua`
+  anima o quadro a cada 60 ms (`setManipulateHighlight`, `tickManipulate`); o perk modificado e desbloqueado usa o
+  destaque magenta no lugar do verde. A animação percorre os filhos do painel a cada quadro e **não guarda widget**:
+  uma versão que guardava os widgets numa tabela fraca derrubou o cliente (heap corrompido, `0xC0000374`).
+- **Selo de augment:** os ícones da janela principal já mostravam (`iconPerks`). Agora o cartão do Shape e do Reshape
+  (`augment` em `ProficiencyPerkCard`) e as linhas da lista Options (`augment` em `ProficiencyOptionRow`) também, pelo
+  mesmo `setAugmentSeal(widget, perk)`, que só aparece para Spell Augment (o recorte vem de `AugmentPerkIcons`).
+- **Terra Burst (id 262):** os 5 Spell Augment de Druid do 4º feitiço (X=154, 164, 174, 184, 194) apareciam como
+  "Unknown spell augment". `const.lua` ganhou `[262] = Terra Burst`. A folha `icons-9` não tem ícone do
+  Terra Burst: usa `images/icons-9-terraburst.png` (+ `-off`), feito do ícone da TibiaWiki enviado pelo usuário (recorte
+  interno 32x32 do ícone 38x38, ampliado 2x; cinza = luminância, igual ao `icons-9-off`). **Não é imagem oficial do rcc.**
+  `SpellAugmentIcons` aceita o campo `source` para apontar outra imagem.
+- **Conferência no oficial (2026-12-03):** a vocação de cada arma não está em `appearances.dat` nem no JSON de
+  proficiências; continua derivada (`ASSUMED`). Greater Flurry of Blows 5% confirmado pela wiki. O id 263 só aparece no
+  Soulhexer e o 262 em nenhuma arma oficial: o mapeamento Ice/Terra segue não provado.
+- **Testes automatizados:** ver `docs/guia/09-build-testes.md`.
+
+## Ajustes depois do teste em jogo (2026-12-03)
+
+- **Dust no Shape:** `updateDustFields` (ligado a `onResourcesBalanceChange`) também chama `refreshShapeDialog` quando o
+  Shape está aberto; o saldo e as cores dos custos acompanham o dust recebido.
+- **Lista de armas:** `refreshItemList(keepScroll)`. As atualizações vindas do servidor (clique numa arma, experiência)
+  mantêm a rolagem; filtro, busca e categoria continuam voltando ao topo.
+- **Hover:** perk bloqueado ou não escolhido mostra um pouco de cor sob o mouse (`setPerkHoverTint`: o ícone cinza fica
+  a 45% de opacidade sobre o colorido, o selo de augment idem).
+- **Tooltip do perk:** nome e efeito em linhas seguidas, sem linha em branco entre eles (prints oficiais).
+- **Reset:** sem janela de confirmação; só limpa a seleção na tela (`pendingReset`); nada vai ao servidor até Apply ou Ok, que
+  então enviam as listas vazias (e avisam sobre os perks modificados que serão perdidos). Antes o Reset enviava na hora.
+  Enquanto o Reset está pendente, o botão Reset fica desativado e Apply/Ok ativos; Close sem aplicar descarta.
+- **Tooltips dos (i):** o do Modify (`modifyHelp`) explica as 2 modificações, o Refine e a restauração (texto dos prints
+  oficiais, com português). O da arma (`itemHelp`) é o texto de "look" do item: `WeaponProficiency:updateItemHelp` pede ao
+  servidor a inspeção `INSPECT_CYCLOPEDIA` do item (a mesma da Cyclopedia), `onParseItemDetail` monta nome, linhas
+  `Chave: valor` e `Classification` e guarda por item. Até a resposta chegar mostra só o nome.
+  O nome ganha o artigo (a/an) e `Classification` só é acrescentada se o servidor não mandou. A resposta do servidor também
+  chega ao módulo Inspect, que abriria a janela de inspeção: `isItemTooltipReply` (proficiency.lua) a reconhece e
+  `game_inspect/inspect.lua` a ignora.
+- **Custo do limite de dust:** 25 + 1 por estágio comprado (`25 + (limite - 100) / 20`), no servidor e em `game_forge.lua`.
+
 
 **Testado:** compilação (`tools\build_local.cmd`, exe instalado em `otclient.exe`, backup em
 `backup-exe/2026-12-02-before-shaping-1540`); offline com jogador e pacotes **simulados** (`zz_tmp_shot`): perk modificado
@@ -295,6 +336,36 @@ Arquivos alterados em `D:\OT SERVER\CANARY SERVER\canary-main\src` (originais em
   Opções de Spell Augment só para a vocação da arma; as demais valem para qualquer arma (`ASSUMED(15.40)`).
 
 **Testado:** só compilação do servidor (ver relatório da tarefa); nenhum teste em jogo.
+
+## Correções da análise completa (02/12/2026)
+
+- **Reset** (`0xB3` ação 2) agora também chama `dropUnselectedShapedPerks`: antes, perks modificados órfãos ocupavam os 2 slots,
+  encareciam o segundo Shape e voltavam se o mesmo perk fosse escolhido de novo.
+- **Zona de proteção**: Shape, Refine, Maximise, Reshape, Select e Clear só valem em protection zone
+  ("You can only adjust your perks while in a protection zone."). O servidor confere em `canShapeSlot`/`clearShapedPerk`; o cliente
+  avisa antes de enviar (estado `PlayerStates.Pz`).
+- **`0xBB`**: no 15.40 é a oferta do Reshape; o servidor não manda mais Task Hunting (`sendTaskHuntingData`) para cliente >= 1540.
+- **Limite de dust da Forge** (`ASSUMED(15.40)`): +20 por upgrade (regra pública), `forgeDustLimitStep = 20` e `forgeMaxDust = 4600`
+  no `config.lua` (estimativa; use 1 e 325 para o comportamento antigo). Sem isso o Shape (250) e os refines (até 800) eram
+  impossíveis com o limite de 100 a 325. O cliente mostra "to limite + 20" em `game_forge.lua` para >= 1540.
+- **Lunar Ascension Orb** (wiki, print do usuário em 03/12/2026): é **item** (empilhável, 10,00 oz, negociável no Market,
+  versão 15.30, "pode ser dropado por devoted radiants"); o id 53695 de `appearances.dat` está certo. O Canary ganhou a entrada em
+  `items.xml` (`valuables`, peso 1000). Ainda não existe fonte no jogo: os monstros "devoted radiant" não estão nos dados do servidor
+  (só o GOD cria o item com `/i`). O cliente não bloqueia mais o Maximise pela contagem local (ela só enxerga itens equipados e em
+  containers abertos); o servidor decide.
+- **Opções por vocação** (03/12/2026): 343 das 667 armas não trazem `vocation` no `items.xml`, então só recebiam as 34 opções gerais.
+  O servidor agora usa, em ordem: o `vocation` do item (as 33 armas de Monk trazem "Exalted Monk"), as magias de Spell Augment da
+  própria proficiência da arma e, por último, o tipo da arma (`ASSUMED(15.40)`: espada/machado/clava Knight, distância Paladin, wand
+  Sorcerer e Druid, punho Monk).
+- **Avisos de perdas**: Reset e Apply (e OK) pedem confirmação quando a mudança apaga perks modificados e os refinamentos; o checador de
+  zona de proteção do cliente não bloqueia quando há 9 ou mais ícones de estado (o ícone Pz pode ficar de fora).
+- **Português**: 27 textos novos em `data/locales/pt.lua`.
+- **Limite de dust exibido** (03/12/2026): o "250/100" vinha de `modules.game_forge.ForgeController.conversion.dustMax`, que ficava no padrão 100. A
+  proficiência agora guarda o limite sozinha (`WeaponProficiency.dustLimit`), ouvindo `forgeData` (0x86, `maxDustLevel`) e `onOpenForge`
+  (`dustLevel`), e registra no log `[proficiency] dust limit ...`. O banco do GOD tem `forge_dust_level = 250`, então o servidor envia 250.
+- **Ainda em aberto**: fonte do orbe (monstro ou loja), valores por rank, pares 302/303 e 317/318, sorteio no rank 0, e o teste em
+  jogo de Refine, Maximise, Reshape, Clear, relogin e combate. O Reshape cobra os 250 de dust ao pedir as ofertas (não confirmado
+  como no oficial).
 
 ## Próximos passos possíveis
 

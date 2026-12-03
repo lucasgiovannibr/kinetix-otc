@@ -207,6 +207,36 @@ local function setBarPercent(bar, percent)
     bar:setVisible(percent > 0)
 end
 
+-- Dust limit of the character: the server sends it in the forge packets (0x86 at login and after each limit upgrade, and
+-- the open-forge data); it is kept here so this window does not depend on the Forge window having been opened.
+function onForgeConfigForDust(data)
+    local limit = type(data) == 'table' and tonumber(data.maxDustLevel) or 0
+    if limit > 0 then
+        WeaponProficiency.dustLimit = limit
+        g_logger.info('[proficiency] dust limit from the forge config: ' .. limit)
+        updateDustFields()
+        WeaponProficiency:refreshShapeDialog()
+    end
+end
+
+function onOpenForgeForDust(data)
+    local limit = type(data) == 'table' and tonumber(data.dustLevel) or 0
+    if limit > 0 then
+        WeaponProficiency.dustLimit = limit
+        g_logger.info('[proficiency] dust limit from the open forge data: ' .. limit)
+        updateDustFields()
+        WeaponProficiency:refreshShapeDialog()
+    end
+end
+
+function getDustLimit()
+    if WeaponProficiency.dustLimit then
+        return WeaponProficiency.dustLimit
+    end
+    local forge = modules.game_forge and modules.game_forge.ForgeController
+    return forge and forge.conversion and forge.conversion.dustMax or 100
+end
+
 function init()
     -- Load proficiency JSON data
     if ProficiencyData:loadProficiencyJson() then
@@ -221,7 +251,10 @@ function init()
         onWeaponProficiency = onWeaponProficiency,
         onWeaponProficiencyExperience = onWeaponProficiencyExperience,
         onShapedPerkReshapeOffers = onShapedPerkReshapeOffers,
-        onResourcesBalanceChange = updateDustFields
+        onResourcesBalanceChange = updateDustFields,
+        onParseItemDetail = onItemDetailForTooltip,
+        forgeData = onForgeConfigForDust,
+        onOpenForge = onOpenForgeForDust
     })
 end
 
@@ -232,7 +265,10 @@ function terminate()
         onWeaponProficiency = onWeaponProficiency,
         onWeaponProficiencyExperience = onWeaponProficiencyExperience,
         onShapedPerkReshapeOffers = onShapedPerkReshapeOffers,
-        onResourcesBalanceChange = updateDustFields
+        onResourcesBalanceChange = updateDustFields,
+        onParseItemDetail = onItemDetailForTooltip,
+        forgeData = onForgeConfigForDust,
+        onOpenForge = onOpenForgeForDust
     })
 
     closeShapeDialogs()
@@ -503,6 +539,7 @@ function updateTopBarProficiency()
 end
 
 function onGameEnd()
+    WeaponProficiency.dustLimit = nil
     if WeaponProficiency.window then
         WeaponProficiency.window:hide()
     end
@@ -586,8 +623,8 @@ function onWeaponProficiency(itemId, experience, perks, marketCategory, shapedPe
     end
 
     if WeaponProficiency.window and WeaponProficiency.window:isVisible() then
-        -- Refresh item list to update stars and order
-        WeaponProficiency:refreshItemList()
+        -- Refresh item list to update stars and order (the scroll stays where the player left it)
+        WeaponProficiency:refreshItemList(true)
 
         WeaponProficiency:onUpdateSelectedProficiency(itemId)
 
@@ -632,7 +669,7 @@ function onWeaponProficiencyExperience(itemId, experience, hasUnusedPerk)
 
     -- Refresh item list if window is visible
     if WeaponProficiency.window and WeaponProficiency.window:isVisible() then
-        WeaponProficiency:refreshItemList()
+        WeaponProficiency:refreshItemList(true)
     end
 
     -- Update top bar proficiency display
@@ -828,7 +865,7 @@ function hide()
 end
 
 function WeaponProficiency:onCloseWindow()
-    local hasPending = self.pendingSelections and next(self.pendingSelections) ~= nil
+    local hasPending = self:hasPendingChanges()
     if not hasPending then
         hide()
         return true
@@ -854,6 +891,7 @@ function WeaponProficiency:onCloseWindow()
             self.warningWindow = nil
         end
         self.pendingSelections = {}
+        self.pendingReset = false
         self:updateApplyButtonState()
         hide()
     end
@@ -959,6 +997,123 @@ end
 
 local MODIFY_COST = 250
 
+-- breaks the lines of a tooltip at the width of the official one (65 characters); the global tooltip does not wrap
+local function wrapTooltip(text, maxChars)
+    local out = {}
+    for paragraph in (text .. '\n'):gmatch('(.-)\n') do
+        local line = ''
+        for word in paragraph:gmatch('%S+') do
+            if line ~= '' and #line + 1 + #word > maxChars then
+                out[#out + 1] = line
+                line = word
+            else
+                line = (line == '') and word or (line .. ' ' .. word)
+            end
+        end
+        out[#out + 1] = line
+    end
+    return table.concat(out, '\n')
+end
+
+-- Tooltip of the (i) beside the weapon: the look text of the item (name, description, attack, weight...). It comes from
+-- the server like in the Cyclopedia (inspection of type INSPECT_CYCLOPEDIA, answered by onParseItemDetail) and is kept
+-- per item id.
+local itemTooltips = {}
+local itemTooltipWanted = nil
+
+local function buildItemTooltip(data)
+    local lines = {}
+    local name = data.name
+    if not name or name == '' then
+        local thingType = data.item and g_things.getThingType(data.item:getId(), ThingCategoryItem)
+        name = thingType and thingType:getName() or ''
+    end
+    if name ~= '' then
+        -- the look text starts with the article ("a magic sword", "an assassin dagger")
+        if not name:lower():match('^an? ') and not name:lower():match('^the ') then
+            name = (name:lower():match('^[aeiou]') and 'an ' or 'a ') .. name
+        end
+        lines[#lines + 1] = name
+    end
+    local hasClassification = false
+    for _, description in ipairs(data.descriptions or {}) do
+        lines[#lines + 1] = description.key .. ': ' .. tostring(description.value)
+        if description.key:lower() == 'classification' then
+            hasClassification = true
+        end
+    end
+    -- the server may already send the classification; the Cyclopedia adds it only when it is missing
+    if not hasClassification then
+        local thingType = data.item and g_things.getThingType(data.item:getId(), ThingCategoryItem)
+        local classification = thingType and thingType:getClassification() or 0
+        if classification > 0 then
+            lines[#lines + 1] = 'Classification: ' .. classification
+        end
+    end
+    return table.concat(lines, '\n')
+end
+
+local function setItemHelpTooltip(text)
+    local window = WeaponProficiency.window
+    local help = window and window:recursiveGetChildById('itemHelp')
+    if help then
+        help:setTooltip(text or '')
+    end
+end
+
+-- true for the answer to our own request for the look text, so the Inspect window does not open for it
+function isItemTooltipReply(data)
+    local id = data and data.item and data.item:getId()
+    local wanted = itemTooltipWanted
+    return id ~= nil and wanted ~= nil and wanted.time ~= nil and (os.clock() - wanted.time) < 5
+        and (id == wanted.display or id == wanted.original)
+end
+
+function onItemDetailForTooltip(data)
+    local id = data.item and data.item:getId()
+    if not id or not itemTooltipWanted then
+        return
+    end
+    if id ~= itemTooltipWanted.display and id ~= itemTooltipWanted.original then
+        return
+    end
+    local text = buildItemTooltip(data)
+    itemTooltips[itemTooltipWanted.display] = text
+    setItemHelpTooltip(text)
+end
+
+-- shows the cached text, or asks the server for it
+function WeaponProficiency:updateItemHelp(displayId, originalId, name)
+    itemTooltipWanted = {display = displayId, original = originalId or displayId}
+    local cached = itemTooltips[displayId]
+    if cached then
+        setItemHelpTooltip(cached)
+        return
+    end
+    setItemHelpTooltip(name or '')
+    if g_game.isOnline() and g_game.inspectionObject then
+        itemTooltipWanted.time = os.clock()
+        g_game.inspectionObject(InspectObjectTypes.INSPECT_CYCLOPEDIA, originalId or displayId)
+    end
+end
+
+-- name of the currency on the field and its icon (the icon is phantom by style, which would hide the tooltip)
+function setCurrencyTooltip(field, name)
+    if not field then
+        return
+    end
+    field:setTooltip(name)
+    for _, id in ipairs({'value', 'icon'}) do
+        local child = field:getChildById(id)
+        if child then
+            child:setTooltip(name)
+            if id == 'icon' then
+                child:setPhantom(false)
+            end
+        end
+    end
+end
+
 -- dust of the character, shown at the bottom, and the price of "Modify"
 function updateDustFields()
     local window = WeaponProficiency.window
@@ -967,13 +1122,18 @@ function updateDustFields()
     end
     local player = g_game.getLocalPlayer()
     local dust = player and player:getResourceBalance(ResourceTypes.FORGE_DUST) or 0
-    local forge = modules.game_forge and modules.game_forge.ForgeController
-    local limit = forge and forge.conversion and forge.conversion.dustMax or 100
+    local limit = getDustLimit()
     window:recursiveGetChildById('dustBalance'):getChildById('value'):setText(dust .. '/' .. limit)
+    setCurrencyTooltip(window:recursiveGetChildById('dustBalance'), tr('Dust'))
+    setCurrencyTooltip(window:recursiveGetChildById('modifyCost'), tr('Dust'))
     local cost = window:recursiveGetChildById('modifyCost'):getChildById('value')
     local price = WeaponProficiency.modifyPrice or MODIFY_COST
     cost:setText(tostring(price))
     cost:setColor(dust < price and '#d33c3c' or '#c0c0c0')
+    -- the Shape dialog shows the same balance: keep it current while it is open
+    if WeaponProficiency.shapeDialog and WeaponProficiency.shapeTarget and WeaponProficiency.shapeDialog:isVisible() then
+        WeaponProficiency:refreshShapeDialog()
+    end
 end
 
 -- arrows around the last clicked perk. They live in the column panel: a child outside
@@ -1009,6 +1169,12 @@ end
 -- Create the proficiency window
 function createWindow()
     WeaponProficiency.window = g_ui.displayUI('proficiency')
+    local modifyHelp = WeaponProficiency.window:recursiveGetChildById('modifyHelp')
+    if modifyHelp then
+        modifyHelp:setTooltip(wrapTooltip(tr('You can modify up to 2 perks, replacing their bonus with another randomly selected one.')
+            .. '\n' .. tr("Once modified, you can further shape your perk. Refine the perk's rank up to a maximum of 10 or replace its bonus with another.")
+            .. '\n' .. tr('You can always restore the perk to its original state and choose another one to modify.'), 65))
+    end
     WeaponProficiency.window:hide()
 
     WeaponProficiency.displayItemPanel = WeaponProficiency.window:recursiveGetChildById("itemPanel")
@@ -1352,10 +1518,11 @@ function WeaponProficiency:toggleFilterOption(button)
 end
 
 -- Refresh item list based on current filters and category
-function WeaponProficiency:refreshItemList()
+function WeaponProficiency:refreshItemList(keepScroll)
     if not self.window then
         return
     end
+    local scrollBefore = keepScroll and self.itemListScroll and self.itemListScroll:getValue() or 0
 
     local itemList = self.window:recursiveGetChildById('itemList')
     if not itemList then
@@ -1481,7 +1648,16 @@ function WeaponProficiency:refreshItemList()
     end
 
     if self.itemListScroll then
-        self.itemListScroll:setValue(0)
+        self.itemListScroll:setValue(scrollBefore)
+        if scrollBefore > 0 then
+            -- the new cells are laid out later; put the scroll back once they exist
+            local scroll = self.itemListScroll
+            addEvent(function()
+                if scroll and not scroll:isDestroyed() then
+                    scroll:setValue(scrollBefore)
+                end
+            end)
+        end
     end
     self:markSelectedItem()
 end
@@ -1538,6 +1714,7 @@ function WeaponProficiency:selectItem(itemId, marketItem)
 
     if itemNameLabel and marketItem then
         itemNameLabel:setText(marketItem.marketData.name or "Unknown Item")
+        self:updateItemHelp(itemId, marketItem.originalId, marketItem.marketData.name)
     end
 
     -- Set item using setItem method
@@ -1608,6 +1785,7 @@ function WeaponProficiency:selectItem(itemId, marketItem)
 
         -- Load saved perks into pendingSelections for UI display
         self.pendingSelections = {}
+        self.pendingReset = false
         if currentData.perks and #currentData.perks > 0 then
             for i, perk in ipairs(currentData.perks) do
                 if type(perk) == "table" and #perk >= 2 then
@@ -2007,13 +2185,16 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
             end
 
             -- Highlight selected perk
+            local modified = perkData.ShapedX ~= nil
+            bonusIcon.modified = modified
             if highlightWidget then
-                highlightWidget:setVisible(isSelected and isLevelUnlocked)
+                highlightWidget:setVisible(isSelected and isLevelUnlocked and not modified)
             end
+            setManipulateHighlight(bonusIcon:getChildById('manipulateHighlight'), modified and isLevelUnlocked)
 
             -- Set tooltip
             local bonusName, bonusTooltip = ProficiencyData:getBonusNameAndTooltip(perkData)
-            bonusIcon:setTooltip(string.format("%s\n\n%s", bonusName, bonusTooltip))
+            bonusIcon:setTooltip(string.format("%s\n%s", bonusName, bonusTooltip))
 
             -- rank badge of modified (shaped) perks
             local rankBadge = bonusIcon:getChildById('shapedRank')
@@ -2032,6 +2213,11 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
             bonusIcon.levelIndex = levelIndex
             bonusIcon.perkIndex = perkIndex
 
+            -- a perk that is not active (locked or not chosen) shows some colour while the mouse is over it
+            bonusIcon.onHoverChange = function(widget, hovered)
+                setPerkHoverTint(widget, hovered)
+            end
+
             -- Add click handler for selecting perk
             bonusIcon.onClick = function(widget)
                 markPerk(widget)
@@ -2042,6 +2228,32 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
                 end
                 WeaponProficiency:onPerkClick(widget)
             end
+        end
+    end
+end
+
+-- the grey icon is drawn over the colour one; under the mouse it turns half transparent so the colour shows
+function setPerkHoverTint(widget, hovered)
+    local colored = widget.active and not widget.blocked
+    local tint = hovered and not colored
+    local grey = widget:getChildById('icon-grey')
+    local color = widget:getChildById('icon')
+    local greySeal = widget:getChildById('iconPerks-grey')
+    local colorSeal = widget:getChildById('iconPerks')
+    local isAugment = widget.perkData and widget.perkData.Type == PERK_SPELL_AUGMENT
+    if tint then
+        if color then color:setVisible(true) end
+        if grey then grey:setOpacity(0.45) end
+        if isAugment then
+            if colorSeal then colorSeal:setVisible(true) end
+            if greySeal then greySeal:setOpacity(0.45) end
+        end
+    else
+        if color then color:setVisible(colored) end
+        if grey then grey:setOpacity(1.0) end
+        if isAugment then
+            if colorSeal then colorSeal:setVisible(colored) end
+            if greySeal then greySeal:setOpacity(1.0) end
         end
     end
 end
@@ -2061,16 +2273,7 @@ function WeaponProficiency:onPerkClick(bonusIcon)
     end
 
     -- Get currently saved perk for this level from cache
-    local savedPerk = nil
-    if self.selectedItemId and self.cacheList[self.selectedItemId] then
-        local cachedPerks = self.cacheList[self.selectedItemId].perks or {}
-        for _, perk in ipairs(cachedPerks) do
-            if type(perk) == "table" and perk[1] == levelIndex then
-                savedPerk = perk[2]
-                break
-            end
-        end
-    end
+    local savedPerk = self:getSavedPerk(levelIndex)
 
     -- Determine if this click changes from saved state
     local currentSelection = self.pendingSelections[levelIndex] or savedPerk
@@ -2113,14 +2316,8 @@ function WeaponProficiency:updatePerkVisualState(levelIndex)
     local selectedPerkIndex = self.pendingSelections and self.pendingSelections[levelIndex]
 
     -- If no pending selection, check cached perks
-    if not selectedPerkIndex and self.selectedItemId and self.cacheList[self.selectedItemId] then
-        local cachedPerks = self.cacheList[self.selectedItemId].perks or {}
-        for _, perk in ipairs(cachedPerks) do
-            if type(perk) == "table" and perk[1] == levelIndex then
-                selectedPerkIndex = perk[2]
-                break
-            end
-        end
+    if not selectedPerkIndex then
+        selectedPerkIndex = self:getSavedPerk(levelIndex)
     end
 
     -- Update each perk icon in this column
@@ -2154,9 +2351,11 @@ function WeaponProficiency:updatePerkVisualState(levelIndex)
             end
 
             -- Highlight selected
+            local modified = bonusIcon.modified
             if highlightWidget then
-                highlightWidget:setVisible(isSelected and isLevelUnlocked)
+                highlightWidget:setVisible(isSelected and isLevelUnlocked and not modified)
             end
+            setManipulateHighlight(bonusIcon:getChildById('manipulateHighlight'), modified and isLevelUnlocked)
 
             bonusIcon.active = isSelected
         end
@@ -2413,6 +2612,7 @@ function WeaponProficiency:onApplyClick()
         warn("Failed to apply pending selections: " .. tostring(err))
         -- Clear pending selections on error to allow closing
         self.pendingSelections = {}
+        self.pendingReset = false
         self:updateApplyButtonState()
     end
 end
@@ -2420,50 +2620,75 @@ end
 -- Ok button click handler
 function WeaponProficiency:onOkClick()
     -- Apply pending selections if any
-    if self.pendingSelections and next(self.pendingSelections) ~= nil then
+    if self:hasPendingChanges() then
+        local waiting = false
         local success, err = pcall(function()
-            self:applyPendingSelections()
+            waiting = self:applyPendingSelections(hide)
         end)
         if not success then
             -- Log error with context before clearing
             warn("Failed to apply pending selections in onOkClick: " .. tostring(err))
             -- Clear on error to allow closing
             self.pendingSelections = {}
+            self.pendingReset = false
+        end
+        if waiting then
+            -- a confirmation about the modified perks is open: the window closes after the answer
+            return
         end
     end
     -- Always close window, even if there was an error
     hide()
 end
 
+-- saved perk (1-indexed position) of a level; none while a Reset waits to be applied
+function WeaponProficiency:getSavedPerk(levelIndex)
+    if self.pendingReset or not self.selectedItemId or not self.cacheList[self.selectedItemId] then
+        return nil
+    end
+    for _, perk in ipairs(self.cacheList[self.selectedItemId].perks or {}) do
+        if type(perk) == "table" and perk[1] == levelIndex then
+            return perk[2]
+        end
+    end
+    return nil
+end
+
+function WeaponProficiency:hasPendingChanges()
+    return self.pendingReset == true or (self.pendingSelections ~= nil and next(self.pendingSelections) ~= nil)
+end
+
 -- Reset button click handler
 function WeaponProficiency:onResetClick()
+    -- no confirmation here: the modified perks that would be lost are warned about when the player applies
+    -- Reset only clears the selection on screen; nothing is sent until the player presses Apply or Ok
     self.pendingSelections = {}
-
-    -- Send empty perks list to server to clear all perks
-    -- This is more reliable than using action type 2 (reset)
-    if self.selectedItemId then
-        -- Send empty arrays to clear all perks
-        g_game.sendWeaponProficiencyApply(self.selectedItemId, {}, {})
-    end
-
-    -- Clear local cache and refresh display
-    if self.selectedItemId and self.selectedMarketItem then
-        local displayItem = self.selectedMarketItem.displayItem
-        local cacheData = self.cacheList[self.selectedItemId]
-        if displayItem and cacheData then
-            -- Clear cached perks since we reset them
-            cacheData.perks = {}
-            self:displayPerks(self.selectedItemId, cacheData.perks, displayItem)
-        end
+    self.pendingReset = true
+    if self.selectedItemId and self.selectedMarketItem and self.selectedMarketItem.displayItem then
+        self:displayPerks(self.selectedItemId, {}, self.selectedMarketItem.displayItem)
     end
 
     self:updateApplyButtonState()
 end
 
 -- Apply pending perk selections to server
-function WeaponProficiency:applyPendingSelections()
+-- number of modified perks whose position is not in the new selection {[level] = position} (the server drops them)
+function WeaponProficiency:countShapedLost(allPerks)
+    local cache = self.cacheList[self.selectedItemId]
+    local lost = 0
+    for key in pairs(cache and cache.shaped or {}) do
+        local level, position = math.floor(key / 100), key % 100
+        if allPerks[level] ~= position then
+            lost = lost + 1
+        end
+    end
+    return lost
+end
+
+-- returns true while a confirmation about modified perks is waiting for the answer (onDone runs after it)
+function WeaponProficiency:applyPendingSelections(onDone)
     if not self.selectedItemId then
-        return
+        return false
     end
 
     -- Build complete perk selection list for server
@@ -2471,7 +2696,7 @@ function WeaponProficiency:applyPendingSelections()
     local allPerks = {} -- {[levelIndex] = perkIndex} in 1-indexed format
 
     -- First, load existing cached perks
-    if self.cacheList[self.selectedItemId] and self.cacheList[self.selectedItemId].perks then
+    if not self.pendingReset and self.cacheList[self.selectedItemId] and self.cacheList[self.selectedItemId].perks then
         for _, perk in ipairs(self.cacheList[self.selectedItemId].perks) do
             if type(perk) == "table" and #perk >= 2 then
                 allPerks[perk[1]] = perk[2] -- level -> perkIndex (1-indexed)
@@ -2486,6 +2711,21 @@ function WeaponProficiency:applyPendingSelections()
         end
     end
 
+    local lost = self:countShapedLost(allPerks)
+    if lost > 0 and not self.skipShapedWarning then
+        self:confirm(tr('Apply'), tr('Changing this selection will clear %d modified perk(s) and all their refinements. Do you want to continue?', lost),
+            function()
+                self:closeConfirm()
+                self.skipShapedWarning = true
+                pcall(self.applyPendingSelections, self)
+                self.skipShapedWarning = false
+                if onDone then
+                    onDone()
+                end
+            end)
+        return true
+    end
+
     -- Convert to array format for sending: {level (0-indexed), perkPosition (0-indexed)}
     local selections = {}
     for levelIndex, perkIndex in pairs(allPerks) do
@@ -2497,7 +2737,7 @@ function WeaponProficiency:applyPendingSelections()
         return a[1] < b[1]
     end)
 
-    if #selections == 0 then
+    if #selections == 0 and not self.pendingReset then
         return
     end
 
@@ -2526,6 +2766,7 @@ function WeaponProficiency:applyPendingSelections()
 
         -- Clear pendingSelections - perks are now saved in cache, no longer "pending"
         self.pendingSelections = {}
+        self.pendingReset = false
 
         -- Update UI immediately with applied perks (using cache format)
         -- This keeps the visual selection active
@@ -2562,7 +2803,7 @@ function WeaponProficiency:updateApplyButtonState()
     local okBtn = self.window:getChildById('ok')
     local resetBtn = self.window:getChildById('reset')
 
-    local hasPendingSelections = self.pendingSelections and next(self.pendingSelections) ~= nil
+    local hasPendingSelections = self:hasPendingChanges()
 
     -- Check if there are applied perks in cache
     local hasAppliedPerks = false
@@ -2581,7 +2822,7 @@ function WeaponProficiency:updateApplyButtonState()
 
     -- Reset: enabled when there are applied perks
     if resetBtn then
-        resetBtn:setEnabled(hasAppliedPerks)
+        resetBtn:setEnabled(hasAppliedPerks and not self.pendingReset)
     end
 
     self:updateModifyButton()
@@ -2628,6 +2869,28 @@ local function showShapingError(text)
     displayInfoBox(tr('Weapon Proficiency'), text)
 end
 
+local function countBits(value)
+    local count = 0
+    while value and value > 0 do
+        count = count + (value % 2)
+        value = math.floor(value / 2)
+    end
+    return count
+end
+
+-- Perk shaping only works inside a protection zone (the server checks it too); offline tests have no state to read
+local function checkProtectionZone()
+    if not g_game.isOnline() then
+        return true
+    end
+    local player = g_game.getLocalPlayer()
+    if player and player.getStates and bit.band(player:getStates(), PlayerStates.Pz) == 0 and countBits(player:getStates()) < 9 then
+        showShapingError(tr('You can only adjust your perks while in a protection zone.'))
+        return false
+    end
+    return true
+end
+
 -- state of the Modify/Shape button for the last clicked perk
 function WeaponProficiency:getModifyState()
     local state = {enabled = false, text = 'Modify', price = MODIFY_COST}
@@ -2643,7 +2906,7 @@ function WeaponProficiency:getModifyState()
     -- only the saved perk of a level can be modified (not a pending choice)
     local saved = false
     for _, perk in ipairs(self.cacheList[self.selectedItemId] and self.cacheList[self.selectedItemId].perks or {}) do
-        if perk[1] == levelIndex and perk[2] == perkIndex then
+        if perk[1] == levelIndex and perk[2] == perkIndex and not self.pendingReset then
             saved = true
         end
     end
@@ -2717,6 +2980,9 @@ function WeaponProficiency:onModifyClick()
         self:openShapeDialog()
         return
     end
+    if not checkProtectionZone() then
+        return
+    end
     if getDust() < state.price then
         showShapingError(tr('Not enough dust available.'))
         return
@@ -2734,6 +3000,22 @@ end
 WeaponProficiency_Action = {
     SHAPE = 4, REFINE = 5, MAXIMISE = 6, RESHAPE = 7, SELECT = 8, CLEAR = 9
 }
+
+-- existing windows of the flow (a table constructor with nil holes would stop ipairs early)
+function WeaponProficiency:getShapingWidgets(withMain)
+    local list = {}
+    local candidates = {self.shapeDialog, self.reshapeDialog, self.optionsDialog}
+    if withMain then
+        candidates[4] = self.window
+    end
+    for index = 1, 4 do
+        local widget = candidates[index]
+        if widget and not widget:isDestroyed() then
+            list[#list + 1] = widget
+        end
+    end
+    return list
+end
 
 -- The confirmation box also never overlaps: every window that is visible when it opens steps aside and comes back when it closes.
 function WeaponProficiency:closeConfirm()
@@ -2760,8 +3042,8 @@ function WeaponProficiency:confirm(title, text, onYes)
         self:closeConfirm()
     end
     local covered = {}
-    for _, widget in ipairs({self.window, self.shapeDialog, self.reshapeDialog, self.optionsDialog}) do
-        if widget and not widget:isDestroyed() and widget:isVisible() then
+    for _, widget in ipairs(self:getShapingWidgets(true)) do
+        if widget:isVisible() then
             widget:hide()
             covered[#covered + 1] = widget
         end
@@ -2782,8 +3064,8 @@ function WeaponProficiency:syncMainWindow()
         return
     end
     local open = false
-    for _, dialog in ipairs({self.shapeDialog, self.reshapeDialog, self.optionsDialog}) do
-        if dialog and not dialog:isDestroyed() and dialog:isVisible() then
+    for _, dialog in ipairs(self:getShapingWidgets(false)) do
+        if dialog:isVisible() then
             open = true
         end
     end
@@ -2884,8 +3166,7 @@ function WeaponProficiency:refreshShapeDialog()
     dialog:recursiveGetChildById('maximiseButton'):setEnabled(not atMax)
     setCost('maximiseCost', atMax and '-' or ShapedPerks.MAXIMISE_ORBS, atMax or orbs >= ShapedPerks.MAXIMISE_ORBS, true)
     setCost('reshapeCost', ShapedPerks.RESHAPE_COST, dust >= ShapedPerks.RESHAPE_COST)
-    local forge = modules.game_forge and modules.game_forge.ForgeController
-    local limit = forge and forge.conversion and forge.conversion.dustMax or 100
+    local limit = getDustLimit()
     dialog:recursiveGetChildById('dustBalance'):getChildById('value'):setText(dust .. '/' .. limit)
     local orbField = dialog:recursiveGetChildById('orbBalance')
     orbField:getChildById('value'):setText(tostring(orbs))
@@ -2893,10 +3174,17 @@ function WeaponProficiency:refreshShapeDialog()
     orbIcon:setImageSource('/images/icons/icon_lunar_ascension_orb_currency')
     orbIcon:setSize({width = 12, height = 11})
 
-    dialog:recursiveGetChildById('refineHelp'):setTooltip(tr("Each time you refine a perk, its rank increases by 1, also boosting its power. The maximum rank is %d.", ShapedPerks.MAX_RANK))
-    dialog:recursiveGetChildById('maximiseHelp'):setTooltip(tr('Refine this perk to the maximum rank of %d to create its most powerful version.', ShapedPerks.MAX_RANK))
-    dialog:recursiveGetChildById('reshapeHelp'):setTooltip(tr('Reshaping allows you to replace your current shaped perk. You will be presented with %d different perks, each with the same rank as your current perk. If you like neither option, you can keep your current perk.', 3))
-    dialog:recursiveGetChildById('clearHelp'):setTooltip(tr('Are you sure you want to clear this shaped perk? It will be reset to the original perk.') .. ' ' .. tr('You can modify and shape this perk again, but all current changes will be lost.'))
+    for _, id in ipairs({'refineCost', 'reshapeCost', 'dustBalance'}) do
+        setCurrencyTooltip(dialog:recursiveGetChildById(id), tr('Dust'))
+    end
+    for _, id in ipairs({'maximiseCost', 'orbBalance'}) do
+        setCurrencyTooltip(dialog:recursiveGetChildById(id), tr('Lunar Ascension Orb'))
+    end
+
+    dialog:recursiveGetChildById('refineHelp'):setTooltip(wrapTooltip(tr("Each time you refine a perk, its rank increases by 1, also boosting its power. The maximum rank is %d.", ShapedPerks.MAX_RANK), 65))
+    dialog:recursiveGetChildById('maximiseHelp'):setTooltip(wrapTooltip(tr('Refine this perk to the maximum rank of %d to create its most powerful version.', ShapedPerks.MAX_RANK), 65))
+    dialog:recursiveGetChildById('reshapeHelp'):setTooltip(wrapTooltip(tr('Reshaping allows you to replace your current shaped perk. You will be presented with %d different perks, each with the same rank as your current perk. If you like neither option, you can keep your current perk.', 3), 65))
+    dialog:recursiveGetChildById('clearHelp'):setTooltip(wrapTooltip(tr('Are you sure you want to clear this shaped perk? It will be reset to the original perk.') .. ' ' .. tr('You can modify and shape this perk again, but all current changes will be lost.'), 65))
 end
 
 function WeaponProficiency:shapeAction(action)
@@ -2906,6 +3194,9 @@ function WeaponProficiency:shapeAction(action)
     end
     local entry = self:getShapedEntry(target.itemId, target.level, target.pos)
     if not entry then
+        return
+    end
+    if not checkProtectionZone() then
         return
     end
     local send = function()
@@ -2925,15 +3216,74 @@ function WeaponProficiency:shapeAction(action)
         self:confirm(tr('Reshape'), tr('Do you want to spend %d dust to reshape this perk?',
             ShapedPerks.RESHAPE_COST), send)
     elseif action == WeaponProficiency_Action.MAXIMISE then
-        local player = g_game.getLocalPlayer()
-        if not player or player:getInventoryCount(ShapedPerks.ORB_ITEM_ID, 0) < ShapedPerks.MAXIMISE_ORBS then
-            return showShapingError(tr('Not enough Lunar Ascension Orbs available.'))
-        end
+        -- the client only counts equipped items and open containers, so the server decides if the orb exists
         self:confirm(tr('Maximise'), tr('Do you want to spend %d Lunar Ascension Orb to maximise this perk?',
             ShapedPerks.MAXIMISE_ORBS), send)
     elseif action == WeaponProficiency_Action.CLEAR then
         self:confirm(tr('Clear'), tr('Are you sure you want to clear this shaped perk? It will be reset to the original perk.')
             .. '\n' .. tr('You can modify and shape this perk again, but all current changes will be lost.'), send)
+    end
+end
+
+-- seal of the Spell Augment type (critical, damage, leech...) over the corner of an icon
+function setAugmentSeal(widget, perk)
+    if not widget then
+        return
+    end
+    if perk and perk.Type == PERK_SPELL_AUGMENT and perk.AugmentType then
+        local x = tonumber(ProficiencyData:getAugmentIconClip(perk):match('(%d+)')) or 0
+        widget:setImageClip({x = x, y = 0, width = 32, height = 32})
+        widget:setVisible(true)
+    else
+        widget:setVisible(false)
+    end
+end
+
+-- the highlight of a modified perk is an animation of 27 frames (40x40) in one strip
+local MANIPULATE_FRAMES = 27
+local manipulateFrame = 0
+local manipulateEvent = nil
+
+-- visits the highlights of the perk panel; no widget is kept between two frames
+local function eachManipulateHighlight(widget, fn, depth)
+    if depth > 6 then
+        return
+    end
+    for _, child in ipairs(widget:getChildren()) do
+        if child:getId() == 'manipulateHighlight' then
+            fn(child)
+        else
+            eachManipulateHighlight(child, fn, depth + 1)
+        end
+    end
+end
+
+local function tickManipulate()
+    manipulateEvent = nil
+    local panel = WeaponProficiency.perkPanel
+    if not panel or panel:isDestroyed() or not panel:isVisible() then
+        return
+    end
+    manipulateFrame = (manipulateFrame + 1) % MANIPULATE_FRAMES
+    local any = false
+    eachManipulateHighlight(panel, function(widget)
+        if widget:isVisible() then
+            widget:setImageClip({x = manipulateFrame * 40, y = 0, width = 40, height = 40})
+            any = true
+        end
+    end, 0)
+    if any then
+        manipulateEvent = scheduleEvent(tickManipulate, 60)
+    end
+end
+
+function setManipulateHighlight(widget, on)
+    if not widget then
+        return
+    end
+    widget:setVisible(on and true or false)
+    if on and not manipulateEvent then
+        manipulateEvent = scheduleEvent(tickManipulate, 60)
     end
 end
 
@@ -2950,6 +3300,7 @@ function fillPerkCard(card, perk, name, text, rank)
     icon:setImageClip({x = tonumber(x) or 0, y = tonumber(y) or 0, width = 64, height = 64})
     card:getChildById('rank'):getChildById('value'):setText(tostring(rank or 0))
     card:getChildById('description'):setText(text)
+    setAugmentSeal(card:getChildById('augment'), perk)
 end
 
 -- Reshape dialog (0xBB): choose one of the offered perks
@@ -3073,6 +3424,7 @@ function WeaponProficiency:fillOptionsDialog(filter)
             local icon = row:getChildById('icon')
             icon:setImageSource(path)
             icon:setImageClip({x = tonumber(cx) or 0, y = tonumber(cy) or 0, width = 64, height = 64})
+            setAugmentSeal(row:getChildById('augment'), low)
         end
     end
 end

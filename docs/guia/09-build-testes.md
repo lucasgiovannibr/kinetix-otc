@@ -67,7 +67,20 @@ cmake --build --preset windows-tests
 ctest --test-dir build/windows-tests --output-on-failure
 ```
 
-Cobertura atual é pequena (nada cobre as telas): `tests/map` (spectators), `tests/otml` (aliases), `tests/stdext` (codificação), `tests/ui` (nomes de estilo por dispositivo). Não há testes de Lua.
+Cobertura atual é pequena (nada cobre as telas): `tests/map` (spectators), `tests/otml` (aliases), `tests/stdext` (codificação), `tests/ui` (nomes de estilo por dispositivo). 
+### Testes de Lua (Proficiência)
+
+`tests/lua/proficiency/zz_lua_tests.lua` roda dentro do próprio cliente (LuaJIT do motor), sem servidor nem jogador:
+
+```powershell
+powershell -File toolsun_lua_tests.ps1
+```
+
+O script copia o módulo de teste para `mods/zz_lua_tests`, abre e fecha o `otclient.exe`, lê as linhas `LUATEST PASS|FAIL`
+no `otclient.log`, apaga o módulo e devolve código 0 (tudo passou) ou 1. 21 casos: custos de Shape e Refine, as 184
+opções válidas, o mapa do X (augment, bestiary, gerais), valores lineares do rank 0 ao 10, nome, texto e ícone de cada
+opção, selo de augment (helper, cartão do Shape e linha do Options) e a imagem oficial do destaque. Novo caso: uma
+função `test('nome', function() ... end)` no arquivo. Ele já achou o Terra Burst (id 262) sem nome.
 
 ## CI (`.github/workflows/`)
 

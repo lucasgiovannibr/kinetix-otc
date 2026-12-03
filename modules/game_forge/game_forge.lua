@@ -1020,8 +1020,8 @@ function onOpenForge(data)
 
     resetCoreOptions()
     ForgeController.conversion.dustMax = data.dustLevel or ForgeController.conversion.dustMax or 100
-    ForgeController.conversion.dustMaxIncreaseCost = ForgeController.conversion.dustMax -
-        (ForgeController.conversion.dustPercentUpgrade or 75)
+    ForgeController.conversion.dustMaxIncreaseCost = dustLimitStageCost(ForgeController.conversion.dustMax,
+        ForgeController.conversion.dustPercentUpgrade or 75)
     ForgeController.conversion.handleButtons()
 
     -- FUSION ITEMS
@@ -1123,7 +1123,7 @@ function forgeData(data)
         data.dustPercentUpgrade or 75
     local dustMax = (tonumber(data.maxDustLevel) or 0) > 0 and data.maxDustLevel or 100
     ForgeController.conversion.dustMax = dustMax
-    ForgeController.conversion.dustMaxIncreaseCost = dustMax - ForgeController.conversion.dustPercentUpgrade
+    ForgeController.conversion.dustMaxIncreaseCost = dustLimitStageCost(dustMax, ForgeController.conversion.dustPercentUpgrade)
     ForgeController.conversion.handleButtons()
     -- CONVERSION
 end
@@ -1262,6 +1262,16 @@ ForgeController.conversion = {
     },
 }
 
+-- cost of the next dust limit stage. Up to 15.33 each stage adds 1 and costs limit - 75. In 15.40 each stage adds 20
+-- and "the unlocking cost remains unchanged" (official news 2026-06-22): 25 for the first stage, +1 per stage already
+-- bought, i.e. 25 + (limit - 100) / 20 (total 30,825 dust for the 225 stages up to 4600).
+function dustLimitStageCost(limit, base)
+    if g_game.getClientVersion() >= 1540 then
+        return 25 + math.floor(((limit or 100) - 100) / 20)
+    end
+    return (limit or 100) - (base or 75)
+end
+
 function ForgeController.conversion.handleButtons()
     local dustMax = ForgeController.conversion.dustMax or 100
     ForgeController.conversion.disableDustConversion = ForgeController.currentDust <
@@ -1280,7 +1290,7 @@ function ForgeController.conversion.handleButtons()
         -- the two values go on their own line, each followed by the dust icon
         ForgeController.conversion.dustMaxLabel = "Raise limit from"
         ForgeController.conversion.dustMaxFrom = tostring(dustMax)
-        ForgeController.conversion.dustMaxTo = "to " .. (dustMax + 1)
+        ForgeController.conversion.dustMaxTo = "to " .. (dustMax + (g_game.getClientVersion() >= 1540 and 20 or 1))
     end
 end
 

@@ -41,8 +41,8 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 
 - **Supreme mods novos** (4 por vocação, 73 contra 69): bloqueado por falta de dado. Precisa de prints do Gem
   Atelier oficial com nome e valores dos graus I a IV.
-- Perks de proficiência: tipo 32 (1% de míssil homing do elemento da arma, 200% do level, em magias ofensivas;
-  Moonsilver) e tipo 33 (+5% da maior skill de combate como dano extra no ataque automático; Rat Claws) no C++.
+- Perks de proficiência: tipos 32 (homing) e 33 (maior skill no ataque automático) já estão no C++ do servidor. Falta uma fonte para o Lunar Ascension Orb do
+  Maximise (item; dropado pelos devoted radiants, que não estão no servidor) (ver `16-proficiency-reshape.md`).
 - Make Believe Quest (Thalassara, Mimar Haffar, Maior Domus e Phosphorus): precisa de mapa novo.
 - Itens de luz (3 sqm) não configurados; suposições nos itens novos (dano dos Stellar, mana 20 das varinhas,
   slotType dos katars/claws, imbuements dos elmos e da snowball).
@@ -55,7 +55,7 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 
 ## Falta no cliente
 
-- Selinho de augment nos ícones da Proficiência; ícones da Proficiência das magias novas além da 304.
+- Ícones da Proficiência das magias novas além da 304; ícone do Terra Burst (id 262): hoje é o da TibiaWiki (enviado pelo usuário, não vem do `graphics_resources.rcc`); trocar pelo oficial se aparecer.
 - Ícones incertos: Ethereal Barrage, Thousand Fist Blows, Forked Thorns/Glacier; tile 193 sem magia associada.
 - Testar o clique real do crosshair com o mapa real.
 - **Mira de magias oficial (2026-12-02)**: a escolha é por botão, na janela "Assign Spell" (Target Options: facing

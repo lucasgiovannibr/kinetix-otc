@@ -79,6 +79,16 @@ BonusIcon < UIWidget
     anchors.verticalCenter: parent.verticalCenter
 
   UIWidget
+    size: 80 80
+    id: manipulateHighlight
+    visible: false
+    phantom: true
+    image-source: /modules/game_proficiency/images/backdrop_weaponmastery_manipulate_highlight
+    image-clip: 0 0 40 40
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.verticalCenter: parent.verticalCenter
+
+  UIWidget
     id: border
     size: 76 76
     phantom: true
@@ -319,6 +329,18 @@ ProficiencyPerkCard < TitledBox
     phantom: true
 
   UIWidget
+    id: augment
+    size: 32 32
+    anchors.top: icon.top
+    anchors.right: icon.right
+    margin-top: -16
+    margin-right: -16
+    visible: false
+    phantom: true
+    image-source: /modules/game_proficiency/images/augment-icons
+    image-clip: 0 0 32 32
+
+  UIWidget
     id: rank
     size: 32 32
     anchors.bottom: frame.bottom
@@ -382,6 +404,7 @@ MainWindow
         image-border-top: 17
 
         ProficiencyHelp
+          id: itemHelp
           anchors.top: parent.top
           anchors.right: parent.right
           margin-top: 25
@@ -400,6 +423,7 @@ MainWindow
         UIWidget
           id: iconMasteryLevel
           size: 190 84
+          phantom: true
           anchors.top: parent.top
           anchors.horizontalCenter: parent.horizontalCenter
           margin-top: 22
@@ -489,6 +513,7 @@ MainWindow
         size: 52 26
 
       ProficiencyHelp
+        id: modifyHelp
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 194

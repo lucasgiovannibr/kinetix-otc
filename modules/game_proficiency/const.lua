@@ -197,6 +197,9 @@ SpellAugmentIcons = {
     [260] = {name = "Great Death Beam", imageOffset = "320 128"},
     [261] = {name = "Executioner Throw", imageOffset = "384 128"},
     [263] = {name = "Ice Burst", imageOffset = "448 128"},
+    -- Terra Burst has no icon in the official icon sheet (icons-9). The icon is the TibiaWiki one (supplied by the user,
+    -- NOT from graphics_resources.rcc): inner 32x32 of the 38x38 wiki icon, scaled 2x; grey version = luminance.
+    [262] = {name = "Terra Burst", imageOffset = "0 0", source = "icons-9-terraburst"},
     [264] = {name = "Avatar of Steel", imageOffset = "512 128"},
     [265] = {name = "Avatar of Light", imageOffset = "576 128"},
     [266] = {name = "Avatar of Storm", imageOffset = "640 128"},

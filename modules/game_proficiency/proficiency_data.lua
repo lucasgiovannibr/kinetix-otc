@@ -603,6 +603,9 @@ function ProficiencyData:getImageSourceAndClip(perkData)
     if perkType == PERK_SPELL_AUGMENT then
         local spellData = SpellAugmentIcons[perkData.SpellId]
         if spellData then
+            if spellData.source then
+                return proficiencyImage(spellData.source), spellData.imageOffset
+            end
             return imagePath, spellData.imageOffset
         end
         return imagePath, "0 0"
