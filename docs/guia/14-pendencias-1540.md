@@ -39,8 +39,10 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 
 ## Falta no servidor
 
-- **Supreme mods novos** (4 por vocação, 73 contra 69): bloqueado por falta de dado. Precisa de prints do Gem
-  Atelier oficial com nome e valores dos graus I a IV.
+- **Supreme mods novos** (ids 94 a 113, 4 por vocação): dados achados no `client.exe` (ver `18-mods-supremos-1540.md`) e aplicados no Canary
+  (enum, `wheel_gems.cpp`, listas por vocação, grades 114) e no cliente (`icons.lua`, `workshop.lua`) em 2026-12-03. Pendente: o efeito "10 e 5" de
+  Chivalrous Challenge (97) e Lightning (105) (sem efeito no servidor e fora do sorteio) e o nome da magia oficial 317 (suposto Forked Glacier).
+  **Testar em jogo** depois de trocar o `canary.exe`.
 - Perks de proficiência: tipos 32 (homing) e 33 (maior skill no ataque automático) já estão no C++ do servidor. Falta uma fonte para o Lunar Ascension Orb do
   Maximise (item; dropado pelos devoted radiants, que não estão no servidor) (ver `16-proficiency-reshape.md`).
 - Make Believe Quest (Thalassara, Mimar Haffar, Maior Domus e Phosphorus): precisa de mapa novo.

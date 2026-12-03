@@ -131,14 +131,36 @@ local function modText(mod)
     return list[mod.id] and list[mod.id].text or ''
 end
 
+-- Supreme mods 0..3 are drawn 30x30 in the bottom-left of their 35x35 cell, so they need their own
+-- crop to sit centered like the others. Returns widget size and image-clip string.
+function SupremeIconClip(id)
+    if id <= 3 then
+        return 30, (id * 35) .. ' 5 30 30'
+    end
+    return 35, (id * 35) .. ' 0 35 35'
+end
+
+-- Applies size, crop and the centering margins of a supreme icon widget. Icons 4+ carry the grade badge
+-- in the art, so their circle is bottom-left of the cell and needs the nudge; 0..3 are already cropped.
+function SetSupremeIcon(widget, id)
+    local size, clip = SupremeIconClip(id)
+    widget:setSize({ width = size, height = size })
+    widget:setImageClip(clip)
+    widget:setMarginLeft(size == 35 and 3 or 0)
+    widget:setMarginBottom(size == 35 and 2 or 0)
+end
+
 local function drawMod(parent, mod, grey)
     local widget = g_ui.createWidget('AtelierMod', parent)
     widget:setImageClip((modTier(mod) * 50) .. ' 0 50 50')
     local icon = widget:getChildById('icon')
-    local size = mod.supreme and 35 or 30
     icon:setImageSource('/images/game/wheel/icons-skillwheel-' .. (mod.supreme and 'suprememods' or 'basicmods'))
-    icon:setSize({ width = size, height = size })
-    icon:setImageClip((mod.id * size) .. ' 0 ' .. size .. ' ' .. size)
+    if mod.supreme then
+        SetSupremeIcon(icon, mod.id)
+    else
+        icon:setSize({ width = 30, height = 30 })
+        icon:setImageClip((mod.id * 30) .. ' 0 30 30')
+    end
     widget:setTooltip(modText(mod))
     if grey then
         widget:setImageShader('image_black_white')
@@ -300,7 +322,10 @@ local function drawModEntry(list, gem, slot, mod)
         table.insert(reasons, tr('You do not have enough fragments.'))
     end
     if WheelOfDestiny.changeState ~= 1 then
-        table.insert(reasons, GemStaticTooltips[2])
+        table.insert(reasons, GemStaticTooltips[4])
+    end
+    if gem.locked == 1 then
+        table.insert(reasons, tr('Unlock the gem before reshaping it.'))
     end
 
     local button = entry:getChildById('reshape')

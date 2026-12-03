@@ -72,6 +72,15 @@ function Workshop.createFragments()
 				table.insert(fragmentList, info)
 			end
 		end
+		-- 15.40: ids 94 a 113 (4 por vocacao, ver docs/guia/18-mods-supremos-1540.md)
+		for id = 94, 113 do
+			local info = vocationMods[id]
+			if info then
+				info.modID = id
+				info.supreme = true
+				table.insert(fragmentList, info)
+			end
+		end
 	end
 
 	for id = 0, #BasicMods do
@@ -177,7 +186,7 @@ function Workshop.showFragmentList(startUp, nextPage, selectCurrent, searchText,
 		if info.supreme then
 			basicMod:setVisible(false)
 			supremeMod:setVisible(true)
-			supremeMod:setImageClip(info.modID * 35 .. " 0 35 35")
+			SetSupremeIcon(supremeMod, info.modID)
 			supremeMod:setTooltip(Workshop.getBonusDescription(info))
 			local supremeTier = WheelOfDestiny.supremeModsUpgrade[info.modID]
 			if supremeTier then
@@ -296,7 +305,7 @@ function Workshop.onSelectChild(list, selected)
 		if isSupreme then
 			basicWidget:setVisible(false)
 			supremeWidget:setVisible(true)
-			supremeWidget:setImageClip(modID * imageClipSize .. " 0 " .. imageClipSize .. " " .. imageClipSize)
+			SetSupremeIcon(supremeWidget, modID)
 			supremeWidget:setShader(isActive and '' or 'image_black_white')
 		else
 			supremeWidget:setVisible(false)
