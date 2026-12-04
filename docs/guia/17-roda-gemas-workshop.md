@@ -1,5 +1,7 @@
 # Roda do Destino, Gem Atelier e Fragment Workshop (mapa do sistema)
 
+> **Atualização 2026-12-04:** depois deste levantamento a Roda foi auditada e corrigida (Grupos A a E: +5 vida/mana/capacidade por grau, perks de Revelation, Conviction, Beam, Mitigation etc.). Os valores atuais e o que falta estão em `docs/guia/24-analise-roda-completa.md`; onde este guia divergir, vale o 24.
+
 Levantamento de **2026-12-03** (só leitura, nada alterado em código). Serve de ponto de partida para corrigir,
 otimizar e completar o sistema por partes. Detalhes de tela em `docs/guia/07-catalogo-modulos.md` ("Wheel of Destiny"),
 protocolo em `docs/analise-update-1540.md` (seções 2.1 e 6) e pendências em `docs/guia/14-pendencias-1540.md`.
