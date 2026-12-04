@@ -813,7 +813,7 @@ RegularGemDescription = {
 	[27] = {text = "Mana Drain Resistance", type1 = "defense", bonus1 = 3},
 	[28] = {text = "Life Drain Resistance", type1 = "defense", bonus1 = 3},
 	[29] = {text = "Mana Drain Resistance\nLife Drain Resistance", type1 = "defense", type2 = "defense", bonus1 = 3, bonus2 = 3},
-	[30] = {text = "Mitigation Multiplier", type1 = "mitigation", bonus1 = 5, tooltip = "Increases your mitigation multiplicatively."},
+	[30] = {text = "Mitigation Multiplier", type1 = "mitigation", bonus1 = 20, tooltip = "Increases your mitigation multiplicatively."},
 	[31] = {text = "+@ Hit Points", type1 = "mana", step = 100},
 	[32] = {text = "+@ Mana\n+# Capacity", type1 = "mana", type2 = "capacity", step = 50},
 	[33] = {text = "+@ Mana\nFire Resistance", type1 = "mana", type2 = "defense", step = 50},
@@ -893,7 +893,7 @@ SupremeGemDescription = {
 	[55] = {text = "ý Aug. Great Energy Beam\n+12% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
 	[56] = {text = "RM Avatar of Storm", domain = 4, extraPoints = 150, tooltip = "The Revelation Mastery bonus counts towards the promotion points\ndistributed in the domain of the corresponding Revelation Perk."},
 	[57] = {text = "RM Beaam Mastery", domain = 2, extraPoints = 150, tooltip = "The Revelation Mastery bonus counts towards the promotion points\ndistributed in the domain of the corresponding Revelation Perk."},
-	[58] = {text = "RM Drain Body", domain = 3, extraPoints = 150, tooltip = "The Revelation Mastery bonus counts towards the promotion points\ndistributed in the domain of the corresponding Revelation Perk."},
+	[58] = {text = "RM Lord of Destruction", domain = 3, extraPoints = 150, tooltip = "The Revelation Mastery bonus counts towards the promotion points\ndistributed in the domain of the corresponding Revelation Perk."},
 	[59] = {text = "þ Aug. Avatar of Nature\n-900s Cooldown", tooltip = "-900s Cooldown"},
 	[60] = {text = "þ Aug. Nature's Embrace\n-10s Cooldown", tooltip = "-10s Cooldown"},
 	[61] = {text = "ÿ Aug. Ice Burst\n+7% Base Damage", tooltip = "+%s%% Base Damage"},
@@ -969,7 +969,7 @@ bonusStep = {
 	[PALADIN] = {life = 2, mana = 3, capacity = 4 },
 	[SORCERER] = {life = 1, mana = 6, capacity = 2 },
 	[DRUID] = {life = 1, mana = 6, capacity = 2 },
-	[MONK] = {life = 2, mana = 2, capacity = 4}
+	[MONK] = {life = 2, mana = 3, capacity = 4}
 }
 
 FlatSupremeMods = {
@@ -1012,7 +1012,7 @@ BasicMods = {
     [27] = {baseI = 3, tooltip = "+%s%% Mana Drain Resistance"},
     [28] = {baseI = 3, tooltip = "+%s%% Life Drain Resistance"},
     [29] = {baseI = 1.5, baseII = 1.5, tooltip = "+%s%% Mana Drain Resistance\n+%s%% Life Drain Resistance"},
-    [30] = {baseI = 5, tooltip = "+%s%% Mitigation Multiplier"},
+    [30] = {baseI = 20, tooltip = "+%s%% Mitigation Multiplier"},
     [31] = {baseStepI = 100, stepTypeI = "health", tooltip = "+%s Hit Points"},
 	-- 32 is missing in cip RubinOT client
     [33] = {baseStepI = 50, stepTypeI = "mana", baseII = 1, tooltip = "+%s Mana\n+%s%% Fire Resistance"},
@@ -1103,7 +1103,7 @@ VocationSupremeMods = {
 		[55] = {showDesc = true, desc = "Aug. Great Energy Beam", baseI = 12, tooltip = "+%s%% Critical Extra Damage"},
 		[56] = {showDesc = true, desc = "Revelation Mastery", baseI = 150, tooltip = "+%s Avatar of Storm", domain = 3},
 		[57] = {showDesc = true, desc = "Revelation Mastery", baseI = 150, tooltip = "+%s Beam Mastery", domain = 1},
-		[58] = {showDesc = true, desc = "Revelation Mastery", baseI = 150, tooltip = "+%s Drain Body", domain = 2},
+		[58] = {showDesc = true, desc = "Revelation Mastery", baseI = 150, tooltip = "+%s Lord of Destruction", domain = 2},
 		[102] = {showDesc = true, desc = "Aug. Death Echo", baseI = 5, tooltip = "+%s%% Base Damage"},
 		[103] = {showDesc = true, desc = "Aug. Death Echo", baseI = 10, tooltip = "+%s%% Critical Extra Damage"},
 		[104] = {showDesc = true, desc = "Aug. Lightning", baseI = 10, tooltip = "+%s%% Base Damage"},
@@ -1167,7 +1167,7 @@ GemStaticTooltips = {
 	[1] = "You have no unrevealed gems of this quality.",
 	[2] = "You must be inside a protection zone to reveal gems.",
 	[4] = "You must be inside a protection zone to reshape gems.",
-	[3] = "You can carry a maximum of 225 revealed gems. Destroy some to reveal more."
+	[3] = "You can carry a maximum of 600 revealed gems. Destroy some to reveal more."
 }
 
 GemRevealPrice = {

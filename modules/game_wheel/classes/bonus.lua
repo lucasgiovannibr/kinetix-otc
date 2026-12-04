@@ -32,17 +32,17 @@ WheelConsts = {
 		[1] = {"Battle Instinct", "Gain +6 shielding and +1 sword/axe/club fighting when 5\ncreatures are on adjacent squares.\nFor each additional creature, up to a maximum of 8, you get +6\nshielding and +1 sword/axe/club fighting more."},
 		[2] = {"Positional Tatic", "Gain +3 distance fighting while no monster is within 1 squares.\nOtherwise gain +3 holy magic level and +3 healing magic level."},
 		[3] = {"Runic Mastery", "If you use a rune, you have a 25% chance of increasing your magic\nlevel by 10%, or by 20% if you use a rune that can be created by\nyour vocation."},
-		[4] = {"Healing Link", "If you heal someone with Nature's Embrace or Heal Friend, you\nalso heal yourself for 10% of the applied healing."},
-		[5] = {"Guiding Presence", "Gain an aura that shares 50% of your mantra with members of your group."},
+		[4] = {"Healing Link", "If you heal someone with Nature's Embrace or Heal Friend, you\nalso heal yourself for 25% of the applied healing."},
+		[5] = {"Guiding Presence", "Gain an aura that shares your mantra with members of your group."},
 	},
 	["special_2"] = {
-		[1] = {"Battle Healing", "For each creature challenged, you will heal yourself for a small\namount. This amount scales with your shielding skill. Heals for\ndouble the amount if you have less than 60% of your hit points and\ntriple the amount if you have less than 30% of your hit points."},
-		[2] = {"Ballistic Mastery", "The critical extra damage for attacks with a crossbow is increased\nby 10%. While wielding a bow your attacks and spells treat the\ntargets physical and holy sensitivity as being 2% higher."},
+		[1] = {"Battle Healing", "Healing spells have 10% increased healing.\nThis bonus is doubled when wearing a shield."},
+		[2] = {"Ballistic Mastery", "The critical extra damage for attacks with a crossbow is increased\nby 10%. While wielding a bow your attacks and spells have +4% physical\nand holy pierce."},
 		[3] = {"Focus Mastery", "Increases the damage of your next damage spell by 35% within 12\nseconds after casting a focus spell."},
 		[4] = {"Runic Mastery", "If you use a rune, you have a 25% chance of increasing your magic\nlevel by 10%, or by 20% if you use a rune that can be created by\nyour vocation."},
 		[5] = {"Sanctuary", "Consuming Harmony creates a field lasting 5 seconds, increasing your damage and healing done by 2% for each Harmony consumed."},
 	},
-	["mitigation"] = 0.03,
+	["mitigation"] = 0.075,
 	["manaleech"] = 0.25,
 	["lifeleech"] = 0.75,
 	["health"] = {
@@ -199,7 +199,7 @@ function getConvictionBonusTooltip(index)
 		elseif vocation == DRUID then
 			return "If you heal someone with Nature's Embrace or Heal Friend, you\nalso heal yourself for 10% of the applied healing."
 		elseif vocation == MONK then
-			return "Gain an aura that shares 50% of your\nmantra with members of your group."
+			return "Gain an aura that shares your\nmantra with members of your group."
 		end
 	elseif bonus.conviction == "special_2" then
 		if vocation == KNIGHT then
@@ -680,29 +680,29 @@ function getConvictionBonus(index, fullMessage)
 			end
 		elseif vocation == DRUID then
 			if not fullMessage then
-				return "Healing Link\nIf you heal someone with\nNature's Embrace or Heal\nFriend, you also heal yourself\nfor 10% of the applied heali..."
+				return "Healing Link\nIf you heal someone with\nNature's Embrace or Heal\nFriend, you also heal yourself\nfor 25% of the applied heali..."
 			else
-				return "Healing Link\nIf you heal someone with\nNature's Embrace or Heal\nFriend, you also heal yourself\nfor 10% of the applied\nhealing."
+				return "Healing Link\nIf you heal someone with\nNature's Embrace or Heal\nFriend, you also heal yourself\nfor 25% of the applied\nhealing."
 			end
 		elseif vocation == MONK then
 			if not fullMessage then
-				return "Guiding Presence\nGain an aura that shares 50% of your\nmantra with members of your\ngroup."
+				return "Guiding Presence\nGain an aura that shares your\nmantra with members of your\ngroup."
 			else
-				return "Guiding Presence\nGain an aura that shares 50% of your\nmantra with members of your\ngroup."
+				return "Guiding Presence\nGain an aura that shares your\nmantra with members of your\ngroup."
 			end
 		end
 	elseif bonus.conviction == "special_2" then
 		if vocation == KNIGHT then
 			if not fullMessage then
-				return "Battle Healing\nFor each creature challenged,\nyou will heal yourself for a\nsmall amount. This amount\nscales with your shielding s..."
+				return "Battle Healing\nHealing spells have 10% increased\nhealing. This bonus is\ndoubled when wearing a shield."
 			else
-				return "Battle Healing\nFor each creature challenged,\nyou will heal yourself for a\nsmall amount. This amount\nscales with your shielding\nskill. Heals for double the\namount if you have less than\n60% of your hit points and\ntriple the amount if you hav..."
+				return "Battle Healing\nHealing spells have 10% increased\nhealing. This bonus is\ndoubled when wearing a shield."
 			end
 		elseif vocation == PALADIN then
 			if not fullMessage then
-				return "Ballistic Mastery\nThe critical extra damage for\nattacks with a crossbow is\nincreased by 10%.\nWhile wielding a bow your a..."
+				return "Ballistic Mastery\nThe critical extra damage for\nattacks with a crossbow is\nincreased by 10%.\nWhile wielding a bow your\nattacks and spells have +4%\nphysical and holy pierce."
 			else
-				return "Ballistic Mastery\nThe critical extra damage for\nattacks with a crossbow is\nincreased by 10%.\nWhile wielding a bow your\nattacks and spells treat the\ntargets physical and holy\nsensitivity as being 2%\nhigher."
+				return "Ballistic Mastery\nThe critical extra damage for\nattacks with a crossbow is\nincreased by 10%.\nWhile wielding a bow your\nattacks and spells have +4%\nphysical and holy pierce."
 			end
 		elseif vocation == SORCERER then
 			return "Focus Mastery\nIncreases the damage of your\nnext damage spell by 35%\nwithin 12 seconds after\ncasting a focus spell."
@@ -1512,20 +1512,13 @@ function getPassiveInfo(domain)
 			m1 = "Beam Mastery\nBoosts all of your beam spells\nand unlocks a beam spell that\ndeals death damage."
 			m2 = message
 		elseif vocation == DRUID then
-			setStringColor(message, "You healing is increased by\n", "#3F3F3F")
-			setStringColor(message, "6%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "9%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "12%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "if the target has less\nthan 60% but more than 30% of\ntheir hit points.\n", "#3F3F3F")
-			setStringColor(message, "You healing is increased by\n", "#3F3F3F")
-			setStringColor(message, "12%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "18%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "24%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "if the target has less\nthan 30% of their hit points.", "#3F3F3F")
+				setStringColor(message, "Healing spells can critically hit. Your healing is increased by\n", "#3F3F3F")
+				setStringColor(message, "5%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "7.5%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "10%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, " if the target has less\nthan 60% of their hit points, doubled if the target has less\nthan 30% of their hit points.", "#3F3F3F")
 			m1 = "Blessing of the Grove\nIncreases your healing if the target's\nmissing hit points is below certain \nthresholds."
 			m2 = message
 		elseif vocation == MONK then
@@ -1550,20 +1543,20 @@ function getPassiveInfo(domain)
 		end
 	elseif domain == 3 then
 		if vocation == KNIGHT then
-			setStringColor(message, "Increases the defence value of shields by ", "#3F3F3F")
-			setStringColor(message, "10", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "20", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "30.\n", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "Increases your critical extra damage by ", "#3F3F3F")
-			setStringColor(message, "4%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "8%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "12%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " while\nwielding a two-handed weapon.", "#3F3F3F")
-			m1 = "Combat Mastery\nImprove your combat\nprowess based on the\nequipment you use."
+				setStringColor(message, "You take 1% less damage for every ", "#3F3F3F")
+				setStringColor(message, "14%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "12%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "10%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, " of missing\nhit points (doubled while wielding a shield).\nYou deal 1% more damage for every ", "#3F3F3F")
+				setStringColor(message, "14%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "12%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "10%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, " of missing hit\npoints of your target (doubled while wielding a two-handed weapon).", "#3F3F3F")
+				m1 = "Combat Mastery\nImprove your combat\nprowess based on your\nand your target's health."
 			m2 = message
 		elseif vocation == PALADIN then
 			setStringColor(message, "This support spell creates a field of holy energy around your feet\nfor 5 seconds. As long as you stand in this field, your dealt damage\nincreases by ", "#3F3F3F")
@@ -1582,20 +1575,26 @@ function getPassiveInfo(domain)
 			m1 = "Divine Empowerment\nThis support spell creates a\nfield that increases your dealt\ndamage."
 			m2 = message
 		elseif vocation == SORCERER then
-			setStringColor(message, "Expose Weakness grants ", "#3F3F3F")
-			setStringColor(message, "1.00%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "2.00%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "3.00%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " mana leech and\nSap Strength grants ", "#3F3F3F")
-			setStringColor(message, "3.00%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "4.00%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "5.00%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, " life leech against\ndebuffed creatures.", "#3F3F3F")
-			m1 = "Drain Body\nImprove your crippling spells\nby adding mana or life leech\nto them."
+				setStringColor(message, "Grants ", "#3F3F3F")
+				setStringColor(message, "2.00%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "3.00%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "4.00%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, " more fire damage for Master of Flames,\n", "#3F3F3F")
+				setStringColor(message, "2.00%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "3.00%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "4.00%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, " more critical hit chance for Master of Thunder and\n", "#3F3F3F")
+				setStringColor(message, "15.00%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "25.50%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, "/", "#3F3F3F")
+				setStringColor(message, "30.00%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
+				setStringColor(message, " more critical damage for Master of Decay.", "#3F3F3F")
+				m1 = "Lord of Destruction\nImproves damage, critical chance\nand critical damage for spells\nof your elemental stance."
 			m2 = message
 		elseif vocation == DRUID then
 			setStringColor(message, "Decide wisely whether you want to cast ice or earth damage in a\nsmall area around you, as these two ring spells share the same\ncooldown. Both spells deal ", "#3F3F3F")

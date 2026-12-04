@@ -1403,8 +1403,8 @@ function WheelOfDestiny.configureSummary()
     avatarName = "Avatar of Storm"
     spell1 = "Beam Mastery"
     tooltip1 = "Beam Mastery"
-    spell2 = "Drain Body"
-    tooltip2 = "Drain Body"
+    spell2 = "Lord of Destruction"
+    tooltip2 = "Lord of Destruction"
   elseif vocation == DRUID then
     avatarName = "Avatar of Nature"
     spell1 = "Blessing of the Gr..."
@@ -1913,8 +1913,8 @@ function WheelOfDestiny.configureRevelationPerks()
     avatarName = "Avatar of Storm"
     spell1 = "Beam Mastery"
     tooltip1 = "Beam Mastery"
-    spell2 = "Drain Body"
-    tooltip2 = "Drain Body"
+    spell2 = "Lord of Destruction"
+    tooltip2 = "Lord of Destruction"
   elseif vocation == DRUID then
     avatarName = "Avatar of Nature"
     spell1 = "Blessing of the Gr..."

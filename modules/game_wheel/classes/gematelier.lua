@@ -18,7 +18,7 @@ GemReshapeCost = {
 }
 
 local GEMS_PER_PAGE = 8
-local MAX_GEMS = 225
+local MAX_GEMS = 600
 local VESSEL_X = { 5, 59, 166, 326, 380, 539, 646, 806 }
 local VESSEL_WIDTH = { 52, 105, 158 }
 local SOCKET_COLUMNS = 3
