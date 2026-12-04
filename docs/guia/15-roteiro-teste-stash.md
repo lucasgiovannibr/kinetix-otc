@@ -15,6 +15,20 @@ Referências: formatos dos pacotes 0x28 e 0x29 em `04-protocolo-rede.md`; módul
 - `stashCountByEachTime` não está no `config.lua`: vale o padrão 100000 por retirada.
 - O preço do pacote 0xCD é a média do histórico de compras do Market, ou a maior oferta de compra ativa se for maior; recalculado a cada `marketRefreshPricesInterval` (30 min). Sem histórico nem ofertas o pacote vai vazio e Market Value fica 0.
 
+## Defeito achado em 03/12/2026: fragments não saíam do Stash ("There is not enough room.")
+
+- Causa (servidor): `Player::addItemFromStash` calculava `availableCapacity / itemWeight`. O peso vem só do `items.xml`, e os Lesser/Greater Fragment (46625, 46626) não estão lá: peso 0, divisão por zero, `static_cast<uint32_t>(inf)` virava 0 e a retirada era recusada com `RETURNVALUE_NOTENOUGHROOM`. Vale para qualquer item guardável sem peso no `items.xml`.
+- Correção no `player.cpp` do Canary (peso 0 = sem limite por peso; resultado limitado a `UINT32_MAX`). Original em `D:\OT SERVER\backup\stash-peso-zero-2026-12-03\player.cpp`. Só sintaxe conferida: precisa compilar (`D:\canary-build-compilar.cmd`) e testar em jogo (retirar 1 e 55 Lesser Fragment, 91 Greater Fragment).
+- Bytes conferidos com `0x28_STASHACTION` e `0x29_STASH` do 15.40: cliente e Canary batem (retirada = u8 ação 3, u16 id, u32 quantidade, u8 stackpos). O cliente não tinha defeito aqui.
+
+### Auditoria de 03/12/2026 (leitura do código, nada testado em jogo)
+
+- Bytes: 0x28 (ações 0 a 3) e 0x29 conferem com os pacotes oficiais 15.40; 0xCD confere (id u16, tier u8 só quando o item tem classificação, preço u64).
+- Stow: o servidor exige premium, item guardável, distância 1 do item e não aceita item de Store. A quantidade da ação 0 é 1 byte, então empilhar mais de 255 de uma vez no menu guarda no máximo 255 (igual ao oficial; use "Stow all items of this type" para o resto).
+- Retirada: depois de uma retirada o Canary manda o 0x29 duas vezes (`addItemFromStash` e `playerStashWithdraw`); o cliente só atualiza a lista, sem efeito visível.
+- Limite do Canary: `processStashItem` recebe a quantidade em `uint16_t`; só truncaria se um único item passasse de 65535, o que não acontece (pilhas têm no máximo 100). Sem ação.
+- Pendente de teste em jogo: todo o roteiro abaixo. Itens guardáveis sem peso no `items.xml` ficavam sem retirada; depois da correção qualquer um sai sem limite de peso.
+
 ## Preparação
 
 1. Servidor Canary local aberto e `otclient.exe` com o byte de quantidade do Stow corrigido (ver `docs/skills/otclient-canary-local.md`).
