@@ -393,6 +393,12 @@
   width: 128px;
   margin-left: 13px;
   position: relative;
+  /* the two piles are flow items placed by their margins */
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: flex-start;
 }
 .conversion-column-item-increase-button:pressed {
   --image-clip: 0 66 128 66;
@@ -580,6 +586,7 @@ ForgeDustPair {
   margin-top: 2px;
 }
 
+
 /* value boxes (forge_values.otui): the layout engine ignores the size and alignment of the style */
 ForgeValue {
   width: 66px;
@@ -592,6 +599,13 @@ ForgeDustValue {
   width: 66px;
   min-width: 66px;
   height: 20px;
+  --text-align: center;
+}
+
+ForgeDustInline {
+  width: 46px;
+  min-width: 46px;
+  height: 14px;
   --text-align: center;
 }
 

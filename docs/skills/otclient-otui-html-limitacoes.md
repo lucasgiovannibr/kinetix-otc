@@ -90,3 +90,15 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
 - **Store, carregando**: o ícone 32x32 de "carregando" esticava pelo quadro; passou a ser `icon`
   centralizado.
 - **Confirmação de compra**: um `@onClick` extra no checkbox anulava a alternância padrão; removido.
+- **Botão HTML com widget OTUI que tem filhos dentro**: o motor guarda a lista de widgets pressionados (sob o mouse)
+  e, ao soltar, decide o caminho pelo primeiro dela (o mais fundo). Se esse for um filho criado por OTUI (não é
+  "HTML"), o clique se perde, o botão fica preso no estado `:pressed` e o `onclick` só dispara no PRÓXIMO clique
+  (dois cliques). Foi o botão "Increase Dust Limit" da Forja, com o `ForgeDustPair` (dois `UIItem` filhos). Dentro
+  de um elemento com `onclick`, usar só tags HTML (`<UIItem>` etc.) e não widgets OTUI com filhos. Widgets OTUI sem
+  filhos (`ForgeDustValue`) funcionam. `UIItem` em fluxo dentro de uma caixa menor que ele é ENCOLHIDO pelo flex (64x53, borrado: conferir com
+  `getRect()`), e margem negativa em cima é cortada. Para sobrepor itens, usar `position: absolute; left; top` com
+  tamanho 64x64 exato: o `left` é aplicado duas vezes (usar a metade), o `top` vale como escrito.
+- **Evento de pacote que chega junto do login**: `Controller:onGameStart` só conecta os `registerEvents` no ciclo
+  seguinte (`addEvent`); um pacote que vem na mesma mensagem do login (ex.: `forgeData` 0x86) é perdido. Registrar
+  esse evento em `onInit` (liga junto com o módulo) e zerar os dados do personagem em `onGameEnd`, senão o
+  personagem seguinte herda o limite do anterior.

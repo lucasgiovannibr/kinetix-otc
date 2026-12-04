@@ -42,7 +42,6 @@ function ForgeController:onGameStart()
         
         -- Store event callbacks to prevent garbage collection
         self.callbacks.onBrowseForgeHistory = onBrowseForgeHistory
-        self.callbacks.forgeData = forgeData
         self.callbacks.onOpenForge = onOpenForge
         self.callbacks.forgeResultData = forgeResultData
         self.callbacks.onResourcesBalanceChange = function() self:updateResourceBalances() end
@@ -50,7 +49,6 @@ function ForgeController:onGameStart()
 
         self:registerEvents(g_game, {
             onBrowseForgeHistory = self.callbacks.onBrowseForgeHistory,
-            forgeData = self.callbacks.forgeData,
             onOpenForge = self.callbacks.onOpenForge,
             onResourcesBalanceChange = self.callbacks.onResourcesBalanceChange,
             forgeResultData = self.callbacks.forgeResultData,
@@ -245,6 +243,38 @@ ForgeController.baseSelected = {
 
 function ForgeController:onInit()
     g_ui.importStyle('forge_values')
+    -- The forge data (0x86) comes in the same network message as the login. The controller connects the events of
+    -- onGameStart only on the next cycle, so a listener registered there never saw it: the limit of the dust of the
+    -- character (and every other value of the config) stayed at the default, or at the one of the previous character.
+    self.callbacks.forgeData = forgeData
+    self:registerEvents(g_game, { forgeData = self.callbacks.forgeData })
+end
+
+-- Everything the server told about the character who just left. The next one must not see it.
+function ForgeController:onGameEnd()
+    self:resetCharacterData()
+    if self.ui and not self.ui:isDestroyed() then
+        self:hide()
+    end
+end
+
+function ForgeController:resetCharacterData()
+    local conversion = self.conversion
+    self.rawData = nil
+    self.rawOpenForgeData = nil
+    self.currentDust = 0
+    self.currentSlivers = 0
+    self.currentExaltedCores = 0
+    self.rawCurrentGold = 0
+    self.currentGold = 0
+    conversion.dustMax = 100
+    conversion.dustCap = 325
+    conversion.dustMaxIncreaseCost = dustLimitStageCost(100, 75)
+    conversion.dustMaxFrom = nil
+    self.showResult = false
+    self.showBonus = false
+    self.waitingForResult = false
+    conversion.handleButtons()
 end
 
 -- The value boxes of forge_values.otui. The color goes with the value (first byte 1: red, 2: grey)
@@ -273,8 +303,10 @@ local function placeForgeValue(widget)
         widget:setIconOffset({ x = math.floor(widget:getWidth() / 2) - math.ceil(iconWidth / 2) - 2, y = 0 })
         return
     end
+    local isInline = widget:getStyleName() == 'ForgeDustInline'
     widget:setTextOffset({ x = -math.floor((iconWidth + 2) / 2), y = 1 })
-    widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2) + 1, y = 0 })
+    -- the bare inline values have no box: the icon goes down to the middle of the digits
+    widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2) + (isInline and 3 or 1), y = isInline and 2 or 0 })
 end
 
 function layoutForgeValue(widget)

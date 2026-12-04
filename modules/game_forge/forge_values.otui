@@ -14,6 +14,11 @@ ForgeValue < UIWidget
 ForgeDustValue < ForgeValue
   icon: /images/icons/icon-currency-dust
 
+// bare number + dust icon (no box): "Raise limit from 20 to 40" of Increase Dust Limit
+ForgeDustInline < ForgeDustValue
+  size: 46 14
+  image-source:
+
 ForgeCoreValue < ForgeValue
   icon: /modules/game_forge/images/icon-currency-exaltedcore
 

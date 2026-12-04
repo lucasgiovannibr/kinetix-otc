@@ -118,3 +118,9 @@ Ver [06-interface](06-interface.md), [13-design-visual](13-design-visual.md) e a
 - Não sobrescrever `otclient.exe` sem guardar cópia em `backup-exe/<data>-<motivo>/` (na raiz, o cliente
   apaga outros `otclient*.exe` da mesma pasta).
 - Não dizer que algo foi testado com o servidor quando o teste usou dados simulados.
+- **Forge, botão "Increase Dust Limit" pedia dois cliques**: o botão continha o widget OTUI `ForgeDustPair` (dois
+  `UIItem` filhos, não HTML); o motor perdia o clique e o `onclick` só rodava no clique seguinte. Os dois montes
+  de dust agora são `<UIItem>` de HTML no próprio botão. Os botões de converter dust e slivers estavam certos.
+- **Forge, limite de dust de outro personagem**: o `forgeData` do login chega na mesma mensagem do `onGameStart` e o
+  `Controller` só conecta os eventos no ciclo seguinte, então era perdido, e os dados do personagem anterior não eram
+  zerados. Agora o `forgeData` é registrado no `onInit` e `onGameEnd` chama `resetCharacterData`.

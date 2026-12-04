@@ -801,22 +801,23 @@
                   onclick="self.conversion.toggle(4)"
                   onhover="self:handleDescription('increase-dust-limit-cost')"
                 >
-                  <ForgeDustPair></ForgeDustPair>
+                  <!-- the two piles are HTML items (not an OTUI widget with children): a pressed widget that is not HTML
+                       makes the engine lose the click, and the button needed two clicks -->
+                  <UIItem style="item-id: 37160; position: absolute; left: 4px; top: 7px; width: 64px; height: 64px" />
+                  <UIItem style="item-id: 37160; position: absolute; left: 30px; margin-left: 1px; top: -2px; width: 64px; height: 64px" />
                   <div class="forge-dither" *if="self.conversion.disableIncreaseDustLimit" style="width: 124px; height: 62px"></div>
                 </div>
                 <div style="margin-top: 4px; width: 151px; height: 13px; text-align: center">
                   <p style="width: 151px">{{self.conversion.dustMaxLabel}}</p>
                 </div>
-                <div class="conversion-result" *if="self.conversion.dustMaxFrom ~= nil">
-                  <span>{{self.conversion.dustMaxFrom}}</span>
-                  <img style="margin-top: 6px; margin-left: 5px" src="/images/icons/icon-currency-dust" width="9" height="6" />
-                  <span style="margin-left: 4px">{{self.conversion.dustMaxTo}}</span>
-                  <img style="margin-top: 6px; margin-left: 5px" src="/images/icons/icon-currency-dust" width="9" height="6" />
+                <div class="conversion-result" *if="self.conversion.dustMaxFrom ~= nil" style="justify-content: flex-start; margin-left: 30px">
+                  <ForgeDustInline *text="self:forgeValue(self.conversion.dustMaxFrom, 'plain')"></ForgeDustInline>
+                  <ForgeDustInline style="margin-left: 4px" *text="self:forgeValue(self.conversion.dustMaxTo, 'plain')"></ForgeDustInline>
                 </div>
               </div>
             </div>
           </div>
-          <div class="description">{{self.description}}</div>
+          <div class="description"><p style="width: 448px">{{self.description}}</p></div>
         </div>
         <div *if="self.currentTab == 'history'">
           <div class="history-container" id="history">
