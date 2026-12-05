@@ -238,6 +238,8 @@ proficiency_shape.otui,proficiency_reshape.otui,proficiency_data.lua,const.lua}`
   Terra Burst: usa `images/icons-9-terraburst.png` (+ `-off`), feito do ícone da TibiaWiki enviado pelo usuário (recorte
   interno 32x32 do ícone 38x38, ampliado 2x; cinza = luminância, igual ao `icons-9-off`). **Não é imagem oficial do rcc.**
   `SpellAugmentIcons` aceita o campo `source` para apontar outra imagem.
+  **Trocado em 2026-12-05:** o Terra Burst usa agora a célula `832 192` da `icons-9`, feita do tile oficial 151 da
+  folha de magias; os arquivos `icons-9-terraburst*.png` foram apagados (ver `26-roteiro-mira-e-icones.md`, Fase 5).
 - **Conferência no oficial (2026-12-03):** a vocação de cada arma não está em `appearances.dat` nem no JSON de
   proficiências; continua derivada (`ASSUMED`). Greater Flurry of Blows 5% confirmado pela wiki. O id 263 só aparece no
   Soulhexer e o 262 em nenhuma arma oficial: o mapeamento Ice/Terra segue não provado.

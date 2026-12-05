@@ -246,6 +246,8 @@ function bindKeys()
             callback = function()
                 if lastStopAction + 50 > g_clock.millis() then return end
                 lastStopAction = g_clock.millis()
+                -- Esc with the spell crosshair active only cancels the crosshair (observed by the user in the official game, 2026-12-05)
+                if cancelSpellAim() then return end
                 g_game.cancelAttackAndFollow()
             end,
         }
@@ -318,6 +320,7 @@ function onGameStart()
 end
 
 function onGameEnd()
+    cancelSpellAim()
     hide()
 end
 
@@ -535,8 +538,7 @@ function onMouseGrabberRelease(self, mousePosition, mouseButton)
             elseif selectedType == 'trade' then
                 onTradeWith(clickedWidget, mousePosition)
             elseif selectedType == 'spell' then
-                local tile = clickedWidget:getTile(mousePosition)
-                finishSpellAim(tile and tile:getPosition() or nil)
+                finishSpellAim(getSpellAimPosition(clickedWidget, mousePosition))
             end
         elseif selectedType == 'spell' then
             finishSpellAim(nil)
@@ -621,6 +623,40 @@ function finishSpellAim(position)
     if callback then
         callback(position)
     end
+end
+
+-- Position chosen by a crosshair click: the tile under the mouse on the map, or the creature of a battle list entry
+-- (as use-with does). Any other widget cancels the aim (nil).
+-- The click on a battle list entry aims at that creature (observed by the user in the official game, 2026-12-05).
+function getSpellAimPosition(clickedWidget, mousePosition)
+    local className = clickedWidget:getClassName()
+    if className == 'UIGameMap' then
+        local tile = clickedWidget:getTile(mousePosition)
+        return tile and tile:getPosition() or nil
+    elseif className == 'UICreatureButton' then
+        local creature = clickedWidget:getCreature()
+        return creature and creature:getPosition() or nil
+    end
+    return nil
+end
+
+-- Ends a crosshair aim that is still waiting for the click (Esc, leaving the game): releases the mouse and the cursor.
+-- Returns true when there was an aim to cancel.
+function cancelSpellAim()
+    if selectedType ~= 'spell' or selectedThing == nil then
+        return false
+    end
+    selectedThing = nil
+    if modules.client_options and modules.client_options.getOption('nativeCursor') then
+        g_window.restoreMouseCursor()
+    else
+        g_mouse.popCursor('target')
+    end
+    if mouseGrabberWidget then
+        mouseGrabberWidget:ungrabMouse()
+    end
+    finishSpellAim(nil)
+    return true
 end
 
 function startSpellAim(callback)

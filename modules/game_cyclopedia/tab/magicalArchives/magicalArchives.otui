@@ -333,7 +333,30 @@ UIWidget
         anchors.left: parent.left
         margin-top: 0
         margin-left: 117
-        width: 351
+
+      ArchiveColumn
+        id: runeRightNames
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 0
+        margin-left: 234
+
+      ArchiveColumn
+        id: runeRightValues
+        width: 118
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 0
+        margin-left: 351
+
+        // vocation icons on the third line (13px per line, text starts at 5)
+        Panel
+          id: runeVocations
+          anchors.top: parent.top
+          anchors.left: parent.left
+          margin-top: 33
+          margin-left: 5
+          size: 100 9
 
   QtButton
     id: assignButton

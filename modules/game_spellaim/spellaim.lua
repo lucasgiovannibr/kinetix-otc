@@ -1,27 +1,33 @@
 -- Aiming of the spells in the 15.40 (Winter Update 2026).
 --
--- Every spell cast ends with an aim option in the TALK (g_game.talkAimed): 0 facing direction, 1 crosshair, 2 cursor
--- position, 3 target (4 self is not used here). Options 1 and 2 carry the aimed position. The option is chosen per
--- action button in the "Assign Spell" window (Target Options) and saved with the button.
---   * "direction" spells (waves, beams and sweeps): facing direction (0), cursor position (2) or target (3).
---   * "position" spells (Death Echo, Divine Grenade): crosshair (1), cursor position (2) or target feet (3).
--- ASSUMED(15.40): the meaning of 3 and 4 and which option the official client uses for "facing" (read from the
--- official client, not captured). Clients before 15.40 have no option in the TALK: the position of the "position"
--- spells goes by extended opcode 228 (data/scripts/creaturescripts/others/spell_aim.lua of Canary).
+-- Every spell cast ends with an aim option in the TALK (g_game.talkAimed). The values are the enum
+-- ESpellCastOptionalTargetType of the official client: 0 None, 1 Crosshair, 2 AtMousePosition, 3 AtTargetOrSelf,
+-- 4 OnYourself. Options 1 and 2 carry the aimed position. The option is chosen per action button in the "Assign Spell"
+-- window (Target Options) and saved with the button.
+--   * "direction" spells (waves, beams and sweeps; key aimattarget of the official spells.json): facing direction (0,
+--     default), cursor position (2) or target (3).
+--   * "position" spells (crossHairTarget of the official spells.json): crosshair (1, default), cursor position (2),
+--     target, or the caster without one (3), or the caster (4).
+-- Source: spells.json and AssignSpellActionDialog.qml inside client.exe 15.40 (copies in
+-- PARSE-CLIENT/dados-protocolo/recursos-exe-1540); option texts from client.en.qm. Not checked against captured traffic.
+-- A spell typed in the chat (or cast by an old hotkey) uses the default option of the spell: a crosshair spell opens the
+-- crosshair (observed by the user in the official game, 2026-12-05).
+-- Clients before 15.40 have no option in the TALK: the position of the "position" spells goes by extended opcode 228
+-- (data/scripts/creaturescripts/others/spell_aim.lua of Canary).
 --
 -- Every cast passes through g_game.talk (action bar, hotkeys and console); the action bar calls castSpell with the
 -- option of the button and everything else uses the default of the spell.
 
 local AIM_OPCODE = 228 -- clients before 15.40
 
-AimOption = { Facing = 0, Crosshair = 1, Cursor = 2, Target = 3 }
+AimOption = { Facing = 0, Crosshair = 1, Cursor = 2, Target = 3, Self = 4 }
 
 local KIND_DIRECTION = 'direction'
 local KIND_POSITION = 'position'
 
 -- words of the spells that can be aimed
 local AIMED_SPELLS = {
-    -- 15.40 announcement: waves, beams and sweeps
+    -- waves, beams and sweeps (the 17 spells with aimattarget in the official spells.json)
     ['exevo vis hur'] = { name = 'Energy Wave', kind = KIND_DIRECTION },
     ['exevo flam hur'] = { name = 'Fire Wave', kind = KIND_DIRECTION },
     ['exevo vis lux'] = { name = 'Energy Beam', kind = KIND_DIRECTION },
@@ -39,9 +45,12 @@ local AIMED_SPELLS = {
     ['exori mas pug'] = { name = 'Flurry of Blows', kind = KIND_DIRECTION },
     ['exori gran mas pug'] = { name = 'Greater Flurry of Blows', kind = KIND_DIRECTION },
     ['exori mas nia'] = { name = 'Sweeping Takedown', kind = KIND_DIRECTION },
-    -- spells that take a position
+    -- spells that take a position (the 5 spells with crossHairTarget in the official spells.json)
     ['exevo mort ora'] = { name = 'Death Echo', kind = KIND_POSITION },
     ['exevo tempo mas san'] = { name = 'Divine Grenade', kind = KIND_POSITION },
+    ['exori mas amp pug'] = { name = 'Thousand Fist Blows', kind = KIND_POSITION },
+    ['exori dir san'] = { name = 'Divine Barrage', kind = KIND_POSITION },
+    ['exori dir moe'] = { name = 'Ethereal Barrage', kind = KIND_POSITION },
 }
 
 local OPTIONS = {
@@ -53,7 +62,8 @@ local OPTIONS = {
     [KIND_POSITION] = {
         { value = AimOption.Crosshair, text = 'Cast with crosshair' },
         { value = AimOption.Cursor, text = 'Cast at cursor position' },
-        { value = AimOption.Target, text = 'Cast at target feet' },
+        { value = AimOption.Target, text = 'Cast at target' },
+        { value = AimOption.Self, text = 'Cast on yourself' },
     },
 }
 
@@ -79,7 +89,15 @@ end
 -- Target Options of a spell for the "Assign Spell" window: a list of { value, text }, or nil when it has none.
 function getAimOptions(words)
     local info = getAimedSpell(words)
-    return info and OPTIONS[info.kind] or nil
+    if not info then
+        return nil
+    end
+    -- before 15.40 the TALK has no aim option: only the position goes to the server (opcode 228), so the wave and
+    -- beam spells have nothing to choose
+    if info.kind == KIND_DIRECTION and not hasAimInTalk() then
+        return nil
+    end
+    return OPTIONS[info.kind]
 end
 
 -- Option used when the button has none saved (chat, hotkeys, old buttons): facing for waves and beams and crosshair
@@ -164,6 +182,8 @@ function castSpell(text, option)
         else
             sendCast(words, AimOption.Target)
         end
+    elseif option == AimOption.Self then
+        sendCast(words, AimOption.Self, player and player:getPosition())
     else
         sendCast(words, AimOption.Facing)
     end

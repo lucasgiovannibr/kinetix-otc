@@ -23,7 +23,7 @@ local AUGMENT_TYPES = {
     {type = AUGMENT_LIFE_LEECH,      first = 0.01, last = 0.12},
 }
 
--- ASSUMED(15.40): 302/303, 317/318 and the spell of 316/310/301 were inferred, see the guide
+-- official spell ids (spells.json of client.exe 15.40); the list itself comes from the shaped perk data
 local AUGMENT_SPELLS = {
     {80, 105, 106, 59, 316, 261},      -- Knight
     {124, 302, 303, 258, 57, 122},     -- Paladin

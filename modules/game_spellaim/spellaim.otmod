@@ -1,6 +1,6 @@
 Module
   name: game_spellaim
-  description: Aiming modes of spells (crosshair, cursor position, target feet)
+  description: Aiming modes of spells (crosshair, cursor position, target)
   author: otclient
   sandboxed: true
   autoload: true

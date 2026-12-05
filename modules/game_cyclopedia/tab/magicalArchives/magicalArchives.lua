@@ -68,8 +68,37 @@ local function setColumn(id, lines)
     label:setText(table.concat(fitted, '\n'))
 end
 
+-- vocation icons of the rune spell tab, from the left
+local function setRuneVocations(info)
+    local panel = UI:recursiveGetChildById('runeVocations')
+    panel:destroyChildren()
+    local left = 0
+    for _, vocation in ipairs(VOCATION_ICONS) do
+        if MagicalArchive.matchesVocation(info, vocation.id) then
+            local widget = g_ui.createWidget('UIWidget', panel)
+            widget:addAnchor(AnchorTop, 'parent', AnchorTop)
+            widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            widget:setMarginLeft(left)
+            widget:setSize({ width = 9, height = 9 })
+            widget:setImageSource('/images/icons/icons-vocations')
+            widget:setImageClip(vocation.x .. ' 0 9 9')
+            widget:setTooltip(tr(vocation.name))
+            left = left + 14
+        end
+    end
+end
+
+-- "mana" or "mana / soul points", as the official window writes it
+local function manaText(info, emptyAsDash)
+    local soul = info.soul or 0
+    if emptyAsDash and info.mana == 0 and soul == 0 then
+        return '-'
+    end
+    return info.mana .. (soul > 0 and (' / ' .. soul) or '')
+end
+
 -- vocation icons, a divider and the premium crown, aligned to the right
-local function setVocations(info)
+local function setVocations(info, premium)
     local panel = UI:recursiveGetChildById('vocations')
     panel:destroyChildren()
     local right = 0
@@ -90,7 +119,7 @@ local function setVocations(info)
         return widget
     end
 
-    if info.premium then
+    if premium then
         add('UIWidget', 12, 12, '/images/icons/pic-premium'):setTooltip(tr('Premium'))
         add('VerticalSeparator', 2, 12)
     end
@@ -117,31 +146,46 @@ local function selectSpell(name)
     icon:setImageClip(Spells.getImageClip(tonumber(info.clientId), PROFILE))
     header:getChildById('name'):setText(name)
     header:getChildById('words'):setText(info.words)
-    if isRune and (info.maglevel or 0) > 0 then
-        header:getChildById('level'):setText('Magic Level ' .. info.maglevel)
+    -- official rule (client 15.40, Magical Archive QML): the header and the combat stats show the data of the
+    -- use (for a rune, the rune itself); the rune spell tab shows the spell that conjures it
+    local usage = Spells.getUsageInfo(info)
+    isRune = isRune and usage ~= info
+    if isRune then
+        header:getChildById('level'):setText(tr('Magic Level %s', usage.maglevel))
+    elseif (info.level or 0) > 0 then
+        header:getChildById('level'):setText(tr('Level %s', info.level))
     else
-        header:getChildById('level'):setText('Level ' .. info.level)
+        header:getChildById('level'):setText(tr('No Restriction'))
     end
-    setVocations(info)
+    setVocations(usage, info.premium)
 
-    local group, groupCooldown = Spells.getGroupTexts(info)
-    setColumn('leftNames', { 'Mana', 'Spell group', 'Base Power', 'Scales with' })
-    setColumn('leftValues', { isRune and '-' or info.mana, group, info.basePower or '-', info.scalesWith or '-' })
-    setColumn('rightNames', { 'Cooldown', 'Group Cooldown', 'Magic Type', 'Range' })
-    setColumn('rightValues', { (info.exhaustion / 1000) .. 's', groupCooldown, info.magicType or '-',
+    local group, groupCooldown = Spells.getGroupTexts(usage)
+    local basePower, scalesWith, magicType = Spells.getCombatStatTexts(info)
+    setColumn('leftNames', { (usage.soul or 0) > 0 and tr('Mana / SP') or tr('Mana'), tr('Spell group'),
+        tr('Base Power'), tr('Scales with') })
+    setColumn('leftValues', { manaText(usage, true), group, basePower, scalesWith })
+    -- the whole text when the column cuts it
+    UI:recursiveGetChildById('leftValues'):setTooltip(scalesWith ~= '-' and scalesWith or '')
+    setColumn('rightNames', { tr('Cooldown'), tr('Group Cooldown'), tr('Magic Type'), tr('Range') })
+    setColumn('rightValues', { Spells.formatCooldown(usage.exhaustion), groupCooldown, magicType,
         info.range > 0 and info.range or '-' })
 
     SpellPreviewArea.show(UI:recursiveGetChildById('area'), name, info)
 
     local source = UI:recursiveGetChildById('sourceValue'):getChildById('text')
-    source:setText('Spell learnt at level ' .. info.level)
+    source:setText(Spells.getSourceText(info))
     UI:recursiveGetChildById('description'):setText(SpellDescriptions[name] or info.description or '')
     UI:recursiveGetChildById('descriptionScrollBar'):setValue(0)
 
     setShown('runeTab', isRune)
     if isRune then
-        setColumn('runeNames', { 'Mana', 'Soul Points', 'Magic Level', 'Premium' })
-        setColumn('runeValues', { info.mana, info.soul, info.maglevel or '-', info.premium and 'Yes' or 'No' })
+        local runeGroup, runeGroupCooldown = Spells.getGroupTexts(info)
+        setColumn('runeNames', { tr('Mana / SP'), tr('Spell group'), tr('Restriction'), tr('Amount') })
+        setColumn('runeValues', { manaText(info), runeGroup, tr('Level %s', info.level),
+            SpellRuneParams[info.id].amount })
+        setColumn('runeRightNames', { tr('Cooldown'), tr('Group Cooldown'), tr('Vocations') })
+        setColumn('runeRightValues', { Spells.formatCooldown(info.exhaustion), runeGroupCooldown })
+        setRuneVocations(info)
     elseif UI:recursiveGetChildById('runeTab'):isOn() then
         showTab('combat')
     end

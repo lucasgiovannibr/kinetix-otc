@@ -2243,10 +2243,10 @@ function setPerkHoverTint(widget, hovered)
     local isAugment = widget.perkData and widget.perkData.Type == PERK_SPELL_AUGMENT
     if tint then
         if color then color:setVisible(true) end
-        if grey then grey:setOpacity(0.45) end
+        if grey then grey:setOpacity(0.5) end
         if isAugment then
             if colorSeal then colorSeal:setVisible(true) end
-            if greySeal then greySeal:setOpacity(0.45) end
+            if greySeal then greySeal:setOpacity(0.5) end
         end
     else
         if color then color:setVisible(colored) end

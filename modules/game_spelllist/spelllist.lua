@@ -88,8 +88,8 @@ local function updateInfo(spellName)
         vocation = { 'Vocation', Spells.getVocationText(info) },
         group = { 'Group', group },
         type = { 'Type', Spells.isRuneName(spellName) and 'Rune' or info.type },
-        magicType = { 'Magic Type', info.magicType or '-' },
-        cooldown = { 'Cooldown', (info.exhaustion / 1000) .. 's / ' .. groupCooldown },
+        magicType = { 'Magic Type', select(3, Spells.getCombatStatTexts(info)) },
+        cooldown = { 'Cooldown', Spells.formatCooldown(info.exhaustion) .. ' / ' .. groupCooldown },
         mana = { 'Mana / SP', info.mana .. ' / ' .. info.soul },
         level = { 'Min Level', tostring(info.level) },
         premium = { 'Premium', info.premium and 'Yes' or 'No' }

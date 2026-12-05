@@ -75,7 +75,7 @@ public:
     void sendLook(const Position& position, uint16_t itemId, uint8_t stackpos);
     void sendLookCreature(uint32_t creatureId);
     // 15.40: the TALK ends with an aim option (0 none/facing, 1 crosshair, 2 cursor, 3 target, 4 self) and, for 1 and 2,
-    // the aimed position. ASSUMED(15.40): the meaning of 3 and 4 (read from the official client, not captured).
+    // the aimed position. Values: ESpellCastOptionalTargetType of the official client (0 None, 1 Crosshair, 2 AtMousePosition, 3 AtTargetOrSelf, 4 OnYourself).
     void sendTalk(Otc::MessageMode mode, uint16_t channelId, std::string_view receiver, std::string_view message, uint8_t aimOption = 0, const Position& aimPosition = {});
     void sendRequestChannels();
     void sendJoinChannel(uint16_t channelId);

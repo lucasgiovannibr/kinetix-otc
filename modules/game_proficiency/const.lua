@@ -152,6 +152,7 @@ SpellAugmentIcons = {
     [2]   = {name = "Intense Healing", imageOffset = "64 0"},
     [13]  = {name = "Energy Wave", imageOffset = "128 0"},
     [19]  = {name = "Fire Wave", imageOffset = "192 0"},
+    [21]  = {name = "Sudden Death Rune", imageOffset = "768 192"}, -- official spell tile 63, scaled 2x
     [22]  = {name = "Energy Beam", imageOffset = "192 192"},
     [23]  = {name = "Great Energy Beam", imageOffset = "256 0"},
     [24]  = {name = "Hell's Core", imageOffset = "320 0"},
@@ -197,9 +198,8 @@ SpellAugmentIcons = {
     [260] = {name = "Great Death Beam", imageOffset = "320 128"},
     [261] = {name = "Executioner Throw", imageOffset = "384 128"},
     [263] = {name = "Ice Burst", imageOffset = "448 128"},
-    -- Terra Burst has no icon in the official icon sheet (icons-9). The icon is the TibiaWiki one (supplied by the user,
-    -- NOT from graphics_resources.rcc): inner 32x32 of the 38x38 wiki icon, scaled 2x; grey version = luminance.
-    [262] = {name = "Terra Burst", imageOffset = "0 0", source = "icons-9-terraburst"},
+    -- cell built from the official spell tile 151 (spells.json iconIndex), scaled 2x like the other new cells
+    [262] = {name = "Terra Burst", imageOffset = "832 192"},
     [264] = {name = "Avatar of Steel", imageOffset = "512 128"},
     [265] = {name = "Avatar of Light", imageOffset = "576 128"},
     [266] = {name = "Avatar of Storm", imageOffset = "640 128"},
@@ -216,11 +216,10 @@ SpellAugmentIcons = {
     [293] = {name = "Devastating Knockout", imageOffset = "64 192"},
     [294] = {name = "Sweeping Takedown", imageOffset = "128 192"},
     [56]  = {name = "Wrath of Nature", imageOffset = "256 192"},
-    -- ids of the official 15.40 proficiency data (not the ids of our spell scripts); the pairs 302/303 and the Forked
-    -- spell of 318 are inferred from the weapons that use them (Moonsilver bow, rod), the order inside a pair is a guess
+    -- ids and names from the official spells.json of client.exe 15.40 (guide 26, section 4.3)
     [301] = {name = "Thousand Fist Blows", imageOffset = "576 192"},
-    [302] = {name = "Ethereal Barrage", imageOffset = "320 192"},
-    [303] = {name = "Divine Barrage", imageOffset = "384 192"},
+    [302] = {name = "Divine Barrage", imageOffset = "384 192"},
+    [303] = {name = "Ethereal Barrage", imageOffset = "320 192"},
     [310] = {name = "Death Echo", imageOffset = "512 192"},
     [316] = {name = "Shield Slam", imageOffset = "448 192"},
     [317] = {name = "Forked Glacier", imageOffset = "704 192"},

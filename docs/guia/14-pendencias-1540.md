@@ -10,7 +10,7 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 ## Feito
 
 - Roda 15.40 (protocolo, visual, augments por vocação, planner oficial, Reshape): **jogo**.
-- 17 magias novas (ids 298 a 314), ícones, efeitos 318 a 326 e `CONST_ME_*` até 353: **jogo**.
+- 17 magias novas (ids oficiais 300 a 319 desde 2026-12-05; antes 298 a 314), ícones, efeitos 318 a 326 e `CONST_ME_*` até 353: **jogo**.
 - Stances (8 novas, exclusividade, recarga compartilhada); Blood Rage, Protector e Sharpshooter como stances:
   as 8 novas em **jogo**; as 3 antigas ainda sem teste em jogo.
 - Mira no `TALK` 15.40 (opção por botão, Target Options, `talkAimed`; Canary `parseSay`): cliente e Canary compilados e instalados (2026-12-02); usuário confirmou em jogo que **funciona**. Falta só capturar o tráfego oficial para tirar o `ASSUMED(15.40)` das opções 3/4.
@@ -66,13 +66,25 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 
 ## Falta no cliente
 
-- Ícones da Proficiência das magias novas além da 304; ícone do Terra Burst (id 262): hoje é o da TibiaWiki (enviado pelo usuário, não vem do `graphics_resources.rcc`); trocar pelo oficial se aparecer.
-- Ícones incertos: Ethereal Barrage, Thousand Fist Blows, Forked Thorns/Glacier; tile 193 sem magia associada.
-- Testar o clique real do crosshair com o mapa real.
+**Análise e roteiro de correção destes itens (2026-12-05): `26-roteiro-mira-e-icones.md`.** A seção 4 dela traz os dados
+oficiais achados dentro do `client.exe` (`spells.json` e o QML da janela Assign Spell, extraídos para
+`D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\`), que **corrigem parte do resumo abaixo**: os ícones
+incertos estão certos (só Lesser Ethereal Spear, Lesser Front Sweep, Mass Spirit Mend e Sharpshooter diferem; o tile 193
+é o do Sharpshooter); Terra Burst é 262 e Ice Burst 263 (o `spells.lua` e o Canary é que estão trocados); o id 21 da
+Proficiência é Sudden Death Rune; o byte do `TALK` é 0 None, 1 Crosshair, 2 AtMousePosition, 3 AtTargetOrSelf,
+4 OnYourself; as magias de crosshair são 5 (faltam Thousand Fist Blows, Divine Barrage e Ethereal Barrage) e têm 4 opções.
+Resumo da primeira análise:
+
+- **Mira e ícones de magia (roteiro do guia 26, Fases 1 a 6): testado em jogo pelo usuário em 2026-12-05, correto.** Os itens abaixo ficam como registro; as notas "falta o teste em jogo" deles não valem mais.
+- Ícones da Proficiência: **feito em 2026-12-05 (offline)**. Entraram o id 21 (Sudden Death Rune) e o Terra Burst com o tile oficial; 302/303 destrocados; ids 262/263 corrigidos no `spells.lua` e no Canary. A célula do Avatar of Balance (283) foi refeita com o tile oficial no mesmo dia. Mana, recarga e premium de 27 scripts de magia do Canary e os ids das runas de tutorial também foram para o oficial e depois os grupos de recarga, as posturas, o Swift Foot e o nível das magias da Roda (**testado em jogo pelo usuário em 2026-12-05, correto**); ver a Fase 5 do guia 26.
+- Ícones de magia: **feito em 2026-12-05 (offline)**. As folhas `spell-icons-*` agora são os arquivos oficiais e todo `clientId`, id e nome do `spells.lua` vem do `spells.json` oficial. Os ids oficiais das magias novas (300 a 319) também foram para o Canary, com o `canary.exe` novo instalado em 2026-12-05 (log de subida limpo; falta o teste em jogo).
+- Mira conferida no jogo oficial pelo usuário em 2026-12-05 (alcance 7, parede recusa, sem alvo sai ao redor do personagem, chat abre o crosshair, battle list mira na criatura, Esc cancela, diagonal vai para leste/oeste): Esc implementado e `ASSUMED(15.40)` da mira retirados (**offline**). Falta o teste em jogo.
+- Crosshair: o clique fora do mapa foi corrigido em 2026-12-05 (`getSpellAimPosition`, `cancelSpellAim`; clique na battle list mira na criatura, `ASSUMED(15.40)`): **offline**. Falta o teste em jogo com o mapa real.
+- Target Options: texto "Cast at target" corrigido em 2026-12-05 e opções de direção escondidas antes da 15.40 (**offline**). A opção "Cast on yourself" e as três magias de crosshair que faltavam (Thousand Fist Blows, Divine Barrage, Ethereal Barrage) entraram em 2026-12-05, no cliente e nos scripts do Canary (**offline** e teste isolado; falta reiniciar o servidor e testar em jogo).
 - **Mira de magias oficial (2026-12-02)**: a escolha é por botão, na janela "Assign Spell" (Target Options: facing
   direction, cursor position, target; "None" nas magias sem opção), para 17 magias de onda e feixe (anúncio do CM,
-  fórum tibia.com, 03/11/2026). Ainda não existe no cliente; o `game_spellaim` atual é uma opção global com pacote
-  nosso (opcode 228). Pacote: nenhum opcode novo cliente→servidor liga a magia (os 22 opcodes oficiais ausentes no
+  fórum tibia.com, 03/11/2026). **Já existe no cliente** (ver "Feito" e `11-ambiente-local.md`); o opcode 228 ficou só
+  para protocolo anterior à 15.40. O que segue é o registro da leitura do Ghidra. Pacote: nenhum opcode novo cliente→servidor liga a magia (os 22 opcodes oficiais ausentes no
   OTClient são de outras telas). **Achado no Ghidra (2026-12-02)**: o escritor do `TALK` 0x96 do client.exe 15.40
   é `FUN_140684ff0` (slot 0xc0 da vftable `0x141FBEE00`) e grava `u8 modo`, `[u16 canal se modo 7 ou 0x0E]`,
   `[string destinatário se modo 5 ou 0x10]`, `string texto` e, **novidade, um `u8` final** (campo opcional da
