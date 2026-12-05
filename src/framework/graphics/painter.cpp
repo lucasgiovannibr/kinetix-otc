@@ -280,6 +280,9 @@ void Painter::updateGlCompositionMode() const
         case CompositionMode::LIGHT:
             glBlendFunc(GL_ZERO, GL_SRC_COLOR);
             break;
+        case CompositionMode::LIGHTER:
+            glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ZERO, GL_ONE);
+            break;
     }
 }
 

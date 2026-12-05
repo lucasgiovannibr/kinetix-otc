@@ -73,6 +73,8 @@ void UIWidget::parseImageStyle(const OTMLNodePtr& styleNode)
             setImageFixedRatio(node->value<bool>());
         else if (node->tag() == "image-repeated")
             setImageRepeated(node->value<bool>());
+        else if (node->tag() == "image-blend-add")
+            setImageBlendAdd(node->value<bool>());
         else if (node->tag() == "image-color")
             setImageColor(node->value<Color>());
         else if (node->tag() == "image-border-top")
@@ -203,7 +205,15 @@ void UIWidget::drawImage(const Rect& screenCoords)
 
     g_drawPool.setDrawOrder(m_imageDrawOrder);
 
+    // image-blend-add: the image is added to what is behind it (canvas "lighter"), so a translucent colour keeps
+    // the full contrast of the texture under it
+    if (m_imageBlendAdd)
+        g_drawPool.setCompositionMode(CompositionMode::LIGHTER);
+
     g_drawPool.addTexturedCoordsBuffer(texture, m_imageCoordsCache, m_imageColor);
+
+    if (m_imageBlendAdd)
+        g_drawPool.resetCompositionMode();
 
     g_drawPool.resetDrawOrder();
 }

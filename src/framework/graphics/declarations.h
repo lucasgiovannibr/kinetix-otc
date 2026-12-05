@@ -36,7 +36,8 @@ enum class CompositionMode
     ADD,
     REPLACE,
     DESTINATION_BLENDING,
-    LIGHT
+    LIGHT,
+    LIGHTER // additive, like the canvas "lighter" operation: source * alpha + destination
 };
 
 enum class DrawMode

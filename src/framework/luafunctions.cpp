@@ -821,6 +821,8 @@ void Application::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIWidget>("setImageColor", &UIWidget::setImageColor);
     g_lua.bindClassMemberFunction<UIWidget>("setImageFixedRatio", &UIWidget::setImageFixedRatio);
     g_lua.bindClassMemberFunction<UIWidget>("setImageRepeated", &UIWidget::setImageRepeated);
+    g_lua.bindClassMemberFunction<UIWidget>("setImageBlendAdd", &UIWidget::setImageBlendAdd);
+    g_lua.bindClassMemberFunction<UIWidget>("isImageBlendAdd", &UIWidget::isImageBlendAdd);
     g_lua.bindClassMemberFunction<UIWidget>("setImageSmooth", &UIWidget::setImageSmooth);
     g_lua.bindClassMemberFunction<UIWidget>("setImageAutoResize", &UIWidget::setImageAutoResize);
     g_lua.bindClassMemberFunction<UIWidget>("setImageBorderTop", &UIWidget::setImageBorderTop);

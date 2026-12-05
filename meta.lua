@@ -5174,6 +5174,13 @@ function UIWidget:setImageFixedRatio(fixedRatio) end
 ---@param repeated boolean
 function UIWidget:setImageRepeated(repeated) end
 
+---Adds the image to what is behind it (canvas "lighter"); OTUI: image-blend-add
+---@param add boolean
+function UIWidget:setImageBlendAdd(add) end
+
+---@return boolean
+function UIWidget:isImageBlendAdd() end
+
 ---@param smooth boolean
 function UIWidget:setImageSmooth(smooth) end
 
