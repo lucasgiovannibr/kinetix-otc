@@ -317,6 +317,16 @@ function onGameStart()
     show()
     updateSidePanelButtons()
     applyMobileMargins()
+    -- windows restored from the last session may no longer fit (client window or main panel changed size):
+    -- shrink them, never close
+    scheduleEvent(function()
+        if not g_game.isOnline() then
+            return
+        end
+        for _, v in ipairs(panelsList) do
+            v.panel:fitAll(nil, true)
+        end
+    end, 1000)
 end
 
 function onGameEnd()
@@ -1994,6 +2004,97 @@ function findContentPanelAvailable(child, minContentHeight)
     return gameSelectedPanel
 end
 
+-- Free height of a side panel, not counting "window" itself.
+local function panelFreeHeight(panel, window)
+    local used = 0
+    for _, child in ipairs(panel:getChildren()) do
+        if child ~= window and child:isExplicitlyVisible() then
+            used = used + child:getHeight()
+        end
+    end
+    return panel:getHeight() - panel:getPaddingTop() - panel:getPaddingBottom() - used
+end
+
+-- Chooses the side panel where a mini window is going to be shown. A window keeps its last panel even while
+-- closed, so on reopening that panel may be full or hidden: the window stays there when it fits, otherwise it
+-- goes to a visible panel with room (selected panel first), and only then is shrunk to the room that is left.
+-- With no room anywhere it stays where it is (the panel then closes other windows, as before).
+-- "exclude" is a panel that is about to be hidden. Returns the panel, or nil for a window that is not docked.
+function placeMiniWindow(window, exclude)
+    local current = window:getParent()
+    if current and current:getClassName() ~= 'UIMiniWindowContainer' then
+        return nil
+    end
+    if window.moveOnlyToMain then
+        return current
+    end
+
+    local candidates = {}
+    local function add(panel)
+        if panel and panel ~= exclude and not panel.ignoreFillAll and not panel.onlyPhantomDrop and
+            panel:isVisible() and panel:getWidth() > 0 and not table.find(candidates, panel) then
+            table.insert(candidates, panel)
+        end
+    end
+    add(current)
+    add(gameSelectedPanel)
+    for _, v in ipairs(panelsList) do
+        add(v.panel)
+    end
+
+    local height = window:getHeight()
+    local target, shrinkTo
+    for _, panel in ipairs(candidates) do
+        if panelFreeHeight(panel, window) >= height then
+            target = panel
+            break
+        end
+    end
+    if not target and not window:isOn() and window:isResizeable() then
+        local minimum = window:getMinimumHeight()
+        for _, panel in ipairs(candidates) do
+            local free = panelFreeHeight(panel, window)
+            if free >= minimum then
+                target = panel
+                shrinkTo = free
+                break
+            end
+        end
+    end
+    if not target then
+        -- no free room: a panel where shrinking the other windows makes room (the panel does it when showing)
+        local minimum = (not window:isOn() and window:isResizeable()) and window:getMinimumHeight() or height
+        for _, panel in ipairs(candidates) do
+            local room = panelFreeHeight(panel, window)
+            for _, child in ipairs(panel:getChildren()) do
+                if child ~= window and child:isExplicitlyVisible() and child.isResizeable and not child:isOn() and
+                    child:isResizeable() then
+                    room = room + child:getHeight() - child:getMinimumHeight()
+                end
+            end
+            if room >= minimum then
+                target = panel
+                break
+            end
+        end
+    end
+    if not target then
+        return current
+    end
+
+    if target ~= current then
+        if current then
+            current:removeChild(window)
+        end
+        target:addChild(window)
+        window:saveParent(target)
+    end
+    if shrinkTo then
+        window:setHeight(shrinkTo)
+    end
+    return target
+end
+
 function nextViewMode()
     setupViewMode((currentViewMode + 1) % 3)
 end
@@ -2327,17 +2428,17 @@ end
 -- windows of a panel that is being hidden.
 function movePanel(mainpanel)
     for _, widget in pairs(mainpanel:getChildren()) do
-        if widget then
-            local panel = modules.game_interface.findContentPanelAvailable(widget, widget:getMinimumHeight())
-            if panel then
-                if not panel:hasChild(widget) then
+        if widget and widget.UIMiniWindowContainer then
+            local wasOpen = widget:isExplicitlyVisible()
+            local panel = wasOpen and placeMiniWindow(widget, mainpanel) or nil
+            if not panel or panel == mainpanel then
+                -- closed, or open with no room anywhere: park it (closed) in the right panel
+                if wasOpen then
                     widget:close()
-                    panel:addChild(widget)
-                else
-                    print("Error: Attempt to add a widget that already exists in the target panel")
                 end
-            else
-                print("Warning: No suitable panel found for widget, unable to move")
+                mainpanel:removeChild(widget)
+                gameRightPanel:addChild(widget)
+                widget:saveParent(gameRightPanel)
             end
         end
     end

@@ -9,6 +9,20 @@ function UIMiniWindow.create()
 end
 
 function UIMiniWindow:open(dontSave)
+    -- opened by the user (not restored at login): pick a side panel with room before showing
+    if not dontSave and not self:isExplicitlyVisible() and modules.game_interface and
+        modules.game_interface.placeMiniWindow then
+        modules.game_interface.placeMiniWindow(self)
+        -- the module usually sets the height right after open(): check again with the final height
+        self.opening = true
+        addEvent(function()
+            self.opening = nil
+            if not self:isDestroyed() and self:isExplicitlyVisible() then
+                modules.game_interface.placeMiniWindow(self)
+                self:fitOnParent()
+            end
+        end)
+    end
     self:setVisible(true)
     if not dontSave then
         self:setSettings({

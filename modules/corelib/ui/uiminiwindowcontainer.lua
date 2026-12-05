@@ -9,29 +9,25 @@ function UIMiniWindowContainer.create()
     return container
 end
 
--- TODO: connect to window onResize event
--- TODO: try to resize another widget?
--- TODO: try to find another panel?
-function UIMiniWindowContainer:fitAll(noRemoveChild)
-    if not self:isVisible() then
+-- Makes the visible windows fit the height of the panel. "noRemoveChild" is the window that was just opened,
+-- dropped or resized (default: the last one). Order: shrink that window down to its minimum, then shrink the
+-- other resizable windows (from the bottom up), and only then close windows. Nothing is closed with
+-- "shrinkOnly" (panel got smaller) or while noRemoveChild is still opening (its module may still set its
+-- height; UIMiniWindow:open checks again right after and may move it to a panel with room).
+function UIMiniWindowContainer:fitAll(noRemoveChild, shrinkOnly)
+    if not self:isVisible() or self.ignoreFillAll or self.fitting then
         return
     end
 
-    if self.ignoreFillAll then
-        return
-    end
-
+    local children = self:getChildren()
     if not noRemoveChild then
-        local children = self:getChildren()
-        if #children > 0 then
-            noRemoveChild = children[#children]
-        else
+        if #children == 0 then
             return
         end
+        noRemoveChild = children[#children]
     end
 
     local sumHeight = 0
-    local children = self:getChildren()
     for i = 1, #children do
         if children[i]:isVisible() then
             sumHeight = sumHeight + children[i]:getHeight()
@@ -39,45 +35,66 @@ function UIMiniWindowContainer:fitAll(noRemoveChild)
     end
 
     local selfHeight = self:getHeight() - (self:getPaddingTop() + self:getPaddingBottom())
-    if sumHeight <= selfHeight then
+    local excess = sumHeight - selfHeight
+    if excess <= 0 then
+        return
+    end
+
+    -- setHeight calls back here (onHeightChange -> fitOnParent)
+    self.fitting = true
+
+    local function shrink(child)
+        if not child:isVisible() or not child.isResizeable or child:isOn() or not child:isResizeable() then
+            return
+        end
+        local height = child:getHeight()
+        local newHeight = math.max(child:getMinimumHeight(), height - excess)
+        if newHeight < height then
+            child:setHeight(newHeight)
+            excess = excess - (height - newHeight)
+        end
+    end
+
+    shrink(noRemoveChild)
+    for i = #children, 1, -1 do
+        if excess <= 0 then
+            break
+        end
+        if children[i] ~= noRemoveChild then
+            shrink(children[i])
+        end
+    end
+
+    self.fitting = nil
+
+    if excess <= 0 or shrinkOnly or noRemoveChild.opening then
         return
     end
 
     local removeChildren = {}
 
-    -- try to resize noRemoveChild
-    local maximumHeight = selfHeight - (sumHeight - noRemoveChild:getHeight())
-    if noRemoveChild:isResizeable() and noRemoveChild:getMinimumHeight() <= maximumHeight then
-        sumHeight = sumHeight - noRemoveChild:getHeight() + maximumHeight
-        addEvent(function()
-            noRemoveChild:setHeight(maximumHeight)
-        end)
-    end
-
     -- try to remove no-save widget
     for i = #children, 1, -1 do
-        if sumHeight <= selfHeight then
+        if excess <= 0 then
             break
         end
 
         local child = children[i]
-        if child ~= noRemoveChild and not child.save then
-            local childHeight = child:getHeight()
-            sumHeight = sumHeight - childHeight
+        if child ~= noRemoveChild and child:isVisible() and not child.save then
+            excess = excess - child:getHeight()
             table.insert(removeChildren, child)
         end
     end
 
     -- try to remove save widget
     for i = #children, 1, -1 do
-        if sumHeight <= selfHeight then
+        if excess <= 0 then
             break
         end
 
         local child = children[i]
-        if child ~= noRemoveChild and child:isVisible() then
-            local childHeight = child:getHeight()
-            sumHeight = sumHeight - childHeight
+        if child ~= noRemoveChild and child:isVisible() and not table.find(removeChildren, child) then
+            excess = excess - child:getHeight()
             table.insert(removeChildren, child)
         end
     end
@@ -86,6 +103,20 @@ function UIMiniWindowContainer:fitAll(noRemoveChild)
     for i = 1, #removeChildren do
         removeChildren[i]:close()
     end
+end
+
+-- The panel got smaller (client window resized, main panel grew): shrink the windows, never close them.
+function UIMiniWindowContainer:onGeometryChange(oldRect, newRect)
+    if newRect.height >= oldRect.height or newRect.height < 100 or self.fitScheduled or not g_game.isOnline() then
+        return
+    end
+    self.fitScheduled = true
+    addEvent(function()
+        self.fitScheduled = nil
+        if not self:isDestroyed() then
+            self:fitAll(nil, true)
+        end
+    end)
 end
 
 function UIMiniWindowContainer:fits(child, minContentHeight, maxContentHeight)

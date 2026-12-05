@@ -1143,6 +1143,7 @@ function toggleTracker()
         end
         panel:addChild(preyTracker)
     end
+    modules.game_interface.placeMiniWindow(preyTracker)
     preyTracker:show()
     onMiniWindowOpen()
 end
