@@ -57,6 +57,7 @@ Module
     - game_creatureinformation
     - game_rewardwall
     - game_anniversary
+    - game_bossdifficulty
     - game_compendium
     - game_forge
     - game_tutorial

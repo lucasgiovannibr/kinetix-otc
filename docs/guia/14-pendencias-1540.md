@@ -1,6 +1,6 @@
 # Pendências da 15.40 (cliente e servidor Canary)
 
-Estado em **2026-12-02**. Atualize este arquivo a cada entrega. Detalhes de cada área estão em
+Estado em **2026-12-05**. Atualize este arquivo a cada entrega. Detalhes de cada área estão em
 `docs/guia/11-ambiente-local.md`. Suposições no código levam o marcador `ASSUMED(15.40)`
 (`grep -rn "ASSUMED(15.40)" src modules`); ver `docs/skills/otclient-verificacoes-obrigatorias.md`.
 
@@ -27,6 +27,7 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   O `0x5A` foi conferido no `client.exe` em 2026-12-03 (ver `04-protocolo-rede.md`): a data não vai no pacote, os dois
   bytes "dia/mês" do fork são `bool`, e na recompensa o `u8` após a quantidade é a unidade e o último é o tipo. O fork
   ainda usa o desenho antigo (funciona entre o Canary e o OTClient, mas não é o oficial).
+- Dificuldade de boss (15.30, pacotes 0x2F/0xC2 também na 15.40): Fases 1 a 6 do roadmap de `24-dificuldade-de-boss.md` feitas em 2026-12-04 (correções, escala de dano/HP/summons/mana drain, textos, loot e pity, títulos, nível 0 sem Bosstiary, Phosphorus Record, protocolo conferido no `client.exe`). **offline** (cliente 21/21 e servidor simulado em LuaJIT); C++ do Canary compilado e instalado, mas o servidor ainda não subiu com ele (migração 62: fazer backup do banco antes). Teste em jogo: `25-roteiro-teste-dificuldade-de-boss.md`, com a The Pale Worm como boss de teste (F14, desfazer depois). Suposições `ASSUMED(15.30)`: pity (início, passo, teto), ids e descrições dos títulos, mensagem de início, summons do boss como monstros da sala; `ASSUMED(15.40)`: sentido do `u32` de seleção e Cancel de quem não é líder fechar para todos.
 - Auditoria das magias (27 correções de nível, mana, recarga, premium e poder base).
 - Marcas do mapa, **Parte 1** (2026-12-02, **offline**; sem teste em jogo): item "Create / Edit / Delete Minimap Mark" no
   menu do tile (posição e textos conferidos com prints do cliente oficial, inclusive NPC e jogador; Report
@@ -57,6 +58,7 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 - Daily Reward: `0xA9` do descanso (oficial manda só bool; **confirmado no `client.exe` em 2026-12-03**, ajustado
   no Canary e no cliente em 2026-12-03 e instalado e testado em jogo sem erro), `0x5A`/`0x5E`. O `u32` do `0xE4` é o id do bônus (confirmado); falta o sentido
   do `u16` final e o valor do `bool` do `0xDA` (ver `04-protocolo-rede.md`). Task Board: campos do 0x5B, tipos 5/6/7 da shop, `u8` final, `bool` Elite e preços da Preferred List **conferidos no `client.exe` oficial em 2026-12-03** (ver `19-task-board.md` §6b); resta o `bool` das kill tasks semanais e a ligação campo a campo do registro, que dependem de teste em jogo.
+- Dificuldade de boss: bosses Mimar Haffar, Maior Domus, Phosphorus e Banner's Nemesis, com sala, itens (Radiant attire scraps, Cloud in a Bottle, auric moon sigil, peças Moonsilver para o pity) e mecânicas dos níveis 10 e 25 (Fase 7 de `24-dificuldade-de-boss.md`, projeto à parte); achievements das lutas (P10).
 - Poder base das magias com fórmula; Swift Foot novo (-30% de dano e permite atacar/lançar).
 - Aproximações: críticos do Master of Thunder/Decay, Magic Level extra das stances (viram % de dano). Sem campo
   nos dados: +1 de alcance do Flurry of Blows; duração do Divine Dazzle.

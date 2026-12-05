@@ -959,6 +959,15 @@ locale = {
     ["To keep your current perk, close this dialog without selecting any of the options."] = "Para manter o seu perk atual, feche esta janela sem escolher nenhuma das opções.",
     ["You can modify and shape this perk again, but all current changes will be lost."] = "Você pode modificar e moldar este perk de novo, mas todas as mudanças atuais serão perdidas.",
     ["You can only adjust your perks while in a protection zone."] = "Você só pode ajustar os seus perks em uma protection zone.",
+    ["Boss Difficulty Selection"] = "Seleção de Dificuldade do Boss",
+    ["Select Difficulty:"] = "Selecionar dificuldade:",
+    ["Selected Difficulty:"] = "Dificuldade selecionada:",
+    ["Highest Difficulty in Group:"] = "Maior dificuldade do grupo:",
+    ["Personal Highest Difficulty:"] = "Maior dificuldade pessoal:",
+    ["Current Bad Luck Drop Bonus:"] = "Bônus atual de azar no drop:",
+    ["Difficulty Modifiers"] = "Modificadores de dificuldade",
+    ["Start Fight"] = "Iniciar luta",
+    ["The fight cannot start: %s must wait before facing this boss again."] = "A luta não pode começar: %s precisa esperar para enfrentar este boss de novo.",
   }
 }
 

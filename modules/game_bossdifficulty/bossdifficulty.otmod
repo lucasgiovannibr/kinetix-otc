@@ -1,0 +1,9 @@
+Module
+  name: game_bossdifficulty
+  description: Boss Difficulty System window (Summer Update 2026)
+  author: otclient
+  sandboxed: true
+  scripts: [ bossdifficulty.lua ]
+  minClientVersion: 1540
+  @onLoad: bossDifficultyController:init()
+  @onUnload: bossDifficultyController:terminate()
