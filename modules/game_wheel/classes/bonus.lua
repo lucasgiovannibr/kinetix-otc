@@ -1,6 +1,7 @@
-WheelPointTooltip = "From level 51 onwards, you receive one promotion point with each level, of which you currently have %s.\n\nFor each fully enhanced mod, you will receive another promotion point. This currently gives you %s out of a maximum of 69 points.\n\nCertain rare items and special game accomplishments can earn you bonus promotion points, of wich you currently have %s:"
+-- official text (client.en.qm 15.40): level points, points from mods, maximum from mods, bonus points
+WheelPointTooltip = "From level 51 onwards, you receive one promotion point with each level, of which you currently have %s.\n\nFor each fully enhanced mod, you receive another promotion point. This currently gives you %s out of a maximum of %s points.\n\nCertain rare items, special game accomplishments, and rewards in the Hunting Task Shop can also earn you bonus promotion points, of which you currently have %s"
 
-ConvictionTooltip = "The Conviction Perk is unlocked when the maximum number of\npromotion points for this slice has been assigned.\n\nMost Conviction Perks can be found more than once within the\nWheel of Destiny. When they are unlocked, thier effect adds up."
+ConvictionTooltip = "The Conviction Perk is unlocked when the maximum number of\npromotion points for this slice has been assigned.\n\nMost Conviction Perks can be found more than once within the\nWheel of Destiny. When they are unlocked, their effect adds up."
 
 WheelDedicationHeight = {
 	-- [VocationId][index]
@@ -1839,7 +1840,9 @@ function getVesselBonus()
 				local existingBonus = findBonusByText(bonusName)
 
 				if existingBonus then
-					existingBonus.value = existingBonus.value + tonumber(number)
+					if tonumber(existingBonus.value) then
+						existingBonus.value = existingBonus.value + tonumber(number)
+					end
 					if string.find(tooltip, "%%") then
 						existingBonus.tooltip = tr(tooltip, existingBonus.value)
 					end
@@ -1847,7 +1850,9 @@ function getVesselBonus()
 					if string.find(tooltip, "%%") then
 						tooltip = tr(tooltip, number)
 					end
-					bonuses[#bonuses + 1] = {bonusType = "augment", text = short_text(bonusName, 15), value = number, tooltip = tooltip}
+					-- a cooldown augment has no percent: show the "-2s" of its own text
+					local seconds = secondString and secondString:match("^([+-]%d+s) Cooldown")
+					bonuses[#bonuses + 1] = {bonusType = "augment", text = bonusName, value = seconds or number, tooltip = tooltip}
 				end
 			end
 		end

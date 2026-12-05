@@ -1,5 +1,132 @@
 // Gem Atelier, measured from the official window (main panel 968x522)
 
+// Reshape dialog (official 15.40 layout: 580x234, two 260x138 cards, Keep / Replace)
+ReshapeModCard < TitledBox
+  size: 260 138
+
+  Panel
+    id: holder
+    size: 50 50
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 32
+
+  Label
+    id: text
+    height: 28
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 97
+    margin-left: 6
+    margin-right: 6
+    text-align: center
+    font: Verdana Bold-11px
+    color: #c0c0c0
+
+ReshapeDialog < NewMainWindow
+  size: 574 236
+  !text: tr('Reshape')
+
+  ReshapeModCard
+    id: current
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 15
+    margin-left: 12
+
+  VerticalSeparator
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-top: 13
+    margin-bottom: 12
+    margin-left: 282
+
+  ReshapeModCard
+    id: new
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 15
+    margin-right: 12
+
+  Button
+    id: keep
+    size: 150 26
+    anchors.top: current.bottom
+    anchors.horizontalCenter: current.horizontalCenter
+    margin-top: 12
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-offset: 0 1
+    !text: tr('Keep')
+
+    $pressed:
+      text-offset: 1 2
+
+  Button
+    id: replace
+    size: 150 26
+    anchors.top: new.bottom
+    anchors.horizontalCenter: new.horizontalCenter
+    margin-top: 12
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-offset: 0 1
+    !text: tr('Replace')
+
+    $pressed:
+      text-offset: 1 2
+
+  // golden frame of the default button: official rectangle-highlight.png (same kind of frame as the action bar slots)
+  UIWidget
+    anchors.fill: replace
+    margin: -2
+    border-width: 1
+    border-color: #2c2a24
+    phantom: true
+
+  // image-border would repeat the 108px edges (seam in the gradient): four stretched strips instead
+  UIWidget
+    anchors.left: replace.left
+    anchors.right: replace.right
+    anchors.bottom: replace.top
+    margin-left: -1
+    margin-right: -1
+    height: 1
+    image-source: /images/ui/rectangle-highlight
+    image-clip: 0 0 108 1
+    phantom: true
+
+  UIWidget
+    anchors.left: replace.left
+    anchors.right: replace.right
+    anchors.top: replace.bottom
+    margin-left: -1
+    margin-right: -1
+    height: 1
+    image-source: /images/ui/rectangle-highlight
+    image-clip: 0 21 108 1
+    phantom: true
+
+  UIWidget
+    anchors.top: replace.top
+    anchors.bottom: replace.bottom
+    anchors.right: replace.left
+    width: 1
+    image-source: /images/ui/rectangle-highlight
+    image-clip: 0 1 1 20
+    phantom: true
+
+  UIWidget
+    anchors.top: replace.top
+    anchors.bottom: replace.bottom
+    anchors.left: replace.right
+    width: 1
+    image-source: /images/ui/rectangle-highlight
+    image-clip: 107 1 1 20
+    phantom: true
+
 AtelierMod < UIButton
   size: 50 50
   image-source: /images/game/wheel/backdrop_modgrades
@@ -18,6 +145,15 @@ AtelierModSlot < UIWidget
   image-clip: 0 0 50 50
   opacity: 0.5
   phantom: true
+
+// row of mods, centered: the Lua sets its width (50 per mod, 2 between them)
+AtelierMods < Panel
+  height: 50
+  anchors.horizontalCenter: parent.horizontalCenter
+  anchors.bottom: parent.bottom
+  layout:
+    type: horizontalBox
+    spacing: 2
 
 AtelierVessel < UIButton
   height: 114
@@ -50,16 +186,9 @@ AtelierVessel < UIButton
     virtual: true
     phantom: true
 
-  Panel
+  AtelierMods
     id: mods
-    height: 50
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin: 0 1 8 1
-    layout:
-      type: horizontalBox
-      align-center: true
+    margin-bottom: 8
 
   UIWidget
     id: locked
@@ -113,16 +242,9 @@ AtelierCard < UIButton
     image-source: /images/game/wheel/icon-gem-socketed
     !tooltip: tr('This gem is placed in a vessel.')
 
-  Panel
+  AtelierMods
     id: mods
-    height: 50
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin: 0 3 8 3
-    layout:
-      type: horizontalBox
-      align-center: true
+    margin-bottom: 7
 
   UIWidget
     id: selection
@@ -165,9 +287,11 @@ AtelierModEntry < UIWidget
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
+    margin-left: -3
+    margin-right: -3
     text-align: center
     text-wrap: true
-    font: Verdana Bold-11px
+    font: Verdana Bold-11px-13line
     color: #c0c0c0
 
   Panel
@@ -209,7 +333,7 @@ AtelierPanel < UIWidget
 AtelierTitle < Label
   anchors.top: parent.top
   anchors.horizontalCenter: parent.horizontalCenter
-  margin-top: 2
+  margin-top: 1
   text-auto-resize: true
   font: Verdana Bold-11px
   color: #909090
@@ -234,19 +358,20 @@ AtelierReveal < Panel
     size: 32 32
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 12
+    margin-top: 15
     virtual: true
 
   Label
     id: name
-    height: 30
-    anchors.top: parent.top
+    height: 28
+    anchors.bottom: button.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 58
-    text-align: center
-    text-wrap: true
-    font: Verdana Bold-11px
+    margin-bottom: 5
+    margin-left: -3
+    margin-right: -3
+    text-align: bottom
+    font: Verdana Bold-11px-13line
     color: #c0c0c0
 
   Button
@@ -254,7 +379,7 @@ AtelierReveal < Panel
     size: 63 20
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    margin-bottom: 3
+    margin-bottom: 2
     !text: tr('Reveal')
 
   Panel
@@ -289,7 +414,7 @@ Panel
   Label
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 2
+    margin-top: 0
     text-auto-resize: true
     font: Verdana Bold-11px
     color: #c0c0c0
@@ -330,7 +455,7 @@ Panel
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.bottom: parent.bottom
-      margin: 22 4 24 4
+      margin: 6 4 24 4
       layout:
         type: verticalBox
 
@@ -339,7 +464,7 @@ Panel
       size: 133 20
       anchors.bottom: parent.bottom
       anchors.horizontalCenter: parent.horizontalCenter
-      margin-bottom: 6
+      margin-bottom: 9
       !text: tr('Dismantle')
 
   TextEdit
@@ -350,6 +475,8 @@ Panel
     margin-top: 151
     margin-left: 152
     !placeholder: tr('Type to search')
+    placeholder-color: #707070
+    padding-left: 5
     box-text-padding: 27
 
     Button
@@ -369,6 +496,7 @@ Panel
   ComboBox
     id: qualityBox
     size: 153 20
+    text-offset: -8 2
     anchors.top: searchText.top
     anchors.left: searchText.right
     margin-left: 4
@@ -441,7 +569,7 @@ Panel
         cell-size: 160 108
         cell-spacing: 5
         num-columns: 4
-        num-lines: 2
+        num-lines: 3
 
   AtelierPanel
     id: revelation
@@ -458,7 +586,7 @@ Panel
     AtelierReveal
       id: reveal0
       anchors.top: parent.top
-      margin-top: 18
+      margin-top: 19
 
     AtelierReveal
       id: reveal1
@@ -467,3 +595,4 @@ Panel
     AtelierReveal
       id: reveal2
       anchors.top: reveal1.bottom
+      margin-top: 1

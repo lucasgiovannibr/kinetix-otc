@@ -218,7 +218,7 @@ function WheelOfDestiny.insertUnlockedThe(index)
   for _, id in pairs(iconInfo.connections) do
     local widgetFull = wheelPanel:recursiveGetChildById('fullColorWheel_'..id)
     widgetFull:setVisible(true)
-    widgetFull:setOpacity(0.2)
+    widgetFull:setOpacity(1)
   end
 end
 
@@ -239,7 +239,7 @@ function WheelOfDestiny.removeUnlockedThe(index)
     if not table.isIn(skipUnlock, unlocked_point) then
       local widgetFull = wheelPanel:recursiveGetChildById('fullColorWheel_'..unlocked_point)
       widgetFull:setVisible(false)
-      widgetFull:setOpacity(0.2)
+      widgetFull:setOpacity(1)
     end
   end
 
@@ -269,8 +269,7 @@ function WheelOfDestiny.onWheelClick(position)
   local bonus = WheelBonus[index - 1]
   wheelOfDestinyWindow.selection.tabContent.information1:setTooltip(ConvictionTooltip)
 
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setValue(pointInvested, 0, bonus.maxPoints)
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setText(pointInvested.." / ".. bonus.maxPoints)
+  WheelOfDestiny.setSliceProgress(pointInvested, bonus.maxPoints)
 
   wheelOfDestinyWindow.selection.tabContent.dedicationTitle:setText("Dedication Perk")
   wheelOfDestinyWindow.selection.tabContent.convictionTitle:setText("Conviction Perk")
@@ -373,14 +372,16 @@ function WheelOfDestiny.onMouseMove(widget, position, offset)
   local index = WheelOfDestiny.getSliceIndex(position)
   if index == 0 then
     wheelPanel.focusSelectedWheel:setVisible(false)
+    if WheelOfDestiny.mouseIndex ~= 0 then
+      WheelOfDestiny.mouseIndex = 0
+      showInformationIdle(true)
+    end
     return
   end
 
   if WheelOfDestiny.mouseIndex == index then
     return
   end
-
-  WheelOfDestiny.mouseIndex = index
 
   local bonus = WheelBonus[index - 1]
   local pointInvested = WheelOfDestiny.pointInvested[index]
@@ -389,12 +390,15 @@ function WheelOfDestiny.onMouseMove(widget, position, offset)
     return
   end
 
+  WheelOfDestiny.mouseIndex = index
+  showInformationIdle(false)
+
   local bar = wheelOfDestinyWindow.info.tabContent.information.tabContent.dedicationPB2
 
   bar:setValue(pointInvested, 0, bonus.maxPoints)
   bar:setText(pointInvested.." / ".. bonus.maxPoints)
-
-  bar:setImageSource("/game_cyclopedia/images/ui/mosnter-bar")
+  -- no 1 px stub while the slice is empty (see WheelOfDestiny.setSliceProgress)
+  bar:setImageSource(pointInvested > 0 and "/game_cyclopedia/images/ui/mosnter-bar" or "")
   bar:setPercent((pointInvested * 100 / bonus.maxPoints))
 
   wheelOfDestinyWindow.info.tabContent.information.tabContent.dedication2:setText(getDedicationBonus(index))
@@ -404,7 +408,7 @@ function WheelOfDestiny.onMouseMove(widget, position, offset)
     wheelOfDestinyWindow.info.tabContent.information.tabContent.dedication2:setColor("#707070")
   end
 
-  local conviction = getConvictionBonus(index, true)
+  local conviction = convictionParagraph(getConvictionBonus(index, true))
   if type(conviction) == "string" then
     wheelOfDestinyWindow.info.tabContent.information.tabContent.conviction2:setText(conviction)
     if WheelOfDestiny.pointInvested[index] >= bonus.maxPoints then
@@ -417,7 +421,7 @@ function WheelOfDestiny.onMouseMove(widget, position, offset)
   end
 
   wheelPanel.focusSelectedWheel:setVisible(true)
-  wheelPanel.focusSelectedWheel:setOpacity(0.3)
+  wheelPanel.focusSelectedWheel:setOpacity(1) -- the alpha is in WHEEL_HOVER_COLOR
   wheelPanel.focusSelectedWheel:setImageSource(WheelButtons[index].focusImageBase)
 end
 
@@ -425,7 +429,7 @@ function WheelOfDestiny.insertPoint(index, points)
   local bonus = WheelBonus[index - 1]
   if points > 0 then
     wheelPanel:recursiveGetChildById('fullColorWheel_'..index):setVisible(true)
-    wheelPanel:recursiveGetChildById('fullColorWheel_'..index):setOpacity(0.2)
+    wheelPanel:recursiveGetChildById('fullColorWheel_'..index):setOpacity(1)
     wheelPanel:recursiveGetChildById('colorWheel_'..index):setVisible(true)
     local button = WheelButtons[index]
     if points >= bonus.maxPoints then
@@ -442,7 +446,7 @@ function WheelOfDestiny.insertPoint(index, points)
         maxcolor = 5
       end
       wheelPanel:recursiveGetChildById('colorWheel_'..index):setImageSource(button.colorImageBase .. maxcolor)
-      wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(1)
+      wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(WHEEL_FILL_OPACITY)
       WheelOfDestiny.insertUnlockedThe(index)
 
       local widget = wheelPanel:recursiveGetChildById("icon"..index)
@@ -454,7 +458,7 @@ function WheelOfDestiny.insertPoint(index, points)
       local maxcolor = math.floor(points / 10) + 1
       if maxcolor > 0 then
         wheelPanel:recursiveGetChildById('colorWheel_'..index):setImageSource(button.colorImageBase .. maxcolor)
-        wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(1)
+        wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(WHEEL_FILL_OPACITY)
       end
     end
   elseif index ~= 15 and index ~= 16 and index ~= 21 and index ~= 22 then
@@ -469,7 +473,7 @@ function WheelOfDestiny.removePoint(index, points)
   local bonus = WheelBonus[index - 1]
   if points > 0 then
     wheelPanel:recursiveGetChildById('fullColorWheel_'..index):setVisible(true)
-    wheelPanel:recursiveGetChildById('fullColorWheel_'..index):setOpacity(0.2)
+    wheelPanel:recursiveGetChildById('fullColorWheel_'..index):setOpacity(1)
     wheelPanel:recursiveGetChildById('colorWheel_'..index):setVisible(true)
     local button = WheelButtons[index]
     if points >= bonus.maxPoints then
@@ -487,14 +491,14 @@ function WheelOfDestiny.removePoint(index, points)
       end
 
       wheelPanel:recursiveGetChildById('colorWheel_'..index):setImageSource(button.colorImageBase .. maxcolor)
-      wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(1)
+      wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(WHEEL_FILL_OPACITY)
       WheelOfDestiny.insertUnlockedThe(index)
     else
 
       local maxcolor = math.floor(points / 10) + 1
       if maxcolor > 0 then
         wheelPanel:recursiveGetChildById('colorWheel_'..index):setImageSource(button.colorImageBase .. maxcolor)
-        wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(1)
+        wheelPanel:recursiveGetChildById('colorWheel_'..index):setOpacity(WHEEL_FILL_OPACITY)
       end
     end
   else
@@ -514,7 +518,7 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
     end
 
     if not openWheel then
-      openWheel = displayGeneralBox(tr('Info'), tr("To be able to use the Wheel of Destiny, a character must be at leat level 51, be promoted and have active\nPremium Time."),
+      openWheel = displayGeneralBox(tr('Info'), tr("To be able to use the Wheel of Destiny, a character must be at least level 51, be promoted and have active\nPremium Time."),
       { { text=tr('Ok'), callback=cancelFunc }}, cancelFunc)
       wheelWindow:hide()
     end
@@ -544,6 +548,7 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
   wheelWindow.greaterFragmentPanel.gold:setText(greaterFragment)
 
   WheelOfDestiny.create(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements)
+  WheelOfDestiny.rememberServerState()
 
   if gemAtelierWindow:isVisible() then
     GemAtelier.refresh()
@@ -591,19 +596,7 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
     wheelPanel:recursiveGetChildById("perkIconBottomRight"):setImageClip("510 0 34 34")
   end
 	
-  if WheelOfDestiny.changeState == 1 then
-    wheelWindow.reset:setEnabled(true)
-    wheelWindow.apply:setEnabled(true)
-    wheelWindow.ok:setEnabled(true)
-  elseif WheelOfDestiny.changeState == 2 then
-    wheelWindow.reset:setEnabled(false)
-    wheelWindow.apply:setEnabled(true)
-    wheelWindow.ok:setEnabled(true)
-  else
-    wheelWindow.reset:setEnabled(false)
-    wheelWindow.apply:setEnabled(false)
-    wheelWindow.ok:setEnabled(false)
-  end
+  WheelOfDestiny.updateFooterButtons()
 
 	WheelOfDestiny.onCreate(vocationId)
 	WheelOfDestiny.checkApplyButton()
@@ -682,8 +675,7 @@ function onAddMax(index)
 
   WheelOfDestiny.pointInvested[index] = math.min((pointInvested + pointToInvest), maxPoints)
 
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setValue(WheelOfDestiny.pointInvested[index], 0, bonus.maxPoints)
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setText(WheelOfDestiny.pointInvested[index].." / ".. bonus.maxPoints)
+  WheelOfDestiny.setSliceProgress(WheelOfDestiny.pointInvested[index], bonus.maxPoints)
 
   WheelOfDestiny.configureDedication(index)
   WheelOfDestiny.configureConviction(index)
@@ -735,8 +727,7 @@ function onAddOne(index)
 
   WheelOfDestiny.pointInvested[index] = pointInvested + 1
 
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setValue(WheelOfDestiny.pointInvested[index], 0, bonus.maxPoints)
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setText(WheelOfDestiny.pointInvested[index].." / ".. bonus.maxPoints)
+  WheelOfDestiny.setSliceProgress(WheelOfDestiny.pointInvested[index], bonus.maxPoints)
 
   WheelOfDestiny.configureDedication(index)
   WheelOfDestiny.configureConviction(index)
@@ -792,8 +783,7 @@ function onAddCustom(index, count)
 
   WheelOfDestiny.pointInvested[index] = customCount
 
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setValue(WheelOfDestiny.pointInvested[index], 0, bonus.maxPoints)
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setText(WheelOfDestiny.pointInvested[index].." / ".. bonus.maxPoints)
+  WheelOfDestiny.setSliceProgress(WheelOfDestiny.pointInvested[index], bonus.maxPoints)
 
   WheelOfDestiny.configureDedication(index)
   WheelOfDestiny.configureConviction(index)
@@ -851,8 +841,7 @@ function onRmvMax(index)
   local bonus = WheelBonus[index - 1]
   WheelOfDestiny.pointInvested[index] = 0
 
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setValue(WheelOfDestiny.pointInvested[index], 0, bonus.maxPoints)
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setText(WheelOfDestiny.pointInvested[index].." / ".. bonus.maxPoints)
+  WheelOfDestiny.setSliceProgress(WheelOfDestiny.pointInvested[index], bonus.maxPoints)
 
   WheelOfDestiny.configureDedication(index)
   WheelOfDestiny.configureConviction(index)
@@ -906,8 +895,7 @@ function onRmvOne(index)
   local bonus = WheelBonus[index - 1]
   WheelOfDestiny.pointInvested[index] = pointInvested - 1
 
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setValue(WheelOfDestiny.pointInvested[index], 0, bonus.maxPoints)
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setText(WheelOfDestiny.pointInvested[index].." / ".. bonus.maxPoints)
+  WheelOfDestiny.setSliceProgress(WheelOfDestiny.pointInvested[index], bonus.maxPoints)
 
   WheelOfDestiny.configureDedication(index)
   WheelOfDestiny.configureConviction(index)
@@ -937,6 +925,83 @@ function onRmvOne(index)
   WheelOfDestiny.configurePassives()
 
 	WheelOfDestiny.checkApplyButton()
+end
+
+-- What the server has (last 0x5F packet or last Apply): the footer buttons compare against it.
+function WheelOfDestiny.rememberServerState()
+  WheelOfDestiny.serverState = {
+    pointInvested = table.copy(WheelOfDestiny.pointInvested or {}),
+    equipedGems = normalizeEquipedGems(WheelOfDestiny.equipedGems)
+  }
+end
+
+function WheelOfDestiny.hasPendingChanges()
+  local state = WheelOfDestiny.serverState
+  if not state then
+    return false
+  end
+  for index = 1, #WheelNodes do
+    if (WheelOfDestiny.pointInvested[index] or 0) ~= (state.pointInvested[index] or 0) then
+      return true
+    end
+  end
+  local gems = normalizeEquipedGems(WheelOfDestiny.equipedGems)
+  for index, gem in ipairs(state.equipedGems) do
+    if gems[index] ~= gem then
+      return true
+    end
+  end
+  return false
+end
+
+-- Ok, Apply and Reset only work while there is something to send or to undo; Close is always enabled.
+-- The tooltip is the official text (client.en.qm 15.40, skill_wheel_dialog_no_changes).
+-- ASSUMED(15.40): Reset undoes the changes not applied yet (it is not a "remove all points" button).
+function WheelOfDestiny.updateFooterButtons()
+  if not wheelWindow then
+    return
+  end
+  local allowed = WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2
+  local changed = allowed and WheelOfDestiny.hasPendingChanges()
+  local hint = (allowed and not changed) and tr("You haven't made any changes in the Wheel of Destiny.") or ''
+  for _, id in ipairs({'ok', 'apply', 'reset'}) do
+    local button = wheelWindow:getChildById(id)
+    if button then
+      button:setEnabled(changed)
+      button:setTooltip(hint)
+    end
+  end
+  local close = wheelWindow:getChildById('close')
+  if close then
+    close:setText(tr('Close'))
+  end
+end
+
+-- Reset button: back to what the server has, without sending anything.
+function revertWheelChanges()
+  local state = WheelOfDestiny.serverState
+  if not state or not WheelOfDestiny.hasPendingChanges() then
+    return
+  end
+  local points = table.copy(state.pointInvested)
+  local gems = table.copy(state.equipedGems)
+  local preset = WheelOfDestiny.currentPreset
+  local oldPoints = preset and preset.pointInvested and table.copy(preset.pointInvested)
+  local oldGems = preset and preset.equipedGems and table.copy(preset.equipedGems)
+
+  resetWheel(true)
+
+  if preset then
+    preset.pointInvested = oldPoints
+    preset.equipedGems = oldGems
+  end
+  WheelOfDestiny.create(WheelOfDestiny.playerId, WheelOfDestiny.canView, WheelOfDestiny.changeState, WheelOfDestiny.vocationId,
+    WheelOfDestiny.levelPoints or WheelOfDestiny.points or 0, WheelOfDestiny.scrollPoints, points, WheelOfDestiny.usedPromotionScrolls,
+    gems, WheelOfDestiny.atelierGems, WheelOfDestiny.basicModsUpgrade, WheelOfDestiny.supremeModsUpgrade, WheelOfDestiny.fromAchievementType)
+  if gemAtelierWindow and gemAtelierWindow:isVisible() then
+    GemAtelier.refresh()
+  end
+  WheelOfDestiny.updateFooterButtons()
 end
 
 function resetWheel(ignoreprotocol)
@@ -970,8 +1035,9 @@ function resetWheel(ignoreprotocol)
     WheelOfDestiny.pointInvested[index] = 0
   end
 
+  -- the gems stay in their vessels (as in the official client): a gem in a locked vessel has no effect, and it
+  -- works again as soon as the Gem Vessel perk is filled. The server keeps them the same way.
   WheelOfDestiny.equipedGemBonuses = {}
-  WheelOfDestiny.equipedGems = normalizeEquipedGems()
 
   WheelOfDestiny.configureDedicationPerk()
   WheelOfDestiny.configureConvictionPerk()
@@ -992,10 +1058,32 @@ function WheelOfDestiny.configureDedication(index)
   end
 end
 
+-- Conviction text of the Selection and Information panels: the first line is the title, the rest becomes one
+-- paragraph that the label wraps (the fixed line breaks of the texts were made for the wider tooltip)
+function convictionParagraph(text)
+  if type(text) ~= "string" then
+    return text
+  end
+  local title, rest = text:match("^([^\n]*)\n(.+)$")
+  if not rest then
+    return text
+  end
+  return title .. "\n" .. rest:gsub("%s*\n%s*", " ")
+end
+
+-- progress bar of the selected slice; UIProgressBarSD always draws at least 1 px, so the bar image is
+-- removed while the slice has no points
+function WheelOfDestiny.setSliceProgress(points, maxPoints)
+  local bar = wheelOfDestinyWindow.selection.tabContent.dedicationPb
+  bar:setValue(points, 0, maxPoints)
+  bar:setText(points .. " / " .. maxPoints)
+  bar:setImageSource(points > 0 and "/images/game/wheel/progressBar" or "")
+end
+
 function WheelOfDestiny.configureConviction(index)
   local bonus = WheelBonus[index - 1]
   wheelOfDestinyWindow.selection.tabContent.openAtelier:setVisible(bonus.conviction == "vessel")
-  local conviction = getConvictionBonus(index)
+  local conviction = convictionParagraph(getConvictionBonus(index))
 
   local tooltip = getConvictionBonusTooltip(index)
   if type(conviction) == "string" then
@@ -1050,7 +1138,8 @@ function WheelOfDestiny.configureDedicationPerk()
   wheelOfDestinyWindow.dedicationPerks.tabContent.hitPoints.value:setText((health > 0 and "+" or "") .. health)
   wheelOfDestinyWindow.dedicationPerks.tabContent.manaPoints.value:setText((mana > 0 and "+" or "") .. mana)
   wheelOfDestinyWindow.dedicationPerks.tabContent.capPoints.value:setText((cap > 0 and "+" or "") .. cap)
-  wheelOfDestinyWindow.dedicationPerks.tabContent.mitigationPoints.value:setText(string.format("%.2f%%", mitigation))
+  -- the official window shows a plain "0%" while no mitigation perk is filled
+  wheelOfDestinyWindow.dedicationPerks.tabContent.mitigationPoints.value:setText(mitigation == 0 and "0%" or string.format("%.2f%%", mitigation))
 end
 
 function WheelOfDestiny.configureConvictionPerk()
@@ -1079,6 +1168,22 @@ function WheelOfDestiny.configureConvictionPerk()
   end
 end
 
+-- value column of the Vessels list: always signed; percent for augments, mitigation and the supreme
+-- percent mods; a value that already carries its unit (resistances, "-2s") is shown as it is
+local function vesselValueText(data)
+  local value = data.value
+  if value == -1 or value == nil then
+    return nil
+  end
+  local number = tonumber(value)
+  if not number then
+    return tostring(value)
+  end
+  local text = string.format("%.2f", math.abs(number)):gsub("0+$", ""):gsub("%.$", "")
+  local percent = data.bonusType == "augment" or data.bonusType == "mitigation" or data.bonusType == "special"
+  return (number < 0 and "-" or "+") .. text .. (percent and "%" or "")
+end
+
 function WheelOfDestiny.configureVessels()
   GemVessels.rebuildBonuses()
   local container = wheelOfDestinyWindow.vessels.tabContent
@@ -1090,33 +1195,26 @@ function WheelOfDestiny.configureVessels()
   local bonus = getVesselBonus()
   for i, data in ipairs(bonus) do
     local widget = g_ui.createWidget("PerksPanel", container)
-    widget:setHeight(20)
+    widget:setHeight(16)
 
     if not data.text or data.text == "" then
       data.text = "(Unknown)"
     end
 
-    widget.perk:setText(data.text)
+    local valueText = vesselValueText(data)
+    widget.value:setVisible(valueText ~= nil)
+    if valueText then
+      widget.value:setText(valueText)
+    end
 
-    if data.value == -1 then
-      widget.value:setVisible(false)
-    else
-      local value = tostring(data.value)
-      if not value:match("[+-I]") then
-        if data.value and tonumber(data.value) < 15 then
-          widget.value:setText("+" .. value .. "%")
-        else
-          widget.value:setText("+" .. value)
-        end
-      elseif data.text:find("RM") then
-        widget.value:setText(value:sub(1, 1) == "+" and value or "+" .. value)
-      else
-        if data.bonusType == "augment" or data.bonusType == "mitigation" then
-          widget.value:setText("+" .. value .. "%")
-        else
-          widget.value:setText(data.value)
-        end
-      end
+    -- the name takes what the value and the help icon leave free, and is shortened only if it does not fit
+    local free = widget:getWidth() - (valueText and widget.value:getTextSize().width + 6 or 0) - 16
+    local name = data.fullText or data.text
+    widget.perk:setText(name)
+    local cut = #name
+    while widget.perk:getTextSize().width > free and cut > 4 do
+      cut = cut - 1
+      widget.perk:setText(name:sub(1, cut) .. "...")
     end
 
     if data.tooltip then
@@ -1730,6 +1828,8 @@ function onWheelOfDestinyApply(close, ignoreprotocol)
       WheelOfDestiny.currentPreset.equipedGems = table.copy(vessels)
     end
     g_game.sendApplyWheelVessels(WheelOfDestiny.pointInvested, vessels)
+    WheelOfDestiny.rememberServerState()
+    WheelOfDestiny.updateFooterButtons()
   end
 
   -- Update and save current preset (only if local player is available)
@@ -1872,119 +1972,59 @@ function WheelOfDestiny.configureRevelationPerks()
     end
   end
 
-  if damage > 0 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.damage.value:setText("+"..damage)
+  wheelOfDestinyWindow.revelationPerks.tabContent.damage.value:setText("+"..damage)
+
+  -- domains: 1 Gift of Life, 2 and 3 the vocation perks, 4 the avatar
+  local names = {
+    [KNIGHT] = { "Executioner's Throw", "Combat Mastery", "Avatar of Steel" },
+    [PALADIN] = { "Divine Grenade", "Divine Empowerment", "Avatar of Light" },
+    [SORCERER] = { "Beam Mastery", "Lord of Destruction", "Avatar of Storm" },
+    [DRUID] = { "Blessing of the Grove", "Twin Bursts", "Avatar of Nature" },
+    [MONK] = { "Spiritual Outburst", "Ascetic", "Avatar of Balance" }
+  }
+  local vocationNames = names[WheelOfDestiny.vocationId] or names[DRUID]
+  local perks = {
+    { name = "Gift of Life", domain = 1 },
+    { name = vocationNames[1], domain = 2 },
+    { name = vocationNames[2], domain = 3 },
+    { name = vocationNames[3], domain = 4 }
+  }
+  -- the official window lists them in alphabetical order
+  table.sort(perks, function(a, b) return a.name < b.name end)
+
+  local stageTexts = { [0] = tr("Locked"), tr("Stage 1"), tr("Stage 2"), tr("Stage 3") }
+  for index, perk in ipairs(perks) do
+    local row = wheelOfDestinyWindow.revelationPerks.tabContent["perk" .. index]
+    local points = WheelOfDestiny.passivePoints[perk.domain] + (WheelOfDestiny.extraPassivePoints[perk.domain] or 0)
+    local stage = points >= 1000 and 3 or points >= 500 and 2 or points >= 250 and 1 or 0
+    row.value:setText(stageTexts[stage])
+    -- the name gives way to the value (a translated stage can be wider than "Locked")
+    local nameWidth = math.min(REVELATION_NAME_WIDTH, 200 - 18 - row.value:getTextSize().width - 5)
+    WheelOfDestiny.setShortText(row.name, perk.name, nameWidth)
+    row.info:setTooltip((getPassiveInfo(perk.domain)))
   end
+end
 
-  local m1, m2 = getPassiveInfo(1)
-  local passive = WheelOfDestiny.passivePoints[1]
-  local extraPoints = WheelOfDestiny.extraPassivePoints[1] or 0
-  passive = passive + extraPoints
-
-  wheelOfDestinyWindow.revelationPerks.tabContent.spell2.value:setText("Locked")
-  if passive >= 1000 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.spell2.value:setText("Stage 3")
-  elseif passive >= 500 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.spell2.value:setText("Stage 2")
-  elseif passive >= 250 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.spell2.value:setText("Stage 1")
+-- Writes a text that must fit a width: cut with "..." (the whole text goes to the tooltip), as the
+-- official window does with "Executioner's Thr...".
+REVELATION_NAME_WIDTH = 132
+function WheelOfDestiny.setShortText(label, text, maxWidth)
+  label:setText(text)
+  label:removeTooltip()
+  if label:getTextSize().width <= maxWidth then
+    return
   end
-
-  wheelOfDestinyWindow.revelationPerks.tabContent.infoSpell2:setTooltip(m1)
-
-
-  local avatarName = "Avatar Of Nature"
-  local spell1, tooltip1 = "Blessing of the Gr...", "Blessing of the Grave"
-  local spell2, tooltip2 = "Blessing of the Gr...", "Blessing of the Grave"
-  local vocation = WheelOfDestiny.vocationId
-  if vocation == KNIGHT then
-    avatarName = "Avatar of Steel"
-    spell1 = "Executioner's Throw"
-    tooltip1 = "Executioner's Throw"
-    spell2 = "Combat Mastery"
-    tooltip2 = "Combat Mastery"
-  elseif vocation == PALADIN then
-    avatarName = "Avatar of Light"
-    spell1 = "Divine Grenade"
-    tooltip1 = "Divine Grenade"
-    spell2 = "Divine Empowerment"
-    tooltip2 = "Divine Empowerment"
-  elseif vocation == SORCERER then
-    avatarName = "Avatar of Storm"
-    spell1 = "Beam Mastery"
-    tooltip1 = "Beam Mastery"
-    spell2 = "Lord of Destruction"
-    tooltip2 = "Lord of Destruction"
-  elseif vocation == DRUID then
-    avatarName = "Avatar of Nature"
-    spell1 = "Blessing of the Gr..."
-    tooltip1 = "Blessing of the Grave"
-    spell2 = "Twin Bursts"
-    tooltip2 = "Twin Bursts"
-  elseif vocation == MONK then
-    avatarName = "Avatar of Balance"
-    spell1 = "Spiritual Outburst"
-    tooltip1 = "Spiritual Outburst"
-    spell2 = "Ascetic"
-    tooltip2 = "Ascetic"
-  end
-
-  local m1, m2 = getPassiveInfo(4)
-  local passive = WheelOfDestiny.passivePoints[4]
-  local extraPoints = WheelOfDestiny.extraPassivePoints[4] or 0
-  passive = passive + extraPoints
-
-  wheelOfDestinyWindow.revelationPerks.tabContent.avatar.perk1:setText(avatarName)
-  wheelOfDestinyWindow.revelationPerks.tabContent.avatar.value:setText("Locked")
-  if passive >= 1000 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.avatar.value:setText("Stage 3")
-  elseif passive >= 500 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.avatar.value:setText("Stage 2")
-  elseif passive >= 250 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.avatar.value:setText("Stage 1")
-  end
-
-  wheelOfDestinyWindow.revelationPerks.tabContent.infoAvatar:setTooltip(m1)
-
-  local m1, m2 = getPassiveInfo(2)
-  local passive = WheelOfDestiny.passivePoints[2]
-  local extraPoints = WheelOfDestiny.extraPassivePoints[2] or 0
-  passive = passive + extraPoints
-
-  wheelOfDestinyWindow.revelationPerks.tabContent.spell1.perk2:setText(spell1)
-  wheelOfDestinyWindow.revelationPerks.tabContent.spell1.perk2:setTooltip(tooltip1)
-  wheelOfDestinyWindow.revelationPerks.tabContent.spell1.value:setText("Locked")
-  if passive >= 1000 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.spell1.value:setText("Stage 3")
-  elseif passive >= 500 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.spell1.value:setText("Stage 2")
-  elseif passive >= 250 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.spell1.value:setText("Stage 1")
-  end
-
-  wheelOfDestinyWindow.revelationPerks.tabContent.infoSpell1:setTooltip(m1)
-
-  local m1, m2 = getPassiveInfo(3)
-  local passive = WheelOfDestiny.passivePoints[3]
-  local extraPoints = WheelOfDestiny.extraPassivePoints[3] or 0
-  passive = passive + extraPoints
-
-  wheelOfDestinyWindow.revelationPerks.tabContent.spell3.perk4:setText(spell2)
-  wheelOfDestinyWindow.revelationPerks.tabContent.spell3.perk4:setTooltip(tooltip2)
-  wheelOfDestinyWindow.revelationPerks.tabContent.spell3.value:setText("Locked")
-  if passive >= 1000 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.spell3.value:setText("Stage 3")
-  elseif passive >= 500 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.spell3.value:setText("Stage 2")
-  elseif passive >= 250 then
-    wheelOfDestinyWindow.revelationPerks.tabContent.spell3.value:setText("Stage 1")
-  end
-
-  wheelOfDestinyWindow.revelationPerks.tabContent.infoSpell3:setTooltip(m1)
+  local short = text
+  repeat
+    short = short:sub(1, -2)
+    label:setText(short .. "...")
+  until #short <= 1 or label:getTextSize().width <= maxWidth
+  label:setTooltip(text)
 end
 
 function WheelOfDestiny.setupPointsTooltip()
-  local tooltip = tr(WheelPointTooltip, WheelOfDestiny.levelPoints, WheelOfDestiny.extraGemPoints, WheelOfDestiny.scrollPoints)
+  local modCount = #Workshop.getFragmentList()
+  local tooltip = tr(WheelPointTooltip, WheelOfDestiny.levelPoints, WheelOfDestiny.extraGemPoints, modCount > 0 and modCount or 69, WheelOfDestiny.scrollPoints)
   if WheelOfDestiny.scrollPoints > 0 then
     tooltip = tooltip .. "\nYou have received bonus promotion points by using the following items: "
     for k, v in pairs(WheelOfDestiny.usedPromotionScrolls) do

@@ -33,12 +33,50 @@ local function onGameStart()
   end
 end
 
+-- widget shader used by the locked mod grades (Fragment Workshop) and by gems in locked vessels
+WHEEL_GREY_SHADER = 'wheel_grayscale'
+-- Slice colours, taken from the official planner (tibia.com, wheelofdestinyplanner.min.js): every slice is drawn
+-- over the backdrop with the canvas operation "lighter" (additive). An available slice gets the whole shape in
+-- the "unlocked" colour, and the filled part (from the centre outwards) gets the "fill" colour on top of it.
+-- The hovered slice gets WHEEL_HOVER_COLOR the same way. Format: #rrggbbaa.
+WHEEL_MASK_SHADER = 'wheel_mask'
+WHEEL_SLICE_COLORS = {
+  top_left = { unlocked = '#46b21c31', fill = '#94c4126b' },
+  top_right = { unlocked = '#ae143431', fill = '#ef1a386b' },
+  bottom_left = { unlocked = '#198d4031', fill = '#18cd8f6b' },
+  bottom_right = { unlocked = '#841d9e31', fill = '#e618da6b' },
+}
+WHEEL_HOVER_COLOR = '#80808067'
+WHEEL_FILL_OPACITY = 1 -- the alpha is in the colours above
+
+-- the slice images only give the shape: colour and additive blending are set here
+local function setupSliceColors()
+  for index, button in pairs(WheelButtons) do
+    local colors = WHEEL_SLICE_COLORS[button.colorImageBase:match('wheel%-colors/([%a_]+)/')]
+    for id, color in pairs({ ['fullColorWheel_'] = colors and colors.unlocked, ['colorWheel_'] = colors and colors.fill }) do
+      local slice = wheelOfDestinyWindow:recursiveGetChildById(id .. index)
+      if slice and color then
+        slice:setShader(WHEEL_MASK_SHADER)
+        slice:setImageColor(color)
+      end
+    end
+  end
+  local focus = wheelOfDestinyWindow:recursiveGetChildById('focusSelectedWheel')
+  if focus then
+    focus:setShader(WHEEL_MASK_SHADER)
+    focus:setImageColor(WHEEL_HOVER_COLOR)
+  end
+end
+
 function init()
+  g_shaders.createFragmentShader(WHEEL_GREY_SHADER, '/game_wheel/shaders/grayscale.frag', false)
+  g_shaders.createFragmentShader(WHEEL_MASK_SHADER, '/game_wheel/shaders/mask.frag', false)
   wheelWindow = g_ui.displayUI('wheel')
   mainPanel = wheelWindow:getChildById('mainPanel')
 
   wheelOfDestinyWindow = g_ui.loadUI('styles/wheelMenu', mainPanel)
   wheelOfDestinyWindow:hide()
+  setupSliceColors()
 
   gemAtelierWindow = g_ui.loadUI('styles/gemMenu', mainPanel)
   gemAtelierWindow:hide()
@@ -82,12 +120,19 @@ function init()
     onGameStart = onGameStart,
     onDestinyWheelVessels = GemVessels.onDestinyWheel,
     onResourcesBalanceChange = onResourceBalance,
+    onGemAtelierMods = GemAtelier.onReshapeOffer,
   })
   
   if modules.game_mainpanel then
     wheelButton = modules.game_mainpanel.addToggleButton('wheelButton', tr('Wheel of Destiny'),   
       '/images/options/button_skillwheeldialog', toggle, false, 10)  
     wheelButton:setOn(false)
+  end
+  -- the button follows the window: the server may not answer the open request (level, promotion, premium)
+  wheelWindow.onVisibilityChange = function(_, visible)
+    if wheelButton then
+      wheelButton:setOn(visible)
+    end
   end
 end
 
@@ -96,7 +141,8 @@ function terminate()
     onGameEnd = onGameEnd,
     onGameStart = onGameStart,
     onDestinyWheelVessels = GemVessels.onDestinyWheel,
-    onResourcesBalanceChange = onResourceBalance
+    onResourcesBalanceChange = onResourceBalance,
+    onGemAtelierMods = GemAtelier.onReshapeOffer
   })
 
   GemAtelier.terminate()
@@ -112,6 +158,9 @@ function terminate()
 end
 
 function toggle()
+  if GemAtelier.isReshapeOpen() then
+    return -- the Reshape dialog must be answered first
+  end
   if wheelWindow:isVisible() then
     wheelWindow:hide()
     wheelWindow:ungrabMouse()
@@ -137,19 +186,88 @@ function toggle()
     g_game.openWheel(g_game.getLocalPlayer():getId())
     wheelWindow:recursiveGetChildById('tabContent'):setVisible(false)
     WheelOfDestiny.onRemoveClick()
-    if wheelButton then
-      wheelButton:setOn(true)
-    end
   end
 end
 
 function hide()
+  GemAtelier.closeReshapeDialog()
   wheelWindow:ungrabMouse()
   wheelWindow:ungrabKeyboard()
   wheelWindow:hide()
   if wheelButton then
     wheelButton:setOn(false)
   end
+end
+
+-- Ok button and Enter: send the changes, if any, and close.
+function okWheel()
+  if WheelOfDestiny.hasPendingChanges() and (WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2) then
+    onWheelOfDestinyApply(true)
+  else
+    hide()
+  end
+end
+
+-- Close button and Escape: with changes not applied yet, asks before closing (official text,
+-- client.en.qm 15.40, skill_wheel_warning_closing_without_saving).
+function closeWheel()
+  local canApply = WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2
+  if not canApply or not WheelOfDestiny.hasPendingChanges() then
+    hide()
+    return
+  end
+  if closeWheelBox then
+    return
+  end
+
+  local function done()
+    if closeWheelBox then
+      closeWheelBox:destroy()
+      closeWheelBox = nil
+    end
+  end
+  local function yes()
+    done()
+    onWheelOfDestinyApply(false)
+    hide()
+  end
+  local function no()
+    done()
+    revertWheelChanges()
+    hide()
+  end
+  local function cancel()
+    done()
+    wheelWindow:show(true)
+    wheelWindow:focus()
+  end
+
+  wheelWindow:hide()
+  closeWheelBox = displayGeneralBox(tr('Wheel of Destiny'),
+    tr('You did not save the changes you have made to the Wheel of Destiny.\n\nWould you like to save your Wheel of Destiny changes?'),
+    { { text = tr('Yes'), callback = yes }, { text = tr('No'), callback = no }, { text = tr('Cancel'), callback = cancel } },
+    yes, cancel)
+end
+
+-- store button of the footer, as in the official window
+function openStore()
+  if modules.game_store and modules.game_store.toggle then
+    hide()
+    modules.game_store.show()
+  end
+end
+
+-- Information panel while no slice is under the mouse: the Premium notice for free accounts
+-- (official text), else the help text.
+function showInformationIdle(idle)
+  local information = wheelWindow.mainPanel.wheelMenu.info.tabContent.information
+  local player = g_game.getLocalPlayer()
+  local premium = not player or not player.isPremium or player:isPremium()
+  information.tabContent:setVisible(not idle)
+  information.help:setVisible(idle and premium)
+  information.premiumNotice:setVisible(idle and not premium)
+  -- the Store button of the footer is the "Get Premium" shortcut: only free accounts see it
+  wheelWindow:getChildById('storeButton'):setVisible(not premium)
 end
 
 function onGameEnd()
@@ -227,6 +345,8 @@ function loadMenu(menuId)
     summaryButton.onClick = function() toggleSummary() end
     summaryOpenedButton.onClick = function() toggleSummary() end
     toggleTabBarButtons('informationButton')
+    showInformationIdle(true)
+    WheelOfDestiny.mouseIndex = 0
 
     Workshop.createFragments()
     wheelOfDestinyWindow:show(true)

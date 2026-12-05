@@ -17,7 +17,7 @@ GemReshapeCost = {
     [2] = { gold = 5000000, fragments = 3, greater = true }
 }
 
-local GEMS_PER_PAGE = 8
+local GEMS_PER_PAGE = 12 -- 3 rows of 4, as the official window
 local MAX_GEMS = 600
 local VESSEL_X = { 5, 59, 166, 326, 380, 539, 646, 806 }
 local VESSEL_WIDTH = { 52, 105, 158 }
@@ -64,6 +64,7 @@ function GemAtelier.show()
 end
 
 function GemAtelier.terminate()
+    GemAtelier.closeReshapeDialog()
     if destroyBox then
         destroyBox:destroy()
         destroyBox = nil
@@ -163,10 +164,16 @@ local function drawMod(parent, mod, grey)
     end
     widget:setTooltip(modText(mod))
     if grey then
-        widget:setImageShader('image_black_white')
-        icon:setImageShader('image_black_white')
+        widget:setShader(WHEEL_GREY_SHADER)
+        icon:setShader(WHEEL_GREY_SHADER)
     end
     return widget
+end
+
+-- the row of mods is centered: 50 for each mod and 2 between them
+local function fitMods(panel)
+    local count = panel:getChildCount()
+    panel:setWidth(math.max(0, count * 50 + (count - 1) * 2))
 end
 
 local function matchesSearch(gem, text)
@@ -217,10 +224,7 @@ end
 local function vesselsChanged()
     WheelOfDestiny.configureVessels()
     WheelOfDestiny.configurePassives()
-    if WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2 then
-        wheelWindow.apply:setEnabled(true)
-        wheelWindow.ok:setEnabled(true)
-    end
+    WheelOfDestiny.updateFooterButtons()
     GemAtelier.refresh()
 end
 
@@ -255,9 +259,9 @@ local function drawVessels()
                 g_ui.createWidget('AtelierModSlot', mods)
             end
         end
+        fitMods(mods)
 
         box:getChildById('locked'):setVisible(index > unlocked)
-        box:getChildById('socketBack'):setVisible(index <= unlocked)
         box:getChildById('selection'):setVisible(index == selectedVessel)
         if index > unlocked then
             box:setTooltip(tr('Fill another Gem Vessel perk in the Wheel of Destiny to unlock this vessel.'))
@@ -290,12 +294,179 @@ local function shortGold(value)
     return (value / 1000) .. 'k'
 end
 
+-- Reshape dialog (official 15.40: "Current Mod" / "New Mod", "Keep" / "Replace").
+-- ASSUMED(15.40): action 2 asks for the new mod (the server charges and answers with 0xC5 type 1, the gem as it
+-- would become); "Replace" sends action 5 (same gem and slot) and "Keep" sends nothing. Names in the client.exe:
+-- attemptReshapeGem, temporaryReshapedGem, chooseNewMod, cancelReshape. No packet capture of this flow yet.
+local ACTION_CONFIRM_RESHAPE = 5
+local reshapeDialog = nil
+local pendingReshape = nil
+
+local reshapeShineEvent = nil
+
+-- Light running along the golden frame of the Replace button, as seen in the official client.
+-- ASSUMED(15.40): no asset or QML for it was found in client.exe (TibiaRectangleHighlight is a static BorderImage),
+-- so length, speed and colour are an approximation from the user's description and the official print (where the
+-- left and top edges of the frame are almost white). The frame itself is the official rectangle-highlight.png.
+local LIGHT_LENGTH = 48 -- px of the frame lit at a time
+local LIGHT_LAP_MS = 2000 -- one full turn
+local LIGHT_STEP_MS = 30
+local LIGHT_PEAK = 0.9 -- opacity in the middle of the stretch; it fades linearly to 0 at both ends
+
+local function stopReshapeShine()
+    if reshapeShineEvent then
+        removeEvent(reshapeShineEvent)
+        reshapeShineEvent = nil
+    end
+end
+
+local function startReshapeShine(dialog)
+    stopReshapeShine()
+    local button = dialog:getChildById('replace')
+    -- the golden strips sit on the outermost pixel of the button (an anchored edge shares the pixel it is anchored to)
+    local w, h = button:getWidth(), button:getHeight()
+    local perimeter = 2 * (w + h) - 4
+    -- pixel of the frame at a distance p along it, clockwise from the top left corner
+    local function pixelAt(p)
+        p = p % perimeter
+        if p < w then return p, 0 end
+        p = p - w
+        if p < h - 1 then return w - 1, p + 1 end
+        p = p - (h - 1)
+        if p < w - 1 then return w - 2 - p, h - 1 end
+        p = p - (w - 1)
+        return 0, h - 2 - p
+    end
+    -- one white pixel per px of the stretch, each with its own opacity: a linear gradient with the peak in the middle
+    local dots = {}
+    local half = (LIGHT_LENGTH - 1) / 2
+    for i = 1, LIGHT_LENGTH do
+        local dot = g_ui.createWidget('UIWidget', dialog)
+        dot:setSize({ width = 1, height = 1 })
+        dot:setBackgroundColor('#ffffff')
+        dot:setOpacity(LIGHT_PEAK * (1 - math.abs(i - 1 - half) / (half + 1)))
+        dot:setPhantom(true)
+        dot:addAnchor(AnchorTop, 'replace', AnchorTop)
+        dot:addAnchor(AnchorLeft, 'replace', AnchorLeft)
+        dots[i] = dot
+    end
+    local started = g_clock.millis()
+    local function step()
+        reshapeShineEvent = nil
+        if dialog:isDestroyed() then
+            return
+        end
+        local head = math.floor(((g_clock.millis() - started) % LIGHT_LAP_MS) / LIGHT_LAP_MS * perimeter)
+        for i, dot in ipairs(dots) do
+            local x, y = pixelAt(head - (i - 1))
+            dot:setMarginLeft(x)
+            dot:setMarginTop(y)
+        end
+        reshapeShineEvent = scheduleEvent(step, LIGHT_STEP_MS)
+    end
+    step()
+end
+
+-- restoreWheel: bring the wheel window back (Keep / Replace); false when the wheel itself is closing
+local function closeReshapeDialog(restoreWheel)
+    stopReshapeShine()
+    local wasOpen = reshapeDialog ~= nil
+    if reshapeDialog then
+        reshapeDialog:destroy()
+        reshapeDialog = nil
+    end
+    pendingReshape = nil
+    if wasOpen and restoreWheel then
+        wheelWindow:show(true)
+        wheelWindow:focus()
+    end
+end
+
+local function showReshapeDialog(request, newMod)
+    closeReshapeDialog()
+    pendingReshape = request
+
+    -- the dialog takes the place of the wheel window (windows never overlap), as the
+    -- "unsaved changes" box of wheel.lua does
+    wheelWindow:hide()
+
+    reshapeDialog = g_ui.createWidget('ReshapeDialog', rootWidget)
+    local function fill(id, title, mod)
+        local card = reshapeDialog:getChildById(id)
+        card:getChildById('title'):setText(title)
+        drawMod(card:getChildById('holder'), mod, false)
+        card:getChildById('text'):setText(modText(mod))
+    end
+    fill('current', tr('Current Mod'), request.mod)
+    fill('new', tr('New Mod'), newMod)
+
+    local function keep()
+        closeReshapeDialog(true)
+    end
+    local function replace()
+        g_game.gemAction(ACTION_CONFIRM_RESHAPE, request.gemID, request.slot)
+        closeReshapeDialog(true)
+    end
+    reshapeDialog:getChildById('keep').onClick = keep
+    reshapeDialog:getChildById('replace').onClick = replace
+    reshapeDialog.onEscape = keep
+    reshapeDialog.onEnter = replace
+    startReshapeShine(reshapeDialog)
+    reshapeDialog:raise()
+    reshapeDialog:focus()
+end
+
+-- 0xC5 type 1: quality and mods of the gem after the Reshape that was asked for
+function GemAtelier.onReshapeOffer(quality, mods)
+    local request = pendingReshape
+    if not request or reshapeDialog then
+        return
+    end
+    local id = mods and mods[request.slot + 1]
+    if not id then
+        pendingReshape = nil
+        return
+    end
+    showReshapeDialog(request, { id = id, supreme = request.mod.supreme })
+end
+
+function GemAtelier.closeReshapeDialog()
+    closeReshapeDialog(false)
+end
+
+function GemAtelier.isReshapeOpen()
+    return reshapeDialog ~= nil
+end
+
+-- height of the mod list of the Modify Gem panel (gemMenu.otui, 6 px under the button)
+local LIST_HEIGHT = 301
+
 local function drawModEntry(list, gem, slot, mod)
     local entry = g_ui.createWidget('AtelierModEntry', list)
     local text = modText(mod)
     local label = entry:getChildById('text')
-    label:setText(text)
     label:setTooltip(text)
+    -- two lines fit the 29 px of the style; a mod whose text wraps into more lines gets a taller label and
+    -- the rest of the entry moves down (the free strip under the costs absorbs the third line)
+    local width = (list:getWidth() > 0 and list:getWidth() or 138) + 6 -- the label overhangs the list by 3 px a side
+    local lines = 0
+    label:setTextWrap(false)
+    for part in (text .. '\n'):gmatch('(.-)\n') do
+        label:setText(part)
+        lines = lines + math.max(1, math.ceil(label:getTextSize().width / width))
+    end
+    label:setTextWrap(true)
+    label:setText(text)
+    if lines > 2 then
+        local extra = (lines - 2) * 13
+        label:setHeight(29 + extra)
+        for _, id in ipairs({ 'holder', 'reshape', 'gold' }) do
+            local child = entry:getChildById(id)
+            child:setMarginTop(child:getMarginTop() + extra)
+        end
+        entry:setHeight(95 + extra)
+    end
+    entry.minHeight = label:getHeight() + 53 -- text, 3 px and the 50 px gem
     drawMod(entry:getChildById('holder'), mod, false)
 
     local cost = GemReshapeCost[slot]
@@ -316,22 +487,25 @@ local function drawModEntry(list, gem, slot, mod)
 
     local reasons = {}
     if gold < cost.gold then
-        table.insert(reasons, tr('You do not have enough gold.'))
+        table.insert(reasons, tr('You need at least %s gold to reshape gems at this position.', comma_value(cost.gold)))
     end
     if fragments < cost.fragments then
-        table.insert(reasons, tr('You do not have enough fragments.'))
+        table.insert(reasons, tr('You need at least %s %s fragments to reshape gems at this position.', cost.fragments,
+            cost.greater and tr('greater') or tr('lesser')))
     end
     if WheelOfDestiny.changeState ~= 1 then
-        table.insert(reasons, GemStaticTooltips[4])
+        table.insert(reasons, tr(GemStaticTooltips[4]))
     end
     if gem.locked == 1 then
-        table.insert(reasons, tr('Unlock the gem before reshaping it.'))
+        table.insert(reasons, tr('Before you can reshape the gem, you must unlock it.'))
     end
 
     local button = entry:getChildById('reshape')
     button:setEnabled(#reasons == 0)
-    button:setTooltip(table.concat(reasons, '\n'))
+    button:setTooltip(#reasons > 0 and table.concat(reasons, '\n') or
+        tr("Reshaping a gem's mods lets you randomly re-roll each mod of the gem."))
     button.onClick = function()
+        pendingReshape = { gemID = gem.gemID, slot = slot, mod = { id = mod.id, supreme = mod.supreme } }
         g_game.gemAction(ACTION_RESHAPE, gem.gemID, slot)
     end
 end
@@ -355,6 +529,17 @@ local function drawModify()
         place:setTooltip(tr('There is no free unlocked vessel for this gem.'))
     else
         place:setTooltip('')
+    end
+    if not gem then
+        dismantle:setTooltip('')
+    elseif gem.locked == 1 then
+        dismantle:setTooltip(tr('Before you can dismantle the gem, you must unlock it.'))
+    elseif vessel then
+        dismantle:setTooltip(tr('The gem must be removed from its Vessel before it can be dismantled.'))
+    elseif not canChange then
+        dismantle:setTooltip(tr('You must be inside a protection zone to dismantle gems.'))
+    else
+        dismantle:setTooltip('')
     end
 
     place.onClick = function()
@@ -380,13 +565,24 @@ local function drawModify()
             selectedGem = nil
             close()
         end
-        destroyBox = displayGeneralBox(tr('Destroy Gem'), tr('Are you sure you want to destroy this gem?'),
+        destroyBox = displayGeneralBox(tr('Dismantle Gem'), tr('Are you sure you want to dismantle this gem?'),
             { { text = tr('Yes'), callback = yes }, { text = tr('No'), callback = close } }, yes, close)
     end
 
     if gem then
         for index, mod in ipairs(gemMods(gem)) do
             drawModEntry(list, gem, index - 1, mod)
+        end
+        -- long mod texts: the entries give up their free strip so the last one stays inside the panel
+        local total = 0
+        for _, entry in ipairs(list:getChildren()) do
+            total = total + entry:getHeight()
+        end
+        local over = total - LIST_HEIGHT
+        for _, entry in ipairs(list:getChildren()) do
+            local cut = math.max(0, math.min(over, entry:getHeight() - entry.minHeight))
+            entry:setHeight(entry:getHeight() - cut)
+            over = over - cut
         end
     end
 end
@@ -416,8 +612,9 @@ local function drawGems()
         card:getChildById('gem'):setTooltip(gemName(gem.gemType))
         card:getChildById('socketed'):setVisible(GemVessels.vesselOfGem(gem.gemID) ~= nil)
         for _, mod in ipairs(gemMods(gem)) do
-            drawMod(card:getChildById('mods'), mod, false).onClick = card.onClick
+            drawMod(card:getChildById('mods'), mod, false)
         end
+        fitMods(card:getChildById('mods'))
         card:getChildById('selection'):setVisible(gem.gemID == selectedGem)
         card.onClick = function()
             selectedGem = gem.gemID
@@ -430,6 +627,31 @@ local function drawGems()
 end
 
 -- ---------------------------------------------------------------- gem revelation
+
+-- "Name (x N)" as the official client writes it: the count never leaves the last word of the name
+-- (non-breaking spaces there), so a long text breaks at a space of the name.
+local REVEAL_NAME_WIDTH = 138
+local function setRevealName(label, name, count)
+    local suffix = string.format(' (x %d)', count)
+    label:setText(name .. suffix)
+    if label:getTextSize().width <= REVEAL_NAME_WIDTH then
+        return
+    end
+    local best = nil
+    for pos in name:gmatch('()%s') do
+        label:setText(name:sub(pos + 1) .. suffix)
+        local secondFits = label:getTextSize().width <= REVEAL_NAME_WIDTH
+        label:setText(name:sub(1, pos - 1))
+        if secondFits and label:getTextSize().width <= REVEAL_NAME_WIDTH then
+            best = pos
+        end
+    end
+    if best then
+        label:setText(name:sub(1, best - 1) .. '\n' .. name:sub(best + 1) .. suffix)
+    else
+        label:setText(name .. suffix)
+    end
+end
 
 local function drawRevelation()
     local panel = gemAtelierWindow:getChildById('revelation')
@@ -444,7 +666,7 @@ local function drawRevelation()
     for quality = 0, 2 do
         local row = panel:getChildById('reveal' .. quality)
         row:getChildById('item'):setItemId(gemItemId(quality))
-        row:getChildById('name'):setText(string.format('%s (x %d)', gemName(quality), owned[quality]))
+        setRevealName(row:getChildById('name'), gemName(quality), owned[quality])
 
         local price = GemRevealPrice[quality]
         local cost = row:getChildById('cost'):getChildById('value')

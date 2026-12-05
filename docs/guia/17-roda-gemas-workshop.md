@@ -30,7 +30,7 @@ Tamanhos (linhas): `wheelclass.lua` 2989, `bonus.lua` 1888, `icons.lua` 1143, `w
 2. `g_game.openWheel(playerId)` envia **0x61** (`u32 playerId`).
 3. Servidor responde **0x5F**. O C++ do cliente lê (ramo 1540) e dispara `g_game.onDestinyWheelVessels`; `GemVessels.onDestinyWheel` monta o estado (`WheelOfDestiny.create`).
 4. Gem Atelier e Workshop usam o mesmo estado (`atelierGems`, `basicModsUpgrade`, `supremeModsUpgrade`, `equipedGems`).
-5. Ações de gema: `g_game.gemAction(ação, ...)` envia **0xE7** (0 destruir, 1 revelar, 2 reshape, 3 travar, 4 melhorar grau; 5 não usada). Resposta **0xC5** (`onGemAtelierGem`, `onGemAtelierMods`) e novo 0x5F.
+5. Ações de gema: `g_game.gemAction(ação, ...)` envia **0xE7** (0 destruir, 1 revelar, 2 reshape, 3 travar, 4 melhorar grau; 5 confirmar o Reshape, ver Parte 7). Resposta **0xC5** (`onGemAtelierGem`, `onGemAtelierMods`) e novo 0x5F.
 6. Aplicar a Roda: `sendApplyWheelVessels(pontos, vessels)` envia **0x62** (36 `u16`, `u8 máscara`, um `u16` por bit ligado).
 7. Presets (nome, pontos, gemas) ficam no cliente (`loadWheelPresets`/`saveWheelPresets`) e saem em código de exportação (8 bytes de gemas).
 
@@ -79,7 +79,7 @@ Textos do cliente oficial (`PARSE-CLIENT/1540/bin/client.en.qm`) e sinais Qt do 
 
 - Texto do Reshape de gema: "lets you randomly re-roll each mod of the gem". O "manter o perk atual" do `qm` é da **Proficiência** (perks moldados), não da gema; para gema o `qm` não traz essa opção. A frase "pode manter o mod atual" das notícias continua sem confirmação.
 - Ações 2 e 5 são emitidas por **sinais Qt** do controlador (`FUN_1406faf40` = ação 2, `FUN_1406fb050` = ação 5, ambas `gem u16 + slot u8`), sem chamador direto no decompilado. O fluxo entre elas não dá para ler só pelo Ghidra: **só captura real fecha**.
-- Conclusão prática: o Reshape atual do Canary (ação 2 cobra e sorteia na hora) fica como está. Não vale implementar a ação 5 nem o 0xC5 tipo 1 sem captura.
+- Conclusão de 2026-12-03 (substituída em 2026-12-05, Parte 7): o Reshape ficava em um clique. Com o print oficial do diálogo, o fluxo em dois passos foi implementado como `ASSUMED(15.40)`.
 
 Regras que o cliente oficial mostra (mensagens de erro), comparadas com o Canary atual (itens "falta" vão para a parte Servidor):
 
@@ -189,3 +189,151 @@ Coluna **Points** da lista de presets: mostra os pontos gastos (soma de `pointIn
 
 **Parte 5 fechada (2026-12-03)**: presets em `classes/presets.lua` e correções do `wheel.lua` confirmadas em jogo. O `bonus.lua` fica como está.
 
+
+## Parte 6: revisão visual com os prints oficiais (2026-12-05)
+
+Comparação pixel a pixel com quatro prints do cliente oficial 15.40 (conta **free**, fora de troca: Wheel of Destiny, Gem Atelier,
+Fragment Workshop e o diálogo Reshape). Teste **offline** (jogador e pacotes simulados), em inglês e português; falta o teste em jogo.
+
+**Confirmado pelos prints e pelo `client.en.qm`**
+
+- O diálogo **Reshape** de gema existe na 15.40: título "Reshape", cards "Current Mod" e "New Mod", botões "Keep" e "Replace"
+  (chaves `skill_wheel_mod_reshape_dialog_*`). Isso corrige a nota da seção 4.1: o "manter o mod atual" vale para gema. O cliente
+  e o Canary passaram a usar o fluxo em dois passos (ação 2, 0xC5 tipo 1, ação 5), ver **Parte 7**; a ordem dos pacotes segue **sem captura**.
+- Textos oficiais usados: aviso de Premium e ajuda do painel Information, tooltips de Reshape, Dismantle e Enhance, confirmação
+  "Dismantle Gem", tooltip dos pontos de promoção, "You haven't made any changes in the Wheel of Destiny." e o aviso de fechar sem salvar.
+
+**O que mudou no cliente**
+
+- Abas do topo: eram imagens com o texto desenhado (recorte antigo). Agora são `WheelTabButton` com texto real e os ícones oficiais
+  (`icon-skillwheel-large`, `icon-gematelier`, `icon-fragmentworkshop`).
+- Rodapé: botão da Store (botão azul + `icon-store-16x10`), números com a fonte `verdana-11px-antialised-wide` (mesma textura,
+  1px entre os dígitos, largura igual à do oficial).
+- **Ok, Apply e Reset** só ficam ativos com alteração pendente (pontos ou gemas diferentes do que o servidor tem); sem alteração
+  mostram o tooltip oficial. **Reset** desfaz o que ainda não foi aplicado (`revertWheelChanges`, `ASSUMED(15.40)`: antes zerava a
+  roda e enviava). **Close** sempre ativo; com alteração pendente pergunta se quer salvar (`closeWheel`). O estado de referência
+  fica em `WheelOfDestiny.serverState` (gravado no 0x5F e a cada Apply).
+- Fatias preenchidas: a cor era sólida. Agora é translúcida (`WHEEL_FILL_OPACITY`) com o shader `wheel_slice`, e a textura do fundo
+  da roda aparece por baixo.
+- Shaders de widget: `image-shader:` e `setImageShader` **não existem**; só `shader:` no OTUI e `setShader(nome)`. O shader precisa
+  multiplicar por `u_Color` e `u_Opacity`, senão a opacidade do widget é ignorada. O cinza dos graus travados e das gemas em
+  encaixe travado usa `wheel_grayscale` (`modules/game_wheel/shaders/`).
+- Painel Information parado: aviso de Premium (laranja) para conta free, texto de ajuda para Premium.
+- Revelation Perks em ordem alfabética, com "Gift of Life", nome cortado com "..." e ⓘ por linha; ⓘ nos títulos Conviction Perks e
+  Vessels; Mitigation "0%".
+- Gem Atelier: mods centralizados, linhas do Gem Revelation e nomes em duas linhas no passo de 13px, textos oficiais.
+- Fragment Workshop: círculos com passo de 103px, textos de grau centrados no círculo, coluna direita do resumo alinhada à
+  esquerda, custo no formato "5,000 k", moldura de seleção por fora do card.
+
+**Diferenças que restaram**
+
+- Títulos dos painéis (Selection, Dedication Perks, Bonus Summary...) e "Current Preset": no oficial o texto é cerca de 10% mais
+  largo (espaçamento fracionado da fonte); com fonte bitmap não dá para igualar (1px a mais por letra passa do ponto).
+- Título "Information" da aba pequena ainda vem de imagem com texto (7px à direita do oficial).
+- Custos do Reshape no painel Modify Gem usam "1 kk"/"5 kk"; não há print oficial desse painel com gema selecionada.
+- A cor exata das fatias cheias não foi medida em print oficial com fatia completa (só a transparência foi ajustada).
+
+## Parte 7: diálogo Reshape em dois passos (2026-12-05)
+
+Fonte: print oficial do diálogo (15.40) e nomes do `client.exe` (`attemptReshapeGem`, `reshapeGem(GemId, ModIdx)`,
+`temporaryReshapedGemChanged`, `TGemAtelierReshapeModDialogController` com `confirmReshape`/`cancelReshape`/`chooseNewMod`,
+`GemAtelierGemReshapeDialog.qml`, `ModReshapeData`). Os bytes dos pacotes são os já conferidos (seção 4); **a ordem do fluxo é
+suposição** `ASSUMED(15.40)`, sem captura real.
+
+Fluxo implementado:
+
+1. Botão Reshape do mod: cliente envia **0xE7 ação 2** (`u16 gema, u8 slot`).
+2. Servidor valida (protection zone, Premium, gema destravada, ouro, fragmentos), **cobra**, sorteia o mod novo e guarda a oferta
+   em memória (`PlayerWheel::m_pendingGemReshape`: uuid da gema, slot, mod). A gema **não** muda. Responde **0xC5 tipo 1**
+   (`u8 qualidade, mods...`) com a gema como ficaria (`sendGemAtelierReshapedGem`) e reenvia saldos e a janela.
+3. Cliente (`GemAtelier.onReshapeOffer`, ligado a `g_game.onGemAtelierMods`) abre o `ReshapeDialog`: "Current Mod" e "New Mod".
+4. **Replace**: cliente envia **0xE7 ação 5** (`u16 gema, u8 slot`); servidor (`PlayerWheel::confirmReshapeGem`) aplica a oferta se
+   gema e slot conferem. **Keep** (ou Esc): só fecha, nada é enviado; o custo já foi pago.
+5. A oferta vive só em memória: perde-se ao deslogar ou ao pedir outro Reshape. Ação 5 sem oferta é ignorada.
+
+Onde está:
+
+- Cliente (só Lua/OTUI, sem recompilar): `classes/gematelier.lua` (`showReshapeDialog`, `GemAtelier.onReshapeOffer`,
+  `GemAtelier.closeReshapeDialog`, `ACTION_CONFIRM_RESHAPE`), `styles/gemMenu.otui` (`ReshapeDialog` 574x236, `ReshapeModCard`),
+  `wheel.lua` (liga o evento; fecha o diálogo ao esconder a janela), `pt.lua` ("Mod atual", "Novo mod", "Manter", "Substituir").
+  Um 0xC5 tipo 1 sem pedido pendente não abre nada. Enquanto o diálogo está aberto, um escudo cobre a janela da Roda.
+- A moldura dourada do botão Replace (botão padrão do diálogo) é a imagem oficial `rectangle-highlight.png` do rcc (108x22, borda de 1 px, miolo transparente), copiada para `data/images/ui/`, sobre o pixel externo do botão (uma borda ancorada divide o pixel com a âncora). É montada em quatro tiras esticadas (`image-clip`), porque `image-border` repete a borda e deixa uma emenda no degradê. No print a moldura parece mais pálida que a imagem (compressão do print ou outra origem): conferir em jogo.
+- **Luz que corre na moldura do Replace**: no cliente oficial uma luz percorre a borda dourada (relato do usuário; no print a
+  borda esquerda e a de cima estão quase brancas). No `client.exe` não há recurso para isso: `TibiaRectangleHighlight` é um
+  `BorderImage` parado e o `ButtonHighlightAnimation` (folha `button-store-animation.png`) é o brilho diagonal **dentro** do
+  botão Store, que não é o efeito daqui. Por isso a luz é feita em Lua (`startReshapeShine` em `gematelier.lua`): 48 pontos
+  brancos de 1 px sobre a moldura, com opacidade em degradê linear (pico no meio, zero nas pontas), uma volta a cada 2 s,
+  sentido horário. `ASSUMED(15.40)`: comprimento,
+  velocidade, cor e sentido; ajustar comparando com o cliente oficial.
+- Canary: `enums/player_wheel.hpp` (`WheelGemAction_t::ConfirmReshape = 5`), `player_wheel.{hpp,cpp}` (`reshapeGem` em dois
+  passos, `confirmReshapeGem`, `PendingGemReshape`), `protocolgame.{hpp,cpp}` (leitura da ação 5, `sendGemAtelierReshapedGem`),
+  `game.cpp` (protocolo antigo: reshape e confirmação seguidos, comportamento anterior mantido). Originais em
+  `D:\OT SERVERackup\wheel-reshape-dialog-2026-12-05\`.
+
+**Atenção à dupla cliente/servidor**: com o cliente novo e o `canary.exe` antigo, o Reshape continua funcionando em um clique
+(o servidor antigo não manda 0xC5 tipo 1, o diálogo não abre). Com o servidor novo e um cliente sem o diálogo, o ouro é cobrado
+e o mod nunca troca.
+
+Testado: **offline** (pacotes e jogador simulados) em inglês e português: clique envia ação 2, a oferta abre o diálogo, Replace
+envia ação 5 e fecha, Keep fecha sem enviar, oferta sem pedido não abre nada; comparação lado a lado com o print. Canary:
+**compilado** (`D:\canary-buildin\canary.exe`, 2026-12-05 11:58), ainda **não instalado nem testado em jogo**.
+
+Roteiro de teste em jogo (depois de instalar o `canary.exe` novo):
+
+1. Em protection zone, com Premium, gema destravada, ouro e fragmentos: anotar ouro, fragmentos e o mod. Clicar em Reshape.
+   Esperado: diálogo com o mod atual à esquerda e outro mod à direita; ouro e fragmentos já descontados.
+2. **Keep**: diálogo fecha, a gema mantém o mod antigo, o custo não volta.
+3. Reshape de novo e **Replace**: a gema passa a mostrar o mod novo; o Bonus Summary da Roda acompanha se a gema está equipada.
+4. Reshape, e com o diálogo aberto deslogar; ao voltar a gema tem o mod antigo (oferta perdida, custo pago).
+5. Repetir nos três slots (lesser, regular, supreme) e conferir que gema travada, sem ouro ou fora de protection zone não abre diálogo.
+6. Diferenças visuais conhecidas: título do card 1 px mais baixo que o oficial; o leve brilho dourado dentro do botão Replace não é reproduzido.
+
+## Parte 8: cor das fatias pelo planner oficial e ajustes do teste em jogo (2026-12-05)
+
+Fonte: planner oficial (tibia.com, `wheelofdestinyplanner.min.js`, lido em 2026-12-05) e print oficial da roda completa.
+
+**Cor das fatias.** O planner desenha cada fatia sobre o fundo com `globalCompositeOperation = "lighter"` (soma):
+
+- fatia disponível: a forma inteira na cor "unlocked"; parte preenchida (do centro para fora): cor "fill" por cima;
+- cores `#rrggbbaa`: verde `#46b21c31` / `#94c4126b`, vermelho `#ae143431` / `#ef1a386b`, verde-água `#198d4031` / `#18cd8f6b`,
+  roxo `#841d9e31` / `#e618da6b`; fatia sob o mouse `#80808067`.
+
+No cliente:
+
+- **Motor (C++)**: novo `CompositionMode::LIGHTER` (`GL_SRC_ALPHA, GL_ONE`) e propriedade de widget `image-blend-add: true`
+  (Lua `setImageBlendAdd`/`isImageBlendAdd`, em `meta.lua`). Exige o `otclient.exe` de 2026-12-05 12:40 em diante; no
+  executável antigo a propriedade é ignorada e a fatia sai com mistura normal (mais apagada).
+- **Lua**: `WHEEL_SLICE_COLORS` e `WHEEL_HOVER_COLOR` em `wheel.lua` (`setupSliceColors`); as imagens de
+  `wheel-colors/` só dão a **forma** (alfa), a cor vem do `image-color` pelo shader `shaders/mask.frag`. Nenhuma imagem
+  nova: não gerar imagem por fatia.
+- Conferido offline: os pixels das quatro cores completas batem com o print oficial (ex.: verde 113,154,51 sobre a
+  célula clara do fundo).
+
+**Outros ajustes** (todos testados offline, jogador e pacotes simulados):
+
+- Lista **Vessels**: valores sempre com sinal; `%` em aumentos, mitigação e mods supremos de porcentagem; aumento de
+  cooldown mostra "-2s"; o nome usa a largura livre e só é encurtado se não couber (`vesselValueText`, `configureVessels`).
+  Antes a soma de dois mods perdia o "+" e o `%`.
+- Painéis **Selection** e **Information**: texto do Conviction Perk com quebra automática (`convictionParagraph`,
+  `text-wrap`), sem cortar à direita; barra "0 / N" sem o pixel colorido quando a fatia está vazia
+  (`WheelOfDestiny.setSliceProgress`).
+- Botão da **Store** no rodapé: só para conta free (`showInformationIdle`).
+- **Gemas ao zerar os pontos**: `resetWheel` não tira mais as gemas dos encaixes; gema em encaixe travado fica sem
+  efeito e volta a valer quando o perk Gem Vessel é preenchido (o Canary já guardava assim: só os encaixes abertos contam).
+- **Reshape sem janela em jogo**: acontece com o `canary.exe` antigo (ver Parte 7); o diálogo só abre com o servidor novo.
+
+**Ajustes do segundo teste em jogo (2026-12-05):**
+
+- Barra do painel **Information** (`dedicationPB2`): a imagem era recolocada logo depois de removida, por isso o pixel
+  continuava em 0; agora só é posta com pontos (`> 0`).
+- Lista **Vessels**: linhas de 16px (eram 20), como as de Dedication Perks.
+- **Reshape**: o diálogo toma o lugar da janela da roda (a roda é escondida ao abrir e volta em Keep/Replace), como a
+  caixa de "alterações não salvas"; janelas não ficam sobrepostas. Com o diálogo aberto o atalho da roda é ignorado
+  (`GemAtelier.isReshapeOpen`).
+- Painel **Modify Gem** (`AtelierModEntry`, `drawModEntry`): o texto do mod tinha altura fixa de 2 linhas e cortava em
+  cima e embaixo quando quebrava em 3 ou 4. Agora a altura segue o número de linhas, o resto da entrada desce, a lista
+  começa 6px abaixo do botão (eram 22) e, se a soma passar da altura da lista (`LIST_HEIGHT`), as entradas cedem a
+  faixa livre de baixo. O texto usa a largura toda do painel (144px). Sem print oficial com gema selecionada: layout
+  ASSUMED(15.40).
+
+- Lista de gemas do Atelier: 12 por página (3 filas de 4), como no oficial; eram 8 (`GEMS_PER_PAGE`, `num-lines` em `gemMenu.otui`).

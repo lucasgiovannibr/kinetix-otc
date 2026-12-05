@@ -896,11 +896,7 @@ function WheelOfDestiny.checkApplyButton()
 	managePanel.renamePreset:setEnabled(hasChanges)
 
 	-- Footer buttons
-	local closeButton = wheelWindow:recursiveGetChildById("close")
-	local applyButton = wheelWindow:recursiveGetChildById("apply")
-	local okButton = wheelWindow:recursiveGetChildById("ok")
-	closeButton:setText(hasChanges and "Close" or "Cancel")
-	okButton:setEnabled(not hasChanges)
+	WheelOfDestiny.updateFooterButtons()
 end
 
 function WheelOfDestiny.loadWheelPresets()

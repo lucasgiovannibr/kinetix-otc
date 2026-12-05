@@ -164,6 +164,7 @@ Panel
         id: conviction
         size: 185 80
         text-align: topleft
+        text-wrap: true
         font: Verdana Bold-11px-wheel
         color: #c0c0c0
         anchors.top: prev.bottom
@@ -178,7 +179,7 @@ Panel
         size: 185 20
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        margin-bottom: 26
+        margin-bottom: 21
         !text: tr('Open Gem Atelier')
         visible: false
         @onClick: modules.game_wheel.loadMenu('gemMenu')
@@ -351,15 +352,36 @@ Panel
         id: information
         anchors.fill: parent
         Label
+          id: help
           anchors.top: parent.top
           anchors.left: parent.left
-          margin-top: 2
+          anchors.right: parent.right
+          margin-top: 1
           margin-left: 6
+          margin-right: 6
+          text-wrap: true
           text-auto-resize: true
-          font: Verdana Bold-11px
+          text-align: topleft
+          font: Verdana Bold-11px-13line
           color: #c0c0c0
           visible: false
-          !text: tr('Fill or empty slice with a\nright-click.\n\nHold Alt, Shift, Ctrl, or\nCtrl+Shift to modify the step\nsize.')
+          !text: tr('Fill or empty a slice with a right-click.') .. '\n\n' .. tr('Hold Alt, Shift, Ctrl, or Ctrl+Shift to modify the step size.')
+
+        Label
+          id: premiumNotice
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 1
+          margin-left: 6
+          margin-right: 6
+          text-wrap: true
+          text-auto-resize: true
+          text-align: topleft
+          font: Verdana Bold-11px-13line
+          color: #d7a37f
+          visible: false
+          !text: tr('Only Premium players benefit from the perks and gems in the Wheel of Destiny. As a free player, you can still see any possible selected perks and gems at the Wheel of Destiny, but they have no effect.') .. '\n\n' .. tr('Get Premium to benefit from the numerous advantages of the Wheel of Destiny.')
 
         Panel
           id: tabContent
@@ -426,6 +448,7 @@ Panel
             id: conviction2
             size: 185 105
             text-align: topleft
+            text-wrap: true
             font: Verdana Bold-11px-wheel
             color: #c0c0c0
             anchors.top: prev.bottom
@@ -673,7 +696,7 @@ Panel
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.bottom: parent.bottom
-      margin-top: 22
+      margin-top: 21
       margin-left: 6
       margin-right: 6
       margin-bottom: 4
@@ -700,7 +723,7 @@ Panel
           text-align: topright
           font: Verdana Bold-11px
           color: #c0c0c0
-          margin-right: 15
+          margin-right: 18
       Panel
         id: manaPoints
         anchors.top: prev.bottom
@@ -724,7 +747,7 @@ Panel
           text-align: topright
           font: Verdana Bold-11px
           color: #c0c0c0
-          margin-right: 15
+          margin-right: 18
       Panel
         id: capPoints
         anchors.top: prev.bottom
@@ -748,7 +771,7 @@ Panel
           text-align: topright
           font: Verdana Bold-11px
           color: #c0c0c0
-          margin-right: 15
+          margin-right: 18
       Panel
         id: mitigationPoints
         anchors.top: prev.bottom
@@ -772,7 +795,7 @@ Panel
           text-align: topright
           font: Verdana Bold-11px
           color: #c0c0c0
-          margin-right: 15
+          margin-right: 18
         UIWidget
           id: info
           size: 12 12
@@ -797,6 +820,16 @@ Panel
       !text: tr('Conviction Perks')
       color: #909090
       margin-top: 2
+    UIWidget
+      id: headerInfo
+      size: 12 12
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 3
+      margin-right: 4
+      image-source: /images/icons/show-gui-help-grey
+      tooltip-font: Verdana Bold-11px-wheel
+      !tooltip: tr('Most Conviction Perks can be found more than once within the\nWheel of Destiny. When they are unlocked, their effect adds up.') .. '\n\n' .. tr('There are always two identical Augmentations within the Wheel of\nDestiny. Regardless of the order of unlocking, bonus I will always\nbe available before bonus II.')
     ScrollablePanel
       id: tabContent
       anchors.top: parent.top
@@ -840,6 +873,16 @@ Panel
       !text: tr('Vessels')
       color: #909090
       margin-top: 2
+    UIWidget
+      id: headerInfo
+      size: 12 12
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 3
+      margin-right: 4
+      image-source: /images/icons/show-gui-help-grey
+      tooltip-font: Verdana Bold-11px-wheel
+      !tooltip: tr('Gems can be revealed within the Gem Atelier. Different gem qualities\nyield different amounts of mods:\n* Lesser gem: one basic mod\n* Regular gem: two basic mods\n* Greater gem: two basic mods and one supreme mod\nYou can enhance the effects of a mod by increasing its grade in the\nFragment Workshop.')
 
     ScrollablePanel
       id: tabContent
@@ -888,7 +931,7 @@ Panel
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.bottom: parent.bottom
-      margin-top: 22
+      margin-top: 21
       margin-left: 6
       margin-right: 6
       margin-bottom: 4
@@ -902,6 +945,7 @@ Panel
           id: dmgHealing
           !text: tr('Damage and Healing')
           width: 140
+          height: 16
           anchors.top: parent.top
           anchors.left: parent.left
           text-align: topleft
@@ -916,26 +960,27 @@ Panel
           text-align: topright
           font: Verdana Bold-11px
           color: #c0c0c0
-          margin-right: 15
+          margin-right: 18
       UIWidget
         id: infoDamage
         size: 12 12
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 2
+        margin-right: 1
         image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('Unlocked Revelation Perks grant a bonus to all damage and \nhealing:\n* Stage 1 grants a bonus of +4 damage and healing\n* Stage 2 increases this bonus to +9\n* Stage 3 increases this bonus to +20')
         tooltip-font: Verdana Bold-11px-wheel
       Panel
-        id: avatar
+        id: perk1
         anchors.top: prev.bottom
         anchors.left: parent.left
         margin-top: 2
         size: 200 16
         Label
-          id: perk1
-          !text: tr('Avatar Of Nature')
+          id: name
           width: 135
+          height: 16
           anchors.top: parent.top
           anchors.left: parent.left
           text-align: topleft
@@ -944,33 +989,34 @@ Panel
         Label
           id: value
           !text: tr('Locked')
-          width: 88
+          width: 60
+          height: 16
           anchors.top: parent.top
           anchors.right: parent.right
           text-align: topright
           font: Verdana Bold-11px
           color: #c0c0c0
-          margin-right: 15
-      UIWidget
-        id: infoAvatar
-        size: 12 12
-        anchors.top: prev.top
-        anchors.right: parent.right
-        margin-top: 2
-        image-source: /images/icons/show-gui-help-grey
-        !tooltip: tr('Transforms you into a\npowerful form that reduces\ndamage taken and increases\ndamage dealt.')
-        tooltip-font: Verdana Bold-11px-wheel
+          margin-right: 18
+        UIWidget
+          id: info
+          size: 12 12
+          anchors.top: parent.top
+          anchors.right: parent.right
+          margin-top: 2
+          margin-right: 1
+          image-source: /images/icons/show-gui-help-grey
+          tooltip-font: Verdana Bold-11px-wheel
 
       Panel
-        id: spell1
+        id: perk2
         anchors.top: prev.bottom
         anchors.left: parent.left
+        margin-top: 0
         size: 200 16
-        margin-top: 2
         Label
-          id: perk2
-          !text: tr('Blessing of the...')
+          id: name
           width: 135
+          height: 16
           anchors.top: parent.top
           anchors.left: parent.left
           text-align: topleft
@@ -979,33 +1025,34 @@ Panel
         Label
           id: value
           !text: tr('Locked')
-          width: 88
+          width: 60
+          height: 16
           anchors.top: parent.top
           anchors.right: parent.right
           text-align: topright
           font: Verdana Bold-11px
           color: #c0c0c0
-          margin-right: 15
-      UIWidget
-        id: infoSpell1
-        size: 12 12
-        anchors.top: prev.top
-        anchors.right: parent.right
-        margin-top: 2
-        image-source: /images/icons/show-gui-help-grey
-        !tooltip: tr('Increase your mitigation multiplicatively.')
-        tooltip-font: Verdana Bold-11px-wheel
+          margin-right: 18
+        UIWidget
+          id: info
+          size: 12 12
+          anchors.top: parent.top
+          anchors.right: parent.right
+          margin-top: 2
+          margin-right: 1
+          image-source: /images/icons/show-gui-help-grey
+          tooltip-font: Verdana Bold-11px-wheel
 
       Panel
-        id: spell2
+        id: perk3
         anchors.top: prev.bottom
         anchors.left: parent.left
+        margin-top: 0
         size: 200 16
-        margin-top: 2
         Label
-          id: perk3
-          !text: tr('Gift Of Life')
+          id: name
           width: 135
+          height: 16
           anchors.top: parent.top
           anchors.left: parent.left
           text-align: topleft
@@ -1014,33 +1061,34 @@ Panel
         Label
           id: value
           !text: tr('Locked')
-          width: 88
+          width: 60
+          height: 16
           anchors.top: parent.top
           anchors.right: parent.right
           text-align: topright
           font: Verdana Bold-11px
           color: #c0c0c0
-          margin-right: 15
-      UIWidget
-        id: infoSpell2
-        size: 12 12
-        anchors.top: prev.top
-        anchors.right: parent.right
-        margin-top: 2
-        image-source: /images/icons/show-gui-help-grey
-        !tooltip: tr('Increase your mitigation multiplicatively.')
-        tooltip-font: Verdana Bold-11px-wheel
+          margin-right: 18
+        UIWidget
+          id: info
+          size: 12 12
+          anchors.top: parent.top
+          anchors.right: parent.right
+          margin-top: 2
+          margin-right: 1
+          image-source: /images/icons/show-gui-help-grey
+          tooltip-font: Verdana Bold-11px-wheel
 
       Panel
-        id: spell3
+        id: perk4
         anchors.top: prev.bottom
         anchors.left: parent.left
+        margin-top: 0
         size: 200 16
-        margin-top: 2
         Label
-          id: perk4
-          !text: tr('Twin Bursts')
+          id: name
           width: 135
+          height: 16
           anchors.top: parent.top
           anchors.left: parent.left
           text-align: topleft
@@ -1049,22 +1097,23 @@ Panel
         Label
           id: value
           !text: tr('Locked')
-          width: 88
+          width: 60
+          height: 16
           anchors.top: parent.top
           anchors.right: parent.right
           text-align: topright
           font: Verdana Bold-11px
           color: #c0c0c0
-          margin-right: 15
-      UIWidget
-        id: infoSpell3
-        size: 12 12
-        anchors.top: prev.top
-        anchors.right: parent.right
-        margin-top: 2
-        image-source: /images/icons/show-gui-help-grey
-        !tooltip: tr('Increase your mitigation multiplicatively.')
-        tooltip-font: Verdana Bold-11px-wheel
+          margin-right: 18
+        UIWidget
+          id: info
+          size: 12 12
+          anchors.top: parent.top
+          anchors.right: parent.right
+          margin-top: 2
+          margin-right: 1
+          image-source: /images/icons/show-gui-help-grey
+          tooltip-font: Verdana Bold-11px-wheel
 
   UIWidget
     id: wheelPanel
@@ -1087,162 +1136,180 @@ Panel
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot1/5
+      image-blend-add: true
 
     Panel
       id: colorWheel_15
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot1/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_14
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot2/8
+      image-blend-add: true
 
     Panel
       id: colorWheel_14
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot2/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_9
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot3/8
+      image-blend-add: true
 
     Panel
       id: colorWheel_9
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot3/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_13
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot4/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_13
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot4/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_8
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot5/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_8
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot5/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_3
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot6/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_3
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot6/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_7
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot7/15
+      image-blend-add: true
 
     Panel
       id: colorWheel_7
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot7/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_2
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot8/15
+      image-blend-add: true
 
     Panel
       id: colorWheel_2
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot8/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_1
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot9/20
+      image-blend-add: true
 
     Panel
       id: colorWheel_1
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_left/slot9/1
+      image-blend-add: true
 
     // Top Right
     Panel
@@ -1250,162 +1317,180 @@ Panel
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot1/5
+      image-blend-add: true
 
     Panel
       id: colorWheel_16
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot1/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_17
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot2/8
+      image-blend-add: true
 
     Panel
       id: colorWheel_17
       asize: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot2/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_10
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot3/8
+      image-blend-add: true
 
     Panel
       id: colorWheel_10
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot3/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_4
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot4/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_4
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot4/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_11
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot5/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_11
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot5/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_18
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot6/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_18
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot6/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_12
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot7/15
+      image-blend-add: true
 
     Panel
       id: colorWheel_12
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot7/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_5
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot8/15
+      image-blend-add: true
 
     Panel
       id: colorWheel_5
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot8/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_6
       asize: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot9/20
+      image-blend-add: true
 
     Panel
       id: colorWheel_6
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/top_right/slot9/1
+      image-blend-add: true
 
     //Bottom Right
     Panel
@@ -1413,162 +1498,180 @@ Panel
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot1/5
+      image-blend-add: true
 
     Panel
       id: colorWheel_22
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot1/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_28
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot2/8
+      image-blend-add: true
 
     Panel
       id: colorWheel_28
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot2/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_23
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot3/8
+      image-blend-add: true
 
     Panel
       id: colorWheel_23
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot3/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_34
       asize: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot4/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_34
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot4/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_29
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot5/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_29
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot5/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_24
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot6/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_24
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot6/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_35
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot7/15
+      image-blend-add: true
 
     Panel
       id: colorWheel_35
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot7/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_30
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot8/15
+      image-blend-add: true
 
     Panel
       id: colorWheel_30
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot8/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_36
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot9/20
+      image-blend-add: true
 
     Panel
       id: colorWheel_36
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_right/slot9/1
+      image-blend-add: true
 
     //Bottom Left
     Panel
@@ -1576,162 +1679,180 @@ Panel
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot1/5
+      image-blend-add: true
 
     Panel
       id: colorWheel_21
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot1/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_20
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot2/8
+      image-blend-add: true
 
     Panel
       id: colorWheel_20
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot2/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_27
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot3/8
+      image-blend-add: true
 
     Panel
       id: colorWheel_27
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot3/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_19
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot4/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_19
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot4/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_26
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot5/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_26
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot5/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_33
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot6/10
+      image-blend-add: true
 
     Panel
       id: colorWheel_33
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot6/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_25
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot7/15
+      image-blend-add: true
 
     Panel
       id: colorWheel_25
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot7/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_32
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot8/15
+      image-blend-add: true
 
     Panel
       id: colorWheel_32
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot8/1
+      image-blend-add: true
 
     Panel
       id: fullColorWheel_31
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot9/20
+      image-blend-add: true
 
     Panel
       id: colorWheel_31
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
-      opacity: 0.4
+      opacity: 1
       visible: false
       image-source: /images/game/wheel/wheel-colors/bottom_left/slot9/1
+      image-blend-add: true
 
     Panel
       id: revelationBgTL
@@ -2710,5 +2831,6 @@ Panel
       size: 522 522
       anchors.top: parent.top
       anchors.left: parent.left
+      image-blend-add: true
       image-source: /images/game/wheel/wheel-border/bottom_right/1
       visible: false

@@ -115,6 +115,10 @@ function Workshop.updateSummary()
 		local label = fragmentWindow:recursiveGetChildById(id)
 		if label then
 			label:setText(text)
+			-- right column: starts at the official position and only moves left when the text would not fit
+			if id == 'summaryHealth' or id == 'summaryCapacity' then
+				label:setMarginLeft(math.min(256, 352 - 8 - label:getTextSize().width))
+			end
 		end
 	end
 end
@@ -281,6 +285,10 @@ function Workshop.onSelectChild(list, selected)
         return true
     end
 
+    for _, child in ipairs(selected:getParent():getChildren()) do
+        child:getChildById('selection'):setVisible(child == selected)
+    end
+
     local isSupreme = selected.cache.supreme
     local supremeTier = WheelOfDestiny.supremeModsUpgrade[selected.cache.modID] or 0
     local basicTier = WheelOfDestiny.basicModsUpgrade[selected.cache.modID] or 0
@@ -306,15 +314,15 @@ function Workshop.onSelectChild(list, selected)
 			basicWidget:setVisible(false)
 			supremeWidget:setVisible(true)
 			SetSupremeIcon(supremeWidget, modID)
-			supremeWidget:setShader(isActive and '' or 'image_black_white')
+			supremeWidget:setShader(isActive and '' or WHEEL_GREY_SHADER)
 		else
 			supremeWidget:setVisible(false)
 			basicWidget:setVisible(true)
 			basicWidget:setImageClip(modID * imageClipSize .. " 0 " .. imageClipSize .. " " .. imageClipSize)
-			basicWidget:setShader(isActive and '' or 'image_black_white')
+			basicWidget:setShader(isActive and '' or WHEEL_GREY_SHADER)
 		end
 
-        backDrop:setShader(isActive and '' or 'image_black_white')
+        backDrop:setShader(isActive and '' or WHEEL_GREY_SHADER)
         gradeWidget:setColor(isActive and activeColor or inactiveColor)
         bonusWidget:setColor(isActive and activeColor or inactiveColor)
         backMidle:setVisible(isActive)
@@ -344,7 +352,8 @@ function Workshop.onSelectChild(list, selected)
     local iconOffset = isSupreme and "0 12 12 12" or "0 0 12 12"
     local iconTooltip = isSupreme and "Greater Fragments" or "Lesser Fragments"
 
-    goldWidget:setText(convertLongGold(goldCost, true))
+    -- as in the official window: thousands with the "k" suffix ("5,000 k")
+    goldWidget:setText(comma_value(math.floor(goldCost / 1000)) .. ' k')
     goldWidget:setTooltip(comma_value(goldCost))
     fragmentWidget:setText(fragmentCost)
     fragmentIcon:setImageClip(iconOffset)
@@ -356,22 +365,25 @@ function Workshop.onSelectChild(list, selected)
     enhanceButton:setVisible(true)
     fragmentWidget:setOn(true)
 
-    local blockedTooltip = ""
+    -- texts of the official client (client.en.qm 15.40)
+    local reasons = {}
     local totalBalance = player:getResourceBalance(ResourceTypes.BANK_BALANCE) + player:getResourceBalance(ResourceTypes.GOLD_EQUIPPED)
     if totalBalance < goldCost then
-        blockedTooltip = tr("You need at least %s gold to enhance mods of this quality.", comma_value(goldCost))
+        table.insert(reasons, tr("You need at least %s gold to enhance mods of this quality.", comma_value(goldCost)))
         goldWidget:setOn(false)
     end
 
     if resourceCheck < fragmentCost then
-        if not string.empty(blockedTooltip) then
-            blockedTooltip = tr("%s\nYou need at least %s greater fragments to enhance mods of this quality.", blockedTooltip, fragmentCost)
-        else
-            blockedTooltip = tr("You need at least %s greater fragments to enhance mods of this quality.", fragmentCost)
-        end
+        table.insert(reasons, tr(isSupreme and "You need at least %s greater fragments to enhance mods of this quality." or
+            "You need at least %s lesser fragments to enhance mods of this quality.", fragmentCost))
         fragmentWidget:setOn(false)
     end
 
+    if WheelOfDestiny.changeState ~= 1 then
+        table.insert(reasons, tr("You must be in a protection zone to enhance mods."))
+    end
+
+    local blockedTooltip = table.concat(reasons, "\n")
     enhanceButton:setTooltip(blockedTooltip)
 	enhanceButton:setOn(string.empty(blockedTooltip))
 	modDesc:setText(selected.cache.desc or "")

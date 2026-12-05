@@ -135,7 +135,9 @@ end
 
 local function masteryText(index)
     local name = getPassiveInfo(WheelBonus[index - 1].domain):match('^[^\n]+')
-    return '+' .. GemVessels.MASTERY_POINTS .. ' Revelation Mastery ' .. name .. '\n' .. tr(GemVessels.MASTERY_TEXT)
+    -- one paragraph: the Selection panel wraps it (the fixed line breaks did not fit its width)
+    return '+' .. GemVessels.MASTERY_POINTS .. ' Revelation Mastery ' .. name .. '\n' ..
+        (tr(GemVessels.MASTERY_TEXT):gsub('\n', ' '))
 end
 
 -- called once, after every class file was loaded

@@ -4,12 +4,16 @@ FragmentPanel < UIWidget
   image-border: 3
   phantom: false
   focusable: true
-  border-color: alpha
-  border-width: 0
 
-  $focus:
-    border-color: white
+  // white frame of the selected mod, drawn in the gap around the card as the official window does
+  UIWidget
+    id: selection
+    anchors.fill: parent
+    margin: -3
     border-width: 2
+    border-color: #ffffff
+    phantom: true
+    visible: false
 
   UIButton
     id: socketed
@@ -34,7 +38,7 @@ FragmentPanel < UIWidget
     font: Verdana Bold-11px
     color: #c0c0c0
     tooltip-delayed: true
-    tooltip: This mod can be found %s time(s) on gems in your invetory.
+    tooltip: This mod can be found %s time(s) on gems in your inventory.
 
   UIWidget
     id: fragmentType
@@ -87,13 +91,13 @@ Panel
       margin-top: 3
       margin-right: 5
       image-source: /images/icons/show-gui-help-grey
-      !tooltip: tr('Each mod grade you unlock grants +5 hit points, +5 mana and\n+5 capacity. Each fully enhanced mod grants a promotion point.')
+      !tooltip: tr('You gain one promotion point for each fully enhanced mod. You also\ngain +5 Health, Mana and Capacity for each mod grade unlocked.')
     Label
       id: summaryPoints
       anchors.left: parent.left
       anchors.top: parent.top
       margin-left: 12
-      margin-top: 24
+      margin-top: 22
       text-auto-resize: true
       font: Verdana Bold-11px
       color: #c0c0c0
@@ -102,25 +106,25 @@ Panel
       anchors.left: parent.left
       anchors.top: parent.top
       margin-left: 12
-      margin-top: 39
+      margin-top: 35
       text-auto-resize: true
       font: Verdana Bold-11px
       color: #c0c0c0
     Label
       id: summaryHealth
-      anchors.right: parent.right
+      anchors.left: parent.left
       anchors.top: parent.top
-      margin-right: 12
-      margin-top: 24
+      margin-left: 256
+      margin-top: 22
       text-auto-resize: true
       font: Verdana Bold-11px
       color: #c0c0c0
     Label
       id: summaryCapacity
-      anchors.right: parent.right
+      anchors.left: parent.left
       anchors.top: parent.top
-      margin-right: 12
-      margin-top: 39
+      margin-left: 256
+      margin-top: 35
       text-auto-resize: true
       font: Verdana Bold-11px
       color: #c0c0c0
@@ -136,7 +140,7 @@ Panel
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.top: parent.top
       !text: tr('Enhance Mod Grade')
-      color: #c0c0c0
+      color: #909090
       margin-top: 2
     Label
       anchors.horizontalCenter: parent.horizontalCenter
@@ -158,16 +162,16 @@ Panel
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.top: parent.top
       !text: tr('Enhance Mod Grade')
-      color: #c0c0c0
+      color: #909090
       margin-top: 2
 
     UIButton
       id: enhanceButton
       anchors.bottom: parent.bottom
       anchors.left: parent.left
-      size: 64 20
-      margin-bottom: 5
-      margin-left: 5
+      size: 63 20
+      margin-bottom: 3
+      margin-left: 6
       @onClick: modules.game_wheel.Workshop.onUpgradeModification(self)
       image-source: /images/game/wheel/enhance-button
       image-clip: 0 0 64 20
@@ -185,10 +189,10 @@ Panel
 
     Panel
       id: enhanceGoldCost
-      size: 64 20
+      size: 63 20
       anchors.top: prev.top
       anchors.left: prev.right
-      margin-left: 5
+      margin-left: 3
       image-source: /images/ui/progress
       image-border: 7
       UIWidget
@@ -215,10 +219,10 @@ Panel
 
     Panel
       id: enhanceFragmentCost
-      size: 64 20
+      size: 63 20
       anchors.top: prev.top
       anchors.left: prev.right
-      margin-left: 5
+      margin-left: 3
       image-source: /images/ui/progress
       image-border: 7
       tooltip-delayed: true
@@ -253,7 +257,7 @@ Panel
       margin-top: 15
       margin-bottom: 23
       margin-right: 28
-      margin-left: 25
+      margin-left: 26
 
       UIWidget
         id: modDesc
@@ -271,7 +275,7 @@ Panel
         size: 54 54
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 21
+        margin-top: 23
         image-source: /images/game/wheel/backdrop_grades_circle_top
         UIWidget
           id: modBgAnim3
@@ -287,7 +291,7 @@ Panel
           image-source: /images/game/wheel/backdrop_modgrades
           image-clip: 150 0 50 50
           phantom: true
-          image-shader: image_black_white
+          shader: wheel_grayscale
           UIWidget
             id: basicMod3
             size: 30 30
@@ -297,7 +301,7 @@ Panel
             image-smooth: true
             image-clip: 0 0 30 30
             phantom: true
-            image-shader: image_black_white
+            shader: wheel_grayscale
           UIWidget
             id: supremeMod3
             size: 35 35
@@ -309,11 +313,11 @@ Panel
             image-smooth: true
             image-clip: 0 0 35 35
             phantom: true
-            image-shader: image_black_white
+            shader: wheel_grayscale
 
       UIWidget
         id: bgLine3
-        size: 6 54
+        size: 6 51
         anchors.top: prev.bottom
         anchors.left: parent.left
         margin-left: 24
@@ -345,7 +349,7 @@ Panel
           image-source: /images/game/wheel/backdrop_modgrades
           image-clip: 100 0 50 50
           phantom: true
-          image-shader: image_black_white
+          shader: wheel_grayscale
           UIWidget
             id: basicMod2
             size: 30 30
@@ -355,7 +359,7 @@ Panel
             image-smooth: true
             image-clip: 0 0 30 30
             phantom: true
-            image-shader: image_black_white
+            shader: wheel_grayscale
           UIWidget
             id: supremeMod2
             size: 35 35
@@ -367,11 +371,11 @@ Panel
             image-smooth: true
             image-clip: 0 0 35 35
             phantom: true
-            image-shader: image_black_white
+            shader: wheel_grayscale
 
       UIWidget
         id: bgLine2
-        size: 6 54
+        size: 6 51
         anchors.top: prev.bottom
         anchors.left: parent.left
         margin-left: 24
@@ -402,7 +406,7 @@ Panel
           image-source: /images/game/wheel/backdrop_modgrades
           image-clip: 50 0 50 50
           phantom: true
-          image-shader: image_black_white
+          shader: wheel_grayscale
           UIWidget
             id: basicMod1
             size: 30 30
@@ -412,7 +416,7 @@ Panel
             image-smooth: true
             image-clip: 0 0 30 30
             phantom: true
-            image-shader: image_black_white
+            shader: wheel_grayscale
           UIWidget
             id: supremeMod1
             size: 35 35
@@ -424,11 +428,11 @@ Panel
             image-smooth: true
             image-clip: 0 0 35 35
             phantom: true
-            image-shader: image_black_white
+            shader: wheel_grayscale
 
       UIWidget
         id: bgLine1
-        size: 6 54
+        size: 6 51
         anchors.top: prev.bottom
         anchors.left: parent.left
         margin-left: 24
@@ -479,84 +483,87 @@ Panel
             image-clip: 0 0 35 35
             phantom: true
 
-      //Grade IV
+      // Grade IV: two lines centered on the circle
       Label
         id: grade3
-        anchors.top: parent.top
-        anchors.left: modBg3.right
+        anchors.bottom: modBg3.verticalCenter
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-left: 41
+        margin-bottom: -1
         !text: tr('Grade IV')
         font: Verdana Bold-11px
         color: #707070
-        margin-left: 109
-        margin-top: 45
+        text-auto-resize: true
       Label
         id: bonus3
-        anchors.horizontalCenter: prev.horizontalCenter
-        anchors.top: prev.bottom
-        !text: tr('+x%% Some Bonus')
-        font: Verdana Bold-11px
+        anchors.top: modBg3.verticalCenter
+        anchors.horizontalCenter: grade3.horizontalCenter
+        margin-top: 0
+        font: Verdana Bold-11px-13line
         color: #707070
         text-auto-resize: true
         text-align: center
 
-      //Grade III
+      // Grade III: two lines centered on the circle
       Label
         id: grade2
-        anchors.top: grade3.bottom
-        anchors.left: modBg3.right
+        anchors.bottom: modBg2.verticalCenter
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-left: 41
+        margin-bottom: -1
         !text: tr('Grade III')
         font: Verdana Bold-11px
         color: #707070
-        margin-left: 107
-        margin-top: 95
+        text-auto-resize: true
       Label
         id: bonus2
-        anchors.horizontalCenter: prev.horizontalCenter
-        anchors.top: prev.bottom
-        !text: tr('+x%% Some Bonus')
-        font: Verdana Bold-11px
+        anchors.top: modBg2.verticalCenter
+        anchors.horizontalCenter: grade2.horizontalCenter
+        margin-top: 0
+        font: Verdana Bold-11px-13line
         color: #707070
         text-auto-resize: true
         text-align: center
 
-      //Grade II
+      // Grade II: two lines centered on the circle
       Label
         id: grade1
-        anchors.top: grade2.bottom
-        anchors.left: modBg3.right
+        anchors.bottom: modBg1.verticalCenter
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-left: 41
+        margin-bottom: -1
         !text: tr('Grade II')
         font: Verdana Bold-11px
         color: #707070
-        margin-left: 110
-        margin-top: 95
+        text-auto-resize: true
       Label
         id: bonus1
-        anchors.horizontalCenter: prev.horizontalCenter
-        anchors.top: prev.bottom
-        !text: tr('+x%% Some Bonus')
-        font: Verdana Bold-11px
+        anchors.top: modBg1.verticalCenter
+        anchors.horizontalCenter: grade1.horizontalCenter
+        margin-top: 0
+        font: Verdana Bold-11px-13line
         color: #707070
         text-auto-resize: true
         text-align: center
 
-      //Grade I
+      // Grade I: two lines centered on the circle
       Label
         id: grade0
-        anchors.top: grade1.bottom
-        anchors.left: modBg3.right
+        anchors.bottom: modBg0.verticalCenter
+        anchors.horizontalCenter: parent.horizontalCenter
+        margin-left: 41
+        margin-bottom: -1
         !text: tr('Grade I')
         font: Verdana Bold-11px
         color: #c0c0c0
-        margin-left: 113
-        margin-top: 85
+        text-auto-resize: true
       Label
         id: bonus0
-        anchors.horizontalCenter: prev.horizontalCenter
-        anchors.top: prev.bottom
-        !text: tr('+x%% Some Bonus')
-        font: Verdana Bold-11px
+        anchors.top: modBg0.verticalCenter
+        anchors.horizontalCenter: grade0.horizontalCenter
+        margin-top: 0
+        font: Verdana Bold-11px-13line
         color: #c0c0c0
-        //color: #707070
         text-auto-resize: true
         text-align: center
 
@@ -574,6 +581,8 @@ Panel
       anchors.left: parent.left
       margin-left: 1
       !placeholder: tr('Type to search')
+      placeholder-color: #707070
+      padding-left: 5
       box-text-padding: 27
       @onTextChange: modules.game_wheel.Workshop.onSearchChange(self)
       Button
@@ -594,6 +603,7 @@ Panel
     ComboBox
       id: affinitiesBox
       size: 155 20
+      text-offset: -10 2
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 6
@@ -632,7 +642,6 @@ Panel
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         margin-top: 3
-        margin-right: 7
         !text: tr('Page 0 / 0 (0 Mods)')
         text-auto-resize: true
         font: Verdana Bold-11px
