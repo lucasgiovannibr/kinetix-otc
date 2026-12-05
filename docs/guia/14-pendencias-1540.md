@@ -68,6 +68,10 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   O calendário (`0x5A`/`0x5E`) tem item próprio em "Feito".
 - Task Board: campos do 0x5B, tipos 5/6/7 da shop, `u8` final, `bool` Elite e preços da Preferred List **conferidos no `client.exe` oficial em 2026-12-03** (ver `19-task-board.md` §6b); resta o `bool` das kill tasks semanais e a ligação campo a campo do registro, que dependem de teste em jogo.
 - Dificuldade de boss: os 4 bosses (Mimar Haffar, Maior Domus, Phosphorus, Banner's Nemesis), os itens novos, os itens por nível e o pity das peças Moonsilver foram feitos em 2026-12-05 só com dados (**jogo** em 2026-12-05, casos 29 a 34 do roteiro 25; o usuário relatou que os testes passaram (sem resultado por caso); Fase 7 de `24-dificuldade-de-boss.md`, muitos valores `ASSUMED`). Falta: as salas (Thalassara, Moonstone Crater, Radiant Ascendancy não estão no mapa), as mecânicas dos níveis 10 e 25, a janela do Banner's Nemesis (P11) e os achievements das lutas (P10).
+- Cyclopedia, `0xDA` tipos 13, 14 e 15 (Offence, Defence, Misc): alinhados ao oficial 15.40 em 2026-12-05 no Canary
+  (C++) e no cliente (C++), ver `04-protocolo-rede.md`. Testado offline (suíte `cyclopedia`, 5 casos) e **em jogo em 2026-12-05** pelo usuário (as três abas
+  funcionaram com os dois executáveis novos). Pendente: implementar o Reward of the Month (o `double` novo
+  vai sempre 0), confirmar a posição dele em cada grupo e o sétimo valor do critical chance (`ASSUMED(15.40)`).
 - Poder base das magias com fórmula; Swift Foot novo (-30% de dano e permite atacar/lançar).
 - Aproximações: críticos do Master of Thunder/Decay, Magic Level extra das stances (viram % de dano). Sem campo
   nos dados: +1 de alcance do Flurry of Blows; duração do Divine Dazzle.

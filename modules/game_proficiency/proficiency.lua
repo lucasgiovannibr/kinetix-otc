@@ -213,7 +213,6 @@ function onForgeConfigForDust(data)
     local limit = type(data) == 'table' and tonumber(data.maxDustLevel) or 0
     if limit > 0 then
         WeaponProficiency.dustLimit = limit
-        g_logger.info('[proficiency] dust limit from the forge config: ' .. limit)
         updateDustFields()
         WeaponProficiency:refreshShapeDialog()
     end
@@ -223,7 +222,6 @@ function onOpenForgeForDust(data)
     local limit = type(data) == 'table' and tonumber(data.dustLevel) or 0
     if limit > 0 then
         WeaponProficiency.dustLimit = limit
-        g_logger.info('[proficiency] dust limit from the open forge data: ' .. limit)
         updateDustFields()
         WeaponProficiency:refreshShapeDialog()
     end

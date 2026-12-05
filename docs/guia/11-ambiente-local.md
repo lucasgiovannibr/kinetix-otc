@@ -360,6 +360,10 @@ Testado em 2026-12-01: o Canary compila localmente, sem GitHub Actions. Ferramen
 
 Espaço usado: `D:\canary-build` ~2,1 GB e `D:\vcpkg` ~3 GB. Para liberar, apague `D:\canary-build` (regenerável).
 
+### Cyclopedia Offence/Defence/Misc no formato oficial (2026-12-05)
+
+`canary-main/src/server/network/protocol/protocolgame.cpp` passou a enviar o `0xDA` tipos 13, 14 e 15 como o oficial 15.40 (um `double` a mais por grupo de forja e no critical chance, sempre 0; ver `04-protocolo-rede.md`). Original em `D:\OT SERVER\backup\cyclopedia-0xDA-2026-12-05\`. **Os dois executáveis entram juntos** (um novo com o outro antigo quebra as três abas): `canary.exe` (com `.pdb`) e `otclient.exe` instalados em 2026-12-05; os anteriores estão em `backup-exe\2026-12-05-cyclopedia-0xDA\` de cada pasta. Testado em jogo pelo usuário em 2026-12-05: as três abas funcionaram.
+
 ### Stances antigas (Blood Rage, Protector, Sharpshooter)
 
 Na 15.25 viraram stances (nível 20, sem duração): Blood Rage (+30% sword/axe/club, +15% de dano recebido), Protector (+30% shielding, -15% de dano causado e recebido) e Sharpshooter (+40% distance fighting, palavras `utori con`, mana 250). São condições permanentes de atributos, o estado vem da própria condição, e `StanceGroup.toggle` (`on_combat_stances.lua`) cuida da exclusividade (Blood Rage ou Protector; Sharpshooter ou Divine Defiance) e da recarga. A condição é removida no logout. As Virtues dos monks já eram stances no Canary (condição permanente + `setVirtue`).

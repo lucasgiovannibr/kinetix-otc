@@ -6193,6 +6193,14 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.critChanceImbuement = msg->getDouble();
             data.critChanceWheel = msg->getDouble();
             data.critChanceConcoction = msg->getDouble();
+            // Official 15.40 reader (client.exe 140665ab0): one more double in the groups below. In the forge
+            // groups (onslaught, dodge, momentum, transcendence, amplification) it is the Reward of the Month
+            // bonus (charinfo_source_reward_month). ASSUMED(15.40): its place inside each group (read last) and
+            // the meaning of the seventh critical chance value.
+            const bool official1540 = g_game.getClientVersion() >= 1540;
+            if (official1540) {
+                msg->getDouble();
+            }
 
             // Critical hit damage
             data.critDamageTotal = msg->getDouble();
@@ -6223,6 +6231,9 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.onslaughtBase = msg->getDouble();
             data.onslaughtBonus = msg->getDouble();
             data.onslaughtEventBonus = msg->getDouble();
+            if (official1540) {
+                msg->getDouble(); // Reward of the Month
+            }
 
             data.cleavePercent = msg->getDouble();
 
@@ -6338,6 +6349,13 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.dodgeBonus = msg->getDouble();
             msg->getDouble(); // unused
             data.dodgeWheel = msg->getDouble();
+            // Official 15.40 reader (client.exe 140665ab0): 6 doubles here (the sixth is the Reward of the Month
+            // bonus, ASSUMED(15.40) to be the last), no u16 after the wheel defence, 5 mitigation doubles and
+            // every resistance entry with the same 7 bytes.
+            const bool official1540 = g_game.getClientVersion() >= 1540;
+            if (official1540) {
+                msg->getDouble();
+            }
 
             data.magicShieldCapacity = msg->getU32();
             data.magicShieldCapacityFlat = msg->getU16();
@@ -6354,22 +6372,26 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.defenseSkillType = msg->getU8();
             data.shieldingSkill = msg->getU16();
             data.defenseWheel = msg->getU16();
-            msg->getU16(); // unused
+            if (!official1540) {
+                msg->getU16(); // unused
+            }
 
             data.mitigation = msg->getDouble();
             data.mitigationBase = msg->getDouble();
             data.mitigationEquipment = msg->getDouble();
             data.mitigationShield = msg->getDouble();
             data.mitigationWheel = msg->getDouble();
-            data.mitigationCombatTactics = msg->getDouble();
+            data.mitigationCombatTactics = official1540 ? 0.0 : msg->getDouble();
             const uint8_t combatsCount = msg->getU8();
             for (int i = 0; i < combatsCount; ++i) {
                 uint8_t elementType = msg->getU8();
-                if (elementType == 0x04) {
+                if (official1540 || elementType == 0x04) {
                     CyclopediaCharacterDefenceStats::ElementalResistance resistance;
                     resistance.element = msg->getU8();
                     resistance.value = msg->getDouble();
-                    data.resistances.push_back(resistance);
+                    if (elementType == 0x04) {
+                        data.resistances.push_back(resistance);
+                    }
                 }
             }
 
@@ -6385,15 +6407,27 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.momentumBonus = msg->getDouble();
             data.momentumWheel = msg->getDouble();
             msg->getDouble(); // unused
+            // Official 15.40 reader (client.exe 140665ab0): 6, 5 and 4 doubles in these three groups; the new one
+            // is the Reward of the Month bonus, ASSUMED(15.40) to be the last of each group.
+            const bool official1540 = g_game.getClientVersion() >= 1540;
+            if (official1540) {
+                msg->getDouble();
+            }
 
             data.dodgeTotal = msg->getDouble();
             data.dodgeBase = msg->getDouble();
             data.dodgeBonus = msg->getDouble();
             data.dodgeWheel = msg->getDouble();
+            if (official1540) {
+                msg->getDouble();
+            }
 
             data.damageReflectionTotal = msg->getDouble();
             data.damageReflectionBase = msg->getDouble();
             data.damageReflectionBonus = msg->getDouble();
+            if (official1540) {
+                msg->getDouble();
+            }
 
             data.haveBlesses = msg->getU8();
             data.totalBlesses = msg->getU8();

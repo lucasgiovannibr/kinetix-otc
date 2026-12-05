@@ -108,7 +108,17 @@ Patch para TFS: `tools/tfs_extendedopcode.patch`.
 | 0x2C / 0x2D | Team Finder | `game_social/protocol.lua` |
 | 195 / 199 | leilão e lista de casas | `game_cyclopedia/tab/house/house.lua` |
 | 217 (0xD9) | estágio do bestiary mudou | `game_cyclopedia/tab/bestiary/bestiary.lua` |
-| 218 | dados do personagem (os demais tipos voltam ao motor) | `game_cyclopedia/tab/character/character1410.lua` |
+| 218 | dados do personagem: tipos 3, 4, 5 e 11 (os demais voltam ao motor) | `game_cyclopedia/tab/character/character1410.lua` |
+
+**`0xDA` tipos 13, 14 e 15 (Offence, Defence, Misc) no formato oficial 15.40, 2026-12-05.** Conferido no leitor do `client.exe` (`140665ab0`, `0xDA_CYCLOPEDIACHARACTERINFO.txt`). Cada `double` tem 5 bytes (`u8` precisão, `u32`). Em relação ao formato anterior, a 15.40 tem um `double` a mais nos grupos de forja, a fonte "Reward of the Month" (`charinfo_source_reward_month`; o enum do cliente lista ONSLAUGHT, RUSE, MOMENTUM, TRANSCENDENCE e AMPLIFICATION), e um sétimo valor no critical chance:
+
+| Tipo | Grupos de `double` (15.40) | Antes |
+|---|---|---|
+| 13 Offence | critical chance 7, critical damage 6, life leech 5, mana leech 5, onslaught 5, cleave 1 | 6, 6, 5, 5, 4, 1 |
+| 14 Defence | dodge 6; depois `u32`, `u16`, `double` (magic shield), `u16` reflect, `u16` armor, `u16` mantra, `u16` defesa, `u16` do equipamento, `u8` skill, `u16` shielding, `u16` wheel, 5 `double` (mitigation) e `u8 n {u8, u8 elemento, double}` (85 bytes mais 7 por resistência) | dodge 5 |
+| 15 Misc | momentum 6, transcendence 5, amplification 4 | 5, 4, 3 |
+
+O resto dos três pacotes não mudou. `ASSUMED(15.40)`: a posição do valor novo dentro de cada grupo (lido e enviado por último, sempre 0: o Canary não tem Reward of the Month) e o significado do sétimo valor do critical chance. O leitor do motor (`parseCyclopediaCharacterInfo`) segue esse formato com `getClientVersion() >= 1540`; versões antigas ficam como estavam (no tipo 14 antigo há um `u16` depois do wheel e um sexto `double` de mitigation, que a 15.40 não tem: era a causa do `InputMessage eof reached` de 143 bytes ao abrir Defence). Canary: `sendCyclopediaCharacterOffenceStats`, `DefenceStats`, `MiscStats` e `addCyclopediaCriticalSkill` em `protocolgame.cpp`. Teste: `tools\run_lua_tests.ps1 -Suite cyclopedia`. **Cliente e servidor precisam ser trocados juntos**: um executável novo com o outro antigo quebra as três abas.
 
 ### Daily Reward (fork do Canary, 2026-11-30)
 
