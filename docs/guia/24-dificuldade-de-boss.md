@@ -178,14 +178,15 @@ Extensão só nossa (não existe no oficial):
 | `scripts/talkactions/player/boss_difficulty.lua` | `!difficulty boss, nível` para clientes sem a janela |
 | `scripts/talkactions/god/boss_difficulty_set.lua` | `/bossdifficulty jogador, boss, nível vencido` |
 | `modules/scripts/boss_difficulty/boss_difficulty.lua` + `modules/modules.xml` | recebe o 0xC2 (byte 194) |
-| `scripts/systems/reward_chest.lua` | nível 0 sem loot; `lootFactor` x bônus do nível; pity no sorteio e no resultado |
+| `scripts/systems/reward_chest.lua` | nível 0 sem loot; `lootFactor` x bônus do nível; itens por nível e pity no sorteio (`BD.lootItemFactors`) e pity no resultado; boss do sistema morto fora da janela conta como nível 1 |
+| `data-otservbr-global/monster/quests/make_believe/` (`mimar_haffar.lua`, `maior_domus.lua`, `phosphorus.lua`), `.../banners_return/banners_nemesis.lua` | os 4 bosses (Fase 7), só dados, sem sala |
 | `libs/functions/monster.lua`, `libs/functions/monstertype.lua` | `getBossReward(..., itemFactors)` e `config.itemFactors` no `generateLootRoll` (fator de chance por item) |
 
-Também da sessão: correção do crash de desligamento (`src/lib/thread/thread_pool.hpp`), compilada e instalada. **Falta o
-usuário confirmar** que fechar o servidor salva e sai sem gerar dump.
+Também da sessão: correção do crash de desligamento (`src/lib/thread/thread_pool.hpp`), compilada e instalada; fechar o servidor sem dump faz parte da preparação do roteiro 25, que o usuário relatou que os testes passaram (sem resultado por caso) em 2026-12-05.
 
 Testado em jogo pelo usuário: janela abre pela alavanca da The Pale Worm (`difficulty = true`, só para teste), o comando
-de GM libera níveis, a vida do boss sobe.
+de GM libera níveis, a vida do boss sobe. Em 2026-12-05 o roteiro completo (`25-roteiro-teste-dificuldade-de-boss.md`,
+Fases 1 a 6) foi rodado em jogo: o usuário relatou que os testes passaram (sem resultado por caso).
 
 ## 5. Correções (defeitos no que já existe)
 
@@ -204,7 +205,7 @@ de GM libera níveis, a vida do boss sobe.
 | F11 | servidor | mensagem de início em `MESSAGE_EVENT_ADVANCE`; a notícia diz "server log message" | **aberto (P5)**. Texto e tipo ficaram em constantes (`BD.MSG_TYPE`, `BD.MSG_FIGHT_START`, `ASSUMED(15.30)`); `MESSAGE_EVENT_ADVANCE` já vai ao Server Log. Trocar quando houver print |
 | F12 | servidor | cabeçalho de `boss_difficulty_window.lua` ainda diz "string x5 (boss, lider, 3 vazias)" | **feito em 2026-12-04** |
 | F13 | cliente | rótulo sempre "Select Difficulty:"; o oficial mostra "Selected Difficulty:" para quem não é líder | **feito em 2026-12-04** (tradução "Dificuldade selecionada:") |
-| F14 | servidor | The Pale Worm com `difficulty = true` (teste; a The Pale Worm real não usa o sistema) | **mantido de propósito até o fim do teste em jogo** (Fase 8): é o único boss com a janela. Junto, `boss_difficulty_test_pale_worm.lua` (título e pity de teste). Desfazer pelo último passo de `25-roteiro-teste-dificuldade-de-boss.md`; original da alavanca em `D:\OT SERVER\backup\boss-difficulty-2026-12-04\actions_the_pale_worm_lever.lua` |
+| F14 | servidor | The Pale Worm com `difficulty = true` (teste; a The Pale Worm real não usa o sistema) | **feito em 2026-12-05**, depois do teste em jogo. Antes ficou mantido de propósito (Fase 8): é o único boss com a janela. Junto, `boss_difficulty_test_pale_worm.lua` (título e pity de teste). Desfazer pelo último passo de `25-roteiro-teste-dificuldade-de-boss.md`; original da alavanca em `D:\OT SERVER\backup\boss-difficulty-2026-12-04\actions_the_pale_worm_lever.lua` |
 | F15 | guias | guia fora do `CLAUDE.md` e do catálogo | **feito em 2026-12-04** |
 
 ## 6. Comportamento nosso a confirmar (pode estar diferente do oficial)
@@ -223,20 +224,19 @@ de GM libera níveis, a vida do boss sobe.
 
 ### Servidor
 1. ~~**Bônus de loot**~~ **feito em 2026-12-04** (Fase 4): `lootFactor` x `BD.lootFactor(nível)`.
-2. **Itens por nível** (Radiant attire scraps, Cloud in a Bottle, auric moon sigil): só entram no loot a partir do
-   limiar. Precisa dos bosses e dos itens; o `items.xml` não tem esses três.
-3. ~~**Pity**~~ **feito em 2026-12-04** (Fase 4), com valores `ASSUMED(15.30)` até P3. Falta só a lista de peças
-   Moonsilver de cada boss (os itens não existem no Canary): `BossDifficulty.registerPityItems(raceId, { itemId, ... },
-   soAteO1oDrop)`.
+2. ~~**Itens por nível**~~ **feito em 2026-12-05** (Fase 7): `BD.lootItemFactors` zera a chance do item abaixo do limiar
+   da janela (`items = { {level, text, itemId} }`) e aplica a chance do sigil por nível (`levelItems`).
+3. ~~**Pity**~~ **feito em 2026-12-04** (Fase 4), com valores `ASSUMED(15.30)` até P3. Peças de cada boss registradas na
+   Fase 7 (`boss_difficulty_window.lua`).
 4. ~~**Nível 0 sem Bosstiary**~~ **feito em 2026-12-04** (Fase 5, compilado e instalado).
 5. ~~**Títulos**~~ **feito em 2026-12-04** (Fase 5, compilado e instalado). IDs oficiais desconhecidos (P9).
 6. **Achievements** das lutas: descobrir quais (P10) e criar.
 7. ~~**Phosphorus Record**~~ **feito em 2026-12-04** (Fase 5, compilado e instalado).
-8. **Bosses**: Mimar Haffar, Maior Domus e Phosphorus não existem no Canary (nem monstros, nem a área da quest Make
-   Believe), e Banner's Nemesis também não. Sem eles o sistema só roda em boss de teste. É conteúdo grande e separado:
-   monstro, sala, alavanca com `difficulty = true`, mecânicas dos níveis 10 e 25.
-9. **Mecânicas por nível**: hook `BD.levelOf(monster)` para os scripts de cada boss ligarem as mecânicas dos níveis 10
-   e 25.
+8. **Bosses**: os 4 monstros existem desde 2026-12-05 (Fase 7, só dados). **Falta a sala**: Moonstone Crater, a sala da
+   Maior Domus e Radiant Ascendancy não estão no `otservbr.otbm`; sem sala não há alavanca com `difficulty = true` e a
+   janela não abre para eles.
+9. **Mecânicas por nível**: o gancho existe (`BD.levelOfMonster(monsterId)`); as mecânicas dos níveis 10 e 25 (minions,
+   troca de andar, soul plates, campos da sala) dependem da sala e dos minions, que não existem. Ficam para quando houver mapa.
 
 ### Cliente
 10. ~~F13 (rótulo passivo)~~ **feito em 2026-12-04**.
@@ -257,7 +257,7 @@ de GM libera níveis, a vida do boss sobe.
 | P8 | Máximo de dificuldade (30?) e se há algo acima | highscore e wiki ao longo do tempo |
 | P9 | IDs oficiais dos títulos | lista de títulos do cliente 15.40 / pacote da Cyclopedia |
 | P10 | Achievements das lutas | página "Achievements" do Fandom, filtro 15.30 |
-| P11 | Banner's Nemesis (15.40) usa a mesma janela 0x2F? Usa "scorch level" junto? | Fandom "Banner's Return Quest", notícia da 15.40 |
+| P11 | Banner's Nemesis (15.40) usa a mesma janela 0x2F? Usa "scorch level" junto? Textos da janela? | Fandom "Banner's Return Quest" (página vazia em 2026-12-05), notícia da 15.40. Até lá o boss não tem `registerBossInfo` |
 | P12 | Bônus de loot: multiplicador da chance de cada item ou mais itens? | sem fonte; implementado como fator no `lootFactor` (`ASSUMED(15.30)`) |
 
 ## 9. Roadmap
@@ -265,7 +265,7 @@ de GM libera níveis, a vida do boss sobe.
 Ordem pensada para cada fase deixar algo testável em jogo antes da seguinte.
 
 **Fase 1 — Correções do que já existe (Lua, sem compilar)**
-**Feita em 2026-12-04** (falta o teste em jogo). Arquivos: `libs/systems/boss_difficulty.lua`, `libs/systems/boss_difficulty_window.lua`,
+**Feita em 2026-12-04** (testada em jogo em 2026-12-05). Arquivos: `libs/systems/boss_difficulty.lua`, `libs/systems/boss_difficulty_window.lua`,
 `scripts/systems/reward_chest.lua` (Canary; originais em `D:\OT SERVER\backup\boss-difficulty-2026-12-04\*.before-fase1.lua` e
 `reward_chest.original.lua`), `modules/game_bossdifficulty/bossdifficulty.lua`, `data/locales/pt.lua`. Testes: cliente 21/21
 (`tests/lua/bossdifficulty`); servidor simulado em LuaJIT (regra e janela, inclusive logout e cooldown); `reward_chest.lua` só
@@ -274,7 +274,7 @@ F1, F2, F4, F12, F13 e testes. Teste em jogo: nível 0 sem loot no baú; sair do
 os outros; rótulo "Selected Difficulty:" no segundo jogador.
 
 **Fase 2 — Escala completa do combate (Lua)**
-**Feita em 2026-12-04** (falta o teste em jogo). F0 (achado nesta fase), F5, F6, F7, F8. Arquivos (Canary):
+**Feita em 2026-12-04** (testada em jogo em 2026-12-05). F0 (achado nesta fase), F5, F6, F7, F8. Arquivos (Canary):
 `libs/systems/boss_difficulty.lua` (`scaleDamage` com sinal, `scaleManaDamage`, `inFightZone`, `watchFight`,
 `scaleMonsterHealth`, `beginFight(monster, players, level, zone)`), `libs/functions/boss_lever.lua` (passa `zone`),
 `scripts/creaturescripts/monster/boss_difficulty.lua` (`BossDifficultyMana`, dano sem atacante liberado). Originais em
@@ -285,7 +285,7 @@ Teste em jogo: no nível 4, conferir que o dano do boss sobe 30% (comparar com o
 vita); summon do druida recebendo mais dano; monstro que surge na sala com mais vida; nível 0 com metade do dano.
 
 **Fase 3 — Textos e mensagens (Lua)**
-**Feita em 2026-12-04** no que tinha fonte (falta o teste em jogo). F9 e F10 feitos; F11 e A6 seguem abertos (sem
+**Feita em 2026-12-04** no que tinha fonte (testada em jogo em 2026-12-05). F9 e F10 feitos; F11 e A6 seguem abertos (sem
 texto oficial), agora em constantes. Arquivos (Canary): `libs/systems/boss_difficulty_window.lua` (`describe` com
 `player`, `hasTitle`, contras/prós, ordem), `libs/systems/boss_difficulty.lua` (constantes de mensagem). Originais em
 `D:\OT SERVER\backup\boss-difficulty-2026-12-04\*.before-fase3.lua`. Testes: servidor simulado em LuaJIT (nível 0, ordem do teaser
@@ -294,7 +294,7 @@ Teste em jogo: no nível 0 a janela mostra "No Boss Loot." e "No Bosstiary Progr
 damage" com o verde; no nível 5 a ordem é loot, Radiant, título.
 
 **Fase 4 — Loot e pity (Lua)**
-**Feita em 2026-12-04** (falta o teste em jogo). Itens 7.1 e 7.3 e o `u32` da janela com o valor real.
+**Feita em 2026-12-04** (testada em jogo em 2026-12-05). Itens 7.1 e 7.3 e o `u32` da janela com o valor real.
 - Bônus de loot: `BD.lootFactor(nível)` = 1 + loot/100 multiplica o `lootFactor` do baú (chance de cada item, P12).
 - Pity (`ASSUMED(15.30)`, P3): KV `pity.<raceId>` por personagem, em pontos percentuais. Começa em `BD.PITY_START` (0),
   sobe `BD.PITY_STEP` (25; o print oficial mostra 75% depois de cerca de 3 vitórias) a cada vitória sem peça, sem teto
@@ -314,7 +314,7 @@ damage" com o verde; no nível 5 a ordem é loot, Radiant, título.
   Drop Bonus" passa a 25%; receber o item volta a 0%. Loot maior em nível alto só aparece em muitas lutas.
 
 **Fase 5 — C++ do servidor (uma compilação)**
-**Compilado e instalado em 2026-12-04** (`D:\canary-build\bin\canary.exe`, sem erro; exe anterior em `backup-exe\2026-12-04-fase5-boss-difficulty\`). Falta o teste em jogo. O backup do banco não foi feito (MySQL desligado na hora): fazer antes de subir o servidor, que roda a migração 62. Antes de trocar o
+**Compilado e instalado em 2026-12-04** (`D:\canary-build\bin\canary.exe`, sem erro; exe anterior em `backup-exe\2026-12-04-fase5-boss-difficulty\`). Testado em jogo em 2026-12-05 (roteiro 25). Antes de trocar o
 `canary.exe`: servidor fechado, backup em `backup-exe/`, versão de protocolo conferida e backup do banco (a migração 62
 altera a tabela `players`).
 - Nível 0 sem Bosstiary: `Monster::m_bosstiaryProgress` + `Monster:setBosstiaryProgress(bool)` /
@@ -338,7 +338,7 @@ altera a tabela `players`).
   testar no boss de teste, incluir `titles` em `BD.registerBossInfo` dele); Highscores mostra "Phosphorus Record".
 
 **Fase 6 — Pesquisa de protocolo (Ghidra)**
-**Feita em 2026-12-04** (falta o teste em jogo). P1, P2 e P6 resolvidos pelo `client.exe` (seção 3).
+**Feita em 2026-12-04** (testada em jogo em 2026-12-05). P1, P2 e P6 resolvidos pelo `client.exe` (seção 3).
 - **Corrigido no cliente** (`modules/game_bossdifficulty/bossdifficulty.lua`): layout do tipo 0 (u32 de seleção, bool 0 =
   líder, u16 raceId, sem o u16 de máximo que não existe), ações 0/1/2 oficiais, Start envia o nível, Cancel de qualquer
   jogador envia a ação 1.
@@ -352,17 +352,45 @@ altera a tabela `players`).
 
 **Fase 7 — Conteúdo (projeto à parte)**
 Bosses Make Believe e Banner's Nemesis (7.8, 7.9, 7.2, 7.6). Depende de mapa, monstros e itens.
+**Feita em 2026-12-05 só com dados, sem sala** (decisão do usuário: o mapa não tem as áreas). Testada em jogo em
+2026-12-05 (casos 29 a 34 do roteiro 25): o usuário relatou que os testes passaram (sem resultado por caso).
+- Fonte: TibiaWiki/Fandom (páginas dos bosses, dos itens e da quest, e a tabela da janela, lidas em 2026-12-05) e o
+  `staticdata` do client 15.40 (raceId e roupa). Lacunas aproximadas e marcadas (decisão do usuário).
+
+| Boss | raceId / lookType | Oficial | `ASSUMED` |
+|---|---|---|---|
+| Mimar Haffar | 2812 / 1953 | vida 460.000, XP 3,5 mi, Archfoe, loot (Battle Visor, Spirit Mask, figurine, dirty turban, loot comum com chances das estatísticas) | ataques, defesas, resistências ("100%?"), corpo, chance das peças; Nimbus Hat aqui |
+| Maior Domus | 2815 / 1959 | XP 3,5 mi, mitigation 2.53, resistências, falas, Archfoe, loot (Strike Helm, Trail Hood, figurine) | vida (a da Mimar), ataques, loot comum, corpo |
+| Phosphorus | 2826 / 1963 | ataques da forma inicial, resistências, fala, XP e loot da forma final (Claymore, Epee, Sceptre, Channeler, Bow, figurine, sigil), Nemesis | vida, um monstro só (sem os 3 estágios), as outras 6 armas Moonsilver aqui |
+| Banner's Nemesis | 2902 / 1992 | mitigation 3.69, terra 60% | vida, XP, ataques, Bosstiary e todo o loot (botas "corrupted moonsilver", pity só até o 1º drop) |
+
+- Itens novos no `items.xml`: 54268-54270 (figurines), 54640 (scraps of a radiant attire), 54651 (cloud in a bottle);
+  ids, nomes e pesos do `appearances.dat`/Fandom.
+- Itens por nível: limiares do texto da janela (Radiant 5, Domus 7; Cloud 10). **Divergência**: a página do item no
+  Fandom diz Cloud só da Mimar e da Phosphorus a partir do 15, e Radiant só da Mimar e da Domus; é registro de drops
+  vistos, a janela (conferida em jogo pela wiki até 25/15/28) manda o contrário. Ficou a janela.
+- Sigil: só no nível 25+ (post citado no Fandom); chance 1,25% + 0,05% por nível, do texto da janela (`ASSUMED(15.30)`:
+  chance absoluta).
+- Sem sala, boss invocado pelo GM e morto fora da janela conta como nível 1 no baú.
+- Testes: sintaxe dos 7 arquivos, nomes e ids do loot conferidos no `items.xml`, corpos conferidos como containers,
+  servidor simulado (limiares por boss, sigil no 25 e no 30, pity combinado, texto do sigil) e os testes antigos.
+- Backups: `D:\OT SERVER\backup\boss-difficulty-2026-12-04\fase7` e `items.before-fase7.xml`.
+- Teste em jogo possível sem sala: `/m Mimar Haffar` (e os outros), conferir roupa, nome, vida, ataques, resistências
+  e o baú de recompensa (sem Radiant scraps, Cloud nem sigil); Cyclopedia > Bosstiary com os 4 bosses.
 
 **Fase 8 — Fechamento**
 F14 (reverter The Pale Worm), guias (pendências da 15.40), roteiro de teste em jogo
 (`docs/guia/2x-roteiro-teste-dificuldade.md`) e commit quando o usuário pedir.
-**Feita em 2026-12-05, menos o que depende do teste em jogo**:
+**Feita em 2026-12-05**, com o teste em jogo:
 - Roteiro: `docs/guia/25-roteiro-teste-dificuldade-de-boss.md` (28 casos: janela, textos, combate, recompensas, cooldown;
   backup do banco antes da migração 62).
 - Boss de teste: The Pale Worm segue com `difficulty = true`, e
   `data-otservbr-global/scripts/quests/feaster_of_souls/boss_difficulty_test_pale_worm.lua` (novo, só de teste) dá a ela o
   título "Lamp Breaker" no nível 1 e o Ring of Souls (32621) como peça de pity (raceId 1881). Testado no servidor simulado
   (LuaJIT): janela no nível 1 e 4, títulos por limiar, pity registrado.
-- **F14 fica para depois do teste**: o último passo do roteiro apaga o arquivo de teste e tira o `difficulty = true`.
+- Teste em jogo (2026-12-05): o usuário relatou que os testes passaram (sem resultado por caso).
+- F14 desfeito em 2026-12-05 com o servidor fechado: alavanca da Pale Worm restaurada do backup (igual à do fork) e
+  `boss_difficulty_test_pale_worm.lua` apagado; cópias dos dois em
+  `D:\OT SERVER\backup\boss-difficulty-2026-12-04\teste-pale-worm\`. Para testar de novo, copiar de volta.
 - Guias: `14-pendencias-1540.md` (feito e falta), `07-catalogo-modulos.md`, `CLAUDE.md` e este guia.
 - Commit: só quando o usuário pedir.

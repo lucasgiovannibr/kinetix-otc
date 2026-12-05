@@ -1,5 +1,7 @@
 # Roteiro de teste em jogo: Dificuldade de Boss (Boss Difficulty System)
 
+**Resultado (2026-12-05):** o usuário relatou que os testes passaram (sem resultado por caso). O boss de teste foi desfeito em seguida (F14).
+
 Criado em 2026-12-04, na Fase 8 do roadmap de `24-dificuldade-de-boss.md`. Até aqui as Fases 1 a 6 foram testadas só
 offline: o cliente com pacotes simulados (suíte `tests/lua/bossdifficulty`, 21/21) e o servidor com regras e janela
 simulados em LuaJIT. O C++ da Fase 5 foi compilado e instalado, mas o servidor ainda não subiu com ele. Este roteiro
@@ -100,3 +102,20 @@ Compare sempre com o mesmo ataque no nível 1 (o nível 1 não muda nada).
    `D:\OT SERVER\backup\boss-difficulty-2026-12-04\`).
 4. Subir o servidor e confirmar que a alavanca da Pale Worm volta ao fluxo antigo (sem janela).
 5. Anotar os resultados aqui e em `24-dificuldade-de-boss.md` (F14 feito) e `14-pendencias-1540.md`.
+
+## Fase 7: bosses sem sala (2026-12-05)
+
+**Resultado (2026-12-05):** o usuário relatou que os testes passaram (sem resultado por caso).
+
+Os 4 bosses existem só como monstros (sem a sala oficial, sem alavanca e sem janela). Reinicie o servidor e confira no
+console que os 4 arquivos (`monster/quests/make_believe/*.lua` e `monster/quests/banners_return/banners_nemesis.lua`)
+carregam sem erro. Valores com `ASSUMED`: ver a tabela da Fase 7 em `24-dificuldade-de-boss.md`.
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 29 | GM: `/m Mimar Haffar`, `/m Maior Domus`, `/m Phosphorus`, `/m Banner's Nemesis` | Cada um aparece com a roupa oficial (do `staticdata`) e o nome certo; nenhum erro no console | |
+| 30 | Look e barra de vida | Mimar Haffar 460.000; os outros com a vida `ASSUMED` | |
+| 31 | Lutar alguns segundos com cada | Ataques e efeitos aparecem (Phosphorus: Holy Strike, Ice Spear, Fire Wave, beams, Paralyze Ring); Maior Domus grita "KISS MY HAMMER!" | |
+| 32 | Matar e abrir o baú de recompensa | Sem Scraps of a Radiant Attire, Cloud in a Bottle e auric moon sigil (morto fora da janela = nível 1) | |
+| 33 | Cyclopedia > Bosstiary | Os 4 bosses aparecem com a imagem certa | |
+| 34 | Itens novos: `/i 54640`, `/i 54651`, `/i 54268` (54269, 54270) | Nome, imagem e peso certos (scraps 0,30 oz empilhável; cloud 0,45 oz) | |
