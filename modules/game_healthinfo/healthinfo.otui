@@ -2,18 +2,18 @@ PhantomMiniWindow
   id: mainhealthmanapanel
   draggable: true
   phantom: false
-  &panelHeight: 32
-  height: 32
+  &panelHeight: 28
+  height: 28
 
   UIWidget
     id: health
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: parent.top
-    anchors.bottom: parent.verticalCenter
+    height: 11
     margin-left: 8
     margin-right: 8
-    margin-top: 8
+    margin-top: 3
     phantom: true
 
     UIWidget
@@ -29,7 +29,9 @@ PhantomMiniWindow
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       width: 44
+      font: verdana-11px-antialised-wide
       text-align: left
+      text-offset: 2 0
       color: #c0c0c0ff
 
     UIWidget
@@ -41,7 +43,7 @@ PhantomMiniWindow
       image-border-left: 6
       image-border-right: 6
       margin-left: 4
-      margin-right: 10
+      margin-right: 9
       height: 11
 
     UIWidget
@@ -58,11 +60,11 @@ PhantomMiniWindow
     id: mana
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: parent.verticalCenter
-    anchors.bottom: parent.bottom
+    anchors.top: parent.top
+    height: 11
     margin-left: 8
     margin-right: 8
-    margin-top: 4
+    margin-top: 16
     phantom: true
 
     UIWidget
@@ -78,7 +80,9 @@ PhantomMiniWindow
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       width: 44
+      font: verdana-11px-antialised-wide
       text-align: left
+      text-offset: 2 0
       color: #c0c0c0ff
 
     UIWidget
@@ -90,7 +94,7 @@ PhantomMiniWindow
       image-border-left: 6
       image-border-right: 6
       margin-left: 4
-      margin-right: 10
+      margin-right: 9
       height: 11
 
     UIWidget

@@ -34,13 +34,13 @@ aniversário). Módulos: `modules/game_anniversary/` (cliente) e
 
 | # | Passo | Esperado | Resultado |
 |---|---|---|---|
-| 1 | Primeiro login do dia com o personagem novo | Janela do calendário abre sozinha; botão "Anniversary Calendar" aparece no painel; nenhum erro no console do cliente nem do servidor | |
+| 1 | Primeiro login do dia com o personagem novo | Janela do calendário abre sozinha; **nenhum** botão do calendário no painel (o oficial não tem); nenhum erro no console do cliente nem do servidor | |
 | 2 | Conferir o cabeçalho | Contador 0, barra vazia com marcas a cada 5 até 30, "+0%", texto "Claim at least 30 rewards by January 07..." | |
 | 3 | Conferir os títulos dos cartões | Do primeiro ao último: "December 01" a "January 07" (38 cartões, em ordem) | |
 | 4 | Conferir os textos de recompensa | Dia 01: 5 tokens; 02: 100% Weapon Proficiency XP 2h (com `%`); 03: 1000 Hunting Task Points; 04: Transcendence 2h (`%`); 05: 5 tokens; 06: 2 Presents (candy cane); depois repete | |
 | 5 | Estados em 2026-12-03 | Dia 01 expirado; dias 02 e 03 disponíveis (borda amarela, botão Claim ativo, contagem do tempo restante); dia 04 em diante bloqueado com contagem até destravar | |
-| 6 | Fechar a janela e abrir pelo botão | Abre de novo com o mesmo conteúdo; botão do painel marca ligado/desligado conforme a janela | |
-| 7 | Deslogar e logar de novo no mesmo dia | Janela **não** abre sozinha (já abriu hoje); botão continua no painel | |
+| 6 | Fechar a janela | Fecha; não há botão para reabrir (só volta no próximo login em que o servidor mandar abrir) | |
+| 7 | Deslogar e logar de novo no mesmo dia | Janela **não** abre sozinha (já abriu hoje) | |
 | 8 | Claim no dia disponível 02 (Proficiency XP) | Cartão vira "coletado", contador 1, "+1%", janela continua aberta; `/getkv anniversary-calendar.proficiency-boost-until` com tempo de 2 h à frente; sem erro | |
 | 9 | Claim no dia 03 (Hunting Points) | Contador 2, "+2%"; pontos de Hunting Task sobem 1000 (conferir na tela de Hunting Task) | |
 | 10 | Tentar resgatar de novo o mesmo dia (outro clique ou reenvio) | Nada muda; mensagem "This reward cannot be claimed now." se o pacote chegar | |

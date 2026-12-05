@@ -31,7 +31,7 @@ local CONTROL_BUTTON_NAMES = {
     preyButton = 'Prey Dialog',
     preyTrackerButton = 'Prey Tracker',
     taskboardTrackerButton = 'Kill Tracker',
-    taskHuntButton = 'Open Task Board',
+    taskHuntButton = 'Task Board',
     rewardWall = 'Reward Wall',
     analyzerButton = 'Analytics Selector',
     compendiumButton = 'Compendium',
@@ -44,13 +44,16 @@ local CONTROL_BUTTON_NAMES = {
     ForgeButton = 'Exaltation Forge',
     ProficiencyButton = 'Weapon Proficiency',
     controButtons = 'Manage Control Buttons',
-    highscore = 'Highscores',
-    hotkeysWindowButton = 'Hotkeys'
+    highscore = 'Highscores'
 }
 
 local function controlButtonName(id, tooltip)
     -- other buttons: the tooltip without its shortcut
-    return CONTROL_BUTTON_NAMES[id] or (tostring(tooltip or id):gsub('%s*%b()%s*$', ''))
+    local name = CONTROL_BUTTON_NAMES[id]
+    if name then
+        return tr(name)
+    end
+    return (tostring(tooltip or id):gsub('%s*%b()%s*$', ''))
 end
 
 local PANEL_CONSTANTS = {
@@ -62,22 +65,52 @@ local PANEL_CONSTANTS = {
         STORE = 1
     },
     MULTI_STORE_HEIGHT = 20,
-    HEIGHT_EXTRA_ONPANEL = -5,
-    HEIGHT_EXTRA_SHRINK = 5
+    -- measured on the official 15.40 client: 4px above the Store button, 5px between it and the
+    -- first row of buttons, rows 22px apart, 2px under the last row
+    MARGIN_TOP = 4,
+    MARGIN_BUTTONS = 5,
+    ROW_STEP = 22,
+    ROW_SPACING = 2,
+    MARGIN_BOTTOM = 2
 }
 
 local optionsShrink = false
 
-local function calculatePanelHeight(panel, max_icons_per_row)
+local function countVisibleIcons(panel)
     local icon_count = 0
     for _, icon in ipairs(panel:getChildren()) do
-        if icon:isVisible() then
+        if icon:isExplicitlyVisible() then
             icon_count = icon_count + 1
         end
     end
-    local rows = math.ceil(icon_count / max_icons_per_row)
-    local height = (rows * PANEL_CONSTANTS.ICON_HEIGHT) + (rows * 3)
-    return height, icon_count
+    return icon_count
+end
+
+local function rowsHeight(panel, max_icons_per_row)
+    local rows = math.ceil(countVisibleIcons(panel) / max_icons_per_row)
+    if rows == 0 then
+        return 0
+    end
+    return rows * PANEL_CONSTANTS.ROW_STEP - PANEL_CONSTANTS.ROW_SPACING
+end
+
+local function optionsPanelHeight(panel)
+    local store_count = countVisibleIcons(panel.onPanel.store)
+    local store_height = PANEL_CONSTANTS.MULTI_STORE_HEIGHT
+    if panel:isOn() and store_count > 1 then
+        store_height = store_count * PANEL_CONSTANTS.MULTI_STORE_HEIGHT + (store_count - 1) * 2
+    end
+    panel.onPanel.store:setHeight(store_height)
+
+    local height = PANEL_CONSTANTS.MARGIN_TOP + store_height + PANEL_CONSTANTS.MARGIN_BOTTOM
+    if panel:isOn() then
+        local buttons_height = math.max(rowsHeight(panel.onPanel.options, PANEL_CONSTANTS.MAX_ICONS_PER_ROW.OPTIONS),
+            rowsHeight(panel.onPanel.specials, PANEL_CONSTANTS.MAX_ICONS_PER_ROW.SPECIALS))
+        if buttons_height > 0 then
+            height = height + PANEL_CONSTANTS.MARGIN_BUTTONS + buttons_height
+        end
+    end
+    return height
 end
 
 function reloadMainPanelSizes()
@@ -86,39 +119,17 @@ function reloadMainPanelSizes()
     if not main_panel or not right_panel then
         return
     end
-    local total_height = 1
+    -- 2px: bottom line of the side panel frame (the official client shows it under the last row)
+    local total_height = 2
     for _, panel in ipairs(main_panel:getChildren()) do
         if panel.panelHeight ~= nil then
             if panel:isVisible() then
-                panel:setHeight(panel.panelHeight)
-                total_height = total_height + panel.panelHeight
+                local height = panel.panelHeight
                 if panel:getId() == 'mainoptionspanel' then
-                    if panel:isOn() then
-                        local options_panel = optionsController.ui.onPanel.options
-                        local options_height, options_count =
-                            calculatePanelHeight(options_panel, PANEL_CONSTANTS.MAX_ICONS_PER_ROW.OPTIONS)
-                        local specials_panel = optionsController.ui.onPanel.specials
-                        local specials_height, specials_count =
-                            calculatePanelHeight(specials_panel, PANEL_CONSTANTS.MAX_ICONS_PER_ROW.SPECIALS)
-                        local store_panel = panel.onPanel.store
-                        local store_height, store_count = calculatePanelHeight(store_panel,
-                            PANEL_CONSTANTS.MAX_ICONS_PER_ROW.STORE)
-                        if store_count > 0 then
-                            store_height = store_count * PANEL_CONSTANTS.MULTI_STORE_HEIGHT + (store_count - 1) * 2
-                        end
-                        local combined_height = store_height + math.max(options_height, specials_height)
-                        local extra_height = PANEL_CONSTANTS.HEIGHT_EXTRA_ONPANEL
-                        if store_count >= 2 then
-                            extra_height = extra_height - (store_count - 1) * 5
-                        end
-                        combined_height = combined_height + extra_height
-                        store_panel:setHeight(store_height)
-                        panel:setHeight(combined_height + panel.panelHeight)
-                        total_height = total_height + combined_height
-                    else
-                        total_height = total_height + PANEL_CONSTANTS.HEIGHT_EXTRA_SHRINK
-                    end
+                    height = optionsPanelHeight(panel)
                 end
+                panel:setHeight(height)
+                total_height = total_height + height
             else
                 panel:setHeight(0)
             end
@@ -128,15 +139,102 @@ function reloadMainPanelSizes()
     right_panel:fitAll()
 end
 
-local function refreshOptionsSizes()
-    if optionsShrink then
-        optionsController.ui:setOn(false)
-        optionsController.ui.offPanel:show()
-    else
-        optionsController.ui:setOn(true)
-        optionsController.ui.offPanel:hide()
+-- Official client: the menu button gets the golden frame while the control buttons are hidden and one of
+-- them is highlighted (something new to see in that feature). Modules only show/hide the "highlight" child
+-- of their MainToggleButton; this follows them.
+function updateResizerHighlight()
+    local ui = optionsController and optionsController.ui
+    if not ui then
+        return
     end
+    local pending = false
+    if optionsShrink then
+        for _, panel in ipairs({ ui.onPanel.options, ui.onPanel.specials }) do
+            for _, button in ipairs(panel:getChildren()) do
+                local highlight = button:getChildById('highlight')
+                if highlight and highlight:isExplicitlyVisible() and button:isExplicitlyVisible() then
+                    pending = true
+                end
+            end
+        end
+    end
+    ui.onPanel.resizerHighlight:setVisible(pending)
+end
+
+local function refreshOptionsSizes()
+    local ui = optionsController.ui
+    ui:setOn(not optionsShrink)
+    ui.onPanel.resizer:setOn(not optionsShrink)
+    ui.onPanel.options:setVisible(not optionsShrink)
+    ui.onPanel.specials:setVisible(not optionsShrink)
+    ui.onPanel.separator:setVisible(not optionsShrink)
+    updateResizerHighlight()
     reloadMainPanelSizes()
+end
+
+-- Control buttons: what the user chose in Options > Interface > Control Buttons (which buttons are shown and
+-- in which order) is applied here, whenever a button is created, and not only at login: modules create and
+-- destroy their buttons at any time (login, version features, language change reloads every module).
+-- A button is drawn when the module wants it (moduleVisible) and the user did not hide it.
+local refreshEvent = nil
+
+local function isUserVisible(id)
+    local config = buttonConfigs[id]
+    return not config or config.visible ~= false
+end
+
+local function applyButtonVisibility(button)
+    button.rawSetVisible(button, button.moduleVisible ~= false and isUserVisible(button:getId()))
+end
+
+-- a button the user can see in the lists: it exists and its module did not hide it
+local function listedButton(id)
+    local button = optionsController.ui.onPanel.options:getChildById(id)
+    if button and button.moduleVisible ~= false then
+        return button
+    end
+end
+
+local function refreshButtons()
+    local optionsPanel = optionsController.ui.onPanel.options
+    for _, button in ipairs(optionsPanel:getChildren()) do
+        local id = button:getId()
+        if not buttonConfigs[id] then
+            buttonConfigs[id] = { visible = true }
+        end
+        buttonConfigs[id].tooltip = button:getTooltip() or id
+        if button.rawSetVisible then
+            applyButtonVisibility(button)
+        end
+    end
+    reorderButtons()
+    if optionPanel then
+        updateDisplayedButtonsList()
+        updateAvailableButtonsList()
+    end
+    refreshOptionsSizes()
+end
+
+local function scheduleButtonsRefresh()
+    if refreshEvent then
+        return
+    end
+    refreshEvent = addEvent(function()
+        refreshEvent = nil
+        if optionsController.ui and not optionsController.ui:isDestroyed() then
+            refreshButtons()
+        end
+    end)
+end
+
+-- the saved order only has what the user ordered; before changing it, complete it with the buttons shown now
+local function materializeOrder()
+    for _, button in ipairs(optionsController.ui.onPanel.options:getChildren()) do
+        local id = button:getId()
+        if isUserVisible(id) and not table.find(buttonOrder, id) then
+            table.insert(buttonOrder, id)
+        end
+    end
 end
 
 local function createButton_large(id, description, image, callback, special, front)
@@ -185,6 +283,30 @@ local function createButton(id, description, image, callback, special, front, in
         else
             panel:addChild(button)
         end
+        local highlight = button:getChildById('highlight')
+        if highlight then
+            -- setVisible of a child of a hidden panel does not fire onVisibilityChange: hook the call
+            local setVisible = highlight.setVisible
+            highlight.setVisible = function(widget, visible)
+                setVisible(widget, visible)
+                updateResizerHighlight()
+            end
+            highlight.show = function(widget) widget:setVisible(true) end
+            highlight.hide = function(widget) widget:setVisible(false) end
+        end
+        if not special then
+            -- modules show/hide their button with the usual calls; the user choice is applied on top
+            button.rawSetVisible = button.setVisible
+            button.moduleVisible = true
+            button.setVisible = function(widget, visible)
+                widget.moduleVisible = visible and true or false
+                applyButtonVisibility(widget)
+                scheduleButtonsRefresh()
+            end
+            button.show = function(widget) widget:setVisible(true) end
+            button.hide = function(widget) widget:setVisible(false) end
+            button.onDestroy = function() scheduleButtonsRefresh() end
+        end
     end
 
     button:setId(id)
@@ -202,7 +324,12 @@ local function createButton(id, description, image, callback, special, front, in
         button.index = index or 1000
     end
 
-    refreshOptionsSizes()
+    if special then
+        refreshOptionsSizes()
+    else
+        applyButtonVisibility(button)
+        scheduleButtonsRefresh()
+    end
     return button
 end
 
@@ -213,6 +340,10 @@ function optionsController:onInit()
     createButton_large('Store shop', tr('Store shop'), '/images/options/store_large', toggleStore,
     false, 8)
     optionsController:registerEvents(g_game, { onStoreButtonIndicators = onStoreButtonIndicators })
+
+    local config = loadButtonConfig()
+    buttonConfigs = config.buttons or {}
+    buttonOrder = config.order or {}
 
     if not optionPanel then
         optionPanel = g_ui.loadUI('option_control_buttons', modules.client_options:getPanel())
@@ -254,6 +385,10 @@ function toggleStore()
 end
 
 function optionsController:onTerminate()
+    if refreshEvent then
+        removeEvent(refreshEvent)
+        refreshEvent = nil
+    end
     if optionPanel then
         optionPanel:destroy()
         optionPanel = nil
@@ -270,32 +405,7 @@ function optionsController:onGameStart()
     refreshOptionsSizes()
     modules.game_interface.setupOptionsMainButton()
     modules.client_options.setupOptionsMainButton()
-    local getOptionsPanel = optionsController.ui.onPanel.options
-    local children = getOptionsPanel:getChildren()
-    table.sort(children, function(a, b)
-        return (a.index or 1000) < (b.index or 1000)
-    end)
-    getOptionsPanel:reorderChildren(children)
-    optionsController:scheduleEvent(function()
-        if optionPanel then
-            local config = loadButtonConfig()
-            buttonConfigs = config.buttons or {}
-            buttonOrder = config.order or {}
-            local optionsPanel = optionsController.ui.onPanel.options
-            if optionsPanel then
-                for _, button in ipairs(optionsPanel:getChildren()) do
-                    local id = button:getId()
-                    if id and buttonConfigs[id] then
-                        button:setVisible(buttonConfigs[id].visible)
-                    end
-                end
-                reorderButtons()
-                updateDisplayedButtonsList()
-                updateAvailableButtonsList()
-                reloadMainPanelSizes()
-            end
-        end
-    end, 50, "onGameStart")
+    refreshButtons()
     if g_game.getClientVersion() >= 1400 and not controlButton1400 then
         controlButton1400 = modules.game_mainpanel.addToggleButton('controButtons', tr('Manage control buttons'),
         '/images/options/button_control', function() modules.client_options.openOptionsCategory("Interface", "Control Buttons") end, false, 1)
@@ -362,13 +472,12 @@ function toggleExtendedViewButtons(extended)
             end
         end
         optionsController.ui:show()
-        optionsController.ui:setHeight(28)
         local mainRightPanel = modules.game_interface.getMainRightPanel()
         if mainRightPanel:hasChild(optionsController.ui) then
             mainRightPanel:moveChildToIndex(optionsController.ui, 4)
         end
     end
-    refreshOptionsSizes()
+    refreshButtons()
 end
 
 function saveButtonConfig()
@@ -407,8 +516,19 @@ function loadButtonConfig()
         end
     end
 
+    -- the settings file gives the values back as text
+    local buttons = {}
+    for id, button in pairs(config.buttons or {}) do
+        if type(button) == 'table' then
+            buttons[id] = {
+                visible = not (button.visible == false or button.visible == 'false'),
+                tooltip = button.tooltip
+            }
+        end
+    end
+
     return {
-        buttons = config.buttons or {},
+        buttons = buttons,
         order = orderArray
     }
 end
@@ -424,19 +544,20 @@ local function updateList(listWidget, isVisibleList)
         existingItems[child.buttonId] = child
     end
     local displayButtons = {}
-    for id, config in pairs(buttonConfigs) do
-        if (config.visible == true) == isVisibleList then
+    -- only buttons that exist now; the displayed list follows the order of the panel
+    for _, button in ipairs(optionsController.ui.onPanel.options:getChildren()) do
+        local id = button:getId()
+        local config = buttonConfigs[id]
+        if config and button.moduleVisible ~= false and (config.visible ~= false) == isVisibleList then
             table.insert(displayButtons, {
                 id = id,
                 config = config
             })
         end
     end
-    if isVisibleList then
+    if not isVisibleList then
         table.sort(displayButtons, function(a, b)
-            local indexA = table.find(buttonOrder, a.id) or 999
-            local indexB = table.find(buttonOrder, b.id) or 999
-            return indexA < indexB
+            return controlButtonName(a.id, a.config.tooltip) < controlButtonName(b.id, b.config.tooltip)
         end)
     end
     for buttonId, item in pairs(existingItems) do
@@ -507,13 +628,11 @@ function moveToAvailable()
     local optionsPanel = optionsController.ui.onPanel.options
     local button = optionsPanel:getChildById(buttonId)
     if button then
-        button:setVisible(false)
+        materializeOrder()
         buttonConfigs[buttonId].visible = false
         table.removevalue(buttonOrder, buttonId)
-        updateDisplayedButtonsList()
-        updateAvailableButtonsList()
+        refreshButtons()
         saveButtonConfig()
-        reloadMainPanelSizes()
         displayedList:focusNextChild(KeyboardFocusReason)
     end
 end
@@ -531,14 +650,12 @@ function moveToDisplayed()
     local button = optionsPanel:getChildById(buttonId)
 
     if button then
-        button:setVisible(true)
+        materializeOrder()
         buttonConfigs[buttonId].visible = true
+        table.removevalue(buttonOrder, buttonId)
         table.insert(buttonOrder, buttonId)
-        updateDisplayedButtonsList()
-        updateAvailableButtonsList()
-        reorderButtons()
+        refreshButtons()
         saveButtonConfig()
-        reloadMainPanelSizes()
         availableList:focusNextChild(KeyboardFocusReason)
     end
 end
@@ -556,12 +673,17 @@ function moveButtonUp()
     end
 
     local buttonId = selectedItem.buttonId
+    materializeOrder()
     local index = table.find(buttonOrder, buttonId)
+    -- ids of buttons that do not exist now keep their place: swap with the nearest one that is listed
+    local other = index and index - 1
+    while other and other >= 1 and not listedButton(buttonOrder[other]) do
+        other = other - 1
+    end
 
-    if index and index > 1 then
-        buttonOrder[index], buttonOrder[index - 1] = buttonOrder[index - 1], buttonOrder[index]
-        updateDisplayedButtonsList()
-        reorderButtons()
+    if other and other >= 1 then
+        buttonOrder[index], buttonOrder[other] = buttonOrder[other], buttonOrder[index]
+        refreshButtons()
         saveButtonConfig()
         local focusedChild = displayedList:getFocusedChild()
         if focusedChild then
@@ -583,13 +705,16 @@ function moveButtonDown()
     end
 
     local buttonId = selectedItem.buttonId
+    materializeOrder()
     local index = table.find(buttonOrder, buttonId)
+    local other = index and index + 1
+    while other and other <= #buttonOrder and not listedButton(buttonOrder[other]) do
+        other = other + 1
+    end
 
-    if index and index < #buttonOrder then
-        buttonOrder[index], buttonOrder[index + 1] = buttonOrder[index + 1], buttonOrder[index]
-
-        updateDisplayedButtonsList()
-        reorderButtons()
+    if other and other <= #buttonOrder then
+        buttonOrder[index], buttonOrder[other] = buttonOrder[other], buttonOrder[index]
+        refreshButtons()
         saveButtonConfig()
         local focusedChild = displayedList:getFocusedChild()
         if focusedChild then
@@ -599,22 +724,33 @@ function moveButtonDown()
 end
 
 function reorderButtons()
-    if not g_game.isOnline() then
-        return
-    end
     local optionsPanel = optionsController.ui.onPanel.options
     local children = {}
+    local placed = {}
+    -- first what the user ordered, then the rest in the default order (index given by each module)
     for _, id in ipairs(buttonOrder) do
         local button = optionsPanel:getChildById(id)
-        if button then
+        if button and not placed[id] then
+            placed[id] = true
             table.insert(children, button)
         end
     end
-    for _, button in ipairs(optionsPanel:getChildren()) do
-        local id = button:getId()
-        if not table.find(buttonOrder, id) then
-            table.insert(children, button)
+    local rest = {}
+    for position, button in ipairs(optionsPanel:getChildren()) do
+        if not placed[button:getId()] then
+            button.defaultPosition = position
+            table.insert(rest, button)
         end
+    end
+    table.sort(rest, function(a, b)
+        local indexA, indexB = a.index or 1000, b.index or 1000
+        if indexA ~= indexB then
+            return indexA < indexB
+        end
+        return a.defaultPosition < b.defaultPosition
+    end)
+    for _, button in ipairs(rest) do
+        table.insert(children, button)
     end
     optionsPanel:reorderChildren(children)
 end
@@ -623,68 +759,9 @@ function reset()
     g_settings.setNode('control_buttons', {})
     buttonConfigs = {}
     buttonOrder = {}
-    local optionsPanel = optionsController.ui.onPanel.options
-    if optionsPanel then
-        for _, button in ipairs(optionsPanel:getChildren()) do
-            local id = button:getId()
-            if id then
-                button:setVisible(true)
-                buttonConfigs[id] = {
-                    visible = true,
-                    tooltip = button:getTooltip() or id
-                }
-                table.insert(buttonOrder, id)
-            end
-        end
-    end
-    updateDisplayedButtonsList()
-    updateAvailableButtonsList()
-    reorderButtons()
-    reloadMainPanelSizes()
+    refreshButtons()
 end
 
 function initControlButtons()
-    local config = loadButtonConfig()
-    buttonConfigs = config.buttons or {}
-    buttonOrder = config.order or {}
-    local currentButtons = {}
-    for _, button in ipairs(optionsController.ui.onPanel.options:getChildren()) do
-        local id = button:getId()
-        if id then
-            currentButtons[id] = true
-            if not buttonConfigs[id] then
-                buttonConfigs[id] = {
-                    visible = button:isVisible(),
-                    tooltip = button:getTooltip() or id
-                }
-
-                if button:isVisible() and not table.find(buttonOrder, id) then
-                    table.insert(buttonOrder, id)
-                end
-            else
-                button:setVisible(buttonConfigs[id].visible)
-            end
-        end
-    end
-
-    local toRemove = {}
-    for id in pairs(buttonConfigs) do
-        if not currentButtons[id] then
-            table.insert(toRemove, id)
-        end
-    end
-
-    for _, id in ipairs(toRemove) do
-        buttonConfigs[id] = nil
-        for i, orderId in ipairs(buttonOrder) do
-            if orderId == id then
-                table.remove(buttonOrder, i)
-                break
-            end
-        end
-    end
-    updateDisplayedButtonsList()
-    updateAvailableButtonsList()
-    reorderButtons()
-    reloadMainPanelSizes()
+    refreshButtons()
 end

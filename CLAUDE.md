@@ -31,6 +31,7 @@ Responder ao usuário em português.
 | Calendário de Aniversário (0x5A/0x5E, layout conferido no client.exe) e roteiro de teste em jogo | `docs/guia/04-protocolo-rede.md` (seção Calendário de aniversário), `docs/guia/23-roteiro-teste-calendario.md` |
 | Dificuldade de boss (janela 0x2F/0xC2, regras, correções e roadmap) e seu roteiro de teste em jogo | `docs/guia/24-dificuldade-de-boss.md`, `docs/guia/25-roteiro-teste-dificuldade-de-boss.md` |
 | Mira de magias (Target Options, crosshair) e ícones de magia/Proficiência: achados e roteiro de correção | `docs/guia/26-roteiro-mira-e-icones.md` |
+| Painel principal direito (minimapa, vida/mana, inventário, Store e botões, moldura dourada): medidas dos prints oficiais | `docs/guia/28-painel-principal.md` |
 | Roda do Destino, Gem Atelier, Fragment Workshop | `docs/guia/17-roda-gemas-workshop.md`, `docs/guia/18-mods-supremos-1540.md` |
 
 Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (índice em `docs/skills/README.md`). As mesmas skills estão em `.claude/skills/` para o Claude Code carregar sozinho; ao alterar uma, altere a outra.

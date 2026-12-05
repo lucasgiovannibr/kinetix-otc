@@ -110,6 +110,11 @@ function initialize()
 
     imbuementTracker:setup()
     imbuementTracker:hide()
+
+    -- module reloaded in game (language change): onGameStart does not fire again
+    if g_game.isOnline() then
+        onGameStart()
+    end
 end
 
 function onMiniWindowOpen()

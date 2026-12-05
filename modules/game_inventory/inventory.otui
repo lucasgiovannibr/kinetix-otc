@@ -23,6 +23,18 @@ ChaseModeBox < UICheckBox
   $checked:
     image-clip: 20 20 20 20
 
+// Stop, PvP: the 9-grid button of the official skin (skin/classic/button-9grid-*)
+MainPanelButton < UIButton
+  image-source: /images/ui/buttons/button-9grid-idle
+  image-border: 2
+  font: cipsoftFont-wide
+  color: #d0d0d0
+  text-offset: 0 1
+
+  $pressed:
+    image-source: /images/ui/buttons/button-9grid-pressed
+    text-offset: 1 2
+
 ConditionWidget < UIWidget
   size: 10 10
 
@@ -33,20 +45,20 @@ PhantomMiniWindow
   id: maininventorypanel
   draggable: true
   phantom: false
-  height: 159
-  &panelHeight: 159
+  height: 160
+  &panelHeight: 160
   on: true
 
   $!on:
-    &panelHeight: 62
-    height: 62
+    &panelHeight: 60
+    height: 60
 
   UIWidget
     id: onPanel
     anchors.fill: parent
     phantom: true
 
-    Button
+    UIButton
       id: changeSize
       image-source: /images/inventory/min_button_small
       image-clip: 0 0 12 12
@@ -60,7 +72,7 @@ PhantomMiniWindow
       $pressed !disabled:
         image-clip: 12 0 12 12
 
-    Button
+    UIButton
       id: blessings
       image-source: /images/inventory/button_blessings_grey
       image-clip: 0 0 12 12
@@ -143,19 +155,36 @@ PhantomMiniWindow
 
     UICheckBox
       id: pvp
-      image-source: /images/game/combatmodes/onPanel
-      size: 44 21
-      image-clip: 0 0 44 21
-      margin: 2 4
-      anchors.right: standPosture.right
+      image-source: /images/ui/buttons/button-9grid-idle
+      image-border: 2
+      size: 42 20
+      anchors.left: standPosture.left
       anchors.top: expert.bottom
-      margin-top: 4
-      margin-right: 0
+      margin-top: 7
       phantom: false
-      size: 44 21
 
       $checked:
-        image-clip: 0 20 44 21
+        image-source: /images/ui/buttons/button-9grid-pressed
+
+      UIWidget
+        id: label
+        text: PvP
+        font: cipsoftFont
+        color: #d0d0d0
+        text-auto-resize: true
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 8
+        phantom: true
+
+      UIWidget
+        id: icon
+        size: 14 14
+        image-source: /images/game/combatmodes/icon-secure-mode
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 4
+        phantom: true
 
 
     WhiteHandBox
@@ -235,15 +264,13 @@ PhantomMiniWindow
       $disabled:
         image-clip: 20 60 20 20
 
-    TopToggleButton
+    MainPanelButton
       id: stop
       !text: tr('Stop')
-      anchors.left: defense.left
-      anchors.right: standPosture.right
-      anchors.bottom: parent.bottom
-      font: cipsoftFont
-      color: #ffffffff
-      size: 44 13
+      anchors.left: standPosture.left
+      anchors.top: changeSize.top
+      margin-top: 144
+      size: 42 13
       @onClick: |
         g_game.stop()
         g_game.getLocalPlayer():stopAutoWalk()
@@ -253,12 +280,13 @@ PhantomMiniWindow
       size: 108 18
       padding: 2
 
-      image-source: /images/ui/containerslot
+      image-source: /images/inventory/inventory-states-bar
       image-border: 3
       anchors.left: changeSize.left
       anchors.right: backpack.right
-      anchors.bottom: parent.bottom
-      anchors.top: stop.top
+      anchors.top: changeSize.top
+      margin-top: 144
+      height: 13
       layout:
         type: horizontalBox
 
@@ -346,16 +374,16 @@ PhantomMiniWindow
       Label
         !text: tr('Soul') .. ':'
         text.align: center
-        font: cipsoftFont
+        font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         color: #c0c0c0ff
-        margin-top: 1
+        margin-top: -1
 
       Label
         id: soul
         !text: '100000'
-        font: cipsoftFont
+        font: verdana-11px-antialised
         text-align: center
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
@@ -375,16 +403,16 @@ PhantomMiniWindow
       Label
         !text: tr('Cap') .. ':'
         text.align: center
-        font: cipsoftFont
+        font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         color: #c0c0c0ff
-        margin-top: 1
+        margin-top: -1
 
       Label
         id: capacity
         !text: '10000'
-        font: cipsoftFont
+        font: verdana-11px-antialised
         text-align: center
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
@@ -396,7 +424,7 @@ PhantomMiniWindow
     phantom: true
     visible: false
 
-    Button
+    UIButton
       id: changeSize
       image-source: /images/inventory/max_button_small
       image-clip: 0 0 12 12
@@ -423,41 +451,45 @@ PhantomMiniWindow
       Label
         !text: tr('Cap') .. ':'
         text.align: center
-        font: cipsoftFont
+        font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
+        margin-left: 1
         anchors.top: parent.top
         color: #c0c0c0ff
-        margin-top: 1
+        margin-top: -1
         height: 10
 
       Label
         id: capacity
         !text: '10000'
-        font: cipsoftFont
+        font: verdana-11px-antialised
         text-align: center
         anchors.horizontalCenter: parent.horizontalCenter
+        margin-left: 1
         anchors.top: parent.top
-        margin-top: 8
+        margin-top: 7
         color: #c0c0c0ff
 
       Label
         !text: tr('Soul') .. ':'
         text.align: center
-        font: cipsoftFont
+        font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
+        margin-left: 1
+        anchors.top: parent.top
         color: #c0c0c0ff
-        margin-bottom: 8
+        margin-top: 21
         height: 10
 
       Label
         id: soul
         !text: '100000'
-        font: cipsoftFont
+        font: verdana-11px-antialised
         text-align: center
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        margin-bottom: -2
+        margin-left: 1
+        anchors.top: parent.top
+        margin-top: 29
         color: #c0c0c0ff
 
     TopToggleButton
@@ -568,7 +600,7 @@ PhantomMiniWindow
       $disabled:
         image-source: /data/images/inventory/button-expert-small-disabled
 
-    Button
+    UIButton
       id: blessings
       image-source: /images/inventory/button_blessings_grey
       image-clip: 0 0 12 12
@@ -587,19 +619,17 @@ PhantomMiniWindow
       anchors.bottom: parent.bottom
       anchors.top: blessings.top
       phantom: false
-      image-source: /images/ui/containerslot
+      image-source: /images/inventory/inventory-states-bar
       image-border: 3
       layout:
         type: horizontalBox
 
-    TopToggleButton
+    MainPanelButton
       id: stop
       !text: tr('Stop')
       anchors.right: parent.right
       margin-right: 7
       anchors.bottom: icons.bottom
-      font: cipsoftFont
-      color: #ffffffff
       size: 44 13
       @onClick: |
         g_game.stop()

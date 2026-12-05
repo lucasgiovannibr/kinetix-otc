@@ -1016,6 +1016,18 @@ locale = {
     ["Difficulty Modifiers"] = "Modificadores de dificuldade",
     ["Start Fight"] = "Iniciar luta",
     ["The fight cannot start: %s must wait before facing this boss again."] = "A luta não pode começar: %s precisa esperar para enfrentar este boss de novo.",
+    ["Party List"] = "Lista do Grupo",
+    ["Quest Tracker"] = "Rastreador de Quests",
+    ["Analytics Selector"] = "Seletor de Análises",
+    ["Boss Slots"] = "Slots de Boss",
+    ["Bosstiary Tracker"] = "Rastreador do Bosstiary",
+    ["Bestiary Tracker"] = "Rastreador do Bestiário",
+    ["Imbuement Tracker"] = "Rastreador de Imbuements",
+    ["Weapon Proficiency"] = "Proficiência de Arma",
+    ["Manage Control Buttons"] = "Gerenciar Botões de Controle",
+    ["Displayed Buttons"] = "Botões Exibidos",
+    ["Available Buttons"] = "Botões Disponíveis",
+    ["Reset"] = "Resetar",
   }
 }
 

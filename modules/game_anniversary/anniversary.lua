@@ -315,22 +315,13 @@ local function readCalendar(msg)
     return result
 end
 
-local function ensureButton()
-    if calendarButton or not modules.game_mainpanel then
-        return
-    end
-    calendarButton = modules.game_mainpanel.addToggleButton('anniversaryButton', tr('Anniversary Calendar'),
-        '/images/options/button_reward_wall', function()
-            anniversaryController:toggle()
-        end, false, 1007)
-end
+-- No control button: the official client only opens this window by itself at login.
 
 local function onCalendarPacket(_, msg)
     data = readCalendar(msg)
     if not window then
         return true
     end
-    ensureButton()
     drawProgress()
     buildTicks()
     createCards()

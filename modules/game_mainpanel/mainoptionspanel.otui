@@ -1,31 +1,16 @@
+// Geometry measured on the official 15.40 client (see docs/guia/28-painel-principal.md):
+// Store 108x20 at x=8, menu button 42x20 at x=126 (9-grid button of the skin + icon-menu),
+// control buttons 20x20 with a 22px step, 2px under the last row.
 PhantomMiniWindow
   id: mainoptionspanel
-  height: 28
-  &panelHeight: 28
+  height: 26
+  &panelHeight: 26
   on: true
-
-  UIWidget
-    id: offPanel
-    anchors.fill: parent
-    margin-top: 8
-    phantom: true
-
-    Button
-      size: 44 20
-      image-source: /images/options/button_enlarge
-      image-clip: 0 0 44 20
-      anchors.top: parent.top
-      anchors.right: parent.right
-      margin-right: 8
-      @onClick: changeOptionsSize()
-
-      $pressed !disabled:
-        image-clip: 0 20 44 20
 
   UIWidget
     id: onPanel
     anchors.fill: parent
-    margin-top: 5
+    margin-top: 4
     phantom: true
 
     UIWidget
@@ -41,22 +26,41 @@ PhantomMiniWindow
         cell-size: 108 20
         cell-spacing: 2
         flow: true
-		
+
       $pressed !disabled:
         image-clip: 0 20 108 20
 
-    Button
+    // expanded = pressed, as in the official client; the arrow always points down
+    UIButton
       id: resizer
-      size: 44 20
-      image-source: /images/options/button_enlarge
-      image-clip: 0 0 44 20
+      size: 42 20
+      image-source: /images/ui/buttons/button-9grid-idle
+      image-border: 2
+      icon-source: /images/options/icon-menu
+      icon-align: topLeft
+      icon-offset: 5 3
       anchors.top: parent.top
       anchors.right: parent.right
       margin-right: 8
       @onClick: changeOptionsSize()
 
+      $on:
+        image-source: /images/ui/buttons/button-9grid-pressed
+        icon-offset: 6 4
+
       $pressed !disabled:
-        image-clip: 0 20 44 20
+        image-source: /images/ui/buttons/button-9grid-pressed
+        icon-offset: 6 4
+
+    // golden frame: shown while the buttons are hidden and one of them has something new
+    UIWidget
+      id: resizerHighlight
+      size: 44 22
+      anchors.centerIn: resizer
+      image-source: /images/ui/rectangle-highlight
+      image-border: 2
+      phantom: true
+      visible: false
 
     UIWidget
       id: options
@@ -65,9 +69,7 @@ PhantomMiniWindow
       anchors.top: store.bottom
       anchors.bottom: parent.bottom
       margin-top: 6
-      margin-left: 0
-      margin-right: 0
-      margin-bottom: 0
+      margin-bottom: 2
       phantom: true
       layout:
         type: grid
@@ -75,23 +77,37 @@ PhantomMiniWindow
         cell-spacing: 2
         flow: true
 
-    VerticalSeparator
+    UIWidget
+      id: separator
       anchors.top: options.top
       anchors.bottom: options.bottom
       anchors.left: store.right
       margin-left: 5
+      width: 2
       phantom: true
+
+      UIWidget
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        width: 1
+        image-source: /images/ui/vertical_line_dark
+        phantom: true
+
+      UIWidget
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        width: 1
+        image-source: /images/ui/vertical_line_bright
+        phantom: true
 
     UIWidget
       id: specials
       anchors.left: resizer.left
       anchors.right: resizer.right
       anchors.top: options.top
-      anchors.bottom: parent.bottom
-      margin-top: 0
-      margin-left: 0
-      margin-right: 0
-      margin-bottom: 0
+      anchors.bottom: options.bottom
       phantom: true
       layout:
         type: grid

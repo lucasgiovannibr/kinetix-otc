@@ -182,12 +182,10 @@ local function onFreeCapacityChange(player, freeCapacity)
     if not freeCapacity then
         return
     end
-    if freeCapacity > 99999 then
-        freeCapacity = math.min(9999, math.floor(freeCapacity / 1000)) .. "k"
-    elseif freeCapacity > 999 then
-        freeCapacity = math.floor(freeCapacity)
-    elseif freeCapacity > 99 then
-        freeCapacity = math.floor(freeCapacity * 10) / 10
+    -- whole number, as the official client; the box fits 4 digits, so from 10000 on it is shortened ("50k")
+    freeCapacity = math.floor(freeCapacity)
+    if freeCapacity > 9999 then
+        freeCapacity = math.min(999, math.floor(freeCapacity / 1000)) .. "k"
     end
     local ui = getInventoryUi()
     if ui.capacityPanel and ui.capacityPanel.capacity then
@@ -271,43 +269,42 @@ local function refreshFightModeButtons()
         panel.defense:setVisible(hasFightModes)
     end
 
+    -- right column: 44px with the fight modes (two buttons), 42px without them (measured on the 15.40 client)
     onPanel.standPosture:setMarginRight(hasFightModes and 7 or 30)
-    onPanel.pvp:setMarginRight(hasFightModes and 0 or -23)
+    onPanel.pvp:addAnchor(AnchorLeft, hasFightModes and 'attack' or 'standPosture', AnchorLeft)
+    onPanel.pvp:setWidth(hasFightModes and 44 or 42)
     onPanel.stop:addAnchor(AnchorLeft, hasFightModes and 'defense' or 'standPosture', AnchorLeft)
-    onPanel.stop:addAnchor(AnchorRight, 'parent', AnchorRight)
-    onPanel.stop:setMarginRight(7)
+    onPanel.stop:setWidth(hasFightModes and 44 or 42)
 
     if hasFightModes then
         return
     end
 
-    -- shrunk panel: soul and capacity box, the three buttons beside it and the
-    -- blessings button inside the condition icons bar
-    local stand = offPanel.standPosture
-    stand:breakAnchors()
-    stand:addAnchor(AnchorTop, 'changeSize', AnchorTop)
-    stand:addAnchor(AnchorLeft, 'soulAndCapacity', AnchorRight)
-    stand:setMarginTop(2)
-    stand:setMarginLeft(5)
-    offPanel.followPosture:setMarginLeft(0)
-    offPanel.pvp:setMarginLeft(0)
+    -- shrunk panel, positions measured on the 15.40 client from the top left corner of the "+" button:
+    -- Cap/Soul box 32x44 at x=14, the three 20px buttons side by side from x=48, expert button at y=30,
+    -- blessings button, condition bar (x=14..107) and Stop (x=118..159) on the same row at y=44
+    local function place(widget, x, y)
+        widget:breakAnchors()
+        widget:addAnchor(AnchorTop, 'changeSize', AnchorTop)
+        widget:addAnchor(AnchorLeft, 'changeSize', AnchorLeft)
+        widget:setMarginTop(y)
+        widget:setMarginLeft(x)
+        widget:setMarginRight(0)
+        widget:setMarginBottom(0)
+    end
 
-    local icons = offPanel.icons
-    icons:breakAnchors()
-    icons:addAnchor(AnchorLeft, 'changeSize', AnchorLeft)
-    icons:addAnchor(AnchorRight, 'pvp', AnchorRight)
-    icons:addAnchor(AnchorTop, 'soulAndCapacity', AnchorBottom)
-    icons:addAnchor(AnchorBottom, 'parent', AnchorBottom)
-    icons:setMarginTop(2)
-    icons:setPaddingLeft(14)
-
-    local blessings = offPanel.blessings
-    blessings:breakAnchors()
-    blessings:addAnchor(AnchorLeft, 'icons', AnchorLeft)
-    blessings:addAnchor(AnchorVerticalCenter, 'icons', AnchorVerticalCenter)
-    blessings:setMarginTop(0)
-    blessings:setMarginLeft(1)
-    blessings:raise()
+    place(offPanel.soulAndCapacity, 14, 0)
+    offPanel.soulAndCapacity:setWidth(32)
+    place(offPanel.standPosture, 48, 0)
+    place(offPanel.followPosture, 68, 0)
+    place(offPanel.pvp, 88, 0)
+    place(offPanel.expert, 0, 30)
+    place(offPanel.blessings, 0, 44)
+    place(offPanel.icons, 14, 44)
+    offPanel.icons:setSize({ width = 94, height = 13 })
+    offPanel.icons:setPadding(2)
+    place(offPanel.stop, 118, 44)
+    offPanel.stop:setSize({ width = 42, height = 13 })
 end
 
 
@@ -458,6 +455,9 @@ function onSetSafeFight(self, checked)
         inventoryController.ui.onPanel.pvp:setChecked(true)  
         inventoryController.ui.offPanel.pvp:setChecked(true)  
       end
+    -- official icons: white hand = secure mode, red fist = PvP allowed
+    inventoryController.ui.onPanel.pvp.icon:setImageSource(checked and '/images/game/combatmodes/icon-normal-mode' or
+        '/images/game/combatmodes/icon-secure-mode')
     g_game.setSafeFight(not checked)
     if not checked then
         g_game.cancelAttack()
@@ -557,7 +557,10 @@ function getSlot5()
 end
 
 function reloadInventory()
-    
+    if inventoryShrink then
+        return
+    end
+
     for slot, getSlotInfo in pairs(getSlotPanelBySlot) do
         local ui = getInventoryUi()
         local slotPanel, toggler = getSlotInfo(ui)
@@ -607,8 +610,9 @@ function toggle()
 end
 
 function toggleAdventurerStyle(hasBlessing)
+    -- the slots only exist in the expanded panel (the shrunk one made this fail on logout and on unload)
+    local ui = inventoryController.ui.onPanel
     for slot, getSlotInfo in pairs(getSlotPanelBySlot) do
-        local ui = getInventoryUi()
         local slotPanel, toggler = getSlotInfo(ui)
         if slotPanel then
             slotPanel:setOn(hasBlessing)
