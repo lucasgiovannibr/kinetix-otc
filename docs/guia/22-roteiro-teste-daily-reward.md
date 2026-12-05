@@ -47,6 +47,25 @@ servidor só por sintaxe. O `0xA9` (descanso) só com `bool` foi instalado em 20
 | 18 | Sair da PZ | Ícone some; regeneração volta ao normal | |
 | 19 | Perder Premium com o jogo aberto (`/removepremium` ou zerar os dias) e ficar na PZ | Stamina e soul **param** de subir; HP e mana seguem no nível Free | |
 
+## Casos da Fase 1 de 2026-12-05 (reiniciar servidor e cliente antes)
+
+Mudanças só em Lua (ver `27-daily-reward-analise.md`). Testadas offline; faltam em jogo. Os casos 26 e 27 são da
+Fase 2 e pedem o `otclient.exe` instalado em 2026-12-05 (11:00) **e** o servidor reiniciado depois das mudanças
+de 2026-12-05: um sem o outro desalinha a leitura do `0xEE`/`0xE2`. Anote na coluna Resultado "ok" ou o que
+apareceu de diferente; se a janela não abrir, mande o `otclient.log`.
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 20 | `/setkv daily-reward.streak,3` e abrir a parede | "Your reward streak currently grants you a 3% chance to gain double weapon proficiency XP." | |
+| 21 | Streak 0 e streak 30 | "You currently have no Reward Streak Bonus." e 7% | |
+| 22 | Logar com recompensa não coletada | Botão da Reward Wall com moldura dourada e brilho; some ao resgatar | |
+| 23 | `/setstorage 14903, 2` e abrir a parede | Rodapé mostra 2 jokers; bloco de sequência mostra 0 (necessários) | |
+| 24 | Resgatar pelo painel com 1 e com 3 Instant Reward Access | Título "Confirmation of Using Instant Reward Access"; texto do "last" com 1 e "You currently own 3x..." com 3 | |
+| 25 | Resgatar pelo painel sem acesso; passar o mouse nas caixas e nos ícones de ajuda | "Warning: No Sufficient Instant Reward Access"; tooltips com os textos oficiais (em português, traduzidos) | |
+
+| 26 | (Fase 2, `otclient.exe` de 2026-12-05) Abrir a Store e a Reward Wall com tokens; resgatar o dia 1 ou 5 | Saldo de Cosmetic Tokens certo nas duas janelas e sobe na hora; nenhum erro de pacote no log do cliente | |
+| 27 | Abrir a parede antes e depois de resgatar, no painel e no shrine | Janela abre nos dois estados, contagens e streak certos (leitor novo do `0xE2`) | |
+
 ## Correção do caso 19 (2026-12-03, vale ao reiniciar o servidor)
 
 `RegenStamina` e `RegenSoul` (`data/libs/systems/daily_reward.lua`) agora conferem `getRestingAreaBonusLevel()` a cada ciclo, então quem perde o Premium com o jogo aberto para de regenerar. Original em `D:\OT SERVER\backup\resting-premium-check-2026-12-03\`. Não testado em jogo. Limite: quem **ganha** Premium com o jogo aberto só começa a regenerar stamina e soul depois de relogar ou resgatar a recompensa (os eventos nascem em `loadDailyRewardBonuses`).
@@ -54,3 +73,5 @@ servidor só por sintaxe. O `0xA9` (descanso) só com `bool` foi instalado em 20
 ## Registro
 
 2026-12-03: o usuário rodou o roteiro (inclusive a correção do caso 19, servidor reiniciado) e relatou **nenhum erro**. A coluna Resultado não foi preenchida caso a caso; valores de recompensa e tempos não foram reportados um a um.
+
+2026-12-05: com o servidor reiniciado e o `otclient.exe` da Fase 3, o usuário testou em jogo as Fases 1 e 2 (casos 20 a 27) e relatou que **funcionou tudo**. A coluna Resultado não foi preenchida caso a caso e nenhum log foi enviado.

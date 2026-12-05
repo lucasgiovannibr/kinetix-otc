@@ -1344,6 +1344,10 @@ function ProtocolGame.create() end
 ---@param buffer string
 function ProtocolGame:sendExtendedOpcode(opcode, buffer) end
 
+---Offline tests only: runs the real packet readers over simulated server bytes (opcode included).
+---@param buffer string
+function ProtocolGame:parseTestBuffer(buffer) end
+
 --------------------------------
 ---------- Container -----------
 --------------------------------

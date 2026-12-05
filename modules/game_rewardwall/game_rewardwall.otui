@@ -557,7 +557,7 @@ NewMainWindow
       image-source: /images/ui/buttons/button-blue-up
       image-clip: 0 0 98 40
       image-border: 3
-      !tooltip: tr('Get Instant Reward Access in the Store')
+      !tooltip: tr('Go to the Store to get more Instant Reward Access!')
       @onClick: modules.game_rewardwall.rewardWallController:onClickStore()
 
       $pressed:

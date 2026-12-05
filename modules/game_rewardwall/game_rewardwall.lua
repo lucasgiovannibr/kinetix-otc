@@ -28,6 +28,8 @@ local BOX_CLIP = {
 
 local window, rewardButton, messageBox
 local days = {}
+-- 15.40: Reward Streak Bonus table of 0xE4 (chance of double weapon proficiency XP by streak)
+local streakBonuses = {}
 local state = {}
 local slots = {}
 local timerEvent, claimTimeoutEvent
@@ -40,6 +42,10 @@ local refreshUntil = 0
 -- next server save, or when the computer clock is ahead of the server
 local requestedRewardTime = 0
 local serverErrorConnected = false
+-- 0xDE: a reward is waiting (kept apart from the wall state: it comes at login, before the button exists)
+local rewardWaiting = false
+local TEMPLE_TELEPORT_SCROLL = 25718
+local MAX_JOKERS = 3
 
 local function getPlayer()
     return g_game.getLocalPlayer()
@@ -171,13 +177,17 @@ local function onDailyRewardPacket(_, msg)
         end
     end
 
-    -- resting area bonuses and the number of "dragons", not shown
     if isOfficialFormat() then
-        for _ = 1, msg:getU8() do
-            msg:getU32()
+        -- official client (TDailyRewardStorage): table of the Reward Streak Bonus, read as
+        -- table[min(streak, n)], and the current reward streak (same value as the last u16 of 0xE2)
+        streakBonuses = {}
+        for index = 1, msg:getU8() do
+            streakBonuses[index] = msg:getU32()
         end
-        msg:getU16()
+        state.streak = msg:getU16()
     else
+        -- resting area bonuses and the number of "dragons", not shown
+        streakBonuses = {}
         for _ = 1, msg:getU8() do
             msg:getString()
             msg:getU8()
@@ -193,16 +203,20 @@ end
 -- ---------------------------------------------------------------- texts
 
 local function describeBundle(bundle)
+    -- official texts (client.en.qm, keys rewardwall_daily_*)
     if bundle.type == BUNDLE.COSMETIC_TOKENS then
-        return tr('%dx Cosmetic Token', bundle.count)
+        return tr('%d Cosmetic Tokens', bundle.count)
     elseif bundle.type == BUNDLE.PREY_WILDCARDS then
-        return tr('%dx Prey Wildcard', bundle.count)
+        return bundle.count == 1 and tr('%dx Prey Wildcard', bundle.count) or tr('%dx Prey Wildcards', bundle.count)
     elseif bundle.type == BUNDLE.BOUNTY_REROLL then
         return tr('%dx Bounty Reroll Token', bundle.count)
     elseif bundle.type == BUNDLE.ITEM then
+        if bundle.itemId == TEMPLE_TELEPORT_SCROLL and bundle.count == 1 then
+            return tr('1 Temple Teleport Scroll')
+        end
         return string.format('%dx %s', bundle.count, bundle.name)
     end
-    return tr('%d minutes %d%% XP Boost', bundle.minutes, bundle.percent)
+    return tr('%d minutes XP Boost %d%%', bundle.minutes, bundle.percent)
 end
 
 local function describeRewards(title, bundles)
@@ -279,17 +293,21 @@ local function onClickClaim()
         return
     end
 
-    if getBalance(ResourceTypes.DAILYREWARD_STREAK) < 1 then
+    -- official texts (client.en.qm, keys rewardwall_warning_* and rewardwall_confirm_instant_reward_access_*)
+    local access = getBalance(ResourceTypes.DAILYREWARD_STREAK)
+    if access < 1 then
         destroyMessageBox()
-        messageBox = displayGeneralBox(tr('No Instant Reward Access'),
-            tr('You can always claim your daily reward for free at a reward shrine.\nYou do not have an Instant Reward Access. Visit the Store to get more.'),
+        messageBox = displayGeneralBox(tr('Warning: No Sufficient Instant Reward Access'),
+            tr('You do not have an Instant Reward Access.\n\nVisit the Store to buy more!'),
             { { text = tr('Ok'), callback = destroyMessageBox } }, destroyMessageBox, destroyMessageBox)
         return
     end
 
     destroyMessageBox()
-    messageBox = displayGeneralBox(tr('Confirm Daily Reward'),
-        tr('Claiming this reward will use 1 Instant Reward Access. Continue?'), {
+    messageBox = displayGeneralBox(tr('Confirmation of Using Instant Reward Access'),
+        access == 1 and
+        tr('Do you really want to claim your daily reward now using your last Instant Reward Access?\n\nVisit the Store to buy more!') or
+        tr('You currently own %dx Instant Reward Access. Do you really want to use one to claim your daily reward now?', access), {
             { text = tr('Ok'), callback = function()
                 destroyMessageBox()
                 claimReward()
@@ -384,6 +402,9 @@ local function stopTimer()
     end
 end
 
+-- defined with the streak panel below
+local getClaimInfoText
+
 local function updateCountdowns()
     if not window or not window:isVisible() then
         return
@@ -401,6 +422,7 @@ local function updateCountdowns()
 
     if state.canClaim and state.deadline > 0 then
         setBoxCountdown(window.content.bonus.claimState, state.deadline)
+        window.content.bonus.claimInfo:setTooltip(getClaimInfoText())
     end
 end
 
@@ -433,7 +455,7 @@ local function drawCards()
         local box = slot.box
         if index < state.current then
             setBox(box, BOX_CLIP.collected)
-            box:setTooltip(tr('You have already collected this daily reward.'))
+            box:setTooltip(tr('You have already collected this daily reward.\nThe daily rewards follow a specific cycle where each day you claim it, you get another reward. The cycle repeats after 7 claimed rewards. You will be able to claim this daily reward again as soon as you have reached this postion in the next cycle.'))
         elseif not isCurrent then
             setBox(box, BOX_CLIP.locked)
             box:setTooltip(tr('This daily reward is still locked.\nFirst collect the previous daily rewards of this cycle.'))
@@ -444,11 +466,14 @@ local function drawCards()
             box.cost:setColor(state.fromShrine and '#707070' or '#c0c0c0')
             box.cost:setVisible(true)
             box.costIcon:setVisible(true)
-            box:setTooltip(state.fromShrine and tr('Click on the reward to claim it for free.') or
-                tr('Click on the reward to claim it.\nIt costs 1 Instant Reward Access outside a reward shrine.'))
+            -- the two official sentences shown together: ASSUMED(15.40), the official dialog is QML
+            box:setTooltip(tr('The daily reward can be claimed now.') .. '\n' .. (state.fromShrine and
+                tr("Lucky you! You are collecting your daily reward at a reward shrine. So it's absolutely free!") or
+                tr('If you claim this reward now, it will cost you one Instant Reward Access. Get your daily reward for free by visiting a reward shrine.')))
         else
             setBox(box, BOX_CLIP.empty)
-            box:setTooltip(tr('Your next daily reward.'))
+            box:setTooltip(tr('Come back in %s to claim your daily reward (after the next regular server save).',
+                formatTimeLeft(math.max(0, state.nextRewardTime - os.time()))))
         end
     end
 end
@@ -484,16 +509,38 @@ local function getStreakIcon(streak)
     return 'icon-rewardstreak-default'
 end
 
+-- official client: table[min(streak, n)] of 0xE4, nothing with streak 0; older servers send no table
+local function getStreakChance()
+    if state.streak < 1 then
+        return 0
+    end
+    if #streakBonuses == 0 then
+        return math.min(state.streak, MAX_STREAK_CHANCE)
+    end
+    return streakBonuses[math.min(state.streak, #streakBonuses)]
+end
+
+getClaimInfoText = function()
+    if not state.canClaim then
+        return tr('Congratulations! You claimed your daily reward in time. Come back after the next regular server save for more rewards.')
+    end
+    return tr('Hurry! Claim your daily reward at latest in %s (before the next regular server save) to raise your reward streak by one.',
+        formatTimeLeft(math.max(0, state.deadline - os.time())))
+end
+
 local function drawStreak()
     local bonus = window.content.bonus
-    local chance = math.min(state.streak, MAX_STREAK_CHANCE)
+    local chance = getStreakChance()
+    -- official text (client.en.qm, key rewardwall_reward_streak)
+    local streakText = tr('Claim your daily reward once between two regular server saves to keep your streak rising. Your streak grants a chance of up to 7%% to gain double weapon proficiency XP.')
 
     bonus.streak:setImageSource(IMAGES .. getStreakIcon(state.streak))
     bonus.streak:setText(state.streak)
-    bonus.streak:setTooltip(tr('Your reward streak rises when you claim your daily reward once between two server saves.'))
-    -- jokers needed to keep the streak: missed days are already paid for at login
-    bonus.jokers.value:setText(0)
-    bonus.bonusText:setText(tr('Your reward streak currently grants you a %d%% chance to gain double weapon proficiency XP.', chance))
+    bonus.streak:setTooltip(streakText)
+    bonus.jokers.value:setText(state.jokersNeeded)
+    bonus.bonusText:setText(chance > 0 and
+        tr('Your reward streak currently grants you a %d%% chance to gain double weapon proficiency XP.', chance) or
+        tr('You currently have no Reward Streak Bonus.'))
 
     local claim = bonus.claimState
     if state.canClaim then
@@ -501,20 +548,27 @@ local function drawStreak()
         if state.deadline > 0 then
             setBoxCountdown(claim, state.deadline)
         end
-        bonus.claimInfo:setTooltip(tr('Claim your daily reward before the time runs out to keep your reward streak.'))
     else
         setBox(claim, BOX_CLIP.claimed)
-        bonus.claimInfo:setTooltip(tr('You have claimed your daily reward. Your reward streak is safe until the next server save.'))
     end
+    bonus.claimInfo:setTooltip(getClaimInfoText())
 
-    bonus.jokerInfo:setTooltip(tr('Jokers needed to keep your reward streak: none.\nDaily Reward Jokers are used automatically on days you cannot claim your reward.\nYou receive one on the first day of each month and can hold up to 3.'))
-    bonus.bonusInfo:setTooltip(tr('Each consecutive daily claim adds a 1%% chance to gain 100%% additional weapon proficiency XP, up to 7%%.\nResting area bonuses: Premium accounts always have all of them, free accounts have hit point and mana regeneration.'))
+    -- official text (rewardwall_jokers_explanation); the limit of 3 is the one of the server
+    local jokerText = tr("%s help you to keep your reward streak. If there is a day on which you're unable to claim your daily reward, you can use a joker to continue your streak. The more jokers you have, the more days you can cover.\nEvery character will receive a %s on the first day of each month. Characters can have up to %d jokers.\nTo be on the safe side, remember to collect your reward on a daily basis.",
+        tr('Daily Reward Jokers'), tr('Daily Reward Joker'), MAX_JOKERS)
+    if state.jokersNeeded > 0 then
+        jokerText = tr('To prevent a reset of your reward streak, %d %s will be used.', state.jokersNeeded,
+            state.jokersNeeded == 1 and tr('Daily Reward Joker') or tr('Daily Reward Jokers')) .. '\n\n' .. jokerText
+    end
+    bonus.jokerInfo:setTooltip(jokerText)
+    bonus.bonusInfo:setTooltip(streakText)
 end
 
 local function drawBalances()
     local content = window.content
     content.cosmetics.value:setText(getBalance(ResourceTypes.COSMETIC_TOKENS))
-    content.jokerBalance.value:setText(state.jokers or 0)
+    content.jokerBalance.value:setText(isOfficialFormat() and getBalance(ResourceTypes.DAILYREWARD_JOKERS) or
+        state.jokers or 0)
     content.accessBalance.value:setText(getBalance(ResourceTypes.DAILYREWARD_STREAK))
 end
 
@@ -608,6 +662,7 @@ local function resetState()
         nextRewardTime = 0,
         deadline = 0,
         jokers = 0,
+        jokersNeeded = 0,
         streak = 0
     }
 end
@@ -633,7 +688,11 @@ local function onOpenRewardWall(bonusShrine, nextRewardTime, dayStreakDay, wasDa
     state.fromShrine = bonusShrine == 1
     state.nextRewardTime = nextRewardTime or 0
     state.deadline = timeLeft or 0
-    state.jokers = (tokens and tokens <= 999999) and tokens or 0
+    -- 15.40 (client.exe): this u16 is the number of jokers needed to keep the streak and the balance is the
+    -- resource 0x15; before it was the balance. ASSUMED(15.40): field identified by the dialog property names
+    local jokers = (tokens and tokens <= 999999) and tokens or 0
+    state.jokers = isOfficialFormat() and 0 or jokers
+    state.jokersNeeded = isOfficialFormat() and jokers or 0
     state.streak = dayStreakLevel or 0
 
     if not quiet then
@@ -683,9 +742,31 @@ end
 -- Cosmetic Tokens and Instant Reward Access change without a new wall (Store, rewards)
 local function onResourceBalance(_, _, resourceType)
     if window and window:isVisible() and
-        (resourceType == ResourceTypes.COSMETIC_TOKENS or resourceType == ResourceTypes.DAILYREWARD_STREAK) then
+        (resourceType == ResourceTypes.COSMETIC_TOKENS or resourceType == ResourceTypes.DAILYREWARD_STREAK or
+            resourceType == ResourceTypes.DAILYREWARD_JOKERS) then
         drawBalances()
     end
+end
+
+-- Golden frame and passing light of the main panel button (both come with MainToggleButton) while a reward is
+-- waiting. Official tooltip: "Whenever a reward is waiting for you, this button will be highlighted."
+local function updateButtonHighlight()
+    if not rewardButton then
+        return
+    end
+    for _, id in ipairs({ 'brightButton', 'highlight' }) do
+        local effect = rewardButton:getChildById(id)
+        if effect then
+            effect:setVisible(rewardWaiting)
+        end
+    end
+end
+
+-- 0xDE is a bool in the official client; the Canary sends 1 while the reward of the current window was not
+-- collected. ASSUMED(15.40): which of the two values means "waiting"
+local function onDailyRewardCollectionState(collectionState)
+    rewardWaiting = collectionState == 1
+    updateButtonHighlight()
 end
 
 -- 15.40 sends only "in a resting area"; the bonuses follow the account (Premium: all, Free: HP and mana),
@@ -808,6 +889,7 @@ function rewardWallController:onInit()
         onOpenRewardWall = onOpenRewardWall,
         onCloseRewardWall = closeWindow,
         onRewardHistory = onRewardHistory,
+        onDailyRewardCollectionState = onDailyRewardCollectionState,
         onRestingAreaState = onRestingAreaState,
         onParseStoreGetPurchaseStatus = onStorePurchaseComplete,
         onResourcesBalanceChange = onResourceBalance
@@ -830,9 +912,10 @@ end
 function rewardWallController:onGameStart()
     if g_game.getClientVersion() > 1140 then
         if not rewardButton then
-            rewardButton = modules.game_mainpanel.addToggleButton('rewardWall', tr('Open Reward Wall'),
+            rewardButton = modules.game_mainpanel.addToggleButton('rewardWall', tr('Open reward wall'),
                 '/images/options/button_reward_wall', toggle, false, 21)
         end
+        updateButtonHighlight()
     else
         scheduleEvent(function()
             g_modules.getModule('game_rewardwall'):unload()
@@ -849,9 +932,12 @@ function rewardWallController:onGameEnd()
     refreshUntil = 0
     requestedRewardTime = 0
     rewardWallController.lastZone = nil
+    rewardWaiting = false
+    updateButtonHighlight()
     closeWindow()
     resetState()
     days = {}
+    streakBonuses = {}
     if window then
         window.content.history.box.list:destroyChildren()
     end

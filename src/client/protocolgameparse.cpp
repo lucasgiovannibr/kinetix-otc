@@ -47,6 +47,22 @@
 #include <fmt/format.h>
 #include <framework/util/stats.h>
 
+void ProtocolGame::parseTestBuffer(const std::string& buffer)
+{
+    // offline tests only (tests/lua): no connection, no game start. The readers that touch the local player get
+    // the one of the game or, without a game, an empty one.
+    const auto msg = std::make_shared<InputMessage>();
+    msg->setBuffer(buffer);
+    msg->setReadPos(msg->getReadPos() - buffer.size());
+    if (!m_localPlayer) {
+        m_localPlayer = g_game.getLocalPlayer();
+        if (!m_localPlayer)
+            m_localPlayer = std::make_shared<LocalPlayer>();
+    }
+    m_gameInitialized = true;
+    parseMessage(msg);
+}
+
 void ProtocolGame::parseMessage(const InputMessagePtr& msg)
 {
     int opcode = -1;
@@ -882,9 +898,16 @@ void ProtocolGame::parseRequestPurchaseData(const InputMessagePtr& msg)
 
 void ProtocolGame::parseResourceBalance(const InputMessagePtr& msg) const
 {
-    const auto type = static_cast<Otc::ResourceTypes_t>(msg->getU8());
+    auto type = static_cast<Otc::ResourceTypes_t>(msg->getU8());
     uint64_t value;
     switch (type) {
+        // 15.40 (client.exe): 0x59 is read as s32 and belongs to the reward wall storage, next to the Instant
+        // Reward Access and the jokers. ASSUMED(15.40): that it is the Cosmetic Tokens balance. The Lua modules
+        // keep reading it under the id the fork used before 15.40.
+        case Otc::RESOURCE_COSMETIC_TOKENS_1540:
+            value = msg->getU32();
+            type = Otc::RESOURCE_COSMETIC_TOKENS;
+            break;
         // 14.10+
         case Otc::RESOURCE_CHARM:
         case Otc::RESOURCE_MINOR_CHARM:
@@ -6445,7 +6468,21 @@ void ProtocolGame::parseOpenRewardWall(const InputMessagePtr& msg)
     uint32_t timeLeft = 0;
     uint8_t canGetReward = 0;
 
-    if (wasDailyRewardTaken != 0) {// taken (player already took reward?)
+    if (g_game.getClientVersion() >= 1540) {
+        // official 15.40 reader (client.exe FUN_14066c730): the message comes with any state other than 0 and
+        // the streak state decides the rest: 1 = u16, 2 = u32 and u16, any other = nothing. The u16 is the
+        // number of jokers needed to keep the streak (ASSUMED(15.40)); the joker balance is the resource 0x15.
+        if (wasDailyRewardTaken != 0) {
+            errorMessage = msg->getString();
+        }
+        canGetReward = msg->getU8(); // streak state
+        if (canGetReward == 2) {
+            timeLeft = msg->getU32();
+        }
+        if (canGetReward == 1 || canGetReward == 2) {
+            tokens = msg->getU16();
+        }
+    } else if (wasDailyRewardTaken != 0) {// taken (player already took reward?)
         errorMessage = msg->getString(); // error message
         const uint8_t token = msg->getU8();
         if (token != 0) {

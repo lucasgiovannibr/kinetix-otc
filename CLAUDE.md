@@ -27,7 +27,7 @@ Responder ao usuário em português.
 | Testar o Stash em jogo | `docs/guia/15-roteiro-teste-stash.md` |
 | Task Board (mapa, fluxo, achados) e seu roteiro de teste em jogo | `docs/guia/19-task-board.md`, `docs/guia/20-roteiro-teste-task-board.md` |
 | Cosmetic Tokens na Store e seu roteiro de teste em jogo | `docs/guia/11-ambiente-local.md` (seção Cosmetic Tokens), `docs/guia/21-roteiro-teste-cosmetic-tokens.md` |
-| Daily Reward e áreas de descanso (protocolo conferido e roteiro de teste em jogo) | `docs/guia/04-protocolo-rede.md` (seção Daily Reward), `docs/guia/22-roteiro-teste-daily-reward.md` |
+| Daily Reward e áreas de descanso (protocolo conferido, análise com roteiro de correção e roteiro de teste em jogo) | `docs/guia/04-protocolo-rede.md` (seção Daily Reward), `docs/guia/27-daily-reward-analise.md`, `docs/guia/22-roteiro-teste-daily-reward.md` |
 | Calendário de Aniversário (0x5A/0x5E, layout conferido no client.exe) e roteiro de teste em jogo | `docs/guia/04-protocolo-rede.md` (seção Calendário de aniversário), `docs/guia/23-roteiro-teste-calendario.md` |
 | Dificuldade de boss (janela 0x2F/0xC2, regras, correções e roadmap) e seu roteiro de teste em jogo | `docs/guia/24-dificuldade-de-boss.md`, `docs/guia/25-roteiro-teste-dificuldade-de-boss.md` |
 | Mira de magias (Target Options, crosshair) e ícones de magia/Proficiência: achados e roteiro de correção | `docs/guia/26-roteiro-mira-e-icones.md` |

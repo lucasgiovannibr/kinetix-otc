@@ -129,11 +129,12 @@ Um tipo desconhecido é lido como `u8` e gera aviso no log (um tipo com outro fo
 
 **Conferido no `client.exe` oficial 15.40 (Ghidra, 2026-12-03; funções `14066c8d0`, `14066c730`, `14066c700`, `140686b10`, `1406f6030`):**
 
-- `0xE4` é a mensagem protobuf `DailyReward`: lista de dias (cada um com dois `DailyRewardSet`, free e premium), lista de `RewardStreakBonusEntry` (o `u32` é só o id do bônus de descanso por streak; o texto está no cliente) e um `u16` final. **Resolvido:** o `u32` é o id do bônus. **Continua suposição:** a faixa dos ids (o Canary manda 2 a 7) e o significado do `u16` final (o Canary manda 1; no formato antigo era o "máximo de dragões" de contas free).
-- `0xE2`: estado 1 lê `u16` e `u16`; estado 2 lê `u32`, `u16` e `u16`; qualquer outro estado lê só o `u16` final. Confere byte a byte com o que o Canary envia.
+- `0xE4` é a mensagem protobuf `DailyReward`: lista de dias (cada um com dois `DailyRewardSet`, free e premium), lista de `RewardStreakBonusEntry` e um `u16` final. **Corrigido em 2026-12-05 (`TDailyRewardStorage`):** os `u32` são a tabela do Reward Streak Bonus (percentual de XP de proficiência em dobro por tamanho de streak, lida como `lista[min(streak, n) - 1]`) e o `u16` final é o reward streak atual (mesmo campo que o último `u16` do `0xE2`). **Ajustado em 2026-12-05 (Lua):** o Canary manda 7 valores (1 a 7, `ASSUMED(15.40)` por nível) e o streak; o cliente lê a tabela e a usa no texto. Ver `27-daily-reward-analise.md` §2.1.
+- `0xE2`: estado 1 lê `u16` e `u16`; estado 2 lê `u32`, `u16` e `u16`; qualquer outro estado lê só o `u16` final. Confere byte a byte com o que o Canary envia. O `u16` do estado são os **jokers necessários** (o saldo é o recurso `0x15`); desde 2026-12-05 o Canary manda 0 ali para `>= 1540` e o cliente lê assim (`ASSUMED(15.40)`). O `parseOpenRewardWall` do cliente segue essa estrutura oficial para `>= 1540` desde 2026-12-05.
 - `0xA9` (`GameserverMessageRestingAreaState`) tem **um único `bool`**. O `0xDE` usa o mesmo leitor. O Canary manda `u8, u8, string` (formato antigo) e o OTClient lê assim; para um cliente oficial isso desalinharia o pacote.
   **Ajustado em 2026-12-03:** com `getClientVersion() >= 1540` / `clientVersion >= 1540` o Canary (`sendRestingStatus`) manda só o `bool` e o cliente (`parseRestingAreaState`) lê só ele; o texto do ícone é montado em `game_rewardwall.lua` (`getRestingAreaText`: Premium todos os bônus, Free HP e mana). Formatos antigos inalterados. Executáveis instalados com backup em `backup-exe/2026-12-03-resting-a9/` (cliente e servidor).
-- `0xDA`: `bool`, `u8` (quantidade de itens escolhidos, sempre 0 hoje) e, por item, `u16` e `u8`. O `bool` sai de um sinal Qt da interface (`collect(bool)`); a regra de qual valor significa shrine ou painel **não foi decifrada** (o Canary ignora o byte e decide pela posição).
+- `0xDA`: `bool`, `u8` (quantidade de itens escolhidos, sempre 0 hoje) e, por item, `u16` e `u8`. O `bool` é o inverso do primeiro `bool` do último `0xE2` (**resolvido em 2026-12-05**): 0 = shrine, 1 = Instant Reward Access, como o OTClient já envia (o Canary ignora o byte e decide pela posição).
+- Análise completa, nomes dos campos do `0xE2`, recurso `0x59`, destaque do botão pelo `0xDE` e textos oficiais: `27-daily-reward-analise.md`.
 - O cliente oficial tem as imagens `icon-rewardarrow-loop-active/inactive` (seta do dia 7 de volta ao dia 1), que o nosso ainda não usa.
 
 ### Calendário de aniversário: `0x5A` / `0x5E` (conferido no `client.exe`, 2026-12-03)
@@ -153,7 +154,7 @@ Nome oficial: `REWARDMONTHDIALOG` / `REWARDMONTHCLAIM` (`TRewardMonthProtocolMes
 
 O quadro semanal termina com `u32` Soulseals da semana só para clientes a partir da 15.21 (Canary `usesWeeklySoulsealsTail`); o cliente lê esse campo só com `getClientVersion() >= 1521`. O horário do reset (`u32`, unix) vai ao Lua como `resetTimestamp`.
 
-Os tipos 4 e 6 só vão para o OTClient (`client.os` 10 a 12). O saldo de Cosmetic Tokens usa o recurso 22 do pacote `0xEE` (`ResourceTypes.COSMETIC_TOKENS`).
+Os tipos 4 e 6 só vão para o OTClient (`client.os` 10 a 12). O saldo de Cosmetic Tokens usa o recurso 22 do pacote `0xEE` (`ResourceTypes.COSMETIC_TOKENS`, `u64`) antes da 15.40. **Desde 2026-12-05, para `>= 1540`**, o Canary manda o recurso `0x59` com 32 bits (id que o `client.exe` lê como `s32` e guarda no storage da Reward Wall; `ASSUMED(15.40)` que seja o de Cosmetic Tokens) e o C++ do cliente (`parseResourceBalance`) o guarda como `RESOURCE_COSMETIC_TOKENS`, então os módulos Lua não mudam. **Servidor e executável do cliente têm de ser trocados juntos**: um `otclient.exe` anterior leria o `0x59` como `u64` e desalinharia o pacote.
 
 ## Features de protocolo
 

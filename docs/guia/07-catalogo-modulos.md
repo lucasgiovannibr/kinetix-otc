@@ -127,7 +127,10 @@ Daily Reward, refeita em 2026-11-30 pelos prints do cliente oficial (832x329, `N
 
 - Um clique no cartão do dia resgata; não existe mais a escolha de itens. Fora de um reward shrine custa 1 Instant Reward Access, com confirmação.
 - A caixa do dia atual mostra a contagem para a próxima recompensa ("9h 10m"); a do bloco de sequência mostra o visto (já resgatado) ou o tempo para não perder a sequência.
-- O número de jokers do bloco de sequência é fixo em 0 (jokers necessários): o Canary desconta os dias perdidos no login, então nunca falta joker com a janela aberta. O saldo fica no rodapé.
+- Na 15.40 o número de jokers do bloco de sequência vem do `u16` do estado no `0xE2` (jokers necessários; o Canary manda 0, pois desconta os dias perdidos no login) e o saldo do rodapé vem do recurso `0x15`. Em versões anteriores esse `u16` é o saldo e os necessários ficam em 0.
+- O texto do Reward Streak Bonus usa a tabela do `0xE4` (`tabela[min(streak, n)]`); com streak 0 mostra "You currently have no Reward Streak Bonus.". Sem tabela (servidor antigo) vale `min(streak, 7)`.
+- O botão do painel fica destacado (moldura dourada e brilho do `MainToggleButton`) enquanto o `0xDE` disser que há recompensa esperando.
+- Textos da janela e dos diálogos são os oficiais de `client.en.qm` (chaves `rewardwall_*`); tradução só em `pt.lua`. Teste offline: `powershell -File tools\run_lua_tests.ps1 -Suite rewardwall` (12; os 4 últimos passam bytes de `0xE2` e `0xEE` pelos leitores C++ com `ProtocolGame:parseTestBuffer`).
 - Resgate grátis só com a janela aberta num reward shrine: o servidor guarda a posição do shrine e confere a distância (2 sqm, 15 min); o byte que o cliente manda não decide nada.
 - O pacote 0xE4 é lido em Lua (formato em `04-protocolo-rede.md`), então não precisa recompilar. Um tipo de recompensa desconhecido é lido como quantidade (`u8`) e gera aviso no log; se o servidor criar um tipo com outro formato, o leitor precisa ser atualizado junto. Um 0xE4 que chega com a janela aberta redesenha os cartões.
 - Os horários do servidor (próxima recompensa, prazo da sequência) são absolutos e comparados com o relógio do PC. Quando a contagem acaba, a janela pede o estado de novo **uma vez por horário**: o Canary repete o mesmo horário vencido até o próximo server save (servidor sem save há mais de 24 h) ou se o relógio do PC estiver adiantado.

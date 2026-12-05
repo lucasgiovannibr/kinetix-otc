@@ -213,6 +213,9 @@ protected:
 public:
     void addPosition(const OutputMessagePtr& msg, const Position& position);
 
+    // offline tests only: runs the real readers over simulated server bytes (opcode included)
+    void parseTestBuffer(const std::string& buffer);
+
     int getRecivedPacketsCount() { return m_recivedPackeds; }
     int getRecivedPacketsSize() { return m_recivedPackedsSize; }
 

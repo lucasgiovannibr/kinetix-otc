@@ -32,6 +32,10 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
   `getName` etc., colocada em `g_game.getLocalPlayer`.
 - Pacotes simulados: substituir funções `g_game.send...`/`request...` e chamar os
   `onParse...` com tabelas no formato do C++.
+- Leitor C++ de um pacote: `ProtocolGame.create():parseTestBuffer(bytes)` passa os bytes (opcode incluído) pelo
+  `parseMessage` real, sem conexão; conferir pelos eventos `g_game.on...` e pôr um segundo pacote depois do
+  primeiro para pegar leitura de byte a mais ou a menos. Exemplo em `tests/lua/rewardwall`. Só existe no
+  executável de 2026-12-05 em diante.
 - Passos em sequência com intervalo (~900 ms) para dar tempo de layout e carga de texturas.
 - Resultados em `wtest.txt` (`g_resources.writeFileContents`) e linhas `WTEST` no log.
 - Capturas com `g_app.doScreenshot('wtest_charN.png')`; o script move para a pasta de rascunho.

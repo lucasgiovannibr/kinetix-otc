@@ -33,6 +33,7 @@ end
 local function fakeEnvironment(mod)
     g_game.setClientVersion(1540)
     g_game.setProtocolVersion(1540)
+    modules.client_locales.setLocale('en')
     local player = {
         getLevel = function() return 200 end,
         getName = function() return 'Tester' end,
