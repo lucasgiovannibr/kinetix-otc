@@ -135,7 +135,7 @@ pares "efeito 10 e 5" (Chivalrous Challenge e Lightning) e a magia oficial 317 (
 listas por vocação, `m_supremeGrades` com 114 posições, contagem de mods no pacote 0x5F agora por vocação em vez de fixa em 0x17, os dois mods de "efeitos" fora do sorteio em
 `Vocation::getSupremeGemModifiers`) e cliente (`icons.lua`, `workshop.lua`). Também corrigido: Ice Burst é 61/62 e Terra Burst 63/64 (estavam trocados nos dois lados);
 Druid Nature's Embrace recarga 10 s (era 5), Monk Focus Serenity 150 s (era 300) e Spirit Mend agora escala por grau. Gemas já guardadas com os ids 61 a 64 trocam de magia.
-Backups em `D:\OT SERVERackup\canary-1540-mods-supremos-2026-12-03\`.
+Backups em `D:\OT SERVER\backup\canary-1540-mods-supremos-2026-12-03\`.
 
 ## 5. O que sabemos que falta (lista viva)
 
