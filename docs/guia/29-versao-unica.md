@@ -199,7 +199,7 @@ assets da 15.25): o `staticdata-*.dat` oficial da 15.40 ganhou um campo novo e o
 Corrigidos em 2026-12-05 os três leitores em Lua: `game_cyclopedia/tab/house/housedata.lua` (aba Houses sem cidades
 nem casas), `game_cyclopedia/tab/map/mapdata.lua` (casas no mapa da Cyclopedia) e `game_social/data.lua` (lista de
 bosses mostrava casas, e a de quests mostrava bosses). Conferido offline lendo o arquivo oficial: 995 casas em 19
-cidades; não conferido em jogo. O C++ (`src/protobuf/staticdata.proto`) já tem a variante com bosses no campo 5.
+cidades; a aba Houses foi conferida em jogo pelo usuário em 2026-12-05 (casas no mapa e listas do Social ainda não). O C++ (`src/protobuf/staticdata.proto`) já tem a variante com bosses no campo 5.
 **Ao trocar de versão, conferir os números de campo do `staticdata` e do `map-*.dat` antes de tudo.**
 
 ## Fase 4 (2026-12-05): C++
@@ -239,7 +239,9 @@ novo (`anniversary` 8, `bossdifficulty` 21, `cyclopedia` 5, `proficiency` 22, `r
 delas passando bytes pelo parser C++; log sem erro. Os 85 arquivos Lua alterados nas fases 1 a 3 foram conferidos com
 `luajit -b`.
 
-**Não testado:** login e jogo de verdade. Nenhuma suíte cobre a conexão (`protocol.cpp`, cabeçalho, XTEA, login
+**Em jogo (2026-12-05, pelo usuário):** o login funcionou com o `otclient.exe` e o `canary.exe` novos (conexão, cabeçalho e XTEA no formato 15.40).
+
+**Ainda não conferido em jogo:** as telas uma a uma. Nenhuma suíte cobre a conexão (`protocol.cpp`, cabeçalho, XTEA, login
 HTTP/TCP), mapa, criaturas, contêineres, Store, Market, Forge, Imbuing, Prey, Bosstiary nem os pacotes de envio.
 O `otclient.exe` novo foi instalado; o anterior está em `backup-exe/2026-12-05-versao-unica-fase4/`. Se o login
 falhar, restaurar esse arquivo devolve o comportamento da Fase 3 (o Lua das fases 1 a 3 funciona com os dois).
