@@ -341,7 +341,8 @@ do Report Name, em `modules/game_bugreport/report.lua` (`showStatementReport(nom
   byte `RecentlyTraded` do `0x96`): imagem `show-gui-help-orange.png` (12x12) e texto "Traded character: ..."
   (`edit_recently_traded_warning`, estilo `MessageWarning`). No cliente: `g_things.getStampedLetterId()`, sétimo
   argumento `recentlyTraded` em `g_game.onEditText`. Imagens oficiais do rcc (`data/images/skin/`). O Canary manda
-  sempre 0 no byte.
+  sempre 0 no byte, e isso está certo: o Canary não tem transferência de personagem entre contas (nem Char
+  Bazaar), então nenhum autor é "negociado". Só faz sentido ligar o byte se um dia o servidor ganhar essa função.
 - **Layout e cores da janela Edit Text (conferidos em 2026-12-06, lidos do QML compilado dentro do `client.exe`):**
   o topo é uma coluna com **10 px** entre os blocos (`TibiaStyle.marginUnrelated` = 2 x `marginRelated`, que é 5):
   linha do item (32x32) com a frase, aviso de phishing, aviso de personagem negociado e a caixa de texto. Dentro de
@@ -365,8 +366,14 @@ do Report Name, em `modules/game_bugreport/report.lua` (`showStatementReport(nom
 - **Textos oficiais** (`client.en.qm`): "Report Text", "Add details on the text report.", "Text:", "Please verify
   your Text report...".
 - **Motivos do texto (conferido):** lista própria de 22, a do statement sem os cinco de chat (repetição, texto sem
-  sentido, off-topic, idioma, informação falsa à CipSoft), mesma ordem, códigos e explicações. Como no statement, o
-  comentário enviado leva `[motivo]` e `[text: ...]` (desvio de propósito).
+  sentido, off-topic, idioma, informação falsa à CipSoft), mesma ordem, códigos e explicações.
+- **Comentário igual ao oficial (2026-12-06):** o `0xF2` leva só o que o jogador digitou. As etiquetas `[motivo]`,
+  `[statement: ...]` e `[text: ...]` que o cliente juntava saíram: o motivo já vai no byte do pacote e a fala ou o
+  texto o servidor acha pelo `u32 id` (ver "Prova no servidor" abaixo).
+- **Explicações em português (2026-12-06):** `explain()` em `report.lua` passa cada frase da explicação por `tr()`;
+  as 42 frases estão no fim de `data/locales/pt.lua` (tradução própria: o oficial só existe em inglês). As listas
+  de nomes de exemplo ficam como o oficial escreve. O resto da janela (títulos dos passos, nomes dos motivos)
+  continua em inglês.
 - **Espera entre reports (conferido e feito):** depois de um report enviado, o oficial recusa abrir outro de qualquer
   tipo por 10 minutos (`FUN_1404836d0`, `secsTo < 600`) com "Report failed. Please wait a few minutes before you
   report again as your previous report is currently still processed." (`new_report_too_soon_error`). O oficial cria
@@ -375,7 +382,7 @@ do Report Name, em `modules/game_bugreport/report.lua` (`showStatementReport(nom
   espera zera ao sair do jogo (`resetReportWait`).
 - **Motivos de nome (conferido e feito):** 11, na ordem e com os códigos do `FUN_1406b0410` (0 nos seis ofensivos, 2
   nos três de propaganda, 3 religião/política, 4 apoio a violação). As explicações agora são as oficiais inteiras
-  (`client.en.qm`, chaves `*_name_example`, com os exemplos "Illegal"/"Legal"), só em inglês como as demais.
+  (`client.en.qm`, chaves `*_name_example`, com os exemplos "Illegal"/"Legal").
 - **Report Name de hireling (feito, tipo 3):** o menu oficial de criatura (`FUN_1407090a0`) oferece "Report Name"
   (`context_report_hireling_name`) no hireling e cria `TGameActionReportHireling` (ação `0x9b`) com o nome e o id da
   criatura; a janela e os 11 motivos são os de nome e o `0xF2` vai com tipo 3 e o `u32` id da criatura no fim.
@@ -394,13 +401,21 @@ do Report Name, em `modules/game_bugreport/report.lua` (`showStatementReport(nom
   chat do modo de tela estendida usa o mesmo arquivo. Efeito em jogo: NPC que o Canary marca como quest fica sem
   balão, como no oficial. Servidor não alterado.
 - **Servidor (Canary, 2026-12-06):** `parseGetTextForReport` passou a responder o `0x81` quando o item tem texto e
-  autor (atributos `TEXT` e `WRITER`); sem autor responde "There is no text written by a player to report.". O Canary
-  não tem tabela de textos escritos: o `u32 id` enviado é a data em que o texto foi escrito (atributo `DATE`), escolha
-  local. `parseRuleViolationReport` lê a tradução em todo tipo menos bot e o `u32` nos tipos 1, 3 e 4;
+  autor (atributos `TEXT` e `WRITER`); sem autor responde "There is no text written by a player to report.". O `u32 id` enviado é o id da lista de provas (ver "Prova no servidor"); antes era a data do texto. `parseRuleViolationReport` lê a tradução em todo tipo menos bot e o `u32` nos tipos 1, 3 e 4;
   `REPORT_TYPE_HIRELING = 3` e `REPORT_TYPE_TEXT = 4` entraram no enum e no Lua. Originais em
   `D:\OT SERVER\backup\report-text-2026-12-06\`. O report cai no mesmo arquivo
   `data/reports/players/<quem>-<autor>-4.txt`.
-- **Testado:** offline, suíte `bugreport` (26 casos: o `0x81` pelo leitor C++ abrindo a janela, os bytes do `0xF2`
+- **Prova no servidor (Canary, 2026-12-06; `canary.exe` trocado no mesmo dia, o anterior em `backup-exe/2026-12-06-report-evidencia/` na pasta do servidor; **em jogo (2026-12-06, pelo usuário):** Report Text gravou a linha `Text:` e o comentário sem etiquetas; Report Statement ainda não visto com o exe novo):** em
+  `protocolgame.cpp` há uma lista em memória das últimas 20000 falas e textos (`rememberReportedWords` /
+  `findReportedWords`: id, autor, palavras). O id da fala do `0xAA` e o id do `0x81` saem do mesmo contador, no
+  lugar dos três contadores separados e da data usada como id. No `0xF2` o servidor procura o id (e confere o
+  autor); no tipo 4 vindo da janela Edit Text usa o texto do item aberto. O que achou vai como sétimo argumento
+  de `Player:onReportRuleViolation` (`reportedText`) e `data/events/scripts/player.lua` grava a linha
+  `Statement:` ou `Text:` no arquivo do report ("(not found on the server)" quando não acha, por exemplo depois de
+  reiniciar o servidor). Originais em `D:\OT SERVER\backup\report-evidencia-2026-12-06\`; build em
+  `D:\canary-build\bin\canary.exe`.
+- **Testado:** offline, suíte `bugreport` (27 casos: o registro de criatura do `0x6A` pelo leitor C++ com cada byte
+  de ícone de NPC (1, 2, 5 e 7 ficam, os outros viram 0), o comentário sem etiquetas, a explicação traduzida, o `0x81` pelo leitor C++ abrindo a janela, os bytes do `0xF2`
   tipos 3 e 4, resposta sem texto ou sem autor, a flag `reportable` nos appearances, a janela Edit Text (frases,
   data, botão visível ou não, report pelo botão com o id da janela, Show Text, Edit List, editável pelas flags,
   avisos de phishing e de personagem negociado, byte `RecentlyTraded` do `0x96` pelo leitor C++), ordem dos motivos,

@@ -82,7 +82,7 @@ opções válidas, o mapa do X (augment, bestiary, gerais), valores lineares do 
 opção, selo de augment (helper, cartão do Shape e linha do Options) e a imagem oficial do destaque. Novo caso: uma
 função `test('nome', function() ... end)` no arquivo. Ele já achou o Terra Burst (id 262) sem nome.
 
-Suíte `bugreport` (`-Suite bugreport`, 26 casos): o id da fala lido pelo C++ no `0xAA`, o `0x81` do Report Text
+Suíte `bugreport` (`-Suite bugreport`, 27 casos): o id da fala lido pelo C++ no `0xAA`, o `0x81` do Report Text
 abrindo a janela, os bytes do `0xF2` (Report Statement, Report Name, Report Bot/Macro, Report Text) e a janela Edit
 Text com o botão "Report Text". No fim grava a captura `wtest_textwindow.png` na pasta de dados do cliente. Os títulos são
 comparados com `tr()`, porque o cliente de teste pode estar em português.

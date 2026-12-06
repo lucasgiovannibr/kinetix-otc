@@ -105,7 +105,7 @@ local function run(finish)
     test('0xF2 statement: type 1, reason, name, comment, translation, u32 statement id', function()
         w('send').onClick()
         eq(#sent, 1, 'packets')
-        local comment = '[advertising a trade for real money] seen twice [statement: buy gold at example]'
+        local comment = 'seen twice'
         eq(sent[1], b8(0xF2) .. b8(1) .. b8(7) .. bstr('Bob') .. bstr(comment) .. bstr('compre ouro') .. b32(70001))
         eq(window(), nil, 'window closed')
     end)
@@ -120,7 +120,7 @@ local function run(finish)
         w('comment'):getChildById('input'):setText('bad')
         w('next').onClick()
         w('send').onClick()
-        eq(sent[1], b8(0xF2) .. b8(0) .. b8(0) .. bstr('Bob') .. bstr('[insulting] bad') .. bstr(''))
+        eq(sent[1], b8(0xF2) .. b8(0) .. b8(0) .. bstr('Bob') .. bstr('bad') .. bstr(''))
     end)
 
     test('0xF2 bot: type 2 has neither translation nor statement id', function()
@@ -209,7 +209,7 @@ local function run(finish)
         eq(w('name'):getText(), 'Dan')
         eq(w('step'):getText():find('Please verify your Text report', 1, true) ~= nil, true, 'summary text')
         w('send').onClick()
-        local comment = '[advertising a trade for real money] on a blackboard [text: cheap gold at example]'
+        local comment = 'on a blackboard'
         eq(sent[1], b8(0xF2) .. b8(4) .. b8(7) .. bstr('Dan') .. bstr(comment) .. bstr('') .. b32(880042))
     end)
 
@@ -289,7 +289,7 @@ local function run(finish)
         w('next').onClick()
         eq(w('name'):getText(), 'Roxzin Tenebroso')
         w('send').onClick()
-        eq(sent[1], b8(0xF2) .. b8(4) .. b8(5) .. bstr('Roxzin Tenebroso') .. bstr('[insulting] letter [text: teste]') ..
+        eq(sent[1], b8(0xF2) .. b8(4) .. b8(5) .. bstr('Roxzin Tenebroso') .. bstr('letter') ..
             bstr('') .. b32(4711))
     end)
 
@@ -378,7 +378,7 @@ local function run(finish)
         eq(w('name'):getText(), 'Hired Helper')
         w('send').onClick()
         eq(sent[1], b8(0xF2) .. b8(3) .. b8(2) .. bstr('Hired Helper') ..
-            bstr('[advertising brand, product or service of a third party] brand') .. bstr('') .. b32(0x10203040))
+            bstr('brand') .. bstr('') .. b32(0x10203040))
     end)
 
     test('name rules show the explanation of the official client, with its examples', function()
@@ -386,8 +386,15 @@ local function run(finish)
         bugreport.showNameReport('Bob')
         w('reasons'):getChildById('rows'):getChildren()[11].onClick()
         local text = w('description'):getChildById('input'):getText()
-        assert(text:find('Names can be reported if they support a rule break', 1, true), text)
-        assert(text:find('Illegal - You can report names like:\nSellacc, Spam Sponsor', 1, true), text)
+        -- the sentences come in the language of the client; the example names stay as the official ones
+        assert(text:find(tr('Names can be reported if they support a rule break, encourage others to break a ' ..
+            'Tibia Rule or announce or imply a violation of the Tibia Rules. The same is true for names that ' ..
+            'have been created to fake an official position.'), 1, true), text)
+        assert(text:find(tr('Illegal - You can report names like:') .. '\nSellacc, Spam Sponsor', 1, true), text)
+        if modules.client_locales.getCurrentLocale().name == 'pt' then
+            assert(text:find('Nomes podem ser reportados se apoiarem a quebra de uma regra', 1, true), text)
+            assert(text:find('Ilegal - ', 1, true), text)
+        end
         assert(text:find('Evil Thief, Bad Guy, Steve Johnson, God of War, Count Stephan', 1, true), text)
         bugreport.closeRuleReport()
     end)
@@ -450,6 +457,39 @@ local function run(finish)
         end
         for _, id in ipairs({ 1, 2, 5, 7 }) do
             assert(g_resources.fileExists(getIconImagePath(id) .. '.png'), 'image of icon ' .. id)
+        end
+    end)
+
+    -- the creature record of 0x6A read by the C++ parser: the NPC icon byte keeps 1, 2, 5 and 7 and
+    -- any other value becomes "none", as in the official client (FUN_1406e3160 of client.exe 15.40)
+    test('creature record: the NPC icon byte is kept only for the four official icons', function()
+        local function npc(id, icon)
+            local outfit = b16(0) .. b16(0) .. b16(0) -- no look type, no item, no mount
+            if g_game.getFeature(GameWingsAurasEffectsShader) then
+                outfit = outfit .. b16(0) .. b16(0) .. b16(0) .. bstr('')
+            end
+            local record = b16(97) .. b32(0) .. b32(id) .. b8(2) .. bstr('Npc ' .. icon) ..
+                b8(100) .. b8(2) .. outfit .. b8(0) .. b8(0) .. b16(100) ..
+                b8(0) ..            -- creature icons
+                b8(0) .. b8(0) ..   -- skull, shield
+                b8(0) ..            -- emblem
+                b8(2) ..            -- creature type: NPC
+                b8(icon) .. b8(0xff) .. b8(0) .. b8(1)
+            if g_game.getFeature(GameCreaturePaperdoll) then record = record .. b8(0) end
+            if g_game.getFeature(GameCreatureShader) then record = record .. bstr('') end
+            if g_game.getFeature(GameCreatureAttachedEffect) then record = record .. b8(0) end
+            return b8(0x6A) .. b16(100) .. b16(100) .. b8(7) .. b8(0xff) .. record
+        end
+        local expected = { [0] = 0, 1, 2, 0, 0, 5, 0, 7, 0, [255] = 0 }
+        for _, icon in ipairs({ 0, 1, 2, 3, 4, 5, 6, 7, 8, 255 }) do
+            local id = 0x40000100 + icon
+            local ok, err = pcall(function() ProtocolGame.create():parseTestBuffer(npc(id, icon)) end)
+            local creature = g_map.getCreatureById(id)
+            local got = creature and creature:getIcon()
+            g_map.removeCreatureById(id)
+            assert(ok, err)
+            assert(creature, 'creature of icon ' .. icon)
+            eq(got, expected[icon], 'icon byte ' .. icon)
         end
     end)
 

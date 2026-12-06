@@ -251,11 +251,11 @@ end
 local TITLES = {
     [REPORT_TYPE_NAME] = { window = 'Report Name', summary = 'Name' },
     [REPORT_TYPE_STATEMENT] = { window = 'Report Statement', summary = 'Statement', quoted = 'Statement:',
-        details = 'Add details on the statement report.', tag = 'statement', id = true },
+        details = 'Add details on the statement report.', id = true },
     [REPORT_TYPE_BOT] = { window = 'Report Bot/Macro', summary = 'Bot/Macro' },
     [REPORT_TYPE_HIRELING] = { window = 'Report Name', summary = 'Name', id = true },
     [REPORT_TYPE_TEXT] = { window = 'Report Text', summary = 'Text', quoted = 'Text:',
-        details = 'Add details on the text report.', tag = 'text', id = true },
+        details = 'Add details on the text report.', id = true },
 }
 
 -- The official client refuses to open a new report for 10 minutes after one was sent
@@ -273,6 +273,17 @@ end
 
 local function input(id)
     return widget(id):getChildById('input')
+end
+
+-- The explanation in the language of the client, line by line. The lists of example names (the
+-- line right under another one) stay as the official client writes them
+local function explain(text)
+    local lines, previous = {}, ''
+    for line in (text .. '\n'):gmatch('(.-)\n') do
+        table.insert(lines, (#line > 0 and #previous == 0) and tr(line) or line)
+        previous = line
+    end
+    return table.concat(lines, '\n')
 end
 
 local function setReadOnlyText(id, text)
@@ -311,18 +322,9 @@ local function sendReport()
     msg:addU8(report.type)
     msg:addU8(reason[2])
     msg:addString(report.name)
-    -- several rules share one code on the server: the chosen one goes with the comment.
-    -- Canary keeps no log of what was said or written, so the statement or text goes with the
-    -- comment too
-    local quoted = TITLES[report.type].tag
-    local comment = report.comment
-    if report.type ~= REPORT_TYPE_BOT then
-        comment = '[' .. reason[1] .. '] ' .. comment
-    end
-    if quoted then
-        comment = comment .. ' [' .. quoted .. ': ' .. report.statement .. ']'
-    end
-    msg:addString(comment)
+    -- as in the official client: only what the player typed. What was said or written is found by
+    -- the server under the id at the end of the packet (Canary keeps it since 2026-12-06)
+    msg:addString(report.comment)
     if report.type ~= REPORT_TYPE_BOT then
         msg:addString(report.translation)
     end
@@ -378,7 +380,7 @@ local function showStep(step)
         text = tr('Please select the Tibia Rule which is violated.')
         widget('reasonError'):setVisible(not report.reason)
         widget('next'):setEnabled(report.reason ~= nil)
-        setReadOnlyText('description', report.reason and REASONS[report.type][report.reason][3] or '')
+        setReadOnlyText('description', report.reason and explain(REASONS[report.type][report.reason][3]) or '')
     elseif step == 2 then
         local details = TITLES[report.type].details
         text = details and tr(details) or tr('Add details on the report of "%s".', report.name)
