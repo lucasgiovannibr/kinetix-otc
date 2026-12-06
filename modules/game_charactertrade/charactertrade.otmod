@@ -1,0 +1,9 @@
+Module
+  name: game_charactertrade
+  description: Character Auction Settings, the dialog that puts the current character up for auction (opened from the Store)
+  author: OTClient team
+  website: https://github.com/edubart/otclient
+  sandboxed: true
+  scripts: [ charactertrade ]
+  @onLoad: init()
+  @onUnload: terminate()

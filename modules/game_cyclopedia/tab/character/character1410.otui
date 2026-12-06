@@ -1200,7 +1200,7 @@ UIWidget
         UIWidget
           anchors.centerIn: parent
           size: 5 8
-          image-source: /game_cyclopedia/images/character/icon-delete
+          image-source: /images/icons/icon-delete
           phantom: true
 
     CharTitledBox

@@ -591,6 +591,7 @@ MainWindow
     !tooltip: tr('Set up an auction to sell your current character.')
     icon: images/icon-charactertrade
     icon-align: center
+    @onClick: modules.game_charactertrade.show()
 
   Button
     id: btnHistory

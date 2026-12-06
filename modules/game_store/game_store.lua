@@ -1153,6 +1153,14 @@ function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
     controllerShop.ui.lblCoins.lblTibiaCoins:setText(formatNumberWithCommas(getTibiaCoins))
     controllerShop.ui.lblCoins.lblTibiaTransfer:setText(string.format("(Including: %s",
         formatNumberWithCommas(getTransferableCoins)))
+    -- official tooltip of the transferable balance, with the coins held by character auctions (0xDF, third value)
+    local transferableIcon = controllerShop.ui.lblCoins.iconTransferable
+    local localPlayer = g_game.getLocalPlayer()
+    if transferableIcon and localPlayer then
+        transferableIcon:setTooltip(tr(
+            'Transferable Tibia Coins\n(%s of your Tibia Coins are currently reserved\nfor e.g. character auctions or other features.)',
+            formatNumberWithCommas(localPlayer:getResourceBalance(ResourceTypes.COIN_AUCTION))))
+    end
 
     local balance = getTibiaCoins .. "/" .. getTransferableCoins
     if shownBalance ~= balance then
