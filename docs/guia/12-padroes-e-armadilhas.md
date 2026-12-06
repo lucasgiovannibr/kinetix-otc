@@ -106,6 +106,14 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
 
 ### Layout
 
+- `next`, `prev`, `previous` e `parent` são palavras das âncoras: um widget com um desses ids faz o OTUI ancorar
+  nele mesmo ("recursively anchored to itself", milhares de linhas no log e o cliente trava). Usar `nextButton`,
+  `previousButton`.
+- Label com `text-wrap` e `text-auto-resize` na fonte `Verdana Bold-11-px-lowspace` fica 3px baixo e corta os
+  descendentes (p, g, vírgula) da última linha. Ajustar a altura no Lua não basta, porque o motor refaz o
+  auto-resize ao desenhar: desligar antes (`label:setTextAutoResize(false)`) e então
+  `label:setHeight(label:getTextSize().height + 3)` (`fitText` em `game_charactertrade`).
+
 Ver [06-interface](06-interface.md), [13-design-visual](13-design-visual.md) e a skill
 [otclient-otui-html-limitacoes](../skills/otclient-otui-html-limitacoes.md).
 

@@ -51,6 +51,11 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
   `g_things.getThingType(id, ThingCategoryItem):getName()`.
 - `UICreature` desenha a criatura deslocada 16px para cima e para a esquerda dentro de 64px;
   `setCenter(true)` centraliza.
+- Ids `next`, `prev`, `previous` e `parent` são palavras das âncoras: o widget ancora nele mesmo
+  ("recursively anchored to itself") e o cliente trava. Usar `nextButton`, `previousButton`.
+- Label com `text-wrap` + `text-auto-resize` na fonte `Verdana Bold-11-px-lowspace` corta os descendentes da
+  última linha: `label:setTextAutoResize(false)` e `label:setHeight(label:getTextSize().height + 3)` depois
+  de cada `setText`.
 
 ### Motor HTML (ex.: `game_forge`)
 

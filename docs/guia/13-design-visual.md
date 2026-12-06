@@ -306,7 +306,7 @@ Usar as pastas que já existem em `data/images/`, por função. Pasta nova só q
 | Molduras e bordas (9-slice) | `data/images/ui/` | `popupwindow`, `2pixel-up-frame-borderimage`, `1pixel-down-frame`, `2pixel-up-header-smoother` |
 | Fundos e texturas | `data/images/ui/` | `backdrop-dark-grey`, `background-dark`, `background`, `ditherpattern` |
 | Botões e controles genéricos | `data/images/ui/` e `data/images/ui/buttons/` | `buttons`, `button-grey-up/down`, `buttons/button-blue-up/down`, `buttons/button-clear-20x20-up/down`, `price-box`, `getpremium`, `checkbox`, `combobox_new` |
-| Ícones genéricos (ajuda, sim/não, setas, cadeado, moedas, editar) | `data/images/icons/` | `show-gui-help-grey`, `icon-questionmark`, `icon-edit`, `icon-search`, `icon-refresh`, `icon-viewers`, `icon-yes`, `icon-no`, `icon-goldcoin`, `icon-tibiacoin`, `icon-tibiacointransferable`, `icon-star-gold/-silver/-dark/-inactive`, `icon-locked`, `icon-arrow`, `icon-arrowskip-right` |
+| Ícones genéricos (ajuda, sim/não, setas, cadeado, moedas, editar) | `data/images/icons/` | `show-gui-help-grey`, `icon-questionmark`, `icon-edit`, `icon-delete`, `icon-add`, `icon-exclamationmark`, `icon-search`, `icon-refresh`, `icon-viewers`, `icon-yes`, `icon-no`, `icon-goldcoin`, `icon-tibiacoin`, `icon-tibiacointransferable`, `icon-star-gold/-silver/-dark/-inactive`, `icon-locked`, `icon-arrow`, `icon-arrowskip-right` |
 | Itens e slots | `data/images/ui/` (`item`, `item66`, `rarity_frames`) e `data/images/inventory/` (silhuetas) | |
 | Barras | `data/images/bars/` | `progressbar-orange-large/-small`, `progressbar-green-large/-small` |
 | Peças de um sistema usadas por mais de um módulo | `data/images/game/<sistema>/` | `game/prey/`, `game/imbuing/`, `game/bestiary/icons/` |

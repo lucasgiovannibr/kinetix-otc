@@ -33,6 +33,7 @@ Responder ao usuário em português.
 | Mira de magias (Target Options, crosshair) e ícones de magia/Proficiência: achados e roteiro de correção | `docs/guia/26-roteiro-mira-e-icones.md` |
 | Painel principal direito (minimapa, vida/mana, inventário, Store e botões, moldura dourada): medidas dos prints oficiais | `docs/guia/28-painel-principal.md` |
 | Versão única do cliente: regra, o que já foi limpo, como trocar de versão | `docs/guia/29-versao-unica.md` |
+| Character Auction (venda de personagem pela Store): pacotes 0x76/0x80, textos, regras e cronograma | `docs/guia/30-character-auction.md` |
 | Roda do Destino, Gem Atelier, Fragment Workshop | `docs/guia/17-roda-gemas-workshop.md`, `docs/guia/18-mods-supremos-1540.md` |
 
 Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (índice em `docs/skills/README.md`). As mesmas skills estão em `.claude/skills/` para o Claude Code carregar sozinho; ao alterar uma, altere a outra.

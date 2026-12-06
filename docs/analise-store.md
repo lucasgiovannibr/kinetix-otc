@@ -27,7 +27,7 @@ Casks só com coins transferíveis: **feito em 2026-12-03** no servidor (ver o g
 
 ## Pendente (decidido em 2026-11-29, retomar quando o usuário pedir)
 
-1. **Character Auction:** funcionalidade grande, deixada para depois. O botão continua aparecendo sem fazer nada.
+1. **Character Auction:** análise e cronograma em `docs/guia/30-character-auction.md` (2026-12-06). Funcionalidade grande, deixada para depois. O botão continua aparecendo sem fazer nada.
    Precisa de servidor (coins de leilão, personagem à venda) e de site, além das telas do cliente. O manual oficial
    descreve: verificações, preço inicial e data de término, até 4 itens e 5 skills em destaque, confirmação.
 2. ~~**Destino dos banners da Home**~~ **feito em 2026-12-03:** `HomeBanners.offers` (`gamestore.lua`) traz o nome do
