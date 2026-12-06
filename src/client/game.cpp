@@ -266,9 +266,9 @@ void Game::processTextMessage(const Otc::MessageMode mode, const std::string_vie
     g_lua.callGlobalField("g_game", "onTextMessage", mode, text);
 }
 
-void Game::processTalk(const std::string_view name, const uint16_t level, const Otc::MessageMode mode, const std::string_view text, const uint16_t channelId, const Position& pos)
+void Game::processTalk(const std::string_view name, const uint16_t level, const Otc::MessageMode mode, const std::string_view text, const uint16_t channelId, const Position& pos, const uint32_t statementId)
 {
-    g_lua.callGlobalField("g_game", "onTalk", name, level, mode, text, channelId, pos);
+    g_lua.callGlobalField("g_game", "onTalk", name, level, mode, text, channelId, pos, statementId);
 }
 
 void Game::processOpenContainer(const uint8_t containerId, const ItemPtr& containerItem, const std::string_view name, const uint8_t capacity, const bool hasParent, const std::vector<ItemPtr>& items, const bool isUnlocked, const bool hasPages, const uint16_t containerSize, const uint16_t firstIndex, const bool hasDepotSearch)

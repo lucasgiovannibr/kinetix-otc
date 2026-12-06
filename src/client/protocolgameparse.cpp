@@ -2466,8 +2466,7 @@ void ProtocolGame::parseMultiUseCooldown(const InputMessagePtr& msg)
 
 void ProtocolGame::parseTalk(const InputMessagePtr& msg)
 {
-    uint32_t statement = 0;
-    statement = msg->getU32(); // channel statement guid
+    const uint32_t statement = msg->getU32(); // statement id, sent back by Report Statement (0xF2)
 
     const auto& name = g_game.formatCreatureName(msg->getString());
 
@@ -2514,7 +2513,7 @@ void ProtocolGame::parseTalk(const InputMessagePtr& msg)
 
     const auto& text = msg->getString();
 
-    g_game.processTalk(name, level, mode, text, channelId, pos);
+    g_game.processTalk(name, level, mode, text, channelId, pos, statement);
 }
 
 void ProtocolGame::parseChannelList(const InputMessagePtr& msg)

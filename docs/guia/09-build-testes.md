@@ -82,6 +82,9 @@ opções válidas, o mapa do X (augment, bestiary, gerais), valores lineares do 
 opção, selo de augment (helper, cartão do Shape e linha do Options) e a imagem oficial do destaque. Novo caso: uma
 função `test('nome', function() ... end)` no arquivo. Ele já achou o Terra Burst (id 262) sem nome.
 
+Suíte `bugreport` (`-Suite bugreport`, 8 casos): o id da fala lido pelo C++ no `0xAA` e os bytes do `0xF2`
+(Report Statement, Report Name, Report Bot/Macro).
+
 Suíte `cyclopedia` (`-Suite cyclopedia`, 5 casos): o leitor C++ do `0xDA` tipos 13, 14 e 15 (Offence, Defence, Misc)
 no formato oficial 15.40, com `ProtocolGame:parseTestBuffer`; cada pacote é seguido de outro para acusar byte a mais
 ou a menos. Para testar um executável ainda não instalado: `-Exe "..\otclient-build\bin\otclient.exe"`.

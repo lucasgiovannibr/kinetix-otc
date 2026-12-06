@@ -1,4 +1,4 @@
-// "Report Name", "Report Bot/Macro" (545x455) and "Reporting" (300x317), measured from the
+// "Report Name", "Report Statement", "Report Bot/Macro" (545x455) and "Reporting" (300x317), measured from the
 // official client
 
 ReportLabel < Label
@@ -210,6 +210,18 @@ RuleReportWindow < MainWindow
     ReportField
       id: reason
       margin-top: 98
+
+    ReportLabel
+      id: statementTitle
+      margin-top: 115
+      !text: tr('Statement:')
+
+    ReportText
+      id: statementView
+      margin-top: 116
+      margin-left: 103
+      width: 426
+      height: 60
 
     ReportLabel
       id: translationTitle

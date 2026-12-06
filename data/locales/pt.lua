@@ -551,6 +551,7 @@ locale = {
     ["Ask to inspect %s"] = "Pedir para inspecionar %s",
     ["Invite %s to inspect me"] = "Convidar %s para me inspecionar",
     ["Report Name"] = "Reportar Nome",
+    ["Report Statement"] = "Reportar Declaração",
     ["Report Bot/Macro"] = "Reportar Bot/Macro",
     ["Customise Character"] = "Personalizar Personagem",
     ["Character inspection is not available on this server."] = "A inspeção de personagens não está disponível neste servidor.",

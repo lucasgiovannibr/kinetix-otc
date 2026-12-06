@@ -268,10 +268,40 @@ Character Auction e destino do clique nos banners da Home: ver a seção "Penden
 - O servidor manda o nome do outfit sem os addons e só mostra o cônjuge se ele existir.
 - Layout da janela de inspect refeito em OTUI. Exigiu C++: `UICreature:setSharpScaling` (padrão desligado,
   as outras telas não mudam). Executável anterior em `backup-exe/2026-11-30-before-sharp-creature/`.
-- **Pendente no servidor:** Report Name e Report Bot/Macro só são gravados depois de reativar, em
+- **Resolvido em 2026-12-06 (ver seção Report Statement).** Antes: Report Name e Report Bot/Macro só eram gravados depois de reativar, em
   `src/server/network/protocol/protocolgame.cpp`, a linha comentada `// case 0xF2: parseRuleViolationReport(msg); break;`
   e recompilar o Canary. Até lá o envio é descartado sem mensagem. O arquivo vai para `data/reports/players/`
   (conferir se a pasta existe). Report Coordinate e Ctrl+Z já são aceitos.
+
+## Report Statement (2026-12-06)
+
+"Report Statement" no menu de botão direito de uma fala de outro jogador (console) abre a mesma janela de três passos
+do Report Name, em `modules/game_bugreport/report.lua` (`showStatementReport(nome, texto, id)`).
+
+- **Pacote** `0xF2 RULEVIOLATIONREPORT` (conferido em `pacotes 1540`): `u8 tipo, u8 motivo, string nome, string
+  comentário`, `string tradução` se tipo != 2 (bot), `u32 id da fala` se tipo 1 (statement; os tipos 3 e 4 também levam
+  o `u32`). Tipos: 0 nome, 1 statement, 2 bot.
+- **Id da fala**: é o `u32` que abre o `0xAA TALK`. O C++ já o lia e descartava; agora `Game::processTalk` o entrega
+  como 7º argumento de `g_game.onTalk`, e o console guarda `{ id, text }` em `label.statement` de cada linha. O Canary
+  manda id só em `sendCreatureSay`/`sendToChannel` de jogador; onde ele manda 0, o report segue com 0.
+- **`0x9D GETTEXTFORREPORT` não é do Report Statement.** O decompilado (`funcoes/140684860.c`) grava posição, `u16` e
+  `u8`: é o endereço de um objeto do mapa. Serve ao "Report Text" (texto escrito por jogador em item); a resposta é
+  `0x81 TEXTFORREPORT` (`u32, string, string`) e o report sai como tipo 3 ou 4. Não implementado; o Canary lê o `0x9D`
+  e não responde.
+- **Textos**: títulos, motivos e explicações são os do cliente oficial (`bin/client.en.qm`, chaves
+  `*_reason_caption` e `*_statement_example`; "Add details on the statement report.", "Statement:").
+- **`ASSUMED(15.40)`**: a ordem dos 27 motivos e os códigos enviados. Os códigos são os que o Canary lê
+  (`RuleViolationReasons_t`); os números que o cliente oficial manda não foram capturados. O layout do resumo
+  (caixa "Statement:" acima da tradução) não tem print de referência.
+- **Desvio do oficial, de propósito:** o comentário enviado leva `[motivo]` na frente (vários motivos dividem um
+  código) e `[statement: texto]` no fim, porque o Canary não guarda o que foi dito.
+- **Servidor (2026-12-06):** o `case 0xF2` foi reativado em `src/server/network/protocol/protocolgame.cpp` do Canary
+  (estava comentado; original em `D:\OT SERVER\backup\report-0xF2-2026-12-06\`). Vale para Report Name, Statement e
+  Bot/Macro. O servidor grava em `data/reports/players/<quem>-<alvo>-<tipo>.txt` e responde com uma mensagem. Build local
+  instalada no mesmo dia; `canary.exe` e `.pdb` anteriores em `backup-exe/2026-12-06-report-0xF2/` (pasta do servidor).
+- **Testado:** offline, suíte `bugreport` (8 casos: id da fala pelo leitor C++ do `0xAA`, janela, e os bytes do
+  `0xF2` para statement, nome e bot) e as outras seis suítes. **Em jogo (2026-12-06, pelo usuário):** o report
+  funcionou com o `otclient.exe` e o `canary.exe` novos.
 
 ## Revisão das telas de menus, inspect, denúncias e trade (2026-11-30)
 

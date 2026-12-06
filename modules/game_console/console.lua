@@ -862,7 +862,7 @@ function addPrivateChannel(receiver)
     return addTab(receiver, true)
 end
 
-function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName)
+function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName, statement)
     local focus = false
     if speaktype.npcChat then
         name = 'NPCs'
@@ -892,13 +892,13 @@ function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName)
         privateTab.talkingTo = creatureName
         addTabText(tr('Talking to %s', creatureName), { color = TextColors.white }, privateTab)
     end
-    addTabText(text, speaktype, privateTab, creatureName)
+    addTabText(text, speaktype, privateTab, creatureName, nil, statement)
 end
 
-function addText(text, speaktype, tabName, creatureName)
+function addText(text, speaktype, tabName, creatureName, statement)
     local tab = getTab(tabName)
     if tab ~= nil then
-        addTabText(text, speaktype, tab, creatureName)
+        addTabText(text, speaktype, tab, creatureName, nil, statement)
         if tab == serverTab then
             mirrorServerMessage(text, speaktype, creatureName)
         end
@@ -1223,7 +1223,8 @@ function onConsoleTextHovered(widget, text, hovered)
     end
 end
 
-function addTabText(text, speaktype, tab, creatureName, quiet)
+-- statement: { id, text } of what a player said, kept on the row for Report Statement
+function addTabText(text, speaktype, tab, creatureName, quiet, statement)
     if not tab or tab.locked or not text or #text == 0 then
         return
     end
@@ -1285,6 +1286,7 @@ function addTabText(text, speaktype, tab, creatureName, quiet)
         end
     end
     label.name = creatureName
+    label.statement = statement
     consoleBuffer.onMouseRelease = function(self, mousePos, mouseButton)
         processMessageMenu(mousePos, mouseButton, nil, nil, nil, tab)
     end
@@ -1585,12 +1587,13 @@ function processMessageMenu(mousePos, mouseButton, creatureName, text, label, ta
 
     if isPlayer then
         addMessageSeparator(menu)
-        local unavailable = function(message)
-            modules.game_textmessage.displayFailureMessage(message)
+        -- only what another player said has a statement to report
+        local statement = label and label.statement
+        if statement then
+            menu:addOption(tr('Report Statement'), function()
+                modules.game_bugreport.showStatementReport(creatureName, statement.text, statement.id)
+            end)
         end
-        menu:addOption(tr('Report Statement'), function()
-            unavailable(tr('Statement reports are not available on this server.'))
-        end)
         menu:addOption(tr('Report Name'), function()
             modules.game_bugreport.showNameReport(creatureName)
         end)
@@ -1829,7 +1832,7 @@ function applyMessagePrefixies(name, level, message)
     return message
 end
 
-function onTalk(name, level, mode, message, channelId, creaturePos)
+function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
     if mode == MessageModes.GamemasterBroadcast then
         modules.game_textmessage.displayBroadcastMessage(name .. ': ' .. message)
         return
@@ -1898,9 +1901,10 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
     end
 
     local composedMessage = applyMessagePrefixies(name, level, message)
+    local statement = { id = statementId or 0, text = message }
 
     if speaktype.private then
-        addPrivateText(composedMessage, speaktype, name, false, name)
+        addPrivateText(composedMessage, speaktype, name, false, name, statement)
         if modules.client_options.getOption('showPrivateMessagesOnScreen') and speaktype ~=
             SpeakTypesSettings.privateNpcToPlayer then
             modules.game_textmessage.displayPrivateMessage(name .. ':\n' .. message)
@@ -1912,7 +1916,7 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
         end
 
         if channel then
-            addText(composedMessage, speaktype, channel, name)
+            addText(composedMessage, speaktype, channel, name, statement)
         else
             -- server sent a message on a channel that is not open
             pwarning('message in channel id ' .. channelId ..
