@@ -163,12 +163,16 @@ aparência), botões de fight mode, barra de Proficiência condicional, ícones 
 
 ### Sobras da Fase 3
 
-O modo legado do `game_npctrade`, os auxiliares que só devolviam `true` e os grupos sempre ocultos do `game_skills`
-saíram em 2026-12-05 (ver "Remoção das sobras"). Fica só:
+Nenhuma. O modo legado do `game_npctrade`, os auxiliares que só devolviam `true` e os grupos sempre ocultos do
+`game_skills` saíram em 2026-12-05 (ver "Remoção das sobras").
 
-| Onde | O que sobra | Por que fica |
-|---|---|---|
-| `game_inventory/inventory.otui` | os três botões de modo de luta (`attack`, `balanced`, `defense`), sempre ocultos por `refreshFightModeButtons` | outros widgets do painel ancoram neles e o layout foi medido nos prints oficiais; tirar só com o painel aberto em jogo |
+Os três botões de modo de luta (`attack`, `balanced`, `defense`) saíram do `game_inventory/inventory.otui` em
+2026-12-06, nos dois painéis (aberto e encolhido), junto com `selectCombat` e a parte de modo de luta de `combatEvent`.
+No painel encolhido o `standPosture` ancorava no `attack`; passou a ancorar no `changeSize` com a mesma posição que
+`placeCombatControls` (antes `refreshFightModeButtons`) já aplicava. O modo de luta salvo em `LastCombatControls`
+continua sendo gravado e reenviado ao entrar. **Testado:** `luajit -b` e carga do módulo pelo cliente (suíte
+`rewardwall`, log sem erro). **Em jogo (2026-12-06, pelo usuário):** o painel de inventário está
+funcionando.
 
 ### O que foi testado na Fase 3
 
@@ -231,7 +235,6 @@ Os auxiliares do Market com `clientVersion`, os métodos sem chamada e os trecho
 |---|---|---|
 | `thingtype.cpp`, `thingtypemanager.cpp`, `spritemanager.cpp`, `itemtype.cpp`, `mapio.cpp`, `tools/datdump.cpp` | checagens de versão e de `GameSpritesU32`/`GameEnhancedAnimations`/`GameIdleAnimations`/`GameLoadSprInsteadProtobuf` | leitores antigos de `.spr`/`.dat`/`.otb`; a ferramenta `datdump` depende deles |
 | `src/protobuf/staticdata.proto` | as duas variantes de mensagem (15.25 e 15.40) | usadas por `thingtypemanager.cpp` |
-| Rule Violation antigo | `Game::processGMActions`/`getGMActions`, `processRuleViolationChannel`/`Cancel` e, no Lua, `game_ruleviolation` e os `onRuleViolation*` do `game_console` | o servidor 15.40 não manda mais esses dados (`0x0B` hoje só traz um texto), mas é uma tela inteira: remover é tarefa própria, com o console aberto em jogo |
 
 ### O que foi testado na Fase 4
 
@@ -271,9 +274,44 @@ Nenhum byte lido de pacote mudou: só saiu código que não era executado.
 
 **Testado:** compilação com `tools\build_local.cmd` sem erro; as seis suítes offline com o executável novo
 (`anniversary` 8, `bossdifficulty` 21, `cyclopedia` 5, `proficiency` 22, `rewardwall` 11, `taskboard` 53, nenhuma falha);
-`luajit -b` em todos os Lua alterados. **Não testado em jogo.** Conferir ao abrir: lista de personagens, Outfit, VIP,
-janela de NPC (conversa e compra/venda), painel de inventário, janela Skills, Task Board (Elite), Cyclopedia →
-Character e Charms, Market. O `otclient.exe` anterior está em `backup-exe/2026-12-05-sobras-codigo-morto/`.
+`luajit -b` em todos os Lua alterados. **Em jogo (2026-12-05, pelo usuário):** as telas alteradas funcionam (lista de personagens, Outfit, VIP, janela de NPC (conversa e compra/venda), painel de inventário, janela Skills, Task Board (Elite), Cyclopedia → Character e Charms, Market).
+O `otclient.exe` anterior está em `backup-exe/2026-12-05-sobras-codigo-morto/`.
+
+### Tela antiga de Rule Violation (2026-12-06)
+
+A tela de Rule Violation era do protocolo antigo (canal de GM, até a 8.x). Na 15.40 os opcodes dela têm outro
+significado, conferido em `pacotes 1540/INDICE.md`:
+
+| Opcode | Sentido | Era lido/enviado como | É na 15.40 |
+|---|---|---|---|
+| `0x0B` | servidor | `GMActions` | `READYFORSECONDARYCONNECTION` (um texto; `parseSecondaryLogin` só o consome) |
+| `0xAE` | servidor | `RuleViolationChannel` (`u16`) | `EDITGUILDMESSAGE` |
+| `0xB0` | servidor | `RuleViolationCancel` (texto) | `OUTFITMEMORIAL` |
+| `0x9B`, `0x9C`, `0x9D` | cliente | abrir, fechar e cancelar Rule Violation | `GUILDMESSAGE`, `EDITGUILDMESSAGE`, `GETTEXTFORREPORT` |
+| `0xE7` | cliente | `sendRuleViolation` | ação de gema da Roda (`sendWheelGemAction`) |
+
+Ou seja, fechar uma aba de violação mandaria um "editar mensagem da guild", e `reportRuleViolation` mandaria uma ação
+de gema com bytes errados. Saiu tudo:
+
+- **Lua:** módulo `game_ruleviolation` (3 arquivos), `game_console/violationwindow.otui`; no `console.lua`, os tipos
+  `rvr*`, a aba "Rule Violations", `openPlayerReportRuleViolationWindow`, `processViolation`, `getRuleViolationsTab`,
+  `removeTabLabelByName` e os quatro `onRuleViolation*`; a opção "Rule Violation" do menu de criatura; os modos `RVR*`
+  do `game_textmessage`. "Report Statement" no menu do console continua mostrando "Statement reports are not available
+  on this server" (era o que já acontecia: nunca chegava ação de GM).
+- **C++:** `parseRuleViolationChannel`/`Cancel`, `processGMActions`, `processRuleViolationChannel`/`Cancel`,
+  `openRuleViolation`, `closeRuleViolation`, `cancelRuleViolation`, `reportRuleViolation` e os quatro `send*`
+  correspondentes; `getGMActions`, `isGM` e `m_gmActions` (sempre vazio; o limite de zoom do mapa usava `isGM()`, que
+  dava sempre `false`); os casos `MessageRVR*` de `parseTalk` e `sendTalk`. Bindings e `meta.lua` atualizados.
+- **Nomes de opcode** (`protocolcodes.h` e `gamelib/protocol.lua`) trocados pelos da 15.40.
+
+**Ficou:** `0xAE` e `0xB0` do servidor não têm leitor (caem em "Unhandled opcode", com aviso no log; o Canary local não
+os envia). O "Report Statement" oficial (`0x9D` + `0xF2`) não está feito; só o "Report Name" do `game_bugreport` usa o
+`0xF2`. As constantes `MessageRVR*` continuam em `const.h`/`const.lua` porque o mapa de modos por versão de
+`protocolcodes.cpp` ainda as cita. As traduções dos textos removidos continuam em `data/locales`.
+
+**Testado:** compilação com `tools\build_local.cmd` sem erro; as seis suítes offline com o executável novo
+(120 testes, nenhuma falha); `luajit -b` nos Lua alterados. **Em jogo (2026-12-06, pelo usuário):** console, menu de botão
+direito em jogador e zoom do mapa testados, sem erros. O `otclient.exe` anterior está em `backup-exe/2026-12-06-rule-violation/`.
 
 ## Como trocar de versão (quando sair a próxima)
 
