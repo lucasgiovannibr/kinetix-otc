@@ -108,7 +108,7 @@ ComboBoxRounded < ComboBox
   image-border: 3
 
 QtComboBoxPopupScrollMenuButton < UIButton
-  height: 23
+  height: 18
   font: Verdana Bold-11px
   text-align: left
   text-offset: 4 0
@@ -118,14 +118,15 @@ QtComboBoxPopupScrollMenuButton < UIButton
 
   $hover !disabled:
     color: #f4f4f4
-    background-color: #355d89
+    background-color: #ffffff1b
 
   $disabled:
     color: #dfdfdf88
 
+// the clip must stay inside combobox_square.png (98x80): outside it the menu has no background
 QtComboBoxPopupScrollMenu < UIPopupScrollMenu
   image-source: /images/ui/combobox_square
-  image-clip: 0 69 91 23
+  image-clip: 0 60 98 20
   image-border: 1
 
 QtComboBoxPopupMenuButton < UIButton
