@@ -142,6 +142,7 @@ public:
     bool isUnwrapable();
     bool isTopEffect();
     bool isPodium() const;
+    bool isReportable() const;
     bool isOpaque() const;
     bool isLoading() const;
     bool isSingleDimension() const;

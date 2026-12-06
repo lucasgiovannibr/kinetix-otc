@@ -73,6 +73,7 @@ public:
     void sendEditText(uint32_t id, std::string_view text);
     void sendEditList(uint32_t id, uint8_t doorId, std::string_view text);
     void sendLook(const Position& position, uint16_t itemId, uint8_t stackpos);
+    void sendGetTextForReport(const Position& position, uint16_t itemId, uint8_t stackpos);
     void sendLookCreature(uint32_t creatureId);
     // 15.40: the TALK ends with an aim option (0 none/facing, 1 crosshair, 2 cursor, 3 target, 4 self) and, for 1 and 2,
     // the aimed position. Values: ESpellCastOptionalTargetType of the official client (0 None, 1 Crosshair, 2 AtMousePosition, 3 AtTargetOrSelf, 4 OnYourself).
@@ -210,6 +211,11 @@ public:
 
     // offline tests only: runs the real readers over simulated server bytes (opcode included)
     void parseTestBuffer(const std::string& buffer);
+    // offline tests only: while on, what the send functions write is kept instead of going to the
+    // connection; takeTestSent returns it (opcode included) and empties the buffer
+    void setTestCapture(const bool capture) { m_testCapture = capture; m_testSent.clear(); }
+    std::string takeTestSent() { return std::exchange(m_testSent, {}); }
+    void send(const OutputMessagePtr& outputMessage, bool raw = false) override;
 
     int getRecivedPacketsCount() { return m_recivedPackeds; }
     int getRecivedPacketsSize() { return m_recivedPackedsSize; }
@@ -238,6 +244,7 @@ private:
     void parseEnterGame(const InputMessagePtr& msg);
     void parseLogin(const InputMessagePtr& msg) const;
     void parseSecondaryLogin(const InputMessagePtr& msg);
+    void parseTextForReport(const InputMessagePtr& msg);
     void parseUpdateNeeded(const InputMessagePtr& msg);
     void parseLoginError(const InputMessagePtr& msg);
     void parseLoginAdvice(const InputMessagePtr& msg);
@@ -473,6 +480,8 @@ private:
 
     bool m_enableSendExtendedOpcode{ false };
     bool m_gameInitialized{ false };
+    bool m_testCapture{ false };
+    std::string m_testSent;
     bool m_mapKnown{ false };
     bool m_firstRecv{ true };
     bool m_record{ false };

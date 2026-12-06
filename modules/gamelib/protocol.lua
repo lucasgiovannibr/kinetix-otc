@@ -82,7 +82,7 @@ GameServerOpcodes = {
     GameServerCounterTrade                  = 126, -- 0x7E
     GameServerCloseTrade                    = 127, -- 0x7F
     GameServerCharacterTradeConfiguration   = 128, -- 0x80 | Unused
-    GameServerReportTextUI                  = 129, -- 0x81 | Unused
+    GameServerTextForReport                 = 129, -- 0x81
     GameServerAmbient                       = 130, -- 0x82
     GameServerGraphicalEffect               = 131, -- 0x83
     GameServerTextEffect                    = 132, -- 0x84 | GameServerRemoveMagicEffect = 132 (>= 1320)

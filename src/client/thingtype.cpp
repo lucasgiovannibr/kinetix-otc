@@ -405,7 +405,10 @@ void ThingType::applyAppearanceFlags(const appearances::AppearanceFlags& flags)
         m_flags |= ThingFlagAttrPodium;
     }
 
-    // reportable
+    // reportable: the text written on it can be reported ("Report Text")
+    if (flags.has_reportable() && flags.reportable()) {
+        m_flags |= ThingFlagAttrReportable;
+    }
 
     if (flags.has_upgradeclassification()) {
         m_upgradeClassification = flags.upgradeclassification().upgrade_classification();

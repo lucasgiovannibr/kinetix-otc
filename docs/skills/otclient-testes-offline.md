@@ -30,6 +30,10 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
   `parseMessage` real, sem conexão; conferir pelos eventos `g_game.on...` e pôr um segundo pacote depois do
   primeiro para pegar leitura de byte a mais ou a menos. Exemplo em `tests/lua/rewardwall`. Só existe no
   executável de 2026-12-05 em diante.
+- Envio C++ de um pacote: `local p = ProtocolGame.create(); p:setTestCapture(true)`, chamar a função de envio
+  ligada ao Lua (ex.: `p:sendGetTextForReport(pos, id, pilha)`) e comparar `p:takeTestSent()` (opcode incluído)
+  com os bytes oficiais. Função de envio ainda sem binding precisa de um em `luafunctions.cpp` (e `meta.lua`).
+  Exemplo em `tests/lua/bugreport`.
 - Passos em sequência com intervalo (~900 ms) para dar tempo de layout e carga de texturas.
 - Resultados em `wtest.txt` (`g_resources.writeFileContents`) e linhas `WTEST` no log.
 - Capturas com `g_app.doScreenshot('wtest_charN.png')`; o script move para a pasta de rascunho.

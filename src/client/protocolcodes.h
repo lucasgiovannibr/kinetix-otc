@@ -127,7 +127,7 @@ namespace Proto
         GameServerCounterTrade = 126,
         GameServerCloseTrade = 127,
         GameServerCharacterTradeConfiguration = 128, /* Unused */
-        GameServerReportTextUI = 129, /* Unused */
+        GameServerTextForReport = 129,
         GameServerAmbient = 130,
         GameServerGraphicalEffect = 131,
         GameServerTextEffect = 132,
@@ -334,7 +334,7 @@ namespace Proto
         ClientOpenPrivateChannel = 154,
         ClientGuildMessage = 155, // not sent by this client
         ClientEditGuildMessage = 156, // not sent by this client
-        ClientGetTextForReport = 157, // not sent by this client
+        ClientGetTextForReport = 157,
         ClientCloseNpcChannel = 158,
         ClientChangeFightModes = 160,
         ClientAttack = 161,

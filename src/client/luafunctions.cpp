@@ -84,6 +84,7 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_things", "isDatLoaded", &ThingTypeManager::isDatLoaded, &g_things);
     g_lua.bindSingletonFunction("g_things", "getDatSignature", &ThingTypeManager::getDatSignature, &g_things);
     g_lua.bindSingletonFunction("g_things", "getContentRevision", &ThingTypeManager::getContentRevision, &g_things);
+    g_lua.bindSingletonFunction("g_things", "getStampedLetterId", &ThingTypeManager::getStampedLetterId, &g_things);
     g_lua.bindSingletonFunction("g_things", "getThingType", &ThingTypeManager::getThingType, &g_things);
     g_lua.bindSingletonFunction("g_things", "getThingTypes", &ThingTypeManager::getThingTypes, &g_things);
     g_lua.bindSingletonFunction("g_things", "findThingTypeByAttr", &ThingTypeManager::findThingTypeByAttr, &g_things);
@@ -264,6 +265,7 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "turn", &Game::turn, &g_game);
     g_lua.bindSingletonFunction("g_game", "stop", &Game::stop, &g_game);
     g_lua.bindSingletonFunction("g_game", "look", &Game::look, &g_game);
+    g_lua.bindSingletonFunction("g_game", "requestTextForReport", &Game::requestTextForReport, &g_game);
     g_lua.bindSingletonFunction("g_game", "move", &Game::move, &g_game);
     g_lua.bindSingletonFunction("g_game", "moveToParentContainer", &Game::moveToParentContainer, &g_game);
     g_lua.bindSingletonFunction("g_game", "rotate", &Game::rotate, &g_game);
@@ -500,6 +502,9 @@ void Client::registerLuaFunctions()
     g_lua.bindClassStaticFunction<ProtocolGame>("create", [] { return std::make_shared<ProtocolGame>(); });
     g_lua.bindClassMemberFunction<ProtocolGame>("sendExtendedOpcode", &ProtocolGame::sendExtendedOpcode);
     g_lua.bindClassMemberFunction<ProtocolGame>("parseTestBuffer", &ProtocolGame::parseTestBuffer);
+    g_lua.bindClassMemberFunction<ProtocolGame>("setTestCapture", &ProtocolGame::setTestCapture);
+    g_lua.bindClassMemberFunction<ProtocolGame>("takeTestSent", &ProtocolGame::takeTestSent);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendGetTextForReport", &ProtocolGame::sendGetTextForReport);
 
     g_lua.registerClass<Container>();
     g_lua.bindClassMemberFunction<Container>("getItem", &Container::getItem);
@@ -590,6 +595,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Thing>("setScaleFactor", &Thing::setScaleFactor);
     g_lua.bindClassMemberFunction<Thing>("canAnimate", &Thing::canAnimate);
     g_lua.bindClassMemberFunction<Thing>("isAmmo", &Thing::isAmmo);
+    g_lua.bindClassMemberFunction<Thing>("isReportable", &Thing::isReportable);
     g_lua.bindClassMemberFunction<Thing>("hasExpireStop", &Thing::isAmmo);
     g_lua.bindClassMemberFunction<Thing>("hasWearout", &Thing::isAmmo);
 
@@ -808,6 +814,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<ThingType>("hasExpire", &ThingType::hasExpire);
     g_lua.bindClassMemberFunction<ThingType>("hasExpireStop", &ThingType::hasExpireStop);
     g_lua.bindClassMemberFunction<ThingType>("isPodium", &ThingType::isPodium);
+    g_lua.bindClassMemberFunction<ThingType>("isReportable", &ThingType::isReportable);
     g_lua.bindClassMemberFunction<ThingType>("getDefaultAction", &ThingType::getDefaultAction);
     g_lua.bindClassMemberFunction<ThingType>("getName", &ThingType::getName);
     g_lua.bindClassMemberFunction<ThingType>("getDescription", &ThingType::getDescription);

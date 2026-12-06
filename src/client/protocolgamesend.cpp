@@ -34,6 +34,15 @@
 #endif
 
 void ProtocolGame::onSend() {}
+void ProtocolGame::send(const OutputMessagePtr& outputMessage, const bool raw)
+{
+    if (m_testCapture) {
+        m_testSent.append(outputMessage->getBuffer());
+        return;
+    }
+    Protocol::send(outputMessage, raw);
+}
+
 void ProtocolGame::sendExtendedOpcode(const uint8_t opcode, const std::string& buffer)
 {
     if (m_enableSendExtendedOpcode) {
@@ -502,6 +511,17 @@ void ProtocolGame::sendLook(const Position& position, const uint16_t itemId, con
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientLook);
+    addPosition(msg, position);
+    msg->addU16(itemId);
+    msg->addU8(stackpos);
+    send(msg);
+}
+
+// 0x9D GETTEXTFORREPORT: the address of the object, as in look (official client FUN_140684860)
+void ProtocolGame::sendGetTextForReport(const Position& position, const uint16_t itemId, const uint8_t stackpos)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientGetTextForReport);
     addPosition(msg, position);
     msg->addU16(itemId);
     msg->addU8(stackpos);

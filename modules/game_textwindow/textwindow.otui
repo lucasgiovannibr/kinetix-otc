@@ -1,69 +1,190 @@
+// "Edit Text", "Show Text" and "Edit List" (313x444), measured from a print of the official client 15.40.
+// Same frame, box, separator and buttons as the report window (modules/game_bugreport/report.otui)
+
+TextWindowButton < Button
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-top: 408
+  height: 20
+  padding: 0
+
 TextWindow < MainWindow
   id: textWindow
-  size: 300 450
+  size: 313 444
+  padding: 0
+  color: #909090
+  font: Verdana Bold-11px
+  text-offset: 0 0
 
+  // The top of the official window is a column with 10 px between its rows (EditTextDialog.qml of
+  // client.exe 15.40, spacing = TibiaStyle.marginUnrelated = 2 * marginRelated = 10): the row of the
+  // item (32x32) and the sentence, the two warnings and the text. Each row is as high as its text
+  // (13 px a line), at least 32 px, and its parts are centred in it. textwindow.lua places them
   Item
     id: textItem
     virtual: true
+    phantom: true
     anchors.top: parent.top
     anchors.left: parent.left
-    background-color: #00000000
+    margin-top: 32
+    margin-left: 16
+    size: 32 32
+    image-source:
+    border-width: 0
+    background-color: alpha
+
+  // Edit List has no item: the official window shows this image in its place
+  UIWidget
+    id: listLogo
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 28
+    margin-left: 16
+    size: 32 32
+    image-source: /images/skin/edit-list-logo
+    phantom: true
+    visible: false
 
   Label
     id: description
     anchors.top: parent.top
-    anchors.left: textItem.right
-    anchors.right: parent.right
-    margin-left: 8
-    margin-top: 5
-    text-auto-resize: true
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 59
+    width: 238
+    height: 39
+    font: Verdana Bold-11-px-lowspace
+    color: #c0c0c0
     text-align: left
     text-wrap: true
 
+  // phishingWarning: 32x32 image and a text in the style MessageCritical (red2, #D33C3C)
+  UIWidget
+    id: phishingWarning
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 16
+    size: 281 32
+    visible: false
+
+    UIWidget
+      anchors.verticalCenter: parent.verticalCenter
+      anchors.left: parent.left
+      size: 32 32
+      image-source: /images/skin/warning-triangle
+
+    Label
+      id: warningText
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      // 3 px of room on each side: the low-space font cuts the last line without it
+      margin-top: -2
+      margin-bottom: -4
+      margin-left: 43
+      font: Verdana Bold-11-px-lowspace
+      color: #d33c3c
+      text-align: left
+      text-wrap: true
+      !text: tr('Beware of hacking! Do not follow any links in this letter!')
+
+  // recentlyTradedWarning: the 12x12 image centred in a 32x32 box and a text in the style
+  // MessageWarning (orange1, #FF9854)
+  UIWidget
+    id: recentlyTradedWarning
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-left: 16
+    size: 281 32
+    visible: false
+
+    UIWidget
+      anchors.verticalCenter: parent.verticalCenter
+      anchors.left: parent.left
+      margin-left: 10
+      size: 12 12
+      image-source: /images/skin/show-gui-help-orange
+
+    Label
+      id: warningText
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      // 3 px of room on each side: the low-space font cuts the last line without it
+      margin-top: -2
+      margin-bottom: -4
+      margin-left: 43
+      font: Verdana Bold-11-px-lowspace
+      color: #ff9854
+      text-align: left
+      text-wrap: true
+      !text: tr('Traded character: This character has been transferred from another account within the last 30 days. Be careful since this usually means that the character is now used by another player.')
+
+  UIWidget
+    id: textBox
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 77
+    margin-left: 16
+    size: 281 309
+    background-color: #363636
+    border-width: 1
+    border-color-top: #161616
+    border-color-left: #161616
+    border-color-right: #757575
+    border-color-bottom: #757575
+
   MultilineTextEdit
     id: text
-    anchors.top: description.bottom
-    anchors.left: parent.left
+    anchors.top: textBox.top
+    anchors.bottom: textBox.bottom
+    anchors.left: textBox.left
     anchors.right: textScroll.left
-    anchors.bottom: separator.top
-    margin-top: 10
-    margin-bottom: 10
-    vertical-scrollbar: textScroll
+    margin: 1
+    margin-right: 0
+    padding: 4
+    image-source:
+    background-color: alpha
+    font: Verdana Bold-11px
+    color: #c0c0c0
     text-wrap: true
+    text-align: topleft
+    vertical-scrollbar: textScroll
 
-  VerticalScrollBar
+  VerticalQtScrollBar
     id: textScroll
-    anchors.top: description.bottom
-    anchors.bottom: separator.top
-    anchors.right: parent.right
-    margin-top: 10
-    margin-bottom: 10
+    anchors.top: textBox.top
+    anchors.bottom: textBox.bottom
+    anchors.right: textBox.right
     step: 16
     pixels-scroll: true
 
   HorizontalSeparator
     id: separator
-    anchors.bottom: parent.bottom
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.right
-    margin-bottom: 40
+    margin-top: 397
+    margin-left: 16
+    width: 281
 
-  Button
+  // only for a text a player wrote on a reportable item
+  TextWindowButton
+    id: reportButton
+    margin-left: 16
+    width: 64
+    !text: tr('Report Text')
+    visible: false
+
+  TextWindowButton
     id: okButton
+    margin-left: 206
+    width: 43
     !text: tr('Ok')
-    anchors.bottom: parent.bottom
-    anchors.right: cancelButton.left
-    margin-right: 10
-    margin-bottom: 10
-    width: 50
-    height: 25
 
-  Button
+  TextWindowButton
     id: cancelButton
+    margin-left: 254
+    width: 43
     !text: tr('Cancel')
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    margin-bottom: 10
-    margin-right: 10
-    width: 80
-    height: 25

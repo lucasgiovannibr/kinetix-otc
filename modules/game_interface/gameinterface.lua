@@ -929,11 +929,24 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
 
     -- with a creature, Report Coordinate joins the report group at the end of the menu
     local reportPosition = mapPosition
-    if reportPosition and modules.game_bugreport and not creatureThing then
+    -- "Report Text": only on items the official appearances mark as reportable (a text a player can
+    -- write on); the window opens when the server answers with the text (0x9D -> 0x81)
+    local function reportable(thing)
+        return thing and thing:isItem() and thing:isReportable() and thing or nil
+    end
+    local reportItem = reportable(useThing) or reportable(lookThing)
+    if modules.game_bugreport and not creatureThing and (reportPosition or reportItem) then
         menu:addSeparator()
-        menu:addOption(tr('Report Coordinate'), function()
-            modules.game_bugreport.show(reportPosition)
-        end)
+        if reportPosition then
+            menu:addOption(tr('Report Coordinate'), function()
+                modules.game_bugreport.show(reportPosition)
+            end)
+        end
+        if reportItem then
+            menu:addOption(tr('Report Text'), function()
+                g_game.requestTextForReport(reportItem)
+            end)
+        end
     end
 
     if creatureThing then
@@ -1091,7 +1104,12 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         end
 
         local canReportPlayer = creatureThing:isPlayer() and not creatureThing:isLocalPlayer()
-        if modules.game_bugreport and (reportPosition or canReportPlayer) then
+        -- The official client offers "Report Name" on a hireling (context_report_hireling_name, action
+        -- 0x9b with the name and the id of the creature). The hireling is told apart by the NPC icon
+        -- byte of the creature record: 7 on the wire, which the official client turns into its inner
+        -- value 4, the one its menu tests (client.exe 15.40, FUN_1406e3160 and FUN_1407090a0)
+        local canReportHireling = creatureThing:isNpc() and creatureThing:getIcon() == NpcIconHireling
+        if modules.game_bugreport and (reportPosition or canReportPlayer or canReportHireling) then
             menu:addSeparator()
             if reportPosition then
                 menu:addOption(tr('Report Coordinate'), function()
@@ -1105,6 +1123,12 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 end)
                 menu:addOption(tr('Report Bot/Macro'), function()
                     modules.game_bugreport.showBotReport(targetName)
+                end)
+            end
+            if canReportHireling then
+                local targetName, creatureId = creatureThing:getName(), creatureThing:getId()
+                menu:addOption(tr('Report Name'), function()
+                    modules.game_bugreport.showHirelingReport(targetName, creatureId)
                 end)
             end
         end

@@ -154,6 +154,7 @@ public:
     bool hasExpire() { return (m_flags & ThingFlagAttrExpire); }
     bool hasExpireStop() { return (m_flags & ThingFlagAttrExpireStop); }
     bool isPodium() { return (m_flags & ThingFlagAttrPodium); }
+    bool isReportable() { return (m_flags & ThingFlagAttrReportable); }
     bool isTopEffect() { return (m_flags & ThingFlagAttrTopEffect); }
     bool hasAction() { return (m_flags & ThingFlagAttrDefaultAction); }
     bool isOpaque() { return m_opaque == 1; }

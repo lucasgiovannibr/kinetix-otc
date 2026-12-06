@@ -90,6 +90,9 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                 case Proto::GameServerSecondaryLogin:
                     parseSecondaryLogin(msg);
                     break;
+                case Proto::GameServerTextForReport:
+                    parseTextForReport(msg);
+                    break;
                 case Proto::GameServerEnterGame:
                     parseEnterGame(msg);
                     break;
@@ -1176,6 +1179,16 @@ void ProtocolGame::parseSecondaryLogin(const InputMessagePtr& msg)
     msg->getString();
 }
 
+void ProtocolGame::parseTextForReport(const InputMessagePtr& msg)
+{
+    // 0x81 TEXTFORREPORT, answer to 0x9D: the official client reads the id, the text and then the
+    // name of who wrote it (FUN_140674fc0) and opens the "Report Text" dialog (FUN_140566af0)
+    const uint32_t textId = msg->getU32();
+    const auto text = msg->getString();
+    const auto author = msg->getString();
+    g_lua.callGlobalField("g_game", "onTextForReport", textId, text, author);
+}
+
 void ProtocolGame::parseUpdateNeeded(const InputMessagePtr& msg)
 {
     const auto& signature = msg->getString();
@@ -2226,12 +2239,15 @@ void ProtocolGame::parseEditText(const InputMessagePtr& msg)
     const auto& text = msg->getString();
     const auto& writer = msg->getString();
 
-    msg->getU8(); // suffix
+    // "RecentlyTraded" in the official client (TEditTextController::showEditTextDialog): the writer is a
+    // character transferred from another account in the last 30 days; the window warns about it.
+    // Canary sends 0
+    const bool recentlyTraded = msg->getU8() != 0;
 
     std::string date;
     date = msg->getString();
 
-    g_game.processEditText(id, itemId, maxLength, text, writer, date);
+    g_game.processEditText(id, itemId, maxLength, text, writer, date, recentlyTraded);
 }
 
 void ProtocolGame::parseEditList(const InputMessagePtr& msg)
@@ -3658,6 +3674,10 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
         }
 
         icon = msg->getU8();
+        // the official client 15.40 only knows chat, trade, traveler and hireling; any other value
+        // (as the 3 "quest" and 4 "quest and trade" of older servers) shows no icon (FUN_1406e3160)
+        if (icon != Otc::NpcIconChat && icon != Otc::NpcIconTrade && icon != Otc::NpcIconTraveler && icon != Otc::NpcIconHireling)
+            icon = Otc::NpcIconNone;
 
         const uint8_t mark = msg->getU8(); // mark
 

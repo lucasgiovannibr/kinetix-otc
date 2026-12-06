@@ -82,8 +82,12 @@ opções válidas, o mapa do X (augment, bestiary, gerais), valores lineares do 
 opção, selo de augment (helper, cartão do Shape e linha do Options) e a imagem oficial do destaque. Novo caso: uma
 função `test('nome', function() ... end)` no arquivo. Ele já achou o Terra Burst (id 262) sem nome.
 
-Suíte `bugreport` (`-Suite bugreport`, 8 casos): o id da fala lido pelo C++ no `0xAA` e os bytes do `0xF2`
-(Report Statement, Report Name, Report Bot/Macro).
+Suíte `bugreport` (`-Suite bugreport`, 26 casos): o id da fala lido pelo C++ no `0xAA`, o `0x81` do Report Text
+abrindo a janela, os bytes do `0xF2` (Report Statement, Report Name, Report Bot/Macro, Report Text) e a janela Edit
+Text com o botão "Report Text". No fim grava a captura `wtest_textwindow.png` na pasta de dados do cliente. Os títulos são
+comparados com `tr()`, porque o cliente de teste pode estar em português.
+Ela também confere um **envio feito no C++** (`0x9D`): `ProtocolGame:setTestCapture(true)` guarda o que as funções
+de envio escrevem em vez de mandar à conexão e `takeTestSent()` devolve os bytes.
 
 Suíte `cyclopedia` (`-Suite cyclopedia`, 5 casos): o leitor C++ do `0xDA` tipos 13, 14 e 15 (Offence, Defence, Misc)
 no formato oficial 15.40, com `ProtocolGame:parseTestBuffer`; cada pacote é seguido de outro para acusar byte a mais

@@ -113,7 +113,7 @@ protected:
     static void processCloseTrade();
 
     // edit text/list
-    static void processEditText(uint32_t id, uint32_t itemId, uint16_t maxLength, std::string_view text, std::string_view writer, std::string_view date);
+    static void processEditText(uint32_t id, uint32_t itemId, uint16_t maxLength, std::string_view text, std::string_view writer, std::string_view date, bool recentlyTraded);
     static void processEditList(uint32_t id, uint8_t doorId, std::string_view text);
 
     // questlog
@@ -171,6 +171,7 @@ public:
 
     // item related
     void look(const ThingPtr& thing, bool isBattleList = false);
+    void requestTextForReport(const ThingPtr& thing);
     void move(const ThingPtr& thing, const Position& toPos, int count);
     void moveToParentContainer(const ThingPtr& thing, int count);
     void rotate(const ThingPtr& thing);

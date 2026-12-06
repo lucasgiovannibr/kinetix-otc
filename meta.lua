@@ -174,6 +174,10 @@ function g_things.getDatSignature() end
 ---@return integer
 function g_things.getContentRevision() end
 
+---Id of the stamped letter (special ids of appearances.dat); 0 when the file does not say it.
+---@return integer
+function g_things.getStampedLetterId() end
+
 ---@param id integer
 ---@param category integer
 ---@return ThingType | nil
@@ -744,6 +748,10 @@ function g_game.stop() end
 ---@param thing Thing
 ---@param inBattleList? boolean false
 function g_game.look(thing, inBattleList) end
+
+---Asks the server for the text written on a reportable item (0x9D); the answer is g_game.onTextForReport
+---@param thing Thing
+function g_game.requestTextForReport(thing) end
 
 ---@param thing Thing
 ---@param toPos Position | string
@@ -1325,6 +1333,20 @@ function ProtocolGame:sendExtendedOpcode(opcode, buffer) end
 ---@param buffer string
 function ProtocolGame:parseTestBuffer(buffer) end
 
+---Offline tests only: while on, the send functions keep their bytes instead of sending them.
+---@param capture boolean
+function ProtocolGame:setTestCapture(capture) end
+
+---Offline tests only: the bytes kept since the last call (opcode included).
+---@return string
+function ProtocolGame:takeTestSent() end
+
+---0x9D GETTEXTFORREPORT; use g_game.requestTextForReport in game code.
+---@param position Position
+---@param itemId integer
+---@param stackpos integer
+function ProtocolGame:sendGetTextForReport(position, itemId, stackpos) end
+
 --------------------------------
 ---------- Container -----------
 --------------------------------
@@ -1556,6 +1578,9 @@ function Thing:isUsable() end
 
 ---@return boolean
 function Thing:isWrapable() end
+
+---@return boolean
+function Thing:isReportable() end
 
 ---@return boolean
 function Thing:isUnwrapable() end
@@ -2166,6 +2191,9 @@ function ItemType:hasExpireStop() end
 
 ---@return boolean
 function ItemType:isPodium() end
+
+---@return boolean
+function ItemType:isReportable() end
 
 ---@return integer
 function ItemType:getDefaultAction() end

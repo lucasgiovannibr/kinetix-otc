@@ -189,8 +189,8 @@ Widgets nativos viram tags (`<uicreature *outfit="...">`). Código: `framework/h
 - O Canary só inspeciona o próprio personagem, pela Cyclopedia (`requestCharacterInfo(0, 9)`,
   `modules.game_inspect.inspectOwnCharacter()`); o pacote 0xCE é lido e descartado por ele.
 - Sem suporte no servidor, mostram só um aviso: Ask to inspect e Invite to inspect me.
-- Denúncias e bugs ficam em `game_bugreport`: `report.lua` (Report Name e Report Bot/Macro, 3 passos, 545x455,
-  pacote 0xF2) e `bugreport.lua` ("Reporting", 300x317, categorias do Canary, pacote 0xE6), estilos em
+- Denúncias e bugs ficam em `game_bugreport`: `report.lua` (Report Name, Report Statement, Report Bot/Macro e
+  Report Text, 3 passos, 545x455, pacote 0xF2) e `bugreport.lua` ("Reporting", 300x317, categorias do Canary, pacote 0xE6), estilos em
   `report.otui`. Os motivos de nome usam os códigos `ReportReason_t`; o motivo escolhido vai no começo do comentário.
 - `officialConfirmation` troca a mensagem de confirmação do Canary pelo texto do oficial (chamado em
   `game_textmessage`); se o texto do servidor mudar em `data/events/scripts/player.lua`, ajustar os padrões.

@@ -81,6 +81,8 @@ public:
 
     uint32_t getDatSignature() { return m_datSignature; }
     uint16_t getContentRevision() { return m_contentRevision; }
+    // "stamped letter" of the special ids of appearances.dat: the Edit Text window warns about links in it
+    uint16_t getStampedLetterId() { return m_stampedLetterId; }
     const std::string& getAssetIdentifier() { return m_assetIdentifier; }
 
     bool isDatLoaded() { return m_datLoaded; }
@@ -97,6 +99,7 @@ private:
     ThingTypePtr m_nullThingType;
 
     bool m_datLoaded{ false };
+    uint16_t m_stampedLetterId{ 0 };
 
     uint32_t m_datSignature{ 0 };
     uint16_t m_contentRevision{ 0 };

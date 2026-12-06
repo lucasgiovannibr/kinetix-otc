@@ -39,7 +39,7 @@ function init()
     bugReportWindow:getChildById('send').onClick = doReport
     bugReportWindow:getChildById('cancel').onClick = function() bugReportWindow:hide() end
 
-    connect(g_game, { onGameEnd = onGameEnd })
+    connect(g_game, { onGameEnd = onGameEnd, onTextForReport = onTextForReport })
 
     Keybind.new("Dialogs", "Open Bugreport", HOTKEY, "")
     Keybind.bind("Dialogs", "Open Bugreport", {
@@ -51,14 +51,20 @@ function init()
 end
 
 function terminate()
-    disconnect(g_game, { onGameEnd = onGameEnd })
+    disconnect(g_game, { onGameEnd = onGameEnd, onTextForReport = onTextForReport })
     Keybind.delete("Dialogs", "Open Bugreport")
     closeRuleReport()
     bugReportWindow:destroy()
 end
 
+-- 0x81 TEXTFORREPORT: the server answered the "Report Text" of the item menu
+function onTextForReport(textId, text, author)
+    showTextReport(author, text, textId)
+end
+
 function onGameEnd()
     closeRuleReport()
+    resetReportWait()
     bugReportWindow:hide()
 end
 

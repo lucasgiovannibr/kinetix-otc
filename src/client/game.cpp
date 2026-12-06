@@ -441,9 +441,9 @@ void Game::processCloseTrade()
     g_lua.callGlobalField("g_game", "onCloseTrade");
 }
 
-void Game::processEditText(const uint32_t id, const uint32_t itemId, const uint16_t maxLength, const std::string_view text, const std::string_view writer, const std::string_view date)
+void Game::processEditText(const uint32_t id, const uint32_t itemId, const uint16_t maxLength, const std::string_view text, const std::string_view writer, const std::string_view date, const bool recentlyTraded)
 {
-    g_lua.callGlobalField("g_game", "onEditText", id, itemId, maxLength, text, writer, date);
+    g_lua.callGlobalField("g_game", "onEditText", id, itemId, maxLength, text, writer, date, recentlyTraded);
 }
 
 void Game::processEditList(const uint32_t id, const uint8_t doorId, const std::string_view text)
@@ -767,6 +767,14 @@ void Game::look(const ThingPtr& thing, const bool isBattleList)
         const int thingId = thing->isCreature() ? static_cast<int>(Proto::Creature) : thing->getId();
         m_protocolGame->sendLook(thing->getPosition(), thingId, thing->getStackPos());
     }
+}
+
+void Game::requestTextForReport(const ThingPtr& thing)
+{
+    if (!canPerformGameAction() || !thing || !thing->isItem())
+        return;
+
+    m_protocolGame->sendGetTextForReport(thing->getPosition(), thing->getId(), thing->getStackPos());
 }
 
 void Game::move(const ThingPtr& thing, const Position& toPos, int count)

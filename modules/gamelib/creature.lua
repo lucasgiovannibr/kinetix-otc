@@ -3,8 +3,8 @@
 NpcIconNone = 0
 NpcIconChat = 1
 NpcIconTrade = 2
-NpcIconQuest = 3
-NpcIconTradeQuest = 4
+-- 3 and 4 (quest, quest and trade) do not exist in the official client 15.40: the C++ reader turns
+-- any value other than these four into NpcIconNone
 NpcIconTraveler = 5
 NpcIconHireling = 7
 
@@ -130,10 +130,6 @@ function getIconImagePath(iconId)
         path = '/images/game/npcicons/icon_chat'
     elseif iconId == NpcIconTrade then
         path = '/images/game/npcicons/icon_trade'
-    elseif iconId == NpcIconQuest then
-        path = '/images/game/npcicons/icon_quest'
-    elseif iconId == NpcIconTradeQuest then
-        path = '/images/game/npcicons/icon_tradequest'
     elseif iconId == NpcIconTraveler then
         path = '/images/game/npcicons/icon_traveler'
     elseif iconId == NpcIconHireling then

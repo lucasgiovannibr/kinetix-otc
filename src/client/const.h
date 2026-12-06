@@ -260,11 +260,13 @@ namespace Otc
 
     enum CreatureIcons : uint8_t
     {
+        // the values of the creature record that the official client 15.40 knows (FUN_1406e3160);
+        // any other value means no icon
         NpcIconNone = 0,
-        NpcIconChat,
-        NpcIconTrade,
-        NpcIconQuest,
-        NpcIconTradeQuest
+        NpcIconChat = 1,
+        NpcIconTrade = 2,
+        NpcIconTraveler = 5,
+        NpcIconHireling = 7
     };
 
     enum PlayerStates : uint64_t
@@ -1316,6 +1318,7 @@ enum ThingFlagAttr :uint64_t
     ThingFlagAttrSkillWheelGem = static_cast<uint64_t>(1) << 50,
     ThingFlagAttrProficiency = static_cast<uint64_t>(1) << 51,
     ThingFlagAttrImbueable = static_cast<uint64_t>(1) << 52,
+    ThingFlagAttrReportable = static_cast<uint64_t>(1) << 53,
 };
 
 enum STACK_PRIORITY : uint8_t

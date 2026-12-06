@@ -305,8 +305,8 @@ de gema com bytes errados. Saiu tudo:
 - **Nomes de opcode** (`protocolcodes.h` e `gamelib/protocol.lua`) trocados pelos da 15.40.
 
 **Ficou:** `0xAE` e `0xB0` do servidor não têm leitor (caem em "Unhandled opcode", com aviso no log; o Canary local não
-os envia). O "Report Statement" foi feito em 2026-12-06 no `game_bugreport` (só `0xF2`; o `0x9D` é de outro
-recurso, ver `11-ambiente-local.md`, seção Report Statement). As constantes `MessageRVR*` continuam em `const.h`/`const.lua` porque o mapa de modos por versão de
+os envia). O "Report Statement" foi feito em 2026-12-06 no `game_bugreport` (só `0xF2`), e o "Report Text" (`0x9D` + `0x81` +
+`0xF2` tipo 4) no mesmo dia; ver `11-ambiente-local.md`, seções Report Statement e Report Text. As constantes `MessageRVR*` continuam em `const.h`/`const.lua` porque o mapa de modos por versão de
 `protocolcodes.cpp` ainda as cita. As traduções dos textos removidos continuam em `data/locales`.
 
 **Testado:** compilação com `tools\build_local.cmd` sem erro; as seis suítes offline com o executável novo

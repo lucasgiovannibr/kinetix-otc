@@ -231,6 +231,7 @@ bool ThingTypeManager::loadAppearances(const std::string& file)
                     m_thingTypes[category][id] = type;
                 }
             }
+            m_stampedLetterId = appearancesLib.special_meaning_appearance_ids().stamped_letter_id();
             m_datLoaded = true;
             m_proficiencyThingsCacheDirty = true;
         } else {
@@ -240,6 +241,7 @@ bool ThingTypeManager::loadAppearances(const std::string& file)
             if (!appearancesLib.ParseFromIstream(&datFileStream)) {
                 throw stdext::exception("Couldn't parse appearances.dat.");
             }
+            m_stampedLetterId = appearancesLib.special_meaning_appearance_ids().stamped_letter_id();
             for (const auto& appearance : appearancesLib.object()) {
                 const uint16_t id = appearance.id();
                 if (auto* type = getRawThingType(id, ThingCategoryItem)) {

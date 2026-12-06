@@ -464,6 +464,11 @@ bool Thing::isPodium() const {
         return t->isPodium();
     return false;
 }
+bool Thing::isReportable() const {
+    if (const auto t = getThingType(); t)
+        return t->isReportable();
+    return false;
+}
 bool Thing::isOpaque() const {
     if (const auto t = getThingType(); t)
         return t->isOpaque();
