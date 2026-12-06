@@ -87,7 +87,7 @@ end
 
 local function run(finish)
     assert(modules.game_rewardwall and modules.game_rewardwall.rewardWallController, 'module not loaded')
-    g_game.setClientVersion(1540)
+    g_game.setClientVersion(g_game.getFixedClientVersion())
     g_game.setProtocolVersion(1540)
     modules.client_locales.setLocale('en')
 
@@ -261,19 +261,6 @@ local function run(finish)
         eq(button:getChildById('brightButton'):isExplicitlyVisible(), true, 'waiting')
         signalcall(g_game.onDailyRewardCollectionState, 0)
         eq(button:getChildById('highlight'):isExplicitlyVisible(), false, 'collected')
-    end)
-
-    test('older protocol keeps the old meaning of the u16 (joker balance)', function()
-        -- only the answer is replaced: setting an older version would load its assets
-        local getClientVersion = g_game.getClientVersion
-        g_game.getClientVersion = function() return 1500 end
-        local ok, err = pcall(function()
-            wall(0, false, 2, 4)
-            eq(window.content.jokerBalance.value:getText(), '2', 'balance')
-            eq(bonus.jokers.value:getText(), '0', 'needed')
-        end)
-        g_game.getClientVersion = getClientVersion
-        assert(ok, err)
     end)
 
     controller:onGameEnd()

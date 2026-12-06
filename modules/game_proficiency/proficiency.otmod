@@ -5,7 +5,6 @@ Module
   scripts: [ const, shaped_perks, proficiency_data, proficiency ]
   autoload: true
   autoload-priority: 1200
-  minClientVersion: 1511
   dependencies:
     - game_interface
   @onLoad: init()

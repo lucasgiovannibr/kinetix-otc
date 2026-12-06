@@ -395,9 +395,7 @@ function onExecuteAction(button, isPress)
 
     if action == UseTypes["Equip"] and button.item then
         local tier = 0
-        if g_game.getFeature(GameThingUpgradeClassification) then
-            tier = button.cache.upgradeTier
-        end
+        tier = button.cache.upgradeTier
         if player:getInventoryCount(button.cache.itemId, tier) == 0 then
             return
         end
@@ -414,9 +412,6 @@ function onExecuteAction(button, isPress)
 
     if action == UseTypes["UseOnYourself"] and button.item then
         g_game.useInventoryItemWith(button.item:getItemId(), player, button.item:getItemSubType() or -1)
-        if not g_game.getFeature(GameEnterGameShowAppearance) then -- temp old protocol
-            updateInventoryItems()
-        end
     end
 
     if button.item then
@@ -520,19 +515,15 @@ function updateButtonState(button)
         button:recursiveGetChildById('activeSpell'):setVisible(button.cache.spellData.id == spellId)
     elseif button.cache.itemId ~= 0 then
         local tier = 0
-        if g_game.getFeature(GameThingUpgradeClassification) then
-            tier = button.cache.upgradeTier
-        end
+        tier = button.cache.upgradeTier
         local isItemEquipped = player:hasEquippedItemId(button.cache.itemId, tier)
         local itemCount = player:getInventoryCount(button.cache.itemId, tier)
 
-        if g_game.getFeature(GameEnterGameShowAppearance) then -- fix old protocol
-            if button.cache.actionType == UseTypes["Equip"] then
-                button.item:setChecked(itemCount ~= 0 and isItemEquipped)
-            end
-
-            button.item.gray:setVisible(itemCount == 0)
+        if button.cache.actionType == UseTypes["Equip"] then
+            button.item:setChecked(itemCount ~= 0 and isItemEquipped)
         end
+
+        button.item.gray:setVisible(itemCount == 0)
         if modules.client_options.getOption('showHKObjectsBars') then
             button.item:setDisplayCount(itemCount)
         else

@@ -808,9 +808,8 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         menu:addOption(tr('Look'), function()
             g_game.look(lookThing)
         end, shortcut)
-        local clientVersion = g_game.getClientVersion()
         local canInspect = lookThing:isItem() and not lookThing:isNotMoveable() and lookThing:isPickupable()
-        if clientVersion >= 1281 and modules.game_inspect and canInspect then
+        if modules.game_inspect and canInspect then
             menu:addOption(tr('Inspect'), function()
                 local pos = lookThing:getPosition()
                 if pos and pos.x and pos.y and pos.z then
@@ -820,12 +819,12 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 end
             end, shortcut)
         end
-        if clientVersion >= 1310 and canInspect and modules.game_cyclopedia and lookThing:getCyclopediaType() > 0 then
+        if canInspect and modules.game_cyclopedia and lookThing:getCyclopediaType() > 0 then
             menu:addOption(tr('Cyclopedia'), function()
                 modules.game_cyclopedia.Cyclopedia.openItem(lookThing:getId())
             end, shortcut)
         end
-        if clientVersion >= 1511 and modules.game_proficiency and lookThing:getProficiencyId() > 0 then
+        if modules.game_proficiency and lookThing:getProficiencyId() > 0 then
             menu:addOption(tr("Weapon Proficiency"), function()
                 modules.game_proficiency.requestOpenWindow(lookThing)
             end, shortcut)
@@ -882,12 +881,12 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             menu:addOption(tr('Unwrap'), onWrapItem)
         end
 
-        if g_game.getFeature(GameBrowseField) and useThing and useThing:getPosition() and useThing:getPosition().x ~= 0xffff then
+        if useThing and useThing:getPosition() and useThing:getPosition().x ~= 0xffff then
             menu:addOption(tr('Browse Field'), function()
                 g_game.browseField(useThing:getPosition())
             end)
         end
-        if useThing:isLyingCorpse() and g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot and useThing:getPosition().x ~= 0xffff then
+        if useThing:isLyingCorpse() and modules.game_quickloot and useThing:getPosition().x ~= 0xffff then
             menu.addOption(menu, tr("Loot corpse"), function()
                 g_game.sendQuickLoot(1, useThing)
             end)
@@ -942,29 +941,25 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         menu:addSeparator()
 
         if creatureThing:isLocalPlayer() then
-            menu:addOption(tr(g_game.getClientVersion() >= 1000 and "Customise Character" or "Set Outfit"), function()
+            menu:addOption(tr("Customise Character"), function()
                 g_game.requestOutfit()
             end)
 
-            if g_game.getFeature(GamePlayerMounts) then
-                if not localPlayer:isMounted() then
-                    menu:addOption(tr('Mount'), function()
-                        localPlayer:mount()
-                    end)
-                else
-                    menu:addOption(tr('Dismount'), function()
-                        localPlayer:dismount()
-                    end)
-                end
-            end
-
-            if g_game.getFeature(GamePrey) then
-                menu:addOption(tr('Open Prey Dialog'), function()
-                    modules.game_prey.show()
+            if not localPlayer:isMounted() then
+                menu:addOption(tr('Mount'), function()
+                    localPlayer:mount()
+                end)
+            else
+                menu:addOption(tr('Dismount'), function()
+                    localPlayer:dismount()
                 end)
             end
 
-            if g_game.getClientVersion() >= 1281 and modules.game_inspect then
+            menu:addOption(tr('Open Prey Dialog'), function()
+                modules.game_prey.show()
+            end)
+
+            if modules.game_inspect then
                 menu:addOption(tr('Inspect %s', creatureThing:getName()), function()
                     modules.game_inspect.inspectOwnCharacter()
                 end)
@@ -1078,12 +1073,10 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                     end
                 end
 
-                if g_game.getClientVersion() >= 1281 then
-                    -- Canary reads and discards these requests
-                    local unavailable = unavailableMenuOption(tr('Character inspection is not available on this server.'))
-                    menu:addOption(tr('Ask to inspect %s', creatureName), unavailable)
-                    menu:addOption(tr('Invite %s to inspect me', creatureName), unavailable)
-                end
+                -- Canary reads and discards these requests
+                local unavailable = unavailableMenuOption(tr('Character inspection is not available on this server.'))
+                menu:addOption(tr('Ask to inspect %s', creatureName), unavailable)
+                menu:addOption(tr('Invite %s to inspect me', creatureName), unavailable)
 
                 if modules.game_console.getOwnPrivateTab() then
                     menu:addOption(tr('Invite to private chat'), function()
@@ -1149,7 +1142,7 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         menu:addOption("ID: " .. useThingId, function() g_window.setClipboardText(useThingId) end)
     end
 
-    if g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot and lookThing and not lookThing:isCreature() and lookThing:isPickupable() then
+    if modules.game_quickloot and lookThing and not lookThing:isCreature() and lookThing:isPickupable() then
         local quickLoot = modules.game_quickloot.QuickLoot
         menu.addSeparator(menu)
 
@@ -1168,29 +1161,27 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         end)
     end
 
-    if g_game.getClientVersion() >= 1410 then
-        if lookThing and not lookThing:isCreature() and not lookThing:isNotMoveable() and lookThing:isPickupable() then
-            local player = g_game.getLocalPlayer()
-            if player and player:isSupplyStashAvailable() then
-                local itemTier = lookThing:getTier() or 0
-                if itemTier <= 0 then
-                    menu:addSeparator()
-                    -- a container only sends what it holds: the server refuses to stow it itself
-                    if lookThing:isContainer() then
-                        menu:addOption(tr('Stow container\'s content'), function()
-                            g_game.stashStowItem(lookThing:getPosition(), lookThing:getId(), 0,
-                                lookThing:getStackPos(), 1)
-                        end)
-                    else
-                        menu:addOption(tr("Stow"), function()
-                            stashItem(lookThing)
-                        end)
-                        -- action 2 of 0x28: every item of this type the server finds in the backpack (or locker)
-                        menu:addOption(tr("Stow all items of this type"), function()
-                            g_game.stashStowItem(lookThing:getPosition(), lookThing:getId(), 0,
-                                lookThing:getStackPos(), 2)
-                        end)
-                    end
+    if lookThing and not lookThing:isCreature() and not lookThing:isNotMoveable() and lookThing:isPickupable() then
+        local player = g_game.getLocalPlayer()
+        if player and player:isSupplyStashAvailable() then
+            local itemTier = lookThing:getTier() or 0
+            if itemTier <= 0 then
+                menu:addSeparator()
+                -- a container only sends what it holds: the server refuses to stow it itself
+                if lookThing:isContainer() then
+                    menu:addOption(tr('Stow container\'s content'), function()
+                        g_game.stashStowItem(lookThing:getPosition(), lookThing:getId(), 0,
+                            lookThing:getStackPos(), 1)
+                    end)
+                else
+                    menu:addOption(tr("Stow"), function()
+                        stashItem(lookThing)
+                    end)
+                    -- action 2 of 0x28: every item of this type the server finds in the backpack (or locker)
+                    menu:addOption(tr("Stow all items of this type"), function()
+                        g_game.stashStowItem(lookThing:getPosition(), lookThing:getId(), 0,
+                            lookThing:getStackPos(), 2)
+                    end)
                 end
             end
         end
@@ -1344,7 +1335,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                         -- For pickupable containers like quivers, backpacks, etc., open them instead of quicklooting
                         g_game.open(useThing)
                         return true
-                    elseif g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
+                    elseif modules.game_quickloot then
                         -- For containers in the world (not inside another container), quickloot
                         g_game.sendQuickLoot(1, useThing)
                         return true
@@ -1508,7 +1499,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                             -- For depot chests, lockers, depot boxes, inbox, etc., always open them
                             g_game.open(useThing)
                             return true
-                        elseif g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
+                        elseif modules.game_quickloot then
                             -- For containers in the world, quickloot
                             g_game.sendQuickLoot(1, useThing)
                             return true
@@ -1600,7 +1591,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             -- SHIFT+Right click: quickloot on containers
             if mouseButton == MouseRightButton and keyboardModifiers == KeyboardShiftModifier then
                 if useThing and (useThing:isContainer() or useThing:isLyingCorpse()) then
-                    if g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
+                    if modules.game_quickloot then
                         g_game.sendQuickLoot(1, useThing)
                         return true
                     end
@@ -1628,7 +1619,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                             -- For depot chests, lockers, depot boxes, inbox, etc., always open them
                             g_game.open(useThing)
                             return true
-                        elseif g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
+                        elseif modules.game_quickloot then
                             g_game.sendQuickLoot(1, useThing)
                             return true
                         else

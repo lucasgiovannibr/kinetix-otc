@@ -25,7 +25,8 @@ Regras gerais:
 - Imagens só de `graphics_resources.rcc`, nunca recortadas de print.
 - Pacotes iguais ao oficial 15.40; suposição marcada com `ASSUMED(15.40)` (ou `ASSUMED(<versão>)`).
 - Nunca usar dado de OT server (servidor privado) como regra oficial; só tibia.com, TibiaWiki/Fandom e o cliente oficial.
-- Nem tudo é da 15.40: cada funcionalidade tem versão de origem e pode ter mudado depois; anotar a versão da fonte e manter o comportamento das versões antigas.
+- Cliente de versão única (15.40): sem seletor de versão; código novo não leva `if getClientVersion()`, feature por versão nem `minClientVersion` (`docs/guia/29-versao-unica.md`).
+- Na pesquisa, anotar a versão da fonte: uma mecânica pode ter nascido antes e mudado na 15.40.
 - Scrollbar dentro da moldura; testar todos os estados de cada controle.
 - Atualizar `docs/guia/` junto com a mudança.
 - Skill nova ou alterada: rodar `python tools/sync_skills.py` (cópia em `.claude/skills/`); `--check` confere.

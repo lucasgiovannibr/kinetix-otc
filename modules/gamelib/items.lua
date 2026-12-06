@@ -163,7 +163,7 @@ function ItemsDatabase.getClipAndImagePath(item)
 end
 
 function ItemsDatabase.setRarityItem(widget, item, style)
-    if not g_game.getFeature(GameColorizedLootValue) or not widget then
+    if not widget then
         return
     end
 
@@ -238,7 +238,7 @@ function ItemsDatabase.getTierClip(tier)
 end
 
 function ItemsDatabase.setTier(widget, item, isSmall)
-    if not g_game.getFeature(GameThingUpgradeClassification) or not widget or not widget.tier then
+    if not widget or not widget.tier then
         return
     end
     if isSmall == nil then

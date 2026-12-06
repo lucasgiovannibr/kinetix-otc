@@ -320,8 +320,8 @@ function refreshContainerItems(container)
         itemWidget:setItem(container:getItem(slot))
         ItemsDatabase.setRarityItem(itemWidget, container:getItem(slot))
         ItemsDatabase.setTier(itemWidget, container:getItem(slot))
-        itemWidget:setShowDuration(g_game.getFeature(GameThingClock) and modules.client_options.getOption('showExpiryInContainers'))
-        itemWidget:setShowCharges(g_game.getFeature(GameThingCounter) and modules.client_options.getOption('showExpiryInContainers'))
+        itemWidget:setShowDuration(modules.client_options.getOption('showExpiryInContainers'))
+        itemWidget:setShowCharges(modules.client_options.getOption('showExpiryInContainers'))
     end
 
     if container:hasPages() then
@@ -711,8 +711,8 @@ function onContainerOpen(container, previousContainer)
         itemWidget:setItem(container:getItem(slot))
         ItemsDatabase.setRarityItem(itemWidget, container:getItem(slot))
         ItemsDatabase.setTier(itemWidget, container:getItem(slot))
-        itemWidget:setShowDuration(g_game.getFeature(GameThingClock) and modules.client_options.getOption('showExpiryInContainers'))
-        itemWidget:setShowCharges(g_game.getFeature(GameThingCounter) and modules.client_options.getOption('showExpiryInContainers'))
+        itemWidget:setShowDuration(modules.client_options.getOption('showExpiryInContainers'))
+        itemWidget:setShowCharges(modules.client_options.getOption('showExpiryInContainers'))
         itemWidget:setMargin(0)
         itemWidget.position = container:getSlotPosition(slot)
 
@@ -879,8 +879,8 @@ function onContainerUpdateItem(container, slot, item, oldItem)
     itemWidget:setItem(item)
     ItemsDatabase.setRarityItem(itemWidget, item)
     ItemsDatabase.setTier(itemWidget, item)
-    itemWidget:setShowDuration(g_game.getFeature(GameThingClock) and modules.client_options.getOption('showExpiryInContainers'))
-    itemWidget:setShowCharges(g_game.getFeature(GameThingCounter) and modules.client_options.getOption('showExpiryInContainers'))
+    itemWidget:setShowDuration(modules.client_options.getOption('showExpiryInContainers'))
+    itemWidget:setShowCharges(modules.client_options.getOption('showExpiryInContainers'))
 
     -- Note: Removed automatic re-sorting to prevent interference with manual item movement
     -- Sorting should only happen when explicitly requested by the user

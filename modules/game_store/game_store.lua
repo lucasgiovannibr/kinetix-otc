@@ -6,7 +6,6 @@ local processingWindow = nil
 local messageBox = nil
 
 
-local oldProtocol = false
 local a0xF2 = true
 local coinPacketSize = 25 -- coins are gifted in multiples of it; the server sends it at login
 local openingShortcut = false -- the Store is being opened on the page of a shortcut
@@ -1042,7 +1041,6 @@ local shownBalance = nil -- last balance received
 
 function controllerShop:onGameStart()
     shownBalance = nil
-    oldProtocol = g_game.getClientVersion() < 1310
     initTokenBox()
 end
 
@@ -1142,10 +1140,9 @@ function resetTokens()
     showTokenBox(false)
 end
 
--- 15.40: the balance is always next to the History button, as in the official Store; older versions show it
--- only after the server sent the offers that accept tokens
+-- the balance is always next to the History button, as in the official Store
 function initTokenBox()
-    if g_game.getClientVersion() >= 1540 and controllerShop.ui then
+    if controllerShop.ui then
         showTokenBox(true)
         updateTokenBalance()
     end
@@ -1277,9 +1274,6 @@ end
 
 -- 15.40: each sub-offer says whether it accepts Cosmetic Tokens (no extended opcode)
 local function readTokenFlags(storeProducts)
-    if g_game.getClientVersion() < 1540 then
-        return
-    end
     tokenOffers = {}
     for _, product in ipairs(storeProducts.offers or {}) do
         for _, sub in ipairs(product.subOffers or {}) do
@@ -1453,18 +1447,16 @@ function onParseStoreGetCategories(buttons)
     end
 
     local categories = {}
-    if not oldProtocol then
-        categories = {
-            ["Home"] = {
-                ["subCategories"] = {},
-                ["name"] = "Home",
-                ["icons"] = {
-                    [1] = "icon-store-home.png"
-                },
-                ["state"] = 0
-            }
+    categories = {
+        ["Home"] = {
+            ["subCategories"] = {},
+            ["name"] = "Home",
+            ["icons"] = {
+                [1] = "icon-store-home.png"
+            },
+            ["state"] = 0
         }
-    end
+    }
 
     local subcategories = {}
 
@@ -1737,7 +1729,7 @@ end
 local function getUnavailableReasons(offer, product, useTokens)
     local reasons = {}
     if offer.disabled and offer.reasonIdDisable then
-        local text = oldProtocol and offer.reasonIdDisable or reasonCategory[offer.reasonIdDisable + 1]
+        local text = reasonCategory[offer.reasonIdDisable + 1]
         for reason in tostring(text or ""):gmatch("[^\n]+") do
             reasons[#reasons + 1] = reason
         end

@@ -472,12 +472,11 @@ function StatsBar.reloadCurrentStatsBarQuickInfo()
         maxManaShield = player:getMaxManaShield()
     end
 
-    local isWarrior = player:isKnight() or player:isPaladin() or
-                      (player:isMonk() and g_game.getFeature(GameVocationMonk))
+    local isWarrior = player:isKnight() or player:isPaladin() or player:isMonk()
     local shouldShowManaShield = manashield > 0 and maxManaShield > 0 and not isWarrior
     local currentStatsBarName = StatsBar.getCurrentStatsBarWithPositionName()
 
-    if not shouldShowManaShield or not g_game.getFeature(GameManaShield) then
+    if not shouldShowManaShield then
         if bar.mana.defaultHeight then
             bar.mana:setHeight(bar.mana.defaultHeight)
         end
@@ -792,7 +791,7 @@ function StatsBar.onVocationChange(localPlayer, vocation, oldVocation)
                         vocation == VocationsClient.Monk or vocation == VocationsClient.ExaltedMonk
     modules.game_healthcircle.checkMonkVocation()
     local statsBars = StatsBar.getAllStatsBarWithPosition()
-    local isMonk = localPlayer:isMonk() and g_game.getFeature(GameVocationMonk)
+    local isMonk = localPlayer:isMonk()
     for _, barElement in ipairs(statsBars) do
         local monkStats = barElement:recursiveGetChildById('monkStats')
         if monkStats then
@@ -1095,30 +1094,22 @@ local PROFICIENCY_BUTTON_WIDTH = 13
 local PROFICIENCY_BAR_WIDTH = 113
 
 function StatsBar.layoutProficiency(hasWeapon)
-    local enabled = g_game.getFeature(GameProficiency)
     for _, bar in ipairs(StatsBar.getAllStatsBarWithPosition()) do
         local name = bar:getId()
         if not name:find('^large') then
             local widget = bar:getChildById('proficiencyTopBar')
             local icons = bar:getChildById('icons')
-            local offset = 0
-            if enabled then
-                local wide = hasWeapon and not name:find('^compact')
-                local width = wide and PROFICIENCY_BAR_WIDTH or PROFICIENCY_BUTTON_WIDTH
-                widget:setWidth(width)
-                offset = math.floor((width + widget:getMarginRight()) / 2) + 1
-            else
-                widget:setWidth(0)
-                widget:setMarginRight(0)
-            end
-            icons:setMarginLeft(offset)
+            local wide = hasWeapon and not name:find('^compact')
+            local width = wide and PROFICIENCY_BAR_WIDTH or PROFICIENCY_BUTTON_WIDTH
+            widget:setWidth(width)
+            icons:setMarginLeft(math.floor((width + widget:getMarginRight()) / 2) + 1)
         end
     end
 end
 
 -- Initialize proficiency top bar widget
 function StatsBar.initProficiencyTopBar()
-    local enabled = g_game.getFeature(GameProficiency)
+    local enabled = true
     local currentBar = StatsBar.getCurrentStatsBarWithPosition()
 
     for _, bar in ipairs(StatsBar.getAllStatsBarWithPosition()) do

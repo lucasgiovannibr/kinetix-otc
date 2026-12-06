@@ -21,15 +21,13 @@ CharacterWidget < UIWidget
       end
       local pin = self:getChildById('pin')
       if pin then
-        pin:setVisible(focused and g_game.getFeature(GameEnterGameShowAppearance))
+        pin:setVisible(focused)
       end
     end
   @onFocusChange: self:updateOnStates()
   @onSetup: |
     self:updateOnStates()
-    if g_game.getFeature(GameEnterGameShowAppearance) then
-      self:setHeight(64)
-    end
+    self:setHeight(64)
 
   UICreature
     id: outfitCreatureBox
@@ -39,10 +37,6 @@ CharacterWidget < UIWidget
     padding-left: 10
     padding-bottom: 5
     fixed-creature-size: true
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
   Label
     id: name
@@ -54,9 +48,7 @@ CharacterWidget < UIWidget
     background-color: alpha
     text-offset: 2 0
     @onSetup: |
-      if g_game.getFeature(GameEnterGameShowAppearance) then
-        self:setMarginLeft(65)
-      end
+      self:setMarginLeft(65)
 
     $on:
       color: #ffffff
@@ -70,10 +62,6 @@ CharacterWidget < UIWidget
     margin-top: 2
     image-source: /images/game/entergame/maincharacter
     image-clip: 0 0 9 8
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
   CheckBoxButton
     id: pin
@@ -85,10 +73,6 @@ CharacterWidget < UIWidget
     visible: false
     tooltip: Pin this character to have it always shown at the top of the list.
     icon-source: /game_questlog/images/icon-pin
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
     @onCheckChange: onPinCharacter(self, self:isChecked())
     $checked:
       tooltip: Remove pin from this character.
@@ -103,10 +87,6 @@ CharacterWidget < UIWidget
     margin-top: 2
     image-source: /images/game/entergame/icon-dailyrewarddone
     image-clip: 0 0 11 19
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
   Label
     id: statusHidden
@@ -117,10 +97,6 @@ CharacterWidget < UIWidget
     margin-top: 2
     image-source: /images/game/entergame/hidden
     image-clip: 0 0 11 19
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
   Label
     id: level
@@ -132,10 +108,6 @@ CharacterWidget < UIWidget
     text-auto-resize: true
     background-color: alpha
     text-offset: 2 0
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
     $on:
       color: #ffffff
@@ -150,10 +122,6 @@ CharacterWidget < UIWidget
     text-auto-resize: true
     background-color: alpha
     text-offset: 2 0
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
     $on:
       color: #ffffff
@@ -168,16 +136,11 @@ CharacterWidget < UIWidget
     background-color: alpha
     &baseText: '(%s)'
     @onSetup: |
-      if g_game.getFeature(GameEnterGameShowAppearance) then
-        self:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        self:setMarginLeft(502)
-        self:setWidth(225)
-        self:setHeight(26)
-        self.baseText = '%s'
-      else
-        self:addAnchor(AnchorRight, 'parent', AnchorRight)
-        self:setMarginRight(5)
-      end
+      self:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+      self:setMarginLeft(502)
+      self:setWidth(225)
+      self:setHeight(26)
+      self.baseText = '%s'
 
     $on:
       color: #ffffff
@@ -191,18 +154,9 @@ MainWindow
   @onSetup: |
     g_keyboard.bindKeyPress('Up', function() self:getChildById('characters'):focusPreviousChild(KeyboardFocusReason) end, self)
     g_keyboard.bindKeyPress('Down', function() self:getChildById('characters'):focusNextChild(KeyboardFocusReason) end, self)
-    if g_game.getFeature(GamePreviewState) then
-      if g_game.getFeature(GameEnterGameShowAppearance) then
-        self:setSize({width = 745, height = 430})
-        self:setText(tr('Select Character'))
-        self:setColor("#c0c0c0")
-      else
-        self:setSize({width = 350, height = 400})
-        self:setText(tr('Character List'))
-      end
-    else
-      self:setSize({width = 250, height = 248})
-    end
+    self:setSize({width = 745, height = 430})
+    self:setText(tr('Select Character'))
+    self:setColor("#c0c0c0")
 
   TextList
     id: characters
@@ -226,12 +180,8 @@ MainWindow
     vertical-scrollbar: characterListScrollBar
     auto-focus: first
     @onSetup: |
-      if g_game.getFeature(GameEnterGameShowAppearance) then
-        self:setBackgroundColor("#404040")
-        self:setPaddingTop(20)
-      else
-        self:setBackgroundColor("#565656")
-      end
+      self:setBackgroundColor("#404040")
+      self:setPaddingTop(20)
 
   UIWidget
     id: characterTable
@@ -245,10 +195,6 @@ MainWindow
     border-color-right: #6b6b6b
     border-color-bottom: #6b6b6b
     background-color: #363636
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
     UIButton
       id: characterSort
@@ -393,40 +339,24 @@ MainWindow
     anchors.top: parent.top
     anchors.bottom: prev.bottom
     margin-left: 249
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
   VerticalSeparator
     anchors.left: parent.left
     anchors.top: parent.top
     anchors.bottom: prev.bottom
     margin-left: 349
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
   VerticalSeparator
     anchors.left: parent.left
     anchors.top: parent.top
     anchors.bottom: prev.bottom
     margin-left: 409
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
   VerticalSeparator
     anchors.left: parent.left
     anchors.top: parent.top
     anchors.bottom: prev.bottom
     margin-left: 500
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
   Label
     id: accountStatusCaption
@@ -435,11 +365,7 @@ MainWindow
     anchors.right: parent.right
     anchors.bottom: next.top
     @onSetup: |
-      if g_game.getFeature(GameEnterGameShowAppearance) then
-        self:setMarginBottom(5)
-      else
-        self:setMarginBottom(1)
-      end
+      self:setMarginBottom(5)
 
   Label
     id: accountStatusIcon
@@ -448,10 +374,6 @@ MainWindow
     anchors.bottom: next.bottom
     image-source: /images/game/entergame/premium
     image-clip: 0 0 22 20
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:hide()
-      end
 
   Label
     id: accountStatusLabel
@@ -459,16 +381,10 @@ MainWindow
     anchors.left: parent.left
     text-auto-resize: true
     @onSetup: |
-      if g_game.getFeature(GameEnterGameShowAppearance) then
-        self:setMarginBottom(15)
-        self:setPaddingBottom(2)
-        self:setTextOffset({x = 25, y = 0})
-        self:addAnchor(AnchorBottom, 'separator', AnchorBottom)
-      else
-        self:setMarginBottom(5)
-        self:addAnchor(AnchorRight, 'parent', AnchorRight)
-        self:addAnchor(AnchorBottom, 'separator', AnchorTop)
-      end
+      self:setMarginBottom(15)
+      self:setPaddingBottom(2)
+      self:setTextOffset({x = 25, y = 0})
+      self:addAnchor(AnchorBottom, 'separator', AnchorBottom)
 
     $on:
       color: #FF0000
@@ -481,11 +397,9 @@ MainWindow
     image-color: green
     @onClick: onPremiumButtonClick(self)
     @onSetup: |
-      if g_game.getFeature(GameEnterGameShowAppearance) then
-        self:setMarginBottom(15)
-        self:setPaddingBottom(2)
-        self:addAnchor(AnchorBottom, 'separator', AnchorBottom)
-      end
+      self:setMarginBottom(15)
+      self:setPaddingBottom(2)
+      self:addAnchor(AnchorBottom, 'separator', AnchorBottom)
 
 
   HorizontalSeparator
@@ -495,24 +409,13 @@ MainWindow
     anchors.bottom: premiumBenefitsPanel.top
     height: 2
     @onSetup: |
-      if g_game.getFeature(GameEnterGameShowAppearance) then
-        self:setMarginBottom(6)
-      else
-        self:setMarginBottom(10)
-      end
+      self:setMarginBottom(6)
 
   Panel
     id: premiumBenefitsPanel
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: buttonHidden.top
-
-    @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:setHeight(0)
-        self:setMarginBottom(0)
-        self:hide()
-      end
 
 
     Label
@@ -643,14 +546,8 @@ MainWindow
     border-width-right: 1
     border-color-right: #747474
     @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:setHeight(0)
-        self:setMarginBottom(0)
-        self:hide()
-      else
-        self:setHeight(22)
-        self:setMarginBottom(6)
-      end
+      self:setHeight(22)
+      self:setMarginBottom(6)
     CheckBox
       id: checkBoxHidden
       anchors.left: parent.left
@@ -679,12 +576,7 @@ MainWindow
     border-color-right: #747474
     padding: 1 1 1 1
     @onSetup: |
-      if not(g_game.getFeature(GameEnterGameShowAppearance)) then
-        self:setHeight(0)
-        self:hide()
-      else
-        self:setHeight(22)
-      end
+      self:setHeight(22)
     CheckBox
       id: checkBoxOutfit
       anchors.left: parent.left
@@ -700,12 +592,7 @@ MainWindow
     anchors.left: parent.left
     anchors.bottom: parent.bottom
     @onSetup: |
-      if g_game.getFeature(GameEnterGameShowAppearance) then
-        self:setWidth(140)
-      else
-        self:setWidth(75)
-        self:setFont('small-9px')
-      end
+      self:setWidth(140)
     $!on:
       image-color: red
     $on:

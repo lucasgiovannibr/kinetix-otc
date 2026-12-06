@@ -100,9 +100,7 @@ function showCharacter()
     controllerCyclopedia.ui.CharmsBase:setVisible(true)
     controllerCyclopedia.ui.GoldBase:setVisible(true)
     controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
-    if g_game.getClientVersion() >= 1410 then
-        controllerCyclopedia.ui.CharmsBase1410:setVisible(true)
-    end
+    controllerCyclopedia.ui.CharmsBase1410:setVisible(true)
 end
 
 Cyclopedia.Character = {}
@@ -831,12 +829,12 @@ function Cyclopedia.loadCharacterGeneralStats(data, skills)
 
     Cyclopedia.setCharacterSkillValue("stamina", staminaHours .. ":" .. staminaMinutes)
 
-    if data.staminaMinutes > 2400 and g_game.getClientVersion() >= 1038 and player:isPremium() then
+    if data.staminaMinutes > 2400 and player:isPremium() then
         local text = tr("You have %s hours and %s minutes left", staminaHours, staminaMinutes) .. "\n" ..
                          tr("Now you will gain 50%% more experience")
 
         Cyclopedia.setCharacterSkillPercent("stamina", staminaPercent, text, "green")
-    elseif data.staminaMinutes > 2400 and g_game.getClientVersion() >= 1038 and not player:isPremium() then
+    elseif data.staminaMinutes > 2400 and not player:isPremium() then
         local text = tr("You have %s hours and %s minutes left", staminaHours, staminaMinutes) .. "\n" ..
                          tr(
                 "You will not gain 50%% more experience because you aren't premium player, now you receive only 1x experience points")
@@ -978,29 +976,21 @@ function Cyclopedia.configureCharacterCategories()
                     }
                 }
                 
-                if g_game.getClientVersion() < 1410 then
-                    table.insert(categories, {
-                        text = "Combat Stats",
-                        icon = "/game_cyclopedia/images/character_icons/icon-character-generalstats-combatstats",
-                        open = "CombatStats"
-                    })
-                else
-                    table.insert(categories, {
-                        text = "Offence Stats",
-                        icon = "/game_cyclopedia/images/character_icons/icon-character-generalstats-combatstats",
-                        open = "OffenceStats"
-                    })
-                    table.insert(categories, {
-                        text = "Defence Stats",
-                        icon = "/game_cyclopedia/images/character/icon-character-generalstats-defence",
-                        open = "DeffenceStats"
-                    })
-                    table.insert(categories, {
-                        text = "Misc. Stats",
-                        icon = "/game_cyclopedia/images/character/icon-character-generalstats-misc",
-                        open = "MiscStats"
-                    })
-                end
+                table.insert(categories, {
+                    text = "Offence Stats",
+                    icon = "/game_cyclopedia/images/character_icons/icon-character-generalstats-combatstats",
+                    open = "OffenceStats"
+                })
+                table.insert(categories, {
+                    text = "Defence Stats",
+                    icon = "/game_cyclopedia/images/character/icon-character-generalstats-defence",
+                    open = "DeffenceStats"
+                })
+                table.insert(categories, {
+                    text = "Misc. Stats",
+                    icon = "/game_cyclopedia/images/character/icon-character-generalstats-misc",
+                    open = "MiscStats"
+                })
                 
                 return categories
             end

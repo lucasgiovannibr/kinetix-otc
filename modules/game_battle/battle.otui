@@ -108,11 +108,7 @@ BattleSorcerers < BattleIcon
 
 BattleMonks < BattleIcon
   @onSetup: |
-    if g_game.getFeature(GameVocationMonk) then
-      self:setVisible(true)
-    else
-      self:setVisible(false)
-    end
+    self:setVisible(true)
   
   UIWidget
     id: iconWidget

@@ -108,9 +108,6 @@ function terminateMonkWidgets()
 end
 
 function switchToMonkMode(enabled)
-    if not g_game.getFeature(GameVocationMonk) then
-        return
-    end
     isMonkMode = enabled
     healthCircle:setVisible(not enabled and isHealthCircle)
     healthCircleFront:setVisible(not enabled and isHealthCircle)
@@ -140,7 +137,7 @@ function checkMonkVocation()
     if not player then
         return false
     end
-    local isMonk = player:isMonk() and g_game.getFeature(GameVocationMonk)
+    local isMonk = player:isMonk()
     if isMonk ~= isMonkMode then
         switchToMonkMode(isMonk)
     end

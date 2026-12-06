@@ -1,6 +1,5 @@
 controllerModal = Controller:new()
 
-local MINIMUM_WIDTH_QT = 380
 local MINIMUM_WIDTH_OLD = 245
 local MAXIMUM_WIDTH = 600
 local MINIMUM_CHOICES = 4
@@ -90,8 +89,7 @@ end
 local function calculateAndSetWidth(ui, messageLabel, buttonsWidth, message)
     local horizontalPadding = ui:getPaddingLeft() + ui:getPaddingRight()
     local totalButtonsWidth = buttonsWidth + horizontalPadding
-    local calculatedWidth = math.max(totalButtonsWidth, g_game.getFeature(GameEnterGameShowAppearance) and
-        MINIMUM_WIDTH_OLD or MINIMUM_WIDTH_QT)
+    local calculatedWidth = math.max(totalButtonsWidth, MINIMUM_WIDTH_OLD)
     if calculatedWidth > MAXIMUM_WIDTH then
         calculatedWidth = MAXIMUM_WIDTH
     end
@@ -121,16 +119,8 @@ end
 function onModalDialog(id, title, message, buttons, enterButton, escapeButton, choices, priority)
     destroyWindow()
 
-    -- C++ parse currently uses clientVersion for enter/escape byte order.
-    local protocolVersion = g_game.getProtocolVersion()
-    local clientVersion = g_game.getClientVersion()
-    local protocolAfter970 = protocolVersion > 970
-    local clientAfter970 = clientVersion > 970
-    if protocolAfter970 ~= clientAfter970 then
-        enterButton, escapeButton = escapeButton, enterButton
-    end
     enterButton, escapeButton = resolveModalButtons(buttons, enterButton, escapeButton)
-    local MINIMUM_WIDTH = g_game.getFeature(GameEnterGameShowAppearance) and MINIMUM_WIDTH_OLD or MINIMUM_WIDTH_QT
+    local MINIMUM_WIDTH = MINIMUM_WIDTH_OLD
     controllerModal:loadHtml('modaldialog.html')
     local ui = controllerModal.ui
     ui:hide()

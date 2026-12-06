@@ -59,9 +59,11 @@ Protótipo sem compilar: `ProtocolGame.registerOpcode(op, function(protocol, msg
 
 ## 4. Variação de protocolo (feature flag)
 
+Só para opção que se liga e desliga (do usuário ou do servidor). Diferença de versão **não** vira feature nem `if getClientVersion()`: o cliente é de versão única (`29-versao-unica.md`).
+
 1. `const.h`: nova entrada antes de `LastGameFeature` (o enum é `uint8_t`).
 2. `modules/gamelib/const.lua`: mesmo nome e número.
-3. `modules/game_features/features.lua`: ligar por versão, ou o servidor liga pelo opcode 67.
+3. `modules/game_features/features.lua`: só se for opção de verdade, ligar no topo (fora de `FIXED_FEATURES`), ou o servidor liga pelo opcode 67. Feature que vale sempre na versão atual entra em `FIXED_FEATURES` e não ganha `getFeature` no Lua.
 4. Condicionar o parser com `g_game.getFeature(Otc::GameXxx)`.
 
 ## 5. Mudar a tela existente
@@ -73,13 +75,13 @@ Protótipo sem compilar: `ProtocolGame.registerOpcode(op, function(protocol, msg
 
 ## 6. Configurar o próprio servidor
 
-Editar `Servers_init` no `init.lua`; assets em `data/things/<versão>/`.
+Editar `Servers_init` no `init.lua` (host, porta, `httpLogin`; sem versão); assets em `data/things/<versão fixa>/`.
 
 ## Checklist antes de concluir
 
 - [ ] Eventos e opcodes desregistrados (relogar duas vezes sem erro duplicado)
 - [ ] `otclient.log` sem erros novos
-- [ ] Testado na versão de protocolo em uso e sem quebrar versões antigas (flags/condições)
+- [ ] Testado na versão fixa do cliente; nenhum `if` de versão, feature por versão ou `minClientVersion` novo
 - [ ] Arquivos novos em CMake **e** vcxproj
 - [ ] `meta.lua` e este guia atualizados
 - [ ] Se tocou em assets: regras do `AGENTS.md`

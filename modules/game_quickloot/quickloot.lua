@@ -46,9 +46,6 @@ function quickLootController:onTerminate()
 end
 
 function quickLootController:onGameStart()
-    if not g_game.getFeature(GameThingQuickLoot) then
-        return
-    end
     if not QuickLoot.mouseGrabberWidget then
         QuickLoot.mouseGrabberWidget = g_ui.createWidget("UIWidget")
     end
@@ -67,9 +64,6 @@ function quickLootController:onGameStart()
 end
 
 function quickLootController:onGameEnd()
-    if not g_game.getFeature(GameThingQuickLoot) then
-        return
-    end
     QuickLoot.save()
     QuickLoot.toggle()
     if quickLootController.ui:isVisible() then

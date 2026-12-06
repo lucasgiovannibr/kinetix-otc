@@ -155,9 +155,6 @@ local function destroyWindow()
 end
 
 local function onGameStart()
-    if g_game.getClientVersion() < 1250 then
-        return
-    end
     registerTeamFinderProtocol()
     button = modules.game_mainpanel.addToggleButton('socialButton', tr('Open Social dialog'),
         '/game_social/images/button-social', toggle, false)

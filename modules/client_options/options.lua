@@ -581,14 +581,11 @@ function controller:onGameStart()
             end
         end
     end
-    -- per source sliders need the server feature; without it the global ones take their place
-    local perSource = g_game.getFeature(GameEffectSource)
-    if perSource then
-        g_client.setEffectAlpha(1)
-        g_client.setMissileAlpha(1)
-    end
-    panels.graphicsEffectsPanel:recursiveGetChildById('spellEffectGroup'):setVisible(perSource)
-    panels.graphicsEffectsPanel:recursiveGetChildById('globalEffectGroup'):setVisible(not perSource)
+    -- the per source sliders are always used; the global ones stay hidden
+    g_client.setEffectAlpha(1)
+    g_client.setMissileAlpha(1)
+    panels.graphicsEffectsPanel:recursiveGetChildById('spellEffectGroup'):setVisible(true)
+    panels.graphicsEffectsPanel:recursiveGetChildById('globalEffectGroup'):setVisible(false)
 end
 
 function setOption(key, value, force)

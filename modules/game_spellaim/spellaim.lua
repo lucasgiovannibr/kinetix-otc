@@ -18,7 +18,6 @@
 -- Every cast passes through g_game.talk (action bar, hotkeys and console); the action bar calls castSpell with the
 -- option of the button and everything else uses the default of the spell.
 
-local AIM_OPCODE = 228 -- clients before 15.40
 
 AimOption = { Facing = 0, Crosshair = 1, Cursor = 2, Target = 3, Self = 4 }
 
@@ -77,10 +76,6 @@ local function normalize(text)
     return (text:lower():gsub('^%s+', ''):gsub('%s+$', ''))
 end
 
-local function hasAimInTalk()
-    return g_game.getClientVersion() >= 1540
-end
-
 -- Spells with aim options: returns { name, kind } or nil.
 function getAimedSpell(words)
     return AIMED_SPELLS[normalize(words)]
@@ -90,11 +85,6 @@ end
 function getAimOptions(words)
     local info = getAimedSpell(words)
     if not info then
-        return nil
-    end
-    -- before 15.40 the TALK has no aim option: only the position goes to the server (opcode 228), so the wave and
-    -- beam spells have nothing to choose
-    if info.kind == KIND_DIRECTION and not hasAimInTalk() then
         return nil
     end
     return OPTIONS[info.kind]
@@ -129,16 +119,7 @@ end
 
 local function sendCast(words, option, position)
     local player = g_game.getLocalPlayer()
-    if hasAimInTalk() then
-        g_game.talkAimed(words, option, position or (player and player:getPosition()) or { x = 0, y = 0, z = 0 })
-        return
-    end
-    -- before 15.40: the position goes by extended opcode right before the words (position spells only)
-    local protocol = g_game.getProtocolGame()
-    if protocol and position and getAimedSpell(words) and getAimedSpell(words).kind == KIND_POSITION then
-        protocol:sendExtendedOpcode(AIM_OPCODE, string.format('%d,%d,%d,%s', position.x, position.y, position.z, words))
-    end
-    originalTalk(words)
+    g_game.talkAimed(words, option, position or (player and player:getPosition()) or { x = 0, y = 0, z = 0 })
 end
 
 -- Casts the spell with an aim option (nil uses the default of the spell).

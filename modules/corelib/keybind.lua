@@ -878,21 +878,9 @@ function Keybind.hotkeyCallback(hotkeyId, chatMode)
   local data = hotkey.data
 
   if action == HOTKEY_ACTION.USE_YOURSELF then
-    if g_game.getClientVersion() < 780 then
-      local item = g_game.findPlayerItem(data.itemId, data.subType or -1)
-
-      if item then
-        g_game.useWith(item, g_game.getLocalPlayer())
-      end
-    else
-      g_game.useInventoryItemWith(data.itemId, g_game.getLocalPlayer(), data.subType or -1)
-    end
+    g_game.useInventoryItemWith(data.itemId, g_game.getLocalPlayer(), data.subType or -1)
   elseif action == HOTKEY_ACTION.USE_CROSSHAIR then
     local item = Item.create(data.itemId)
-
-    if g_game.getClientVersion() < 780 then
-      item = g_game.findPlayerItem(data.itemId, data.subType or -1)
-    end
 
     if item then
       modules.game_interface.startUseWith(item, data.subType or -1)
@@ -902,10 +890,6 @@ function Keybind.hotkeyCallback(hotkeyId, chatMode)
     if not attackingCreature then
       local item = Item.create(data.itemId)
 
-      if g_game.getClientVersion() < 780 then
-        item = g_game.findPlayerItem(data.itemId, data.subType or -1)
-      end
-
       if item then
         modules.game_interface.startUseWith(item, data.subType or -1)
       end
@@ -914,31 +898,14 @@ function Keybind.hotkeyCallback(hotkeyId, chatMode)
     end
 
     if attackingCreature:getTile() then
-      if g_game.getClientVersion() < 780 then
-        local item = g_game.findPlayerItem(data.itemId, data.subType or -1)
-        if item then
-          g_game.useWith(item, attackingCreature, data.subType or -1)
-        end
-      else
-        g_game.useInventoryItemWith(data.itemId, attackingCreature, data.subType or -1)
-      end
+      g_game.useInventoryItemWith(data.itemId, attackingCreature, data.subType or -1)
     end
   elseif action == HOTKEY_ACTION.EQUIP then
-    if g_game.getClientVersion() >= 910 then
-      local item = Item.create(data.itemId)
+    local item = Item.create(data.itemId)
 
-      g_game.equipItem(item)
-    end
+    g_game.equipItem(item)
   elseif action == HOTKEY_ACTION.USE then
-    if g_game.getClientVersion() < 780 then
-      local item = g_game.findPlayerItem(data.itemId, data.subType or -1)
-
-      if item then
-        g_game.use(item)
-      end
-    else
-      g_game.useInventoryItem(data.itemId)
-    end
+    g_game.useInventoryItem(data.itemId)
   elseif action == HOTKEY_ACTION.TEXT then
     if modules.game_interface.isChatVisible() then
       modules.game_console.setTextEditText(hotkey.data.text)

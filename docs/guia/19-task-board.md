@@ -64,7 +64,7 @@ weeklyDifficultyPending, weeklyDifficulties, shopItems, eliteOfferIds, pendingPu
 
 - Cliente < 15.40: Elite vai pelo extended opcode **227** (texto `state|...`), pedidos `toggle|0/1` e `buy|nome`.
 - Cliente >= 15.40 (`getClientVersion() >= 1540`): Elite vai dentro de 0x5B/0x5F e o recurso 0x58; ofertas Elite são
-  os tipos 5/6/7 da shop. `usesOfficialElite()` escolhe o caminho; `officialEliteData()` cria o estado a partir do pacote.
+  os tipos 5/6/7 da shop. `usesOfficialElite()` escolhia o caminho (desde 2026-12-05 devolve sempre `true`: cliente de versão única); `officialEliteData()` cria o estado a partir do pacote.
 - Registro de tarefa do 0x5B bounty (15.40), significado lido do modelo da lista no `client.exe` oficial (papéis QML
   `rewardDust`, `isEscalated`, `isBestiaryCompleted`, `rewardElitePoints`; Ghidra `addr_1405c2ba0.c`, 2026-12-03):
   `u8 índice, u16 raça, u16 kills totais, u32 XP, u32 XP Elite, u16 bounty points, u16 kills atuais, u8 estado,

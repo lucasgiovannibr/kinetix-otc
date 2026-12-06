@@ -288,42 +288,36 @@ function terminate()
 end
 
 function onGameStart()
-    if not g_game.getFeature(GameProficiency) then
-        scheduleEvent(function()
-            g_modules.getModule("game_proficiency"):unload()
-        end, 100)
-    else
-        WeaponProficiency.allProficiencyRequested = false
-        WeaponProficiency.saveWeaponMissing = false
-        WeaponProficiency.firstItemRequested = nil
-        WeaponProficiency.cacheList = {}
-        WeaponProficiency.currentEquippedExp = 0
-        WeaponProficiency.currentEquippedMaxExp = 0
+    WeaponProficiency.allProficiencyRequested = false
+    WeaponProficiency.saveWeaponMissing = false
+    WeaponProficiency.firstItemRequested = nil
+    WeaponProficiency.cacheList = {}
+    WeaponProficiency.currentEquippedExp = 0
+    WeaponProficiency.currentEquippedMaxExp = 0
 
-        -- Client version can change after module init; reload before rebuilding the item cache.
-        ProficiencyData:loadProficiencyJson(true)
+    -- Client version can change after module init; reload before rebuilding the item cache.
+    ProficiencyData:loadProficiencyJson(true)
 
-        -- Recreate item cache on each login (may have been cleared by reset())
-        WeaponProficiency:createItemCache()
+    -- Recreate item cache on each login (may have been cleared by reset())
+    WeaponProficiency:createItemCache()
 
-        -- Add button to main panel (only for clients that support proficiency system)
-        -- Use addToggleButton for notification support (20x40 vertical image)
-        WeaponProficiency.button = modules.game_mainpanel.addToggleButton('ProficiencyButton', tr('Open Weapon Proficiency'),
-            '/images/options/button_proficiency', function()
-                toggle()
-            end, false, 21, -- index for ordering
-            true -- vertical image (20x40)
-        )
-        if WeaponProficiency.button then
-            local btn = WeaponProficiency.button:getChildById('button')
-            if btn then
-                btn:setOn(false)
-            end
+    -- Add button to main panel (only for clients that support proficiency system)
+    -- Use addToggleButton for notification support (20x40 vertical image)
+    WeaponProficiency.button = modules.game_mainpanel.addToggleButton('ProficiencyButton', tr('Open Weapon Proficiency'),
+        '/images/options/button_proficiency', function()
+            toggle()
+        end, false, 21, -- index for ordering
+        true -- vertical image (20x40)
+    )
+    if WeaponProficiency.button then
+        local btn = WeaponProficiency.button:getChildById('button')
+        if btn then
+            btn:setOn(false)
         end
-
-        -- Initialize topbar proficiency widget
-        initTopBarProficiency()
     end
+
+    -- Initialize topbar proficiency widget
+    initTopBarProficiency()
 end
 
 -- Initialize the proficiency widget in the top stats bar
@@ -605,7 +599,7 @@ function onWeaponProficiency(itemId, experience, perks, marketCategory, shapedPe
     end
 
     -- 15.40: shaped perks {level, position, X, rank} (0-indexed). The server sends the whole list each time.
-    if type(shapedPerks) == "table" and g_game.getFeature(GameWeaponProficiencyShaping) then
+    if type(shapedPerks) == "table" then
         local shapedMap = {}
         for _, entry in ipairs(shapedPerks) do
             if type(entry) == "table" and #entry >= 4 then
@@ -2897,7 +2891,7 @@ end
 -- state of the Modify/Shape button for the last clicked perk
 function WeaponProficiency:getModifyState()
     local state = {enabled = false, text = 'Modify', price = MODIFY_COST}
-    if not g_game.getFeature(GameWeaponProficiencyShaping) or not self.selectedItemId then
+    if not self.selectedItemId then
         return state
     end
     local icon = self.markedPerk

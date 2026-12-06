@@ -89,11 +89,7 @@ local OFFICIAL_BUNDLE = {
     [4] = BUNDLE.COSMETIC_TOKENS
 }
 
-local function isOfficialFormat()
-    return g_game.getClientVersion() >= 1540
-end
-
-local function readOfficialRewardDay(msg)
+local function readRewardDay(msg)
     local day = {}
     for _ = 1, msg:getU8() do
         local wireType = msg:getU8()
@@ -117,51 +113,6 @@ local function readOfficialRewardDay(msg)
     return day, true
 end
 
-local function readRewardDay(msg)
-    if isOfficialFormat() then
-        return readOfficialRewardDay(msg)
-    end
-
-    local day = {}
-    local redeemMode = msg:getU8()
-    if redeemMode == 1 then
-        -- old format (pick items from a list): read and ignore the list
-        msg:getU8()
-        for _ = 1, msg:getU8() do
-            msg:getU16()
-            msg:getString()
-            msg:getU32()
-        end
-        return day, true
-    end
-
-    for _ = 1, msg:getU8() do
-        local bundle = { type = msg:getU8() }
-        if bundle.type == BUNDLE.ITEM then
-            bundle.itemId = msg:getU16()
-            bundle.name = msg:getString()
-            bundle.count = msg:getU8()
-        elseif bundle.type == BUNDLE.XP_BOOST then
-            bundle.minutes = msg:getU16()
-            bundle.percent = msg:getU8()
-        elseif bundle.type == BUNDLE.XP_BOOST_LEGACY then
-            bundle.minutes = msg:getU16()
-            bundle.percent = 50
-        else
-            -- the known count types carry one byte; a new type with other data would misread
-            -- everything after it, so it is reported
-            if bundle.type ~= BUNDLE.PREY_WILDCARDS and bundle.type ~= BUNDLE.COSMETIC_TOKENS and
-                bundle.type ~= BUNDLE.BOUNTY_REROLL then
-                g_logger.warning(string.format('[game_rewardwall] unknown reward type %d in 0xE4, read as a count',
-                    bundle.type))
-            end
-            bundle.count = msg:getU8()
-        end
-        table.insert(day, bundle)
-    end
-    return day, true
-end
-
 -- defined with the drawing functions below
 local redrawOpenWall
 
@@ -177,23 +128,13 @@ local function onDailyRewardPacket(_, msg)
         end
     end
 
-    if isOfficialFormat() then
-        -- official client (TDailyRewardStorage): table of the Reward Streak Bonus, read as
-        -- table[min(streak, n)], and the current reward streak (same value as the last u16 of 0xE2)
-        streakBonuses = {}
-        for index = 1, msg:getU8() do
-            streakBonuses[index] = msg:getU32()
-        end
-        state.streak = msg:getU16()
-    else
-        -- resting area bonuses and the number of "dragons", not shown
-        streakBonuses = {}
-        for _ = 1, msg:getU8() do
-            msg:getString()
-            msg:getU8()
-        end
-        msg:getU8()
+    -- official client (TDailyRewardStorage): table of the Reward Streak Bonus, read as
+    -- table[min(streak, n)], and the current reward streak (same value as the last u16 of 0xE2)
+    streakBonuses = {}
+    for index = 1, msg:getU8() do
+        streakBonuses[index] = msg:getU32()
     end
+    state.streak = msg:getU16()
 
     -- new rewards with the wall on screen (they come once at login, or when the server changes them)
     redrawOpenWall()
@@ -567,8 +508,7 @@ end
 local function drawBalances()
     local content = window.content
     content.cosmetics.value:setText(getBalance(ResourceTypes.COSMETIC_TOKENS))
-    content.jokerBalance.value:setText(isOfficialFormat() and getBalance(ResourceTypes.DAILYREWARD_JOKERS) or
-        state.jokers or 0)
+    content.jokerBalance.value:setText(getBalance(ResourceTypes.DAILYREWARD_JOKERS))
     content.accessBalance.value:setText(getBalance(ResourceTypes.DAILYREWARD_STREAK))
 end
 
@@ -691,8 +631,8 @@ local function onOpenRewardWall(bonusShrine, nextRewardTime, dayStreakDay, wasDa
     -- 15.40 (client.exe): this u16 is the number of jokers needed to keep the streak and the balance is the
     -- resource 0x15; before it was the balance. ASSUMED(15.40): field identified by the dialog property names
     local jokers = (tokens and tokens <= 999999) and tokens or 0
-    state.jokers = isOfficialFormat() and 0 or jokers
-    state.jokersNeeded = isOfficialFormat() and jokers or 0
+    state.jokers = 0
+    state.jokersNeeded = jokers
     state.streak = dayStreakLevel or 0
 
     if not quiet then
@@ -910,17 +850,11 @@ function rewardWallController:onTerminate()
 end
 
 function rewardWallController:onGameStart()
-    if g_game.getClientVersion() > 1140 then
-        if not rewardButton then
-            rewardButton = modules.game_mainpanel.addToggleButton('rewardWall', tr('Open reward wall'),
-                '/images/options/button_reward_wall', toggle, false, 21)
-        end
-        updateButtonHighlight()
-    else
-        scheduleEvent(function()
-            g_modules.getModule('game_rewardwall'):unload()
-        end, 100)
+    if not rewardButton then
+        rewardButton = modules.game_mainpanel.addToggleButton('rewardWall', tr('Open reward wall'),
+            '/images/options/button_reward_wall', toggle, false, 21)
     end
+    updateButtonHighlight()
 end
 
 function rewardWallController:onGameEnd()

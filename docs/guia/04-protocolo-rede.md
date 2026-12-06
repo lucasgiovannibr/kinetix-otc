@@ -4,7 +4,7 @@
 
 Controlado por `modules/client_entergame/entergame.lua` (`EnterGame.doLogin`).
 
-1. Se versão >= 1281 e os assets faltam, `client_assets` oferece o download.
+1. A versão é sempre a fixa (`g_game.getFixedClientVersion()`, hoje 1540); a tela de login não tem seletor. Se os assets faltam, `client_assets` oferece o download.
 2. Escolha do caminho:
 
 ```lua
@@ -36,7 +36,7 @@ else                                              -- ProtocolLogin (TCP)
 
 ## Versões
 
-Lista em `modules/gamelib/game.lua` (`supportedClients`, até **1525**). `getClientProtocolVersion` converte as exceções 980–1002.
+Versão única: `FIXED_CLIENT_VERSION` em `modules/gamelib/game.lua` (hoje **1540**), lida por `g_game.getFixedClientVersion()`; `supportedClients` tem só essa entrada. Regra, limpeza em andamento e troca de versão em `29-versao-unica.md`. O C++ ainda guarda os ramos de versões antigas (limpeza por fases); `getClientProtocolVersion` (exceções 980–1002) é resto disso.
 
 ## Enquadramento do pacote (`net/protocol.cpp`)
 
@@ -173,7 +173,7 @@ Os tipos 4 e 6 só vão para o OTClient (`client.os` 10 a 12). O saldo de Cosmet
 
 ## Features de protocolo
 
-`Otc::GameFeature` (`const.h`) controla variações do formato. Ligadas em `modules/game_features/features.lua` conforme a versão; o servidor pode sobrescrever pelo opcode 67.
+`Otc::GameFeature` (`const.h`) controla variações do formato. Ligadas em `modules/game_features/features.lua`, numa lista fixa (`FIXED_FEATURES`, sem blocos de versão; o Lua não checa mais as features dessa lista, só o C++); o servidor pode sobrescrever pelo opcode 67. Não criar feature nova para diferença de versão.
 
 ```lua
 g_game.enableFeature(GameAllowPreWalk)

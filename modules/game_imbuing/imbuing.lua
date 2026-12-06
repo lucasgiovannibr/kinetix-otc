@@ -1,11 +1,5 @@
-local MODERN_IMBUEMENT_VERSION = 1510
-
 local activeDesign
 local activeDesignName
-
-local function isModernImbuementWindow()
-    return g_game.getClientVersion() >= MODERN_IMBUEMENT_VERSION
-end
 
 local function terminateActiveDesign()
     if activeDesign and activeDesign.terminate then
@@ -25,8 +19,6 @@ local function activateDesign(name)
 
     if name == 'new' then
         activeDesign = dofile('new_design/main')
-    elseif name == 'old' then
-        activeDesign = dofile('old_design/imbuing')
     else
         error('Unknown imbuing design: ' .. tostring(name))
     end
@@ -53,10 +45,6 @@ local function callNew(method, ...)
     return activateDesign('new')[method](...)
 end
 
-local function callOld(method, ...)
-    return activateDesign('old')[method](...)
-end
-
 local function onGameStart()
     terminateActiveDesign()
 end
@@ -70,11 +58,7 @@ local function onOpenImbuementWindow(...)
 end
 
 local function onImbuementItem(...)
-    if isModernImbuementWindow() then
-        return callNew('onImbuementItem', ...)
-    else
-        return callOld('onImbuementItem', ...)
-    end
+    return callNew('onImbuementItem', ...)
 end
 
 local function onImbuementScroll(...)

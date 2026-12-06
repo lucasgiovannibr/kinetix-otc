@@ -132,7 +132,8 @@ Resumo da primeira análise:
 
 ## Build e versão
 
-- Servidor Canary: protocolo **15.40**, entrar com 1540; **build local** neste PC (ver
+- Cliente de versão única desde 2026-12-05 (sem seletor; limpeza do código antigo por fases em `29-versao-unica.md`).
+- Servidor Canary: protocolo **15.40** (o cliente entra sempre com 1540); **build local** neste PC (ver
   `docs/skills/otclient-canary-local.md`).
 - Cliente: `tools\build_local.cmd` (ver `docs/guia/09-build-testes.md`).
 - Nada do otclient foi commitado sem o usuário pedir.

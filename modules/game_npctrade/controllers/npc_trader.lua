@@ -383,14 +383,12 @@ end
 
 function controllerNpcTrader:startEquippedImbuementsTracking()
     self.equippedImbuedCounts = {}
-    if g_game.getClientVersion() >= 1100 then
-        g_game.imbuementDurations(true)
-    end
+    g_game.imbuementDurations(true)
 end
 
 function controllerNpcTrader:stopEquippedImbuementsTracking()
     self.equippedImbuedCounts = {}
-    if g_game.getClientVersion() < 1100 or not g_game.isOnline() then
+    if not g_game.isOnline() then
         return
     end
     local tracker = modules.game_imbuementtracker
@@ -574,7 +572,7 @@ function controllerNpcTrader:sellAll(delayed, exceptions)
         if not table.find(exceptions, id) then
             local sellQuantity = self:getSellQuantity(entry.ptr)
             while sellQuantity > 0 do
-                local maxPossible = g_game.getFeature(GameDoubleShopSellAmount) and 10000 or 100
+                local maxPossible = 10000
                 local maxAmount = math.min(sellQuantity, maxPossible)
 
                 if delayed then

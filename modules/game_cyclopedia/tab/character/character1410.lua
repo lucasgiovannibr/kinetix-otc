@@ -1,5 +1,5 @@
--- Character tab of the 1410+ clients (character1410.otui). Older clients keep character.lua; the
--- functions this screen replaces are wrapped at the end of this file.
+-- Character tab (character1410.otui). It replaces, at the end of this file, the functions of the old screen in
+-- character.lua, which still holds the shared helpers.
 local UI = nil
 local ICONS = "/game_cyclopedia/images/character/"
 local OPCODE_CHARACTER_INFO = 218
@@ -595,18 +595,14 @@ local function loadMisc(data)
         { data.momentumBase, "from Equipment" }, { data.momentumBonus, "from Amplification" },
         { data.momentumWheel, "from Wheel" }, { data.momentumReward, "from Reward of the Month" }
     })
-    if g_game.getClientVersion() >= 1540 then
-        -- 15.40: the second and third groups of the packet are Transcendence and Amplification
-        percentBlock("Left", "Transcendence", data.dodgeTotal, {
-            { data.dodgeBase, "from Equipment" }, { data.dodgeBonus, "from Amplification" },
-            { data.dodgeReward, "from Reward of the Month" }
-        })
-        percentBlock("Left", "Amplification", data.damageReflectionTotal, {
-            { data.damageReflectionBase, "from Equipment" }, { data.damageReflectionReward, "from Reward of the Month" }
-        })
-    else
-        percentBlock("Left", "Damage Reflection", data.damageReflectionTotal)
-    end
+    -- 15.40: the second and third groups of the packet are Transcendence and Amplification
+    percentBlock("Left", "Transcendence", data.dodgeTotal, {
+        { data.dodgeBase, "from Equipment" }, { data.dodgeBonus, "from Amplification" },
+        { data.dodgeReward, "from Reward of the Month" }
+    })
+    percentBlock("Left", "Amplification", data.damageReflectionTotal, {
+        { data.damageReflectionBase, "from Equipment" }, { data.damageReflectionReward, "from Reward of the Month" }
+    })
     line("Left")
     local blessings = stat("Left", "Blessings",
         string.format("%d/%d", data.haveBlesses or 0, data.totalBlesses or 0))
@@ -1307,23 +1303,14 @@ local function showModern()
     info(9)  -- details of the inspection
 end
 
--- the modern screen replaces the legacy one; older clients keep the previous functions ----------------
+-- this screen replaces the one of character.lua (single-version client: the legacy functions there are dead code,
+-- to be removed when the two files are merged; see docs/guia/29-versao-unica.md) -----------------------------
 local function replace(name, modern)
-    local legacy = Cyclopedia[name]
-    Cyclopedia[name] = function(...)
-        if g_game.getClientVersion() >= 1410 then
-            return modern(...)
-        end
-        return legacy and legacy(...)
-    end
+    Cyclopedia[name] = modern
 end
 
-local showLegacy = showCharacter
 function showCharacter()
-    if g_game.getClientVersion() >= 1410 then
-        return showModern()
-    end
-    return showLegacy()
+    return showModern()
 end
 
 replace("loadCharacterGeneralStats", loadStats)

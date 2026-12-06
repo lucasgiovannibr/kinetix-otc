@@ -140,9 +140,7 @@ local function addMainBars(bar, dimension, height)
         group = { cross = height - 17, boxThickness = 13, boxLength = 106, button = 13, gap = 2 }
     end
     group.length = group.boxLength
-    if g_game.getFeature(GameProficiency) then
-        group.length = group.boxLength + group.gap + group.button
-    end
+    group.length = group.boxLength + group.gap + group.button
     group.u = math.floor((u - group.length) / 2)
 
     if dimension == 'parallel' then
@@ -176,19 +174,17 @@ local function addConditionsBox(bar, dimension, group)
     placeAt(bar.icons, x, y, group.boxThickness, group.boxLength)
     bar.icons:raise()
 
-    if g_game.getFeature(GameProficiency) then
-        local button = g_ui.createWidget('UIButton', bar.content)
-        button:setImageSource('/images/game/topbar/proficiency-button')
-        button:setImageClip({ x = 0, y = 0, width = 13, height = 13 })
-        button:setTooltip(tr('Open Weapon Proficiency'))
-        button.onClick = function()
-            if modules.game_proficiency and modules.game_proficiency.toggle then
-                modules.game_proficiency.toggle()
-            end
+    local button = g_ui.createWidget('UIButton', bar.content)
+    button:setImageSource('/images/game/topbar/proficiency-button')
+    button:setImageClip({ x = 0, y = 0, width = 13, height = 13 })
+    button:setTooltip(tr('Open Weapon Proficiency'))
+    button.onClick = function()
+        if modules.game_proficiency and modules.game_proficiency.toggle then
+            modules.game_proficiency.toggle()
         end
-        local inset = math.floor((group.button - 13) / 2)
-        placeAt(button, screenX(bar, group.cross + inset, 13), screenY(bar, group.u + inset, 13), 13, 13)
     end
+    local inset = math.floor((group.button - 13) / 2)
+    placeAt(button, screenX(bar, group.cross + inset, 13), screenY(bar, group.u + inset, 13), 13, 13)
 end
 
 local function addXpBoost(bar, cross)
@@ -310,8 +306,7 @@ function VerticalStatsBar.update()
             local manaText = mana .. '/' .. maxMana
             local shield = player.getManaShield and player:getManaShield() or 0
             local maxShield = player.getMaxManaShield and player:getMaxManaShield() or 0
-            local warrior = player:isKnight() or player:isPaladin() or
-                (player:isMonk() and g_game.getFeature(GameVocationMonk))
+            local warrior = player:isKnight() or player:isPaladin() or player:isMonk()
             if shield > 0 and maxShield > 0 and not warrior then
                 manaText = string.format('%s (%d/%d)', manaText, shield, maxShield)
             end

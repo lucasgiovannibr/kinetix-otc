@@ -634,28 +634,24 @@ function Cyclopedia.assignCharm()
         end)
 end
 
-local isModernUI = false
 function showCharms()
-    isModernUI = g_game.getClientVersion() >= 1410
-    UI = g_ui.loadUI(isModernUI and "charms1410" or "charms", contentContainer)
+    UI = g_ui.loadUI("charms1410", contentContainer)
     UI:show()
     Cyclopedia.Charms.waitingProgress = false
     g_game.requestBestiary()
     controllerCyclopedia.ui.CharmsBase:setVisible(true)
     controllerCyclopedia.ui.GoldBase:setVisible(true)
     controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
-    if isModernUI then
-        controllerCyclopedia.ui.CharmsBase1410:setVisible(true)
-        modern.selected = nil
-        local types = UI.mainPanelCharmsType.typeCharmPanel
-        TypeCharmRadioGroup = UIRadioGroup.create()
-        TypeCharmRadioGroup:addWidget(types.MajorCharms)
-        TypeCharmRadioGroup:addWidget(types.MinorCharms)
-        TypeCharmRadioGroup:selectWidget(types.MajorCharms)
-        connect(TypeCharmRadioGroup, {
-            onSelectionChange = onTypeCharmRadioGroup
-        })
-    end
+    controllerCyclopedia.ui.CharmsBase1410:setVisible(true)
+    modern.selected = nil
+    local types = UI.mainPanelCharmsType.typeCharmPanel
+    TypeCharmRadioGroup = UIRadioGroup.create()
+    TypeCharmRadioGroup:addWidget(types.MajorCharms)
+    TypeCharmRadioGroup:addWidget(types.MinorCharms)
+    TypeCharmRadioGroup:selectWidget(types.MajorCharms)
+    connect(TypeCharmRadioGroup, {
+        onSelectionChange = onTypeCharmRadioGroup
+    })
 end
 
 -- the Bestiary refreshes this tab when a stage changes
@@ -746,10 +742,7 @@ function Cyclopedia.loadCharms(charmsData)
     if not UI or UI:isDestroyed() then
         return
     end
-    if isModernUI and not UI.mainPanelCharmsType then
-        return
-    end
-    if not isModernUI and not UI.CharmList then
+    if not UI.mainPanelCharmsType then
         return
     end
 
@@ -787,37 +780,11 @@ function Cyclopedia.loadCharms(charmsData)
         end
     end
 
-    if isModernUI then
-        loadModernCharms(charmsData, formattedData)
-        -- the charm list does not say which creatures are completed: the bestiary search does
-        if #charmsData.finishedMonsters > 0 then
-            Cyclopedia.Charms.waitingProgress = true
-            g_game.requestBestiaryOverview("", true, charmsData.finishedMonsters)
-        end
-        return
-    end
-
-    controllerCyclopedia.ui.CharmsBase.Value:setText(Cyclopedia.formatGold(charmsData.points))
-    table.sort(formattedData, function(a, b)
-        if a.unlocked ~= b.unlocked then
-            return a.unlocked and not b.unlocked
-        end
-        return a.name:lower() < b.name:lower()
-    end)
-
-    UI.CharmList:destroyChildren()
-    for _, value in ipairs(formattedData) do
-        local success, err = pcall(Cyclopedia.CreateCharmItem, value)
-        if not success then
-            g_logger.error(string.format("Error creating charm item for charm ID %s: %s", tostring(value.id), err))
-        end
-    end
-
-    local firstCharm = Cyclopedia.Charms.redirect and UI.CharmList:getChildById(Cyclopedia.Charms.redirect) or
-                           UI.CharmList:getChildByIndex(1)
-    if firstCharm then
-        Cyclopedia.selectCharm(firstCharm, firstCharm:isChecked())
-        Cyclopedia.Charms.redirect = nil
+    loadModernCharms(charmsData, formattedData)
+    -- the charm list does not say which creatures are completed: the bestiary search does
+    if #charmsData.finishedMonsters > 0 then
+        Cyclopedia.Charms.waitingProgress = true
+        g_game.requestBestiaryOverview("", true, charmsData.finishedMonsters)
     end
 end
 

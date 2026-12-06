@@ -236,11 +236,7 @@ function zoomOut()
 end
 
 function openCyclopediaMap()
-    if g_game.getClientVersion() >= 1310 then
-        modules.game_cyclopedia.toggle('map')
-    else
-        return fullscreen()
-    end
+    modules.game_cyclopedia.toggle('map')
 end
 
 function fullscreen()

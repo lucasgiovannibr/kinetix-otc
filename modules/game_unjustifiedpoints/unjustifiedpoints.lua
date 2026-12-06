@@ -153,7 +153,7 @@ function toggle()
 end
 
 function online()
-    if g_game.getFeature(GameUnjustifiedPoints) and not unjustifiedPointsButton then
+    if not unjustifiedPointsButton then
         unjustifiedPointsWindow:setupOnStart() -- load character window configuration
         unjustifiedPointsButton = modules.game_mainpanel.addToggleButton('unjustifiedPointsButton',
         tr('Unjustified Points'), '/images/options/button_frags', toggle)
@@ -164,9 +164,7 @@ function online()
 end
 
 function offline()
-    if g_game.getFeature(GameUnjustifiedPoints) then
-        unjustifiedPointsWindow:setParent(nil, true)
-    end
+    unjustifiedPointsWindow:setParent(nil, true)
 end
 
 function refresh()

@@ -290,12 +290,10 @@ function onUpdateImbuementTracker(items)
 end
 
 function onGameStart()
-    if g_game.getClientVersion() >= 1100 then
-        imbuementTrackerButton = modules.game_mainpanel.addToggleButton('imbuementTrackerButton', tr('Imbuement Tracker'), '/images/options/button_imbuementtracker', toggle)
-        g_game.imbuementDurations(imbuementTrackerButton:isOn())
-        imbuementTracker:setupOnStart()
-        loadFilters()
-    end
+    imbuementTrackerButton = modules.game_mainpanel.addToggleButton('imbuementTrackerButton', tr('Imbuement Tracker'), '/images/options/button_imbuementtracker', toggle)
+    g_game.imbuementDurations(imbuementTrackerButton:isOn())
+    imbuementTracker:setupOnStart()
+    loadFilters()
 end
 
 function onGameEnd()

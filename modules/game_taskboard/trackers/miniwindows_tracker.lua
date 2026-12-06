@@ -517,9 +517,6 @@ function TaskBoardController:terminateTracker()
 end
 
 function TaskBoardController:checkTracker()
-    if not g_game.getFeature(GamePrey) then
-        return
-    end
     if not trackerButton then
         trackerButton = modules.game_mainpanel.addToggleButton('taskboardTrackerButton', tr('Kill Tracker'),
             '/images/options/button_prey', function()

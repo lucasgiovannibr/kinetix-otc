@@ -59,7 +59,8 @@ if ENABLE_SERVERS then
 
     ---
     -- List of servers and their configuration parameters.
-    -- Each entry defines port, protocol, and authentication options.
+    -- Each entry defines port and authentication options.
+    -- The client version is fixed (modules/gamelib/game.lua); a `protocol` field here is ignored.
     -- @table Servers_init
     --
     Servers_init = {
@@ -70,13 +71,11 @@ if ENABLE_SERVERS then
         -- @class table
         -- @name local_login
         -- @field port Port used for HTTP connection
-        -- @field protocol Protocol identifier used by the application
         -- @field httpLogin Enables HTTP-based login on the server
         -- @field useAuthenticator Enables additional authentication layer
         --
         ["http://127.0.0.1:8000/api/login"] = {
             port = 7175,
-            protocol = 1540,
             httpLogin = true,
             useAuthenticator = false
         },
@@ -87,12 +86,10 @@ if ENABLE_SERVERS then
         -- @class table
         -- @name ip_net
         -- @field port TCP port used for connection
-        -- @field protocol Protocol identifier used by the server
         -- @field httpLogin Indicates if the server allows HTTP login
         --
         ["ip.net"] = {
             port = 7171,
-            protocol = 860,
             httpLogin = false
         }
     }

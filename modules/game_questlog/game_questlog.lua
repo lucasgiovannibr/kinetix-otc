@@ -104,9 +104,6 @@ local function load()
 end
 
 local function ensureQuestTrackerState()
-    if g_game.getClientVersion() < 1280 then
-        return false
-    end
 
     if not namePlayer or namePlayer == "" then
         local characterName = g_game.getCharacterName()
@@ -1362,32 +1359,25 @@ function questLogController:onTerminate()
 end
 
 function questLogController:onGameStart()
-    if g_game.getClientVersion() >= 1280 then
-        if not ensureQuestTrackerState() then
-            return
-        end
-
-        ensureQuestTrackerButton()
-
-        if trackerMiniWindow then
-            trackerMiniWindow:setupOnStart()
-            -- Rebuild tracker from saved settings
-            rebuildTrackerFromSettings()
-        end
-
-        -- Send local tracker cache on login, matching the official client behavior.
-        -- The server reconciles this payload during the initial sync window.
-        sendQuestTracker(settings[namePlayer])
-    else
-        UICheckBox.showInQuestTracker:setVisible(false)
-        questLogController.ui.buttonsPanel.trackerButton:setVisible(false)
+    if not ensureQuestTrackerState() then
+        return
     end
+
+    ensureQuestTrackerButton()
+
+    if trackerMiniWindow then
+        trackerMiniWindow:setupOnStart()
+        -- Rebuild tracker from saved settings
+        rebuildTrackerFromSettings()
+    end
+
+    -- Send local tracker cache on login, matching the official client behavior.
+    -- The server reconciles this payload during the initial sync window.
+    sendQuestTracker(settings[namePlayer])
 end
 
 function questLogController:onGameEnd()
-    if g_game.getClientVersion() >= 1280 then
-        save()
-    end
+    save()
     hide()
     if trackerMiniWindow then
         trackerMiniWindow:setParent(nil, true)

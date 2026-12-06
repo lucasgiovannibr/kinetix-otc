@@ -17,19 +17,10 @@ if not SkillwheelStringsLibrary then
   SkillwheelStringsLibrary = {}
 end
 
--- The Wheel of Destiny of this client only speaks the 15.40 protocol (gems, vessels, workshop).
-WHEEL_MIN_CLIENT_VERSION = 1540
-
 local function onGameStart()
-  if g_game.getClientVersion() >= WHEEL_MIN_CLIENT_VERSION then
-    local ret = WheelOfDestiny.loadWheelPresets()
-    if not ret then
-      print("[wheel] Error loading wheel presets")
-    end
-  else
-    scheduleEvent(function()
-      g_modules.getModule("game_wheel"):unload()
-    end, 100)
+  local ret = WheelOfDestiny.loadWheelPresets()
+  if not ret then
+    print("[wheel] Error loading wheel presets")
   end
 end
 
@@ -165,11 +156,6 @@ function toggle()
     wheelWindow:hide()
     wheelWindow:ungrabMouse()
     wheelWindow:ungrabKeyboard()
-    if wheelButton then
-      wheelButton:setOn(false)
-    end
-  elseif g_game.getClientVersion() < WHEEL_MIN_CLIENT_VERSION then
-    displayInfoBox(tr('Wheel of Destiny'), tr('The Wheel of Destiny of this client needs a 15.40 server.'))
     if wheelButton then
       wheelButton:setOn(false)
     end

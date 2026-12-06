@@ -211,7 +211,7 @@ com o motor simulado).
 
 ## Perguntas em aberto
 
-- Quais versões de cliente precisam ser suportadas além da 1525?
+- ~~Quais versões de cliente precisam ser suportadas?~~ Decidido em 2026-12-05: só a versão em desenvolvimento (hoje 1540), ver `29-versao-unica.md`.
 - Quais plataformas serão distribuídas?
 
 ## Ambiente de compilação (funcionando em 2026-11-25)
@@ -363,6 +363,10 @@ Espaço usado: `D:\canary-build` ~2,1 GB e `D:\vcpkg` ~3 GB. Para liberar, apagu
 ### Cyclopedia Offence/Defence/Misc no formato oficial (2026-12-05)
 
 `canary-main/src/server/network/protocol/protocolgame.cpp` passou a enviar o `0xDA` tipos 13, 14 e 15 como o oficial 15.40 (um `double` a mais por grupo de forja e no critical chance, sempre 0; ver `04-protocolo-rede.md`). Original em `D:\OT SERVER\backup\cyclopedia-0xDA-2026-12-05\`. Em 2026-12-05 o calendário (Reward of the Month) foi completado no servidor: `data/modules/scripts/anniversary_calendar/anniversary_calendar.lua` (reescrito), `data/scripts/globalevents/anniversary_calendar_buff.lua` (novo, conta o tempo do bônus), `data/libs/functions/player.lua` (loot), `data/modules/scripts/taskboard/rules.lua` (XP de bounty) e, em C++, `player.cpp/.hpp` (`getRewardMonthBonus`, `getAmplificationPercent`), `combat.cpp`, `weapon_proficiency.cpp` e `protocolgame.cpp`; originais em `D:\OT SERVER\backup\reward-month-2026-12-05\`. **Os dois executáveis entram juntos** (um novo com o outro antigo quebra as três abas): `canary.exe` (com `.pdb`) e `otclient.exe` instalados em 2026-12-05; os anteriores estão em `backup-exe\2026-12-05-cyclopedia-0xDA\` de cada pasta. Testado em jogo pelo usuário em 2026-12-05: as três abas funcionaram.
+
+### Augments de proficiência sem arma (2026-12-05)
+
+`WeaponProficiency::getActiveAugments` (`src/creatures/players/components/weapon_proficiency.cpp`) registrava "Invalid weapon ID: 0" no console sempre que a página de estatísticas da Cyclopedia era aberta por um personagem sem arma (visto em jogo com o GOD). Sem arma é estado normal: a função agora devolve a lista vazia sem registrar erro; o pacote não muda. As outras funções do arquivo com a mesma mensagem não foram tocadas. Original em `D:\OT SERVER\backup\proficiency-augments-sem-arma-2026-12-05\`. **Compilado e instalado em 2026-12-05** (`D:\canary-build-compilar.cmd`; `canary.exe` e `.pdb` anteriores em `backup-exe/2026-12-05-augments-sem-arma/` na pasta do servidor; protocolo 15.40 nos dois). Falta subir o servidor e conferir no log que o erro não aparece mais.
 
 ### Stances antigas (Blood Rage, Protector, Sharpshooter)
 

@@ -18,9 +18,7 @@ function showBosstiary()
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
     controllerCyclopedia.ui.GoldBase:setVisible(false)
     controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
-    if g_game.getClientVersion() >= 1410 then
-        controllerCyclopedia.ui.CharmsBase1410:setVisible(false)
-    end
+    controllerCyclopedia.ui.CharmsBase1410:setVisible(false)
 end
 
 Cyclopedia.Bosstiary = {}
@@ -360,12 +358,10 @@ function Cyclopedia.CreateBosstiaryCreature(data)
     if data.unlocked then
         widget.Sprite:getCreature():setShader("")
         widget:setText(format(data.name))
-        if g_game.getClientVersion() >= 1320 then
-            widget.onMouseRelease = function(_, mousePos, mouseButton)
-                if mouseButton == MouseRightButton then
-                    openBossMenu(data, mousePos)
-                    return true
-                end
+        widget.onMouseRelease = function(_, mousePos, mouseButton)
+            if mouseButton == MouseRightButton then
+                openBossMenu(data, mousePos)
+                return true
             end
         end
     else

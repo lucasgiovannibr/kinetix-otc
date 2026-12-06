@@ -251,9 +251,7 @@ function showMagicalArchives()
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
     controllerCyclopedia.ui.GoldBase:setVisible(false)
     controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
-    if g_game.getClientVersion() >= 1410 then
-        controllerCyclopedia.ui.CharmsBase1410:setVisible(false)
-    end
+    controllerCyclopedia.ui.CharmsBase1410:setVisible(false)
 
     -- the list starts with the spells of the character's vocation
     local player = g_game.getLocalPlayer()
@@ -311,7 +309,7 @@ end
 
 -- "Show More" of the Spell List window
 function openMagicalArchive(spellName)
-    if not controllerCyclopedia.ui or g_game.getClientVersion() < 1310 then
+    if not controllerCyclopedia.ui then
         return
     end
     pendingSpell = spellName

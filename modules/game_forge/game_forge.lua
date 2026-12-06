@@ -12,19 +12,20 @@ local normalizeTierPriceEntries = Helpers.normalizeTierPriceEntries
 ForgeController.callbacks = {}
 
 -- scheduleEvent holds callbacks weakly; cancel every pending event before callbacks is dropped
-ForgeController.events = {}
+-- (not "events": that field belongs to Controller and holds the registered event lists)
+ForgeController.timers = {}
 
 local function scheduleForgeEvent(name, callback, delay)
-    removeEvent(ForgeController.events[name])
+    removeEvent(ForgeController.timers[name])
     local event = scheduleEvent(callback, delay)
-    ForgeController.events[name] = event
+    ForgeController.timers[name] = event
     return event
 end
 
 local function removeForgeEvents()
-    for name, event in pairs(ForgeController.events) do
+    for name, event in pairs(ForgeController.timers) do
         removeEvent(event)
-        ForgeController.events[name] = nil
+        ForgeController.timers[name] = nil
     end
 end
 
@@ -37,38 +38,30 @@ ForgeController.result = cloneValue(Helpers.baseResult)
 ForgeController.baseResult = Helpers.baseResult
 
 function ForgeController:onGameStart()
-    if g_game.getFeature(GameForgeConvergence) then -- Summer Update 2017
-        self:updateResourceBalances()
+    self:updateResourceBalances()
         
-        -- Store event callbacks to prevent garbage collection
-        self.callbacks.onBrowseForgeHistory = onBrowseForgeHistory
-        self.callbacks.onOpenForge = onOpenForge
-        self.callbacks.forgeResultData = forgeResultData
-        self.callbacks.onResourcesBalanceChange = function() self:updateResourceBalances() end
-        self.callbacks.onCloseForgeCloseWindows = onCloseForge
+    -- Store event callbacks to prevent garbage collection
+    self.callbacks.onBrowseForgeHistory = onBrowseForgeHistory
+    self.callbacks.onOpenForge = onOpenForge
+    self.callbacks.forgeResultData = forgeResultData
+    self.callbacks.onResourcesBalanceChange = function() self:updateResourceBalances() end
+    self.callbacks.onCloseForgeCloseWindows = onCloseForge
 
-        self:registerEvents(g_game, {
-            onBrowseForgeHistory = self.callbacks.onBrowseForgeHistory,
-            onOpenForge = self.callbacks.onOpenForge,
-            onResourcesBalanceChange = self.callbacks.onResourcesBalanceChange,
-            forgeResultData = self.callbacks.forgeResultData,
-            onCloseForgeCloseWindows = self.callbacks.onCloseForgeCloseWindows
-        })
+    self:registerEvents(g_game, {
+        onBrowseForgeHistory = self.callbacks.onBrowseForgeHistory,
+        onOpenForge = self.callbacks.onOpenForge,
+        onResourcesBalanceChange = self.callbacks.onResourcesBalanceChange,
+        forgeResultData = self.callbacks.forgeResultData,
+        onCloseForgeCloseWindows = self.callbacks.onCloseForgeCloseWindows
+    })
 
-        if not ForgeButton then
-            ForgeButton = modules.game_mainpanel.addToggleButton('ForgeButton', tr('Open Exaltation Forge'),
-                '/images/options/button-exaltation-forge.png', function()
-                    self:toggle()
-                end)
-        end
-        self.currentTab = 'conversion'
-    else
-        -- Store unload callback
-        self.callbacks.unloadModule = function()
-            g_modules.getModule("game_forge"):unload()
-        end
-        scheduleForgeEvent('unloadModule', self.callbacks.unloadModule, 100)
+    if not ForgeButton then
+        ForgeButton = modules.game_mainpanel.addToggleButton('ForgeButton', tr('Open Exaltation Forge'),
+            '/images/options/button-exaltation-forge.png', function()
+                self:toggle()
+            end)
     end
+    self.currentTab = 'conversion'
 end
 
 -- unchecks the exalted core options of the fusion and puts their labels back
@@ -126,9 +119,6 @@ function ForgeController:handleDescription(currentType)
 end
 
 function ForgeController:show(skipRequest)
-    if not g_game.getFeature(GameForgeConvergence) then
-        return ForgeController:hide()
-    end
     resetInfo()
     local needsReload = not self.ui or self.ui:isDestroyed()
     if needsReload then
@@ -1298,10 +1288,7 @@ ForgeController.conversion = {
 -- and "the unlocking cost remains unchanged" (official news 2026-06-22): 25 for the first stage, +1 per stage already
 -- bought, i.e. 25 + (limit - 100) / 20 (total 30,825 dust for the 225 stages up to 4600).
 function dustLimitStageCost(limit, base)
-    if g_game.getClientVersion() >= 1540 then
-        return 25 + math.floor(((limit or 100) - 100) / 20)
-    end
-    return (limit or 100) - (base or 75)
+    return 25 + math.floor(((limit or 100) - 100) / 20)
 end
 
 function ForgeController.conversion.handleButtons()
@@ -1322,7 +1309,7 @@ function ForgeController.conversion.handleButtons()
         -- the two values go on their own line, each followed by the dust icon
         ForgeController.conversion.dustMaxLabel = "Raise limit from"
         ForgeController.conversion.dustMaxFrom = tostring(dustMax)
-        ForgeController.conversion.dustMaxTo = "to " .. (dustMax + (g_game.getClientVersion() >= 1540 and 20 or 1))
+        ForgeController.conversion.dustMaxTo = "to " .. (dustMax + 20)
     end
 end
 

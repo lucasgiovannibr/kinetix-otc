@@ -533,7 +533,7 @@ function formatCurrency(amount)
 end
 
 function getMaxAmount()
-    if getCurrentTradeType() == SELL and g_game.getFeature(GameDoubleShopSellAmount) then
+    if getCurrentTradeType() == SELL then
         return 10000
     end
     return 100

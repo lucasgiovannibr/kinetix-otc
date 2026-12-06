@@ -32,6 +32,7 @@ Responder ao usuário em português.
 | Dificuldade de boss (janela 0x2F/0xC2, regras, correções e roadmap) e seu roteiro de teste em jogo | `docs/guia/24-dificuldade-de-boss.md`, `docs/guia/25-roteiro-teste-dificuldade-de-boss.md` |
 | Mira de magias (Target Options, crosshair) e ícones de magia/Proficiência: achados e roteiro de correção | `docs/guia/26-roteiro-mira-e-icones.md` |
 | Painel principal direito (minimapa, vida/mana, inventário, Store e botões, moldura dourada): medidas dos prints oficiais | `docs/guia/28-painel-principal.md` |
+| Versão única do cliente: regra, o que já foi limpo, como trocar de versão | `docs/guia/29-versao-unica.md` |
 | Roda do Destino, Gem Atelier, Fragment Workshop | `docs/guia/17-roda-gemas-workshop.md`, `docs/guia/18-mods-supremos-1540.md` |
 
 Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (índice em `docs/skills/README.md`). As mesmas skills estão em `.claude/skills/` para o Claude Code carregar sozinho; ao alterar uma, altere a outra.
@@ -42,7 +43,8 @@ Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (
 - **Imagens** sempre as oficiais de `D:\OT SERVER\CLIENTES\Imagens Tibia 15.40\rcc\qresource\res\graphics_resources.rcc`; nunca recortar de print nem editar para imitar.
 - **Pesquisas**: buscar a notícia mais recente em sites confiáveis (tibiawiki.com.br, tibia.fandom.com, forum.portaltibia.com.br, forums.tibiabr.com, portaltibia.com.br, tibiaqa.com), evitando dado antigo.
 - **Nunca usar dado de OT server** (servidor privado, wiki de OTS) como regra oficial: só tibia.com, TibiaWiki/Fandom e o cliente oficial; OTS só como pista a confirmar.
-- **Nem tudo é da 15.40**: cada funcionalidade tem versão de origem (pode ser anterior e ter sido alterada na 15.40). Anotar a versão da fonte, manter o comportamento das versões antigas (`getClientVersion()`) e usar `ASSUMED(<versão>)` quando a dúvida for de outra versão.
+- **Cliente de versão única (15.40)**: não existe seletor de versão e o cliente só fala a versão fixada em `modules/gamelib/game.lua`. Código novo **não** leva `if getClientVersion()`, `GameFeature` por versão nem `minClientVersion`: escreve-se direto o comportamento da versão atual. Ramo de versão antiga encontrado num arquivo em edição pode ser apagado (regras e ressalvas em `docs/guia/29-versao-unica.md`).
+- **Versão da fonte na pesquisa**: uma mecânica pode ter nascido antes da 15.40 e ter sido alterada nela. Anotar a versão da fonte e tratar dado de versão anterior como provável, a confirmar na 15.40; `ASSUMED(<versão>)` quando a dúvida for de outra versão.
 - Suposição de campo de pacote leva o marcador `ASSUMED(15.40)` no código (`grep -rn "ASSUMED(15.40)" src modules`).
 - Detalhes: `docs/skills/otclient-verificacoes-obrigatorias.md` e `docs/skills/otclient-pesquisa-regras-jogo.md`.
 
@@ -60,6 +62,6 @@ Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (
 - Mudança só em Lua/OTUI/HTML não exige recompilar; reinicie o cliente (ou recarregue o módulo).
 - Arquivo `.cpp` novo entra em `src/CMakeLists.txt` **e** em `vc18/otclient.vcxproj`.
 - Binding C++ → Lua novo: atualizar também `meta.lua`.
-- `GameFeature` nova: `src/client/const.h` **e** `modules/gamelib/const.lua`, com o mesmo número.
+- `GameFeature` nova só para opção que se liga e desliga (do usuário ou do servidor), nunca para diferença de versão: `src/client/const.h` **e** `modules/gamelib/const.lua`, com o mesmo número.
 - Chamada OpenGL só na thread principal (`g_mainDispatcher`).
 - Ao mudar algo que o guia descreve, atualize o guia na mesma tarefa.

@@ -592,7 +592,7 @@ function executeHotkeyItem(action, itemId, subType)
     end
 
     if action == HOTKEY_MANAGER_USE then
-        if g_game.getClientVersion() < 780 or subType then
+        if subType then
             local item = g_game.findPlayerItem(itemId, subType or -1)
             if item then
                 g_game.use(item)
@@ -601,7 +601,7 @@ function executeHotkeyItem(action, itemId, subType)
             g_game.useInventoryItem(itemId)
         end
     elseif action == HOTKEY_MANAGER_USEONSELF then
-        if g_game.getClientVersion() < 780 or subType then
+        if subType then
             local item = g_game.findPlayerItem(itemId, subType or -1)
             if item then
                 g_game.useWith(item, g_game.getLocalPlayer())
@@ -613,7 +613,7 @@ function executeHotkeyItem(action, itemId, subType)
         local attackingCreature = g_game.getAttackingCreature()
         if not attackingCreature then
             local item = Item.create(itemId)
-            if g_game.getClientVersion() < 780 or subType then
+            if subType then
                 local tmpItem = g_game.findPlayerItem(itemId, subType or -1)
                 if not tmpItem then
                     return
@@ -628,7 +628,7 @@ function executeHotkeyItem(action, itemId, subType)
         if not attackingCreature:getTile() then
             return
         end
-        if g_game.getClientVersion() < 780 or subType then
+        if subType then
             local item = g_game.findPlayerItem(itemId, subType or -1)
             if item then
                 g_game.useWith(item, attackingCreature)
@@ -638,7 +638,7 @@ function executeHotkeyItem(action, itemId, subType)
         end
     elseif action == HOTKEY_MANAGER_USEWITH then
         local item = Item.create(itemId)
-        if g_game.getClientVersion() < 780 or subType then
+        if subType then
             local tmpItem = g_game.findPlayerItem(itemId, subType or -1)
             if not tmpItem then
                 return true
@@ -650,7 +650,7 @@ function executeHotkeyItem(action, itemId, subType)
         local useThing = get_use_thing_under_cursor()
         if not useThing then
             local item = Item.create(itemId)
-            if g_game.getClientVersion() < 780 or subType then
+            if subType then
                 local tmpItem = g_game.findPlayerItem(itemId, subType or -1)
                 if not tmpItem then
                     return
@@ -661,7 +661,7 @@ function executeHotkeyItem(action, itemId, subType)
             return
         end
 
-        if g_game.getClientVersion() < 780 or subType then
+        if subType then
             local item = g_game.findPlayerItem(itemId, subType or -1)
             if item then
                 g_game.useWith(item, useThing)

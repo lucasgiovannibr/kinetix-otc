@@ -167,9 +167,6 @@ function onProcessHighscores(serverName, world, worldType, battlEye, vocations, 
 end
 
 function highscoreController:onGameStart()
-    if g_game.getClientVersion() < 1310 then
-        return
-    end
 
     highscoreButton = modules.client_topmenu.addRightGameToggleButton('highscore', tr('Highscores'),
         '/images/options/highscores', toggle, false)

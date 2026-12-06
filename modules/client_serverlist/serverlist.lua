@@ -66,6 +66,8 @@ function ServerList.select()
 end
 
 function ServerList.add(host, port, protocol, httpLogin, load)
+    -- single-version client: whatever was saved or configured, the version is the fixed one
+    protocol = g_game.getFixedClientVersion()
     if not host or not port or not protocol then
         return false, 'Failed to load settings'
     elseif not load and servers[host] then

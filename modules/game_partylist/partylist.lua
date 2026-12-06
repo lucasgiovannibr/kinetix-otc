@@ -561,9 +561,8 @@ end
 
 -- BattleMonks hides itself when it is created offline
 local function applyMonkButton()
-    local monk = g_game.getFeature(GameVocationMonk)
-    filterPanel:getChildById('hideMonks'):setVisible(monk)
-    filterPanel:setWidth(monk and 152 or 130)
+    filterPanel:getChildById('hideMonks'):setVisible(true)
+    filterPanel:setWidth(152)
 end
 
 local function scanSpectators()

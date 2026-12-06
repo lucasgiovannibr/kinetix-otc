@@ -152,8 +152,10 @@ end
 
 -- 15.40: the Elite data comes in the official Task Board packets (and the Elite Bounty Points as a resource),
 -- so there is no extended opcode: the data of the bounty header, of its tasks and of the shop is gathered here
+-- Single-version client: always true. The extended-opcode path (ELITE_OPCODE) is dead code, to be removed
+-- together with this function (docs/guia/29-versao-unica.md).
 function TaskBoardController:usesOfficialElite()
-    return g_game.getClientVersion() >= 1540
+    return true
 end
 
 function TaskBoardController:officialEliteData()
@@ -194,14 +196,6 @@ function TaskBoardController:sendEliteRequest(request)
 end
 
 function TaskBoardController:onGameStart()
-    local version = g_game.getClientVersion()
-    if version < 1512 then
-        -- Delete this in the future if the PR #1475 (minClientVersion) is merged
-        TaskBoardController:scheduleEvent(function()
-            g_modules.getModule("game_taskboard"):unload()
-        end, 100, "unloadModule")
-        return
-    end
     -- LuaFormatter off
     self:registerEvents(g_game, {
         onResourcesBalanceChange = function(...) self:onResourceBalance(...) end,

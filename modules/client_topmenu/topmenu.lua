@@ -194,7 +194,6 @@ function online()
             hide()
         end
         local showPing = modules.client_options.getOption('showPing')
-        local pingFeatureAvailable = g_game.getFeature(GameClientPing) or g_game.getFeature(GameExtendedClientPing)
 
         if not PingWidget then
             PingWidget = g_ui.loadUI("pingFps", modules.game_interface.getMapPanel())
@@ -203,7 +202,7 @@ function online()
             fpsText = PingWidget:recursiveGetChildById('fpsText')
         end
 
-        local pingVisible = showPing and pingFeatureAvailable
+        local pingVisible = showPing
         pingLabel:setVisible(pingVisible)
         pingText:setVisible(pingVisible)
         pingImg:setVisible(pingVisible)

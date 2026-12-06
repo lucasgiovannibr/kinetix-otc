@@ -16,7 +16,7 @@ function controllerNpcTrader:onInit()
 end
 
 function controllerNpcTrader:onGameStart()
-    self.legacyMode = not g_game.getFeature(GameNpcWindowRedesign)
+    self.legacyMode = false -- the 15.40 client only has the redesigned NPC window
     if self:isLegacyMode() then
         self:legacy_init()
     end

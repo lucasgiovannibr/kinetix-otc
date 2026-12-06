@@ -35,9 +35,6 @@ local function isPlayerMonk()
 end
 
 local function updateMonkMirrorItem(leftItem)
-    if not g_game.getFeature(GameVocationMonk) then
-        return
-    end
     if inventoryShrink then
         return
     end
@@ -143,8 +140,8 @@ local function inventoryEvent(player, slot, item, oldItem)
     slotPanel.item:setWidth(34)
     slotPanel.item:setHeight(34)
     
-    slotPanel.item:setShowDuration(g_game.getFeature(GameThingClock) and modules.client_options.getOption('showExpiryInInvetory'))
-    slotPanel.item:setShowCharges(g_game.getFeature(GameThingCounter) and modules.client_options.getOption('showExpiryInInvetory'))
+    slotPanel.item:setShowDuration(modules.client_options.getOption('showExpiryInInvetory'))
+    slotPanel.item:setShowCharges(modules.client_options.getOption('showExpiryInInvetory'))
     ItemsDatabase.setTier(slotPanel.item, item)
 
     if slot == InventorySlotLeft then
@@ -259,7 +256,7 @@ inventoryController:setUI('inventory', modules.game_interface.getMainRightPanel(
 -- 15.25+ has no fight modes: the posture buttons take the column of the attack
 -- buttons, as in the official client
 local function refreshFightModeButtons()
-    local hasFightModes = not g_game.getFeature(GameTacticsWithoutFightMode)
+    local hasFightModes = false
     local onPanel = inventoryController.ui.onPanel
     local offPanel = inventoryController.ui.offPanel
 
@@ -378,8 +375,8 @@ function inventoryController:onGameStart()
         {inventoryController.ui.offPanel.expert, inventoryController.ui.onPanel.expert}
     }
     
-    local showBlessings = g_game.getClientVersion() >= 1000
-    local showPVPMode = g_game.getFeature(GamePVPMode)
+    local showBlessings = true
+    local showPVPMode = true
     
     for i, elementGroup in ipairs(elements) do
         local show = (i == 1 and showBlessings) or (i > 1 and showPVPMode)
@@ -391,7 +388,7 @@ function inventoryController:onGameStart()
             end
         end
     end
-    inventoryController.ui.onPanel.purseButton:setVisible(g_game.getFeature(GamePurseSlot))
+    inventoryController.ui.onPanel.purseButton:setVisible(true)
 
     -- the hand buttons are only shown while expert mode is on
     local onPanel = inventoryController.ui.onPanel
@@ -425,9 +422,7 @@ function inventoryController:onGameEnd()
             chaseMode = g_game.getChaseMode(),
             safeFight = g_game.isSafeFight()
         }
-        if g_game.getFeature(GamePVPMode) then
-            lastCombatControls[char].pvpMode = g_game.getPVPMode()
-        end
+        lastCombatControls[char].pvpMode = g_game.getPVPMode()
         g_settings.setNode('LastCombatControls', lastCombatControls)
     end
     toggleAdventurerStyle(false)

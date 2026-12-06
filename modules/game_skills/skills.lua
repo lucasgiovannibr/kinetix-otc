@@ -194,12 +194,8 @@ local function setSkillGroupVisibility(groupName, visible)
             if visible then
                 local valueWidget = skill:getChildById('value')
                 local text = valueWidget and valueWidget:getText() or ""
-                if g_game.getClientVersion() >= 1410 then
-                    skill:setVisible(text ~= "" and text ~= "0" and text ~= "0%" and
-                        text ~= "+0%" and text ~= "0.0%" and text ~= "+0.0%")
-                else
-                    skill:setVisible(true)
-                end
+                skill:setVisible(text ~= "" and text ~= "0" and text ~= "0%" and
+                    text ~= "+0%" and text ~= "0.0%" and text ~= "+0.0%")
             else
                 skill:setVisible(false)
             end
@@ -227,9 +223,6 @@ local function setSkillGroupVisibility(groupName, visible)
 end
 
 local function areStatsVisible(groupName)
-    if g_game.getClientVersion() < 1412 then
-        return false
-    end
 
     local settings = skillSettings[g_game.getCharacterName()]
     return not settings or settings[groupName .. 'Stats_visible'] ~= false
@@ -261,9 +254,6 @@ local function refreshGroupData(groupName)
 end
 
 local function toggleGroupVisibility(groupName)
-    if g_game.getClientVersion() < 1412 and groupName ~= 'individual' then
-        return
-    end
     
     local shouldShow = not areStatsVisible(groupName)
     setSkillGroupVisibility(groupName, shouldShow)
@@ -283,37 +273,17 @@ local function toggleGroupVisibility(groupName)
 end
 
 local function hideOldClientStats()
-    local features = {
-        charSkills = g_game.getFeature(GameCharacterSkillStats),
-        additionalSkills = g_game.getFeature(GameAdditionalSkills),
-        forgeSkills = g_game.getFeature(GameForgeSkillStats)
-    }
-    local version = g_game.getClientVersion()
-    setSkillGroupVisibility('offence', features.charSkills)
-    setSkillGroupVisibility('defence', features.charSkills)
-    setSkillGroupVisibility('misc', features.charSkills)
-    setSkillGroupVisibility('GameAdditionalSkills', features.additionalSkills)
-    setSkillGroupVisibility('GameForgeSkillStats1332', features.forgeSkills and version >= 1332)
-    setSkillGroupVisibility('GameForgeSkillStats', features.forgeSkills)
+    -- 15.40: Offence, Defence and Misc groups; the older stat groups stay hidden
+    setSkillGroupVisibility('offence', true)
+    setSkillGroupVisibility('defence', true)
+    setSkillGroupVisibility('misc', true)
+    setSkillGroupVisibility('GameAdditionalSkills', false)
+    setSkillGroupVisibility('GameForgeSkillStats1332', false)
+    setSkillGroupVisibility('GameForgeSkillStats', false)
 end
 
 local function hideMenuOptionsForOldClients(menu)
-    if not g_game.getFeature(GameOfflineTrainingTime) then
-        local offlineTrainingOption = menu:getChildById('showOfflineTraining')
-        if offlineTrainingOption then
-            offlineTrainingOption:setVisible(false)
-        end
-    end
     
-    if g_game.getClientVersion() < 1412 then
-        local statsOptions = {'showOffenceStats', 'showDefenceStats', 'showMiscStats'}
-        for _, optionId in pairs(statsOptions) do
-            local option = menu:getChildById(optionId)
-            if option then
-                option:setVisible(false)
-            end
-        end
-    end
 end
 
 function showSkillsContextMenu(widget, mousePos, mouseButton)
@@ -634,22 +604,17 @@ function setSkillValue(id, value)
     local widget = skill:getChildById('value')
     local GameAdditionalSkills = isSkillInGroups(id, {'GameAdditionalSkills'})
     if GameAdditionalSkills then
-        local usePercentage = g_game.getFeature(GameEnterGameShowAppearance)
-        if usePercentage then
-            local needsDecimals = (id == 'skillId10' or id == 'skillId12')
-            local displayValue = needsDecimals and (value / 100) or value
-            local text = needsDecimals
-                and string.format("%.2f%%", displayValue)
-                or (displayValue .. "%")
+        local needsDecimals = (id == 'skillId10' or id == 'skillId12')
+        local displayValue = needsDecimals and (value / 100) or value
+        local text = needsDecimals
+            and string.format("%.2f%%", displayValue)
+            or (displayValue .. "%")
         
-            widget:setText(text)
-            local color = (displayValue > 0 and 'green')
-                or (displayValue == 0 and '#C0C0C0')
-                or 'red'
-            widget:setColor(color)
-        else
-            widget:setText(((id == 'skillId8') and "+" or "") .. value .. "%")
-        end
+        widget:setText(text)
+        local color = (displayValue > 0 and 'green')
+            or (displayValue == 0 and '#C0C0C0')
+            or 'red'
+        widget:setColor(color)
     else
         widget:setText(value)
         widget:setColor('#C0C0C0')
@@ -784,27 +749,14 @@ end
 
 function update()
     local offlineTraining = skillsWindow:recursiveGetChildById('offlineTraining')
-    if not g_game.getFeature(GameOfflineTrainingTime) then
-        offlineTraining:setVisible(false)
-    else
-        offlineTraining:show()
-    end
+    offlineTraining:show()
 
     local regenerationTime = skillsWindow:recursiveGetChildById('regenerationTime')
-    if not g_game.getFeature(GamePlayerRegenerationTime) then
-        regenerationTime:setVisible(false)
-    else
-        regenerationTime:show()
-    end
+    regenerationTime:show()
     local xpBoostButton = skillsWindow:recursiveGetChildById('xpBoostButton')
     local xpGainRate = skillsWindow:recursiveGetChildById('xpGainRate')
-    if g_game.getFeature(GameExperienceBonus) then
-        xpBoostButton:show()
-        xpGainRate:show()
-    else
-        xpBoostButton:setVisible(false)
-        xpGainRate:setVisible(false)
-    end
+    xpBoostButton:show()
+    xpGainRate:show()
 end
 
 function skillController:onGameStart()
@@ -820,17 +772,6 @@ function skillController:onGameStart()
     refresh()
 
     local newWindowButton = skillsWindow:recursiveGetChildById('newWindowButton')
-    if g_game.getClientVersion() < 1310 and newWindowButton then
-        newWindowButton:setVisible(false)
-        local sepForge = skillsWindow:recursiveGetChildById('separadorOnForgeBonusesChange')
-        if sepForge and sepForge:isVisible() then
-            sepForge:setVisible(false)
-        end
-        local sepDefense = skillsWindow:recursiveGetChildById('separadorOnDefenseInfoChange')
-        if sepDefense and sepDefense:isVisible() then
-            sepDefense:setVisible(false)
-        end
-    end
     
     scheduleEvent(function() 
         loadSkillsVisibilitySettings() 
@@ -868,15 +809,13 @@ function refresh()
     end
     update()
     updateHeight()
-    if g_game.getClientVersion() >= 1410 then
-        onFlatDamageHealingChange(player, statsCache.flatDamageHealing)
-        onAttackInfoChange(player, statsCache.attackValue, statsCache.attackElement)
-        onConvertedDamageChange(player, statsCache.convertedDamage, statsCache.convertedElement)
-        onImbuementsChange(player, statsCache.lifeLeech, statsCache.manaLeech, statsCache.critChance, statsCache.critDamage, statsCache.onslaught)
-        onDefenseInfoChange(player, statsCache.defense, statsCache.armor, statsCache.mantra, statsCache.mitigation, statsCache.dodge, statsCache.damageReflection)
-        onCombatAbsorbValuesChange(player, statsCache.combatAbsorbValues)
-        onForgeBonusesChange(player, statsCache.momentum, statsCache.transcendence, statsCache.amplification)
-    end
+    onFlatDamageHealingChange(player, statsCache.flatDamageHealing)
+    onAttackInfoChange(player, statsCache.attackValue, statsCache.attackElement)
+    onConvertedDamageChange(player, statsCache.convertedDamage, statsCache.convertedElement)
+    onImbuementsChange(player, statsCache.lifeLeech, statsCache.manaLeech, statsCache.critChance, statsCache.critDamage, statsCache.onslaught)
+    onDefenseInfoChange(player, statsCache.defense, statsCache.armor, statsCache.mantra, statsCache.mitigation, statsCache.dodge, statsCache.damageReflection)
+    onCombatAbsorbValuesChange(player, statsCache.combatAbsorbValues)
+    onForgeBonusesChange(player, statsCache.momentum, statsCache.transcendence, statsCache.amplification)
 end
 
 function loadSkillsVisibilitySettings()
@@ -908,22 +847,20 @@ function loadSkillsVisibilitySettings()
         end
     end
     
-    if g_game.getClientVersion() >= 1412 then
-        local groupSettings = {
-            {name = 'offence', key = 'offenceStats_visible'},
-            {name = 'defence', key = 'defenceStats_visible'},
-            {name = 'misc', key = 'miscStats_visible'}
-        }
+    local groupSettings = {
+        {name = 'offence', key = 'offenceStats_visible'},
+        {name = 'defence', key = 'defenceStats_visible'},
+        {name = 'misc', key = 'miscStats_visible'}
+    }
         
-        for _, group in pairs(groupSettings) do
-            if settings[group.key] == nil then
-                settings[group.key] = true
-                g_settings.setNode('skills-hide', skillSettings)
-            end
+    for _, group in pairs(groupSettings) do
+        if settings[group.key] == nil then
+            settings[group.key] = true
+            g_settings.setNode('skills-hide', skillSettings)
+        end
             
-            if settings[group.key] ~= nil then
-                setSkillGroupVisibility(group.name, settings[group.key])
-            end
+        if settings[group.key] ~= nil then
+            setSkillGroupVisibility(group.name, settings[group.key])
         end
     end
 end
@@ -1216,7 +1153,7 @@ end
 local function getStaminaTooltip(hours, minutes, stamina)
     local timeText = string.format('You have %s hours and %s minutes left', hours, minutes)
     
-    if stamina > 2400 and g_game.getClientVersion() >= 1038 then
+    if stamina > 2400 then
         local player = g_game.getLocalPlayer()
         if player:isPremium() then
             return string.format('You have %s hours and %s minutes left and receive 50%% more\nexperience (Premium only)',
@@ -1224,8 +1161,6 @@ local function getStaminaTooltip(hours, minutes, stamina)
         else
             return timeText .. '\n' .. 'You will not gain 50% more experience because you aren\'t premium player, now you receive only 1x experience points'
         end
-    elseif stamina >= 2400 and g_game.getClientVersion() < 1038 then
-        return timeText .. '\n' .. 'If you are premium player, you will gain 50% more experience'
     elseif stamina < 2400 and stamina > 840 then
         return timeText
     elseif stamina <= 840 and stamina > 0 then
@@ -1247,7 +1182,7 @@ function onStaminaChange(localPlayer, stamina)
     local color = 'orange'
     
     if stamina > 2400 then
-        color = g_game.getClientVersion() >= 1038 and localPlayer:isPremium() and '#00ff00' or '#89F013'
+        color = localPlayer:isPremium() and '#00ff00' or '#89F013'
     elseif stamina <= 840 and stamina > 0 then
         color = '#c00000'
     elseif stamina == 0 then
@@ -1259,9 +1194,6 @@ function onStaminaChange(localPlayer, stamina)
 end
 
 function onOfflineTrainingChange(localPlayer, offlineTrainingTime)
-    if not g_game.getFeature(GameOfflineTrainingTime) then
-        return
-    end
     local percent = 100 * offlineTrainingTime / (12 * 60)
     setSkillValue('offlineTraining', formatTime(offlineTrainingTime))
     local tooltip = string.format('You have %d hours and %d minutes of offline training time left',
@@ -1271,13 +1203,13 @@ function onOfflineTrainingChange(localPlayer, offlineTrainingTime)
 end
 
 function onRegenerationChange(localPlayer, regenerationTime)
-    if not g_game.getFeature(GamePlayerRegenerationTime) or regenerationTime < 0 then
+    if regenerationTime < 0 then
         return
     end
     local minutes = math.floor(regenerationTime / 60)
     local seconds = regenerationTime % 60
     local fmt = string.format("%02d:%02d", minutes, seconds)
-    local alert = g_game.getFeature(GameEnterGameShowAppearance) and 0 or 300
+    local alert = 0
     setSkillValue('regenerationTime', fmt)
     if regenerationTime == 0 then
         setSkillTooltip('regenerationTime', 'You are hungry.\nEat something to regenerate hit points and mana faster over time.')
@@ -1286,9 +1218,7 @@ function onRegenerationChange(localPlayer, regenerationTime)
             'You are regenerating hit points and mana faster for %d minutes and %d seconds', minutes, seconds))
     end
     checkAlert('regenerationTime', regenerationTime, false, alert)
-    if g_game.getFeature(GameEnterGameShowAppearance) then
-        modules.game_interface.StatsBar.onHungryChange(regenerationTime, alert)
-    end
+    modules.game_interface.StatsBar.onHungryChange(regenerationTime, alert)
 end
 
 function onSpeedChange(localPlayer, speed)
@@ -1435,37 +1365,15 @@ local function setSkillValueWithTooltips(id, value, tooltip, showPercentage, col
         return
     end
     
-    if g_game.getClientVersion() < 1412 then
-        local oldClientStats = {
-            'skillId7', 'skillId8', 'skillId9', 'skillId10', 'skillId11', 'skillId12', 
-            'skillId13', 'skillId14', 'skillId15', 'skillId16',
-            'damageHealing', 'attackValue', 'convertedDamage', 'convertedElement',
-            'criticalHit', 'lifeLeech', 'manaLeech', 'criticalChance', 'criticalExtraDamage', 'onslaught',
-            'physicalResist', 'fireResist', 'earthResist', 'energyResist', 'IceResist', 
-            'HolyResist', 'deathResist', 'HealingResist', 'drowResist', 'lifedrainResist', 
-            'manadRainResist', 'defenceValue', 'armorValue', 'mantraValue', 'mitigation', 'dodge', 
-            'damageReflection', 'momentum', 'transcendence', 'amplification'
-        }
-        
-        for _, statId in pairs(oldClientStats) do
-            if id == statId then
-                skill:setVisible(false)
-                return
-            end
-        end
-    end
-    
-    if g_game.getClientVersion() >= 1412 then
-        local char = g_game.getCharacterName()
-        if char and skillSettings and skillSettings[char] then
-            local settings = skillSettings[char]
+    local char = g_game.getCharacterName()
+    if char and skillSettings and skillSettings[char] then
+        local settings = skillSettings[char]
             
-            for groupName, groupStats in pairs({offence = SKILL_GROUPS.offence, defence = SKILL_GROUPS.defence, misc = SKILL_GROUPS.misc}) do
-                for _, statId in pairs(groupStats) do
-                    if id == statId and settings[groupName .. 'Stats_visible'] == false then
-                        skill:setVisible(false)
-                        return
-                    end
+        for groupName, groupStats in pairs({offence = SKILL_GROUPS.offence, defence = SKILL_GROUPS.defence, misc = SKILL_GROUPS.misc}) do
+            for _, statId in pairs(groupStats) do
+                if id == statId and settings[groupName .. 'Stats_visible'] == false then
+                    skill:setVisible(false)
+                    return
                 end
             end
         end

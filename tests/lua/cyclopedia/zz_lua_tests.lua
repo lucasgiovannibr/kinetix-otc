@@ -127,7 +127,7 @@ local function sentinel(got, index)
 end
 
 local function run(done)
-    g_game.setClientVersion(1540)
+    g_game.setClientVersion(g_game.getFixedClientVersion())
     g_game.setProtocolVersion(1540)
     local tail = defence(777, { { 6, -0.05 } })
 

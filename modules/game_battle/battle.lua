@@ -49,7 +49,7 @@ local PREMIUM_COLOR = '#1872c3'
 -- secondary battle lists are a premium feature
 local function isFreeAccount()
     local player = g_game.isOnline() and g_game.getLocalPlayer()
-    return player and g_game.getClientVersion() >= 950 and not player:isPremium() or false
+    return player and not player:isPremium() or false
 end
 
 local function openSecondaryList()
@@ -103,7 +103,7 @@ end
 local function updateMonkButton(window)
     local button = window and window:recursiveGetChildById('hideMonks')
     if button then
-        button:setVisible(g_game.getFeature(GameVocationMonk))
+        button:setVisible(true)
     end
 end
 

@@ -298,7 +298,7 @@ function Helpers.handleDescription(data, currentType)
         else
             local dustMax = data.conversion.dustMax or 0
             data.description = string.format("Click here to spend %d dust to increase your limit from %d to %d.",
-                data.conversion.dustMaxIncreaseCost, dustMax, dustMax + (g_game.getClientVersion() >= 1540 and 20 or 1))
+                data.conversion.dustMaxIncreaseCost, dustMax, dustMax + 20)
         end
         return
     end

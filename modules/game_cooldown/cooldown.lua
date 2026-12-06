@@ -96,32 +96,18 @@ function loadIcon(iconId)
 end
 
 function online()
-    tierUpgradeFeatureEnabled = g_game.getFeature(GameForgeSkillStats) or g_game.getFeature(GameCharacterSkillStats)
+    tierUpgradeFeatureEnabled = true
 
     local console = modules.game_console.consolePanel
     if console then
         console:addAnchor(AnchorTop, cooldownWindow:getId(), AnchorBottom)
     end
-    if not g_game.getFeature(GameSpellList) then
-        modules.client_options.setOption('showSpellGroupCooldowns', false)
-        return
-    end
     local children = contentsPanel:getChildren()
-    local oldProtocol = g_game.getClientVersion() > 1100
-    local monkFeature = g_game.getFeature(GameVocationMonk)
-    for i = 9, #children - 2 do -- hide group icons old protocol
+    for i = 9, #children - 2 do -- group icons, the Virtue ones included
         local widget = children[i]
         if widget then
-            local id = widget:getId()
-            local visible = oldProtocol
-            if id and string.find(id, 'Virtue') then
-                visible = monkFeature
-            end
-            widget:setVisible(visible)
-            widget:setWidth(visible and 22 or 0)
-            if not visible then
-                widget:setMarginLeft(0)
-            end
+            widget:setVisible(true)
+            widget:setWidth(22)
         end
     end
 
@@ -139,9 +125,7 @@ function offline()
         console:removeAnchor(AnchorTop)
         console:fill('parent')
     end
-    if g_game.getFeature(GameSpellList) then
-        --cooldownWindow:setParent(nil, true)
-    end
+    --cooldownWindow:setParent(nil, true)
 end
 
 function refresh()

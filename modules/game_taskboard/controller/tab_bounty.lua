@@ -389,6 +389,11 @@ function TaskBoardController:animateCreature(widget, outfit)
 end
 
 function TaskBoardController:setPreviewOutfit(preview, outfit)
+    -- a race the client does not know comes with an empty outfit (type 0): a UICreature given it keeps an invalid
+    -- thing and logs "Invalid thing type client id 0" at every frame, so it is treated as no outfit
+    if outfit and (outfit.type or 0) == 0 and (outfit.auxType or 0) == 0 then
+        outfit = nil
+    end
     preview.item:setVisible(false)
     preview.image:setVisible(false)
     preview.creature:setVisible(outfit ~= nil)

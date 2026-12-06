@@ -377,11 +377,7 @@ function onStoreButtonIndicators(isSale, isNew)
 end
 
 function toggleStore()
-    if  g_game.getFeature(GameIngameStore) then
-        modules.game_store.toggle() -- cipsoft packets
-    else
-        modules.game_shop.toggle() -- custom
-    end
+    modules.game_store.toggle() -- cipsoft packets
 end
 
 function optionsController:onTerminate()
@@ -406,7 +402,7 @@ function optionsController:onGameStart()
     modules.game_interface.setupOptionsMainButton()
     modules.client_options.setupOptionsMainButton()
     refreshButtons()
-    if g_game.getClientVersion() >= 1400 and not controlButton1400 then
+    if not controlButton1400 then
         controlButton1400 = modules.game_mainpanel.addToggleButton('controButtons', tr('Manage control buttons'),
         '/images/options/button_control', function() modules.client_options.openOptionsCategory("Interface", "Control Buttons") end, false, 1)
         controlButton1400:setOn(false)

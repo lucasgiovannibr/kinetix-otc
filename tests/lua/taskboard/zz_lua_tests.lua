@@ -31,7 +31,7 @@ local function resetSent()
 end
 
 local function fakeEnvironment(mod)
-    g_game.setClientVersion(1540)
+    g_game.setClientVersion(g_game.getFixedClientVersion())
     g_game.setProtocolVersion(1540)
     modules.client_locales.setLocale('en')
     local player = {

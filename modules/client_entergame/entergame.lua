@@ -13,7 +13,6 @@ local loadBox
 local enterGame
 local motdWindow
 local enterGameButton
-local clientBox
 local protocolLogin
 local motdEnabled = true
 local tokenWindow
@@ -145,7 +144,7 @@ local function onUpdateNeeded(protocol, signature)
 end
 
 local function updateLabelText()
-    if enterGame:getChildById('clientComboBox') and tonumber(enterGame:getChildById('clientComboBox'):getText()) > 1080 then
+    if g_game.getFixedClientVersion() > 1080 then
         enterGame:setText("Journey Onwards")
         enterGame:getChildById('emailLabel'):setText("Email:")
         enterGame:getChildById('rememberEmailBox'):setText("Remember Email:")
@@ -161,6 +160,15 @@ local function loadServerListModule()
 
     if module and not module:isLoaded() then
         module:load()
+    end
+end
+
+-- warns when a server entry (init.lua or saved list) asks for another version; it is ignored
+local function warnIgnoredProtocol(host, protocol)
+    protocol = tonumber(protocol)
+    if protocol and protocol ~= g_game.getFixedClientVersion() then
+        g_logger.warning(string.format('Server "%s" asks for client version %d, but this client is fixed at %d.',
+            tostring(host), protocol, g_game.getFixedClientVersion()))
     end
 end
 
@@ -196,11 +204,8 @@ function EnterGame.init()
     local stayLogged = g_settings.getBoolean('staylogged')
     local autologin = g_settings.getBoolean('autologin')
     local httpLogin = g_settings.getBoolean('httpLogin')
-    local clientVersion = g_settings.getInteger('client-version')
-
-    if not clientVersion or clientVersion == 0 then
-        clientVersion = 860
-    end
+    -- single-version client: no selector, the version is fixed in gamelib/game.lua
+    local clientVersion = g_game.getFixedClientVersion()
 
     if not port or port == 0 then
         port = 7171
@@ -223,45 +228,6 @@ function EnterGame.init()
     enterGame:getChildById('serverPortTextEdit'):setText(port)
     enterGame:getChildById('stayLoggedBox'):setChecked(stayLogged)
     enterGame:getChildById('httpLoginBox'):setChecked(httpLogin)
-
-    local installedClients = {}
-    if modules.client_assets and modules.client_assets.getInstalledClientVersions then
-        installedClients = modules.client_assets.getInstalledClientVersions()
-    else
-        for _, dirItem in ipairs(g_resources.listDirectoryFiles('/data/things/')) do
-            if tonumber(dirItem) then
-                installedClients[dirItem] = true
-            end
-        end
-    end
-
-    local amountInstalledClients = 0
-    for _ in pairs(installedClients) do
-        amountInstalledClients = amountInstalledClients + 1
-    end
-    local canDownloadAssets = modules.client_assets and modules.client_assets.isEnabled and modules.client_assets.isEnabled()
-
-    clientBox = enterGame:getChildById('clientComboBox')
-
-    for _, proto in pairs(g_game.getSupportedClients()) do
-        local protoStr = tostring(proto)
-        if installedClients[protoStr] or amountInstalledClients == 0 or (canDownloadAssets and proto >= 1281) then
-            installedClients[protoStr] = nil
-            clientBox:addOption(proto)
-        end
-    end
-
-    for protoStr, status in pairs(installedClients) do
-        if status then
-            print(string.format('Warning: %s recognized as an installed client, but not supported.', protoStr))
-        end
-    end
-
-    clientBox:setCurrentOption(clientVersion)
-
-    connect(clientBox, {
-        onOptionChange = EnterGame.onClientVersionChange
-    })
 
     connect(enterGame:getChildById('rememberEmailBox'), {
         onCheckChange = function(self, checked)
@@ -305,7 +271,7 @@ function EnterGame.init()
 
     -- with a single server, setUniqueServer has already done it
     if not Servers_init or table.size(Servers_init) ~= 1 then
-        preloadAssets(tonumber(clientBox:getText()))
+        preloadAssets(clientVersion)
     end
 
     enterGame:hide()
@@ -375,9 +341,6 @@ end
 function EnterGame.terminate()
     Keybind.delete("Misc.", "Change Character")
 
-    disconnect(clientBox, {
-        onOptionChange = EnterGame.onClientVersionChange
-    })
     disconnect(g_game, {
         onGameStart = EnterGame.hidePanels
     })
@@ -388,10 +351,6 @@ function EnterGame.terminate()
     if enterGame then
         enterGame:destroy()
         enterGame = nil
-    end
-
-    if clientBox then
-        clientBox = nil
     end
 
     if motdWindow then
@@ -606,12 +565,6 @@ function EnterGame.toggleStayLoggedBox(clientVersion, init)
     enterGame.stayLoggedBoxEnabled = enabled
 end
 
-function EnterGame.onClientVersionChange(comboBox, text, data)
-    local clientVersion = tonumber(text)
-    EnterGame.toggleStayLoggedBox(clientVersion)
-    updateLabelText()
-end
-
 function EnterGame.tryHttpLogin(clientVersion, httpLogin)
     g_game.setClientVersion(clientVersion)
     g_game.setProtocolVersion(g_game.getClientProtocolVersion(clientVersion))
@@ -776,7 +729,7 @@ function EnterGame.doLogin()
     G.stayLogged = enterGame:getChildById('stayLoggedBox'):isChecked()
     G.host = enterGame:getChildById('serverHostTextEdit'):getText()
     G.port = tonumber(enterGame:getChildById('serverPortTextEdit'):getText())
-    local clientVersion = tonumber(clientBox:getText())
+    local clientVersion = g_game.getFixedClientVersion()
     G.clientVersion = clientVersion
     local httpLogin = enterGame:getChildById('httpLoginBox'):isChecked()
 
@@ -790,7 +743,6 @@ function EnterGame.doLogin()
 
     g_settings.set('host', G.host)
     g_settings.set('port', G.port)
-    g_settings.set('client-version', clientVersion)
 
     if clientVersion >= 1281 and modules.client_assets and modules.client_assets.ensureClientVersion and
         (not modules.client_assets.isEnabled or modules.client_assets.isEnabled()) and
@@ -864,14 +816,14 @@ end
 function EnterGame.setDefaultServer(host, port, protocol)
     local hostTextEdit = enterGame:getChildById('serverHostTextEdit')
     local portTextEdit = enterGame:getChildById('serverPortTextEdit')
-    local clientLabel = enterGame:getChildById('clientLabel')
     local accountTextEdit = enterGame:getChildById('accountNameTextEdit')
     local passwordTextEdit = enterGame:getChildById('accountPasswordTextEdit')
+
+    warnIgnoredProtocol(host, protocol)
 
     if hostTextEdit:getText() ~= host then
         hostTextEdit:setText(host)
         portTextEdit:setText(port)
-        clientBox:setCurrentOption(protocol)
         accountTextEdit:setText('')
         passwordTextEdit:setText('')
     end
@@ -892,10 +844,8 @@ function EnterGame.setUniqueServer(host, port, protocol, windowWidth, windowHeig
     stayLoggedBox:setChecked(false)
     stayLoggedBox:setOn(false)
 
-    local clientVersion = tonumber(protocol)
-    clientBox:setCurrentOption(clientVersion)
-    clientBox:setVisible(false)
-    clientBox:setHeight(0)
+    warnIgnoredProtocol(host, protocol)
+    local clientVersion = g_game.getFixedClientVersion()
 
     local serverLabel = enterGame:getChildById('serverLabel')
     serverLabel:setVisible(false)
@@ -904,10 +854,6 @@ function EnterGame.setUniqueServer(host, port, protocol, windowWidth, windowHeig
     local portLabel = enterGame:getChildById('portLabel')
     portLabel:setVisible(false)
     portLabel:setHeight(0)
-
-    local clientLabel = enterGame:getChildById('clientLabel')
-    clientLabel:setVisible(false)
-    clientLabel:setHeight(0)
 
     local httpLoginBox = enterGame:getChildById('httpLoginBox')
     httpLoginBox:setVisible(false)
@@ -1027,7 +973,7 @@ function EnterGame.showAuthenticatorInput()
         G.host = enterGame:getChildById('serverHostTextEdit'):getText()
         G.port = tonumber(enterGame:getChildById('serverPortTextEdit'):getText())
         G.authenticatorToken = token
-        local clientVersion = tonumber(clientBox:getText())
+        local clientVersion = g_game.getFixedClientVersion()
         local httpLogin = enterGame:getChildById('httpLoginBox'):isChecked()
         
         if tokenWindow then

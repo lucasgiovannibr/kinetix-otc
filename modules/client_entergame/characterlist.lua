@@ -87,7 +87,7 @@ local function toBoolean(value, default)
 end
 
 local function shouldShowAppearance()
-    return g_game.getFeature(GameEnterGameShowAppearance)
+    return true
 end
 
 local function isPremiumAccount(account)

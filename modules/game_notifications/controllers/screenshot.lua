@@ -57,9 +57,6 @@ function screenshot_onTerminate()
 end
 
 function screenshot_onGameStart()
-    if g_game.getClientVersion() < 1180 then
-        return
-    end
 
     if optionPanel then return end
     optionPanel = g_ui.loadUI('/modules/game_notifications/templates/screenshot', modules.client_options:getPanel())
@@ -107,7 +104,7 @@ function screenshot_onGameStart()
 end
 
 function screenshot_onGameEnd()
-    if g_game.getClientVersion() >= 1180 and optionPanel then
+    if optionPanel then
         g_settings.set("onlyCaptureGameWindow", optionPanel:recursiveGetChildById("onlyCaptureGameWindow"):isChecked())
         g_settings.set("enableScreenshots", optionPanel:recursiveGetChildById("enableScreenshots"):isChecked())
         destroyOptionsModule()

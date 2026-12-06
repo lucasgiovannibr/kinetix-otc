@@ -77,264 +77,254 @@ local function setupTabs()
 end
 
 function controllerCyclopedia:onGameStart()
-    local versionClient = g_game.getClientVersion()
-    if versionClient < 1310 then
-        controllerCyclopedia:scheduleEvent(function()
-            g_modules.getModule("game_cyclopedia"):unload()
-        end, 100, "unloadModule")
-        return
-    else
-        CyclopediaButton = modules.game_mainpanel.addToggleButton('CyclopediaButton', tr('Cyclopedia'),
-            '/images/options/cooldowns', function() toggle("items") end, false, 7)
-        ButtonBossSlot = modules.game_mainpanel.addToggleButton("bossSlot", tr("Open Boss Slots dialog"),
-            "/images/options/ButtonBossSlot", function() toggle("bossSlot") end, false, 20)
-        CyclopediaButton:setOn(false)
-        ButtonBestiary = modules.game_mainpanel.addToggleButton("bosstiary", tr("Open Bosstiary dialog"),
-            "/images/options/ButtonBosstiary", function() toggle("bosstiary") end, false, 17)
+    CyclopediaButton = modules.game_mainpanel.addToggleButton('CyclopediaButton', tr('Cyclopedia'),
+        '/images/options/cooldowns', function() toggle("items") end, false, 7)
+    ButtonBossSlot = modules.game_mainpanel.addToggleButton("bossSlot", tr("Open Boss Slots dialog"),
+        "/images/options/ButtonBossSlot", function() toggle("bossSlot") end, false, 20)
+    CyclopediaButton:setOn(false)
+    ButtonBestiary = modules.game_mainpanel.addToggleButton("bosstiary", tr("Open Bosstiary dialog"),
+        "/images/options/ButtonBosstiary", function() toggle("bosstiary") end, false, 17)
 
-        contentContainer = controllerCyclopedia.ui:recursiveGetChildById('contentContainer')
-        buttonSelection = controllerCyclopedia.ui:recursiveGetChildById('buttonSelection')
-        items = buttonSelection:recursiveGetChildById('items')
-        bestiary = buttonSelection:recursiveGetChildById('bestiary')
-        charms = buttonSelection:recursiveGetChildById('charms')
-        map = buttonSelection:recursiveGetChildById('map')
-        houses = buttonSelection:recursiveGetChildById('houses')
-        character = buttonSelection:recursiveGetChildById('character')
-        bosstiary = buttonSelection:recursiveGetChildById('bosstiary')
-        bossSlot = buttonSelection:recursiveGetChildById('bossSlot')
-        magicalArchives = buttonSelection:recursiveGetChildById('magicalArchives')
-        setupTabs()
+    contentContainer = controllerCyclopedia.ui:recursiveGetChildById('contentContainer')
+    buttonSelection = controllerCyclopedia.ui:recursiveGetChildById('buttonSelection')
+    items = buttonSelection:recursiveGetChildById('items')
+    bestiary = buttonSelection:recursiveGetChildById('bestiary')
+    charms = buttonSelection:recursiveGetChildById('charms')
+    map = buttonSelection:recursiveGetChildById('map')
+    houses = buttonSelection:recursiveGetChildById('houses')
+    character = buttonSelection:recursiveGetChildById('character')
+    bosstiary = buttonSelection:recursiveGetChildById('bosstiary')
+    bossSlot = buttonSelection:recursiveGetChildById('bossSlot')
+    magicalArchives = buttonSelection:recursiveGetChildById('magicalArchives')
+    setupTabs()
 
-        windowTypes = {
-            items = { obj = items, func = showItems },
-            bestiary = { obj = bestiary, func = showBestiary },
-            charms = { obj = charms, func = showCharms },
-            map = { obj = map, func = showMap },
-            houses = { obj = houses, func = showHouse },
-            character = { obj = character, func = showCharacter },
-            bosstiary = { obj = bosstiary, func = showBosstiary },
-            bossSlot = { obj = bossSlot, func = showBossSlot },
-            magicalArchives = { obj = magicalArchives, func = showMagicalArchives },
-        }
+    windowTypes = {
+        items = { obj = items, func = showItems },
+        bestiary = { obj = bestiary, func = showBestiary },
+        charms = { obj = charms, func = showCharms },
+        map = { obj = map, func = showMap },
+        houses = { obj = houses, func = showHouse },
+        character = { obj = character, func = showCharacter },
+        bosstiary = { obj = bosstiary, func = showBosstiary },
+        bossSlot = { obj = bossSlot, func = showBossSlot },
+        magicalArchives = { obj = magicalArchives, func = showMagicalArchives },
+    }
 
-        g_ui.importStyle("cyclopedia_widgets")
-        g_ui.importStyle("cyclopedia_pages")
+    g_ui.importStyle("cyclopedia_widgets")
+    g_ui.importStyle("cyclopedia_pages")
 
-        controllerCyclopedia:registerEvents(g_game, {
-            onResourcesBalanceChange = Cyclopedia.onResourcesBalanceChange,
-            -- bestiary
-            onParseBestiaryRaces = Cyclopedia.loadBestiaryCategories,
-            onParseBestiaryOverview = Cyclopedia.loadBestiaryOverview,
-            onUpdateBestiaryMonsterData = Cyclopedia.loadBestiarySelectedCreature,
-            -- bosstiary
-            onParseSendBosstiary = Cyclopedia.LoadBosstiaryCreatures,
-            -- boss_slot
-            onParseBosstiarySlots = Cyclopedia.loadBossSlots,
-            -- character
-            onParseCyclopediaCharacterGeneralStats = Cyclopedia.loadCharacterGeneralStats,
-            onParseCyclopediaCharacterCombatStats = Cyclopedia.loadCharacterCombatStats,
-            onParseCyclopediaCharacterBadges = Cyclopedia.loadCharacterBadges,
-            onParseCyclopediaCharacterInspection = Cyclopedia.loadCharacterInspection,
-            onCyclopediaCharacterRecentDeaths = Cyclopedia.loadCharacterRecentDeaths,
-            onCyclopediaCharacterRecentKills = Cyclopedia.loadCharacterRecentKills,
-            onUpdateCyclopediaCharacterItemSummary = Cyclopedia.loadCharacterItems,
-            onParseCyclopediaCharacterAppearances = Cyclopedia.loadCharacterAppearances,
-            onParseCyclopediaStoreSummary = Cyclopedia.onParseCyclopediaStoreSummary,
-            -- character 14.10
-            onCyclopediaCharacterOffenceStats = Cyclopedia.onCyclopediaCharacterOffenceStats,
-            onCyclopediaCharacterDefenceStats = Cyclopedia.onCyclopediaCharacterDefenceStats,
-            onCyclopediaCharacterMiscStats = Cyclopedia.onCyclopediaCharacterMiscStats,
+    controllerCyclopedia:registerEvents(g_game, {
+        onResourcesBalanceChange = Cyclopedia.onResourcesBalanceChange,
+        -- bestiary
+        onParseBestiaryRaces = Cyclopedia.loadBestiaryCategories,
+        onParseBestiaryOverview = Cyclopedia.loadBestiaryOverview,
+        onUpdateBestiaryMonsterData = Cyclopedia.loadBestiarySelectedCreature,
+        -- bosstiary
+        onParseSendBosstiary = Cyclopedia.LoadBosstiaryCreatures,
+        -- boss_slot
+        onParseBosstiarySlots = Cyclopedia.loadBossSlots,
+        -- character
+        onParseCyclopediaCharacterGeneralStats = Cyclopedia.loadCharacterGeneralStats,
+        onParseCyclopediaCharacterCombatStats = Cyclopedia.loadCharacterCombatStats,
+        onParseCyclopediaCharacterBadges = Cyclopedia.loadCharacterBadges,
+        onParseCyclopediaCharacterInspection = Cyclopedia.loadCharacterInspection,
+        onCyclopediaCharacterRecentDeaths = Cyclopedia.loadCharacterRecentDeaths,
+        onCyclopediaCharacterRecentKills = Cyclopedia.loadCharacterRecentKills,
+        onUpdateCyclopediaCharacterItemSummary = Cyclopedia.loadCharacterItems,
+        onParseCyclopediaCharacterAppearances = Cyclopedia.loadCharacterAppearances,
+        onParseCyclopediaStoreSummary = Cyclopedia.onParseCyclopediaStoreSummary,
+        -- character 14.10
+        onCyclopediaCharacterOffenceStats = Cyclopedia.onCyclopediaCharacterOffenceStats,
+        onCyclopediaCharacterDefenceStats = Cyclopedia.onCyclopediaCharacterDefenceStats,
+        onCyclopediaCharacterMiscStats = Cyclopedia.onCyclopediaCharacterMiscStats,
 
 
-            -- charms
-            onUpdateBestiaryCharmsData = Cyclopedia.loadCharms,
-            -- items
-            onParseItemDetail = Cyclopedia.loadItemDetail
-        })
+        -- charms
+        onUpdateBestiaryCharmsData = Cyclopedia.loadCharms,
+        -- items
+        onParseItemDetail = Cyclopedia.loadItemDetail
+    })
 
-        --[[===================================================
+    --[[===================================================
     =               Tracker Bestiary                      =
     =================================================== ]] --
 
-        -- Only create if it doesn't exist
-        if not trackerButton then
-            trackerButton = modules.game_mainpanel.addToggleButton("trackerButton", tr("Bestiary Tracker"),
-                "/images/options/bestiaryTracker", Cyclopedia.toggleBestiaryTracker, false, 17)
-        end
-        
-        trackerButton:setOn(false)
-        
-        -- Only create if it doesn't exist
-        if not trackerMiniWindow then
-            trackerMiniWindow = g_ui.createWidget('BestiaryTracker', modules.game_interface.getRightPanel())
+    -- Only create if it doesn't exist
+    if not trackerButton then
+        trackerButton = modules.game_mainpanel.addToggleButton("trackerButton", tr("Bestiary Tracker"),
+            "/images/options/bestiaryTracker", Cyclopedia.toggleBestiaryTracker, false, 17)
+    end
+    
+    trackerButton:setOn(false)
+    
+    -- Only create if it doesn't exist
+    if not trackerMiniWindow then
+        trackerMiniWindow = g_ui.createWidget('BestiaryTracker', modules.game_interface.getRightPanel())
 
-            -- Set the title with length limit like in containers
-            local titleWidget = trackerMiniWindow:getChildById('miniwindowTitle')
-            if titleWidget then
-                local title = tr('Bestiary Tracker')
-                if title:len() > 12 then
-                    title = title:sub(1, 12) .. "..."
-                end
-                titleWidget:setText(title)
+        -- Set the title with length limit like in containers
+        local titleWidget = trackerMiniWindow:getChildById('miniwindowTitle')
+        if titleWidget then
+            local title = tr('Bestiary Tracker')
+            if title:len() > 12 then
+                title = title:sub(1, 12) .. "..."
             end
+            titleWidget:setText(title)
+        end
 
-            -- Set up contextMenuButton positioning and click handler
-            local contextMenuButton = trackerMiniWindow:recursiveGetChildById('contextMenuButton')
-            local newWindowButton = trackerMiniWindow:recursiveGetChildById('newWindowButton')
-            local minimizeButton = trackerMiniWindow:recursiveGetChildById('minimizeButton')
+        -- Set up contextMenuButton positioning and click handler
+        local contextMenuButton = trackerMiniWindow:recursiveGetChildById('contextMenuButton')
+        local newWindowButton = trackerMiniWindow:recursiveGetChildById('newWindowButton')
+        local minimizeButton = trackerMiniWindow:recursiveGetChildById('minimizeButton')
+        
+        if contextMenuButton then
+            contextMenuButton:setVisible(true)
             
-            if contextMenuButton then
-                contextMenuButton:setVisible(true)
-                
-                -- Position contextMenuButton like in ImbuementTracker
-                if minimizeButton then
-                    contextMenuButton:breakAnchors()
-                    contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-                    contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-                    contextMenuButton:setMarginRight(7)
-                    contextMenuButton:setMarginTop(0)
-                end
-                
-                contextMenuButton.onClick = function(widget, mousePos, mouseButton)
-                    return Cyclopedia.createTrackerContextMenu("bestiary", mousePos)
-                end
+            -- Position contextMenuButton like in ImbuementTracker
+            if minimizeButton then
+                contextMenuButton:breakAnchors()
+                contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
+                contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
+                contextMenuButton:setMarginRight(7)
+                contextMenuButton:setMarginTop(0)
             end
-
-            if newWindowButton then
-                newWindowButton:setVisible(true)
-                newWindowButton.onClick = function(widget, mousePos, mouseButton)
-                    toggle("bestiary")
-                    return true
-                end
+            
+            contextMenuButton.onClick = function(widget, mousePos, mouseButton)
+                return Cyclopedia.createTrackerContextMenu("bestiary", mousePos)
             end
-
-            trackerMiniWindow.onOpen = function()
-                trackerButton:setOn(true)
-                Cyclopedia.refreshBestiaryTracker()
-            end
-
-            trackerMiniWindow.onClose = function()
-                trackerButton:setOn(false)
-            end
-
-            trackerMiniWindow:setup()
-            trackerMiniWindow:getChildById('lockButton'):hide()
-            trackerMiniWindow:hide()
         end
 
-        --[[===================================================
+        if newWindowButton then
+            newWindowButton:setVisible(true)
+            newWindowButton.onClick = function(widget, mousePos, mouseButton)
+                toggle("bestiary")
+                return true
+            end
+        end
+
+        trackerMiniWindow.onOpen = function()
+            trackerButton:setOn(true)
+            Cyclopedia.refreshBestiaryTracker()
+        end
+
+        trackerMiniWindow.onClose = function()
+            trackerButton:setOn(false)
+        end
+
+        trackerMiniWindow:setup()
+        trackerMiniWindow:getChildById('lockButton'):hide()
+        trackerMiniWindow:hide()
+    end
+
+    --[[===================================================
     =               Tracker Bosstiary                     =
     =================================================== ]] --
 
-        -- Only create if it doesn't exist
-        if not trackerButtonBosstiary then
-            trackerButtonBosstiary = modules.game_mainpanel.addToggleButton("bosstiarytrackerButton",
-                tr("Bosstiary Tracker"), "/images/options/bosstiaryTracker", Cyclopedia.toggleBosstiaryTracker, false, 17)
-        end
+    -- Only create if it doesn't exist
+    if not trackerButtonBosstiary then
+        trackerButtonBosstiary = modules.game_mainpanel.addToggleButton("bosstiarytrackerButton",
+            tr("Bosstiary Tracker"), "/images/options/bosstiaryTracker", Cyclopedia.toggleBosstiaryTracker, false, 17)
+    end
+    
+    trackerButtonBosstiary:setOn(false)
+    
+    -- Only create if it doesn't exist
+    if not trackerMiniWindowBosstiary then
+        trackerMiniWindowBosstiary = g_ui.createWidget('BestiaryTracker', modules.game_interface.getRightPanel())
         
-        trackerButtonBosstiary:setOn(false)
+        -- Set the title with length limit like in containers
+        local titleWidgetBosstiary = trackerMiniWindowBosstiary:getChildById('miniwindowTitle')
+        if titleWidgetBosstiary then
+            local title = tr('Bosstiary Tracker')
+            if title:len() > 12 then
+                title = title:sub(1, 12) .. "..."
+            end
+            titleWidgetBosstiary:setText(title)
+        end
+
+        -- Set the icon for Bosstiary Tracker
+        local iconWidgetBosstiary = trackerMiniWindowBosstiary:getChildById('miniwindowIcon')
+        if iconWidgetBosstiary then
+            iconWidgetBosstiary:setImageSource('/images/icons/icon-bosstracker-widget')
+        end
+
+        -- Set up contextMenuButton positioning and click handler for Bosstiary
+        local contextMenuButtonBosstiary = trackerMiniWindowBosstiary:recursiveGetChildById('contextMenuButton')
+        local newWindowButtonBosstiary = trackerMiniWindowBosstiary:recursiveGetChildById('newWindowButton')
+        local minimizeButtonBosstiary = trackerMiniWindowBosstiary:recursiveGetChildById('minimizeButton')
         
-        -- Only create if it doesn't exist
-        if not trackerMiniWindowBosstiary then
-            trackerMiniWindowBosstiary = g_ui.createWidget('BestiaryTracker', modules.game_interface.getRightPanel())
+        if contextMenuButtonBosstiary then
+            contextMenuButtonBosstiary:setVisible(true)
             
-            -- Set the title with length limit like in containers
-            local titleWidgetBosstiary = trackerMiniWindowBosstiary:getChildById('miniwindowTitle')
-            if titleWidgetBosstiary then
-                local title = tr('Bosstiary Tracker')
-                if title:len() > 12 then
-                    title = title:sub(1, 12) .. "..."
-                end
-                titleWidgetBosstiary:setText(title)
+            -- Position contextMenuButton like in ImbuementTracker
+            if minimizeButtonBosstiary then
+                contextMenuButtonBosstiary:breakAnchors()
+                contextMenuButtonBosstiary:addAnchor(AnchorTop, minimizeButtonBosstiary:getId(), AnchorTop)
+                contextMenuButtonBosstiary:addAnchor(AnchorRight, minimizeButtonBosstiary:getId(), AnchorLeft)
+                contextMenuButtonBosstiary:setMarginRight(7)
+                contextMenuButtonBosstiary:setMarginTop(0)
             end
-
-            -- Set the icon for Bosstiary Tracker
-            local iconWidgetBosstiary = trackerMiniWindowBosstiary:getChildById('miniwindowIcon')
-            if iconWidgetBosstiary then
-                iconWidgetBosstiary:setImageSource('/images/icons/icon-bosstracker-widget')
-            end
-
-            -- Set up contextMenuButton positioning and click handler for Bosstiary
-            local contextMenuButtonBosstiary = trackerMiniWindowBosstiary:recursiveGetChildById('contextMenuButton')
-            local newWindowButtonBosstiary = trackerMiniWindowBosstiary:recursiveGetChildById('newWindowButton')
-            local minimizeButtonBosstiary = trackerMiniWindowBosstiary:recursiveGetChildById('minimizeButton')
             
-            if contextMenuButtonBosstiary then
-                contextMenuButtonBosstiary:setVisible(true)
-                
-                -- Position contextMenuButton like in ImbuementTracker
-                if minimizeButtonBosstiary then
-                    contextMenuButtonBosstiary:breakAnchors()
-                    contextMenuButtonBosstiary:addAnchor(AnchorTop, minimizeButtonBosstiary:getId(), AnchorTop)
-                    contextMenuButtonBosstiary:addAnchor(AnchorRight, minimizeButtonBosstiary:getId(), AnchorLeft)
-                    contextMenuButtonBosstiary:setMarginRight(7)
-                    contextMenuButtonBosstiary:setMarginTop(0)
-                end
-                
-                contextMenuButtonBosstiary.onClick = function(widget, mousePos, mouseButton)
-                    return Cyclopedia.createTrackerContextMenu("bosstiary", mousePos)
-                end
+            contextMenuButtonBosstiary.onClick = function(widget, mousePos, mouseButton)
+                return Cyclopedia.createTrackerContextMenu("bosstiary", mousePos)
             end
-
-            if newWindowButtonBosstiary then
-                newWindowButtonBosstiary:setVisible(true)
-                newWindowButtonBosstiary.onClick = function(widget, mousePos, mouseButton)
-                    toggle("bosstiary")
-                    return true
-                end
-            end
-
-            trackerMiniWindowBosstiary.onOpen = function()
-                trackerButtonBosstiary:setOn(true)
-                if not Cyclopedia.BosstiaryTrackerPending then
-                    if trackerMiniWindowBosstiary.contentsPanel then
-                        trackerMiniWindowBosstiary.contentsPanel:destroyChildren()
-                    end
-                    Cyclopedia.refreshBosstiaryTracker()
-                end
-                Cyclopedia.scheduleBosstiaryTrackerRetry(1000)
-            end
-
-            trackerMiniWindowBosstiary.onClose = function()
-                trackerButtonBosstiary:setOn(false)
-            end
-
-            trackerMiniWindowBosstiary:setup()
-            trackerMiniWindowBosstiary:getChildById('lockButton'):hide()
-            trackerMiniWindowBosstiary:hide()
         end
-        trackerMiniWindow:setupOnStart()
-        trackerMiniWindowBosstiary:setupOnStart()
-        Cyclopedia.loadTrackerFilters("bestiary")
-        Cyclopedia.loadTrackerFilters("bosstiary")
 
-        if trackerMiniWindow:isVisible() then
-            trackerButton:setOn(true)
+        if newWindowButtonBosstiary then
+            newWindowButtonBosstiary:setVisible(true)
+            newWindowButtonBosstiary.onClick = function(widget, mousePos, mouseButton)
+                toggle("bosstiary")
+                return true
+            end
         end
-        if trackerMiniWindowBosstiary:isVisible() then
+
+        trackerMiniWindowBosstiary.onOpen = function()
             trackerButtonBosstiary:setOn(true)
+            if not Cyclopedia.BosstiaryTrackerPending then
+                if trackerMiniWindowBosstiary.contentsPanel then
+                    trackerMiniWindowBosstiary.contentsPanel:destroyChildren()
+                end
+                Cyclopedia.refreshBosstiaryTracker()
+            end
+            Cyclopedia.scheduleBosstiaryTrackerRetry(1000)
         end
-        
-        Cyclopedia.BossSlots.UnlockBosses = {}
-        -- own item prices of this character, before the Items tab is opened
-        Cyclopedia.Items.loadJson()
-        Cyclopedia.registerBestiaryPackets()
-        Keybind.new("Windows", "Show/hide Bosstiary Tracker", "", "")
 
-        Keybind.bind("Windows", "Show/hide Bosstiary Tracker", {{
-            type = KEY_DOWN,
-            callback = Cyclopedia.toggleBosstiaryTracker
-        }})
+        trackerMiniWindowBosstiary.onClose = function()
+            trackerButtonBosstiary:setOn(false)
+        end
 
-        Keybind.new("Windows", "Show/hide Bestiary Tracker", "", "")
-        Keybind.bind("Windows", "Show/hide Bestiary Tracker", {{
-            type = KEY_DOWN,
-            callback = Cyclopedia.toggleBestiaryTracker
-        }})
+        trackerMiniWindowBosstiary:setup()
+        trackerMiniWindowBosstiary:getChildById('lockButton'):hide()
+        trackerMiniWindowBosstiary:hide()
     end
-    if versionClient >= 1410 then
-        controllerCyclopedia.ui.CharmsBase.Icon:setImageSource("/images/game/bestiary/icons/monster-icon-bonuspoints")
+    trackerMiniWindow:setupOnStart()
+    trackerMiniWindowBosstiary:setupOnStart()
+    Cyclopedia.loadTrackerFilters("bestiary")
+    Cyclopedia.loadTrackerFilters("bosstiary")
+
+    if trackerMiniWindow:isVisible() then
+        trackerButton:setOn(true)
     end
+    if trackerMiniWindowBosstiary:isVisible() then
+        trackerButtonBosstiary:setOn(true)
+    end
+    
+    Cyclopedia.BossSlots.UnlockBosses = {}
+    -- own item prices of this character, before the Items tab is opened
+    Cyclopedia.Items.loadJson()
+    Cyclopedia.registerBestiaryPackets()
+    Keybind.new("Windows", "Show/hide Bosstiary Tracker", "", "")
+
+    Keybind.bind("Windows", "Show/hide Bosstiary Tracker", {{
+        type = KEY_DOWN,
+        callback = Cyclopedia.toggleBosstiaryTracker
+    }})
+
+    Keybind.new("Windows", "Show/hide Bestiary Tracker", "", "")
+    Keybind.bind("Windows", "Show/hide Bestiary Tracker", {{
+        type = KEY_DOWN,
+        callback = Cyclopedia.toggleBestiaryTracker
+    }})
+    controllerCyclopedia.ui.CharmsBase.Icon:setImageSource("/images/game/bestiary/icons/monster-icon-bonuspoints")
 end
 
 

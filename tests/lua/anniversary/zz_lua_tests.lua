@@ -80,7 +80,7 @@ end
 local function run(finish)
     local mod = modules.game_anniversary
     assert(mod and mod.anniversaryController, 'module not loaded')
-    g_game.setClientVersion(1540)
+    g_game.setClientVersion(g_game.getFixedClientVersion())
     g_game.setProtocolVersion(1540)
     modules.client_locales.setLocale('en')
 

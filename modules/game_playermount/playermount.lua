@@ -17,21 +17,17 @@ function terminate()
 end
 
 function online()
-    if g_game.getFeature(GamePlayerMounts) then
-        Keybind.new("Movement", "Mount/dismount", "Ctrl+R", "")
-        Keybind.bind("Movement", "Mount/dismount", {
-            {
-              type = KEY_DOWN,
-              callback = toggleMount,
-            }
-          })
-    end
+    Keybind.new("Movement", "Mount/dismount", "Ctrl+R", "")
+    Keybind.bind("Movement", "Mount/dismount", {
+        {
+          type = KEY_DOWN,
+          callback = toggleMount,
+        }
+      })
 end
 
 function offline()
-    if g_game.getFeature(GamePlayerMounts) then
-        Keybind.delete("Movement", "Mount/dismount")
-    end
+    Keybind.delete("Movement", "Mount/dismount")
 end
 
 function toggleMount()

@@ -939,9 +939,7 @@ function showHouse()
 
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
     controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
-    if g_game.getClientVersion() >= 1410 then
-        controllerCyclopedia.ui.CharmsBase1410:setVisible(false)
-    end
+    controllerCyclopedia.ui.CharmsBase1410:setVisible(false)
     createFooter()
     setupPreviewMap()
     setupRose()

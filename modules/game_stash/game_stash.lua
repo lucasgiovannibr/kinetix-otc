@@ -734,9 +734,6 @@ function stashController:onInit()
 end
 
 function stashController:onGameStart()
-    if g_game.getClientVersion() < 1180 then
-        return
-    end
     stashController:registerEvents(g_game, { onSupplyStashEnter = onSupplyStashEnter })
 end
 

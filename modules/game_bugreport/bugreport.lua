@@ -70,12 +70,6 @@ function doReport()
         return
     end
 
-    -- protocols up to 10.00 take the text only
-    if g_game.getProtocolVersion() <= 1000 then
-        g_game.reportBug(comment)
-        bugReportWindow:hide()
-        return
-    end
 
     local msg = OutputMessage.create()
     msg:addU8(CLIENT_BUG_REPORT)

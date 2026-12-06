@@ -4,6 +4,5 @@ Module
   author: otclient
   sandboxed: true
   scripts: [ bossdifficulty.lua ]
-  minClientVersion: 1540
   @onLoad: bossDifficultyController:init()
   @onUnload: bossDifficultyController:terminate()

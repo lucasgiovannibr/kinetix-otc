@@ -54,11 +54,11 @@ local clipboard = nil
 ignoreNextOutfitWindow = 0
 
 local function hasMounts()
-    return g_game.getFeature(GamePlayerMounts)
+    return true
 end
 
 local function hasFamiliars()
-    return g_game.getFeature(GamePlayerFamiliars)
+    return true
 end
 
 local function get(id)
@@ -750,7 +750,7 @@ local function createChecks()
     end):setText("Random Mount")
 
     get("mount"):setVisible(hasMounts())
-    get("randomMount"):setVisible(hasMounts() and g_game.getClientVersion() >= 1281)
+    get("randomMount"):setVisible(hasMounts())
 end
 
 local function createColors()
@@ -1029,15 +1029,6 @@ function accept()
                     outfit.mount = entry[1] -- "Random Mount" needs one to be sent
                     break
                 end
-            end
-        end
-        -- before 12.81 the outfit packet does not mount or dismount
-        if g_game.getClientVersion() < 1281 then
-            local player = g_game.getLocalPlayer()
-            if mounted and not player:isMounted() then
-                player:mount()
-            elseif not mounted and player:isMounted() then
-                player:dismount()
             end
         end
     end

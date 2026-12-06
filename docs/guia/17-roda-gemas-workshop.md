@@ -179,7 +179,7 @@ Ordem proposta, cada parte com critério de pronto próprio:
 
 Feito (`wheel.lua`, sem teste em jogo):
 - Bloco duplicado de `exportCodeWindow` no `onGameEnd` removido.
-- Versão mínima numa constante, `WHEEL_MIN_CLIENT_VERSION = 1540`, usada no `onGameStart` (antes `>= 1310`) e no `toggle` (antes `< 1540`). Com cliente abaixo de 15.40 o módulo se descarrega sozinho, em vez de mostrar a caixa de aviso.
+- **Removido em 2026-12-05 (cliente de versão única, `29-versao-unica.md`)**: a constante `WHEEL_MIN_CLIENT_VERSION` e as duas checagens abaixo. Histórico: versão mínima numa constante, `WHEEL_MIN_CLIENT_VERSION = 1540`, usada no `onGameStart` (antes `>= 1310`) e no `toggle` (antes `< 1540`). Com cliente abaixo de 15.40 o módulo se descarrega sozinho, em vez de mostrar a caixa de aviso.
 
 Feito (sem teste em jogo): os presets saíram do `wheelclass.lua` para `classes/presets.lua` (criar, renomear, apagar, importar, exportar, salvar e carregar; 988 linhas). O `wheelclass.lua` ficou com 2005 linhas. O `wheel.otmod` carrega `classes/presets` logo depois de `classes/wheelclass`. `normalizeEquipedGems` e `defaultExportString` agora também existem como `WheelOfDestiny.normalizeEquipedGems` e `WheelOfDestiny.defaultExportString`, e o `presets.lua` os pega por apelido local. Conferido por script: as 67 funções são as mesmas, nenhuma linha se perdeu e só entraram 6 linhas novas. Backup dos originais em `D:\OT SERVER\backup\cliente-1540-presets-2026-12-03\`.
 

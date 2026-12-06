@@ -47,13 +47,13 @@ Configurado em `Services.clientAssets` no `init.lua`. Detalhes: `docs/client-ass
 ```lua
 ["host ou URL"] = {
     port = 7171,
-    protocol = 1525,        -- versão do cliente
     httpLogin = true,
     useAuthenticator = false
 }
 ```
 
-- Com **uma** entrada: `setUniqueServer` esconde host, porta e versão na tela de login.
+- Não há campo de versão: o cliente usa sempre a fixa (`29-versao-unica.md`). Um `protocol` numa entrada (ou num servidor salvo antigo) é ignorado, com aviso no log se for diferente.
+- Com **uma** entrada: `setUniqueServer` esconde host e porta na tela de login.
 - Com várias: a primeira (ordem de `next`, não garantida) só preenche a tela quando não há host salvo.
 - A porta decide entre login TCP e HTTP (ver `04-protocolo-rede.md`).
 

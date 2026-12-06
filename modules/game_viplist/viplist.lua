@@ -50,11 +50,11 @@ local redrawEvent = nil
 local iconRadioGroup = nil
 
 local function hasGroups()
-    return g_game.getFeature(GameVipGroups)
+    return true
 end
 
 local function serverStoresInfo()
-    return g_game.getFeature(GameAdditionalVipInfo)
+    return true
 end
 
 -- older protocols keep description, type and notification on the client

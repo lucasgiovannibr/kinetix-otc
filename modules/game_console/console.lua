@@ -699,10 +699,6 @@ function clear()
 
     destroyOwnChannelNameWindows()
 
-    if g_game.getClientVersion() < 862 then
-        Keybind.delete("Dialogs", "Open Rule Violation")
-    end
-
     if readOnlyModeEnabled then
         toggleReadOnlyMode()
     end
@@ -799,13 +795,7 @@ function showOwnChannelPlayerWindow(windowType)
 end
 
 function getHelpChannelId()
-    local version = g_game.getClientVersion()
-    if version <= 810 then
-        return 8
-    elseif version >= 1500 then
-        return 7 -- Canary: data/chatchannels/chatchannels.xml
-    end
-    return 9
+    return 7 -- Canary: data/chatchannels/chatchannels.xml
 end
 
 function openHelp()
@@ -2563,30 +2553,15 @@ end
 function consoleController:onGameStart()
     consoleTabBar:selectTab(defaultTab)
 
-    local clientVersion = g_game.getClientVersion()
-    if clientVersion < 862 then
-        Keybind.new("Dialogs", "Open Rule Violation", "Ctrl+R", "")
-        local gameRootPanel = modules.game_interface.getRootPanel()
-        Keybind.bind("Dialogs", "Open Rule Violation", {
-          {
-            type = KEY_DOWN,
-            callback = openPlayerReportRuleViolationWindow,
-          }
-        }, gameRootPanel)
-    end
-    if clientVersion > 1100 then
-        local active = g_game.canExivaOptions()
-        local widget = consolePanel:getChildById('exivaOption')
-        if widget then
-            widget:setTooltip(
-                active
-                    and "Select Characters that can Exiva you"
-                    or "Exiva Options are only available on Optional Pvp game worlds"
-            )
-            widget:setOn(active)
-        end
-    else
-        consolePanel:getChildById('exivaOption'):disable()
+    local active = g_game.canExivaOptions()
+    local widget = consolePanel:getChildById('exivaOption')
+    if widget then
+        widget:setTooltip(
+            active
+                and "Select Characters that can Exiva you"
+                or "Exiva Options are only available on Optional Pvp game worlds"
+        )
+        widget:setOn(active)
     end
 
     -- Update chat mode when game comes online to ensure proper key binding

@@ -110,6 +110,9 @@ function showMap()
     g_minimap.saveOtmm('/minimap.otmm')
     UI = g_ui.loadUI("map", contentContainer)
     UI:show()
+    -- the widgets of the previous opening died with its UI: forget them before anything refreshes the marks
+    -- (loadMap builds the filter buttons, which refresh, before it reaches its own reset)
+    markers = {}
     -- the map starts at the character. An event registered here was never connected (the controller
     -- connects only the ones registered at game start) and piled up at every opening: it is just called
     Cyclopedia.onUpdateCameraPosition()
@@ -120,9 +123,7 @@ function showMap()
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
     controllerCyclopedia.ui.GoldBase:setVisible(true)
     controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
-    if g_game.getClientVersion() >= 1410 then
-        controllerCyclopedia.ui.CharmsBase1410:setVisible(false)
-    end
+    controllerCyclopedia.ui.CharmsBase1410:setVisible(false)
 end
 
 -- "Filter Marks": one button per mark type, 5 per row (the sheet has 40: 0-19 classic, 20-39 new). NPCs,

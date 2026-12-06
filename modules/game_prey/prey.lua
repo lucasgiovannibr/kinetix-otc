@@ -305,13 +305,9 @@ local function listPriceHelp(slot)
         'The gold for the purchase needs to be in your inventory or in your bank account.', comma_value(rerollPrice)) }
 end
 
--- opens the Store on the product asked by this window; a client without the Store keeps its old shop
+-- opens the Store on the product asked by this window
 local function openStoreAt(request)
-    if g_game.getFeature(GameIngameStore) then
-        modules.game_store.openShortcut(request)
-    else
-        modules.game_mainpanel.toggleStore()
-    end
+    modules.game_store.openShortcut(request)
 end
 
 function openWildcardStore()
@@ -1095,25 +1091,14 @@ function terminate()
 end
 
 function check()
-    if g_game.getFeature(GamePrey) then
-        if not preyButton then
-            preyButton = modules.game_mainpanel.addToggleButton('preyButton', tr('Prey Dialog'),
-                '/images/options/button_preydialog', toggle)
-        end
-        if g_game.getFeature(GameTaskboard) then
-            if preyTrackerButton then
-                preyTrackerButton:destroy()
-                preyTrackerButton = nil
-            end
-            return
-        end
-        if not preyTrackerButton then
-            preyTrackerButton = modules.game_mainpanel.addToggleButton('preyTrackerButton', tr('Prey Tracker'),
-                '/images/options/button_prey', toggleTracker)
-        end
-    elseif preyButton then
-        preyButton:destroy()
-        preyButton = nil
+    if not preyButton then
+        preyButton = modules.game_mainpanel.addToggleButton('preyButton', tr('Prey Dialog'),
+            '/images/options/button_preydialog', toggle)
+    end
+    -- the Prey Tracker button is not created: with the Task Board the trackers belong to game_taskboard
+    if preyTrackerButton then
+        preyTrackerButton:destroy()
+        preyTrackerButton = nil
     end
 end
 
@@ -1168,9 +1153,6 @@ function hide()
 end
 
 function show()
-    if not g_game.getFeature(GamePrey) then
-        return hide()
-    end
     -- an open question keeps the place of the window
     if confirmWindow then
         confirmWindow:raise()
