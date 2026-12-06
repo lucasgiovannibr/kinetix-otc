@@ -118,7 +118,7 @@ end
 
 local function parseHouses(data, result)
     eachField(data, 1, #data, function(field, _, first, last)
-        if field ~= 3 then
+        if field ~= 4 then -- houses are field 4 of the 15.40 staticdata (see housedata.lua)
             return
         end
         local house = {}

@@ -4,10 +4,11 @@ CyclopediaHouseData = {}
 
 local cache = {}
 
+-- staticdata of 15.40: 1 monsters, 2 creature classes (new), 3 achievements, 4 houses, 5 bosses, 6 quests
 local function parseHouses(data)
     local houses = {}
     CyclopediaProto.eachField(data, 1, #data, function(field, _, first, last)
-        if field ~= 3 then
+        if field ~= 4 then
             return
         end
         local house = { name = "", description = "", rent = 0, beds = 0, sqm = 0, town = "" }

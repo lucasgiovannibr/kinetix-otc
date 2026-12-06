@@ -147,9 +147,10 @@ local function loadActivities(version)
         local staticData = readAssetFile(version, 'staticdata-')
         if staticData then
             readFields(staticData, function(field, value)
-                if field == 4 then
+                -- 15.40 staticdata: 5 bosses, 6 quests (4 is the houses)
+                if field == 5 then
                     add(ActivityType.Boss, readEntry(value))
-                elseif field == 5 then
+                elseif field == 6 then
                     add(ActivityType.Quest, readEntry(value))
                 end
             end)
