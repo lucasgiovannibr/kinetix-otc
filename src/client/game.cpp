@@ -96,7 +96,6 @@ void Game::resetGameStates()
 
     m_containers.clear();
     m_vips.clear();
-    m_gmActions.clear();
     g_map.resetAwareRange();
 }
 
@@ -226,12 +225,6 @@ void Game::processDeath(const uint8_t deathType, const uint8_t penality)
     g_lua.callGlobalField("g_game", "onDeath", deathType, penality);
 }
 
-void Game::processGMActions(const std::vector<uint8_t>& actions)
-{
-    m_gmActions = actions;
-    g_lua.callGlobalField("g_game", "onGMActions", actions);
-}
-
 void Game::processPlayerModes(const Otc::FightModes fightMode, const Otc::ChaseModes chaseMode, const bool safeMode, const Otc::PVPModes pvpMode)
 {
     m_fightMode = fightMode;
@@ -351,16 +344,6 @@ void Game::processOpenOwnPrivateChannel(const uint16_t channelId, const std::str
 void Game::processCloseChannel(const uint16_t channelId)
 {
     g_lua.callGlobalField("g_game", "onCloseChannel", channelId);
-}
-
-void Game::processRuleViolationChannel(const uint16_t channelId)
-{
-    g_lua.callGlobalField("g_game", "onRuleViolationChannel", channelId);
-}
-
-void Game::processRuleViolationCancel(const std::string_view name)
-{
-    g_lua.callGlobalField("g_game", "onRuleViolationCancel", name);
 }
 
 void Game::processVipAdd(const uint32_t id, const std::string_view name, const uint32_t status, const std::string_view description, const uint32_t iconId, const bool notifyLogin, const std::vector<uint8_t>& groupID)
@@ -1415,44 +1398,12 @@ void Game::editList(const uint32_t id, const uint8_t doorId, const std::string_v
     m_protocolGame->sendEditList(id, doorId, text);
 }
 
-void Game::openRuleViolation(const std::string_view reporter)
-{
-    if (!canPerformGameAction())
-        return;
-
-    m_protocolGame->sendOpenRuleViolation(reporter);
-}
-
-void Game::closeRuleViolation(const std::string_view reporter)
-{
-    if (!canPerformGameAction())
-        return;
-
-    m_protocolGame->sendCloseRuleViolation(reporter);
-}
-
-void Game::cancelRuleViolation()
-{
-    if (!canPerformGameAction())
-        return;
-
-    m_protocolGame->sendCancelRuleViolation();
-}
-
 void Game::reportBug(const std::string_view comment)
 {
     if (!canPerformGameAction())
         return;
 
     m_protocolGame->sendBugReport(comment);
-}
-
-void Game::reportRuleViolation(const std::string_view target, const uint8_t reason, const uint8_t action, const std::string_view comment, const std::string_view statement, const uint16_t statementId, const bool ipBanishment)
-{
-    if (!canPerformGameAction())
-        return;
-
-    m_protocolGame->sendRuleViolation(target, reason, action, comment, statement, statementId, ipBanishment);
 }
 
 void Game::debugReport(const std::string_view a, const std::string_view b, const std::string_view c, const std::string_view d)

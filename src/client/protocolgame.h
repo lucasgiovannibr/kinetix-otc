@@ -81,9 +81,6 @@ public:
     void sendJoinChannel(uint16_t channelId);
     void sendLeaveChannel(uint16_t channelId);
     void sendOpenPrivateChannel(std::string_view receiver);
-    void sendOpenRuleViolation(std::string_view reporter);
-    void sendCloseRuleViolation(std::string_view reporter);
-    void sendCancelRuleViolation();
     void sendCloseNpcChannel();
     void sendChangeFightModes(Otc::FightModes fightMode, Otc::ChaseModes chaseMode, bool safeFight, Otc::PVPModes pvpMode);
     void sendAttack(uint32_t creatureId, uint32_t seq);
@@ -111,7 +108,6 @@ public:
     void sendEditVip(uint32_t playerId, std::string_view description, uint32_t iconId, bool notifyLogin, const std::vector<uint8_t>& groupIDs = {});
     void sendEditVipGroups(Otc::GroupsEditInfoType_t action, uint8_t groupId, std::string_view groupName);
     void sendBugReport(std::string_view comment);
-    void sendRuleViolation(std::string_view target, uint8_t reason, uint8_t action, std::string_view comment, std::string_view statement, uint16_t statementId, bool ipBanishment);
     void sendDebugReport(std::string_view a, std::string_view b, std::string_view c, std::string_view d);
     void sendRequestQuestLog();
     void sendRequestQuestLine(uint16_t questId);
@@ -241,7 +237,7 @@ private:
     void parsePendingGame(const InputMessagePtr& msg);
     void parseEnterGame(const InputMessagePtr& msg);
     void parseLogin(const InputMessagePtr& msg) const;
-    void parseGMActions(const InputMessagePtr& msg);
+    void parseSecondaryLogin(const InputMessagePtr& msg);
     void parseUpdateNeeded(const InputMessagePtr& msg);
     void parseLoginError(const InputMessagePtr& msg);
     void parseLoginAdvice(const InputMessagePtr& msg);
@@ -315,8 +311,6 @@ private:
     void parseOpenPrivateChannel(const InputMessagePtr& msg);
     void parseOpenOwnPrivateChannel(const InputMessagePtr& msg);
     void parseCloseChannel(const InputMessagePtr& msg);
-    void parseRuleViolationChannel(const InputMessagePtr& msg);
-    void parseRuleViolationCancel(const InputMessagePtr& msg);
     void parseOwnTrade(const InputMessagePtr& msg);
     void parseCounterTrade(const InputMessagePtr& msg);
     void parseCloseTrade(const InputMessagePtr&);

@@ -57,7 +57,6 @@ protected:
     void processGameEnd();
     void processDeath(uint8_t deathType, uint8_t penality);
 
-    void processGMActions(const std::vector<uint8_t>& actions);
     void processInventoryChange(uint8_t slot, const ItemPtr& item);
     void processAttackCancel(uint32_t seq);
     void processWalkCancel(Otc::Direction direction);
@@ -83,8 +82,6 @@ protected:
     static void processCloseChannel(uint16_t channelId);
 
     // rule violations
-    static void processRuleViolationChannel(uint16_t channelId);
-    static void processRuleViolationCancel(std::string_view name);
 
     // vip related
     void processVipAdd(uint32_t id, std::string_view name, uint32_t status, std::string_view description, uint32_t iconId, bool notifyLogin, const std::vector<uint8_t>& groupID);
@@ -271,13 +268,9 @@ public:
     void editList(uint32_t id, uint8_t doorId, std::string_view text);
 
     // rule violations (only gms)
-    void openRuleViolation(std::string_view reporter);
-    void closeRuleViolation(std::string_view reporter);
-    void cancelRuleViolation();
 
     // reports
     void reportBug(std::string_view comment);
-    void reportRuleViolation(std::string_view target, uint8_t reason, uint8_t action, std::string_view comment, std::string_view statement, uint16_t statementId, bool ipBanishment);
     void debugReport(std::string_view a, std::string_view b, std::string_view c, std::string_view d);
 
     // questlog related
@@ -312,7 +305,6 @@ public:
     void transferCoins(std::string_view recipient, uint16_t amount);
     void openTransactionHistory(uint8_t entriesPerPage);
 
-    //void reportRuleViolation2();
     void ping();
     void setPingDelay(const int delay) { m_pingDelay = delay; }
 
@@ -373,8 +365,6 @@ public:
     ProtocolGamePtr getProtocolGame() { return m_protocolGame; }
     std::string getCharacterName() { return m_characterName; }
     std::string getWorldName() { return m_worldName; }
-    std::vector<uint8_t > getGMActions() { return m_gmActions; }
-    bool isGM() { return !m_gmActions.empty(); }
 
     std::string formatCreatureName(std::string_view name);
     int findEmptyContainerId();
@@ -543,7 +533,6 @@ private:
     std::string m_characterName;
     std::string m_worldName;
     std::string m_clientSignature;
-    std::vector<uint8_t > m_gmActions;
     std::bitset<Otc::LastGameFeature> m_features;
 
     stdext::map<int, ContainerPtr> m_containers;

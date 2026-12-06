@@ -87,8 +87,8 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                 case Proto::GameServerLoginOrPendingState:
                     parsePendingGame(msg);
                     break;
-                case Proto::GameServerGMActions:
-                    parseGMActions(msg);
+                case Proto::GameServerSecondaryLogin:
+                    parseSecondaryLogin(msg);
                     break;
                 case Proto::GameServerEnterGame:
                     parseEnterGame(msg);
@@ -413,16 +413,10 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                 case Proto::GameServerOpenPrivateChannel:
                     parseOpenPrivateChannel(msg);
                     break;
-                case Proto::GameServerRuleViolationChannel:
-                    parseRuleViolationChannel(msg);
-                    break;
-                case Proto::GameServerRuleViolationRemove:
+                case Proto::GameServerExperienceTracker:
                     parseExperienceTracker(msg);
                     break;
-                case Proto::GameServerRuleViolationCancel:
-                    parseRuleViolationCancel(msg);
-                    break;
-                case Proto::GameServerRuleViolationLock:
+                case Proto::GameServerHighscores:
                     parseHighscores(msg);
                     break;
                 case Proto::GameServerOpenOwnChannel:
@@ -1176,9 +1170,9 @@ void ProtocolGame::parsePvpSituations(const InputMessagePtr& msg)
     g_game.setOpenPvpSituations(openPvpSituations);
 }
 
-void ProtocolGame::parseGMActions(const InputMessagePtr& msg)
+void ProtocolGame::parseSecondaryLogin(const InputMessagePtr& msg)
 {
-    // 0x0B is used as secondary connection identifier
+    // 0x0B: identifier of the secondary connection
     msg->getString();
 }
 
@@ -2513,11 +2507,6 @@ void ProtocolGame::parseTalk(const InputMessagePtr& msg)
         case Otc::MessagePrivateFrom:
         case Otc::MessageGamemasterBroadcast:
         case Otc::MessageGamemasterPrivateFrom:
-        case Otc::MessageRVRAnswer:
-        case Otc::MessageRVRContinue:
-            break;
-        case Otc::MessageRVRChannel:
-            msg->getU32();
             break;
         default:
             throw Exception("ProtocolGame::parseTalk: unknown message mode {}", messageByte);
@@ -2587,18 +2576,6 @@ void ProtocolGame::parseCloseChannel(const InputMessagePtr& msg)
 {
     const uint16_t channelId = msg->getU16();
     g_game.processCloseChannel(channelId);
-}
-
-void ProtocolGame::parseRuleViolationChannel(const InputMessagePtr& msg)
-{
-    const uint16_t channelId = msg->getU16();
-    Game::processRuleViolationChannel(channelId);
-}
-
-void ProtocolGame::parseRuleViolationCancel(const InputMessagePtr& msg)
-{
-    const auto& name = msg->getString();
-    g_game.processRuleViolationCancel(name);
 }
 
 void ProtocolGame::parseTextMessage(const InputMessagePtr& msg)

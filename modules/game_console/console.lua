@@ -69,18 +69,6 @@ SpeakTypesSettings = {
         speakType = MessageModes.MonsterYell,
         color = '#FF9A57',
         hideInConsole = true
-    },
-    rvrAnswerFrom = {
-        speakType = MessageModes.RVRAnswer,
-        color = '#FE6500'
-    },
-    rvrAnswerTo = {
-        speakType = MessageModes.RVRAnswer,
-        color = '#FE6500'
-    },
-    rvrContinue = {
-        speakType = MessageModes.RVRContinue,
-        color = '#F0F000'
     }
 }
 
@@ -100,9 +88,6 @@ SpeakTypes = {
     [MessageModes.ChannelHighlight] = SpeakTypesSettings.channelOrange,
     [MessageModes.MonsterSay] = SpeakTypesSettings.monsterSay,
     [MessageModes.MonsterYell] = SpeakTypesSettings.monsterYell,
-    [MessageModes.RVRChannel] = SpeakTypesSettings.channelWhite,
-    [MessageModes.RVRContinue] = SpeakTypesSettings.rvrContinue,
-    [MessageModes.RVRAnswer] = SpeakTypesSettings.rvrAnswerFrom,
     [MessageModes.NpcFromStartBlock] = SpeakTypesSettings.privateNpcToPlayer,
 
     -- ignored types
@@ -160,9 +145,6 @@ currentMessageIndex = 0
 ignoreNpcMessages = false
 defaultTab = nil
 serverTab = nil
-violationsChannelId = nil
-violationWindow = nil
-violationReportTab = nil
 ignoredChannels = {}
 filters = {}
 local readOnlyButton = nil
@@ -197,10 +179,6 @@ function consoleController:onInit()
         onOpenPrivateChannel = onOpenPrivateChannel,
         onOpenOwnPrivateChannel = onOpenOwnPrivateChannel,
         onCloseChannel = onCloseChannel,
-        onRuleViolationChannel = onRuleViolationChannel,
-        onRuleViolationRemove = onRuleViolationRemove,
-        onRuleViolationCancel = onRuleViolationCancel,
-        onRuleViolationLock = onRuleViolationLock,
         onReceiveExivaOptions = onReceiveExivaOptions,
         onChannelEvent = onChannelEvent
     })
@@ -511,11 +489,6 @@ function consoleController:onTerminate()
         communicationWindow = nil
     end
 
-    if violationWindow then
-        violationWindow:destroy()
-        violationWindow = nil
-    end
-
     if readOnlyButton then
         readOnlyButton:destroy()
         readOnlyButton = nil
@@ -533,8 +506,6 @@ function consoleController:onTerminate()
 
     defaultTab = nil
     serverTab = nil
-    violationReportTab = nil
-    violationsChannelId = nil
     ignoredChannels = {}
     filters = {}
     channels = {}
@@ -687,11 +658,6 @@ function clear()
 
     consoleTextEdit:clearText()
 
-    if violationWindow then
-        violationWindow:destroy()
-        violationWindow = nil
-    end
-
     if channelsWindow then
         channelsWindow:destroy()
         channelsWindow = nil
@@ -802,29 +768,6 @@ function openHelp()
     g_game.joinChannel(getHelpChannelId())
 end
 
-function openPlayerReportRuleViolationWindow()
-    if violationWindow or violationReportTab then
-        return
-    end
-    violationWindow = g_ui.loadUI('violationwindow', rootWidget)
-    violationWindow.onEscape = function()
-        violationWindow:destroy()
-        violationWindow = nil
-    end
-    violationWindow.onEnter = function()
-        local text = violationWindow:getChildById('text'):getText()
-        g_game.talkChannel(MessageModes.RVRChannel, 0, text)
-        violationReportTab = addTab(tr('Report Rule') .. '...', true)
-        addTabText(tr('Please wait patiently for a gamemaster to reply') .. '.', SpeakTypesSettings.privateRed,
-            violationReportTab)
-        addTabText(applyMessagePrefixies(g_game.getCharacterName(), 0, text), SpeakTypesSettings.say,
-            violationReportTab, g_game.getCharacterName())
-        violationReportTab.locked = true
-        violationWindow:destroy()
-        violationWindow = nil
-    end
-end
-
 function addTab(name, focus)
     local tab = getTab(name)
     if tab then -- is channel already open
@@ -861,12 +804,7 @@ function removeTab(tab)
         return
     end
 
-    if tab == violationReportTab then
-        g_game.cancelRuleViolation()
-        violationReportTab = nil
-    elseif tab.violationChatName then
-        g_game.closeRuleViolation(tab.violationChatName)
-    elseif tab.channelId then
+    if tab.channelId then
         if tab.ownerPrivateChannel or tab.channelId == OWNER_CHANNEL_ID then
             ownPrivateName = nil
         end
@@ -903,13 +841,6 @@ function getChannelTab(channelId)
     local channel = channels[channelId]
     if channel then
         return getTab(channel)
-    end
-    return nil
-end
-
-function getRuleViolationsTab()
-    if violationsChannelId then
-        return getChannelTab(violationsChannelId)
     end
     return nil
 end
@@ -1464,16 +1395,6 @@ function addTabText(text, speaktype, tab, creatureName, quiet)
     end
 end
 
-function removeTabLabelByName(tab, name)
-    local panel = consoleTabBar:getTabPanel(tab)
-    local consoleBuffer = panel:getChildById('consoleBuffer')
-    for _, label in pairs(consoleBuffer:getChildren()) do
-        if label.name == name then
-            label:destroy()
-        end
-    end
-end
-
 -- like the official menu: as wide as the longest option plus a fixed padding,
 -- 19px rows and 3px around the separators
 local function addMessageSeparator(menu)
@@ -1668,11 +1589,7 @@ function processMessageMenu(mousePos, mouseButton, creatureName, text, label, ta
             modules.game_textmessage.displayFailureMessage(message)
         end
         menu:addOption(tr('Report Statement'), function()
-            if modules.game_ruleviolation.hasWindowAccess() then
-                modules.game_ruleviolation.show(creatureName, text and text:match('.+%:%s(.+)'))
-            else
-                unavailable(tr('Statement reports are not available on this server.'))
-            end
+            unavailable(tr('Statement reports are not available on this server.'))
         end)
         menu:addOption(tr('Report Name'), function()
             modules.game_bugreport.showNameReport(creatureName)
@@ -1683,16 +1600,6 @@ function processMessageMenu(mousePos, mouseButton, creatureName, text, label, ta
         addMessageSeparator(menu)
         menu:addOption(tr('Copy Name'), function()
             g_window.setClipboardText(creatureName)
-        end)
-    end
-
-    if tab.violations and creatureName then
-        addMessageSeparator(menu)
-        menu:addOption(tr('Process') .. ' ' .. creatureName, function()
-            processViolation(creatureName, text)
-        end)
-        menu:addOption(tr('Remove') .. ' ' .. creatureName, function()
-            g_game.closeRuleViolation(creatureName)
         end)
     end
 
@@ -1747,7 +1654,7 @@ function sendMessage(message, tab)
 
     -- when talking on server log, the message goes to default channel
     local name = tab:getText()
-    if tab == serverTab or tab == getRuleViolationsTab() then
+    if tab == serverTab then
         tab = defaultTab
         name = defaultTab:getText()
     end
@@ -1848,25 +1755,12 @@ function sendMessage(message, tab)
         local isPrivateCommand = false
         local priv = true
         local tabname = name
-        local dontAdd = false
         if chatCommandPrivateReady then
             speaktypedesc = 'privatePlayerToPlayer'
             name = chatCommandPrivate
             isPrivateCommand = true
         elseif tab.npcChat then
             speaktypedesc = 'privatePlayerToNpc'
-        elseif tab == violationReportTab then
-            if violationReportTab.locked then
-                modules.game_textmessage.displayFailureMessage('Wait for a gamemaster reply.')
-                dontAdd = true
-            else
-                speaktypedesc = 'rvrContinue'
-                tabname = tr('Report Rule') .. '...'
-            end
-        elseif tab.violationChatName then
-            speaktypedesc = 'rvrAnswerTo'
-            name = tab.violationChatName
-            tabname = tab.violationChatName .. '\'...'
         else
             speaktypedesc = 'privatePlayerToPlayer'
         end
@@ -1874,10 +1768,8 @@ function sendMessage(message, tab)
         local speaktype = SpeakTypesSettings[speaktypedesc]
         local player = g_game.getLocalPlayer()
         g_game.talkPrivate(speaktype.speakType, name, message)
-        if not dontAdd then
-            message = applyMessagePrefixies(g_game.getCharacterName(), player:getLevel(), message)
-            addPrivateText(message, speaktype, tabname, isPrivateCommand, g_game.getCharacterName())
-        end
+        message = applyMessagePrefixies(g_game.getCharacterName(), player:getLevel(), message)
+        addPrivateText(message, speaktype, tabname, isPrivateCommand, g_game.getCharacterName())
     end
 end
 
@@ -1968,10 +1860,6 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
         end
     end
 
-    if mode == MessageModes.RVRChannel then
-        channelId = violationsChannelId
-    end
-
     if (mode == MessageModes.Say or mode == MessageModes.Whisper or mode == MessageModes.Yell or mode == MessageModes.Spell or
         mode == MessageModes.MonsterSay or mode == MessageModes.MonsterYell or mode == MessageModes.NpcFrom or mode ==
         MessageModes.BarkLow or mode == MessageModes.BarkLoud or mode == MessageModes.NpcFromStartBlock) and creaturePos then
@@ -2011,12 +1899,7 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
 
     local composedMessage = applyMessagePrefixies(name, level, message)
 
-    if mode == MessageModes.RVRAnswer then
-        violationReportTab.locked = false
-        addTabText(composedMessage, speaktype, violationReportTab, name)
-    elseif mode == MessageModes.RVRContinue then
-        addText(composedMessage, speaktype, name .. '\'...', name)
-    elseif speaktype.private then
+    if speaktype.private then
         addPrivateText(composedMessage, speaktype, name, false, name)
         if modules.client_options.getOption('showPrivateMessagesOnScreen') and speaktype ~=
             SpeakTypesSettings.privateNpcToPlayer then
@@ -2074,47 +1957,6 @@ function onCloseChannel(channelId)
         end
         channels[channelId] = nil
     end
-end
-
-function processViolation(name, text)
-    local tabname = name .. '\'...'
-    local tab = addTab(tabname, true)
-    channels[tabname] = tabname
-    tab.violationChatName = name
-    g_game.openRuleViolation(name)
-    addTabText(text, SpeakTypesSettings.say, tab, name)
-end
-
-function onRuleViolationChannel(channelId)
-    violationsChannelId = channelId
-    local tab = addChannel(tr('Rule Violations'), channelId)
-    tab.violations = true
-end
-
-function onRuleViolationRemove(name)
-    local tab = getRuleViolationsTab()
-    if not tab then
-        return
-    end
-    removeTabLabelByName(tab, name)
-end
-
-function onRuleViolationCancel(name)
-    local tab = getTab(name .. '\'...')
-    if not tab then
-        return
-    end
-    addTabText(tr('%s has finished the request', name) .. '.', SpeakTypesSettings.privateRed, tab)
-    tab.locked = true
-end
-
-function onRuleViolationLock()
-    if not violationReportTab then
-        return
-    end
-    violationReportTab.locked = false
-    addTabText(tr('Your request has been closed') .. '.', SpeakTypesSettings.privateRed, violationReportTab)
-    violationReportTab.locked = true
 end
 
 -- rows of the lists of the chat windows: striped, the chosen one lighter

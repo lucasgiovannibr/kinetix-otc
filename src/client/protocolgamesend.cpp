@@ -533,7 +533,6 @@ void ProtocolGame::sendTalk(const Otc::MessageMode mode, const uint16_t channelI
     switch (mode) {
         case Otc::MessagePrivateTo:
         case Otc::MessageGamemasterPrivateTo:
-        case Otc::MessageRVRAnswer:
             msg->addString(receiver);
             break;
         case Otc::MessageChannel:
@@ -583,29 +582,6 @@ void ProtocolGame::sendOpenPrivateChannel(const std::string_view receiver)
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientOpenPrivateChannel);
     msg->addString(receiver);
-    send(msg);
-}
-
-void ProtocolGame::sendOpenRuleViolation(const std::string_view reporter)
-{
-    const auto& msg = std::make_shared<OutputMessage>();
-    msg->addU8(Proto::ClientOpenRuleViolation);
-    msg->addString(reporter);
-    send(msg);
-}
-
-void ProtocolGame::sendCloseRuleViolation(const std::string_view reporter)
-{
-    const auto& msg = std::make_shared<OutputMessage>();
-    msg->addU8(Proto::ClientCloseRuleViolation);
-    msg->addString(reporter);
-    send(msg);
-}
-
-void ProtocolGame::sendCancelRuleViolation()
-{
-    const auto& msg = std::make_shared<OutputMessage>();
-    msg->addU8(Proto::ClientCancelRuleViolation);
     send(msg);
 }
 
@@ -915,20 +891,6 @@ void ProtocolGame::sendBugReport(const std::string_view comment)
     msg->addU8(Proto::ClientBugReport);
     msg->addU8(3); // category
     msg->addString(comment);
-    send(msg);
-}
-
-void ProtocolGame::sendRuleViolation(const std::string_view target, const uint8_t reason, const uint8_t action, const std::string_view comment, const std::string_view statement, const uint16_t statementId, const bool ipBanishment)
-{
-    const auto& msg = std::make_shared<OutputMessage>();
-    msg->addU8(Proto::ClientWheelGemAction); // usado em gemas, desabilitado para ClientRuleViolation
-    msg->addString(target);
-    msg->addU8(reason);
-    msg->addU8(action);
-    msg->addString(comment);
-    msg->addString(statement);
-    msg->addU16(statementId);
-    msg->addU8(ipBanishment);
     send(msg);
 }
 

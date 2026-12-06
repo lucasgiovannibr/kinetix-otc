@@ -33,7 +33,6 @@ Module
     - game_bugreport
     - game_playerdeath
     - game_playermount
-    - game_ruleviolation
     - game_market
     - game_spelllist
     - game_cooldown

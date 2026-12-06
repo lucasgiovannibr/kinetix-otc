@@ -47,7 +47,7 @@ namespace Proto
         GameServerSessionCreatureData = 3, /* Unused */
         GameServerSessionDumpStart = 4, /* Unused */
         GameServerLoginOrPendingState = 10,
-        GameServerGMActions = 11,
+        GameServerSecondaryLogin = 11,
         GameServerEnterGame = 15,
         GameServerUpdateNeeded = 17,
         GameServerLoginError = 20,
@@ -172,10 +172,10 @@ namespace Proto
         GameServerChannels = 171,
         GameServerOpenChannel = 172,
         GameServerOpenPrivateChannel = 173,
-        GameServerRuleViolationChannel = 174, // GameServerEditGuildMessage = 174
-        GameServerRuleViolationRemove = 175, // GameServerExperienceTracker = 175
-        GameServerRuleViolationCancel = 176,
-        GameServerRuleViolationLock = 177, // GameServerHighscores = 177
+        GameServerEditGuildMessage = 174, // not handled by this client
+        GameServerExperienceTracker = 175,
+        GameServerOutfitMemorial = 176, // not handled by this client
+        GameServerHighscores = 177,
         GameServerOpenOwnChannel = 178,
         GameServerCloseChannel = 179,
         GameServerTextMessage = 180,
@@ -332,9 +332,9 @@ namespace Proto
         ClientJoinChannel = 152,
         ClientLeaveChannel = 153,
         ClientOpenPrivateChannel = 154,
-        ClientOpenRuleViolation = 155,
-        ClientCloseRuleViolation = 156,
-        ClientCancelRuleViolation = 157,
+        ClientGuildMessage = 155, // not sent by this client
+        ClientEditGuildMessage = 156, // not sent by this client
+        ClientGetTextForReport = 157, // not sent by this client
         ClientCloseNpcChannel = 158,
         ClientChangeFightModes = 160,
         ClientAttack = 161,
@@ -387,14 +387,14 @@ namespace Proto
         ClientCyclopediaSendBuyCharmRune = 228,
         ClientCyclopediaRequestCharacterInfo = 229,
         ClientBugReport = 230,
-        ClientWheelGemAction = 231, // 0xE7 usado em gemas, desabilitado para ClientRuleViolation = 231
+        ClientWheelGemAction = 231, // 0xE7
         ClientDebugReport = 232,
         ClientPreyAction = 235,
         ClientPreyRequest = 237,
         ClientTransferCoins = 239,
         ClientRequestQuestLog = 240,
         ClientRequestQuestLine = 241,
-        ClientNewRuleViolation = 242,
+        ClientRuleViolationReport = 242, // sent by modules/game_bugreport
         ClientRequestItemInfo = 243,
         ClientMarketLeave = 244,
         ClientMarketBrowse = 245,

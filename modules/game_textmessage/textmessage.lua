@@ -166,8 +166,6 @@ MessageTypes = {
     [MessageModes.GamemasterChannel] = MessageSettings.channelRed,
     [MessageModes.ChannelHighlight] = MessageSettings.channelOrange,
     [MessageModes.Spell] = MessageSettings.consoleYellow,
-    [MessageModes.RVRChannel] = MessageSettings.channelWhite,
-    [MessageModes.RVRContinue] = MessageSettings.consoleYellow,
 
     [MessageModes.GamemasterBroadcast] = MessageSettings.consoleRed,
 

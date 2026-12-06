@@ -938,25 +938,8 @@ function g_game.acceptTrade() end
 
 function g_game.rejectTrade() end
 
----@param reporter string
-function g_game.openRuleViolation(reporter) end
-
----@param reporter string
-function g_game.closeRuleViolation(reporter) end
-
-function g_game.cancelRuleViolation() end
-
 ---@param comment string
 function g_game.reportBug(comment) end
-
----@param target string
----@param reason integer
----@param action integer
----@param comment string
----@param statement string
----@param statementId integer
----@param ipBanishment boolean
-function g_game.reportRuleViolation(target, reason, action, comment, statement, statementId, ipBanishment) end
 
 ---@param a string
 ---@param b string
@@ -1070,9 +1053,6 @@ function g_game.getCharacterName() end
 ---@return string
 function g_game.getWorldName() end
 
----@return integer[]
-function g_game.getGMActions() end
-
 ---@param feature integer
 ---@return boolean
 function g_game.getFeature(feature) end
@@ -1086,9 +1066,6 @@ function g_game.enableFeature(feature) end
 
 ---@param feature integer
 function g_game.disableFeature(feature) end
-
----@return boolean
-function g_game.isGM() end
 
 ---@param dialog number
 ---@param button integer

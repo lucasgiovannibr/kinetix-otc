@@ -360,7 +360,7 @@ function show()
     end
 
     addEvent(function()
-        if not limitedZoom or g_game.isGM() then
+        if not limitedZoom then
             gameMapPanel:setMaxZoomOut(513)
             gameMapPanel:setLimitVisibleRange(false)
         else
@@ -1107,13 +1107,6 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                     modules.game_bugreport.showBotReport(targetName)
                 end)
             end
-        end
-
-        if modules.game_ruleviolation.hasWindowAccess() and creatureThing:isPlayer() then
-            menu:addSeparator()
-            menu:addOption(tr('Rule Violation'), function()
-                modules.game_ruleviolation.show(creatureThing:getName())
-            end)
         end
 
         menu:addSeparator()
@@ -2134,7 +2127,7 @@ function setupViewMode(mode)
             height = 11
         })
     elseif mode == 2 then
-        local limit = limitedZoom and not g_game.isGM()
+        local limit = limitedZoom
         gameMapPanel:setLimitVisibleRange(limit)
         gameMapPanel:setZoom(11)
         gameMapPanel:setVisibleDimension({

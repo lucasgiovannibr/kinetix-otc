@@ -2,7 +2,7 @@ GameServerOpcodes = {
     GameServerSessionCreatureData           = 3  , -- 0x03 | Unused
     GameServerSessionDumpStart              = 4  , -- 0x04 | Unused
     GameServerInitGame                      = 10 , -- 0x0A | GameServerLoginOrPendingState = 10
-    GameServerGMActions                     = 11 , -- 0x0B
+    GameServerSecondaryLogin                = 11 , -- 0x0B
     GameServerEnterGame                     = 15 , -- 0x0F
     GameServerUpdateNeeded                  = 17 , -- 0x11
     GameServerLoginError                    = 20 , -- 0x14
@@ -127,10 +127,10 @@ GameServerOpcodes = {
     GameServerChannels                      = 171, -- 0xAB
     GameServerOpenChannel                   = 172, -- 0xAC
     GameServerOpenPrivateChannel            = 173, -- 0xAD
-    GameServerRuleViolationChannel          = 174, -- 0xAE | GameServerEditGuildMessage = 174
-    GameServerRuleViolationRemove           = 175, -- 0xAF | GameServerExperienceTracker = 175 (>= 1200) | Unused
-    GameServerRuleViolationCancel           = 176, -- 0xB0
-    GameServerRuleViolationLock             = 177, -- 0xB1 | GameServerHighscores = 177 (>= 1310) | Unused
+    GameServerEditGuildMessage              = 174, -- 0xAE
+    GameServerExperienceTracker             = 175, -- 0xAF
+    GameServerOutfitMemorial                = 176, -- 0xB0
+    GameServerHighscores                    = 177, -- 0xB1
     GameServerOpenOwnChannel                = 178, -- 0xB2
     GameServerCloseChannel                  = 179, -- 0xB3
     GameServerTextMessage                   = 180, -- 0xB4
@@ -280,9 +280,9 @@ ClientOpcodes = {
     ClientJoinChannel                       = 152, -- 0x98
     ClientLeaveChannel                      = 153, -- 0x99
     ClientOpenPrivateChannel                = 154, -- 0x9A
-    ClientOpenRuleViolation                 = 155, -- 0x9B
-    ClientCloseRuleViolation                = 156, -- 0x9C
-    ClientCancelRuleViolation               = 157, -- 0x9D
+    ClientGuildMessage                      = 155, -- 0x9B
+    ClientEditGuildMessage                  = 156, -- 0x9C
+    ClientGetTextForReport                  = 157, -- 0x9D
     ClientCloseNpcChannel                   = 158, -- 0x9E
     ClientChangeFightModes                  = 160, -- 0xA0
     ClientAttack                            = 161, -- 0xA1
@@ -335,14 +335,14 @@ ClientOpcodes = {
     ClientCyclopediaSendBuyCharmRune        = 228, -- 0xE4
     ClientCyclopediaRequestCharacterInfo    = 229, -- 0xE5
     ClientBugReport                         = 230, -- 0xE6
-    ClientWheelGemAction                    = 231, -- 0xE7 | ClientRuleViolation = 231
+    ClientWheelGemAction                    = 231, -- 0xE7
     ClientDebugReport                       = 232, -- 0xE8
     ClientPreyAction                        = 235, -- 0xEB
     ClientPreyRequest                       = 237, -- 0xED
     ClientTransferCoins                     = 239, -- 0xEF
     ClientRequestQuestLog                   = 240, -- 0xF0
     ClientRequestQuestLine                  = 241, -- 0xF1
-    ClientNewRuleViolation                  = 242, -- 0xF2
+    ClientRuleViolationReport               = 242, -- 0xF2
     ClientRequestItemInfo                   = 243, -- 0xF3
     ClientMarketLeave                       = 244, -- 0xF4
     ClientMarketBrowse                      = 245, -- 0xF5
