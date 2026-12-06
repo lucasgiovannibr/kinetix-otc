@@ -257,6 +257,9 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                 case Proto::GameServerCyclopediaItemDetail:
                     parseCyclopediaItemDetail(msg);
                     break;
+                case Proto::GameServerCharacterTradeConfiguration:
+                    parseCharacterTradeConfiguration(msg);
+                    break;
                 case Proto::GameServerInspectionState:
                     parseInspectionState(msg);
                     break;
@@ -4807,6 +4810,92 @@ void ProtocolGame::parseDepotSearchItems(const InputMessagePtr& msg)
     }
 
     g_lua.callGlobalField("g_game", "onDepotSearchItems", items);
+}
+
+// Character Auction dialog (0x80). Layout read from the 15.40 client: docs/guia/30-character-auction.md, section 3.2.
+void ProtocolGame::parseCharacterTradeConfiguration(const InputMessagePtr& msg)
+{
+    enum DataType : uint8_t { BaseData = 0, Items = 1, StoreItems = 2, Highlights = 3, Summary = 4 };
+
+    const uint8_t dataType = msg->getU8();
+    switch (dataType) {
+        case BaseData: {
+            const auto name = msg->getString();
+            const uint16_t level = msg->getU16();
+            const uint8_t vocation = msg->getU8(); // value % 10 is the base vocation, 10 and above is promoted
+            const Outfit outfit = getOutfit(msg, false);
+            const uint8_t worldType = msg->getU8();
+            const uint32_t minimumEnd = msg->getU32();
+            const uint32_t maximumEnd = msg->getU32();
+            const uint16_t minimumBid = msg->getU16();
+
+            const uint8_t conditionCount = msg->getU8();
+            std::vector<std::tuple<std::string, bool>> conditions;
+            conditions.reserve(conditionCount);
+            for (auto i = 0; i < conditionCount; ++i) {
+                const auto text = msg->getString();
+                const bool fulfilled = msg->getU8() != 0;
+                conditions.emplace_back(text, fulfilled);
+            }
+
+            g_lua.callGlobalField("g_game", "onCharacterTradeBaseData", name, level, vocation, outfit, worldType, minimumEnd, maximumEnd, minimumBid, conditions);
+            break;
+        }
+
+        case Items:
+        case StoreItems: {
+            const uint16_t itemCount = msg->getU16();
+            std::vector<std::vector<uint32_t>> items;
+            items.reserve(itemCount);
+            for (auto i = 0; i < itemCount; ++i) {
+                const uint16_t itemId = msg->getU16();
+                const uint8_t tier = getDepotSearchTier(msg, itemId);
+                const uint32_t amount = msg->getU32();
+                items.push_back({ itemId, tier, amount });
+            }
+
+            g_lua.callGlobalField("g_game", dataType == Items ? "onCharacterTradeItems" : "onCharacterTradeStoreItems", items);
+            break;
+        }
+
+        case Highlights: {
+            const uint8_t groupCount = msg->getU8();
+            std::vector<std::tuple<uint8_t, std::string, std::vector<std::tuple<uint16_t, std::string>>>> groups;
+            groups.reserve(groupCount);
+            for (auto i = 0; i < groupCount; ++i) {
+                const uint8_t category = msg->getU8();
+                const auto categoryName = msg->getString();
+
+                const uint16_t entryCount = msg->getU16();
+                std::vector<std::tuple<uint16_t, std::string>> entries;
+                entries.reserve(entryCount);
+                for (auto j = 0; j < entryCount; ++j) {
+                    const uint16_t highlightId = msg->getU16();
+                    entries.emplace_back(highlightId, msg->getString());
+                }
+                groups.emplace_back(category, categoryName, entries);
+            }
+
+            g_lua.callGlobalField("g_game", "onCharacterTradeHighlights", groups);
+            break;
+        }
+
+        case Summary: {
+            const uint16_t fee = msg->getU16();
+            const uint8_t errorCount = msg->getU8();
+            std::vector<std::string> errors;
+            errors.reserve(errorCount);
+            for (auto i = 0; i < errorCount; ++i) {
+                errors.emplace_back(msg->getString());
+            }
+
+            g_lua.callGlobalField("g_game", "onCharacterTradeSummary", fee, errors);
+            break;
+        }
+
+        default:
+            throw Exception("ProtocolGame::parseCharacterTradeConfiguration: unknown data type {}", dataType);
+    }
 }
 
 void ProtocolGame::parseDepotSearchDetail(const InputMessagePtr& msg)

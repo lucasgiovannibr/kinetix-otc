@@ -432,6 +432,12 @@ public:
     void retrieveDepotSearchItem(uint16_t itemId, uint8_t tier, bool fromDepot);
     void openDepotSearchParent(const Position& position);
 
+    // Character Auction dialog (0x76)
+    void requestCharacterTradeConditions();
+    void requestCharacterTradeItems();
+    void checkCharacterTradeConfiguration(uint32_t minimumBid, uint32_t auctionEnd, const std::vector<std::vector<uint16_t>>& items, const std::vector<std::vector<uint16_t>>& storeItems, const std::vector<uint16_t>& highlights);
+    void confirmCharacterTradeConfiguration(uint32_t minimumBid, uint32_t auctionEnd, const std::vector<std::vector<uint16_t>>& items, const std::vector<std::vector<uint16_t>>& storeItems, const std::vector<uint16_t>& highlights);
+
     void stashStowItem(const Position& position, const uint16_t itemId, const uint32_t count, const uint8_t stackpos, const uint8_t action);
 
     // highscore related

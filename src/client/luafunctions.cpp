@@ -420,6 +420,10 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "requestDepotSearchItem", &Game::requestDepotSearchItem, &g_game);
     g_lua.bindSingletonFunction("g_game", "retrieveDepotSearchItem", &Game::retrieveDepotSearchItem, &g_game);
     g_lua.bindSingletonFunction("g_game", "openDepotSearchParent", &Game::openDepotSearchParent, &g_game);
+    g_lua.bindSingletonFunction("g_game", "requestCharacterTradeConditions", &Game::requestCharacterTradeConditions, &g_game);
+    g_lua.bindSingletonFunction("g_game", "requestCharacterTradeItems", &Game::requestCharacterTradeItems, &g_game);
+    g_lua.bindSingletonFunction("g_game", "checkCharacterTradeConfiguration", &Game::checkCharacterTradeConfiguration, &g_game);
+    g_lua.bindSingletonFunction("g_game", "confirmCharacterTradeConfiguration", &Game::confirmCharacterTradeConfiguration, &g_game);
     g_lua.bindSingletonFunction("g_game", "stashStowItem", &Game::stashStowItem, &g_game);
     g_lua.bindSingletonFunction("g_game", "requestHighscore", &Game::requestHighscore, &g_game);
     g_lua.bindSingletonFunction("g_game", "imbuementDurations", &Game::imbuementDurations, &g_game);
@@ -505,6 +509,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<ProtocolGame>("setTestCapture", &ProtocolGame::setTestCapture);
     g_lua.bindClassMemberFunction<ProtocolGame>("takeTestSent", &ProtocolGame::takeTestSent);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendGetTextForReport", &ProtocolGame::sendGetTextForReport);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendCharacterTradeConfigurationAction", &ProtocolGame::sendCharacterTradeConfigurationAction);
 
     g_lua.registerClass<Container>();
     g_lua.bindClassMemberFunction<Container>("getItem", &Container::getItem);

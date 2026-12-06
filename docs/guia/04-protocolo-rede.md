@@ -165,6 +165,12 @@ Nome oficial: `REWARDMONTHDIALOG` / `REWARDMONTHCLAIM` (`TRewardMonthProtocolMes
 - **Quando o servidor manda `open = 1`** (regra do usuário, 2026-12-05): em todo login enquanto houver dia disponível sem resgate; com tudo resgatado, só volta a abrir quando o próximo dia destravar. Em jogo em 2026-12-05.
 - **Não decifrado**: o valor de cada estado do `u8` do dia; a ligação de `isCurrentDay`/`isElided` com os dois `bool`. **Não feito**: a montaria (NPC Desmond Cheers) e o aviso de teto de Prey Wildcards no cliente.
 
+### Character Auction: `0x76` / `0x80` (conferido no `client.exe`, 2026-12-06)
+
+Lidos e enviados em C++ (`parseCharacterTradeConfiguration`, `sendCharacterTradeConfigurationAction`). Layout,
+eventos `g_game.onCharacterTrade*` e funções `g_game.*CharacterTrade*` em `30-character-auction.md` (seções 3 e
+fase 3). Teste offline: `tools\run_lua_tests.ps1 -Suite charactertrade`.
+
 ### Weekly Tasks (Task Board)
 
 O quadro semanal termina com `u32` Soulseals da semana só para clientes a partir da 15.21 (Canary `usesWeeklySoulsealsTail`); o cliente lê esse campo só com `getClientVersion() >= 1521`. O horário do reset (`u32`, unix) vai ao Lua como `resetTimestamp`.

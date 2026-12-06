@@ -577,3 +577,33 @@ WEAPON_BOW = 5
 WEAPON_CROSSBOW = 6
 WEAPON_WANDROD = 7
 WEAPON_THROW = 8
+
+-- Reason sent with the end of the session (0x18); values of the official 15.40 client
+SessionEndReason = {
+    ConfirmQuitGame = 0,
+    OfflineTraining = 1,
+    Takeover = 2,
+    CharacterDeadTimeout = 3,
+    CharacterTrade = 4, -- the character was put up for auction
+    Other = 99,
+    RejectQuitGame = 100
+}
+
+-- Category of a Character Auction highlight (0x80); the value is also the icon index of icons-charactertrade-highlights
+CharacterTradeHighlightCategory = {
+    Skills = 0,
+    Gold = 1,
+    Achievements = 2,
+    Blessings = 3,
+    StoreItems = 4,
+    StoreAssets = 5,
+    Quests = 6,
+    Bestiary = 7,
+    CyclopediaMap = 8,
+    PreyHuntingTasks = 9,
+    DailyRewardStreak = 10,
+    CharacterWorldTransfer = 11,
+    ExaltationSummary = 12,
+    Bosstiary = 13,
+    PromotionPointsBonus = 14
+}

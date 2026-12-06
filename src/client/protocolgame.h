@@ -156,6 +156,7 @@ public:
     void sendDepotSearchItem(uint16_t itemId, uint8_t tier);
     void sendDepotSearchRetrieve(uint16_t itemId, uint8_t tier, bool fromDepot);
     void sendOpenDepotSearchParent(const Position& position);
+    void sendCharacterTradeConfigurationAction(uint8_t action, uint32_t minimumBid, uint32_t auctionEnd, const std::vector<std::vector<uint16_t>>& items, const std::vector<std::vector<uint16_t>>& storeItems, const std::vector<uint16_t>& highlights);
     void sendStashStow(const Position& position, const uint16_t itemId, const uint32_t count, const uint8_t stackpos, const uint8_t action);
     void sendHighscoreInfo(uint8_t action, uint8_t category, uint32_t vocation, std::string_view world, uint8_t worldType, uint8_t battlEye, uint16_t page, uint8_t totalPages);
     void sendTaskBoardAction(const uint8_t option, const uint16_t value = 0, const uint16_t extraValue = 0);
@@ -400,6 +401,7 @@ private:
     void parseCloseDepotSearch(const InputMessagePtr& /*msg*/);
     void parseDepotSearchItems(const InputMessagePtr& msg);
     void parseDepotSearchDetail(const InputMessagePtr& msg);
+    void parseCharacterTradeConfiguration(const InputMessagePtr& msg);
     void parseBlessDialog(const InputMessagePtr& msg);
     void parseRestingAreaState(const InputMessagePtr& msg);
     void parseUpdateImpactTracker(const InputMessagePtr& msg);

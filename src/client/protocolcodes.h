@@ -126,7 +126,7 @@ namespace Proto
         GameServerOwnTrade = 125,
         GameServerCounterTrade = 126,
         GameServerCloseTrade = 127,
-        GameServerCharacterTradeConfiguration = 128, /* Unused */
+        GameServerCharacterTradeConfiguration = 128,
         GameServerTextForReport = 129,
         GameServerAmbient = 130,
         GameServerGraphicalEffect = 131,
@@ -299,6 +299,7 @@ namespace Proto
         ClientTurnWest = 114,
         ClientGmTeleport = 115,
         ClientStartOfflineTraining = 116,
+        ClientCharacterTradeConfigurationAction = 118,
         ClientEquipItem = 119,
         ClientMove = 120,
         ClientInspectNpcTrade = 121,

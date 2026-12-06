@@ -1176,6 +1176,29 @@ function g_game.closeDepotSearch() end
 ---@param tier integer
 function g_game.requestDepotSearchItem(itemId, tier) end
 
+--- Character Auction (0x76, action 0): asks for the first page; answered by g_game.onCharacterTradeBaseData.
+function g_game.requestCharacterTradeConditions() end
+
+--- Character Auction (0x76, action 1): asks for the item and highlight lists; answered by
+--- g_game.onCharacterTradeItems, onCharacterTradeStoreItems and onCharacterTradeHighlights.
+function g_game.requestCharacterTradeItems() end
+
+--- Character Auction (0x76, action 2): asks the server to check the configuration; answered by g_game.onCharacterTradeSummary.
+---@param minimumBid integer starting price in Tibia Coins
+---@param auctionEnd integer Unix timestamp
+---@param items integer[][] up to 4 entries of { itemId, tier }
+---@param storeItems integer[][] entries of { itemId, tier }; share the limit of 5 with highlights
+---@param highlights integer[] highlight ids
+function g_game.checkCharacterTradeConfiguration(minimumBid, auctionEnd, items, storeItems, highlights) end
+
+--- Character Auction (0x76, action 3): creates the auction; on success the session ends with reason 4.
+---@param minimumBid integer
+---@param auctionEnd integer
+---@param items integer[][]
+---@param storeItems integer[][]
+---@param highlights integer[]
+function g_game.confirmCharacterTradeConfiguration(minimumBid, auctionEnd, items, storeItems, highlights) end
+
 ---@param itemId integer
 ---@param tier integer
 ---@param fromDepot boolean false retrieves from the inbox
@@ -1346,6 +1369,15 @@ function ProtocolGame:takeTestSent() end
 ---@param itemId integer
 ---@param stackpos integer
 function ProtocolGame:sendGetTextForReport(position, itemId, stackpos) end
+
+---0x76 CHARACTERTRADECONFIGURATIONACTION; use the g_game.*CharacterTrade* functions in game code.
+---@param action integer 0 conditions, 1 items and highlights, 2 check, 3 confirm
+---@param minimumBid integer
+---@param auctionEnd integer
+---@param items integer[][] entries of { itemId, tier }
+---@param storeItems integer[][] entries of { itemId, tier }
+---@param highlights integer[]
+function ProtocolGame:sendCharacterTradeConfigurationAction(action, minimumBid, auctionEnd, items, storeItems, highlights) end
 
 --------------------------------
 ---------- Container -----------

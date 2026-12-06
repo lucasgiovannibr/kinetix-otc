@@ -2075,6 +2075,38 @@ void Game::openDepotSearchParent(const Position& position)
     m_protocolGame->sendOpenDepotSearchParent(position);
 }
 
+void Game::requestCharacterTradeConditions()
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendCharacterTradeConfigurationAction(0, 0, 0, {}, {}, {});
+}
+
+void Game::requestCharacterTradeItems()
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendCharacterTradeConfigurationAction(1, 0, 0, {}, {}, {});
+}
+
+void Game::checkCharacterTradeConfiguration(const uint32_t minimumBid, const uint32_t auctionEnd, const std::vector<std::vector<uint16_t>>& items, const std::vector<std::vector<uint16_t>>& storeItems, const std::vector<uint16_t>& highlights)
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendCharacterTradeConfigurationAction(2, minimumBid, auctionEnd, items, storeItems, highlights);
+}
+
+void Game::confirmCharacterTradeConfiguration(const uint32_t minimumBid, const uint32_t auctionEnd, const std::vector<std::vector<uint16_t>>& items, const std::vector<std::vector<uint16_t>>& storeItems, const std::vector<uint16_t>& highlights)
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendCharacterTradeConfigurationAction(3, minimumBid, auctionEnd, items, storeItems, highlights);
+}
+
 void Game::stashStowItem(const Position& position, const uint16_t itemId, const uint32_t count, const uint8_t stackpos, const uint8_t action)
 {
     if (!canPerformGameAction())

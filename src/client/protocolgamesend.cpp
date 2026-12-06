@@ -1614,6 +1614,42 @@ void ProtocolGame::sendOpenDepotSearchParent(const Position& position)
     send(msg);
 }
 
+// Character Auction dialog (0x76). Layout read from the 15.40 client: docs/guia/30-character-auction.md, section 3.1.
+// action: 0 conditions, 1 items and highlights, 2 check the configuration, 3 confirm it.
+// items and storeItems are lists of { itemId, tier }.
+void ProtocolGame::sendCharacterTradeConfigurationAction(const uint8_t action, const uint32_t minimumBid, const uint32_t auctionEnd, const std::vector<std::vector<uint16_t>>& items, const std::vector<std::vector<uint16_t>>& storeItems, const std::vector<uint16_t>& highlights)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientCharacterTradeConfigurationAction);
+    msg->addU8(action);
+
+    if (action == 2 || action == 3) {
+        msg->addU32(minimumBid);
+        msg->addU32(auctionEnd);
+
+        const auto addItems = [&msg](const std::vector<std::vector<uint16_t>>& list) {
+            const auto count = static_cast<uint8_t>(std::min<size_t>(list.size(), UINT8_MAX));
+            msg->addU8(count);
+            for (uint8_t i = 0; i < count; ++i) {
+                const auto& entry = list[i];
+                const uint16_t itemId = entry.empty() ? 0 : entry[0];
+                const uint8_t tier = entry.size() > 1 ? static_cast<uint8_t>(entry[1]) : 0;
+                addDepotSearchItem(msg, itemId, tier);
+            }
+        };
+        addItems(items);
+        addItems(storeItems);
+
+        const auto highlightCount = static_cast<uint8_t>(std::min<size_t>(highlights.size(), UINT8_MAX));
+        msg->addU8(highlightCount);
+        for (uint8_t i = 0; i < highlightCount; ++i) {
+            msg->addU16(highlights[i]);
+        }
+    }
+
+    send(msg);
+}
+
 void ProtocolGame::sendStashStow(const Position& position, const uint16_t itemId, const uint32_t count, const uint8_t stackpos, const uint8_t action)
 {
     const auto& msg = std::make_shared<OutputMessage>();
