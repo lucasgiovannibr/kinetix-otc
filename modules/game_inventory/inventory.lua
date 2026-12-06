@@ -99,14 +99,6 @@ local function combatEvent()
     else
         selectPosture('stand', true)
     end
-    
-    if g_game.getFightMode() == FightOffensive then
-        selectCombat('attack', true)
-    elseif g_game.getFightMode() == FightBalanced then
-        selectCombat('balanced', true)
-    elseif g_game.getFightMode() == FightDefensive then
-        selectCombat('defense', true)
-    end
 end
 
 local function inventoryEvent(player, slot, item, oldItem)
@@ -253,17 +245,11 @@ end
 
 inventoryController = Controller:new()
 inventoryController:setUI('inventory', modules.game_interface.getMainRightPanel())
--- 15.25+ has no fight modes: the posture buttons take the column of the attack
--- buttons, as in the official client
-local function refreshFightModeButtons()
+-- the client has no fight mode buttons: the posture buttons take their column,
+-- as in the official client
+local function placeCombatControls()
     local onPanel = inventoryController.ui.onPanel
     local offPanel = inventoryController.ui.offPanel
-
-    for _, panel in ipairs({ onPanel, offPanel }) do
-        panel.attack:setVisible(false)
-        panel.balanced:setVisible(false)
-        panel.defense:setVisible(false)
-    end
 
     -- right column: 42px wide (measured on the 15.40 client)
     onPanel.standPosture:setMarginRight(30)
@@ -355,7 +341,6 @@ function inventoryController:onGameStart()
     inventoryController:registerEvents(g_game, {
         onWalk = walkEvent,
         onAutoWalk = walkEvent,
-        onFightModeChange = combatEvent,
         onChaseModeChange = combatEvent,
         onSafeFightChange = combatEvent,
         onPVPModeChange = combatEvent
@@ -392,7 +377,7 @@ function inventoryController:onGameStart()
         box:setVisible(expertOn)
     end
 
-    refreshFightModeButtons()
+    placeCombatControls()
 
     if isPlayerMonk() and player then
         local leftItem = player:getInventoryItem(InventorySlotLeft)
@@ -467,32 +452,6 @@ function selectPosture(key, ignoreUpdate)
         ui.followPosture:setEnabled(false)
         if not ignoreUpdate then
             g_game.setChaseMode(ChaseOpponent)
-        end
-    end
-end
-
-function selectCombat(combat, ignoreUpdate)
-    local ui = getInventoryUi()
-    if combat == 'attack' then
-        ui.attack:setEnabled(false)
-        ui.balanced:setEnabled(true)
-        ui.defense:setEnabled(true)
-        if not ignoreUpdate then
-            g_game.setFightMode(FightOffensive)
-        end
-    elseif combat == 'balanced' then
-        ui.attack:setEnabled(true)
-        ui.balanced:setEnabled(false)
-        ui.defense:setEnabled(true)
-        if not ignoreUpdate then
-            g_game.setFightMode(FightBalanced)
-        end
-    elseif combat == 'defense' then
-        ui.attack:setEnabled(true)
-        ui.balanced:setEnabled(true)
-        ui.defense:setEnabled(false)
-        if not ignoreUpdate then
-            g_game.setFightMode(FightDefensive)
         end
     end
 end
