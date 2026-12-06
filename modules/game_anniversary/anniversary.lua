@@ -9,7 +9,12 @@ local CLAIM_WINDOW = 2 * 86400 -- as in the server
 local REQUIRED_DEFAULT = 30
 local IMAGES = '/game_rewardwall/images/'
 
-local KIND = { COSMETIC_TOKENS = 1, PROFICIENCY_XP = 2, HUNTING_POINTS = 3, TRANSCENDENCE = 4, PRESENTS = 5, PREY_WILDCARDS = 6 }
+-- official reward types (enum table of client.exe 15.40)
+local KIND = {
+    BOUNTY_POINTS = 0, COSMETIC_TOKENS = 1, PREY_WILDCARDS = 2, PROFICIENCY_XP = 3, HUNTING_POINTS = 4, PRESENTS = 5,
+    BONUS_LOOT = 6, BESTIARY_PROGRESS = 7, BOUNTY_TASK_XP = 8, TRANSCENDENCE = 9, ONSLAUGHT = 10, RUSE = 11,
+    MOMENTUM = 12, AMPLIFICATION = 13
+}
 local UNIT_PERCENT = 37 -- '%': the unit character of the packet makes the amount a percentage
 -- the official client has the titles of the days fixed (December 01 ...): the date is not in the packet
 local START_YEAR, START_MONTH, START_DAY = 2026, 12, 1
@@ -21,8 +26,17 @@ local ICON_INDEX = {
     [KIND.HUNTING_POINTS] = 3,
     [KIND.TRANSCENDENCE] = 7,
     [KIND.PRESENTS] = 4,
-    [KIND.PREY_WILDCARDS] = 0
+    [KIND.PREY_WILDCARDS] = 0,
+    [KIND.BOUNTY_POINTS] = 14,
+    [KIND.BOUNTY_TASK_XP] = 2,
+    [KIND.BONUS_LOOT] = 8,
+    [KIND.BESTIARY_PROGRESS] = 12,
+    [KIND.ONSLAUGHT] = 5,
+    [KIND.RUSE] = 11,
+    [KIND.MOMENTUM] = 10,
+    [KIND.AMPLIFICATION] = 13
 }
+local ICON_COMBO = 15 -- day with more than one reward, ASSUMED(15.40)
 local CHECKMARK = '/game_rewardwall/images/icon-checkmark'
 local BORDER_CLAIMED, BORDER_AVAILABLE, BORDER_HOVER = '#008000', '#fefe00', '#ffffff'
 local STATE = { LOCKED = 0, AVAILABLE = 1, CLAIMED = 2, EXPIRED = 3 }
@@ -78,7 +92,8 @@ end
 -- the amount and the text are two columns (the text wraps under itself, not under the amount)
 local function rewardAmount(reward)
     if reward.unit == UNIT_PERCENT then
-        return string.format('+%d%%', reward.amount)
+        -- the official client divides a percentage by 10.0 (FUN_140567270): 35 = 3.5%
+        return string.format('+%s%%', tostring(reward.amount / 10))
     end
     return string.format('+%d x', reward.amount)
 end
@@ -204,12 +219,23 @@ local function createCards()
         card.title:setText(string.format('%s %02d', tr(MONTHS[date.month] or ''), date.day))
         local reward = day.rewards[1]
         if reward then
-            card.amount:setText(rewardAmount(reward))
-            local left = TEXT_COLUMN + card.amount:getTextSize().width + TEXT_GAP
+            local amount, text = rewardAmount(reward), reward.text
+            local index = ICON_INDEX[reward.kind]
+            if #day.rewards > 1 then
+                -- several rewards in one day (forge combo, last day): one line with all of them. ASSUMED(15.40):
+                -- how the official card shows it
+                local parts = {}
+                for _, entry in ipairs(day.rewards) do
+                    parts[#parts + 1] = rewardAmount(entry) .. ' ' .. entry.text
+                end
+                amount, text, index = '', table.concat(parts, ', '), ICON_COMBO
+                card:setTooltip(table.concat(parts, '\n'))
+            end
+            card.amount:setText(amount)
+            local left = amount == '' and TEXT_COLUMN or TEXT_COLUMN + card.amount:getTextSize().width + TEXT_GAP
             card.text:setMarginLeft(left)
             card.text:setWidth(TEXT_RIGHT - left)
-            card.text:setText(reward.text)
-            local index = ICON_INDEX[reward.kind]
+            card.text:setText(text)
             if index then
                 card.icon:setImageSource(ICON_SHEET)
                 card.icon:setImageClip({ x = index * 32, y = 0, width = 32, height = 32 })
@@ -282,7 +308,9 @@ function anniversaryController:toggle()
     end
 end
 
-function anniversaryController:claim(dayIndex)
+local confirmBox
+
+local function sendClaim(dayIndex)
     local protocol = g_game.getProtocolGame()
     if not protocol then
         return
@@ -293,6 +321,30 @@ function anniversaryController:claim(dayIndex)
     protocol:send(msg)
 end
 
+local function closeConfirm()
+    if confirmBox then
+        confirmBox:destroy()
+        confirmBox = nil
+    end
+end
+
+function anniversaryController:claim(dayIndex)
+    local day = data and data.days[dayIndex + 1]
+    if not day or not day.needsConfirmation then
+        return sendClaim(dayIndex)
+    end
+    -- the first bool of the day: the official client asks before claiming (a new temporary bonus replaces the one
+    -- that is running). ASSUMED(15.40): the wording of the official dialog.
+    closeConfirm()
+    local function yes()
+        closeConfirm()
+        sendClaim(dayIndex)
+    end
+    confirmBox = displayGeneralBox(tr('Overwrite Bonus'),
+        tr('You still have an active bonus from the calendar. If you claim this reward now, the new bonus will replace it and the remaining time will be lost.\n\nDo you want to claim it anyway?'),
+        { { text = tr('Yes'), callback = yes }, { text = tr('No'), callback = closeConfirm } }, yes, closeConfirm)
+end
+
 -- ---------------------------------------------------------------- packet
 
 local function readCalendar(msg)
@@ -300,13 +352,13 @@ local function readCalendar(msg)
     for _ = 1, msg:getU8() do
         local day = { rewards = {} }
         for _ = 1, msg:getU8() do
-            -- official 15.40 order: s32 amount, u8 unit character, string tooltip, u8 reward type (type numbers: ASSUMED(15.40))
+            -- official 15.40 order: s32 amount, u8 unit character, string tooltip, u8 reward type (official numbers)
             local reward = { amount = msg:getU32(), unit = msg:getU8(), text = msg:getString() }
             reward.kind = msg:getU8()
             table.insert(day.rewards, reward)
         end
         day.state = msg:getU8()
-        day.needsConfirmation = msg:getU8() == 1 -- the server sends 0
+        day.needsConfirmation = msg:getU8() == 1
         day.isToday = msg:getU8() ~= 0
         day.hasTimer = msg:getU8() == 1
         day.seconds = day.hasTimer and msg:getU32() or 0
@@ -349,6 +401,7 @@ function anniversaryController:onInit()
 end
 
 function anniversaryController:onGameEnd()
+    closeConfirm()
     data = nil
     cards = {}
     if window then

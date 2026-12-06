@@ -23,7 +23,7 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   transferíveis e revalidação da compra, promoção (preço antigo e prazo), selos new/sale no botão Store (`0x19`), popularidade, novidade e grupos
   (campo `group` do catálogo; nenhum definido), compra de coins no Market no History (`canary.exe` instalado). `0xE1` conferido: nada a fazer.
   **Character Auction fica para depois** (grande). Textos de promoção e de compra no Market são `ASSUMED(15.40)`.
-- Calendário de Aniversário (`game_anniversary`): layout do `0x5A` conferido no client.exe e testado em jogo em 2026-12-03 (roteiro `23-roteiro-teste-calendario.md`, nenhum erro). Pendente: tipos de recompensa 1 a 6 e estados do dia (`ASSUMED(15.40)`), recompensas dos dias 7 a 38 (só 1 a 6 dos prints, o resto repete), fim do +1% de XP, montaria e ícones oficiais.
+- Calendário de Aniversário (`game_anniversary`): layout do `0x5A` conferido no client.exe e testado em jogo em 2026-12-03 (roteiro `23-roteiro-teste-calendario.md`, nenhum erro). Em 2026-12-05 foi completado (tipos oficiais 0 a 13, os 38 dias, bônus temporários de forja/loot/bestiário/XP, confirmação de troca de bônus, fim do +1% de XP, valor do calendário na Cyclopedia): **só testado offline** (suíte `anniversary`, 8 casos), falta o jogo (roteiro 23, casos 19 a 32). Pendente: montaria (NPC Desmond Cheers), aviso de teto de Prey Wildcards, estados do dia e a lista dos 38 dias conferida em fonte oficial (hoje só tibia.gg, `ASSUMED(15.40)`).
   O `0x5A` foi conferido no `client.exe` em 2026-12-03 (ver `04-protocolo-rede.md`): a data não vai no pacote, os dois
   bytes "dia/mês" do fork são `bool`, e na recompensa o `u8` após a quantidade é a unidade e o último é o tipo. O fork
   ainda usa o desenho antigo (funciona entre o Canary e o OTClient, mas não é o oficial).
@@ -70,8 +70,8 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 - Dificuldade de boss: os 4 bosses (Mimar Haffar, Maior Domus, Phosphorus, Banner's Nemesis), os itens novos, os itens por nível e o pity das peças Moonsilver foram feitos em 2026-12-05 só com dados (**jogo** em 2026-12-05, casos 29 a 34 do roteiro 25; o usuário relatou que os testes passaram (sem resultado por caso); Fase 7 de `24-dificuldade-de-boss.md`, muitos valores `ASSUMED`). Falta: as salas (Thalassara, Moonstone Crater, Radiant Ascendancy não estão no mapa), as mecânicas dos níveis 10 e 25, a janela do Banner's Nemesis (P11) e os achievements das lutas (P10).
 - Cyclopedia, `0xDA` tipos 13, 14 e 15 (Offence, Defence, Misc): alinhados ao oficial 15.40 em 2026-12-05 no Canary
   (C++) e no cliente (C++), ver `04-protocolo-rede.md`. Testado offline (suíte `cyclopedia`, 5 casos) e **em jogo em 2026-12-05** pelo usuário (as três abas
-  funcionaram com os dois executáveis novos). Pendente: implementar o Reward of the Month (o `double` novo
-  vai sempre 0), confirmar a posição dele em cada grupo e o sétimo valor do critical chance (`ASSUMED(15.40)`).
+  funcionaram com os dois executáveis novos). O Reward of the Month (o `double` novo) passou a ser
+  enviado e mostrado em 2026-12-05 (offline, sem jogo). Pendente: confirmar a posição dele em cada grupo e o sétimo valor do critical chance (`ASSUMED(15.40)`).
 - Poder base das magias com fórmula; Swift Foot novo (-30% de dano e permite atacar/lançar).
 - Aproximações: críticos do Master of Thunder/Decay, Magic Level extra das stances (viram % de dano). Sem campo
   nos dados: +1 de alcance do Flurry of Blows; duração do Divine Dazzle.

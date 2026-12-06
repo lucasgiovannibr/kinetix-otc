@@ -48,7 +48,7 @@ soma as alturas (`&panelHeight`) mais 2 px da moldura de baixo.
 ## Botões que o oficial não tem (removidos em 2026-12-05)
 
 - **Atalhos** (`hotkeysWindowButton`, de `game_hotkeys`): a janela continua abrindo com Ctrl+K.
-- **Calendário de aniversário** (`anniversaryButton`): a janela só abre sozinha no login, quando o servidor manda.
+- **Calendário de aniversário** (`anniversaryButton`): a janela só abre sozinha no login, quando o servidor manda (em todo login enquanto houver recompensa para resgatar).
 
 ## Regras de comportamento
 

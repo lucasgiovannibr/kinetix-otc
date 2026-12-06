@@ -1669,6 +1669,9 @@ int push_luavalue(const CyclopediaCharacterOffenceStats& data)
     g_lua.pushNumber(data.onslaughtEventBonus);
     g_lua.setField("onslaughtEventBonus");
 
+    g_lua.pushNumber(data.onslaughtReward);
+    g_lua.setField("onslaughtReward");
+
     g_lua.pushNumber(data.cleavePercent);
     g_lua.setField("cleavePercent");
 
@@ -1864,6 +1867,9 @@ int push_luavalue(const CyclopediaCharacterDefenceStats& data)
     g_lua.pushNumber(data.dodgeWheel);
     g_lua.setField("dodgeWheel");
 
+    g_lua.pushNumber(data.dodgeReward);
+    g_lua.setField("dodgeReward");
+
     g_lua.pushInteger(data.magicShieldCapacity);
     g_lua.setField("magicShieldCapacity");
 
@@ -1942,6 +1948,9 @@ int push_luavalue(const CyclopediaCharacterMiscStats& data)
     g_lua.pushNumber(data.momentumWheel);
     g_lua.setField("momentumWheel");
 
+    g_lua.pushNumber(data.momentumReward);
+    g_lua.setField("momentumReward");
+
     g_lua.pushNumber(data.dodgeTotal);
     g_lua.setField("dodgeTotal");
 
@@ -1954,6 +1963,9 @@ int push_luavalue(const CyclopediaCharacterMiscStats& data)
     g_lua.pushNumber(data.dodgeWheel);
     g_lua.setField("dodgeWheel");
 
+    g_lua.pushNumber(data.dodgeReward);
+    g_lua.setField("dodgeReward");
+
     g_lua.pushNumber(data.damageReflectionTotal);
     g_lua.setField("damageReflectionTotal");
 
@@ -1962,6 +1974,9 @@ int push_luavalue(const CyclopediaCharacterMiscStats& data)
 
     g_lua.pushNumber(data.damageReflectionBonus);
     g_lua.setField("damageReflectionBonus");
+
+    g_lua.pushNumber(data.damageReflectionReward);
+    g_lua.setField("damageReflectionReward");
 
     g_lua.pushInteger(data.haveBlesses);
     g_lua.setField("haveBlesses");

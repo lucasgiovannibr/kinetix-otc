@@ -522,7 +522,8 @@ local function loadOffence(data)
     percentBlock("Left", "Life Leech", data.lifeLeechTotal)
     percentBlock("Left", "Mana Leech", data.manaLeechTotal)
     percentBlock("Left", "Onslaught", data.onslaught,
-        { { data.onslaughtBase, "from Equipment" }, { data.onslaughtBonus, "from Amplification" } })
+        { { data.onslaughtBase, "from Equipment" }, { data.onslaughtBonus, "from Amplification" },
+            { data.onslaughtReward, "from Reward of the Month" } })
     if (data.lifeGainHit or 0) > 0 or (data.manaGainHit or 0) > 0 then
         line("Left")
         stat("Left", "Life Gain on Hit", tostring(data.lifeGainHit or 0))
@@ -567,7 +568,7 @@ local function loadDefence(data)
     })
     percentBlock("Left", "Dodge", data.dodgeTotal, {
         { data.dodgeBase, "from Equipment" }, { data.dodgeBonus, "from Amplification" },
-        { data.dodgeWheel, "from Wheel" }
+        { data.dodgeWheel, "from Wheel" }, { data.dodgeReward, "from Reward of the Month" }
     })
     if (data.magicShieldCapacity or 0) > 0 then
         line("Left")
@@ -592,9 +593,20 @@ local function loadMisc(data)
     resetColumns()
     percentBlock("Left", "Momentum", data.momentumTotal, {
         { data.momentumBase, "from Equipment" }, { data.momentumBonus, "from Amplification" },
-        { data.momentumWheel, "from Wheel" }
+        { data.momentumWheel, "from Wheel" }, { data.momentumReward, "from Reward of the Month" }
     })
-    percentBlock("Left", "Damage Reflection", data.damageReflectionTotal)
+    if g_game.getClientVersion() >= 1540 then
+        -- 15.40: the second and third groups of the packet are Transcendence and Amplification
+        percentBlock("Left", "Transcendence", data.dodgeTotal, {
+            { data.dodgeBase, "from Equipment" }, { data.dodgeBonus, "from Amplification" },
+            { data.dodgeReward, "from Reward of the Month" }
+        })
+        percentBlock("Left", "Amplification", data.damageReflectionTotal, {
+            { data.damageReflectionBase, "from Equipment" }, { data.damageReflectionReward, "from Reward of the Month" }
+        })
+    else
+        percentBlock("Left", "Damage Reflection", data.damageReflectionTotal)
+    end
     line("Left")
     local blessings = stat("Left", "Blessings",
         string.format("%d/%d", data.haveBlesses or 0, data.totalBlesses or 0))

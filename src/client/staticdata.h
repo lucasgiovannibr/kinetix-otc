@@ -823,6 +823,7 @@ struct CyclopediaCharacterOffenceStats
     double onslaughtBase;
     double onslaughtBonus;
     double onslaughtEventBonus;
+    double onslaughtReward{ 0.0 }; // Reward of the Month (15.40)
 
     double cleavePercent;
 
@@ -881,6 +882,7 @@ struct CyclopediaCharacterDefenceStats
     double dodgeBase;
     double dodgeBonus;
     double dodgeWheel;
+    double dodgeReward{ 0.0 }; // Reward of the Month (15.40)
 
     uint32_t magicShieldCapacity;
     uint16_t magicShieldCapacityFlat;
@@ -917,15 +919,18 @@ struct CyclopediaCharacterMiscStats
     double momentumBase;
     double momentumBonus;
     double momentumWheel;
+    double momentumReward{ 0.0 }; // Reward of the Month (15.40)
 
     double dodgeTotal;
     double dodgeBase;
     double dodgeBonus;
     double dodgeWheel;
+    double dodgeReward{ 0.0 }; // Reward of the Month (15.40)
 
     double damageReflectionTotal;
     double damageReflectionBase;
     double damageReflectionBonus;
+    double damageReflectionReward{ 0.0 }; // Reward of the Month (15.40)
 
     uint8_t haveBlesses;
     uint8_t totalBlesses;

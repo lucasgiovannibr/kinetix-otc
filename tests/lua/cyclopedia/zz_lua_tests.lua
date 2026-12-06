@@ -48,7 +48,7 @@ end
 local function defence(armor, resistances)
     local out = {
         b8(0xDA), b8(14), b8(0),
-        doubles(0.035, 0.02, 0.005, 0, 0.01, 0), -- dodge; the sixth is the Reward of the Month
+        doubles(0.065, 0.02, 0.005, 0, 0.01, 0.03), -- dodge; the sixth is the Reward of the Month
         b32(300), b16(200), bdouble(0.5),        -- magic shield capacity
         b16(12), b16(armor), b16(7),             -- reflect physical, armor, mantra
         b16(38), b16(30), b8(6), b16(110), b16(4),
@@ -68,7 +68,7 @@ local function offence()
         doubles(0.6, 0.5, 0.05, 0.03, 0.02, 0),     -- critical damage
         doubles(0.08, 0.05, 0.02, 0.01, 0),         -- life leech
         doubles(0.04, 0.02, 0.01, 0.01, 0),         -- mana leech
-        doubles(0.07, 0.05, 0.02, 0, 0),            -- onslaught; the fifth is the Reward of the Month
+        doubles(0.11, 0.05, 0.02, 0, 0.04),         -- onslaught; the fifth is the Reward of the Month
         bdouble(0.25),                              -- cleave
         b16(1), b16(2), b16(3), b16(4), b16(5), b16(6), b16(7), -- perfect shot
         b16(40), b16(30), b16(10),                  -- flat damage and healing
@@ -92,9 +92,9 @@ end
 local function misc()
     return table.concat({
         b8(0xDA), b8(15), b8(0),
-        doubles(0.09, 0.05, 0.01, 0.03, 0, 0), -- momentum, 6 values
-        doubles(0.06, 0.05, 0.01, 0.02, 0),    -- transcendence, 5 values
-        doubles(0.11, 0.1, 0.01, 0),           -- amplification, 4 values
+        doubles(0.22, 0.05, 0.01, 0.03, 0, 0.13), -- momentum, 6 values
+        doubles(0.07, 0.05, 0.01, 0.02, 0.01),    -- transcendence, 5 values
+        doubles(0.36, 0.1, 0.01, 0.25),           -- amplification, 4 values
         b8(5), b8(7),
         b8(1), b16(36723), b8(0), b8(0), b32(600),
         b8(0),
@@ -140,7 +140,8 @@ local function run(done)
         local got = feed(defence(45, { { 1, 0.08 }, { 6, -0.05 } }) .. tail)
         local data = got.defence[1]
         assert(data, 'no onCyclopediaCharacterDefenceStats')
-        near(data.dodgeTotal, 0.035, 'dodgeTotal')
+        near(data.dodgeTotal, 0.065, 'dodgeTotal')
+        near(data.dodgeReward, 0.03, 'dodge from Reward of the Month')
         near(data.dodgeBase, 0.02, 'dodgeBase')
         near(data.dodgeBonus, 0.005, 'dodgeBonus')
         near(data.dodgeWheel, 0.01, 'dodgeWheel')
@@ -182,7 +183,8 @@ local function run(done)
         near(data.critDamageTotal, 0.6, 'critDamageTotal')
         near(data.lifeLeechTotal, 0.08, 'lifeLeechTotal')
         near(data.manaLeechTotal, 0.04, 'manaLeechTotal')
-        near(data.onslaught, 0.07, 'onslaught')
+        near(data.onslaught, 0.11, 'onslaught')
+        near(data.onslaughtReward, 0.04, 'onslaught from Reward of the Month')
         near(data.onslaughtBase, 0.05, 'onslaughtBase')
         near(data.onslaughtBonus, 0.02, 'onslaughtBonus')
         near(data.cleavePercent, 0.25, 'cleavePercent')
@@ -209,14 +211,17 @@ local function run(done)
         local got = feed(misc() .. tail)
         local data = got.misc[1]
         assert(data, 'no onCyclopediaCharacterMiscStats')
-        near(data.momentumTotal, 0.09, 'momentumTotal')
+        near(data.momentumTotal, 0.22, 'momentumTotal')
+        near(data.momentumReward, 0.13, 'momentum from Reward of the Month')
         near(data.momentumBase, 0.05, 'momentumBase')
         near(data.momentumBonus, 0.01, 'momentumBonus')
         near(data.momentumWheel, 0.03, 'momentumWheel')
-        near(data.dodgeTotal, 0.06, 'transcendence total')
+        near(data.dodgeTotal, 0.07, 'transcendence total')
+        near(data.dodgeReward, 0.01, 'transcendence from Reward of the Month')
         near(data.dodgeBase, 0.05, 'transcendence base')
         near(data.dodgeBonus, 0.01, 'transcendence bonus')
-        near(data.damageReflectionTotal, 0.11, 'amplification total')
+        near(data.damageReflectionTotal, 0.36, 'amplification total')
+        near(data.damageReflectionReward, 0.25, 'amplification from Reward of the Month')
         near(data.damageReflectionBase, 0.1, 'amplification base')
         near(data.damageReflectionBonus, 0.01, 'amplification bonus')
         sentinel(got, 1)

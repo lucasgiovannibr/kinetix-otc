@@ -6232,7 +6232,7 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.onslaughtBonus = msg->getDouble();
             data.onslaughtEventBonus = msg->getDouble();
             if (official1540) {
-                msg->getDouble(); // Reward of the Month
+                data.onslaughtReward = msg->getDouble(); // Reward of the Month
             }
 
             data.cleavePercent = msg->getDouble();
@@ -6354,7 +6354,7 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             // every resistance entry with the same 7 bytes.
             const bool official1540 = g_game.getClientVersion() >= 1540;
             if (official1540) {
-                msg->getDouble();
+                data.dodgeReward = msg->getDouble();
             }
 
             data.magicShieldCapacity = msg->getU32();
@@ -6411,7 +6411,7 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             // is the Reward of the Month bonus, ASSUMED(15.40) to be the last of each group.
             const bool official1540 = g_game.getClientVersion() >= 1540;
             if (official1540) {
-                msg->getDouble();
+                data.momentumReward = msg->getDouble();
             }
 
             data.dodgeTotal = msg->getDouble();
@@ -6419,14 +6419,14 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.dodgeBonus = msg->getDouble();
             data.dodgeWheel = msg->getDouble();
             if (official1540) {
-                msg->getDouble();
+                data.dodgeReward = msg->getDouble();
             }
 
             data.damageReflectionTotal = msg->getDouble();
             data.damageReflectionBase = msg->getDouble();
             data.damageReflectionBonus = msg->getDouble();
             if (official1540) {
-                msg->getDouble();
+                data.damageReflectionReward = msg->getDouble();
             }
 
             data.haveBlesses = msg->getU8();
