@@ -55,58 +55,32 @@ void ProtocolGame::sendLoginPacket(const uint32_t challengeTimestamp, const uint
     msg->addU16(g_game.getOs());
     msg->addU16(g_game.getProtocolVersion());
 
-    if (g_game.getFeature(Otc::GameClientVersion))
-        msg->addU32(g_game.getClientVersion());
+    msg->addU32(g_game.getClientVersion());
 
-    if (g_game.getClientVersion() >= 1281) {
-        msg->addString(std::to_string(g_game.getClientVersion()));
-    }
+    msg->addString(std::to_string(g_game.getClientVersion()));
 
-    if (g_game.getClientVersion() >= 1334) {
-        msg->addString(g_things.getAssetIdentifier());
-    } else if (g_game.getFeature(Otc::GameContentRevision)) {
-        msg->addU16(g_things.getContentRevision());
-    }
+    msg->addString(g_things.getAssetIdentifier());
 
-    if (g_game.getFeature(Otc::GamePreviewState))
-        msg->addU8(0);
+    msg->addU8(0);
 
     const int offset = msg->getMessageSize();
 
-    if (g_game.getFeature(Otc::GameLoginPacketEncryption)) {
-        // first RSA byte must be 0
-        msg->addU8(0);
-        // xtea key
-        generateXteaKey();
-        msg->addU32(m_xteaKey[0]);
-        msg->addU32(m_xteaKey[1]);
-        msg->addU32(m_xteaKey[2]);
-        msg->addU32(m_xteaKey[3]);
-    }
+    // first RSA byte must be 0
+    msg->addU8(0);
+    // xtea key
+    generateXteaKey();
+    msg->addU32(m_xteaKey[0]);
+    msg->addU32(m_xteaKey[1]);
+    msg->addU32(m_xteaKey[2]);
+    msg->addU32(m_xteaKey[3]);
 
     msg->addU8(0); // is gm set?
 
-    if (g_game.getFeature(Otc::GameSessionKey)) {
-        msg->addString(m_sessionKey);
-        msg->addString(m_characterName);
+    msg->addString(m_sessionKey);
+    msg->addString(m_characterName);
 
-    } else {
-        if (g_game.getFeature(Otc::GameAccountNames))
-            msg->addString(m_accountName);
-        else
-            msg->addU32(stdext::from_string<uint32_t>(m_accountName));
-
-        msg->addString(m_characterName);
-        msg->addString(m_accountPassword);
-
-        if (g_game.getFeature(Otc::GameAuthenticator))
-            msg->addString(m_authenticatorToken);
-    }
-
-    if (g_game.getFeature(Otc::GameChallengeOnLogin)) {
-        msg->addU32(challengeTimestamp);
-        msg->addU8(challengeRandom);
-    }
+    msg->addU32(challengeTimestamp);
+    msg->addU8(challengeRandom);
 
     const auto& extended = callLuaField<std::string>("getLoginExtendedData");
     if (!extended.empty())
@@ -118,19 +92,15 @@ void ProtocolGame::sendLoginPacket(const uint32_t challengeTimestamp, const uint
     msg->addPaddingBytes(paddingBytes);
 
     // encrypt with RSA
-    if (g_game.getFeature(Otc::GameLoginPacketEncryption))
-        msg->encryptRsa();
+    msg->encryptRsa();
 
-    if (g_game.getFeature(Otc::GameProtocolChecksum))
-        enableChecksum();
+    enableChecksum();
 
     send(msg);
 
-    if (g_game.getFeature(Otc::GameLoginPacketEncryption))
-        enableXteaEncryption();
+    enableXteaEncryption();
 
-    if (g_game.getFeature(Otc::GameSequencedPackets))
-        enabledSequencedPackets();
+    enabledSequencedPackets();
 }
 
 void ProtocolGame::sendEnterGame()
@@ -380,10 +350,7 @@ void ProtocolGame::sendBuyItem(const uint16_t itemId, const uint8_t subType, con
     msg->addU8(Proto::ClientBuyItem);
     msg->addU16(itemId);
     msg->addU8(subType);
-    if (g_game.getFeature(Otc::GameDoubleShopSellAmount))
-        msg->addU16(amount);
-    else
-        msg->addU8(static_cast<uint8_t>(amount));
+    msg->addU16(amount);
     msg->addU8(ignoreCapacity);
     msg->addU8(buyWithBackpack);
     send(msg);
@@ -395,10 +362,7 @@ void ProtocolGame::sendSellItem(const uint16_t itemId, const uint8_t subType, co
     msg->addU8(Proto::ClientSellItem);
     msg->addU16(itemId);
     msg->addU8(subType);
-    if (g_game.getFeature(Otc::GameDoubleShopSellAmount))
-        msg->addU16(amount);
-    else
-        msg->addU8(static_cast<uint8_t>(amount));
+    msg->addU16(amount);
     msg->addU8(ignoreEquipped);
     send(msg);
 }
@@ -583,13 +547,11 @@ void ProtocolGame::sendTalk(const Otc::MessageMode mode, const uint16_t channelI
     }
 
     msg->addString(message);
-    if (g_game.getClientVersion() >= 1540) {
-        // aimed positions only exist for the crosshair (1) and cursor (2) options
-        const bool withPosition = (aimOption == 1 || aimOption == 2) && aimPosition.isValid();
-        msg->addU8(withPosition || (aimOption != 1 && aimOption != 2) ? aimOption : 0);
-        if (withPosition)
-            addPosition(msg, aimPosition);
-    }
+    // aimed positions only exist for the crosshair (1) and cursor (2) options
+    const bool withPosition = (aimOption == 1 || aimOption == 2) && aimPosition.isValid();
+    msg->addU8(withPosition || (aimOption != 1 && aimOption != 2) ? aimOption : 0);
+    if (withPosition)
+        addPosition(msg, aimPosition);
     send(msg);
 }
 
@@ -659,19 +621,16 @@ void ProtocolGame::sendChangeFightModes(const Otc::FightModes fightMode, const O
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientChangeFightModes);
 
-    if (g_game.getFeature(Otc::GameTacticsWithoutFightMode)) {
-        msg->addU8(chaseMode);
-        msg->addU8(safeFight);
-        msg->addU8(pvpMode);
-        send(msg);
-        return;
-    }
+    msg->addU8(chaseMode);
+    msg->addU8(safeFight);
+    msg->addU8(pvpMode);
+    send(msg);
+    return;
 
     msg->addU8(fightMode);
     msg->addU8(chaseMode);
     msg->addU8(safeFight);
-    if (g_game.getFeature(Otc::GamePVPMode))
-        msg->addU8(pvpMode);
+    msg->addU8(pvpMode);
     send(msg);
 }
 
@@ -680,8 +639,7 @@ void ProtocolGame::sendAttack(const uint32_t creatureId, const uint32_t seq)
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientAttack);
     msg->addU32(creatureId);
-    if (g_game.getFeature(Otc::GameAttackSeq))
-        msg->addU32(seq);
+    msg->addU32(seq);
     send(msg);
 }
 
@@ -690,8 +648,7 @@ void ProtocolGame::sendFollow(const uint32_t creatureId, const uint32_t seq)
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientFollow);
     msg->addU32(creatureId);
-    if (g_game.getFeature(Otc::GameAttackSeq))
-        msg->addU32(seq);
+    msg->addU32(seq);
     send(msg);
 }
 
@@ -739,8 +696,6 @@ void ProtocolGame::sendShareExperience(const bool active)
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientShareExperience);
     msg->addU8(active);
-    if (g_game.getClientVersion() < 910)
-        msg->addU8(0);
     send(msg);
 }
 
@@ -830,11 +785,9 @@ void ProtocolGame::sendRequestTrackerQuestLog(const std::vector<uint16_t>& missi
         msg->addU16(missionIds[i]);
     }
 
-    if (g_game.getClientVersion() >= 1410) {
-        msg->addU8(autoTrackNewQuests ? 1 : 0);
-        msg->addU8(autoUntrackCompletedQuests ? 1 : 0);
-        msg->addU8(extra);
-    }
+    msg->addU8(autoTrackNewQuests ? 1 : 0);
+    msg->addU8(autoUntrackCompletedQuests ? 1 : 0);
+    msg->addU8(extra);
 
     send(msg);
 }
@@ -859,44 +812,28 @@ void ProtocolGame::sendChangeOutfit(const Outfit& outfit, const bool randomMount
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientChangeOutfit);
 
-    if (g_game.getClientVersion() >= 1281) {
-        msg->addU8(0x00); // normal outfit window
-    }
+    msg->addU8(0x00); // normal outfit window
 
-    if (g_game.getFeature(Otc::GameLooktypeU16))
-        msg->addU16(outfit.getId());
-    else
-        msg->addU8(static_cast<uint8_t>(outfit.getId()));
+    msg->addU16(outfit.getId());
 
     msg->addU8(outfit.getHead());
     msg->addU8(outfit.getBody());
     msg->addU8(outfit.getLegs());
     msg->addU8(outfit.getFeet());
 
-    if (g_game.getFeature(Otc::GamePlayerAddons))
-        msg->addU8(outfit.getAddons());
+    msg->addU8(outfit.getAddons());
 
-    if (g_game.getFeature(Otc::GamePlayerMounts)) {
-        msg->addU16(outfit.getMount());
-        if (g_game.getClientVersion() >= 1281) {
-            msg->addU8(0x00);
-            msg->addU8(0x00);
-            msg->addU8(0x00);
-            msg->addU8(0x00);
-        }
-    }
+    msg->addU16(outfit.getMount());
+    msg->addU8(0x00);
+    msg->addU8(0x00);
+    msg->addU8(0x00);
+    msg->addU8(0x00);
 
-    if (g_game.getClientVersion() >= 1334) {
-        msg->addU8(outfit.hasMount());
-    }
+    msg->addU8(outfit.hasMount());
 
-    if (g_game.getFeature(Otc::GamePlayerFamiliars)) {
-        msg->addU16(outfit.getFamiliar()); //familiars
-    }
+    msg->addU16(outfit.getFamiliar()); //familiars
 
-    if (g_game.getClientVersion() >= 1281) {
-        msg->addU8(randomMount);
-    }
+    msg->addU8(randomMount);
     if (g_game.getFeature(Otc::GameWingsAurasEffectsShader)) {
         msg->addU16(outfit.getWing());  // wings
         msg->addU16(outfit.getAura());  // auras
@@ -909,14 +846,10 @@ void ProtocolGame::sendChangeOutfit(const Outfit& outfit, const bool randomMount
 
 void ProtocolGame::sendMountStatus(const bool mount)
 {
-    if (g_game.getFeature(Otc::GamePlayerMounts)) {
-        const auto& msg = std::make_shared<OutputMessage>();
-        msg->addU8(Proto::ClientMount);
-        msg->addU8(mount);
-        send(msg);
-    } else {
-        g_logger.error("ProtocolGame::sendMountStatus does not support the current protocol.");
-    }
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientMount);
+    msg->addU8(mount);
+    send(msg);
 }
 
 void ProtocolGame::sendAddVip(const std::string_view name)
@@ -943,11 +876,9 @@ void ProtocolGame::sendEditVip(const uint32_t playerId, const std::string_view d
     msg->addString(description);
     msg->addU32(iconId);
     msg->addU8(notifyLogin);
-    if (g_game.getFeature(Otc::GameVipGroups)) {
-        msg->addU8(static_cast<uint8_t>(groupIDs.size()));
-        for (const uint8_t groupID : groupIDs) {
-            msg->addU8(groupID);
-        }
+    msg->addU8(static_cast<uint8_t>(groupIDs.size()));
+    for (const uint8_t groupID : groupIDs) {
+        msg->addU8(groupID);
     }
     send(msg);
 }
@@ -982,9 +913,7 @@ void ProtocolGame::sendBugReport(const std::string_view comment)
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientBugReport);
-    if (g_game.getProtocolVersion() > 1000) {
-        msg->addU8(3); // category
-    }
+    msg->addU8(3); // category
     msg->addString(comment);
     send(msg);
 }
@@ -1010,7 +939,7 @@ void ProtocolGame::sendWheelGemAction(uint8_t actionType, uint16_t param, uint8_
     msg->addU8(actionType);
 
     // 15.40: actions 2 and 5 take the gem and one byte; the others are unchanged
-    if (g_game.getClientVersion() >= 1540 && (actionType == 2 || actionType == 5)) {
+    if ((actionType == 2 || actionType == 5)) {
         msg->addU16(param);
         msg->addU8(pos);
         send(msg);
@@ -1099,8 +1028,6 @@ void ProtocolGame::sendAnswerModalDialog(const uint32_t dialog, const uint8_t bu
 
 void ProtocolGame::sendBrowseField(const Position& position)
 {
-    if (!g_game.getFeature(Otc::GameBrowseField))
-        return;
 
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientBrowseField);
@@ -1110,16 +1037,12 @@ void ProtocolGame::sendBrowseField(const Position& position)
 
 void ProtocolGame::sendSeekInContainer(const uint8_t containerId, const uint16_t index)
 {
-    if (!g_game.getFeature(Otc::GameContainerPagination))
-        return;
 
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientSeekInContainer);
     msg->addU8(containerId);
     msg->addU16(index);
-    if (g_game.getFeature(Otc::GameContainerFilter)) {
-        msg->addU8(0); // Filter
-    }
+    msg->addU8(0); // Filter
     send(msg);
 }
 
@@ -1292,14 +1215,12 @@ void ProtocolGame::sendBuyStoreOffer(const uint32_t offerId, const uint8_t actio
     msg->addU8(Proto::ClientBuyStoreOffer);
     msg->addU32(offerId);
     uint8_t sentAction = action;
-    if (g_game.getClientVersion() >= 1540) {
-        // 15.40: a byte between the id and the product type; the Lua module marks a payment with Cosmetic Tokens with
-        // the product type 100, which here becomes the byte (1 pays with Cosmetic Tokens: the official client.exe names
-        // this field buyWithCosmeticTokens; the value 1 for "true" is the usual bool) and the type 0
-        const bool tokens = action == 100;
-        msg->addU8(tokens ? 1 : 0);
-        sentAction = tokens ? 0 : action;
-    }
+    // 15.40: a byte between the id and the product type; the Lua module marks a payment with Cosmetic Tokens with
+    // the product type 100, which here becomes the byte (1 pays with Cosmetic Tokens: the official client.exe names
+    // this field buyWithCosmeticTokens; the value 1 for "true" is the usual bool) and the type 0
+    const bool tokens = action == 100;
+    msg->addU8(tokens ? 1 : 0);
+    sentAction = tokens ? 0 : action;
     msg->addU8(sentAction);
     if (sentAction > 0 && sentAction < 6) {
         msg->addString(name);
@@ -1317,13 +1238,8 @@ void ProtocolGame::sendRequestTransactionHistory(const uint32_t page, const uint
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientRequestTransactionHistory);
-    if (g_game.getClientVersion() <= 1096) {
-        msg->addU16(static_cast<uint16_t>(page));
-        msg->addU32(entriesPerPage);
-    } else {
-        msg->addU32(page);
-        msg->addU8(static_cast<uint8_t>(entriesPerPage));
-    }
+    msg->addU32(page);
+    msg->addU8(static_cast<uint8_t>(entriesPerPage));
 
     send(msg);
 }
@@ -1345,10 +1261,8 @@ namespace
     // from 12.00 on, every store request ends with the sort order and the service type
     void addStoreRequestTail(const OutputMessagePtr& msg)
     {
-        if (g_game.getClientVersion() >= 1200) {
-            msg->addU8(0); // sort order
-            msg->addU8(1); // service type
-        }
+        msg->addU8(0); // sort order
+        msg->addU8(1); // service type
     }
 }
 
@@ -1408,10 +1322,8 @@ void ProtocolGame::sendOpenStore(const uint8_t serviceType, const std::string_vi
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientOpenStore);
 
-    if (g_game.getFeature(Otc::GameIngameStoreServiceType)) {
-        msg->addU8(serviceType);
-        msg->addString(category);
-    }
+    msg->addU8(serviceType);
+    msg->addString(category);
 
     send(msg);
 }
@@ -1464,20 +1376,16 @@ void ProtocolGame::sendMarketBrowse(const uint8_t browseId, const uint16_t brows
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientMarketBrowse);
-    if (g_game.getClientVersion() >= 1251) {
-        msg->addU8(browseId);
-        if (browseType > 0) {
-            msg->addU16(browseType);
-            // If browseId is 3 (browse item), send tier if item has classification
-            if (browseId == 3) {
-                const auto& thing = g_things.getThingType(browseType, ThingCategoryItem);
-                if (thing && thing->getClassification() > 0) {
-                    msg->addU8(tier);
-                }
+    msg->addU8(browseId);
+    if (browseType > 0) {
+        msg->addU16(browseType);
+        // If browseId is 3 (browse item), send tier if item has classification
+        if (browseId == 3) {
+            const auto& thing = g_things.getThingType(browseType, ThingCategoryItem);
+            if (thing && thing->getClassification() > 0) {
+                msg->addU8(tier);
             }
         }
-    } else {
-        msg->addU16(browseType);
     }
     send(msg);
 }
@@ -1616,9 +1524,6 @@ void ProtocolGame::sendApplyImbuement(const uint8_t slot, const uint32_t imbueme
     msg->addU8(Proto::ClientApplyImbuement);
     msg->addU8(slot);
     msg->addU32(imbuementId);
-    if (g_game.getClientVersion() < 1510) {
-        msg->addU8(protectionCharm);
-    }
     send(msg);
 }
 
@@ -1782,9 +1687,7 @@ void ProtocolGame::sendTaskBoardAction(const uint8_t option, const uint16_t valu
     switch (option) {
         case Otc::TASK_BOARD_OPTION_BOUNTY_CHANGE_DIFFICULTY:
             msg->addU8(static_cast<uint8_t>(std::clamp<uint16_t>(value, 0, std::numeric_limits<uint8_t>::max())));
-            if (g_game.getClientVersion() >= 1540) {
-                msg->addU8(extraValue != 0 ? 1 : 0); // the Elite option
-            }
+            msg->addU8(extraValue != 0 ? 1 : 0); // the Elite option
             break;
         case Otc::TASK_BOARD_OPTION_BOUNTY_SELECT_TASK:
         case Otc::TASK_BOARD_OPTION_BOUNTY_TALISMAN_UPGRADE:
@@ -1797,9 +1700,6 @@ void ProtocolGame::sendTaskBoardAction(const uint8_t option, const uint16_t valu
             msg->addU8(static_cast<uint8_t>(std::clamp<uint16_t>(extraValue, 0, std::numeric_limits<uint8_t>::max())));
             break;
         case Otc::TASK_BOARD_OPTION_PREFERRED_UNLOCK:
-            if (g_game.getClientVersion() < 1540) {
-                msg->addU16(value); // 15.40: no value
-            }
             break;
         case Otc::TASK_BOARD_OPTION_PREFERRED_CLEAR:
         case Otc::TASK_BOARD_OPTION_UNWANTED_CLEAR:
@@ -1836,9 +1736,7 @@ void ProtocolGame::sendQuickLoot(const uint8_t variant, const Position& pos, con
 {
     const auto msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientSendQuickLoot);
-    if (g_game.getClientVersion() >= 1332) {
-        msg->addU8(variant);
-    }
+    msg->addU8(variant);
     addPosition(msg, pos);
     if (variant != 2) {
         msg->addU16(itemId);
@@ -1960,7 +1858,6 @@ void ProtocolGame::sendApplyWheelPoints(const std::vector<uint16_t>& slotPoints,
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientSaveWheel); // 0x62 (ClientSaveWheel)
     g_logger.debug("[Wheel C++ Send] sendApplyWheelPoints iniciado");
-
 
     // Envia pontos por slot (36 slots válidos)
     for (int i = 0; i < 36; ++i) {

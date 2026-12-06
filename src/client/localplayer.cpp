@@ -394,7 +394,7 @@ void LocalPlayer::setLevel(const uint16_t level, const uint16_t levelPercent)
 
 uint16_t LocalPlayer::getLevelPercent()
 {
-    return g_game.getFeature(Otc::GameLevelPercentU16) ? m_levelPercent / 100 : m_levelPercent;
+    return m_levelPercent / 100;
 }
 
 void LocalPlayer::setMana(const uint32_t mana, const uint32_t maxMana)
@@ -494,7 +494,7 @@ void LocalPlayer::setInventoryItem(const Otc::InventorySlot inventory, const Ite
     const ItemPtr oldItem = m_inventoryItems[inventory];
     m_inventoryItems[inventory] = item;
 
-    if (item && g_game.getFeature(Otc::GameThingClock) && item->getDurationTime() > 0
+    if (item && item->getDurationTime() > 0
             && item->getClothSlot() == static_cast<int>(inventory)){
         // expirestop-only items (e.g. toggled-off magic light wand) are paused
         // server-side, so their countdown must not tick client-side either

@@ -26,14 +26,14 @@
 #include "framework/util/crypt.h"
 
 InputMessage::InputMessage() {
-    m_maxHeaderSize = g_game.getClientVersion() >= 1405 ? 7 : 8;
+    m_maxHeaderSize = 7;
     m_headerPos = m_maxHeaderSize;
     m_readPos = m_maxHeaderSize;
 }
 
 void InputMessage::reset()
 {
-    m_maxHeaderSize = g_game.getClientVersion() >= 1405 ? 7 : 8;
+    m_maxHeaderSize = 7;
     m_messageSize = 0;
     m_readPos = m_maxHeaderSize;
     m_headerPos = m_maxHeaderSize;

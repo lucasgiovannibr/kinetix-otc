@@ -132,9 +132,7 @@ void Protocol::send(const OutputMessagePtr& outputMessage, bool raw)
 
     if (!raw) {
         // padding
-        if (g_game.getClientVersion() >= 1405) {
-            outputMessage->writePaddingAmount();
-        }
+        outputMessage->writePaddingAmount();
 
         // encrypt
         if (m_xteaEncryptionEnabled) {
@@ -149,11 +147,7 @@ void Protocol::send(const OutputMessagePtr& outputMessage, bool raw)
         }
 
         // write message size
-        if (g_game.getClientVersion() >= 1405) {
-            outputMessage->writeHeaderSize();
-        } else {
-            outputMessage->writeMessageSize();
-        }
+        outputMessage->writeHeaderSize();
     }
 
     onSend();
@@ -185,11 +179,7 @@ void Protocol::recv()
     int headerSize = 2; // 2 bytes for message size
     if (m_checksumEnabled)
         headerSize += 4; // 4 bytes for checksum
-    if (g_game.getClientVersion() >= 1405) {
-        headerSize += 1; // 1 bytes for padding size
-    } else if (m_xteaEncryptionEnabled) {
-        headerSize += 2; // 2 bytes for XTEA encrypted message size
-    }
+    headerSize += 1; // 1 bytes for padding size
     m_inputMessage->setHeaderSize(headerSize);
 
     // read the first 2 bytes which contain the message size
@@ -205,9 +195,7 @@ void Protocol::internalRecvHeader(const uint8_t* buffer, const uint16_t size)
     // read message size
     m_inputMessage->fillBuffer(buffer, size);
     uint32_t remainingSize = m_inputMessage->readSize();
-    if (g_game.getClientVersion() >= 1405) {
-        remainingSize = remainingSize * 8U + 4U;
-    }
+    remainingSize = remainingSize * 8U + 4U;
 
     constexpr uint32_t MAX_PACKET = std::numeric_limits<uint16_t>::max();
     if (remainingSize == 0 || remainingSize > MAX_PACKET) {
@@ -254,7 +242,6 @@ void Protocol::internalRecvData(const uint8_t* buffer, const uint16_t size)
             return;
         }
     }
-
 
 
     if (decompress) {
@@ -364,29 +351,16 @@ bool Protocol::xteaDecrypt(const InputMessagePtr& inputMessage) const
     }
 
     uint16_t decryptedSize;
-    if (g_game.getClientVersion() >= 1405) {
-        const uint8_t paddingSize = inputMessage->getU8();
-        inputMessage->setPaddingSize(paddingSize);
-        decryptedSize = encryptedSize - paddingSize - 1;
-        inputMessage->setMessageSize(inputMessage->getHeaderSize() + decryptedSize);
-    } else {
-        decryptedSize = inputMessage->getU16() + 2;
-        const int sizeDelta = decryptedSize - encryptedSize;
-        if (sizeDelta > 0 || -sizeDelta > encryptedSize) {
-            g_logger.traceError("invalid decrypted network message");
-            return false;
-        }
-        inputMessage->setMessageSize(inputMessage->getMessageSize() + sizeDelta);
-    }
+    const uint8_t paddingSize = inputMessage->getU8();
+    inputMessage->setPaddingSize(paddingSize);
+    decryptedSize = encryptedSize - paddingSize - 1;
+    inputMessage->setMessageSize(inputMessage->getHeaderSize() + decryptedSize);
 
     return true;
 }
 
 void Protocol::xteaEncrypt(const OutputMessagePtr& outputMessage) const
 {
-    if (g_game.getClientVersion() < 1405) {
-        outputMessage->writeMessageSize();
-    }
 
     uint16_t encryptedSize = outputMessage->getMessageSize();
 
@@ -406,15 +380,13 @@ void Protocol::xteaEncrypt(const OutputMessagePtr& outputMessage) const
 }
 
 void Protocol::onConnect() {
-    if (g_game.getClientVersion() >= 1200) {
-        std::string sendWorldName(g_game.getWorldName());
-        sendWorldName += '\n';
-        const auto& msg = std::make_shared<OutputMessage>();
-        msg->addBytes(std::string_view(sendWorldName));
-        send(msg, true);
+    std::string sendWorldName(g_game.getWorldName());
+    sendWorldName += '\n';
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addBytes(std::string_view(sendWorldName));
+    send(msg, true);
 
-        enabledSequencedPackets();
-    }
+    enabledSequencedPackets();
     callLuaField("onConnect"); 
 }
 
@@ -443,11 +415,7 @@ void Protocol::onProxyPacket(const std::shared_ptr<std::vector<uint8_t>>& packet
         int headerSize = 2; // 2 bytes for message size
         if (m_checksumEnabled)
             headerSize += 4; // 4 bytes for checksum
-        if (g_game.getClientVersion() >= 1405) {
-            headerSize += 1; // 1 bytes for padding size
-        } else if (m_xteaEncryptionEnabled) {
-            headerSize += 2; // 2 bytes for XTEA encrypted message size
-        }
+        headerSize += 1; // 1 bytes for padding size
         m_inputMessage->setHeaderSize(headerSize);
         m_inputMessage->fillBuffer(packet->data(), 2);
         m_inputMessage->readSize();

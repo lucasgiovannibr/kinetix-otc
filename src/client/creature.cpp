@@ -71,8 +71,7 @@ Creature::~Creature() {
 bool Creature::isHidden() const {
     if (m_type == Proto::CreatureTypeHidden)
         return true;
-    // Old protocol (< 1273): healthPercent=0 means health is hidden, not that the creature is dead
-    return g_game.getClientVersion() < 1273 && m_healthPercent == 0;
+    return false;
 }
 
 void Creature::onCreate() {
@@ -248,7 +247,7 @@ void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, con
     if (isScaled)
         g_drawPool.scale(g_app.getCreatureInformationScale());
 
-    if ((drawFlags & Otc::DrawBars) && (g_game.getClientVersion() >= 1100 ? !isNpc() : true)) {
+    if ((drawFlags & Otc::DrawBars) && !isNpc()) {
         g_drawPool.addFilledRect(backgroundRect, Color::black);
         g_drawPool.addFilledRect(healthRect, fillColor);
 
@@ -279,7 +278,7 @@ void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, con
         backgroundRect = barsRect;
     }
 
-    if (drawFlags & Otc::DrawHarmony && isLocalPlayer() && g_game.getFeature(Otc::GameVocationMonk)) {
+    if (drawFlags & Otc::DrawHarmony && isLocalPlayer()) {
         if (const auto& player = g_game.getLocalPlayer()) {
             if (player->isMonk()) {
                 // Harmony
@@ -350,7 +349,7 @@ void Creature::drawInformation(const MapPosInfo& mapRect, const Point& dest, con
     if (g_gameConfig.drawTyping() && getTyping() && m_typingIconTexture)
         g_drawPool.addTexturedPos(m_typingIconTexture, p.x + (nameSize.width() / 2.0) + 2, textRect.y() - 4);
 
-    if (g_game.getClientVersion() >= 1281 && m_icons && !m_icons->atlasGroups.empty()) {
+    if (m_icons && !m_icons->atlasGroups.empty()) {
         int iconOffset = 0;
         for (const auto& iconTex : m_icons->atlasGroups) {
             if (!iconTex.texture) continue;
@@ -1113,7 +1112,7 @@ int Creature::getDrawElevation() {
     return 0;
 }
 
-bool Creature::hasSpeedFormula() { return g_game.getFeature(Otc::GameNewSpeedLaw) && speedA != 0 && speedB != 0 && speedC != 0; }
+bool Creature::hasSpeedFormula() { return speedA != 0 && speedB != 0 && speedC != 0; }
 
 uint16_t Creature::getStepDuration(const bool ignoreDiagonal, const Otc::Direction dir)
 {
@@ -1141,18 +1140,14 @@ uint16_t Creature::getStepDuration(const bool ignoreDiagonal, const Otc::Directi
             stepDuration /= m_calculatedStepSpeed;
         } else stepDuration /= m_speed;
 
-        if (g_gameConfig.isForcingNewWalkingFormula() || g_game.getClientVersion() >= 860) {
-            stepDuration = ((stepDuration + serverBeat - 1) / serverBeat) * serverBeat;
-        }
+        stepDuration = ((stepDuration + serverBeat - 1) / serverBeat) * serverBeat;
 
         m_stepCache.duration = stepDuration;
 
         m_stepCache.walkDuration = std::min<int>(stepDuration / g_gameConfig.getSpriteSize(), DrawPool::FPS60);
 
         m_stepCache.diagonalDuration = stepDuration *
-            (g_game.getClientVersion() > 810 || g_gameConfig.isForcingNewWalkingFormula()
-                ? (isPlayer() ? g_gameConfig.getPlayerDiagonalWalkSpeed() : g_gameConfig.getCreatureDiagonalWalkSpeed())
-                : 2);
+            (isPlayer() ? g_gameConfig.getPlayerDiagonalWalkSpeed() : g_gameConfig.getCreatureDiagonalWalkSpeed());
     }
 
     auto duration = ignoreDiagonal ? m_stepCache.duration : m_stepCache.getDuration(m_lastStepDirection);

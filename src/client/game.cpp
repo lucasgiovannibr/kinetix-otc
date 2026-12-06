@@ -176,9 +176,7 @@ void Game::processGameStart()
     // synchronize fight modes with the server
     m_protocolGame->sendChangeFightModes(m_fightMode, m_chaseMode, m_safeFight, m_pvpMode);
 
-    if (g_game.getFeature(Otc::GameClientPing) || g_game.getFeature(Otc::GameExtendedClientPing)) {
-        m_pingEvent = g_dispatcher.scheduleEvent([] { g_game.ping(); }, m_pingDelay);
-    }
+    m_pingEvent = g_dispatcher.scheduleEvent([] { g_game.ping(); }, m_pingDelay);
 
     m_checkConnectionEvent = g_dispatcher.cycleEvent([this] {
         if (!g_game.isConnectionOk() && !m_connectionFailWarned) {
@@ -430,21 +428,17 @@ void Game::processOpenOutfitWindow(const Outfit& currentOutfit, const std::vecto
 
     // creature virtual mount outfit
     CreaturePtr virtualMountCreature;
-    if (getFeature(Otc::GamePlayerMounts)) {
-        Outfit mountOutfit;
-        mountOutfit.setId(currentOutfit.getMount());
-        mountOutfit.setCategory(ThingCategoryCreature);
+    Outfit mountOutfit;
+    mountOutfit.setId(currentOutfit.getMount());
+    mountOutfit.setCategory(ThingCategoryCreature);
 
-        virtualMountCreature = std::make_shared<Creature>();
-        virtualMountCreature->setDirection(Otc::South);
-        virtualMountCreature->setOutfit(mountOutfit);
-    }
+    virtualMountCreature = std::make_shared<Creature>();
+    virtualMountCreature->setDirection(Otc::South);
+    virtualMountCreature->setOutfit(mountOutfit);
 
-    if (getFeature(Otc::GamePlayerFamiliars)) {
-        Outfit familiarOutfit;
-        familiarOutfit.setId(currentOutfit.getFamiliar());
-        familiarOutfit.setCategory(ThingCategoryCreature);
-    }
+    Outfit familiarOutfit;
+    familiarOutfit.setId(currentOutfit.getFamiliar());
+    familiarOutfit.setCategory(ThingCategoryCreature);
 
     g_lua.callGlobalField("g_game", "onOpenOutfitWindow", virtualOutfitCreature, outfitList, virtualMountCreature, mountList, familiarList, wingsList, aurasList, effectList, shaderList);
 }
@@ -799,7 +793,7 @@ void Game::look(const ThingPtr& thing, const bool isBattleList)
     if (!canPerformGameAction() || !thing)
         return;
 
-    if (thing->isCreature() && isBattleList && m_protocolVersion >= 961)
+    if (thing->isCreature() && isBattleList)
         m_protocolGame->sendLookCreature(thing->getId());
     else {
         const int thingId = thing->isCreature() ? static_cast<int>(Proto::Creature) : thing->getId();
@@ -898,12 +892,6 @@ void Game::useInventoryItemWith(const uint16_t itemId, const ThingPtr& toThing)
     // addresses the wrong slot and the use silently fails (e.g. rope on 7.6).
     // resolve the real item and go through useWith, the same gate the hotkey and
     // keybind code already apply. see #1541
-    if (getClientVersion() < 780) {
-        if (const auto& item = findPlayerItem(itemId, -1)) {
-            useWith(item, toThing);
-            return;
-        }
-    }
 
     const auto& pos = Position(0xFFFF, 0, 0); // means that is a item in inventory
     if (toThing->isCreature())
@@ -990,11 +978,8 @@ void Game::attack(CreaturePtr creature)
     setAttackingCreature(creature);
     m_localPlayer->stopAutoWalk();
 
-    if (m_protocolVersion >= 963) {
-        if (creature)
-            m_seq = creature->getId();
-    } else
-        ++m_seq;
+    if (creature)
+        m_seq = creature->getId();
 
     m_protocolGame->sendAttack(creature ? creature->getId() : 0, m_seq);
 }
@@ -1014,11 +999,8 @@ void Game::follow(CreaturePtr creature)
     setFollowingCreature(creature);
     m_localPlayer->stopAutoWalk();
 
-    if (m_protocolVersion >= 963) {
-        if (creature)
-            m_seq = creature->getId();
-    } else
-        ++m_seq;
+    if (creature)
+        m_seq = creature->getId();
 
     m_protocolGame->sendFollow(creature ? creature->getId() : 0, m_seq);
 }
@@ -1279,13 +1261,7 @@ void Game::editVip(const uint32_t playerId, const std::string_view description, 
     std::get<4>(m_vips[playerId]) = notifyLogin;
     std::get<5>(m_vips[playerId]) = groupID;
 
-    if (getFeature(Otc::GameAdditionalVipInfo)) {
-        if (getFeature(Otc::GameVipGroups)) {
-            m_protocolGame->sendEditVip(playerId, description, iconId, notifyLogin, groupID);
-        } else {
-            m_protocolGame->sendEditVip(playerId, description, iconId, notifyLogin);
-        }
-    }
+    m_protocolGame->sendEditVip(playerId, description, iconId, notifyLogin, groupID);
 }
 
 void Game::editVipGroups(const Otc::GroupsEditInfoType_t action, const uint8_t groupId, const std::string_view groupName)
@@ -1340,8 +1316,6 @@ void Game::setPVPMode(const Otc::PVPModes pvpMode)
     if (!canPerformGameAction())
         return;
 
-    if (!getFeature(Otc::GamePVPMode))
-        return;
 
     if (m_pvpMode == pvpMode)
         return;
@@ -1356,8 +1330,6 @@ void Game::setUnjustifiedPoints(const UnjustifiedPoints unjustifiedPoints)
     if (!canPerformGameAction())
         return;
 
-    if (!getFeature(Otc::GameUnjustifiedPoints))
-        return;
 
     if (m_unjustifiedPoints == unjustifiedPoints)
         return;
@@ -1524,7 +1496,7 @@ void Game::equipItem(const ItemPtr& item)
     if (!canPerformGameAction())
         return;
 
-    if (g_game.getFeature(Otc::GameThingUpgradeClassification) && item->getClassification() > 0) {
+    if (item->getClassification() > 0) {
         m_protocolGame->sendEquipItemWithTier(item->getId(), item->getTier());
     } else {
         m_protocolGame->sendEquipItemWithCountOrSubType(item->getId(), item->getCountOrSubType());
@@ -1536,12 +1508,10 @@ void Game::equipItemId(const uint16_t itemId, const uint8_t tier)
     if (!canPerformGameAction())
         return;
 
-    if (g_game.getFeature(Otc::GameThingUpgradeClassification)) {
-        const auto& thing = g_things.getThingType(itemId, ThingCategoryItem);
-        if (thing && thing->getClassification() > 0) {
-            m_protocolGame->sendEquipItemWithTier(itemId, tier);
-            return;
-        }
+    const auto& thing = g_things.getThingType(itemId, ThingCategoryItem);
+    if (thing && thing->getClassification() > 0) {
+        m_protocolGame->sendEquipItemWithTier(itemId, tier);
+        return;
     }
     m_protocolGame->sendEquipItemWithCountOrSubType(itemId, tier);
 }

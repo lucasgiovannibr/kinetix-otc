@@ -53,10 +53,6 @@ void Thing::setPosition(const Position& position, uint8_t /*stackPos*/)
 
 int Thing::getStackPriority()
 {
-    // Bug fix for old versions
-    if (g_game.getClientVersion() <= 800 && isSplash())
-        return GROUND;
-
     if (isGround())
         return GROUND;
 

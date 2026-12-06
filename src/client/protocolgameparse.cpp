@@ -74,12 +74,6 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
             AutoStat s(STATS_PACKETS, fmt::format("{} (0x{:02X})", opcode, opcode));
 
             // must be > so extended will be enabled before GameStart.
-            if (!g_game.getFeature(Otc::GameLoginPending)) {
-                if (!m_gameInitialized && opcode > Proto::GameServerFirstGameOpcode) {
-                    g_game.processGameStart();
-                    m_gameInitialized = true;
-                }
-            }
 
             // try to parse in lua first
             const int readPos = msg->getReadPos();
@@ -91,11 +85,7 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
 
             switch (opcode) {
                 case Proto::GameServerLoginOrPendingState:
-                    if (g_game.getFeature(Otc::GameLoginPending)) {
-                        parsePendingGame(msg);
-                    } else {
-                        parseLogin(msg);
-                    }
+                    parsePendingGame(msg);
                     break;
                 case Proto::GameServerGMActions:
                     parseGMActions(msg);
@@ -135,8 +125,7 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                     break;
                 case Proto::GameServerPingBack:
                 case Proto::GameServerPing:
-                    if (((opcode == Proto::GameServerPing) && (g_game.getFeature(Otc::GameClientPing))) ||
-                        ((opcode == Proto::GameServerPingBack) && !g_game.getFeature(Otc::GameClientPing))) {
+                    if (opcode == Proto::GameServerPing) {
                         parsePingBack(msg);
                     } else {
                         parsePing(msg);
@@ -299,37 +288,19 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                     parseMagicEffect(msg);
                     break;
                 case Proto::GameServerTextEffect:
-                    if (g_game.getClientVersion() >= 1320) {
-                        parseRemoveMagicEffect(msg);
-                    } else {
-                        parseAnimatedText(msg);
-                    }
+                    parseRemoveMagicEffect(msg);
                     break;
                 case Proto::GameServerMissleEffect:
-                    if (g_game.getFeature(Otc::GameAnthem)) {
-                        parseAnthem(msg);
-                    } else {
-                        parseDistanceMissile(msg);
-                    }
+                    parseAnthem(msg);
                     break;
                 case Proto::GameServerItemClasses:
-                    if (g_game.getClientVersion() >= 1281) {
-                        parseItemClasses(msg);
-                    } else {
-                        parseCreatureMark(msg);
-                    }
+                    parseItemClasses(msg);
                     break;
                 case Proto::GameServerForgeResult:
-                    if (g_game.getClientVersion() >= 1281) {
-                        parseForgeResult(msg);
-                    }
+                    parseForgeResult(msg);
                     break;
                 case Proto::GameServerTrappers:
-                    if (g_game.getClientVersion() >= 1281) {
-                        parseOpenForge(msg);
-                    } else {
-                        parseTrappers(msg);
-                    }
+                    parseOpenForge(msg);
                     break;
                 case Proto::GameServerBrowseForgeHistory:
                     parseBrowseForgeHistory(msg);
@@ -365,11 +336,7 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                     parseCreaturesMark(msg);
                     break;
                 case Proto::GameServerPlayerHelpers:
-                    if (g_game.getClientVersion() >= 1281) {
-                        parseDepotSearchItems(msg);
-                    } else {
-                        parsePlayerHelpers(msg);
-                    }
+                    parseDepotSearchItems(msg);
                     break;
                 case Proto::GameServerCreatureType:
                     parseCreatureType(msg);
@@ -450,21 +417,13 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                     parseRuleViolationChannel(msg);
                     break;
                 case Proto::GameServerRuleViolationRemove:
-                    if (g_game.getClientVersion() >= 1200) {
-                        parseExperienceTracker(msg);
-                    } else {
-                        parseRuleViolationRemove(msg);
-                    }
+                    parseExperienceTracker(msg);
                     break;
                 case Proto::GameServerRuleViolationCancel:
                     parseRuleViolationCancel(msg);
                     break;
                 case Proto::GameServerRuleViolationLock:
-                    if (g_game.getClientVersion() >= 1310) {
-                        parseHighscores(msg);
-                    } else {
-                        parseRuleViolationLock(msg);
-                    }
+                    parseHighscores(msg);
                     break;
                 case Proto::GameServerOpenOwnChannel:
                     parseOpenOwnPrivateChannel(msg);
@@ -494,10 +453,7 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                     parseTaskHuntingBasicData(msg);
                     break;
                 case Proto::GameServerTaskHuntingData:
-                    if (g_game.getFeature(Otc::GameWeaponProficiencyShaping))
-                        parseShapedPerkReshapeOffers(msg); // 0xBB is the reshape offers message in 15.40
-                    else
-                        parseTaskHuntingData(msg);
+                    parseShapedPerkReshapeOffers(msg);
                     break;
                 case Proto::GameServerBosstiaryCooldownTimer:
                     parseBosstiaryCooldownTimer(msg);
@@ -605,11 +561,7 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                     parseRewardHistory(msg);
                     break;
                 case Proto::GameServerSendPreyFreeRerolls: // || Proto::GameServerSendBosstiaryEntryChanged
-                    if (g_game.getFeature(Otc::GameBosstiary)) {
-                        parseBosstiaryEntryChanged(msg);
-                    } else {
-                        parsePreyFreeRerolls(msg);
-                    }
+                    parseBosstiaryEntryChanged(msg);
                     break;
                 case Proto::GameServerSendPreyTimeLeft:
                     parsePreyTimeLeft(msg);
@@ -657,11 +609,7 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                     parsePlayerInventory(msg);
                     break;
                 case Proto::GameServerMarketEnter:
-                    if (g_game.getClientVersion() >= 1281) {
-                        parseMarketEnter(msg);
-                    } else {
-                        parseMarketEnterOld(msg);
-                    }
+                    parseMarketEnter(msg);
                     break;
                 case Proto::GameServerMarketDetail:
                     parseMarketDetail(msg);
@@ -759,43 +707,27 @@ void ProtocolGame::parseLogin(const InputMessagePtr& msg) const
     const uint32_t playerId = msg->getU32();
     const uint16_t serverBeat = msg->getU16();
 
-    if (g_game.getFeature(Otc::GameNewSpeedLaw)) {
-        Creature::speedA = msg->getDouble();
-        Creature::speedB = msg->getDouble();
-        Creature::speedC = msg->getDouble();
-    }
+    Creature::speedA = msg->getDouble();
+    Creature::speedB = msg->getDouble();
+    Creature::speedC = msg->getDouble();
 
     bool canReportBugs = false;
-    if (!g_game.getFeature(Otc::GameDynamicBugReporter)) {
-        canReportBugs = msg->getU8() > 0;
-    }
 
-    if (g_game.getClientVersion() >= 1054) {
-        msg->getU8(); // can change pvp frame option
-    }
+    msg->getU8(); // can change pvp frame option
 
-    if (g_game.getClientVersion() >= 1058) {
-        const uint8_t expertModeEnabled = msg->getU8();
-        g_game.setExpertPvpMode(expertModeEnabled);
-    }
+    const uint8_t expertModeEnabled = msg->getU8();
+    g_game.setExpertPvpMode(expertModeEnabled);
 
-    if (g_game.getFeature(Otc::GameIngameStore)) {
-        // URL to ingame store images
-        std::string url = msg->getString();
+    // URL to ingame store images
+    std::string url = msg->getString();
 
-        // premium coin package size
-        // e.g you can only buy packs of 25, 50, 75, .. coins in the market
-        const uint16_t coinsPacketSize = msg->getU16();
-        g_lua.callGlobalField("g_game", "onStoreInit", url, coinsPacketSize);
-    }
+    // premium coin package size
+    // e.g you can only buy packs of 25, 50, 75, .. coins in the market
+    const uint16_t coinsPacketSize = msg->getU16();
+    g_lua.callGlobalField("g_game", "onStoreInit", url, coinsPacketSize);
 
-    if (g_game.getClientVersion() >= 1281) {
-        const bool exivaEnabled = static_cast<bool>(msg->getU8());// exiva button enabled (bool)
-        g_game.setCanExivaOptions(exivaEnabled);
-        if (g_game.getFeature(Otc::GameTournamentPackets)) {
-            msg->getU8(); // Tournament button (bool)
-        }
-    }
+    const bool exivaEnabled = static_cast<bool>(msg->getU8());// exiva button enabled (bool)
+    g_game.setCanExivaOptions(exivaEnabled);
 
     m_localPlayer->setId(playerId);
     g_game.setServerBeat(serverBeat);
@@ -876,9 +808,7 @@ void ProtocolGame::parseBlessings(const InputMessagePtr& msg) const
 {
     const uint16_t blessings = msg->getU16(); // glowing effect indicator
     uint8_t blessVisualState = 0;
-    if (g_game.getClientVersion() >= 1200) {
-        blessVisualState = msg->getU8(); // 1 = Disabled | 2 = normal | 3 = green
-    }
+    blessVisualState = msg->getU8(); // 1 = Disabled | 2 = normal | 3 = green
     m_localPlayer->setBlessings(blessings, blessVisualState);
 }
 
@@ -890,9 +820,7 @@ void ProtocolGame::parsePreset(const InputMessagePtr& msg)
 void ProtocolGame::parseRequestPurchaseData(const InputMessagePtr& msg)
 {
     msg->getU32(); // transactionId
-    if (g_game.getClientVersion() >= 1540) {
-        msg->getU8(); // a bool added in 15.40
-    }
+    msg->getU8(); // a bool added in 15.40
     msg->getU8(); // productType
 }
 
@@ -934,9 +862,6 @@ void ProtocolGame::parseWorldTime(const InputMessagePtr& msg)
 
 void ProtocolGame::parseStore(const InputMessagePtr& msg) const
 {
-    if (g_game.getClientVersion() <= 1100) {
-        parseCoinBalance(msg);
-    }
 
     const uint16_t categoryCount = msg->getU16();
     std::vector<StoreCategory> categories;
@@ -945,15 +870,7 @@ void ProtocolGame::parseStore(const InputMessagePtr& msg) const
         StoreCategory category;
         category.name = msg->getString();
 
-        if (g_game.getClientVersion() < 1291) {
-            msg->getString();
-        }
-
-        if (g_game.getFeature(Otc::GameIngameStoreHighlights)) {
-            category.state = msg->getU8();
-        } else {
-            category.state = 0;
-        }
+        category.state = msg->getU8();
 
         const uint8_t iconCount = msg->getU8();
         for (auto j = 0; j < iconCount; ++j) {
@@ -964,10 +881,8 @@ void ProtocolGame::parseStore(const InputMessagePtr& msg) const
         categories.push_back(category);
     }
 
-    if (g_game.getClientVersion() >= 1332) {
-        msg->getU8();
-        msg->getU8();
-    }
+    msg->getU8();
+    msg->getU8();
 
     std::vector<StoreCategory> organizedCategories;
 
@@ -1007,76 +922,45 @@ void ProtocolGame::parseCoinBalance(const InputMessagePtr& msg) const
         const uint32_t transferrableCoins = msg->getU32(); // transferableCoins
         m_localPlayer->setResourceBalance(Otc::RESOURE_COIN_TRANSFERRABLE, transferrableCoins);
 
-        if (g_game.getClientVersion() >= 1281) {
-            const uint32_t auctionCoins = msg->getU32();
-            m_localPlayer->setResourceBalance(Otc::RESOURE_COIN_AUCTION, auctionCoins);
-            if (g_game.getFeature(Otc::GameTournamentPackets)) {
-                const uint32_t tournamentCoins = msg->getU32();
-                m_localPlayer->setResourceBalance(Otc::RESOURE_COIN_TOURNAMENT, tournamentCoins);
-            }
-        }
+        const uint32_t auctionCoins = msg->getU32();
+        m_localPlayer->setResourceBalance(Otc::RESOURE_COIN_AUCTION, auctionCoins);
     }
 }
 
 void ProtocolGame::parseCoinBalanceUpdating(const InputMessagePtr& msg)
 {
-    if (g_game.getClientVersion() >= 1291) {
-        const uint8_t action = msg->getU8();
-        if (action == 0) {
-            return;
-        }
-
-        msg->getU8();
-        msg->getU8();
-        const uint32_t getTibiaCoins = msg->getU32();
-        const uint32_t getTransferableCoins = msg->getU32();
-        if (g_game.getClientVersion() >= 1281) {
-            msg->getU32(); // Reserved Auction Coins
-        }
-        if (g_game.getFeature(Otc::GameTournamentPackets)) {
-            msg->getU32();
-        }
-        g_lua.callGlobalField("g_game", "onParseStoreGetCoin", getTibiaCoins, getTransferableCoins);
-    } else {
-        // coin balance can be updating and might not be accurate
-        msg->getU8(); // == 1; // isUpdating
+    const uint8_t action = msg->getU8();
+    if (action == 0) {
+        return;
     }
+
+    msg->getU8();
+    msg->getU8();
+    const uint32_t getTibiaCoins = msg->getU32();
+    const uint32_t getTransferableCoins = msg->getU32();
+    msg->getU32(); // Reserved Auction Coins
+    g_lua.callGlobalField("g_game", "onParseStoreGetCoin", getTibiaCoins, getTransferableCoins);
 }
 
 void ProtocolGame::parseCompleteStorePurchase(const InputMessagePtr& msg) const
 {
-    if (g_game.getClientVersion() >= 1291) {
-        msg->getU8();
-        const auto& purchaseStatus = msg->getString();
-        g_lua.callGlobalField("g_game", "onParseStoreGetPurchaseStatus", purchaseStatus);
-    } else {
-        msg->getU8(); // not used
-
-        const auto& message = msg->getString();
-        const uint32_t coins = msg->getU32();
-        const uint32_t transferableCoins = msg->getU32();
-        g_lua.callGlobalField("g_game", "onParseStoreGetCoin", coins, transferableCoins);
-        g_lua.callGlobalField("g_game", "onParseStoreGetPurchaseStatus", message);
-    }
+    msg->getU8();
+    const auto& purchaseStatus = msg->getString();
+    g_lua.callGlobalField("g_game", "onParseStoreGetPurchaseStatus", purchaseStatus);
 }
 
 void ProtocolGame::parseStoreTransactionHistory(const InputMessagePtr& msg) const
 {
     uint32_t currentPage;
     uint32_t pageCount;
-    if (g_game.getClientVersion() <= 1096) {
-        msg->getU16(); // currentPage
-        msg->getU8(); // hasNextPage (bool)
-    } else {
-        currentPage = msg->getU32();
-        pageCount = msg->getU32();
-    }
+    currentPage = msg->getU32();
+    pageCount = msg->getU32();
 
     const uint8_t entries = msg->getU8();
     // time, mode, amount, coin type, description, transaction id, has details
     std::vector<std::tuple<uint32_t, uint8_t, int32_t, uint8_t, std::string, uint32_t, uint8_t>> historyData;
     for (auto i = 0; i < entries; ++i) {
-        if (g_game.getClientVersion() >= 1291) {
+        {
             const uint32_t transactionId = msg->getU32();
             const uint32_t time = msg->getU32();
             const uint8_t mode = msg->getU8(); //0 = normal, 1 = gift, 2 = refund
@@ -1091,12 +975,6 @@ void ProtocolGame::parseStoreTransactionHistory(const InputMessagePtr& msg) cons
             const auto& productName = msg->getString();
             const uint8_t details = msg->getU8();
             historyData.emplace_back(time, mode, amount, coinType, productName, transactionId, details);
-        } else {
-            const uint32_t time = msg->getU32();
-            const uint8_t productType = msg->getU8();
-            const uint32_t coinChange = msg->getU32();
-            const auto& productName = msg->getString();
-            historyData.emplace_back(time, productType, coinChange, 1, productName, 0, 0);
         }
     }
 
@@ -1105,241 +983,169 @@ void ProtocolGame::parseStoreTransactionHistory(const InputMessagePtr& msg) cons
 
 void ProtocolGame::parseStoreOffers(const InputMessagePtr& msg)
 {
-    if (g_game.getClientVersion() >= 1291) {
-        StoreData storeData;
-        storeData.categoryName = msg->getString();
-        storeData.redirectId = msg->getU32();
+    StoreData storeData;
+    storeData.categoryName = msg->getString();
+    storeData.redirectId = msg->getU32();
 
-        msg->getU8(); //  -- sort by 0 - most popular, 1 - alphabetically, 2 - newest
-        const uint8_t dropMenuShowAll = msg->getU8();
-        for (auto i = 0; i < dropMenuShowAll; ++i) {
-            const auto& menu = msg->getString();
-            storeData.menuFilter.push_back(menu);
-        }
+    msg->getU8(); //  -- sort by 0 - most popular, 1 - alphabetically, 2 - newest
+    const uint8_t dropMenuShowAll = msg->getU8();
+    for (auto i = 0; i < dropMenuShowAll; ++i) {
+        const auto& menu = msg->getString();
+        storeData.menuFilter.push_back(menu);
+    }
 
-        uint16_t stringLength = msg->getU16();
-        msg->skipBytes(stringLength); // tfs send string , canary send u16
+    uint16_t stringLength = msg->getU16();
+    msg->skipBytes(stringLength); // tfs send string , canary send u16
 
-        if (g_game.getClientVersion() >= 1310) {
-            const uint16_t disableReasonsSize = msg->getU16();
+    const uint16_t disableReasonsSize = msg->getU16();
 
-            for (auto i = 0; i < disableReasonsSize; ++i) {
-                const auto& reason = msg->getString();
-                storeData.disableReasons.push_back(reason);
-            }
-        }
+    for (auto i = 0; i < disableReasonsSize; ++i) {
+        const auto& reason = msg->getString();
+        storeData.disableReasons.push_back(reason);
+    }
 
-        const uint16_t offersCount = msg->getU16();
-        if (storeData.categoryName == "Home") {
-            for (auto i = 0; i < offersCount; ++i) {
-                HomeOffer offer;
-                offer.name = msg->getString();
-                offer.unknownByte = msg->getU8();
-                offer.id = msg->getU32();
-                offer.unknownU16 = msg->getU16();
-                offer.price = msg->getU32();
-                offer.coinType = msg->getU8();
-
-                const uint8_t hasDisabledReason = msg->getU8();
-                if (hasDisabledReason == 1) {
-                    offer.disabled = true;
-                    msg->skipBytes(1);
-                    if (g_game.getClientVersion() >= 1300) {
-                        offer.disabledReasonIndex = msg->getU16();
-                    } else {
-                        msg->getString();
-                    }
-                }
-
-                offer.unknownByte2 = msg->getU8();
-                if (g_game.getClientVersion() >= 1540) {
-                    if (offer.unknownByte2 == Otc::GameStoreInfoStatesType_t::STATE_SALE) {
-                        msg->getU32(); // end of the sale
-                        msg->getU32(); // base price
-                    }
-                    offer.acceptsTokens = msg->getU8() != 0;
-                }
-                offer.type = msg->getU8();
-
-                if (offer.type == Otc::GameStoreInfoType_t::SHOW_NONE) {
-                    offer.icon = msg->getString();
-                } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_MOUNT) {
-                    offer.mountClientId = msg->getU16();
-                } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_ITEM) {
-                    offer.itemType = msg->getU16();
-                } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_OUTFIT) {
-                    offer.sexId = msg->getU16();
-                    offer.outfit.lookHead = msg->getU8();
-                    offer.outfit.lookBody = msg->getU8();
-                    offer.outfit.lookLegs = msg->getU8();
-                    offer.outfit.lookFeet = msg->getU8();
-                }
-
-                offer.tryOnType = msg->getU8();
-                offer.collection = msg->getU16();
-                offer.popularityScore = msg->getU16();
-                offer.stateNewUntil = msg->getU32();
-                offer.userConfiguration = msg->getU8();
-                offer.productsCapacity = msg->getU16();
-
-                storeData.homeOffers.push_back(offer);
-            }
-
-            const uint8_t bannerCount = msg->getU8();
-
-            for (auto i = 0; i < bannerCount; ++i) {
-                Banner banner;
-                banner.image = msg->getString();
-                banner.bannerType = msg->getU8();
-                banner.offerId = msg->getU32();
-                banner.unknownByte1 = msg->getU8();
-                banner.unknownByte2 = msg->getU8();
-                storeData.banners.push_back(banner);
-            }
-
-            storeData.bannerDelay = msg->getU8();
-
-            g_lua.callGlobalField("g_game", "onParseStoreCreateHome", storeData);
-            return;
-        }
-
+    const uint16_t offersCount = msg->getU16();
+    if (storeData.categoryName == "Home") {
         for (auto i = 0; i < offersCount; ++i) {
-            StoreOffer offer;
+            HomeOffer offer;
             offer.name = msg->getString();
+            offer.unknownByte = msg->getU8();
+            offer.id = msg->getU32();
+            offer.unknownU16 = msg->getU16();
+            offer.price = msg->getU32();
+            offer.coinType = msg->getU8();
 
-            const uint8_t subOffersCount = msg->getU8();
-            for (auto j = 0; j < subOffersCount; ++j) {
-                SubOffer subOffer{};
-                subOffer.id = msg->getU32();
-                subOffer.count = msg->getU16();
-                subOffer.price = msg->getU32();
-                subOffer.coinType = msg->getU8();
-                subOffer.disabled = msg->getU8() == 1;
-                if (subOffer.disabled) {
-                    const uint8_t reason = msg->getU8();
-                    for (auto k = 0; k < reason; ++k) {
-                        if (g_game.getClientVersion() >= 1300) {
-                            subOffer.reasonIdDisable = msg->getU16();
-                        } else {
-                            msg->getString();
-                        }
-                    }
-                }
-                subOffer.state = msg->getU8();
-
-                if (subOffer.state == Otc::GameStoreInfoStatesType_t::STATE_SALE) {
-                    subOffer.validUntil = msg->getU32();
-                    subOffer.basePrice = msg->getU32();
-                }
-                if (g_game.getClientVersion() >= 1540) {
-                    subOffer.acceptsTokens = msg->getU8() != 0; // 15.40
-                }
-                offer.subOffers.push_back(subOffer);
+            const uint8_t hasDisabledReason = msg->getU8();
+            if (hasDisabledReason == 1) {
+                offer.disabled = true;
+                msg->skipBytes(1);
+                offer.disabledReasonIndex = msg->getU16();
             }
 
+            offer.unknownByte2 = msg->getU8();
+            if (offer.unknownByte2 == Otc::GameStoreInfoStatesType_t::STATE_SALE) {
+                msg->getU32(); // end of the sale
+                msg->getU32(); // base price
+            }
+            offer.acceptsTokens = msg->getU8() != 0;
             offer.type = msg->getU8();
+
             if (offer.type == Otc::GameStoreInfoType_t::SHOW_NONE) {
                 offer.icon = msg->getString();
             } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_MOUNT) {
-                offer.mountId = msg->getU16();
+                offer.mountClientId = msg->getU16();
             } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_ITEM) {
-                offer.itemId = msg->getU16();
+                offer.itemType = msg->getU16();
             } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_OUTFIT) {
-                offer.outfitId = msg->getU16();
-                offer.outfitHead = msg->getU8();
-                offer.outfitBody = msg->getU8();
-                offer.outfitLegs = msg->getU8();
-                offer.outfitFeet = msg->getU8();
-            } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_HIRELING) {
-                offer.sex = msg->getU8();
-                offer.maleOutfitId = msg->getU16();
-                offer.femaleOutfitId = msg->getU16();
-                offer.outfitHead = msg->getU8();
-                offer.outfitBody = msg->getU8();
-                offer.outfitLegs = msg->getU8();
-                offer.outfitFeet = msg->getU8();
+                offer.sexId = msg->getU16();
+                offer.outfit.lookHead = msg->getU8();
+                offer.outfit.lookBody = msg->getU8();
+                offer.outfit.lookLegs = msg->getU8();
+                offer.outfit.lookFeet = msg->getU8();
             }
 
             offer.tryOnType = msg->getU8();
-
-            if (g_game.getClientVersion() <= 1310) {
-                auto test = msg->getString();
-            } else if (g_game.getClientVersion() >= 1540) {
-                // 15.40 (official 0xFC): a string16 here (ASSUMED(15.40): the group of the product, as listed in the
-                // "Show All" menu of the page header); an empty string has the same two bytes the old u16 0 had
-                offer.collectionName = msg->getString();
-            } else {
-                offer.collection = msg->getU16();
-            }
-
+            offer.collection = msg->getU16();
             offer.popularityScore = msg->getU16();
             offer.stateNewUntil = msg->getU32();
-            offer.configurable = msg->getU8() == 1;
+            offer.userConfiguration = msg->getU8();
             offer.productsCapacity = msg->getU16();
-            for (auto j = 0; j < offer.productsCapacity; ++j) {
-                msg->getString();
-                msg->getU8(); // info in description?
-                msg->getU16();
-            }
-            storeData.storeOffers.push_back(offer);
+
+            storeData.homeOffers.push_back(offer);
         }
 
-        if (storeData.categoryName == "Search") {
-            storeData.tooManyResults = msg->getU8() == 1;
+        const uint8_t bannerCount = msg->getU8();
+
+        for (auto i = 0; i < bannerCount; ++i) {
+            Banner banner;
+            banner.image = msg->getString();
+            banner.bannerType = msg->getU8();
+            banner.offerId = msg->getU32();
+            banner.unknownByte1 = msg->getU8();
+            banner.unknownByte2 = msg->getU8();
+            storeData.banners.push_back(banner);
         }
 
-        g_lua.callGlobalField("g_game", "onParseStoreCreateProducts", storeData);
-    } else {
-        StoreData storeData;
-        storeData.categoryName = msg->getString(); // categoryName
+        storeData.bannerDelay = msg->getU8();
 
-        const uint16_t offersCount = msg->getU16();
-        for (auto i = 0; i < offersCount; ++i) {
-            StoreOffer offer;
-            offer.id = msg->getU32(); // offerId
-            offer.name = msg->getString(); // offerName
-            offer.description = msg->getString(); // offerDescription
-            offer.price = msg->getU32(); // price
-
-            const uint8_t highlightState = msg->getU8();
-            if (highlightState == 2 && g_game.getFeature(Otc::GameIngameStoreHighlights) && g_game.getClientVersion() >= 1097) {
-                offer.state = Otc::GameStoreInfoStatesType_t::STATE_SALE;
-                offer.stateNewUntil = msg->getU32(); // saleValidUntilTimestamp
-                offer.basePrice = msg->getU32(); // basePrice
-            } else {
-                offer.state = highlightState;
-            }
-
-            offer.disabled = msg->getU8() == 1;
-            if (g_game.getFeature(Otc::GameIngameStoreHighlights) && offer.disabled) {
-                offer.reasonIdDisable = msg->getString(); // disabledReason
-            }
-
-            const uint8_t iconCount = msg->getU8();
-            for (auto j = 0; j < iconCount; ++j) {
-                offer.icon = msg->getString(); // icon
-            }
-
-            const uint16_t subOffersCount = msg->getU16();
-
-            for (auto j = 0; j < subOffersCount; ++j) {
-                SubOffer subOffer;
-                subOffer.name = msg->getString(); // name
-                subOffer.description = msg->getString(); // description
-
-                const uint8_t subIconsCount = msg->getU8();
-                for (auto k = 0; k < subIconsCount; ++k) {
-                    subOffer.icons.push_back(msg->getString()); // icon
-                }
-                subOffer.parent = msg->getString(); // serviceType
-                offer.subOffers.push_back(subOffer);
-            }
-
-            storeData.storeOffers.push_back(offer);
-        }
-
-        g_lua.callGlobalField("g_game", "onParseStoreCreateProducts", storeData);
+        g_lua.callGlobalField("g_game", "onParseStoreCreateHome", storeData);
+        return;
     }
+
+    for (auto i = 0; i < offersCount; ++i) {
+        StoreOffer offer;
+        offer.name = msg->getString();
+
+        const uint8_t subOffersCount = msg->getU8();
+        for (auto j = 0; j < subOffersCount; ++j) {
+            SubOffer subOffer{};
+            subOffer.id = msg->getU32();
+            subOffer.count = msg->getU16();
+            subOffer.price = msg->getU32();
+            subOffer.coinType = msg->getU8();
+            subOffer.disabled = msg->getU8() == 1;
+            if (subOffer.disabled) {
+                const uint8_t reason = msg->getU8();
+                for (auto k = 0; k < reason; ++k) {
+                    subOffer.reasonIdDisable = msg->getU16();
+                }
+            }
+            subOffer.state = msg->getU8();
+
+            if (subOffer.state == Otc::GameStoreInfoStatesType_t::STATE_SALE) {
+                subOffer.validUntil = msg->getU32();
+                subOffer.basePrice = msg->getU32();
+            }
+            subOffer.acceptsTokens = msg->getU8() != 0; // 15.40
+            offer.subOffers.push_back(subOffer);
+        }
+
+        offer.type = msg->getU8();
+        if (offer.type == Otc::GameStoreInfoType_t::SHOW_NONE) {
+            offer.icon = msg->getString();
+        } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_MOUNT) {
+            offer.mountId = msg->getU16();
+        } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_ITEM) {
+            offer.itemId = msg->getU16();
+        } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_OUTFIT) {
+            offer.outfitId = msg->getU16();
+            offer.outfitHead = msg->getU8();
+            offer.outfitBody = msg->getU8();
+            offer.outfitLegs = msg->getU8();
+            offer.outfitFeet = msg->getU8();
+        } else if (offer.type == Otc::GameStoreInfoType_t::SHOW_HIRELING) {
+            offer.sex = msg->getU8();
+            offer.maleOutfitId = msg->getU16();
+            offer.femaleOutfitId = msg->getU16();
+            offer.outfitHead = msg->getU8();
+            offer.outfitBody = msg->getU8();
+            offer.outfitLegs = msg->getU8();
+            offer.outfitFeet = msg->getU8();
+        }
+
+        offer.tryOnType = msg->getU8();
+
+        // 15.40 (official 0xFC): a string16 here (ASSUMED(15.40): the group of the product, as listed in the
+        // "Show All" menu of the page header); an empty string has the same two bytes the old u16 0 had
+        offer.collectionName = msg->getString();
+
+        offer.popularityScore = msg->getU16();
+        offer.stateNewUntil = msg->getU32();
+        offer.configurable = msg->getU8() == 1;
+        offer.productsCapacity = msg->getU16();
+        for (auto j = 0; j < offer.productsCapacity; ++j) {
+            msg->getString();
+            msg->getU8(); // info in description?
+            msg->getU16();
+        }
+        storeData.storeOffers.push_back(offer);
+    }
+
+    if (storeData.categoryName == "Search") {
+        storeData.tooManyResults = msg->getU8() == 1;
+    }
+
+    g_lua.callGlobalField("g_game", "onParseStoreCreateProducts", storeData);
 }
 
 void ProtocolGame::parseStoreError(const InputMessagePtr& msg) const
@@ -1388,18 +1194,11 @@ void ProtocolGame::parsePlayerHelpers(const InputMessagePtr& msg) const
 
 void ProtocolGame::parseGMActions(const InputMessagePtr& msg)
 {
-    if (g_game.getClientVersion() >= 1200) { // 0x0B is used as secondary connection identifier
-        msg->getString();
-        return;
-    }
+    // 0x0B is used as secondary connection identifier
+    msg->getString();
+    return;
     uint8_t numViolationReasons;
-    if (g_game.getClientVersion() >= 850) {
-        numViolationReasons = 20;
-    } else if (g_game.getClientVersion() >= 840) {
-        numViolationReasons = 23;
-    } else {
-        numViolationReasons = 32;
-    }
+    numViolationReasons = 20;
 
     std::vector<uint8_t> actions;
 
@@ -1419,7 +1218,7 @@ void ProtocolGame::parseUpdateNeeded(const InputMessagePtr& msg)
 void ProtocolGame::parseLoginError(const InputMessagePtr& msg)
 {
     const auto& error = msg->getString();
-    if (g_game.getClientVersion() >= 1523 && msg->getUnreadSize() > 0) {
+    if (msg->getUnreadSize() > 0) {
         msg->getU8(); // reason
     }
     g_game.processLoginError(error);
@@ -1453,9 +1252,7 @@ void ProtocolGame::parseLoginChallenge(const InputMessagePtr& msg)
     const uint32_t timestamp = msg->getU32();
     const uint8_t random = msg->getU8();
 
-    if (g_game.getClientVersion() >= 1405) {
-        msg->skipBytes(1);
-    }
+    msg->skipBytes(1);
 
     sendLoginPacket(timestamp, random);
 }
@@ -1465,17 +1262,13 @@ void ProtocolGame::parseDeath(const InputMessagePtr& msg)
     uint8_t penality = 100;
     uint8_t deathType = Otc::DeathRegular;
 
-    if (g_game.getFeature(Otc::GameDeathType)) {
-        deathType = msg->getU8();
-    }
+    deathType = msg->getU8();
 
-    if (g_game.getFeature(Otc::GamePenalityOnDeath) && deathType == Otc::DeathRegular) {
+    if (deathType == Otc::DeathRegular) {
         penality = msg->getU8();
     }
 
-    if (g_game.getClientVersion() >= 1281) {
-        msg->getU8(); // (bool) can use death redemption
-    }
+    msg->getU8(); // (bool) can use death redemption
 
     g_game.processDeath(deathType, penality);
 }
@@ -1580,7 +1373,7 @@ void ProtocolGame::parseUpdateTile(const InputMessagePtr& msg)
 void ProtocolGame::parseTileAddThing(const InputMessagePtr& msg)
 {
     const auto& pos = getPosition(msg);
-    const int stackPos = g_game.getFeature(Otc::GameTileAddThingWithStackpos) ? msg->getU8() : -1;
+    const int stackPos = msg->getU8();
     const auto& thing = getThing(msg);
 
     g_map.addThing(thing, pos, stackPos);
@@ -1654,16 +1447,12 @@ void ProtocolGame::parseOpenContainer(const InputMessagePtr& msg)
     uint16_t firstIndex = 0;
 
     bool hasDepotSearch = false;
-    if (g_game.getClientVersion() >= 1281) {
-        hasDepotSearch = static_cast<bool>(msg->getU8()); // show search icon
-    }
+    hasDepotSearch = static_cast<bool>(msg->getU8()); // show search icon
 
-    if (g_game.getFeature(Otc::GameContainerPagination)) {
-        isUnlocked = static_cast<bool>(msg->getU8()); // drag and drop
-        hasPages = static_cast<bool>(msg->getU8()); // pagination
-        containerSize = msg->getU16(); // container size
-        firstIndex = msg->getU16(); // first index
-    }
+    isUnlocked = static_cast<bool>(msg->getU8()); // drag and drop
+    hasPages = static_cast<bool>(msg->getU8()); // pagination
+    containerSize = msg->getU16(); // container size
+    firstIndex = msg->getU16(); // first index
 
     const uint8_t itemCount = msg->getU8();
     std::vector<ItemPtr> items;
@@ -1673,19 +1462,15 @@ void ProtocolGame::parseOpenContainer(const InputMessagePtr& msg)
         items.push_back(getItem(msg));
     }
 
-    if (g_game.getFeature(Otc::GameContainerFilter)) {
-        msg->getU8(); // category
-        const uint8_t categoriesSize = msg->getU8();
-        for (auto i = 0; i < categoriesSize; ++i) {
-            msg->getU8(); // id
-            msg->getString(); // name
-        }
+    msg->getU8(); // category
+    const uint8_t categoriesSize = msg->getU8();
+    for (auto i = 0; i < categoriesSize; ++i) {
+        msg->getU8(); // id
+        msg->getString(); // name
     }
 
-    if (g_game.getClientVersion() >= 1340) {
-        msg->getU8(); // isMoveable
-        msg->getU8(); // isHolding
-    }
+    msg->getU8(); // isMoveable
+    msg->getU8(); // isHolding
 
     g_game.processOpenContainer(containerId, containerItem, name, capacity, hasParent, items, isUnlocked, hasPages, containerSize, firstIndex, hasDepotSearch);
 }
@@ -1699,7 +1484,7 @@ void ProtocolGame::parseCloseContainer(const InputMessagePtr& msg)
 void ProtocolGame::parseContainerAddItem(const InputMessagePtr& msg)
 {
     const uint8_t containerId = msg->getU8();
-    const uint16_t slot = g_game.getFeature(Otc::GameContainerPagination) ? msg->getU16() : 0;
+    const uint16_t slot = msg->getU16();
     const auto& item = getItem(msg);
 
     g_game.processContainerAddItem(containerId, item, slot);
@@ -1708,7 +1493,7 @@ void ProtocolGame::parseContainerAddItem(const InputMessagePtr& msg)
 void ProtocolGame::parseContainerUpdateItem(const InputMessagePtr& msg)
 {
     const uint8_t containerId = msg->getU8();
-    const uint16_t slot = g_game.getFeature(Otc::GameContainerPagination) ? msg->getU16() : msg->getU8();
+    const uint16_t slot = msg->getU16();
     const auto& item = getItem(msg);
 
     g_game.processContainerUpdateItem(containerId, slot, item);
@@ -1720,15 +1505,11 @@ void ProtocolGame::parseContainerRemoveItem(const InputMessagePtr& msg)
     uint16_t slot;
 
     ItemPtr lastItem;
-    if (g_game.getFeature(Otc::GameContainerPagination)) {
-        slot = msg->getU16();
+    slot = msg->getU16();
 
-        const uint16_t itemId = msg->getU16();
-        if (itemId != 0) {
-            lastItem = getItem(msg, itemId);
-        }
-    } else {
-        slot = msg->getU8();
+    const uint16_t itemId = msg->getU16();
+    if (itemId != 0) {
+        lastItem = getItem(msg, itemId);
     }
 
     g_game.processContainerRemoveItem(containerId, slot, lastItem);
@@ -1745,9 +1526,7 @@ void ProtocolGame::parseBosstiaryInfo(const InputMessagePtr& msg)
         boss.category = msg->getU8();
         boss.kills = msg->getU32();
         msg->getU8();
-        if (g_game.getClientVersion() >= 1320) {
-            boss.isTrackerActived = msg->getU8();
-        }
+        boss.isTrackerActived = msg->getU8();
         bossData.emplace_back(boss);
     }
 
@@ -1858,16 +1637,12 @@ void ProtocolGame::parseRemoveInventoryItem(const InputMessagePtr& msg)
 
 void ProtocolGame::parseOpenNpcTrade(const InputMessagePtr& msg)
 {
-    if (g_game.getFeature(Otc::GameNameOnNpcTrade)) {
-        msg->getString(); // npcName
-    }
+    msg->getString(); // npcName
 
-    if (g_game.getClientVersion() >= 1281) {
-        msg->getU16(); // currency
-        msg->getString(); // currency name
-    }
+    msg->getU16(); // currency
+    msg->getString(); // currency name
 
-    const uint16_t listCount = g_game.getClientVersion() >= 900 ? msg->getU16() : msg->getU8();
+    const uint16_t listCount = msg->getU16();
     std::vector<std::tuple<ItemPtr, std::string, uint32_t, uint32_t, uint32_t>> items;
 
     const auto normalizeNpcTradePrice = [](const uint32_t price) {
@@ -1896,21 +1671,14 @@ void ProtocolGame::parsePlayerGoods(const InputMessagePtr& msg) const
 {
     // 12.x NOTE: this u64 is parsed only, because TFS stil sends it, we use resource balance in this protocol
     uint64_t money = 0;
-    if (g_game.getClientVersion() >= 1281) {
-        money = m_localPlayer->getTotalMoney();
-    } else {
-        if (g_game.getFeature(Otc::GameDoublePlayerGoodsMoney))
-            money = msg->getU64();
-        else
-            money = msg->getU32();
-    }
+    money = m_localPlayer->getTotalMoney();
 
-    const uint8_t itemsListSize = g_game.getClientVersion() >= 1334 ? msg->getU16() : msg->getU8();
+    const uint8_t itemsListSize = msg->getU16();
     std::vector<std::tuple<ItemPtr, uint16_t>> goods;
 
     for (auto i = 0; i < itemsListSize; ++i) {
         const uint16_t itemId = msg->getU16();
-        const uint16_t itemAmount = g_game.getFeature(Otc::GameDoubleShopSellAmount) ? msg->getU16() : msg->getU8();
+        const uint16_t itemAmount = msg->getU16();
 
         goods.emplace_back(Item::create(itemId), itemAmount);
     }
@@ -1969,89 +1737,83 @@ void ProtocolGame::parseWorldLight(const InputMessagePtr& msg)
 void ProtocolGame::parseMagicEffect(const InputMessagePtr& msg)
 {
     const auto& pos = getPosition(msg);
-    if (g_game.getProtocolVersion() >= 1203) {
-        uint8_t effectType = msg->getU8();
-        while (effectType != Otc::MAGIC_EFFECTS_END_LOOP) {
-            switch (effectType) {
-                case Otc::MAGIC_EFFECTS_DELAY:
-                case Otc::MAGIC_EFFECTS_DELTA: {
-                    msg->getU8(); // ?
-                    break;
-                }
-
-                case Otc::MAGIC_EFFECTS_CREATE_DISTANCEEFFECT:
-                case Otc::MAGIC_EFFECTS_CREATE_DISTANCEEFFECT_REVERSED: {
-                    const uint16_t shotId = g_game.getFeature(Otc::GameEffectU16) ? msg->getU16() : msg->getU8();
-                    const auto offsetX = static_cast<int8_t>(msg->getU8());
-                    const auto offsetY = static_cast<int8_t>(msg->getU8());
-                    const uint16_t effectSource = g_game.getFeature(Otc::GameEffectSource) ? msg->getU8() : 0;
-                    if (!g_things.isValidDatId(shotId, ThingCategoryMissile)) {
-                        g_logger.traceError("invalid missile id {}", shotId);
-                        return;
-                    }
-
-                    const auto& missile = std::make_shared<Missile>();
-                    missile->setId(shotId);
-                    missile->setSource(static_cast<Otc::MagicEffectSources>(effectSource));
-
-                    if (effectType == Otc::MAGIC_EFFECTS_CREATE_DISTANCEEFFECT) {
-                        missile->setPath(pos, Position(pos.x + offsetX, pos.y + offsetY, pos.z));
-                    } else {
-                        missile->setPath(Position(pos.x + offsetX, pos.y + offsetY, pos.z), pos);
-                    }
-
-                    g_map.addThing(missile, pos);
-                    break;
-                }
-
-                case Otc::MAGIC_EFFECTS_CREATE_EFFECT: {
-                    const uint16_t effectId = g_game.getFeature(Otc::GameEffectU16) ? msg->getU16() : msg->getU8();
-                    const uint16_t effectSource = g_game.getFeature(Otc::GameEffectSource) ? msg->getU8() : 0;
-                    if (!g_things.isValidDatId(effectId, ThingCategoryEffect)) {
-                        g_logger.traceError("invalid effect id {}", effectId);
-                        continue;
-                    }
-
-                    const auto& effect = std::make_shared<Effect>();
-                    effect->setId(effectId);
-                    effect->setSource(static_cast<Otc::MagicEffectSources>(effectSource));
-                    g_map.addThing(effect, pos);
-                    break;
-                }
-
-                case Otc::MAGIC_EFFECTS_CREATE_SOUND_MAIN_EFFECT: {
-                    const uint8_t soundSource = msg->getU8(); // Source
-                    const uint16_t soundId = msg->getU16(); // Sound ID
-                    #ifdef FRAMEWORK_SOUND
-                    g_sounds.playProtocolSoundMain(soundSource, soundId, pos);
-                    #endif
-                    break;
-                }
-
-                case Otc::MAGIC_EFFECTS_CREATE_SOUND_SECONDARY_EFFECT: {
-                    const uint8_t soundEnum = msg->getU8(); // ENUM
-                    const uint8_t soundSource = msg->getU8(); // Source
-                    const uint16_t soundId = msg->getU16(); // Sound ID
-                    #ifdef FRAMEWORK_SOUND
-                    g_sounds.playProtocolSoundSecondary(soundEnum, soundSource, soundId, pos);
-                    #endif
-                    break;
-                }
-                default:
-                    break;
+    uint8_t effectType = msg->getU8();
+    while (effectType != Otc::MAGIC_EFFECTS_END_LOOP) {
+        switch (effectType) {
+            case Otc::MAGIC_EFFECTS_DELAY:
+            case Otc::MAGIC_EFFECTS_DELTA: {
+                msg->getU8(); // ?
+                break;
             }
 
-            effectType = msg->getU8();
+            case Otc::MAGIC_EFFECTS_CREATE_DISTANCEEFFECT:
+            case Otc::MAGIC_EFFECTS_CREATE_DISTANCEEFFECT_REVERSED: {
+                const uint16_t shotId = msg->getU16();
+                const auto offsetX = static_cast<int8_t>(msg->getU8());
+                const auto offsetY = static_cast<int8_t>(msg->getU8());
+                const uint16_t effectSource = msg->getU8();
+                if (!g_things.isValidDatId(shotId, ThingCategoryMissile)) {
+                    g_logger.traceError("invalid missile id {}", shotId);
+                    return;
+                }
+
+                const auto& missile = std::make_shared<Missile>();
+                missile->setId(shotId);
+                missile->setSource(static_cast<Otc::MagicEffectSources>(effectSource));
+
+                if (effectType == Otc::MAGIC_EFFECTS_CREATE_DISTANCEEFFECT) {
+                    missile->setPath(pos, Position(pos.x + offsetX, pos.y + offsetY, pos.z));
+                } else {
+                    missile->setPath(Position(pos.x + offsetX, pos.y + offsetY, pos.z), pos);
+                }
+
+                g_map.addThing(missile, pos);
+                break;
+            }
+
+            case Otc::MAGIC_EFFECTS_CREATE_EFFECT: {
+                const uint16_t effectId = msg->getU16();
+                const uint16_t effectSource = msg->getU8();
+                if (!g_things.isValidDatId(effectId, ThingCategoryEffect)) {
+                    g_logger.traceError("invalid effect id {}", effectId);
+                    continue;
+                }
+
+                const auto& effect = std::make_shared<Effect>();
+                effect->setId(effectId);
+                effect->setSource(static_cast<Otc::MagicEffectSources>(effectSource));
+                g_map.addThing(effect, pos);
+                break;
+            }
+
+            case Otc::MAGIC_EFFECTS_CREATE_SOUND_MAIN_EFFECT: {
+                const uint8_t soundSource = msg->getU8(); // Source
+                const uint16_t soundId = msg->getU16(); // Sound ID
+                #ifdef FRAMEWORK_SOUND
+                g_sounds.playProtocolSoundMain(soundSource, soundId, pos);
+                #endif
+                break;
+            }
+
+            case Otc::MAGIC_EFFECTS_CREATE_SOUND_SECONDARY_EFFECT: {
+                const uint8_t soundEnum = msg->getU8(); // ENUM
+                const uint8_t soundSource = msg->getU8(); // Source
+                const uint16_t soundId = msg->getU16(); // Sound ID
+                #ifdef FRAMEWORK_SOUND
+                g_sounds.playProtocolSoundSecondary(soundEnum, soundSource, soundId, pos);
+                #endif
+                break;
+            }
+            default:
+                break;
         }
 
-        return;
+        effectType = msg->getU8();
     }
+
+    return;
 
     uint16_t effectId = g_game.getFeature(Otc::GameMagicEffectU16) ? msg->getU16() : msg->getU8();
-
-    if (g_game.getClientVersion() <= 750) {
-        effectId += 1; //hack to fix effects in earlier clients
-    }
 
     if (!g_things.isValidDatId(effectId, ThingCategoryEffect)) {
         g_logger.traceError("invalid effect id {}", effectId);
@@ -2067,7 +1829,7 @@ void ProtocolGame::parseMagicEffect(const InputMessagePtr& msg)
 void ProtocolGame::parseRemoveMagicEffect(const InputMessagePtr& msg)
 {
     const auto& pos = getPosition(msg);
-    const uint16_t effectId = g_game.getFeature(Otc::GameEffectU16) ? msg->getU16() : msg->getU8();
+    const uint16_t effectId = msg->getU16();
 
     if (!g_things.isValidDatId(effectId, ThingCategoryEffect)) {
         g_logger.warning("[ProtocolGame::parseRemoveMagicEffect] - Invalid effectId type {}", effectId);
@@ -2172,79 +1934,56 @@ void ProtocolGame::parseItemClasses(const InputMessagePtr& msg)
         forgeConfig.classPrices.emplace_back(classEntry);
     }
 
-    const bool hasDynamicForgeVariables = g_game.getFeature(Otc::GameDynamicForgeVariables);
-    forgeConfig.hasConvergence = g_game.getFeature(Otc::GameForgeConvergence);
+    forgeConfig.hasConvergence = true;
 
-    if (hasDynamicForgeVariables) {
-        const uint8_t grades = msg->getU8();
-        forgeConfig.fusionGrades.reserve(grades);
-        for (auto i = 0; i < grades; ++i) {
-            ForgeGradeData gradeEntry;
-            gradeEntry.tier = msg->getU8();
-            gradeEntry.exaltedCores = msg->getU8();
-            forgeConfig.fusionGrades.emplace_back(gradeEntry);
+    const uint8_t grades = msg->getU8();
+    forgeConfig.fusionGrades.reserve(grades);
+    for (auto i = 0; i < grades; ++i) {
+        ForgeGradeData gradeEntry;
+        gradeEntry.tier = msg->getU8();
+        gradeEntry.exaltedCores = msg->getU8();
+        forgeConfig.fusionGrades.emplace_back(gradeEntry);
+    }
+
+    if (forgeConfig.hasConvergence) {
+        // Convergence fusion prices per tier
+        const uint8_t totalConvergenceFusion = msg->getU8();
+        forgeConfig.convergenceFusionPrices.reserve(totalConvergenceFusion);
+        for (auto i = 0; i < totalConvergenceFusion; ++i) {
+            ForgeTierPrice priceEntry;
+            priceEntry.tier = msg->getU8();
+            priceEntry.price = msg->getU64();
+            forgeConfig.convergenceFusionPrices.emplace_back(priceEntry);
         }
 
-        if (forgeConfig.hasConvergence) {
-            // Convergence fusion prices per tier
-            const uint8_t totalConvergenceFusion = msg->getU8();
-            forgeConfig.convergenceFusionPrices.reserve(totalConvergenceFusion);
-            for (auto i = 0; i < totalConvergenceFusion; ++i) {
-                ForgeTierPrice priceEntry;
-                priceEntry.tier = msg->getU8();
-                priceEntry.price = msg->getU64();
-                forgeConfig.convergenceFusionPrices.emplace_back(priceEntry);
-            }
-
-            // Convergence transfer prices per tier
-            const uint8_t totalConvergenceTransfer = msg->getU8();
-            forgeConfig.convergenceTransferPrices.reserve(totalConvergenceTransfer);
-            for (auto i = 0; i < totalConvergenceTransfer; ++i) {
-                ForgeTierPrice priceEntry;
-                priceEntry.tier = msg->getU8();
-                priceEntry.price = msg->getU64();
-                forgeConfig.convergenceTransferPrices.emplace_back(priceEntry);
-            }
-        }
-
-        forgeConfig.dustPercent = msg->getU8();
-        forgeConfig.dustToSliver = msg->getU8();
-        forgeConfig.sliverToCore = msg->getU8();
-        forgeConfig.dustPercentUpgrade = msg->getU8();
-        if (g_game.getClientVersion() >= 1316) {
-            forgeConfig.maxDustLevel = msg->getU16();
-            forgeConfig.maxDustCap = msg->getU16();
-        } else {
-            forgeConfig.maxDustLevel = msg->getU8();
-            forgeConfig.maxDustCap = msg->getU8();
-        }
-        forgeConfig.normalDustFusion = msg->getU8();
-        if (forgeConfig.hasConvergence) {
-            forgeConfig.convergenceDustFusion = msg->getU8();
-        }
-        forgeConfig.normalDustTransfer = msg->getU8();
-        if (forgeConfig.hasConvergence) {
-            forgeConfig.convergenceDustTransfer = msg->getU8();
-        }
-        forgeConfig.fusionChanceBase = msg->getU8();
-        forgeConfig.fusionChanceImproved = msg->getU8();
-        forgeConfig.fusionReduceTierLoss = msg->getU8();
-
-
-    } else {
-        uint8_t totalForgeValues = 11;
-        if (g_game.getClientVersion() >= 1316) {
-            totalForgeValues = 13;
-        }
-
-        if (forgeConfig.hasConvergence) {
-            totalForgeValues = totalForgeValues + 2;
-        }
-
-        for (auto i = 0; i < totalForgeValues; ++i) {
-            msg->getU8(); // Forge values
+        // Convergence transfer prices per tier
+        const uint8_t totalConvergenceTransfer = msg->getU8();
+        forgeConfig.convergenceTransferPrices.reserve(totalConvergenceTransfer);
+        for (auto i = 0; i < totalConvergenceTransfer; ++i) {
+            ForgeTierPrice priceEntry;
+            priceEntry.tier = msg->getU8();
+            priceEntry.price = msg->getU64();
+            forgeConfig.convergenceTransferPrices.emplace_back(priceEntry);
         }
     }
+
+    forgeConfig.dustPercent = msg->getU8();
+    forgeConfig.dustToSliver = msg->getU8();
+    forgeConfig.sliverToCore = msg->getU8();
+    forgeConfig.dustPercentUpgrade = msg->getU8();
+    forgeConfig.maxDustLevel = msg->getU16();
+    forgeConfig.maxDustCap = msg->getU16();
+    forgeConfig.normalDustFusion = msg->getU8();
+    if (forgeConfig.hasConvergence) {
+        forgeConfig.convergenceDustFusion = msg->getU8();
+    }
+    forgeConfig.normalDustTransfer = msg->getU8();
+    if (forgeConfig.hasConvergence) {
+        forgeConfig.convergenceDustTransfer = msg->getU8();
+    }
+    forgeConfig.fusionChanceBase = msg->getU8();
+    forgeConfig.fusionChanceImproved = msg->getU8();
+    forgeConfig.fusionReduceTierLoss = msg->getU8();
 
     g_lua.callGlobalField("g_game", "forgeData", forgeConfig);
 }
@@ -2509,7 +2248,7 @@ void ProtocolGame::parseCreatureOutfit(const InputMessagePtr& msg) const
 void ProtocolGame::parseCreatureSpeed(const InputMessagePtr& msg)
 {
     const uint32_t creatureId = msg->getU32();
-    const uint16_t baseSpeed = g_game.getClientVersion() >= 1059 ? msg->getU16() : 0;
+    const uint16_t baseSpeed = msg->getU16();
     const uint16_t speed = msg->getU16();
 
     const auto& creature = g_map.getCreatureById(creatureId);
@@ -2571,27 +2310,19 @@ void ProtocolGame::parseEditText(const InputMessagePtr& msg)
     const uint32_t id = msg->getU32();
 
     uint32_t itemId;
-    if (g_game.getClientVersion() >= 1010 || g_game.getFeature(Otc::GameItemShader)) {
-        // TODO: processEditText with ItemPtr as parameter
-        const auto& item = getItem(msg);
-        itemId = item->getId();
-    } else {
-        itemId = msg->getU16();
-    }
+    // TODO: processEditText with ItemPtr as parameter
+    const auto& item = getItem(msg);
+    itemId = item->getId();
 
     const uint16_t maxLength = msg->getU16();
 
     const auto& text = msg->getString();
     const auto& writer = msg->getString();
 
-    if (g_game.getClientVersion() >= 1281) {
-        msg->getU8(); // suffix
-    }
+    msg->getU8(); // suffix
 
     std::string date;
-    if (g_game.getFeature(Otc::GameWritableDate)) {
-        date = msg->getString();
-    }
+    date = msg->getString();
 
     g_game.processEditText(id, itemId, maxLength, text, writer, date);
 }
@@ -2614,39 +2345,26 @@ void ProtocolGame::parsePremiumTrigger(const InputMessagePtr& msg)
         triggers.push_back(msg->getU8());
     }
 
-    if (g_game.getClientVersion() <= 1096) {
-        msg->getU8(); // == 1; // something
-    }
 }
 
 void ProtocolGame::parsePlayerInfo(const InputMessagePtr& msg) const
 {
     const bool premium = static_cast<bool>(msg->getU8()); // premium
 
-    if (g_game.getFeature(Otc::GamePremiumExpiration)) {
-        msg->getU32(); // premium expiration used for premium advertisement
-    }
+    msg->getU32(); // premium expiration used for premium advertisement
 
     const uint8_t vocation = msg->getU8(); // vocation
 
-    if (g_game.getFeature(Otc::GamePrey)) {
-        msg->getU8(); // (bool) prey enabled
-    }
+    msg->getU8(); // (bool) prey enabled
 
     const uint16_t spellCount = msg->getU16();
     std::vector<uint16_t> spells;
 
     for (auto i = 0; i < spellCount; ++i) {
-        if (g_game.getFeature(Otc::GameUshortSpell)) {
-            spells.push_back(msg->getU16()); // spell id
-        } else {
-            spells.push_back(msg->getU8()); // spell id
-        }
+        spells.push_back(msg->getU16()); // spell id
     }
 
-    if (g_game.getClientVersion() >= 1281) {
-        msg->getU8(); // is magic shield active (bool)
-    }
+    msg->getU8(); // is magic shield active (bool)
 
     m_localPlayer->setPremium(premium);
     m_localPlayer->setVocation(vocation);
@@ -2655,77 +2373,43 @@ void ProtocolGame::parsePlayerInfo(const InputMessagePtr& msg) const
 
 void ProtocolGame::parsePlayerStats(const InputMessagePtr& msg) const
 {
-    const uint32_t health = g_game.getFeature(Otc::GameDoubleHealth) ? msg->getU32() : msg->getU16();
-    const uint32_t maxHealth = g_game.getFeature(Otc::GameDoubleHealth) ? msg->getU32() : msg->getU16();
-    uint32_t freeCapacity = g_game.getFeature(Otc::GameDoubleFreeCapacity) ? msg->getU32() : msg->getU16();
-    if (g_game.getClientVersion() > 772) {
-        // todo: We only know scaling started some time after 7.72; the 772 cutoff is a placeholder until we find the exact version.
-        freeCapacity /= 100;
-    }
+    const uint32_t health = msg->getU32();
+    const uint32_t maxHealth = msg->getU32();
+    uint32_t freeCapacity = msg->getU32();
+    // todo: We only know scaling started some time after 7.72; the 772 cutoff is a placeholder until we find the exact version.
+    freeCapacity /= 100;
 
     uint32_t totalCapacity = 0;
-    if (g_game.getClientVersion() < 1281 && g_game.getFeature(Otc::GameTotalCapacity)) {
-        totalCapacity = msg->getU32() / 100.f;
-    }
 
-    const uint64_t experience = g_game.getFeature(Otc::GameDoubleExperience) ? msg->getU64() : msg->getU32();
-    const uint16_t level = g_game.getFeature(Otc::GameLevelU16) ? msg->getU16() : msg->getU8();
-    const uint16_t levelPercent = g_game.getFeature(Otc::GameLevelPercentU16) ? msg->getU16() : static_cast<uint16_t>(msg->getU8());
+    const uint64_t experience = msg->getU64();
+    const uint16_t level = msg->getU16();
+    const uint16_t levelPercent = msg->getU16();
 
-    if (g_game.getFeature(Otc::GameExperienceBonus)) {
-        if (g_game.getClientVersion() <= 1096) {
-            const double experienceBonus = msg->getDouble();
-            m_localPlayer->setExperienceRate(Otc::EXP_BASE, experienceBonus * 100);
-        } else {
-            const uint16_t baseXpGain = msg->getU16();
-            m_localPlayer->setExperienceRate(Otc::EXP_BASE, baseXpGain);
-            if (g_game.getClientVersion() < 1281) {
-                const uint16_t voucherAddend = msg->getU16();
-                m_localPlayer->setExperienceRate(Otc::EXP_VOUCHER, voucherAddend);
-            }
-            const uint16_t grindingAddend = msg->getU16();
-            m_localPlayer->setExperienceRate(Otc::EXP_LOWLEVEL, grindingAddend);
-            const uint16_t storeBoostAddend = msg->getU16();
-            m_localPlayer->setExperienceRate(Otc::EXP_XPBOOST, storeBoostAddend);
-            const uint16_t huntingBoostFactor = msg->getU16();
-            m_localPlayer->setExperienceRate(Otc::EXP_STANINAMULTIPLIER, huntingBoostFactor);
-        }
-    }
+    const uint16_t baseXpGain = msg->getU16();
+    m_localPlayer->setExperienceRate(Otc::EXP_BASE, baseXpGain);
+    const uint16_t grindingAddend = msg->getU16();
+    m_localPlayer->setExperienceRate(Otc::EXP_LOWLEVEL, grindingAddend);
+    const uint16_t storeBoostAddend = msg->getU16();
+    m_localPlayer->setExperienceRate(Otc::EXP_XPBOOST, storeBoostAddend);
+    const uint16_t huntingBoostFactor = msg->getU16();
+    m_localPlayer->setExperienceRate(Otc::EXP_STANINAMULTIPLIER, huntingBoostFactor);
 
-    const uint32_t mana = g_game.getFeature(Otc::GameDoubleHealth) ? msg->getU32() : msg->getU16();
-    const uint32_t maxMana = g_game.getFeature(Otc::GameDoubleHealth) ? msg->getU32() : msg->getU16();
+    const uint32_t mana = msg->getU32();
+    const uint32_t maxMana = msg->getU32();
     uint32_t manaShield = 0;
     uint32_t maxManaShield = 0;
 
-    if (g_game.getClientVersion() < 1281) {
-        const uint8_t magicLevel = msg->getU8();
-        const uint8_t baseMagicLevel = g_game.getFeature(Otc::GameSkillsBase) ? msg->getU8() : magicLevel;
-        const uint8_t magicLevelPercent = msg->getU8();
+    const uint8_t soul = msg->getU8();
+    const uint16_t stamina = msg->getU16();
+    const uint16_t baseSpeed = msg->getU16();
+    const uint16_t regeneration = msg->getU16();
+    const uint16_t training = msg->getU16();
 
-        m_localPlayer->setMagicLevel(magicLevel, magicLevelPercent);
-        m_localPlayer->setBaseMagicLevel(baseMagicLevel);
-    }
+    m_localPlayer->setStoreExpBoostTime(msg->getU16()); // xp boost time (seconds)
+    msg->getU8(); // enables exp boost in the store
 
-    const uint8_t soul = g_game.getFeature(Otc::GameSoul) ? msg->getU8() : 0;
-    const uint16_t stamina = g_game.getFeature(Otc::GamePlayerStamina) ? msg->getU16() : 0;
-    const uint16_t baseSpeed = g_game.getFeature(Otc::GameSkillsBase) ? msg->getU16() : 0;
-    const uint16_t regeneration = g_game.getFeature(Otc::GamePlayerRegenerationTime) ? msg->getU16() : 0;
-    const uint16_t training = g_game.getFeature(Otc::GameOfflineTrainingTime) ? msg->getU16() : 0;
-
-    if (g_game.getClientVersion() >= 1097) {
-        m_localPlayer->setStoreExpBoostTime(msg->getU16()); // xp boost time (seconds)
-        msg->getU8(); // enables exp boost in the store
-    }
-
-    if (g_game.getClientVersion() >= 1281) {
-        if (g_game.getFeature(Otc::GameDoubleHealth)) {
-            manaShield = msg->getU32(); // remaining mana shield
-            maxManaShield = msg->getU32(); // total mana shield
-        } else {
-            manaShield = msg->getU16(); // remaining mana shield
-            maxManaShield = msg->getU16(); // total mana shield
-        }
-    }
+    manaShield = msg->getU32(); // remaining mana shield
+    maxManaShield = msg->getU32(); // total mana shield
 
     m_localPlayer->setHealth(health, maxHealth);
     m_localPlayer->setFreeCapacity(freeCapacity);
@@ -2733,10 +2417,7 @@ void ProtocolGame::parsePlayerStats(const InputMessagePtr& msg) const
     m_localPlayer->setExperience(experience);
     m_localPlayer->setLevel(level, levelPercent);
     m_localPlayer->setMana(mana, maxMana);
-    if (g_game.getClientVersion() >= 1281)
-        m_localPlayer->setManaShield(manaShield, maxManaShield);
-    else
-        m_localPlayer->setManaShield(0, 0);
+    m_localPlayer->setManaShield(manaShield, maxManaShield);
     m_localPlayer->setStamina(stamina);
     m_localPlayer->setSoul(soul);
     m_localPlayer->setBaseSpeed(baseSpeed);
@@ -2746,7 +2427,7 @@ void ProtocolGame::parsePlayerStats(const InputMessagePtr& msg) const
 
 void ProtocolGame::parsePlayerSkills(const InputMessagePtr& msg) const
 {
-    if (g_game.getClientVersion() >= 1281) {
+    {
         // magic level
         const uint16_t magicLevel = msg->getU16();
         const uint16_t baseMagicLevel = msg->getU16();
@@ -2759,149 +2440,97 @@ void ProtocolGame::parsePlayerSkills(const InputMessagePtr& msg) const
     }
 
     for (int_fast32_t skill = Otc::Fist; skill <= Otc::Fishing; ++skill) {
-        const uint16_t level = g_game.getFeature(Otc::GameDoubleSkills) ? msg->getU16() : msg->getU8();
+        const uint16_t level = msg->getU16();
 
         uint16_t baseLevel;
-        if (g_game.getFeature(Otc::GameSkillsBase)) {
-            baseLevel = g_game.getFeature(Otc::GameBaseSkillU16) ? msg->getU16() : msg->getU8();
-        } else {
-            baseLevel = level;
-        }
+        baseLevel = msg->getU16();
 
         uint16_t levelPercent = 0;
         uint16_t percentExact = 0;
 
-        if (g_game.getClientVersion() >= 1281) {
-            msg->getU16(); // base + loyalty bonus(?)
-            percentExact = msg->getU16();
-            levelPercent = percentExact / 100;
-        } else {
-            levelPercent = msg->getU8();
-        }
+        msg->getU16(); // base + loyalty bonus(?)
+        percentExact = msg->getU16();
+        levelPercent = percentExact / 100;
 
         m_localPlayer->setSkill(static_cast<Otc::Skill>(skill), level, levelPercent);
         m_localPlayer->setSkillPercentExact(static_cast<Otc::Skill>(skill), percentExact);
         m_localPlayer->setBaseSkill(static_cast<Otc::Skill>(skill), baseLevel);
     }
 
-    if (g_game.getFeature(Otc::GameAdditionalSkills)) {
-        // Critical, Life Leech, Mana Leech
-        for (int_fast32_t skill = Otc::CriticalChance; skill <= Otc::ManaLeechAmount; ++skill) {
-            if (!g_game.getFeature(Otc::GameLeechAmount)) {
-                if (skill == Otc::LifeLeechAmount || skill == Otc::ManaLeechAmount) {
-                    continue;
-                }
-            }
+    msg->getU8();
 
-            const uint16_t level = msg->getU16();
-            const uint16_t baseLevel = msg->getU16();
-            m_localPlayer->setSkill(static_cast<Otc::Skill>(skill), level, 0);
-            m_localPlayer->setBaseSkill(static_cast<Otc::Skill>(skill), baseLevel);
-        }
+    //msg->getU8(); //  GameConcotions ??
+    const uint32_t capacity = msg->getU32() / 100; // base + bonus capacity
+    const uint32_t baseCapacity = msg->getU32() / 100; // base capacity
+    m_localPlayer->setBaseCapacity(baseCapacity);
+    m_localPlayer->setTotalCapacity(capacity);
+    // Flat Damage and Healing Total
+    const uint16_t flatBonus = msg->getU16();
+    m_localPlayer->setFlatDamageHealing(flatBonus);
+
+    // Weapon attack and element info
+    const uint16_t attackValue = msg->getU16();
+    const uint8_t attackElement = msg->getU8();
+    m_localPlayer->setAttackInfo(attackValue, attackElement);
+
+    // Converted Damage
+    const double convertedDamage = msg->getDouble();
+    const uint8_t convertedElement = msg->getU8();
+    m_localPlayer->setConvertedDamage(convertedDamage, convertedElement);
+
+    // Imbuements
+    const double lifeLeech = msg->getDouble();
+    const double manaLeech = msg->getDouble();
+    const double critChance = msg->getDouble();
+    const double critDamage = msg->getDouble();
+    const double onslaught = msg->getDouble();
+    m_localPlayer->setImbuements(lifeLeech, manaLeech, critChance, critDamage, onslaught);
+
+    // Defense info
+    const uint16_t defense = msg->getU16();
+    const uint16_t armor = msg->getU16();
+    uint16_t mantra = 0;
+    mantra = msg->getU16(); // monk voc
+    const double mitigation = msg->getDouble();
+    const double dodge = msg->getDouble();
+    const uint16_t damageReflection = msg->getU16();
+    m_localPlayer->setDefenseInfo(defense, armor, mantra, mitigation, dodge, damageReflection);
+
+    // Combat absorb values
+    const uint8_t combatsCount = msg->getU8();
+    std::map<uint8_t, double> absorbValues;
+    for (int i = 0; i < combatsCount; i++) {
+        const uint8_t combatType = msg->getU8();
+        const double value = msg->getDouble();
+        absorbValues[combatType] = value;
     }
+    m_localPlayer->setCombatAbsorbValues(absorbValues);
 
-    if (g_game.getFeature(Otc::GameConcotions)) {
-        msg->getU8();
-    }
-
-    if (g_game.getFeature(Otc::GameForgeSkillStats)) {
-        const uint8_t lastSkill = g_game.getClientVersion() >= 1332 ? Otc::LastSkill : Otc::Momentum + 1;
-        for (int_fast32_t skill = Otc::Fatal; skill < lastSkill; ++skill) {
-            const uint16_t level = msg->getU16();
-            const uint16_t baseLevel = msg->getU16();
-            m_localPlayer->setSkill(static_cast<Otc::Skill>(skill), level, 0);
-            m_localPlayer->setBaseSkill(static_cast<Otc::Skill>(skill), baseLevel);
-        }
-
-        // bonus cap
-        const uint32_t capacity = msg->getU32(); // base + bonus capacity
-        msg->getU32(); // base capacity
-
-        m_localPlayer->setTotalCapacity(capacity);
-    }
-
-    if (g_game.getFeature(Otc::GameCharacterSkillStats)) {
-        //msg->getU8(); //  GameConcotions ??
-        const uint32_t capacity = msg->getU32() / 100; // base + bonus capacity
-        const uint32_t baseCapacity = msg->getU32() / 100; // base capacity
-        m_localPlayer->setBaseCapacity(baseCapacity);
-        m_localPlayer->setTotalCapacity(capacity);
-        // Flat Damage and Healing Total
-        const uint16_t flatBonus = msg->getU16();
-        m_localPlayer->setFlatDamageHealing(flatBonus);
-
-        // Weapon attack and element info
-        const uint16_t attackValue = msg->getU16();
-        const uint8_t attackElement = msg->getU8();
-        m_localPlayer->setAttackInfo(attackValue, attackElement);
-
-        // Converted Damage
-        const double convertedDamage = msg->getDouble();
-        const uint8_t convertedElement = msg->getU8();
-        m_localPlayer->setConvertedDamage(convertedDamage, convertedElement);
-
-        // Imbuements
-        const double lifeLeech = msg->getDouble();
-        const double manaLeech = msg->getDouble();
-        const double critChance = msg->getDouble();
-        const double critDamage = msg->getDouble();
-        const double onslaught = msg->getDouble();
-        m_localPlayer->setImbuements(lifeLeech, manaLeech, critChance, critDamage, onslaught);
-
-        // Defense info
-        const uint16_t defense = msg->getU16();
-        const uint16_t armor = msg->getU16();
-        uint16_t mantra = 0;
-        if (g_game.getFeature(Otc::GameVocationMonk)) {
-            mantra = msg->getU16(); // monk voc
-        }
-        const double mitigation = msg->getDouble();
-        const double dodge = msg->getDouble();
-        const uint16_t damageReflection = msg->getU16();
-        m_localPlayer->setDefenseInfo(defense, armor, mantra, mitigation, dodge, damageReflection);
-
-        // Combat absorb values
-        const uint8_t combatsCount = msg->getU8();
-        std::map<uint8_t, double> absorbValues;
-        for (int i = 0; i < combatsCount; i++) {
-            const uint8_t combatType = msg->getU8();
-            const double value = msg->getDouble();
-            absorbValues[combatType] = value;
-        }
-        m_localPlayer->setCombatAbsorbValues(absorbValues);
-
-        // Forge bonuses
-        const double momentum = msg->getDouble();
-        const double transcendence = msg->getDouble();
-        const double amplification = msg->getDouble();
-        m_localPlayer->setForgeBonuses(momentum, transcendence, amplification);
-    }
+    // Forge bonuses
+    const double momentum = msg->getDouble();
+    const double transcendence = msg->getDouble();
+    const double amplification = msg->getDouble();
+    m_localPlayer->setForgeBonuses(momentum, transcendence, amplification);
 }
 
 void ProtocolGame::parsePlayerState(const InputMessagePtr& msg) const
 {
     uint64_t states;
-    if (g_game.getClientVersion() >= 1281) {
-        states = g_game.getClientVersion() >= 1405 ? msg->getU64() : msg->getU32();
-        if (g_game.getFeature(Otc::GamePlayerStateCounter)) {
-            msg->getU8(); // icons counter
-        }
-    } else {
-        states = g_game.getFeature(Otc::GamePlayerStateU16) ? msg->getU16() : msg->getU8();
-    }
+    states = msg->getU64();
+    msg->getU8(); // icons counter
 
     m_localPlayer->setStates(states);
 }
 
 void ProtocolGame::parsePlayerCancelAttack(const InputMessagePtr& msg)
 {
-    const uint32_t seq = g_game.getFeature(Otc::GameAttackSeq) ? msg->getU32() : 0;
+    const uint32_t seq = msg->getU32();
     g_game.processAttackCancel(seq);
 }
 
 void ProtocolGame::parsePlayerModes(const InputMessagePtr& msg)
 {
-    if (g_game.getFeature(Otc::GameTacticsWithoutFightMode)) {
+    {
         const auto chaseMode = static_cast<Otc::ChaseModes>(msg->getU8());
         const bool safeMode = static_cast<bool>(msg->getU8());
         const auto pvpMode = static_cast<Otc::PVPModes>(msg->getU8());
@@ -2913,14 +2542,14 @@ void ProtocolGame::parsePlayerModes(const InputMessagePtr& msg)
     const auto fightMode = static_cast<Otc::FightModes>(msg->getU8());
     const auto chaseMode = static_cast<Otc::ChaseModes>(msg->getU8());
     const bool safeMode = static_cast<bool>(msg->getU8());
-    const auto pvpMode = static_cast<Otc::PVPModes>(g_game.getFeature(Otc::GamePVPMode) ? msg->getU8() : 0);
+    const auto pvpMode = static_cast<Otc::PVPModes>(msg->getU8());
 
     g_game.processPlayerModes(fightMode, chaseMode, safeMode, pvpMode);
 }
 
 void ProtocolGame::parseSpellCooldown(const InputMessagePtr& msg)
 {
-    const uint16_t spellId = g_game.getFeature(Otc::GameUshortSpell) ? msg->getU16() : msg->getU8();
+    const uint16_t spellId = msg->getU16();
     const uint32_t delay = msg->getU32();
 
     g_lua.callGlobalField("g_game", "onSpellCooldown", spellId, delay);
@@ -2943,17 +2572,15 @@ void ProtocolGame::parseMultiUseCooldown(const InputMessagePtr& msg)
 void ProtocolGame::parseTalk(const InputMessagePtr& msg)
 {
     uint32_t statement = 0;
-    if (g_game.getFeature(Otc::GameMessageStatements)) {
-        statement = msg->getU32(); // channel statement guid
-    }
+    statement = msg->getU32(); // channel statement guid
 
     const auto& name = g_game.formatCreatureName(msg->getString());
 
-    if (statement > 0 && g_game.getClientVersion() >= 1281) {
+    if (statement > 0) {
         msg->getU8(); // suffix
     }
 
-    const uint16_t level = g_game.getFeature(Otc::GameMessageLevel) ? msg->getU16() : 0;
+    const uint16_t level = msg->getU16();
 
     auto messageByte = msg->getU8();
     const Otc::MessageMode mode = Proto::translateMessageModeFromServer(messageByte);
@@ -3019,16 +2646,14 @@ void ProtocolGame::parseOpenChannel(const InputMessagePtr& msg)
     const uint16_t channelId = msg->getU16();
     const auto& channelName = msg->getString();
 
-    if (g_game.getFeature(Otc::GameChannelPlayerList)) {
-        const uint16_t joinedPlayers = msg->getU16();
-        for (auto i = 0; i < joinedPlayers; ++i) {
-            g_game.formatCreatureName(msg->getString()); // player name
-        }
+    const uint16_t joinedPlayers = msg->getU16();
+    for (auto i = 0; i < joinedPlayers; ++i) {
+        g_game.formatCreatureName(msg->getString()); // player name
+    }
 
-        const uint16_t invitedPlayers = msg->getU16();
-        for (auto i = 0; i < invitedPlayers; ++i) {
-            g_game.formatCreatureName(msg->getString()); // player name
-        }
+    const uint16_t invitedPlayers = msg->getU16();
+    for (auto i = 0; i < invitedPlayers; ++i) {
+        g_game.formatCreatureName(msg->getString()); // player name
     }
 
     g_game.processOpenChannel(channelId, channelName);
@@ -3044,16 +2669,14 @@ void ProtocolGame::parseOpenOwnPrivateChannel(const InputMessagePtr& msg)
 {
     const uint16_t channelId = msg->getU16();
     const auto& channelName = msg->getString();
-    if (g_game.getFeature(Otc::GameChannelPlayerList)) {
-        const uint16_t joinedPlayers = msg->getU16();
-        for (auto i = 0; i < joinedPlayers; ++i) {
-            g_game.formatCreatureName(msg->getString()); // player name
-        }
+    const uint16_t joinedPlayers = msg->getU16();
+    for (auto i = 0; i < joinedPlayers; ++i) {
+        g_game.formatCreatureName(msg->getString()); // player name
+    }
 
-        const uint16_t invitedPlayers = msg->getU16();
-        for (auto i = 0; i < invitedPlayers; ++i) {
-            g_game.formatCreatureName(msg->getString()); // player name
-        }
+    const uint16_t invitedPlayers = msg->getU16();
+    for (auto i = 0; i < invitedPlayers; ++i) {
+        g_game.formatCreatureName(msg->getString()); // player name
     }
 
     g_game.processOpenOwnPrivateChannel(channelId, channelName);
@@ -3148,7 +2771,7 @@ void ProtocolGame::parseTextMessage(const InputMessagePtr& msg)
         case Otc::MessageExpOthers:
         {
             const auto& pos = getPosition(msg);
-            const uint64_t value = g_game.getClientVersion() >= 1332 ? msg->getU64() : msg->getU32();
+            const uint64_t value = msg->getU64();
             const uint8_t color = msg->getU8();
             text = msg->getString();
 
@@ -3235,91 +2858,63 @@ void ProtocolGame::parseOpenOutfitWindow(const InputMessagePtr& msg) const
     const auto& currentOutfit = getOutfit(msg);
 
     // mount color bytes are required here regardless of having one
-    if (g_game.getClientVersion() >= 1281) {
-        if (currentOutfit.getMount() == 0) {
-            msg->getU8(); //head
-            msg->getU8(); //body
-            msg->getU8(); //legs
-            msg->getU8(); //feet
-        }
-
-        msg->getU16(); // current familiar looktype
+    if (currentOutfit.getMount() == 0) {
+        msg->getU8(); //head
+        msg->getU8(); //body
+        msg->getU8(); //legs
+        msg->getU8(); //feet
     }
+
+    msg->getU16(); // current familiar looktype
 
     std::vector<std::tuple<uint16_t, std::string, uint8_t, uint8_t>> outfitList;
 
-    if (g_game.getFeature(Otc::GameNewOutfitProtocol)) {
-        const uint16_t outfitCount = g_game.getClientVersion() >= 1281 ? msg->getU16() : msg->getU8();
-        for (auto i = 0; i < outfitCount; ++i) {
-            const uint16_t outfitId = msg->getU16();
-            const auto& outfitName = msg->getString();
-            const uint8_t outfitAddons = msg->getU8();
-            uint8_t outfitMode = 0;
-            if (g_game.getClientVersion() >= 1281) {
-                outfitMode = msg->getU8(); // mode: 0x00 - available, 0x01 store (requires U32 store offerId), 0x02 golden outfit tooltip (hardcoded)
-                if (outfitMode == 1) {
-                    msg->getU32();
-                }
-            }
-
-            outfitList.emplace_back(outfitId, outfitName, outfitAddons, outfitMode);
-        }
-    } else {
-        uint16_t outfitStart;
-        uint16_t outfitEnd;
-        if (g_game.getFeature(Otc::GameLooktypeU16)) {
-            outfitStart = msg->getU16();
-            outfitEnd = msg->getU16();
-        } else {
-            outfitStart = msg->getU8();
-            outfitEnd = msg->getU8();
+    const uint16_t outfitCount = msg->getU16();
+    for (auto i = 0; i < outfitCount; ++i) {
+        const uint16_t outfitId = msg->getU16();
+        const auto& outfitName = msg->getString();
+        const uint8_t outfitAddons = msg->getU8();
+        uint8_t outfitMode = 0;
+        outfitMode = msg->getU8(); // mode: 0x00 - available, 0x01 store (requires U32 store offerId), 0x02 golden outfit tooltip (hardcoded)
+        if (outfitMode == 1) {
+            msg->getU32();
         }
 
-        for (auto i = outfitStart; i <= outfitEnd; ++i) {
-            outfitList.emplace_back(i, "", 0, 0);
-        }
+        outfitList.emplace_back(outfitId, outfitName, outfitAddons, outfitMode);
     }
 
     std::vector<std::tuple<uint16_t, std::string, uint8_t>> mountList;
 
-    if (g_game.getFeature(Otc::GamePlayerMounts)) {
-        const uint16_t mountCount = g_game.getClientVersion() >= 1281 ? msg->getU16() : msg->getU8();
-        for (auto i = 0; i < mountCount; ++i) {
-            const uint16_t mountId = msg->getU16(); // mount type
-            const auto& mountName = msg->getString(); // mount name
-            uint8_t mountMode = 0;
-            if (g_game.getClientVersion() >= 1281) {
-                mountMode = msg->getU8(); // mode: 0x00 - available, 0x01 store (requires U32 store offerId)
-                if (mountMode == 1) {
-                    msg->getU32();
-                }
-            }
-
-            mountList.emplace_back(mountId, mountName, mountMode);
+    const uint16_t mountCount = msg->getU16();
+    for (auto i = 0; i < mountCount; ++i) {
+        const uint16_t mountId = msg->getU16(); // mount type
+        const auto& mountName = msg->getString(); // mount name
+        uint8_t mountMode = 0;
+        mountMode = msg->getU8(); // mode: 0x00 - available, 0x01 store (requires U32 store offerId)
+        if (mountMode == 1) {
+            msg->getU32();
         }
+
+        mountList.emplace_back(mountId, mountName, mountMode);
     }
 
     std::vector<std::tuple<uint16_t, std::string> > familiarList;
-    if (g_game.getFeature(Otc::GamePlayerFamiliars)) {
-        const uint16_t familiarCount = msg->getU16();
-        for (auto i = 0; i < familiarCount; ++i) {
-            const uint16_t familiarLookType = msg->getU16(); // familiar lookType
-            const auto& familiarName = msg->getString(); // familiar name
-            const uint8_t familiarMode = msg->getU8(); // 0x00 // mode: 0x00 - available, 0x01 store (requires U32 store offerId)
-            if (familiarMode == 1) {
-                msg->getU32();
-            }
-            familiarList.emplace_back(familiarLookType, familiarName);
+    const uint16_t familiarCount = msg->getU16();
+    for (auto i = 0; i < familiarCount; ++i) {
+        const uint16_t familiarLookType = msg->getU16(); // familiar lookType
+        const auto& familiarName = msg->getString(); // familiar name
+        const uint8_t familiarMode = msg->getU8(); // 0x00 // mode: 0x00 - available, 0x01 store (requires U32 store offerId)
+        if (familiarMode == 1) {
+            msg->getU32();
         }
+        familiarList.emplace_back(familiarLookType, familiarName);
     }
 
-    if (g_game.getClientVersion() >= 1281) {
-        msg->getU8(); // Try outfit mode (?)
-        const bool mounted = static_cast<bool>(msg->getU8());
-        const bool randomMount = static_cast<bool>(msg->getU8());
-        // sent before the window itself, which is opened by processOpenOutfitWindow
-        g_lua.callGlobalField("g_game", "onOutfitWindowMountState", mounted, randomMount);
-    }
+    msg->getU8(); // Try outfit mode (?)
+    const bool mounted = static_cast<bool>(msg->getU8());
+    const bool randomMount = static_cast<bool>(msg->getU8());
+    // sent before the window itself, which is opened by processOpenOutfitWindow
+    g_lua.callGlobalField("g_game", "onOutfitWindowMountState", mounted, randomMount);
 
     std::vector<std::tuple<uint16_t, std::string>> wingList;
     std::vector<std::tuple<uint16_t, std::string>> auraList;
@@ -3413,9 +3008,7 @@ void ProtocolGame::parseQuestTracker(const InputMessagePtr& msg)
             for (uint8_t i = 0; i < missionCount; ++i) {
                 const uint16_t missionId = msg->getU16();
                 uint16_t questId = 0;
-                if (g_game.getClientVersion() >= 1410) {
-                    questId = msg->getU16();
-                }
+                questId = msg->getU16();
                 const std::string& questName = msg->getString();
                 const std::string& missionName = msg->getString();
                 const std::string& missionDesc = msg->getString();
@@ -3425,14 +3018,10 @@ void ProtocolGame::parseQuestTracker(const InputMessagePtr& msg)
         }
         case 0: {
             uint16_t questId = 0;
-            if (g_game.getClientVersion() >= 1410) {
-                questId = msg->getU16();
-            }
+            questId = msg->getU16();
             const uint16_t missionId = msg->getU16();
             std::string questName = "";
-            if (g_game.getClientVersion() >= 1410) {
-                questName = msg->getString();
-            }
+            questName = msg->getString();
             const std::string& missionName = msg->getString();
             const std::string& missionDesc = msg->getString();
             return g_lua.callGlobalField("g_game", "onUpdateQuestTracker", questId, missionId, questName, missionName, missionDesc);
@@ -3466,20 +3055,16 @@ void ProtocolGame::parseVipAdd(const InputMessagePtr& msg)
 
     const uint32_t id = msg->getU32();
     const auto& name = g_game.formatCreatureName(msg->getString());
-    if (g_game.getFeature(Otc::GameAdditionalVipInfo)) {
-        desc = msg->getString();
-        iconId = msg->getU32();
-        notifyLogin = static_cast<bool>(msg->getU8());
-    }
+    desc = msg->getString();
+    iconId = msg->getU32();
+    notifyLogin = static_cast<bool>(msg->getU8());
 
     const uint32_t status = msg->getU8();
-    if (g_game.getFeature(Otc::GameVipGroups)) {
-        const uint8_t vipGroupSize = msg->getU8();
-        groupIDs.reserve(vipGroupSize);
-        for (auto i = 0; i < vipGroupSize; ++i) {
-            const uint8_t groupID = msg->getU8();
-            groupIDs.push_back(groupID);
-        }
+    const uint8_t vipGroupSize = msg->getU8();
+    groupIDs.reserve(vipGroupSize);
+    for (auto i = 0; i < vipGroupSize; ++i) {
+        const uint8_t groupID = msg->getU8();
+        groupIDs.push_back(groupID);
     }
 
     g_game.processVipAdd(id, name, status, desc, iconId, notifyLogin, groupIDs);
@@ -3488,7 +3073,7 @@ void ProtocolGame::parseVipAdd(const InputMessagePtr& msg)
 void ProtocolGame::parseVipState(const InputMessagePtr& msg)
 {
     const uint32_t id = msg->getU32();
-    const uint32_t status = g_game.getFeature(Otc::GameLoginPending) ? msg->getU8() : 1;
+    const uint32_t status = msg->getU8();
 
     g_game.processVipStateChange(id, status);
 }
@@ -3496,21 +3081,16 @@ void ProtocolGame::parseVipState(const InputMessagePtr& msg)
 void ProtocolGame::parseVipLogout(const InputMessagePtr& msg)
 {
     // On QT client this operation is being processed on the 'parseVipState', now this opcode if for groups
-    if (g_game.getFeature(Otc::GameVipGroups)) {
-        const uint8_t vipGroupSize = msg->getU8();
-        std::vector<std::tuple<uint8_t, std::string, bool>> vipGroups;
-        for (auto i = 0; i < vipGroupSize; ++i) {
-            const uint8_t groupId = msg->getU8();
-            const auto& groupName = msg->getString();
-            const bool canEditGroup = static_cast<bool>(msg->getU8());
-            vipGroups.emplace_back(groupId, groupName, canEditGroup);
-        }
-        const uint8_t groupsAmountLeft = msg->getU8();
-        g_game.processVipGroupChange(vipGroups, groupsAmountLeft);
-    } else {
-        const uint32_t id = msg->getU32();
-        g_game.processVipStateChange(id, 0);
+    const uint8_t vipGroupSize = msg->getU8();
+    std::vector<std::tuple<uint8_t, std::string, bool>> vipGroups;
+    for (auto i = 0; i < vipGroupSize; ++i) {
+        const uint8_t groupId = msg->getU8();
+        const auto& groupName = msg->getString();
+        const bool canEditGroup = static_cast<bool>(msg->getU8());
+        vipGroups.emplace_back(groupId, groupName, canEditGroup);
     }
+    const uint8_t groupsAmountLeft = msg->getU8();
+    g_game.processVipGroupChange(vipGroups, groupsAmountLeft);
 }
 
 void ProtocolGame::parseBestiaryRaces(const InputMessagePtr& msg)
@@ -3545,9 +3125,7 @@ void ProtocolGame::parseBestiaryOverview(const InputMessagePtr& msg)
         if (progress > 0) {
             occurrence = msg->getU8();
         }
-        if (g_game.getClientVersion() >= 1340) {
-            creatureAnimusMasteryBonus = msg->getU16(); // Creature Animous Bonus
-        }
+        creatureAnimusMasteryBonus = msg->getU16(); // Creature Animous Bonus
         BestiaryOverviewMonsters monster;
         monster.id = raceId;
         monster.currentLevel = progress;
@@ -3557,9 +3135,7 @@ void ProtocolGame::parseBestiaryOverview(const InputMessagePtr& msg)
     }
 
     uint16_t animusMasteryPoints = 0;
-    if (g_game.getClientVersion() >= 1340) {
-        animusMasteryPoints = msg->getU16(); // Animus Mastery Points
-    }
+    animusMasteryPoints = msg->getU16(); // Animus Mastery Points
 
     g_game.processParseBestiaryOverview(raceName, data, animusMasteryPoints);
 }
@@ -3571,13 +3147,8 @@ void ProtocolGame::parseBestiaryMonsterData(const InputMessagePtr& msg)
     data.bestClass = msg->getString();
     data.currentLevel = msg->getU8();
 
-    if (g_game.getClientVersion() >= 1340) {
-        data.AnimusMasteryBonus = msg->getU16(); // Animus Mastery Bonus
-        data.AnimusMasteryPoints = msg->getU16(); // Animus Mastery Points
-    } else {
-        data.AnimusMasteryBonus = 0;
-        data.AnimusMasteryPoints = 0;
-    }
+    data.AnimusMasteryBonus = msg->getU16(); // Animus Mastery Bonus
+    data.AnimusMasteryPoints = msg->getU16(); // Animus Mastery Points
 
     data.killCounter = msg->getU32();
     data.thirdDifficulty = msg->getU16();
@@ -3625,17 +3196,6 @@ void ProtocolGame::parseBestiaryMonsterData(const InputMessagePtr& msg)
             data.location = msg->getString();
         }
     }
-    if (g_game.getClientVersion() < 1410) {
-        if (data.currentLevel > 3) {
-            const bool hasCharm = static_cast<bool>(msg->getU8());
-            if (hasCharm) {
-                msg->getU8();
-                msg->getU32();
-            } else {
-                msg->getU8();
-            }
-        }
-    }
 
     g_game.processUpdateBestiaryMonsterData(data);
 }
@@ -3644,11 +3204,7 @@ void ProtocolGame::parseBestiaryCharmsData(const InputMessagePtr& msg)
 {
     BestiaryCharmsData charmData;
 
-    if (g_game.getClientVersion() >= 1410) {
-        charmData.resetAllCharmsCost = msg->getU64();
-    } else {
-        charmData.points = msg->getU32();
-    }
+    charmData.resetAllCharmsCost = msg->getU64();
 
     const uint8_t charmsAmount = msg->getU8();
     charmData.charms.reserve(charmsAmount);
@@ -3659,51 +3215,29 @@ void ProtocolGame::parseBestiaryCharmsData(const InputMessagePtr& msg)
         charm.asignedStatus = false;
         charm.raceId = 0;
         charm.removeRuneCost = 0;
-        if (g_game.getClientVersion() >= 1410) {
-            charm.tier = msg->getU8();
-            charm.unlocked = msg->getU8() == 1;
-        } else {
-            charm.name = msg->getString();
-            charm.description = msg->getString();
-            msg->getU8(); // Unknown byte
-            charm.unlockPrice = msg->getU16();
-            charm.unlocked = msg->getU8() == 1;
-            charm.tier = charm.unlocked ? 1 : 0;
-        }
+        charm.tier = msg->getU8();
+        charm.unlocked = msg->getU8() == 1;
         if (charm.unlocked) {
             bool asigned = true;
-            if (g_game.getClientVersion() < 1410) {
-                asigned = static_cast<bool>(msg->getU8());
-            }
 
             if (asigned) {
                 charm.asignedStatus = true;
                 charm.raceId = msg->getU16();
                 charm.removeRuneCost = msg->getU32();
             }
-        } else if (g_game.getClientVersion() < 1410) {
-            msg->getU8(); // ??
         }
 
         charmData.charms.emplace_back(charm);
     }
 
-    if (g_game.getClientVersion() >= 1410) {
-        charmData.availableCharmSlots = msg->getU8();
-    } else {
-        msg->getU8(); // ??
-    }
+    charmData.availableCharmSlots = msg->getU8();
 
     const uint16_t finishedMonstersSize = msg->getU16();
     charmData.finishedMonsters.reserve(finishedMonstersSize);
 
     for (auto i = 0; i < finishedMonstersSize; ++i) {
         uint32_t raceId;
-        if (g_game.getClientVersion() >= 1410) {
-            raceId = msg->getU32();
-        } else {
-            raceId = msg->getU16();
-        }
+        raceId = msg->getU32();
         charmData.finishedMonsters.emplace_back(raceId);
     }
 
@@ -3718,14 +3252,12 @@ void ProtocolGame::parseTutorialHint(const InputMessagePtr& msg)
 
 void ProtocolGame::parseAutomapFlag(const InputMessagePtr& msg)
 {
-    if (g_game.getClientVersion() >= 1200) {
-        // Tibia 12+: 0xDD is the "Cyclopedia Map Data" packet family and carries a
-        // subtype byte before the payload (Canary: CyclopediaMapData_t). The classic
-        // minimap marker is subtype 0 (MinimapMarker) — the only one Canary sends.
-        const uint8_t subtype = msg->getU8();
-        if (subtype != 0) {
-            throw Exception("ProtocolGame::parseAutomapFlag: unhandled cyclopedia map data subtype {}", subtype);
-        }
+    // Tibia 12+: 0xDD is the "Cyclopedia Map Data" packet family and carries a
+    // subtype byte before the payload (Canary: CyclopediaMapData_t). The classic
+    // minimap marker is subtype 0 (MinimapMarker) — the only one Canary sends.
+    const uint8_t subtype = msg->getU8();
+    if (subtype != 0) {
+        throw Exception("ProtocolGame::parseAutomapFlag: unhandled cyclopedia map data subtype {}", subtype);
     }
 
     const auto& pos = getPosition(msg);
@@ -3764,9 +3296,7 @@ void ProtocolGame::parseQuestLine(const InputMessagePtr& msg)
 
     for (auto i = 0; i < missionCount; ++i) {
         auto missionId = 0;
-        if (g_game.getClientVersion() >= 1200) {
-            missionId = msg->getU16();
-        }
+        missionId = msg->getU16();
         const auto& missionName = msg->getString();
         const auto& missionDescrition = msg->getString();
         questMissions.emplace_back(missionName, missionDescrition, missionId);
@@ -3831,7 +3361,7 @@ void ProtocolGame::parsePlayerInventory(const InputMessagePtr& msg)
         const uint16_t itemId = msg->getU16();
         const uint8_t attribute = msg->getU8();
 
-        const uint32_t amount = g_game.getProtocolVersion() < 1500 ? msg->getU16() : readPackedCount1500(msg);
+        const uint32_t amount = readPackedCount1500(msg);
 
         uint8_t tier = 0;
         if (const auto thingType = g_things.getThingType(itemId, ThingCategoryItem)) {
@@ -3878,13 +3408,8 @@ void ProtocolGame::parseModalDialog(const InputMessagePtr& msg)
 
     uint8_t enterButton;
     uint8_t escapeButton;
-    if (g_game.getClientVersion() > 970) {
-        escapeButton = msg->getU8();
-        enterButton = msg->getU8();
-    } else {
-        enterButton = msg->getU8();
-        escapeButton = msg->getU8();
-    }
+    escapeButton = msg->getU8();
+    enterButton = msg->getU8();
 
     const bool priority = static_cast<bool>(msg->getU8());
 
@@ -3924,25 +3449,14 @@ void ProtocolGame::parseCreaturesMark(const InputMessagePtr& msg)
 {
     const uint32_t creatureId = msg->getU32();
     const auto& creature = g_map.getCreatureById(creatureId);
-    const bool isLegacyProtocol = g_game.getClientVersion() < 1076;
     uint8_t squareType;
     uint8_t squareColor;
 
-    if (isLegacyProtocol) {
-        squareType = 0;
-        squareColor = msg->getU8();
-    } else {
-        squareType = msg->getU8();
-        squareColor = msg->getU8();
-    }
+    squareType = msg->getU8();
+    squareColor = msg->getU8();
 
     if (!creature) {
         g_logger.traceDebug("ProtocolGame::parseCreaturesMark: could not get creature with id {}", creatureId);
-        return;
-    }
-
-    if (isLegacyProtocol) {
-        creature->addTimedSquare(squareColor);
         return;
     }
 
@@ -3966,7 +3480,7 @@ void ProtocolGame::parseCreatureType(const InputMessagePtr& msg)
 
     // summons also carry the master id; read it even if the creature is unknown
     uint32_t masterId = 0;
-    if (g_game.getClientVersion() >= 1281 && type == Proto::CreatureTypeSummonOwn) {
+    if (type == Proto::CreatureTypeSummonOwn) {
         masterId = msg->getU32();
         if (m_localPlayer->getId() != masterId) {
             type = Proto::CreatureTypeSummonOther;
@@ -4033,12 +3547,6 @@ int ProtocolGame::setTileDescription(const InputMessagePtr& msg, const Position 
             return msg->getU16() & 0xff;
         }
 
-        if (g_game.getFeature(Otc::GameEnvironmentEffect) && !gotEffect) {
-            msg->getU16(); // environment effect
-            gotEffect = true;
-            continue;
-        }
-
         if (stackPos > g_gameConfig.getTileMaxThings()) {
             g_logger.traceError("ProtocolGame::setTileDescription: too many things, pos={}, stackpos={}", position, stackPos);
         }
@@ -4058,7 +3566,7 @@ Outfit ProtocolGame::getOutfit(const InputMessagePtr& msg, const bool parseMount
 {
     Outfit outfit;
 
-    uint16_t lookType = g_game.getFeature(Otc::GameLooktypeU16) ? msg->getU16() : msg->getU8();
+    uint16_t lookType = msg->getU16();
 
     if (lookType != 0) {
         outfit.setCategory(ThingCategoryCreature);
@@ -4066,7 +3574,7 @@ Outfit ProtocolGame::getOutfit(const InputMessagePtr& msg, const bool parseMount
         const uint8_t body = msg->getU8();
         const uint8_t legs = msg->getU8();
         const uint8_t feet = msg->getU8();
-        const uint8_t addons = g_game.getFeature(Otc::GamePlayerAddons) ? msg->getU8() : 0;
+        const uint8_t addons = msg->getU8();
 
         if (!g_things.isValidDatId(lookType, ThingCategoryCreature)) {
             g_logger.traceError("invalid outfit looktype {}", lookType);
@@ -4094,9 +3602,9 @@ Outfit ProtocolGame::getOutfit(const InputMessagePtr& msg, const bool parseMount
         }
     }
 
-    if (g_game.getFeature(Otc::GamePlayerMounts) && parseMount) {
+    if (parseMount) {
         const uint16_t mount = msg->getU16();
-        if (g_game.getClientVersion() >= 1281 && mount != 0) {
+        if (mount != 0) {
             msg->getU8(); //head
             msg->getU8(); //body
             msg->getU8(); //legs
@@ -4189,19 +3697,10 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
             }
 
             uint8_t creatureType;
-            if (g_game.getClientVersion() >= 910) {
-                creatureType = msg->getU8();
-            } else {
-                if (id >= Proto::PlayerStartId && id < Proto::PlayerEndId)
-                    creatureType = Proto::CreatureTypePlayer;
-                else if (id >= Proto::MonsterStartId && id < Proto::MonsterEndId)
-                    creatureType = Proto::CreatureTypeMonster;
-                else
-                    creatureType = Proto::CreatureTypeNpc;
-            }
+            creatureType = msg->getU8();
 
             uint32_t masterId = 0;
-            if (g_game.getClientVersion() >= 1281 && creatureType == Proto::CreatureTypeSummonOwn) {
+            if (creatureType == Proto::CreatureTypeSummonOwn) {
                 masterId = msg->getU32();
                 if (m_localPlayer->getId() != masterId) {
                     creatureType = Proto::CreatureTypeSummonOther;
@@ -4261,9 +3760,7 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
 
         const uint16_t speed = msg->getU16();
 
-        if (g_game.getClientVersion() >= 1281) {
-            addCreatureIcon(msg, creature->getId());
-        }
+        addCreatureIcon(msg, creature->getId());
 
         const uint8_t skull = msg->getU8();
         const uint8_t shield = msg->getU8();
@@ -4274,54 +3771,38 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
         uint8_t icon = 0;
         bool unpass = true;
 
-        if (g_game.getFeature(Otc::GameCreatureEmblems) && !known) {
+        if (!known) {
             emblem = msg->getU8();
         }
 
-        if (g_game.getFeature(Otc::GameThingMarks)) {
-            creatureType = msg->getU8();
-        }
+        creatureType = msg->getU8();
 
         uint32_t masterId = 0;
-        if (g_game.getClientVersion() >= 1281) {
-            if (creatureType == Proto::CreatureTypeSummonOwn) {
-                masterId = msg->getU32();
-                if (m_localPlayer->getId() != masterId) {
-                    creatureType = Proto::CreatureTypeSummonOther;
-                }
-            } else if (creatureType == Proto::CreatureTypePlayer) {
-                uint8_t vocationId = msg->getU8();
-                creature->setVocation(vocationId);
+        if (creatureType == Proto::CreatureTypeSummonOwn) {
+            masterId = msg->getU32();
+            if (m_localPlayer->getId() != masterId) {
+                creatureType = Proto::CreatureTypeSummonOther;
+            }
+        } else if (creatureType == Proto::CreatureTypePlayer) {
+            uint8_t vocationId = msg->getU8();
+            creature->setVocation(vocationId);
+        }
+
+        icon = msg->getU8();
+
+        const uint8_t mark = msg->getU8(); // mark
+
+        if (creature) {
+            if (mark == 0xff) {
+                creature->hideStaticSquare();
+            } else {
+                creature->showStaticSquare(Color::from8bit(mark));
             }
         }
 
-        if (g_game.getFeature(Otc::GameCreatureIcons)) {
-            icon = msg->getU8();
-        }
+        msg->getU8(); // inspection type
 
-        if (g_game.getFeature(Otc::GameThingMarks)) {
-            const uint8_t mark = msg->getU8(); // mark
-
-            if (g_game.getClientVersion() < 1281) {
-                msg->getU16(); // helpers
-            }
-
-            if (creature) {
-                if (mark == 0xff) {
-                    creature->hideStaticSquare();
-                } else {
-                    creature->showStaticSquare(Color::from8bit(mark));
-                }
-            }
-        }
-
-        if (g_game.getClientVersion() >= 1281) {
-            msg->getU8(); // inspection type
-        }
-
-        if (g_game.getClientVersion() >= 854) {
-            unpass = static_cast<bool>(msg->getU8());
-        }
+        unpass = static_cast<bool>(msg->getU8());
 
         if (g_game.getFeature(Otc::GameCreaturePaperdoll)) {
             uint8_t size = msg->getU8();
@@ -4400,7 +3881,7 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
             creature->turn(direction);
         }
 
-        if (g_game.getClientVersion() >= 953) {
+        {
             const bool unpass = static_cast<bool>(msg->getU8());
 
             if (creature) {
@@ -4430,135 +3911,91 @@ ItemPtr ProtocolGame::getItem(const InputMessagePtr& msg, int id)
         throw Exception("ProtocolGame::getItem: unable to create item with invalid id {}", id);
     }
 
-    if (g_game.getClientVersion() < 1281 && g_game.getFeature(Otc::GameThingMarks)) {
-        msg->getU8(); // mark
-    }
-
     if (item->isStackable() || item->isFluidContainer() || item->isSplash() || item->isChargeable()) {
         item->setCountOrSubType(g_game.getFeature(Otc::GameCountU16) ? msg->getU16() : msg->getU8());
     }
 
-    if (g_game.getFeature(Otc::GameItemAnimationPhase)) {
-        if (item->getAnimationPhases() > 1) {
-            // 0x00 => automatic phase
-            // 0xFE => random phase
-            // 0xFF => async phase
-            msg->getU8();
-            //item->setPhase(msg->getU8());
-        }
-    }
-
     if (item->isContainer()) {
-        if (g_game.getFeature(Otc::GameContainerTypes)) {
-            const uint8_t containerType = msg->getU8(); // container type
-            switch (containerType) {
-                case 1: // Loot Container
-                    msg->getU32(); // loot category flags
-                    break;
-                case 2: // Content Counter
-                    msg->getU32(); // ammo total
-                    break;
-                case 3: // Manager Unknown
-                    msg->getU32(); // loot flags
-                    msg->getU32(); // obtain flags
-                    break;
-                case 4: // Loot Highlight
-                {
-                    const auto& attachedEffect = AttachedEffect::create(252, ThingCategoryEffect);
-                    if (attachedEffect) {
-                        attachedEffect->setPermanent(true);
-                        attachedEffect->setOnTop(true);
-                        attachedEffect->setDrawOrder(DrawOrder::FIFTH);
-                        item->attachEffect(attachedEffect);
-                    }
-                    break;
+        const uint8_t containerType = msg->getU8(); // container type
+        switch (containerType) {
+            case 1: // Loot Container
+                msg->getU32(); // loot category flags
+                break;
+            case 2: // Content Counter
+                msg->getU32(); // ammo total
+                break;
+            case 3: // Manager Unknown
+                msg->getU32(); // loot flags
+                msg->getU32(); // obtain flags
+                break;
+            case 4: // Loot Highlight
+            {
+                const auto& attachedEffect = AttachedEffect::create(252, ThingCategoryEffect);
+                if (attachedEffect) {
+                    attachedEffect->setPermanent(true);
+                    attachedEffect->setOnTop(true);
+                    attachedEffect->setDrawOrder(DrawOrder::FIFTH);
+                    item->attachEffect(attachedEffect);
                 }
-                case 8: // Obtain
-                    msg->getU32(); // obtain flags
-                    break;
-                case 9: // Manager
-                    msg->getU32(); // loot flags
-                    if (g_game.getClientVersion() >= 1332) {
-                        msg->getU32(); // obtain flags
-                    }
-                    break;
-                case 11: // Quiver Loot
-                    msg->getU32(); // loot flags
-                    msg->getU32(); // ammo total
-                    if (g_game.getClientVersion() >= 1332) {
-                        msg->getU32(); // obtain flags
-                    }
-                    break;
-                default:
-                    break;
+                break;
             }
+            case 8: // Obtain
+                msg->getU32(); // obtain flags
+                break;
+            case 9: // Manager
+                msg->getU32(); // loot flags
+                msg->getU32(); // obtain flags
+                break;
+            case 11: // Quiver Loot
+                msg->getU32(); // loot flags
+                msg->getU32(); // ammo total
+                msg->getU32(); // obtain flags
+                break;
+            default:
+                break;
+        }
+    }
+
+    if (item->isPodium()) {
+        const uint16_t looktype = msg->getU16();
+        if (looktype != 0) {
+            msg->getU8(); // lookHead
+            msg->getU8(); // lookBody
+            msg->getU8(); // lookLegs
+            msg->getU8(); // lookFeet
+            msg->getU8(); // lookAddons
         } else {
-            if (g_game.getFeature(Otc::GameThingQuickLoot)) {
-                const bool hasQuickLootFlags = static_cast<bool>(msg->getU8());
-                if (hasQuickLootFlags) {
-                    msg->getU32(); // quick loot flags
-                }
-            }
-
-            if (g_game.getFeature(Otc::GameThingQuiver)) {
-                const uint8_t hasQuiverAmmoCount = msg->getU8();
-                if (hasQuiverAmmoCount) {
-                    msg->getU32(); // ammo total
-                }
-            }
+            msg->getU16(); // LookTypeEx
         }
+
+        const uint16_t lookmount = msg->getU16();
+        if (lookmount != 0) {
+            msg->getU8(); // lookHead
+            msg->getU8(); // lookBody
+            msg->getU8(); // lookLegs
+            msg->getU8(); // lookFeet
+        }
+
+        msg->getU8(); // direction
+        msg->getU8(); // visible (bool)
     }
 
-    if (g_game.getFeature(Otc::GameThingPodium)) {
-        if (item->isPodium()) {
-            const uint16_t looktype = msg->getU16();
-            if (looktype != 0) {
-                msg->getU8(); // lookHead
-                msg->getU8(); // lookBody
-                msg->getU8(); // lookLegs
-                msg->getU8(); // lookFeet
-                msg->getU8(); // lookAddons
-            } else if (g_game.getFeature(Otc::GameThingPodiumItemType)) {
-                msg->getU16(); // LookTypeEx
-            }
-
-            const uint16_t lookmount = msg->getU16();
-            if (lookmount != 0) {
-                msg->getU8(); // lookHead
-                msg->getU8(); // lookBody
-                msg->getU8(); // lookLegs
-                msg->getU8(); // lookFeet
-            }
-
-            msg->getU8(); // direction
-            msg->getU8(); // visible (bool)
-        }
+    if (item->getClassification()) {
+        item->setTier(msg->getU8());
     }
 
-    if (g_game.getFeature(Otc::GameThingUpgradeClassification)) {
-        if (item->getClassification()) {
-            item->setTier(msg->getU8());
-        }
+    if (item->hasClockExpire() || item->hasExpire() || item->hasExpireStop()) {
+        item->setDurationTime(msg->getU32());
+        msg->getU8(); // Is brand-new
     }
 
-    if (g_game.getFeature(Otc::GameThingClock)) {
-        if (item->hasClockExpire() || item->hasExpire() || item->hasExpireStop()) {
-            item->setDurationTime(msg->getU32());
-            msg->getU8(); // Is brand-new
-        }
+    if (item->hasWearOut()) {
+        item->setCharges(msg->getU32());
+        msg->getU8(); // Is brand-new
     }
 
-    if (g_game.getFeature(Otc::GameThingCounter)) {
-        if (item->hasWearOut()) {
-            item->setCharges(msg->getU32());
-            msg->getU8(); // Is brand-new
-        }
-    }
-
-    if (g_game.getFeature(Otc::GameWrapKit)) {
-        if (item->isDecoKit()) {
-            msg->getU16();
-        }
+    if (item->isDecoKit()) {
+        msg->getU16();
     }
 
     if (g_game.getFeature(Otc::GameItemShader)) {
@@ -4592,9 +4029,7 @@ void ProtocolGame::parseShowDescription(const InputMessagePtr& msg)
 void ProtocolGame::parseBestiaryTracker(const InputMessagePtr& msg)
 {
     uint8_t trackerType = 0;
-    if (g_game.getClientVersion() >= 1320) {
-        trackerType = msg->getU8(); // 0x00 for bestiary, 0x01 for boss
-    }
+    trackerType = msg->getU8(); // 0x00 for bestiary, 0x01 for boss
     const uint8_t size = msg->getU8();
     std::vector<std::tuple<uint16_t, uint32_t, uint16_t, uint16_t, uint16_t, uint8_t>> trackerData;
 
@@ -4899,28 +4334,21 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
         monster.totalKills = msg->getU16();
         monster.rewardXp = msg->getU32();
         uint8_t bountyState = 0;
-        if (g_game.getClientVersion() >= 1540) {
-            // 15.40 (read from the official client's bounty model): u32 Elite experience, u16 bounty points, u16 kills,
-            // u8 state, u8 marker, bool Elite, u16 Elite Bounty Points, bool escalated, bool Bestiary completed, u16 dust.
-            // The order follows the packet dump and the model offsets; the model names come from the QML roles (ASSUMED(15.40): field-to-offset link).
-            const uint32_t eliteXp = msg->getU32();
-            monster.rewardPoints = msg->getU16();
-            monster.currentKills = msg->getU16();
-            bountyState = msg->getU8();
-            monster.rarity = std::min<uint8_t>(msg->getU8(), 3);
-            monster.isElite = msg->getU8() != 0 ? 1 : 0;
-            monster.elitePoints = msg->getU16();
-            msg->getU8(); // isEscalated
-            msg->getU8(); // isBestiaryCompleted
-            monster.dust = msg->getU16();
-            if (monster.isElite && eliteXp > 0) {
-                monster.rewardXp = eliteXp;
-            }
-        } else {
-            monster.rewardPoints = msg->getU8();
-            monster.currentKills = msg->getU16();
-            bountyState = msg->getU8(); // retail button state: 0 available, 1 active, 2 claimable, 3 claimed/completed
-            monster.rarity = std::min<uint8_t>(msg->getU8(), 3); // 1 silver, 2 gold, 3 platinum (Canary fork)
+        // 15.40 (read from the official client's bounty model): u32 Elite experience, u16 bounty points, u16 kills,
+        // u8 state, u8 marker, bool Elite, u16 Elite Bounty Points, bool escalated, bool Bestiary completed, u16 dust.
+        // The order follows the packet dump and the model offsets; the model names come from the QML roles (ASSUMED(15.40): field-to-offset link).
+        const uint32_t eliteXp = msg->getU32();
+        monster.rewardPoints = msg->getU16();
+        monster.currentKills = msg->getU16();
+        bountyState = msg->getU8();
+        monster.rarity = std::min<uint8_t>(msg->getU8(), 3);
+        monster.isElite = msg->getU8() != 0 ? 1 : 0;
+        monster.elitePoints = msg->getU16();
+        msg->getU8(); // isEscalated
+        msg->getU8(); // isBestiaryCompleted
+        monster.dust = msg->getU16();
+        if (monster.isElite && eliteXp > 0) {
+            monster.rewardXp = eliteXp;
         }
         // Server does not expose per-monster reroll reward; assume 1 for UI display.
         monster.rewardReroll = 1;
@@ -4934,10 +4362,8 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
     headerData.claimDaily = rerollMode == Otc::TASK_BOARD_BOUNTY_REROLL_DAILY_CLAIMABLE ? 1 : 0;
     const uint8_t serverDifficulty = msg->getU8();
     headerData.difficulty = std::clamp<uint8_t>(serverDifficulty + 1, 1, 4);
-    if (g_game.getClientVersion() >= 1540) {
-        headerData.eliteEnabled = msg->getU8() != 0 ? 1 : 0; // Elite option (controller setElite/isElite)
-        g_game.setBountyState(serverDifficulty, headerData.eliteEnabled != 0);
-    }
+    headerData.eliteEnabled = msg->getU8() != 0 ? 1 : 0; // Elite option (controller setElite/isElite)
+    g_game.setBountyState(serverDifficulty, headerData.eliteEnabled != 0);
 
     talismans.reserve(TASK_BOARD_TALISMAN_PATHS);
     for (uint8_t i = 0; std::cmp_less(i, TASK_BOARD_TALISMAN_PATHS); ++i) {
@@ -4967,10 +4393,8 @@ void ProtocolGame::parseTaskBoardBountyData(const InputMessagePtr& msg)
         preferredSlots.emplace_back(slot);
     }
 
-    if (g_game.getClientVersion() >= 1540) {
-        // Reroll Token limit (10, 20 after the Elite shop upgrade); confirmed by the official texts and controller (isAtRerollTokenLimit)
-        headerData.rerollLimit = msg->getU8();
-    }
+    // Reroll Token limit (10, 20 after the Elite shop upgrade); confirmed by the official texts and controller (isAtRerollTokenLimit)
+    headerData.rerollLimit = msg->getU8();
 
     std::vector<std::map<std::string, uint32_t>> monsterData;
     monsterData.reserve(monsters.size());
@@ -5021,9 +4445,7 @@ void ProtocolGame::parseTaskBoardWeeklyData(const InputMessagePtr& msg)
         task.raceId = msg->getU16();
         task.total = msg->getU16();
         task.current = msg->getU16();
-        if (g_game.getClientVersion() >= 1540) {
-            msg->getU8(); // 15.40: a bool after each kill task; purpose not named by any role of the official model (ASSUMED(15.40): completed)
-        }
+        msg->getU8(); // 15.40: a bool after each kill task; purpose not named by any role of the official model (ASSUMED(15.40): completed)
         task.state = (task.total > 0 && task.current >= task.total) ? 1 : 0;
         monsters.emplace_back(task);
     }
@@ -5055,9 +4477,7 @@ void ProtocolGame::parseTaskBoardWeeklyData(const InputMessagePtr& msg)
     headerData.pointsEarned = msg->getU32();
     // The server adds the Soulseals of the week only for clients from 15.21 on (Canary
     // usesWeeklySoulsealsTail); older clients would read into the next packet
-    if (g_game.getClientVersion() >= 1521) {
-        headerData.soulsealsEarned = msg->getU32();
-    }
+    headerData.soulsealsEarned = msg->getU32();
 
     const bool hasGeneratedTasks = anyCreatureTotalKills > 0 || anyCreatureCurrentKills > 0 || killTasksCount > 0 || deliveryTasksCount > 0 || weeklyProgressFinished != 0;
     headerData.difficulty = hasGeneratedTasks ? std::clamp<uint8_t>(difficultyMultiplier + 1, 1, 4) : 0;
@@ -5100,7 +4520,7 @@ void ProtocolGame::parseTaskBoardShopData(const InputMessagePtr& msg)
         const auto offerType = static_cast<Otc::TaskBoardShopOfferType_t>(msg->getU8());
         item.offerType = static_cast<uint8_t>(offerType);
 
-        if (g_game.getClientVersion() >= 1540 && item.offerType >= Otc::TASK_BOARD_SHOP_ELITE_PROMOTION && item.offerType <= Otc::TASK_BOARD_SHOP_ELITE_REROLL_LIMIT) {
+        if (item.offerType >= Otc::TASK_BOARD_SHOP_ELITE_PROMOTION && item.offerType <= Otc::TASK_BOARD_SHOP_ELITE_REROLL_LIMIT) {
             // 15.40: offers of Elite Bounty Points, no title or description; the promotion carries a u16 like the Wheel one
             if (item.offerType == Otc::TASK_BOARD_SHOP_ELITE_PROMOTION) {
                 const uint16_t purchasedDisplayValue = msg->getU16();
@@ -5164,25 +4584,8 @@ void ProtocolGame::parseTaskBoardShopData(const InputMessagePtr& msg)
 
 void ProtocolGame::parseTaskHuntingBasicData(const InputMessagePtr& msg)
 {
-    if (g_game.getFeature(Otc::GameTaskboard)) {
-        auto soulsealEntries = buildTaskBoardSoulsealEntries(readTaskBoardMasteredRaceIds(msg));
-        g_lua.callGlobalField("g_game", "onSoulsealsData", soulsealEntries);
-    } else {
-        const uint16_t preys = msg->getU16();
-        for (auto i = 0; std::cmp_less(i, preys); ++i) {
-            msg->getU16(); // RaceID
-            msg->getU8(); // Difficult
-        }
-        const uint8_t options = msg->getU8();
-        for (auto i = 0; std::cmp_less(i, options); ++i) {
-            msg->getU8(); // Difficult
-            msg->getU8(); // Stars
-            msg->getU16(); // First kill
-            msg->getU16(); // First reward
-            msg->getU16(); // Second kill
-            msg->getU16(); // Second reward
-        }
-    }
+    auto soulsealEntries = buildTaskBoardSoulsealEntries(readTaskBoardMasteredRaceIds(msg));
+    g_lua.callGlobalField("g_game", "onSoulsealsData", soulsealEntries);
 }
 
 void ProtocolGame::parseTaskHuntingData(const InputMessagePtr& msg)
@@ -5231,9 +4634,7 @@ void ProtocolGame::parseTaskHuntingData(const InputMessagePtr& msg)
             msg->getU8(); // Upgraded
             msg->getU16(); // Required kills
             msg->getU16(); // Current kills
-            if (g_game.getClientVersion() >= 1285) {
-                msg->getU8(); // rarity
-            }
+            msg->getU8(); // rarity
             break;
         }
     }
@@ -5258,9 +4659,7 @@ void ProtocolGame::parseLootContainers(const InputMessagePtr& msg)
         const uint8_t categoryType = msg->getU8();
         const uint16_t lootContainerId = msg->getU16();
         uint16_t obtainerContainerId = 0;
-        if (g_game.getClientVersion() >= 1332) {
-            obtainerContainerId = msg->getU16();
-        }
+        obtainerContainerId = msg->getU16();
 
         lootList.emplace_back(categoryType, lootContainerId, obtainerContainerId);
     }
@@ -5421,9 +4820,6 @@ void ProtocolGame::parseSupplyStash(const InputMessagePtr& msg)
         uint32_t amount = msg->getU32();
         stashItems.push_back({ itemId, amount });
     }
-    if (g_game.getProtocolVersion() < 1410) {
-        msg->getU16(); // free slots
-    }
 
     g_lua.callGlobalField("g_game", "onSupplyStashEnter", stashItems);
 }
@@ -5431,9 +4827,7 @@ void ProtocolGame::parseSupplyStash(const InputMessagePtr& msg)
 void ProtocolGame::parseSpecialContainer(const InputMessagePtr& msg)
 {
     g_game.getLocalPlayer()->setSupplyStashAvailable(msg->getU8());
-    if (g_game.getProtocolVersion() >= 1220) {
-        msg->getU8(); // (bool) IsMarketAvailable
-    }
+    msg->getU8(); // (bool) IsMarketAvailable
 }
 
 void ProtocolGame::parsePartyAnalyzer(const InputMessagePtr& msg)
@@ -5650,10 +5044,6 @@ void ProtocolGame::parseRestingAreaState(const InputMessagePtr& msg)
     // 15.40 (official): only the bool; the bonus text is built by the Lua module
     uint8_t state = 0;
     std::string message;
-    if (g_game.getClientVersion() < 1540) {
-        state = msg->getU8();
-        message = msg->getString();
-    }
 
     g_lua.callGlobalField("g_game", "onRestingAreaState", zone, state, message);
 }
@@ -5686,7 +5076,7 @@ void ProtocolGame::parseItemsPrice(const InputMessagePtr& msg)
         const uint16_t itemId = msg->getU16(); // item client id
         uint8_t tier = 0;
         uint64_t price = 0;
-        if (g_game.getClientVersion() >= 1281) {
+        {
             const auto& item = Item::create(itemId);
 
             // note: vanilla client allows made-up client ids
@@ -5695,8 +5085,6 @@ void ProtocolGame::parseItemsPrice(const InputMessagePtr& msg)
                 tier = msg->getU8();
             }
             price = msg->getU64();
-        } else {
-            price = msg->getU32();
         }
 
         if (tier == 0) {
@@ -5752,9 +5140,6 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             msg->getU16(); // player level
             getOutfit(msg, false);
             msg->getU8(); // ???
-            if (g_game.getFeature(Otc::GameTournamentPackets)) {
-                msg->getU8(); // ???
-            }
             msg->getString(); // current title name
             break;
         }
@@ -5763,11 +5148,8 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             CyclopediaCharacterGeneralStats stats;
             stats.experience = msg->getU64();
             stats.level = msg->getU16();
-            stats.levelPercent = g_game.getFeature(Otc::GameLevelPercentU16) ? msg->getU16() / 100 : msg->getU8();
+            stats.levelPercent = msg->getU16() / 100;
             stats.baseExpGain = msg->getU16();
-            if (g_game.getFeature(Otc::GameTournamentPackets)) {
-                msg->getU32(); // tournament exp(deprecated)
-            }
             stats.lowLevelExpBonus = msg->getU16();
             stats.XpBoostPercent = msg->getU16();
             stats.staminaExpBonus = msg->getU16();
@@ -5820,32 +5202,7 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
         {
             std::vector<std::vector<uint16_t>> additionalSkillsArray;
 
-            if (g_game.getFeature(Otc::GameAdditionalSkills)) {
-                // Critical, Life Leech, Mana Leech
-                for (uint16_t skill = Otc::CriticalChance; skill <= Otc::ManaLeechAmount; ++skill) {
-                    if (!g_game.getFeature(Otc::GameLeechAmount)) {
-                        if (skill == Otc::LifeLeechAmount || skill == Otc::ManaLeechAmount) {
-                            continue;
-                        }
-                    }
-
-                    const uint16_t skillLevel = msg->getU16();
-                    msg->getU16();
-                    additionalSkillsArray.push_back({ skill, skillLevel });
-                }
-            }
-
             std::vector<std::vector<uint16_t>> forgeSkillsArray;
-
-            if (g_game.getFeature(Otc::GameForgeSkillStats)) {
-                // forge skill stats
-                const uint8_t lastSkill = g_game.getClientVersion() >= 1332 ? Otc::LastSkill : Otc::Momentum + 1;
-                for (uint16_t skill = Otc::Fatal; skill < lastSkill; ++skill) {
-                    const uint16_t skillLevel = msg->getU16();
-                    msg->getU16();
-                    forgeSkillsArray.push_back({ skill, skillLevel });
-                }
-            }
 
             msg->getU16(); // Cleave Percent
             msg->getU16(); // Magic Shield Capacity Flat
@@ -6106,9 +5463,7 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             const uint8_t preySlotsUnlocked = msg->getU8();
             const uint8_t preyWildcards = msg->getU8();
             bool hasPermanentWeeklyTaskExpansion = false;
-            if (g_game.getFeature(Otc::GameTaskboard)) {
-                hasPermanentWeeklyTaskExpansion = static_cast<bool>(msg->getU8());
-            }
+            hasPermanentWeeklyTaskExpansion = static_cast<bool>(msg->getU8());
             const uint8_t instantRewards = msg->getU8();
             const bool hasCharmExpansion = static_cast<bool>(msg->getU8());
             const uint8_t hirelingsObtained = msg->getU8();
@@ -6187,9 +5542,7 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
 
             data.critChanceTotal = msg->getDouble();
             data.critChanceEquipament = msg->getDouble();
-            if (g_game.getClientVersion() >= 1510) {
-                data.critChanceFlat = msg->getDouble();
-            }
+            data.critChanceFlat = msg->getDouble();
             data.critChanceImbuement = msg->getDouble();
             data.critChanceWheel = msg->getDouble();
             data.critChanceConcoction = msg->getDouble();
@@ -6197,17 +5550,12 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             // groups (onslaught, dodge, momentum, transcendence, amplification) it is the Reward of the Month
             // bonus (charinfo_source_reward_month). ASSUMED(15.40): its place inside each group (read last) and
             // the meaning of the seventh critical chance value.
-            const bool official1540 = g_game.getClientVersion() >= 1540;
-            if (official1540) {
-                msg->getDouble();
-            }
+            msg->getDouble();
 
             // Critical hit damage
             data.critDamageTotal = msg->getDouble();
             data.critDamageEquipament = msg->getDouble();
-            if (g_game.getClientVersion() >= 1510) {
-                data.critDamageFlat = msg->getDouble();
-            }
+            data.critDamageFlat = msg->getDouble();
             data.critDamageImbuement = msg->getDouble();
             data.critDamageWheel = msg->getDouble();
             data.critDamageConcoction = msg->getDouble();
@@ -6231,14 +5579,12 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             data.onslaughtBase = msg->getDouble();
             data.onslaughtBonus = msg->getDouble();
             data.onslaughtEventBonus = msg->getDouble();
-            if (official1540) {
-                data.onslaughtReward = msg->getDouble(); // Reward of the Month
-            }
+            data.onslaughtReward = msg->getDouble(); // Reward of the Month
 
             data.cleavePercent = msg->getDouble();
 
             // Perfect shot range
-            auto limitRange = (g_game.getClientVersion() >= 1510) ? 7 : 5;
+            auto limitRange = 7;
             for (int i = 0; i < limitRange; i++) {
                 data.perfectShotDamage.push_back(msg->getU16());
             }
@@ -6266,75 +5612,71 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
                 data.weaponAccuracy.push_back(acc);
             }
 
-            if (g_game.getClientVersion() >= 1510) {
-                data.damagePowerfulFoes = msg->getDouble(); // damage against powerful foes
-                const uint16_t targetCount = msg->getU16(); // damage against specific targets FOR
-                for (auto i = 0; std::cmp_less(i, targetCount); ++i) {
-                    CyclopediaCharacterOffenceStats::TargetBonus bonus;
-                    bonus.name = msg->getString(); // placeholder
-                    bonus.value = msg->getDouble(); // 1.25
-                    data.damageSpecificTargets.push_back(bonus);
-                }
-                const uint8_t elementCount = msg->getU8(); // critical chance by type
-                for (auto i = 0; std::cmp_less(i, elementCount); ++i) {
-                    CyclopediaCharacterOffenceStats::ElementModifier mod;
-                    mod.element = msg->getU8(); // element id
-                    mod.value = msg->getDouble(); // modifier
-                    data.damageElements.push_back(mod);
-                }
-                data.offensiveRuneDamage = msg->getDouble(); // +x% for offensive runes
-                data.autoAttackDamage = msg->getDouble(); // +x% for auto-attack
-                const uint8_t critDmgElemCount = msg->getU8(); // critical damage by type
-                for (auto i = 0; std::cmp_less(i, critDmgElemCount); ++i) {
-                    CyclopediaCharacterOffenceStats::ElementModifier mod;
-                    mod.element = msg->getU8(); // element id
-                    mod.value = msg->getDouble(); // modifier
-                    data.critDamageElements.push_back(mod);
-                }
-                data.critDamageOffensiveRunes = msg->getDouble(); // crit dmg: +x% for offensive runes
-                data.critDamageAutoAttack = msg->getDouble(); // crit dmg: +x% for auto-attack
-
-                data.lifeGainHit = msg->getU16(); // life gain on hit
-                data.manaGainHit = msg->getU16(); // mana gain on hit
-                data.lifeGainKill = msg->getU16(); // life gain on kill
-                data.manaGainKill = msg->getU16(); // mana gain on kill
-
-                const uint8_t adExtraDmgCount = msg->getU8();
-                for (auto i = 0; std::cmp_less(i, adExtraDmgCount); ++i) {
-                    CyclopediaCharacterOffenceStats::SkillBonus bonus;
-                    bonus.skillId = msg->getU8(); // skill id, uses same enums as in HardcodedSkillIds
-                    bonus.valueA = msg->getDouble(); // value a
-                    bonus.valueB = msg->getDouble(); // value b
-                    data.extraDamageSkills.push_back(bonus);
-                }
-                const uint8_t spellExtraCount = msg->getU8();
-                for (auto i = 0; std::cmp_less(i, spellExtraCount); ++i) {
-                    CyclopediaCharacterOffenceStats::SkillBonus bonus;
-                    bonus.skillId = msg->getU8(); // skill id, uses same enums as in HardcodedSkillIds
-                    bonus.valueA = msg->getDouble(); // value a
-                    bonus.valueB = msg->getDouble(); // value b
-                    data.extraDamageSpells.push_back(bonus);
-                }
-                const uint8_t spellExtraHealingCount = msg->getU8();
-                for (auto i = 0; std::cmp_less(i, spellExtraHealingCount); ++i) {
-                    CyclopediaCharacterOffenceStats::SkillBonus bonus;
-                    bonus.skillId = msg->getU8(); // skill id, uses same enums as in HardcodedSkillIds
-                    bonus.valueA = msg->getDouble(); // value a
-                    bonus.valueB = msg->getDouble(); // value b
-                    data.extraHealingSpells.push_back(bonus);
-                }
+            data.damagePowerfulFoes = msg->getDouble(); // damage against powerful foes
+            const uint16_t targetCount = msg->getU16(); // damage against specific targets FOR
+            for (auto i = 0; std::cmp_less(i, targetCount); ++i) {
+                CyclopediaCharacterOffenceStats::TargetBonus bonus;
+                bonus.name = msg->getString(); // placeholder
+                bonus.value = msg->getDouble(); // 1.25
+                data.damageSpecificTargets.push_back(bonus);
             }
-            if (g_game.getClientVersion() >= 1521) {
-                data.damageHighHp = msg->getDouble(); // damage to targets above 95% hp
-                data.damageLowHp = msg->getDouble(); // damage to targets below 30% hp
-                data.armorPenetration = msg->getDouble(); // armor penetration multiplier
-                const uint8_t elemPierceBonuses = msg->getU8(); // elemental pierce
-                for (auto i = 0; std::cmp_less(i, elemPierceBonuses); ++i) {
-                    CyclopediaCharacterOffenceStats::ElementModifier mod;
-                    mod.element = msg->getU8(); // element id
-                    mod.value = msg->getDouble(); // modifier
-                    data.elementalPierce.push_back(mod);
-                }
+            const uint8_t elementCount = msg->getU8(); // critical chance by type
+            for (auto i = 0; std::cmp_less(i, elementCount); ++i) {
+                CyclopediaCharacterOffenceStats::ElementModifier mod;
+                mod.element = msg->getU8(); // element id
+                mod.value = msg->getDouble(); // modifier
+                data.damageElements.push_back(mod);
+            }
+            data.offensiveRuneDamage = msg->getDouble(); // +x% for offensive runes
+            data.autoAttackDamage = msg->getDouble(); // +x% for auto-attack
+            const uint8_t critDmgElemCount = msg->getU8(); // critical damage by type
+            for (auto i = 0; std::cmp_less(i, critDmgElemCount); ++i) {
+                CyclopediaCharacterOffenceStats::ElementModifier mod;
+                mod.element = msg->getU8(); // element id
+                mod.value = msg->getDouble(); // modifier
+                data.critDamageElements.push_back(mod);
+            }
+            data.critDamageOffensiveRunes = msg->getDouble(); // crit dmg: +x% for offensive runes
+            data.critDamageAutoAttack = msg->getDouble(); // crit dmg: +x% for auto-attack
+
+            data.lifeGainHit = msg->getU16(); // life gain on hit
+            data.manaGainHit = msg->getU16(); // mana gain on hit
+            data.lifeGainKill = msg->getU16(); // life gain on kill
+            data.manaGainKill = msg->getU16(); // mana gain on kill
+
+            const uint8_t adExtraDmgCount = msg->getU8();
+            for (auto i = 0; std::cmp_less(i, adExtraDmgCount); ++i) {
+                CyclopediaCharacterOffenceStats::SkillBonus bonus;
+                bonus.skillId = msg->getU8(); // skill id, uses same enums as in HardcodedSkillIds
+                bonus.valueA = msg->getDouble(); // value a
+                bonus.valueB = msg->getDouble(); // value b
+                data.extraDamageSkills.push_back(bonus);
+            }
+            const uint8_t spellExtraCount = msg->getU8();
+            for (auto i = 0; std::cmp_less(i, spellExtraCount); ++i) {
+                CyclopediaCharacterOffenceStats::SkillBonus bonus;
+                bonus.skillId = msg->getU8(); // skill id, uses same enums as in HardcodedSkillIds
+                bonus.valueA = msg->getDouble(); // value a
+                bonus.valueB = msg->getDouble(); // value b
+                data.extraDamageSpells.push_back(bonus);
+            }
+            const uint8_t spellExtraHealingCount = msg->getU8();
+            for (auto i = 0; std::cmp_less(i, spellExtraHealingCount); ++i) {
+                CyclopediaCharacterOffenceStats::SkillBonus bonus;
+                bonus.skillId = msg->getU8(); // skill id, uses same enums as in HardcodedSkillIds
+                bonus.valueA = msg->getDouble(); // value a
+                bonus.valueB = msg->getDouble(); // value b
+                data.extraHealingSpells.push_back(bonus);
+            }
+            data.damageHighHp = msg->getDouble(); // damage to targets above 95% hp
+            data.damageLowHp = msg->getDouble(); // damage to targets below 30% hp
+            data.armorPenetration = msg->getDouble(); // armor penetration multiplier
+            const uint8_t elemPierceBonuses = msg->getU8(); // elemental pierce
+            for (auto i = 0; std::cmp_less(i, elemPierceBonuses); ++i) {
+                CyclopediaCharacterOffenceStats::ElementModifier mod;
+                mod.element = msg->getU8(); // element id
+                mod.value = msg->getDouble(); // modifier
+                data.elementalPierce.push_back(mod);
             }
 
             g_game.processCyclopediaCharacterOffenceStats(data);
@@ -6352,10 +5694,7 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             // Official 15.40 reader (client.exe 140665ab0): 6 doubles here (the sixth is the Reward of the Month
             // bonus, ASSUMED(15.40) to be the last), no u16 after the wheel defence, 5 mitigation doubles and
             // every resistance entry with the same 7 bytes.
-            const bool official1540 = g_game.getClientVersion() >= 1540;
-            if (official1540) {
-                data.dodgeReward = msg->getDouble();
-            }
+            data.dodgeReward = msg->getDouble();
 
             data.magicShieldCapacity = msg->getU32();
             data.magicShieldCapacityFlat = msg->getU16();
@@ -6363,29 +5702,24 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
 
             data.reflectPhysical = msg->getU16();
             data.armor = msg->getU16();
-            if (g_game.getFeature(Otc::GameVocationMonk)) {
-                msg->getU16(); // MANTRA
-            }
+            msg->getU16(); // MANTRA
 
             data.defense = msg->getU16();
             data.defenseEquipment = msg->getU16();
             data.defenseSkillType = msg->getU8();
             data.shieldingSkill = msg->getU16();
             data.defenseWheel = msg->getU16();
-            if (!official1540) {
-                msg->getU16(); // unused
-            }
 
             data.mitigation = msg->getDouble();
             data.mitigationBase = msg->getDouble();
             data.mitigationEquipment = msg->getDouble();
             data.mitigationShield = msg->getDouble();
             data.mitigationWheel = msg->getDouble();
-            data.mitigationCombatTactics = official1540 ? 0.0 : msg->getDouble();
+            data.mitigationCombatTactics = 0.0;
             const uint8_t combatsCount = msg->getU8();
             for (int i = 0; i < combatsCount; ++i) {
                 uint8_t elementType = msg->getU8();
-                if (official1540 || elementType == 0x04) {
+                {
                     CyclopediaCharacterDefenceStats::ElementalResistance resistance;
                     resistance.element = msg->getU8();
                     resistance.value = msg->getDouble();
@@ -6409,25 +5743,18 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             msg->getDouble(); // unused
             // Official 15.40 reader (client.exe 140665ab0): 6, 5 and 4 doubles in these three groups; the new one
             // is the Reward of the Month bonus, ASSUMED(15.40) to be the last of each group.
-            const bool official1540 = g_game.getClientVersion() >= 1540;
-            if (official1540) {
-                data.momentumReward = msg->getDouble();
-            }
+            data.momentumReward = msg->getDouble();
 
             data.dodgeTotal = msg->getDouble();
             data.dodgeBase = msg->getDouble();
             data.dodgeBonus = msg->getDouble();
             data.dodgeWheel = msg->getDouble();
-            if (official1540) {
-                data.dodgeReward = msg->getDouble();
-            }
+            data.dodgeReward = msg->getDouble();
 
             data.damageReflectionTotal = msg->getDouble();
             data.damageReflectionBase = msg->getDouble();
             data.damageReflectionBonus = msg->getDouble();
-            if (official1540) {
-                data.damageReflectionReward = msg->getDouble();
-            }
+            data.damageReflectionReward = msg->getDouble();
 
             data.haveBlesses = msg->getU8();
             data.totalBlesses = msg->getU8();
@@ -6502,30 +5829,18 @@ void ProtocolGame::parseOpenRewardWall(const InputMessagePtr& msg)
     uint32_t timeLeft = 0;
     uint8_t canGetReward = 0;
 
-    if (g_game.getClientVersion() >= 1540) {
-        // official 15.40 reader (client.exe FUN_14066c730): the message comes with any state other than 0 and
-        // the streak state decides the rest: 1 = u16, 2 = u32 and u16, any other = nothing. The u16 is the
-        // number of jokers needed to keep the streak (ASSUMED(15.40)); the joker balance is the resource 0x15.
-        if (wasDailyRewardTaken != 0) {
-            errorMessage = msg->getString();
-        }
-        canGetReward = msg->getU8(); // streak state
-        if (canGetReward == 2) {
-            timeLeft = msg->getU32();
-        }
-        if (canGetReward == 1 || canGetReward == 2) {
-            tokens = msg->getU16();
-        }
-    } else if (wasDailyRewardTaken != 0) {// taken (player already took reward?)
-        errorMessage = msg->getString(); // error message
-        const uint8_t token = msg->getU8();
-        if (token != 0) {
-            tokens = msg->getU16(); // Tokens
-        }
-    } else {
-        canGetReward = msg->getU8(); // 2 = reward can be collected
-        timeLeft = msg->getU32(); // time left to pickup reward without loosing streak
-        tokens = msg->getU16(); // Tokens
+    // official 15.40 reader (client.exe FUN_14066c730): the message comes with any state other than 0 and
+    // the streak state decides the rest: 1 = u16, 2 = u32 and u16, any other = nothing. The u16 is the
+    // number of jokers needed to keep the streak (ASSUMED(15.40)); the joker balance is the resource 0x15.
+    if (wasDailyRewardTaken != 0) {
+        errorMessage = msg->getString();
+    }
+    canGetReward = msg->getU8(); // streak state
+    if (canGetReward == 2) {
+        timeLeft = msg->getU32();
+    }
+    if (canGetReward == 1 || canGetReward == 2) {
+        tokens = msg->getU16();
     }
 
     const uint16_t dayStreakLevel = msg->getU16(); // day streak level
@@ -6680,22 +5995,16 @@ void ProtocolGame::parsePreyData(const InputMessagePtr& msg)
         case Otc::PREY_STATE_LOCKED:
         {
             const auto unlockState = static_cast<Otc::PreyUnlockState_t>(msg->getU8()); // prey slot unlocked
-            if (g_game.getClientVersion() > 1149) { // correct unconfirmed version
-                nextFreeReroll = msg->getU32();
-                wildcards = msg->getU8();
-            } else {
-                nextFreeReroll = msg->getU16();
-            }
+            // correct unconfirmed version
+            nextFreeReroll = msg->getU32();
+            wildcards = msg->getU8();
             return g_lua.callGlobalField("g_game", "onPreyLocked", slot, unlockState, nextFreeReroll, wildcards);
         }
         case Otc::PREY_STATE_INACTIVE:
         {
-            if (g_game.getClientVersion() > 1149) { // correct unconfirmed version
-                nextFreeReroll = msg->getU32();
-                wildcards = msg->getU8();
-            } else {
-                nextFreeReroll = msg->getU16();
-            }
+            // correct unconfirmed version
+            nextFreeReroll = msg->getU32();
+            wildcards = msg->getU8();
             return g_lua.callGlobalField("g_game", "onPreyInactive", slot, nextFreeReroll, wildcards);
         }
         case Otc::PREY_STATE_ACTIVE:
@@ -6705,13 +6014,10 @@ void ProtocolGame::parsePreyData(const InputMessagePtr& msg)
             const uint16_t bonusValue = msg->getU16(); // bonus value
             const uint8_t bonusGrade = msg->getU8(); // bonus grade
             const uint16_t timeLeft = msg->getU16(); // time left
-            if (g_game.getClientVersion() > 1149) { // correct unconfirmed version
-                nextFreeReroll = msg->getU32();
-                wildcards = 0; // wildcards
-                option = msg->getU8();
-            } else {
-                nextFreeReroll = msg->getU16();
-            }
+            // correct unconfirmed version
+            nextFreeReroll = msg->getU32();
+            wildcards = 0; // wildcards
+            option = msg->getU8();
 
             return g_lua.callGlobalField("g_game", "onPreyActive", slot, monster.name, monster.outfit, bonusType, bonusValue, bonusGrade, timeLeft, nextFreeReroll, wildcards, option);
         }
@@ -6726,12 +6032,9 @@ void ProtocolGame::parsePreyData(const InputMessagePtr& msg)
                 monsterLooktypes.push_back(monster.outfit);
             }
 
-            if (g_game.getClientVersion() > 1149) { // correct unconfirmed version
-                nextFreeReroll = msg->getU32();
-                wildcards = msg->getU8();
-            } else {
-                nextFreeReroll = msg->getU16();
-            }
+            // correct unconfirmed version
+            nextFreeReroll = msg->getU32();
+            wildcards = msg->getU8();
             return g_lua.callGlobalField("g_game", "onPreySelection", slot, monsterNames, monsterLooktypes, nextFreeReroll, wildcards);
         }
         case Otc::PREY_STATE_SELECTION_CHANGE_MONSTER:
@@ -6749,12 +6052,9 @@ void ProtocolGame::parsePreyData(const InputMessagePtr& msg)
                 outfits.push_back(monster.outfit);
             }
 
-            if (g_game.getClientVersion() > 1149) { // correct unconfirmed version
-                nextFreeReroll = msg->getU32();
-                wildcards = msg->getU8();
-            } else {
-                nextFreeReroll = msg->getU16();
-            }
+            // correct unconfirmed version
+            nextFreeReroll = msg->getU32();
+            wildcards = msg->getU8();
             return g_lua.callGlobalField("g_game", "onPreySelectionChangeMonster", slot, names, outfits, bonusType, bonusValue, bonusGrade, nextFreeReroll, wildcards);
         }
         case Otc::PREY_STATE_LIST_SELECTION:
@@ -6766,12 +6066,9 @@ void ProtocolGame::parsePreyData(const InputMessagePtr& msg)
                 raceList.push_back(msg->getU16()); // RaceID
             }
 
-            if (g_game.getClientVersion() > 1149) { // correct unconfirmed version
-                nextFreeReroll = msg->getU32();
-                wildcards = msg->getU8();
-            } else {
-                nextFreeReroll = msg->getU16();
-            }
+            // correct unconfirmed version
+            nextFreeReroll = msg->getU32();
+            wildcards = msg->getU8();
             return g_lua.callGlobalField("g_game", "onPreyListSelection", slot, raceList, nextFreeReroll, wildcards);
         }
         case Otc::PREY_STATE_WILDCARD_SELECTION:
@@ -6787,12 +6084,9 @@ void ProtocolGame::parsePreyData(const InputMessagePtr& msg)
                 raceList.push_back(msg->getU16()); // RaceID
             }
 
-            if (g_game.getClientVersion() > 1149) { // correct unconfirmed version
-                nextFreeReroll = msg->getU32();
-                wildcards = msg->getU8();
-            } else {
-                nextFreeReroll = msg->getU16();
-            }
+            // correct unconfirmed version
+            nextFreeReroll = msg->getU32();
+            wildcards = msg->getU8();
             return g_lua.callGlobalField("g_game", "onPreyWildcardSelection", slot, raceList, nextFreeReroll, wildcards);
         }
     }
@@ -6804,16 +6098,8 @@ void ProtocolGame::parsePreyRerollPrice(const InputMessagePtr& msg)
     uint8_t wildcard = 0; // prey bonus reroll price
     uint8_t directly = 0; // prey selection list price
 
-    if (g_game.getProtocolVersion() >= 1230) {
-        wildcard = msg->getU8();
-        directly = msg->getU8();
-        if (!g_game.getFeature(Otc::GameTaskboard)) {
-            msg->getU32(); // task hunting reroll price
-            msg->getU32(); // task hunting reroll price
-            msg->getU8(); // task hunting selection list price
-            msg->getU8(); // task hunting bonus reroll price
-        }
-    }
+    wildcard = msg->getU8();
+    directly = msg->getU8();
 
     g_lua.callGlobalField("g_game", "onPreyRerollPrice", price, wildcard, directly);
 }
@@ -6825,28 +6111,19 @@ Imbuement ProtocolGame::getImbuementInfo(const InputMessagePtr& msg)
     imbuement.name = msg->getString();
     imbuement.description = msg->getString();
 
-    if (g_game.getClientVersion() >= 1510) {
-        imbuement.tier = msg->getU8(); // tier: 0 = Basic / 1 = Intricate / 2 = Powerful
+    imbuement.tier = msg->getU8(); // tier: 0 = Basic / 1 = Intricate / 2 = Powerful
 
-        static const std::array<std::string, 3> tierNames = { "Basic", "Intricate", "Powerful" };
-        if (imbuement.tier < tierNames.size()) {
-            imbuement.group = tierNames[imbuement.tier];
-        } else {
-            imbuement.group = "Unknown";
-        }
+    static const std::array<std::string, 3> tierNames = { "Basic", "Intricate", "Powerful" };
+    if (imbuement.tier < tierNames.size()) {
+        imbuement.group = tierNames[imbuement.tier];
     } else {
-        imbuement.group = msg->getString();
-        imbuement.tier = 0;
+        imbuement.group = "Unknown";
     }
 
     imbuement.imageId = msg->getU16(); // iconId
     imbuement.duration = msg->getU32();
 
-    if (g_game.getClientVersion() < 1510) {
-        imbuement.premiumOnly = msg->getU8();
-    } else {
-        imbuement.premiumOnly = false;
-    }
+    imbuement.premiumOnly = false;
 
     const uint8_t itemsSize = msg->getU8();
     for (auto i = 0; std::cmp_less(i, itemsSize); ++i) {
@@ -6860,33 +6137,23 @@ Imbuement ProtocolGame::getImbuementInfo(const InputMessagePtr& msg)
 
     imbuement.cost = msg->getU32();
 
-    if (g_game.getClientVersion() < 1510) {
-        imbuement.successRate = msg->getU8();
-        imbuement.protectionCost = msg->getU32();
-    } else {
-        imbuement.successRate = 100;
-        imbuement.protectionCost = 0;
-    }
+    imbuement.successRate = 100;
+    imbuement.protectionCost = 0;
 
     return imbuement;
 }
 
 void ProtocolGame::parseImbuementWindow(const InputMessagePtr& msg)
 {
-    const bool isModernImbuementWindow = g_game.getClientVersion() >= 1510;
     uint8_t windowType = Otc::IMBUEMENT_WINDOW_SELECT_ITEM;
-    if (isModernImbuementWindow) {
-        windowType = static_cast<Otc::Imbuement_Window_t>(msg->getU8()); // window type
-        if (std::cmp_greater(windowType, static_cast<uint8_t>(Otc::IMBUEMENT_WINDOW_SCROLL))) {
-            g_logger.warning(fmt::format("ProtocolGame::parseImbuementWindow: unexpected windowType {}", windowType));
-            return;
-        }
+    windowType = static_cast<Otc::Imbuement_Window_t>(msg->getU8()); // window type
+    if (std::cmp_greater(windowType, static_cast<uint8_t>(Otc::IMBUEMENT_WINDOW_SCROLL))) {
+        g_logger.warning(fmt::format("ProtocolGame::parseImbuementWindow: unexpected windowType {}", windowType));
+        return;
     }
     switch (windowType) {
         case Otc::IMBUEMENT_WINDOW_CHOICE: {
-            if (isModernImbuementWindow) {
-                msg->getU8(); // unknown
-            }
+            msg->getU8(); // unknown
             const uint16_t itemId = msg->getU16(); // item client ID
             const uint32_t unknown = msg->getU32(); // unknown
             g_lua.callGlobalField("g_game", "onOpenImbuementWindow", itemId, unknown);
@@ -6895,9 +6162,7 @@ void ProtocolGame::parseImbuementWindow(const InputMessagePtr& msg)
         case Otc::IMBUEMENT_WINDOW_SCROLL: {
             msg->getU8(); // unknown byte
             msg->getU8(); // unknown byte
-            if (isModernImbuementWindow) {
-                msg->getU8(); // unknown byte
-            }
+            msg->getU8(); // unknown byte
             const uint16_t imbuementsSize = msg->getU16();
             std::vector<Imbuement> imbuements;
             imbuements.reserve(imbuementsSize);
@@ -6920,12 +6185,10 @@ void ProtocolGame::parseImbuementWindow(const InputMessagePtr& msg)
         case Otc::IMBUEMENT_WINDOW_SELECT_ITEM: {
             uint16_t itemId = 0;
             uint8_t tier = 0;
-            if (isModernImbuementWindow) {
-                msg->getU8(); // unknown
-            }
+            msg->getU8(); // unknown
             itemId = msg->getU16(); // item client ID
             const auto& thing = g_things.getThingType(itemId, ThingCategoryItem);
-            if (isModernImbuementWindow && !thing) {
+            if (!thing) {
                 throw Exception("ProtocolGame::parseImbuementWindow: unable to resolve thing type for item id {}", itemId);
             }
             if (thing) {
@@ -7016,8 +6279,8 @@ void ProtocolGame::parseMarketEnter(const InputMessagePtr& msg)
 
 void ProtocolGame::parseMarketEnterOld(const InputMessagePtr& msg)
 {
-    const uint64_t balance = g_game.getClientVersion() >= 981 ? msg->getU64() : msg->getU32();
-    const uint8_t vocation = g_game.getClientVersion() < 950 ? msg->getU8() : g_game.getLocalPlayer()->getVocation();
+    const uint64_t balance = msg->getU64();
+    const uint8_t vocation = g_game.getLocalPlayer()->getVocation();
 
     const uint8_t offers = msg->getU8();
     const uint16_t itemsSent = msg->getU16();
@@ -7059,9 +6322,6 @@ static Otc::MarketItemDescription getMarketLastAttribute(int clientVersion)
 
 static bool shouldSkipMarketAttribute(int attr)
 {
-    if (attr == Otc::ITEM_DESC_AUGMENT && !g_game.getFeature(Otc::GameItemAugment)) {
-        return true;
-    }
 
     return false;
 }
@@ -7182,20 +6442,16 @@ MarketOffer ProtocolGame::readMarketOffer(const InputMessagePtr& msg, const uint
 void ProtocolGame::parseMarketBrowse(const InputMessagePtr& msg)
 {
     uint16_t var = 0;
-    if (g_game.getClientVersion() >= 1281) {
-        var = msg->getU8();
-        if (var == 3) {
-            var = msg->getU16(); // itemId
-            const auto& thing = g_things.getThingType(var, ThingCategoryItem);
-            if (thing) {
-                const uint16_t classification = thing->getClassification();
-                if (classification > 0) {
-                    msg->getU8(); // item tier
-                }
+    var = msg->getU8();
+    if (var == 3) {
+        var = msg->getU16(); // itemId
+        const auto& thing = g_things.getThingType(var, ThingCategoryItem);
+        if (thing) {
+            const uint16_t classification = thing->getClassification();
+            if (classification > 0) {
+                msg->getU8(); // item tier
             }
         }
-    } else {
-        var = msg->getU16(); // itemId
     }
 
     const uint32_t buyOfferCount = msg->getU32();
@@ -7328,10 +6584,6 @@ void ProtocolGame::parseClientEvent(const InputMessagePtr& msg)
 {
     // Pre-15.21: opcode 0x75 was a simple screenshot trigger (single U8 screenshotType).
     // In 15.21+, it was repurposed as a full Client Events system with variable-length data.
-    if (g_game.getClientVersion() < 1521) {
-        m_localPlayer->takeScreenshot(msg->getU8());
-        return;
-    }
 
     const auto type = static_cast<Otc::ClientEventType_t>(msg->getU8());
     switch (type) {
@@ -7590,7 +6842,7 @@ void ProtocolGame::parseWeaponProficiencyInfo(const InputMessagePtr& msg)
     // sends it (GameWeaponProficiencyShaping); the official client always reads it.
     std::vector<std::vector<uint16_t>> shapedPerks;
     // (a server that does not send it leaves no byte here, so the list is read only when there is data)
-    if (g_game.getFeature(Otc::GameWeaponProficiencyShaping) && msg->getUnreadSize() > 0) {
+    if (msg->getUnreadSize() > 0) {
         const uint8_t shapedCount = msg->getU8();
         for (int i = 0; i < shapedCount; ++i) {
             const uint8_t level = msg->getU8();
@@ -7725,10 +6977,8 @@ void ProtocolGame::parseGemAtelierResponse(const InputMessagePtr& msg)
 
 void ProtocolGame::parseOpenWheelWindow(const InputMessagePtr& msg)
 {
-    if (g_game.getClientVersion() >= 1540) {
-        parseOpenWheelWindowVessels(msg);
-        return;
-    }
+    parseOpenWheelWindowVessels(msg);
+    return;
 
     // Player ID
     uint32_t playerId = msg->getU32();
@@ -7788,7 +7038,7 @@ void ProtocolGame::parseOpenWheelWindow(const InputMessagePtr& msg)
         uint16_t itemId = msg->getU16();
         // Em protocolos 1500+ o servidor envia 1 byte extra (extraPoints)
         uint8_t extraPoints = 0;
-        if (g_game.getProtocolVersion() >= 1500 && msg->getUnreadSize() > 0) {
+        if (msg->getUnreadSize() > 0) {
             extraPoints = msg->getU8();
         }
         usedPromotionScrolls.push_back(itemId);
@@ -7800,13 +7050,11 @@ void ProtocolGame::parseOpenWheelWindow(const InputMessagePtr& msg)
     }
 
     uint8_t hasMonkQuest = 0;
-    if (g_game.getFeature(Otc::GameVocationMonk) && msg->getUnreadSize() > 0) {
+    if (msg->getUnreadSize() > 0) {
         hasMonkQuest = msg->getU8();
         g_logger.debug(fmt::format("[Wheel C++ Parse] hasMonkQuest lido (valor={})", static_cast<int>(hasMonkQuest)));
     }
-    if (g_game.getFeature(Otc::GameTaskboard)) {
-        msg->getU16(); // getExtraPointsFromHuntingTaskShop
-    }
+    msg->getU16(); // getExtraPointsFromHuntingTaskShop
     // Gems ativas (equipadas)
     std::vector<uint16_t> equipedGems;
     uint8_t activeGemCount = msg->getU8();
@@ -7875,7 +7123,7 @@ void ProtocolGame::parseOpenWheelWindow(const InputMessagePtr& msg)
     }
 
     // Campo adicional (desde Canary 15.10+)
-    if (g_game.getProtocolVersion() >= 1510 && msg->getUnreadSize() >= 1) {
+    if (msg->getUnreadSize() >= 1) {
         uint8_t earnedFromAchievements = msg->getU8();
         g_logger.debug(fmt::format("[Wheel C++ Parse] earnedFromAchievements={}", static_cast<int>(earnedFromAchievements)));
     }

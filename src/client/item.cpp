@@ -110,7 +110,7 @@ int Item::getSubType()
     if (isSplash() || isFluidContainer())
         return m_countOrSubType;
 
-    return g_game.getClientVersion() > 862 ? 0 : 1;
+    return 0;
 }
 
 ItemPtr Item::clone()
@@ -172,75 +172,73 @@ void Item::updatePatterns()
         }
     } else if (isSplash() || isFluidContainer()) {
         int color = m_countOrSubType;
-        if (g_game.getFeature(Otc::GameNewFluids)) {
-            switch (m_countOrSubType) {
-                case Otc::FluidNone:
-                    color = Otc::FluidTransparent;
-                    break;
-                case Otc::FluidWater:
-                    color = Otc::FluidBlue;
-                    break;
-                case Otc::FluidMana:
-                    color = Otc::FluidPurple;
-                    break;
-                case Otc::FluidBeer:
-                    color = Otc::FluidOrange;
-                    break;
-                case Otc::FluidOil:
-                    color = Otc::FluidOrange;
-                    break;
-                case Otc::FluidBlood:
-                    color = Otc::FluidRed;
-                    break;
-                case Otc::FluidSlime:
-                    color = Otc::FluidGreen;
-                    break;
-                case Otc::FluidMud:
-                    color = Otc::FluidOrange;
-                    break;
-                case Otc::FluidLemonade:
-                    color = Otc::FluidYellow;
-                    break;
-                case Otc::FluidMilk:
-                    color = Otc::FluidWhite;
-                    break;
-                case Otc::FluidWine:
-                    color = Otc::FluidPurple;
-                    break;
-                case Otc::FluidHealth:
-                    color = Otc::FluidRed;
-                    break;
-                case Otc::FluidUrine:
-                    color = Otc::FluidYellow;
-                    break;
-                case Otc::FluidRum:
-                    color = Otc::FluidOrange;
-                    break;
-                case Otc::FluidFruitJuice:
-                    color = Otc::FluidYellow;
-                    break;
-                case Otc::FluidCoconutMilk:
-                    color = Otc::FluidWhite;
-                    break;
-                case Otc::FluidTea:
-                    color = Otc::FluidOrange;
-                    break;
-                case Otc::FluidMead:
-                    color = Otc::FluidOrange;
-                    break;
-                case Otc::FluidInk:
-                    color = Otc::FluidBlack;
-                    break;
-                case Otc::FluidCandy:
-                    color = Otc::FluidPink;
-                    break;
-                case Otc::FluidChocolate:
-                    color = Otc::FluidBrown;
-                    break;
-                default:
-                    color = Otc::FluidTransparent;
-                    break;
-            }
+        switch (m_countOrSubType) {
+            case Otc::FluidNone:
+                color = Otc::FluidTransparent;
+                break;
+            case Otc::FluidWater:
+                color = Otc::FluidBlue;
+                break;
+            case Otc::FluidMana:
+                color = Otc::FluidPurple;
+                break;
+            case Otc::FluidBeer:
+                color = Otc::FluidOrange;
+                break;
+            case Otc::FluidOil:
+                color = Otc::FluidOrange;
+                break;
+            case Otc::FluidBlood:
+                color = Otc::FluidRed;
+                break;
+            case Otc::FluidSlime:
+                color = Otc::FluidGreen;
+                break;
+            case Otc::FluidMud:
+                color = Otc::FluidOrange;
+                break;
+            case Otc::FluidLemonade:
+                color = Otc::FluidYellow;
+                break;
+            case Otc::FluidMilk:
+                color = Otc::FluidWhite;
+                break;
+            case Otc::FluidWine:
+                color = Otc::FluidPurple;
+                break;
+            case Otc::FluidHealth:
+                color = Otc::FluidRed;
+                break;
+            case Otc::FluidUrine:
+                color = Otc::FluidYellow;
+                break;
+            case Otc::FluidRum:
+                color = Otc::FluidOrange;
+                break;
+            case Otc::FluidFruitJuice:
+                color = Otc::FluidYellow;
+                break;
+            case Otc::FluidCoconutMilk:
+                color = Otc::FluidWhite;
+                break;
+            case Otc::FluidTea:
+                color = Otc::FluidOrange;
+                break;
+            case Otc::FluidMead:
+                color = Otc::FluidOrange;
+                break;
+            case Otc::FluidInk:
+                color = Otc::FluidBlack;
+                break;
+            case Otc::FluidCandy:
+                color = Otc::FluidPink;
+                break;
+            case Otc::FluidChocolate:
+                color = Otc::FluidBrown;
+                break;
+            default:
+                color = Otc::FluidTransparent;
+                break;
         }
 
         m_numPatternX = (color % 4) % numPatternX;

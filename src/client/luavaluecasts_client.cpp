@@ -33,10 +33,8 @@ int push_luavalue(const Outfit& outfit)
     g_lua.setField("type");
     g_lua.pushInteger(outfit.getAuxId());
     g_lua.setField("auxType");
-    if (g_game.getFeature(Otc::GamePlayerAddons)) {
-        g_lua.pushInteger(outfit.getAddons());
-        g_lua.setField("addons");
-    }
+    g_lua.pushInteger(outfit.getAddons());
+    g_lua.setField("addons");
     g_lua.pushInteger(outfit.getHead());
     g_lua.setField("head");
     g_lua.pushInteger(outfit.getBody());
@@ -45,14 +43,10 @@ int push_luavalue(const Outfit& outfit)
     g_lua.setField("legs");
     g_lua.pushInteger(outfit.getFeet());
     g_lua.setField("feet");
-    if (g_game.getFeature(Otc::GamePlayerMounts)) {
-        g_lua.pushInteger(outfit.getMount());
-        g_lua.setField("mount");
-    }
-    if (g_game.getFeature(Otc::GamePlayerFamiliars)) {
-        g_lua.pushInteger(outfit.getFamiliar());
-        g_lua.setField("familiar");
-    }
+    g_lua.pushInteger(outfit.getMount());
+    g_lua.setField("mount");
+    g_lua.pushInteger(outfit.getFamiliar());
+    g_lua.setField("familiar");
     if (g_game.getFeature(Otc::GameWingsAurasEffectsShader)) {
         g_lua.pushInteger(outfit.getWing());
         g_lua.setField("wings");
@@ -75,10 +69,8 @@ bool luavalue_cast(const int index, Outfit& outfit)
     outfit.setId(g_lua.popInteger());
     g_lua.getField("auxType", index);
     outfit.setAuxId(g_lua.popInteger());
-    if (g_game.getFeature(Otc::GamePlayerAddons)) {
-        g_lua.getField("addons", index);
-        outfit.setAddons(g_lua.popInteger());
-    }
+    g_lua.getField("addons", index);
+    outfit.setAddons(g_lua.popInteger());
     g_lua.getField("head", index);
     outfit.setHead(g_lua.popInteger());
     g_lua.getField("body", index);
@@ -87,14 +79,10 @@ bool luavalue_cast(const int index, Outfit& outfit)
     outfit.setLegs(g_lua.popInteger());
     g_lua.getField("feet", index);
     outfit.setFeet(g_lua.popInteger());
-    if (g_game.getFeature(Otc::GamePlayerMounts)) {
-        g_lua.getField("mount", index);
-        outfit.setMount(g_lua.popInteger());
-    }
-    if (g_game.getFeature(Otc::GamePlayerFamiliars)) {
-        g_lua.getField("familiar", index);
-        outfit.setFamiliar(g_lua.popInteger());
-    }
+    g_lua.getField("mount", index);
+    outfit.setMount(g_lua.popInteger());
+    g_lua.getField("familiar", index);
+    outfit.setFamiliar(g_lua.popInteger());
     if (g_game.getFeature(Otc::GameWingsAurasEffectsShader)) {
         g_lua.getField("wings", index);
         outfit.setWing(g_lua.popInteger());
@@ -506,22 +494,6 @@ int push_luavalue(const SubOffer& subOffer) {
         g_lua.pushInteger(subOffer.basePrice);
         g_lua.setField("basePrice");
     }
-    if (g_game.getClientVersion() < 1310) {
-        g_lua.pushString(subOffer.name);
-        g_lua.setField("name");
-        g_lua.pushString(subOffer.description);
-        g_lua.setField("description");
-
-        g_lua.createTable(0, subOffer.icons.size());
-        for (size_t i = 0; i < subOffer.icons.size(); ++i) {
-            g_lua.pushString(subOffer.icons[i]);
-            g_lua.rawSeti(i + 1);
-        }
-        g_lua.setField("icons");
-
-        g_lua.pushString(subOffer.parent);
-        g_lua.setField("parent");
-    }
     return 1;
 }
 
@@ -537,29 +509,8 @@ int push_luavalue(const StoreOffer& offer) {
     }
     g_lua.setField("subOffers");
 
-    if (g_game.getClientVersion() < 1310) { // oldProtocol
-        g_lua.pushString(offer.description);
-        g_lua.setField("description");
-        g_lua.pushInteger(offer.id);
-        g_lua.setField("id");
-        g_lua.pushInteger(offer.price);
-        g_lua.setField("price");
-        g_lua.pushInteger(offer.state);
-        g_lua.setField("state");
-        g_lua.pushInteger(offer.stateNewUntil);
-        g_lua.setField("stateNewUntil");
-        g_lua.pushInteger(offer.basePrice);
-        g_lua.setField("basePrice");
-        g_lua.pushBoolean(offer.disabled);
-        g_lua.setField("disabled");
-        if (offer.disabled) {
-            g_lua.pushString(offer.reasonIdDisable);
-            g_lua.setField("reasonIdDisable");
-        }
-    } else {
-        g_lua.pushBoolean(offer.configurable);
-        g_lua.setField("configurable");
-    }
+    g_lua.pushBoolean(offer.configurable);
+    g_lua.setField("configurable");
     g_lua.pushInteger(offer.type);
     g_lua.setField("type");
 
@@ -862,12 +813,10 @@ int push_luavalue(const CharmData& charm) {
     g_lua.setField("raceId");
     g_lua.pushInteger(charm.removeRuneCost);
     g_lua.setField("removeRuneCost");
-    //if (g_game.getClientVersion() >= 1410) {
     g_lua.pushInteger(charm.availableCharmSlots);
     g_lua.setField("availableCharmSlots");
     g_lua.pushInteger(charm.tier);
     g_lua.setField("tier");
-    // }
 
     return 1;
 }

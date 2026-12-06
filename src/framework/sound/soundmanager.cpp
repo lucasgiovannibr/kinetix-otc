@@ -799,9 +799,7 @@ bool SoundManager::loadClientFiles(const std::string& directory)
 
         return true;
     } catch (const std::exception& e) {
-        if (g_game.getClientVersion() >= 1300) {
-            g_logger.warning("Failed to load '{}' (Sounds): {}", directory, e.what());
-        }
+        g_logger.warning("Failed to load '{}' (Sounds): {}", directory, e.what());
 
         return false;
     }

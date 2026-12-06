@@ -649,8 +649,7 @@ void MapView::updateMouseCursor(const Position& mousePos)
                         if (thing->isContainer() || thing->isLyingCorpse()) {
                             // Use quicklootcursor for dead creatures when quickloot is active
                             const bool isDeadCreature = thing->isLyingCorpse();
-                            const bool quickLootActive = g_game.getFeature(Otc::GameThingQuickLoot);
-                            const char* cursorName = (isDeadCreature && quickLootActive) ? "quicklootcursor" : "containercursor";
+                            const char* cursorName = (isDeadCreature) ? "quicklootcursor" : "containercursor";
                             
                             int id = g_mouse.getCursorId(cursorName);
                             if (id != -1) {
