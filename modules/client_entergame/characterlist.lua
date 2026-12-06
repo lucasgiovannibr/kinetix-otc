@@ -86,10 +86,6 @@ local function toBoolean(value, default)
     return value and true or false
 end
 
-local function shouldShowAppearance()
-    return true
-end
-
 local function isPremiumAccount(account)
     if not account then
         return false
@@ -104,7 +100,7 @@ local function isPremiumAccount(account)
 end
 
 local function updatePremiumBenefitsVisibility(account)
-    local showBenefits = shouldShowAppearance() and SHOW_PREMIUM_WIDGETS and not isPremiumAccount(account)
+    local showBenefits = SHOW_PREMIUM_WIDGETS and not isPremiumAccount(account)
     if premiumBenefitsPanel then
         premiumBenefitsPanel:setVisible(showBenefits)
         if showBenefits then
@@ -325,7 +321,7 @@ local function compareCharacters(a, b, sortColumn, sortAscending, pinnedLookup)
 end
 
 local function updateSortButtons()
-    if not panelSort or not shouldShowAppearance() then
+    if not panelSort then
         return
     end
 
@@ -347,21 +343,18 @@ local function buildCharacters(pinnedLookup)
         return characters
     end
 
-    local showAppearance = shouldShowAppearance()
-    local showHidden = not showAppearance or getShowHiddenCharacters()
+    local showHidden = getShowHiddenCharacters()
     for _, characterInfo in ipairs(G.characters) do
         if showHidden or not characterInfo.hidden then
             table.insert(characters, characterInfo)
         end
     end
 
-    if showAppearance then
-        local sortColumn = getSortColumn()
-        local sortAscending = getSortAscending()
-        table.sort(characters, function(a, b)
-            return compareCharacters(a, b, sortColumn, sortAscending, pinnedLookup)
-        end)
-    end
+    local sortColumn = getSortColumn()
+    local sortAscending = getSortAscending()
+    table.sort(characters, function(a, b)
+        return compareCharacters(a, b, sortColumn, sortAscending, pinnedLookup)
+    end)
 
     return characters
 end
@@ -519,10 +512,6 @@ function onGameUpdateNeeded(signature)
 end
 
 function onSortButtonClick(button, columnIndex)
-    if not shouldShowAppearance() then
-        return
-    end
-
     local sortColumn = getSortColumn()
     local sortAscending = getSortAscending()
     if sortColumn == columnIndex then
@@ -551,7 +540,6 @@ end
 
 function onPinCharacter(widget, isChecked)
     if suppressCheckCallbacks then return end
-    if not shouldShowAppearance() then return end
 
     local parentWidget = widget and widget:getParent()
     if not parentWidget or not parentWidget.characterName then
@@ -710,10 +698,7 @@ function CharacterList.create(characters, account, otui)
     G.characterAccount = account
 
     local accountStatusLabel = charactersWindow:getChildById('accountStatusLabel')
-    local accountStatusIcon = nil
-    if shouldShowAppearance() then
-        accountStatusIcon = charactersWindow:getChildById('accountStatusIcon')
-    end
+    local accountStatusIcon = charactersWindow:getChildById('accountStatusIcon')
 
     if showHiddenCheckbox then
         setCheckedWithoutCallback(showHiddenCheckbox, getShowHiddenCharacters())
@@ -762,9 +747,6 @@ function CharacterList.create(characters, account, otui)
         autoReconnectButton:setOn(autoReconnect)
         g_settings.set('autoReconnect', autoReconnect)
         local statusText = autoReconnect and 'Auto reconnect: On' or 'Auto reconnect: off'
-        if not shouldShowAppearance() then
-            statusText = autoReconnect and 'Auto reconnect:\n On' or 'Auto reconnect:\n off'
-        end
 
         autoReconnectButton:setText(statusText)
     end
@@ -775,14 +757,13 @@ function CharacterList.rebuildCharactersList()
         return
     end
 
-    local showAppearance = shouldShowAppearance()
-    local showOutfits = showAppearance and getShowOutfits()
-    local oddRowColor = showAppearance and '#484848' or '#565656'
-    local evenRowColor = showAppearance and '#414141' or '#4f4f4f'
+    local showOutfits = getShowOutfits()
+    local oddRowColor = '#484848'
+    local evenRowColor = '#414141'
     local focused = characterList:getFocusedChild()
     local focusName = focused and focused.characterName or g_settings.get('last-used-character')
     local focusWorld = focused and focused.worldName or g_settings.get('last-used-world')
-    local pinnedLookup = showAppearance and getPinnedCharacters() or {}
+    local pinnedLookup = getPinnedCharacters() or {}
 
     if showHiddenCheckbox then
         setCheckedWithoutCallback(showHiddenCheckbox, getShowHiddenCharacters())
@@ -807,7 +788,7 @@ function CharacterList.rebuildCharactersList()
             if subWidget then
                 if key == 'outfit' then -- it's an exception
                     subWidget:setOutfit(value)
-                elseif key == 'worldName' and showAppearance then
+                elseif key == 'worldName' then
                     subWidget:setText(getCharacterWorldLabel(characterInfo))
                 else
                     local text = value
@@ -821,9 +802,7 @@ function CharacterList.rebuildCharactersList()
             end
         end
 
-        if showAppearance then
-            CharacterList.updateCharactersAppearance(widget, characterInfo, showOutfits)
-        end
+        CharacterList.updateCharactersAppearance(widget, characterInfo, showOutfits)
 
         -- these are used by login
         widget.characterName = characterInfo.name
@@ -890,11 +869,7 @@ function CharacterList.show()
     local autoReconnect = g_settings.getBoolean('autoReconnect', false)
     autoReconnectButton:setOn(autoReconnect)
     local reconnectStatus = autoReconnect and 'On' or 'Off'
-    if not shouldShowAppearance() then
-        autoReconnectButton:setText('Auto reconnect:\n ' .. reconnectStatus)
-    else
-        autoReconnectButton:setText('Auto reconnect: ' .. reconnectStatus)
-    end
+    autoReconnectButton:setText('Auto reconnect: ' .. reconnectStatus)
 end
 
 function CharacterList.hide(showLogin)
@@ -970,10 +945,6 @@ function CharacterList.cancelWait()
 end
 
 function CharacterList.updateCharactersAppearance(widget, characterInfo, showOutfits)
-    if not shouldShowAppearance() then
-        return
-    end
-
     if showOutfits == nil then
         showOutfits = getShowOutfits()
     end
@@ -1030,7 +1001,7 @@ function CharacterList.updateCharactersAppearance(widget, characterInfo, showOut
 end
 
 function CharacterList.updateCharactersAppearances(showOutfits)
-    if not shouldShowAppearance() or not characterList then
+    if not characterList then
         return
     end
 

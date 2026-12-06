@@ -49,27 +49,6 @@ local groupsLeft = 0
 local redrawEvent = nil
 local iconRadioGroup = nil
 
-local function hasGroups()
-    return true
-end
-
-local function serverStoresInfo()
-    return true
-end
-
--- older protocols keep description, type and notification on the client
-local function loadLocalInfo(name)
-    local node = g_settings.getNode('VipList')
-    return node and node.VipInfo and node.VipInfo[name]
-end
-
-local function saveLocalInfo(name, info)
-    local node = g_settings.getNode('VipList') or {}
-    node.VipInfo = node.VipInfo or {}
-    node.VipInfo[name] = info
-    g_settings.setNode('VipList', node)
-end
-
 local function loadSettings()
     local node = g_settings.getNode('VipList')
     if not node then
@@ -173,11 +152,9 @@ end
 local function vipTooltip(vip)
     local text = tr('Name: %s', vip.name) .. '\n' .. tr('Status: %s', tr(STATE_NAMES[vip.state] or 'Offline'))
     local groupNames = {}
-    if hasGroups() then
-        for _, group in ipairs(sortedGroups()) do
-            if table.contains(vip.groups, group.id) then
-                table.insert(groupNames, group.name)
-            end
+    for _, group in ipairs(sortedGroups()) do
+        if table.contains(vip.groups, group.id) then
+            table.insert(groupNames, group.name)
         end
     end
     if #groupNames > 0 then
@@ -244,7 +221,7 @@ function redraw()
     local scroll = scrollBar:getValue()
     panel:destroyChildren()
 
-    if hasGroups() and settings.showGrouped then
+    if settings.showGrouped then
         for _, group in ipairs(sortedGroups()) do
             local members = sortedVips(function(vip)
                 return table.contains(vip.groups, group.id)
@@ -300,15 +277,6 @@ local function storeVip(id, name, state, description, iconId, notify, groupIds)
     }
     for _, groupId in ipairs(groupIds or {}) do
         table.insert(vip.groups, groupId)
-    end
-
-    if not serverStoresInfo() then
-        local info = loadLocalInfo(name)
-        if info then
-            vip.description = info.description or ''
-            vip.iconId = tonumber(info.iconId) or 0
-            vip.notify = tostring(info.notifyLogin) == 'true'
-        end
     end
 
     vips[id] = vip
@@ -561,9 +529,6 @@ function removeVip(idOrName)
                 removeEvent(vip.justLoggedEvent)
             end
             vips[id] = nil
-            if not serverStoresInfo() then
-                saveLocalInfo(vip.name, nil)
-            end
             g_game.removeVip(id)
             redraw()
             return
@@ -620,16 +585,14 @@ local function addListOptions(menu)
         end)
     end
 
-    if hasGroups() then
-        if settings.showGrouped then
-            menu:addOption(tr('Hide groups'), function()
-                showGroups(false)
-            end)
-        else
-            menu:addOption(tr('Show groups'), function()
-                showGroups(true)
-            end)
-        end
+    if settings.showGrouped then
+        menu:addOption(tr('Hide groups'), function()
+            showGroups(false)
+        end)
+    else
+        menu:addOption(tr('Show groups'), function()
+            showGroups(true)
+        end)
     end
 end
 
@@ -638,7 +601,7 @@ local function addNewOptions(menu)
         createAddWindow()
     end)
     -- only while the player can still create groups
-    if hasGroups() and groupsLeft > 0 then
+    if groupsLeft > 0 then
         menu:addOption(tr('Add new group'), function()
             createAddGroupWindow()
         end)
@@ -860,20 +823,13 @@ function createEditWindow(id)
     notify:setChecked(vip.notify)
 
     local groupsPanel = editVipWindow:getChildById('groups')
-    if hasGroups() then
-        for _, group in ipairs(sortedGroups()) do
-            local box = g_ui.createWidget('VipGroupBox', groupsPanel)
-            box.groupId = group.id
-            box:setText(group.name)
-            box:setChecked(table.contains(vip.groups, group.id))
-        end
-        editVipWindow:setHeight(299 + 15 * #groups)
-    else
-        for _, widgetId in ipairs({ 'groupsSeparator', 'groupsLabel', 'groups' }) do
-            editVipWindow:getChildById(widgetId):hide()
-        end
-        editVipWindow:setHeight(259)
+    for _, group in ipairs(sortedGroups()) do
+        local box = g_ui.createWidget('VipGroupBox', groupsPanel)
+        box.groupId = group.id
+        box:setText(group.name)
+        box:setChecked(table.contains(vip.groups, group.id))
     end
+    editVipWindow:setHeight(299 + 15 * #groups)
 
     local function save()
         local current = vips[id]
@@ -888,15 +844,7 @@ function createEditWindow(id)
                 end
             end
 
-            if serverStoresInfo() then
-                g_game.editVip(id, current.description, current.iconId, current.notify, current.groups)
-            else
-                saveLocalInfo(current.name, {
-                    description = current.description,
-                    iconId = current.iconId,
-                    notifyLogin = current.notify
-                })
-            end
+            g_game.editVip(id, current.description, current.iconId, current.notify, current.groups)
             redraw()
         end
         destroyEditWindow()

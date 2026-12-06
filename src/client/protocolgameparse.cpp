@@ -960,22 +960,20 @@ void ProtocolGame::parseStoreTransactionHistory(const InputMessagePtr& msg) cons
     // time, mode, amount, coin type, description, transaction id, has details
     std::vector<std::tuple<uint32_t, uint8_t, int32_t, uint8_t, std::string, uint32_t, uint8_t>> historyData;
     for (auto i = 0; i < entries; ++i) {
-        {
-            const uint32_t transactionId = msg->getU32();
-            const uint32_t time = msg->getU32();
-            const uint8_t mode = msg->getU8(); //0 = normal, 1 = gift, 2 = refund
-            const uint32_t rawAmount = msg->getU32();
-            int32_t amount;
-            if (rawAmount > INT32_MAX) {
-                amount = -static_cast<int32_t>(UINT32_MAX - rawAmount + 1);
-            } else {
-                amount = static_cast<int32_t>(rawAmount);
-            }
-            const uint8_t coinType = msg->getU8(); // 0 = transferable tibia coin, 1 = normal tibia coin
-            const auto& productName = msg->getString();
-            const uint8_t details = msg->getU8();
-            historyData.emplace_back(time, mode, amount, coinType, productName, transactionId, details);
+        const uint32_t transactionId = msg->getU32();
+        const uint32_t time = msg->getU32();
+        const uint8_t mode = msg->getU8(); //0 = normal, 1 = gift, 2 = refund
+        const uint32_t rawAmount = msg->getU32();
+        int32_t amount;
+        if (rawAmount > INT32_MAX) {
+            amount = -static_cast<int32_t>(UINT32_MAX - rawAmount + 1);
+        } else {
+            amount = static_cast<int32_t>(rawAmount);
         }
+        const uint8_t coinType = msg->getU8(); // 0 = transferable tibia coin, 1 = normal tibia coin
+        const auto& productName = msg->getString();
+        const uint8_t details = msg->getU8();
+        historyData.emplace_back(time, mode, amount, coinType, productName, transactionId, details);
     }
 
     g_lua.callGlobalField("g_game", "onParseStoreGetHistory", currentPage, pageCount, historyData);
@@ -1178,35 +1176,10 @@ void ProtocolGame::parsePvpSituations(const InputMessagePtr& msg)
     g_game.setOpenPvpSituations(openPvpSituations);
 }
 
-void ProtocolGame::parsePlayerHelpers(const InputMessagePtr& msg) const
-{
-    const uint32_t creatureId = msg->getU32();
-    const uint16_t helpers = msg->getU16();
-
-    const auto& creature = g_map.getCreatureById(creatureId);
-    if (!creature) {
-        g_logger.traceDebug("ProtocolGame::parsePlayerHelpers: could not get creature with id {}", creatureId);
-        return;
-    }
-
-    g_game.processPlayerHelpers(helpers);
-}
-
 void ProtocolGame::parseGMActions(const InputMessagePtr& msg)
 {
     // 0x0B is used as secondary connection identifier
     msg->getString();
-    return;
-    uint8_t numViolationReasons;
-    numViolationReasons = 20;
-
-    std::vector<uint8_t> actions;
-
-    for (auto i = 0; i < numViolationReasons; ++i) {
-        actions.push_back(msg->getU8());
-    }
-
-    g_game.processGMActions(actions);
 }
 
 void ProtocolGame::parseUpdateNeeded(const InputMessagePtr& msg)
@@ -1847,39 +1820,12 @@ void ProtocolGame::parseRemoveMagicEffect(const InputMessagePtr& msg)
     g_map.removeThing(effect);
 }
 
-void ProtocolGame::parseAnimatedText(const InputMessagePtr& msg)
-{
-    const auto& position = getPosition(msg);
-    const uint8_t color = msg->getU8();
-    const auto& text = msg->getString();
-
-    g_map.addAnimatedText(std::make_shared<AnimatedText>(text, color), position);
-}
-
 void ProtocolGame::parseAnthem(const InputMessagePtr& msg)
 {
     const uint8_t type = msg->getU8();
     if (type <= 2) {
         msg->getU16(); // Anthem id
     }
-}
-
-void ProtocolGame::parseDistanceMissile(const InputMessagePtr& msg)
-{
-    const auto& fromPos = getPosition(msg);
-    const auto& toPos = getPosition(msg);
-
-    const uint16_t shotId = g_game.getFeature(Otc::GameDistanceEffectU16) ? msg->getU16() : msg->getU8();
-    if (!g_things.isValidDatId(shotId, ThingCategoryMissile)) {
-        g_logger.traceError("invalid missile id {}", shotId);
-        return;
-    }
-
-    const auto& missile = std::make_shared<Missile>();
-    missile->setId(shotId);
-    missile->setPath(fromPos, toPos);
-
-    g_map.addThing(missile, fromPos);
 }
 
 void ProtocolGame::parseForgeResult(const InputMessagePtr& msg)
@@ -1986,39 +1932,6 @@ void ProtocolGame::parseItemClasses(const InputMessagePtr& msg)
     forgeConfig.fusionReduceTierLoss = msg->getU8();
 
     g_lua.callGlobalField("g_game", "forgeData", forgeConfig);
-}
-
-void ProtocolGame::parseCreatureMark(const InputMessagePtr& msg)
-{
-    const uint32_t creatureId = msg->getU32();
-    const uint8_t color = msg->getU8();
-
-    const auto& creature = g_map.getCreatureById(creatureId);
-    if (!creature) {
-        g_logger.traceDebug("ProtocolGame::parseCreatureMark: could not get creature with id {}", creatureId);
-        return;
-    }
-
-    creature->addTimedSquare(color);
-}
-
-void ProtocolGame::parseTrappers(const InputMessagePtr& msg)
-{
-    const uint8_t numTrappers = msg->getU8();
-
-    if (numTrappers > 8) {
-        g_logger.traceError("ProtocolGame::parseTrappers: too many trappers");
-    }
-
-    for (auto i = 0; i < numTrappers; ++i) {
-        const uint32_t creatureId = msg->getU32();
-        const auto& creature = g_map.getCreatureById(creatureId);
-        if (!creature) {
-            g_logger.traceDebug("ProtocolGame::parseTrappers: could not get creature with id {}", creatureId);
-        }
-
-        //TODO: set creature as trapper
-    }
 }
 
 void ProtocolGame::parseOpenForge(const InputMessagePtr& msg)
@@ -2427,17 +2340,15 @@ void ProtocolGame::parsePlayerStats(const InputMessagePtr& msg) const
 
 void ProtocolGame::parsePlayerSkills(const InputMessagePtr& msg) const
 {
-    {
-        // magic level
-        const uint16_t magicLevel = msg->getU16();
-        const uint16_t baseMagicLevel = msg->getU16();
-        msg->getU16(); // base + loyalty bonus(?)
-        const uint16_t percentExact = msg->getU16();
+    // magic level
+    const uint16_t magicLevel = msg->getU16();
+    const uint16_t baseMagicLevel = msg->getU16();
+    msg->getU16(); // base + loyalty bonus(?)
+    const uint16_t percentExact = msg->getU16();
 
-        m_localPlayer->setMagicLevel(magicLevel, percentExact / 100);
-        m_localPlayer->setMagicLevelPercentExact(percentExact);
-        m_localPlayer->setBaseMagicLevel(baseMagicLevel);
-    }
+    m_localPlayer->setMagicLevel(magicLevel, percentExact / 100);
+    m_localPlayer->setMagicLevelPercentExact(percentExact);
+    m_localPlayer->setBaseMagicLevel(baseMagicLevel);
 
     for (int_fast32_t skill = Otc::Fist; skill <= Otc::Fishing; ++skill) {
         const uint16_t level = msg->getU16();
@@ -2530,21 +2441,11 @@ void ProtocolGame::parsePlayerCancelAttack(const InputMessagePtr& msg)
 
 void ProtocolGame::parsePlayerModes(const InputMessagePtr& msg)
 {
-    {
-        const auto chaseMode = static_cast<Otc::ChaseModes>(msg->getU8());
-        const bool safeMode = static_cast<bool>(msg->getU8());
-        const auto pvpMode = static_cast<Otc::PVPModes>(msg->getU8());
-
-        g_game.processPlayerModes(g_game.getFightMode(), chaseMode, safeMode, pvpMode);
-        return;
-    }
-
-    const auto fightMode = static_cast<Otc::FightModes>(msg->getU8());
     const auto chaseMode = static_cast<Otc::ChaseModes>(msg->getU8());
     const bool safeMode = static_cast<bool>(msg->getU8());
     const auto pvpMode = static_cast<Otc::PVPModes>(msg->getU8());
 
-    g_game.processPlayerModes(fightMode, chaseMode, safeMode, pvpMode);
+    g_game.processPlayerModes(g_game.getFightMode(), chaseMode, safeMode, pvpMode);
 }
 
 void ProtocolGame::parseSpellCooldown(const InputMessagePtr& msg)
@@ -2694,19 +2595,11 @@ void ProtocolGame::parseRuleViolationChannel(const InputMessagePtr& msg)
     Game::processRuleViolationChannel(channelId);
 }
 
-void ProtocolGame::parseRuleViolationRemove(const InputMessagePtr& msg)
-{
-    const auto& name = msg->getString();
-    g_game.processRuleViolationRemove(name);
-}
-
 void ProtocolGame::parseRuleViolationCancel(const InputMessagePtr& msg)
 {
     const auto& name = msg->getString();
     g_game.processRuleViolationCancel(name);
 }
-
-void ProtocolGame::parseRuleViolationLock(const InputMessagePtr&) { g_game.processRuleViolationLock(); }
 
 void ProtocolGame::parseTextMessage(const InputMessagePtr& msg)
 {
@@ -4588,60 +4481,6 @@ void ProtocolGame::parseTaskHuntingBasicData(const InputMessagePtr& msg)
     g_lua.callGlobalField("g_game", "onSoulsealsData", soulsealEntries);
 }
 
-void ProtocolGame::parseTaskHuntingData(const InputMessagePtr& msg)
-{
-    msg->getU8(); // slot
-    const auto state = static_cast<Otc::PreyTaskstate_t>(msg->getU8()); // slot state
-
-    switch (state) {
-        case Otc::PREY_TASK_STATE_LOCKED:
-        {
-            msg->getU8(); // task slot unlocked
-            break;
-        }
-        case Otc::PREY_TASK_STATE_INACTIVE:
-            break;
-        case Otc::PREY_TASK_STATE_SELECTION:
-        {
-            const uint16_t creatures = msg->getU16();
-            for (auto i = 0; i < creatures; ++i) {
-                msg->getU16(); // RaceID
-                msg->getU8(); // Is unlocked
-            }
-            break;
-        }
-        case Otc::PREY_TASK_STATE_LIST_SELECTION:
-        {
-            const uint16_t creatures = msg->getU16();
-            for (auto i = 0; i < creatures; ++i) {
-                msg->getU16(); // RaceID
-                msg->getU8(); // Is unlocked
-            }
-            break;
-        }
-        case Otc::PREY_TASK_STATE_ACTIVE:
-        {
-            msg->getU16(); // RaceID
-            msg->getU8(); // Upgraded
-            msg->getU16(); // Required kills
-            msg->getU16(); // Current kills
-            msg->getU8(); // Stars
-            break;
-        }
-        case Otc::PREY_TASK_STATE_COMPLETED:
-        {
-            msg->getU16(); // RaceID
-            msg->getU8(); // Upgraded
-            msg->getU16(); // Required kills
-            msg->getU16(); // Current kills
-            msg->getU8(); // rarity
-            break;
-        }
-    }
-
-    msg->getU32(); // next free roll
-}
-
 void ProtocolGame::parseExperienceTracker(const InputMessagePtr& msg)
 {
     msg->get64(); // raw exp
@@ -5076,16 +4915,14 @@ void ProtocolGame::parseItemsPrice(const InputMessagePtr& msg)
         const uint16_t itemId = msg->getU16(); // item client id
         uint8_t tier = 0;
         uint64_t price = 0;
-        {
-            const auto& item = Item::create(itemId);
+        const auto& item = Item::create(itemId);
 
-            // note: vanilla client allows made-up client ids
-            // their classification is assumed as 0
-            if (item && item->getId() != 0 && item->getClassification() > 0) {
-                tier = msg->getU8();
-            }
-            price = msg->getU64();
+        // note: vanilla client allows made-up client ids
+        // their classification is assumed as 0
+        if (item && item->getId() != 0 && item->getClassification() > 0) {
+            tier = msg->getU8();
         }
+        price = msg->getU64();
 
         if (tier == 0) {
             prices[itemId] = price;
@@ -5719,13 +5556,11 @@ void ProtocolGame::parseCyclopediaCharacterInfo(const InputMessagePtr& msg)
             const uint8_t combatsCount = msg->getU8();
             for (int i = 0; i < combatsCount; ++i) {
                 uint8_t elementType = msg->getU8();
-                {
-                    CyclopediaCharacterDefenceStats::ElementalResistance resistance;
-                    resistance.element = msg->getU8();
-                    resistance.value = msg->getDouble();
-                    if (elementType == 0x04) {
-                        data.resistances.push_back(resistance);
-                    }
+                CyclopediaCharacterDefenceStats::ElementalResistance resistance;
+                resistance.element = msg->getU8();
+                resistance.value = msg->getDouble();
+                if (elementType == 0x04) {
+                    data.resistances.push_back(resistance);
                 }
             }
 
@@ -5944,14 +5779,6 @@ void ProtocolGame::parseRewardHistory(const InputMessagePtr& msg)
     }
 
     g_lua.callGlobalField("g_game", "onRewardHistory", rewardHistory);
-}
-
-void ProtocolGame::parsePreyFreeRerolls(const InputMessagePtr& msg)
-{
-    const uint8_t slot = msg->getU8();
-    const uint16_t timeLeft = msg->getU16();
-
-    g_lua.callGlobalField("g_game", "onPreyFreeRerolls", slot, timeLeft);
 }
 
 void ProtocolGame::parsePreyTimeLeft(const InputMessagePtr& msg)
@@ -6242,12 +6069,8 @@ void ProtocolGame::parseError(const InputMessagePtr& msg)
     g_lua.callGlobalField("g_game", "onServerError", code, error);
 }
 
-static uint8_t readMarketItemTier(const InputMessagePtr& msg, uint16_t itemId, int clientVersion)
+static uint8_t readMarketItemTier(const InputMessagePtr& msg, uint16_t itemId)
 {
-    if (clientVersion < 1281) {
-        return 0;
-    }
-
     const auto& thing = g_things.getThingType(itemId, ThingCategoryItem);
     if (!thing) {
         return 0;
@@ -6269,7 +6092,7 @@ void ProtocolGame::parseMarketEnter(const InputMessagePtr& msg)
 
     for (auto i = 0; i < itemsSentCount; ++i) {
         const uint16_t itemId = msg->getU16();
-        const uint8_t itemTier = readMarketItemTier(msg, itemId, g_game.getClientVersion());
+        const uint8_t itemTier = readMarketItemTier(msg, itemId);
         const uint16_t count = msg->getU16();
         depotItems.push_back({ itemId, itemTier, count });
     }
@@ -6277,65 +6100,11 @@ void ProtocolGame::parseMarketEnter(const InputMessagePtr& msg)
     g_lua.callGlobalField("g_game", "onMarketEnter", depotItems, offers, -1, -1);
 }
 
-void ProtocolGame::parseMarketEnterOld(const InputMessagePtr& msg)
-{
-    const uint64_t balance = msg->getU64();
-    const uint8_t vocation = g_game.getLocalPlayer()->getVocation();
-
-    const uint8_t offers = msg->getU8();
-    const uint16_t itemsSent = msg->getU16();
-
-    std::vector<std::vector<uint16_t>> depotItems;
-    for (auto i = 0; i < itemsSent; ++i) {
-        const uint16_t itemId = msg->getU16();
-        const uint16_t count = msg->getU16();
-        depotItems.push_back({ itemId, count });
-    }
-
-    g_lua.callGlobalField("g_game", "onMarketEnter", depotItems, offers, balance, vocation);
-}
-
-static Otc::MarketItemDescription getMarketLastAttribute(int clientVersion)
-{
-    if (clientVersion >= 1510) {
-        return Otc::ITEM_DESC_LAST;
-    }
-
-    if (clientVersion >= 1500) {
-        return Otc::ITEM_DESC_MANTRA;
-    }
-
-    if (clientVersion >= 1282) {
-        return Otc::ITEM_DESC_CURRENTTIER;
-    }
-
-    if (clientVersion >= 1270) {
-        return Otc::ITEM_DESC_UPGRADECLASS;
-    }
-
-    if (clientVersion >= 1100) {
-        return Otc::ITEM_DESC_IMBUINGSLOTS;
-    }
-
-    return Otc::ITEM_DESC_WEIGHT;
-}
-
-static bool shouldSkipMarketAttribute(int attr)
-{
-
-    return false;
-}
-
-static std::unordered_map<int, std::string> readMarketDescriptions(const InputMessagePtr& msg, int clientVersion)
+static std::unordered_map<int, std::string> readMarketDescriptions(const InputMessagePtr& msg)
 {
     std::unordered_map<int, std::string> descriptions;
-    const auto lastAttribute = getMarketLastAttribute(clientVersion);
 
-    for (int_fast32_t attr = Otc::ITEM_DESC_FIRST; attr <= lastAttribute; ++attr) {
-        if (shouldSkipMarketAttribute(attr)) {
-            continue;
-        }
-
+    for (int_fast32_t attr = Otc::ITEM_DESC_FIRST; attr <= Otc::ITEM_DESC_LAST; ++attr) {
         if (msg->peekU16() != 0x00) {
             descriptions.try_emplace(attr, msg->getString());
         } else {
@@ -6349,8 +6118,7 @@ static std::unordered_map<int, std::string> readMarketDescriptions(const InputMe
 static std::vector<std::vector<uint64_t>> readMarketStatsList(
     const InputMessagePtr& msg,
     uint8_t action,
-    uint32_t timeThing,
-    bool pricesAreU64)
+    uint32_t timeThing)
 {
     constexpr uint32_t kDaySeconds = 86400;
 
@@ -6361,19 +6129,9 @@ static std::vector<std::vector<uint64_t>> readMarketStatsList(
     for (uint8_t i = 0; i < count; ++i) {
         const uint32_t transactions = msg->getU32();
 
-        uint64_t totalPrice = 0;
-        uint64_t highestPrice = 0;
-        uint64_t lowestPrice = 0;
-
-        if (pricesAreU64) {
-            totalPrice = msg->getU64();
-            highestPrice = msg->getU64();
-            lowestPrice = msg->getU64();
-        } else {
-            totalPrice = msg->getU32();
-            highestPrice = msg->getU32();
-            lowestPrice = msg->getU32();
-        }
+        const uint64_t totalPrice = msg->getU64();
+        const uint64_t highestPrice = msg->getU64();
+        const uint64_t lowestPrice = msg->getU64();
 
         const uint32_t day = timeThing - kDaySeconds;
         out.push_back({
@@ -6393,16 +6151,13 @@ void ProtocolGame::parseMarketDetail(const InputMessagePtr& msg)
 {
     const uint16_t itemId = msg->getU16();
 
-    const int clientVersion = g_game.getClientVersion();
-    const bool pricesAreU64 = (clientVersion >= 1281);
-
-    const uint8_t itemTier = readMarketItemTier(msg, itemId, clientVersion);
-    auto descriptions = readMarketDescriptions(msg, clientVersion);
+    const uint8_t itemTier = readMarketItemTier(msg, itemId);
+    auto descriptions = readMarketDescriptions(msg);
 
     const uint32_t timeThing = (time(nullptr) / 1000) * 86400;
 
-    auto purchaseStatsList = readMarketStatsList(msg, Otc::MARKETACTION_BUY, timeThing, pricesAreU64);
-    auto saleStatsList = readMarketStatsList(msg, Otc::MARKETACTION_SELL, timeThing, pricesAreU64);
+    auto purchaseStatsList = readMarketStatsList(msg, Otc::MARKETACTION_BUY, timeThing);
+    auto saleStatsList = readMarketStatsList(msg, Otc::MARKETACTION_SELL, timeThing);
 
     g_lua.callGlobalField("g_game", "onMarketDetail", itemId, descriptions, purchaseStatsList, saleStatsList, itemTier);
 }
@@ -6414,16 +6169,15 @@ MarketOffer ProtocolGame::readMarketOffer(const InputMessagePtr& msg, const uint
     uint16_t itemId = 0;
     uint8_t itemTier = 0;
 
-    const int clientVersion = g_game.getClientVersion();
     if (var == Otc::OLD_MARKETREQUEST_MY_OFFERS || var == Otc::MARKETREQUEST_OWN_OFFERS || var == Otc::OLD_MARKETREQUEST_MY_HISTORY || var == Otc::MARKETREQUEST_OWN_HISTORY) {
         itemId = msg->getU16();
-        itemTier = readMarketItemTier(msg, itemId, clientVersion);
+        itemTier = readMarketItemTier(msg, itemId);
     } else {
         itemId = var;
     }
 
     const uint16_t amount = msg->getU16();
-    const uint64_t price = clientVersion >= 1281 ? msg->getU64() : msg->getU32();
+    const uint64_t price = msg->getU64();
 
     std::string playerName;
     uint8_t state = Otc::OFFER_STATE_ACTIVE;

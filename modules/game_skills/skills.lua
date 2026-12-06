@@ -4,7 +4,6 @@ skillsWindow = nil
 skillsButton = nil
 skillsSettings = nil
 local ExpRating = {}
-local smallSkillsCache = {}
 
 local TEXT_ROW_HEIGHT = 14
 -- altura da janela fora do conteúdo (cabeçalho e bordas), já sem as margens do contentsPanel
@@ -172,15 +171,6 @@ local SKILL_GROUPS = {
     individual = {
         'level', 'stamina', 'offlineTraining', 'magiclevel', 'skillId0', 'skillId1', 
         'skillId2', 'skillId3', 'skillId4', 'skillId5', 'skillId6'
-    },
-    GameAdditionalSkills = {
-        'skillId7', 'skillId8', 'skillId9', 'skillId10', 'skillId11', 'skillId12'
-    },
-    GameForgeSkillStats = {
-        'skillId13', 'skillId14', 'skillId15'
-    },
-    GameForgeSkillStats1332 = {
-        'skillId16'
     }
 }
 
@@ -272,25 +262,15 @@ local function toggleGroupVisibility(groupName)
     updateHeight()
 end
 
-local function hideOldClientStats()
-    -- 15.40: Offence, Defence and Misc groups; the older stat groups stay hidden
+local function showStatGroups()
     setSkillGroupVisibility('offence', true)
     setSkillGroupVisibility('defence', true)
     setSkillGroupVisibility('misc', true)
-    setSkillGroupVisibility('GameAdditionalSkills', false)
-    setSkillGroupVisibility('GameForgeSkillStats1332', false)
-    setSkillGroupVisibility('GameForgeSkillStats', false)
-end
-
-local function hideMenuOptionsForOldClients(menu)
-    
 end
 
 function showSkillsContextMenu(widget, mousePos, mouseButton)
     local menu = g_ui.createWidget('SkillsListSubMenu')
     menu:setGameMenu(true)
-
-    hideMenuOptionsForOldClients(menu)
 
     for _, choice in ipairs(menu:getChildren()) do
         local choiceId = choice:getId()
@@ -559,11 +539,6 @@ function resetSkillColor(id)
     widget:setColor('#c0c0c0')
 end
 
-function toggleSkill(id, state)
-    local skill = skillsWindow:recursiveGetChildById(id)
-    skill:setVisible(state)
-end
-
 -- nas linhas com barra, o percentual continua no tooltip junto do valor base
 local function percentLine(skill)
     local bar = skill:getChildById('icon') and skill:getChildById('percent')
@@ -602,23 +577,8 @@ function setSkillValue(id, value)
         return
     end
     local widget = skill:getChildById('value')
-    local GameAdditionalSkills = isSkillInGroups(id, {'GameAdditionalSkills'})
-    if GameAdditionalSkills then
-        local needsDecimals = (id == 'skillId10' or id == 'skillId12')
-        local displayValue = needsDecimals and (value / 100) or value
-        local text = needsDecimals
-            and string.format("%.2f%%", displayValue)
-            or (displayValue .. "%")
-        
-        widget:setText(text)
-        local color = (displayValue > 0 and 'green')
-            or (displayValue == 0 and '#C0C0C0')
-            or 'red'
-        widget:setColor(color)
-    else
-        widget:setText(value)
-        widget:setColor('#C0C0C0')
-    end
+    widget:setText(value)
+    widget:setColor('#C0C0C0')
 
     if id == 'capacity' then
         local player = g_game.getLocalPlayer()
@@ -639,25 +599,6 @@ function setSkillValue(id, value)
             end
         end
     end
-end
-
-function isSkillInGroups(skillId, groupNames)
-    if smallSkillsCache[skillId] ~= nil then
-        return smallSkillsCache[skillId]
-    end
-    for _, groupName in ipairs(groupNames) do
-        local skills = SKILL_GROUPS[groupName]
-        if skills then
-            for _, id in ipairs(skills) do
-                if id == skillId then
-                    smallSkillsCache[skillId] = true
-                    return true
-                end
-            end
-        end
-    end
-    smallSkillsCache[skillId] = false
-    return false
 end
 
 function setSkillColor(id, value)
@@ -776,7 +717,7 @@ function skillController:onGameStart()
     scheduleEvent(function() 
         loadSkillsVisibilitySettings() 
     end, 100)
-    hideOldClientStats()
+    showStatGroups()
     updateHeight()
 end
 
@@ -804,7 +745,7 @@ function refresh()
     onRegenerationChange(player, player:getRegenerationTime())
     onSpeedChange(player, player:getSpeed())
 
-    for i = Skill.Fist, Skill.Transcendence do
+    for i = Skill.Fist, Skill.Fishing do
         onSkillChange(player, i, player:getSkillLevel(i), player:getSkillLevelPercent(i))
     end
     update()
@@ -932,7 +873,7 @@ function skillController:onGameEnd()
         expSpeedEvent = nil
     end
     
-    local allGroups = {'offence', 'defence', 'misc', 'GameAdditionalSkills', 'GameForgeSkillStats', 'GameForgeSkillStats1332'}
+    local allGroups = {'offence', 'defence', 'misc'}
     for _, groupName in pairs(allGroups) do
         local skills = SKILL_GROUPS[groupName]
         if skills then
@@ -1255,22 +1196,22 @@ function onBaseMagicLevelChange(localPlayer, baseMagicLevel)
 end
 
 function onSkillChange(localPlayer, id, level, percent)
-    setSkillValue('skillId' .. id, level)
-    if id <= Skill.Fishing then
-        local exact = localPlayer.getSkillLevelPercentExact and localPlayer:getSkillLevelPercentExact(id)
-        local tooltip = getSkillToGoTooltip(percent, exact)
-        setSkillPercent('skillId' .. id, percent, tooltip)
-        setSkillTooltip('skillId' .. id, tooltip)
+    if id > Skill.Fishing then
+        return -- 15.40 only sends Fist..Fishing here; the other stats come in the Offence/Defence/Misc groups
     end
+    setSkillValue('skillId' .. id, level)
+    local exact = localPlayer.getSkillLevelPercentExact and localPlayer:getSkillLevelPercentExact(id)
+    local tooltip = getSkillToGoTooltip(percent, exact)
+    setSkillPercent('skillId' .. id, percent, tooltip)
+    setSkillTooltip('skillId' .. id, tooltip)
 
     onBaseSkillChange(localPlayer, id, localPlayer:getSkillBaseLevel(id))
-
-    if id > Skill.ManaLeechAmount then
-	    toggleSkill('skillId' .. id, level > 0)
-    end
 end
 
 function onBaseSkillChange(localPlayer, id, baseLevel)
+    if id > Skill.Fishing then
+        return
+    end
     setSkillBase('skillId' .. id, localPlayer:getSkillLevel(id), baseLevel)
 end
 

@@ -1,6 +1,3 @@
--- Elite option and Elite Bounty Points are not in the 15.25 protocol: the Canary fork
--- sends them in an extended opcode, before each board
-local ELITE_OPCODE = 227
 
 TaskBoardController = Controller:new()
 -- LuaFormatter off
@@ -79,9 +76,6 @@ end
 --  Lifecycle
 
 function TaskBoardController:onInit()
-    ProtocolGame.registerExtendedOpcode(ELITE_OPCODE, function(_, _, buffer)
-        self:onEliteData(buffer)
-    end)
     g_ui.importStyle('template/taskboard')
     g_ui.importStyle('template/soulseals')
     Tracker.Prey.connect()
@@ -98,66 +92,8 @@ function TaskBoardController:onInit()
     } })
 end
 
-local function parseEliteState(buffer)
-    local fields = {}
-    for field in (buffer .. '|'):gmatch('([^|]*)|') do
-        fields[#fields + 1] = field
-    end
-    if fields[1] ~= 'state' or #fields < 13 then
-        return nil
-    end
-    local function number(index)
-        return tonumber(fields[index]) or 0
-    end
-    local data = {
-        points = number(2),
-        enabled = number(3) == 1,
-        rerollLimit = number(4),
-        offers = {
-            promotion = { bought = number(5), limit = number(6), price = number(7), soldOut = number(8) == 1 },
-            talisman = { price = number(9), soldOut = number(10) == 1 },
-            rerollLimit = { price = number(11), soldOut = number(12) == 1 }
-        },
-        tasks = {}
-    }
-    for elite, points, dust in fields[13]:gmatch('(%d+):(%d+):(%d+)') do
-        data.tasks[#data.tasks + 1] = { elite = elite == '1', points = tonumber(points), dust = tonumber(dust) }
-    end
-    -- Preferred List prices (Canary fork, 2026-12-01); an older server leaves them out
-    data.preferredClearCost = tonumber(fields[14])
-    data.preferredUnlockBaseCost = tonumber(fields[15])
-    return data
-end
-
-function TaskBoardController:onEliteData(buffer)
-    local data = parseEliteState(buffer)
-    if not data then
-        return
-    end
-    local old = self.eliteData
-    local pricesChanged = not old or old.preferredClearCost ~= data.preferredClearCost or
-                              old.preferredUnlockBaseCost ~= data.preferredUnlockBaseCost
-    self.eliteData = data
-    if not self.ui then
-        return
-    end
-    -- prices from the server: the open Preferred List shows them (redrawn only when they change)
-    if pricesChanged and self:isPreferredOpen() then
-        self:rebuildPreferredSlots()
-    end
-    self:renderBalances()
-    self:queueBountyRender()
-    self:updateShopOffers()
-end
-
 -- 15.40: the Elite data comes in the official Task Board packets (and the Elite Bounty Points as a resource),
 -- so there is no extended opcode: the data of the bounty header, of its tasks and of the shop is gathered here
--- Single-version client: always true. The extended-opcode path (ELITE_OPCODE) is dead code, to be removed
--- together with this function (docs/guia/29-versao-unica.md).
-function TaskBoardController:usesOfficialElite()
-    return true
-end
-
 function TaskBoardController:officialEliteData()
     local data = self.eliteData
     if not data then
@@ -179,19 +115,12 @@ function TaskBoardController:officialEliteData()
 end
 
 function TaskBoardController:sendEliteRequest(request)
-    if self:usesOfficialElite() then
-        -- the Elite option goes with the difficulty and the offers are bought like the others, by their index
-        local command, argument = request:match('^(%a+)|(%w+)$')
-        if command == 'toggle' then
-            g_game.bountyTaskAction(BOUNTY_ACTION_SET_ELITE, argument == '1' and 1 or 0)
-        elseif command == 'buy' and self.eliteOfferIds and self.eliteOfferIds[argument] then
-            g_game.taskHuntingShopPurchase(self.eliteOfferIds[argument])
-        end
-        return
-    end
-    local protocol = g_game.getProtocolGame()
-    if protocol then
-        protocol:sendExtendedOpcode(ELITE_OPCODE, request)
+    -- the Elite option goes with the difficulty and the offers are bought like the others, by their index
+    local command, argument = request:match('^(%a+)|(%w+)$')
+    if command == 'toggle' then
+        g_game.bountyTaskAction(BOUNTY_ACTION_SET_ELITE, argument == '1' and 1 or 0)
+    elseif command == 'buy' and self.eliteOfferIds and self.eliteOfferIds[argument] then
+        g_game.taskHuntingShopPurchase(self.eliteOfferIds[argument])
     end
 end
 
@@ -236,7 +165,6 @@ function TaskBoardController:onGameEnd()
 end
 
 function TaskBoardController:onTerminate()
-    ProtocolGame.unregisterExtendedOpcode(ELITE_OPCODE)
     Keybind.delete("Windows", "Show/hide Task Board")
     if TaskBoardButton then
         TaskBoardButton:destroy()
@@ -509,7 +437,7 @@ function TaskBoardController:onResourceBalance(balance, oldBalance, resourceType
         self:refreshSoulsealAffordability()
     elseif resourceType == ResourceTypes.TASK_HUNTING then
         self:onPurchaseBalance()
-    elseif resourceType == ResourceTypes.ELITE_BOUNTY_POINTS and self:usesOfficialElite() then
+    elseif resourceType == ResourceTypes.ELITE_BOUNTY_POINTS then
         self:officialEliteData().points = tonumber(balance) or 0
         if self.ui then
             self:renderBalances()

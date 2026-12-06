@@ -232,11 +232,6 @@ void Game::processGMActions(const std::vector<uint8_t>& actions)
     g_lua.callGlobalField("g_game", "onGMActions", actions);
 }
 
-void Game::processPlayerHelpers(const uint16_t helpers)
-{
-    g_lua.callGlobalField("g_game", "onPlayerHelpersUpdate", helpers);
-}
-
 void Game::processPlayerModes(const Otc::FightModes fightMode, const Otc::ChaseModes chaseMode, const bool safeMode, const Otc::PVPModes pvpMode)
 {
     m_fightMode = fightMode;
@@ -363,19 +358,9 @@ void Game::processRuleViolationChannel(const uint16_t channelId)
     g_lua.callGlobalField("g_game", "onRuleViolationChannel", channelId);
 }
 
-void Game::processRuleViolationRemove(const std::string_view name)
-{
-    g_lua.callGlobalField("g_game", "onRuleViolationRemove", name);
-}
-
 void Game::processRuleViolationCancel(const std::string_view name)
 {
     g_lua.callGlobalField("g_game", "onRuleViolationCancel", name);
-}
-
-void Game::processRuleViolationLock()
-{
-    g_lua.callGlobalField("g_game", "onRuleViolationLock");
 }
 
 void Game::processVipAdd(const uint32_t id, const std::string_view name, const uint32_t status, const std::string_view description, const uint32_t iconId, const bool notifyLogin, const std::vector<uint8_t>& groupID)

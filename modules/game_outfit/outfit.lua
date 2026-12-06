@@ -53,14 +53,6 @@ local clipboard = nil
 
 ignoreNextOutfitWindow = 0
 
-local function hasMounts()
-    return true
-end
-
-local function hasFamiliars()
-    return true
-end
-
 local function get(id)
     return window:getChildById(id)
 end
@@ -120,7 +112,7 @@ local function setChecked(check, value)
 end
 
 local function mountWanted()
-    return hasMounts() and checks.mount:isChecked()
+    return checks.mount:isChecked()
 end
 
 --------------------------------------------------------------------------- preview
@@ -162,7 +154,7 @@ local function updatePreview()
         end
     end
 
-    local showFamiliar = hasFamiliars() and settings.showFamiliar and (tempOutfit.familiar or 0) > 0
+    local showFamiliar = settings.showFamiliar and (tempOutfit.familiar or 0) > 0
     familiar:setVisible(showFamiliar)
     if showFamiliar then
         familiar:setOutfit({ type = tempOutfit.familiar })
@@ -288,15 +280,13 @@ local function updateConfigure()
         setChecked(check, has and math.floor(addons / bit) % 2 == 1)
     end
 
-    if hasMounts() then
-        local any = #(ServerData.mounts or {}) > 0
-        local chosen = (tempOutfit.mount or 0) > 0
-        setEnabled(checks.mount, any and (chosen or checks.randomMount:isChecked()))
-        if not any or not (chosen or checks.randomMount:isChecked()) then
-            setChecked(checks.mount, false)
-        end
-        setEnabled(checks.randomMount, any)
+    local any = #(ServerData.mounts or {}) > 0
+    local chosen = (tempOutfit.mount or 0) > 0
+    setEnabled(checks.mount, any and (chosen or checks.randomMount:isChecked()))
+    if not any or not (chosen or checks.randomMount:isChecked()) then
+        setChecked(checks.mount, false)
     end
+    setEnabled(checks.randomMount, any)
 end
 
 local function updateColors()
@@ -452,8 +442,8 @@ end
 local function ownsPreset(preset)
     local outfit = preset.outfit
     return isOwned("outfits", outfit.type)
-        and (not hasMounts() or (outfit.mount or 0) == 0 or isOwned("mounts", outfit.mount))
-        and (not hasFamiliars() or (tonumber(preset.familiar) or 0) == 0 or isOwned("familiars", preset.familiar))
+        and ((outfit.mount or 0) == 0 or isOwned("mounts", outfit.mount))
+        and ((tonumber(preset.familiar) or 0) == 0 or isOwned("familiars", preset.familiar))
 end
 
 local function paintPreset(cell, preset)
@@ -489,16 +479,14 @@ local function applyPreset(presetId)
     settings.currentPreset = presetId
     pickedPreset = presetId
     tempOutfit = table.copy(preset.outfit)
-    if hasFamiliars() and type(preset.familiar) == "number" then
+    if type(preset.familiar) == "number" then
         tempOutfit.familiar = preset.familiar
     end
     tempOutfit.wings = tonumber(preset.wings) or 0
     tempOutfit.auras = tonumber(preset.auras) or 0
     tempOutfit.effects = tonumber(preset.effects) or 0
     tempOutfit.shaders = preset.shaders and preset.shaders ~= "None" and preset.shaders or "Outfit - Default"
-    if hasMounts() then
-        setChecked(checks.mount, preset.mounted and (tempOutfit.mount or 0) > 0)
-    end
+    setChecked(checks.mount, preset.mounted and (tempOutfit.mount or 0) > 0)
     refresh()
     updatePresetButtons()
 end
@@ -654,8 +642,8 @@ local function createRows()
     for _, category in ipairs(CATEGORIES) do
         local data = category.data and ServerData[category.data]
         local available = category.id == "outfit" or category.id == "preset"
-            or (category.id == "mount" and hasMounts())
-            or (category.id == "familiar" and hasFamiliars() and not table.empty(data))
+            or category.id == "mount"
+            or (category.id == "familiar" and not table.empty(data))
             or (category.extra and not table.empty(data))
         if available then
             local row = g_ui.createWidget("OutfitRow", panel)
@@ -708,7 +696,7 @@ local function createChecks()
     setEnabled(showOutfit, false)
     setting("showFamiliar", "Show Familiar")
     setting("showFloor", "Show Floor")
-    get("showFamiliar"):setVisible(hasFamiliars())
+    get("showFamiliar"):setVisible(true)
 
     local extras = get("extras")
     for _, category in ipairs(CATEGORIES) do
@@ -749,8 +737,8 @@ local function createChecks()
         refresh()
     end):setText("Random Mount")
 
-    get("mount"):setVisible(hasMounts())
-    get("randomMount"):setVisible(hasMounts())
+    get("mount"):setVisible(true)
+    get("randomMount"):setVisible(true)
 end
 
 local function createColors()
@@ -852,10 +840,8 @@ function create(currentOutfit, outfitList, creatureMount, mountList, familiarLis
     if mountState.mounted == nil then
         mountState = { mounted = localPlayer:isMounted(), random = false }
     end
-    if hasMounts() then
-        setChecked(checks.randomMount, mountState.random)
-        setChecked(checks.mount, mountState.mounted and (tempOutfit.mount or 0) > 0)
-    end
+    setChecked(checks.randomMount, mountState.random)
+    setChecked(checks.mount, mountState.mounted and (tempOutfit.mount or 0) > 0)
 
     local view = get("view")
     for _, id in ipairs({ "creature", "familiar" }) do
@@ -1010,25 +996,23 @@ function accept()
         if not isOwned("outfits", outfit.type) then
             outfit.type, outfit.addons = originalOutfit.type, originalOutfit.addons
         end
-        if hasMounts() and (outfit.mount or 0) > 0 and not isOwned("mounts", outfit.mount) then
+        if (outfit.mount or 0) > 0 and not isOwned("mounts", outfit.mount) then
             outfit.mount = originalOutfit.mount
         end
-        if hasFamiliars() and (outfit.familiar or 0) > 0 and not isOwned("familiars", outfit.familiar) then
+        if (outfit.familiar or 0) > 0 and not isOwned("familiars", outfit.familiar) then
             outfit.familiar = originalOutfit.familiar
         end
     end
     local mounted = mountWanted() and ((outfit.mount or 0) == 0 or isOwned("mounts", outfit.mount)
         or not settings.presets[settings.currentPreset])
     local random = mounted and checks.randomMount:isChecked()
-    if hasMounts() then
-        if not mounted then
-            outfit.mount = 0 -- the server mounts whenever a mount is sent
-        elseif (outfit.mount or 0) == 0 then
-            for _, entry in ipairs(ServerData.mounts) do
-                if stateOf("mounts", entry) ~= IN_STORE then
-                    outfit.mount = entry[1] -- "Random Mount" needs one to be sent
-                    break
-                end
+    if not mounted then
+        outfit.mount = 0 -- the server mounts whenever a mount is sent
+    elseif (outfit.mount or 0) == 0 then
+        for _, entry in ipairs(ServerData.mounts) do
+            if stateOf("mounts", entry) ~= IN_STORE then
+                outfit.mount = entry[1] -- "Random Mount" needs one to be sent
+                break
             end
         end
     end

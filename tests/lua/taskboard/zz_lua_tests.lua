@@ -461,7 +461,7 @@ local function run(finish)
             balances[86] = 1000
             C:refreshPreferredButtons()
         end)
-        test('preferred: prices sent by the server (Canary 227) replace the fixed ones', function()
+        test('preferred: prices present in the Elite data replace the fixed ones', function()
             C.eliteData = { points = 0, enabled = false, rerollLimit = 10, offers = {}, tasks = {},
                 preferredClearCost = 25, preferredUnlockBaseCost = 250 }
             C:rebuildPreferredSlots()

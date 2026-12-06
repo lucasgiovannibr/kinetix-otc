@@ -106,12 +106,12 @@ arquivo de minimapa `.otcm`, cache do `game_social/data.lua` e `ServerList.add` 
 
 ### Sobras da Fase 2 (código morto que ficou)
 
-| Onde | O que sobra | Por que ficou |
+As funções da tela antiga de `character.lua` e de `charms.lua` e o caminho do opcode 227 do Task Board saíram em
+2026-12-05 (ver "Remoção das sobras"). Ficam só:
+
+| Onde | O que sobra | Por que fica |
 |---|---|---|
-| `game_cyclopedia/tab/character/character.lua` | funções da tela antiga, substituídas no fim de `character1410.lua` (`replace`) | o arquivo também guarda auxiliares usados pela tela nova; juntar os dois é uma refatoração própria |
-| `game_cyclopedia/tab/charms/charms.lua` | funções que só serviam ao `charms.otui` (`CreateCharmItem` e o que usa `UI.CharmList` antigo) | misturadas com as da tela nova; separar com a tela aberta em jogo |
-| `game_taskboard` | `usesOfficialElite()` devolve `true`; caminho do extended opcode 227 (`ELITE_OPCODE`) | 6 pontos de chamada em 3 arquivos; remover junto com os testes da suíte `taskboard` |
-| `game_skills/offlinetraining1524.*` | nome com versão | é a única tela; renomear é cosmético |
+| `game_skills/offlinetraining1524.*` | nome com versão | é a única tela; renomear é cosmético, não é código morto |
 | `mods/game_bot` | ~35 checagens em scripts de terceiros (vBot, cavebot) | não é código do projeto |
 
 ### O que foi testado na Fase 2
@@ -163,13 +163,12 @@ aparência), botões de fight mode, barra de Proficiência condicional, ícones 
 
 ### Sobras da Fase 3
 
-| Onde | O que sobrou | Por que ficou |
+O modo legado do `game_npctrade`, os auxiliares que só devolviam `true` e os grupos sempre ocultos do `game_skills`
+saíram em 2026-12-05 (ver "Remoção das sobras"). Fica só:
+
+| Onde | O que sobra | Por que fica |
 |---|---|---|
-| C++ (`src/`) | as 241 checagens de `getFeature`; por isso a lista `FIXED_FEATURES` ainda precisa ligar todas | exige recompilar e testar em jogo: Fase 4 |
-| `game_npctrade` | `legacyMode` fixo em `false`; `controllers/npc_legacy_ui.lua`, `npctrade_legacy.otui` e os ~20 `isLegacyMode()` | remover com a janela de NPC aberta em jogo |
-| `game_outfit`, `game_viplist`, `client_entergame/characterlist.lua` | auxiliares que só devolvem `true` (`hasMounts`, `hasFamiliars`, `hasGroups`, `serverStoresInfo`, `shouldShowAppearance`) | cerca de 40 chamadas; simplificar ao mexer no módulo |
-| `game_inventory` | `hasFightModes = false` em `refreshFightModeButtons` | os botões ainda existem no OTUI; tirar junto com eles |
-| `game_skills` | grupos `GameAdditionalSkills` e `GameForgeSkillStats*` sempre ocultos | os widgets ainda existem no OTUI |
+| `game_inventory/inventory.otui` | os três botões de modo de luta (`attack`, `balanced`, `defense`), sempre ocultos por `refreshFightModeButtons` | outros widgets do painel ancoram neles e o layout foi medido nos prints oficiais; tirar só com o painel aberto em jogo |
 
 ### O que foi testado na Fase 3
 
@@ -225,16 +224,18 @@ Consequências que valem lembrar:
 
 ### Sobras da Fase 4
 
-| Onde | O que sobrou | Por que ficou |
+Os auxiliares do Market com `clientVersion`, os métodos sem chamada e os trechos inalcançáveis saíram em 2026-12-05
+(ver "Remoção das sobras"). Ficam:
+
+| Onde | O que sobra | Por que fica |
 |---|---|---|
 | `thingtype.cpp`, `thingtypemanager.cpp`, `spritemanager.cpp`, `itemtype.cpp`, `mapio.cpp`, `tools/datdump.cpp` | checagens de versão e de `GameSpritesU32`/`GameEnhancedAnimations`/`GameIdleAnimations`/`GameLoadSprInsteadProtobuf` | leitores antigos de `.spr`/`.dat`/`.otb`; a ferramenta `datdump` depende deles |
-| `protocolgameparse.cpp` (Market) | `readMarketItemTier`/`readMarketDescriptions` recebem `clientVersion` por parâmetro | funcionam (recebem 1540); simplificar ao mexer no Market |
-| `protocolgameparse.cpp` | funções só de versão antiga que ficaram sem chamada ou com trecho inalcançável depois de um `return` (ex.: fim de `parsePlayerModes`) | remover com o pacote aberto e testado em jogo |
 | `src/protobuf/staticdata.proto` | as duas variantes de mensagem (15.25 e 15.40) | usadas por `thingtypemanager.cpp` |
+| Rule Violation antigo | `Game::processGMActions`/`getGMActions`, `processRuleViolationChannel`/`Cancel` e, no Lua, `game_ruleviolation` e os `onRuleViolation*` do `game_console` | o servidor 15.40 não manda mais esses dados (`0x0B` hoje só traz um texto), mas é uma tela inteira: remover é tarefa própria, com o console aberto em jogo |
 
 ### O que foi testado na Fase 4
 
-**Compilação:** `toolsuild_local.cmd` sem erro nem aviso novo. **Offline:** as seis suítes passaram com o executável
+**Compilação:** `tools\build_local.cmd` sem erro nem aviso novo. **Offline:** as seis suítes passaram com o executável
 novo (`anniversary` 8, `bossdifficulty` 21, `cyclopedia` 5, `proficiency` 22, `rewardwall` 11, `taskboard` 53), várias
 delas passando bytes pelo parser C++; log sem erro. Os 85 arquivos Lua alterados nas fases 1 a 3 foram conferidos com
 `luajit -b`.
@@ -245,6 +246,34 @@ delas passando bytes pelo parser C++; log sem erro. Os 85 arquivos Lua alterados
 HTTP/TCP), mapa, criaturas, contêineres, Store, Market, Forge, Imbuing, Prey, Bosstiary nem os pacotes de envio.
 O `otclient.exe` novo foi instalado; o anterior está em `backup-exe/2026-12-05-versao-unica-fase4/`. Se o login
 falhar, restaurar esse arquivo devolve o comportamento da Fase 3 (o Lua das fases 1 a 3 funciona com os dois).
+
+## Remoção das sobras (2026-12-05)
+
+Código morto listado nas três tabelas acima, removido de uma vez.
+
+| Onde | O que saiu |
+|---|---|
+| `client_entergame/characterlist.lua` | `shouldShowAppearance` (chamadas dobradas; cores das linhas fixas) |
+| `game_outfit/outfit.lua` | `hasMounts`, `hasFamiliars` |
+| `game_viplist/viplist.lua` | `hasGroups`, `serverStoresInfo`, `loadLocalInfo`, `saveLocalInfo` (a lista vem sempre do servidor) |
+| `game_npctrade` | `isLegacyMode()`/`legacyMode` e os arquivos `controllers/npc_legacy_ui.lua` e `templates/npctrade_legacy.otui` |
+| `game_inventory/inventory.lua` | variável `hasFightModes`; os valores ficaram fixos (os widgets do OTUI ficam, ver Sobras da Fase 3) |
+| `game_skills` | grupos `GameAdditionalSkills`/`GameForgeSkillStats*`, widgets `skillId7` a `skillId16`, `hideMenuOptionsForOldClients`, `isSkillInGroups`, `toggleSkill`; `onSkillChange` ignora ids acima de `Skill.Fishing` |
+| `game_taskboard` | `usesOfficialElite()`, extended opcode 227 (`ELITE_OPCODE`, `parseEliteState`, `onEliteData`) |
+| `game_cyclopedia/tab/character` | funções da tela antiga em `character.lua` (1816 → 483 linhas) e o arquivo `character.otui` |
+| `game_cyclopedia/tab/charms/charms.lua` | funções da tela antiga (`CreateCharmItem`, `selectCharm`, `selectCreatureCharm`, `searchCharmMonster`, `actionCharmButton`; 1155 → 829 linhas) e os estilos `CharmItem`/`CharmCreatureName` |
+| `protocolgameparse.cpp` (Market) | parâmetro `clientVersion` de `readMarketItemTier`/`readMarketDescriptions`/`readMarketStatsList`; `getMarketLastAttribute`, `shouldSkipMarketAttribute` |
+| `protocolgame*.cpp/.h` | 11 métodos sem chamada: `parseAnimatedText`, `parseCreatureMark`, `parseDistanceMissile`, `parseMarketEnterOld`, `parsePlayerHelpers`, `parsePreyFreeRerolls`, `parseRuleViolationLock`, `parseRuleViolationRemove`, `parseTaskHuntingData`, `parseTrappers`, `sendNewNewRuleViolation` |
+| `game.cpp/.h` | `processPlayerHelpers`, `processRuleViolationRemove`, `processRuleViolationLock` (ficaram sem chamador) |
+| `protocolgameparse.cpp` | trecho depois do `return` em `parsePlayerModes` e `parseGMActions`; blocos `{ }` soltos em `parsePlayerSkills`, `parseStoreTransactionHistory`, preços do Market e resistências da Cyclopedia |
+
+Nenhum byte lido de pacote mudou: só saiu código que não era executado.
+
+**Testado:** compilação com `tools\build_local.cmd` sem erro; as seis suítes offline com o executável novo
+(`anniversary` 8, `bossdifficulty` 21, `cyclopedia` 5, `proficiency` 22, `rewardwall` 11, `taskboard` 53, nenhuma falha);
+`luajit -b` em todos os Lua alterados. **Não testado em jogo.** Conferir ao abrir: lista de personagens, Outfit, VIP,
+janela de NPC (conversa e compra/venda), painel de inventário, janela Skills, Task Board (Elite), Cyclopedia →
+Character e Charms, Market. O `otclient.exe` anterior está em `backup-exe/2026-12-05-sobras-codigo-morto/`.
 
 ## Como trocar de versão (quando sair a próxima)
 

@@ -994,18 +994,6 @@ void ProtocolGame::sendRequestQuestLine(const uint16_t questId)
     send(msg);
 }
 
-void ProtocolGame::sendNewNewRuleViolation(const uint8_t reason, const uint8_t action, const std::string_view characterName, const std::string_view comment, const std::string_view translation)
-{
-    const auto& msg = std::make_shared<OutputMessage>();
-    msg->addU8(Proto::ClientNewRuleViolation);
-    msg->addU8(reason);
-    msg->addU8(action);
-    msg->addString(characterName);
-    msg->addString(comment);
-    msg->addString(translation);
-    send(msg);
-}
-
 void ProtocolGame::sendRequestItemInfo(const uint16_t itemId, const uint8_t subType, const uint8_t index)
 {
     const auto& msg = std::make_shared<OutputMessage>();

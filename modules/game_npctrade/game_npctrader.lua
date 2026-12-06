@@ -4,22 +4,13 @@ controllerNpcTrader.creatureName = ""
 controllerNpcTrader.outfit = nil
 controllerNpcTrader.buttons = {}
 controllerNpcTrader.isTradeOpen = false
-controllerNpcTrader.legacyMode = false
 controllerNpcTrader.npcTalkConnected = false
-
-function controllerNpcTrader:isLegacyMode()
-    return self.legacyMode
-end
 
 function controllerNpcTrader:onInit()
 
 end
 
 function controllerNpcTrader:onGameStart()
-    self.legacyMode = false -- the 15.40 client only has the redesigned NPC window
-    if self:isLegacyMode() then
-        self:legacy_init()
-    end
 
     self:registerEvents(g_game, {
         onNpcChatWindow = function(data)
@@ -27,43 +18,27 @@ function controllerNpcTrader:onGameStart()
         end,
         onOpenNpcTrade = function(...)
             self:startEquippedImbuementsTracking()
-            if self:isLegacyMode() then
-                onOpenNpcTrade(...)
-            else
-                self:onOpenNpcTrade(...)
-            end
+            self:onOpenNpcTrade(...)
         end,
         onPlayerGoods = function(money, items)
-            if self:isLegacyMode() then
-                onPlayerGoods(money, items)
-            else
-                self:onPlayerGoods(money, items)
-            end
+            self:onPlayerGoods(money, items)
         end,
         onUpdateImbuementTracker = function(items)
             self:onUpdateEquippedImbuements(items)
         end,
         onNpcChatWindowClose = function()
             self:stopEquippedImbuementsTracking()
-            if self:isLegacyMode() then
-                self:legacy_hide()
-            else
-                self:onCloseNpcTrade()
-            end
+            self:onCloseNpcTrade()
         end,
         onCloseNpcTrade = function()
             self:stopEquippedImbuementsTracking()
-            if self:isLegacyMode() then
-                self:legacy_hide()
-            else
-                self:onCloseNpcTrade()
-            end
+            self:onCloseNpcTrade()
         end
     })
 end
 
 function controllerNpcTrader:connectNpcTalkEvent()
-    if self:isLegacyMode() or self.npcTalkConnected then
+    if self.npcTalkConnected then
         return
     end
 
@@ -85,82 +60,54 @@ function controllerNpcTrader:disconnectNpcTalkEvent()
 end
 
 function controllerNpcTrader:onTerminate()
-    if self:isLegacyMode() then
-        self:legacy_terminate()
-    else
-        self:onCloseNpcTrade()
-    end
+    self:onCloseNpcTrade()
 end
 
 function controllerNpcTrader:onGameEnd()
-    if self:isLegacyMode() then
-        self:legacy_hide()
-    else
-        self:onCloseNpcTrade()
-    end
+    self:onCloseNpcTrade()
 end
 
 function controllerNpcTrader:onCloseNpcTrade()
-    if self:isLegacyMode() then
-        self:legacy_hide()
-    else
-        self:disconnectNpcTalkEvent()
-        if controllerNpcTrader.ui and controllerNpcTrader.ui:isVisible() then
-            controllerNpcTrader:unloadHtml()
-        end
-        controllerNpcTrader.isTradeOpen = false
-        if controllerNpcTrader.sellAllWithDelayEvent then
-            removeEvent(controllerNpcTrader.sellAllWithDelayEvent)
-            controllerNpcTrader.sellAllWithDelayEvent = nil
-        end
-        -- Clean up state
-        controllerNpcTrader.buyItems = {}
-        controllerNpcTrader.sellItems = {}
-        controllerNpcTrader.playerItems = {}
-        controllerNpcTrader.playerMoney = nil
-        controllerNpcTrader.selectedItem = nil
-        controllerNpcTrader.tradeItems = {}
-        controllerNpcTrader.currentList = {}
-        controllerNpcTrader.allTradeItems = {}
+    self:disconnectNpcTalkEvent()
+    if controllerNpcTrader.ui and controllerNpcTrader.ui:isVisible() then
+        controllerNpcTrader:unloadHtml()
     end
+    controllerNpcTrader.isTradeOpen = false
+    if controllerNpcTrader.sellAllWithDelayEvent then
+        removeEvent(controllerNpcTrader.sellAllWithDelayEvent)
+        controllerNpcTrader.sellAllWithDelayEvent = nil
+    end
+    -- Clean up state
+    controllerNpcTrader.buyItems = {}
+    controllerNpcTrader.sellItems = {}
+    controllerNpcTrader.playerItems = {}
+    controllerNpcTrader.playerMoney = nil
+    controllerNpcTrader.selectedItem = nil
+    controllerNpcTrader.tradeItems = {}
+    controllerNpcTrader.currentList = {}
+    controllerNpcTrader.allTradeItems = {}
 end
 
 function sellAll(...) -- Vbot Call
-    if controllerNpcTrader:isLegacyMode() then
-        sellAllLegacy(...)
-    else
-        controllerNpcTrader:sellAll(...)
-    end
+    controllerNpcTrader:sellAll(...)
 end
 
 function isTrading(...) -- Vbot Call
-    if controllerNpcTrader:isLegacyMode() then
-        return isTradingLegacy(...)
-    end
 
     return controllerNpcTrader.isTradeOpen == true
 end
 
 function getSellItems(...) -- Vbot Call
-    if controllerNpcTrader:isLegacyMode() then
-        return getSellItemsLegacy(...)
-    end
 
     return controllerNpcTrader.sellItems or {}
 end
 
 function getBuyItems(...) -- Vbot Call
-    if controllerNpcTrader:isLegacyMode() then
-        return getBuyItemsLegacy(...)
-    end
 
     return controllerNpcTrader.buyItems or {}
 end
 
 function getSellQuantity(item) -- Vbot Call
-    if controllerNpcTrader:isLegacyMode() then
-        return getSellQuantityLegacy(item)
-    end
 
     if type(item) == 'number' then
         item = Item.create(item)
@@ -170,9 +117,6 @@ function getSellQuantity(item) -- Vbot Call
 end
 
 function canTradeItem(item) -- Vbot Call
-    if controllerNpcTrader:isLegacyMode() then
-        return canTradeItemLegacy(item)
-    end
 
     if type(item) == 'number' then
         item = Item.create(item)
@@ -205,9 +149,6 @@ function canTradeItem(item) -- Vbot Call
 end
 
 function closeNpcTrade(...) -- Vbot Call
-    if controllerNpcTrader:isLegacyMode() then
-        return closeNpcTradeLegacy(...)
-    end
 
     return g_game.closeNpcTrade()
 end

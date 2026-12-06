@@ -298,66 +298,6 @@ MiniWindow
       margin-top: 5
       margin-bottom: 6
 
-    SmallSkillButton
-      id: skillId7
-      SkillNameLabel
-        text: Critical Hit Chance
-      SkillStatValueLabel
-
-    SmallSkillButton
-      id: skillId8
-      SkillNameLabel
-        text: Critical Hit Damage
-      SkillStatValueLabel
-
-    SmallSkillButton
-      id: skillId9
-      SkillNameLabel
-        text: Life Leech Chance
-      SkillStatValueLabel
-
-    SmallSkillButton
-      id: skillId10
-      SkillNameLabel
-        text: Life Leech Amount
-      SkillStatValueLabel
-
-    SmallSkillButton
-      id: skillId11
-      SkillNameLabel
-        text: Mana Leech Chance
-      SkillStatValueLabel
-
-    SmallSkillButton
-      id: skillId12
-      SkillNameLabel
-        text: Mana Leech Amount
-      SkillStatValueLabel
-
-    SmallSkillButton
-      id: skillId13
-      SkillNameLabel
-        text: Fatal
-      SkillStatValueLabel
-
-    SmallSkillButton
-      id: skillId14
-      SkillNameLabel
-        text: Dodge
-      SkillStatValueLabel
-
-    SmallSkillButton
-      id: skillId15
-      SkillNameLabel
-        text: Momentum
-      SkillStatValueLabel
-
-    SmallSkillButton
-      id: skillId16
-      SkillNameLabel
-        text: Transcendence
-      SkillStatValueLabel
-
     // 14.12
     SmallSkillButton
       id: damageHealing

@@ -131,9 +131,6 @@ function controllerNpcTrader:setupWindowDragBehavior()
 end
 
 function controllerNpcTrader:initNpcWindow(creature, buttons)
-    if self:isLegacyMode() then
-        return
-    end
     self:connectNpcTalkEvent()
     self.widthConsole = self.DEFAULT_CONSOLE_WIDTH
     self.isTradeOpen = false
@@ -162,10 +159,6 @@ function controllerNpcTrader:initNpcWindow(creature, buttons)
 end
 
 function onNpcChatWindow(data)
-    if controllerNpcTrader:isLegacyMode() then
-        controllerNpcTrader:legacy_show()
-        return
-    end
     if type(data) ~= "table" or type(data.npcIds) ~= "table" or #data.npcIds == 0 then
         return
     end

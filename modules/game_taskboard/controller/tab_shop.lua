@@ -6,12 +6,9 @@ local ELITE_OFFER_NAMES = { [5] = 'promotion', [6] = 'talisman', [7] = 'rerollLi
 
 function TaskBoardController:onShopData(items)
     local parsed = {}
-    local official = self:usesOfficialElite()
-    if official then
-        self.eliteOfferIds = {}
-    end
+    self.eliteOfferIds = {}
     for _, raw in ipairs(items or {}) do
-        local eliteName = official and ELITE_OFFER_NAMES[tonumber(raw.offerType)] or nil
+        local eliteName = ELITE_OFFER_NAMES[tonumber(raw.offerType)] or nil
         if eliteName then
             -- 15.40: the offers paid with Elite Bounty Points come in the shop packet; they are drawn by eliteShopItems
             local data = self:officialEliteData()
@@ -90,11 +87,10 @@ function TaskBoardController:eliteShopItems()
     if not data or #self.shopItems == 0 then
         return items
     end
-    local official = self:usesOfficialElite()
     for _, offer in ipairs(SHOP_ELITE_OFFERS) do
         local state = data.offers[offer.name]
         -- 15.40: an offer the server did not list cannot be bought, so it is not drawn
-        if official and not (self.eliteOfferIds and self.eliteOfferIds[offer.name]) then
+        if not (self.eliteOfferIds and self.eliteOfferIds[offer.name]) then
             goto continue
         end
         local description = offer.name == 'promotion' and tr(offer.description, state.bought) or tr(offer.description)

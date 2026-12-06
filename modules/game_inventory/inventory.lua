@@ -256,26 +256,21 @@ inventoryController:setUI('inventory', modules.game_interface.getMainRightPanel(
 -- 15.25+ has no fight modes: the posture buttons take the column of the attack
 -- buttons, as in the official client
 local function refreshFightModeButtons()
-    local hasFightModes = false
     local onPanel = inventoryController.ui.onPanel
     local offPanel = inventoryController.ui.offPanel
 
     for _, panel in ipairs({ onPanel, offPanel }) do
-        panel.attack:setVisible(hasFightModes)
-        panel.balanced:setVisible(hasFightModes)
-        panel.defense:setVisible(hasFightModes)
+        panel.attack:setVisible(false)
+        panel.balanced:setVisible(false)
+        panel.defense:setVisible(false)
     end
 
-    -- right column: 44px with the fight modes (two buttons), 42px without them (measured on the 15.40 client)
-    onPanel.standPosture:setMarginRight(hasFightModes and 7 or 30)
-    onPanel.pvp:addAnchor(AnchorLeft, hasFightModes and 'attack' or 'standPosture', AnchorLeft)
-    onPanel.pvp:setWidth(hasFightModes and 44 or 42)
-    onPanel.stop:addAnchor(AnchorLeft, hasFightModes and 'defense' or 'standPosture', AnchorLeft)
-    onPanel.stop:setWidth(hasFightModes and 44 or 42)
-
-    if hasFightModes then
-        return
-    end
+    -- right column: 42px wide (measured on the 15.40 client)
+    onPanel.standPosture:setMarginRight(30)
+    onPanel.pvp:addAnchor(AnchorLeft, 'standPosture', AnchorLeft)
+    onPanel.pvp:setWidth(42)
+    onPanel.stop:addAnchor(AnchorLeft, 'standPosture', AnchorLeft)
+    onPanel.stop:setWidth(42)
 
     -- shrunk panel, positions measured on the 15.40 client from the top left corner of the "+" button:
     -- Cap/Soul box 32x44 at x=14, the three 20px buttons side by side from x=48, expert button at y=30,

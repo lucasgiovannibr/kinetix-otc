@@ -370,9 +370,7 @@ function controllerNpcTrader:onUpdateEquippedImbuements(items)
     end
     self.equippedImbuedCounts = counts
 
-    if self:isLegacyMode() then
-        refreshPlayerGoods()
-    elseif self.isTradeOpen then
+    if self.isTradeOpen then
         self:refreshPlayerGoods()
     end
 end

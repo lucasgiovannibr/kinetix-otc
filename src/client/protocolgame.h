@@ -115,7 +115,6 @@ public:
     void sendDebugReport(std::string_view a, std::string_view b, std::string_view c, std::string_view d);
     void sendRequestQuestLog();
     void sendRequestQuestLine(uint16_t questId);
-    void sendNewNewRuleViolation(uint8_t reason, uint8_t action, std::string_view characterName, std::string_view comment, std::string_view translation);
     void sendRequestItemInfo(uint16_t itemId, uint8_t subType, uint8_t index);
     void sendAnswerModalDialog(uint32_t dialog, uint8_t button, uint8_t choice);
     void sendBrowseField(const Position& position);
@@ -237,7 +236,6 @@ private:
     void parsePvpSituations(const InputMessagePtr& msg);
     void parsePreset(const InputMessagePtr& msg);
     void parseCreatureType(const InputMessagePtr& msg);
-    void parsePlayerHelpers(const InputMessagePtr& msg) const;
     void parseMessage(const InputMessagePtr& msg);
     void parseBugReport(const InputMessagePtr& msg);
     void parsePendingGame(const InputMessagePtr& msg);
@@ -283,13 +281,9 @@ private:
     void parseWorldLight(const InputMessagePtr& msg);
     void parseMagicEffect(const InputMessagePtr& msg);
     void parseRemoveMagicEffect(const InputMessagePtr& msg);
-    void parseAnimatedText(const InputMessagePtr& msg);
-    void parseDistanceMissile(const InputMessagePtr& msg);
     void parseAnthem(const InputMessagePtr& msg);
     void parseItemClasses(const InputMessagePtr& msg);
     void parseForgeResult(const InputMessagePtr& msg);
-    void parseCreatureMark(const InputMessagePtr& msg);
-    void parseTrappers(const InputMessagePtr& msg);
     void parseOpenForge(const InputMessagePtr& msg);
     void setCreatureVocation(const InputMessagePtr& msg, const uint32_t creatureId) const;
     void addCreatureIcon(const InputMessagePtr& msg, const uint32_t creatureId) const;
@@ -322,9 +316,7 @@ private:
     void parseOpenOwnPrivateChannel(const InputMessagePtr& msg);
     void parseCloseChannel(const InputMessagePtr& msg);
     void parseRuleViolationChannel(const InputMessagePtr& msg);
-    void parseRuleViolationRemove(const InputMessagePtr& msg);
     void parseRuleViolationCancel(const InputMessagePtr& msg);
-    void parseRuleViolationLock(const InputMessagePtr& msg);
     void parseOwnTrade(const InputMessagePtr& msg);
     void parseCounterTrade(const InputMessagePtr& msg);
     void parseCloseTrade(const InputMessagePtr&);
@@ -390,7 +382,6 @@ private:
     void parseShowDescription(const InputMessagePtr& msg);
     void parseBestiaryTracker(const InputMessagePtr& msg);
     void parseTaskHuntingBasicData(const InputMessagePtr& msg);
-    void parseTaskHuntingData(const InputMessagePtr& msg);
     void parseExperienceTracker(const InputMessagePtr& msg);
     void parseLootContainers(const InputMessagePtr& msg);
     void parseMonkData(const InputMessagePtr& msg);
@@ -420,7 +411,6 @@ private:
     void parseOpenRewardWall(const InputMessagePtr& msg);
     void parseDailyReward(const InputMessagePtr& msg);
     void parseRewardHistory(const InputMessagePtr& msg);
-    void parsePreyFreeRerolls(const InputMessagePtr& msg);
     void parsePreyTimeLeft(const InputMessagePtr& msg);
     void parsePreyData(const InputMessagePtr& msg);
     void parsePreyRerollPrice(const InputMessagePtr& msg);
@@ -428,7 +418,6 @@ private:
     void parseCloseImbuementWindow(const InputMessagePtr& msg);
     void parseError(const InputMessagePtr& msg);
     void parseMarketEnter(const InputMessagePtr& msg);
-    void parseMarketEnterOld(const InputMessagePtr& msg);
     void parseMarketDetail(const InputMessagePtr& msg);
     void parseMarketBrowse(const InputMessagePtr& msg);
 

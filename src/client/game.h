@@ -62,7 +62,6 @@ protected:
     void processAttackCancel(uint32_t seq);
     void processWalkCancel(Otc::Direction direction);
 
-    static void processPlayerHelpers(uint16_t helpers);
     void processPlayerModes(Otc::FightModes fightMode, Otc::ChaseModes chaseMode, bool safeMode, Otc::PVPModes pvpMode);
 
     // message related
@@ -85,9 +84,7 @@ protected:
 
     // rule violations
     static void processRuleViolationChannel(uint16_t channelId);
-    static void processRuleViolationRemove(std::string_view name);
     static void processRuleViolationCancel(std::string_view name);
-    static void processRuleViolationLock();
 
     // vip related
     void processVipAdd(uint32_t id, std::string_view name, uint32_t status, std::string_view description, uint32_t iconId, bool notifyLogin, const std::vector<uint8_t>& groupID);
