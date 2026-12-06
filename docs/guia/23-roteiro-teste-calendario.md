@@ -94,6 +94,10 @@ Executado em jogo em 2026-12-03 pelo usuário, com servidor e cliente reiniciado
 por caso; a coluna Resultado não foi preenchida). Ficou sem registro qual dia o oficial destaca como "hoje" quando dois
 dias estão disponíveis.
 
+Executado em jogo de novo em 2026-12-05 pelo usuário, com os executáveis e scripts do calendário completo (casos 19 a
+32 e a abertura em todo login, 7 a 7c): "o calendário funcionou", sem detalhe por caso. Não há registro de quais
+bônus temporários foram de fato resgatados (só os dias já destravados podem ser testados).
+
 ## Limites conhecidos (não são falhas deste roteiro)
 
 - Valores dos estados do dia (0 a 3) e o papel do segundo `bool` do dia são `ASSUMED(15.40)`; os tipos (0 a 13) são os
