@@ -447,6 +447,11 @@ std::string BitmapFont::wrapText(std::string_view text, int maxWidth, const Wrap
     const char* cur = text.data(); const char* end = text.data() + text.size();
     const int sx = m_glyphSpacing.width(); const int maxW = std::max(0, maxWidth);
 
+    // hanging indent: lines made by the wrap start with spaces (options.hangingIndent pixels)
+    const int spaceW = (m_glyphsAdvance[(uint8_t)' '] > 0 ? m_glyphsAdvance[(uint8_t)' '] : m_glyphsSize[(uint8_t)' '].width()) + sx;
+    const int indentSpaces = (options.hangingIndent > 0 && spaceW > 0) ? std::max(1, (options.hangingIndent + spaceW / 2) / spaceW) : 0;
+    const int indentW = indentSpaces * spaceW;
+
     int lineW = 0;
     int lastBreakOut = -1;
     int lastBreakLineW = 0;
@@ -462,7 +467,11 @@ std::string BitmapFont::wrapText(std::string_view text, int maxWidth, const Wrap
     auto newline = [&]() {
         out.push_back('\n');
         if (colors) updateColors(colors, (int)out.size() - 1, 1);
-        lineW = 0; lastBreakOut = -1; lastBreakLineW = 0; lastBreakHy = false; lastBreakHyCount = 0;
+        if (indentSpaces > 0) {
+            out.append(indentSpaces, ' ');
+            if (colors) updateColors(colors, (int)out.size() - indentSpaces - 1, indentSpaces);
+        }
+        lineW = indentW; lastBreakOut = -1; lastBreakLineW = 0; lastBreakHy = false; lastBreakHyCount = 0;
     };
     auto glyphWidth = [&](uint8_t ch)->int {
         const int adv = m_glyphsAdvance[ch];
@@ -484,7 +493,11 @@ std::string BitmapFont::wrapText(std::string_view text, int maxWidth, const Wrap
             }
             out.insert(out.begin() + lastBreakOut, '\n');
             if (colors) updateColors(colors, lastBreakOut, 1);
-            lineW = std::max(0, lineW - lastBreakLineW);
+            if (indentSpaces > 0) {
+                out.insert(out.begin() + lastBreakOut + 1, indentSpaces, ' ');
+                if (colors) updateColors(colors, lastBreakOut, indentSpaces);
+            }
+            lineW = std::max(0, lineW - lastBreakLineW) + indentW;
         } else {
             if (forced && options.hyphenationMode == HyphenationMode::Auto) {
                 out.push_back('-');

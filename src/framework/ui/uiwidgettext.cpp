@@ -151,9 +151,16 @@ namespace {
 
         size_t i = 0;
         size_t j = 0;
+        bool afterWrapBreak = false; // spaces of the hanging indent (text-wrap-indent) follow it
         while (i < src.size() || j < draw.size()) {
             if (i <= src.size())
                 map[i] = j;
+
+            if (afterWrapBreak && j < draw.size() && draw[j] == ' ' && (i >= src.size() || src[i] != ' ')) {
+                ++j;
+                continue;
+            }
+            afterWrapBreak = false;
 
             if (i < src.size() && j < draw.size() && src[i] == draw[j]) {
                 ++i;
@@ -162,6 +169,7 @@ namespace {
             }
 
             if (j < draw.size() && (draw[j] == '\n' || draw[j] == '-') && (i >= src.size() || src[i] != draw[j])) {
+                afterWrapBreak = draw[j] == '\n';
                 ++j;
                 continue;
             }
@@ -350,6 +358,8 @@ void UIWidget::parseTextStyle(const OTMLNodePtr& styleNode)
             m_textWrapOptions.hyphenationMode = parseHyphenationMode(node->value());
         else if (tag == "text-lang")
             m_textWrapOptions.language = node->value();
+        else if (tag == "text-wrap-indent")
+            m_textWrapOptions.hangingIndent = node->value<int>();
         else if (node->tag() == "text-overflow-length")
             setTextOverflowLength(node->value<uint16_t>());
         else if (node->tag() == "text-overflow-character")

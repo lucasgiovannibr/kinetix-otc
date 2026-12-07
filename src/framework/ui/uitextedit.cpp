@@ -1205,12 +1205,16 @@ void UITextEdit::updateDisplayedText()
     }
 
     size_t i = 0, j = 0;
+    bool afterWrapBreak = false; // spaces of the hanging indent (text-wrap-indent) follow it
     while (i < src.size() || j < vis.size()) {
         if (i <= src.size()) m_srcToVis[i] = static_cast<int>(j);
         if (j <= vis.size()) m_visToSrc[j] = static_cast<int>(i);
 
+        if (afterWrapBreak && j < vis.size() && vis[j] == ' ' && (i >= src.size() || src[i] != ' ')) { ++j; continue; }
+        afterWrapBreak = false;
+
         if (i < src.size() && j < vis.size() && src[i] == vis[j]) { ++i; ++j; continue; }
-        if (j < vis.size() && (vis[j] == '\n' || vis[j] == '-')) { ++j; continue; }
+        if (j < vis.size() && (vis[j] == '\n' || vis[j] == '-')) { afterWrapBreak = vis[j] == '\n'; ++j; continue; }
         if (i < src.size() && src[i] == ' ' && (j >= vis.size() || vis[j] != ' ')) { ++i; continue; }
 
         if (i < src.size() && j < vis.size()) { ++i; ++j; continue; }

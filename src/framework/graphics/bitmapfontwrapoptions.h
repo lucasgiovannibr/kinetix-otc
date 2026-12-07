@@ -124,6 +124,14 @@ struct WrapOptions
     bool keepCJKWordsTogether = false;
 
     /**
+     * @brief Hanging indent, in pixels, of every line created by the wrap (not of lines that start
+     *        after a line break of the text). Made with spaces (the nearest whole number of them), so the
+     *        maps from the source text to the wrapped one must skip the spaces after a wrap break.
+     *        Style tag "text-wrap-indent". Default: 0 (no indent).
+     */
+    int hangingIndent = 0;
+
+    /**
      * @brief Optional IETF language tag (e.g., "en", "pt-BR"). Reserved for future
      *        dictionary-based hyphenation behavior (hyphenationMode == Auto).
      *        Currently not used beyond potential heuristics.
