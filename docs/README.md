@@ -67,6 +67,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 | Boss Difficulty | [sistema](funcionalidades/boss-difficulty/sistema.md) · [roteiro-teste](funcionalidades/boss-difficulty/roteiro-teste.md) |
 | Calendário de Aniversário | [roteiro-teste](funcionalidades/calendario/roteiro-teste.md) |
 | Character Auction | [plano](funcionalidades/character-auction/plano.md) |
+| Animação de ataque corpo a corpo | [analise](funcionalidades/animacao-de-ataque/analise.md) |
 | Cosmetic Tokens | [implementacao](funcionalidades/cosmetic-tokens/implementacao.md) · [roteiro-teste](funcionalidades/cosmetic-tokens/roteiro-teste.md) |
 | Customise Character | [implementacao](funcionalidades/customise-character/implementacao.md) |
 | Cyclopedia | [revisao](funcionalidades/cyclopedia/revisao.md) |
