@@ -1,0 +1,59 @@
+// "The world awaits" popup (hint 14). Window 880x417 measured on the official 15.40 print; the parchment text is
+// part of the official art (backdrop_popup_theworldawaits, converted from JPEG to PNG without changes).
+NewHeadlessWindow
+  id: worldAwaitsWindow
+  size: 880 417
+  @onEnter: modules.game_tutorial.closeHintWindows()
+  @onEscape: modules.game_tutorial.closeHintWindows()
+
+  UIWidget
+    id: crest
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: -33
+    size: 145 56
+    image-source: /images/game/tutorial/backdrop_crest
+    phantom: true
+
+  UIWidget
+    id: banner
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 14
+    size: 250 44
+    image-source: /game_tutorial/assets/images/banner_tutorialpopup_theworldawaits
+    phantom: true
+
+  UIWidget
+    id: art
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 67
+    margin-left: 14
+    size: 852 333
+    image-source: /game_tutorial/assets/images/backdrop_popup_theworldawaits
+    phantom: true
+
+  // green fill under the golden frame of the button
+  UIWidget
+    id: startFill
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 343
+    margin-left: 176
+    size: 114 27
+    background-color: #0d5214
+    phantom: true
+
+  UIButton
+    id: worldAwaitsStartButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 340
+    margin-left: 173
+    size: 120 33
+    image-source: /game_tutorial/assets/images/button_startplaying_idle
+    font: cipsoftFont
+    color: #ffffff
+    !text: tr('Start')
+    @onClick: modules.game_tutorial.closeHintWindows()

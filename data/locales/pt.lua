@@ -1254,6 +1254,22 @@ locale = {
     ["Check this box to stay logged in until you log out or until server save. Otherwise, you will be asked to enter your account data and, if available, your authenticator token whenever you log out of the game, e.g. to change your character."] = "Marque esta opção para continuar conectado até sair ou até o server save. Caso contrário, os dados da conta e, se houver, o código do autenticador serão pedidos sempre que você sair do jogo, por exemplo para trocar de personagem.",
     ["Forgot password and/or email"] = "Esqueci a senha e/ou o e-mail",
     ["Create New Account"] = "Criar nova conta",
+    ["Your goal: Reach level 8 and head for the main continent."] = "Objetivo: chegue ao nível 8 e siga para o continente.",
+    ["Resilient Melee Fighter"] = "Lutador resistente",
+    ["Sword, Axe and Club"] = "Espada, machado e clava",
+    ["Destructive Magic User"] = "Mago destrutivo",
+    ["Fire, Energy and\nDeath Magic"] = "Magia de fogo, energia\ne morte",
+    ["Supportive Magic User"] = "Mago de suporte",
+    ["Ice, Earth and\nHealing Magic"] = "Magia de gelo, terra\ne cura",
+    ["Ranged All-Rounder"] = "Versátil à distância",
+    ["Bows, Crossbows and\nHoly Magic"] = "Arcos, bestas e\nmagia sagrada",
+    ["Melee All-Rounder"] = "Versátil corpo a corpo",
+    ["Fist Fighting and\nHealing Magic"] = "Luta com os punhos e\nmagia de cura",
+    ["Select %s"] = "Selecionar %s",
+    ["Journey on"] = "Seguir viagem",
+    ["Alternative Controls"] = "Controles alternativos",
+    ["Start"] = "Iniciar",
+    ["Combat Basics"] = "Noções básicas de combate",
   }
 }
 

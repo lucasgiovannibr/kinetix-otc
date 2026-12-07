@@ -23,7 +23,7 @@ TutorialVocations = {
         name = "Druid",
         role = "Supportive Magic User",
         specialties = "Ice, Earth and\nHealing Magic",
-        spells = { 46, 153 },
+        spells = { 46, 150 },
         gear = { 8084, 34091, 39154, 36671, 31578, 3165 }
     },
     {
@@ -31,8 +31,8 @@ TutorialVocations = {
         vocationId = VocationsClient.Paladin,
         name = "Paladin",
         role = "Ranged All-Rounder",
-        specialties = "Bow, Crossbow and\nHoly Magic",
-        spells = { 38, 155 },
+        specialties = "Bows, Crossbows and\nHoly Magic",
+        spells = { 38, 152 },
         gear = { 47371, 8023, 36666, 39149, 32628, 35901 }
     },
     {
@@ -41,7 +41,7 @@ TutorialVocations = {
         name = "Monk",
         role = "Melee All-Rounder",
         specialties = "Fist Fighting and\nHealing Magic",
-        spells = { 177, 169 },
+        spells = { 172, 166 },
         gear = { 50161, 50170, 50239, 50274, 50260, 50184 }
     }
 }

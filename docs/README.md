@@ -75,6 +75,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 | Magias, stances e mira | [implementacao](funcionalidades/magias-e-stances/implementacao.md) |
 | Janela de NPC | [plano](funcionalidades/janela-npc/plano.md) |
 | Login, conta e personagens | [analise](funcionalidades/login-e-conta/analise.md), [roteiro-teste](funcionalidades/login-e-conta/roteiro-teste.md) |
+| Tutorial: escolha de vocação e Alternative Controls | [escolha-de-vocacao](funcionalidades/tutorial/escolha-de-vocacao.md) |
 | Mira de magias e ícones | [roteiro](funcionalidades/mira-e-icones/roteiro.md) |
 | Painel principal direito | [medidas](funcionalidades/painel-principal/medidas.md) |
 | Proficiência (Reshape) | [reshape](funcionalidades/proficiencia/reshape.md) · [implementacao](funcionalidades/proficiencia/implementacao.md) |
