@@ -6,7 +6,9 @@ Services = {
     --updater = "http://localhost/api/updater.php", --./updater
     status = "http://127.0.0.1:8000/api/login", --./client_entergame | ./client_topmenu
     hints = "http://127.0.0.1:8000/hints.json", --./client_bottommenu, left window of the login screen
-    --websites = "http://localhost/?subtopic=accountmanagement", --./client_entergame "Forgot password and/or email"
+    --websites = "http://localhost/?subtopic=accountmanagement", --./client_topmenu (account manager button)
+    recoverAccount = "http://127.0.0.1:8000/recover", --./client_entergame "Forgot password and/or email"
+    manageAccount = "http://127.0.0.1:8000/account", --./client_entergame "Manage Account" (Select Character)
     createAccount = "http://127.0.0.1:8000/api/accountcreation", --./client_entergame: Start Your Journey and Create a new Character
     getCoinsUrl = "http://127.0.0.1:8000/shop", --./game_store, game_market and character list
     clientAssets = {

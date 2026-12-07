@@ -1247,6 +1247,13 @@ locale = {
     ["Connection lost"] = "Conexão perdida",
     ["Cannot connect to the game server.\n\nError: %s.\n\nThe game server is offline."] = "Não foi possível conectar ao servidor do jogo.\n\nErro: %s.\n\nO servidor do jogo está offline.",
     ["The connection to the game server was lost.\n\nError: %s.\n\nPlease try again later."] = "A conexão com o servidor do jogo foi perdida.\n\nErro: %s.\n\nTente novamente mais tarde.",
+    ["Journey Onwards"] = "Continuar a Jornada",
+    ["Remember Email"] = "Lembrar e-mail",
+    ["Be aware that your email address will be stored in your configuration file \"config.otml\" if you activate this option."] = "Atenção: se você ativar esta opção, seu e-mail ficará gravado no arquivo de configuração \"config.otml\".",
+    ["Stay Logged In for Session"] = "Manter conectado na sessão",
+    ["Check this box to stay logged in until you log out or until server save. Otherwise, you will be asked to enter your account data and, if available, your authenticator token whenever you log out of the game, e.g. to change your character."] = "Marque esta opção para continuar conectado até sair ou até o server save. Caso contrário, os dados da conta e, se houver, o código do autenticador serão pedidos sempre que você sair do jogo, por exemplo para trocar de personagem.",
+    ["Forgot password and/or email"] = "Esqueci a senha e/ou o e-mail",
+    ["Create New Account"] = "Criar nova conta",
   }
 }
 

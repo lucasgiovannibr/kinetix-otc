@@ -436,6 +436,40 @@ step(function()
     if box then box:destroy() end
 end)
 
+-- Login window with the official 15.40 texts (C6)
+local function loginWindowTexts(w)
+    return {
+        caption = w:getText(),
+        email = w:getChildById('emailLabel'):getText(),
+        remember = w:getChildById('rememberEmailBox'):getText(),
+        stay = w:getChildById('stayLoggedBox'):getText(),
+        stayTip = w:getChildById('stayLoggedBox'):getTooltip() or '',
+    }
+end
+
+step(function()
+    CharacterList.hide(false)
+    -- a new window: the one built at boot keeps the language saved by the user
+    local w = g_ui.displayUI('/client_entergame/entergame')
+    saved.loginEn = w
+    w:show()
+    w:raise()
+    local t = loginWindowTexts(w)
+    test('login window official texts', function()
+        eq(t.caption, 'Journey Onwards', 'caption')
+        eq(t.email, 'Email:', 'email label')
+        eq(t.remember, 'Remember Email', 'remember')
+        eq(t.stay, 'Stay Logged In for Session', 'stay logged')
+        assert(t.stayTip:find('until server save', 1, true), 'stay tip: ' .. t.stayTip)
+    end)
+    info('login window: ' .. w:getWidth() .. 'x' .. w:getHeight())
+end)
+
+step(function()
+    g_app.doScreenshot('wtest_login_en.png')
+    saved.loginEn:destroy()
+end)
+
 -- Portuguese captures (texts must fit in the same widths)
 step(function()
     modules.client_locales.setLocale('pt')
@@ -475,6 +509,24 @@ step(function()
     destroyCreateAccount()
     HTTP.post = saved.post3
     Services.createAccount = saved.createAccount
+end)
+
+step(function()
+    saved.loginPt = g_ui.displayUI('/client_entergame/entergame')
+    saved.loginPt:show()
+    saved.loginPt:raise()
+    local t = loginWindowTexts(saved.loginPt)
+    test('login window texts in pt', function()
+        eq(t.caption, tr('Journey Onwards'), 'caption')
+        assert(t.caption ~= 'Journey Onwards', 'caption not translated')
+        assert(t.remember ~= 'Remember Email', 'remember not translated')
+        assert(t.stay ~= 'Stay Logged In for Session', 'stay not translated')
+    end)
+end)
+
+step(function()
+    g_app.doScreenshot('wtest_login_pt.png')
+    saved.loginPt:destroy()
 end)
 
 step(function()

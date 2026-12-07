@@ -8,7 +8,7 @@ versao: "15.40"
 # Login, conta e personagens: análise e plano
 
 Feito em 2026-12-07. A análise não mudou código; as etapas C1–C4 do cliente foram feitas depois, no mesmo dia (ver
-seção 5). Nada foi testado em jogo: só offline, com o serviço simulado (suíte `tests/lua/charlist`, 27 de 27). Roteiro
+seção 5). Nada foi testado em jogo: só offline, com o serviço simulado (suíte `tests/lua/charlist`, 29 de 29). Roteiro
 em jogo: [roteiro-teste.md](roteiro-teste.md). Cobre as janelas que vêm antes do jogo: login, Start Your Journey (criar conta + personagem), seleção de
 mundo, Select Character, Create a new Character, esperas, erros e dois fatores.
 
@@ -175,7 +175,7 @@ PENDINGSTATEENTERED 0x0A. Layout em `dados-protocolo\login.md`. Criar conta e cr
 | 1 | `createAccount.lua` | Pedidos com nomes e chaves diferentes do oficial (`type` minúsculo, `checkemail`, `Email` em vez de `EMail`, falta `SelectedWorld`, `ClientType`, `PersonalizedAdsAccepted`, `DistributionChannel`, `OperatingSystem`) |
 | 2 | `createAccount.lua` | Sem estado de processando no Start Playing (animação), sem aviso de Caps Lock, sem "passwords do not match", sem tratar `IsCaptchaDeactivated`/serviço fechado |
 | 3 | `entergame.otui` | Botão Create New Account só aparece com um servidor e `Services.createAccount` definido (hoje comentado: o botão nunca aparece) |
-| 4 | `entergame.otui` | Textos fora do oficial: "Acc Name:" (oficial "Email:"), "Remember password" (oficial "Remember Email" com aviso do `clientoptions.json`), "Stay logged during session" (não existe no oficial). Server/Port/Auto login/HTTP login são de desenvolvimento |
+| 4 | `entergame.otui` | Textos fora do oficial: "Acc Name:" (oficial "Email:"), "Remember password" (oficial "Remember Email" com aviso do `clientoptions.json`), "Stay logged during session" (não existe no oficial). Server/Port/Auto login/HTTP login são de desenvolvimento. **Textos corrigidos em C6** |
 | 5 | `characterlist.otui` | Título "Character List" (oficial "Select Character"); **faltam Create Character e Manage Account**; "Show Outfit" (oficial "Show Outfits") |
 | 6 | `characterlist.otui` | Benefícios Premium fixos e com texto trocado ("Imbue items with stronger effect" sem o "s"; texto e ícone não combinam); oficial sorteia 3 da lista |
 | 7 | `characterlist.lua` | Não mostra `Account frozen`/`suspended`/`Gratis Premium`/`%1 days left`; sem aviso de recovery setup; sem busca por digitação (conferir) |
@@ -208,9 +208,9 @@ PENDINGSTATEENTERED 0x0A. Layout em `dados-protocolo\login.md`. Criar conta e cr
 - [x] C4. Start Your Journey: pedidos iguais ao oficial, estados FillForm/SelectWorld, Caps Lock, senhas diferentes,
   processando com animação, serviço fechado, reCAPTCHA escondido quando `IsCaptchaDeactivated`.
 - [x] C5. Ligar `Services.createAccount` no `init.lua` e mostrar o botão Create New Account.
-- [ ] C6. Janela de login com os textos oficiais (depende do print, seção 6).
+- [x] C6. Janela de login com os textos oficiais (só textos; o layout depende do print, seção 6).
 - [x] C7. Diálogos de espera/erro com títulos e textos da tabela 2.6.
-- [ ] C8. Guia: atualizar `docs/referencia/protocolo-rede.md` (serviço de criação) e criar `roteiro-teste.md`.
+- [x] C8. Guia: atualizar `docs/referencia/protocolo-rede.md` (serviço de criação) e criar `roteiro-teste.md`.
 
 Ordem sugerida: S1–S3 → C1 → C2 → C3 → C4/C5 → S4 → C7 → C6 → C8.
 
@@ -246,7 +246,23 @@ Ordem sugerida: S1–S3 → C1 → C2 → C3 → C4/C5 → S4 → C7 → C6 → 
   Diferença que fica: o texto oficial de "Connection failed" termina mandando ver www.tibia.com e o FAQ; essas linhas
   foram tiradas porque não valem para este servidor. Dois fatores, Login Confirmation e Device Verification não
   foram feitos (o site não tem 2FA). Teste: suíte `charlist` (27 de 27, 5 casos de diálogo).
-- Falta: C6 (print da tela de login).
+- C6 (2026-12-07): textos oficiais do `client.en.qm` em `entergame.otui`, em inglês e português:
+
+  | Antes | Agora (chave oficial) |
+  |---|---|
+  | Enter Game | Journey Onwards (`journey_onwards_caption`) |
+  | Acc Name: | Email: (`email_address`) |
+  | Remember password + tooltip | Remember Email (`remember_email`), com o aviso do `?` |
+  | Stay logged during session | Stay Logged In for Session, com a ajuda oficial no tooltip (`optionsmenu_stay_logged_in`) |
+  | Forgot password and/or email abria `Services.websites` | abre `Services.recoverAccount` (página `/recover` do site), com `websites` de reserva |
+
+  A função `updateLabelText` de `entergame.lua` (trocava os textos por versão) saiu: os textos ficam só no `.otui`.
+  `init.lua` ganhou `recoverAccount` e `manageAccount` (Manage Account do Select Character abre `/account`).
+  Diferença que fica: o aviso oficial do Remember Email cita `clientoptions.json`; aqui cita `config.otml`, onde este
+  cliente grava o e-mail. Server, Port, Auto login e HTTP login continuam (uso de desenvolvimento, ponto 4 da
+  seção 6). O layout não mudou, por falta do print oficial. Teste: suíte `charlist` (29 de 29, com a janela criada
+  em inglês e em português; capturas `wtest_login_en.png` e `wtest_login_pt.png`).
+- Falta: o layout da janela de login (print, seção 6).
 
 **Como ficou o site (2026-12-07)**, `D:\OT SERVER\WEBSITE` (sem git; backup dos arquivos mudados em
 `D:\OT SERVER\backup-website\2026-12-07`):
@@ -281,7 +297,8 @@ Testes: `tests/Feature/ClientLoginRealDataTest.php` (6), 38 de 38 no total. A ta
 2. Resposta do `createCharacter` e o que o cliente faz depois (recarrega a lista? entra direto?): `ASSUMED(15.40)`.
 3. **Play Tutorial**: no 15.40 o tutorial roda no próprio cliente a partir de gravações (`TSessiondumpPlayer`), não no
    servidor. Proposta: mostrar a opção desativada em "No" até haver tutorial.
-4. Manter Server/Port/Auto login/HTTP login na tela de login (uso de desenvolvimento) ou escondê-los por padrão.
+4. Server/Port/Auto login/HTTP login: mantidos na tela de login por enquanto (uso de desenvolvimento, C6). Rever ao
+   refazer o layout com o print.
 5. Conta por nome x por e-mail: o oficial só usa e-mail; o site aceita os dois. Decidir se o cliente só mostra
    "Email:".
 6. Regras de nome: a de 3 palavras e a de hífen vêm de notícia antiga; confirmar na 15.40 antes de fechar S1.

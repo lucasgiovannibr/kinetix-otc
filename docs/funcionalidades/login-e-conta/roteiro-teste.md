@@ -8,7 +8,7 @@ versao: "15.40"
 # Login, conta e personagens: roteiro de teste em jogo
 
 Criado em 2026-12-07. Até aqui as janelas Select Character, Create a new Character e Start Your Journey foram
-testadas só offline, com conta, personagens e serviço de criação simulados (suíte `tests/lua/charlist`, 27 de 27, em
+testadas só offline, com conta, personagens e serviço de criação simulados (suíte `tests/lua/charlist`, 29 de 29, em
 inglês e português):
 
 ```powershell
@@ -51,3 +51,5 @@ Pré-requisitos:
 | 21 | No site, Minha conta: "Ocultar" num personagem e "Tornar principal" em outro; entrar de novo no cliente | O oculto só aparece com "Show Hidden Characters"; o principal tem a marca de Main Character | |
 | 22 | Pegar a recompensa diária, sair (para o Canary salvar) e entrar de novo | Ícone de recompensa pega no personagem; os outros com recompensa disponível | |
 | 23 | Conferir a coluna World | Tipo de PvP igual ao `worldType` do `config.lua` (hoje `pvp` = Retro Open PvP) | |
+| 24 | Abrir o cliente (janela de login) | Título "Journey Onwards", "Email:", "Remember Email" com o `?` de aviso; em português "Continuar a Jornada", "E-mail:", "Lembrar e-mail" | |
+| 25 | Clicar "Forgot password and/or email" | Abre a página de recuperar conta do site (`/recover`) | |

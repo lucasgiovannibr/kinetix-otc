@@ -1,5 +1,6 @@
 EnterGameWindow < MainWindow
-  !text: tr('Enter Game')
+  // official caption of the login window (journey_onwards_caption, 15.40)
+  !text: tr('Journey Onwards')
   size: 236 316
 
 
@@ -31,7 +32,7 @@ EnterGameWindow
 
   Label
     id: emailLabel
-    !text: tr('Acc Name:') 
+    !text: tr('Email:')
     anchors.left: parent.left
     anchors.top: parent.top
 
@@ -61,8 +62,7 @@ EnterGameWindow
 
   QtCheckBox
     id: rememberEmailBox
-    !text: tr('Remember password')
-    !tooltip: tr('Remember account and password when starts client')
+    !text: tr('Remember Email')
     anchors.left: passwordLabel.left
     anchors.right: parent.right
     anchors.top: accountPasswordTextEdit.bottom
@@ -75,7 +75,8 @@ EnterGameWindow
   UIWidget
     id: rememberEmailTip
     image-source: /images/icons/show-gui-help-grey
-    !specialtooltip: 'Be aware that your email address will be stored on your configuration file "config.otml" if you activate this option.'
+    // official remember_email_help names clientoptions.json; this client keeps the data in config.otml
+    !specialtooltip: tr('Be aware that your email address will be stored in your configuration file "config.otml" if you activate this option.')
     anchors.right: accountNameTextEdit.right
     anchors.verticalCenter: rememberEmailBox.verticalCenter
     visible: false
@@ -96,9 +97,9 @@ EnterGameWindow
     anchors.top: rememberEmailBox.bottom
     opacity: 0.8
     margin-top: 5
-    @onClick: g_platform.openUrl(Services.websites)
+    @onClick: g_platform.openUrl(Services.recoverAccount or Services.websites)
     @onSetup: | 
-        if Services and Services.websites then
+        if Services and (Services.recoverAccount or Services.websites) then
             self:setVisible(true)
         else
             self:setVisible(false)
@@ -107,7 +108,9 @@ EnterGameWindow
 
   QtCheckBox
     id: stayLoggedBox
-    !text: tr('Stay logged during session')
+    // official option text and help (optionsmenu_stay_logged_in, 15.40)
+    !text: tr('Stay Logged In for Session')
+    !tooltip: tr('Check this box to stay logged in until you log out or until server save. Otherwise, you will be asked to enter your account data and, if available, your authenticator token whenever you log out of the game, e.g. to change your character.')
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: prev.bottom

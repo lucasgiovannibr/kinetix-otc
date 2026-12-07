@@ -144,18 +144,6 @@ local function onUpdateNeeded(protocol, signature)
     end
 end
 
-local function updateLabelText()
-    if g_game.getFixedClientVersion() > 1080 then
-        enterGame:setText("Journey Onwards")
-        enterGame:getChildById('emailLabel'):setText("Email:")
-        enterGame:getChildById('rememberEmailBox'):setText("Remember Email:")
-    else
-        enterGame:setText("Enter Game")
-        enterGame:getChildById('emailLabel'):setText("Acc Name:")
-        enterGame:getChildById('rememberEmailBox'):setText("Remember password:")
-    end
-end
-
 local function loadServerListModule()
     local module = g_modules.getModule('client_serverlist')
 
@@ -267,8 +255,6 @@ function EnterGame.init()
     else
         EnterGame.toggleStayLoggedBox(clientVersion, true)
     end
-
-    updateLabelText()
 
     -- with a single server, setUniqueServer has already done it
     if not Servers_init or table.size(Servers_init) ~= 1 then
