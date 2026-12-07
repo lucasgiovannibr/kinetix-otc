@@ -1,0 +1,4 @@
+// Conversation line of the NPC dialog: the console line plus the hanging indent of the official
+// ChatOutput (long lines continue 8 px to the right, measured on the official print).
+NpcDialogLabel < ConsoleLabel
+  text-wrap-indent: 8

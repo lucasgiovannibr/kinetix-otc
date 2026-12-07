@@ -1,0 +1,81 @@
+// Warning before a large trade (more than 100 items). Official: GenericConfirmWithDontShowAgainDialog
+// (QML in client.exe 15.40): TibiaDialog 400 wide, caption "Warning", the text with wrap, a separator,
+// then a row with the "Do not show this dialog again!" checkbox and the Yes and No buttons.
+// Positions follow the same dialog of the containers (SortNestedConfirmWindow, measured on the original).
+NpcLargeTradeWindow < MainWindow
+  id: npcLargeTradeWarning
+  !text: tr('Warning')
+  size: 400 114
+  padding: 0
+
+  Label
+    id: message
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+    margin-left: 15
+    size: 372 28
+    font: Verdana Bold-11px
+    color: #c0c0c0
+    text-align: topleft
+    text-wrap: true
+    phantom: true
+
+  HorizontalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 65
+    margin-left: 16
+    margin-right: 16
+
+  UIWidget
+    id: dontShowAgainFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 77
+    margin-left: 16
+    size: 221 22
+    image-source: /images/ui/1pixel-down-frame
+    image-border: 1
+
+    CheckBox
+      id: dontShowAgain
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 4
+      margin-left: 5
+      size: 212 15
+      image-rect: 0 0 12 12
+      text-offset: 16 -1
+      font: Verdana Bold-11px
+      color: #c0c0c0
+      !text: tr('Do not show this dialog again!')
+
+  Button
+    id: yesButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 78
+    margin-left: 293
+    size: 43 20
+    padding: 0
+    font: cipsoftFont
+    color: #ffffff
+    opacity: 1
+    text-offset: 0 1
+    !text: tr('Yes')
+
+  Button
+    id: noButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 78
+    margin-left: 341
+    size: 43 20
+    padding: 0
+    font: cipsoftFont
+    color: #ffffff
+    opacity: 1
+    text-offset: 0 1
+    !text: tr('No')

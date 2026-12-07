@@ -31,81 +31,87 @@
     .windowBtn { width: 12px; height: 12px; --image-source: /images/ui/miniwindow_buttons; --image-size: 14 14; margin-top: 7px; }
 
     /* ==============================================================================================
-       MAIN WINDOW & STRUCTURE
+       MAIN WINDOW & STRUCTURE (official NpcDialog.qml / TibiaDialog.qml)
+       The root is transparent and 17px taller than the frame: the NPC outfit sticks out above the
+       frame (topPadding of the official dialog). Everything else is placed in frame coordinates by
+       npc_dialog.lua (updateDialogGeometry).
        ============================================================================================== */
-    .modal-message { width: 400px; height: 400px; display: block; --image-source: /images/ui/popupwindow; --image-border: 4; --image-border-top: 17; }
-    .leftPanel {width: 395px; height: 400px; float: left;}
-    .rightPanel { width: 195px; height: 368px; margin-top: 27px; margin-left: 10px; float: left;}
-    .verticalSep { height: 340px; margin-top: 25px; float: left;  margin-left: -10px;}
-    .dragHandle { height: 27px; background-color: alpha; }
-    .closeButton { --image-clip: 28 0 14 14; margin-right: 10px; }
-    .closeButton:hover { --image-clip: 28 14 14 14; }
-    .closeButton:active { --image-clip: 28 28 14 14; }
-    .bottonOptions { --image-clip: 112 0 14 14; margin-right: 25px; }
-    .bottonOptions:hover { --image-clip: 112 14 14 14; }
-    .bottonOptions:active { --image-clip: 112 28 14 14; }
+    .npcDialogRoot { display: block; }
+    .dialogFrame { display: block; --image-source: /images/ui/popupwindow; --image-border: 4; --image-border-top: 17; }
+    .verticalSep { width: 2px; }
+    .rightPanel { display: block; }
+    .dragHandle { height: 17px; background-color: alpha; }
+    .exitButton { width: 12px; height: 12px; --image-source: /images/ui/miniwindow/exit-button-small-up; }
+    .exitButton:pressed { --image-source: /images/ui/miniwindow/exit-button-small-down; }
+    .contextMenuButton { width: 12px; height: 12px; --image-source: /images/ui/miniwindow/button-contextmenu-12x12-idle; }
+    .contextMenuButton:pressed { --image-source: /images/ui/miniwindow/button-contextmenu-12x12-pressed; }
+    .resizer { width: 13px; height: 13px; --image-source: /images/ui/miniwindow/windowresizer; }
 
     /* ==============================================================================================
-       NPC INTERACTION (LEFT PANEL)
+       NPC INTERACTION
        ============================================================================================== */
-    /* Header & Visuals */
-    .img { width: 186px; height: 27px; }
-    .title { margin-left: 90px; margin-top: 8px; display: block; width: 75%; }
-    .podium { width: 65px; height: 67px; margin-left: 10px; }
-    .creature-display { width: 64px; height: 64px; margin-left: 10px; margin-top: 10px; }
+    /* Flag caption: BorderImage left 89 / right 34, text at 87,8 */
+    .flag { height: 27px; --image-source: /game_npctrade/assets/images/blue-golden-flag-banner; --image-border-left: 89; --image-border-right: 34; --image-border-top: 0; --image-border-bottom: 0; }
+    /* TibiaText of the flag: defaultTextFont (Verdana 11 px bold, no outline) in the TibiaText colour.
+       client.exe 15.40: TibiaText.qml has styleType "Dialog" by default, textColors["Dialog"] = white5 #C0C0C0
+       (two older prints show #FFFFFF) */
+    .title { height: 15px; color: #c0c0c0; font: Verdana Bold-11px; }
+    .podium { width: 65px; height: 67px; }
+    .creature-display { width: 64px; height: 64px; }
 
-    /* Chat & Console */
-    .panelConsole { margin-top: 80px; --image-border: 4; padding: 1; padding-right: 12; padding-left: 4; padding-top: 4; padding-bottom: 4; height: 238px; --image-source: /images/ui/3pixel-frame-borderimage; }
-    .inputConsole { margin-bottom: 10px; display: inline-block; width: 288px; margin-left: 15px; margin-top: 5px; --placeholder: "Type here to chat"; --placeholder-color: #6E706F}
-    .bottonChat { display: inline; margin-left: 308px; margin-bottom: 10px; font: cipsoftFont; }
-    
-    /* Buttons Panel */
-    .panelBotons {height: 35px;  margin-bottom: 39px; --focusable: false; width: 100%; margin-left: 15px;}
-    .npc-button { width: 19px; height: 19px; --icon-source: /game_npctrade/assets/images/icons-npcdialog; margin-right: 2px; }
+    /* Chat (TibiaFrame3Pixel + ScrollView with the vertical bar always on) */
+    .panelConsole { --image-border: 4; padding-right: 12; padding-left: 4; padding-top: 4; padding-bottom: 4; --image-source: /images/ui/3pixel-frame-borderimage; }
+    .inputConsole { height: 16px; color: #9f9ffe; --placeholder: "Type here to chat"; --placeholder-color: #6E706F; --max-length: 255; }
+    .bottonChat { width: 64px; height: 16px; padding: 0; font: cipsoftFont; }
+
+    /* Keyword buttons: 32 + 3 square, spacing marginRelated (5) */
+    .panelBotons { height: 35px; --focusable: false; }
+    .npc-button { width: 35px; height: 35px; padding: 0; --icon-source: /game_npctrade/assets/images/icons-npcdialog; --icon-offset: -1 -1; margin-right: 5px; }
 
     /* ==============================================================================================
-       TRADE INTERFACE (RIGHT PANEL)
+       TRADE ADDON (official NpcTrade.qml, 180 wide). Placed by updateDialogGeometry like the dialog.
        ============================================================================================== */
-    /* Trade Header */
-    .tradeHeader { padding: 5px; height: 50px; }
-    .currencySection { display: block; width: 100px; }
-    .tradeCurrencyName { margin-top: 2px; }
-    .tradeCurrencyIcon { margin-right: 5px; }
-    .tradeTabs { width: 50px; height: 34px; display: block; margin-left: auto; }
-    .tradeTab { width: 30px; height: -5px;  }
-    .bottonTrade { --image-clip: 28 0 14 14; margin-right: 40px; }
-    .bottonTrade:hover { --image-clip: 28 14 14 14; }
-    .bottonTrade:active { --image-clip: 28 28 14 14; }
+    .tradeSlot { display: block; }
+    .tradeTop { display: block; }
+    /* TibiaText: defaultTextFont (Verdana 11 px bold) in textColors["Dialog"] #C0C0C0 (official print) */
+    .tradeText { font: Verdana Bold-11px; color: #c0c0c0; height: 14px; }
+    .tradeValue { text-align: right; }
+    .tradeFocusFrame { --border-width-top: 2; --border-color-top: #ffffff; --border-width-left: 2; --border-color-left: #ffffff; --border-width-bottom: 2; --border-color-bottom: #ffffff; --border-width-right: 2; --border-color-right: #ffffff; }
+    .frame1Down { --border-width-top: 1; --border-color-top: #141414; --border-width-left: 1; --border-color-left: #141414; --border-width-bottom: 1; --border-color-bottom: #747474; --border-width-right: 1; --border-color-right: #747474; }
+    /* TibiaButton: buttonWidthDefault 43, buttonFont = smallFont (8px bold) */
+    .tradeTab { padding: 0; font: cipsoftFont; }
+    .tradeOkButton { padding: 0; font: cipsoftFont; }
+    /* ContainerSlot: official containerslot image. Padding is added to the size here, so 32 + 2*1
+       gives the 34px slot with the item drawn 32x32 (sharp) inside */
+    .tradeContainerSlot { --image-source: /images/inventory/containerslot; --image-border: 3; padding: 1; }
 
-    /* Item List */
-    .tradeListScroll { height: 220; margin: 2 0; background-color: #404040; overflow: scroll; }
-    .tradeScrollBar { width: 15px; height: 215px; margin-right: 2px; background-color: #222222; }
-    .itemListContainer { width: 175px; height: 215px; }
-    .tradeListItem { height: 48; padding: 4 4; border: 1 transparent; margin-left: 2px; margin-top: 2px; }
-    .tradeListItem:nth-child(odd) { background-color: #383838; }
-    .tradeListItem:hover { background-color: #505050; }
-    .tradeListItem:focus { background-color: #585858; }
-    .tradeListItemSelected { background-color: #224466; border: 1 #336699; }
-    .itemInfoBlock { display: block; margin-left: 5px; flex-grow: 1; flex-shrink: 1; overflow: hidden; }
-    .tradeItemName { display: block; width: 100%; --text-offset: 0 2; }
-    .tradeItemInfo { display: block; width: 100%; }
+    /* List: background #404040, rows 35 high, selection #585858 (tableViewSelectionColor) */
+    /* official print: frame 180 wide over the whole slot height, 1 px of background between the border
+       and the first row. The border is drawn inside the padding, so the top needs 2; padding adds to the
+       size (width 178 + 1 + 1 = 180, height h - 3 + 2 + 1 = h) */
+    .tradeListScroll { background-color: #404040; overflow: scroll; padding: 2 1 1 1; }
+    .tradeListItem { height: 35; width: 100%; padding: 0; }
+    /* the selected row gets #585858 (tableViewSelectionColor) from refreshRowHighlight; no :focus
+       colour: the list gives focus to a row by itself, and the official list shows no highlight
+       until a good is chosen */
+    .tradeRowItem { width: 32px; height: 32px; min-width: 32px; flex-shrink: 0; margin-left: 2px; --virtual: true;
+        --image-source: /images/inventory/containerslot; --image-border: 3; padding: 1; }
+    /* official print: the name starts ~7 px after the slot (RowLayout spacing 2 + text padding) */
+    .itemInfoBlock { display: block; width: 113px; margin-left: 5px; margin-top: 3px; overflow: hidden; }
+    .tradeItemName { display: block; width: 113px; }
+    .tradeItemInfo { display: block; width: 113px; }
 
-    /* Search Bar */
-    .tradeSearchRow { height: 21px; margin: 2px 5px; }
-    .tradeSearchInput {  margin-left: -5px; --placeholder: "Type to search"; --placeholder-color: #6E706F; width: 100%;display: block; float: left;}
-    .tradeSearchClear { --image-source: /game_cyclopedia/images/button_clear_search; float: right; margin-right: 5px; }
+    /* Search (Show search field), up to 29 characters */
+    /* TibiaTextSearchField (official print): one sunken field 176 x 20, background #363636, the clear
+       button 18 x 18 inside its right edge (official button-clear-20x20 image) */
+    .tradeSearchField { background-color: #363636; }
+    .tradeSearchInput { font: Verdana Bold-11px; color: #c0c0c0; background-color: alpha; --image-source: none; padding: 0;
+        --placeholder: "Type to search"; --placeholder-color: #707070; --max-length: 29; }
+    .tradeSearchClear { --image-source: /images/ui/buttons/button-clear-20x20-up; --image-border: 2; }
+    .tradeSearchClear:pressed { --image-source: /images/ui/buttons/button-clear-20x20-down; }
 
-    /* Trade Footer & Controls */
-    .tradeFooter { height: 60px; padding: 4px; position: relative; }
-    .tradeTopRow { padding-right: 56px; height: 14px; }
-    #amountScrollBar { width: 130px; }
-    .tradePreviewBox { background: #1a1a1a; position: absolute; right: 4px; top: 4px; }
-    .tradeBuyButton { width: 29px; height: -15px; position: absolute; right: 2px; bottom: 0px; }
-    .tradeRows { margin-top: 2px; padding-right: 56px; }
-    .tradeRow { height: 14px; }
-    .tradeFooterLabel { width: 55px; }
-    .tradeFooterValue { width: 70px; text-align: right; }
-    .tradeFooterAmountInput { width: 68px; height: 16px; text-align: right; padding-right: 2px; }
+    /* Footer */
+    .tradeAmountInput { font: Verdana Bold-11px; color: #c0c0c0; text-align: right; padding: 0 2 0 2; }
 </style>
 
 
@@ -119,107 +125,146 @@
 </script>
 
 <html>
-<uiwindow id="windowTrader" placement="center" *width="self.widthConsole" class="modal-message"
-    src="images/ui/miniwindow" onescape="self:onCloseNpcTrade()" onkeydown="self:onConsoleKeyPress(event)">
+<uiwindow id="windowTrader" class="npcDialogRoot" placement="center" *width="self.dialogWidth" *height="self.rootHeight"
+    onkeydown="self:onConsoleKeyPress(event)">
 
-    <!-- Left Panel -->
-    <div class="leftPanel" >
-        <scrollablepanel id="consoleBuffer" inverted-scroll="true" always-scroll-maximum="true" class="panelConsole panelBase" style="overflow: scroll; padding: 4px;" layout="type: verticalBox; align-bottom: true" placement="top-left">
-        </scrollablepanel>
+    <div id="dialogFrame" class="dialogFrame" placement="bottom-left" *width="self.dialogWidth" *height="self.frameHeight">
+        <div id="dragHandle" class="dragHandle" placement="top-left" *width="self.dialogWidth" focusable="false"></div>
 
-        <img class="img" src="assets/images/blue-golden-flag-banner" placement="top-left" />
-        <label class="title" placement="top-left">{{self.creatureName}}</label>
-        <img class="podium" src="assets/images/backdrop-npcdialog-podestal" placement="top-left" />
-        <uicreature id="creatureOutfit" class="creature-display" placement="top-left"></uicreature>
+        <!-- slots: margins only stick on plain divs, so every control sits in one -->
+        <div id="chatSlot" placement="top-left" *margin-left="16" *margin-top="29" *width="self.chatWidth" *height="self.chatHeight">
+            <scrollablepanel id="consoleBuffer" inverted-scroll="true" always-scroll-maximum="true" class="panelConsole" style="overflow: scroll;"
+                layout="type: verticalBox; align-bottom: true" placement="top-left" *width="self.chatWidth - 16" *height="self.chatHeight - 8">
+            </scrollablepanel>
+        </div>
 
-
-        <div id="panelBotons" placement="bottom-left" class="panelBotons">
-            <button *for="local buttonData in self.buttons" class="npc-button" *tooltip="buttonData.text"
+        <div id="panelBotons" class="panelBotons" placement="top-left" *margin-left="16" *margin-top="self.buttonsTop"
+            *width="self.chatWidth" *visible="#self.buttons > 0">
+            <button *for="local buttonData in self.buttons" class="npc-button" *width="35" *height="35" *tooltip="buttonData.text"
                 *icon-clip="self:getIconClip(buttonData.id)" onclick="self:onConsoleTextClicked(buttonData.text)">
-
             </button>
         </div>
-        <input id="chatInput" class="inputConsole" placement="bottom-left" />
-        <button id="chatModeButton" class="bottonChat" placement="bottom-left" onclick="self:toggleChatMode()">{{self.chatMode}}</button>
+
+        <div id="inputSlot" placement="top-left" *margin-left="16" *margin-top="self.inputTop" *width="self.chatWidth" height="16">
+            <input id="chatInput" class="inputConsole" placement="top-left" *width="self.inputWidth - 4" />
+            <button id="chatModeButton" class="bottonChat" placement="top-right" *width="64" *height="16" *tooltip="tr('Enable/disable chat')"
+                *text="self:getChatModeText()" onclick="self:toggleChatMode()"></button>
+        </div>
+
+        <div id="tradeSeparator" class="verticalSep VerticalSeparator" placement="top-left" *margin-left="self.tradeSeparatorLeft" *margin-top="29"
+            *height="self.contentHeight" *visible="self.isTradeOpen"></div>
+
+        <!-- NpcDialog.qml highlightFrame: white 2 px border 5 px outside the trade addon while the search
+             or the amount field has the focus (tradeHasFocus). Phantom: set in setupTradeFocusFrame. -->
+        <div id="tradeFocusFrame" class="tradeFocusFrame" placement="top-left" *margin-left="self.tradeLeft - 5" *margin-top="24"
+            *width="190" *height="self.contentHeight + 10" *visible="self.isTradeOpen and self.tradeHasFocus"></div>
+
+        <!-- Trade addon -->
+        <div id="tradePanel" class="rightPanel" placement="top-left" *margin-left="self.tradeLeft" *margin-top="29" *width="180"
+            *height="self.contentHeight" *visible="self.isTradeOpen">
+            <!-- NpcTrade.qml: top area 34 high (Currency, coin, Buy/Sell), list, bottom area -->
+            <div id="tradeTop" class="tradeTop" placement="top-left" *margin-left="2" *margin-top="0" width="176" height="34">
+                <!-- official print: "Currency:" starts 1 px above the coin slot -->
+                <div class="tradeSlot" placement="top-left" *margin-top="-1" width="98" height="14">
+                    <label class="tradeText" placement="top-left" *text="tr('Currency:')"></label>
+                </div>
+                <div class="tradeSlot" placement="top-left" *margin-top="20" width="98" height="14">
+                    <label id="tradeCurrencyName" class="tradeText" placement="top-left" *text="self.currencyName or ''"></label>
+                </div>
+                <div class="tradeSlot" placement="top-left" *margin-left="97" width="34" height="34">
+                    <UIItem id="tradeCurrencyIcon" class="tradeCurrencyIcon tradeContainerSlot" placement="top-left" width="32" height="32" />
+                </div>
+                <div class="tradeSlot" placement="top-right" width="43" height="16">
+                    <button id="tabBuy" class="tradeTab" placement="top-left" *width="43" *height="16" *text="tr('Buy')"
+                        *tooltip="self.tradeMode == self.BUY and tr('You are currently buying items from the NPC') or tr('Buy items from the NPC')"
+                        onclick="self:onTradeTabClick(self.BUY)"></button>
+                </div>
+                <div class="tradeSlot" placement="top-right" *margin-top="18" width="43" height="16">
+                    <button id="tabSell" class="tradeTab" placement="top-left" *width="43" *height="16" *text="tr('Sell')"
+                        *tooltip="self.tradeMode == self.SELL and tr('You are currently selling items to the NPC') or tr('Sell items to the NPC')"
+                        onclick="self:onTradeTabClick(self.SELL)"></button>
+                </div>
+            </div>
+
+            <div id="tradeListSlot" class="tradeSlot" placement="top-left" *margin-top="39" width="180" *height="self.tradeListHeight">
+                <div id="tradeListScroll" class="tradeListScroll frame1Down" placement="top-left" layout="type: verticalBox"
+                    *width="178" *height="self.tradeListHeight - 3">
+                    <div *for="local item in self.tradeItems" *for-finished="self:onTradeListRendered()" class="tradeListItem flex"
+                        *trade-item="item">
+                        <UIItem class="tradeRowItem item" *item="item.ptr" />
+                        <div class="itemInfoBlock">
+                            <label id="nameLabel" class="tradeItemName tradeText" *text="self:elideText(item.name)"></label>
+                            <label id="infoLabel" class="tradeItemInfo tradeText" *text="self:elideText(self:formatPriceAndWeight(item))"></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tradeSearchSlot" class="tradeSlot tradeSearchField frame1Down" placement="top-left" *margin-left="2" *margin-top="self.tradeBottomTop" width="176" height="20"
+                *visible="self.showSearchField">
+                <div class="tradeSlot" placement="top-left" *margin-left="5" *margin-top="3" width="149" height="14">
+                    <input id="tradeSearchInput" class="tradeSearchInput" placement="top-left" *width="149" *height="14"
+                        onchange="self:filterTradeList(event.value)"/>
+                </div>
+                <div class="tradeSlot" placement="top-right" *margin-top="1" *margin-right="1" width="18" height="18">
+                    <uibutton id="tradeSearchClear" class="tradeSearchClear" placement="top-left" *width="18" *height="18"
+                        onclick="self:clearSearch()"></uibutton>
+                </div>
+            </div>
+
+            <!-- bottom area: slider, Amount, Price, Gold/Stock | selected item, Buy/Sell -->
+            <div id="tradeBottom" class="tradeSlot" placement="top-left" *margin-left="2" *margin-top="self.tradeAmountTop" width="176" height="59">
+                <div class="tradeSlot" placement="top-left" width="127" height="12">
+                    <HorizontalScrollBar id="amountScrollBar" placement="top-left" *width="127" minimum="0" maximum="0" step="1"
+                        onchange="self:onAmountScrollBarChange(event.value)" />
+                </div>
+                <div class="tradeSlot" placement="top-left" *margin-top="14" width="127" height="15">
+                    <label class="tradeText" placement="top-left" *text="tr('Amount:')"></label>
+                    <!-- the field starts after the text, like the official RowLayout (getAmountFieldWidth) -->
+                    <input id="amountInput" class="tradeAmountInput" placement="top-right" *width="self:getAmountFieldWidth()" *height="15"
+                        *text="self.selectedItem and self.amount or ''" onchange="self:onAmountInputChange(event)" />
+                </div>
+                <div class="tradeSlot" placement="top-left" *margin-top="30" width="127" height="14">
+                    <label class="tradeText" placement="top-left" *text="tr('Price:')"></label>
+                    <label id="tradePriceValue" class="tradeText tradeValue" placement="top-right" *width="80" *text="comma_value(self.totalPrice)"></label>
+                </div>
+                <div class="tradeSlot" placement="top-left" *margin-top="45" width="127" height="14">
+                    <!-- width follows the text: "Gold:" and "Stock:"/"Estoque:" differ, and a fixed auto width wrapped the longer one -->
+                    <label id="tradeBalanceLabel" class="tradeText" placement="top-left" *width="self:measureTextWidth(self:getBalanceLabel())"
+                        *text="self:getBalanceLabel()"></label>
+                    <label id="playerMoneyDisplay" class="tradeText tradeValue" placement="top-right" *width="80"
+                        *text="self:getBalanceText()" *tooltip="self:getBalanceTooltip()"></label>
+                </div>
+                <div class="tradeSlot" placement="top-right" width="34" height="34">
+                    <UIItem id="tradePreview" class="tradePreview tradeContainerSlot" placement="top-left" width="32" height="32"
+                        *item="self.selectedItem and self.selectedItem.ptr or nil" />
+                </div>
+                <div class="tradeSlot" placement="top-right" *margin-top="39" width="43" height="20">
+                    <button id="toggleButton" class="tradeOkButton" placement="top-left" *width="43" *height="20"
+                        *text="self.tradeMode == self.SELL and tr('Sell') or tr('Buy')" *tooltip="self:getOkTooltip()"
+                        onclick="self:executeTrade()"></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="windowButtons" placement="top-right" *margin-top="3" *margin-right="3" width="28" height="12">
+            <UIButton id="contextMenuButton" class="contextMenuButton" placement="top-left" *visible="self.isTradeOpen"
+                *tooltip="tr('Click here to configure the NPC trade.')" onclick="self:onOptionsClick()"></UIButton>
+            <UIButton id="closeButton" class="exitButton" placement="top-right" onclick="self:onCloseButtonClick()"></UIButton>
+        </div>
+        <!-- the official image is drawn mirrored; the engine has no mirror, and the triangle is symmetric,
+             so a quarter turn gives the same picture -->
+        <div id="resizer" class="resizer" placement="bottom-right" *margin-bottom="3" *margin-right="3" *rotation="270" focusable="false"></div>
     </div>
 
-    <div class="verticalSep VerticalSeparator" *visible="self.isTradeOpen"></div>
-
-    <!-- Right Panel (Trade) -->
-    <div class="rightPanel" *visible="self.isTradeOpen">
-        <!-- Header -->
-        <div class="tradeHeader flex">
-            <div class="currencySection">
-                <label class="fontText colorGrey" text="Currency:"></label>
-                <label class="tradeCurrencyName fontText colorWhite" text="Gold Coin"></label>
-            </div>
-            <UIItem class="tradeCurrencyIcon iconBox sunkenBorder" item-id="3031" item-count="100" always-show-count="false" />
-            <div class="tradeTabs">
-                <button id="tabBuy" class="tradeTab fontTitle" text="Buy" onclick="self:setTradeMode(self.BUY)"></button>
-                <button id="tabSell" class="tradeTab fontTitle" style="display:block;margin-top: 5px;" text="Sell" onclick="self:setTradeMode(self.SELL)"></button>
-            </div>
+    <!-- drawn over the frame, like the official z order -->
+    <div id="captionFlag" class="flag" placement="top-left" *margin-top="10" *width="self.flagWidth">
+        <div id="titleSlot" placement="top-left" *margin-left="87" *margin-top="8" *width="self.flagWidth - 99" height="15">
+            <label id="talkPartnerNames" class="title" placement="top-left" *width="self.flagWidth - 99">{{self.talkPartnerTitle}}</label>
         </div>
-
-        <!-- List Container -->
-        <div id="tradeListScroll" class="tradeListScroll borderGrey fullWidth sunkenBorder" layout="type: verticalBox">
-            <div *for="local item in self.tradeItems" *for-finished="self:onTradeListRendered()" class="tradeListItem flex fullWidth"
-                *trade-item="item"
-                *class-tradeListItemSelected="self.selectedItem == item">
-                <UIItem class="iconBox item" *item="item.ptr" />
-                <div class="itemInfoBlock">
-                    <label id="nameLabel" class="tradeItemName fontText" *text="short_text(item.name, 18)"></label>
-                    <label id="infoLabel" class="tradeItemInfo fontText" *text="short_text('Price ' .. item.price .. ', ' .. item.weight .. ' oz', 22)"></label>
-                </div>
-            </div>
-        </div>
-
-        <!-- Search -->
-
-        <div class="tradeSearchRow borderGrey bgDark">
-            <input class="tradeSearchInput fontText colorLightGrey" onchange="self:filterTradeList(event.value)"/>
-            <uibutton class="tradeSearchClear" onclick="self:clearSearch()"></uibutton>
-        </div>
-        <!-- Footer -->
-        <div class="tradeFooter">
-
-            <!-- Scrollbar (top left) -->
-            <div class="tradeTopRow">
-                <HorizontalScrollBar id="amountScrollBar" minimum="1" maximum="100" step="1"
-                    onchange="self:onAmountScrollBarChange(event.value)" disabled />
-            </div>
-
-            <!-- Preview (right) -->
-            <UIItem class="tradePreviewBox item borderGrey iconBox sunkenBorder" *item="self.selectedItem and self.selectedItem.ptr or nil" />
-
-            <!-- Buy button (bottom right) -->
-            <button id="toggleButton" class="tradeBuyButton fontTitle" text="Buy" onclick="self:executeTrade()"></button>
-
-            <!-- Rows (left) -->
-            <div class="tradeRows">
-                <div class="tradeRow">
-                    <div class="tradeFooterLabel fontText colorGrey inlineBlock">Amount:</div>
-                    <input id="amountInput" class="tradeFooterAmountInput fontText colorWhite bgDark borderGrey inlineBlock" *text="self.amount" onchange="self:onAmountInputChange(event)" />
-                </div>
-
-                <div class="tradeRow">
-                    <div class="tradeFooterLabel fontText colorGrey inlineBlock">Price:</div>
-                    <label class="tradeFooterValue fontText colorWhite inlineBlock">{{self.totalPrice}}</label>
-                </div>
-
-                <div class="tradeRow">
-                    <div class="tradeFooterLabel fontText colorGrey inlineBlock">Gold:</div>
-                    <label id="playerMoneyDisplay" class="tradeFooterValue fontText colorWhite inlineBlock" text="0"></label>
-                </div>
-            </div>
-
-        </div>
-
     </div>
-
-    <div id="dragHandle" class="dragHandle" placement="top-left" *width="self.widthConsole" focusable="false"></div>
-
-    <UIButton class="bottonOptions windowBtn" placement="top-right" *visible="self.isTradeOpen" onclick="self:onOptionsClick()"></UIButton>
-    <UIButton class="closeButton windowBtn" placement="top-right" onclick="self:onCloseNpcTrade()"></UIButton>
+    <img id="podium" class="podium" src="assets/images/backdrop-npcdialog-podestal" placement="top-left" *margin-left="12" *margin-top="12" />
+    <uicreature id="creatureOutfit" class="creature-display" placement="top-left" *margin-left="1" *margin-top="0"></uicreature>
 
 </uiwindow>
 

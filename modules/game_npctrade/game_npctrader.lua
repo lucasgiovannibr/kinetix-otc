@@ -4,6 +4,7 @@ controllerNpcTrader.creatureName = ""
 controllerNpcTrader.outfit = nil
 controllerNpcTrader.buttons = {}
 controllerNpcTrader.isTradeOpen = false
+controllerNpcTrader.tradeHasFocus = false
 controllerNpcTrader.npcTalkConnected = false
 
 function controllerNpcTrader:onInit()
@@ -26,13 +27,14 @@ function controllerNpcTrader:onGameStart()
         onUpdateImbuementTracker = function(items)
             self:onUpdateEquippedImbuements(items)
         end,
+        -- 0x1C with the close flag: the conversation is over
         onNpcChatWindowClose = function()
-            self:stopEquippedImbuementsTracking()
-            self:onCloseNpcTrade()
+            self:closeNpcDialog()
         end,
+        -- 0x7C only ends the trade; the dialog stays open (official onRequestCloseNPCTrade
+        -- just hides the trade addon)
         onCloseNpcTrade = function()
-            self:stopEquippedImbuementsTracking()
-            self:onCloseNpcTrade()
+            self:closeTradePanel()
         end
     })
 end
@@ -60,19 +62,61 @@ function controllerNpcTrader:disconnectNpcTalkEvent()
 end
 
 function controllerNpcTrader:onTerminate()
-    self:onCloseNpcTrade()
+    self:closeNpcDialog()
 end
 
 function controllerNpcTrader:onGameEnd()
-    self:onCloseNpcTrade()
+    self:closeNpcDialog()
 end
 
-function controllerNpcTrader:onCloseNpcTrade()
+-- Closes the whole window locally (the server already ended the conversation, or the
+-- close button has told it). The trade goes with it.
+function controllerNpcTrader:closeNpcDialog()
+    local wasOpen = controllerNpcTrader.ui and controllerNpcTrader.ui:isVisible()
     self:disconnectNpcTalkEvent()
-    if controllerNpcTrader.ui and controllerNpcTrader.ui:isVisible() then
+    self:resetTradeState()
+    if wasOpen then
+        -- "bye" (or X) closes the window under the mouse: unloading it does not send a hover
+        -- leave, so the tooltip of the clicked button would stay on the screen
+        if controllerNpcTrader.ui:containsPoint(g_window.getMousePosition()) then
+            g_tooltip.hide()
+        end
+        self:saveDialogSettings()
         controllerNpcTrader:unloadHtml()
     end
+    controllerNpcTrader.talkPartnerIds = {}
+    controllerNpcTrader.isMultiNpcTalk = false
+    controllerNpcTrader.activeNpcName = nil
+    self:restoreChatMode()
+end
+
+-- Kept for vBot and old callers: closing "the NPC trade" closes the window.
+function controllerNpcTrader:onCloseNpcTrade()
+    self:closeNpcDialog()
+end
+
+-- Hides only the trade side and narrows the window back to the dialog.
+function controllerNpcTrader:closeTradePanel()
+    if not controllerNpcTrader.isTradeOpen then
+        return
+    end
+    self:resetTradeState()
+    self:updateDialogGeometry()
+    self:updateFlagWidth()
+end
+
+function controllerNpcTrader:resetTradeState()
+    if controllerNpcTrader.isTradeOpen then
+        self:stopEquippedImbuementsTracking()
+    end
     controllerNpcTrader.isTradeOpen = false
+    controllerNpcTrader.tradeHasFocus = false
+    controllerNpcTrader:removeOkButtonTutorialMarker()
+    if controllerNpcTrader.largeTradeBox then
+        controllerNpcTrader.largeTradeBox:destroy()
+        controllerNpcTrader.largeTradeBox = nil
+    end
+    controllerNpcTrader.okButtonLocked = false
     if controllerNpcTrader.sellAllWithDelayEvent then
         removeEvent(controllerNpcTrader.sellAllWithDelayEvent)
         controllerNpcTrader.sellAllWithDelayEvent = nil
