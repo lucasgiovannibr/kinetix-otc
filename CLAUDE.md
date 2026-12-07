@@ -37,6 +37,7 @@ Responder ao usuário em português.
 | Versão única do cliente: regra, o que já foi limpo, como trocar de versão | `docs/referencia/versao-unica.md` |
 | Character Auction (venda de personagem pela Store): pacotes 0x76/0x80, textos, regras e cronograma | `docs/funcionalidades/character-auction/plano.md` |
 | Janela de conversa com NPC (0x1C, QML oficial extraído, diferenças e etapas de correção) | `docs/funcionalidades/janela-npc/plano.md` |
+| Login, Start Your Journey (criar conta), Select Character, Create a new Character: textos e pedidos oficiais, diferenças e etapas; roteiro de teste em jogo | `docs/funcionalidades/login-e-conta/analise.md`, `docs/funcionalidades/login-e-conta/roteiro-teste.md` |
 | Roda do Destino, Gem Atelier, Fragment Workshop | `docs/funcionalidades/roda-do-destino/mapa-do-sistema.md`, `docs/funcionalidades/roda-do-destino/mods-supremos.md` |
 
 Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (índice em `docs/skills/README.md`). As mesmas skills estão em `.claude/skills/` para o Claude Code carregar sozinho; ao alterar uma, altere a outra.

@@ -62,6 +62,9 @@ As imagens estão em `D:\OT SERVER\WEBSITE\public\images\store`, servidas na por
 
 ## Painel inferior do login (observado em 2026-11-28)
 
+Criação de conta e de personagem pelo cliente: `Services.createAccount` = `http://127.0.0.1:8000/api/accountcreation`
+(`AccountCreationController` do site, desde 2026-12-07; detalhes em `docs/funcionalidades/login-e-conta/analise.md`).
+
 Store Mount, Event Schedule e Boosted vêm de `Services.status` (`init.lua`), hoje `http://127.0.0.1:8000/api/login`, atendido por `D:\OT SERVER\WEBSITE` (`ClientLoginController`).
 
 - Corrigido no site em 2026-11-28: a resposta agora leva `Content-Length` (sem ele o `HTTP.post` falhava com `Cannot read http body`) e o corpo JSON é lido mesmo rotulado como formulário (sem isso vinha `UNSUPPORTED_REQUEST_TYPE`).

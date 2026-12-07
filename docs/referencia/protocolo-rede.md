@@ -29,6 +29,26 @@ else                                              -- ProtocolLogin (TCP)
 - Mundo usa `externaladdressprotected` / `externalportprotected`.
 - Porta 443 ou `https://` força HTTPS primeiro, com fallback para HTTP.
 
+### Serviço de criação de conta e personagem (`Services.createAccount`)
+
+POST JSON para o `accountCreationClientServices` oficial (no nosso `init.lua`: `Services.createAccount`,
+`http://127.0.0.1:8000/api/accountcreation`, atendido por `AccountCreationController` do site). Corpos iguais aos do `client.exe` 15.40; tabela completa e respostas em
+`docs/funcionalidades/login-e-conta/analise.md` (seção 2.3).
+
+| Pedido | Corpo | Quem usa |
+|---|---|---|
+| Estado | `{"type":"getaccountcreationstatus"}` (chave minúscula) | Start Your Journey e Create a new Character (lista de mundos, `RecommendedWorld`, `IsCaptchaDeactivated`) |
+| E-mail | `{"Type":"CheckEMail","EMail"}` | Start Your Journey |
+| Senha | `{"Type":"checkpassword","Password1"}` (`ASSUMED(15.40)`: `Type` ou `type`) | Start Your Journey |
+| Nome | `{"Type":"CheckCharacterName","CharacterName"}` | as duas janelas, 500 ms depois da última tecla |
+| Sugerir | `{"Type":"GenerateCharacterName"}` | as duas janelas |
+| Criar conta | `{"Type":"CreateAccountAndCharacter","ReCaptcha2Token","ReCaptcha3Token","EMail","Password","CharacterName","CharacterSex","SelectedWorld","ClientType":"Client","PersonalizedAdsAccepted","DistributionChannel":"Regular","OperatingSystem"}` | `createAccount.lua`; com `Success` entra com e-mail e senha digitados |
+| Criar personagem | `{"Type":"createCharacter","SessionKey","CharacterName","CharacterSex","SelectedWorld","PlayTutorial","ClientType":"Client","NameIsGenerated","DistributionChannel":"Regular"}` | `createcharacter.lua`; `SessionKey` vem de `session.sessionkey` do login; depois refaz o login e seleciona o novo personagem |
+
+Sem o serviço (URL vazia, erro ou resposta sem mundos) as janelas mostram "Sorry" com "This Service is currently not
+available. Please try again later or use the website.". O Create a new Character, sem o serviço, usa os mundos do login
+e confere o nome só no cliente.
+
 ### Caminho TCP
 
 `modules/gamelib/protocollogin.lua`.
