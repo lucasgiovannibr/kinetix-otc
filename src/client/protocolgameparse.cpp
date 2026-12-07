@@ -4812,7 +4812,7 @@ void ProtocolGame::parseDepotSearchItems(const InputMessagePtr& msg)
     g_lua.callGlobalField("g_game", "onDepotSearchItems", items);
 }
 
-// Character Auction dialog (0x80). Layout read from the 15.40 client: docs/guia/30-character-auction.md, section 3.2.
+// Character Auction dialog (0x80). Layout read from the 15.40 client: docs/funcionalidades/character-auction/plano.md, section 3.2.
 void ProtocolGame::parseCharacterTradeConfiguration(const InputMessagePtr& msg)
 {
     enum DataType : uint8_t { BaseData = 0, Items = 1, StoreItems = 2, Highlights = 3, Summary = 4 };

@@ -11,7 +11,7 @@ description: Criar ou refazer um módulo ou janela Lua do OTClient: Controller, 
 
 Usar ao criar um módulo, refazer uma janela inteira ou ligar uma tela a eventos e pacotes do servidor.
 Para a aparência ver `otclient-ui-reproducao-prints`; para o C++, `otclient-renderizacao-cpp`.
-Explicação das regras: `docs/guia/12-padroes-e-armadilhas.md`.
+Explicação das regras: `docs/praticas/padroes-e-armadilhas.md`.
 
 ## Quando NÃO usar
 
@@ -21,8 +21,8 @@ Explicação das regras: `docs/guia/12-padroes-e-armadilhas.md`.
 
 ## Fluxo
 
-1. Ler a entrada do módulo em `docs/guia/07-catalogo-modulos.md` e as pendências em
-   `docs/guia/11-ambiente-local.md`.
+1. Ler a entrada do módulo em `docs/referencia/catalogo-modulos.md` e as pendências em
+   `docs/projeto/ambiente-local.md`.
 2. Rastrear os dados: Canary (envio) -> `protocolgameparse.cpp` -> evento Lua. Anotar o que o motor
    descarta e o que o servidor não trata.
 3. Decidir onde mudar, nesta ordem: Lua/OTUI -> opcode lido em Lua -> extended opcode -> C++.
@@ -30,7 +30,7 @@ Explicação das regras: `docs/guia/12-padroes-e-armadilhas.md`.
 5. Estado em uma tabela, uma função que desenha a partir dela, eventos só atualizam o estado.
 6. Reusar as peças compartilhadas (menus, janela de quantidade, bloqueio da interface, tooltip).
 7. Testar sem servidor (`otclient-testes-offline`) e dizer o que ficou simulado.
-8. Atualizar a entrada no catálogo, as pendências e, se mudou um padrão, o guia 12.
+8. Atualizar a entrada no catálogo, as pendências e, se mudou um padrão, o o guia de padrões e armadilhas.
 
 ## Regras
 

@@ -36,7 +36,7 @@ As atualizações deste fork são feitas e mantidas por **Lucas Giovanni** ([@lu
 | Itens e comércio | Containers (com ordenação), Search Locker do depot, Stash, Manage Containers, Store, menus de clique direito e janela de inspect |
 | Sistemas | Cyclopedia (Items, Bestiary, Charms, Bosstiary, Boss Slots, Map, Houses, Character, Magical Archive), Prey, Task Board e Kill Tracker, Exaltation Forge, Imbuement, Weapon Proficiency, Blessings, Quest Log, Highscores, Social |
 
-O comportamento de cada módulo, inclusive o que ainda não funciona, está no [catálogo de módulos](docs/guia/07-catalogo-modulos.md).
+O comportamento de cada módulo, inclusive o que ainda não funciona, está no [catálogo de módulos](docs/referencia/catalogo-modulos.md).
 
 ### Recursos do motor
 
@@ -212,22 +212,22 @@ O `mods/game_bot` permite automação no cliente. Se o seu servidor não aceita 
 
 ## Documentação
 
-| Assunto | Guia |
+| Assunto | Documento |
 |---|---|
-| Arquitetura, boot e threads | [01-arquitetura](docs/guia/01-arquitetura.md) |
-| Motor C++ | [02-framework-cpp](docs/guia/02-framework-cpp.md) |
-| Mapa, criaturas e itens | [03-cliente-cpp](docs/guia/03-cliente-cpp.md) |
-| Login, pacotes e features | [04-protocolo-rede](docs/guia/04-protocolo-rede.md) |
-| Módulos Lua e bindings | [05-lua-e-modulos](docs/guia/05-lua-e-modulos.md) |
-| Interface (OTUI, HTML/CSS) | [06-interface](docs/guia/06-interface.md) |
-| Catálogo de módulos | [07-catalogo-modulos](docs/guia/07-catalogo-modulos.md) |
-| Assets e configurações | [08-assets-e-dados](docs/guia/08-assets-e-dados.md) |
-| Compilação, testes e CI | [09-build-testes](docs/guia/09-build-testes.md) |
-| Receitas para novas funcionalidades | [10-receitas](docs/guia/10-receitas.md) |
-| Padrões, decisões e armadilhas | [12-padroes-e-armadilhas](docs/guia/12-padroes-e-armadilhas.md) |
-| Design visual | [13-design-visual](docs/guia/13-design-visual.md) |
+| Arquitetura, boot e threads | [arquitetura](docs/referencia/arquitetura.md) |
+| Motor C++ | [framework-cpp](docs/referencia/framework-cpp.md) |
+| Mapa, criaturas e itens | [cliente-cpp](docs/referencia/cliente-cpp.md) |
+| Login, pacotes e features | [protocolo-rede](docs/referencia/protocolo-rede.md) |
+| Módulos Lua e bindings | [lua-e-modulos](docs/referencia/lua-e-modulos.md) |
+| Interface (OTUI, HTML/CSS) | [interface](docs/referencia/interface.md) |
+| Catálogo de módulos | [catalogo-modulos](docs/referencia/catalogo-modulos.md) |
+| Assets e configurações | [assets-e-dados](docs/referencia/assets-e-dados.md) |
+| Compilação, testes e CI | [build-e-testes](docs/praticas/build-e-testes.md) |
+| Receitas para novas funcionalidades | [receitas](docs/praticas/receitas.md) |
+| Padrões, decisões e armadilhas | [padroes-e-armadilhas](docs/praticas/padroes-e-armadilhas.md) |
+| Design visual | [design-visual](docs/praticas/design-visual.md) |
 
-Também há [skills](docs/skills/README.md) com regras e checklists já testados, e o [CHANGELOG](CHANGELOG.md) do projeto original.
+O índice completo (referência, práticas, funcionalidades e estado do projeto) está em [docs/README.md](docs/README.md). Também há [skills](docs/skills/README.md) com regras e checklists já testados, e o [CHANGELOG](CHANGELOG.md) do projeto original.
 
 ## Contribuindo
 

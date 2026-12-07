@@ -2828,7 +2828,7 @@ end
 
 -- ---------------------------------------------------------------------------------------------
 -- Shaped perks (15.40): Modify / Shape / Reshape. Structure of the packets in
--- docs/guia/16-proficiency-reshape.md; nothing here was checked against a real server.
+-- docs/funcionalidades/proficiencia/reshape.md; nothing here was checked against a real server.
 -- ---------------------------------------------------------------------------------------------
 
 function WeaponProficiency:getShapedEntry(itemId, levelIndex, perkIndex)

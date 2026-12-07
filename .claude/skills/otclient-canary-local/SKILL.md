@@ -15,7 +15,7 @@ em que versão o servidor está. Complementa `otclient-servidor-cliente` (que co
 ## Quando NÃO usar
 
 - Para como o pacote chega do servidor ao Lua, ou onde um dado nasce: `otclient-servidor-cliente`.
-- Para compilar ou instalar o **cliente** (`otclient.exe`): `otclient-renderizacao-cpp` e `docs/guia/09-build-testes.md`.
+- Para compilar ou instalar o **cliente** (`otclient.exe`): `otclient-renderizacao-cpp` e `docs/praticas/build-e-testes.md`.
 - Para tela que só consome dados já disponíveis: nenhuma mudança no servidor é necessária.
 
 ## Estado fixo
@@ -33,7 +33,7 @@ em que versão o servidor está. Complementa `otclient-servidor-cliente` (que co
   Sem `-DTOGGLE_BIN_FOLDER=ON` o CMake grava o exe na pasta do servidor e falha com o servidor aberto
   (LNK1104). A 1ª compilação leva 30 a 60 min; as seguintes, minutos.
 - O usuário compila e informa o caminho do resultado; confirmar o caminho antes de usá-lo.
-- Passo a passo e detalhes: `docs/guia/11-ambiente-local.md` (seção "Compilar o servidor Canary neste computador").
+- Passo a passo e detalhes: `docs/projeto/ambiente-local.md` (seção "Compilar o servidor Canary neste computador").
 
 ## Trocar o `canary.exe`
 

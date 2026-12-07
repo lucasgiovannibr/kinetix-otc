@@ -40,7 +40,7 @@ componentes e comparação lado a lado.
 - Quando restar diferença de 1 a 3 px ou de fonte que não dá para eliminar, dizer qual é e onde.
 - Toda tela criada ou refeita já sai em inglês e português (regras em `otclient-modulo-janela`, "Tradução").
   Os prints são do cliente em inglês: comparar em inglês e conferir o português à parte.
-- Ao mudar algo descrito no guia, atualizar `docs/guia/` na mesma tarefa.
+- Ao mudar algo descrito no guia, atualizar `docs/` na mesma tarefa.
 
 ## Checklist / fluxo de trabalho
 

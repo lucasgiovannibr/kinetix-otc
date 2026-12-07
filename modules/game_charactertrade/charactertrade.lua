@@ -1,5 +1,5 @@
 -- Character Auction Settings: the dialog opened from the Store that puts the current character up for auction.
--- Protocol (0x76 / 0x80), official texts and rules: docs/guia/30-character-auction.md.
+-- Protocol (0x76 / 0x80), official texts and rules: docs/funcionalidades/character-auction/plano.md.
 -- The state lives in one table; events only update it and redraw.
 
 local MAX_ITEMS = 4 -- cMAXIMUM_ITEMS_COUNT of the official dialog

@@ -72,7 +72,7 @@ function Workshop.createFragments()
 				table.insert(fragmentList, info)
 			end
 		end
-		-- 15.40: ids 94 a 113 (4 por vocacao, ver docs/guia/18-mods-supremos-1540.md)
+		-- 15.40: ids 94 a 113 (4 por vocacao, ver docs/funcionalidades/roda-do-destino/mods-supremos.md)
 		for id = 94, 113 do
 			local info = vocationMods[id]
 			if info then

@@ -1,0 +1,106 @@
+# Documentação do OTClient Redemption
+
+Documentação interna do fork (cliente Tibia **15.40**, versão única). Escrita a partir da leitura do código e dos testes feitos
+neste projeto. A pasta mistura duas coisas: o que é **nosso** (organizado abaixo) e o que veio do **upstream**
+(`mehah/otclient`, listado no fim; não mover, para não gerar conflito em merges).
+
+Como escrever e manter: [COMO-MANTER.md](COMO-MANTER.md). Verificação automática: `python tools/check_docs.py`.
+
+## Por onde começar
+
+| Quero... | Leia |
+|---|---|
+| Entender o projeto e o boot | [referencia/arquitetura.md](referencia/arquitetura.md) |
+| Compilar e testar | [praticas/build-e-testes.md](praticas/build-e-testes.md) |
+| Criar uma funcionalidade nova | [praticas/receitas.md](praticas/receitas.md) |
+| Criar ou refazer uma tela | [praticas/padroes-e-armadilhas.md](praticas/padroes-e-armadilhas.md) e [praticas/design-visual.md](praticas/design-visual.md) |
+| Saber o que falta da 15.40 | [projeto/pendencias-1540.md](projeto/pendencias-1540.md) |
+| Mexer em uma funcionalidade existente | pasta dela em [funcionalidades/](#funcionalidades) |
+| Regras e checklists de trabalho | [skills/README.md](skills/README.md) |
+
+## Estrutura
+
+```
+docs/
+  referencia/        Como o cliente é. Estável; muda quando o código muda.
+  praticas/          Como trabalhar: build, receitas, padrões de tela, design visual.
+  funcionalidades/   Uma pasta por sistema do jogo, com tudo sobre ele.
+  projeto/           Estado do projeto: ambiente local, pendências, auditorias.
+  skills/            Regras e checklists para agentes (espelhadas em .claude/skills/).
+  _modelos/          Modelos para criar um documento novo.
+```
+
+Cada documento nosso começa com um bloco `tipo / status / area / versao` (ver [COMO-MANTER.md](COMO-MANTER.md)).
+O **status** diz se o texto deve acompanhar o código (`vivo`), se é uma tarefa em curso (`em-andamento`) ou se é uma
+foto de uma data que não se atualiza (`ponto-no-tempo`).
+
+## Referência
+
+| Documento | Assunto |
+|---|---|
+| [arquitetura](referencia/arquitetura.md) | Visão geral, boot, threads |
+| [framework-cpp](referencia/framework-cpp.md) | Motor genérico (`src/framework`) |
+| [cliente-cpp](referencia/cliente-cpp.md) | Mapa, criaturas, itens (`src/client`) |
+| [protocolo-rede](referencia/protocolo-rede.md) | Login, pacotes, opcodes, features |
+| [lua-e-modulos](referencia/lua-e-modulos.md) | Módulos Lua, Controller, bindings |
+| [interface](referencia/interface.md) | OTUI e HTML/CSS |
+| [catalogo-modulos](referencia/catalogo-modulos.md) | Qual módulo faz o quê |
+| [assets-e-dados](referencia/assets-e-dados.md) | Assets e configurações |
+| [versao-unica](referencia/versao-unica.md) | Regra do cliente de versão única |
+
+## Práticas
+
+| Documento | Assunto |
+|---|---|
+| [build-e-testes](praticas/build-e-testes.md) | Compilar, testar, CI |
+| [receitas](praticas/receitas.md) | Passo a passo para funcionalidade nova |
+| [padroes-e-armadilhas](praticas/padroes-e-armadilhas.md) | Padrões, decisões e armadilhas de tela |
+| [design-visual](praticas/design-visual.md) | Molduras, textos, cores, estados |
+
+## Funcionalidades
+
+Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o que falta e em que ordem),
+`implementacao` (notas do que foi feito), `roteiro-teste` (checklist para testar em jogo).
+
+| Funcionalidade | Arquivos |
+|---|---|
+| Boss Difficulty | [sistema](funcionalidades/boss-difficulty/sistema.md) · [roteiro-teste](funcionalidades/boss-difficulty/roteiro-teste.md) |
+| Calendário de Aniversário | [roteiro-teste](funcionalidades/calendario/roteiro-teste.md) |
+| Character Auction | [plano](funcionalidades/character-auction/plano.md) |
+| Cosmetic Tokens | [implementacao](funcionalidades/cosmetic-tokens/implementacao.md) · [roteiro-teste](funcionalidades/cosmetic-tokens/roteiro-teste.md) |
+| Customise Character | [implementacao](funcionalidades/customise-character/implementacao.md) |
+| Cyclopedia | [revisao](funcionalidades/cyclopedia/revisao.md) |
+| Daily Reward | [analise](funcionalidades/daily-reward/analise.md) · [implementacao](funcionalidades/daily-reward/implementacao.md) · [roteiro-teste](funcionalidades/daily-reward/roteiro-teste.md) |
+| Denúncias, menus e inspect | [implementacao](funcionalidades/denuncias-e-menus/implementacao.md) |
+| Magias, stances e mira | [implementacao](funcionalidades/magias-e-stances/implementacao.md) |
+| Janela de NPC | [plano](funcionalidades/janela-npc/plano.md) |
+| Mira de magias e ícones | [roteiro](funcionalidades/mira-e-icones/roteiro.md) |
+| Painel principal direito | [medidas](funcionalidades/painel-principal/medidas.md) |
+| Proficiência (Reshape) | [reshape](funcionalidades/proficiencia/reshape.md) · [implementacao](funcionalidades/proficiencia/implementacao.md) |
+| Roda do Destino, gemas e workshop | [mapa-do-sistema](funcionalidades/roda-do-destino/mapa-do-sistema.md) · [mods-supremos](funcionalidades/roda-do-destino/mods-supremos.md) · [protocolo-1540](funcionalidades/roda-do-destino/protocolo-1540.md) · [analise-completa](funcionalidades/roda-do-destino/analise-completa.md) |
+| Stash e containers | [roteiro-teste](funcionalidades/stash/roteiro-teste.md) · [implementacao](funcionalidades/stash/implementacao.md) |
+| Store | [analise](funcionalidades/store/analise.md) · [implementacao](funcionalidades/store/implementacao.md) |
+| Task Board | [mapa](funcionalidades/task-board/mapa.md) · [implementacao](funcionalidades/task-board/implementacao.md) · [roteiro-teste](funcionalidades/task-board/roteiro-teste.md) |
+
+## Projeto
+
+| Documento | Assunto | Status |
+|---|---|---|
+| [pendencias-1540](projeto/pendencias-1540.md) | O que falta no cliente e no Canary | vivo |
+| [ambiente-local](projeto/ambiente-local.md) | Máquina, servidor, build, regras de troca de executável | vivo |
+| [historico-canary](projeto/historico-canary.md) | Alterações datadas do Canary local | ponto-no-tempo |
+| [analise-update-1540](projeto/analise-update-1540.md) | Levantamento do update 15.40 | ponto-no-tempo |
+| [auditoria-1540](projeto/auditoria-1540.md) | Auditoria de 2026-12-01 e 2026-12-02 | ponto-no-tempo |
+
+## Herdado do upstream (não mover)
+
+| Caminho | Assunto |
+|---|---|
+| [building/](building/) | Compilar por sistema (Windows, Ubuntu, Debian, WSL, Android) |
+| [development/shared-build-cache.md](development/shared-build-cache.md) | Cache de build compartilhado |
+| [client-assets-auto-install.md](client-assets-auto-install.md) | Instalação automática de assets (regra em `AGENTS.md`) |
+| [otml-variables.md](otml-variables.md) | Variáveis do OTML |
+| [string-encoding-policy.md](string-encoding-policy.md) | Política de codificação de texto |
+| [exampleHTML_flex/](exampleHTML_flex/) | Exemplos de layout flex (usados pelo módulo `game_htmlsample`) |
+| `game_compendium.html` | Página baixada pelo cliente em tempo de execução (URL fixa no módulo `game_compendium`; não mover) |
+| `generate_spell_data.py`, `convert_stdext_format.py` | Scripts de apoio |

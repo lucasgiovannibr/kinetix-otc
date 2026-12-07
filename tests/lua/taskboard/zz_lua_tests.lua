@@ -314,7 +314,7 @@ local function run(finish)
         end)
     end)
 
-    -- 7. findings of the map (docs/guia/19-task-board.md section 6)
+    -- 7. findings of the map (docs/funcionalidades/task-board/mapa.md section 6)
     step(function()
         C.eliteOfferIds = {}
         C:onShopData({

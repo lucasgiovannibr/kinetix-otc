@@ -1304,7 +1304,7 @@ local function showModern()
 end
 
 -- this screen replaces the one of character.lua (single-version client: the legacy functions there are dead code,
--- to be removed when the two files are merged; see docs/guia/29-versao-unica.md) -----------------------------
+-- to be removed when the two files are merged; see docs/referencia/versao-unica.md) -----------------------------
 local function replace(name, modern)
     Cyclopedia[name] = modern
 end

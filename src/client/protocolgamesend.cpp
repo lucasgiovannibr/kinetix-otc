@@ -1614,7 +1614,7 @@ void ProtocolGame::sendOpenDepotSearchParent(const Position& position)
     send(msg);
 }
 
-// Character Auction dialog (0x76). Layout read from the 15.40 client: docs/guia/30-character-auction.md, section 3.1.
+// Character Auction dialog (0x76). Layout read from the 15.40 client: docs/funcionalidades/character-auction/plano.md, section 3.1.
 // action: 0 conditions, 1 items and highlights, 2 check the configuration, 3 confirm it.
 // items and storeItems are lists of { itemId, tier }.
 void ProtocolGame::sendCharacterTradeConfigurationAction(const uint8_t action, const uint32_t minimumBid, const uint32_t auctionEnd, const std::vector<std::vector<uint16_t>>& items, const std::vector<std::vector<uint16_t>>& storeItems, const std::vector<uint16_t>& highlights)

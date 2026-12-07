@@ -1,6 +1,6 @@
 -- Boss Difficulty System (Summer Update 2026): window to choose the difficulty of a boss fight.
 -- The server opens it when the leader pulls the lever of a boss (packet 0x2F) and the client answers with 0xC2.
--- Layout and meaning read from client.exe 15.40 (docs/guia/24-dificuldade-de-boss.md): parser 14065e240, translator
+-- Layout and meaning read from client.exe 15.40 (docs/funcionalidades/boss-difficulty/sistema.md): parser 14065e240, translator
 -- 1402e7050 (protobuf -> TBossDifficultySelectionDialogData) and the dialog controller 140146cf0/140343960.
 -- Type 0: u32 selection id (sent back in every 0xC2), bool (0 = this player is the leader), u16 race id,
 -- u16 lowestDifficulty, u16 highestDifficultyOfGroup, u16 personalHighestDifficulty, u32 bad luck bonus x1000, 5 strings.

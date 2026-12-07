@@ -21,13 +21,13 @@ Cumprir os itens aplicáveis antes de entregar e informar o que foi conferido.
 ## 0. Versão única no código, versão da fonte na pesquisa
 
 O cliente é de **versão única**: só fala a **15.40**, fixada em `modules/gamelib/game.lua`
-(`g_game.getFixedClientVersion()`), e não tem seletor de versão. Regra completa em `docs/guia/29-versao-unica.md`.
+(`g_game.getFixedClientVersion()`), e não tem seletor de versão. Regra completa em `docs/referencia/versao-unica.md`.
 
 No código:
 
 - Código novo **não** leva `if g_game.getClientVersion() ...`, `GameFeature` ligada por versão nem `minClientVersion`
   no `.otmod`: escreve-se direto o comportamento da 15.40.
-- Ramo de versão antiga encontrado no arquivo em edição pode ser apagado, com o cuidado do guia 29 (há features que
+- Ramo de versão antiga encontrado no arquivo em edição pode ser apagado, com o cuidado do o guia de versão única (há features que
   são **desligadas** em versão nova: o ramo morto pode ser o do `if`, não o do `else`). No protocolo em C++, só apagar
   conferindo os bytes com os pacotes oficiais e testando.
 - `GameFeature` continua valendo para opção que se liga e desliga (do usuário ou do servidor pelo opcode 67).

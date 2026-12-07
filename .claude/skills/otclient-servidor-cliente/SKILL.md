@@ -27,7 +27,7 @@ pacotes com `docs/skills/otclient-verificacoes-obrigatorias.md`.
   problema lá, descrever onde e deixar a decisão com o usuário.
 - Quando ele pede a mudança: guardar os originais em `D:\OT SERVER\backup\<assunto>-<data>\`. O Canary
   é **compilado localmente** neste PC (script `D:\canary-build-compilar.cmd`, saída em
-  `D:\canary-build\bin\canary.exe`; passo a passo em `docs/guia/11-ambiente-local.md`). Não enviar ao fork nem usar
+  `D:\canary-build\bin\canary.exe`; passo a passo em `docs/projeto/ambiente-local.md`). Não enviar ao fork nem usar
   o GitHub Actions para compilar, salvo pedido do usuário. Nunca enviar nada ao repositório oficial. Antes
   de trocar o `canary.exe`: servidor fechado, backup do atual em `backup-exe`, comparar a versão de protocolo
   e pedir confirmação. Ver `docs/skills/otclient-canary-local.md`.
@@ -38,7 +38,7 @@ pacotes com `docs/skills/otclient-verificacoes-obrigatorias.md`.
   (`src/client/luavaluecasts_client.cpp`) -> evento Lua (`g_game.onParse...`).
 - Pacotes que o motor lê e descarta podem ser lidos no Lua com `ProtocolGame.registerOpcode`
   (exemplo: lista de casas, opcode 199, e mensagem de leilão, opcode 195). Tabela completa de opcodes lidos
-  em Lua e de extended opcodes: `docs/guia/04-protocolo-rede.md`.
+  em Lua e de extended opcodes: `docs/referencia/protocolo-rede.md`.
 - `registerOpcode` toma o opcode do motor; retornar `false` sem ler devolve ao C++.
 - Campo novo vindo do servidor: adicionar em `staticdata.h`, ler em `protocolgameparse.cpp` e
   expor em `luavaluecasts_client.cpp`.

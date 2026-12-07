@@ -1,4 +1,4 @@
-// Shared boxes of the redesigned windows (docs/guia/13-design-visual.md).
+// Shared boxes of the redesigned windows (docs/praticas/design-visual.md).
 // Each one replaces a copy that existed in several modules; modules move to them one at a time,
 // with a screenshot of the window before and after.
 

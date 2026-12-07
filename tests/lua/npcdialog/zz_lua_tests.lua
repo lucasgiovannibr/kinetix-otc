@@ -398,7 +398,7 @@ step(function()
     g_game.talkPrivate = saved.talkPrivate
 end)
 
--- Step 4 of docs/guia/31-janela-npc.md: layout of the official NpcDialog.qml
+-- Step 4 of docs/funcionalidades/janela-npc/plano.md: layout of the official NpcDialog.qml
 local function frameRect() return C:findWidget('#dialogFrame'):getRect() end
 local function rel(id)
     local f, r = frameRect(), C:findWidget('#' .. id):getRect()
@@ -647,7 +647,7 @@ step(function()
     end
 end)
 
--- Step 5 of docs/guia/31-janela-npc.md: the trade addon (NpcTrade.qml)
+-- Step 5 of docs/funcionalidades/janela-npc/plano.md: the trade addon (NpcTrade.qml)
 local POTION, ROPE = 268, 3003
 -- runs fn with the client in English (the official prints are English), then restores the locale
 local function inEnglish(fn)

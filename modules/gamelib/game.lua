@@ -48,7 +48,7 @@ end
 
 -- Single-version client: this build only speaks the version below.
 -- There is no version selector; do not add version branches in new code.
--- To move to a newer version, see docs/guia/29-versao-unica.md.
+-- To move to a newer version, see docs/referencia/versao-unica.md.
 local FIXED_CLIENT_VERSION = 1540
 
 local supportedClients = { FIXED_CLIENT_VERSION }

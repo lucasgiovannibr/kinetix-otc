@@ -5,7 +5,7 @@
 ## Objetivo e escopo
 
 Usar ao criar ou editar qualquer janela, bloco, texto, item ou controle, para que a tela siga o mesmo visual
-das já refeitas. Valores, decisões e o plano de migração estão em `docs/guia/13-design-visual.md`. Para copiar
+das já refeitas. Valores, decisões e o plano de migração estão em `docs/praticas/design-visual.md`. Para copiar
 um print com precisão, usar junto `otclient-ui-reproducao-prints`.
 
 ## Quando NÃO usar
@@ -23,7 +23,7 @@ um print com precisão, usar junto `otclient-ui-reproducao-prints`.
 4. `verdana-11px-monochrome` (login, atalhos de Opções): pendente de medição; não alterar.
 5. Estilos base em `data/styles/15-boxes.otui`; módulo não cria cópia de card, caixa, campo ou quadriculado.
 6. Uma imagem, um arquivo: compartilhada fica na pasta central de `data/images/` (tabela "Onde cada imagem
-   mora" do guia 13) e todos os estilos usam o mesmo caminho.
+   mora" do o guia de design visual) e todos os estilos usam o mesmo caminho.
 
 ## Regras
 
@@ -139,7 +139,7 @@ ItemsDatabase.setTier(slot, slot:getItem())
 ## Migração de uma tela existente
 
 Uma janela por vez: capturar antes, trocar as cópias locais pelos estilos base, apagar o estilo local sem
-uso, capturar depois e comparar. Só pode mudar o que a tabela "Impacto por tipo de troca" do guia 13 prevê
+uso, capturar depois e comparar. Só pode mudar o que a tabela "Impacto por tipo de troca" do o guia de design visual prevê
 (card legado → `TitledBox` e `MainWindow` → `NewMainWindow` mudam o desenho; as demais trocas não). Atualizar
 o "Estado da migração" do guia.
 
@@ -154,7 +154,7 @@ o "Estado da migração" do guia.
 3. Trocar todas as referências para o caminho central (mover com `git mv` a cópia que vira a central); apagar as
    cópias só quando a busca não achar mais nada. Cópia com pixels diferentes só sai se não tiver uso.
 4. Abrir as telas afetadas (teste offline) e olhar o `otclient.log`.
-5. Um grupo por vez; anotar no guia 13.
+5. Um grupo por vez; anotar no o guia de design visual.
 
 ## Checklist de consistência visual
 
@@ -162,7 +162,7 @@ o "Estado da migração" do guia.
 - [ ] Cards e caixas pelos estilos de `15-boxes.otui`, sem cópia local
 - [ ] Toda imagem conferida com `graphics_resources.rcc/images` (e `skin/classic`)
 - [ ] Nenhuma imagem nova que já exista no repositório; compartilhada na pasta central
-- [ ] Fontes e cores só da tabela do guia 13
+- [ ] Fontes e cores só da tabela do o guia de design visual
 - [ ] Título de card alinhado (`text-offset: 0 1`) conferido em captura ampliada
 - [ ] Slots derivados de `Item`/`UIItem`, raridade e tier pelos helpers, nenhum estilo de slot repetido
 - [ ] Ícone de moeda pelo caminho único; preço com `DarkField`
@@ -172,7 +172,7 @@ o "Estado da migração" do guia.
 - [ ] Nenhum controle antigo ao lado de um novo
 - [ ] Textos por `tr()`, com inglês e português; larguras conferidas nos dois (ver `otclient-modulo-janela`)
 - [ ] Captura comparada com o print; diferenças restantes informadas
-- [ ] Guia 13 atualizado (estado da migração, nova decisão ou inconsistência)
+- [ ] o guia de design visual atualizado (estado da migração, nova decisão ou inconsistência)
 
 ## Exemplos já resolvidos
 

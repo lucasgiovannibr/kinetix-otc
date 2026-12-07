@@ -1,4 +1,4 @@
-// Geometry measured on the official 15.40 client (see docs/guia/28-painel-principal.md):
+// Geometry measured on the official 15.40 client (see docs/funcionalidades/painel-principal/medidas.md):
 // Store 108x20 at x=8, menu button 42x20 at x=126 (9-grid button of the skin + icon-menu),
 // control buttons 20x20 with a 22px step, 2px under the last row.
 PhantomMiniWindow

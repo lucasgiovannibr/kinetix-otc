@@ -1,7 +1,7 @@
 // "Character Auction Settings (N/3)". Layout measured on prints of the official client (776x535): one box with
 // the conditions on page 1; on pages 2 and 3 the card of the character above and a second box below, which
 // holds the explanation, the selectors (item, sales argument, end date) or the summary.
-// Texts are the official ones (client.en.qm). See docs/guia/30-character-auction.md.
+// Texts are the official ones (client.en.qm). See docs/funcionalidades/character-auction/plano.md.
 
 CharacterTradeText < Label
   font: Verdana Bold-11-px-lowspace

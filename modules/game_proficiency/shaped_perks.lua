@@ -1,6 +1,6 @@
 -- Shaped perks (15.40): the server sends only an effect id X (1..323) and a rank (0..10) for a perk that was
 -- modified. The meaning of X was read from the official 15.40 client (FUN_140f19a60) and is described in
--- docs/guia/16-proficiency-reshape.md. Values at rank 0 and rank 10 come from the TibiaWiki page "Perk Shaping
+-- docs/funcionalidades/proficiencia/reshape.md. Values at rank 0 and rank 10 come from the TibiaWiki page "Perk Shaping
 -- Options" (11/07/2026); ranks in between are ASSUMED(15.40) to be linear.
 
 ShapedPerks = {}

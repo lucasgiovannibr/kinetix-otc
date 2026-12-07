@@ -27,7 +27,7 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
 - Backup e restauração de `config.otml` e `settings/clientoptions.json` em toda rodada.
 - Versão simulada: sempre a fixa, `g_game.setClientVersion(g_game.getFixedClientVersion())` **e**
   `g_game.setProtocolVersion` correspondente (sem o segundo, desenhar itens derruba o cliente). Não simular outra
-  versão: o cliente é de versão única (`docs/guia/29-versao-unica.md`).
+  versão: o cliente é de versão única (`docs/referencia/versao-unica.md`).
 - Se o teste abrir o mapa da Cyclopedia, desativar `g_minimap.saveOtmm` para não gravar o minimapa real.
 - Jogador falso: tabela com `getLevel`, `getVocation`, `getResourceBalance`, `getTotalMoney`,
   `getName` etc., colocada em `g_game.getLocalPlayer`.
