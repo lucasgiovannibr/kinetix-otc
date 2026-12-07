@@ -72,3 +72,8 @@ Cobre `src/client/uiitem.*`, `uieffect.cpp`, `uimissile.cpp`, `thingtype.*`, `it
 - **Home da Store**: campo `disabled` adicionado em `HomeOffer`.
 - **Erro de compilação**: `getContentRect` inline em `item.h` usava `ThingType` incompleto; movido
   para `item.cpp`.
+- **Recuo das linhas longas da conversa com NPC**: `WrapOptions::hangingIndent` (tag OTUI
+  `text-wrap-indent`); `BitmapFont::wrapText` põe espaços depois de cada quebra criada por ele. Os mapas
+  texto original → texto quebrado (`buildSrcPosToDrawPosMap` em `uiwidgettext.cpp` e
+  `UITextEdit::updateDisplayedText`) pulam esses espaços, senão os links de palavra (`[text-event]`) e a
+  seleção ficam deslocados. Padrão 0: as outras telas não mudam.

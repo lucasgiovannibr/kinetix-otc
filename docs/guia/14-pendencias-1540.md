@@ -42,6 +42,19 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   **Parte 7** (revisão, **offline**): os 5 testes (diálogo, criar/editar/apagar, andares, Cyclopedia, arquivo `.bin`) rodaram sem erro e o diff foi relido. As imagens antigas `flag0..19.png` e `flagcheckbox.png` (sem referência; a folha `markers.png` as substitui) foram apagadas. O filtro "Filter Marks" da Cyclopedia usa a mesma moldura do diálogo: botão desmarcado em relevo, marcado afundado. "Show All" e os botões se acompanham: marcar o "Show All" marca todos, desmarcar um botão desmarca o "Show All", e o filtro abre com tudo marcado (`Cyclopedia.onShowAllChange` / `onMarkButtonChange`).
   Falta: conferir em jogo (ordem dos ícones 20-39, textos de tradução, arquivo oficial real).
 
+- Janela de conversa com NPC (`game_npctrade`, pacote `0x1C`, guia `31-janela-npc.md`): análise com o QML oficial
+  extraído do `client.exe` e etapas 1 a 20 feitas em 2026-12-06 (**offline**, suíte `npcdialog` com 86 verificações):
+  vários NPCs e histórico, X que avisa o servidor (`0x9E` e `0x7C`, conferidos no `client.exe`), marcação `{palavra}` com junção `} {`,
+  cabeçalho `Talking to`, aba NPCs sem foco automático, atalhos de texto para o NPC, layout com as medidas oficiais
+  (redimensionável, lembra posição e tamanho, opacidade 0,9 sem foco) e a troca (máximo 100/10.000, slider não
+  linear, textos, dicas, menu e aviso acima de 100; etapa 7: visual conferido com prints oficiais e tooltip que
+  ficava após `bye`; etapa 8: recuo das falas longas no C++ e campo de busca oficial; etapa 17: menu e ordenação
+  por modo, aviso `Warning` com `Do not show this dialog again!`, linha de botões que recolhe e `Price %1` sem
+  peso, conferidos no `client.exe`; etapa 18: slider com a fórmula oficial, nomes com `others` pela largura,
+  históricos de 1000 compartilhados com o chat e cor do link `#20A0FF`, também do `client.exe`; etapa 19: atalhos
+  `Open NPC Channel` e `Open Loot Channel`, sem tecla padrão; etapa 20: `Talking to` junto com o
+  0x1C e `Inspect` só para item com `take`). Falta o **teste em jogo** (roteiro na seção 7 do guia 31).
+
 - Weapon Proficiency, teste do básico (2026-12-02, **offline**, jogador e pacotes simulados): 667 armas listadas (151 espadas, 141 machados, 153 clavas, 96 distância, 89 varinhas/rods, 37 punhos), 444 entradas no JSON, nenhuma arma sem entrada; janela abre, seleciona a Moonsilver Axe (7 níveis, barra de XP, 250 de dust), aplica (`0xB3` ação 3 com `[0,1] [0,1]`) e reseta. Dois defeitos achados e corrigidos: (1) tipos de perk 28 a 31 trocados no `const.lua` (agora 28 full HP, 29 low HP, 30 armor penetration, 31 pierce com `ElementId`, conforme JSON, ordem dos ícones e enum do Canary); (2) perk sem `Value` (tipo 32) derrubava a seleção. Tipos 32 (Homing Missile) e 33 (Rat Claws) agora têm nome, ícone oficial (`icons-weaponmastery-homingMissile`, célula 8 de `icons-weaponmastery-gainExtraDamageAutoAttack`, ampliados 2x com linha cinza como as outras folhas) e texto (**offline**); os textos agora são os **oficiais** (lidos de `D:\OT SERVER\PARSE-CLIENT\1540\bin\client.en.qm`, que também corrigiu os nomes dos tipos 28 e 29). **Ainda falta**: conferir em jogo e o reshape (ver `docs/guia/16-proficiency-reshape.md`).
 
 ## Falta no servidor
@@ -129,6 +142,9 @@ Resumo da primeira análise:
   - opção `3` ou `4` → `TALK` com **byte `3` ou `4`, sem posição** (a posição só vai para 1 e 2). Prováveis
     "alvo" e "em si mesmo" (a "Cast on Self" do anúncio); `ASSUMED(15.40)`, falta captura.
   Também `ASSUMED(15.40)`: qual valor do botão corresponde a "facing direction" (0 ou 1) e o que são as flags A/B.
+
+- Janela de NPC (guia 31, seção 8): teste em jogo; largura mínima 186 da bandeira e corte de 110 px (medidos
+  nos prints); exaustão (item 15).
 
 ## Build e versão
 

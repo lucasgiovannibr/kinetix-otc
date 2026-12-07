@@ -114,3 +114,44 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
   seguinte (`addEvent`); um pacote que vem na mesma mensagem do login (ex.: `forgeData` 0x86) é perdido. Registrar
   esse evento em `onInit` (liga junto com o módulo) e zerar os dados do personagem em `onGameEnd`, senão o
   personagem seguinte herda o limite do anterior.
+- **Posicionar com `placement="top-left"` e margens ligadas (`*margin-top`)**: a margem de cima só pega em `div`;
+  em `scrollablepanel`, `input`, `button` e `label` ela é ignorada (a da esquerda pega). Pôr cada controle dentro
+  de um `div` "slot" com as margens e o tamanho. O padding soma no tamanho (`width` é a área de conteúdo: um
+  `scrollablepanel` com padding 4/12/4/4 recebe largura − 16 e altura − 8), e `button` ignora o `height` do CSS
+  (usar `*width`/`*height` e `padding: 0`). Filho fora do retângulo do pai não aparece: para algo sair da
+  moldura (outfit do diálogo de NPC), a janela de fora é transparente e maior, e a moldura é um `div` dentro dela.
+  `placement="center"` centraliza depois de carregar: posição salva se aplica um quadro depois (`addEvent`).
+  O motor não espelha imagem; `*rotation` gira (o `windowresizer` espelhado do oficial é a imagem girada 270°).
+  Exemplo completo: `modules/game_npctrade/templates/game_npctrader.html` e `updateDialogGeometry`.
+- **Lista com seleção (`*for` de linhas)**: `*class-x="cond"` não trocou o fundo da linha, e uma regra `:focus`
+  pinta a linha que a lista foca sozinha (a última criada), dando "seleção" sem nada escolhido. Pintar o fundo da
+  linha escolhida pelo Lua depois de cada render e de cada clique (`refreshRowHighlight` no `npc_trader.lua`).
+- **Medir texto**: `getTextSize()` de uma label que já quebra linha devolve o tamanho quebrado (a bandeira do
+  título não crescia). Medir numa `UILabel` oculta com a mesma fonte (`measureTextWidth`). O motor só corta texto
+  por número de letras (`text-overflow-length`); corte por largura em pixels com `...` como o Qt: `elideText`,
+  com cache, porque o binding é avaliado de novo a cada quadro.
+- **UIItem com padding**: o padding soma no tamanho; slot de 34 com item nítido = `width: 32` + `padding: 1` +
+  `image-source: /images/inventory/containerslot` (`image-border: 3`).
+- **Tooltip que fica na tela**: descarregar a janela (`unloadHtml`) não manda o "mouse saiu" ao botão; se a
+  janela fecha por um clique nela (ex.: `bye`), chamar `g_tooltip.hide()` quando o mouse está sobre ela.
+- **Borda e padding**: a borda (`--border-width-*`) é desenhada dentro da área de padding, e o padding soma no
+  tamanho. Para 1 px de fundo entre a borda e o conteúdo, usar padding 2 do lado da borda e descontar do
+  `width`/`height` (lista da troca do NPC: `padding: 2 1 1 1`, altura `h - 3`). O mesmo vale para `input` com
+  padding: o campo de quantidade de 71 px é `width: 67` + `padding: 0 2 0 2`.
+- **Fonte padrão da label HTML**: sem `font:` a label usa uma Verdana arredondada com contorno escuro; texto
+  comum do Qt (`TibiaText`, `defaultTextFont`) é `Verdana Bold-11px`, sem contorno, na cor `#C0C0C0`.
+- **Janela HTML que lembra a posição**: `placement="center"` é aplicado numa fila de tarefas do motor que pode
+  rodar depois do `addEvent` que moveu a janela (em jogo a fila é maior que offline): a janela volta ao centro e,
+  se a posição for lida ao fechar, o centro é salvo. Guardar o lugar escolhido à parte, recolocar a janela no
+  `onGeometryChange` e salvar só esse lugar (`lockedPosition` no `npc_dialog.lua`). Para testar offline, chamar
+  `window:setPlacement('center')` depois de abrir.
+- **`onGeometryChange` no Lua recebe `(self, novoRect, antigoRect)`**: ao contrário do C++. Na dúvida, ler
+  `widget:getPosition()`.
+- **`widget:focus()` só foca o widget dentro do pai**: o clique do mouse foca a cadeia toda
+  (`UIWidget::recursiveFocus`, sem binding no Lua). Para saber se um campo tem mesmo o foco, usar
+  `isActive()` (ele e todos os pais focados), não `isFocused()`; para dar o foco por código (ou num teste),
+  chamar `focus()` no widget e em cada pai até a janela (`releaseTradeFocus` no `npc_trader.lua`).
+- **`<label>` sem largura fica com a largura do primeiro texto**: se o `*text` muda depois para um texto maior
+  (outra moeda, outro idioma), ele quebra em duas linhas e aparece cortado. Dar `*width` que acompanhe o texto
+  (`*width="self:measureTextWidth(...)"` no `game_npctrade`) ou uma largura fixa que caiba o maior texto.
+- **Sem `border-radius`**: a borda é sempre de cantos retos; anotar quando o oficial é arredondado.

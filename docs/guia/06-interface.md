@@ -222,6 +222,10 @@ Widgets nativos viram tags (`<uicreature *outfit="...">`). Código: `framework/h
 - Traduções: `tr('...')`, arquivos em `data/locales/` (inclui `pt.lua`).
 - Fontes em `data/fonts/`; TTF com `nome|tamanho|contorno|cor` (`config.ini`).
 - Codificação de strings: `docs/string-encoding-policy.md`.
+- Recuo das linhas quebradas (`text-wrap-indent: <px>`, em OTUI): as linhas criadas pela quebra começam com
+  espaços (o número inteiro mais próximo dos pixels pedidos); as que vêm de um `\n` do texto não recuam. Vale
+  para `UILabel` e `UITextEdit` com `text-wrap: true`; seleção, cópia e links de palavra seguem o texto original.
+  Exemplo: `NpcDialogLabel` (`modules/game_npctrade/styles/npcdialog.otui`, 8 px como o `ChatOutput` oficial).
 
 ## Tooltips
 
