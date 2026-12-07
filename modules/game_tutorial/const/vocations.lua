@@ -57,5 +57,5 @@ tutorialStep ={
     --8-10 arrivalInThais
     combatBasicMonk = 11,
     welcomeToTheMainContinent = 13,
-    theWorldAwaits = 14,
+    theWorldAwaits = 14, -- ASSUMED(15.40): hint id of "The World Awaits" not confirmed by an official capture
 }
