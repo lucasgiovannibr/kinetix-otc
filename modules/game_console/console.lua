@@ -119,7 +119,7 @@ ChannelEventFormats = {
     [ChannelEvent.Exclude] = '%s has been removed from the channel.'
 }
 
-MAX_HISTORY = 500
+MAX_HISTORY = 1000 -- client.exe 15.40: CHAT/maxChatInputHistoryLength, default 1000 (shared with the NPC dialog)
 MAX_LINES = 100
 HELP_CHANNEL = 9
 local LOOT_CHANNEL_ID = 0xFFF0
@@ -143,6 +143,11 @@ ownPrivateName = nil
 messageHistory = {}
 currentMessageIndex = 0
 ignoreNpcMessages = false
+-- NPC conversation kept while the NPCs tab is closed (since 15.13 the tab does not open by itself
+-- and only serves as history); each entry is a ready line: { text, speaktype, creatureName, statement }
+npcHistory = {}
+local npcTalkingTo = nil
+local NPC_HISTORY_MAX = 1000 -- client.exe 15.40: CHAT/maxChatBacklogLength, default 1000 (FUN_14022e060)
 defaultTab = nil
 serverTab = nil
 ignoredChannels = {}
@@ -269,6 +274,24 @@ function consoleController:onInit()
         {
           type = KEY_DOWN,
           callback = g_game.requestChannels,
+        }
+      }, gameRootPanel)
+    -- client.exe 15.40: game action OpenNPCChannel ("Chat Channel: Open NPC Channel"); no preset of the
+    -- official clientoptions.json binds a key to it, so it starts without one
+    Keybind.new("Chat Channel", "Open NPC Channel", "", "")
+    Keybind.bind("Chat Channel", "Open NPC Channel", {
+        {
+          type = KEY_DOWN,
+          callback = openNpcTab,
+        }
+      }, gameRootPanel)
+    -- client.exe 15.40: game action OpenLootChannel ("Chat Channel: Open Loot Channel"); no key in the
+    -- official presets either
+    Keybind.new("Chat Channel", "Open Loot Channel", "", "")
+    Keybind.bind("Chat Channel", "Open Loot Channel", {
+        {
+          type = KEY_DOWN,
+          callback = function() openLootTab() end,
         }
       }, gameRootPanel)
     Keybind.new("Chat Channel", "Close Current Channel", "Ctrl+E", "")
@@ -421,6 +444,12 @@ function switchChat(enabled)
         consoleToggleChat:setTooltip(tr('Enable chat mode'))
         Keybind.setChatMode(CHAT_MODE.OFF)
     end
+
+    -- the NPC dialog has its own entry line and Chat On/Off button that follow this mode
+    local npcTrade = modules.game_npctrade
+    if npcTrade and npcTrade.onChatModeChanged then
+        npcTrade.onChatModeChanged(enabled)
+    end
 end
 
 function switchChatOnCall()
@@ -469,6 +498,8 @@ function consoleController:onTerminate()
     Keybind.delete("Chat Channel", "Next Channel")
     Keybind.delete("Chat Channel", "Previous Channel")
     Keybind.delete("Chat Channel", "Open Channel List")
+    Keybind.delete("Chat Channel", "Open NPC Channel")
+    Keybind.delete("Chat Channel", "Open Loot Channel")
     Keybind.delete("Chat Channel", "Open Help Channel")
     Keybind.delete("Chat", "Send current chat line")
     saveCommunicationSettings()
@@ -655,6 +686,9 @@ function clear()
     if npcTab then
         npcTab.tabPanel:getChildById('consoleBuffer'):destroyChildren()
     end
+    npcHistory = {}
+    npcTalkingTo = nil
+    npcTalkingToByDialog = false
 
     consoleTextEdit:clearText()
 
@@ -862,12 +896,120 @@ function addPrivateChannel(receiver)
     return addTab(receiver, true)
 end
 
-function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName, statement)
-    local focus = false
-    if speaktype.npcChat then
-        name = 'NPCs'
-        focus = true
+local function stampNpcText(text)
+    if modules.client_options.getOption('showTimestampsInConsole') then
+        return os.date('%H:%M') .. ' ' .. text
     end
+    return text
+end
+
+local function pushNpcHistory(entry)
+    npcHistory[#npcHistory + 1] = entry
+    if #npcHistory > NPC_HISTORY_MAX then
+        table.remove(npcHistory, 1)
+    end
+    local npcTab = getTab('NPCs')
+    if npcTab then
+        -- quiet: the NPCs tab is only history now, it does not flash with new messages
+        addTabText(entry.text, entry.speaktype, npcTab, entry.creatureName, true, entry.statement, true)
+    end
+end
+
+-- NPC lines never open or select the NPCs tab (patch 15.13.6a3f05); they go to the history and
+-- to the tab only if the player opened it.
+function addNpcText(text, speaktype, creatureName, statement)
+    -- Without the NPC dialog, "Talking to" goes before the first answer of each NPC. With it, the dialog
+    -- writes the line when the 0x1C partner list changes (addNpcTalkingTo), like the official client.
+    if not npcTalkingToByDialog and creatureName and creatureName ~= g_game.getCharacterName() and
+        npcTalkingTo ~= creatureName then
+        npcTalkingTo = creatureName
+        pushNpcHistory({ text = stampNpcText(tr('Talking to %s', creatureName)), speaktype = { color = TextColors.white } })
+    end
+    pushNpcHistory({ text = stampNpcText(text), speaktype = speaktype, creatureName = creatureName, statement = statement })
+end
+
+-- "Talking to %1" from the NPC dialog: client.exe 15.40 writes it to the NPC channel (the history of the NPCs
+-- tab) when the talk partner list changes (TChatStorage FUN_14026ec10 -> onNpcTalkPartnersChanged ->
+-- FUN_14044f490). Returns the line with the time stamp, for the dialog to show the same text.
+npcTalkingToByDialog = false
+function addNpcTalkingTo(partners)
+    npcTalkingToByDialog = true
+    local text = stampNpcText(tr('Talking to %s', partners))
+    pushNpcHistory({ text = text, speaktype = { color = TextColors.white } })
+    return text
+end
+
+-- Opens the NPCs tab (channel list, "Open NPC Channel") with the conversation so far.
+function openNpcTab()
+    local npcTab = getTab('NPCs')
+    if npcTab then
+        consoleTabBar:selectTab(npcTab)
+        return npcTab
+    end
+    npcTab = addTab('NPCs', true)
+    npcTab.npcChat = true
+    for _, entry in ipairs(npcHistory) do
+        addTabText(entry.text, entry.speaktype, npcTab, entry.creatureName, true, entry.statement, true)
+    end
+    return npcTab
+end
+
+-- Opens the Loot tab (channel list, "Open Loot Channel") or selects it when it is already open.
+function openLootTab(name)
+    local lootTab = getChannelTab(LOOT_CHANNEL_ID) or addChannel(name or tr('Loot'), LOOT_CHANNEL_ID)
+    if lootTab then
+        consoleTabBar:selectTab(lootTab)
+    end
+    return lootTab
+end
+
+-- What the player says to the NPCs, from the NPCs tab, the NPC dialog or a text hotkey.
+function sendNpcMessage(message)
+    if not message or #message == 0 then
+        return
+    end
+    local player = g_game.getLocalPlayer()
+    local level = player and player:getLevel() or 0
+    local name = g_game.getCharacterName()
+    g_game.talkPrivate(SpeakTypesSettings.privatePlayerToNpc.speakType, 'NPCs', message)
+    addNpcText(applyMessagePrefixies(name, level, message), SpeakTypesSettings.privatePlayerToNpc, name)
+    -- the server does not send the player's own line back, so the dialog writes it here
+    local npcTrade = modules.game_npctrade
+    if npcTrade and npcTrade.onNpcTalk then
+        npcTrade.onNpcTalk(name, level, MessageModes.NpcTo, message)
+    end
+end
+
+local function isNpcDialogOpen()
+    local npcTrade = modules.game_npctrade
+    return npcTrade and npcTrade.isNpcDialogOpen and npcTrade.isNpcDialogOpen() or false
+end
+
+-- Text hotkeys (action bar, hotkeys, keybinds) go to the NPC while the NPC dialog is open
+-- (fixed in Tibia on 2025-11-04/11); spells keep their own path.
+function sendHotkeyText(text)
+    if isNpcDialogOpen() then
+        sendNpcMessage(text)
+        return true
+    end
+    return sendMessage(text)
+end
+
+-- A text hotkey that is not sent automatically fills the dialog's entry line instead of the console's.
+function setHotkeyText(text)
+    if isNpcDialogOpen() then
+        modules.game_npctrade.setNpcDialogInputText(text)
+        return true
+    end
+    return false
+end
+
+function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName, statement)
+    if speaktype.npcChat then
+        addNpcText(text, speaktype, creatureName, statement)
+        return
+    end
+    local focus = false
 
     local privateTab = getTab(name)
     if privateTab == nil then
@@ -885,13 +1027,6 @@ function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName, s
         consoleTabBar:selectTab(privateTab)
     end
 
-    -- the official client says who the conversation is with before the first
-    -- answer of each NPC
-    if speaktype.npcChat and privateTab and creatureName and creatureName ~= g_game.getCharacterName() and
-        privateTab.talkingTo ~= creatureName then
-        privateTab.talkingTo = creatureName
-        addTabText(tr('Talking to %s', creatureName), { color = TextColors.white }, privateTab)
-    end
     addTabText(text, speaktype, privateTab, creatureName, nil, statement)
 end
 
@@ -1135,36 +1270,69 @@ local letterWidth = { -- New line (10) and Space (32) have width 1 because they 
 }
 
 -- Return information about start, end in the string and the highlighted words
+-- NPC text markup, as the official client.exe 15.40 formats an NPC line (message type 1, "Name: text";
+-- FUN_140698cf0 -> THtmlFormattingHelper FUN_14061df80):
+--   1. "}<spaces>{" becomes the spaces: "{a} {b}" is one keyword "a b";
+--   2. every "{...}" becomes a link (<a href="" style="color:#20A0FF; text-decoration:none">) with the
+--      whole content as text and as the keyword sent on click.
+-- The colour codings {#RRGGBB|text} and {number|text} (loot messages) are NOT applied to NPC lines: their
+-- content is a keyword too. Player lines (type 2) get no markup.
+-- Returns one piece per part: { text = ..., keyword = true|nil }.
+NPC_KEYWORD_COLOR = "#20a0ff"
+
+function parseNpcMarkup(text)
+    local pieces = {}
+    text = text:gsub("}(%s*){", "%1")
+    local pos = 1
+    for startPos, content, endPos in text:gmatch("()%{([^}]*)%}()") do
+        if startPos > pos then
+            pieces[#pieces + 1] = { text = text:sub(pos, startPos - 1) }
+        end
+        if content ~= "" then
+            pieces[#pieces + 1] = { text = content, keyword = true }
+        end
+        pos = endPos
+    end
+    if pos <= #text then
+        pieces[#pieces + 1] = { text = text:sub(pos) }
+    end
+    return pieces
+end
+
+-- Text without the markup, for the speech shown on the map.
+function stripNpcMarkup(text)
+    local parts = {}
+    for _, piece in ipairs(parseNpcMarkup(text)) do
+        parts[#parts + 1] = piece.text
+    end
+    return table.concat(parts)
+end
+
+-- Coloured text ({text, color} parts) for a console label; keywords become clickable text events.
+-- Keyword colour: #20A0FF, the QColor the official NPC line formatter passes to the link template
+-- (client.exe 15.40, constant at 0x1415b07b0).
 function getHighlightedText(text, color, highlightColor)
     color = color or "white"
-    highlightColor = highlightColor or "#1f9ffe"
-    local firstBrace = text:find("{", 1, true)
-    if not firstBrace then
-        return string.format("{%s, %s}", text, color)
-    end
+    highlightColor = highlightColor or NPC_KEYWORD_COLOR
     local parts = {}
-    local lastPos = 1
-    if firstBrace > 1 then
-        parts[#parts + 1] = string.format("{%s, %s}", text:sub(1, firstBrace - 1), color)
+    for _, piece in ipairs(parseNpcMarkup(text)) do
+        if piece.text ~= "" then
+            local shown = piece.text
+            local pieceColor = color
+            if piece.keyword then
+                pieceColor = highlightColor
+                if showHighlightedUnderline then
+                    shown = string.format("[text-event]%s[/text-event]", shown)
+                else
+                    -- prefix with marker (0x01) to indicate "no underline" to UI widget
+                    shown = string.format("[text-event]%s%s[/text-event]", string.char(1), shown)
+                end
+            end
+            parts[#parts + 1] = string.format("{%s, %s}", shown, pieceColor)
+        end
     end
-    for startPos, content, endPos in text:gmatch("()%{([^}]*)%}()") do
-        local textPart = content:match("([^,]+)") or content
-        local trimmed = textPart:match("^%s*(.-)%s*$")
-        local highlighted = trimmed
-        -- always wrap with text-event to preserve click/hover functionality
-        if showHighlightedUnderline then
-            highlighted = string.format("[text-event]%s[/text-event]", trimmed)
-        else
-            -- prefix with marker (0x01) to indicate "no underline" to UI widget
-            highlighted = string.format("[text-event]%s%s[/text-event]", string.char(1), trimmed)
-        end
-        parts[#parts + 1] = string.format("{%s, %s}", highlighted, highlightColor)
-        local nextBrace = text:find("{", endPos, true)
-        local afterText = text:sub(endPos, (nextBrace or 0) - 1)
-        if afterText ~= "" then
-            parts[#parts + 1] = string.format("{%s, %s}", afterText, color)
-        end
-        lastPos = endPos
+    if #parts == 0 then
+        return string.format("{%s, %s}", text, color)
     end
     return table.concat(parts)
 end
@@ -1224,69 +1392,9 @@ function onConsoleTextHovered(widget, text, hovered)
 end
 
 -- statement: { id, text } of what a player said, kept on the row for Report Statement
-function addTabText(text, speaktype, tab, creatureName, quiet, statement)
-    if not tab or tab.locked or not text or #text == 0 then
-        return
-    end
-
-    if modules.client_options.getOption('showTimestampsInConsole') then
-        text = os.date('%H:%M') .. ' ' .. text
-    end
-
-    local panel = consoleTabBar:getTabPanel(tab)
-    local consoleBuffer = panel:getChildById('consoleBuffer')
-    local label = g_ui.createWidget('ConsoleLabel', consoleBuffer)
-    label:setId('consoleLabel' .. consoleBuffer:getChildCount())
-
-    -- Overlay for consoleBuffer which shows highlighted words only
-    if speaktype.npcChat and (g_game.getCharacterName() ~= creatureName or g_game.getCharacterName() == 'Account Manager') then
-        local highlightData = getHighlightedText(text, speaktype.color, "#1f9ffe")
-        label:setColoredText(highlightData)
-        label.coloredData = highlightData
-        if not label:hasEventListener(EVENT_TEXT_CLICK) and not label:hasEventListener(EVENT_TEXT_HOVER) then
-            label:setEventListener(EVENT_TEXT_CLICK)
-            label:setEventListener(EVENT_TEXT_HOVER)
-            connect(label, {
-                onTextClick = onConsoleTextClicked,
-                onTextHoverChange = onConsoleTextHovered
-            })
-        end
-    else
-        if speaktype.colored then
-            label:setColoredText(text)
-            label.coloredData = text
-        else
-            label:setText(text)
-        end
-    end
-    label:setColor(speaktype.color)
-    if readOnlyModeEnabled and activeactiveReadOnlyTabName == tab:getText() then
-        local readOnlyBuffer = readOnlyPanel:getChildById('panel')
-        local readOnlyLabel = g_ui.createWidget('ConsoleLabel', readOnlyBuffer)
-        readOnlyLabel:setId('consoleLabel' .. readOnlyBuffer:getChildCount())
-        if speaktype.npcChat and (g_game.getCharacterName() ~= creatureName or g_game.getCharacterName() == 'Account Manager') then
-            local highlightData = getHighlightedText(text, speaktype.color, "#1f9ffe")
-            readOnlyLabel:setColoredText(highlightData)
-            readOnlyLabel:setEventListener(EVENT_TEXT_CLICK)
-            readOnlyLabel:setEventListener(EVENT_TEXT_HOVER)
-            connect(readOnlyLabel, {
-                onTextClick = onConsoleTextClicked,
-                onTextHoverChange = onConsoleTextHovered
-            })
-        elseif speaktype.colored then
-            readOnlyLabel:setColoredText(text)
-        else
-            readOnlyLabel:setText(text)
-        end
-        readOnlyLabel:setColor(speaktype.color)
-    end
-    if not quiet and consoleTabBar:getCurrentTab() ~= tab then
-        if not (readOnlyModeEnabled and activeactiveReadOnlyTabName == tab:getText()) then
-            changeNewNessageColor(tab)
-        end
-    end
-    label.name = creatureName
-    label.statement = statement
+-- Right-click menu (processMessageMenu) and mouse selection of one console line. Also used by the
+-- NPC dialog with a stand-in tab: { npcChat = true, tabPanel = <has getChildById('consoleBuffer')> }.
+function bindMessageLabel(label, consoleBuffer, tab, creatureName, text)
     consoleBuffer.onMouseRelease = function(self, mousePos, mouseButton)
         processMessageMenu(mousePos, mouseButton, nil, nil, nil, tab)
     end
@@ -1389,6 +1497,73 @@ function addTabText(text, speaktype, tab, creatureName, quiet, statement)
 
         return true
     end
+end
+
+-- stamped: the text already carries its timestamp (NPC history replayed into the tab)
+function addTabText(text, speaktype, tab, creatureName, quiet, statement, stamped)
+    if not tab or tab.locked or not text or #text == 0 then
+        return
+    end
+
+    if not stamped and modules.client_options.getOption('showTimestampsInConsole') then
+        text = os.date('%H:%M') .. ' ' .. text
+    end
+
+    local panel = consoleTabBar:getTabPanel(tab)
+    local consoleBuffer = panel:getChildById('consoleBuffer')
+    local label = g_ui.createWidget('ConsoleLabel', consoleBuffer)
+    label:setId('consoleLabel' .. consoleBuffer:getChildCount())
+
+    -- Overlay for consoleBuffer which shows highlighted words only
+    if speaktype.npcChat and (g_game.getCharacterName() ~= creatureName or g_game.getCharacterName() == 'Account Manager') then
+        local highlightData = getHighlightedText(text, speaktype.color, NPC_KEYWORD_COLOR)
+        label:setColoredText(highlightData)
+        label.coloredData = highlightData
+        if not label:hasEventListener(EVENT_TEXT_CLICK) and not label:hasEventListener(EVENT_TEXT_HOVER) then
+            label:setEventListener(EVENT_TEXT_CLICK)
+            label:setEventListener(EVENT_TEXT_HOVER)
+            connect(label, {
+                onTextClick = onConsoleTextClicked,
+                onTextHoverChange = onConsoleTextHovered
+            })
+        end
+    else
+        if speaktype.colored then
+            label:setColoredText(text)
+            label.coloredData = text
+        else
+            label:setText(text)
+        end
+    end
+    label:setColor(speaktype.color)
+    if readOnlyModeEnabled and activeactiveReadOnlyTabName == tab:getText() then
+        local readOnlyBuffer = readOnlyPanel:getChildById('panel')
+        local readOnlyLabel = g_ui.createWidget('ConsoleLabel', readOnlyBuffer)
+        readOnlyLabel:setId('consoleLabel' .. readOnlyBuffer:getChildCount())
+        if speaktype.npcChat and (g_game.getCharacterName() ~= creatureName or g_game.getCharacterName() == 'Account Manager') then
+            local highlightData = getHighlightedText(text, speaktype.color, NPC_KEYWORD_COLOR)
+            readOnlyLabel:setColoredText(highlightData)
+            readOnlyLabel:setEventListener(EVENT_TEXT_CLICK)
+            readOnlyLabel:setEventListener(EVENT_TEXT_HOVER)
+            connect(readOnlyLabel, {
+                onTextClick = onConsoleTextClicked,
+                onTextHoverChange = onConsoleTextHovered
+            })
+        elseif speaktype.colored then
+            readOnlyLabel:setColoredText(text)
+        else
+            readOnlyLabel:setText(text)
+        end
+        readOnlyLabel:setColor(speaktype.color)
+    end
+    if not quiet and consoleTabBar:getCurrentTab() ~= tab then
+        if not (readOnlyModeEnabled and activeactiveReadOnlyTabName == tab:getText()) then
+            changeNewNessageColor(tab)
+        end
+    end
+    label.name = creatureName
+    label.statement = statement
+    bindMessageLabel(label, consoleBuffer, tab, creatureName, text)
 
     if consoleBuffer:getChildCount() > MAX_LINES then
         local child = consoleBuffer:getFirstChild()
@@ -1631,8 +1806,8 @@ function sendCurrentMessageImpl()
     end
     consoleTextEdit:clearText()
 
-    -- send message
-    sendMessage(message)
+    -- send message (the tab is explicit: only hotkeys call sendMessage without one)
+    sendMessage(message, getCurrentTab())
 end
 
 function addFilter(filter)
@@ -1768,6 +1943,10 @@ function sendMessage(message, tab)
             speaktypedesc = 'privatePlayerToPlayer'
         end
 
+        if speaktypedesc == 'privatePlayerToNpc' then
+            sendNpcMessage(message)
+            return
+        end
         local speaktype = SpeakTypesSettings[speaktypedesc]
         local player = g_game.getLocalPlayer()
         g_game.talkPrivate(speaktype.speakType, name, message)
@@ -1869,20 +2048,7 @@ function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
         local staticText = StaticText.create()
         local staticMessage = message
         if isNpcMode then
-            local highlightedText = getHighlightedText(staticMessage, speaktype.color, "#1f9ffe")
-
-            local processedText = staticMessage
-            local colorPattern = "{([^,]+),[ ]*[^}]+}"
-            for textContent in highlightedText:gmatch(colorPattern) do
-                local plainText = textContent:gsub("%[text%-event%](.-)%[/text%-event%]", "%1")
-                -- remove possible no-underline marker (0x01) inserted by getHighlightedText
-                if plainText:sub(1,1) == string.char(1) then
-                    plainText = plainText:sub(2)
-                end
-                processedText = processedText:gsub("{" .. textContent .. "}", plainText)
-            end
-            processedText = processedText:gsub("{([^}]+)}", "%1")
-            staticMessage = processedText
+            staticMessage = stripNpcMarkup(staticMessage)
             staticText:setColor(speaktype.color)
         end
 
@@ -1995,20 +2161,11 @@ function doChannelListSubmit()
         end
 
         if selectedChannelLabel.channelId == 0 and selectedChannelLabel:getText() == 'NPCs' then
-            local npcTab = getTab('NPCs')
-            if not npcTab then
-                npcTab = addTab('NPCs', true)
-                npcTab.npcChat = true
-            else
-                consoleTabBar:selectTab(npcTab)
-            end
+            openNpcTab()
         elseif selectedChannelLabel.channelId == OWNER_CHANNEL_ID then
             g_game.openOwnChannel()
         elseif selectedChannelLabel.channelId == LOOT_CHANNEL_ID then
-            local lootTab = getChannelTab(LOOT_CHANNEL_ID) or addChannel(selectedChannelLabel:getText(), LOOT_CHANNEL_ID)
-            if lootTab then
-                consoleTabBar:selectTab(lootTab)
-            end
+            openLootTab(selectedChannelLabel:getText())
         else
             g_game.leaveChannel(selectedChannelLabel.channelId)
             g_game.joinChannel(selectedChannelLabel.channelId)

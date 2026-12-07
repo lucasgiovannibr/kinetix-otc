@@ -534,7 +534,9 @@ function doKeyCombo(keyCombo)
             return
         end
         if hotKey.autoSend then
-            modules.game_console.sendMessage(hotKey.value)
+            modules.game_console.sendHotkeyText(hotKey.value)
+        elseif modules.game_console.setHotkeyText(hotKey.value) then
+            return
         else
             scheduleEvent(function()
                 if not modules.game_console.isChatEnabled() then

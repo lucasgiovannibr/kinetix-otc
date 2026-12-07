@@ -439,13 +439,17 @@ function onExecuteAction(button, isPress)
             -- 15.40: the aim chosen in Target Options of the button goes with the cast
             modules.game_spellaim.castSpell(button.cache.param, button.cache.aimOption)
         else
-            modules.game_console.sendMessage(button.cache.param)
+            -- with the NPC dialog open the text goes to the NPC
+            modules.game_console.sendHotkeyText(button.cache.param)
         end
 
         modules.game_console.getConsole():setText('')
     elseif action == UseTypes["specialAction"] then
         executeSpecialAction(button.cache.specialAction)
     elseif action == UseTypes["chatText"] then
+        if modules.game_console.setHotkeyText(button.cache.param) then
+            return
+        end
         modules.game_console.getConsole():setText(button.cache.param)
         modules.game_console.getConsole():setCursorPos(#button.cache.param)
     end
