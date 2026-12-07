@@ -1,0 +1,157 @@
+// Create a new Character, as in the official 15.40 client (CreateCharacterDialog.qml), opened by the
+// "Create Character" button of Select Character. Window 508x390 measured on the official print.
+
+CreateCharacterLabel < Label
+  width: 145
+  anchors.left: parent.left
+  margin-left: 4
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-align: right
+
+CreateCharacterCheck < UIWidget
+  size: 12 12
+  anchors.left: parent.left
+  margin-left: 339
+  image-source: /images/icons/icon-no
+  $on:
+    image-source: /images/icons/icon-yes
+
+CreateCharacterRadio < CheckBoxCircle
+  font: Verdana Bold-11px
+  color: #c0c0c0
+  text-horizontal-auto-resize: true
+  anchors.left: parent.left
+
+NewMainWindow
+  id: createCharacterWindow
+  !text: tr('Create a new Character')
+  size: 508 390
+  @onEscape: CreateCharacter.hide()
+  @onEnter: CreateCharacter.submit()
+
+  TitledBox
+    id: namePanel
+    height: 84
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 12
+    margin-left: 12
+    margin-right: 12
+
+    CreateCharacterLabel
+      id: nameLabel
+      !text: tr('Character Name:')
+      anchors.top: parent.top
+      margin-top: 25
+
+    TextQtEdit
+      id: nameEdit
+      size: 179 20
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 21
+      margin-left: 153
+      max-length: 29
+      @onTextChange: CreateCharacter.onNameChange(self:getText())
+
+    CreateCharacterCheck
+      id: nameCheck
+      anchors.verticalCenter: nameEdit.verticalCenter
+
+    Button
+      id: suggestNameButton
+      !text: tr('Suggest Name')
+      size: 108 20
+      anchors.top: nameEdit.top
+      anchors.left: parent.left
+      margin-left: 360
+      @onClick: CreateCharacter.suggestName()
+
+    CreateCharacterLabel
+      id: sexLabel
+      !text: tr('Character Sex:')
+      anchors.top: parent.top
+      margin-top: 47
+
+    CreateCharacterRadio
+      id: male
+      !text: tr('male')
+      anchors.top: sexLabel.top
+      margin-top: 1
+      margin-left: 154
+
+    CreateCharacterRadio
+      id: female
+      !text: tr('female')
+      anchors.top: sexLabel.top
+      margin-top: 1
+      margin-left: 235
+
+    CreateCharacterCheck
+      id: sexCheck
+      anchors.top: sexLabel.top
+      margin-top: 1
+      on: true
+
+    CreateCharacterLabel
+      id: tutorialLabel
+      !text: tr('Play Tutorial:')
+      anchors.top: parent.top
+      margin-top: 65
+
+    CreateCharacterRadio
+      id: tutorialYes
+      !text: tr('Yes')
+      anchors.top: tutorialLabel.top
+      margin-top: 1
+      margin-left: 154
+
+    CreateCharacterRadio
+      id: tutorialNo
+      !text: tr('No')
+      anchors.top: tutorialLabel.top
+      margin-top: 1
+      margin-left: 235
+
+    CreateCharacterCheck
+      id: tutorialCheck
+      anchors.top: tutorialLabel.top
+      margin-top: 1
+      on: true
+
+  WorldSelectionPanel
+    id: worldSelection
+    anchors.top: namePanel.bottom
+    anchors.left: parent.left
+    margin-top: 6
+    margin-left: 12
+
+  HorizontalSeparator
+    id: footerSeparator
+    anchors.top: worldSelection.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 12
+    margin-left: 12
+    margin-right: 12
+
+  Button
+    id: createButton
+    !text: tr('Create Character')
+    size: 107 20
+    anchors.top: footerSeparator.bottom
+    anchors.right: parent.right
+    margin-top: 11
+    margin-right: 18
+    @onClick: CreateCharacter.submit()
+
+  Button
+    id: cancelButton
+    !text: tr('Cancel')
+    size: 107 20
+    anchors.top: createButton.top
+    anchors.right: createButton.left
+    margin-right: 11
+    @onClick: CreateCharacter.hide()

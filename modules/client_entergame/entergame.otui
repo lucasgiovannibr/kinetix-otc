@@ -212,7 +212,8 @@ EnterGameWindow
       createWidgetAccount()
 
     @onSetup: | 
-      if Services and Servers_init and table.size(Servers_init) == 1 and Services.createAccount then
+      -- shown whenever the account creation service is configured (Services.createAccount in init.lua)
+      if Services and Services.createAccount and Services.createAccount ~= '' then
         self:setVisible(true)
       else
         self:setVisible(false)

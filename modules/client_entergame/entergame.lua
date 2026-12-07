@@ -49,7 +49,8 @@ local function onError(protocol, message, errorCode)
         EnterGame.clearAccountFields()
     end
 
-    local errorBox = displayErrorBox(tr('Login Error'), message)
+    -- official caption of a login error (loginerror_caption, 15.40)
+    local errorBox = displayErrorBox(tr('Sorry'), message)
     connect(errorBox, {
         onOk = EnterGame.show
     })
@@ -704,10 +705,19 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
 
     local premiumUntil = tonumber(session.premiumuntil)
 
+    -- session.status: "active", "frozen" or "suspended" (official login service)
+    local sessionStatus = tostring(session.status or ''):lower()
+    local isPremium = session.ispremium
+    if isPremium == nil then
+        isPremium = premiumUntil > os.time()
+    end
     local account = {
-        status = '',
+        status = sessionStatus == 'frozen' and AccountStatus.Frozen or
+            sessionStatus == 'suspended' and AccountStatus.Suspended or AccountStatus.Ok,
         premDays = math.floor((premiumUntil - os.time()) / 86400),
-        subStatus = premiumUntil > os.time() and SubscriptionStatus.Premium or SubscriptionStatus.Free
+        subStatus = isPremium and SubscriptionStatus.Premium or SubscriptionStatus.Free,
+        recoverySetupComplete = session.recoverysetupcomplete ~= false,
+        sessionKey = session.sessionkey
     }
 
     -- set session key
@@ -716,9 +726,18 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
     onCharacterList(nil, characters, account)
 end
 
+-- Official text when the login service does not answer (login_failed_error_message, 15.40); the technical
+-- reason goes to the log. A message sent by the service (errorMessage) is shown as it is.
+local LOGIN_FAILED_TEXT = 'Login failed. Tibia might currently be down for maintenance. Please try again later.'
+
 function EnterGame.loginFailed(requestId, msg, result)
     if G.requestId ~= requestId then
         return
+    end
+    msg = tostring(msg or '')
+    if result == -1 or msg == '' or msg:find('^HTTP %d') or msg:find('^Invalid response') then
+        g_logger.warning('[EnterGame] login service failed: ' .. msg)
+        msg = tr(LOGIN_FAILED_TEXT)
     end
     onError(nil, msg, result)
 end
@@ -773,7 +792,8 @@ function EnterGame.doLogin()
         protocolLogin.onCharacterList = onCharacterList
         protocolLogin.onUpdateNeeded = onUpdateNeeded
 
-        loadBox = displayCancelBox(tr('Please wait'), tr('Connecting to login server...'))
+        -- official loginwait_caption / loginwait_text (15.40)
+        loadBox = displayCancelBox(tr('Connecting'), tr('Your character list is being loaded. Please wait.'))
 
         connect(loadBox, {
             onCancel = function(msgbox)

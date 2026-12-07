@@ -53,6 +53,19 @@ local PINNED_CHARACTERS_SETTING = 'characterlist-pinned-characters'
 ]]
 local SHOW_PREMIUM_WIDGETS = true
 
+-- The three benefits shown by the official 15.40 client (the same on every official print), with their icon in
+-- premium-icons-32x32.png (index of the 32px cell).
+local PREMIUM_BENEFITS = {
+    { text = 'Cast all powerful spells', icon = 2 },
+    { text = 'Create and lead powerful guilds', icon = 22 },
+    { text = 'No level cap while training your skills offline', icon = 1 },
+}
+
+-- typing letters on the list selects the first character whose name starts with them (official behaviour)
+local SEARCH_RESET_DELAY = 1000
+local searchString = ''
+local searchResetEvent
+
 -- autoReconnect Button
 local autoReconnectButton
 local autoReconnectEvent
@@ -99,13 +112,45 @@ local function isPremiumAccount(account)
     return premDays ~= nil and premDays > 0
 end
 
+local function setupPremiumBenefits()
+    if not premiumBenefitsPanel then
+        return
+    end
+    for index, benefit in ipairs(PREMIUM_BENEFITS) do
+        local widget = premiumBenefitsPanel:getChildById('premiumBenefit' .. index)
+        if widget then
+            widget:getChildById('icon'):setImageClip(torect(string.format('%d 0 32 32', benefit.icon * 32)))
+            widget:getChildById('text'):setText(tr(benefit.text))
+        end
+    end
+end
+
+local function getAccountStatusText(account)
+    if account.status == AccountStatus.Frozen then
+        return tr('Account frozen')
+    elseif account.status == AccountStatus.Suspended then
+        return tr('Account suspended')
+    end
+
+    if account.subStatus ~= SubscriptionStatus.Premium then
+        return tr('Free Account')
+    end
+
+    local premDays = tonumber(account.premDays) or 0
+    if account.gratisPremium or premDays <= 0 or premDays >= 65535 then
+        return tr('Gratis Premium Account')
+    end
+    local daysLeft = premDays == 1 and tr('%d day left', premDays) or tr('%d days left', premDays)
+    return string.format('%s (%s)', tr('Premium Account'), daysLeft)
+end
+
 local function updatePremiumBenefitsVisibility(account)
     local showBenefits = SHOW_PREMIUM_WIDGETS and not isPremiumAccount(account)
     if premiumBenefitsPanel then
         premiumBenefitsPanel:setVisible(showBenefits)
         if showBenefits then
-            premiumBenefitsPanel:setHeight(120)
-            premiumBenefitsPanel:setMarginBottom(6)
+            premiumBenefitsPanel:setHeight(115)
+            premiumBenefitsPanel:setMarginBottom(4)
         else
             premiumBenefitsPanel:setHeight(0)
             premiumBenefitsPanel:setMarginBottom(0)
@@ -386,7 +431,8 @@ local function tryLogin(charInfo, tries)
     g_game.loginWorld(G.account, G.password, charInfo.worldName, charInfo.worldHost, charInfo.worldPort,
                       charInfo.characterName, G.authenticatorToken, G.sessionKey)
 
-    loadBox = displayCancelBox(tr('Please wait'), tr('Connecting to game server...'))
+    -- official connecting_caption / connecting_description (15.40)
+    loadBox = displayCancelBox(tr('Connecting'), tr('Connecting to the game world. Please wait.'))
     connect(loadBox, {
         onCancel = function()
             loadBox = nil
@@ -412,7 +458,10 @@ local function updateWait(timeStart, timeEnd)
             progressBar:setPercent(percent)
 
             local label = waitingWindow:getChildById('timeLabel')
-            label:setText(tr('Trying to reconnect in %s seconds.', timeStr))
+            -- official login_wait_delay "Trying to reconnect in %1." (15.40)
+            local seconds = tonumber(timeStr) or 0
+            label:setText(tr('Trying to reconnect in %s.',
+                seconds == 1 and tr('%d second', seconds) or tr('%d seconds', seconds)))
 
             updateWaitEvent = scheduleEvent(function()
                 updateWait(timeStart, timeEnd)
@@ -479,7 +528,8 @@ end
 
 function onGameLoginError(message)
     CharacterList.destroyLoadBox()
-    errorBox = displayErrorBox(tr('Login Error'), message)
+    -- official caption of a login error (0x14, loginerror_caption, 15.40)
+    errorBox = displayErrorBox(tr('Sorry'), message)
     errorBox.onOk = function()
         errorBox = nil
         CharacterList.showAgain()
@@ -493,13 +543,24 @@ end
 
 function onGameConnectionError(message, code)
     CharacterList.destroyLoadBox()
-    local text = translateNetworkError(code, g_game.getProtocolGame() and g_game.getProtocolGame():isConnecting(),
-                                       message)
-    errorBox = displayErrorBox(tr('Connection Error'), text)
+    local connecting = g_game.getProtocolGame() and g_game.getProtocolGame():isConnecting()
+    errorBox = displayErrorBox(CharacterList.getConnectionErrorText(connecting, message, code))
     errorBox.onOk = function()
         errorBox = nil
         CharacterList.showAgain()
     end
+end
+
+-- Official captions and texts (connection_failed_* / connection_lost_*, 15.40). The official failure text then
+-- points to www.tibia.com and its FAQ; those lines are left out because they do not apply to this server.
+function CharacterList.getConnectionErrorText(connecting, message, code)
+    local reason = message and message ~= '' and message or tr('(ERROR %d)', tonumber(code) or 0)
+    reason = reason:gsub('%.+$', '')
+    if connecting then
+        return tr('Connection failed'),
+            tr('Cannot connect to the game server.\n\nError: %s.\n\nThe game server is offline.', reason)
+    end
+    return tr('Connection lost'), tr('The connection to the game server was lost.\n\nError: %s.\n\nPlease try again later.', reason)
 end
 
 function onGameUpdateNeeded(signature)
@@ -684,6 +745,12 @@ function CharacterList.create(characters, account, otui)
     premiumBenefitsPanel = charactersWindow:getChildById('premiumBenefitsPanel')
     premiumButton = charactersWindow:getChildById('premiumButton')
 
+    -- the boxes keep the official width (183/104) and grow when a translation is longer
+    for _, checkbox in ipairs({ showHiddenCheckbox, showOutfitsCheckbox }) do
+        local box = checkbox:getParent()
+        box:setWidth(math.max(box:getWidth(), checkbox:getMarginLeft() + checkbox:getWidth() + 8))
+    end
+
     characterList.onChildFocusChange = function(self, focusedChild, oldFocusedChild)
         removeAutoReconnectEvent()
         if oldFocusedChild then oldFocusedChild:updateOnStates() end
@@ -709,36 +776,27 @@ function CharacterList.create(characters, account, otui)
     end
 
     -- account
-    local status = ''
-    if account.status == AccountStatus.Frozen then
-        status = tr(' (Frozen)')
-    elseif account.status == AccountStatus.Suspended then
-        status = tr(' (Suspended)')
+    accountStatusLabel:setText(getAccountStatusText(account))
+    if accountStatusIcon then
+        accountStatusIcon:setImageSource(account.subStatus == SubscriptionStatus.Premium and
+            '/images/game/entergame/premium' or '/images/game/entergame/nopremium')
     end
 
-    if account.subStatus == SubscriptionStatus.Free then
-        accountStatusLabel:setText(('%s%s'):format(tr('Free Account'), status))
-        if accountStatusIcon then
-            accountStatusIcon:setImageSource('/images/game/entergame/nopremium')
-        end
-    elseif account.subStatus == SubscriptionStatus.Premium then
-        if account.premDays == 0 or account.premDays == 65535 then
-            accountStatusLabel:setText(('%s%s'):format(tr('Gratis Premium Account'), status))
-        else
-            accountStatusLabel:setText(('%s%s'):format(tr('Premium Account (%s days left)', account.premDays), status))
-        end
-        if accountStatusIcon then
-            accountStatusIcon:setImageSource('/images/game/entergame/premium')
-        end
+    local premDays = tonumber(account.premDays) or 0
+    accountStatusLabel:setOn(account.status == AccountStatus.Frozen or account.status == AccountStatus.Suspended or
+        (account.subStatus == SubscriptionStatus.Premium and premDays > 0 and premDays <= 7))
+
+    local recoveryWarning = charactersWindow:getChildById('recoveryWarning')
+    if recoveryWarning then
+        recoveryWarning:setVisible(account.recoverySetupComplete == false)
     end
 
-    if account.premDays > 0 and account.premDays <= 7 then
-        accountStatusLabel:setOn(true)
-    else
-        accountStatusLabel:setOn(false)
-    end
-
+    setupPremiumBenefits()
     updatePremiumBenefitsVisibility(account)
+
+    charactersWindow.onKeyText = function(widget, keyText)
+        return CharacterList.searchByText(keyText)
+    end
 
     CharacterList.rebuildCharactersList()
 
@@ -813,6 +871,7 @@ function CharacterList.rebuildCharactersList()
         local pinButton = widget:getChildById('pin')
         if pinButton then
             setCheckedWithoutCallback(pinButton, isCharacterPinned(widget.characterName, widget.worldName, pinnedLookup))
+            widget:updateOnStates()
         end
 
         connect(widget, {
@@ -836,6 +895,53 @@ function CharacterList.rebuildCharactersList()
         end)
     end
     updateSortButtons()
+end
+
+function CharacterList.searchByText(keyText)
+    if not characterList or not keyText or not keyText:match('^[%a ]$') then
+        return false
+    end
+    if keyText == ' ' and searchString == '' then
+        return false
+    end
+
+    searchString = searchString .. keyText:upper()
+    if searchResetEvent then
+        removeEvent(searchResetEvent)
+    end
+    searchResetEvent = scheduleEvent(function()
+        searchString = ''
+        searchResetEvent = nil
+    end, SEARCH_RESET_DELAY)
+
+    for _, child in ipairs(characterList:getChildren()) do
+        local name = tostring(child.characterName or ''):upper()
+        if name:sub(1, #searchString) == searchString then
+            characterList:focusChild(child, KeyboardFocusReason)
+            characterList:ensureChildVisible(child)
+            return true
+        end
+    end
+    return true
+end
+
+function CharacterList.manageAccount()
+    local url = Services and (Services.manageAccount or Services.websites)
+    if url and url ~= '' then
+        g_platform.openUrl(url)
+        return
+    end
+    displayInfoBox(tr('Information'), tr('Account management URL not configured. Please contact the server administrator.'))
+end
+
+function CharacterList.openCreateCharacter()
+    if CreateCharacter and CreateCharacter.show then
+        CreateCharacter.show()
+    end
+end
+
+function CharacterList.getWindow()
+    return charactersWindow
 end
 
 function CharacterList.destroy()
@@ -954,10 +1060,16 @@ function CharacterList.updateCharactersAppearance(widget, characterInfo, showOut
     local mainCharacter = widget:getChildById('mainCharacter')
     local statusDailyReward = widget:getChildById('statusDailyReward')
     local statusHidden = widget:getChildById('statusHidden')
+    local unknownOutfit = widget:getChildById('unknownOutfit')
+    local hasOutfit = (tonumber(characterInfo.outfitid) or 0) > 0
+
+    if unknownOutfit then
+        unknownOutfit:setVisible(showOutfits and not hasOutfit)
+    end
 
     if creatureDisplay then
-        creatureDisplay:setVisible(showOutfits)
-        if showOutfits then
+        creatureDisplay:setVisible(showOutfits and hasOutfit)
+        if showOutfits and hasOutfit then
             creatureDisplay:setSize('64 64')
             local creature = widget.cachedOutfitCreature
             if not creature then
@@ -980,7 +1092,7 @@ function CharacterList.updateCharactersAppearance(widget, characterInfo, showOut
     end
 
     if nameLabel then
-        nameLabel:setMarginLeft(showOutfits and 65 or 5)
+        nameLabel:setMarginLeft(showOutfits and 65 or 1)
     end
 
     widget:setHeight(showOutfits and 64 or 29)
@@ -996,7 +1108,7 @@ function CharacterList.updateCharactersAppearance(widget, characterInfo, showOut
     end
 
     if statusHidden then
-        statusHidden:setImageSource(characterInfo.hidden and '/images/game/entergame/hidden' or '')
+        statusHidden:setImageSource(characterInfo.hidden and '/images/game/entergame/icon-status-hidden' or '')
     end
 end
 

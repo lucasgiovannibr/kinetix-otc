@@ -1,30 +1,3 @@
-WorldWidget < UIWidget
-  height: 14
-  background-color: alpha
-  &updateOnStates: |
-    function(self)
-      local children = self:getChildren()
-      for i=1,#children do
-        children[i]:setOn(self:isFocused())
-      end
-    end
-  @onFocusChange: self:updateOnStates()
-  @onSetup: self:updateOnStates()
-
-
-  Label
-    id: details
-    color: #aaaaaa
-    anchors.top: parent.top
-    anchors.left: parent.left
-    font: verdana-11px-monochrome
-    text-auto-resize: true
-    background-color: alpha
-    text-offset: 2 0
-
-    $on:
-      color: #ffffff
-
 PanelCreateYourAccount < Panel
   id: searchTemplate
   height: 20
@@ -54,7 +27,7 @@ PanelCreateYourAccount < Panel
 MainWindow
   id: mainWindow
   size: 513 390
-  text: "Start Your Journey"
+  !text: tr('Start Your Journey')
   @onEscape: destroyCreateAccount()
 
   Panel
@@ -100,7 +73,7 @@ MainWindow
     MiniPanel
       id: createYourAccount
       size: 712 123
-      text: "Create Your Account"
+      !text: tr('Create Your Account')
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
@@ -152,7 +125,7 @@ MainWindow
           spacing: 2
         QtCheckBox
           id: checkboxPrivacy
-          text: "I agree to the Tibia Service Agreement,\n Tibia Rules and Tibia Privacy Policy. "
+          !text: tr('I agree to the Tibia Service Agreement,\nTibia Rules and Tibia Privacy Policy.')
           width: 273
           margin-left: 50
 
@@ -168,7 +141,7 @@ MainWindow
     MiniPanel
       id: createYourCharacter
       height: 95
-      text: "Create Your Character"
+      !text: tr('Create Your Character')
       margin-top: 5
       anchors.top: prev.bottom
       anchors.left: parent.left
@@ -187,6 +160,7 @@ MainWindow
           spacing: 4
 
         Label
+          id: characterNameLabel
           text-offset: 0 2
           margin-left: 38
           font: verdana-11px-monochrome
@@ -207,7 +181,9 @@ MainWindow
             image-source: /images/icons/icon-no
 
         Button
-          text: "Suggest Name"
+          !text: tr('Suggest Name')
+          width: 86
+          height: 20
           font: cipsoftFont
           @onClick: onClickSuggestName()
       Panel
@@ -223,7 +199,7 @@ MainWindow
           type: horizontalBox
           spacing:26
         Label
-          text: Character Sex:
+          !text: tr('Character Sex:')
         CheckBoxCircle
           id: Male
           text-horizontal-auto-resize: true
@@ -256,11 +232,10 @@ MainWindow
           type: horizontalBox
           spacing: 35
         Label
-          text: Recommended World:
+          !text: tr('Recommended World:')
         Label
           id: worldLabel
           margin-left:-25
-          !text: tr("Canary (America)")
           text-auto-resize: true
         UIWidget
           id: icons
@@ -270,7 +245,9 @@ MainWindow
           $disabled:
             image-source: /images/icons/icon-no
         Button
-          text: "Change World"
+          !text: tr('Change World')
+          width: 86
+          height: 20
           font: cipsoftFont
           margin-left: -30
           @onClick: toggleMainPanels(true)
@@ -281,7 +258,7 @@ MainWindow
       anchors.left: parent.left
       anchors.right: parent.right
     Button
-      text: "Already Registered"
+      !text: tr('Already Registered')
       size: 115 22
       margin-top: 15
       margin-left: 5
@@ -291,7 +268,7 @@ MainWindow
       @onClick: toggleCreateAccount(true)
     UIButton
       id: buttonStartPlaying
-      text: "Start Playing"
+      !text: tr('Start Playing')
       size: 120 33
       margin-top: 10
       margin-right: 5
@@ -317,7 +294,8 @@ MainWindow
       anchors.left: parent.left
       anchors.right: parent.right
     Label
-      text: "This site is protected by ReCAPTCHA and  the google Privacy Policy and Terms of Services apply."
+      id: recaptchaNotice
+      !text: tr('This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply.')
       margin-top: 5
       font: cipsoftFont
       anchors.top: prev.bottom
@@ -408,7 +386,7 @@ MainWindow
         Label
           text-auto-resize: true
           color: #3F3F3F
-          text: Password Requirements
+          !text: tr('Password Requirements')
           text-offset: 5 5
       Panel
         height: 14
@@ -428,7 +406,7 @@ MainWindow
         Label
           text-auto-resize: true
           color: #3F3F3F
-          text: 10 - 29 Characters
+          !text: tr('10-29 characters')
           text-offset: 10 2
 
       Panel
@@ -449,7 +427,7 @@ MainWindow
         Label
           text-auto-resize: true
           color: #3F3F3F
-          text: No invalid Character
+          !text: tr('No invalid characters')
           text-offset: 10 2
 
       Panel
@@ -470,7 +448,7 @@ MainWindow
         Label
           text-auto-resize: true
           color: #3F3F3F
-          text: At least one lower case letter (a-z)
+          !text: tr('At least one lower case letter (a-z)')
           text-offset: 10 2
       Panel
         height: 14
@@ -490,7 +468,7 @@ MainWindow
         Label
           text-auto-resize: true
           color: #3F3F3F
-          text: At least one upper case letter (A-Z)
+          !text: tr('At least one upper case letter (A-Z)')
           text-offset: 10 2
       Panel
         height: 14
@@ -510,231 +488,72 @@ MainWindow
         Label
           text-auto-resize: true
           color: #3F3F3F
-          text: At least one number(0-9)
+          !text: tr('At least one number (0-9)')
           text-offset: 10 2
+
+      Panel
+        id: capsLockWarning
+        height: 16
+        layout: horizontalBox
+        visible: false
+
+        UIWidget
+          size: 10 10
+          margin-left: 6
+          margin-top: 4
+          image-source: /images/icons/icon-inline-warning
+
+        Label
+          text-auto-resize: true
+          color: #3F3F3F
+          !text: tr('Capslock is active!')
+          text-offset: 4 2
+  // "Select a Game World to Play on" (official SelectWorld stage): shared panel of worldselection.otui
   Panel
     id: mainPanelSelectAGameWorldToPlayOn
-    size: 712 350
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: imagesBanner.bottom
     anchors.bottom: parent.bottom
     visible: false
-    @onSetup: |
-      g_keyboard.bindKeyPress('Up', function() 
-        local characters = self:recursiveGetChildById('textListAllWorlds')
-        characters:focusPreviousChild(KeyboardFocusReason)
-        local focusedChild = characters:getFocusedChild()
-        if focusedChild then
-          characters:ensureChildVisible(focusedChild)
-        end
-      end, self)
-      g_keyboard.bindKeyPress('Down', function() 
-        local characters = self:recursiveGetChildById('textListAllWorlds')
-        characters:focusNextChild(KeyboardFocusReason)
-        local focusedChild = characters:getFocusedChild()
-        if focusedChild then
-          characters:ensureChildVisible(focusedChild)
-        end
-      end, self)
-    MiniPanel
-      id: panelSelectAGameWorldToPlayOn
-      size: 712 215
-      text: "Select a Game World to Play On"
+
+    WorldSelectionPanel
+      id: worldSelection
       anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
+      anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 5
-      Panel
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        id: panelSelectworldAndPvp 
-        height: 20
-        margin-top: -1
-        layout:
-          type: horizontalBox
-          spacing: 30
-
-        Label
-          text-offset: 0 2
-          margin-left: 38
-          font: verdana-11px-monochrome
-          !text: tr('World Location:')
-        QtComboBox
-          id: comboBoxWorld
-        Label
-          text: Pvp Type:
-        QtComboBox
-          id: comboBoxPvp
-
-      TextList
-        id: textListAllWorlds
-        background-color: #404040
-        anchors.top: prev.bottom
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        margin-top: 5
-        width: 140
-        vertical-scrollbar: ListScrollBar
-
-      VerticalQtScrollBar
-        id: ListScrollBar
-        anchors.top: textListAllWorlds.top
-        anchors.right: textListAllWorlds.right
-        anchors.bottom: textListAllWorlds.bottom
-        step: 14
-        pixels-scroll: true
-      MiniPanel
-        id: worldInfo
-        text: World Name
-        background-color: #404040
-        anchors.top: panelSelectworldAndPvp.bottom
-        anchors.left: textListAllWorlds.right
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        margin-left: 5
-        margin-top: 5
-        text: Information
-        layout: verticalBox
-
-        Panel
-          height: 14
-          layout: horizontalBox
-
-          Label
-            width: 110
-            color: #dfdfdf
-            text: Player Online:
-
-          Label
-            id: PlayersOnline
-            text-auto-resize: true
-            color: #dfdfdf
-
-        Panel
-          height: 14
-          margin-top: 5
-          layout: horizontalBox
-
-          Label
-            width: 110
-            color: #dfdfdf
-            text: PvP Type:
-
-          Label
-            id: PvPType
-            text-auto-resize: true
-            color: #dfdfdf
-
-        Panel
-          height: 14
-          margin-top: 5
-          layout: horizontalBox
-
-          Label
-            width: 110
-            color: #dfdfdf
-            text: World Locations:
-
-          Label
-            id: Region
-            text-auto-resize: true
-            color: #dfdfdf
-
-        Panel
-          height: 14
-          margin-top: 5
-          layout: horizontalBox
-
-          Label
-            width: 110
-            color: #dfdfdf
-            text: Creation Date
-
-          Label
-            id: CreationDate
-            text-auto-resize: true
-            color: #dfdfdf
-
-        Panel
-          height: 14
-          margin-top: 5
-          layout: horizontalBox
-
-          Label
-            width: 110
-            color: #dfdfdf
-            text: BattleEye Status:
-
-          Label
-            id: BattlEyeActivationTimestamp
-            text-auto-resize: true
-            color: #dfdfdf
-
-        Panel
-          height: 14
-          margin-top: 5
-          layout: horizontalBox
-
-          Label
-            width: 110
-            color: #dfdfdf
-            text: Premium Only:
-
-          Label
-            id: PremiumOnly
-            text-auto-resize: true
-            color: #dfdfdf
-
-        Panel
-          height: 14
-          margin-top: 5
-          layout: horizontalBox
-
-          Label
-            width: 110
-            color: #dfdfdf
-            text: Transfer Type:
-
-          Label
-            id: TransferType
-            text-auto-resize: true
-            color: #dfdfdf
 
     HorizontalSeparator
-      id:separadorThee
+      id: separadorThee
       margin-top: 10
-      anchors.top: prev.bottom
+      anchors.top: worldSelection.bottom
       anchors.left: parent.left
       anchors.right: parent.right
 
     Button
-      text: "back"
-      size: 115 22
+      id: backButton
+      !text: tr('Back')
+      size: 86 20
       margin-top: 10
-      margin-left: 5
       anchors.top: separadorThee.bottom
       anchors.left: parent.left
-      font: cipsoftFont
-      @onClick: toggleMainPanels(false)
+      @onClick: onClickBackFromWorldSelect()
 
     Button
-      text: "Ok"
-      size: 115 22
+      id: okButton
+      !text: tr('Ok')
+      size: 86 20
       margin-top: 10
-      margin-left: 5
       anchors.top: separadorThee.bottom
       anchors.right: parent.right
-      font: cipsoftFont
       @onClick: onClickOkChangeWorld()
 
     Button
-      text: "Reset"
-      size: 115 22
+      id: resetButton
+      !text: tr('Reset')
+      size: 86 20
       margin-top: 10
-      margin-right: 5
+      margin-right: 10
       anchors.top: separadorThee.bottom
-      anchors.right: prev.left
-      font: cipsoftFont
+      anchors.right: okButton.left
       @onClick: onClickResetGameWorld()

@@ -1,6 +1,7 @@
 MainWindow
   id: waitingWindow
-  !text: tr('Waiting List')
+  // official caption of the waiting list (0x16, login_wait_please_wait, 15.40)
+  !text: tr('Please wait')
   size: 260 180
   draggable: false
   @onEscape: CharacterList.cancelWait()

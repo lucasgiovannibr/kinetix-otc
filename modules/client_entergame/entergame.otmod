@@ -13,9 +13,12 @@ Module
     dofile 'entergame'
     dofile 'characterlist'
     dofile 'createAccount'
+    dofile 'worldselection'
+    dofile 'createcharacter'
     EnterGame.init()
     CharacterList.init()
 
   @onUnload: |
+    CreateCharacter.hide()
     EnterGame.terminate()
     CharacterList.terminate()
