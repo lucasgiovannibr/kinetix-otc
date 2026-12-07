@@ -48,7 +48,16 @@ TutorialController.animTokens = {
 ]]
 }
 
+-- Hint ids of the 0xDC packet (see const/vocations.lua). The vocation list is shown for tutorialStep.chooseVocation (2).
+-- The "Welcome to Newhaven" popup (official art kept in assets/) has no known hint id yet, so nothing opens it.
+TutorialController.WELCOME_STEP = 100
+-- false: hint 2 opens "Welcome to Newhaven" and then "Choose your vocation" (official print, newest flow).
+-- true: skips the welcome and shows the older "Your goal: Reach level 8..." ribbon (Dawnport-era print).
+TutorialController.goalRibbon = false
 TutorialController.tutorialStep = 2 -- default step
+
+local GOAL_TEXT = "Your goal: Reach level 8 and head for the main continent."
+local hintWindows = {}
 -- /*=============================================
 -- =            Local Functions                  =
 -- =============================================*/
@@ -228,10 +237,26 @@ end
 -- =            Packet Handlers                  =
 -- =============================================*/
 
+local COMBAT_BASICS = {
+    [3] = "hint_03_vocationknight",
+    [4] = "hint_04_vocationpaladin",
+    [5] = "hint_05_vocationsorcerer",
+    [6] = "hint_06_vocationdruid",
+    [11] = "hint_11_vocationmonk"
+}
+
 function TutorialController:onTutorialHint(id)
-    if id and id == tutorialStep.chooseVocation then
-        self:setTutorialStep(id)
+    if id == tutorialStep.alternativeControls then
+        self:showHintWindow("alternative_controls")
+    elseif id == tutorialStep.chooseVocation then
+        self:setTutorialStep(self.goalRibbon and 2 or self.WELCOME_STEP)
         self:show()
+    elseif id == tutorialStep.theWorldAwaits then
+        self:showHintWindow("world_awaits")
+    elseif COMBAT_BASICS[id] then
+        self:showHintWindow("combat_basics", function(window)
+            window:recursiveGetChildById("hintImage"):setImageSource("/images/game/tutorial/" .. COMBAT_BASICS[id])
+        end)
     else
         print("[game_tutorial] unexpected tutorial hint: " .. tostring(id))
     end
@@ -254,7 +279,44 @@ function TutorialController:show()
     end
 end
 
+-- Small OTUI windows (Alternative Controls, Combat Basics, The World Awaits): one open at a time
+function TutorialController:showHintWindow(name, setup)
+    closeHintWindows()
+    local window = g_ui.loadUI("/game_tutorial/template/" .. name, g_ui.getRootWidget())
+    if not window then
+        g_logger.error("[game_tutorial] failed to load " .. name)
+        return
+    end
+    hintWindows[#hintWindows + 1] = window
+    if setup then
+        setup(window)
+    end
+    window:raise()
+    window:focus()
+end
+
+function closeHintWindows()
+    for _, window in ipairs(hintWindows) do
+        if not window:isDestroyed() then
+            window:destroy()
+        end
+    end
+    hintWindows = {}
+end
+
+-- Ribbon text: first letter in red (the official ribbon has a red drop cap; only the regular font is available here)
+function TutorialController:applyGoalText()
+    local label = self.ui and self.ui:recursiveGetChildById("goalBannerText")
+    if not label then
+        return
+    end
+    local text = tr(GOAL_TEXT)
+    local first = text:match("^[%z\1-\127\194-\244][\128-\191]*") or ""
+    label:setColoredText("{" .. first .. ", #d11a2a}" .. text:sub(#first + 1))
+end
+
 function TutorialController:hide()
+    closeHintWindows()
     self.selectedVocation = nil
     self.animTokens = {}
     self.vocationWidgets = {}
@@ -273,6 +335,7 @@ function TutorialController:onVocationCardsRendered()
         return
     end
     resetAllCards(self)
+    self:applyGoalText()
     self.ui:show()
     self.ui:raise()
     self.ui:focus()

@@ -3,6 +3,13 @@
     .tutorialMainContainer { width: 957px; height: 453px; display: block; position: relative;  --image-source: /images/ui/3pixel-frame-borderimage; --image-border: 5 }
     .tutorialHeaderCrest { width: 145px; height: 56px; position: absolute; top: -33px; left: 406px; pointer-events: none; }
     .tutorialHeaderBanner { width: 299px; height: 44px; position: absolute; top: 14px; pointer-events: none; }
+    /* Wide ribbon of the vocation step ("Your goal: ..."): ends and a text-free strip of the official banner_tutorialpopup01 */
+    .goalBanner { width: 500px; height: 44px; position: absolute; top: 14px; pointer-events: none; }
+    .goalBannerLeft, .goalBannerMid, .goalBannerRight { height: 44px; position: absolute; top: 0; --image-source: /game_tutorial/assets/images/banner_tutorialpopup01; }
+    .goalBannerLeft { width: 64px; left: 0; --image-clip: 0 0 64 44; }
+    .goalBannerMid { width: 372px; left: 64px; --image-clip: 64 0 16 44; --image-repeated: true; }
+    .goalBannerRight { width: 64px; left: 436px; --image-clip: 235 0 64 44; }
+    .goalBannerText { width: 500px; height: 16px; position: absolute; top: 23px; left: 0; color: #e6e6e6; font: Verdana Bold-11px; --text-align: center; }
 
     /* Vocation Selection Step */
     .vocationSelectionList { width: 925px; height: 361px; position: absolute; top: 35px; left: 7px; display: flex; flex-direction: row; gap: 5px; }
@@ -11,8 +18,8 @@
     .vocationInteractionOverlay { width: 181px; height: 361px; position: absolute; top: 0; left: 0; background-color: alpha; }
     .vocationTitleBanner {  width:100%; height: 57px; position: absolute; pointer-events: none; }
     .vocationPrimaryDescription, .vocationSecondaryDescription { width: 181px; position: absolute; left: 0; text-align: center; pointer-events: none; }
-    .vocationPrimaryDescription { height: 16px; top: 77px; color: #dfdfdf; }
-    .vocationSecondaryDescription { height: 28px; top: 90px; color: #aaaaaa; text-wrap: true; white-space: pre-wrap; }
+    .vocationPrimaryDescription { height: 16px; top: 62px; color: #ffffff; font: Verdana Bold-11px; }
+    .vocationSecondaryDescription { height: 28px; top: 88px; color: #ffffff; font: Verdana Bold-11px-13line; --text-align: top; text-wrap: true; white-space: pre-wrap; }
 
     /* Vocation Details (Animated) */
     .vocationDetailsMask { width: 179px; height: 227px; position: absolute; left: 1px; bottom: -4px; overflow: hidden; pointer-events: none; }
@@ -41,10 +48,18 @@
 <html>
 <windows id="tutorialSelectionWindow" class="tutorialMainContainer" placement="center" draggable="false">
     <img class="tutorialHeaderCrest" src="/images/game/tutorial/backdrop_crest" />
-    <img id="tutorialMainBanner" class="tutorialHeaderBanner" placement="center-top" src="/game_tutorial/assets/images/banner_tutorialpopup01" />
+    <!-- Welcome popup keeps its own official banner; the vocation step shows the goal ribbon -->
+    <img id="tutorialMainBanner" class="tutorialHeaderBanner" placement="center-top" *if="self.tutorialStep == self.WELCOME_STEP" src="/game_tutorial/assets/images/banner_tutorialpopup_welcometonewhaven" />
+    <img id="vocationBanner" class="tutorialHeaderBanner" placement="center-top" *if="self.tutorialStep == 2 and not self.goalRibbon" src="/game_tutorial/assets/images/banner_tutorialpopup01" />
+    <div id="goalBanner" class="goalBanner" placement="center-top" *if="self.tutorialStep == 2 and self.goalRibbon">
+        <div class="goalBannerLeft"></div>
+        <div class="goalBannerMid"></div>
+        <div class="goalBannerRight"></div>
+        <label id="goalBannerText" class="goalBannerText" text=""></label>
+    </div>
     
     <!-- Step 1: Vocation Selection -->
-    <div class="vocationSelectionList" *if="self.tutorialStep == 0">
+    <div class="vocationSelectionList" *if="self.tutorialStep == 2">
         <div class="vocationSelectionCard" *for="local vocation in self.vocations" *for-finished="self:onVocationCardsRendered()" *vocation="vocation">
             <img class="vocationCardBackground QtBorder" *src="'/game_tutorial/assets/images/backdrop_' .. vocation.id" />
             <div class="vocationInteractionOverlay"></div>
@@ -52,8 +67,8 @@
             <img class="vocationTitleBanner" placement="top-center" margin-top="4"
                  *src="'/game_tutorial/assets/images/banner_vocation_' .. vocation.id" />
 
-            <label class="vocationPrimaryDescription" *text="vocation.role"></label>
-            <label class="vocationSecondaryDescription" *text="vocation.specialties"></label>
+            <label class="vocationPrimaryDescription" *text="tr(vocation.role)"></label>
+            <label class="vocationSecondaryDescription" *text="tr(vocation.specialties)"></label>
 
             <div class="vocationDetailsMask">
                 <div class="vocationDetailsContent">
@@ -71,20 +86,20 @@
             </div>
 
             <div class="selectionActionButtonContainer">
-                <button class="actionButton" *text="'Select ' .. vocation.name" onclick="self:selectVocation(vocation.id)"></button>
+                <button class="actionButton" *text="tr('Select %s', vocation.name)" onclick="self:selectVocation(vocation.id)"></button>
             </div>
             <div class="confirmationButtonContainer">
-                <button class="actionButton" text="Confirm" onclick="self:confirmVocation()"></button>
+                <button class="actionButton" *text="tr('Confirm')" onclick="self:confirmVocation()"></button>
             </div>
             <img class="vocationSelectionHighlight" src="/game_tutorial/assets/images/big_border" phantom="true" />
         </div>
     </div>
 
     <!-- Step 0: Welcome to Beginner Island -->
-    <div class="welcomeStepContainer" *if="self.tutorialStep == 2">
+    <div class="welcomeStepContainer" *if="self.tutorialStep == self.WELCOME_STEP">
         <img id="welcomeHintImage" class="welcomeHintImage QtBorder" src="/game_tutorial/assets/images/backdrop_popup_welcometotibia" />
         <div class="confirmationButtonContainer" style="bottom: 10px; left: 70px;">
-            <button class="actionButton" text="Journey On" onclick="self:setTutorialStep(0)"></button>
+            <button class="actionButton" *text="tr('Journey on')" onclick="self:setTutorialStep(2)"></button>
         </div>
     </div>
 

@@ -1,0 +1,35 @@
+// Alternative Controls (hint 1 of the tutorial). Window 430x422 measured on the official 15.40 print;
+// the picture (arrows, WASD, "Chat Off") is the official hint_01_alternativecontrols, texts included.
+NewMainWindow
+  id: alternativeControlsWindow
+  !text: tr('Alternative Controls')
+  size: 430 422
+  @onEnter: modules.game_tutorial.closeHintWindows()
+  @onEscape: modules.game_tutorial.closeHintWindows()
+
+  UIWidget
+    id: hintImage
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 13
+    size: 400 340
+    image-source: /images/game/tutorial/hint_01_alternativecontrols
+    phantom: true
+
+  HorizontalSeparator
+    anchors.top: hintImage.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 22
+    margin-left: 14
+    margin-right: 14
+
+  QtButton
+    id: okButton
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-bottom: 14
+    margin-right: 14
+    size: 44 18
+    !text: tr('Ok')
+    @onClick: modules.game_tutorial.closeHintWindows()

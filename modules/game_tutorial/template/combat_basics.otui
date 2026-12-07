@@ -1,0 +1,35 @@
+// Combat Basics (hints 3 to 6 and 11, one per vocation). The picture is the official hint_NN_vocation<name>
+// (banner, strengths, "How to play" and spells already inside it); setImageSource is called from the controller.
+// Window measured on the official 15.40 print (about 430x470).
+NewMainWindow
+  id: combatBasicsWindow
+  !text: tr('Combat Basics')
+  size: 430 470
+  @onEnter: modules.game_tutorial.closeHintWindows()
+  @onEscape: modules.game_tutorial.closeHintWindows()
+
+  UIWidget
+    id: hintImage
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 28
+    size: 400 400
+    phantom: true
+
+  HorizontalSeparator
+    anchors.top: hintImage.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 7
+    margin-left: 14
+    margin-right: 14
+
+  QtButton
+    id: okButton
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-bottom: 14
+    margin-right: 14
+    size: 44 18
+    !text: tr('Ok')
+    @onClick: modules.game_tutorial.closeHintWindows()
