@@ -74,6 +74,12 @@ foi implementado e este roteiro confere cada etapa quando ela for feita.
 | 13z | qualquer | Matar criatura com 10 de vida com golpe de 200 e Vampirism 25%; repetir com Prey de dano ativo nela | Cura 50 (o excesso conta); com Prey, o leech não sobe com o bônus | |
 | 13za | qualquer | Paladino com perícia baixa (ex.: 20) atira flechas comuns num boneco a 1, 2, 4 e 6 sqm (100 tiros cada) | Acertos perto de 25%, 64%, 31% e 20% (fórmula de 2 mãos); antes dava ~91% em qualquer distância | |
 | 13zb | qualquer | Repetir com spear e com sniper arrow | Spear: 21%, 56%, 28%, 19%; sniper: 28%, 69%, 32%, 20% | |
+| 13zc | qualquer | Atacar uma criatura e clicar em Logout logo depois; esperar 60 s parado e tentar de novo | Primeiro: "You may not logout during or immediately after a fight!" e ícone de espadas; depois de 60 s sai | |
+| 13zd | qualquer | Bater numa criatura e entrar no templo (PZ) logo em seguida; sair da PZ | O ícone de logout block some ao entrar e não volta ao sair | |
+| 13ze | `open-pvp` ou `retro-open-pvp` | A ataca B (sem caveira) | A fica só com o ícone de PZ block (espadas vermelhas, sem as comuns); não entra em PZ nem sai do jogo por 60 s | |
+| 13zf | `open-pvp` ou `retro-open-pvp` | B revida A (que atacou primeiro); A e B em party atacam juntos uma criatura | B tem logout block, mas entra em PZ; party não dá PZ block | |
+| 13zg | `open-pvp` ou `retro-open-pvp` | A mata B que tem caveira branca (kill justificada) | A fica 15 min sem sair nem entrar em PZ; atacar algo no último minuto estende | |
+| 13zh | `open-pvp` | Com Expert Mode, A recebe PZ block por uma situação de PvP do Expert Mode, sem ter atacado nem sido atacado | A não consegue sair do jogo enquanto o ícone de PZ block estiver ativo | |
 | 14 | `retro-open-pvp` | Entrar no jogo | Sem botões do Expert Mode; bênçãos sem Twist of Fate | |
 | 15 | `retro-open-pvp` | A (mais dano) e B (golpe final) e C (cura) matam D | A e B ganham 1 kill inteiro e PZ 15 min; C não ganha nada; quem só causou dano tem PZ 1 min | |
 | 16 | `hardcore-pvp` | A mata B | Sem caveiras e sem widget subindo; atravessar jogador só em PZ | |

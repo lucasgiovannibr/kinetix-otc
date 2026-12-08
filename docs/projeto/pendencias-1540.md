@@ -72,6 +72,9 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   - B1 caveiras e kills (`caveiras.md`): durações 30/45 dias, janela de 24 h, preta renovada, kill aditivo (5 atacantes,
     assisted, cura e bloqueio somam; `player_kills.weight`, migração 64), widget de Unjustified Points com o byte de
     progresso do 0xB7, cores e textos oficiais; regras do Retro Open (verde só nele, branca por Paralyse, 2 punidos).
+  - B2 logout block e PZ block: 15 min de logout e PZ block em toda morte de jogador (antes só na injustificada),
+    PZ block sozinho também impede o logout, entrar em PZ tira o logout block e o ícone de PZ block esconde o de
+    logout block.
   - B3 modos: Join Aggression (0x8E) no menu e no Canary; Expert Mode lido do 0xA0 e enviado no 0xA7.
   - B4 party: Shared XP 20/35/70/100% e só com criatura de 20+ XP; textos oficiais do menu de party.
   - B5 visual: moldura de PvP separada do hover, opção "Show PvP Frames" ligada, moldura no próprio personagem e nos
@@ -92,7 +95,6 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 
 - Combate e PvP (`docs/funcionalidades/combate-pvp/`):
   - **Teste em jogo** de todos os blocos (roteiro `roteiro-teste.md`), com dois ou três personagens ao mesmo tempo.
-  - B2 logout block e PZ block sem passada própria (só o que toca caveiras foi feito no B1, como PZ ao criar campo).
   - Tibiadrome: rodar o roteiro `tibiadrome-roteiro-teste.md` em jogo; mapa (salão e arena) dos dromes de Edron,
     Rathleton, Ankrahmun e Kazordoon (só Thais está completo); suposições `ASSUMED(12.70)` (dano, alcance e looktype dos
     monstros, buff do Domestikion, raio das explosões, sorteio das poções) em `tibiadrome.md` seção 6.
