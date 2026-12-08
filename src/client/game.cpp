@@ -217,12 +217,12 @@ void Game::processGameEnd()
     g_map.cleanDynamicThings();
 }
 
-void Game::processDeath(const uint8_t deathType, const uint8_t penality)
+void Game::processDeath(const uint8_t deathType, const uint8_t penality, const bool canUseDeathRedemption)
 {
     m_dead = true;
     m_localPlayer->stopWalk();
 
-    g_lua.callGlobalField("g_game", "onDeath", deathType, penality);
+    g_lua.callGlobalField("g_game", "onDeath", deathType, penality, canUseDeathRedemption);
 }
 
 void Game::processPlayerModes(const Otc::FightModes fightMode, const Otc::ChaseModes chaseMode, const bool safeMode, const Otc::PVPModes pvpMode)

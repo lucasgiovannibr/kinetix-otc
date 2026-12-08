@@ -15,7 +15,10 @@ Ids de magia entre parênteses são os **oficiais**; o remapeamento para o Canar
 
 Tipos: dano/crítico/cura em %, valores dos graus **I, II, III, IV** (multiplicadores 1, 1,1, 1,2 e 1,5 sobre o grau I). Recarga é em segundos
 e igual em todos os graus (o grau só aumenta a chance de Momentum). Os tipos "efeito 10" e "efeito 5" vêm sempre juntos (Divine Dazzle id 25,
-Chivalrous Challenge id 97, Lightning id 105); o significado não foi identificado (valores [0,1,2,2] e [1,1,1,2] por grau: provável alcance ou alvos extras).
+Chivalrous Challenge id 97, Lightning id 105). Leitura adotada em 2026-12-08: pelo enum `Augment_t` do cliente, 10 é alcance e 5 é alvos extras
+("Jumps to +%1 additional targets"); por grau, alcance [0,1,2,2] e alvos [1,1,1,2], com o limite oficial de alcance 10. No Canary os três mods
+usam `setChainEffectsBonus` (`wheel_gems.cpp`), somados em `Player:getWheelSpellAdditionalTarget/Range` nas magias; o id 25 deixou de ser recarga.
+`ASSUMED(15.40)`: a correspondência 10 = alcance não foi vista em jogo oficial.
 
 | Id | Vocação | Magia | Efeito | Valores (graus I, II, III, IV) |
 |---|---|---|---|---|

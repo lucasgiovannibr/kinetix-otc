@@ -1253,9 +1253,9 @@ void ProtocolGame::parseDeath(const InputMessagePtr& msg)
         penality = msg->getU8();
     }
 
-    msg->getU8(); // (bool) can use death redemption
+    const bool canUseDeathRedemption = msg->getU8() != 0;
 
-    g_game.processDeath(deathType, penality);
+    g_game.processDeath(deathType, penality, canUseDeathRedemption);
 }
 
 void ProtocolGame::parseFloorDescription(const InputMessagePtr& msg)

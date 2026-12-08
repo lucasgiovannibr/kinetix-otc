@@ -80,6 +80,16 @@ foi implementado e este roteiro confere cada etapa quando ela for feita.
 | 13zf | `open-pvp` ou `retro-open-pvp` | B revida A (que atacou primeiro); A e B em party atacam juntos uma criatura | B tem logout block, mas entra em PZ; party não dá PZ block | |
 | 13zg | `open-pvp` ou `retro-open-pvp` | A mata B que tem caveira branca (kill justificada) | A fica 15 min sem sair nem entrar em PZ; atacar algo no último minuto estende | |
 | 13zh | `open-pvp` | Com Expert Mode, A recebe PZ block por uma situação de PvP do Expert Mode, sem ter atacado nem sido atacado | A não consegue sair do jogo enquanto o ícone de PZ block estiver ativo | |
+| 13zi | qualquer | Knight lança Swift Foot (utito tempo) e ataca e lança magias com ele ativo | Ataques e magias funcionam; o dano causado cai 30% enquanto dura | |
+| 13zj | qualquer | Sorcerer lança Lightning (exori amp vis) num alvo a 7 sqm com 3 monstros próximos | Acerta o alvo e salta para mais 2 a até 3 sqm; dano maior que antes (poder 110) | |
+| 13zk | qualquer | Knight lança Chivalrous Challenge com 6 monstros a até 7 sqm | Desafia até 4 monstros (salto 7) | |
+| 13zl | qualquer | Sorcerer/Druid lança Strong e Ultimate Strike num alvo a 7 sqm | A magia sai (alcance 7, antes 3) | |
+| 13zm | qualquer | Personagem com mod supremo 97 ou 105 (grau II) lança a magia | 1 alvo e 1 de alcance extra no salto; grau IV: 2 e 2 | |
+| 13zn | qualquer | Monk lança Mystic Repulse; Druid usa runa Explosion | Dano maior (poder 85); Explosion atinge 3x3 (9 sqm) | |
+| 13zo | `open-pvp` | Personagem sem todas as bênçãos morre | Janela de morte mostra o texto da Death Redemption e o botão Store; sem reconexão automática | |
+| 13zp | `open-pvp` | Clica em Store na janela de morte, compra Death Redemption (260) | Entra no jogo, a Store abre em Blessings; depois da compra volta parte da XP e das skills, sem rates | |
+| 13zq | `open-pvp` | Tenta comprar de novo, ou depois de 24 h, ou morre com as 7 bênçãos | Oferta desativada com motivo; janela de morte sem o botão Store | |
+| 13zr | `retro-hardcore` | Personagem sem bênçãos morre | Sem texto nem botão de Death Redemption; oferta desativada | |
 | 14 | `retro-open-pvp` | Entrar no jogo | Sem botões do Expert Mode; bênçãos sem Twist of Fate | |
 | 15 | `retro-open-pvp` | A (mais dano) e B (golpe final) e C (cura) matam D | A e B ganham 1 kill inteiro e PZ 15 min; C não ganha nada; quem só causou dano tem PZ 1 min | |
 | 16 | `hardcore-pvp` | A mata B | Sem caveiras e sem widget subindo; atravessar jogador só em PZ | |

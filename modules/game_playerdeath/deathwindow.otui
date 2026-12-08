@@ -14,6 +14,15 @@ MainWindow
     margin-top: 2
 
   Button
+    id: buttonStore
+    !text: tr('Store')
+    width: 64
+    anchors.right: buttonOk.left
+    anchors.bottom: parent.bottom
+    margin-right: 5
+    visible: false
+
+  Button
     id: buttonOk
     !text: tr('Ok')
     width: 64

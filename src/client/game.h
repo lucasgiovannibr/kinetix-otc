@@ -55,7 +55,7 @@ protected:
 
     void processGameStart();
     void processGameEnd();
-    void processDeath(uint8_t deathType, uint8_t penality);
+    void processDeath(uint8_t deathType, uint8_t penality, bool canUseDeathRedemption);
 
     void processInventoryChange(uint8_t slot, const ItemPtr& item);
     void processAttackCancel(uint32_t seq);

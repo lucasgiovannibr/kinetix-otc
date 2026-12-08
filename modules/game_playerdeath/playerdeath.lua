@@ -9,6 +9,11 @@ local deathTexts = {
         height = 185,
         width = 0
     },
+    -- official client.exe string death_dialog_store_button_subsequent_blessing (sent when 0x28 says Death Redemption is available)
+    redemption = {
+        text = '\n\nYou were not protected by all blessings at the time\nof your death. Save some of your lost skill and\nexperience points by purchasing the blessing\nDeath Redemption in the Store.',
+        height = 70
+    },
     blessed = {
         text = 'Alas! Brave adventurer, you have met a sad fate.\nBut do not despair, for the gods will bring you back into this world\n\nThis death penalty has been reduced by 100%\nbecause you are blessed with the Adventurer\'s Blessing\n\nSimply click on Ok to resume your journeys!',
         height = 170,
@@ -17,10 +22,28 @@ local deathTexts = {
 }
 
 deathController = Controller:new()
+local openStoreAfterLogin = false
+
 function deathController:onInit()
     deathController:registerEvents(g_game, {
         onDeath = display,
     })
+end
+
+-- the Store button of the death window logs in again and then opens the Store on the Blessings page,
+-- where the Death Redemption offer is
+function deathController:onGameStart()
+    if not openStoreAfterLogin then
+        return
+    end
+    openStoreAfterLogin = false
+    deathController:scheduleEvent(function()
+        if modules.game_store and modules.game_store.openShortcut then
+            modules.game_store.openShortcut(function()
+                g_game.requestStoreOffers("Blessings", "", 0, 1)
+            end)
+        end
+    end, 500, 'deathRedemptionStore')
 end
 
 function deathController:onTerminate()
@@ -38,10 +61,12 @@ function destroyWindows()
     return nil
 end
 
-function display(deathType, penalty)
+function display(deathType, penalty, canUseDeathRedemption)
     displayDeadMessage()
-    openWindow(deathType, penalty)
-    scheduleReconnect()
+    openWindow(deathType, penalty, canUseDeathRedemption)
+    if not canUseDeathRedemption then
+        scheduleReconnect()
+    end
 end
 
 function displayDeadMessage()
@@ -53,7 +78,7 @@ function displayDeadMessage()
     modules.game_textmessage.displayGameMessage(tr('You are dead.'))
 end
 
-function openWindow(deathType, penalty)
+function openWindow(deathType, penalty, canUseDeathRedemption)
     deathController.ui = destroyWindows()
     deathController.ui = g_ui.displayUI('deathwindow', rootWidget)
 
@@ -76,6 +101,19 @@ function openWindow(deathType, penalty)
 
     local okButton = deathController.ui:getChildById('buttonOk')
     local cancelButton = deathController.ui:getChildById('buttonCancel')
+    local storeButton = deathController.ui:getChildById('buttonStore')
+
+    if canUseDeathRedemption then
+        textLabel:setText(textLabel:getText() .. deathTexts.redemption.text)
+        textLabel:setHeight(textLabel:getHeight() + deathTexts.redemption.height)
+        deathController.ui:setHeight(deathController.ui:getHeight() + deathTexts.redemption.height)
+        storeButton:setVisible(true)
+        storeButton.onClick = function()
+            openStoreAfterLogin = true
+            CharacterList.doLogin()
+            deathController.ui = destroyWindows()
+        end
+    end
 
     local okFunc = function()
         CharacterList.doLogin()

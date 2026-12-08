@@ -104,13 +104,14 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   - Suposições: moldura de summon igual à do dono, mensagem genérica ao recusar algo na água, distância 7 com munição.
 
 - **Supreme mods novos** (ids 94 a 113, 4 por vocação): dados achados no `client.exe` (ver `docs/funcionalidades/roda-do-destino/mods-supremos.md`) e aplicados no Canary
-  (enum, `wheel_gems.cpp`, listas por vocação, grades 114) e no cliente (`icons.lua`, `workshop.lua`) em 2026-12-03. Pendente: o efeito "10 e 5" de
-  Chivalrous Challenge (97) e Lightning (105) (sem efeito no servidor e fora do sorteio) e o nome da magia oficial 317 (suposto Forked Glacier).
+  (enum, `wheel_gems.cpp`, listas por vocação, grades 114) e no cliente (`icons.lua`, `workshop.lua`) em 2026-12-03. O efeito "10 e 5" (alcance e alvos
+  extras) de Divine Dazzle (25), Chivalrous Challenge (97) e Lightning (105) **foi feito em 2026-12-08** (servidor compilado, sem teste em jogo).
+  Pendente: o nome da magia oficial 317 (suposto Forked Glacier).
   **Testar em jogo** depois de trocar o `canary.exe`.
 - Perks de proficiência: tipos 32 (homing) e 33 (maior skill no ataque automático) já estão no C++ do servidor. Falta uma fonte para o Lunar Ascension Orb do
   Maximise (item; dropado pelos devoted radiants, que não estão no servidor) (ver `docs/funcionalidades/proficiencia/reshape.md`).
 - Make Believe Quest (Thalassara, Mimar Haffar, Maior Domus e Phosphorus): precisa de mapa novo.
-- Itens de luz (3 sqm) não configurados; suposições nos itens novos (dano dos Stellar, mana 20 das varinhas,
+- Itens de luz (3 sqm): **resolvido em 2026-12-08**, a luz vem do `appearances.dat` oficial (igual no servidor). Suposições nos itens novos (dano dos Stellar, mana 20 das varinhas,
   slotType dos katars/claws, imbuements dos elmos e da snowball).
 - Daily Reward (análise de 2026-12-05 no `client.exe`, ver `docs/funcionalidades/daily-reward/analise.md`): o `0xA9` e o `bool` do
   `0xDA` estão resolvidos e certos. **Fase 1 feita em 2026-12-05 (só Lua, offline; vale ao reiniciar servidor e
@@ -129,7 +130,17 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   (C++) e no cliente (C++), ver `docs/referencia/protocolo-rede.md`. Testado offline (suíte `cyclopedia`, 5 casos) e **em jogo em 2026-12-05** pelo usuário (as três abas
   funcionaram com os dois executáveis novos). O Reward of the Month (o `double` novo) passou a ser
   enviado e mostrado em 2026-12-05 (offline, sem jogo). Pendente: confirmar a posição dele em cada grupo e o sétimo valor do critical chance (`ASSUMED(15.40)`).
-- Poder base das magias com fórmula; Swift Foot novo (-30% de dano e permite atacar/lançar).
+- Magias do Vocation Adjustments Update 2026, **feito em 2026-12-08** (servidor compilado, sem teste em jogo; roteiro 13zi a 13zn em
+  `docs/funcionalidades/combate-pvp/roteiro-teste.md`): Swift Foot novo (-30% de dano, ataca e lança), Lightning (poder 110, alcance 7,
+  2 alvos extras, salto 3 pelo `spells.json`), Chivalrous Challenge (4 alvos, salto 7), strikes com alcance 7 e poder base novo, Divine Caldera,
+  Salvation, Wrath of Nature, Nature's Embrace, Front Sweep, Great Death/Energy Beam, Sharpshooter 32%, Chained Penance, Spiritual Outburst,
+  Explosion com 9 sqm e Mystic Repulse com poder 85 (`spells.json`). As fórmulas antigas foram escaladas pela razão novo/antigo (`ASSUMED(15.40)`).
+  Pendente: fórmula nova das curas de Knight com shielding (Wound Cleansing 70, Fair 225, Intense 500, Bruise Bane 15); poder base 50 de
+  Avalanche, Great Fireball, Thunderstorm e Stone Shower (valor antigo desconhecido); efeito oficial `CHAIN_LIGHTNING_ENERGY` sem constante no Canary.
+- Death Redemption, **feito em 2026-12-08** (servidor e cliente compilados, sem teste em jogo; roteiro 13zo a 13zr): o servidor guarda na morte
+  a diferença de XP, magic level e skills que as 7 bênçãos teriam salvo (kv `death-redemption`), manda o `bool` do `0x28` quando dá para usar
+  (24 h, só a última morte, nunca no Retro Hardcore) e a oferta da Store (260 coins, tipo 28) devolve sem rates. O cliente mostra o texto oficial
+  `death_dialog_store_button_subsequent_blessing` e o botão Store, que entra de novo e abre a Store em Blessings. `ASSUMED(15.40)`: textos de recusa e de sucesso.
 - Aproximações: críticos do Master of Thunder/Decay, Magic Level extra das stances (viram % de dano). Sem campo
   nos dados: +1 de alcance do Flurry of Blows; duração do Divine Dazzle.
 - Nomes das constantes `CONST_ME_EFFECT_<id>` (só 7 magias têm nome).

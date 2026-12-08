@@ -241,6 +241,12 @@ Acrescentado no Canary local em 2026-11-28 (compilado no fork `lucasgiovannibr/c
 
 `parseCreatureType`: id (u32), tipo (u8) e, em 1281+ quando o tipo é summon (3), o id do dono (u32); se o dono não é o jogador local, vira `CreatureTypeSummonOther`. Até 2026-11-28 o id do dono não era lido.
 
+## Morte (0x28 servidor → cliente)
+
+- `0x28` + tipo (u8); se o tipo é 0 (morte comum), + redução por luta injusta (u8, 100 = sem redução); por fim um `bool` (u8): Death Redemption disponível.
+- O cliente passa os três valores a `g_game.onDeath(deathType, penalty, canUseDeathRedemption)`; com o `bool` ligado, `game_playerdeath` mostra o texto
+  oficial `death_dialog_store_button_subsequent_blessing` e o botão Store. No Canary, `Player::canUseDeathRedemption` decide (última morte, 24 h, fora do Retro Hardcore).
+
 ## Stash (0x28 cliente → servidor, 0x29 servidor → cliente)
 
 Conferido em 2026-12-02 contra a função oficial `FUN_140687890` (`D:\OT SERVER\PARSE-CLIENT\dados-protocolo\decompilado\funcoes\140687890.c`) e contra o Canary (`parseStashWithdraw`):
