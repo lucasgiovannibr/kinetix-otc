@@ -140,7 +140,8 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   Efeitos de corrente **resolvidos em 2026-12-08** pela página Effects/IDs da TibiaWiki (só Lua, servidor sobe sem erro, sem teste em jogo):
   Lightning usa 303 "Chain Effect (Purple)" (`CHAIN_LIGHTNING_ENERGY`; roxo é a cor de energia, como o Death Echo (Purple) do Master of Thunder)
   e Spiritual Outburst usa 301 "Chain Effect (White)" (`CHAIN_LIGHTNING_WHITE`, antes 285). Chained Penance já usava 180 "Chain Effect (Grey)".
-  Os nomes `CONST_ME_GRAY/GREEN/PURPLE_ELECTRIC_SPARK` do Canary para 301 a 303 não batem com a TibiaWiki (White, Light-Green, Purple).
+  Constantes 301 a 303 renomeadas em 2026-12-08: `CONST_ME_CHAIN_LIGHTNING_WHITE`, `CONST_ME_CHAIN_LIGHTNING_LIGHT_GREEN` (nome oficial
+  desconhecido) e `CONST_ME_CHAIN_LIGHTNING_ENERGY` (antes `GRAY/GREEN/PURPLE_ELECTRIC_SPARK`).
   Falta: a variante `CHAIN_LIGHTNING_DEATH` do Lightning (troca pelo tipo de dano, provável Master of Decay) não existe no Canary.
 - Death Redemption, **feito em 2026-12-08** (servidor e cliente compilados, sem teste em jogo; roteiro 13zo a 13zr): o servidor guarda na morte
   a diferença de XP, magic level e skills que as 7 bênçãos teriam salvo (kv `death-redemption`), manda o `bool` do `0x28` quando dá para usar
