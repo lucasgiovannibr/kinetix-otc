@@ -75,6 +75,9 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   - B2 logout block e PZ block: 15 min de logout e PZ block em toda morte de jogador (antes só na injustificada),
     PZ block sozinho também impede o logout, entrar em PZ tira o logout block e o ícone de PZ block esconde o de
     logout block.
+  - Site (A11 do B6): o `pvptype` do login sai 3 (Retro Open), lido do `worldType` do `config.lua` em uso; o
+    `OT_EVENTS_JSON` do `.env` também apontava para a pasta antiga e foi corrigido (o calendário de eventos do login
+    voltava vazio). Conferido chamando o controlador do login, sem o site no ar.
   - B3 modos: Join Aggression (0x8E) no menu e no Canary; Expert Mode lido do 0xA0 e enviado no 0xA7.
   - B4 party: Shared XP 20/35/70/100% e só com criatura de 20+ XP; textos oficiais do menu de party.
   - B5 visual: moldura de PvP separada do hover, opção "Show PvP Frames" ligada, moldura no próprio personagem e nos
@@ -98,7 +101,6 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   - Tibiadrome: rodar o roteiro `tibiadrome-roteiro-teste.md` em jogo; mapa (salão e arena) dos dromes de Edron,
     Rathleton, Ankrahmun e Kazordoon (só Thais está completo); suposições `ASSUMED(12.70)` (dano, alcance e looktype dos
     monstros, buff do Domestikion, raio das explosões, sorteio das poções) em `tibiadrome.md` seção 6.
-  - Site: o `pvptype` do login vem de um `config.lua` que não existe, e o mundo aparece como Open (A11 do B6).
   - Suposições: moldura de summon igual à do dono, mensagem genérica ao recusar algo na água, distância 7 com munição.
 
 - **Supreme mods novos** (ids 94 a 113, 4 por vocação): dados achados no `client.exe` (ver `docs/funcionalidades/roda-do-destino/mods-supremos.md`) e aplicados no Canary

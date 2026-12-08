@@ -202,6 +202,7 @@ Achados para a fase 3:
 - **Site:** o `.env` do site aponta `OT_CANARY_CONFIG` para `D:/OT SERVER/CANARY SERVER/canary-main/config.lua`, que não
   existe mais. Sem ler o `config.lua`, `CanaryWorld::configWorldType()` devolve nulo e o `pvptype` cai em 0 (Open), embora
   o servidor esteja em `pvp` (Retro Open). O caminho certo hoje é `D:/OT SERVER/meu-server/canary/canary-main/config.lua`.
+  **Corrigido em 2026-12-08** (etapa 4 e A11 de [blocos.md](blocos.md)).
 - **Cliente:** usar o 2º bool de 0x17 para mostrar ou esconder os botões do Expert Mode e o 1º para a opção "Show PvP
   Frames" (texto oficial `optionsmenu_show_frames_pvp`).
 - **Canary:** enviar os dois bools conforme o tipo de mundo (ligados só no Open PvP), aceitar o byte de PvP de 0xA0 no
