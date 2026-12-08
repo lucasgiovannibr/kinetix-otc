@@ -244,8 +244,8 @@ Acrescentado no Canary local em 2026-11-28 (compilado no fork `lucasgiovannibr/c
 ## Morte (0x28 servidor → cliente)
 
 - `0x28` + tipo (u8); se o tipo é 0 (morte comum), + redução por luta injusta (u8, 100 = sem redução); por fim um `bool` (u8): Death Redemption disponível.
-- O cliente passa os três valores a `g_game.onDeath(deathType, penalty, canUseDeathRedemption)`; com o `bool` ligado, `game_playerdeath` mostra o texto
-  oficial `death_dialog_store_button_subsequent_blessing` e o botão Store. No Canary, `Player::canUseDeathRedemption` decide (última morte, 24 h, fora do Retro Hardcore).
+- O cliente passa os três valores a `g_game.onDeath(deathType, penalty, canUseDeathRedemption)`; a janela de `game_playerdeath` usa os textos oficiais
+  `death_dialog_*` e, com o `bool` ligado, troca o parágrafo da Store por `death_dialog_store_button_subsequent_blessing`. No Canary, `Player::canUseDeathRedemption` decide (última morte, 24 h, fora do Retro Hardcore).
 
 ## Stash (0x28 cliente → servidor, 0x29 servidor → cliente)
 

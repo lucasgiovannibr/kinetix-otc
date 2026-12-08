@@ -139,8 +139,10 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   Avalanche, Great Fireball, Thunderstorm e Stone Shower (valor antigo desconhecido); efeito oficial `CHAIN_LIGHTNING_ENERGY` sem constante no Canary.
 - Death Redemption, **feito em 2026-12-08** (servidor e cliente compilados, sem teste em jogo; roteiro 13zo a 13zr): o servidor guarda na morte
   a diferença de XP, magic level e skills que as 7 bênçãos teriam salvo (kv `death-redemption`), manda o `bool` do `0x28` quando dá para usar
-  (24 h, só a última morte, nunca no Retro Hardcore) e a oferta da Store (260 coins, tipo 28) devolve sem rates. O cliente mostra o texto oficial
-  `death_dialog_store_button_subsequent_blessing` e o botão Store, que entra de novo e abre a Store em Blessings. `ASSUMED(15.40)`: textos de recusa e de sucesso.
+  (24 h, só a última morte, nunca no Retro Hardcore) e a oferta da Store (260 coins, tipo 28) devolve sem rates. Toda a janela de morte usa os textos
+  oficiais `death_dialog_*` do `client.exe` (desde 2026-12-08, testado offline), com o botão Store sempre visível; o parágrafo da Store é o da
+  Death Redemption quando o servidor a oferece e o geral (`death_dialog_store_button`) nos outros casos. O botão entra de novo e abre a Store em
+  Blessings. `ASSUMED(15.40)`: textos de recusa e de sucesso da compra, e o tipo de morte que usaria `death_dialog_no_penalty`.
 - Aproximações: críticos do Master of Thunder/Decay, Magic Level extra das stances (viram % de dano). Sem campo
   nos dados: +1 de alcance do Flurry of Blows; duração do Divine Dazzle.
 - Nomes das constantes `CONST_ME_EFFECT_<id>` (só 7 magias têm nome).

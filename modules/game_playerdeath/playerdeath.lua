@@ -1,25 +1,33 @@
+-- Texts of the death window, copied from the official 15.40 client.exe strings (death_dialog_*).
+-- [w]...[/w] marks the words the official dialog shows in white; the rest uses the dialog color.
+local TEXT_COLOR = '#c0c0c0' -- TibiaStyle.qml textColors "Dialog" (white5)
+local HIGHLIGHT_COLOR = '#ffffff' -- <font color="white">
+local LINE_HEIGHT = 14
+
+local OK_CANCEL = 'Simply click on [w]Ok[/w] to resume your journeys in Tibia\nor on [w]Cancel[/w] to get to your character list!'
+
 local deathTexts = {
-    regular = {
-        text = 'Alas! Brave adventurer, you have met a sad fate.\nBut do not despair, for the gods will bring you back\ninto this world in exchange for a small sacrifice\n\nSimply click on Ok to resume your journeys!',
-        height = 140,
-        width = 0
-    },
-    unfair = {
-        text = 'Alas! Brave adventurer, you have met a sad fate.\nBut do not despair, for the gods will bring you back\ninto this world in exchange for a small sacrifice\n\nThis death penalty has been reduced by %i%%\nbecause it was an unfair fight.\n\nSimply click on Ok to resume your journeys!',
-        height = 185,
-        width = 0
-    },
-    -- official client.exe string death_dialog_store_button_subsequent_blessing (sent when 0x28 says Death Redemption is available)
-    redemption = {
-        text = '\n\nYou were not protected by all blessings at the time\nof your death. Save some of your lost skill and\nexperience points by purchasing the blessing\nDeath Redemption in the Store.',
-        height = 70
-    },
-    blessed = {
-        text = 'Alas! Brave adventurer, you have met a sad fate.\nBut do not despair, for the gods will bring you back into this world\n\nThis death penalty has been reduced by 100%\nbecause you are blessed with the Adventurer\'s Blessing\n\nSimply click on Ok to resume your journeys!',
-        height = 170,
-        width = 90
-    }
+    -- death_dialog_regular_death
+    regular = 'Alas! Brave adventurer, you have met a sad fate.\nBut do not despair, for the gods will bring you back\ninto the world in exchange for a small sacrifice.\n\n' ..
+        OK_CANCEL .. '\n\n%s',
+    -- death_dialog_unfair_death
+    unfair = 'Alas! Brave adventurer, you have met a sad fate.\nBut do not despair, for the gods will bring you back\ninto the world in exchange for a small sacrifice.\n\nThis death penalty has been reduced by %d%%\nbecause it was an unfair fight.\n\n' ..
+        OK_CANCEL .. '\n\n%s',
+    -- death_dialog_adventurers_blessing
+    blessed = 'Alas! Brave adventurer, you have met a sad fate.\nBut do not despair, for the gods will bring you back\ninto the world.\n\nThe death penalty has been reduced by 100%%\nbecause you are blessed with the Adventurer\'s Blessing.\n\n' ..
+        OK_CANCEL .. '\n\n%s',
+    -- death_dialog_store_button
+    store = 'Click on [w]Store[/w] to resume your journeys and to shop\nblessings to ease the pain if you are unfortunate\nenough to lose another fight!',
+    -- death_dialog_store_button_subsequent_blessing (0x28 says Death Redemption is available)
+    redemption = 'You were not protected by all blessings at the time\nof your death. Save some of your lost skill and\nexperience points by purchasing the blessing\n[w]Death Redemption[/w] in the [w]Store[/w].'
 }
+-- Not used yet: death_dialog_no_penalty and death_dialog_store_button_no_loss. The death type that selects them is not
+-- known (ASSUMED(15.40)): Canary only sends the types 0 (regular) and 1 (Adventurer's Blessing).
+
+local function toColoredText(text)
+    text = text:gsub('%[w%]', '[color=' .. HIGHLIGHT_COLOR .. ']'):gsub('%[/w%]', '[/color]')
+    return text
+end
 
 deathController = Controller:new()
 local openStoreAfterLogin = false
@@ -78,42 +86,33 @@ function displayDeadMessage()
     modules.game_textmessage.displayGameMessage(tr('You are dead.'))
 end
 
+function getDeathText(deathType, penalty, canUseDeathRedemption)
+    -- ASSUMED(15.40): which store paragraph fills %1 is not in the strings; Death Redemption when the server offers it,
+    -- the general Store paragraph otherwise
+    local storeText = canUseDeathRedemption and deathTexts.redemption or deathTexts.store
+    if deathType == DeathType.Blessed then
+        return string.format(deathTexts.blessed, storeText)
+    end
+    if penalty ~= nil and penalty < 100 then
+        return string.format(deathTexts.unfair, 100 - penalty, storeText)
+    end
+    return string.format(deathTexts.regular, storeText)
+end
+
 function openWindow(deathType, penalty, canUseDeathRedemption)
     deathController.ui = destroyWindows()
     deathController.ui = g_ui.displayUI('deathwindow', rootWidget)
 
+    local text = getDeathText(deathType, penalty, canUseDeathRedemption)
+    local _, lines = text:gsub('\n', '')
     local textLabel = deathController.ui:getChildById('labelText')
-    if deathType == DeathType.Regular then
-        if penalty == 100 then
-            textLabel:setText(deathTexts.regular.text)
-            deathController.ui:setHeight(deathController.ui.baseHeight + deathTexts.regular.height)
-            deathController.ui:setWidth(deathController.ui.baseWidth + deathTexts.regular.width)
-        else
-            textLabel:setText(string.format(deathTexts.unfair.text, 100 - penalty))
-            deathController.ui:setHeight(deathController.ui.baseHeight + deathTexts.unfair.height)
-            deathController.ui:setWidth(deathController.ui.baseWidth + deathTexts.unfair.width)
-        end
-    elseif deathType == DeathType.Blessed then
-        textLabel:setText(deathTexts.blessed.text)
-        deathController.ui:setHeight(deathController.ui.baseHeight + deathTexts.blessed.height)
-        deathController.ui:setWidth(deathController.ui.baseWidth + deathTexts.blessed.width)
-    end
+    textLabel:parseColoredText(toColoredText(text), TEXT_COLOR)
+    textLabel:setHeight((lines + 1) * LINE_HEIGHT)
+    deathController.ui:setHeight(deathController.ui.baseHeight + textLabel:getHeight())
 
     local okButton = deathController.ui:getChildById('buttonOk')
     local cancelButton = deathController.ui:getChildById('buttonCancel')
     local storeButton = deathController.ui:getChildById('buttonStore')
-
-    if canUseDeathRedemption then
-        textLabel:setText(textLabel:getText() .. deathTexts.redemption.text)
-        textLabel:setHeight(textLabel:getHeight() + deathTexts.redemption.height)
-        deathController.ui:setHeight(deathController.ui:getHeight() + deathTexts.redemption.height)
-        storeButton:setVisible(true)
-        storeButton.onClick = function()
-            openStoreAfterLogin = true
-            CharacterList.doLogin()
-            deathController.ui = destroyWindows()
-        end
-    end
 
     local okFunc = function()
         CharacterList.doLogin()
@@ -123,12 +122,18 @@ function openWindow(deathType, penalty, canUseDeathRedemption)
         g_game.safeLogout()
         deathController.ui = destroyWindows()
     end
+    local storeFunc = function()
+        openStoreAfterLogin = true
+        CharacterList.doLogin()
+        deathController.ui = destroyWindows()
+    end
 
     deathController.ui.onEnter = okFunc
     deathController.ui.onEscape = cancelFunc
 
     okButton.onClick = okFunc
     cancelButton.onClick = cancelFunc
+    storeButton.onClick = storeFunc
 end
 
 function scheduleReconnect()

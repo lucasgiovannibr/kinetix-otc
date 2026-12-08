@@ -86,9 +86,9 @@ foi implementado e este roteiro confere cada etapa quando ela for feita.
 | 13zl | qualquer | Sorcerer/Druid lança Strong e Ultimate Strike num alvo a 7 sqm | A magia sai (alcance 7, antes 3) | |
 | 13zm | qualquer | Personagem com mod supremo 97 ou 105 (grau II) lança a magia | 1 alvo e 1 de alcance extra no salto; grau IV: 2 e 2 | |
 | 13zn | qualquer | Monk lança Mystic Repulse; Druid usa runa Explosion | Dano maior (poder 85); Explosion atinge 3x3 (9 sqm) | |
-| 13zo | `open-pvp` | Personagem sem todas as bênçãos morre | Janela de morte mostra o texto da Death Redemption e o botão Store; sem reconexão automática | |
+| 13zo | `open-pvp` | Personagem sem todas as bênçãos morre | Janela de morte com os textos oficiais e o parágrafo da Death Redemption no fim; botões Store, Ok e Cancel; sem reconexão automática | |
 | 13zp | `open-pvp` | Clica em Store na janela de morte, compra Death Redemption (260) | Entra no jogo, a Store abre em Blessings; depois da compra volta parte da XP e das skills, sem rates | |
-| 13zq | `open-pvp` | Tenta comprar de novo, ou depois de 24 h, ou morre com as 7 bênçãos | Oferta desativada com motivo; janela de morte sem o botão Store | |
+| 13zq | `open-pvp` | Tenta comprar de novo, ou depois de 24 h, ou morre com as 7 bênçãos | Oferta desativada com motivo; janela de morte com o parágrafo geral da Store ("Click on Store to resume your journeys...") | |
 | 13zr | `retro-hardcore` | Personagem sem bênçãos morre | Sem texto nem botão de Death Redemption; oferta desativada | |
 | 14 | `retro-open-pvp` | Entrar no jogo | Sem botões do Expert Mode; bênçãos sem Twist of Fate | |
 | 15 | `retro-open-pvp` | A (mais dano) e B (golpe final) e C (cura) matam D | A e B ganham 1 kill inteiro e PZ 15 min; C não ganha nada; quem só causou dano tem PZ 1 min | |
