@@ -7,15 +7,15 @@ versao: "15.40"
 
 # Ambiente local
 
-Como está montada a máquina de desenvolvimento deste projeto: pastas, servidor, build e regras de troca de executável. Estado conferido em **2026-12-06**. Isto muda: confirme antes de confiar.
+Como está montada a máquina de desenvolvimento deste projeto: pastas, servidor, build e regras de troca de executável. Estado conferido em **2026-12-08**. Isto muda: confirme antes de confiar.
 
 Notas de implementação de cada sistema ficam em `docs/funcionalidades/<sistema>/implementacao.md`; o que falta fazer está em `docs/projeto/pendencias-1540.md`; o histórico de alterações do servidor está em `docs/projeto/historico-canary.md`.
 
-## Estado atual (2026-12-06)
+## Estado atual (2026-12-08)
 
 - Cliente: `D:\OT SERVER\CLIENTES\otclient`, branch `main`; `origin` é o fork do usuário (`lucasgiovannibr/otclient`) e `upstream` o oficial. Commits e push só quando o usuário pede. `graphics_resources.rcc/` fica só local.
 - Versão: o cliente fala **só 15.40**, fixada em `modules/gamelib/game.lua` (ver `docs/referencia/versao-unica.md`). Não há seletor de versão; um campo `protocol` em `Servers_init` é ignorado.
-- Servidor: Canary em `D:\OT SERVER\CANARY SERVER\canary-main`, `CLIENT_VERSION = 1540` (`src/core.hpp`), compilado **neste computador** (seção "Compilar o servidor Canary"). Login por `http://127.0.0.1:8000/api/login` (site em `D:\OT SERVER\WEBSITE`), porta do jogo 7175 (`init.lua`). Entrar com **1540**.
+- Servidor: Canary em `D:\OT SERVER\meu-server\canary\canary-main` (a pasta antiga `D:\OT SERVER\CANARY SERVER\canary-main` não existe mais; docs com data anterior a 2026-12-08 ainda citam a antiga), `CLIENT_VERSION = 1540` (`src/core.hpp`), compilado **neste computador** (seção "Compilar o servidor Canary"). Login por `http://127.0.0.1:8000/api/login` (site em `D:\OT SERVER\WEBSITE`), porta do jogo 7175 (`init.lua`). Entrar com **1540**.
 - Assets: `data/things/` tem `1525` e `1540`; `data/sounds/` tem `1525` e `1540`.
 - Backups de executável: `backup-exe/<data>-<motivo>/` no cliente e no `canary-main`. Ao abrir, o cliente apaga outros `otclient*.exe` da mesma pasta, mantendo o mais novo (`ResourceManager::launchCorrect`).
 - `bin/` contém extras do pacote oficial.
@@ -49,12 +49,15 @@ A saída é `D:\OT SERVER\CLIENTES\otclient-build\bin\otclient.exe`. Para usar n
 
 Testado em 2026-12-01: o Canary compila localmente, sem GitHub Actions. Ferramentas: Visual Studio 2026 Community (já traz MSVC 14.52, CMake e Ninja) e vcpkg completo em `D:\vcpkg` (não precisa de `VCPKG_ROOT` permanente: o script define só para a sessão).
 
-1. Rode `D:\canary-build-compilar.cmd` (ou, em um terminal com `vcvars64.bat`, `VCPKG_ROOT=D:\vcpkg`, `cmake --preset windows-release -B D:\canary-build -DTOGGLE_BIN_FOLDER=ON` e `cmake --build D:\canary-build --config RelWithDebInfo`).
+Código-fonte: o `src` da pasta do servidor. Ela tem git (`origin` = fork, `main` de 2026-11-05), mas o `git status` acusa milhares de arquivos só por fim de linha; commits vão pelo clone `D:\canary-fork\canary` (branch `container-sort`), que deve ficar igual nos arquivos mudados.
+
+1. Rode `D:\canary-build-compilar.cmd` (corrigido em 2026-12-08 para a pasta nova) (ou, no `src` da pasta do servidor, em um terminal com `vcvars64.bat`, `VCPKG_ROOT=D:\vcpkg`, `cmake --preset windows-release -B D:\canary-build -DTOGGLE_BIN_FOLDER=ON` e `cmake --build D:\canary-build --config RelWithDebInfo`).
 2. A 1ª vez baixa e compila as dependências (30 a 60 min); as seguintes só recompilam o que mudou.
 3. O resultado fica em `D:\canary-build\bin\canary.exe`. **Sem `-DTOGGLE_BIN_FOLDER=ON` o CMake grava o `canary.exe` na pasta do servidor** e falha se o servidor estiver rodando (LNK1104).
-4. Para usar: feche o servidor e copie o `canary.exe` (e o `.pdb`) para `D:\OT SERVER\CANARY SERVER\canary-main`. Guarde o antigo em `backup-exe`.
+4. Para usar: feche o servidor e copie o `canary.exe` (e o `.pdb`) para `D:\OT SERVER\meu-server\canary\canary-main`. Guarde o antigo em `backup-exe`.
+5. O cache de `D:\canary-build` era da pasta antiga; em 2026-12-08 foi renomeado para `CMakeCache.txt.pasta-antiga`, então a próxima build reconfigura e recompila o servidor inteiro.
 
-Espaço usado: `D:\canary-build` ~2,1 GB e `D:\vcpkg` ~3 GB. Para liberar, apague `D:\canary-build` (regenerável).
+Espaço usado: `D:\canary-build` ~2,2 GB e `D:\vcpkg` ~3 GB. Para liberar, apague `D:\canary-build` (regenerável). `D:\canary-build-fork`, uma build avulsa do clone do fork, foi apagada em 2026-12-08.
 
 ## Imagens da loja
 

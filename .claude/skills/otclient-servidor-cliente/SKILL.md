@@ -1,6 +1,6 @@
 ---
 name: otclient-servidor-cliente
-description: Integração entre o servidor Canary (D:\OT SERVER\CANARY SERVER\canary-main, só leitura) e o OTClient 1540 (protocolo 15.40): caminho de um pacote do servidor até o evento Lua, Store (coinImagesURL, pedidos e respostas, busca), lista de casas da Cyclopedia, Highscores. Use quando uma tela depende de dados do servidor ou é preciso saber se o defeito é do cliente ou do servidor.
+description: Integração entre o servidor Canary (D:\OT SERVER\meu-server\canary\canary-main, só leitura) e o OTClient 1540 (protocolo 15.40): caminho de um pacote do servidor até o evento Lua, Store (coinImagesURL, pedidos e respostas, busca), lista de casas da Cyclopedia, Highscores. Use quando uma tela depende de dados do servidor ou é preciso saber se o defeito é do cliente ou do servidor.
 ---
 
 > Cópia de `docs/skills/otclient-servidor-cliente.md`. Ao alterar uma, altere a outra (ou rode `python tools/sync_skills.py`).
@@ -11,7 +11,7 @@ description: Integração entre o servidor Canary (D:\OT SERVER\CANARY SERVER\ca
 
 Usar quando uma tela depende de dados do servidor (Store, Cyclopedia Houses, Highscores, Forge,
 Bosstiary) ou quando é preciso descobrir se um defeito é do cliente ou do servidor. O servidor do
-usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`, protocolo **15.40**: o cliente entra com
+usuário é o Canary em `D:\OT SERVER\meu-server\canary\canary-main`, protocolo **15.40**: o cliente entra com
 **1540** (o 1525 não entra mais). Antes de dar um defeito como do cliente ou do servidor, conferir os
 pacotes com `docs/skills/otclient-verificacoes-obrigatorias.md`.
 

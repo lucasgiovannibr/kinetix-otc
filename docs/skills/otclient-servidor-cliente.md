@@ -4,7 +4,7 @@
 
 Usar quando uma tela depende de dados do servidor (Store, Cyclopedia Houses, Highscores, Forge,
 Bosstiary) ou quando é preciso descobrir se um defeito é do cliente ou do servidor. O servidor do
-usuário é o Canary em `D:\OT SERVER\CANARY SERVER\canary-main`, protocolo **15.40**: o cliente entra com
+usuário é o Canary em `D:\OT SERVER\meu-server\canary\canary-main`, protocolo **15.40**: o cliente entra com
 **1540** (o 1525 não entra mais). Antes de dar um defeito como do cliente ou do servidor, conferir os
 pacotes com `docs/skills/otclient-verificacoes-obrigatorias.md`.
 

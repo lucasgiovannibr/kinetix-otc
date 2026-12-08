@@ -20,8 +20,13 @@ em que versão o servidor está. Complementa `otclient-servidor-cliente` (que co
 
 ## Estado fixo
 
-- Servidor: `D:\OT SERVER\CANARY SERVER\canary-main` (sem git), protocolo **15.40**; o cliente entra com
-  **1540** (o 1525 não entra mais). O log mostra "Allowed client protocols: 15.40, 10x and 8.6".
+- Servidor: `D:\OT SERVER\meu-server\canary\canary-main` (desde 2026-12; a pasta antiga
+  `D:\OT SERVER\CANARY SERVER\canary-main` não existe mais), protocolo **15.40**; o cliente entra com **1540**
+  (o 1525 não entra mais). O log mostra "Allowed client protocols: 15.40, 10x and 8.6".
+- O código-fonte que vale é o `src` dessa pasta. Ela tem git (`origin` = fork, branch `main` de 2026-11-05), mas o
+  `git status` mostra milhares de arquivos só por fim de linha: não commitar dali. Commits vão pelo clone
+  `D:\canary-fork\canary` (branch `container-sort`), copiando só os arquivos mudados. Ao mudar um arquivo do
+  servidor, deixar os dois iguais.
 - O servidor é **só lido** por padrão; alterar apenas quando o usuário pedir.
 
 ## Build local (padrão)
@@ -29,7 +34,9 @@ em que versão o servidor está. Complementa `otclient-servidor-cliente` (que co
 - A build do servidor é feita **neste PC**: não enviar ao fork nem usar o GitHub Actions para compilar, salvo
   pedido explícito do usuário.
 - Ferramentas: Visual Studio 2026 Community + vcpkg em `D:\vcpkg`.
-- Script: `D:\canary-build-compilar.cmd`. Saída: `D:\canary-build\bin\canary.exe` (e o `.pdb`).
+- Script: `D:\canary-build-compilar.cmd` (compila o `src` da pasta do servidor). Saída:
+  `D:\canary-build\bin\canary.exe` (e o `.pdb`). Se o CMake reclamar que o cache é de outra fonte, renomear
+  `D:\canary-build\CMakeCache.txt` e rodar de novo.
   Sem `-DTOGGLE_BIN_FOLDER=ON` o CMake grava o exe na pasta do servidor e falha com o servidor aberto
   (LNK1104). A 1ª compilação leva 30 a 60 min; as seguintes, minutos.
 - O usuário compila e informa o caminho do resultado; confirmar o caminho antes de usá-lo.
