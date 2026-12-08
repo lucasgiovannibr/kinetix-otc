@@ -151,7 +151,10 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   Blessings. `ASSUMED(15.40)`: textos de recusa e de sucesso da compra, e o tipo de morte que usaria `death_dialog_no_penalty`.
 - Aproximações: críticos do Master of Thunder/Decay, Magic Level extra das stances (viram % de dano). Sem campo
   nos dados: +1 de alcance do Flurry of Blows; duração do Divine Dazzle.
-- Nomes das constantes `CONST_ME_EFFECT_<id>` (só 7 magias têm nome).
+- Nomes das constantes `CONST_ME_EFFECT_<id>`: em 2026-12-08 entraram os 14 nomes da página Effects/IDs da TibiaWiki (211, 212, 253 a 255,
+  262, 297, 298, 322, 323, 331, 332, 341, 342; conferidos pelas sprites oficiais) e os 3 das correntes (301 a 303). Faltam 40 ids que a
+  TibiaWiki não lista (77 a 80, 200, 260, 261, 300, 304 a 317, 327 a 330, 333 a 340, 343, 347 a 351, 353); 304 a 309 são as animações de
+  ataque (ver `docs/funcionalidades/animacao-de-ataque/analise.md`).
 
 ## Falta no cliente
 

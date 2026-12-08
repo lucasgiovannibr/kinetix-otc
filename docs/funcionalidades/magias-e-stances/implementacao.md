@@ -16,7 +16,7 @@ Ethereal Barrage, Divine Barrage, Shield Slam, Death Echo, Thousand Fist Blows e
 ## Magias e efeitos da 15.40: estado e pendências
 
 - Magias registradas (cliente `spells.lua` + Canary `data/scripts/spells`): ids oficiais 300–319 desde 2026-12-05 (antes 298–314; tabela em `docs/funcionalidades/mira-e-icones/roteiro.md`, seção 4.3). As folhas `spell-icons-*` passaram a ser os arquivos oficiais inteiros e o `clientId` é o `iconIndex` oficial. Ataque: Ethereal Barrage, Divine Barrage, Shield Slam, Death Echo, Thousand Fist Blows, Forked Thorns, Forked Glacier, Lesser Mystic Repulse, Shield Bash. Stances (só alternam o estado em `_G.ActiveStances`; o efeito no combate falta): Master of Decay/Flames/Thunder, Elemental Synthesis, Shared Conservation, Divine Defiance, Aura of Sapped Strength, Aura of Exposed Weakness. Ícones acrescentados nas folhas de 32 e 20 px (tiles 187–203).
-- Efeitos: todos os ids do assets 1540 (até 353) têm `CONST_ME_*` no Canary (`utils_definitions.hpp`); os sem nome são `CONST_ME_EFFECT_<id>`. Precisa compilar o Canary para valer.
+- Efeitos: todos os ids do assets 1540 (até 353) têm `CONST_ME_*` no Canary (`utils_definitions.hpp`); os sem nome são `CONST_ME_EFFECT_<id>` (40 em 2026-12-08; os nomes vêm da página Effects/IDs da TibiaWiki). Precisa compilar o Canary para valer.
 - A lista completa de pendências está em `docs/projeto/pendencias-1540.md`.
 
 ## Modos de mira das magias (15.40)
