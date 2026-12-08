@@ -7,7 +7,7 @@ versao: "15.40"
 
 # Pendências da 15.40 (cliente e servidor Canary)
 
-Estado em **2026-12-05**. Atualize este arquivo a cada entrega. Detalhes de cada área estão em
+Estado em **2026-12-08**. Atualize este arquivo a cada entrega. Detalhes de cada área estão em
 `docs/projeto/ambiente-local.md` e nas notas `implementacao.md` de cada pasta de `docs/funcionalidades/`. Suposições no código levam o marcador `ASSUMED(15.40)`
 (`grep -rn "ASSUMED(15.40)" src modules`); ver `docs/skills/otclient-verificacoes-obrigatorias.md`.
 
@@ -64,7 +64,40 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
 
 - Weapon Proficiency, teste do básico (2026-12-02, **offline**, jogador e pacotes simulados): 667 armas listadas (151 espadas, 141 machados, 153 clavas, 96 distância, 89 varinhas/rods, 37 punhos), 444 entradas no JSON, nenhuma arma sem entrada; janela abre, seleciona a Moonsilver Axe (7 níveis, barra de XP, 250 de dust), aplica (`0xB3` ação 3 com `[0,1] [0,1]`) e reseta. Dois defeitos achados e corrigidos: (1) tipos de perk 28 a 31 trocados no `const.lua` (agora 28 full HP, 29 low HP, 30 armor penetration, 31 pierce com `ElementId`, conforme JSON, ordem dos ícones e enum do Canary); (2) perk sem `Value` (tipo 32) derrubava a seleção. Tipos 32 (Homing Missile) e 33 (Rat Claws) agora têm nome, ícone oficial (`icons-weaponmastery-homingMissile`, célula 8 de `icons-weaponmastery-gainExtraDamageAutoAttack`, ampliados 2x com linha cinza como as outras folhas) e texto (**offline**); os textos agora são os **oficiais** (lidos de `D:\OT SERVER\PARSE-CLIENT\1540\bin\client.en.qm`, que também corrigiu os nomes dos tipos 28 e 29). **Ainda falta**: conferir em jogo e o reshape (ver `docs/funcionalidades/proficiencia/reshape.md`).
 
+- Combate e PvP, manual 5.3 do tibia.com em 12 blocos (2026-12-08; guia `docs/funcionalidades/combate-pvp/blocos.md`,
+  achados A1 a A17; roteiro `docs/funcionalidades/combate-pvp/roteiro-teste.md`, casos 1 a 19 e 13a a 13zb). Cliente e
+  Canary compilados e instalados (exes anteriores em `backup-exe\2026-12-08-*`), subida do servidor limpa a cada troca;
+  suíte offline `pvp` com 8 casos passando. **Nada testado em jogo.** Commits enviados aos forks em 2026-12-08
+  (`lucasgiovannibr/canary` branch `container-sort`, `lucasgiovannibr/otclient` branch `main`).
+  - B1 caveiras e kills (`caveiras.md`): durações 30/45 dias, janela de 24 h, preta renovada, kill aditivo (5 atacantes,
+    assisted, cura e bloqueio somam; `player_kills.weight`, migração 64), widget de Unjustified Points com o byte de
+    progresso do 0xB7, cores e textos oficiais; regras do Retro Open (verde só nele, branca por Paralyse, 2 punidos).
+  - B3 modos: Join Aggression (0x8E) no menu e no Canary; Expert Mode lido do 0xA0 e enviado no 0xA7.
+  - B4 party: Shared XP 20/35/70/100% e só com criatura de 20+ XP; textos oficiais do menu de party.
+  - B5 visual: moldura de PvP separada do hover, opção "Show PvP Frames" ligada, moldura no próprio personagem e nos
+    summons (`ASSUMED(15.40)`); emblemas de guild e marcas de summon recortados das folhas oficiais.
+  - B6 tipos de mundo (`tipos-de-mundo.md`): `worldType` aceita os 5 tipos oficiais; 0x17 com os dois bools; Expert Mode
+    só no Open.
+  - B7 nado: invisibilidade, Invisible, Creature Illusion, Chameleon e trade bloqueados na água.
+  - B8 rodadas de combate: confere, nada mudado.
+  - B9 Mantra (passou a reduzir dano de vida, 8 tipos e Mana Drain) e Elemental Bond (sem arma, metade como Physical).
+  - B10 Strike com os valores de 2025 (5% e 5/15/40%); leech arredondado para cima, com overkill e sem o Prey.
+  - B11 chance de acerto à distância pelas fórmulas da TibiaWiki (antes a munição tinha chance fixa) e Max Hit Chance
+    oficial de 17 munições.
+  - B12 Tibiadrome: arena no Canary (5 monstros, NPC Lorenzo, ondas, 9 modificadores, rotação, drome points, títulos,
+    poções e categoria Drome Score; fork `1c02e8c11`) e coluna "Score" no ranking do cliente (`tibiadrome.md` seção 7).
+    Compilado e servidor subido; **não testado em jogo**.
+
 ## Falta no servidor
+
+- Combate e PvP (`docs/funcionalidades/combate-pvp/`):
+  - **Teste em jogo** de todos os blocos (roteiro `roteiro-teste.md`), com dois ou três personagens ao mesmo tempo.
+  - B2 logout block e PZ block sem passada própria (só o que toca caveiras foi feito no B1, como PZ ao criar campo).
+  - Tibiadrome: rodar o roteiro `tibiadrome-roteiro-teste.md` em jogo; mapa (salão e arena) dos dromes de Edron,
+    Rathleton, Ankrahmun e Kazordoon (só Thais está completo); suposições `ASSUMED(12.70)` (dano, alcance e looktype dos
+    monstros, buff do Domestikion, raio das explosões, sorteio das poções) em `tibiadrome.md` seção 6.
+  - Site: o `pvptype` do login vem de um `config.lua` que não existe, e o mundo aparece como Open (A11 do B6).
+  - Suposições: moldura de summon igual à do dono, mensagem genérica ao recusar algo na água, distância 7 com munição.
 
 - **Supreme mods novos** (ids 94 a 113, 4 por vocação): dados achados no `client.exe` (ver `docs/funcionalidades/roda-do-destino/mods-supremos.md`) e aplicados no Canary
   (enum, `wheel_gems.cpp`, listas por vocação, grades 114) e no cliente (`icons.lua`, `workshop.lua`) em 2026-12-03. Pendente: o efeito "10 e 5" de
