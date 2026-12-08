@@ -214,6 +214,8 @@ public:
     void excludeFromOwnChannel(std::string_view name);
 
     // party related
+    // Join Aggression (Open PvP, manual 5.3.11 g): enter the PvP situations of a party or guild member
+    void joinAggression(uint32_t creatureId);
     void partyInvite(uint32_t creatureId);
     void partyJoin(uint32_t creatureId);
     void partyRevokeInvitation(uint32_t creatureId);
@@ -360,8 +362,15 @@ public:
     void setCanExivaOptions(const bool enable) { m_CanExivaOptions = enable; }
     bool canReportBugs() { return m_canReportBugs; }
     bool canExivaOptions() { return m_CanExivaOptions; }
+    // 0x17 (login): 2nd bool, the server shows the Expert Mode buttons (Open PvP only).
     void setExpertPvpMode(const bool enable) { m_expertPvpMode = enable; }
     bool getExpertPvpMode() { return m_expertPvpMode; }
+    // 0x17 (login): 1st bool, the player may change the "Show PvP Frames" option (Open PvP only).
+    void setPvpFramesAllowed(const bool enable) { m_pvpFramesAllowed = enable; }
+    bool isPvpFramesAllowed() { return m_pvpFramesAllowed; }
+    // client option "Show PvP Frames" (official optionsmenu_show_frames_pvp)
+    void setShowPvpFrames(const bool show) { m_showPvpFrames = show; }
+    bool isShowPvpFrames() const { return m_showPvpFrames; }
     LocalPlayerPtr getLocalPlayer() { return m_localPlayer; }
     ProtocolGamePtr getProtocolGame() { return m_protocolGame; }
     std::string getCharacterName() { return m_characterName; }
@@ -518,6 +527,8 @@ private:
     bool m_bountyElite{ false };
     bool m_dead{ false };
     bool m_expertPvpMode{ false };
+    bool m_pvpFramesAllowed{ false };
+    bool m_showPvpFrames{ true };
     bool m_connectionFailWarned{ false };
     bool m_scheduleLastWalk{ false };
     bool m_safeFight{ true };

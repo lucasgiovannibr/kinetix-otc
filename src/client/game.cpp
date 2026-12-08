@@ -1095,6 +1095,14 @@ void Game::excludeFromOwnChannel(const std::string_view name)
     m_protocolGame->sendExcludeFromOwnChannel(name);
 }
 
+void Game::joinAggression(const uint32_t creatureId)
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendJoinAggression(creatureId);
+}
+
 void Game::partyInvite(const uint32_t creatureId)
 {
     if (!canPerformGameAction())

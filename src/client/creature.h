@@ -88,6 +88,12 @@ public:
     void removeTimedSquare() { m_showTimedSquare = false; }
     void showStaticSquare(const Color& color) { m_showStaticSquare = true; m_staticSquareColor = color; }
     void hideStaticSquare() { m_showStaticSquare = false; }
+    // PvP frame (0x93 type 2 and the mark byte of the creature data): kept apart from the static square, which the
+    // battle and party lists also use for hover/target, and drawn only while "Show PvP Frames" is on.
+    void setPvpFrame(const Color& color) { m_showPvpFrame = true; m_pvpFrameColor = color; }
+    void clearPvpFrame() { m_showPvpFrame = false; }
+    bool hasPvpFrame() const { return m_showPvpFrame; }
+    Color getPvpFrameColor() const { return m_pvpFrameColor; }
 
     // walk related
     void turn(Otc::Direction direction);
@@ -315,6 +321,7 @@ private:
 
     Color m_timedSquareColor{ Color::white };
     Color m_staticSquareColor{ Color::white };
+    Color m_pvpFrameColor{ Color::white };
     Color m_informationColor{ Color::white };
 
     Bounce m_bounce;
@@ -360,6 +367,7 @@ private:
     bool m_allowAppearWalk{ false };
     bool m_showTimedSquare{ false };
     bool m_showStaticSquare{ false };
+    bool m_showPvpFrame{ false };
     bool m_cameraFollowing{ false };
 
     bool m_removed{ true };

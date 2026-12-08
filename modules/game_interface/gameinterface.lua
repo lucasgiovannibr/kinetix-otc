@@ -1054,7 +1054,7 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
 
                 if localPlayerShield == ShieldNone or localPlayerShield == ShieldWhiteBlue then
                     if creatureShield == ShieldWhiteYellow then
-                        menu:addOption(tr('Join %s\'s Party', creatureThing:getName()), function()
+                        menu:addOption(tr('Join %s\'s party', creatureThing:getName()), function()
                             g_game.partyJoin(creatureThing:getId())
                         end)
                     else
@@ -1064,19 +1064,19 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                     end
                 elseif localPlayerShield == ShieldWhiteYellow then
                     if creatureShield == ShieldWhiteBlue then
-                        menu:addOption(tr('Revoke %s\'s Invitation', creatureThing:getName()), function()
+                        menu:addOption(tr('Revoke %s\'s party invitation', creatureThing:getName()), function()
                             g_game.partyRevokeInvitation(creatureThing:getId())
                         end)
                     end
                 elseif localPlayerShield == ShieldYellow or localPlayerShield == ShieldYellowSharedExp or
                     localPlayerShield == ShieldYellowNoSharedExpBlink or localPlayerShield == ShieldYellowNoSharedExp then
                     if creatureShield == ShieldWhiteBlue then
-                        menu:addOption(tr('Revoke %s\'s Invitation', creatureThing:getName()), function()
+                        menu:addOption(tr('Revoke %s\'s party invitation', creatureThing:getName()), function()
                             g_game.partyRevokeInvitation(creatureThing:getId())
                         end)
                     elseif creatureShield == ShieldBlue or creatureShield == ShieldBlueSharedExp or creatureShield ==
                         ShieldBlueNoSharedExpBlink or creatureShield == ShieldBlueNoSharedExp then
-                        menu:addOption(tr('Pass Leadership to %s', creatureThing:getName()), function()
+                        menu:addOption(tr('Pass leadership to %s', creatureThing:getName()), function()
                             g_game.partyPassLeadership(creatureThing:getId())
                         end)
                     else
@@ -1084,6 +1084,18 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                             g_game.partyInvite(creatureThing:getId())
                         end)
                     end
+                end
+
+                -- Join Aggression (manual 5.3.11 g, official text "Join aggression of %1"): only in Open PvP, where the
+                -- server turns on Expert Mode (0x17), and on a party member or a member of the own guild (emblem
+                -- "member", or green while the guild is at war).
+                -- ASSUMED(15.40): the official client's exact condition for the option is not known.
+                local emblem = creatureThing:getEmblem()
+                local guildMate = emblem == EmblemMember or emblem == EmblemGreen
+                if g_game.getExpertPvpMode() and (creatureThing:isPartyMember() or guildMate) then
+                    menu:addOption(tr('Join aggression of %s', creatureName), function()
+                        g_game.joinAggression(creatureThing:getId())
+                    end)
                 end
 
                 -- Canary reads and discards these requests

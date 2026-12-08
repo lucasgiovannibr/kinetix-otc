@@ -1235,4 +1235,11 @@ return {
     },
     showInfoBanner = true,
     showAttackAnimation = true,
+    -- official optionsmenu_show_frames_pvp: draws the yellow, orange and brown PvP frames (0x93)
+    showPvpFrames = {
+        value = true,
+        action = function(value)
+            g_game.setShowPvpFrames(value)
+        end
+    },
 }

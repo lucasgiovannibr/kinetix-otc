@@ -853,6 +853,10 @@ function g_game.inviteToOwnChannel(name) end
 ---@param name string
 function g_game.excludeFromOwnChannel(name) end
 
+---Join Aggression (0x8E, Open PvP): enter the PvP situations of a party or guild member.
+---@param creatureId integer
+function g_game.joinAggression(creatureId) end
+
 ---@param creatureId integer
 function g_game.partyInvite(creatureId) end
 
@@ -905,6 +909,21 @@ function g_game.getChaseMode() end
 
 ---@return integer
 function g_game.getFightMode() end
+
+--- Expert Mode buttons allowed by the server (2nd bool of 0x17; Open PvP only).
+---@return boolean
+function g_game.getExpertPvpMode() end
+
+--- "Show PvP Frames" option allowed by the server (1st bool of 0x17; Open PvP only).
+---@return boolean
+function g_game.isPvpFramesAllowed() end
+
+--- Client option "Show PvP Frames": draws or hides the PvP frames around creatures.
+---@param show boolean
+function g_game.setShowPvpFrames(show) end
+
+---@return boolean
+function g_game.isShowPvpFrames() end
 
 ---@return integer
 function g_game.getPVPMode() end
@@ -1901,6 +1920,18 @@ function Creature:setManaPercent(value) end
 function Creature:showStaticSquare(color) end
 
 function Creature:hideStaticSquare() end
+
+--- PvP frame (0x93 type 2 or the mark byte of the creature data); drawn only while g_game.isShowPvpFrames().
+---@param color Color | string
+function Creature:setPvpFrame(color) end
+
+function Creature:clearPvpFrame() end
+
+---@return boolean
+function Creature:hasPvpFrame() end
+
+---@return Color
+function Creature:getPvpFrameColor() end
 
 ---@return boolean
 function Creature:isWalking() end

@@ -321,6 +321,7 @@ namespace Proto
         ClientOnWrapItem = 139,
         ClientLook = 140,
         ClientLookCreature = 141,
+        ClientJoinAggression = 142, // 0x8E JOINAGGRESSION: u32 creature id (official 15.40, FUN_140684d70)
         ClientSendQuickLoot = 143,
         ClientLootContainer = 144,
         ClientQuickLootBlackWhitelist = 145,

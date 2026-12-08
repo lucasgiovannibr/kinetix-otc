@@ -23,8 +23,7 @@ function init()
         onGameStart = online,
         onGameEnd = offline,
         onUnjustifiedPointsChange = onUnjustifiedPointsChange,
-        onOpenPvpSituationsChange = onOpenPvpSituationsChange,
-        onAttackingCreatureChange = onAttack
+        onOpenPvpSituationsChange = onOpenPvpSituationsChange
     })
     connect(LocalPlayer, {
         onSkullChange = onSkullChange
@@ -108,8 +107,7 @@ function terminate()
         onGameStart = online,
         onGameEnd = offline,
         onUnjustifiedPointsChange = onUnjustifiedPointsChange,
-        onOpenPvpSituationsChange = onOpenPvpSituationsChange,
-        onAttackingCreatureChange = onOpenPvpSituationsChange
+        onOpenPvpSituationsChange = onOpenPvpSituationsChange
     })
     disconnect(LocalPlayer, {
         onSkullChange = onSkullChange
@@ -184,10 +182,10 @@ function onSkullChange(localPlayer, skull)
 
     if skull == SkullRed or skull == SkullBlack then
         currentSkullWidget:setIcon(getSkullImagePath(skull))
-        currentSkullWidget:setTooltip('Remaining skull time')
+        currentSkullWidget:setTooltip(tr('Remaining skull time.'))
     else
         currentSkullWidget:setIcon('')
-        currentSkullWidget:setTooltip('You have no skull')
+        currentSkullWidget:setTooltip(tr('You currently have no red or black skull.'))
     end
 
     daySkullWidget:setIcon(getSkullImagePath(getNextSkullId(skull)))
@@ -201,118 +199,75 @@ function onOpenPvpSituationsChange(amount)
     openPvpSituationsLabel:setText('Open: ' .. validAmount)
 end
 
-local function getImageByKills(kills, maxKills, period)
-    if period == 'day' then
-        -- Day: 1/3 or 2/6 of max = green, 2/3 or 4/6 of max = orange, 3/3 or 6/6 of max = red
-        if kills <= maxKills / 3 then
-            return '/images/ui/unjustified-points-bar-texture-green'
-        elseif kills <= maxKills * 2 / 3 then
-            return '/images/ui/unjustified-points-bar-texture-yellow'
-        else
-            return '/images/ui/unjustified-points-bar-texture-red'
-        end
-    elseif period == 'week' then
-        -- Week: up to 2/5 or 4/10 of max = green, 3/5 or 6/10 of max = orange, 4-5/5 or 8-10/10 of max = red
-        if kills <= math.floor(maxKills * 2 / 5) then
-            return '/images/ui/unjustified-points-bar-texture-green'
-        elseif kills <= math.floor(maxKills * 3 / 5) then
-            return '/images/ui/unjustified-points-bar-texture-yellow'
-        else
-            return '/images/ui/unjustified-points-bar-texture-red'
-        end
-    elseif period == 'month' then
-        -- Month: up to 4/10 or 8/20 of max = green, 5-8/10 or 10-16/20 = orange, 9-10/10 or 17-20/20 = red
-        if kills <= math.floor(maxKills * 4 / 10) then
-            return '/images/ui/unjustified-points-bar-texture-green'
-        elseif kills <= math.floor(maxKills * 8 / 10) then
-            return '/images/ui/unjustified-points-bar-texture-yellow'
-        else
-            return '/images/ui/unjustified-points-bar-texture-red'
-        end
+-- Official 15.40 (client.en.qm, unjustified_lenshelp): the bar colour depends on how many full unjustified kills are
+-- left before the next skull. Green: at least 2 kills can still be made; yellow: 2 to 1 left; red: 1 or less.
+-- ASSUMED(15.40): with whole numbers from 0xB7 the limits are read as >2 green, 2 yellow, <=1 red.
+local function getBarImageByKillsLeft(killsLeft)
+    if killsLeft <= 1 then
+        return '/images/ui/unjustified-points-bar-texture-red'
+    elseif killsLeft <= 2 then
+        return '/images/ui/unjustified-points-bar-texture-yellow'
     end
-    
-    -- Fallback to green
     return '/images/ui/unjustified-points-bar-texture-green'
 end
 
-local function setProgressBarImage(progressBar, progressBarBackground, currentKills, maxKills, tooltip, period)
-    -- Set tooltip on both progress bar and background so it's always visible
+-- progress: 0 to 100, as sent by the server in 0xB7 (percentage of the bar).
+local function setProgressBar(progressBar, progressBarBackground, progress, killsLeft, tooltip)
     progressBar:setTooltip(tooltip)
-    if progressBarBackground then
-        progressBarBackground:setTooltip(tooltip)
-    end
-    
-    -- If no kills, don't show any colored fill
-    if currentKills == 0 then
+    progressBarBackground:setTooltip(tooltip)
+
+    progress = math.max(0, math.min(100, tonumber(progress) or 0))
+    if progress == 0 then
         progressBar:setImageSource('')
         progressBar:setVisible(false)
         return
     end
-    
+
     progressBar:setVisible(true)
-    
-    -- Calculate the percentage and set the progress bar width accordingly
-    local percentage = currentKills / maxKills
-    local backgroundWidth = progressBarBackground:getWidth()
-    local foregroundWidth = math.floor(backgroundWidth * percentage)
-    
-    -- Break current anchors and set fixed width
     progressBar:breakAnchors()
     progressBar:addAnchor(AnchorTop, progressBarBackground:getId(), AnchorTop)
     progressBar:addAnchor(AnchorLeft, progressBarBackground:getId(), AnchorLeft)
-    progressBar:setWidth(foregroundWidth)
+    progressBar:setWidth(math.floor(progressBarBackground:getWidth() * progress / 100))
     progressBar:setHeight(progressBarBackground:getHeight())
-    
-    -- Get the appropriate colored image for the fill based on period and maxKills
-    local imagePath = getImageByKills(currentKills, maxKills, period)
-    
-    -- Set the foreground (fill) image
-    progressBar:setImageSource(imagePath)
+
+    progressBar:setImageSource(getBarImageByKillsLeft(killsLeft))
     progressBar:setImageBorder(1)
     progressBar:setImageBorderTop(1)
     progressBar:setImageBorderBottom(1)
 end
 
-function onUnjustifiedPointsChange(unjustifiedPoints)    
-    if unjustifiedPoints.skullTime == 0 then
-        skullTimeLabel:setText('0 days')
-        skullTimeLabel:setTooltip('No Skull time active')
+-- Official texts: unjustified_point_24h_tooltip, unjustified_point_7days_tooltip, unjustified_point_30days_tooltip.
+local function killsLeftTooltip(period, killsLeft)
+    if killsLeft == 1 then
+        return tr('UPs gained in %s. %d full kill left.', period, killsLeft)
+    end
+    return tr('UPs gained in %s. %d full kills left.', period, killsLeft)
+end
+
+function onUnjustifiedPointsChange(unjustifiedPoints)
+    unjustifiedPoints = unjustifiedPoints or {}
+
+    -- Official texts: skull_time_left ("%1 day"), skull_time_left_plural ("%1 days"), skull_time_left_tooltip.
+    local skullTime = tonumber(unjustifiedPoints.skullTime) or 0
+    if skullTime == 1 then
+        skullTimeLabel:setText(tr('%d day', skullTime))
     else
-        skullTimeLabel:setText(unjustifiedPoints.skullTime .. ' days')
-        skullTimeLabel:setTooltip('Remaining skull time')
+        skullTimeLabel:setText(tr('%d days', skullTime))
+    end
+    if skullTime == 0 then
+        skullTimeLabel:setTooltip(tr('You currently have no red or black skull.'))
+    else
+        skullTimeLabel:setTooltip(tr('Remaining skull time.'))
     end
 
-    -- Check if player has red skull to determine max kill thresholds
-    local localPlayer = g_game.getLocalPlayer()
-    local hasRedBlackSkull = localPlayer and localPlayer:getSkull() == SkullRed or localPlayer:getSkull() == SkullBlack
+    local dayLeft = tonumber(unjustifiedPoints.killsDayRemaining) or 0
+    local weekLeft = tonumber(unjustifiedPoints.killsWeekRemaining) or 0
+    local monthLeft = tonumber(unjustifiedPoints.killsMonthRemaining) or 0
 
-    -- Set base thresholds: 3 daily, 5 weekly, 10 monthly for red skull
-    -- Double these amounts (6, 10, 20) for black skull when player already has red skull
-    local maxDayKills = hasRedBlackSkull and 6 or 3
-    local maxWeekKills = hasRedBlackSkull and 10 or 5
-    local maxMonthKills = hasRedBlackSkull and 20 or 10
-
-    -- Calculate actual kills based on remaining kills vs max kills
-    -- If you have 2 kills remaining out of 3 max, you have 1 kill (3-2=1)
-    local actualDayKills = math.max(0, maxDayKills - (unjustifiedPoints.killsDayRemaining or maxDayKills))
-    local actualWeekKills = math.max(0, maxWeekKills - (unjustifiedPoints.killsWeekRemaining or maxWeekKills))
-    local actualMonthKills = math.max(0, maxMonthKills - (unjustifiedPoints.killsMonthRemaining or maxMonthKills))
-
-    -- Day progress bar with background image
-    local dayTooltip = string.format('Unjustified points gained during the last 24 hours.\n%i kill%s left.',
-                                      unjustifiedPoints.killsDayRemaining,
-                                      (unjustifiedPoints.killsDayRemaining == 1 and '' or 's'))
-    setProgressBarImage(dayProgressBar, dayProgressBarBackground, actualDayKills, maxDayKills, dayTooltip, 'day')
-
-    -- Week progress bar with background image
-    local weekTooltip = string.format('Unjustified points gained during the last 7 days.\n%i kill%s left.',
-                                       unjustifiedPoints.killsWeekRemaining,
-                                       (unjustifiedPoints.killsWeekRemaining == 1 and '' or 's'))
-    setProgressBarImage(weekProgressBar, weekProgressBarBackground, actualWeekKills, maxWeekKills, weekTooltip, 'week')
-
-    -- Month progress bar with background image
-    local monthTooltip = string.format('Unjustified points gained during the last 30 days.\n%i kill%s left.',
-                                        unjustifiedPoints.killsMonthRemaining,
-                                        (unjustifiedPoints.killsMonthRemaining == 1 and '' or 's'))
-    setProgressBarImage(monthProgressBar, monthProgressBarBackground, actualMonthKills, maxMonthKills, monthTooltip, 'month')
+    setProgressBar(dayProgressBar, dayProgressBarBackground, unjustifiedPoints.killsDay, dayLeft,
+                   killsLeftTooltip('24h', dayLeft))
+    setProgressBar(weekProgressBar, weekProgressBarBackground, unjustifiedPoints.killsWeek, weekLeft,
+                   killsLeftTooltip('7 days', weekLeft))
+    setProgressBar(monthProgressBar, monthProgressBarBackground, unjustifiedPoints.killsMonth, monthLeft,
+                   killsLeftTooltip('30 days', monthLeft))
 end

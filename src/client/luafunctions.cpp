@@ -296,6 +296,7 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "openOwnChannel", &Game::openOwnChannel, &g_game);
     g_lua.bindSingletonFunction("g_game", "inviteToOwnChannel", &Game::inviteToOwnChannel, &g_game);
     g_lua.bindSingletonFunction("g_game", "excludeFromOwnChannel", &Game::excludeFromOwnChannel, &g_game);
+    g_lua.bindSingletonFunction("g_game", "joinAggression", &Game::joinAggression, &g_game);
     g_lua.bindSingletonFunction("g_game", "partyInvite", &Game::partyInvite, &g_game);
     g_lua.bindSingletonFunction("g_game", "partyJoin", &Game::partyJoin, &g_game);
     g_lua.bindSingletonFunction("g_game", "partyRevokeInvitation", &Game::partyRevokeInvitation, &g_game);
@@ -345,6 +346,10 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "changeMapAwareRange", &Game::changeMapAwareRange, &g_game);
     g_lua.bindSingletonFunction("g_game", "canReportBugs", &Game::canReportBugs, &g_game);
     g_lua.bindSingletonFunction("g_game", "canExivaOptions", &Game::canExivaOptions, &g_game);
+    g_lua.bindSingletonFunction("g_game", "getExpertPvpMode", &Game::getExpertPvpMode, &g_game);
+    g_lua.bindSingletonFunction("g_game", "isPvpFramesAllowed", &Game::isPvpFramesAllowed, &g_game);
+    g_lua.bindSingletonFunction("g_game", "setShowPvpFrames", &Game::setShowPvpFrames, &g_game);
+    g_lua.bindSingletonFunction("g_game", "isShowPvpFrames", &Game::isShowPvpFrames, &g_game);
     g_lua.bindSingletonFunction("g_game", "sendExivaOptions", &Game::sendExivaOptions, &g_game);
     g_lua.bindSingletonFunction("g_game", "isOnline", &Game::isOnline, &g_game);
     g_lua.bindSingletonFunction("g_game", "isLogging", &Game::isLogging, &g_game);
@@ -690,6 +695,10 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Creature>("setManaPercent", &Creature::setManaPercent);
     g_lua.bindClassMemberFunction<Creature>("showStaticSquare", &Creature::showStaticSquare);
     g_lua.bindClassMemberFunction<Creature>("hideStaticSquare", &Creature::hideStaticSquare);
+    g_lua.bindClassMemberFunction<Creature>("setPvpFrame", &Creature::setPvpFrame);
+    g_lua.bindClassMemberFunction<Creature>("clearPvpFrame", &Creature::clearPvpFrame);
+    g_lua.bindClassMemberFunction<Creature>("hasPvpFrame", &Creature::hasPvpFrame);
+    g_lua.bindClassMemberFunction<Creature>("getPvpFrameColor", &Creature::getPvpFrameColor);
     g_lua.bindClassMemberFunction<Creature>("isWalking", &Creature::isWalking);
     g_lua.bindClassMemberFunction<Creature>("isInvisible", &Creature::isInvisible);
     g_lua.bindClassMemberFunction<Creature>("isDead", &Creature::isDead);

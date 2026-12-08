@@ -86,6 +86,7 @@ public:
     void sendChangeFightModes(Otc::FightModes fightMode, Otc::ChaseModes chaseMode, bool safeFight, Otc::PVPModes pvpMode);
     void sendAttack(uint32_t creatureId, uint32_t seq);
     void sendFollow(uint32_t creatureId, uint32_t seq);
+    void sendJoinAggression(uint32_t creatureId);
     void sendInviteToParty(uint32_t creatureId);
     void sendJoinParty(uint32_t creatureId);
     void sendRevokeInvitation(uint32_t creatureId);

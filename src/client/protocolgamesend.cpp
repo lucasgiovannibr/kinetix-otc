@@ -648,6 +648,14 @@ void ProtocolGame::sendFollow(const uint32_t creatureId, const uint32_t seq)
     send(msg);
 }
 
+void ProtocolGame::sendJoinAggression(const uint32_t creatureId)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientJoinAggression);
+    msg->addU32(creatureId);
+    send(msg);
+}
+
 void ProtocolGame::sendInviteToParty(const uint32_t creatureId)
 {
     const auto& msg = std::make_shared<OutputMessage>();

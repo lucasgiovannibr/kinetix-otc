@@ -214,7 +214,8 @@ UIWidget
         !tooltip: tr('Not available yet.')
     OptionRow
       anchors.top: prev.bottom
-      UnavailableCheckBox
+      OptionInlineCheckBox
+        id: showPvpFrames
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         margin-left: 3
@@ -223,7 +224,7 @@ UIWidget
         !text: tr('Show PvP Frames')
       OptionInfo
         anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
+        !tooltip: tr('Frames of different colours are indicators for various PvP situations. Deselect this option if you do not want to see these PvP frames around characters and creatures.')
     OptionRow
       anchors.top: prev.bottom
       height: 24

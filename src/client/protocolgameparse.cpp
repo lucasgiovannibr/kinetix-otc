@@ -713,9 +713,11 @@ void ProtocolGame::parseLogin(const InputMessagePtr& msg) const
 
     bool canReportBugs = false;
 
-    msg->getU8(); // can change pvp frame option
+    // Official 15.40 client (FUN_14065f3e0): two bools after the speed doubles; the Canary sends both only in Open PvP.
+    const bool pvpFramesAllowed = msg->getU8() != 0; // can change pvp frame option
+    g_game.setPvpFramesAllowed(pvpFramesAllowed);
 
-    const uint8_t expertModeEnabled = msg->getU8();
+    const bool expertModeEnabled = msg->getU8() != 0; // expert mode buttons
     g_game.setExpertPvpMode(expertModeEnabled);
 
     // URL to ingame store images
@@ -3337,11 +3339,14 @@ void ProtocolGame::parseCreaturesMark(const InputMessagePtr& msg)
 {
     const uint32_t creatureId = msg->getU32();
     const auto& creature = g_map.getCreatureById(creatureId);
-    uint8_t squareType;
-    uint8_t squareColor;
+    const uint8_t squareType = msg->getU8();
 
-    squareType = msg->getU8();
-    squareColor = msg->getU8();
+    // Official 15.40 client (FUN_14065fc40): the colour byte only follows types 1, 2 and 3; any other type ends the
+    // packet. ASSUMED(15.40): type 3 is another kind of mark in the official client; here it stays a timed square.
+    uint8_t squareColor = 0;
+    if (squareType >= 1 && squareType <= 3) {
+        squareColor = msg->getU8();
+    }
 
     if (!creature) {
         g_logger.traceDebug("ProtocolGame::parseCreaturesMark: could not get creature with id {}", creatureId);
@@ -3349,13 +3354,17 @@ void ProtocolGame::parseCreaturesMark(const InputMessagePtr& msg)
     }
 
     if (squareType == 0) {
-        creature->hideStaticSquare();
+        creature->clearPvpFrame();
         creature->removeTimedSquare();
         return;
     }
 
     if (squareType == 2) {
-        creature->showStaticSquare(Color::from8bit(squareColor != 0 ? squareColor : 1));
+        // Canary sends 255 (TEXTCOLOR_NONE) when the creature has no PvP frame
+        if (squareColor == 0xff)
+            creature->clearPvpFrame();
+        else
+            creature->setPvpFrame(Color::from8bit(squareColor != 0 ? squareColor : 1));
     } else {
         creature->addTimedSquare(squareColor);
     }
@@ -3686,9 +3695,9 @@ CreaturePtr ProtocolGame::getCreature(const InputMessagePtr& msg, int type) cons
 
         if (creature) {
             if (mark == 0xff) {
-                creature->hideStaticSquare();
+                creature->clearPvpFrame();
             } else {
-                creature->showStaticSquare(Color::from8bit(mark));
+                creature->setPvpFrame(Color::from8bit(mark));
             }
         }
 

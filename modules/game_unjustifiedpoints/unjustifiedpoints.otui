@@ -89,7 +89,7 @@ MiniWindow
       margin-top: 5
       margin-left: 5
       phantom: false
-      !tooltip: tr('Open PvP Situations')
+      !tooltip: tr('Open PvP situations.')
       color: #b9b7b7ff
 
     SkullWidget

@@ -356,7 +356,9 @@ function inventoryController:onGameStart()
     }
     
     local showBlessings = true
-    local showPVPMode = true
+    -- Expert Mode exists only in Open PvP: the server says so in the 2nd bool of 0x17 (since 10.73 the official
+    -- client hides it in the other world types).
+    local showPVPMode = g_game.getExpertPvpMode()
     
     for i, elementGroup in ipairs(elements) do
         local show = (i == 1 and showBlessings) or (i > 1 and showPVPMode)
