@@ -71,7 +71,8 @@ end
 
 -- Task Board totals (Canary categories 15 and 16): the official client calls the column "Score"
 -- by id, so a renamed category keeps its column title
-local SCORE_CATEGORIES = { [15] = true, [16] = true, [18] = true } -- 18: Phosphorus Record (15.30, Boss Difficulty System)
+-- 12: Drome Score (id do Canary; no tibia.com é a categoria 14, coluna "Score", conferido em 2026-12-08)
+local SCORE_CATEGORIES = { [12] = true, [15] = true, [16] = true, [18] = true } -- 18: Phosphorus Record (15.30, Boss Difficulty System)
 
 highscoreController = Controller:new()
 highscoreController:setUI('game_highscore')
