@@ -7,7 +7,8 @@ versao: "15.40"
 
 # Combate e PvP: divisão em blocos e plano de trabalho
 
-Feito em 2026-12-08. **Só análise**, nenhum código alterado. Base: manual oficial "5.3 Combat" (tibia.com, salvo em PDF) e
+Feito em 2026-12-08. Começou só como análise; no mesmo dia todos os blocos foram corrigidos (achados da seção 4 e etapas
+da seção 5). Base: manual oficial "5.3 Combat" (tibia.com, salvo em PDF) e
 leitura do código do cliente, do Canary (`D:\canary-fork\canary`, commit `bc7b75592`) e das definições de pacote oficiais
 (`D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540`). Nada foi testado em jogo.
 
@@ -126,13 +127,18 @@ arquivos, nada testado em jogo).
 ## 5. Etapas (marcar [x] ao fazer)
 
 - [x] Fase 0: separar o manual em blocos e fazer a primeira leitura de pacotes (este documento).
-- [ ] Fase 1: pesquisa atualizada por bloco (B1 feito em 2026-12-08: [caveiras.md](caveiras.md)) (tibia.com news e changelogs, TibiaWiki BR, Fandom), anotando a data e a versão
-      de cada fonte. Ordem: B1, B2, B3, B4, B5, B6, B7, depois B8 a B12.
-- [ ] Fase 2 (B1 e B6 feitos em 2026-12-08): análise dos arquivos oficiais por bloco: pacotes (`pacotes 1540`), `client.exe` para os "revisar"/"somente
-      opcode" (0x93, 0xA0, 0xA7), imagens do rcc, textos do cliente oficial; e o caminho no Canary.
-- [ ] Fase 3 (B1 e B6 feitos em 2026-12-08: [caveiras.md](caveiras.md) seção 7, [tipos-de-mundo.md](tipos-de-mundo.md) seção 6,
-      [roteiro-teste.md](roteiro-teste.md)): um plano por bloco (`<bloco>.md`, modelo `_modelos/analise.md`) com diferenças e etapas, e roteiro de teste.
-- [ ] Fase 4: correções e implementações, bloco a bloco, com teste offline e em jogo.
+- [x] Fase 1 (B1 a B12 feitos em 2026-12-08): pesquisa atualizada por bloco (tibia.com, TibiaWiki/Fandom), anotando a
+      data e a versão de cada fonte. A TibiaWiki BR e as notícias do tibia.com de 2014 pedem verificação anti-robô e não
+      foram lidas (ver [tipos-de-mundo.md](tipos-de-mundo.md) seção 5).
+- [x] Fase 2 (B1 a B12 feitos em 2026-12-08): análise dos arquivos oficiais por bloco: pacotes (`pacotes 1540`), `client.exe`
+      (0x93, 0xA0, 0xA7), imagens do rcc, textos do cliente oficial; e o caminho no Canary.
+- [x] Fase 3 (2026-12-08): plano próprio para os blocos maiores ([caveiras.md](caveiras.md), [tipos-de-mundo.md](tipos-de-mundo.md),
+      [tibiadrome.md](tibiadrome.md)); os outros ficaram nos achados da seção 4 (A1 a A18). Roteiros:
+      [roteiro-teste.md](roteiro-teste.md) e [tibiadrome-roteiro-teste.md](tibiadrome-roteiro-teste.md).
+- [x] Fase 4 (2026-12-08): correções e implementações de B1 a B12 no Canary e no cliente, compiladas, instaladas e com o
+      servidor subindo sem erro; testes offline onde havia (suíte `pvp`). Enviadas aos forks.
+- [ ] Fase 5: rodar os dois roteiros em jogo, com dois ou três personagens, nos tipos de mundo que cada caso pede.
+- [ ] Tibiadrome: mapa dos dromes de Edron, Rathleton, Ankrahmun e Kazordoon ([tibiadrome.md](tibiadrome.md) seção 5).
 
 ## 6. Pontos em aberto
 
