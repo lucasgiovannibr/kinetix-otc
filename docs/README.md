@@ -67,6 +67,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 | Boss Difficulty | [sistema](funcionalidades/boss-difficulty/sistema.md) · [roteiro-teste](funcionalidades/boss-difficulty/roteiro-teste.md) |
 | Calendário de Aniversário | [roteiro-teste](funcionalidades/calendario/roteiro-teste.md) |
 | Character Auction | [plano](funcionalidades/character-auction/plano.md) |
+| Combate e PvP (caveiras, logout block, modos, party, shared XP, Tibiadrome) | [blocos](funcionalidades/combate-pvp/blocos.md) · [caveiras](funcionalidades/combate-pvp/caveiras.md) · [tipos-de-mundo](funcionalidades/combate-pvp/tipos-de-mundo.md) · [tibiadrome](funcionalidades/combate-pvp/tibiadrome.md) · [roteiro-teste](funcionalidades/combate-pvp/roteiro-teste.md) |
 | Animação de ataque corpo a corpo | [analise](funcionalidades/animacao-de-ataque/analise.md) |
 | Cosmetic Tokens | [implementacao](funcionalidades/cosmetic-tokens/implementacao.md) · [roteiro-teste](funcionalidades/cosmetic-tokens/roteiro-teste.md) |
 | Customise Character | [implementacao](funcionalidades/customise-character/implementacao.md) |
