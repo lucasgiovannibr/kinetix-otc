@@ -81,6 +81,11 @@ void Effect::draw(const Point& dest, const bool drawThings, LightView* lightView
             yPattern += getNumPatternY();
     }
 
+    if (m_directionX >= 0 && getNumPatternX() == 3 && getNumPatternY() == 3) {
+        xPattern = m_directionX;
+        yPattern = m_directionY;
+    }
+
     // Check if the effect can actually be drawn before setting opacity/shader
     // This prevents stale state from affecting subsequent draws when this effect
     // returns early due to missing texture or invalid state

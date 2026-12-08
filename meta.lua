@@ -2010,6 +2010,9 @@ function ItemType:isWritable() end
 ---@class ThingType
 ThingType = {}
 
+---@return boolean
+function ThingType:isDualWielding() end
+
 ---@return ThingType
 function ThingType.create() end
 
@@ -2395,6 +2398,10 @@ function Effect.create() end
 
 ---@param id number
 function Effect:setId(id) end
+
+---@param dx integer -1, 0 or 1 (target x - attacker x)
+---@param dy integer -1, 0 or 1 (target y - attacker y)
+function Effect:setPatternDirection(dx, dy) end
 
 --------------------------------
 ----------- Missile ------------

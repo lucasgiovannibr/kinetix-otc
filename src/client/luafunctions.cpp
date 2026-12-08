@@ -831,6 +831,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<ThingType>("getCyclopediaType", &ThingType::getCyclopediaType);
     g_lua.bindClassMemberFunction<ThingType>("getProficiencyId", &ThingType::getProficiencyId);
     g_lua.bindClassMemberFunction<ThingType>("getWeaponType", &ThingType::getWeaponType);
+    g_lua.bindClassMemberFunction<ThingType>("isDualWielding", &ThingType::isDualWielding);
     g_lua.bindClassMemberFunction<ThingType>("getMinimumLevel", &ThingType::getMinimumLevel);
     g_lua.bindClassMemberFunction<ThingType>("getImbueSlots", &ThingType::getImbueSlots);
     g_lua.bindClassMemberFunction<ThingType>("getRestrictVocation", &ThingType::getRestrictVocation);
@@ -902,6 +903,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassStaticFunction<Effect>("create", [] { return std::make_shared<Effect>(); });
     g_lua.bindClassMemberFunction<Effect>("setId", &Effect::setId);
     g_lua.bindClassMemberFunction<Effect>("setPermanent", &Effect::setPermanent);
+    g_lua.bindClassMemberFunction<Effect>("setPatternDirection", &Effect::setPatternDirection);
     g_lua.bindClassMemberFunction<Effect>("isPermanent", &Effect::isPermanent);
 
     g_lua.registerClass<Missile, Thing>();

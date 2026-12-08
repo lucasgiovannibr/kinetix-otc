@@ -40,7 +40,7 @@ versao: "15.40"
 | Base | `game_interface` (tela principal), `game_features` (flags por versão), `game_things` (carrega assets) |
 | Movimento e input | `game_walk`, `game_joystick`, `game_shortcuts` (mobile), `game_hotkeys` |
 | Personagem | `game_healthinfo`, `game_healthcircle`, `game_skills`, `game_inventory`, `game_mainpanel`, `game_outfit`, `game_playermount`, `game_spelllist`, `game_cooldown`, `game_actionbar`, `game_unjustifiedpoints`, `game_playerdeath` |
-| Combate e criaturas | `game_battle`, `game_partylist`, `game_creatureinformation`, `game_analyser` |
+| Combate e criaturas | `game_battle`, `game_partylist`, `game_creatureinformation`, `game_analyser`, `game_attackanimation` (golpe corpo a corpo no alvo) |
 | Comunicação | `game_console` (chat), `game_textmessage`, `game_textwindow`, `game_viplist`, `game_modaldialog`, `game_notifications` |
 | Itens e comércio | `game_containers`, `game_npctrade`, `game_playertrade`, `game_market`, `game_stash`, `game_depotsearch`, `game_quickloot`, `game_lootsplitter`, `game_inspect`, `game_store` (loja oficial), `game_charactertrade` (Character Auction Settings, aberta pela Store; ver [30-character-auction](../funcionalidades/character-auction/plano.md)), `game_shop` (loja custom via extended opcode) |
 | Sistemas modernos | `game_cyclopedia`, `game_prey`, `game_forge`, `game_imbuing`, `game_imbuementtracker`, `game_wheel` (Wheel of Destiny), `game_proficiency`, `game_taskboard`, `game_blessing`, `game_rewardwall`, `game_highscore`, `game_social`, `game_questlog`, `game_tutorial`, `game_compendium` |

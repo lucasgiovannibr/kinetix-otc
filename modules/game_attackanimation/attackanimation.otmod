@@ -1,0 +1,10 @@
+Module
+  name: game_attackanimation
+  description: Melee attack animation shown on the target of the auto-attack
+  author: otclient
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1000
+  scripts: [ attackanimation ]
+  @onLoad: init()
+  @onUnload: terminate()

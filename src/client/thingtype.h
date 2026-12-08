@@ -164,6 +164,7 @@ public:
     uint32_t getCyclopediaType() { return m_cyclopediaType; }
     uint32_t getProficiencyId() { return m_proficiencyId; }
     uint32_t getWeaponType() const { return m_weaponType; }
+    bool isDualWielding() const { return m_dualWielding; }
     uint32_t getMinimumLevel() const { return m_minimumLevel; }
     uint32_t getImbueSlots() const { return m_imbueSlots; }
     const std::vector<uint32_t>& getRestrictVocation() const { return m_restrictVocation; }
@@ -257,6 +258,7 @@ private:
     uint32_t m_cyclopediaType{ 0 };
     uint32_t m_proficiencyId{ 0 };
     uint32_t m_weaponType{ 0 };
+    bool m_dualWielding{ false };
     uint32_t m_minimumLevel{ 0 };
     uint32_t m_imbueSlots{ 0 };
     std::vector<uint32_t> m_restrictVocation;

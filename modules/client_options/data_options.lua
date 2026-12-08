@@ -1234,4 +1234,5 @@ return {
         end
     },
     showInfoBanner = true,
+    showAttackAnimation = true,
 }

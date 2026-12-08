@@ -169,7 +169,8 @@ UIWidget
         !tooltip: tr('Not available yet.')
     OptionRow
       anchors.top: prev.bottom
-      UnavailableCheckBox
+      OptionInlineCheckBox
+        id: showAttackAnimation
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         margin-left: 3
@@ -178,7 +179,7 @@ UIWidget
         !text: tr('Show Melee Attack Animation')
       OptionInfo
         anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
+        !tooltip: tr('Tick this box to enable animations for melee attacks against creatures.')
     OptionRow
       anchors.top: prev.bottom
       OptionInlineCheckBox

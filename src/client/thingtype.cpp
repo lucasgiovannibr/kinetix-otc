@@ -471,6 +471,8 @@ void ThingType::applyAppearanceFlags(const appearances::AppearanceFlags& flags)
         m_minimumLevel = flags.minimum_level();
     }
 
+    m_dualWielding = flags.dual_wielding();
+
     if (flags.has_weapon_type()) {
         const auto wt = flags.weapon_type();
         if (wt == otclient::protobuf::appearances::WEAPON_TYPE_SWORD)

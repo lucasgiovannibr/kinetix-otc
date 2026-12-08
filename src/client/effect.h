@@ -33,6 +33,8 @@ public:
     void setPosition(const Position& position, uint8_t stackPos = 0) override;
     void setSource(Otc::MagicEffectSources source) { m_source = source; }
     void setPermanent(bool permanent) { m_permanent = permanent; }
+    // Picks the 3x3 pattern by direction (attacker -> target) instead of by the tile position.
+    void setPatternDirection(int dx, int dy) { m_directionX = std::clamp(dx, -1, 1) + 1; m_directionY = std::clamp(dy, -1, 1) + 1; }
 
     bool isEffect() const override { return true; }
     bool isPermanent() const { return m_permanent; }
@@ -51,4 +53,6 @@ private:
     uint16_t m_timeToStartDrawing{ 0 };
     Otc::MagicEffectSources m_source{ Otc::ME_SOURCE_DEFAULT };
     bool m_permanent{ false };
+    int8_t m_directionX{ -1 };
+    int8_t m_directionY{ -1 };
 };

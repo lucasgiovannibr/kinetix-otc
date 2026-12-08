@@ -77,6 +77,21 @@ Atenção à versão: o recurso nasceu na 15.12, antes da 15.40. Não há nota d
 - [ ] **E5 Servidor (só se B)**: no Canary, escolher o efeito por arma no auto-ataque (hoje só há o de raça), com build local e conferência de versão antes de trocar o `canary.exe`.
 - [ ] **E6 Teste**: offline com jogador e alvo simulados (skill `otclient-testes-offline`) e depois em jogo com cada uma das 6 armas, opção ligada e desligada; registrar o que foi testado e onde.
 
+## Implementação no cliente (2026-12-07)
+
+| Peça | Onde |
+|---|---|
+| Opção "Show Melee Attack Animation" (`showAttackAnimation`, ligada por padrão) | `client_options`: `gamewindow.otui`, `data_options.lua` (a caixa já existia desativada) |
+| Arma na mão → efeito 304 a 309 | `modules/game_attackanimation/attackanimation.lua` |
+| Padrão 3x3 pela direção atacante → alvo | `Effect::setPatternDirection` (`effect.h`/`effect.cpp`) |
+| Punho de duas mãos (307) x dual (308) | flag oficial `dual_wielding` do `appearances` (`ThingType::isDualWielding`) |
+
+- **Correção do mapeamento:** todas as 37 armas de punho ocupam as duas mãos; quem separa 307 de 308 é a flag `dual_wielding`. Isso confirma o 307 pelos dados (staff, jo staff = 307; sai, monk fists = 308). `pair of iron fists` (17828) e `traditional sai` (10389) não têm a flag no `appearances` e caem no 307, embora o `items.xml` do Canary marque o 17828 como `dualwielding`.
+- **Disparo provisório** `ASSUMED(15.40)`: mensagem de dano "due to your" contendo o nome do alvo atacado, alvo adjacente, no máximo uma vez a cada 1500 ms. Limitações: golpe errado ou bloqueado não anima; magia em alvo adjacente também anima; só o próprio jogador.
+- A convenção do padrão (`x = dx+1`, `y = dy+1`) foi deduzida pela posição do desenho nas sprites; **falta ver em jogo**.
+- **Testado offline** (jogador, alvo e mensagem simulados): mapeamento das armas, filtro da mensagem, intervalo, opção ligada e desligada, alvo distante. **Não testado:** o desenho no mapa (só aparece com o jogo conectado) e o jogo real.
+- **Testado em jogo** em 2026-12-08 pelo usuário: funcionou. Não ficou registrado quais armas e direções foram conferidas; o disparo continua provisório.
+
 ## 7. Achados da etapa E1 (2026-12-07)
 - Opção oficial: `gameWindowShowAttackAnimation` (padrão `true`); mesma família de `gameWindow*` do `clientoptions.json`. Em `client.exe` também aparecem `showAttackAnimation` (propriedade do jogo na interface QML) e `createTutorialAttackAni…`/`resetTutorialAttackAni…`, que são do **tutorial novo** (ensina o ataque), não da animação em si.
 - As imagens da animação **não estão** no `graphics_resources.rcc` (nenhum arquivo com attack/melee/slash além de cursor e ícones de monstro). Logo são efeitos do `appearances` (ou sprites do catálogo), coerente com a hipótese de efeito de mapa.
