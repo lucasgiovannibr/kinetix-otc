@@ -136,7 +136,12 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   Salvation, Wrath of Nature, Nature's Embrace, Front Sweep, Great Death/Energy Beam, Sharpshooter 32%, Chained Penance, Spiritual Outburst,
   Explosion com 9 sqm e Mystic Repulse com poder 85 (`spells.json`). As fórmulas antigas foram escaladas pela razão novo/antigo (`ASSUMED(15.40)`).
   Pendente: fórmula nova das curas de Knight com shielding (Wound Cleansing 70, Fair 225, Intense 500, Bruise Bane 15); poder base 50 de
-  Avalanche, Great Fireball, Thunderstorm e Stone Shower (valor antigo desconhecido); efeito oficial `CHAIN_LIGHTNING_ENERGY` sem constante no Canary.
+  Avalanche, Great Fireball, Thunderstorm e Stone Shower (valor antigo desconhecido).
+  Efeitos de corrente **resolvidos em 2026-12-08** pela página Effects/IDs da TibiaWiki (só Lua, servidor sobe sem erro, sem teste em jogo):
+  Lightning usa 303 "Chain Effect (Purple)" (`CHAIN_LIGHTNING_ENERGY`; roxo é a cor de energia, como o Death Echo (Purple) do Master of Thunder)
+  e Spiritual Outburst usa 301 "Chain Effect (White)" (`CHAIN_LIGHTNING_WHITE`, antes 285). Chained Penance já usava 180 "Chain Effect (Grey)".
+  Os nomes `CONST_ME_GRAY/GREEN/PURPLE_ELECTRIC_SPARK` do Canary para 301 a 303 não batem com a TibiaWiki (White, Light-Green, Purple).
+  Falta: a variante `CHAIN_LIGHTNING_DEATH` do Lightning (troca pelo tipo de dano, provável Master of Decay) não existe no Canary.
 - Death Redemption, **feito em 2026-12-08** (servidor e cliente compilados, sem teste em jogo; roteiro 13zo a 13zr): o servidor guarda na morte
   a diferença de XP, magic level e skills que as 7 bênçãos teriam salvo (kv `death-redemption`), manda o `bool` do `0x28` quando dá para usar
   (24 h, só a última morte, nunca no Retro Hardcore) e a oferta da Store (260 coins, tipo 28) devolve sem rates. Toda a janela de morte usa os textos

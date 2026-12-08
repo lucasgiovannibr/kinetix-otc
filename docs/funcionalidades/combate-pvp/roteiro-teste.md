@@ -81,7 +81,7 @@ foi implementado e este roteiro confere cada etapa quando ela for feita.
 | 13zg | `open-pvp` ou `retro-open-pvp` | A mata B que tem caveira branca (kill justificada) | A fica 15 min sem sair nem entrar em PZ; atacar algo no último minuto estende | |
 | 13zh | `open-pvp` | Com Expert Mode, A recebe PZ block por uma situação de PvP do Expert Mode, sem ter atacado nem sido atacado | A não consegue sair do jogo enquanto o ícone de PZ block estiver ativo | |
 | 13zi | qualquer | Knight lança Swift Foot (utito tempo) e ataca e lança magias com ele ativo | Ataques e magias funcionam; o dano causado cai 30% enquanto dura | |
-| 13zj | qualquer | Sorcerer lança Lightning (exori amp vis) num alvo a 7 sqm com 3 monstros próximos | Acerta o alvo e salta para mais 2 a até 3 sqm; dano maior que antes (poder 110) | |
+| 13zj | qualquer | Sorcerer lança Lightning (exori amp vis) num alvo a 7 sqm com 3 monstros próximos | Acerta o alvo e salta para mais 2 a até 3 sqm, com a cruz de raio roxa (efeito 303) em cada alvo; dano maior que antes (poder 110) | |
 | 13zk | qualquer | Knight lança Chivalrous Challenge com 6 monstros a até 7 sqm | Desafia até 4 monstros (salto 7) | |
 | 13zl | qualquer | Sorcerer/Druid lança Strong e Ultimate Strike num alvo a 7 sqm | A magia sai (alcance 7, antes 3) | |
 | 13zm | qualquer | Personagem com mod supremo 97 ou 105 (grau II) lança a magia | 1 alvo e 1 de alcance extra no salto; grau IV: 2 e 2 | |
