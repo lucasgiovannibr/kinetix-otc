@@ -120,7 +120,7 @@ Em uso hoje (conferido em 2026-11-30):
 | `ExtendedIds.Locale` | idioma (`client_locales`) | opcional |
 | 201 | `game_shop` | script em `modules/game_shop/serverSIDE` |
 | 215 | `mods/game_tasks` (não carregado) | `mods/game_tasks/serverSIDE` |
-| 224 | ordenar container (`game_containers/sorting.lua`) | `creaturescripts/others/container_sort.lua` (nosso) |
+| 224 | ordenar container, só reserva quando o servidor não responde ao 0x75 (`game_containers/sorting.lua`) | `creaturescripts/others/container_sort.lua` (nosso) |
 | 225 | Details do History da Store (`game_store.lua`) | `creaturescripts/others/store_history_details.lua` (nosso) |
 | 226 | ofertas da página que aceitam Cosmetic Tokens, `"1,2,3"` (`game_store.lua`) | `libs/gamestore/senders.lua` (nosso) |
 
@@ -240,6 +240,15 @@ Acrescentado no Canary local em 2026-11-28 (compilado no fork `lucasgiovannibr/c
 ## Tipo de criatura (opcode 0x95)
 
 `parseCreatureType`: id (u32), tipo (u8) e, em 1281+ quando o tipo é summon (3), o id do dono (u32); se o dono não é o jogador local, vira `CreatureTypeSummonOther`. Até 2026-11-28 o id do dono não era lido.
+
+## Containers (0x6E, 0x75, 0x78, 0xCC; conferido em 2026-12-09)
+
+- `0x6E`: depois dos itens vêm a categoria atual do Store inbox (u8), as categorias (`u8 n` + `{u8 id, string}`), `bool` movível e `bool` segurado pelo jogador; ficam em `Container` (`getStoreInboxCategory`, `getStoreInboxCategories`, `isMovable`, `isHeldByPlayer`).
+- Byte de container do item: **máscara**; bit 1 → u32 Loot, bit 2 → u32 contador, bit 8 → u32 Obtain, nessa ordem; bit 4 só destaca.
+- `0x75` (cliente): cid, ação; 0 = ordenar (critério u8 0–7, bool containers primeiro, bool aninhados); 1 = mover para Obtain (bool aninhados).
+- `0xCC`: cid, índice u16, categoria do Store inbox u8 (a atual ao paginar).
+- `0x78`: termina com um `bool` a mais (vai 0, `ASSUMED(15.40)`).
+- Detalhes e diferenças: [containers/analise](../funcionalidades/containers/analise.md).
 
 ## Morte (0x28 servidor → cliente)
 

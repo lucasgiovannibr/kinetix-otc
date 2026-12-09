@@ -71,6 +71,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 | Animação de ataque corpo a corpo | [analise](funcionalidades/animacao-de-ataque/analise.md) |
 | Cosmetic Tokens | [implementacao](funcionalidades/cosmetic-tokens/implementacao.md) · [roteiro-teste](funcionalidades/cosmetic-tokens/roteiro-teste.md) |
 | Customise Character | [implementacao](funcionalidades/customise-character/implementacao.md) |
+| Mini windows e containers (moldura, alturas, ordenação, Store inbox, marcadores) | [analise](funcionalidades/containers/analise.md) · [roteiro-teste](funcionalidades/containers/roteiro-teste.md) |
 | Cyclopedia | [revisao](funcionalidades/cyclopedia/revisao.md) |
 | Daily Reward | [analise](funcionalidades/daily-reward/analise.md) · [implementacao](funcionalidades/daily-reward/implementacao.md) · [roteiro-teste](funcionalidades/daily-reward/roteiro-teste.md) |
 | Denúncias, menus e inspect | [implementacao](funcionalidades/denuncias-e-menus/implementacao.md) |

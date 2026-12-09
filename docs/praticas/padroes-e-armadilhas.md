@@ -120,6 +120,9 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
   descendentes (p, g, vírgula) da última linha. Ajustar a altura no Lua não basta, porque o motor refaz o
   auto-resize ao desenhar: desligar antes (`label:setTextAutoResize(false)`) e então
   `label:setHeight(label:getTextSize().height + 3)` (`fitText` em `game_charactertrade`).
+- A borda direita (e a de baixo) de um widget é inclusiva: `anchors.right: outro.left` com `margin-right: 0`
+  sobrepõe 1 px. Para encostar use `margin-right: 1`; um espaço de N px do QML oficial vira `margin-right: N+1`
+  (botões do cabeçalho das mini windows, `layoutTitleButtons` em `game_containers`).
 
 Ver [06-interface](../referencia/interface.md), [13-design-visual](design-visual.md) e a skill
 [otclient-otui-html-limitacoes](../skills/otclient-otui-html-limitacoes.md).

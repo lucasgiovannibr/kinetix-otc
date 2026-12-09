@@ -9,6 +9,11 @@ versao: "15.40"
 
 Registro datado do que foi alterado no servidor `canary-main`, em ordem de escrita. **Não editar**: o estado atual do ambiente está em `docs/projeto/ambiente-local.md` e o que falta em `docs/projeto/pendencias-1540.md`. Alterações por sistema estão em `docs/funcionalidades/<sistema>/implementacao.md`.
 
+## Containers: pacote 0x75 (2026-12-09)
+
+- `parseContainerAction` trata o 0x75 oficial: ação 0 ordena (`Game::playerSortContainer`), ação 1 move para os containers de Obtain (`Game::playerMoveContainerContentToObtain`). Originais em `D:\OT SERVER\backup\containers-0x75-2026-12-09\`; mesma mudança em `D:\canary-fork\canary` (sem commit).
+- `canary.exe` compilado e instalado no mesmo dia (protocolo 1540); anterior em `backup-exe/2026-12-09-containers-0x75/`. Não testado em jogo. Detalhes: `docs/funcionalidades/containers/analise.md`.
+
 ## Canary 15.40 (2026-12-01): primeira rodada, depois compilada
 
 > Atualização de 2026-12-06: o Canary foi compilado localmente e roda em 1540 (`CLIENT_VERSION = 1540`, `canary.exe` de 2026-12-06 em `canary-main`). O texto abaixo descreve o que foi mudado nessa primeira rodada, quando ainda não estava compilado.
