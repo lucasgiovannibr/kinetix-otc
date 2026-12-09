@@ -116,7 +116,9 @@ public:
     void sendRequestItemInfo(uint16_t itemId, uint8_t subType, uint8_t index);
     void sendAnswerModalDialog(uint32_t dialog, uint8_t button, uint8_t choice);
     void sendBrowseField(const Position& position);
-    void sendSeekInContainer(uint8_t containerId, uint16_t index);
+    void sendSeekInContainer(uint8_t containerId, uint16_t index, uint8_t storeInboxCategory);
+    void sendSortContainer(uint8_t containerId, uint8_t criterion, bool containersFirst, bool nested);
+    void sendMoveContainerContentToManaged(uint8_t containerId, bool nested);
     void sendBuyStoreOffer(const uint32_t offerId, const uint8_t action, const std::string_view& name, const uint8_t type, const std::string_view& location);
     void sendRequestTransactionHistory(uint32_t page, uint32_t entriesPerPage);
     void sendRequestStoreOffers(const std::string_view categoryName, const std::string_view subCategory, const uint8_t sortOrder = 0, const uint8_t serviceType = 0);

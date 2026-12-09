@@ -338,6 +338,9 @@ void ProtocolGame::sendMove(const Position& fromPos, const uint16_t thingId, con
         msg->addU16(count);
     else
         msg->addU8(static_cast<uint8_t>(count));
+    // the 15.40 client ends MoveObject with a bool (field +0x34); ASSUMED(15.40): false for a plain move,
+    // Canary does not read it
+    msg->addU8(0);
     send(msg);
 }
 
@@ -1013,14 +1016,39 @@ void ProtocolGame::sendBrowseField(const Position& position)
     send(msg);
 }
 
-void ProtocolGame::sendSeekInContainer(const uint8_t containerId, const uint16_t index)
+void ProtocolGame::sendSeekInContainer(const uint8_t containerId, const uint16_t index, const uint8_t storeInboxCategory)
 {
-
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientSeekInContainer);
     msg->addU8(containerId);
     msg->addU16(index);
-    msg->addU8(0); // Filter
+    // the store inbox filter: 0 shows everything, sending 0 while paging would drop the chosen one
+    msg->addU8(storeInboxCategory);
+    send(msg);
+}
+
+// 0x75 of the 15.40 client (ContainerActionSort): container, action 0, criterion
+// (0/1 name, 2/3 weight, 4/5 expiry, 6/7 stack size, ascending/descending), containers first, nested
+void ProtocolGame::sendSortContainer(const uint8_t containerId, const uint8_t criterion, const bool containersFirst, const bool nested)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientContainerAction);
+    msg->addU8(containerId);
+    msg->addU8(0);
+    msg->addU8(criterion);
+    msg->addU8(containersFirst ? 1 : 0);
+    msg->addU8(nested ? 1 : 0);
+    send(msg);
+}
+
+// 0x75 of the 15.40 client (ContainerActionMoveToManagedContainers): container, action 1, nested
+void ProtocolGame::sendMoveContainerContentToManaged(const uint8_t containerId, const bool nested)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientContainerAction);
+    msg->addU8(containerId);
+    msg->addU8(1);
+    msg->addU8(nested ? 1 : 0);
     send(msg);
 }
 

@@ -1447,17 +1447,22 @@ void ProtocolGame::parseOpenContainer(const InputMessagePtr& msg)
         items.push_back(getItem(msg));
     }
 
-    msg->getU8(); // category
+    // store inbox filter: the chosen category, then the ones that can be chosen
+    const uint8_t storeInboxCategory = msg->getU8();
     const uint8_t categoriesSize = msg->getU8();
+    std::vector<std::tuple<int, std::string>> storeInboxCategories;
+    storeInboxCategories.reserve(categoriesSize);
     for (auto i = 0; i < categoriesSize; ++i) {
-        msg->getU8(); // id
-        msg->getString(); // name
+        const uint8_t categoryId = msg->getU8();
+        storeInboxCategories.emplace_back(categoryId, msg->getString());
     }
 
-    msg->getU8(); // isMoveable
-    msg->getU8(); // isHolding
+    // ASSUMED(15.40): names from Canary, the official client only reads both into the container
+    const bool movable = static_cast<bool>(msg->getU8());
+    const bool heldByPlayer = static_cast<bool>(msg->getU8());
 
-    g_game.processOpenContainer(containerId, containerItem, name, capacity, hasParent, items, isUnlocked, hasPages, containerSize, firstIndex, hasDepotSearch);
+    g_game.processOpenContainer(containerId, containerItem, name, capacity, hasParent, items, isUnlocked, hasPages, containerSize, firstIndex, hasDepotSearch,
+                                storeInboxCategory, storeInboxCategories, movable, heldByPlayer);
 }
 
 void ProtocolGame::parseCloseContainer(const InputMessagePtr& msg)
@@ -3817,43 +3822,23 @@ ItemPtr ProtocolGame::getItem(const InputMessagePtr& msg, int id)
     }
 
     if (item->isContainer()) {
-        const uint8_t containerType = msg->getU8(); // container type
-        switch (containerType) {
-            case 1: // Loot Container
-                msg->getU32(); // loot category flags
-                break;
-            case 2: // Content Counter
-                msg->getU32(); // ammo total
-                break;
-            case 3: // Manager Unknown
-                msg->getU32(); // loot flags
-                msg->getU32(); // obtain flags
-                break;
-            case 4: // Loot Highlight
-            {
-                const auto& attachedEffect = AttachedEffect::create(252, ThingCategoryEffect);
-                if (attachedEffect) {
-                    attachedEffect->setPermanent(true);
-                    attachedEffect->setOnTop(true);
-                    attachedEffect->setDrawOrder(DrawOrder::FIFTH);
-                    item->attachEffect(attachedEffect);
-                }
-                break;
+        // a bit mask in the official client (item structure, 15.40): 1 loot flags, 2 content counter,
+        // 8 obtain flags, each followed by its u32 in this order; 4 is only the loot highlight
+        const uint8_t containerBits = msg->getU8();
+        if (containerBits & 1)
+            item->setLootContainerFlags(msg->getU32());
+        if (containerBits & 2)
+            item->setContainerContentCount(msg->getU32());
+        if (containerBits & 8)
+            item->setObtainContainerFlags(msg->getU32());
+        if (containerBits & 4) {
+            const auto& attachedEffect = AttachedEffect::create(252, ThingCategoryEffect);
+            if (attachedEffect) {
+                attachedEffect->setPermanent(true);
+                attachedEffect->setOnTop(true);
+                attachedEffect->setDrawOrder(DrawOrder::FIFTH);
+                item->attachEffect(attachedEffect);
             }
-            case 8: // Obtain
-                msg->getU32(); // obtain flags
-                break;
-            case 9: // Manager
-                msg->getU32(); // loot flags
-                msg->getU32(); // obtain flags
-                break;
-            case 11: // Quiver Loot
-                msg->getU32(); // loot flags
-                msg->getU32(); // ammo total
-                msg->getU32(); // obtain flags
-                break;
-            default:
-                break;
         }
     }
 
@@ -3896,7 +3881,7 @@ ItemPtr ProtocolGame::getItem(const InputMessagePtr& msg, int id)
     }
 
     if (item->isDecoKit()) {
-        msg->getU16();
+        item->setDecoKitItemId(msg->getU16()); // the wrapped item: shown with the "Wrapped Item" marker
     }
 
     if (g_game.getFeature(Otc::GameItemShader)) {

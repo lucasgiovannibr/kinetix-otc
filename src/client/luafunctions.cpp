@@ -383,6 +383,9 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "answerModalDialog", &Game::answerModalDialog, &g_game);
     g_lua.bindSingletonFunction("g_game", "browseField", &Game::browseField, &g_game);
     g_lua.bindSingletonFunction("g_game", "seekInContainer", &Game::seekInContainer, &g_game);
+    g_lua.bindSingletonFunction("g_game", "seekInContainerCategory", &Game::seekInContainerCategory, &g_game);
+    g_lua.bindSingletonFunction("g_game", "sortContainer", &Game::sortContainer, &g_game);
+    g_lua.bindSingletonFunction("g_game", "moveContainerContentToManaged", &Game::moveContainerContentToManaged, &g_game);
     g_lua.bindSingletonFunction("g_game", "buyStoreOffer", &Game::buyStoreOffer, &g_game);
     g_lua.bindSingletonFunction("g_game", "sendRequestStoreSearch", &Game::sendRequestStoreSearch, &g_game);
     g_lua.bindSingletonFunction("g_game", "sendRequestStoreOfferById", &Game::sendRequestStoreOfferById, &g_game);
@@ -515,6 +518,10 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<ProtocolGame>("takeTestSent", &ProtocolGame::takeTestSent);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendGetTextForReport", &ProtocolGame::sendGetTextForReport);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendCharacterTradeConfigurationAction", &ProtocolGame::sendCharacterTradeConfigurationAction);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendSortContainer", &ProtocolGame::sendSortContainer);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendMoveContainerContentToManaged", &ProtocolGame::sendMoveContainerContentToManaged);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendSeekInContainer", &ProtocolGame::sendSeekInContainer);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendMove", &ProtocolGame::sendMove);
 
     g_lua.registerClass<Container>();
     g_lua.bindClassMemberFunction<Container>("getItem", &Container::getItem);
@@ -530,6 +537,10 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Container>("isUnlocked", &Container::isUnlocked);
     g_lua.bindClassMemberFunction<Container>("hasPages", &Container::hasPages);
     g_lua.bindClassMemberFunction<Container>("hasDepotSearch", &Container::hasDepotSearch);
+    g_lua.bindClassMemberFunction<Container>("getStoreInboxCategory", &Container::getStoreInboxCategory);
+    g_lua.bindClassMemberFunction<Container>("getStoreInboxCategories", &Container::getStoreInboxCategories);
+    g_lua.bindClassMemberFunction<Container>("isMovable", &Container::isMovable);
+    g_lua.bindClassMemberFunction<Container>("isHeldByPlayer", &Container::isHeldByPlayer);
     g_lua.bindClassMemberFunction<Container>("getSize", &Container::getSize);
     g_lua.bindClassMemberFunction<Container>("getFirstIndex", &Container::getFirstIndex);
 
@@ -864,6 +875,10 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Item>("getDurationTime", &Item::getDurationTime);
     g_lua.bindClassMemberFunction<Item>("getTier", &Item::getTier);
     g_lua.bindClassMemberFunction<Item>("getCharges", &Item::getCharges);
+    g_lua.bindClassMemberFunction<Item>("getLootContainerFlags", &Item::getLootContainerFlags);
+    g_lua.bindClassMemberFunction<Item>("getObtainContainerFlags", &Item::getObtainContainerFlags);
+    g_lua.bindClassMemberFunction<Item>("getContainerContentCount", &Item::getContainerContentCount);
+    g_lua.bindClassMemberFunction<Item>("getDecoKitItemId", &Item::getDecoKitItemId);
 
     g_lua.bindClassMemberFunction<Item>("isStackable", &Item::isStackable);
     g_lua.bindClassMemberFunction<Item>("isMarketable", &Item::isMarketable);

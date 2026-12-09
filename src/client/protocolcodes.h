@@ -299,6 +299,7 @@ namespace Proto
         ClientTurnWest = 114,
         ClientGmTeleport = 115,
         ClientStartOfflineTraining = 116,
+        ClientContainerAction = 117,
         ClientCharacterTradeConfigurationAction = 118,
         ClientEquipItem = 119,
         ClientMove = 120,

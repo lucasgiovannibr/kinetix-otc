@@ -1106,6 +1106,24 @@ function g_game.browseField(position) end
 ---@param index integer
 function g_game.seekInContainer(cid, index) end
 
+--- paging with a store inbox filter (0 shows every category)
+---@param cid integer
+---@param index integer
+---@param category integer
+function g_game.seekInContainerCategory(cid, index, category) end
+
+--- 0x75: criterion 0/1 name, 2/3 weight, 4/5 expiry, 6/7 stack size (ascending/descending)
+---@param container Container
+---@param criterion integer
+---@param containersFirst boolean
+---@param nested boolean
+function g_game.sortContainer(container, criterion, containersFirst, nested) end
+
+--- 0x75: moves the contents to the 'Obtain' containers of Manage Containers
+---@param container Container
+---@param nested boolean
+function g_game.moveContainerContentToManaged(container, nested) end
+
 ---@return integer
 function g_game.getLastWalkDir() end
 
@@ -1398,6 +1416,32 @@ function ProtocolGame:sendGetTextForReport(position, itemId, stackpos) end
 ---@param highlights integer[]
 function ProtocolGame:sendCharacterTradeConfigurationAction(action, minimumBid, auctionEnd, items, storeItems, highlights) end
 
+--- 0x75 action 0 (sort): criterion 0..7, containers first, nested
+---@param containerId integer
+---@param criterion integer
+---@param containersFirst boolean
+---@param nested boolean
+function ProtocolGame:sendSortContainer(containerId, criterion, containersFirst, nested) end
+
+--- 0x75 action 1 (move to the 'Obtain' containers)
+---@param containerId integer
+---@param nested boolean
+function ProtocolGame:sendMoveContainerContentToManaged(containerId, nested) end
+
+--- 0xCC: container, first index, store inbox category
+---@param containerId integer
+---@param index integer
+---@param category integer
+function ProtocolGame:sendSeekInContainer(containerId, index, category) end
+
+--- 0x78: from, object id, stack position, to, count (and the trailing bool of 15.40)
+---@param fromPos Position
+---@param thingId integer
+---@param stackpos integer
+---@param toPos Position
+---@param count integer
+function ProtocolGame:sendMove(fromPos, thingId, stackpos, toPos, count) end
+
 --------------------------------
 ---------- Container -----------
 --------------------------------
@@ -1445,6 +1489,18 @@ function Container:hasPages() end
 
 ---@return boolean
 function Container:hasDepotSearch() end
+
+---@return integer
+function Container:getStoreInboxCategory() end
+
+---@return table # { {id, name}, ... }
+function Container:getStoreInboxCategories() end
+
+---@return boolean
+function Container:isMovable() end
+
+---@return boolean
+function Container:isHeldByPlayer() end
 
 ---@return integer
 function Container:getSize() end
@@ -2290,6 +2346,21 @@ function Item.create(id) end
 
 ---@return Item
 function Item:clone() end
+
+--- bit (1 << object category) for each quick loot category of this loot container
+---@return integer
+function Item:getLootContainerFlags() end
+
+--- bit (1 << object category) for each category of this obtain container
+---@return integer
+function Item:getObtainContainerFlags() end
+
+---@return integer
+function Item:getContainerContentCount() end
+
+--- the item wrapped in a decoration kit, 0 for others
+---@return integer
+function Item:getDecoKitItemId() end
 
 ---@param count integer
 function Item:setCount(count) end

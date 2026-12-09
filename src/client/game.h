@@ -68,7 +68,8 @@ protected:
     static void processTalk(std::string_view name, uint16_t level, Otc::MessageMode mode, std::string_view text, uint16_t channelId, const Position& pos, uint32_t statementId);
 
     // container related
-    void processOpenContainer(uint8_t containerId, const ItemPtr& containerItem, std::string_view name, uint8_t capacity, bool hasParent, const std::vector<ItemPtr>& items, bool isUnlocked, bool hasPages, uint16_t containerSize, uint16_t firstIndex, bool hasDepotSearch);
+    void processOpenContainer(uint8_t containerId, const ItemPtr& containerItem, std::string_view name, uint8_t capacity, bool hasParent, const std::vector<ItemPtr>& items, bool isUnlocked, bool hasPages, uint16_t containerSize, uint16_t firstIndex, bool hasDepotSearch,
+                              uint8_t storeInboxCategory, const std::vector<std::tuple<int, std::string>>& storeInboxCategories, bool movable, bool heldByPlayer);
     void processCloseContainer(uint8_t containerId);
     void processContainerAddItem(uint8_t containerId, const ItemPtr& item, uint16_t slot);
     void processContainerUpdateItem(uint8_t containerId, uint16_t slot, const ItemPtr& item);
@@ -294,6 +295,9 @@ public:
     // >= 984 browse field
     void browseField(const Position& position);
     void seekInContainer(uint8_t containerId, uint16_t index);
+    void seekInContainerCategory(uint8_t containerId, uint16_t index, uint8_t storeInboxCategory);
+    void sortContainer(const ContainerPtr& container, uint8_t criterion, bool containersFirst, bool nested);
+    void moveContainerContentToManaged(const ContainerPtr& container, bool nested);
 
     // >= 1080 ingame store
     void buyStoreOffer(const uint32_t offerId, const uint8_t action, const std::string_view& name, const uint8_t type, const std::string_view& location);

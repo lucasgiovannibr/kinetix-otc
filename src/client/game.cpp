@@ -271,13 +271,18 @@ void Game::processTalk(const std::string_view name, const uint16_t level, const 
     g_lua.callGlobalField("g_game", "onTalk", name, level, mode, text, channelId, pos, statementId);
 }
 
-void Game::processOpenContainer(const uint8_t containerId, const ItemPtr& containerItem, const std::string_view name, const uint8_t capacity, const bool hasParent, const std::vector<ItemPtr>& items, const bool isUnlocked, const bool hasPages, const uint16_t containerSize, const uint16_t firstIndex, const bool hasDepotSearch)
+void Game::processOpenContainer(const uint8_t containerId, const ItemPtr& containerItem, const std::string_view name, const uint8_t capacity, const bool hasParent, const std::vector<ItemPtr>& items, const bool isUnlocked, const bool hasPages, const uint16_t containerSize, const uint16_t firstIndex, const bool hasDepotSearch,
+                                const uint8_t storeInboxCategory, const std::vector<std::tuple<int, std::string>>& storeInboxCategories, const bool movable, const bool heldByPlayer)
 {
     const auto& container(ContainerPtr(new Container(containerId, capacity, name, containerItem, hasParent, isUnlocked, hasPages, containerSize, firstIndex)));
     const auto previousContainer = getContainer(containerId);
 
     m_containers[containerId] = container;
     container->m_hasDepotSearch = hasDepotSearch;
+    container->m_storeInboxCategory = storeInboxCategory;
+    container->m_storeInboxCategories = storeInboxCategories;
+    container->m_movable = movable;
+    container->m_heldByPlayer = heldByPlayer;
     container->onAddItems(items);
 
     // we might want to close a container here
@@ -1505,7 +1510,33 @@ void Game::seekInContainer(const uint8_t containerId, const uint16_t index)
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendSeekInContainer(containerId, index);
+    // paging keeps the store inbox filter that is shown
+    const auto& container = getContainer(containerId);
+    m_protocolGame->sendSeekInContainer(containerId, index, container ? container->getStoreInboxCategory() : 0);
+}
+
+void Game::seekInContainerCategory(const uint8_t containerId, const uint16_t index, const uint8_t storeInboxCategory)
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendSeekInContainer(containerId, index, storeInboxCategory);
+}
+
+void Game::sortContainer(const ContainerPtr& container, const uint8_t criterion, const bool containersFirst, const bool nested)
+{
+    if (!canPerformGameAction() || !container || criterion > 7)
+        return;
+
+    m_protocolGame->sendSortContainer(container->getId(), criterion, containersFirst, nested);
+}
+
+void Game::moveContainerContentToManaged(const ContainerPtr& container, const bool nested)
+{
+    if (!canPerformGameAction() || !container)
+        return;
+
+    m_protocolGame->sendMoveContainerContentToManaged(container->getId(), nested);
 }
 
 void Game::buyStoreOffer(const uint32_t offerId, const uint8_t action, const std::string_view& name, const uint8_t type, const std::string_view& location)

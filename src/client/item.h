@@ -90,6 +90,10 @@ public:
     void setDecaying(bool decaying);
     void setCharges(const uint32_t charges) { m_charges = charges; }
     void setTier(const uint8_t tier) { m_tier = tier; }
+    void setLootContainerFlags(const uint32_t flags) { m_lootContainerFlags = flags; }
+    void setObtainContainerFlags(const uint32_t flags) { m_obtainContainerFlags = flags; }
+    void setContainerContentCount(const uint32_t count) { m_containerContentCount = count; }
+    void setDecoKitItemId(const uint16_t id) { m_decoKitItemId = id; }
 
     int getCountOrSubType() { return m_countOrSubType; }
     int getSubType();
@@ -100,6 +104,11 @@ public:
     bool isDecaying() const { return m_decaying; }
     uint32_t getCharges() { return m_charges; }
     uint8_t getTier() { return m_tier; }
+    // managed containers (quick loot): bit (1 << object category) set for each category
+    uint32_t getLootContainerFlags() { return m_lootContainerFlags; }
+    uint32_t getObtainContainerFlags() { return m_obtainContainerFlags; }
+    uint32_t getContainerContentCount() { return m_containerContentCount; }
+    uint16_t getDecoKitItemId() { return m_decoKitItemId; }
 
     bool isValid() { return getThingType() != nullptr; }
 
@@ -182,6 +191,10 @@ private:
     uint32_t m_charges{ 0 };
     uint8_t m_tier{ 0 };
     uint8_t m_phase{ 0 };
+    uint16_t m_decoKitItemId{ 0 };
+    uint32_t m_lootContainerFlags{ 0 };
+    uint32_t m_obtainContainerFlags{ 0 };
+    uint32_t m_containerContentCount{ 0 };
 
     Color m_color{ Color::white };
 

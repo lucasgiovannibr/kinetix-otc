@@ -46,6 +46,12 @@ public:
     bool hasDepotSearch() { return m_hasDepotSearch; }
     int getSize() { return m_size; }
     int getFirstIndex() { return m_firstIndex; }
+    // store inbox filter of 0x6E: the chosen category and the ones that can be chosen (id, name)
+    int getStoreInboxCategory() { return m_storeInboxCategory; }
+    std::vector<std::tuple<int, std::string>> getStoreInboxCategories() { return m_storeInboxCategories; }
+    // last two flags of 0x6E (Canary: "isMovable" and "held by the player")
+    bool isMovable() { return m_movable; }
+    bool isHeldByPlayer() { return m_heldByPlayer; }
     ItemPtr findItemById(uint32_t itemId, int subType, uint8_t tier) const;
 
 protected:
@@ -75,6 +81,10 @@ private:
     bool m_unlocked;
     bool m_hasPages;
     bool m_hasDepotSearch{ false };
+    bool m_movable{ false };
+    bool m_heldByPlayer{ false };
+    uint8_t m_storeInboxCategory{ 0 };
+    std::vector<std::tuple<int, std::string>> m_storeInboxCategories;
     uint16_t m_size;
     uint16_t m_firstIndex;
     std::deque<ItemPtr> m_items;
