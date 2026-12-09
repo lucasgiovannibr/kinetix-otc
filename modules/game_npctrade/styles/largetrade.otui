@@ -1,7 +1,7 @@
 // Warning before a large trade (more than 100 items). Official: GenericConfirmWithDontShowAgainDialog
 // (QML in client.exe 15.40): TibiaDialog 400 wide, caption "Warning", the text with wrap, a separator,
 // then a row with the "Do not show this dialog again!" checkbox and the Yes and No buttons.
-// Positions follow the same dialog of the containers (SortNestedConfirmWindow, measured on the original).
+// Positions follow the same dialog of the containers (NestedConfirmWindow, measured on the original).
 NpcLargeTradeWindow < MainWindow
   id: npcLargeTradeWarning
   !text: tr('Warning')

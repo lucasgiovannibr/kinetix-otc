@@ -8,6 +8,42 @@ function UIMiniWindow.create()
     return miniwindow
 end
 
+-- TibiaSidebarWidget.qml: a window that appears in a sidebar flashes a white 2 px frame,
+-- 350 ms shown and 350 ms hidden, once (three times when asked to draw attention)
+function UIMiniWindow:highlightFlash(loops)
+    loops = loops or 1
+    if self.flashEvent then
+        removeEvent(self.flashEvent)
+        self.flashEvent = nil
+    end
+    local frame = self:getChildById('highlightFrame')
+    if not frame then
+        frame = g_ui.createWidget('UIWidget', self)
+        frame:setId('highlightFrame')
+        frame:fill('parent')
+        frame:setPhantom(true)
+        frame:setFocusable(false)
+        frame:setBorderWidth(2)
+        frame:setBorderColor('#ffffff')
+    end
+    local step = 0
+    local function tick()
+        self.flashEvent = nil
+        if self:isDestroyed() or frame:isDestroyed() then
+            return
+        end
+        if step >= loops * 2 then
+            frame:setVisible(false)
+            return
+        end
+        frame:setVisible(step % 2 == 0)
+        frame:raise()
+        step = step + 1
+        self.flashEvent = scheduleEvent(tick, 350)
+    end
+    tick()
+end
+
 function UIMiniWindow:open(dontSave)
     -- opened by the user (not restored at login): pick a side panel with room before showing
     if not dontSave and not self:isExplicitlyVisible() and modules.game_interface and
@@ -23,11 +59,15 @@ function UIMiniWindow:open(dontSave)
             end
         end)
     end
+    local appearing = not self:isExplicitlyVisible()
     self:setVisible(true)
     if not dontSave then
         self:setSettings({
             closed = false
         })
+        if appearing then
+            self:highlightFlash()
+        end
     end
     signalcall(self.onOpen, self)
 end
@@ -77,7 +117,9 @@ function UIMiniWindow:maximize(dontSave)
     self:getChildById('miniwindowScrollBar'):show()
     self:getChildById('bottomResizeBorder'):show()
     self:getChildById('minimizeButton'):setOn(false)
-    self:setHeight(self:getSettings('height') or self.maximizedHeight)
+    -- TibiaSidebarWidget.qml: maximizing gives back the height the window had when it was minimized
+    -- (maximizedHeight), not the last one saved for this window id
+    self:setHeight(self.maximizedHeight or self:getSettings('height') or self:getHeight())
 
     -- Show miniborder when maximizing
     local miniborder = self:recursiveGetChildById('miniborder')
@@ -168,6 +210,10 @@ function UIMiniWindow:setupOnStart()
         end
 
         if selfSettings.minimized then
+            -- the saved height is the one to give back when the window is maximized
+            if selfSettings.height and self:isResizeable() then
+                self:setHeight(selfSettings.height)
+            end
             self:minimize(true)
         elseif selfSettings.height then
             if self:isResizeable() then
@@ -493,6 +539,13 @@ function UIMiniWindow:setContentHeight(height)
     local contentsPanel = self:getChildById('contentsPanel')
     local minHeight = contentsPanel:getMarginTop() + contentsPanel:getMarginBottom() + contentsPanel:getPaddingTop() +
         contentsPanel:getPaddingBottom()
+
+    -- a minimized window keeps its header: the new size waits for the maximize (applyInitialContentHeight
+    -- of TibiaSidebarWidget.qml)
+    if self:isOn() then
+        self.maximizedHeight = minHeight + height
+        return
+    end
 
     local resizeBorder = self:getChildById('bottomResizeBorder')
     resizeBorder:setParentSize(minHeight + height)

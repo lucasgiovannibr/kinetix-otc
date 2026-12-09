@@ -40,6 +40,8 @@ end
 
 local lockedEvent
 local rejecting -- the locked window something is being dragged over
+local dropTarget -- the window something is being dragged over, its outline shown
+local dropMarker -- the slot marked as the place the object goes to
 
 -- containers like the inbox only give items out: show that, as the official client does
 local function showRejection(containerWindow)
@@ -47,44 +49,104 @@ local function showRejection(containerWindow)
         return
     end
     local nativeCursor = modules.client_options and modules.client_options.getOption('nativeCursor')
-    if rejecting and not rejecting:isDestroyed() then
-        rejecting:getChildById('lockedFrame'):setVisible(false)
-    end
     if rejecting and not nativeCursor then
         g_mouse.popCursor('target-reject')
     end
     rejecting = containerWindow
+    if containerWindow and not nativeCursor then
+        g_mouse.pushCursor('target-reject')
+    end
+end
+
+-- ContainerWidget.qml: while an object is dragged over the slots the whole area gets a 1 px outline,
+-- white when the container takes it and red when it does not
+local function showDropTarget(containerWindow, locked)
+    if dropTarget ~= containerWindow and dropTarget and not dropTarget:isDestroyed() then
+        dropTarget:getChildById('lockedFrame'):setVisible(false)
+    end
+    dropTarget = containerWindow
     if containerWindow then
         local frame = containerWindow:getChildById('lockedFrame')
+        frame:setBorderColor(locked and '#ff0000' or '#ffffff')
         frame:setVisible(true)
         frame:raise()
-        if not nativeCursor then
-            g_mouse.pushCursor('target-reject')
+    end
+    showRejection(locked and containerWindow or nil)
+end
+
+local function markDropSlot(slot, color)
+    if dropMarker == slot then
+        if slot then
+            slot:setBorderColor(color)
+        end
+        return
+    end
+    if dropMarker and not dropMarker:isDestroyed() then
+        dropMarker:setBorderWidth(0)
+    end
+    dropMarker = slot
+    if slot then
+        slot:setBorderColor(color)
+        slot:setBorderWidth(1)
+    end
+end
+
+local function isManualSortContainer(container)
+    return not isDepotContainer(container) and containerSettings and containerSettings['useManualSortMode'] == 1
+end
+
+-- over a free spot the object goes to the first free slot in the manual sort mode and to the
+-- first slot otherwise (forceShowDropMarker of ContainerWidget.qml)
+local function dropSlotFor(container, hovered)
+    if hovered and hovered.getItem and hovered:getItem() then
+        return nil -- an object under the mouse: its own hover outline shows it
+    end
+    local panel = container.itemsPanel
+    if not isManualSortContainer(container) then
+        return panel:getChildById('item0')
+    end
+    for slot = 0, container:getCapacity() - 1 do
+        local widget = panel:getChildById('item' .. slot)
+        if widget and not widget:getItem() then
+            return widget
         end
     end
+    return nil
 end
 
 local function updateLockedFeedback()
     local dragging = g_ui.getDraggingWidget()
-    local target
+    local target, targetContainer, position
     if dragging and dragging.currentDragThing then
-        local position = g_window.getMousePosition()
+        position = g_window.getMousePosition()
         for _, container in pairs(g_game.getContainers()) do
             local window = container.window
-            if window and not container:isUnlocked() and window:isVisible() and not window:isOn() then
+            if window and window:isVisible() and not window:isOn() then
                 local panel = container.itemsPanel
                 local top = panel:getY()
                 local over = position.x >= window:getX() and position.x < window:getX() + window:getWidth() and
                     position.y >= top and position.y < top + panel:getHeight()
                 -- not over the slot the drag started from
                 if over and not dragging:containsPoint(position) then
-                    target = window
+                    target, targetContainer = window, container
                     break
                 end
             end
         end
     end
-    showRejection(target)
+
+    local locked = targetContainer and not targetContainer:isUnlocked()
+    showDropTarget(target, locked)
+    local slot
+    if targetContainer then
+        local hovered = targetContainer.itemsPanel:getChildByPos(position)
+        slot = dropSlotFor(targetContainer, hovered)
+        -- an empty slot under the mouse takes nothing itself
+        if hovered and hovered ~= slot and hovered.getItem and not hovered:getItem() then
+            hovered:setBorderWidth(0)
+        end
+    end
+    markDropSlot(slot, locked and '#ff0000' or '#ffffff')
 end
 
 function init()
@@ -133,7 +195,8 @@ function terminate()
     disconnect(g_game, { onGameEnd = closeSortConfirm })
     terminateSorting()
     closeSortConfirm()
-    showRejection(nil)
+    showDropTarget(nil)
+    markDropSlot(nil)
     disconnect(Container, {
         onOpen = onContainerOpen,
         onClose = onContainerClose,
@@ -167,12 +230,40 @@ function destroy(container)
     end
 end
 
+-- the store inbox lists the categories it can show: the menu picks one (0x6E gives them, 0xCC asks)
+local function showStoreInboxFilterMenu(widget, container)
+    local menu = g_ui.createWidget('PopupMenu')
+    menu:setGameMenu(true)
+    local current = container:getStoreInboxCategory()
+    for _, category in ipairs(container:getStoreInboxCategories()) do
+        local id, name = category[1], category[2]
+        local option = g_ui.createWidget('ContainersSubMenuOption', menu)
+        option:setText(name)
+        option:setChecked(id == current)
+        option.onCheckChange = function()
+            menu:destroy()
+            if id ~= current then
+                -- a new filter starts on the first page
+                g_game.seekInContainerCategory(container:getId(), 0, id)
+            end
+        end
+    end
+    local position = widget:getPosition()
+    menu:display({ x = position.x + widget:getWidth() / 2 - menu:getWidth(), y = position.y + widget:getHeight() / 2 })
+    return true
+end
+
 function showContainersContextMenu(widget, mousePos, mouseButton)
     local window = widget
     while window and not window:getId():match('^container%d+$') do
         window = window:getParent()
     end
     menuContainerId = window and tonumber(window:getId():match('%d+'))
+
+    local container = menuContainerId and g_game.getContainer(menuContainerId)
+    if container and #container:getStoreInboxCategories() > 0 then
+        return showStoreInboxFilterMenu(widget, container)
+    end
 
     local menu = g_ui.createWidget('ContainersSubMenu')
     if not menu then
@@ -258,14 +349,40 @@ local function applySort(actionId)
         containerSettings['sortNestedContainers'] == 1)
 end
 
-local function confirmNestedSort(onAccept)
+-- texts of client.en.qm (container_confirm_*), broken in lines as the original dialog does
+local NESTED_CONFIRM = {
+    sort = {
+        caption = 'Confirmation to Sort Nested Containers',
+        lines = { 'You are about to sort the contents of all containers and',
+            'their nested subcontainers. Do you want to proceed?' },
+        setting = 'hideNestedSortWarning'
+    },
+    move = {
+        caption = "Confirmation to Move Items to 'Obtain' Containers",
+        lines = { 'You are about to move items of all containers and their',
+            "nested subcontainers to 'Obtain' containers under Manage",
+            'Containers. Do you want to proceed?' },
+        setting = 'hideNestedMoveWarning'
+    }
+}
+
+local function confirmNested(kind, onAccept)
     closeSortConfirm()
-    local window = g_ui.createWidget('SortNestedConfirmWindow', rootWidget)
+    local texts = NESTED_CONFIRM[kind]
+    local window = g_ui.createWidget('NestedConfirmWindow', rootWidget)
     sortConfirm = window
+    window:setText(tr(texts.caption))
+    local lines = {}
+    for _, line in ipairs(texts.lines) do
+        table.insert(lines, tr(line))
+    end
+    window:getChildById('message'):setText(table.concat(lines, '\n'))
+    -- two lines fit the original size, each further one adds its height
+    window:setHeight(window:getHeight() + 13 * (#lines - 2))
 
     local function accept()
         if window:recursiveGetChildById('dontShowAgain'):isChecked() then
-            containerSettings['hideNestedSortWarning'] = 1
+            containerSettings[texts.setting] = 1
             g_settings.setNode('containers', containerSettings)
         end
         closeSortConfirm()
@@ -286,11 +403,24 @@ function onContainersMenuAction(actionId)
     if isActionButton then
         -- Handle action buttons (non-toggle actions)
         if actionId == 'moveToObtainContainers' then
-            -- TODO: Need to create function to use quickloot sorting.
+            local container = menuContainerId and g_game.getContainer(menuContainerId)
+            if not container then
+                return
+            end
+            local nested = containerSettings['moveNestedContainers'] == 1
+            local function move()
+                -- 0x75 action 1, as the official client (ContainerActionMoveToManagedContainers)
+                g_game.moveContainerContentToManaged(container, nested)
+            end
+            if nested and containerSettings['hideNestedMoveWarning'] ~= 1 then
+                confirmNested('move', move)
+            else
+                move()
+            end
             return
         elseif actionId:find('sortAsc') or actionId:find('sortDesc') then
             if containerSettings['sortNestedContainers'] == 1 and containerSettings['hideNestedSortWarning'] ~= 1 then
-                confirmNestedSort(function()
+                confirmNested('sort', function()
                     applySort(actionId)
                 end)
             else
@@ -304,8 +434,7 @@ function onContainersMenuAction(actionId)
         -- Toggle options
         local newState = not getContainerOptionState(actionId)
 
-        -- the sorting options count from the next sorting on; 'moveNestedContainers' is only
-        -- remembered, nothing acts on it yet
+        -- the sorting and moving options count from the next action on
 
         -- Save the new state to settings
         containerSettings[actionId] = newState and 1 or 0
@@ -314,18 +443,113 @@ function onContainersMenuAction(actionId)
     end
 end
 
+-- names of the quick loot categories (object categories of the server), texts of client.en.qm
+local LOOT_CATEGORY_NAMES = {
+    [1] = 'Armors', [2] = 'Amulets', [3] = 'Boots', [4] = 'Containers', [5] = 'Decoration', [6] = 'Food',
+    [7] = 'Helmets and Hats', [8] = 'Legs', [9] = 'Others', [10] = 'Potions', [11] = 'Rings', [12] = 'Runes',
+    [13] = 'Shields', [14] = 'Tools', [15] = 'Valuables', [16] = 'Weapons: Ammo', [17] = 'Weapons: Axes',
+    [18] = 'Weapons: Clubs', [19] = 'Weapons: Distance', [20] = 'Weapons: Swords', [21] = 'Weapons: Wands',
+    [22] = 'Premium Scrolls', [23] = 'Tibia Coins', [24] = 'Creature Products', [25] = 'Quivers',
+    [27] = 'Weapons: Fist', [30] = 'Gold', [31] = 'Unassigned'
+}
+
+local function categoryList(flags)
+    local names = {}
+    for category = 0, 31 do
+        if bit.band(flags, bit.lshift(1, category)) ~= 0 then
+            table.insert(names, tr(LOOT_CATEGORY_NAMES[category] or '(Unknown)'))
+        end
+    end
+    return names
+end
+
+-- the managed container marker (loot or obtain container) and the one of wrapped items, at the
+-- bottom right of the slot or at its top right when the slot shows a count (ContainerSlot.qml)
+local function updateSlotMarker(itemWidget, item)
+    local marker = itemWidget:getChildById('slotMarker')
+    local tooltip, image
+    if item then
+        if item:getDecoKitItemId() > 0 then
+            image = '/images/game/containers/icon-boxed'
+            tooltip = tr('Wrapped Item')
+        elseif item:isContainer() then
+            local parts = {}
+            local loot = categoryList(item:getLootContainerFlags())
+            if #loot > 0 then
+                table.insert(parts, tr('Loot container for:') .. '\n' .. table.concat(loot, '\n'))
+            end
+            local obtain = categoryList(item:getObtainContainerFlags())
+            if #obtain > 0 then
+                -- ASSUMED(15.40): both lists in one tooltip when the container is used for both
+                table.insert(parts, tr('Obtain container for:') .. '\n' .. table.concat(obtain, '\n'))
+            end
+            if #parts > 0 then
+                image = '/images/game/containers/icon-loot-container'
+                tooltip = table.concat(parts, '\n\n')
+            end
+        end
+    end
+
+    if not image then
+        if marker then
+            marker:destroy()
+        end
+        return
+    end
+    if not marker then
+        marker = g_ui.createWidget('ContainerSlotMarker', itemWidget)
+    end
+    marker:setImageSource(image)
+    marker:setTooltip(tooltip)
+    local counted = item:isStackable() and item:getCount() > 1
+    marker:breakAnchors()
+    marker:addAnchor(AnchorRight, 'parent', AnchorRight)
+    marker:addAnchor(counted and AnchorTop or AnchorBottom, 'parent', counted and AnchorTop or AnchorBottom)
+end
+
+local function setSlotItem(itemWidget, item)
+    itemWidget:setItem(item)
+    ItemsDatabase.setRarityItem(itemWidget, item)
+    ItemsDatabase.setTier(itemWidget, item)
+    itemWidget:setShowDuration(modules.client_options.getOption('showExpiryInContainers'))
+    itemWidget:setShowCharges(modules.client_options.getOption('showExpiryInContainers'))
+    updateSlotMarker(itemWidget, item)
+end
+
 function refreshContainerItems(container)
     for slot = 0, container:getCapacity() - 1 do
-        local itemWidget = container.itemsPanel:getChildById('item' .. slot)
-        itemWidget:setItem(container:getItem(slot))
-        ItemsDatabase.setRarityItem(itemWidget, container:getItem(slot))
-        ItemsDatabase.setTier(itemWidget, container:getItem(slot))
-        itemWidget:setShowDuration(modules.client_options.getOption('showExpiryInContainers'))
-        itemWidget:setShowCharges(modules.client_options.getOption('showExpiryInContainers'))
+        setSlotItem(container.itemsPanel:getChildById('item' .. slot), container:getItem(slot))
     end
 
     if container:hasPages() then
         refreshContainerPages(container)
+    end
+end
+
+-- TibiaSidebarWidget.qml: [icon][caption][search][menu] 4 [up][min/max][close], 12x12 buttons touching inside
+-- each group, 4 px between groups, 3 px from the right border. The lock is an OTClient extra (no lock in the
+-- official sidebar widget): its own group, 4 px to the left of the others
+function layoutTitleButtons(containerWindow)
+    local groups = { { 'upButton', 'minimizeButton', 'closeButton' }, { 'searchButton', 'contextMenuButton' },
+        { 'lockButton' } }
+    local anchor = nil
+    for _, group in ipairs(groups) do
+        local first = true
+        for i = #group, 1, -1 do
+            local button = containerWindow:recursiveGetChildById(group[i])
+            if button and button:isExplicitlyVisible() and group[i] ~= 'closeButton' then
+                button:breakAnchors()
+                button:addAnchor(AnchorTop, anchor or 'closeButton', AnchorTop)
+                button:addAnchor(AnchorRight, anchor or 'closeButton', AnchorLeft)
+                button:setMarginTop(0)
+                -- the right edge is inclusive: margin 1 touches, margin 5 leaves the 4 px of the official layout
+                button:setMarginRight((first and anchor and group[1] ~= 'upButton') and 5 or 1)
+                anchor = button:getId()
+                first = false
+            elseif group[i] == 'closeButton' then
+                anchor = 'closeButton'
+            end
+        end
     end
 end
 
@@ -359,32 +583,6 @@ function toggleContainerPages(containerWindow, pages)
         contentsPanel:setMarginBottom(1)
         contentsPanel:setMarginTop(-2)
         contentsPanel:setMarginRight(1)
-
-        -- When pages are active, move upButton to toggleFilterButton position if it's visible
-        if upButton and upButton:isExplicitlyVisible() and contextMenuButton and minimizeButton then
-            -- Position upButton where toggleFilterButton was
-            upButton:breakAnchors()
-            upButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-            upButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-            upButton:setMarginRight(7)
-            upButton:setMarginTop(0)
-
-            -- Move contextMenuButton to the left of upButton
-            contextMenuButton:breakAnchors()
-            contextMenuButton:addAnchor(AnchorTop, upButton:getId(), AnchorTop)
-            contextMenuButton:addAnchor(AnchorRight, upButton:getId(), AnchorLeft)
-            contextMenuButton:setMarginRight(2)
-            contextMenuButton:setMarginTop(0)
-
-            -- Position lockButton to the left of contextMenu
-            if lockButton then
-                lockButton:breakAnchors()
-                lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-                lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-                lockButton:setMarginRight(2)
-                lockButton:setMarginTop(0)
-            end
-        end
     else
         -- When pages are hidden, use normal bottom anchor
         scrollbar:breakAnchors()
@@ -405,42 +603,9 @@ function toggleContainerPages(containerWindow, pages)
         contentsPanel:setMarginBottom(3)
         contentsPanel:setMarginTop(-2)
         contentsPanel:setMarginRight(1)
-
-        -- When pages are not active, reset button positions based on upButton visibility
-        if upButton and contextMenuButton and minimizeButton then
-            if upButton:isExplicitlyVisible() then
-                -- Reset upButton to original position
-                upButton:breakAnchors()
-                upButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-                upButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-                upButton:setMarginRight(3)
-                upButton:setMarginTop(0)
-
-                -- Position contextMenuButton to the left of upButton
-                contextMenuButton:breakAnchors()
-                contextMenuButton:addAnchor(AnchorTop, upButton:getId(), AnchorTop)
-                contextMenuButton:addAnchor(AnchorRight, upButton:getId(), AnchorLeft)
-                contextMenuButton:setMarginRight(2)
-                contextMenuButton:setMarginTop(0)
-            else
-                -- Position contextMenuButton where toggleFilterButton was
-                contextMenuButton:breakAnchors()
-                contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-                contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-                contextMenuButton:setMarginRight(7)
-                contextMenuButton:setMarginTop(0)
-            end
-
-            -- Position lockButton to the left of contextMenu
-            if lockButton then
-                lockButton:breakAnchors()
-                lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-                lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-                lockButton:setMarginRight(2)
-                lockButton:setMarginTop(0)
-            end
-        end
     end
+
+    layoutTitleButtons(containerWindow)
 
     -- the padding clips the items: with the footer, the smallest window has no room to spare
     contentsPanel:setPaddingBottom(pages and 2 or 8)
@@ -496,15 +661,6 @@ local function setupDepotSearchButton(containerWindow, hasDepotSearch, isDepot)
         return
     end
 
-    local upButton = containerWindow:getChildById('upButton')
-    if upButton:isExplicitlyVisible() then
-        upButton:setMarginRight(1)
-    end
-    local anchor = upButton:isExplicitlyVisible() and upButton or containerWindow:getChildById('minimizeButton')
-    searchButton:breakAnchors()
-    searchButton:addAnchor(AnchorTop, anchor:getId(), AnchorTop)
-    searchButton:addAnchor(AnchorRight, anchor:getId(), AnchorLeft)
-    searchButton:setMarginRight(upButton:isExplicitlyVisible() and 4 or 5)
     searchButton.onClick = function()
         if modules.game_depotsearch then
             modules.game_depotsearch.toggle()
@@ -654,30 +810,9 @@ function onContainerOpen(container, previousContainer)
     end
 
     if contextMenuButton and minimizeButton then
-        if upButton:isExplicitlyVisible() then
-            -- When upButton is visible, position contextMenuButton to its left
-            contextMenuButton:breakAnchors()
-            contextMenuButton:addAnchor(AnchorTop, upButton:getId(), AnchorTop)
-            contextMenuButton:addAnchor(AnchorRight, upButton:getId(), AnchorLeft)
-            contextMenuButton:setMarginRight(2)
-            contextMenuButton:setMarginTop(0)
-        else
-            -- When upButton is not visible, position contextMenuButton where toggleFilterButton was
-            contextMenuButton:breakAnchors()
-            contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-            contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-            contextMenuButton:setMarginRight(7)
-            contextMenuButton:setMarginTop(0)
-        end
-
-        -- Position lockButton to the left of contextMenu
-        if lockButton then
-            lockButton:breakAnchors()
-            lockButton:addAnchor(AnchorTop, contextMenuButton:getId(), AnchorTop)
-            lockButton:addAnchor(AnchorRight, contextMenuButton:getId(), AnchorLeft)
-            lockButton:setMarginRight(2)
-            lockButton:setMarginTop(0)
-        end
+        -- the official button only has a tooltip when it filters the store inbox
+        contextMenuButton:setTooltip(#container:getStoreInboxCategories() > 0 and
+            tr('Click here to set filters for your Store inbox.') or '')
 
         -- Add onClick handler for context menu
         contextMenuButton.onClick = function(widget, mousePos, mouseButton)
@@ -708,11 +843,7 @@ function onContainerOpen(container, previousContainer)
     for slot = 0, container:getCapacity() - 1 do
         local itemWidget = g_ui.createWidget('Item', containerPanel)
         itemWidget:setId('item' .. slot)
-        itemWidget:setItem(container:getItem(slot))
-        ItemsDatabase.setRarityItem(itemWidget, container:getItem(slot))
-        ItemsDatabase.setTier(itemWidget, container:getItem(slot))
-        itemWidget:setShowDuration(modules.client_options.getOption('showExpiryInContainers'))
-        itemWidget:setShowCharges(modules.client_options.getOption('showExpiryInContainers'))
+        setSlotItem(itemWidget, container:getItem(slot))
         itemWidget:setMargin(0)
         itemWidget.position = container:getSlotPosition(slot)
 
@@ -721,7 +852,8 @@ function onContainerOpen(container, previousContainer)
             -- takes the drop and does nothing with it, so nothing underneath receives it
             itemWidget.onDrop = function(self)
                 self:setBorderWidth(0)
-                showRejection(nil)
+                showDropTarget(nil)
+                markDropSlot(nil)
                 return true
             end
         end
@@ -734,15 +866,20 @@ function onContainerOpen(container, previousContainer)
     toggleContainerPages(containerWindow, container:hasPages())
     refreshContainerPages(container)
     setupDepotSearchButton(containerWindow, container:hasDepotSearch(), isDepotContainer(container))
+    layoutTitleButtons(containerWindow)
 
     local layout = containerPanel:getLayout()
     local cellSize = layout:getCellSize()
     local step = cellSize.height + layout:getCellSpacing()
     local numLines = math.max(layout:getNumLines(), 1)
-    -- measured on the original: the smallest window is 66px (84px with pages), and
-    -- showing every row takes rows*37+30 (rows*37+54 with pages)
-    local chromeHeight = container:hasPages() and 48 or 16
-    local smallestHeight = container:hasPages() and 84 or 66
+    -- ContainerWidget.qml: header 15 + bottom border 4, content margins 4 (top) and 6 (bottom), rows of
+    -- 37 and the page footer of 24. The smallest window shows one row without the bottom margin
+    -- (60, 84 with pages); n rows take n*37+29 (n*37+53 with pages)
+    local footerHeight = container:hasPages() and 24 or 0
+    local smallestHeight = step + 4 + 19 + footerHeight
+    local function windowHeightFor(rows)
+        return math.max(rows * step + 10 + 19 + footerHeight, smallestHeight)
+    end
     local frameHeight = containerPanel:getMarginTop() + containerPanel:getMarginBottom() +
         containerPanel:getPaddingTop() + containerPanel:getPaddingBottom()
     containerWindow:setContentMinimumHeight(cellSize.height)
@@ -750,7 +887,7 @@ function onContainerOpen(container, previousContainer)
     local resizeBorder = containerWindow:getChildById('bottomResizeBorder')
     if resizeBorder then
         resizeBorder:setMinimum(smallestHeight)
-        resizeBorder:setMaximum(numLines * step + chromeHeight + frameHeight)
+        resizeBorder:setMaximum(windowHeightFor(numLines))
     end
     -- Enables dragging only when mouse press occurs within window bounds (with tolerance margins)
     -- and not over the containerPanel child widget
@@ -780,8 +917,9 @@ function onContainerOpen(container, previousContainer)
     end
     local locked = not container:isUnlocked()
     containerWindow.onDrop = function(container, widget, mousePos)
+        showDropTarget(nil)
+        markDropSlot(nil)
         if locked then
-            showRejection(nil)
             return true
         end
         if containerPanel:getChildByPos(mousePos) then
@@ -796,22 +934,21 @@ function onContainerOpen(container, previousContainer)
     if not previousContainer then
         local panel = modules.game_interface.findContentPanelAvailable(containerWindow, cellSize.height)
         panel:addChild(containerWindow)
+        -- a new window flashes once; one that is reused (going in, back, resent) does not
+        containerWindow:highlightFlash()
     end
 
     if not keptHeight then
         -- Always set the content height based on the current container's content, with a minimum of one row
-        local minRows = 1
-        -- a single row opens in the smallest window, which scrolls a little
+        -- as tall as the filled rows (an empty container opens in the smallest window)
         local function showLines(lines)
-            containerWindow:setContentHeight(lines > 1 and lines * step + chromeHeight or smallestHeight - frameHeight)
+            containerWindow:setContentHeight(windowHeightFor(lines) - frameHeight)
         end
         if modules.client_options.getOption('openMaximized') then
-            local numLines = math.max(layout:getNumLines(), minRows)
-            showLines(numLines)
+            showLines(math.max(layout:getNumLines(), 1))
         else
             local numColumns = math.max(layout:getNumColumns(), 1)
-            local filledLines = math.max(math.ceil(container:getItemsCount() / numColumns), minRows)
-            showLines(filledLines)
+            showLines(math.ceil(container:getItemsCount() / numColumns))
         end
     end
 
@@ -839,6 +976,7 @@ function onContainerOpen(container, previousContainer)
     end
     keepSmallestHeight(containerWindow)
     setupDepotSearchButton(containerWindow, container:hasDepotSearch(), isDepotContainer(container))
+    layoutTitleButtons(containerWindow)
     if titleWidget then
         -- the buttons are only in place after the layout pass
         addEvent(function()
@@ -875,12 +1013,7 @@ function onContainerUpdateItem(container, slot, item, oldItem)
     if not container.window then
         return
     end
-    local itemWidget = container.itemsPanel:getChildById('item' .. slot)
-    itemWidget:setItem(item)
-    ItemsDatabase.setRarityItem(itemWidget, item)
-    ItemsDatabase.setTier(itemWidget, item)
-    itemWidget:setShowDuration(modules.client_options.getOption('showExpiryInContainers'))
-    itemWidget:setShowCharges(modules.client_options.getOption('showExpiryInContainers'))
+    setSlotItem(container.itemsPanel:getChildById('item' .. slot), item)
 
     -- Note: Removed automatic re-sorting to prevent interference with manual item movement
     -- Sorting should only happen when explicitly requested by the user

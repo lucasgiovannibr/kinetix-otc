@@ -1,8 +1,10 @@
 -- Sorts one container.
 --
--- The server is asked to do it (extended opcode, canary data/scripts/creaturescripts/others/
--- container_sort.lua): one request, any criterion, full containers and nested ones. Without
--- an answer the server does not have it, and the items are moved from here instead:
+-- As the official client, the server is asked with 0x75 (ContainerActionSort: container, criterion
+-- 0..7, containers first, nested); it sends the container again in the new order. A server that
+-- leaves the container as it was does not know 0x75: then the older request is tried (extended
+-- opcode, canary data/scripts/creaturescripts/others/container_sort.lua), and without an answer
+-- to it the items are moved from here instead:
 --
 -- The server puts every moved item in the first slot, so the wanted order is built from
 -- its end: the last item is moved first. Moving to "anywhere" (255) of the same container
@@ -25,6 +27,10 @@ local sentAt = {}         -- when each of the last moves was sent
 local SORT_OPCODE = 224
 local ANSWER_TIMEOUT = 1200
 
+-- criterion of 0x75: ascending, descending is the next value (EContainerSortCriteria of client.exe)
+local OFFICIAL_CRITERIA = { Name = 0, Weight = 2, Expiry = 4, StackSize = 6 }
+
+local officialSorts       -- nil until the server is seen to sort after 0x75, or not to
 local serverSorts         -- nil until the server answers, or does not
 local pendingRequest      -- timer of the request waiting for an answer
 local job
@@ -351,11 +357,61 @@ local function onSortAnswer(protocol, opcode, answer)
     end
 end
 
+local legacySorting
+
+-- is the container already in the order the criterion asks for (as far as the client can tell)?
+local function alreadySorted(container, criterion, descending, containersFirst)
+    local value = criteria[criterion]
+    if not value then
+        return false
+    end
+    local items = container:getItems()
+    for position, entry in ipairs(wantedOrder(items, value, descending, containersFirst)) do
+        if itemKey(items[entry.index]) ~= itemKey(items[position]) then
+            return false
+        end
+    end
+    return true
+end
+
 --- sorts the container by "Name", "Weight", "Expiry" or "StackSize"
 function startSorting(container, criterion, descending, containersFirst, nested)
     stopSorting()
     clearRequest()
 
+    if officialSorts == false then
+        legacySorting(container, criterion, descending, containersFirst, nested)
+        return
+    end
+
+    local before = readKeys(container)
+    g_game.sortContainer(container, OFFICIAL_CRITERIA[criterion] + (descending and 1 or 0), containersFirst, nested)
+    if officialSorts then
+        return
+    end
+
+    -- the first request finds out whether the server sorts
+    local id = container:getId()
+    pendingRequest = scheduleEvent(function()
+        pendingRequest = nil
+        local current = g_game.getContainer(id)
+        if not current then
+            return
+        end
+        if not sameKeys(readKeys(current), before) then
+            officialSorts = true
+            return
+        end
+        -- unchanged: nothing to do, or the server ignores 0x75
+        if alreadySorted(current, criterion, descending, containersFirst) then
+            return
+        end
+        officialSorts = false
+        legacySorting(current, criterion, descending, containersFirst, nested)
+    end, ANSWER_TIMEOUT)
+end
+
+legacySorting = function(container, criterion, descending, containersFirst, nested)
     local protocol = g_game.getProtocolGame()
     if serverSorts == false or not protocol then
         sortByMoving(container, criterion, descending, containersFirst, nested)
@@ -384,6 +440,7 @@ end
 local function forgetServer()
     stopSorting()
     clearRequest()
+    officialSorts = nil
     serverSorts = nil
     sentAt = {}
 end

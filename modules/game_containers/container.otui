@@ -41,33 +41,29 @@ ContainerWindow < MiniWindow
     anchors.top: minimizeButton.top
     anchors.right: minimizeButton.left
     size: 12 12
-    image-size: 14 14
-    image-source: /images/game/depot/button-search
-    image-clip: 0 0 14 14
+    // TibiaButton "verydarkgrey" with icon-search-tiny, as ContainerWidget.qml
+    image-source: /images/ui/miniwindow/button-verydarkgrey-up
+    image-border: 1
+    icon-source: /images/ui/miniwindow/icon-search-tiny
+    icon-size: 8 8
+    icon-align: center
     visible: false
-    !tooltip: tr('Search Locker')
-
-    $hover:
-      image-clip: 0 14 14 14
+    !tooltip: tr('Search for items stored in your depot, stash and your inbox')
 
     $pressed:
-      image-clip: 0 28 14 14
+      image-source: /images/ui/miniwindow/button-verydarkgrey-down
+      icon-offset: 1 1
 
   UIButton
     id: upButton
     anchors.top: minimizeButton.top
     anchors.right: minimizeButton.left
-    margin-right: 3
     size: 12 12
-    image-size: 14 14
-    image-source: /images/ui/miniwindow_buttons
-    image-clip: 42 0 14 14
-
-    $hover:
-      image-clip: 42 14 14 14
+    image-source: /images/ui/miniwindow/container-level-up-up
+    !tooltip: tr('Show higher container')
 
     $pressed:
-      image-clip: 42 28 14 14
+      image-source: /images/ui/miniwindow/container-level-up-down
 
   MiniWindowContents
     id: contentsPanel
@@ -143,7 +139,8 @@ ContainerWindow < MiniWindow
         image-source: /images/ui/container-browse-right-up
 
 
-  // red outline of the items while something is dragged over a container that takes nothing
+  // outline of the items while something is dragged over the container: white when it takes the
+  // object, red when it only gives items out (official ContainerWidget)
   UIWidget
     id: lockedFrame
     anchors.top: parent.top
@@ -197,46 +194,41 @@ ContainersListOption < UIButton
   $disabled:
     color: #c0c0c0ff
 
-// asked before sorting with "Sort Nested Containers" on; positions measured on the original
-SortNestedConfirmText < Label
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  anchors.top: parent.top
-  anchors.left: parent.left
-  margin-left: 15
-  size: 372 13
-  text-align: topleft
-  phantom: true
-
-SortNestedConfirmWindow < MainWindow
-  id: sortNestedConfirm
-  !text: tr('Confirmation to Sort Nested Containers')
+// asked before sorting or moving with the nested option on; positions measured on the original
+// sorting dialog, the lines of the text are set from Lua (13 px each)
+NestedConfirmWindow < MainWindow
   size: 400 114
   padding: 0
   color: #909090
   font: Verdana Bold-11px
   text-offset: 0 2
 
-  SortNestedConfirmText
-    text: You are about to sort the contents of all containers and
-    margin-top: 29
-
-  SortNestedConfirmText
-    text: their nested subcontainers. Do you want to proceed?
-    margin-top: 42
-
-  HorizontalSeparator
+  Label
+    id: message
+    font: Verdana Bold-11px
+    color: #c0c0c0
     anchors.top: parent.top
     anchors.left: parent.left
+    margin-top: 29
+    margin-left: 15
+    width: 372
+    text-align: topleft
+    text-auto-resize: true
+    phantom: true
+
+  HorizontalSeparator
+    id: separator
+    anchors.top: message.bottom
+    anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 65
+    margin-top: 10
     margin-left: 16
     margin-right: 16
 
   UIWidget
-    anchors.top: parent.top
+    anchors.top: separator.bottom
     anchors.left: parent.left
-    margin-top: 77
+    margin-top: 10
     margin-left: 16
     size: 221 22
     image-source: /images/ui/1pixel-down-frame
@@ -257,9 +249,9 @@ SortNestedConfirmWindow < MainWindow
 
   Button
     id: yesButton
-    anchors.top: parent.top
+    anchors.top: separator.bottom
     anchors.left: parent.left
-    margin-top: 78
+    margin-top: 11
     margin-left: 293
     size: 43 20
     padding: 0
@@ -271,9 +263,9 @@ SortNestedConfirmWindow < MainWindow
 
   Button
     id: noButton
-    anchors.top: parent.top
+    anchors.top: separator.bottom
     anchors.left: parent.left
-    margin-top: 78
+    margin-top: 11
     margin-left: 341
     size: 43 20
     padding: 0
@@ -341,3 +333,12 @@ ContainersSubMenu < PopupMenu
     id: moveNestedContainers
     !text: tr('Move Nested Containers')
   
+// managed container (loot/obtain) or wrapped item marker of a slot, 1 px inside the slot frame
+// (ContainerSlot.qml); Lua anchors it to the bottom right, or to the top right under a count
+ContainerSlotMarker < UIWidget
+  id: slotMarker
+  size: 7 9
+  image-auto-resize: true
+  margin: 2
+  image-smooth: false
+  focusable: false

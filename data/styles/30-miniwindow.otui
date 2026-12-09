@@ -74,40 +74,30 @@ MiniWindow < UIMiniWindow
     margin-top: 2
     margin-right: 3
     size: 12 12
-    image-size: 14 14
-    image-source: /images/ui/miniwindow_buttons
-    image-clip: 28 0 14 14
-
-    $hover:
-      image-clip: 28 14 14 14
+    image-source: /images/ui/miniwindow/exit-button-small-up
+    !tooltip: tr('Close this window')
 
     $pressed:
-      image-clip: 28 28 14 14
+      image-source: /images/ui/miniwindow/exit-button-small-down
 
   UIButton
     id: minimizeButton
     anchors.top: closeButton.top
     anchors.right: closeButton.left
+    // the right edge of a widget is inclusive: margin 1 makes the buttons touch, as in the official header
     margin-right: 1
     size: 12 12
-    image-size: 14 14
-    image-source: /images/ui/miniwindow_buttons
-    image-clip: 0 0 14 14
-
-    $hover:
-      image-clip: 0 14 14 14
+    image-source: /images/ui/miniwindow/min-button-small-up
+    !tooltip: tr('Maximise or minimise window')
 
     $pressed:
-      image-clip: 0 28 14 14
+      image-source: /images/ui/miniwindow/min-button-small-down
 
     $on:
-      image-clip: 14 0 14 14
-
-    $on hover:
-      image-clip: 14 14 14 14
+      image-source: /images/ui/miniwindow/max-button-small-up
 
     $on pressed:
-      image-clip: 14 28 14 14
+      image-source: /images/ui/miniwindow/max-button-small-down
 
   UIButton
     id: toggleFilterButton
@@ -142,15 +132,10 @@ MiniWindow < UIMiniWindow
     margin-right: 2
     margin-top: 0
     size: 12 12
-    image-size: 14 14
-    image-source: /images/ui/miniwindow_buttons
-    image-clip: 112 0 14 14
-
-    $hover:
-      image-clip: 112 14 14 14
+    image-source: /images/ui/miniwindow/button-contextmenu-12x12-idle
 
     $pressed:
-      image-clip: 112 28 14 14
+      image-source: /images/ui/miniwindow/button-contextmenu-12x12-pressed
 
   UIButton
     id: newWindowButton
