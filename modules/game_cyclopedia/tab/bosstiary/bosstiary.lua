@@ -305,8 +305,7 @@ end
 -- the bars (golden, green once the mastery is reached), value and stars of the cards and boss slots
 function Cyclopedia.setBossProgress(widget, category, kills)
     local goals = CONFIG[category]
-    local fit = widget.ProgressBorder1:getWidth() - 2
-    Cyclopedia.SetBestiaryProgress(fit, widget.ProgressBack, widget.ProgressBack33, widget.ProgressBack55, kills,
+    Cyclopedia.SetBestiaryProgress(widget.ProgressBorder1, widget.ProgressBorder2, widget.ProgressBorder3, kills,
         goals.PROWESS, goals.EXPERTISE, goals.MASTERY)
     widget.ProgressValue:setText(kills)
 

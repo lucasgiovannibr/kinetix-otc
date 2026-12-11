@@ -330,9 +330,8 @@ end
 
 local function setBoxCountdown(box, deadline)
     local remaining = math.max(0, deadline - os.time())
-    local width = math.min(64, math.floor(remaining * 64 / DAILY_REWARD_CYCLE + 0.5))
-    box.progress:setVisible(width > 0)
-    box.progress:setWidth(width)
+    box.progress:setVisible(true)
+    box.progress:setValue(math.min(remaining, DAILY_REWARD_CYCLE), 0, DAILY_REWARD_CYCLE)
     box.text:setText(formatTimeLeft(remaining))
 end
 
@@ -422,17 +421,8 @@ end
 local function drawPremium()
     local daily = window.content.daily
     local premium = isPremium()
-    local button = daily.premiumButton
-    local locales = modules.client_locales
-    local locale = locales and locales.getCurrentLocale and locales.getCurrentLocale()
-    local english = not locale or locale.name == 'en'
-
-    -- the official image is written in English; other languages draw the text over a plain button
-    local written = english or premium
-    daily.premiumButton:setVisible(written)
-    daily.premiumButton:setOn(not premium)
-    daily.premiumPlain:setVisible(not written)
-    daily.premiumPlain.caption:setText(tr('Get Premium'))
+    -- the official icon has "Get Premium"/"Premium" written in English in every language
+    daily.premiumButton:setHasPremium(premium)
 
     daily.premiumText:setText(premium and
         tr('Great! You benefit from the maximum number of rewards thanks to your Premium status.') or

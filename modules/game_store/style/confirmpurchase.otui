@@ -16,9 +16,6 @@ MainWindow
   !text: tr('Confirmation of Purchase')
   size: 384 210
   padding: 0
-  color: #909090
-  font: verdana-11px-antialised
-  text-offset: 0 1
 
   Label
     id: question
@@ -79,10 +76,8 @@ MainWindow
       anchors.left: parent.left
       margin-top: 5
       margin-left: 6
-      text-offset: 18 -1
       width: 320
       font: verdana-11px-antialised
-      color: #c0c0c0
       text: Do not show this dialog again!
 
   HorizontalSeparator

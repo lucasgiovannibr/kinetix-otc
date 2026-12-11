@@ -77,7 +77,7 @@ BotServerData < Panel
 
 FeaturePanel < Panel
   size: 340 150
-  image-source: /images/ui/panel_flat
+  image-source: /images/ui/1pixel-down-frame
   image-border: 5
   padding: 3
 
@@ -156,7 +156,7 @@ FeaturePanel < Panel
 
 BotServerWindow < MainWindow
   !text: tr('BotServer')
-  size: 370 310
+  size: 370 303
   @onEscape: self:hide()
 
   BotServerData

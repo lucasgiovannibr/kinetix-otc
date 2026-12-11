@@ -2918,7 +2918,7 @@ function toggleReadOnlyMode()
         readOnlyPanel:addAnchor(AnchorRight, "parent", AnchorRight)
         readOnlyButton:removeAnchor(AnchorLeft)
         readOnlyButton:setIcon("")
-        readOnlyButton:setImageSource("/images/ui/console_button")
+        readOnlyButton:setImageSource("/images/ui/console-tab-active")
     end
     readOnlyModeEnabled = not readOnlyModeEnabled
 end

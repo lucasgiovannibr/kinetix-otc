@@ -28,10 +28,9 @@ ActionButton < UIButton
     $checked on:
       image-clip: 0 46 22 23
 
-    Panel
+    TibiaDisabledOverlay
       id: gray
       anchors.fill: parent
-      image-source: /images/ui/ditherpattern
       visible: false
     Label
       id: text
@@ -49,10 +48,9 @@ ActionButton < UIButton
         local margin = self:getText() == '' and 1 or -1
         self:setMarginLeft(margin)
         self:setMarginRight(margin)
-      Panel
+      TibiaDisabledOverlay
         id: gray
         anchors.fill: parent
-        image-source: /images/ui/ditherpattern
         visible: false
 
   Label
@@ -232,7 +230,7 @@ Panel
     layout: horizontalBox
     @onGeometryChange: modules.game_actionbar.updateVisibleWidgets()
 
-  HorizontalScrollBar
+  TibiaHorizontalScrollBar
     id: actionScroll
     anchors.top: parent.top
     anchors.bottom: parent.bottom

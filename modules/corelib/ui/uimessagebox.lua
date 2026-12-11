@@ -203,8 +203,10 @@ function UIMessageBox.displaySHOP(title, message, description, buttons, onEnterC
         if i == 1 then
             button:addAnchor(AnchorRight, 'parent', AnchorRight)
             currentSizes.height = currentSizes.height + button:getHeight() + 22
-            button:setImageSource('/images/options/blue_large')
-            button:setImageClip("0 0 108 20")
+            -- botao principal azul do design system (data/styles/components/button.otui)
+            local width = button:getWidth()
+            button:setStyle('TibiaButtonBlue')
+            button:resize(width, 20)
         else
             button:addAnchor(AnchorRight, 'prev', AnchorLeft)
 

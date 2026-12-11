@@ -3,7 +3,6 @@ local CARD_X, CARD_Y = 10, 27
 local CARD_STEP_X, CARD_STEP_Y = 149, 104
 local CARDS_PER_ROW = 3
 local MAX_ROWS = 3
-local BAR_INNER_WIDTH = 577
 local TITLE_WIDTH = 137
 
 local COLOR_MISSING = '#d33c3c'
@@ -254,10 +253,8 @@ function TaskBoardController:renderWeeklySummary()
         panel.experience:setText('')
     end
 
-    local width = math.floor(BAR_INNER_WIDTH * math.min(completed, WEEKLY_MAX_TASKS) / WEEKLY_MAX_TASKS)
-    local bar = panel.progress.bar
-    bar.fill:setVisible(width > 0)
-    bar.fill:setWidth(width)
+    local bar = panel.progress.bar -- TibiaProgressBar
+    bar:setValue(math.min(completed, WEEKLY_MAX_TASKS), 0, WEEKLY_MAX_TASKS)
     bar:setTooltip(tr('Kill Tasks: %d\nDelivery Tasks: %d\nTotal: %d', completedKills, completedDeliveries, completed))
 
     panel.rewards.points.value:setText(comma_value(points))

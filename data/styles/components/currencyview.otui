@@ -1,0 +1,110 @@
+// Design system: caixa de valor com moeda. Espelha o TibiaCurrencyView do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: Item 104x20 (currencyViewWidth x currencyViewHeight) com TibiaFrame1PixelDown e, 1 px para dentro,
+// backdrop-dark-grey repetido; numa linha o preco (TibiaText "Dialog", vermelho "CurrencyLowBalance" quando
+// tooLowBalance) e o icone da moeda (iconId: GoldCoin, TibiaCoin, Dust...), a marginNarrow + 1 px das bordas;
+// rightAligned encosta a linha na direita, senao ela fica centrada. Tooltip no icone com o nome da moeda.
+// Uso: `TibiaCurrencyView` com `icon-id: GoldCoin`, `right-aligned: true`; valor por `setText` (ou `!text`) e
+// `setTooLowBalance(bool)` no Lua. Logica e tabela de moedas: modules/corelib/ui/uicurrencyview.lua.
+
+TibiaCurrencyView < UIWidget
+  __class: UICurrencyView
+  width: $currency-view-width
+  height: $currency-view-height
+  // the backdrop is the widget image and the official frame (transparent in the middle) a child over it: a
+  // child drawn under the frame would cover the widget text
+  image-source: /images/ui/backdrop-dark-grey
+  image-repeated: true
+  font: $font-default
+  color: $text-dialog
+  text-align: right
+  focusable: false
+
+  // tooLowBalance (setTooLowBalance)
+  $on:
+    color: $text-currency-low-balance
+
+  TibiaFrame1PixelDown
+    id: frame
+    anchors.fill: parent
+    phantom: true
+
+  UIWidget
+    id: icon
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: $currency-view-content-margin
+    image-auto-resize: true
+
+// TibiaCurrentBalanceView do QML: o saldo atual do jogador numa moeda (balanceType: GoldCoin = inventario + banco,
+// BankGoldCoin, TibiaCoin, TibiaCoinTransferable, Dust, Slivers, ExaltedCore, PreyWildcards, LesserFragments...),
+// numa TibiaCurrencyView encostada a direita, com o tooltip oficial ("Cash: / Bank:", "Total Tibia Coins:..."),
+// "k"/"kk" quando o numero nao cabe. Atualiza sozinha a cada saldo que o servidor manda: a tela so a posiciona.
+// Uso: `TibiaCurrentBalanceView` com `balance-type: GoldCoin`.
+TibiaCurrentBalanceView < TibiaCurrencyView
+  __class: UICurrentBalanceView
+  right-aligned: true
+
+// balanceType "TibiaCoinLong" do QML (Store): "total [coin] (Including: transferiveis [coin transferivel])" numa
+// linha encostada a direita, na mesma moldura. Tooltips oficiais nas duas moedas. Valores sozinhos, como acima.
+// Uso: `TibiaCoinBalanceLongView` (largura da tela).
+TibiaCoinBalanceLongView < UIWidget
+  __class: UICoinBalanceLongView
+  height: $currency-view-height
+  image-source: /images/ui/backdrop-dark-grey
+  image-repeated: true
+  focusable: false
+
+  TibiaFrame1PixelDown
+    id: frame
+    anchors.fill: parent
+    phantom: true
+
+  UILabel
+    id: close
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: $currency-view-content-margin
+    font: $font-default
+    color: $text-dialog
+    text-auto-resize: true
+    text: )
+    phantom: true
+
+  UIWidget
+    id: transferableIcon
+    anchors.right: close.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 1
+    image-source: /images/icons/icon-tibiacointransferable
+    image-auto-resize: true
+
+  UILabel
+    id: transferable
+    anchors.right: transferableIcon.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 2
+    font: $font-default
+    color: $text-dialog
+    text-auto-resize: true
+    phantom: true
+
+  UIWidget
+    id: coinIcon
+    anchors.right: transferable.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    image-source: /images/icons/icon-tibiacoin
+    image-auto-resize: true
+
+  UILabel
+    id: total
+    anchors.right: coinIcon.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 2
+    font: $font-default
+    color: $text-dialog
+    text-auto-resize: true
+    phantom: true
+

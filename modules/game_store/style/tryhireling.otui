@@ -15,12 +15,10 @@ TryHirelingPanel < MiniPanel
   color: #909090
   text-offset: 0 0
 
-TryHirelingLabel < Label
+TryHirelingLabel < TibiaText
   anchors.top: parent.top
   anchors.left: parent.left
   height: 14
-  font: Verdana Bold-11px
-  color: #c0c0c0
   phantom: true
 
 TryHirelingCheck < UICheckBox
@@ -65,13 +63,10 @@ TryHirelingColorMode < UIButton
     color: #ffffff
     opacity: 1
 
-TryHirelingDither < UIWidget
+TryHirelingDither < TibiaDisabledOverlay
   anchors.top: parent.top
   anchors.left: parent.left
-  image-source: /images/ui/ditherpattern
-  image-repeated: true
   opacity: 0.65
-  phantom: true
   visible: false
 
 TryHirelingButton < Button
@@ -112,7 +107,7 @@ TryHirelingSex < Button
     size: 7 7
     phantom: true
 
-TryHirelingRotate < UIButton
+TryHirelingRotate < TibiaIconButton
   anchors.bottom: parent.bottom
   size: 20 20
   margin-bottom: 1
@@ -159,9 +154,6 @@ MainWindow
   !text: tr('Try Hireling Dress')
   size: 752 466
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 0
 
   // ------------------------------------------------------------------ preview
   TryHirelingPanel
@@ -170,14 +162,12 @@ MainWindow
     size: 477 219
     text: Preview
 
-  UIWidget
+  TibiaFrame1PixelDown
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 50
     margin-left: 23
     size: 132 22
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
 
   TryHirelingCheck
     id: showFloor
@@ -187,15 +177,13 @@ MainWindow
     text: Show Floor
     checked: true
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: view
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 50
     margin-left: 168
     size: 319 192
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
     padding: 1
     clipping: true
 
@@ -223,19 +211,13 @@ MainWindow
       id: rotateLeft
       anchors.left: parent.left
       margin-left: 2
-      image-source: /game_store/images/button-rotate-left-up
-
-      $pressed:
-        image-source: /game_store/images/button-rotate-left-down
+      source: /game_store/images/button-rotate-left
 
     TryHirelingRotate
       id: rotateRight
       anchors.right: parent.right
       margin-right: 2
-      image-source: /game_store/images/button-rotate-right-up
-
-      $pressed:
-        image-source: /game_store/images/button-rotate-right-down
+      source: /game_store/images/button-rotate-right
 
   // ------------------------------------------------------------------ configure
   TryHirelingPanel
@@ -452,32 +434,25 @@ MainWindow
     padding-top: 3
     padding-bottom: 3
     padding-left: 4
-    font: Verdana Bold-11px
-    color: #c0c0c0
     placeholder: Type to search
     placeholder-color: #6e706f
     placeholder-font: Verdana Bold-11px
 
-  UIButton
+  TibiaIconButton
     id: clearSearch
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 50
     margin-left: 710
     size: 21 21
-    image-source: /images/ui/buttons/button-clear-20x20-up
+    source: /images/ui/buttons/button-clear-20x20
 
-    $pressed:
-      image-source: /images/ui/buttons/button-clear-20x20-down
-
-  UIWidget
+  TibiaFrame1PixelDown
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 85
     margin-left: 499
     size: 238 336
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
 
   ScrollablePanel
     id: list
@@ -485,7 +460,7 @@ MainWindow
     anchors.left: parent.left
     margin-top: 88
     margin-left: 502
-    size: 220 330
+    size: 234 330
     vertical-scrollbar: listScroll
     layout:
       type: grid
@@ -493,16 +468,9 @@ MainWindow
       cell-spacing: 2
       num-columns: 2
       flow: true
-
-  VerticalQtScrollBar
-    id: listScroll
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 86
-    margin-left: 724
-    size: 12 334
-    step: 50
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 50
+    scroll-bar-margin: -2 0 -2
 
   HorizontalSeparator
     anchors.top: parent.top

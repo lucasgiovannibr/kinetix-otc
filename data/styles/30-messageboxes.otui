@@ -1,7 +1,7 @@
 MessageBoxWindow < UIMessageBox
   icon-rect: 4 4 16 16
   size: 246 116
-  image-source: /images/ui/popupwindow
+  image-source: /images/ui/dialog-frame-borderimage
   image-border: 4
   image-border-top: 17
   image-border-bottom: 4
@@ -66,7 +66,7 @@ MessageBoxWindow < UIMessageBox
 MessageBoxShopWindow < UIMessageBox
   icon-rect: 4 4 16 16
   size: 246 116
-  image-source: /images/ui/popupwindow
+  image-source: /images/ui/dialog-frame-borderimage
   image-border: 4
   image-border-top: 17
   image-border-bottom: 4
@@ -119,7 +119,7 @@ MessageBoxShopWindow < UIMessageBox
     anchors.top: content.bottom
     margin-top: 10
     margin-left: 10
-    image-source:  /images/ui/panel_flat
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
   Label
     id: additionalLabel
@@ -129,7 +129,7 @@ MessageBoxShopWindow < UIMessageBox
     anchors.top: content.bottom
     margin-top: 10
     margin-left: 100
-    image-source:  /images/ui/panel_flat
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     text-wrap: true
     margin-right: 10

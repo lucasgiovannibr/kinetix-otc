@@ -1,9 +1,6 @@
 VipGroupBox < QtCheckBox
   height: 12
   margin-bottom: 3
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-offset: 15 0
 
 // one of the type icons: raised when free, sunken when chosen
 VipTypeButton < UICheckBox
@@ -77,7 +74,7 @@ VipDialogWindow
     text-align: left
     !text: tr('Enter a short description:')
 
-  TextEdit
+  TibiaTextArea
     id: descriptionText
     anchors.top: parent.top
     anchors.left: parent.left
@@ -86,19 +83,8 @@ VipDialogWindow
     margin-left: 16
     margin-right: 16
     height: 50
-    multiline: true
-    text-wrap: true
     max-length: 128
-    padding: 2
-    padding-right: 14
     vertical-scrollbar: descriptionScrollBar
-
-  VerticalQtScrollBar
-    id: descriptionScrollBar
-    anchors.top: descriptionText.top
-    anchors.bottom: descriptionText.bottom
-    anchors.right: descriptionText.right
-    step: 14
 
   SmallReversedQtPanel
     id: notifyPanel

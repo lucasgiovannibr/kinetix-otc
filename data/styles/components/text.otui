@@ -1,0 +1,48 @@
+// Design system: texto. Espelha o TibiaText do client.exe 15.40 (Text com styleType, padrao "Dialog").
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: font defaultTextFont (Verdana 11 px negrito), color = textColors[styleType] e textColors.Disabled
+// quando desativado, elide ElideRight. Cada estilo abaixo e um styleType; os demais papeis estao nos tokens
+// ($text-...) para uma tela usar com `color:` quando precisar.
+
+TibiaText < UILabel
+  font: $font-default
+  color: $text-dialog
+
+  $disabled:
+    color: $text-disabled
+
+// styleType "Default" (#F4F4F4): valores e textos de destaque claro
+TibiaTextDefault < TibiaText
+  color: $text-default
+
+// styleType "Caption" (#909090): rotulos secundarios
+TibiaTextCaption < TibiaText
+  color: $text-caption
+
+// styleType "White" (#FFFFFF)
+TibiaTextWhite < TibiaText
+  color: $text-white
+
+// styleType "WhiteCaption" (#F7F7F7)
+TibiaTextWhiteCaption < TibiaText
+  color: $text-white-caption
+
+// styleType "Error" (#C04040)
+TibiaTextError < TibiaText
+  color: $text-error
+
+// styleType "WarningText" (#F75F5F)
+TibiaTextWarning < TibiaText
+  color: $text-warning
+
+// styleType "Positive" (#44AD25) e "Negative" (#D33C3C)
+TibiaTextPositive < TibiaText
+  color: $text-positive
+
+TibiaTextNegative < TibiaText
+  color: $text-negative
+
+// styleType "Dark" (#3F3F3F): texto sobre fundo claro
+TibiaTextDark < TibiaText
+  color: $text-dark

@@ -1,0 +1,111 @@
+// Design system: tabela. Espelha o TibiaTableView do client.exe 15.40 (46 usos), feito sobre o TableView antigo
+// do Qt. Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: moldura TibiaFrame1PixelDown com fundo tableViewBackgroundColor (#404040); cabecalho de 16
+// (tableViewHeaderHeight) em #363636, texto TibiaText a marginNarrow (2) da esquerda, separador horizontal embaixo
+// e vertical entre as colunas (nao depois da ultima), seta icon-arrow7x7-down a marginRelated (5) da direita na
+// coluna ordenada (virada para cima na ordem crescente); linhas de 16 (tableViewRowHeight), com cores alternadas
+// #484848/#414141 quando alternatingRowColors, senao #404040, a escolhida #585858 e texto TextFieldTextSelected;
+// barra vertical sempre a mostra; uma linha escolhida por vez (SingleSelection). Logica em
+// modules/corelib/ui/uitableview.lua (colunas por setColumns, linhas por addRow).
+// texto alinhado a direita: text-offset -5 0 (marginRelated), posto pelo Lua.
+// text-offset 2 0 = marginNarrow (o motor nao aceita token dentro de um par).
+// Chaves: `header-visible: false` tira o cabecalho; `alternating-row-colors: false` deixa as linhas lisas;
+// `row-height: N` (oficial tableViewRowHeight2Lines: 30); `row-style`/`column-style` trocam a linha e a celula.
+
+TibiaTableHeaderCell < UITableHeaderColumn
+  height: $tableview-header-height
+  font: $font-default
+  color: $text-dialog
+  text-align: left
+  text-offset: 2 0
+  background-color: alpha
+  focusable: false
+
+  $disabled:
+    color: $text-dialog
+
+  // seta da ordem: so na coluna ordenada
+  UIWidget
+    id: sortIndicator
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: $margin-related
+    size: 7 7
+    image-source: /images/ui/icon-arrow7x7-down
+    phantom: true
+    visible: false
+
+  TibiaHorizontalSeparator
+    id: bottomSeparator
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+
+  TibiaVerticalSeparator
+    id: columnSeparator
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+
+// (UILabel e nao TibiaText: este arquivo carrega antes de text.otui)
+TibiaTableCell < UILabel
+  font: $font-default
+  text-align: left
+  text-offset: 2 0
+  color: $text-textfield
+  focusable: false
+  phantom: true
+
+  $checked:
+    color: $text-textfield-selected
+
+  // linha apagada (oficial #808080: oferta do Market que nao da para aceitar); a escolhida fica clara
+  $on !checked:
+    color: #808080
+
+  TibiaVerticalSeparator
+    id: columnSeparator
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+
+TibiaTableRow < UITableRow
+  height: $tableview-row-height
+  layout: horizontalBox
+  focusable: true
+  background-color: alpha
+  even-background-color: $tableview-alternate-background
+  odd-background-color: $tableview-item-background
+
+  $checked:
+    background-color: $tableview-selection
+
+TibiaTableView < UITable
+  __class: UITableView
+  image-source: /images/ui/1pixel-down-frame
+  image-border: 1
+  background-color: $tableview-background
+  padding: 1
+  row-style: TibiaTableRow
+  column-style: TibiaTableCell
+  header-column-style: TibiaTableHeaderCell
+
+  UIWidget
+    id: header
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: $tableview-header-height
+    background-color: $tableview-header-background
+    layout: horizontalBox
+
+  TibiaScrollView
+    id: data
+    anchors.top: header.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    layout: verticalBox
+    // a barra fica a direita das linhas, abaixo do cabecalho
+    scroll-bar-margin: 0 0 0

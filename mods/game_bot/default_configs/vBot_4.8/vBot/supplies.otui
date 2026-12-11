@@ -84,7 +84,7 @@ ItemPanel < Panel
 
 SuppliesWindow < MainWindow
   !text: tr('Supplies')
-  size: 430 330
+  size: 430 323
   @onEscape: self:hide()
 
   VerticalSeparator
@@ -190,14 +190,6 @@ SuppliesWindow < MainWindow
     font: cipsoftFont
     tooltip: Create new supplies profile.
 
-  VerticalScrollBar
-    id: itemsScrollBar
-    anchors.top: items.top
-    anchors.bottom: items.bottom
-    anchors.right: items.right
-    step: 14
-    pixels-scroll: true
-
   ScrollablePanel
     id: items
     anchors.top: parent.top
@@ -206,6 +198,8 @@ SuppliesWindow < MainWindow
     anchors.bottom: bottomSep.top
     margin-bottom: 8
     vertical-scrollbar: itemsScrollBar
+    scroll-bar: true
+    scroll-bar-step: 14
     layout: verticalBox
 
   HorizontalSeparator

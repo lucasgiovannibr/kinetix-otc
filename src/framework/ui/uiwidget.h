@@ -325,6 +325,10 @@ public:
 
 protected:
     virtual void drawChildren(const Rect& visibleRect, DrawPoolType drawPane);
+    // the widget and its children as they are drawn (self, then children), without the drop shadow
+    void drawContent(const Rect& visibleRect, DrawPoolType drawPane);
+    // drop shadow: the silhouette of the widget and all its children, in one color, drawn under them
+    void drawShadow(const Rect& visibleRect);
 
     friend class UIManager;
 
@@ -352,6 +356,10 @@ protected:
     JustifyItemsType m_JustifyItems = JustifyItemsType::Normal;
     OverflowType m_overflowType = OverflowType::Hidden;
     PositionType m_positionType = PositionType::Static;
+    bool m_borderBox = false;
+    // last px width/height written in the CSS (or by setWidth/setHeight), before the padding is added
+    int32_t m_pxWidth = -1;
+    int32_t m_pxHeight = -1;
     uint32_t m_flexLayoutVersion = 0;
     bool m_inFlexLayout = false;
     Fw::AlignmentFlag m_placement = Fw::AlignNone;
@@ -489,6 +497,10 @@ public:
     void setHtmlNode(const HtmlNodePtr& node) { m_htmlNode = node; }
     void setOverflow(OverflowType type);
     void setOverflow(std::string type);
+    // CSS box-sizing: border-box makes the px width/height of an HTML widget the total size, padding included
+    // (by default the HTML layout adds the padding to them, like content-box)
+    void setBorderBox(bool borderBox);
+    bool isBorderBox() const { return m_borderBox; }
     void setPositionType(PositionType t) {
         m_positionType = t;
 
@@ -764,6 +776,8 @@ protected:
     Rect m_iconRect;
     Rect m_iconClipRect;
     Fw::AlignmentFlag m_iconAlign{ Fw::AlignNone };
+    // icone espelhado na horizontal (imageMirrored do QML)
+    bool m_iconMirrored{ false };
     EdgeGroup<Color> m_borderColor;
     EdgeGroup<> m_borderWidth;
     EdgeGroup<> m_margin;
@@ -774,6 +788,9 @@ protected:
     bool m_marginRightAuto{ false };
     float m_opacity{ 1.f };
     float m_rotation{ 0.f };
+    Point m_shadowOffset;
+    Color m_shadowColor{ Color::black };
+    float m_shadowOpacity{ 1.f };
     uint16_t m_autoRepeatDelay{ 500 };
     Point m_lastClickPosition;
     bool m_isRootChild{ false }; // for stats
@@ -822,6 +839,7 @@ public:
     void setIconRect(const Rect& rect) { m_iconRect = rect; repaint(); }
     void setIconClip(const Rect& rect) { m_iconClipRect = rect; repaint(); }
     void setIconAlign(const Fw::AlignmentFlag align) { m_iconAlign = align; repaint(); }
+    void setIconMirrored(const bool mirrored) { m_iconMirrored = mirrored; repaint(); }
     void setBorderWidth(const int width) { m_borderWidth.set(width); updateLayout(); }
     void setBorderWidthTop(const int width) { m_borderWidth.top = width; repaint(); }
     void setBorderWidthRight(const int width) { m_borderWidth.right = width; repaint(); }
@@ -852,6 +870,9 @@ public:
     void setPaddingLeft(const int padding) { m_padding.left = padding; updateLayout(); }
     void setOpacity(const float opacity) { m_opacity = std::clamp<float>(opacity, 0.0f, 1.0f); repaint(); }
     void setRotation(const float degrees) { m_rotation = degrees; repaint(); }
+    void setShadowOffset(const Point& offset) { m_shadowOffset = offset; repaint(); }
+    void setShadowColor(const Color& color) { m_shadowColor = color; repaint(); }
+    void setShadowOpacity(const float opacity) { m_shadowOpacity = std::clamp<float>(opacity, 0.0f, 1.0f); repaint(); }
 
     int getX() { return m_rect.x(); }
     int getY() { return m_rect.y(); }
@@ -886,6 +907,7 @@ public:
     Rect getIconRect() { return m_iconRect; }
     Rect getIconClip() { return m_iconClipRect; }
     Fw::AlignmentFlag getIconAlign() { return m_iconAlign; }
+    bool isIconMirrored() { return m_iconMirrored; }
     Color getBorderTopColor() { return m_borderColor.top; }
     Color getBorderRightColor() { return m_borderColor.right; }
     Color getBorderBottomColor() { return m_borderColor.bottom; }
@@ -909,6 +931,10 @@ public:
     Size getPaddingSize() { return { m_padding.left + m_padding.right, m_padding.top + m_padding.bottom }; }
     float getOpacity() { return m_opacity; }
     float getRotation() { return m_rotation; }
+    Point getShadowOffset() { return m_shadowOffset; }
+    Color getShadowColor() { return m_shadowColor; }
+    float getShadowOpacity() { return m_shadowOpacity; }
+    bool hasShadow() { return !m_shadowOffset.isNull() && m_shadowOpacity * m_shadowColor.aF() > Fw::MIN_ALPHA; }
 
     // image
 private:

@@ -2,131 +2,64 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  OptionGroup
+  OptionColumn
     id: messageGroup
     anchors.top: parent.top
-    height: 94
-    padding: 2
-    OptionRow
+    height: 130
+    OptionLine
       anchors.top: parent.top
-      OptionInlineCheckBox
-        id: showInfoMessagesInConsole
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Info Messages')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows info messages in the console.')
-    OptionRow
+      id: showInfoMessagesInConsole
+      !text: tr('Show Info Messages')
+      !gui-help: tr('Shows info messages in the console.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showEventMessagesInConsole
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Event Messages')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows event messages in the console.')
-    OptionRow
+      margin-top: 5
+      id: showEventMessagesInConsole
+      !text: tr('Show Event Messages')
+      !gui-help: tr('Shows event messages in the console.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showStatusMessagesInConsole
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Status Messages')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows your status messages in the console.')
-    OptionRow
+      margin-top: 5
+      id: showStatusMessagesInConsole
+      !text: tr('Show Status Messages')
+      !gui-help: tr('Shows your status messages in the console.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showOthersStatusMessagesInConsole
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Status Messages of Others')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows status messages of other creatures in the console.')
-    OptionRow
+      margin-top: 5
+      id: showOthersStatusMessagesInConsole
+      !text: tr('Show Status Messages of Others')
+      !gui-help: tr('Shows status messages of other creatures in the console.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showPrivateMessagesInConsole
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Private Messages')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows private messages in the console.')
+      margin-top: 5
+      id: showPrivateMessagesInConsole
+      !text: tr('Show Private Messages')
+      !gui-help: tr('Shows private messages in the console.')
 
-  OptionGroup
+  OptionColumn
     id: channelGroup
     anchors.top: prev.bottom
-    margin-top: 3
-    height: 76
-    padding: 2
-    OptionRow
+    margin-top: 5
+    height: 103
+    UnavailableOptionLine
       anchors.top: parent.top
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Use New NPC Dialog Window')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Use New NPC Dialog Window')
+      !gui-help: tr('Not available yet.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Spells in a Separate Channel')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      margin-top: 5
+      !text: tr('Show Spells in a Separate Channel')
+      !gui-help: tr('Not available yet.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Raids in a Separate Channel')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      margin-top: 5
+      !text: tr('Show Raids in a Separate Channel')
+      !gui-help: tr('Not available yet.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Open a Tab for New Private Messages')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
+      margin-top: 5
+      !text: tr('Open a Tab for New Private Messages')
+      !gui-help: tr('Not available yet.')
 
   OptionGroup
     id: lineGroup
@@ -134,83 +67,39 @@ UIWidget
     margin-top: 3
     height: 96
     padding: 2
-    OptionRow
+    OptionPlainLine
       anchors.top: parent.top
-      OptionInlineCheckBox
-        id: showLevelsInConsole
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Levels')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows the level of who is speaking.')
-    OptionRow
+      id: showLevelsInConsole
+      !text: tr('Show Levels')
+      !gui-help: tr('Shows the level of who is speaking.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showTimestampsInConsole
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Timestamps')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows the time of each message.')
-    OptionRow
+      id: showTimestampsInConsole
+      !text: tr('Show Timestamps')
+      !gui-help: tr('Shows the time of each message.')
+    UnavailablePlainLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Seconds in Timestamps')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Show Seconds in Timestamps')
+      !gui-help: tr('Not available yet.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showHighlightedUnderline
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Highlighted Text Underline')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Underlines highlighted words.')
+      id: showHighlightedUnderline
+      !text: tr('Show Highlighted Text Underline')
+      !gui-help: tr('Underlines highlighted words.')
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: consoleMaxLines
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Chat scrollback: 100 lines'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 50
         &maximumScrollValue: 10000
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 222
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 222
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
 
   QtButton
     anchors.right: parent.right

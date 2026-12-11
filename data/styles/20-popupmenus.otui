@@ -1,18 +1,7 @@
-PopupMenuButton < UIButton
+// entrada do menu de contexto: visual oficial em TibiaContextMenuEntry (components/contextmenu.otui)
+PopupMenuButton < TibiaContextMenuEntry
   height: 18
   size: 0 21
-  text-offset: 4 0
-  text-align: left
-  font: verdana-11px-rounded
-  color: white
-  background-color: alpha
-
-  $hover !disabled:
-    background-color: #ffffff36
-    image-clip: 0 40 20 20
-
-  $disabled:
-    color: #c0c0c0ff
 
 PopupMenuShortcutLabel < Label
   font: verdana-11px-antialised
@@ -74,19 +63,7 @@ PopupScrollMenu < UIPopupScrollMenu
   image-border: 4
   padding: 3
 
-PopupMenuCheckBox < ThickCheckBox
-  text-offset: 18 1
-  text-align: left
-  color: white
-  background-color: alpha
-  font: verdana-11px-rounded
-  padding: 3 6
-
-  $hover:
-    background-color: #ffffff1a
-
-  $disabled:
-    color: #c0c0c0ff
+PopupMenuCheckBox < TibiaContextMenuCheckEntry
 
 // right click on the map, battle and party lists: 20px rows, as in the official client
 GameMenu < PopupMenu

@@ -37,17 +37,10 @@ function openPremiumStore()
 end
 
 local function layoutTabs()
-    local x = 1
+    window.tabBar:setActiveTab(currentTab)
     for _, tab in ipairs(TabOrder) do
-        local widget = tabButtons[tab.id]
-        local selected = tab.id == currentTab
-        local width = selected and 150 or 34
-        widget:setStyle(selected and 'SocialTabActive' or 'SocialTab')
-        place(widget, x, 1, width, 34)
-        widget.icon:setMarginLeft(selected and 6 or 1)
-        widget.title:setVisible(selected)
-        widget:setTooltip(selected and '' or tab.title)
-        x = x + width
+        -- only the icon shows on the other tabs: their name goes to the tooltip
+        tabButtons[tab.id]:setTooltip(tab.id == currentTab and '' or tr(tab.title))
     end
 end
 
@@ -77,17 +70,12 @@ local function createWindow()
     window:hide()
 
     for _, tab in ipairs(TabOrder) do
-        local widget = g_ui.createWidget('SocialTab', window.tabBar)
-        widget.icon:setImageSource('/game_social/images/' .. tab.icon)
-        widget.title:setText(tr(tab.title))
-        widget.onClick = function()
-            selectTab(tab.id)
-        end
-        tabButtons[tab.id] = widget
+        tabButtons[tab.id] = window.tabBar:addTab(tab.id, tr(tab.title), '/game_social/images/' .. tab.icon, {
+            onSelect = function()
+                selectTab(tab.id)
+            end
+        })
     end
-    -- the two smaller icons keep their own size
-    tabButtons.search.icon:setHeight(28)
-    tabButtons.badges.icon:setHeight(30)
 
     for _, tab in ipairs(TabOrder) do
         local panel = create('SocialPanel', window, -1, 69, 750, 421)

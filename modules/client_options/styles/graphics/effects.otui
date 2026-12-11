@@ -7,91 +7,50 @@ UIWidget
     anchors.top: parent.top
     height: 70
     padding: 2
-    OptionRow
+    OptionPlainLine
       anchors.top: parent.top
-      OptionInlineCheckBox
-        id: enableLights
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Light Effects')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Light effects of the game.')
+      id: enableLights
+      !text: tr('Show Light Effects')
+      !gui-help: tr('Light effects of the game.')
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         id: ambientLight
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #c0c0c0
         !text: 'Ambient Light: 0 %'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         id: shadowFloorIntensity
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #c0c0c0
         !text: 'Level Separator: 30 %'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #707070
         !text: 'Clouds & Indoor Effect: 95 %'
-        HorizontalQtScrollBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          enabled: false
+        enabled: false
+        slider-width: 160
 
   OptionGroup
     id: spellEffectGroup
@@ -113,114 +72,66 @@ UIWidget
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         id: setOwnSpellEffectAlphaScroll
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #c0c0c0
         !text: 'Own Spell Effects: 100%'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         id: setOtherPlayerSpellEffectAlphaScroll
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #c0c0c0
         !text: 'Other Players\' Spell Effects: 100%'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         id: setCreatureSpellEffectAlphaScroll
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #c0c0c0
         !text: 'Creature Spell Effects: 100%'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         id: setBossAreaCreatureEffectAlphaScroll
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #c0c0c0
         !text: 'Boss Area Creature Spell Effects: 100%'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
 
   OptionGroup
     id: globalEffectGroup
     // shown instead of spellEffectGroup when the server has no effect source (see onGameStart)
     visible: false
     anchors.top: spellEffectGroup.top
-    height: 84
+    height: 52
     padding: 2
     OptionRow
       anchors.top: parent.top
@@ -236,55 +147,31 @@ UIWidget
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         id: setEffectAlphaScroll
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #c0c0c0
         !text: 'Effects: 100%'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         id: setMissileAlphaScroll
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #c0c0c0
         !text: 'Missiles: 100%'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
 
   OptionGroup
     id: auraGroup
@@ -306,43 +193,25 @@ UIWidget
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #707070
         !text: 'Own Aura Effects: 100%'
-        HorizontalQtScrollBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          enabled: false
+        enabled: false
+        slider-width: 160
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #707070
         !text: 'Other Players\' Aura Effects: 100%'
-        HorizontalQtScrollBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          enabled: false
+        enabled: false
+        slider-width: 160
 
   OptionGroup
     id: trailGroup
@@ -364,43 +233,25 @@ UIWidget
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #707070
         !text: 'Own Mount Trail Effects: 100%'
-        HorizontalQtScrollBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          enabled: false
+        enabled: false
+        slider-width: 160
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #707070
         !text: 'Other Players\' Mount Trail Effects: 100%'
-        HorizontalQtScrollBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          enabled: false
+        enabled: false
+        slider-width: 160
 
   OptionGroup
     id: specialGroup
@@ -408,62 +259,29 @@ UIWidget
     margin-top: 3
     height: 74
     padding: 2
-    OptionRow
+    UnavailablePlainLine
       anchors.top: parent.top
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Ignore Opacity for Special Effects')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Ignore Opacity for Special Effects')
+      !gui-help: tr('Not available yet.')
+    UnavailablePlainLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Stack Effects')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Stack Effects')
+      !gui-help: tr('Not available yet.')
+    UnavailablePlainLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Unlimited Effects')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
+      !text: tr('Unlimited Effects')
+      !gui-help: tr('Not available yet.')
     OptionRow
       anchors.top: prev.bottom
       height: 16
-      OptionText
+      TibiaMenuSlider
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #707070
         !text: 'Effect Limit: 400'
-        HorizontalQtScrollBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          enabled: false
+        enabled: false
+        slider-width: 160
 
   OptionGroup
     id: shaderGroup

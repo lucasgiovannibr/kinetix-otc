@@ -34,32 +34,22 @@ ForgePrice < ForgeValue
   image-source: /images/ui/price-box
   icon: /images/icons/icon-goldcoin
 
-// balances of the footer: they end next to their icon, on the right
-ForgeBalance < UIWidget
+// footer balances: the official TibiaCurrentBalanceView (GoldCoin 130, Dust "dust/limit", Slivers and ExaltedCore 52)
+ForgeGoldBalance < TibiaCurrentBalanceView
   size: 130 20
-  image-source: /images/ui/price-box
-  image-border: 3
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-align: right
-  @onTextChange: modules.game_forge.layoutForgeValue(self)
-  @onGeometryChange: modules.game_forge.layoutForgeValue(self)
+  balance-type: GoldCoin
 
-ForgeGoldBalance < ForgeBalance
-  icon: /images/icons/icon-goldcoin
+ForgeDustBalance < TibiaCurrentBalanceView
+  size: 130 20
+  balance-type: Dust
 
-ForgeDustBalance < ForgeBalance
-  icon: /images/icons/icon-currency-dust
-
-ForgeSmallBalance < ForgeBalance
+ForgeSliverBalance < TibiaCurrentBalanceView
   size: 52 20
-  image-source: /modules/game_forge/images/cardBg
+  balance-type: Slivers
 
-ForgeSliverBalance < ForgeSmallBalance
-  icon: /modules/game_forge/images/icon-currency-sliver
-
-ForgeCoreBalance < ForgeSmallBalance
-  icon: /modules/game_forge/images/icon-currency-exaltedcore
+ForgeCoreBalance < TibiaCurrentBalanceView
+  size: 52 20
+  balance-type: ExaltedCore
 
 // the two piles of dust of "Increase Dust Limit": one box with them, so that none is shrunk
 ForgeDustPair < UIWidget

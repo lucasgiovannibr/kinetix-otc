@@ -1,17 +1,9 @@
 // "Blessings"; positions measured on the reference, relative to the window
-BlessText < Label
+BlessText < TibiaText
   font: Verdana Bold-11-px-lowspace
-  color: #c0c0c0
   height: 13
 
-BlessPanel < UIWidget
-  image-source: /images/ui/t2pixel-up-frame-borderimage
-  image-border: 4
-  image-border-top: 17
-  font: Verdana Bold-11px
-  color: #909090
-  text-align: top
-  text-offset: 0 2
+BlessPanel < TibiaFrame2PixelUpFilledWithCaption
 
 // one scroll of the record with its amount below
 BlessEntry < UIWidget
@@ -66,15 +58,11 @@ BlessHistoryRow < UIWidget
 
 BlessButton < Button
   size: 43 20
-  font: cipsoftFont
-  color: #ffffff
   text-offset: 0 2
 
 Window
   id: blessingsWindow
   !text: tr('Blessings')
-  font: Verdana Bold-11px
-  color: #909090
   size: 615 427
   padding: 0
   anchors.centerIn: parent
@@ -216,14 +204,12 @@ Window
     !text: tr('History')
     visible: false
 
-    UIWidget
+    TibiaFrame1PixelDown
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 22
       margin-left: 6
       size: 571 312
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
       background-color: #404040
 
       BlessHistoryRow
@@ -241,16 +227,10 @@ Window
         vertical-scrollbar: historyBar
         layout:
           type: verticalBox
-
-      VerticalQtScrollBar
-        id: historyBar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        margin: 1 1 1 0
-        width: 12
-        step: 32
-        pixels-scroll: true
+        margin-right: 1
+        scroll-bar: true
+        scroll-bar-step: 32
+        scroll-bar-margin: -17 0 0
 
   HorizontalSeparator
     anchors.top: parent.top

@@ -2,112 +2,57 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  OptionGroup
+  OptionColumn
     id: walkGroup
     anchors.top: parent.top
-    height: 58
-    padding: 2
-    OptionRow
+    height: 76
+    OptionLine
       anchors.top: parent.top
-      OptionInlineCheckBox
-        id: smartWalk
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Smart Walk')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Uses diagonal steps based on the keys you are pressing.')
-    OptionRow
+      id: smartWalk
+      !text: tr('Smart Walk')
+      !gui-help: tr('Uses diagonal steps based on the keys you are pressing.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Dash Walk')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      margin-top: 5
+      !text: tr('Dash Walk')
+      !gui-help: tr('Not available yet.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: autoChaseOverride
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Stop Chasing When Moving')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Stops chasing the target when you walk.')
+      margin-top: 5
+      id: autoChaseOverride
+      !text: tr('Stop Chasing When Moving')
+      !gui-help: tr('Stops chasing the target when you walk.')
 
-  OptionGroup
+  OptionColumn
     id: lootGroup
     anchors.top: prev.bottom
-    margin-top: 3
-    height: 58
-    padding: 2
-    OptionRow
+    margin-top: 5
+    height: 76
+    UnavailableOptionLine
       anchors.top: parent.top
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Quick Loot All Corpses')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Quick Loot All Corpses')
+      !gui-help: tr('Not available yet.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Allow All to Inspect Me')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      margin-top: 5
+      !text: tr('Allow All to Inspect Me')
+      !gui-help: tr('Not available yet.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Spell Preview Tooltips')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
+      margin-top: 5
+      !text: tr('Show Spell Preview Tooltips')
+      !gui-help: tr('Not available yet.')
 
-  OptionGroup
+  OptionColumn
     id: storeGroup
     anchors.top: lootGroup.bottom
-    margin-top: 3
+    margin-top: 5
     height: 22
-    padding: 2
-    OptionRow
+    OptionLine
       anchors.top: parent.top
-      OptionInlineCheckBox
-        id: confirmStorePurchases
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Confirm Store Purchases')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Asks for confirmation before buying in the Store.')
+      id: confirmStorePurchases
+      !text: tr('Confirm Store Purchases')
+      !gui-help: tr('Asks for confirmation before buying in the Store.')
 
   QtButton
     anchors.right: parent.right

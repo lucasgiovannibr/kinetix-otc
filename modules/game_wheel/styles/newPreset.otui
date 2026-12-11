@@ -21,14 +21,12 @@ NewMainWindow
       margin-top: -1
       margin-left: -1
 
-    UIWidget
+    TibiaGuiHelpOrange
       id: presetNameTooltip
-      size: 12 12
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 6
       margin-top: 2
-      image-source: /images/skin/show-gui-help-orange
       !tooltip: tr('Preset names must be unique. Also, this field must not be empty.')
 
     TextEdit
@@ -44,58 +42,39 @@ NewMainWindow
       placeholder-color: #707070
       placeholder-align: left
 
-    CheckBox
+    TibiaRadioButton
       id: useEmpty
-      size: 12 12
       !text: tr('Use empty Wheel of Destiny')
-      font: Verdana Bold-11px
       text-auto-resize: true
-      color: #c0c0c0
-      text-offet: -6 0
       anchors.top: prev.bottom
       anchors.left: parent.left
       change-cursor-image: false
-      image-source: /images/ui/checkboxcircle
-      image-clip: 0 0 12 12
       margin-top: 11
 
-    CheckBox
+    TibiaRadioButton
       id: copyPreset
-      size: 12 12
       !text: tr("Copy preset 'Default-Preset'")
-      font: Verdana Bold-11px
       text-auto-resize: true
-      color: #c0c0c0
-      text-offet: -6 0
       anchors.top: prev.bottom
       anchors.left: parent.left
       change-cursor-image: false
-      image-source: /images/ui/checkboxcircle
-      image-clip: 0 0 12 12
       margin-top: 5
 
-    CheckBox
+    TibiaRadioButton
       id: import
-      size: 12 12
       !text: tr('Import')
-      font: Verdana Bold-11px
       text-auto-resize: true
-      color: #c0c0c0
       anchors.top: prev.bottom
       anchors.left: parent.left
       change-cursor-image: false
-      image-source: /images/ui/checkboxcircle
-      image-clip: 0 0 12 12
       margin-top: 5
 
-    UIWidget
+    TibiaGuiHelpOrange
       id: importTooltip
-      size: 12 12
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 6
       margin-top: 2
-      image-source: /images/skin/show-gui-help-orange
       !tooltip: tr('Export code does not match a valid Wheel of Destiny.')
 
     TextEdit

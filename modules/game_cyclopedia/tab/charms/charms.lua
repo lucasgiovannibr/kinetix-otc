@@ -508,13 +508,9 @@ end
 
 local function loadModernCharms(charmsData, formattedData)
     local player = g_game.getLocalPlayer()
-    local formatBalance = function(resourceType, maxResourceType)
-        return string.format("%d / %d", player:getResourceBalance(resourceType),
-            player:getResourceBalance(maxResourceType))
-    end
-    controllerCyclopedia.ui.CharmsBase.Value:setText(formatBalance(ResourceTypes.CHARM, ResourceTypes.MAX_CHARM))
-    controllerCyclopedia.ui.CharmsBase1410.Value:setText(formatBalance(ResourceTypes.MINOR_CHARM,
-        ResourceTypes.MAX_MINOR_CHARM))
+    -- CharmsBase and CharmsBase1410 are TibiaCurrentBalanceView ("points / maximum"): they refresh by themselves
+    controllerCyclopedia.ui.CharmsBase:refreshBalance()
+    controllerCyclopedia.ui.CharmsBase1410:refreshBalance()
 
     modern.slots = charmsData.availableCharmSlots or 0
     local panel = UI.anotherPanel

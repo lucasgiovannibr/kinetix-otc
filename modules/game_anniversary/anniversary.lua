@@ -134,41 +134,12 @@ local function drawCardState(card, day)
 end
 
 -- rows of the official progress bar (measured on the 15.40 prints): grey track and green fill, 18 rows of 1 px
-local TRACK_ROWS = { 68, 114, 105, 103, 100, 97, 94, 90, 88, 84, 81, 80, 80, 80, 80, 80, 80, 68 }
-local FILL_ROWS = { '#155b00', '#2dc200', '#29ad00', '#28a900', '#26a300', '#259b00', '#239400', '#218d00', '#208600',
-    '#1e7e00', '#1c7800', '#1b7400', '#1b7400', '#1b7400', '#1b7400', '#1b7400', '#1b7400', '#155b00' }
-
-local function buildBarRows()
-    local bar = window.content.bar
-    for row = 1, #TRACK_ROWS do
-        local grey = TRACK_ROWS[row]
-        local strip = g_ui.createWidget('UIWidget', bar.track)
-        strip:addAnchor(AnchorTop, 'parent', AnchorTop)
-        strip:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        strip:addAnchor(AnchorRight, 'parent', AnchorRight)
-        strip:setMarginTop(row - 1)
-        strip:setHeight(1)
-        strip:setBackgroundColor(string.format('#%02x%02x%02x', grey, grey, grey))
-        strip:setPhantom(true)
-        local green = g_ui.createWidget('UIWidget', bar.fill)
-        green:addAnchor(AnchorTop, 'parent', AnchorTop)
-        green:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        green:addAnchor(AnchorRight, 'parent', AnchorRight)
-        green:setMarginTop(row - 1)
-        green:setHeight(1)
-        green:setBackgroundColor(FILL_ROWS[row])
-        green:setPhantom(true)
-    end
-end
-
 local function drawProgress()
     local claims = data.claims
     local required = math.max(1, data.required)
     window.content.counter:setText(tostring(claims))
     window.content.xp:setText(string.format('+%d%%', claims))
-    local bar = window.content.bar
-    local width = math.floor(537 * math.min(claims, required) / required)
-    bar.fill:setWidth(width)
+    window.content.bar:setValue(math.min(claims, required), 0, required)
     window.content.intro:setText(tr('Claim at least %d rewards by %s to become eligible for the Anniversary Mount.',
         required, lastDayText()) .. '\n' .. tr('Receive bonus XP gain rate for each day you claim a reward!'))
 end
@@ -394,7 +365,6 @@ function anniversaryController:onInit()
         g_logger.error('[game_anniversary] failed to load anniversary.otui')
         return
     end
-    buildBarRows()
     window:hide()
     ProtocolGame.unregisterOpcode(OPCODE_CALENDAR)
     ProtocolGame.registerOpcode(OPCODE_CALENDAR, onCalendarPacket)

@@ -207,10 +207,6 @@ end
 
 function TaskBoardController:createWindow()
     local window = g_ui.createWidget('TaskBoardWindow', g_ui.getRootWidget())
-    window.tabBounty.icon:setImageSource('/game_taskboard/assets/images/icon-bountytasks')
-    window.tabWeekly.icon:setImageSource('/game_taskboard/assets/images/icon-weeklytasks')
-    window.tabShop.icon:setImageSource('/game_taskboard/assets/images/icon-huntingtaskshop')
-
     window.bountyPoints.icon:setSize({ width = 9, height = 9 })
     window.bountyPoints.icon:setImageSource('/game_taskboard/assets/images/icon-currency-bountypoints')
     window.soulseals.icon:setSize({ width = 9, height = 9 })
@@ -219,13 +215,14 @@ function TaskBoardController:createWindow()
     window.elitePoints.icon:setImageSource('/game_taskboard/assets/images/icon-currency-elite-bountypoints')
 
     -- The module is sandboxed: callbacks written in the .otui cannot see it
-    window.tabBounty.onClick = function()
+    local tabs = window.tabBar
+    tabs:getTab('tabBounty').onSelect = function()
         self:selectTab(self.TAB_BOUNTY)
     end
-    window.tabWeekly.onClick = function()
+    tabs:getTab('tabWeekly').onSelect = function()
         self:selectTab(self.TAB_WEEKLY)
     end
-    window.tabShop.onClick = function()
+    tabs:getTab('tabShop').onSelect = function()
         self:selectTab(self.TAB_SHOP)
     end
     window.close.onClick = function()
@@ -368,9 +365,7 @@ function TaskBoardController:selectTab(n)
     end
     self:hidePreferred()
 
-    self.ui.tabBounty:setOn(n == self.TAB_BOUNTY)
-    self.ui.tabWeekly:setOn(n == self.TAB_WEEKLY)
-    self.ui.tabShop:setOn(n == self.TAB_SHOP)
+    self.ui.tabBar:setActiveTab(n == self.TAB_BOUNTY and 'tabBounty' or n == self.TAB_WEEKLY and 'tabWeekly' or 'tabShop')
     self.ui.content.bounty:setVisible(n == self.TAB_BOUNTY)
     self.ui.content.weekly:setVisible(n == self.TAB_WEEKLY)
     self.ui.content.shop:setVisible(n == self.TAB_SHOP)

@@ -28,10 +28,9 @@ SideActionButton < UIButton
     $checked on:
       image-clip: 0 46 22 23
 
-    Panel
+    TibiaDisabledOverlay
       id: gray
       anchors.fill: parent
-      image-source: /images/ui/ditherpattern
       visible: false
     Label
       id: text
@@ -42,10 +41,9 @@ SideActionButton < UIButton
       text-align: center
       font:small-9px
       phantom: true
-      Panel
+      TibiaDisabledOverlay
         id: gray
         anchors.fill: parent
-        image-source: /images/ui/ditherpattern
         visible: false
 
   Label
@@ -216,15 +214,11 @@ Panel
     vertical-scrollbar: actionScroll
     layout: verticalBox
     @onGeometryChange: modules.game_actionbar.updateVisibleWidgets()
-
-  VerticalScrollBar
-    id: actionScroll
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    step: 37
-    pixels-scroll: true
-    visible: false
+    scroll-bar: true
+    scroll-bar-step: 37
+    scroll-bar-anchor: parent
+    scroll-bar-hidden: true
+    scroll-bar-margin: 0 0 0
 
   BottomSliders
     id: nextPanel

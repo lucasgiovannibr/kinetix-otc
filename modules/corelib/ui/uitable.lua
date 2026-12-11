@@ -430,6 +430,26 @@ function UITableRow:onFocusChange(focused)
     end
 end
 
+-- TibiaTableView: Up/Down move the chosen row
+function UITableRow:onKeyPress(keyCode, keyboardModifiers)
+    if keyboardModifiers ~= KeyboardNoModifier or not self.table or not self.table.moveSelection then
+        return false
+    end
+    if keyCode == KeyUp then
+        return self.table:moveSelection(-1)
+    elseif keyCode == KeyDown then
+        return self.table:moveSelection(1)
+    end
+    return false
+end
+
+-- the chosen row passes its "checked" state to its cells (selected text colour of TibiaTableView)
+function UITableRow:onCheckChange(checked)
+    for _, child in ipairs(self:getChildren()) do
+        child:setChecked(checked)
+    end
+end
+
 function UITableRow:onStyleApply(styleName, styleNode)
     for name, value in pairs(styleNode) do
         if name == 'even-background-color' then
@@ -442,6 +462,10 @@ end
 
 function UITableRow:updateBackgroundColor()
     self.backgroundColor = nil
+    -- TibiaTableView with alternating-row-colors: false keeps the plain table background
+    if self.table and self.table.alternatingRowColors == false then
+        return
+    end
 
     local isEven = (self.rowId % 2 == 0)
     if isEven and self.evenBackgroundColor then

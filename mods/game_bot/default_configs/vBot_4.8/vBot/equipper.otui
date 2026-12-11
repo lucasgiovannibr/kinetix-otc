@@ -175,15 +175,9 @@ ListPanel < FlatPanel
     margin-top: 25
     margin-bottom: 18
     vertical-scrollbar: listScrollBar
+    scroll-bar: true
+    scroll-bar-step: 14
     padding: 2
-
-  VerticalScrollBar
-    id: listScrollBar
-    anchors.top: list.top
-    anchors.bottom: list.bottom
-    anchors.right: list.right
-    step: 14
-    pixels-scroll: true
 
   Button
     id: up
@@ -436,15 +430,9 @@ BossList < FlatPanel
     margin-top: 10
     margin-bottom: 20
     vertical-scrollbar: listScrollBar
+    scroll-bar: true
+    scroll-bar-step: 14
     padding: 2
-
-  VerticalScrollBar
-    id: listScrollBar
-    anchors.top: list.top
-    anchors.bottom: list.bottom
-    anchors.right: list.right
-    step: 14
-    pixels-scroll: true
 
   BotTextEdit
     id: name
@@ -465,7 +453,7 @@ BossList < FlatPanel
     tooltip: Creature with given name will be considered as boss.
 
 EquipWindow < MainWindow
-  size: 750 350
+  size: 750 343
   text: Equipment Manager
   @onEscape: self:hide()
 

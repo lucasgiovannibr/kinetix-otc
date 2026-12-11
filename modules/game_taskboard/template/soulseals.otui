@@ -82,19 +82,15 @@ TaskBoardSoulsealWindow < NewMainWindow
       margin-left: 13
       size: 120 20
       !placeholder: tr('Type to search')
-      placeholder-color: #707070
 
-    UIButton
+    TibiaIconButton
       id: clear
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 12
       margin-left: 133
       size: 20 20
-      image-source: /images/ui/buttons/button-clear-20x20-up
-
-      $pressed:
-        image-source: /images/ui/buttons/button-clear-20x20-down
+      source: /images/ui/buttons/button-clear-20x20
 
     QtComboBox
       id: category

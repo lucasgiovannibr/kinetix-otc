@@ -37,7 +37,7 @@
        npc_dialog.lua (updateDialogGeometry).
        ============================================================================================== */
     .npcDialogRoot { display: block; }
-    .dialogFrame { display: block; --image-source: /images/ui/popupwindow; --image-border: 4; --image-border-top: 17; }
+    .dialogFrame { display: block; --image-source: /images/ui/dialog-frame-borderimage; --image-border: 4; --image-border-top: 17; }
     .verticalSep { width: 2px; }
     .rightPanel { display: block; }
     .dragHandle { height: 17px; background-color: alpha; }
@@ -146,7 +146,7 @@
         </div>
 
         <div id="inputSlot" placement="top-left" *margin-left="16" *margin-top="self.inputTop" *width="self.chatWidth" height="16">
-            <input id="chatInput" class="inputConsole" placement="top-left" *width="self.inputWidth - 4" />
+            <input id="chatInput" class="inputConsole" placement="top-left" *width="self.inputWidth" />
             <button id="chatModeButton" class="bottonChat" placement="top-right" *width="64" *height="16" *tooltip="tr('Enable/disable chat')"
                 *text="self:getChatModeText()" onclick="self:toggleChatMode()"></button>
         </div>

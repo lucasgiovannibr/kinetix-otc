@@ -190,13 +190,10 @@ AtelierVessel < UIButton
     id: mods
     margin-bottom: 8
 
-  UIWidget
+  TibiaDisabledOverlay
     id: locked
     anchors.fill: parent
     margin: 1
-    image-source: /images/ui/ditherpattern
-    image-repeated: true
-    phantom: true
 
   UIWidget
     id: selection
@@ -325,10 +322,8 @@ AtelierModEntry < UIWidget
     anchors.left: gold.right
     margin-left: 3
 
-AtelierPanel < UIWidget
+AtelierPanel < TibiaFrame2PixelUpFilledWithCaption
   size: 146 372
-  image-source: /images/ui/t2pixel-up-frame-borderimage
-  image-border: 30
 
 AtelierTitle < Label
   anchors.top: parent.top
@@ -338,13 +333,11 @@ AtelierTitle < Label
   font: Verdana Bold-11px
   color: #909090
 
-AtelierHelp < UIWidget
-  size: 12 12
+AtelierHelp < TibiaGuiHelp
   anchors.top: parent.top
   anchors.right: parent.right
   margin-top: 3
   margin-right: 5
-  image-source: /images/icons/show-gui-help-grey
 
 AtelierReveal < Panel
   height: 116
@@ -382,31 +375,13 @@ AtelierReveal < Panel
     margin-bottom: 2
     !text: tr('Reveal')
 
-  Panel
+  TibiaCurrencyView
     id: cost
     size: 65 20
     anchors.top: button.top
     anchors.right: parent.right
-    image-source: /images/ui/progress
-    image-border: 7
-
-    Panel
-      id: coin
-      image-source: /images/icons/icon-goldcoin
-      size: 9 9
-      anchors.right: parent.right
-      anchors.top: parent.top
-      margin-top: 5
-      margin-right: 3
-
-    Label
-      id: value
-      anchors.top: parent.top
-      anchors.right: coin.left
-      margin-top: 3
-      margin-right: 3
-      text-auto-resize: true
-      font: Verdana Bold-11px
+    icon-id: GoldCoin
+    right-aligned: true
 
 Panel
   anchors.fill: parent
@@ -476,31 +451,24 @@ Panel
     margin-left: 152
     !placeholder: tr('Type to search')
     placeholder-color: #707070
-    padding-left: 5
     box-text-padding: 27
 
-    Button
+    TibiaIconButton
       id: clearSearch
       size: 18 18
       anchors.top: parent.top
       anchors.right: parent.right
       margin-top: 1
       margin-right: 1
-      image-source: /images/store/button-erase-small-up
-      image-clip: 0 0 18 18
-      $pressed:
-        image-source: /images/store/button-erase-small-down
-        image-clip: 0 0 18 18
+      source: /images/store/button-erase-small
       @onClick: self:getParent():clearText()
 
   ComboBox
     id: qualityBox
     size: 153 20
-    text-offset: -8 2
     anchors.top: searchText.top
     anchors.left: searchText.right
     margin-left: 4
-    color: #c0c0c0
 
   CheckBox
     id: lockedOnly
@@ -510,8 +478,6 @@ Panel
     margin-left: 7
     size: 105 14
     !text: tr('Locked only')
-    font: Verdana Bold-11px
-    color: #c0c0c0
 
   UIButton
     id: leftArrow
@@ -550,15 +516,13 @@ Panel
     $disabled:
       image-clip: 0 0 20 20
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: gems
     size: 667 346
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 175
     margin-left: 151
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
 
     Panel
       id: list

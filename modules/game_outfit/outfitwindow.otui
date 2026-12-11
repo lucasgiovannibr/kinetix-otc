@@ -11,11 +11,8 @@ OutfitPanel < MiniPanel
   text-offset: 0 0
 
 // checkered cover of a disabled control
-OutfitDither < UIWidget
-  image-source: /images/ui/ditherpattern
-  image-repeated: true
+OutfitDither < TibiaDisabledOverlay
   opacity: 0.65
-  phantom: true
   visible: false
 
 OutfitCheck < UICheckBox
@@ -39,13 +36,11 @@ OutfitCheck < UICheckBox
     anchors.fill: parent
 
 // a check inside its sunken frame, as in "Preview" and "Configure"
-OutfitOption < UIWidget
+OutfitOption < TibiaFrame1PixelDown
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 23
   size: 132 22
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
 
   OutfitCheck
     id: check
@@ -88,39 +83,24 @@ OutfitRow < UIWidget
     color: #c0c0c0
     phantom: true
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: name
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     margin-left: 81
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
     font: Verdana Bold-11px
     color: #c0c0c0
     text-align: center
     phantom: true
 
 // the four colour tabs: the selected one is open to the colours below it
-OutfitColorMode < UIButton
+// official TibiaTabBar of the outfit dialog (colorPickerTabView); the tabs keep the widths measured on the print
+OutfitColorMode < TibiaTabButton
   anchors.top: parent.top
   anchors.left: parent.left
   margin-top: 368
-  height: 18
-  font: cipsoftFont
-  color: #f4f4f4
-  text-offset: 0 1
-  background-color: #373737
-  border-width: 1
-  border-color-top: #737373
-  border-color-left: #737373
-  border-color-right: #262626
-  border-color-bottom: #737373
-
-  $on:
-    background-color: alpha
-    border-width-bottom: 0
 
 OutfitSideButton < Button
   anchors.top: parent.top
@@ -161,7 +141,7 @@ OutfitPresetButton < Button
     anchors.fill: parent
     margin: 1
 
-OutfitRotate < UIButton
+OutfitRotate < TibiaIconButton
   anchors.bottom: parent.bottom
   size: 20 20
   margin-bottom: 1
@@ -208,14 +188,12 @@ OutfitCell < UIButton
     color: #c0c0c0
     phantom: true
 
-  UIWidget
+  TibiaGuiHelp
     id: info
     anchors.top: parent.top
     anchors.right: parent.right
     margin-top: 4
     margin-right: 3
-    size: 12 12
-    image-source: /images/icons/show-gui-help-grey
     visible: false
 
 // a preset takes the whole width: the character with its mount and, beside it, the familiar
@@ -243,7 +221,6 @@ OutfitPresetCell < OutfitCell
     TextEdit
       id: input
       anchors.fill: parent
-      font: Verdana Bold-11px
       max-length: 24
 
 MainWindow
@@ -251,9 +228,6 @@ MainWindow
   !text: tr('Customise Character')
   size: 752 534
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 0
   @onEnter: modules.game_outfit.accept()
   @onEscape: modules.game_outfit.destroy()
 
@@ -281,30 +255,26 @@ MainWindow
     margin-top: 131
 
   // wings, aura, effects and shader, only when the server sends them
-  UIWidget
+  TibiaFrame1PixelDown
     id: extras
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 158
     margin-left: 23
     size: 132 84
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
     padding-top: 4
     visible: false
     layout:
       type: verticalBox
       spacing: 5
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: view
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 50
     margin-left: 168
     size: 319 192
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
     padding: 1
     clipping: true
 
@@ -340,21 +310,15 @@ MainWindow
       id: rotateLeft
       anchors.left: parent.left
       margin-left: 2
-      image-source: /game_store/images/button-rotate-left-up
+      source: /game_store/images/button-rotate-left
       @onClick: modules.game_outfit.rotate(1)
-
-      $pressed:
-        image-source: /game_store/images/button-rotate-left-down
 
     OutfitRotate
       id: rotateRight
       anchors.right: parent.right
       margin-right: 2
-      image-source: /game_store/images/button-rotate-right-up
+      source: /game_store/images/button-rotate-right
       @onClick: modules.game_outfit.rotate(-1)
-
-      $pressed:
-        image-source: /game_store/images/button-rotate-right-down
 
   // ------------------------------------------------------------------ configure
   OutfitPanel
@@ -397,17 +361,10 @@ MainWindow
     layout:
       type: verticalBox
       spacing: 2
-
-  VerticalQtScrollBar
-    id: settingsScroll
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 276
-    margin-left: 475
-    size: 12 86
-    step: 22
-    pixels-scroll: true
-    visible: false
+    scroll-bar: true
+    scroll-bar-step: 22
+    scroll-bar-hidden: true
+    scroll-bar-margin: 0 -1 0
 
   // frame of the colours, joined to the selected tab
   UIWidget
@@ -421,6 +378,14 @@ MainWindow
     border-color-left: #737373
     border-color-right: #262626
     border-color-bottom: #262626
+
+  // background of the tab bar: seen under the tabs that are not chosen, it closes the top of the frame
+  TibiaTabBar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 368
+    margin-left: 174
+    width: 253
 
   OutfitColorMode
     id: head
@@ -581,23 +546,18 @@ MainWindow
     padding-top: 3
     padding-bottom: 3
     padding-left: 4
-    font: Verdana Bold-11px
-    color: #c0c0c0
     placeholder: Type to search
     placeholder-color: #6e706f
     placeholder-font: Verdana Bold-11px
 
-  UIButton
+  TibiaIconButton
     id: clearSearch
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 50
     margin-left: 710
     size: 21 21
-    image-source: /images/ui/buttons/button-clear-20x20-up
-
-    $pressed:
-      image-source: /images/ui/buttons/button-clear-20x20-down
+    source: /images/ui/buttons/button-clear-20x20
 
   OutfitPresetButton
     id: presetNew
@@ -623,14 +583,12 @@ MainWindow
     text: Delete
     @onClick: modules.game_outfit.deletePreset()
 
-  UIWidget
+  TibiaFrame1PixelDown
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 85
     margin-left: 499
     size: 238 402
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
 
   ScrollablePanel
     id: list
@@ -638,7 +596,7 @@ MainWindow
     anchors.left: parent.left
     margin-top: 88
     margin-left: 502
-    size: 220 398
+    size: 234 398
     vertical-scrollbar: listScroll
     auto-focus: none
     layout:
@@ -647,16 +605,9 @@ MainWindow
       cell-spacing: 2
       num-columns: 2
       flow: true
-
-  VerticalQtScrollBar
-    id: listScroll
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 86
-    margin-left: 724
-    size: 12 400
-    step: 50
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 50
+    scroll-bar-margin: -2 0 0
 
   HorizontalSeparator
     anchors.top: parent.top

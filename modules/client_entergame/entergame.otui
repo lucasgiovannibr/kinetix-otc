@@ -1,7 +1,7 @@
 EnterGameWindow < MainWindow
   // official caption of the login window (journey_onwards_caption, 15.40)
   !text: tr('Journey Onwards')
-  size: 236 316
+  size: 236 309
 
 
 EnterGameButton < Button
@@ -27,7 +27,7 @@ EnterGameWindow
   &authenticatorHeight: 44
   &stayLoggedBoxEnabled: false
   &stayLoggedBoxHeight: 24
-  size: 280 285
+  size: 280 278
   @onEnter: EnterGame.doLogin()
 
   Label
@@ -72,9 +72,8 @@ EnterGameWindow
       self:getParent():getChildById('autoLoginBox'):setEnabled(self:isChecked())
       self:getParent():getChildById('rememberEmailTip'):setOn(self:isChecked())
 
-  UIWidget
+  TibiaGuiHelp
     id: rememberEmailTip
-    image-source: /images/icons/show-gui-help-grey
     // official remember_email_help names clientoptions.json; this client keeps the data in config.otml
     !specialtooltip: tr('Be aware that your email address will be stored in your configuration file "config.otml" if you activate this option.')
     anchors.right: accountNameTextEdit.right

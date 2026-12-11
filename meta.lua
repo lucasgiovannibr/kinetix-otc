@@ -5046,6 +5046,9 @@ function UIWidget:setIconClip(rect) end
 ---@param align integer
 function UIWidget:setIconAlign(align) end
 
+---@param mirrored boolean
+function UIWidget:setIconMirrored(mirrored) end
+
 ---@param width integer
 function UIWidget:setBorderWidth(width) end
 
@@ -5120,6 +5123,18 @@ function UIWidget:setPaddingLeft(padding) end
 
 ---@param opacity number
 function UIWidget:setOpacity(opacity) end
+
+---Drop shadow of the widget and all its children (OTUI `shadow-offset`). A zero offset turns it off.
+---@param offset Point
+function UIWidget:setShadowOffset(offset) end
+
+---Color of the drop shadow, black by default (OTUI `shadow-color`; its alpha also counts).
+---@param color Color
+function UIWidget:setShadowColor(color) end
+
+---Opacity of the drop shadow, 1 by default (OTUI `shadow-opacity`).
+---@param opacity number
+function UIWidget:setShadowOpacity(opacity) end
 
 ---@param degress number
 function UIWidget:setRotation(degress) end
@@ -5226,6 +5241,9 @@ function UIWidget:getIconClip() end
 ---@return integer
 function UIWidget:getIconAlign() end
 
+---@return boolean
+function UIWidget:isIconMirrored() end
+
 ---@return Color
 function UIWidget:getBorderTopColor() end
 
@@ -5279,6 +5297,18 @@ function UIWidget:getPaddingLeft() end
 
 ---@return number
 function UIWidget:getOpacity() end
+
+---@return Point
+function UIWidget:getShadowOffset() end
+
+---@return Color
+function UIWidget:getShadowColor() end
+
+---@return number
+function UIWidget:getShadowOpacity() end
+
+---@return boolean
+function UIWidget:hasShadow() end
 
 ---@return number
 function UIWidget:getRotation() end

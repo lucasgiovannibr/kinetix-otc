@@ -725,6 +725,8 @@ void Application::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIWidget>("setIconRect", &UIWidget::setIconRect);
     g_lua.bindClassMemberFunction<UIWidget>("setIconClip", &UIWidget::setIconClip);
     g_lua.bindClassMemberFunction<UIWidget>("setIconAlign", &UIWidget::setIconAlign);
+    g_lua.bindClassMemberFunction<UIWidget>("setIconMirrored", &UIWidget::setIconMirrored);
+    g_lua.bindClassMemberFunction<UIWidget>("isIconMirrored", &UIWidget::isIconMirrored);
     g_lua.bindClassMemberFunction<UIWidget>("setBorderWidth", &UIWidget::setBorderWidth);
     g_lua.bindClassMemberFunction<UIWidget>("setBorderWidthTop", &UIWidget::setBorderWidthTop);
     g_lua.bindClassMemberFunction<UIWidget>("setBorderWidthRight", &UIWidget::setBorderWidthRight);
@@ -750,6 +752,9 @@ void Application::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIWidget>("setPaddingBottom", &UIWidget::setPaddingBottom);
     g_lua.bindClassMemberFunction<UIWidget>("setPaddingLeft", &UIWidget::setPaddingLeft);
     g_lua.bindClassMemberFunction<UIWidget>("setOpacity", &UIWidget::setOpacity);
+    g_lua.bindClassMemberFunction<UIWidget>("setShadowOffset", &UIWidget::setShadowOffset);
+    g_lua.bindClassMemberFunction<UIWidget>("setShadowColor", &UIWidget::setShadowColor);
+    g_lua.bindClassMemberFunction<UIWidget>("setShadowOpacity", &UIWidget::setShadowOpacity);
     g_lua.bindClassMemberFunction<UIWidget>("setRotation", &UIWidget::setRotation);
     g_lua.bindClassMemberFunction<UIWidget>("setTop", &UIWidget::setTop);
     g_lua.bindClassMemberFunction<UIWidget>("setBottom", &UIWidget::setBottom);
@@ -808,6 +813,10 @@ void Application::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIWidget>("getPaddingBottom", &UIWidget::getPaddingBottom);
     g_lua.bindClassMemberFunction<UIWidget>("getPaddingLeft", &UIWidget::getPaddingLeft);
     g_lua.bindClassMemberFunction<UIWidget>("getOpacity", &UIWidget::getOpacity);
+    g_lua.bindClassMemberFunction<UIWidget>("getShadowOffset", &UIWidget::getShadowOffset);
+    g_lua.bindClassMemberFunction<UIWidget>("getShadowColor", &UIWidget::getShadowColor);
+    g_lua.bindClassMemberFunction<UIWidget>("getShadowOpacity", &UIWidget::getShadowOpacity);
+    g_lua.bindClassMemberFunction<UIWidget>("hasShadow", &UIWidget::hasShadow);
     g_lua.bindClassMemberFunction<UIWidget>("getRotation", &UIWidget::getRotation);
     g_lua.bindClassMemberFunction<UIWidget>("setImageSource", &UIWidget::setImageSource);
     g_lua.bindClassMemberFunction<UIWidget>("setImageClip", &UIWidget::setImageClip);

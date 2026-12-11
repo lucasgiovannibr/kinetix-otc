@@ -1,6 +1,6 @@
 ChangeUrlDialog < MainWindow
   id: changeUrlDialog
-  size: 400 120
+  size: 400 113
   !text: tr('Change Updater URL')
 
   Panel

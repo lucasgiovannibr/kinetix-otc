@@ -12,11 +12,9 @@ UIWidget
     margin-left: 0
     size: 668 390
 
-    UIWidget
+    TibiaFrame1PixelDown
       id: ListFrame
       anchors.fill: parent
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
 
     UIScrollArea
       id: CategoryList
@@ -50,24 +48,17 @@ UIWidget
         num-columns: 5
       visible: false
 
-    UIWidget
+    TibiaFrame2PixelUpFilledWithCaption
       id: CreatureInfo
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 1
       margin-left: 0
       size: 668 389
-      image-source: /images/ui/t2pixel-up-frame-borderimage
-      image-border: 4
-      image-border-top: 17
       visible: false
       // the sunken frame of the lists must not show around the creature panel
       @onVisibilityChange: self:getParent():getChildById('ListFrame'):setVisible(not self:isExplicitlyVisible())
       !text: tr('Creature Name')
-      font: Verdana Bold-11px
-      text-align: top
-      text-offset: 0 1
-      color: #909090
 
       UIWidget
         id: AnimusMastery
@@ -114,7 +105,7 @@ UIWidget
         text: Total Kills
         text-align: center
 
-      BestiarySegment
+      TibiaProgressBar
         id: ProgressBorder1
         anchors.top: parent.top
         anchors.left: parent.left
@@ -122,7 +113,7 @@ UIWidget
         margin-left: 143
         size: 62 19
 
-      BestiarySegment
+      TibiaProgressBar
         id: ProgressBorder2
         anchors.top: parent.top
         anchors.left: parent.left
@@ -130,46 +121,13 @@ UIWidget
         margin-left: 207
         size: 62 19
 
-      BestiarySegment
+      TibiaProgressBar
         id: ProgressBorder3
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 37
         margin-left: 270
         size: 62 19
-
-      UIWidget
-        id: ProgressBack
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 38
-        margin-left: 144
-        size: 60 17
-        image-source: /images/bars/progressbar-orange-large
-        phantom: true
-        visible: false
-
-      UIWidget
-        id: ProgressBack33
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 38
-        margin-left: 208
-        size: 60 17
-        image-source: /images/bars/progressbar-orange-large
-        phantom: true
-        visible: false
-
-      UIWidget
-        id: ProgressBack55
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 38
-        margin-left: 271
-        size: 60 17
-        image-source: /images/bars/progressbar-orange-large
-        phantom: true
-        visible: false
 
       BestiaryText
         id: ProgressValue
@@ -535,15 +493,13 @@ UIWidget
         size: 200 13
         text: Location(s):
 
-      UIWidget
+      TibiaFrame1PixelDown
         id: LocationField
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 91
         margin-left: 343
         size: 320 106
-        image-source: /images/ui/1pixel-down-frame
-        image-border: 1
         background-color: #363636
 
         ScrollablePanel
@@ -551,9 +507,11 @@ UIWidget
           anchors.fill: parent
           margin: 1
           padding: 2 4 4 6
-          padding-right: 19
+          padding-right: 7
           vertical-scrollbar: TextlistScrollBar
           layout: verticalBox
+          scroll-bar: true
+          scroll-bar-step: 13
 
           UIWidget
             id: Text
@@ -565,40 +523,24 @@ UIWidget
             text: ?
             color: #c0c0c0
 
-        VerticalQtScrollBar
-          id: TextlistScrollBar
-          anchors.top: parent.top
-          anchors.bottom: parent.bottom
-          anchors.right: parent.right
-          step: 13
-          pixels-scroll: true
-
-      UIWidget
+      TibiaFrame1PixelDown
         id: ItemsBase
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 207
         margin-left: 5
         size: 659 177
-        image-source: /images/ui/1pixel-down-frame
-        image-border: 1
 
         UIScrollArea
           id: Itemlist
           anchors.fill: parent
           margin: 1
-          padding-right: 12
+          padding-right: 0
           auto-focus: none
           vertical-scrollbar: ItemlistScrollBar
           layout: verticalBox
-
-        VerticalQtScrollBar
-          id: ItemlistScrollBar
-          anchors.top: parent.top
-          anchors.bottom: parent.bottom
-          anchors.right: parent.right
-          step: 44
-          pixels-scroll: true
+          scroll-bar: true
+          scroll-bar-step: 44
 
   UIWidget
     id: BackPageButton
@@ -657,7 +599,6 @@ UIWidget
     margin-top: 396
     margin-left: 470
     size: 150 17
-    font: Verdana Bold-11px
     padding-left: 4
     placeholder: Type to search
     placeholder-color: #707070

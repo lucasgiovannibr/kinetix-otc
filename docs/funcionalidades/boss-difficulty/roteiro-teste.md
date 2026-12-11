@@ -58,6 +58,7 @@ Regras de desbloqueio usadas nos casos: sem vitória o teto pessoal é 1; vencer
 | 6 | B clica Cancel | Janela fecha para os dois (`ASSUMED(15.40)`) | |
 | 7 | Abrir de novo; B sai do jogo (logout) | Janela de A fecha (F4) | |
 | 8 | Abrir de novo; B sai da casa | Janela fecha para os dois | |
+| 8b | Em A, usar os 4 botões do campo de nível, a rodinha do mouse e digitar | Ir ao mínimo/máximo, menos e mais (segurando repete) mudam o nível na janela de B; no teto, mais e ir ao máximo ficam apagados; em B os 4 botões ficam apagados | |
 | 9 | A escolhe 4 e clica Start | Luta começa no nível 4; mensagem no Server Log "...difficulty 4..." (texto e tipo `ASSUMED(15.30)`, P5) | |
 
 ### Textos da janela (Fase 3)

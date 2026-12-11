@@ -137,6 +137,7 @@ protected:
         REPEATED_RECT,
         BOUNDING_RECT,
         UPSIDEDOWN_RECT,
+        HORIZONTALLY_FLIPPED_RECT, // espelhado na horizontal (icon-mirrored)
     };
 
     struct DrawMethod

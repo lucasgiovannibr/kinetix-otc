@@ -196,7 +196,6 @@ UIWidget
     margin-top: 3
     height: 88
     padding: 2
-
     OptionRow
       anchors.top: parent.top
       height: 22
@@ -222,7 +221,6 @@ UIWidget
       OptionInfo
         anchors.verticalCenter: parent.verticalCenter
         !tooltip: tr('Circles drawn around your character.')
-
     OptionRow
       anchors.top: prev.bottom
       height: 22
@@ -273,66 +271,42 @@ UIWidget
         mouse-scroll: false
         !tooltip: tr('Choose skill to show in skill circle.')
         @onTextChange: modules.game_healthcircle.setSkillType(self:getCurrentOption().data)
-
     OptionRow
       anchors.top: prev.bottom
       height: 20
 
-      OptionText
+      TibiaMenuSlider
         id: distFromCenScrollbar
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
         !text: tr('Distance:')
         !tooltip: tr('Set distance from center.')
-        $disabled:
-          color: #707070
         // read by UIScrollBar:onSetup of the child bar
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 20
-          width: 300
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
-
+        slider-width: 300
+        slider-margin-right: 20
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 20
 
-      OptionText
+      TibiaMenuSlider
         id: opacityScrollbar
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
         !text: tr('Opacity:')
         !tooltip: tr('Set circle opacity.')
-        $disabled:
-          color: #707070
         // read by UIScrollBar:onSetup of the child bar
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 20
-          width: 300
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 300
+        slider-margin-right: 20
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
 
   OptionGroup
     id: conditionGroup
@@ -353,11 +327,9 @@ UIWidget
 
     CheckBox
       id: hudMasterCheckBox
-      size: 12 12
       anchors.top: specialConditionLabel.top
       anchors.left: parent.left
       margin-left: 316
-      image-source: /images/ui/checkbox
 
     Label
       id: showInHudLabel
@@ -371,11 +343,9 @@ UIWidget
 
     CheckBox
       id: barMasterCheckBox
-      size: 12 12
       anchors.top: specialConditionLabel.top
       anchors.left: parent.left
       margin-left: 424
-      image-source: /images/ui/checkbox
 
     Label
       id: showInBarLabel
@@ -398,30 +368,21 @@ UIWidget
       margin-left: 3
       size: 470 100
       vertical-scrollbar: conditionsListScrollBar
+      scroll-bar: true
+      scroll-bar-step: 16
 
       $mobile:
         size: 270 100
 
-    VerticalQtScrollBar
-      id: conditionsListScrollBar
-      anchors.top: conditionsList.top
-      anchors.right: conditionsList.right
-      anchors.bottom: conditionsList.bottom
-      step: 16
-      pixels-scroll: true
-
-    UIButton
+    TibiaIconButton
       id: upButton
       size: 20 20
       anchors.top: conditionsList.top
       anchors.left: conditionsList.right
       margin-left: 6
       tooltip: Click to move the selected button up.
-      image-source: /images/ui/buttons/automap-button-moveup-up
-      $pressed:
-        image-source: /images/ui/buttons/automap-button-moveup-down
-
-    UIButton
+      source: /images/ui/buttons/automap-button-moveup
+    TibiaIconButton
       id: downButton
       size: 20 20
       anchors.top: prev.bottom
@@ -429,49 +390,25 @@ UIWidget
       margin-left: 6
       margin-top: 5
       tooltip: Click to move the selected button down.
-      image-source: /images/ui/buttons/automap-button-movedown-up
-      $pressed:
-        image-source: /images/ui/buttons/automap-button-movedown-down
-
+      source: /images/ui/buttons/automap-button-movedown
   OptionGroup
     id: statusGroup
     anchors.top: prev.bottom
     margin-top: 3
     height: 64
     padding: 2
-
-    OptionRow
+    OptionPlainLine
       anchors.top: parent.top
-
-      OptionInlineCheckBox
-        id: showCustomStatusBarsCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        width: 260
-        !text: tr('Show Customisable Status Bars')
-        @onCheckChange: modules.game_healthcircle.setShowCustomStatusBars(self:isChecked())
-
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Health, mana and skill bars around the game window.')
-
-    OptionRow
+      id: showCustomStatusBarsCheckBox
+      !text: tr('Show Customisable Status Bars')
+      @onCheckChange: modules.game_healthcircle.setShowCustomStatusBars(self:isChecked())
+      !gui-help: tr('Health, mana and skill bars around the game window.')
+    OptionPlainLine
       anchors.top: prev.bottom
-
-      OptionInlineCheckBox
-        id: showStatusBarsCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        width: 260
-        !text: tr('Show Status Bars')
-        @onCheckChange: modules.game_healthinfo.setStatusBarsShown(self:isChecked())
-
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Health and mana bars below the minimap.')
-
+      id: showStatusBarsCheckBox
+      !text: tr('Show Status Bars')
+      @onCheckChange: modules.game_healthinfo.setStatusBarsShown(self:isChecked())
+      !gui-help: tr('Health and mana bars below the minimap.')
     OptionRow
       anchors.top: prev.bottom
       height: 24

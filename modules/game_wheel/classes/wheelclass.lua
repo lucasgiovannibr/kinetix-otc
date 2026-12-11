@@ -536,16 +536,7 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
 
   resetWheel(true)
 
-  local player = g_game.getLocalPlayer()
-  local bankMoney = player:getResourceBalance(ResourceTypes.BANK_BALANCE)
-  local characterMoney = player:getResourceBalance(ResourceTypes.GOLD_EQUIPPED)
-  local lesserFragment = player:getResourceBalance(ResourceTypes.LESSER_FRAGMENT)
-  local greaterFragment = player:getResourceBalance(ResourceTypes.GREATER_FRAGMENT)
-
-  local value = bankMoney + characterMoney
-  wheelWindow.moneyPanel.gold:setText(formatMoney(value, ','))
-  wheelWindow.lesserFragmentPanel.gold:setText(lesserFragment)
-  wheelWindow.greaterFragmentPanel.gold:setText(greaterFragment)
+  -- moneyPanel and the fragment panels are TibiaCurrentBalanceView: they read the balances by themselves
 
   WheelOfDestiny.create(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements)
   WheelOfDestiny.rememberServerState()

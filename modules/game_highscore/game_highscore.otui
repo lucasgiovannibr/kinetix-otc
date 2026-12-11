@@ -1,12 +1,8 @@
 // "Highscores"; positions measured on the reference, relative to the window
-HighscoreText < Label
-  font: Verdana Bold-11px
-  color: #c0c0c0
+HighscoreText < TibiaText
   height: 16
 
 HighscoreButton < Button
-  font: cipsoftFont
-  color: #ffffff
   size: 43 20
   text-offset: 0 2
 
@@ -94,27 +90,18 @@ HighScoreData < UIWidget
 MainWindow
   id: highscoresWindow
   !text: tr('Highscores')
-  font: Verdana Bold-11px
-  color: #909090
   size: 700 566
   padding: 0
   @onEscape: modules.game_highscore.hide()
 
-  UIWidget
+  TibiaFrame2PixelUpFilledWithCaption
     id: filters
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 29
     margin-left: 16
     size: 668 118
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 4
-    image-border-top: 17
     !text: tr('Highscores Filter')
-    font: Verdana Bold-11px
-    color: #909090
-    text-align: top
-    text-offset: 0 2
 
     HighscoreText
       anchors.top: parent.top
@@ -163,7 +150,6 @@ MainWindow
       margin-top: 22
       margin-left: 101
       size: 235 20
-      text-offset: -15 1
       &isfilled: false
 
     ComboBox
@@ -173,7 +159,6 @@ MainWindow
       margin-top: 47
       margin-left: 101
       size: 235 20
-      text-offset: -15 1
       &isfilled: false
 
     ComboBox
@@ -183,7 +168,6 @@ MainWindow
       margin-top: 22
       margin-left: 422
       size: 235 20
-      text-offset: -15 1
       &isfilled: false
 
     ComboBox
@@ -193,7 +177,6 @@ MainWindow
       margin-top: 47
       margin-left: 422
       size: 235 20
-      text-offset: -15 1
       &isfilled: false
 
     UIWidget
@@ -218,15 +201,13 @@ MainWindow
       !text: tr('Submit')
       @onClick: modules.game_highscore.submit()
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: table
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 152
     margin-left: 16
     size: 668 338
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
 
     UIWidget
       anchors.top: parent.top

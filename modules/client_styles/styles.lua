@@ -1,3 +1,13 @@
+-- Design system (docs/referencia/design-system.md): tokens, variaveis antigas e componentes carregam antes dos
+-- outros estilos, porque os estilos herdam deles.
+local PRELOADED_STYLES = { '/styles/0-tokens.otui', '/styles/0-vars.otui' }
+local COMPONENTS_DIR = 'styles/components'
+local loadedFiles = {}
+
+local function normalizePath(file)
+    return ('/' .. file):gsub('/+', '/')
+end
+
 local resourceLoaders = {
     ["otui"] = g_ui.importStyle,
     ["otfont"] = g_fonts.importFont,
@@ -8,9 +18,14 @@ local resourceLoaders = {
 
 function init()
     local device = g_platform.getDevice()
-    if not g_ui.importStyle('/styles/0-vars.otui', false) then
-        error('Failed to import global OTUI variables')
+    loadedFiles = {}
+    for _, file in ipairs(PRELOADED_STYLES) do
+        if not g_ui.importStyle(file, false) then
+            error('Failed to import global OTUI variables: ' .. file)
+        end
+        loadedFiles[normalizePath(file)] = true
     end
+    importResources(COMPONENTS_DIR, "otui")
     importResources("styles", "otui", device)
     importResources("fonts/otfont", "otfont", device)
     importResources("fonts//ttf", "ttf", device)
@@ -28,7 +43,9 @@ function importResources(dir, type, device)
     local path = '/' .. dir .. '/'
     local files = g_resources.listDirectoryFiles(path, true, false, true)
     for _, file in pairs(files) do
-        if g_resources.isFileType(file, type) and file ~= '/styles/0-vars.otui' then
+        local key = normalizePath(file)
+        if g_resources.isFileType(file, type) and not loadedFiles[key] then
+            loadedFiles[key] = true
             resourceLoaders[type](file)
         end
     end

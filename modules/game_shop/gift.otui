@@ -1,5 +1,5 @@
 MainWindow
-  size: 400 110
+  size: 400 103
   !text: 'Enter player name'
   @onEnter: modules.game_shop.confirmGift()
 

@@ -22,7 +22,7 @@ function setHotkeyPage(page)
     buttons.reset:setEnabled(true)
     panels.keybindsPanel.search.field:clearText()
     updateKeybinds()
-    panels.keybindsPanel.tablePanel.scrollBar:setValue(0)
+    panels.keybindsPanel.tablePanel.keybinds:scrollToTop()
 end
 
 -- controls and keybinds
@@ -473,21 +473,16 @@ local function updateActionBarKeybinds()
                 },
                 width = 287
             }, {
-                style = 'VerticalSeparator'
-            }, {
                 style = 'EditableKeybindsTableColumn',
                 text = keys[string.format('%d.%d', barId, buttonId)] or '',
                 width = 96
             }, {
-                style = 'VerticalSeparator'
-            }, {
                 style = 'KeybindsTableColumn',
-                text = '',
-                width = 105
+                text = ''
             } })
             row.barId = barId
             row.buttonId = buttonId
-            row:getChildByIndex(3).edit.onClick = editActionBarKey
+            row:getChildByIndex(2).edit.onClick = editActionBarKey
         end
     end
 end
@@ -682,17 +677,12 @@ local function updateCustomHotkeys()
             text = getCustomText(hotkey),
             width = 287
         }, {
-            style = 'VerticalSeparator'
-        }, {
             style = 'EditableKeybindsTableColumn',
             text = tostring(keys.primary or ''),
             width = 96
         }, {
-            style = 'VerticalSeparator'
-        }, {
             style = 'EditableKeybindsTableColumn',
-            text = tostring(keys.secondary or ''),
-            width = 105
+            text = tostring(keys.secondary or '')
         } })
         row.hotkeyId = hotkeyId
 
@@ -704,11 +694,10 @@ local function updateCustomHotkeys()
             action.item:setVisible(false)
             action:setTextOffset('2 0')
         end
-        action.edit:setImageSource('/images/ui/button')
         action.edit:setIcon('/images/icons/icon-edit')
         action.edit.onClick = showCustomActionMenu
-        row:getChildByIndex(3).edit.onClick = function(button) editCustomKey(button, 'primary') end
-        row:getChildByIndex(5).edit.onClick = function(button) editCustomKey(button, 'secondary') end
+        row:getChildByIndex(2).edit.onClick = function(button) editCustomKey(button, 'primary') end
+        row:getChildByIndex(3).edit.onClick = function(button) editCustomKey(button, 'secondary') end
     end
 end
 
@@ -799,17 +788,12 @@ function addKeybind(category, action, primary, secondary)
         },
         width = 287
     }, {
-        style = 'VerticalSeparator'
-    }, {
         style = 'EditableKeybindsTableColumn',
         text = primary,
         width = 96
     }, {
-        style = 'VerticalSeparator'
-    }, {
         style = 'EditableKeybindsTableColumn',
-        text = secondary,
-        width = 105
+        text = secondary
     } })
 
     row.category = category
@@ -819,8 +803,8 @@ function addKeybind(category, action, primary, secondary)
         row:setTooltip(tooltip)
     end
 
-    row:getChildByIndex(3).edit.onClick = editKeybindPrimary
-    row:getChildByIndex(5).edit.onClick = editKeybindSecondary
+    row:getChildByIndex(2).edit.onClick = editKeybindPrimary
+    row:getChildByIndex(3).edit.onClick = editKeybindSecondary
 end
 
 function clearHotkey(row)
@@ -1009,8 +993,8 @@ function performeSearchActions()
 
         for _, row in ipairs(rows) do
             local actionText = row:getChildByIndex(1):getText():lower()
-            local primaryText = row:getChildByIndex(3):getText():lower()
-            local secondaryText = row:getChildByIndex(5):getText():lower()
+            local primaryText = row:getChildByIndex(2):getText():lower()
+            local secondaryText = row:getChildByIndex(3):getText():lower()
             if actionText:find(searchText) or primaryText:find(searchText) or secondaryText:find(searchText) then
                 row:show()
             end
@@ -1108,6 +1092,11 @@ function init_binds()
     panels.keybindsPanel.buttons.reset.onClick = resetActions
     panels.keybindsPanel.search.field.onTextChange = searchActions
     panels.keybindsPanel.search.clear.onClick = function() panels.keybindsPanel.search.field:clearText() end
+    panels.keybindsPanel.tablePanel.keybinds:setColumns({
+        { text = tr('Action'), width = 287 },
+        { text = tr('First Key'), width = 96 },
+        { text = tr('Second Key') }
+    })
     presetWindow.onEnter = okPresetWindow
     presetWindow.onEscape = cancelPresetWindow
     presetWindow.buttons.ok.onClick = okPresetWindow

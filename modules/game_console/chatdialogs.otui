@@ -19,12 +19,9 @@ ChatDialogWindow < MainWindow
 ChatDialogButton < QtButton
   size: 43 20
   padding: 0
-  color: #ffffff
 
-ChatDialogLabel < Label
+ChatDialogLabel < TibiaText
   height: 14
-  font: Verdana Bold-11px
-  color: #c0c0c0
   text-align: left
 
 // sunken 1px frame around a checkbox
@@ -44,38 +41,22 @@ ChatDialogCheckBox < QtCheckBox
   margin-top: 4
   margin-left: 4
   margin-right: 4
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-offset: 16 0
 
-  $disabled:
-    color: #707070
 
 ChatDialogList < TextList
   background-color: #404040
   padding: 1
-  padding-right: 13
+  padding-right: 1
   focusable: false
 
-ChatListEntry < Label
+ChatListEntry < TibiaText
   height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
   text-align: left
   text-offset: 2 0
   focusable: true
   phantom: false
 
 // row being typed after "Add"
-ChatListEdit < TextEdit
-  height: 16
-  font: Verdana Bold-11px
-  color: #f4f4f4
-  // the usual field frame: dark top and left, light bottom and right
-  image-source: /images/ui/textedit
-  image-border: 1
-  background-color: #363636
-  padding: 0
-  padding-left: 2
-  selection-color: #ffffff
-  selection-background-color: #808080
+// campo de texto do design system (data/styles/components/textfield.otui), com a cor de valor de lista
+ChatListEdit < TibiaTextField
+  color: $text-list-value

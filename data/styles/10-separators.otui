@@ -1,13 +1,5 @@
-HorizontalSeparator < UIWidget
-  image-source: /images/ui/separator_horizontal
-  image-border: 1
-  height: 2
-  phantom: true
-  focusable: false
+// Nomes antigos (cerca de 220 usos): sao os separadores do design system (data/styles/components/frame.otui).
+// Tela nova usa TibiaHorizontalSeparator e TibiaVerticalSeparator direto.
+HorizontalSeparator < TibiaHorizontalSeparator
 
-VerticalSeparator < UIWidget
-  image-source: /images/ui/separator_vertical
-  image-border: 1
-  width: 2
-  phantom: true
-  focusable: false
+VerticalSeparator < TibiaVerticalSeparator

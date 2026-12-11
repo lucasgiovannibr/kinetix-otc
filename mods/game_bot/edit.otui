@@ -2,7 +2,7 @@ MainWindow
   id: editWindow
   !text: tr("Config editor & manager")
   @onEscape: self:hide()
-  size: 550 570
+  size: 550 563
   $mobile:
     size: 550 240
 

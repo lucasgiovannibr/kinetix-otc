@@ -1,0 +1,41 @@
+// Design system: linha de opcao marcavel. Espelha o TibiaMenuOptionCheckBox do client.exe 15.40 (88 usos).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: FocusScope de altura optionLineFrameHeight (22) com TibiaFrame1PixelDownWithGuiHelp (o "i" centrado
+// na vertical) e, a 5 px da esquerda, um TibiaCheckBox; um clique em qualquer ponto da moldura alterna. O "i"
+// mostra guiHelpText. Aqui a linha inteira e a caixa (UICheckBox: id, setChecked, @onCheckChange da tela
+// continuam valendo); o indicador e o icone da linha (a mesma tira de TibiaCheckBox, recortada por estado no
+// proprio estilo, sem codigo) e o "i" e filho. Uso: `TibiaMenuOptionCheckBox` com `id`, `!text` e
+// `!gui-help: tr('...')`. Logica: modules/corelib/ui/uimenuoptioncheckbox.lua.
+
+TibiaMenuOptionCheckBox < UICheckBox
+  __class: UIMenuOptionCheckBox
+  height: $option-line-height
+  image-source: /images/ui/1pixel-down-frame
+  image-border: 1
+  // the indicator: same strip and frames as TibiaCheckBox, centred on the left (icon-align left = left center)
+  icon-source: /images/ui/checkbox
+  icon-clip: 0 0 12 12
+  icon-align: left
+  icon-offset-x: $option-line-checkbox-margin
+  font: $font-default
+  color: $text-dialog
+  text-align: left
+  // the TibiaCheckBox text (15 -1) after the 5 px margin of the box
+  text-offset: 20 -1
+  focusable: false
+  change-cursor-image: false
+
+  $checked:
+    icon-clip: 0 12 12 12
+  $checked disabled:
+    icon-clip: 0 24 12 12
+  $disabled:
+    color: $text-disabled
+
+  TibiaGuiHelp
+    id: guiHelp
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.right: parent.right
+    margin-right: $margin-related
+    visible: false

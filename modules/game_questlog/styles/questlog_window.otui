@@ -2,9 +2,6 @@ MainWindow
   id: questLogWindow
   size: 783 536
   text: Quest Log
-  font: Verdana Bold-11px
-  color: #909090
-  text-offset: -2 0
   padding: 0
   visible: false
   @onEscape: modules.game_questlog.hideWindow()
@@ -33,7 +30,6 @@ MainWindow
       margin-left: 6
       width: 200
       mouse-scroll: false
-      text-offset: -8 0
 
     TextEdit
       id: textEditSearchQuest
@@ -42,22 +38,17 @@ MainWindow
       margin-top: 386
       margin-left: 6
       size: 358 20
-      font: Verdana Bold-11px
       placeholder: Type to search
       placeholder-color: #a0a0a0
       placeholder-font: Verdana Bold-11px
-      padding-left: 5
 
-      UIButton
+      TibiaIconButton
         id: searchClear
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         margin-right: 1
         size: 18 18
-        image-source: /images/ui/buttons/button-clear-20x20-up
-        $pressed:
-          image-source: /images/ui/buttons/button-clear-20x20-down
-
+        source: /images/ui/buttons/button-clear-20x20
     QuestLogCheckBox
       id: checkboxShowComplete
       margin-top: 411

@@ -1,9 +1,7 @@
 // Imbuement Shrine (15.x). Margins are measured from the window itself (padding 0);
 // the positions that depend on the current state are set by main.lua.
 
-ImbuingText < UILabel
-  font: Verdana Bold-11px
-  color: #c0c0c0
+ImbuingText < TibiaText
   phantom: true
 
 ImbuingTitle < ImbuingText
@@ -13,17 +11,12 @@ ImbuingTitle < ImbuingText
   margin-top: 2
   text-auto-resize: true
 
-ImbuingPanel < UIWidget
+// the official frame with its caption: panel.title is the frame's own title
+ImbuingPanel < TibiaFrame2PixelUpFilledWithCaption
   width: 668
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 15
-  image-source: /images/ui/t2pixel-up-frame-borderimage
-  image-border: 5
-  image-border-top: 17
-
-  ImbuingTitle
-    id: title
 
 // Hatched area shown while a step is not available yet.
 ImbuingBlockedPanel < UIWidget
@@ -41,12 +34,9 @@ ImbuingBlockedPanel < UIWidget
   ImbuingTitle
     id: title
 
-  UIWidget
+  TibiaDisabledOverlay
     anchors.fill: parent
     margin: 1
-    image-source: /images/ui/ditherpattern
-    image-repeated: true
-    phantom: true
 
 // Dark sunken box used for counts, costs and the gold balance.
 ImbuingValueBox < UIWidget
@@ -412,27 +402,17 @@ NewMainWindow
       text-align: center
       !text: tr('Time Remaining')
 
-    UIWidget
+    TibiaProgressBar
       id: timeBar
-      size: 279 20
+      width: 279
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 52
       margin-left: 124
-      image-source: /game_imbuing/images/imbui-timer-bg
 
-      UIWidget
-        id: fill
-        height: 18
-        width: 0
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin: 1
-        image-source: /game_imbuing/images/imbui-progress
-        phantom: true
-
+      // not "value": a child id is also a field of the widget and would hide the bar's own value
       ImbuingText
-        id: value
+        id: timeText
         anchors.fill: parent
         text-align: center
 
@@ -467,9 +447,9 @@ NewMainWindow
     margin-right: 15
     margin-bottom: 46
 
-  ImbuingCost
+  TibiaCurrentBalanceView
     id: gold
-    width: 104
+    balance-type: GoldCoin
     anchors.left: parent.left
     anchors.bottom: parent.bottom
     margin-left: 15

@@ -36,74 +36,42 @@ UIWidget
     OptionRow
       anchors.top: parent.top
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: soundMaster
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Master Volume: 25 %'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
       OptionInfo
         anchors.verticalCenter: parent.verticalCenter
         !tooltip: tr('Volume of every sound.')
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: soundMusic
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Music Volume: 100 %'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
       OptionInfo
         anchors.verticalCenter: parent.verticalCenter
         !tooltip: tr('Volume of the music.')
-    OptionRow
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: soundAnthem
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Login Screen Music')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Music of the login screen.')
+      id: soundAnthem
+      !text: tr('Login Screen Music')
+      !gui-help: tr('Music of the login screen.')
 
   OptionGroup
     id: otherGroup
@@ -114,110 +82,58 @@ UIWidget
     OptionRow
       anchors.top: parent.top
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: soundAmbience
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Ambience Volume: 100 %'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
       OptionInfo
         anchors.verticalCenter: parent.verticalCenter
         !tooltip: tr('Volume of ambience sounds.')
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: soundItems
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Item Volume: 100 %'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
-    OptionRow
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: soundFoodAndBeverages
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Food and Beverages')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Sounds of eating and drinking.')
-    OptionRow
+      id: soundFoodAndBeverages
+      !text: tr('Food and Beverages')
+      !gui-help: tr('Sounds of eating and drinking.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: soundMoveItem
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Move Item')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Sound when moving items.')
+      id: soundMoveItem
+      !text: tr('Move Item')
+      !gui-help: tr('Sound when moving items.')
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: soundEventVolume
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Event Volume: 100 %'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
 
   QtButton
     anchors.right: parent.right

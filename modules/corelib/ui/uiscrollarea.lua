@@ -11,8 +11,11 @@ function UIScrollArea.create()
 end
 
 function UIScrollArea:onStyleApply(styleName, styleNode)
+    -- the class field hides the handlers connected to UIWidget (g_tooltip reads "tooltip" there)
+    signalcall(UIWidget.onStyleApply, self, styleName, styleNode)
+    local own = OwnScrollBar.readStyle(self, styleNode)
     for name, value in pairs(styleNode) do
-        if name == 'vertical-scrollbar' then
+        if name == 'vertical-scrollbar' and not own then
             addEvent(function()
                 local parent = self:getParent()
                 if parent then
@@ -31,6 +34,124 @@ function UIScrollArea:onStyleApply(styleName, styleNode)
         elseif name == 'always-scroll-maximum' then
             self:setAlwaysScrollMaximum(value)
         end
+    end
+    OwnScrollBar.create(self)
+end
+
+function UIScrollArea:onVisibilityChange(visible)
+    OwnScrollBar.onVisibilityChange(self, visible)
+end
+
+function UIScrollArea:onDestroy()
+    OwnScrollBar.onDestroy(self)
+end
+
+-- TibiaScrollView (data/styles/components/scrollview.otui): with "scroll-bar: true" an area (UIScrollArea or a
+-- multiline UITextEdit) makes its own vertical TibiaScrollBar, as the official TibiaScrollView: always shown, on
+-- the inner right edge (inside the border), and the content keeps clear of it (padding-right + scrollBarWidth).
+-- The bar is a sibling (a child would scroll with the content), created right after the area, so "prev" anchors
+-- of the next widgets keep their meaning. It is made at the end of the first style apply (the area was just added
+-- to its parent and is its last child); onSetup is not used because screens override it. Keys:
+--   vertical-scrollbar: <id>      id of the bar (default <id>ScrollBar); Lua code finds it by that id
+--   scroll-bar-step: N            its step
+--   scroll-bar-margin: t r b      moves it off the area's edges (default: the border widths)
+--   scroll-bar-style: <style>     another bar style (the bot's 8 px bar etc.)
+--   scroll-bar-anchor: parent     anchored to the parent's edges instead (with scroll-bar-margin) and no padding:
+--                                 the mini window frame, where the bar runs from the title bar down and the
+--                                 modules move it by its margins
+--   scroll-bar-hidden: true       made hidden and left so (the wheel still scrolls), no padding
+OwnScrollBar = {}
+
+local function parseMargin(value)
+    local t, r, b = tostring(value):match('^%s*(%-?%d+)%s+(%-?%d+)%s+(%-?%d+)%s*$')
+    if t then
+        return { tonumber(t), tonumber(r), tonumber(b) }
+    end
+    local m = tonumber(value) or 0
+    return { m, m, m }
+end
+
+-- returns true when the widget makes its own bar ("vertical-scrollbar" is then only the bar's id)
+function OwnScrollBar.readStyle(self, styleNode)
+    if styleNode['scroll-bar'] ~= nil then
+        self.ownScrollBar = styleNode['scroll-bar']
+    end
+    if not self.ownScrollBar then
+        return false
+    end
+    if styleNode['vertical-scrollbar'] ~= nil then
+        self.ownScrollBarId = styleNode['vertical-scrollbar']
+    end
+    if styleNode['scroll-bar-style'] ~= nil then
+        self.ownScrollBarStyle = styleNode['scroll-bar-style']
+    end
+    if styleNode['scroll-bar-step'] ~= nil then
+        self.ownScrollBarStep = tonumber(styleNode['scroll-bar-step'])
+    end
+    if styleNode['scroll-bar-margin'] ~= nil then
+        self.ownScrollBarMargin = parseMargin(styleNode['scroll-bar-margin'])
+    end
+    if styleNode['scroll-bar-anchor'] ~= nil then
+        self.ownScrollBarAnchor = styleNode['scroll-bar-anchor']
+    end
+    if styleNode['scroll-bar-hidden'] ~= nil then
+        self.ownScrollBarHidden = styleNode['scroll-bar-hidden']
+    end
+    return true
+end
+
+function OwnScrollBar.create(self)
+    if not self.ownScrollBar or self.ownScrollBarWidget or self.verticalScrollBar then
+        return
+    end
+    local parent = self:getParent()
+    if not parent then
+        return
+    end
+    local bar = g_ui.createWidget(self.ownScrollBarStyle or 'TibiaVerticalScrollBar', parent)
+    bar:setId(self.ownScrollBarId or (self:getId() .. 'ScrollBar'))
+    parent:moveChildToIndex(bar, parent:getChildIndex(self) + 1)
+    local toParent = self.ownScrollBarAnchor == 'parent'
+    local id = toParent and 'parent' or self:getId()
+    bar:addAnchor(AnchorTop, id, AnchorTop)
+    bar:addAnchor(AnchorBottom, id, AnchorBottom)
+    bar:addAnchor(AnchorRight, id, AnchorRight)
+    local m = self.ownScrollBarMargin
+    if not m then
+        m = toParent and { 0, 0, 0 } or { self:getBorderTopWidth(), self:getBorderRightWidth(), self:getBorderBottomWidth() }
+    end
+    bar:setMarginTop(m[1])
+    bar:setMarginRight(m[2])
+    bar:setMarginBottom(m[3])
+    if self.ownScrollBarStep then
+        bar:setStep(self.ownScrollBarStep)
+    end
+    if not toParent and not self.ownScrollBarHidden then
+        self:setPaddingRight(self:getPaddingRight() + bar:getWidth())
+    end
+    self.ownScrollBarWidget = bar
+    bar:setVisible(not self.ownScrollBarHidden and self:isExplicitlyVisible())
+    self:setVerticalScrollBar(bar)
+end
+
+function OwnScrollBar.onVisibilityChange(self, visible)
+    local bar = self.ownScrollBarWidget
+    if bar and not bar:isDestroyed() and not self.ownScrollBarHidden then
+        bar:setVisible(visible)
+    end
+end
+
+function OwnScrollBar.onDestroy(self)
+    -- later: when the parent is being destroyed it is walking its children, and taking one out under it crashes;
+    -- then the bar goes with the parent and is already destroyed here
+    local bar = self.ownScrollBarWidget
+    self.ownScrollBarWidget = nil
+    if bar then
+        addEvent(function()
+            if not bar:isDestroyed() then
+                bar:destroy()
+            end
+        end)
     end
 end
 

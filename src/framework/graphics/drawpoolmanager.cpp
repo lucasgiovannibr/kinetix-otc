@@ -174,6 +174,19 @@ void DrawPoolManager::addUpsideDownTexturedRect(const Rect& dest, const TextureP
                           });
 }
 
+void DrawPoolManager::addHorizontallyFlippedTexturedRect(const Rect& dest, const TexturePtr& texture, const Rect& src, const Color& color) const
+{
+    if (dest.isEmpty() || src.isEmpty()) {
+        getCurrentPool()->resetOnlyOnceParameters();
+        return;
+    }
+
+    getCurrentPool()->add(color, texture, DrawPool::DrawMethod{ .type = DrawPool::DrawMethodType::HORIZONTALLY_FLIPPED_RECT,
+                              .dest = dest,
+                              .src = src
+                          });
+}
+
 void DrawPoolManager::addTexturedRepeatedRect(const Rect& dest, const TexturePtr& texture, const Rect& src, const Color& color) const
 {
     if (dest.isEmpty() || src.isEmpty()) {

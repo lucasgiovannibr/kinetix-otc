@@ -33,7 +33,7 @@ StashItem < Panel
     color: #CCCCCC
 
 DepositerPanel < MainWindow
-  size: 230 380
+  size: 230 373
   !text: tr('Depositer Panel')
   @onEscape: self:hide()
 
@@ -49,7 +49,7 @@ DepositerPanel < MainWindow
 
   ScrollablePanel
     id: DepositerList
-    image-source: /images/ui/panel_flat
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     anchors.top: prev.bottom
     margin-top: 5
@@ -60,16 +60,10 @@ DepositerPanel < MainWindow
     padding: 2
     padding-left: 4
     vertical-scrollbar: DepositerScrollBar
+    scroll-bar: true
+    scroll-bar-step: 14
     layout:
       type: verticalBox
-
-  VerticalScrollBar
-    id: DepositerScrollBar
-    anchors.top: DepositerList.top
-    anchors.bottom: DepositerList.bottom
-    anchors.right: DepositerList.right
-    step: 14
-    pixels-scroll: true
 
   ResizeBorder
     id: bottomResizeBorder

@@ -1,0 +1,31 @@
+// Design system: botao de icone. Espelha o TibiaIconButton do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: Button so com a imagem de fundo (Image fillMode Pad, padding 0, focusPolicy NoFocus): sourceDown
+// pressionado ou marcado (sourceChecked = sourceDown), sourceUp no resto; sem imagem de desativado; tooltip
+// tooltipText, ou tooltipTextChecked quando marcado. Imagem mais comum: button-clear-20x20 (limpar busca).
+// Uso: `source: /images/ui/buttons/button-clear-20x20` (usa -up e -down) ou `source-up`/`source-down`;
+// `!tooltip: tr('...')`; marcavel: `checkable: true` (o clique alterna) e `tooltip-checked`;
+// `source-disabled` so para icone que tem imagem de desativado (button-expert). Tamanho: o da tela (o oficial usa o da imagem).
+// Logica: modules/corelib/ui/uiiconbutton.lua.
+
+TibiaIconButton < UIButton
+  __class: UIIconButton
+  padding: 0
+  focusable: false
+  opacity: 1.0
+
+  // o motor so reaplica o estilo (e chama UIIconButton:onStyleApply, que troca -up/-down) quando o estado
+  // tem um bloco com alguma propriedade; opacity 1.0 nao muda nada na tela
+  $pressed:
+    opacity: 1.0
+  $checked:
+    opacity: 1.0
+  $on:
+    opacity: 1.0
+  $disabled:
+    opacity: 1.0
+
+// limpar o campo de busca (TibiaTextSearchField): button-clear-20x20, 18x18 dentro da borda do campo
+TibiaClearButton < TibiaIconButton
+  source: /images/ui/buttons/button-clear-20x20

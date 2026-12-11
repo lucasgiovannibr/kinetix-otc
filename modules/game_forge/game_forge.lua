@@ -124,6 +124,7 @@ function ForgeController:show(skipRequest)
     if needsReload then
         self:loadHtml('game_forge.html')
     end
+    self:setupTabs()
 
     if not self.ui then
         return
@@ -698,7 +699,6 @@ ForgeController.fusion = {
     isConvergence = false,
     title = "Further Items Needed For Fusion",
 
-    clip = { x = 0, y = 0, width = 118, height = 36 },
     items = {},
     selected = cloneValue(ForgeController.baseSelected),
     selectedTarget = cloneValue(ForgeController.baseSelected),
@@ -737,9 +737,7 @@ ForgeController.fusion.exaltedCoreImprovements = function(currentType)
 end
 
 function ForgeController:toggleFusionMenu()
-    self:resetTabsClip()
-    self.currentTab = 'fusion'
-    self.fusion.clip = { x = 0, y = 36, width = 118, height = 36 }
+    self:showTab('fusion')
 end
 
 -- TRANSFER MENU
@@ -754,7 +752,6 @@ ForgeController.transfer = {
     dustLabel = 100,
     exaltedCoresLabel = "???",
     necessaryExaltedCores = 0,
-    clip = { x = 0, y = 0, width = 116, height = 36 },
     isConvergence = false,
     items = {
         donors = {},
@@ -773,9 +770,7 @@ ForgeController.transfer = {
     canTransfer = false
 }
 function ForgeController:toggleTransferMenu()
-    self:resetTabsClip()
-    self.currentTab = 'transfer'
-    self.transfer.clip = { x = 0, y = 36, width = 116, height = 36 }
+    self:showTab('transfer')
 end
 
 local function handleFusionItems(data)
@@ -1276,7 +1271,6 @@ ForgeController.conversion = {
     disableDustConversion = true,
     disableSliverConversion = true,
     disableIncreaseDustLimit = true,
-    clip = { x = 0, y = 0, width = 118, height = 36 },
     types = {
         DUST2SLIVER = 2,
         SLIVER2CORE = 3,
@@ -1354,19 +1348,41 @@ function ForgeController.conversion.toggle(conversionType)
     end
 end
 
-function ForgeController:resetTabsClip()
+-- official tab bar of the Forge (TibiaDialogTabBar): Fusion, Transfer, Conversion, History with the official icons
+local FORGE_TABS = {
+    { 'fusion', 'Fusion', 'toggleFusionMenu' },
+    { 'transfer', 'Transfer', 'toggleTransferMenu' },
+    { 'conversion', 'Conversion', 'toggleConversionMenu' },
+    { 'history', 'History', 'toggleHistoryMenu' },
+}
+
+function ForgeController:setupTabs()
+    local bar = self.ui and self.ui:recursiveGetChildById('forgeTabs')
+    if not bar or #bar:getTabs() > 0 then
+        return
+    end
+    for _, tab in ipairs(FORGE_TABS) do
+        bar:addTab(tab[1], tr(tab[2]), '/game_forge/images/tabs/icon-' .. tab[1], {
+            onSelect = function()
+                self[tab[3]](self)
+            end
+        })
+    end
+    bar:setActiveTab(self.currentTab)
+end
+
+function ForgeController:showTab(tabId)
     -- each tab starts with its default text
     self.description = ""
-    self.fusion.clip = { x = 0, y = 0, width = 118, height = 36 }
-    self.transfer.clip = { x = 0, y = 0, width = 116, height = 36 }
-    self.conversion.clip = { x = 0, y = 0, width = 116, height = 36 }
-    self.history.clip = { x = 0, y = 0, width = 118, height = 36 }
+    self.currentTab = tabId
+    local bar = self.ui and self.ui:recursiveGetChildById('forgeTabs')
+    if bar then
+        bar:setActiveTab(tabId)
+    end
 end
 
 function ForgeController:toggleConversionMenu()
-    self:resetTabsClip()
-    self.currentTab = 'conversion'
-    self.conversion.clip = { x = 0, y = 36, width = 116, height = 36 }
+    self:showTab('conversion')
 end
 
 -- CONVERSION MENU
@@ -1377,14 +1393,11 @@ ForgeController.history = {
     lastPage = 0,
     showPreviousButton = false,
     showNextButton = false,
-    list = {},
-    clip = { x = 0, y = 0, width = 118, height = 36 }
+    list = {}
 }
 function ForgeController:toggleHistoryMenu()
-    self:resetTabsClip()
-    self.currentTab = 'history'
+    self:showTab('history')
     g_game.sendForgeBrowseHistoryRequest(0)
-    self.history.clip = { x = 0, y = 36, width = 118, height = 36 }
 end
 
 local historyActionLabels = {

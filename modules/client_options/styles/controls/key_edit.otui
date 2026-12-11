@@ -1,8 +1,5 @@
 MainWindow
   size: 430 200
-  font: Verdana Bold-11px
-  color: #909090
-  text-offset: 0 2
   padding-top: 28
   padding-left: 14
   padding-right: 14

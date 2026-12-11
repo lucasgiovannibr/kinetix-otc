@@ -172,6 +172,10 @@ Extensão só nossa (não existe no oficial):
 - Cooldown (opcode 229): casa desativada com borda vermelha de 1px; Start Fight desativado com tooltip.
 - Textos em `data/locales/pt.lua`; testes em `tests/lua/bossdifficulty` (21/21, cliente real, pacotes simulados).
 - Rótulo "Select Difficulty:" para o líder e "Selected Difficulty:" para os outros (texto do cliente oficial).
+- Seleção do nível: `TibiaSpinBox` do design system (2026-12-10), como no QML oficial (`spinBoxComponent`): ir ao
+  mínimo, menos, campo, mais, ir ao máximo, com os ícones `icon-arrowskiptoend`/`icon-arrow` (os da direita
+  espelhados). Os limites do campo são `minLevel` e o teto do grupo; para quem não é líder o campo e os botões ficam
+  desativados.
 
 ### 4.2 Servidor (Canary local; Lua, mais o C++ da Fase 5)
 

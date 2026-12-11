@@ -499,11 +499,9 @@ local function setCard(button, image, width, height, enabled, onClick)
     button.onClick = enabled and onClick or nil
 end
 
+-- TibiaProgressBar with the prey text over it
 local function setBar(bar, ratio, text)
-    local width = math.floor((bar:getWidth() - 2) * math.max(0, math.min(1, ratio)))
-    local fill = bar:getChildById('fill')
-    fill:setWidth(width)
-    fill:setVisible(width > 0)
+    bar:setPercent(math.max(0, math.min(1, ratio)) * 100)
     bar:getChildById('text'):setText(text)
 end
 
@@ -739,24 +737,8 @@ local function renderSlot(slot)
     end
 end
 
-local function renderBalances()
-    if not preyWindow then
-        return
-    end
-    setPrice(preyWindow:getChildById('gold'), comma_value(getGold()), 'gold')
-    setPrice(preyWindow:getChildById('wildcards'), tostring(getWildcards()), 'wildcard')
-    -- both balances are right aligned, close to the border of the field
-    for _, id in ipairs({ 'gold', 'wildcards' }) do
-        local content = preyWindow:getChildById(id):getChildById('content')
-        content:breakAnchors()
-        content:addAnchor(AnchorRight, 'parent', AnchorRight)
-        content:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
-        content:setMarginRight(0)
-    end
-end
-
+-- the gold and wildcard balances are TibiaCurrentBalanceView: they follow the balances by themselves
 local function renderAll()
-    renderBalances()
     for slot = 0, 2 do
         renderSlot(slot)
     end
@@ -858,7 +840,6 @@ local function refresh(slot)
     data.freeAt = os.time() + data.freeTime * 60
     updateTracker(slot)
     renderSlot(slot)
-    renderBalances()
 end
 
 -- ---------------------------------------------------------------- protocol

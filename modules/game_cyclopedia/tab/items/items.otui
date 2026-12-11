@@ -23,17 +23,11 @@ UIWidget
       id: List
       anchors.fill: parent
       margin: 1
-      padding-right: 12
+      padding-right: 0
       vertical-scrollbar: ListScrollbar
       layout: verticalBox
-
-    VerticalQtScrollBar
-      id: ListScrollbar
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      step: 16
-      pixels-scroll: true
+      scroll-bar: true
+      scroll-bar-step: 16
 
   VerticalSeparator
     id: MidSep
@@ -137,18 +131,12 @@ UIWidget
       id: List
       anchors.fill: parent
       margin: 1
-      padding-right: 12
+      padding-right: 0
       vertical-scrollbar: ListScrollbar
       layout:
         type: verticalBox
-
-    VerticalQtScrollBar
-      id: ListScrollbar
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      step: 36
-      pixels-scroll: true
+      scroll-bar: true
+      scroll-bar-step: 36
 
   UIWidget
     id: SelectedItem
@@ -184,26 +172,21 @@ UIWidget
     margin-left: 39
     size: 161 17
     focusable: true
-    font: Verdana Bold-11px
-    padding-left: 5
     placeholder: Type to search
     placeholder-color: #707070
     placeholder-font: Verdana Bold-11px
     @onTextChange: modules.game_cyclopedia.Cyclopedia.ItemSearch(self:getText())
 
-  UIButton
+  TibiaIconButton
     id: SearchClearButton
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 332
     margin-left: 183
     size: 17 17
-    image-source: /images/ui/buttons/button-clear-20x20-up
+    source: /images/ui/buttons/button-clear-20x20
     tooltip: Clear all text from the search field.
     @onClick: modules.game_cyclopedia.Cyclopedia.ItemSearch("", true)
-
-    $pressed:
-      image-source: /images/ui/buttons/button-clear-20x20-down
 
   UIWidget
     id: LootValue
@@ -281,18 +264,12 @@ UIWidget
         id: List
         anchors.fill: parent
         margin: 1
-        padding-right: 12
+        padding-right: 0
         vertical-scrollbar: ListScrollbar
         padding-top: 4
         layout: verticalBox
-
-      VerticalQtScrollBar
-        id: ListScrollbar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        step: 20
-        pixels-scroll: true
+        scroll-bar: true
+        scroll-bar-step: 20
 
     ItemsText
       id: SellLabel
@@ -322,17 +299,11 @@ UIWidget
         id: List
         anchors.fill: parent
         margin: 1
-        padding-right: 12
+        padding-right: 0
         vertical-scrollbar: ListScrollbar
         layout: verticalBox
-
-      VerticalQtScrollBar
-        id: ListScrollbar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        step: 28
-        pixels-scroll: true
+        scroll-bar: true
+        scroll-bar-step: 28
 
     ItemsFrame
       id: BuyBase
@@ -346,17 +317,11 @@ UIWidget
         id: List
         anchors.fill: parent
         margin: 1
-        padding-right: 12
+        padding-right: 0
         vertical-scrollbar: ListScrollbar
         layout: verticalBox
-
-      VerticalQtScrollBar
-        id: ListScrollbar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        step: 28
-        pixels-scroll: true
+        scroll-bar: true
+        scroll-bar-step: 28
 
     ItemsText
       anchors.top: parent.top
@@ -404,8 +369,6 @@ UIWidget
       margin-top: 335
       margin-left: 342
       size: 104 20
-      background-color: #363636
-      font: Verdana Bold-11px
       max-length: 9
       text-align: right
       padding-right: 5

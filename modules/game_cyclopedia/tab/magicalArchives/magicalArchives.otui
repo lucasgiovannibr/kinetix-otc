@@ -20,17 +20,19 @@ UIWidget
       margin-left: 5
       width: 160
       height: 20
-      image-source: /images/ui/combobox_new
-      image-border: 2
-      image-border-right: 22
-      image-clip: 0 0 91 20
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      text-offset: -10 0
+      // abre um menu: botao com a cara do TibiaComboBox (data/styles/components/combobox.otui)
+      image-source: /images/ui/buttons/button-9grid-idle
+      image-border: 1
+      icon-source: /images/ui/buttons/button-dropdown-20x20-idle
+      icon-align: right
+      text-offset: $combobox-text-offset
+      font: $font-default
+      color: $text-dialog
       !text: tr('Filter')
 
       $pressed:
-        image-clip: 0 20 91 20
+        image-source: /images/ui/buttons/button-9grid-pressed
+        icon-source: /images/ui/buttons/button-dropdown-20x20-pressed
 
     ArchiveFrame
       id: listFrame
@@ -51,14 +53,9 @@ UIWidget
         background-color: alpha
         vertical-scrollbar: spellScrollBar
         auto-focus: none
-
-      VerticalQtScrollBar
-        id: spellScrollBar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        step: 22
-        pixels-scroll: true
+        scroll-bar: true
+        scroll-bar-step: 22
+        scroll-bar-margin: 0 0 0
 
     TextEdit
       id: search
@@ -68,22 +65,17 @@ UIWidget
       margin-left: 5
       width: 160
       height: 20
-      font: Verdana Bold-11px
       placeholder: Type to search
       placeholder-color: #707070
       placeholder-font: Verdana Bold-11px
-      padding-left: 5
 
-      UIButton
+      TibiaIconButton
         id: searchClear
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         margin-right: 1
         size: 18 18
-        image-source: /images/ui/buttons/button-clear-20x20-up
-        $pressed:
-          image-source: /images/ui/buttons/button-clear-20x20-down
-
+        source: /images/ui/buttons/button-clear-20x20
   ArchivePanel
     id: information
     anchors.top: parent.top
@@ -292,23 +284,17 @@ UIWidget
           anchors.fill: parent
           margin: 1
           padding: 5
-          padding-right: 18
+          padding-right: 6
           vertical-scrollbar: descriptionScrollBar
           layout:
             type: verticalBox
+          scroll-bar: true
+          scroll-bar-step: 13
 
           ArchiveText
             id: description
             text-wrap: true
             text-auto-resize: true
-
-        VerticalQtScrollBar
-          id: descriptionScrollBar
-          anchors.top: parent.top
-          anchors.bottom: parent.bottom
-          anchors.right: parent.right
-          step: 13
-          pixels-scroll: true
 
     Panel
       id: runePage

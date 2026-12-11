@@ -1,0 +1,56 @@
+-- TibiaFrame2PixelUpFilledWithCaption e TibiaPanel2PixelUpFilledWithCaption (data/styles/components/frame.otui):
+-- o titulo e o filho "title" (a faixa do cabecalho e desenhada por cima do texto do proprio widget). Para a
+-- tela nao precisar saber disso, o texto da moldura vai para o titulo:
+--   `text:`, `!text: tr(...)` ou `caption:` no estilo, e box:setText(...) / box:getText() no Lua.
+UICaptionFrame = extends(UIWidget, 'UICaptionFrame')
+
+function UICaptionFrame.create()
+    return UICaptionFrame.internalCreate()
+end
+
+function UICaptionFrame:onStyleApply(styleName, styleNode)
+    local text = styleNode['caption']
+    if text == nil then
+        text = styleNode['text']
+    end
+    if text ~= nil then
+        self.captionText = text
+        -- the frame's own text would be hidden under the header
+        UIWidget.setText(self, '')
+    end
+    UICaptionFrame.applyCaption(self)
+end
+
+-- called by the title child once it exists (the frame's style is read before its children are made)
+function UICaptionFrame.applyCaption(self)
+    if not self or not self.getChildById then
+        return
+    end
+    local title = self:getChildById('title')
+    if not title then
+        return
+    end
+    if self.captionText then
+        title:setText(self.captionText)
+    end
+    -- the `parent` anchors use the area inside the padding: the header stays on the frame's edge
+    title:setMarginTop(-self:getPaddingTop())
+    title:setMarginLeft(-self:getPaddingLeft())
+    title:setMarginRight(-self:getPaddingRight())
+end
+
+function UICaptionFrame:setText(text)
+    self.captionText = text
+    local title = self:getChildById('title')
+    if title then
+        title:setText(text)
+    end
+end
+
+function UICaptionFrame:getText()
+    local title = self:getChildById('title')
+    if title then
+        return title:getText()
+    end
+    return self.captionText or ''
+end

@@ -101,9 +101,6 @@ OtuiLuaReferenceEmpty < UILabel
 OtuiLuaReferencesWindow < Window
   id: otuiLuaReferencesWindow
   size: 620 540
-  image-source: /images/ui/popupwindow
-  image-border: 4
-  image-border-top: 17
   padding: 8
   @onEscape: modules.dev_otui.closeLuaReferences()
 
@@ -128,7 +125,7 @@ OtuiLuaReferencesWindow < Window
     anchors.right: parent.right
     anchors.bottom: closeReferencesBtn.top
     margin-top: 4
-    margin-right: 14
+    margin-right: 0
     margin-bottom: 8
     padding: 4
     background-color: #404040
@@ -142,15 +139,9 @@ OtuiLuaReferencesWindow < Window
     border-color-right: #6b6b6b
     focusable: false
     vertical-scrollbar: referencesScroll
-
-  VerticalScrollBar
-    id: referencesScroll
-    anchors.top: referencesList.top
-    anchors.right: parent.right
-    anchors.bottom: referencesList.bottom
-    width: 10
-    step: 15
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 15
+    scroll-bar-margin: 0 0 0
 
   Button
     id: copyReferencesBtn
@@ -174,7 +165,7 @@ OtuiGlobalInspectorPanel < UIWidget
   width: 400
   height: 342
   padding: 8
-  image-source: /images/ui/popupwindow
+  image-source: /images/ui/dialog-frame-borderimage
   image-border: 4
   image-border-top: 17
   phantom: true
@@ -277,10 +268,10 @@ OtuiGlobalInspectorPanel < UIWidget
     id: inspectorDetails
     anchors.top: inspectorSelectedTitle.bottom
     anchors.left: parent.left
-    anchors.right: inspectorScroll.left
+    anchors.right: parent.right
     anchors.bottom: inspectorStatus.top
     margin-top: 2
-    margin-right: 4
+    margin-right: 0
     margin-bottom: 4
     padding: 4
     border-width-top: 1
@@ -295,18 +286,9 @@ OtuiGlobalInspectorPanel < UIWidget
     focusable: false
     phantom: false
     vertical-scrollbar: inspectorScroll
-
-  VerticalScrollBar
-    id: inspectorScroll
-    anchors.top: inspectorSelectedTitle.bottom
-    anchors.right: parent.right
-    anchors.bottom: inspectorStatus.top
-    width: 10
-    margin-top: 2
-    margin-bottom: 4
-    step: 15
-    pixels-scroll: true
-    phantom: false
+    scroll-bar: true
+    scroll-bar-step: 15
+    scroll-bar-margin: 0 0 0
 
   UILabel
     id: inspectorStatus
@@ -345,7 +327,6 @@ OtuiStateCheck < CheckBox
   width: 90
   height: 14
   font: verdana-11px-monochrome
-  color: #c0c0c0
 
 # One row of the property panel: name, editable value and a remove button.
 #
@@ -387,7 +368,7 @@ OtuiPropRow < UIWidget
 
 Window
   id: otuiEditorWindow
-  size: 360 660
+  size: 360 653
   !text: 'OTUI Editor'
   anchors.left: parent.left
   anchors.top: parent.top
@@ -546,23 +527,18 @@ Window
     height: 150
     anchors.top: treeTitle.bottom
     anchors.left: parent.left
-    anchors.right: treeScroll.left
+    anchors.right: parent.right
     margin-top: 2
     padding: 1
     focusable: false
     vertical-scrollbar: treeScroll
+    margin-right: 0
+    scroll-bar: true
+    scroll-bar-step: 14
+    scroll-bar-margin: 0 0 0
 
   # anchored to treeTitle, not to treeList: anchoring the two to each other
   # creates a circular dependency and the layout is aborted
-  VerticalScrollBar
-    id: treeScroll
-    height: 150
-    anchors.top: treeTitle.bottom
-    anchors.right: parent.right
-    margin-top: 2
-    step: 14
-    pixels-scroll: true
-
   Label
     id: infoLabel
     height: 58
@@ -627,23 +603,15 @@ Window
     id: propList
     anchors.top: propTitle.bottom
     anchors.left: parent.left
-    anchors.right: propScroll.left
+    anchors.right: parent.right
     anchors.bottom: newPropEdit.top
     margin-top: 2
     margin-bottom: 4
     padding: 1
     focusable: true
     vertical-scrollbar: propScroll
-
-  VerticalScrollBar
-    id: propScroll
-    anchors.top: propTitle.bottom
-    anchors.bottom: newPropEdit.top
-    anchors.right: parent.right
-    margin-top: 2
-    margin-bottom: 4
-    step: 18
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 18
 
   TextEdit
     id: newPropEdit

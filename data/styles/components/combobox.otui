@@ -1,0 +1,68 @@
+// Design system: combo box. Espelha o TibiaComboBox do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial (QML): fundo skin/classic/button-9grid-idle.png (pressionado ou lista aberta: -pressed), borda de
+// 1 px e miolo repetido; seta button-dropdown-20x20-idle/-pressed a direita, largura = altura; texto TibiaText
+// "Dialog" centralizado no espaco a esquerda da seta, leftPadding marginNarrow; altura comboBoxHeight,
+// largura 200. Desativado: so o texto fica #707070. Roda do mouse troca a opcao.
+// Lista: fundo button-9grid-pressed com borda de 1 px, ate 400 px e barra quando precisa; item com padding
+// marginNarrow e marginRelated a esquerda, texto da cor do campo de texto, item sob o mouse com fundo
+// comboBoxSelectionColor e texto de selecao do campo, item desativado #707070.
+//
+// A lista procura o estilo <nome do estilo>PopupMenu (ou PopupScrollMenu) e, se nao houver, usa o do
+// TibiaComboBox (modules/corelib/ui/uicombobox.lua). Estilo derivado nao precisa repetir os estilos de lista.
+// Seta pelo icone: em altura diferente de 20, ajustar icon-size.
+
+TibiaComboBox < UIComboBox
+  width: $combobox-width-default
+  height: $combobox-height
+  font: $font-default
+  color: $text-dialog
+  text-align: center
+  text-offset: $combobox-text-offset
+  image-source: /images/ui/buttons/button-9grid-idle
+  image-border: 1
+  icon-source: /images/ui/buttons/button-dropdown-20x20-idle
+  icon-align: right
+  mouse-scroll: true
+  focusable: false
+  change-cursor-image: false
+
+  $pressed:
+    image-source: /images/ui/buttons/button-9grid-pressed
+    icon-source: /images/ui/buttons/button-dropdown-20x20-pressed
+
+  $on:
+    image-source: /images/ui/buttons/button-9grid-pressed
+    icon-source: /images/ui/buttons/button-dropdown-20x20-pressed
+
+  $disabled:
+    color: $text-disabled
+
+TibiaComboBoxPopupMenuButton < UIButton
+  height: $combobox-item-height
+  font: $font-default
+  color: $textfield-text
+  text-align: left
+  text-offset: $combobox-item-text-offset
+  background-color: alpha
+  change-cursor-image: false
+
+  $hover !disabled:
+    color: $textfield-selection-text
+    background-color: $combobox-selection
+
+  $disabled:
+    color: $textfield-text-disabled
+
+TibiaComboBoxPopupMenu < UIPopupMenu
+  image-source: /images/ui/buttons/button-9grid-pressed
+  image-border: 1
+  padding: 1
+
+TibiaComboBoxPopupScrollMenuButton < TibiaComboBoxPopupMenuButton
+
+TibiaComboBoxPopupScrollMenu < UIPopupScrollMenu
+  image-source: /images/ui/buttons/button-9grid-pressed
+  image-border: 1
+  padding: 1

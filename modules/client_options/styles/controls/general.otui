@@ -1,8 +1,6 @@
-OptionGroup < UIWidget
+OptionGroup < TibiaFrame1PixelDown
   anchors.left: parent.left
   anchors.right: parent.right
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
 
 OptionGroupTitle < Label
   anchors.top: parent.top
@@ -13,39 +11,56 @@ OptionGroupTitle < Label
   color: #dfdfdf
   text-auto-resize: true
 
-OptionText < Label
-  font: Verdana Bold-11px
-  color: #c0c0c0
+OptionText < TibiaText
   text-auto-resize: true
 
-OptionInfo < UIWidget
-  size: 12 12
+OptionInfo < TibiaGuiHelp
   anchors.right: parent.right
   margin-right: 6
-  image-source: /images/icons/show-gui-help-grey
 
 OptionRow < UIWidget
   height: 18
   anchors.left: parent.left
   anchors.right: parent.right
 
+// official option page: a column of TibiaMenuOptionCheckBox lines, each with its own frame, marginRelated apart
+OptionColumn < UIWidget
+  anchors.left: parent.left
+  anchors.right: parent.right
+
+OptionLine < TibiaMenuOptionCheckBox
+  anchors.left: parent.left
+  anchors.right: parent.right
+  @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
+
+UnavailableOptionLine < TibiaMenuOptionCheckBox
+  anchors.left: parent.left
+  anchors.right: parent.right
+  enabled: false
+
+// a check line inside a framed OptionGroup (a group mixing a check box with sliders or combos): no frame of its
+// own, 18 high, box at 3 px as the other rows of the group
+OptionPlainLine < OptionLine
+  height: 18
+  image-source: none
+  icon-offset-x: 3
+  text-offset: 18 -1
+  // the "i" ends 6 px from the row, as OptionInfo
+  margin-right: 1
+
+UnavailablePlainLine < OptionPlainLine
+  enabled: false
+
 UnavailableCheckBox < QtCheckBox
-  font: Verdana Bold-11px
   color: #707070
   enabled: false
 
 UnavailableRadio < CheckBoxCircle
-  font: Verdana Bold-11px
   color: #707070
   enabled: false
   width: 112
-  text-offset: 18 -1
 
 OptionInlineCheckBox < QtCheckBox
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  $disabled:
-    color: #707070
   @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
 
 MouseHelpRow < UIWidget
@@ -110,7 +125,7 @@ UIWidget
       mouse-scroll: false
       visible: false
 
-    UIWidget
+    TibiaFrame1PixelDown
       id: mouseHelp
       anchors.top: parent.top
       anchors.left: parent.left
@@ -119,8 +134,6 @@ UIWidget
       margin-left: 5
       margin-right: 5
       height: 74
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
 
       UIWidget
         id: top
@@ -176,33 +189,22 @@ UIWidget
       anchors.verticalCenter: useDefaultKeyDelay.verticalCenter
       !tooltip: tr('How long a walk or turn key must be held before it starts repeating.')
 
-    OptionText
+    TibiaMenuSlider
       id: keyboardDelay
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 43
-      height: 14
-      text-auto-resize: false
-      text-align: left
       text-offset: 23 0
       !text: tr('Keyboard Delay: %d ms', 200)
       // orange while a custom delay is in use, grey while the default is on
       color: #ff9854
-      $disabled:
-        color: #707070
       // read by UIScrollBar:onSetup of the child bar (do not override onSetup there)
       &minimumScrollValue: 50
       &maximumScrollValue: 500
-
-      HorizontalQtScrollBar
-        id: valueBar
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        margin-right: 23
-        width: 222
-        slider-size: 27
-        @onValueChange: modules.client_options.setOption('keyboardDelay', self:getValue())
+      slider-width: 222
+      slider-margin-right: 23
+      @onValueChange: modules.client_options.setOption('keyboardDelay', self:getValue())
 
   OptionGroup
     id: movementGroup
@@ -258,7 +260,6 @@ UIWidget
       margin-left: 5
       width: 340
       enabled: false
-      font: Verdana Bold-11px
       color: #707070
       !text: tr('Always turn towards the direction of movement')
 
@@ -272,123 +273,67 @@ UIWidget
     margin-top: 3
     height: 102
     padding: 2
-    OptionRow
+    OptionPlainLine
       anchors.top: parent.top
-      OptionInlineCheckBox
-        id: returnDisablesChat
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Enter to Disable Chat')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Pressing Enter disables the chat and enables WASD.')
+      id: returnDisablesChat
+      !text: tr('Enter to Disable Chat')
+      !gui-help: tr('Pressing Enter disables the chat and enables WASD.')
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: hotkeyDelay
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Hotkey Delay: 70 ms'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 30
         &maximumScrollValue: 250
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 222
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 222
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: walkTurnDelay
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Walk delay after turn: 100 ms'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 10
         &maximumScrollValue: 500
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 222
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 222
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: walkTeleportDelay
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Walk delay after teleport: 50 ms'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 50
         &maximumScrollValue: 500
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 222
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 222
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: walkStairsDelay
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Walk delay after floor change: 50 ms'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 50
         &maximumScrollValue: 500
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 222
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 222
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
 
   QtButton
     id: hotkeysButton

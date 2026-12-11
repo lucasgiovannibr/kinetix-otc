@@ -1,0 +1,38 @@
+// Design system: janela de dialogo. Espelha o TibiaDialog do client.exe 15.40 (82 telas).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: TibiaDialogFrameWithCaption = BorderImage /images/skin/classic/dialog-frame-borderimage.png, bordas
+// 4 (17 em cima), repetida (o centro ja traz a textura de background.png); titulo TibiaText "Caption" (#909090)
+// centralizado na faixa de 17 px, a marginUnrelated dos lados. Conteudo a dialogMarginBorder (16) dos lados e
+// embaixo e a 29 do topo (17 + 12). Arrasta pela faixa do titulo (movable, padrao true). Enter e Esc chamam
+// onReturnPressedFunction e onCancelPressedFunction (aqui onEnter e onEscape do UIWindow). O X so aparece com
+// personalMouseShield, entao o dialogo comum nao tem X. Nao ha transparencia ao arrastar.
+// Uso: `TibiaDialog` (ou `TibiaMainDialog`, centralizado na tela) com `!text: tr('Titulo')` e `size`.
+
+TibiaDialog < UIWindow
+  size: 200 200
+  image-source: /images/ui/dialog-frame-borderimage
+  image-border: $dialog-frame-width
+  image-border-top: $dialog-header-line-height
+  font: $font-default
+  color: $text-caption
+  text-align: top
+  // Verdana Bold do OTClient: 1 px abaixo e 2 a esquerda centra o titulo na faixa como no oficial (medido nos
+  // prints das janelas NewMainWindow)
+  text-offset: -2 1
+  padding-top: $dialog-content-top
+  padding-left: $dialog-margin-border
+  padding-right: $dialog-margin-border
+  padding-bottom: $dialog-margin-border
+  // som de abrir janela usado pelo projeto
+  display-sound: 2785
+
+TibiaMainDialog < TibiaDialog
+  anchors.centerIn: parent
+
+// movable: false
+TibiaStaticDialog < TibiaDialog
+  draggable: false
+
+TibiaStaticMainDialog < TibiaStaticDialog
+  anchors.centerIn: parent

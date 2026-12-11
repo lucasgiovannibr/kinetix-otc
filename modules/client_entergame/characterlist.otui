@@ -245,7 +245,6 @@ MainWindow
   @onSetup: |
     g_keyboard.bindKeyPress('Up', function() self:getChildById('characters'):focusPreviousChild(KeyboardFocusReason) end, self)
     g_keyboard.bindKeyPress('Down', function() self:getChildById('characters'):focusNextChild(KeyboardFocusReason) end, self)
-    self:setColor("#c0c0c0")
 
   Button
     id: manageAccountButton
@@ -253,7 +252,6 @@ MainWindow
     size: 108 20
     anchors.top: parent.top
     anchors.right: parent.right
-    margin-top: -7
     @onClick: CharacterList.manageAccount()
 
   Button
@@ -262,7 +260,6 @@ MainWindow
     size: 107 20
     anchors.top: parent.top
     anchors.right: manageAccountButton.left
-    margin-top: -7
     margin-right: 7
     @onClick: CharacterList.openCreateCharacter()
 
@@ -279,9 +276,10 @@ MainWindow
     border-color-right: #747474
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: characterListScrollBar.left
+    anchors.right: parent.right
     anchors.bottom: accountStatusCaption.top
-    margin-top: 23
+    // below the Create Character / Manage Account buttons, which sit at the top of the content
+    margin-top: 30
     margin-bottom: 5
     padding: 1
     focusable: false
@@ -290,6 +288,9 @@ MainWindow
     @onSetup: |
       self:setBackgroundColor("#404040")
       self:setPaddingTop(20)
+    margin-right: 0
+    scroll-bar: true
+    scroll-bar-step: 14
 
   UIWidget
     id: characterTable
@@ -342,16 +343,6 @@ MainWindow
       !text: tr('World')
       image-offset: 190 5
       @onClick: onSortButtonClick(self, 5)
-
-  VerticalScrollBar
-    id: characterListScrollBar
-    anchors.top: parent.top
-    anchors.bottom: accountStatusCaption.top
-    anchors.right: parent.right
-    margin-top: 23
-    margin-bottom: 5
-    step: 14
-    pixels-scroll: true
 
   CharacterColumnSeparator
     margin-left: 278
@@ -496,7 +487,6 @@ MainWindow
       checked: true
       !text: tr('Show Hidden Characters')
       text-auto-resize: true
-      color: #c0c0c0
       @onCheckChange: onShowHiddenCharacters(self, self:isChecked())
 
   CharacterListCheckBox
@@ -513,7 +503,6 @@ MainWindow
       margin-left: 4
       !text: tr('Show Outfits')
       text-auto-resize: true
-      color: #c0c0c0
       @onCheckChange: onShowOutfits(self, self:isChecked())
 
   // Not in the official client: kept from OTClient, in the free space of the bottom row.

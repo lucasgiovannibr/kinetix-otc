@@ -26,7 +26,7 @@ PanelCreateYourAccount < Panel
 
 MainWindow
   id: mainWindow
-  size: 513 390
+  size: 513 383
   !text: tr('Start Your Journey')
   @onEscape: destroyCreateAccount()
 
@@ -184,7 +184,6 @@ MainWindow
           !text: tr('Suggest Name')
           width: 86
           height: 20
-          font: cipsoftFont
           @onClick: onClickSuggestName()
       Panel
         id: panelSex
@@ -248,7 +247,6 @@ MainWindow
           !text: tr('Change World')
           width: 86
           height: 20
-          font: cipsoftFont
           margin-left: -30
           @onClick: toggleMainPanels(true)
     HorizontalSeparator
@@ -264,7 +262,6 @@ MainWindow
       margin-left: 5
       anchors.top: separatorOne.bottom
       anchors.left: parent.left
-      font: cipsoftFont
       @onClick: toggleCreateAccount(true)
     UIButton
       id: buttonStartPlaying
@@ -311,9 +308,11 @@ MainWindow
       width: 181
       $!first:
         margin-top:28
+      // campos de 20 (TextField do design system) com o mesmo passo de 23 de antes, que os rotulos e
+      // os icones ao lado seguem
       layout:
         type: verticalBox
-        spacing:1
+        spacing: 3
       HiddenTextQtEdit
         id: textEditEmail
         text-hidden: false

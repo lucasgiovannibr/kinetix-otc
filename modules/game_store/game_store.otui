@@ -171,26 +171,24 @@ StoreSaleLabel < Label
   phantom: true
 
 // entry of the menu: the same frame holds the category and its subcategories
-StoreMenuButton < UIWidget
+// official TibiaButton checkable with imageAnchor left
+StoreMenuButton < TibiaButton
   height: 20
-  image-source: /images/ui/button-grey-up
-  image-border: 3
-  image-clip: 0 0 98 20
+  padding: 0
   font: Verdana Bold-11px
-  color: #c0c0c0
   text-align: left
   text-offset: 25 1
   icon-align: topLeft
   icon-offset: 7 3
 
+  // pressedPadding: the text goes 1 px right and down, as when checked
+  $pressed:
+    text-offset: 26 2
+
   $checked:
-    image-source: /images/ui/button-grey-down
     color: #f4f4f4
     text-offset: 26 2
     icon-offset: 8 4
-
-  $pressed:
-    image-source: /images/ui/button-grey-down
 
   UIWidget
     id: Arrow
@@ -202,10 +200,8 @@ StoreMenuButton < UIWidget
     phantom: true
     visible: false
 
-StoreCategory < UIWidget
+StoreCategory < TibiaFrame1PixelDown
   size: 166 22
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 3
 
   StoreMenuButton
     id: Button
@@ -374,9 +370,6 @@ MainWindow
   !text: tr('Store')
   size: 780 537
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 2
   visible: false
   @onEscape: modules.game_store.toggle()
 
@@ -410,7 +403,6 @@ MainWindow
       margin-left: 7
       margin-bottom: 7
       size: 166 22
-      padding-left: 5
       padding-top: 3
       padding-right: 22
       placeholder: Type to search
@@ -433,13 +425,10 @@ MainWindow
         image-source: images/icon-search-tiny
         phantom: true
 
-      UIWidget
+      TibiaDisabledOverlay
         id: dither
         anchors.fill: parent
         margin: 1
-        image-source: /images/ui/ditherpattern
-        image-repeated: true
-        phantom: true
 
   // ------------------------------------------------------------------ footer
   HorizontalSeparator
@@ -450,63 +439,14 @@ MainWindow
     margin-left: 16
     margin-right: 16
 
-  UIWidget
+  // official TibiaCurrentBalanceView "TibiaCoinLong": the coins follow the balance by themselves
+  TibiaCoinBalanceLongView
     id: lblCoins
     size: 260 20
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 501
     margin-left: 16
-    image-source: /images/ui/price-box
-    image-border: 3
-    phantom: true
-
-    Label
-      id: lblClose
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 3
-      margin-top: 1
-      text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      text: )
-
-    UIWidget
-      id: iconTransferable
-      size: 12 12
-      anchors.right: lblClose.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 1
-      image-source: /images/icons/icon-tibiacointransferable
-
-    Label
-      id: lblTibiaTransfer
-      anchors.right: iconTransferable.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 2
-      margin-top: 1
-      text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
-
-    UIWidget
-      id: iconCoin
-      size: 12 12
-      anchors.right: lblTibiaTransfer.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 6
-      image-source: /images/icons/icon-tibiacoin
-
-    Label
-      id: lblTibiaCoins
-      anchors.right: iconCoin.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 2
-      margin-top: 1
-      text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
 
   // Cosmetic Tokens of the character, shown when the server supports them
   VerticalSeparator
@@ -550,16 +490,13 @@ MainWindow
       color: #c0c0c0
       phantom: true
 
-  Button
+  TibiaButtonGreen
     id: btnCoins
     size: 64 20
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 501
     margin-left: 281
-    image-source: /images/ui/button-green-up
-    image-clip: 0 0 98 20
-    image-border: 3
     !tooltip: tr('Get Tibia Coins')
     !text: tr('Get')
     text-offset: -9 1
@@ -568,7 +505,6 @@ MainWindow
     icon-offset: 12 0
     @onClick: modules.game_store.getCoinsWebsite()
     $pressed:
-      image-clip: 0 20 98 20
       text-offset: -8 2
       icon-offset: 13 1
 
@@ -640,7 +576,6 @@ MainWindow
         margin-top: 3
         margin-left: 3
         mouse-scroll: false
-        text-offset: -10 1
 
       ComboBox
         id: MostPopularFirst
@@ -650,7 +585,6 @@ MainWindow
         margin-top: 3
         margin-left: 270
         mouse-scroll: false
-        text-offset: -10 1
 
     StoreList
       id: listProduct
@@ -661,19 +595,15 @@ MainWindow
       margin-left: 7
       padding-top: 1
       padding-left: 4
-      padding-right: 16
+      padding-right: 4
       padding-bottom: 1
       vertical-scrollbar: scrollList
+      scroll-bar: true
+      scroll-bar-step: 20
+      scroll-bar-margin: 1
       layout:
         type: verticalBox
         spacing: 1
-
-    VerticalQtScrollBar
-      id: scrollList
-      anchors.top: listProduct.top
-      anchors.bottom: listProduct.bottom
-      anchors.right: listProduct.right
-      step: 20
 
     Label
       id: lblName
@@ -736,18 +666,13 @@ MainWindow
         margin: 1
         padding-left: 1
         padding-top: 1
-        padding-right: 15
+        padding-right: 3
         padding-bottom: 3
         vertical-scrollbar: descriptionScrollbar
         auto-focus: none
         layout: verticalBox
-
-      VerticalQtScrollBar
-        id: descriptionScrollbar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        step: 13
+        scroll-bar: true
+        scroll-bar-step: 13
 
   // ------------------------------------------------------------------ home
   UIWidget
@@ -841,21 +766,17 @@ MainWindow
         background-color: #404040
         padding-top: 1
         padding-left: 4
-        padding-right: 13
+        padding-right: 1
         padding-bottom: 1
         vertical-scrollbar: scrollList2
+        scroll-bar: true
+        scroll-bar-step: 20
+        scroll-bar-margin: 1
         layout:
           type: grid
           cell-size: 254 82
           cell-spacing: 0
           num-columns: 2
-
-      VerticalQtScrollBar
-        id: scrollList2
-        anchors.top: HomeProductos.top
-        anchors.bottom: HomeProductos.bottom
-        anchors.right: HomeProductos.right
-        step: 20
 
   // ------------------------------------------------------------------ history
   UIWidget

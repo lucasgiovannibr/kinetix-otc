@@ -847,10 +847,7 @@ local function createWindow()
             button:setVisible(false)
         end
     end
-    local scrollbar = window:getChildById('miniwindowScrollBar')
-    scrollbar:setVisible(false)
     window.onMaximize = function()
-        scrollbar:setVisible(false)
         local detailOpen = widgetOf('detailPanel'):isExplicitlyVisible()
         widgetOf('backButton'):setVisible(detailOpen)
         widgetOf('miniborder'):setVisible(not detailOpen)

@@ -333,14 +333,14 @@ function Workshop.onSelectChild(list, selected)
         bonusWidget:setText(Workshop.getSideBonusDescription(selected.cache, i))
     end
 
-    local fragmentWidget = fragmentWindow:recursiveGetChildById("fragmentCost")
-    local fragmentIcon = fragmentWindow:recursiveGetChildById("fragmentIcon")
-    local goldWidget = fragmentWindow:recursiveGetChildById("gold")
+    -- TibiaCurrencyView boxes: the value is their text, setTooLowBalance paints it red
+    local fragmentWidget = fragmentWindow:recursiveGetChildById("enhanceFragmentCost")
+    local goldWidget = fragmentWindow:recursiveGetChildById("enhanceGoldCost")
     local enhanceButton = fragmentWindow:recursiveGetChildById("enhanceButton")
 
     if maxTier >= 3 then
-        fragmentIcon:getParent():setVisible(false)
-        goldWidget:getParent():setVisible(false)
+        fragmentWidget:setVisible(false)
+        goldWidget:setVisible(false)
         enhanceButton:setVisible(false)
         return true
     end
@@ -349,34 +349,31 @@ function Workshop.onSelectChild(list, selected)
     local goldCost = isSupreme and greaterResources[supremeTier].price or lesserResources[basicTier].price
     local fragmentCost = isSupreme and greaterResources[supremeTier].fragment or lesserResources[basicTier].fragment
     local resourceCheck = isSupreme and player:getResourceBalance(ResourceTypes.GREATER_FRAGMENT) or player:getResourceBalance(ResourceTypes.LESSER_FRAGMENT)
-    local iconOffset = isSupreme and "0 12 12 12" or "0 0 12 12"
-    local iconTooltip = isSupreme and "Greater Fragments" or "Lesser Fragments"
 
     -- as in the official window: thousands with the "k" suffix ("5,000 k")
     goldWidget:setText(comma_value(math.floor(goldCost / 1000)) .. ' k')
     goldWidget:setTooltip(comma_value(goldCost))
     fragmentWidget:setText(fragmentCost)
-    fragmentIcon:setImageClip(iconOffset)
-    fragmentIcon:setTooltip(iconTooltip)
+    fragmentWidget:setIconId(isSupreme and 'GreaterFragments' or 'LesserFragments')
 
-    fragmentIcon:getParent():setVisible(true)
-    goldWidget:getParent():setVisible(true)
-    goldWidget:setOn(true)
+    fragmentWidget:setVisible(true)
+    goldWidget:setVisible(true)
+    goldWidget:setTooLowBalance(false)
     enhanceButton:setVisible(true)
-    fragmentWidget:setOn(true)
+    fragmentWidget:setTooLowBalance(false)
 
     -- texts of the official client (client.en.qm 15.40)
     local reasons = {}
     local totalBalance = player:getResourceBalance(ResourceTypes.BANK_BALANCE) + player:getResourceBalance(ResourceTypes.GOLD_EQUIPPED)
     if totalBalance < goldCost then
         table.insert(reasons, tr("You need at least %s gold to enhance mods of this quality.", comma_value(goldCost)))
-        goldWidget:setOn(false)
+        goldWidget:setTooLowBalance(true)
     end
 
     if resourceCheck < fragmentCost then
         table.insert(reasons, tr(isSupreme and "You need at least %s greater fragments to enhance mods of this quality." or
             "You need at least %s lesser fragments to enhance mods of this quality.", fragmentCost))
-        fragmentWidget:setOn(false)
+        fragmentWidget:setTooLowBalance(true)
     end
 
     if WheelOfDestiny.changeState ~= 1 then

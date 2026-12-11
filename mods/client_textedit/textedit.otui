@@ -59,16 +59,10 @@ MultilineTextEditWindow < TextEditWindow
     MultilineTextEdit
       id: text
       anchors.fill: parent
-      margin-right: 12
+      margin-right: 0
       text-wrap: true
       vertical-scrollbar: textScroll
-
-    VerticalScrollBar
-      id: textScroll
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      pixels-scroll: true
-      step: 10
+      scroll-bar: true
+      scroll-bar-step: 10
 
   TextEditButtons

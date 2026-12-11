@@ -46,11 +46,9 @@ GameMapPanel < UIGameMap
 
 
 // sunken frame around the game view, see updateMapFrame
-GameMapFrame < UIWidget
+GameMapFrame < TibiaFrame1PixelDown
   anchors.top: parent.top
   anchors.left: parent.left
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
   phantom: true
   focusable: false
   visible: false
@@ -393,7 +391,7 @@ UIWidget
     margin-right: 1
     focusable: false
 
-  Button
+  TibiaImageButton
     id: leftIncreaseSidePanels
     !tooltip: tr('Open new sidebar')
     anchors.left: gameLeftExtraPanel.right
@@ -408,7 +406,7 @@ UIWidget
     $disabled:
       image-clip: 36 0 9 27
 
-  Button
+  TibiaImageButton
     id: leftDecreaseSidePanels
     anchors.left: leftIncreaseSidePanels.left
     anchors.top: leftIncreaseSidePanels.bottom
@@ -423,7 +421,7 @@ UIWidget
     $disabled:
       image-clip: 27 27 9 27
 
-  Button
+  TibiaImageButton
     id: rightIncreaseSidePanels
     !tooltip: tr('Open new sidebar')
     anchors.right: gameRightExtraPanel.left
@@ -439,7 +437,7 @@ UIWidget
     $disabled:
       image-clip: 9 0 9 27
 
-  Button
+  TibiaImageButton
     id: rightDecreaseSidePanels
     anchors.right: rightIncreaseSidePanels.right
     anchors.top: rightIncreaseSidePanels.bottom

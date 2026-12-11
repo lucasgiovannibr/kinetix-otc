@@ -12,9 +12,6 @@ TextWindow < MainWindow
   id: textWindow
   size: 313 444
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 0
 
   // The top of the official window is a column with 10 px between its rows (EditTextDialog.qml of
   // client.exe 15.40, spacing = TibiaStyle.marginUnrelated = 2 * marginRelated = 10): the row of the
@@ -99,12 +96,10 @@ TextWindow < MainWindow
     size: 281 32
     visible: false
 
-    UIWidget
+    TibiaGuiHelpOrange
       anchors.verticalCenter: parent.verticalCenter
       anchors.left: parent.left
       margin-left: 10
-      size: 12 12
-      image-source: /images/skin/show-gui-help-orange
 
     Label
       id: warningText
@@ -122,6 +117,7 @@ TextWindow < MainWindow
       text-wrap: true
       !text: tr('Traded character: This character has been transferred from another account within the last 30 days. Be careful since this usually means that the character is now used by another player.')
 
+  // place of the text area; the Lua moves it down when there are warnings
   UIWidget
     id: textBox
     anchors.top: parent.top
@@ -129,37 +125,16 @@ TextWindow < MainWindow
     margin-top: 77
     margin-left: 16
     size: 281 309
-    background-color: #363636
-    border-width: 1
-    border-color-top: #161616
-    border-color-left: #161616
-    border-color-right: #757575
-    border-color-bottom: #757575
+    phantom: true
 
-  MultilineTextEdit
+  TibiaTextArea
     id: text
     anchors.top: textBox.top
     anchors.bottom: textBox.bottom
     anchors.left: textBox.left
-    anchors.right: textScroll.left
-    margin: 1
-    margin-right: 0
-    padding: 4
-    image-source:
-    background-color: alpha
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-wrap: true
-    text-align: topleft
-    vertical-scrollbar: textScroll
-
-  VerticalQtScrollBar
-    id: textScroll
-    anchors.top: textBox.top
-    anchors.bottom: textBox.bottom
     anchors.right: textBox.right
-    step: 16
-    pixels-scroll: true
+    vertical-scrollbar: textScroll
+    scroll-bar-step: 16
 
   HorizontalSeparator
     id: separator

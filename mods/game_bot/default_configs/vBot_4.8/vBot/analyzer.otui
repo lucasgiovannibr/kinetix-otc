@@ -423,14 +423,8 @@ FeaturesWindow < MainWindow
     padding: 1
     height: 220
     vertical-scrollbar: CustomPricesScrollBar
-
-  VerticalScrollBar
-    id: CustomPricesScrollBar
-    anchors.top: CustomPrices.top
-    anchors.bottom: CustomPrices.bottom
-    anchors.right: CustomPrices.right
-    step: 14
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 14
 
   BotItem
     id: ID

@@ -237,11 +237,10 @@ function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
 end
 
 function Cyclopedia.setBosstiarySlotsProgress(value, maxValue)
-    local width = maxValue > 0 and math.floor(math.min(value / maxValue, 1) * 276) or 0
-    local fill = UI.TopBase.PointsBar.fill
-    fill:setVisible(width > 0)
-    fill:setWidth(width)
-    UI.TopBase.PointsBar.Value:setText(string.format("%d/%d", value, maxValue))
+    -- TibiaProgressBar: an empty maximum leaves the bar empty
+    local bar = UI.TopBase.PointsBar
+    bar:setValue(maxValue > 0 and math.min(value, maxValue) or 0, 0, math.max(maxValue, 1))
+    bar.label:setText(string.format("%d/%d", value, maxValue))
 end
 
 function Cyclopedia.bossSlotSelectBoss(widget)

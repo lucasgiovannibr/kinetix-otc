@@ -1,32 +1,9 @@
-PageButton < UIButton
+PageButton < TibiaIconButton
   size: 18 18
-
 
 ContainerWindow < MiniWindow
   height: 150
   &save: true
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    size: 12 12
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 2
-    margin-left: 20
-    margin-right: 50
-    font: Verdana Bold-11px
-    height: 13
-    color: #909090
-    text-align: left
-
   UIItem
     id: containerItemWidget
     virtual: true
@@ -36,14 +13,12 @@ ContainerWindow < MiniWindow
     margin-top: 3
     margin-left: 4
 
-  UIButton
+  TibiaButtonVeryDarkGrey
     id: searchButton
     anchors.top: minimizeButton.top
     anchors.right: minimizeButton.left
     size: 12 12
     // TibiaButton "verydarkgrey" with icon-search-tiny, as ContainerWidget.qml
-    image-source: /images/ui/miniwindow/button-verydarkgrey-up
-    image-border: 1
     icon-source: /images/ui/miniwindow/icon-search-tiny
     icon-size: 8 8
     icon-align: center
@@ -51,19 +26,15 @@ ContainerWindow < MiniWindow
     !tooltip: tr('Search for items stored in your depot, stash and your inbox')
 
     $pressed:
-      image-source: /images/ui/miniwindow/button-verydarkgrey-down
       icon-offset: 1 1
 
-  UIButton
+  TibiaIconButton
     id: upButton
     anchors.top: minimizeButton.top
     anchors.right: minimizeButton.left
     size: 12 12
-    image-source: /images/ui/miniwindow/container-level-up-up
+    source: /images/ui/miniwindow/container-level-up
     !tooltip: tr('Show higher container')
-
-    $pressed:
-      image-source: /images/ui/miniwindow/container-level-up-down
 
   MiniWindowContents
     id: contentsPanel
@@ -117,27 +88,14 @@ ContainerWindow < MiniWindow
       anchors.top: parent.top
       anchors.left: parent.left
       margin-left: 5
-      image-source: /images/ui/container-browse-left-up
-
-      $pressed:
-        image-source: /images/ui/container-browse-left-down
-
-      $pressed disabled:
-        image-source: /images/ui/container-browse-left-up
+      source: /images/ui/container-browse-left
 
     PageButton
       id: nextPageButton
       anchors.top: parent.top
       anchors.right: parent.right
       margin-right: 5
-      image-source: /images/ui/container-browse-right-up
-
-      $pressed:
-        image-source: /images/ui/container-browse-right-down
-
-      $pressed disabled:
-        image-source: /images/ui/container-browse-right-up
-
+      source: /images/ui/container-browse-right
 
   // outline of the items while something is dragged over the container: white when it takes the
   // object, red when it only gives items out (official ContainerWidget)
@@ -164,44 +122,15 @@ ContainerWindow < MiniWindow
     margin-left: 4
     margin-bottom: 4
 
-ContainersSubMenuOption < ThickCheckBox
-  height: 19
-  text-offset: 19 0
-  text-align: left
-  color: #f7f7f7
-  background-color: alpha
-  font: verdana-11px-rounded
-  padding: 3 6
+ContainersSubMenuOption < TibiaContextMenuCheckEntry
 
-  $hover:
-    background-color: #ffffff1a
-
-  $disabled:
-    color: #c0c0c0ff
-
-ContainersListOption < UIButton
-  text-align: left
-  color: #f7f7f7
-  background-color: alpha
-  font: verdana-11px-rounded
-  padding: 3 6
-  text-offset: 1 0
-  margin-left: 5
-
-  $hover:
-    background-color: #ffffff1a
-
-  $disabled:
-    color: #c0c0c0ff
+ContainersListOption < TibiaContextMenuEntry
 
 // asked before sorting or moving with the nested option on; positions measured on the original
 // sorting dialog, the lines of the text are set from Lua (13 px each)
 NestedConfirmWindow < MainWindow
   size: 400 114
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 2
 
   Label
     id: message
@@ -225,14 +154,12 @@ NestedConfirmWindow < MainWindow
     margin-left: 16
     margin-right: 16
 
-  UIWidget
+  TibiaFrame1PixelDown
     anchors.top: separator.bottom
     anchors.left: parent.left
     margin-top: 10
     margin-left: 16
     size: 221 22
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
 
     CheckBox
       id: dontShowAgain
@@ -242,9 +169,6 @@ NestedConfirmWindow < MainWindow
       margin-left: 5
       size: 212 15
       image-rect: 0 0 12 12
-      text-offset: 16 -1
-      font: Verdana Bold-11px
-      color: #c0c0c0
       text: Do not show this dialog again!
 
   Button
@@ -255,8 +179,6 @@ NestedConfirmWindow < MainWindow
     margin-left: 293
     size: 43 20
     padding: 0
-    font: cipsoftFont
-    color: #ffffff
     opacity: 1
     text-offset: 0 1
     text: Yes
@@ -269,8 +191,6 @@ NestedConfirmWindow < MainWindow
     margin-left: 341
     size: 43 20
     padding: 0
-    font: cipsoftFont
-    color: #ffffff
     opacity: 1
     text-offset: 0 1
     text: No

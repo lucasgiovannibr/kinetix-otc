@@ -1,24 +1,6 @@
-Window < UIWindow
-  font: verdana-11px-antialised
-  size: 200 200
-  opacity: 1
-  color: #dfdfdf
-  text-offset: 0 2
-  text-align: top
-  image-source: /images/ui/popupwindow
-  image-border: 4
-  image-border-top: 17
-  padding-top: 36
-  padding-left: 16
-  padding-right: 16
-  padding-bottom: 16
-  display-sound: 2785
-
-  $disabled:
-    color: #dfdfdf88
-
-  $dragging:
-    opacity: 0.8
+// Janelas de dialogo: herdam o TibiaDialog (data/styles/components/dialog.otui). Window, MainWindow, StaticWindow e
+// StaticMainWindow sao os nomes antigos de TibiaDialog, TibiaMainDialog, TibiaStaticDialog e TibiaStaticMainDialog.
+Window < TibiaDialog
 
 HeadlessWindow < UIWindow
   image-source: /images/ui/window_headless
@@ -35,8 +17,7 @@ WindowHigh < Window
 MainWindowHigh < WindowHigh
   anchors.centerIn: parent
   
-StaticWindow < Window
-  draggable: false
+StaticWindow < TibiaStaticDialog
 
 StaticMainWindow < StaticWindow
   anchors.centerIn: parent
@@ -49,19 +30,13 @@ UpdaterMainWindow < StaticWindow
   padding-right: 3
   padding-bottom: 3
 
-NewWindow < UIWindow
-  font: Verdana Bold-11px
-  size: 200 200
-  color: #909090
-  text-offset: -2 1
-  image-source: /images/ui/popupwindow
-  image-border: 4
-  image-border-top: 17
-  padding-top: 17
-  padding-left: 4
-  padding-right: 4
-  padding-bottom: 4
-  display-sound: 2785
+// moldura e titulo do TibiaDialog, mas o conteudo comeca na borda de dentro (17 em cima, 4 dos lados): as telas
+// NewMainWindow foram medidas nos prints e posicionam o conteudo com as proprias margens
+NewWindow < TibiaDialog
+  padding-top: $dialog-header-line-height
+  padding-left: $dialog-frame-width
+  padding-right: $dialog-frame-width
+  padding-bottom: $dialog-frame-width
 
 NewHeadlessWindow < UIWindow
   image-source: /images/ui/3pixel-frame-borderimage
@@ -77,40 +52,21 @@ NewStaticWindow < NewWindow
 NewStaticMainWindow < NewStaticWindow
   anchors.centerIn: parent
 
-WindowCyclopedia < UIWindow
-  font: Verdana Bold-11px
-  size: 200 200
-  color: #909090
-  text-offset: -2 1
-  image-source: /images/ui/popupwindow
-  image-border: 4
-  image-border-top: 17
-  padding-top: 17
-  padding-left: 4
-  padding-right: 4
-  padding-bottom: 4
+WindowCyclopedia < NewWindow
 
-WindowPodium < UIWindow
-  font: Verdana Bold-11px
-  size: 200 200
-  color: #909090
-  text-offset: -2 1
-  image-source: /images/ui/popupwindow
-  image-border: 4
-  image-border-top: 17
+// sem recuo: o pódio ocupa a janela inteira
+WindowPodium < NewWindow
+  padding: 0
 
 ActionAssignWindow < MainWindow
   id: assignWindow
   size: 400 215
-  font: Verdana Bold-11px
-  color: #909090
 
   Label
     id: chatMode
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 130
-    margin-top: -7
     text-auto-resize: true
     text: Mode: "Chat On"
     font: Verdana Bold-11px
@@ -164,7 +120,6 @@ ActionAssignWindow < MainWindow
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     size: 45 21
-    font: cipsoftFont
     text: Close
     @onClick: self:getParent():destroy()
 
@@ -174,7 +129,6 @@ ActionAssignWindow < MainWindow
     margin-right: 5
     anchors.bottom: parent.bottom
     size: 45 21
-    font: cipsoftFont
     text: Clear
 
   Button
@@ -183,11 +137,10 @@ ActionAssignWindow < MainWindow
     margin-right: 5
     anchors.bottom: parent.bottom
     size: 45 21
-    font: cipsoftFont
     text: Ok
 
 WindowPanel < Panel
-  image-source: /images/ui/popupwindow
+  image-source: /images/ui/dialog-frame-borderimage
   padding-top: 3
   padding-left: 7
   padding-bottom: 7
@@ -258,6 +211,4 @@ RulesWindow < NewHeadlessWindow
       !text: tr('I agree with the Terms and Conditions.')
       !tooltip: tr('I have read and I agree to the Extended Terms and Conditions.')
       margin-bottom: 5
-      font: Verdana Bold-11px
-      color: #c0c0c0
       text-auto-resize: true

@@ -1,0 +1,30 @@
+// Design system: botao de opcao. Espelha o TibiaRadioButton do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial (QML): indicador = imagem de 12x12 de skin/classic (radiobutton-unchecked, -checked,
+// -checked-disabled; desmarcado usa a mesma imagem ativo ou desativado), spacing = labelMargin, padding 0,
+// texto TibiaText "Dialog" centralizado na vertical, focusPolicy NoFocus. Mesma regra do TibiaCheckBox.
+// A tira /images/ui/checkboxcircle e identica as tres imagens oficiais (um quadro de 12 por estado).
+// Exclusao entre opcoes: UIRadioGroup (modules/corelib/ui/uiradiogroup.lua), nunca na mao.
+
+TibiaRadioButton < UICheckBox
+  size: 12 12
+  image-source: /images/ui/checkboxcircle
+  image-rect: 0 0 12 12
+  image-clip: 0 0 12 12
+  font: $font-default
+  color: $text-dialog
+  text-align: left
+  // mesma conta do TibiaCheckBox (data/styles/components/checkbox.otui)
+  text-offset: 15 -1
+  focusable: false
+  change-cursor-image: false
+
+  $checked:
+    image-clip: 0 12 12 12
+
+  $checked disabled:
+    image-clip: 0 24 12 12
+
+  $disabled:
+    color: $text-disabled

@@ -8,6 +8,54 @@ function UIMiniWindow.create()
     return miniwindow
 end
 
+-- TibiaSidebarWidget (data/styles/components/sidebarwidget.otui): the screen gives the header's title and icon by
+-- style keys, as the official `caption` and `picSource`:
+--   caption: <text>  (or !caption: tr('...'))     caption-icon: <image>     caption-icon-size: w h
+--   caption-margin-right: N   room kept for the window's own header buttons (default 50)
+-- The keys are read before the header children exist; each child applies them in its onSetup.
+function UIMiniWindow:onStyleApply(styleName, styleNode)
+    if styleNode['caption'] ~= nil then
+        self.captionText = styleNode['caption']
+    end
+    -- the window's own text (not drawn) names it when there is no caption
+    if styleNode['text'] ~= nil and styleNode['caption'] == nil and not self.captionText then
+        self.captionText = styleNode['text']
+    end
+    if styleNode['caption-icon'] ~= nil then
+        self.captionIcon = styleNode['caption-icon']
+    end
+    if styleNode['caption-icon-size'] ~= nil then
+        self.captionIconSize = styleNode['caption-icon-size']
+    end
+    if styleNode['caption-margin-right'] ~= nil then
+        self.captionMarginRight = tonumber(styleNode['caption-margin-right'])
+    end
+    UIMiniWindow.applyCaption(self)
+end
+
+function UIMiniWindow.applyCaption(self)
+    if not self or not self.getChildById then
+        return
+    end
+    local title = self:getChildById('miniwindowTitle')
+    if title and self.captionText then
+        title:setText(self.captionText)
+    end
+    if title and self.captionMarginRight then
+        title:setMarginRight(self.captionMarginRight)
+    end
+    local icon = self:getChildById('miniwindowIcon')
+    if icon and self.captionIcon then
+        icon:setImageSource(self.captionIcon)
+        if self.captionIconSize then
+            local w, h = tostring(self.captionIconSize):match('(%d+)%s+(%d+)')
+            if w then
+                icon:setSize({ width = tonumber(w), height = tonumber(h) })
+            end
+        end
+    end
+end
+
 -- TibiaSidebarWidget.qml: a window that appears in a sidebar flashes a white 2 px frame,
 -- 350 ms shown and 350 ms hidden, once (three times when asked to draw attention)
 function UIMiniWindow:highlightFlash(loops)
@@ -90,7 +138,6 @@ end
 function UIMiniWindow:minimize(dontSave)
     self:setOn(true)
     self:getChildById('contentsPanel'):hide()
-    self:getChildById('miniwindowScrollBar'):hide()
     self:getChildById('bottomResizeBorder'):hide()
     self:getChildById('minimizeButton'):setOn(true)
     self.maximizedHeight = self:getHeight()
@@ -114,7 +161,6 @@ end
 function UIMiniWindow:maximize(dontSave)
     self:setOn(false)
     self:getChildById('contentsPanel'):show()
-    self:getChildById('miniwindowScrollBar'):show()
     self:getChildById('bottomResizeBorder'):show()
     self:getChildById('minimizeButton'):setOn(false)
     -- TibiaSidebarWidget.qml: maximizing gives back the height the window had when it was minimized

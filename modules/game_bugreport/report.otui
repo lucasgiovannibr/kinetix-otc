@@ -1,12 +1,10 @@
 // "Report Name", "Report Statement", "Report Bot/Macro" (545x455) and "Reporting" (300x317), measured from the
 // official client
 
-ReportLabel < Label
+ReportLabel < TibiaText
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
   text-align: topleft
 
 // red warning or "characters left", right under a text area
@@ -58,37 +56,26 @@ ReportList < ReportBox
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    anchors.right: scroll.left
+    anchors.right: parent.right
     margin: 1
-    margin-right: 0
+    margin-right: 1
     vertical-scrollbar: scroll
     layout:
       type: verticalBox
+    scroll-bar: true
+    scroll-bar-style: ReportScrollBar
 
-  ReportScrollBar
-    id: scroll
-
-// a box with a long text, typed or only shown
-ReportText < ReportBox
-  MultilineTextEdit
+// a box with a long text, typed or only shown (official TibiaTextArea; the box only places it)
+ReportText < UIWidget
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 16
+  width: 513
+  TibiaTextArea
     id: input
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    anchors.right: scroll.left
-    margin: 1
-    margin-right: 0
-    padding: 4
-    image-source:
-    background-color: alpha
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-wrap: true
-    text-align: topleft
+    anchors.fill: parent
     vertical-scrollbar: scroll
-
-  ReportScrollBar
-    id: scroll
+    scroll-bar-style: ReportScrollBar
 
 // one line of the summary
 ReportField < ReportBox
@@ -115,9 +102,6 @@ ReportButton < Button
 RuleReportWindow < MainWindow
   size: 545 455
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 0
   @onEscape: modules.game_bugreport.closeRuleReport()
 
   ReportLabel
@@ -279,9 +263,6 @@ RuleReportWindow < MainWindow
 BugReportWindow < MainWindow
   size: 300 317
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 0
   !text: tr('Reporting')
   @onEscape: self:hide()
 

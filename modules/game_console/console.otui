@@ -132,7 +132,7 @@ ConsoleTabBarPanel < MoveableTabBarPanel
     image-source: /images/ui/3pixel-frame-borderimage
     image-border: 4
     padding: 1
-    padding-right: 12
+    padding-right: 0
     padding-left: 4
     padding-top: 4
     padding-bottom: 2
@@ -142,22 +142,16 @@ ConsoleTabBarPanel < MoveableTabBarPanel
       align-bottom: true
       spacing: -2
     inverted-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 14
+    scroll-bar-margin: 4 4 4
 
-  VerticalQtScrollBar
-    id: consoleScrollBar
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    step: 14
-    pixels-scroll: true
-    margin-top: 4
-    margin-right: 4
-    margin-bottom: 4
-
+// channel tab of the official chat (channelTabList): console-tab-passive / console-tab-active (the same images as
+// TibiaTabButton) with chatTabWidth 96; the caption is the outlined Verdana Bold 11 of TibiaTabCaption, #7F7F7F idle,
+// #DFDFDF current and #F75F5F with a new message (the last two are set by console.lua)
 ConsoleTabBarButton < UIButton
   size: 96 18
-  image-source: /images/ui/console_button
-  image-clip: 0 18 96 18
+  image-source: /images/ui/console-tab-passive
   color: #7f7f7fff
   text-offset: 0 -1
   font: verdana-11px-rounded-chat
@@ -170,12 +164,8 @@ ConsoleTabBarButton < UIButton
   &tabWidth: 96
 
   $checked:
-    image-clip: 0 0 96 18
+    image-source: /images/ui/console-tab-active
     color: #dfdfdfff
-
-  $on !checked:
-    image-clip: 0 18 96 18
-    color: #7f7f7fff
 
 Panel
   id: consolePanel
@@ -219,7 +209,7 @@ Panel
       image-source: /images/ui/3pixel-frame-borderimage
       image-border: 4
       padding: 1
-      padding-right: 12
+      padding-right: 0
       padding-left: 4
       padding-top: 4
       padding-bottom: 2
@@ -228,17 +218,9 @@ Panel
         type: verticalBox
         align-bottom: true
         spacing: -2
-    VerticalQtScrollBar
-      id: consoleScrollBarReadOnlyPanel
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      step: 14
-      pixels-scroll: true
-      margin-top: 4
-      margin-bottom: 4
-      margin-right: 4
-
+      scroll-bar: true
+      scroll-bar-step: 14
+      scroll-bar-margin: 4 4 4
   ConsoleTabBar
     id: consoleTabBar
     anchors.left: parent.left
@@ -424,7 +406,6 @@ Panel
     margin-right: 2
     margin-top: -2
     size: 96 18
-    image-clip: 0 0 96 18
     icon: /images/game/console/readOnly
     color: #dfdfdfff
     font: verdana-11px-rounded
@@ -434,11 +415,6 @@ Panel
     padding-left: 20
     padding-right: 20
     $checked:
-      image-clip: 0 0 96 18
-      color: #dfdfdfff
-
-    $on !checked:
-      image-clip: 0 0 96 18
       color: #dfdfdfff
 
   UIButton
@@ -472,7 +448,6 @@ Panel
     placeholder-font: Verdana Bold-11px
     shift-navigation: true
     max-length: 255
-    height: 16
     placeholder:  "Type here to chat"
     placeholder-color: #707070
     @onTextChange: onTextChange(self:getText())

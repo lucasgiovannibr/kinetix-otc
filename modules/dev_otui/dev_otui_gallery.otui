@@ -38,7 +38,7 @@ OtuiGalleryRow < UIWidget
 
 MainWindow
   id: otuiGalleryWindow
-  size: 720 620
+  size: 720 613
   !text: 'Style gallery'
 
   @onEscape: modules.dev_otui.closeGallery()
@@ -56,25 +56,19 @@ MainWindow
     id: galleryList
     anchors.top: prev.bottom
     anchors.left: parent.left
-    anchors.right: galleryScroll.left
+    anchors.right: parent.right
     anchors.bottom: closeGalleryBtn.top
     margin-top: 4
     margin-bottom: 6
     padding: 1
     focusable: true
     vertical-scrollbar: galleryScroll
+    margin-right: 0
+    scroll-bar: true
+    scroll-bar-step: 26
+    scroll-bar-margin: 0 0 0
 
   # anchored to the same neighbours the list uses, never to the list itself
-  VerticalScrollBar
-    id: galleryScroll
-    anchors.top: galleryHint.bottom
-    anchors.bottom: closeGalleryBtn.top
-    anchors.right: parent.right
-    margin-top: 4
-    margin-bottom: 6
-    step: 26
-    pixels-scroll: true
-
   Label
     id: galleryCount
     height: 16

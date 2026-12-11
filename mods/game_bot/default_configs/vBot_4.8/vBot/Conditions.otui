@@ -7,7 +7,7 @@ UturaComboBox < ComboBox
 
 CureConditions < Panel
   id: Cure
-  image-source: /images/ui/panel_flat
+  image-source: /images/ui/1pixel-down-frame
   image-border: 6
   padding: 3
   size: 200 190
@@ -218,7 +218,7 @@ CureConditions < Panel
 
 HoldConditions < Panel
   id: Hold
-  image-source: /images/ui/panel_flat
+  image-source: /images/ui/1pixel-down-frame
   image-border: 6
   padding: 3
   size: 200 190
@@ -412,7 +412,7 @@ HoldConditions < Panel
 
 ConditionsWindow < MainWindow
   !text: tr('Condition Manager')
-  size: 445 280
+  size: 445 273
   @onEscape: self:hide()
 
   CureConditions

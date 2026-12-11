@@ -1,7 +1,7 @@
 MainWindow
   id: addServerWindow
   !text: tr('New Server')
-  size: 180 155
+  size: 180 148
   visible: false
   @onEscape: AddServer.hide()
   @onEnter: AddServer.add()

@@ -369,10 +369,18 @@ void UIWidget::parseBaseStyle(const OTMLNodePtr& styleNode)
             setIconClip(node->value<Rect>());
         else if (node->tag() == "icon-align")
             setIconAlign(Fw::translateAlignment(node->value()));
+        else if (node->tag() == "icon-mirrored")
+            setIconMirrored(node->value<bool>());
         else if (node->tag() == "opacity")
             setOpacity(node->value<float>());
         else if (node->tag() == "rotation")
             setRotation(node->value<float>());
+        else if (node->tag() == "shadow-offset")
+            setShadowOffset(node->value<Point>());
+        else if (node->tag() == "shadow-color")
+            setShadowColor(node->value<Color>());
+        else if (node->tag() == "shadow-opacity")
+            setShadowOpacity(node->value<float>());
         else if (node->tag() == "enabled")
             setEnabled(node->value<bool>());
         else if (node->tag() == "visible")
@@ -635,6 +643,11 @@ void UIWidget::parseBaseStyle(const OTMLNodePtr& styleNode)
             else if (v == "right" || v == "flex-end" || v == "end" || v == "inline-end")
                 justify = JustifyItemsType::Right;
             setJustifyItems(justify);
+        } else if (node->tag() == "box-sizing") {
+            auto v = node->value<std::string>();
+            stdext::trim(v);
+            stdext::tolower(v);
+            setBorderBox(v == "border-box");
         } else if (node->tag() == "line-height") {
             setLineHeight(node->value<std::string>());
         } else if (node->tag() == "margin-top") {
@@ -921,7 +934,10 @@ void UIWidget::drawIcon(const Rect& screenCoords) const
     }
     drawRect.translate(m_iconOffset);
     g_drawPool.setDrawOrder(m_iconDrawOrder);
-    g_drawPool.addTexturedRect(drawRect, m_icon, m_iconClipRect, m_iconColor);
+    if (m_iconMirrored)
+        g_drawPool.addHorizontallyFlippedTexturedRect(drawRect, m_icon, m_iconClipRect, m_iconColor);
+    else
+        g_drawPool.addTexturedRect(drawRect, m_icon, m_iconClipRect, m_iconColor);
     g_drawPool.resetDrawOrder();
 }
 

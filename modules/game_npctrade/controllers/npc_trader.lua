@@ -621,8 +621,8 @@ end
 -- left click on the selected item looks at it, right click opens the goods menu
 -- Amount field (official RowLayout: "Amount:", marginNarrow 2, the field fills the rest of the 127 px).
 -- On the official print the field starts 56 px in; the bitmap font measures "Amount:" a little narrower
--- than Qt, so other languages start 56 px plus the extra width of their text. The input padding
--- (2 + 2) adds to the size, so the width given to it is 4 less.
+-- than Qt, so other languages start 56 px plus the extra width of their text. HTML inputs are
+-- box-sizing: border-box (data/styles/html.css): the width given is the whole field.
 local AMOUNT_ROW_WIDTH = 127
 local AMOUNT_FIELD_LEFT = 56
 local amountFieldCache = {}
@@ -631,7 +631,7 @@ function controllerNpcTrader:getAmountFieldWidth()
     local width = amountFieldCache[text]
     if not width then
         local extra = math.max(0, self:measureTextWidth(text, TRADE_TEXT_FONT) - self:measureTextWidth('Amount:', TRADE_TEXT_FONT))
-        width = AMOUNT_ROW_WIDTH - (AMOUNT_FIELD_LEFT + extra) - 4
+        width = AMOUNT_ROW_WIDTH - (AMOUNT_FIELD_LEFT + extra)
         amountFieldCache[text] = width
     end
     return width

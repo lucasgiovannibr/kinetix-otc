@@ -160,6 +160,30 @@ Mini janela "Kill Tracker" com três blocos: Prey Creatures, Bounty Task e Weekl
 
 `icon-killtracker-widget.png` (12x12) foi refeito a partir de um print do cliente oficial; a versão de `graphics_resources.rcc` tem 11x11.
 
+### Info banner (`game_notifications`, 2026-12-10)
+
+Faixa do `onClientEvent` (nível, skill, conquista, quest etc.) no topo do mapa. Tela em
+`templates/infobanner.otui`, lógica em `controllers/infobanner.lua`. A animação segue o `InfoBanner.qml` e o
+`InfoBannerAnimation.qml` do `client.exe` 15.40 (lidos com `ghidra-scripts\qml_unidade.py`, unidades `0x1df4310` e
+`0x1df6340`; o gerenciador é a `0x1df94d0`):
+
+- **Abrir:** opacidade 0 → 1 em 150 ms, depois `animationPercent` 0 → 100 em 570 ms com easing OutQuad. Fica aberto
+  3500 ms (`_DEFAULT_DURATION`) e **fecha ao contrário**: enrola em 570 ms (OutQuad) e some em 150 ms.
+- **Linha do tempo** (`t = 570 * percent / 100`): o papel fica com 76 px até `t = 300`, cresce em linha até 273 px em
+  `t = 560`, fica 273 até 570 e só então vai a 289 (largura de `backdrop-infobanner-bottom.png`).
+- **Quadro do rolo** (`backdrop-infobanner-animN.png`): 0 com `t = 0`; 1 antes de 300; depois pela largura (`< 176`
+  → 2, `< 210` → 3, `< 229` → 4, `< 254` → 5); 6 antes de 560; 7 antes de 570; depois some. A espiral diminui de 0 a
+  5 e os quadros 6 e 7 são o rolo se achatando na borda.
+- **Posições:** o rolo fica com a esquerda na borda direita do recorte (margem -7 nos quadros 0-1, 0 no 6, -6 nos
+  demais) e a base 1 px acima da base do papel. Ícone em (3, -17), `mid` em (0, -6) e `top` em (47, 44) do papel.
+  Dentro do recorte: ornamento (111, 6), título (77, 14, 195x18, `#ffe1b5`) e texto (77, 44, 196 de largura, até
+  2 linhas): o texto aparece conforme o papel desenrola, sem fade. O papel fica 26 px abaixo do topo do mapa.
+- **Sombra (2026-12-10):** o oficial desenha atrás do banner um `MultiEffect` preto em (8, 8), sem blur, com 33%
+  de opacidade. Aqui é o efeito de sombra do motor no `InfoBannerWindow` (`shadow-offset: 8 8`,
+  `shadow-opacity: 0.33`): uma silhueta só do banner inteiro, que acompanha o papel e o rolo. Ver "Efeitos visuais"
+  em `docs/praticas/design-visual.md`.
+- **Ainda diferente do oficial:** fonte do título (oficial Verdana 17 bold; aqui `terminus-14px-bold`).
+
 ## Mods (`mods/`)
 
 | Mod | Função | Carregado |

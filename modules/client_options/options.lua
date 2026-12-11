@@ -619,7 +619,8 @@ function setOption(key, value, force)
     for _, panel in pairs(panels) do
         local widget = panel:recursiveGetChildById(key)
         if widget then
-            if widget:getStyle().__class == 'UICheckBox' then
+            local class = widget:getStyle().__class
+            if class == 'UICheckBox' or class == 'UIMenuOptionCheckBox' then
                 widget:setChecked(value)
             elseif widget:getStyle().__class == 'UIScrollBar' then
                 widget:setValue(value)

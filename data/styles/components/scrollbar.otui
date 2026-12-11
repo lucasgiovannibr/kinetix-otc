@@ -1,0 +1,77 @@
+// Design system: barra de rolagem. Espelha o TibiaScrollBar do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial (QML): largura TibiaStyle.scrollBarWidth (12); trilho skin/classic/scrollbar-texture-* repetido
+// (TibiaTiledImage); botoes TibiaButton de 12 com scrollbar-button{up,down,left,right}-up e -down apertado,
+// repetindo segurando; alca scrollbar-handle-* com pontas de 6 (endCapSize) e no minimo 14 (minimumHandleLength).
+// Ids que o UIScrollBar procura: decrementButton, incrementButton, sliderButton.
+
+TibiaVerticalScrollBar < UIScrollBar
+  orientation: vertical
+  width: $scrollbar-width
+  height: 78
+  image-source: /images/ui/scrollbar-texture-vertical
+  image-repeated: true
+  pixels-scroll: true
+  slider-minimum: $scrollbar-handle-minimum
+
+  UIButton
+    id: decrementButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 12 12
+    image-source: /images/ui/scrollbar-buttonup-up
+    $pressed:
+      image-source: /images/ui/scrollbar-buttonup-down
+
+  UIButton
+    id: incrementButton
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    size: 12 12
+    image-source: /images/ui/scrollbar-buttondown-up
+    $pressed:
+      image-source: /images/ui/scrollbar-buttondown-down
+
+  UIButton
+    id: sliderButton
+    anchors.centerIn: parent
+    size: 12 44
+    image-source: /images/ui/scrollbar-handle-vertical
+    image-border-top: $scrollbar-handle-cap
+    image-border-bottom: $scrollbar-handle-cap
+
+TibiaHorizontalScrollBar < UIScrollBar
+  orientation: horizontal
+  width: 78
+  height: $scrollbar-width
+  image-source: /images/ui/scrollbar-texture-horizontal
+  image-repeated: true
+  pixels-scroll: true
+  slider-minimum: $scrollbar-handle-minimum
+
+  UIButton
+    id: decrementButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 12 12
+    image-source: /images/ui/scrollbar-buttonleft-up
+    $pressed:
+      image-source: /images/ui/scrollbar-buttonleft-down
+
+  UIButton
+    id: incrementButton
+    anchors.top: parent.top
+    anchors.right: parent.right
+    size: 12 12
+    image-source: /images/ui/scrollbar-buttonright-up
+    $pressed:
+      image-source: /images/ui/scrollbar-buttonright-down
+
+  UIButton
+    id: sliderButton
+    anchors.centerIn: parent
+    size: 44 12
+    image-source: /images/ui/scrollbar-handle-horizontal
+    image-border-left: $scrollbar-handle-cap
+    image-border-right: $scrollbar-handle-cap

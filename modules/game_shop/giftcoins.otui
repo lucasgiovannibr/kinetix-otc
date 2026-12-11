@@ -4,8 +4,7 @@ GiftCoinsLabel < Label
 MainWindow
   id: transferWindow
   !text: tr('Gift Tibia Coins')
-  size: 280 238
-  color: #909090
+  size: 280 231
   @onEscape: modules.game_shop.cancelGiftCoins()
   $on:
     size: 280 300
@@ -129,7 +128,6 @@ MainWindow
   Button
     id: cancelButton
     !text: tr('Cancel')
-    font: cipsoftFont
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     size: 45 21
@@ -140,7 +138,6 @@ MainWindow
   Button
     id: giftButton
     !text: tr('Gift')
-    font: cipsoftFont
     size: 45 21
     anchors.verticalCenter: prev.verticalCenter
     anchors.right: prev.left

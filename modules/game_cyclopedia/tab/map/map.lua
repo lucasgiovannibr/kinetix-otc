@@ -278,8 +278,6 @@ function Cyclopedia.loadMap()
     end
     -- Reset opacity on (re-)open
     minimapWidget:setFloorSeparatorOpacity(1 - separatorScroll:getValue() / 100.0)
-    -- the knob stays visible while the control is disabled
-    separatorScroll:getChildById('sliderButton'):mergeStyle({ ['$disabled'] = { opacity = 1 } })
 
     updateViewMode()
 

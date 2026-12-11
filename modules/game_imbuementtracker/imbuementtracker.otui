@@ -13,10 +13,8 @@ ImbuementSlot < Panel
     image-smooth: true
     phantom: true
 
-  UIWidget
+  TibiaFrame1PixelDown
     anchors.fill: parent
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
     phantom: true
 
   Label
@@ -58,32 +56,11 @@ InventoryItem < Panel
     layout: horizontalBox
 
 ImbuementTracker < MiniWindow
+  caption-icon: /images/icons/icon-imbuementtracker-widget
+  !caption: tr('Imbuements')
   id: imbuementTracker
   @onOpen: modules.game_imbuementtracker.onMiniWindowOpen()
   @onClose: modules.game_imbuementtracker.onMiniWindowClose()
-
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    size: 12 12
-    image-source: /images/icons/icon-imbuementtracker-widget
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 1
-    margin-left: 20
-    margin-right: 50
-    font: Verdana Bold-11px
-    height: 13
-    !text: tr('Imbuements')
-    color: #909090
 
   UIWidget
     id: miniborder

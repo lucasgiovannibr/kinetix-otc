@@ -20,13 +20,11 @@ PerksPanel < Panel
     font: Verdana Bold-11px
     color: #c0c0c0
     margin-right: 15
-  UIWidget
+  TibiaGuiHelp
     id: info
-    size: 12 12
     anchors.top: prev.top
     anchors.right: parent.right
     margin-top: 2
-    image-source: /images/icons/show-gui-help-grey
     !tooltip: tr('Increase your mitigation multiplicatively.')
     tooltip-font: Verdana Bold-11px-wheel
     visible: false
@@ -69,13 +67,12 @@ PresetLabel < Panel
 Panel
   id: wheelMenu
   anchors.fill: parent
-  Panel
+  TibiaFrame2PixelUpFilledWithCaption
+    phantom: true
     id: selection
     size: 213 250
     anchors.left: parent.left
     anchors.top: parent.top
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 30
     Label
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.top: parent.top
@@ -123,13 +120,11 @@ Panel
         anchors.left: prev.left
         margin-top: 7
         margin-left: 54
-      UIWidget
+      TibiaGuiHelp
         id: information
-        size: 12 12
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 1
-        image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('toDo')
         tooltip-font: Verdana Bold-11px-wheel
       Label
@@ -152,13 +147,11 @@ Panel
         anchors.top: prev.bottom
         anchors.left: prev.left
         margin-top: 5
-      UIWidget
+      TibiaGuiHelp
         id: information1
-        size: 12 12
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 1
-        image-source: /images/icons/show-gui-help-grey
         tooltip-font: Verdana Bold-11px-wheel
       UIWidget
         id: conviction
@@ -301,7 +294,7 @@ Panel
       margin-left: 2
       margin-right: 2
 
-      Button
+      TibiaImageButton
         id: informationButton
         anchors.top: parent.top
         anchors.left: parent.left
@@ -318,7 +311,7 @@ Panel
           image-clip: 0 0 174 34
         @onClick: toggleTabBarButtons('informationButton')
 
-      Button
+      TibiaImageButton
         id: managePresetsButton
         anchors.top: parent.top
         anchors.right: parent.right
@@ -573,10 +566,9 @@ Panel
             text-offset: 2 0
             font: Verdana Bold-11px
             color: #c0c0c0
-          UIWidget
+          VerticalSeparator
             anchors.top: parent.top
             anchors.left: prev.right
-            image-source: /images/ui/separator_vertical
             margin-left: 2
             margin-top: 1
             margin-bottom: 1
@@ -604,16 +596,15 @@ Panel
           layout:
             type: verticalBox
 
-  Panel
+  TibiaFrame2PixelUpFilledWithCaption
+    phantom: true
     id: summary
     size: 213 522
     anchors.top: parent.top
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 30
     visible: false
-    Button
+    TibiaImageButton
       id: summaryButton
       size: 14 14
       tooltip: Show a summary in which bonuses are grouped by source.
@@ -642,34 +633,24 @@ Panel
       anchors.bottom: parent.bottom
       margin-top: 22
       margin-left: 6
-      margin-right: 16
+      margin-right: 2
       margin-bottom: 4
       vertical-scrollbar: summaryContentScroll
       text-wrap: true
       layout:
         type: verticalBox
         align-top: true
+      scroll-bar: true
+      scroll-bar-step: 16
+      scroll-bar-margin: -4 0 -2
 
-    VerticalScrollBar
-      id: summaryContentScroll
-      anchors.top: prev.top
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      margin-right: 2
-      margin-top: -4
-      margin-bottom: 2
-      step: 16
-      visible: true
-      pixels-scroll: true
-
-  Panel
+  TibiaFrame2PixelUpFilledWithCaption
+    phantom: true
     id: dedicationPerks
     size: 213 87
     anchors.top: parent.top
     anchors.right: parent.right
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 30
-    Button
+    TibiaImageButton
       id: summaryButton
       size: 14 14
       tooltip: Show a summary in which all values are added up and displayed, regardless of their source.
@@ -796,38 +777,33 @@ Panel
           font: Verdana Bold-11px
           color: #c0c0c0
           margin-right: 18
-        UIWidget
+        TibiaGuiHelp
           id: info
-          size: 12 12
           anchors.top: prev.top
           anchors.right: parent.right
           margin-top: 2
-          image-source: /images/icons/show-gui-help-grey
           !tooltip: tr('Increase your mitigation multiplicatively.')
           tooltip-font: Verdana Bold-11px-wheel
 
-  Panel
+  TibiaFrame2PixelUpFilledWithCaption
+    phantom: true
     id: convictionPerks
     size: 213 159
     anchors.top: prev.bottom
     anchors.right: parent.right
     margin-top: 6
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 30
     Label
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.top: parent.top
       !text: tr('Conviction Perks')
       color: #909090
       margin-top: 2
-    UIWidget
+    TibiaGuiHelp
       id: headerInfo
-      size: 12 12
       anchors.top: parent.top
       anchors.right: parent.right
       margin-top: 3
       margin-right: 4
-      image-source: /images/icons/show-gui-help-grey
       tooltip-font: Verdana Bold-11px-wheel
       !tooltip: tr('Most Conviction Perks can be found more than once within the\nWheel of Destiny. When they are unlocked, their effect adds up.') .. '\n\n' .. tr('There are always two identical Augmentations within the Wheel of\nDestiny. Regardless of the order of unlocking, bonus I will always\nbe available before bonus II.')
     ScrollablePanel
@@ -838,34 +814,24 @@ Panel
       anchors.bottom: parent.bottom
       margin-top: 22
       margin-left: 6
-      margin-right: 16
+      margin-right: 2
       margin-bottom: 4
       vertical-scrollbar: tabContentScroll
       text-wrap: true
       layout:
         type: verticalBox
         align-top: true
+      scroll-bar: true
+      scroll-bar-step: 16
+      scroll-bar-margin: -4 0 -2
 
-    VerticalScrollBar
-      id: tabContentScroll
-      anchors.top: prev.top
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      margin-right: 2
-      margin-top: -4
-      margin-bottom: 2
-      step: 16
-      visible: false
-      pixels-scroll: true
-
-  Panel
+  TibiaFrame2PixelUpFilledWithCaption
+    phantom: true
     id: vessels
     size: 213 159
     anchors.top: prev.bottom
     anchors.right: parent.right
     margin-top: 6
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 30
 
     Label
       anchors.horizontalCenter: parent.horizontalCenter
@@ -873,14 +839,12 @@ Panel
       !text: tr('Vessels')
       color: #909090
       margin-top: 2
-    UIWidget
+    TibiaGuiHelp
       id: headerInfo
-      size: 12 12
       anchors.top: parent.top
       anchors.right: parent.right
       margin-top: 3
       margin-right: 4
-      image-source: /images/icons/show-gui-help-grey
       tooltip-font: Verdana Bold-11px-wheel
       !tooltip: tr('Gems can be revealed within the Gem Atelier. Different gem qualities\nyield different amounts of mods:\n* Lesser gem: one basic mod\n* Regular gem: two basic mods\n* Greater gem: two basic mods and one supreme mod\nYou can enhance the effects of a mod by increasing its grade in the\nFragment Workshop.')
 
@@ -892,7 +856,7 @@ Panel
       anchors.bottom: parent.bottom
       margin-top: 22
       margin-left: 6
-      margin-right: 16
+      margin-right: 2
       margin-bottom: 4
       vertical-scrollbar: tabContentScroll
       text-wrap: true
@@ -900,25 +864,16 @@ Panel
         type: verticalBox
         align-top: true
         spacing: 4
+      scroll-bar: true
+      scroll-bar-step: 16
 
-    VerticalScrollBar
-      id: tabContentScroll
-      anchors.top: tabContent.top
-      anchors.bottom: tabContent.bottom
-      anchors.right: parent.right
-      margin-right: 2
-      step: 16
-      visible: false
-      pixels-scroll: true
-
-  Panel
+  TibiaFrame2PixelUpFilledWithCaption
+    phantom: true
     id: revelationPerks
     size: 213 102
     anchors.top: prev.bottom
     anchors.right: parent.right
     margin-top: 6
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 30
     Label
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.top: parent.top
@@ -961,14 +916,12 @@ Panel
           font: Verdana Bold-11px
           color: #c0c0c0
           margin-right: 18
-      UIWidget
+      TibiaGuiHelp
         id: infoDamage
-        size: 12 12
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 2
         margin-right: 1
-        image-source: /images/icons/show-gui-help-grey
         !tooltip: tr('Unlocked Revelation Perks grant a bonus to all damage and \nhealing:\n* Stage 1 grants a bonus of +4 damage and healing\n* Stage 2 increases this bonus to +9\n* Stage 3 increases this bonus to +20')
         tooltip-font: Verdana Bold-11px-wheel
       Panel
@@ -997,14 +950,12 @@ Panel
           font: Verdana Bold-11px
           color: #c0c0c0
           margin-right: 18
-        UIWidget
+        TibiaGuiHelp
           id: info
-          size: 12 12
           anchors.top: parent.top
           anchors.right: parent.right
           margin-top: 2
           margin-right: 1
-          image-source: /images/icons/show-gui-help-grey
           tooltip-font: Verdana Bold-11px-wheel
 
       Panel
@@ -1033,14 +984,12 @@ Panel
           font: Verdana Bold-11px
           color: #c0c0c0
           margin-right: 18
-        UIWidget
+        TibiaGuiHelp
           id: info
-          size: 12 12
           anchors.top: parent.top
           anchors.right: parent.right
           margin-top: 2
           margin-right: 1
-          image-source: /images/icons/show-gui-help-grey
           tooltip-font: Verdana Bold-11px-wheel
 
       Panel
@@ -1069,14 +1018,12 @@ Panel
           font: Verdana Bold-11px
           color: #c0c0c0
           margin-right: 18
-        UIWidget
+        TibiaGuiHelp
           id: info
-          size: 12 12
           anchors.top: parent.top
           anchors.right: parent.right
           margin-top: 2
           margin-right: 1
-          image-source: /images/icons/show-gui-help-grey
           tooltip-font: Verdana Bold-11px-wheel
 
       Panel
@@ -1105,14 +1052,12 @@ Panel
           font: Verdana Bold-11px
           color: #c0c0c0
           margin-right: 18
-        UIWidget
+        TibiaGuiHelp
           id: info
-          size: 12 12
           anchors.top: parent.top
           anchors.right: parent.right
           margin-top: 2
           margin-right: 1
-          image-source: /images/icons/show-gui-help-grey
           tooltip-font: Verdana Bold-11px-wheel
 
   UIWidget

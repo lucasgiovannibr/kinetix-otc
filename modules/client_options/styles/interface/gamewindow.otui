@@ -137,62 +137,32 @@ UIWidget
           anchors.verticalCenter: parent.verticalCenter
           !tooltip: tr('Not available yet.')
 
-  OptionGroup
+  OptionColumn
     id: effectGroup
     anchors.top: prev.bottom
-    margin-top: 3
-    height: 76
-    padding: 2
-    OptionRow
+    margin-top: 5
+    height: 103
+    UnavailableOptionLine
       anchors.top: parent.top
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Textual Effects')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Show Textual Effects')
+      !gui-help: tr('Not available yet.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Highlight Corpses with Loot')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      margin-top: 5
+      !text: tr('Highlight Corpses with Loot')
+      !gui-help: tr('Not available yet.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showAttackAnimation
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Melee Attack Animation')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Tick this box to enable animations for melee attacks against creatures.')
-    OptionRow
+      margin-top: 5
+      id: showAttackAnimation
+      !text: tr('Show Melee Attack Animation')
+      !gui-help: tr('Tick this box to enable animations for melee attacks against creatures.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showInfoBanner
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Info Banner')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Displays an info banner for certain in-game events.')
+      margin-top: 5
+      id: showInfoBanner
+      !text: tr('Show Info Banner')
+      !gui-help: tr('Displays an info banner for certain in-game events.')
 
   OptionGroup
     id: frameGroup
@@ -200,31 +170,15 @@ UIWidget
     margin-top: 3
     height: 64
     padding: 2
-    OptionRow
+    UnavailablePlainLine
       anchors.top: parent.top
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Combat Frames')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Show Combat Frames')
+      !gui-help: tr('Not available yet.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showPvpFrames
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show PvP Frames')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Frames of different colours are indicators for various PvP situations. Deselect this option if you do not want to see these PvP frames around characters and creatures.')
+      id: showPvpFrames
+      !text: tr('Show PvP Frames')
+      !gui-help: tr('Frames of different colours are indicators for various PvP situations. Deselect this option if you do not want to see these PvP frames around characters and creatures.')
     OptionRow
       anchors.top: prev.bottom
       height: 24
@@ -255,107 +209,59 @@ UIWidget
     OptionRow
       anchors.top: parent.top
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: hudScale
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'HUD Scale: 1x'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 1
         &maximumScrollValue: 5
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 222
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 222
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: creatureInformationScale
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Creature Information Scale: 1x'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 1
         &maximumScrollValue: 9
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 222
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 222
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: staticTextScale
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Message Scale: 1x'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 1
         &maximumScrollValue: 9
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 222
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 222
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: animatedTextScale
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Animated Message Scale: 1x'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 1
         &maximumScrollValue: 9
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 222
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 222
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
 
   QtButton
     anchors.right: parent.right

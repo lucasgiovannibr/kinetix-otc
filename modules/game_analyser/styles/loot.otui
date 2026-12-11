@@ -7,6 +7,8 @@ LootItem < UIItem
   tooltip-delayed: true
 
 MiniWindow
+  caption-icon: /images/icons/icon-lootanalyser-widget
+  !caption: tr('Loot Analyser')
   id: lootAnalyserMiniWindow
   &type: 'lootAnalyser'
   !text: tr('Loot Analyser')
@@ -15,34 +17,15 @@ MiniWindow
   &autoOpen: false
   @onExtra: modules.game_analyser.onLootingExtra(g_window.getMousePosition())
 
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    size: 12 12
-    image-source: /images/icons/icon-lootanalyser-widget
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 2
-    margin-left: 20
-    margin-right: 50
-    font: verdana-11px-monochrome
-    height: 13
-    color: #9d9d9dff
-    !text: tr('Loot Analyser')
-
   ScrollablePanel
     id: contentsPanel
     anchors.fill: parent
     margin: 16 18 5 5
     vertical-scrollbar: miniwindowScrollBar
+    scroll-bar: true
+    scroll-bar-anchor: parent
+    scroll-bar-margin: 16 3 3
+    scroll-bar-step: 14
     Label
       id: goldLabel
       !text: tr('Gold Value:')

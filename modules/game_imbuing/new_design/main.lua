@@ -476,23 +476,13 @@ local function layoutClearPanel(active)
     hint:setText('')
     child(panel, 'title'):setText(tr('Clear Imbuement "%s"', imbuement.name))
 
+    -- TibiaProgressBar: green while untouched (100%), golden once the time starts to run out
     local timeBar = child(panel, 'timeBar')
     local duration = math.max(1, imbuement.duration or 0)
-    -- Green while untouched (100%), golden once the time starts to run out.
-    -- Hidden when empty because a zero width would draw the whole image.
-    local width = math.floor(277 * math.max(0, math.min(1, remaining / duration)))
-    local fill = child(timeBar, 'fill')
-    fill:setVisible(width > 0)
-    fill:setWidth(width)
-    if remaining >= duration then
-        -- 1px wide gradient, stretched over the bar.
-        fill:setImageSource('/images/bars/progressbar-green-large')
-        fill:setImageClip({ x = 0, y = 0, width = 1, height = 18 })
-    else
-        fill:setImageSource('/game_imbuing/images/imbui-progress')
-        fill:setImageClip({ x = 0, y = 0, width = width, height = 18 })
-    end
-    child(timeBar, 'value'):setText(formatDuration(remaining))
+    timeBar:setFillSource(remaining >= duration and '/images/bars/progressbar-green-large'
+        or '/images/bars/progressbar-orange-large')
+    timeBar:setValue(math.max(0, math.min(remaining, duration)), 0, duration)
+    child(timeBar, 'timeText'):setText(formatDuration(remaining))
     setHint(timeBar, hint, tr('Show the time the imbuement is still active for.'))
 
     setCost(child(panel, 'cost'), removalCost)
@@ -523,7 +513,7 @@ refresh = function()
     local clearPanel = child(window, 'clearPanel')
     local blockedPanel = child(window, 'blockedPanel')
 
-    child(child(window, 'gold'), 'value'):setText(comma_value(getBalance()))
+    -- 'gold' is a TibiaCurrentBalanceView: it follows the balance by itself
 
     local top = 30 + layoutPickPanel() + PANEL_GAP
 

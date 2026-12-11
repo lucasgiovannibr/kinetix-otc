@@ -47,35 +47,6 @@ function controllerCyclopedia:onInit()
 end
 
 -- icon and name shown by each top tab
-local TABS = {
-    items = { 'iteminfo', 'Items' },
-    bestiary = { 'monsterinfo', 'Bestiary' },
-    charms = { 'monsterbonusinfo', 'Charms' },
-    map = { 'map', 'Map', 31, 30 },
-    houses = { 'houses', 'Houses', 23, 29 },
-    character = { 'characterinfo', 'Character', 31, 28 },
-    bosstiary = { 'bosstiary', 'Bosstiary' },
-    bossSlot = { 'bossslots', 'Boss Slots' },
-    magicalArchives = { 'magicalarchive', 'Magical Archive' },
-}
-
-local function setupTabs()
-    for id, tab in pairs(TABS) do
-        local button = buttonSelection:recursiveGetChildById(id)
-        local icon = button:getChildById('icon')
-        local width = tab[3] or 32
-        icon:setImageSource('/game_cyclopedia/images/tabs/icon-cyclopedia-' .. tab[1])
-        -- not every icon is 32x32: keep the natural size, centred
-        icon:setSize({ width = width, height = tab[4] or 32 })
-        local function refresh()
-            button:setText(button:isOn() and tab[2] or '')
-            icon:setMarginLeft((button:isOn() and 12 or 1) + math.floor((32 - width) / 2))
-        end
-        button.refreshTab = refresh
-        refresh()
-    end
-end
-
 function controllerCyclopedia:onGameStart()
     CyclopediaButton = modules.game_mainpanel.addToggleButton('CyclopediaButton', tr('Cyclopedia'),
         '/images/options/cooldowns', function() toggle("items") end, false, 7)
@@ -96,7 +67,6 @@ function controllerCyclopedia:onGameStart()
     bosstiary = buttonSelection:recursiveGetChildById('bosstiary')
     bossSlot = buttonSelection:recursiveGetChildById('bossSlot')
     magicalArchives = buttonSelection:recursiveGetChildById('magicalArchives')
-    setupTabs()
 
     windowTypes = {
         items = { obj = items, func = showItems },
@@ -324,7 +294,6 @@ function controllerCyclopedia:onGameStart()
         type = KEY_DOWN,
         callback = Cyclopedia.toggleBestiaryTracker
     }})
-    controllerCyclopedia.ui.CharmsBase.Icon:setImageSource("/images/game/bestiary/icons/monster-icon-bonuspoints")
 end
 
 
@@ -414,10 +383,8 @@ function resetCyclopediaTabs()
     tabStack = {}
     controllerCyclopedia.ui.BackButton:setEnabled(false)
     if previousType then
-        local previousWindow = windowTypes[previousType]
-        previousWindow.obj:enable()
-        previousWindow.obj:setOn(false)
-        previousWindow.obj.refreshTab()
+        -- no page chosen: the tab bar shows none
+        buttonSelection:setActiveTab(nil)
         previousType = nil;
     end
 end
@@ -432,7 +399,6 @@ function show(defaultWindow)
     controllerCyclopedia.ui:focus()
     SelectWindow(defaultWindow, false)
     Cyclopedia.watchBalances()
-    controllerCyclopedia.ui.GoldBase.Value:setText(Cyclopedia.formatGold(g_game.getLocalPlayer():getTotalMoney()))
 end
 
 function Cyclopedia.openTab(tabName)
@@ -520,10 +486,6 @@ end
 function SelectWindow(type, isBackButtonPress)
     Cyclopedia.requestBalances()
     if previousType then
-        local previousWindow = windowTypes[previousType]
-        previousWindow.obj:enable()
-        previousWindow.obj:setOn(false)
-        previousWindow.obj.refreshTab()
         if not isBackButtonPress then
             table.insert(tabStack, previousType)
             controllerCyclopedia.ui.BackButton:setEnabled(true)
@@ -533,9 +495,8 @@ function SelectWindow(type, isBackButtonPress)
 
     local window = windowTypes[type]
     if window then
-        window.obj:setOn(true)
-        window.obj:disable()
-        window.obj.refreshTab()
+        -- the tab bar (TibiaDialogTabBar) shows the chosen page; a click on the chosen tab does nothing
+        buttonSelection:setActiveTab(type)
         previousType = type
         if window.func then
             window.func(contentContainer)
@@ -562,25 +523,12 @@ function Cyclopedia.onResourcesBalanceChange()
         return
     end
 
-    controllerCyclopedia.ui.GoldBase.Value:setText(Cyclopedia.formatGold(player:getTotalMoney()))
+    -- GoldBase and the charm boxes are TibiaCurrentBalanceView: they read the balances by themselves
     if Cyclopedia.updateHouseBalance then
         Cyclopedia.updateHouseBalance()
     end
     if Cyclopedia.updateBossSlotPrices then
         Cyclopedia.updateBossSlotPrices()
-    end
-
-    local formatResourceBalance = function(resourceType, maxResourceType)
-        return string.format("%d / %d", player:getResourceBalance(resourceType),
-            player:getResourceBalance(maxResourceType))
-    end
-
-    controllerCyclopedia.ui.CharmsBase.Value:setText(formatResourceBalance(ResourceTypes.CHARM,
-        ResourceTypes.MAX_CHARM))
-
-    if controllerCyclopedia.ui.CharmsBase1410:isVisible() then
-        controllerCyclopedia.ui.CharmsBase1410.Value:setText(formatResourceBalance(
-            ResourceTypes.MINOR_CHARM, ResourceTypes.MAX_MINOR_CHARM))
     end
 end
 

@@ -1,20 +1,16 @@
 // "Transaction Details" of a Market sale (600x196)
-StoreDetailsLabel < Label
+StoreDetailsLabel < TibiaText
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 154
   size: 112 14
-  font: Verdana Bold-11px
-  color: #c0c0c0
   text-align: left
 
-StoreDetailsValue < Label
+StoreDetailsValue < TibiaText
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 270
   height: 14
-  font: Verdana Bold-11px
-  color: #c0c0c0
   text-auto-resize: true
 
 StoreDetailsCoin < UIWidget
@@ -29,9 +25,6 @@ MainWindow
   text: Transaction Details
   size: 600 196
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 1
 
   StoreDetailsLabel
     margin-top: 26

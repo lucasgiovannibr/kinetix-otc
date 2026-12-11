@@ -14,10 +14,8 @@ MainWindow
   TextEdit
     id: field
     margin-top: 3
-    height: 16
     padding: 1 4
     font: verdana-11px-monochrome
-    color: #c0c0c0
 
   HorizontalSeparator
     margin-top: 10

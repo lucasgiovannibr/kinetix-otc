@@ -46,20 +46,17 @@ BotPanel < Panel
   ScrollablePanel
     id: content
     anchors.fill: parent
-    margin-right: 8
+    margin-right: 0
     margin-left: 1
     margin-bottom: 5
     vertical-scrollbar: botPanelScroll
     layout:
       type: verticalBox
+    scroll-bar: true
+    scroll-bar-style: BotSmallScrollBar
+    scroll-bar-margin: 0 0 -4
     $mobile:
       margin-right: 16
-
-  BotSmallScrollBar
-    id: botPanelScroll
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
 
 CaveBotLabel < Label
   background-color: alpha

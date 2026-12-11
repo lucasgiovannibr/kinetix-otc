@@ -137,20 +137,16 @@ PhantomMiniWindow
 
       $disabled:
         image-clip: 20 20 20 20
-    UICheckBox
+    TibiaIconButton
       id: expert
-      image-source: /data/images/inventory/button-expert-up
+      source: /data/images/inventory/button-expert
+      source-disabled: /data/images/inventory/button-expert-disabled
+      checkable: true
       anchors.right: standPosture.right
       anchors.top: followPosture.bottom
       phantom: false
       margin-top: 4
       size: 20 20
-
-      $checked:
-        image-source: /data/images/inventory/button-expert-down
-
-      $disabled:
-        image-source: /data/images/inventory/button-expert-disabled
 
 
     UICheckBox
@@ -482,21 +478,16 @@ PhantomMiniWindow
       margin-top: 0
       phantom: false
 
-    UIWidget
+    TibiaIconButton
       id: expert
-      image-source: /data/images/inventory/button-expert-small-up
+      source: /data/images/inventory/button-expert-small
+      source-disabled: /data/images/inventory/button-expert-small-disabled
       anchors.left: changeSize.left
       anchors.bottom: soulAndCapacity.bottom
       phantom: false
       size: 12 12
       @onClick: |
         expertMode()
-
-      $checked:
-        image-source: /data/images/inventory/button-expert-small-down
-
-      $disabled:
-        image-source: /data/images/inventory/button-expert-small-disabled
 
     UIButton
       id: blessings

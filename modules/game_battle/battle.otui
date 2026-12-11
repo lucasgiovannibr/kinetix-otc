@@ -137,6 +137,8 @@ BattleMembersOwnGuild < BattleIcon
     image-source: /images/game/battle/icon-battlelist-own-guild
 
 MiniWindow
+  caption-icon: /images/game/battle/icon-battlelist
+  !caption: tr('Battle List')
   id: battleWindow
   height: 166
   image-smooth: false
@@ -144,29 +146,6 @@ MiniWindow
   @onClose: onClose()
   &save: true
    
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    image-source: /images/game/battle/icon-battlelist
-    image-rect: 0 0 12 12
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 1
-    margin-left: 19
-    margin-right: 50
-    font: Verdana Bold-11px
-    height: 13
-    color: #dfdfdf
-    !text: tr('Battle List')
-
   Panel
     id: filterPanel
     anchors.top: parent.top
@@ -277,35 +256,9 @@ MiniWindow
       focusable: false
       phantom: true
 
-BattleListMenuOption < ThickCheckBox
-  height: 19
-  text-offset: 18 1
-  text-align: left
-  color: white
-  background-color: alpha
-  font: verdana-11px-rounded
-  padding: 3 6
+BattleListMenuOption < TibiaContextMenuCheckEntry
 
-  $hover:
-    background-color: #ffffff1a
-
-  $disabled:
-    color: #c0c0c0ff
-
-BattleListMenuButton < UIButton
-  height: 19
-  text-align: left
-  color: white
-  background-color: alpha
-  font: verdana-11px-rounded
-  padding: 3 6
-  margin-left: 5
-
-  $hover:
-    background-color: #ffffff1a
-
-  $disabled:
-    color: #c0c0c0ff
+BattleListMenuButton < TibiaContextMenuEntry
 
 BattleListSubMenu < PopupMenu
   id: battleListSubMenu

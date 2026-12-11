@@ -7,7 +7,7 @@ local function debugPrint(...)
     end
 end
 
-local OPEN_FRAMES = {
+local ROLL_FRAMES = {
     "/game_notifications/assets/images/infobanner/backdrop-infobanner-anim0",
     "/game_notifications/assets/images/infobanner/backdrop-infobanner-anim1",
     "/game_notifications/assets/images/infobanner/backdrop-infobanner-anim2", 
@@ -18,18 +18,30 @@ local OPEN_FRAMES = {
     "/game_notifications/assets/images/infobanner/backdrop-infobanner-anim7"
 }
 
-local MAX_WIDTH = 289
-local BANNER_HEIGHT = 88
-local FRAME_MS = 45
-local DEFAULT_HOLD_MS = 3000
-local FADE_IN_MS = 400
-local FADE_OUT_MS = 300
-local FADE_INTERVAL_MS = 20
-local ICON_SHOW_PROGRESS = 0.25
-local ICON_HIDE_PROGRESS = 0.25
-local BANNER_MARGIN_OFFSET = 10
-local ANIM_OFFSET = 10
-local TOTAL_FRAMES = #OPEN_FRAMES
+-- Tempos e medidas do InfoBanner.qml e do InfoBannerAnimation.qml oficiais (15.40, lidos do client.exe):
+-- o banner aparece em FADE_MS, desenrola em ANIMATION_MS (easing OutQuad), fica HOLD_MS aberto e fecha
+-- no sentido inverso (enrola em ANIMATION_MS e some em FADE_MS).
+local FADE_MS = 150
+local ANIMATION_MS = 570
+local DEFAULT_HOLD_MS = 3500
+local TICK_MS = 16
+
+-- Linha do tempo de referencia (0..570 ms) que decide largura do papel e quadro do rolo.
+local REFERENCE_DURATION_MS = 570
+local GROWTH_START_MS = 300
+local GROWTH_STOP_MS = 560
+local CLOSED_WIDTH = 76
+local NEARLY_OPENED_WIDTH = 273
+local OPENED_WIDTH = 289
+
+-- Posicao do papel dentro do container (ver templates/infobanner.otui) e encaixe do rolo na borda direita.
+local PAPER_X = 12
+local PAPER_Y = 18
+local PAPER_HEIGHT = 88
+local ROLL_HEIGHT = 105
+local ROLL_BOTTOM_MARGIN = 1
+-- O papel fica 26 px abaixo do topo do mapa no oficial (topMargin do InfoBannerManager).
+local BANNER_TOP_MARGIN = 26
 
 local eventCategory = {
     CLIENT_EVENT_TYPE_SIMPLE = 1,
@@ -334,9 +346,6 @@ end
 
 function infoBanner_onTerminate()
     notificationsController:hideImmediate()
-    if notificationsController.ui then
-        notificationsController:unloadHtml()
-    end
 end
 
 function notificationsController:ensure()
@@ -344,21 +353,20 @@ function notificationsController:ensure()
         return
     end
 
-    self:loadHtml("templates/infobanner.html", modules.game_interface.getMapPanel())
+    g_ui.importStyle('/game_notifications/templates/infobanner')
+    self.ui = g_ui.createWidget('InfoBannerWindow', modules.game_interface.getMapPanel())
     self.ui:hide()
 
     self.widgets = {
-        paper = self:findWidget("#paper"),
-        anim = self:findWidget("#animation"),
-        icon = self:findWidget("#icon"),
-        title = self:findWidget("#title"),
-        desc = self:findWidget("#desc"),
-        append = self:findWidget("#append"),
-        fadeTexts = self.ui:querySelectorAll(".fade-text"),
-        fadeIcons = self.ui:querySelectorAll(".fade-icon")
+        clip = self.ui:getChildById('clip'),
+        anim = self.ui:getChildById('animation'),
+        icon = self.ui:getChildById('icon'),
+        title = self.ui:recursiveGetChildById('title'),
+        desc = self.ui:recursiveGetChildById('desc'),
+        append = self.ui:getChildById('append')
     }
 
-    debugPrint("HTML Widget Initialized/Ensured")
+    debugPrint("Widget Initialized/Ensured")
 end
 
 function notificationsController:updateBannerPosition()
@@ -367,7 +375,7 @@ function notificationsController:updateBannerPosition()
     end
 
     local statsBarHeight = modules.game_interface.StatsBar.getHeight()
-    local marginTop = statsBarHeight + BANNER_MARGIN_OFFSET
+    local marginTop = statsBarHeight + BANNER_TOP_MARGIN - PAPER_Y
     self.ui:setMarginTop(marginTop)
     debugPrint("Banner margin-top set to:", marginTop)
 end
@@ -395,52 +403,138 @@ function notificationsController:show(title, desc, img, holdMs, extraData)
     end
 end
 
-function notificationsController:setWidgetsOpacity(widgets, opacity)
-    for _, widget in ipairs(widgets) do
-        widget:setOpacity(opacity)
+-- calculateBackdropWidth do oficial: parado fechado ate 300 ms, cresce em linha ate 273 px em 560 ms
+-- e so no fim (570 ms) abre os ultimos pixels, quando o rolo ja se desfez na borda do papel.
+local function backdropWidth(timestamp)
+    if timestamp <= GROWTH_START_MS then
+        return CLOSED_WIDTH
+    elseif timestamp <= GROWTH_STOP_MS then
+        local progress = (timestamp - GROWTH_START_MS) / (GROWTH_STOP_MS - GROWTH_START_MS)
+        return CLOSED_WIDTH + (NEARLY_OPENED_WIDTH - CLOSED_WIDTH) * progress
+    elseif timestamp < REFERENCE_DURATION_MS then
+        return NEARLY_OPENED_WIDTH
     end
+    return OPENED_WIDTH
 end
 
-function notificationsController:setContentOpacity(opacity)
-    if self.widgets.fadeTexts then
-        self:setWidgetsOpacity(self.widgets.fadeTexts, opacity)
+-- calculateRightBorderFrame do oficial: 0 parado, 1 antes de crescer, 2..5 pela largura (a espiral
+-- diminui conforme o papel sai do rolo), 6 e 7 o rolo se achatando na borda; -1 = sem rolo.
+local function rollFrame(timestamp, width)
+    if timestamp == 0 then
+        return 0
+    elseif timestamp < GROWTH_START_MS then
+        return 1
+    elseif width < 176 then
+        return 2
+    elseif width < 210 then
+        return 3
+    elseif width < 229 then
+        return 4
+    elseif width < 254 then
+        return 5
+    elseif timestamp < GROWTH_STOP_MS then
+        return 6
+    elseif timestamp < REFERENCE_DURATION_MS then
+        return 7
     end
+    return -1
 end
 
-function notificationsController:setLeftIconsOpacity(opacity)
-    if self.widgets.fadeIcons then
-        self:setWidgetsOpacity(self.widgets.fadeIcons, opacity)
+local function rollLeftMargin(frame)
+    if frame < 2 then
+        return -7
+    elseif frame == 6 then
+        return 0
     end
+    return -6
 end
 
-function notificationsController:setPaperSize(width)
-    local paper = self.widgets.paper
-    paper:setWidth(width)
-    paper:setImageRect({
-        x = 0,
-        y = 0,
-        width = width,
-        height = BANNER_HEIGHT
-    })
+local function outQuad(x)
+    return 1 - (1 - x) * (1 - x)
+end
+
+-- percent vai de 0 a 100, como o animationPercent do oficial.
+function notificationsController:applyAnimationPercent(percent)
+    local timestamp = REFERENCE_DURATION_MS * (percent / 100)
+    local width = math.floor(backdropWidth(timestamp))
+    local frame = rollFrame(timestamp, width)
+
+    self.widgets.clip:setWidth(width)
+
+    local roll = self.widgets.anim
+    if frame < 0 then
+        roll:hide()
+        return
+    end
+    roll:setImageSource(ROLL_FRAMES[frame + 1])
+    roll:setMarginLeft(PAPER_X + width + rollLeftMargin(frame))
+    roll:setMarginTop(PAPER_Y + PAPER_HEIGHT - ROLL_BOTTOM_MARGIN - ROLL_HEIGHT)
+    roll:show()
+end
+
+-- Roda fn(t) com t de 0 a 1 ao longo de durationMs e chama onDone no fim.
+function notificationsController:tween(durationMs, fn, onDone)
+    local startTime = g_clock.millis()
+    local function step()
+        self.event = nil
+        if not self.ui or self.ui:isDestroyed() then
+            self.state = "idle"
+            return
+        end
+        local t = math.min(1, (g_clock.millis() - startTime) / durationMs)
+        fn(t)
+        if t < 1 then
+            self.event = scheduleEvent(step, TICK_MS)
+        else
+            onDone()
+        end
+    end
+    fn(0)
+    self.event = scheduleEvent(step, TICK_MS)
 end
 
 function notificationsController:resetBanner()
     local w = self.ui
-    w:setOpacity(1.0)
-    w:setMarginLeft(0)
+    w:setOpacity(0)
     w:show()
-    self:setContentOpacity(0)
-    self:setLeftIconsOpacity(0)
-    self:setPaperSize(0)
 
     if self.widgets.append then
         self.widgets.append:destroyChildren()
     end
 
-    local anim = self.widgets.anim
-    anim:show()
-    anim:setMarginLeft(0)
-    anim:setImageSource(OPEN_FRAMES[1])
+    self:applyAnimationPercent(0)
+end
+
+-- Item, criatura ou outfit no lugar do icone (InfoBannerIcon do oficial).
+function notificationsController:fillAppend(extraData)
+    local appendW = self.widgets.append
+    appendW:destroyChildren()
+
+    local function create(class)
+        local widget = g_ui.createWidget(class, appendW)
+        widget:setSize({ width = 64, height = 64 })
+        widget:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
+        widget:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+        widget:setPhantom(true)
+        return widget
+    end
+
+    if extraData.itemId then
+        create('UIItem'):setItemId(extraData.itemId)
+    elseif extraData.raceId then
+        local raceData = g_things.getRaceData(extraData.raceId)
+        if not raceData or (raceData.raceId == 0 and (not raceData.outfit or raceData.outfit.type == 0)) then
+            g_logger.warning(string.format("Creature with race id %s was not found.", extraData.raceId))
+        else
+            create('UICreature'):setOutfit(raceData.outfit)
+        end
+    elseif extraData.creatureId then
+        local outfit = { type = extraData.creatureId }
+        if extraData.skinType == skinType.addon1 or extraData.skinType == skinType.addon2 then
+            outfit.addons = extraData.skinType
+        end
+        create('UICreature'):setOutfit(outfit)
+    end
 end
 
 function notificationsController:processNext()
@@ -449,7 +543,7 @@ function notificationsController:processNext()
         debugPrint("Queue empty. Unloading UI.")
         self.state = "idle"
         if self.ui then
-            self:unloadHtml()
+            self:destroyUI()
             self.widgets = {}
         end
         return
@@ -468,49 +562,7 @@ function notificationsController:processNext()
     self.widgets.desc:setText(data.desc or "")
 
     if data.extraData and self.widgets.append then
-        local appendW = self.widgets.append
-        appendW:destroyChildren()
-
-        if data.extraData.itemId then
-            local itemId = data.extraData.itemId
-            local html = string.format([[
-            <uiitem item-id="%d" style="width: 64px; height: 64px"></uiitem>
-            ]], itemId)
-            appendW:append(html)
-        elseif data.extraData.raceId then
-            local raceId = data.extraData.raceId
-            local raceData = g_things.getRaceData(raceId)
-            if not raceData or (raceData.raceId == 0 and (not raceData.outfit or raceData.outfit.type == 0)) then
-                g_logger.warning(string.format("Creature with race id %s was not found.", raceId))
-            else
-                local html = string.format([[
-                <uicreature style="width: 64px; height: 64px"/>
-                ]])
-                local outfit = appendW:append(html)
-                outfit:setOutfit(raceData.outfit)
-            end
-        elseif data.extraData.creatureId then
-            local html = string.format([[
-            <uicreature outfit-id="%d" style="width: 64px; height: 64px"/>
-            ]], data.extraData.creatureId)
-            if data.extraData.skinType == skinType.outfit then
-                local outfit = appendW:append(html)
-                outfit:setOutfit({
-                    type = data.extraData.creatureId
-                })
-            elseif data.extraData.skinType == skinType.addon1 or data.extraData.skinType == skinType.addon2 then
-                local outfit = appendW:append(html)
-                outfit:setOutfit({
-                    type = data.extraData.creatureId,
-                    addons = data.extraData.skinType
-                })
-            elseif data.extraData.skinType == skinType.mount then
-                local outfit = appendW:append(html)
-                outfit:setOutfit({
-                    type = data.extraData.creatureId
-                })
-            end
-        end
+        self:fillAppend(data.extraData)
     end
 
     self.state = "opening"
@@ -518,64 +570,24 @@ function notificationsController:processNext()
     self:animateOpen(data.holdMs)
 end
 
+-- Transicao closed -> open do oficial: opacidade 0 -> 1 em 150 ms, depois desenrola em 570 ms (OutQuad)
+-- e so entao comeca a contar o tempo aberto.
 function notificationsController:animateOpen(holdMs)
-    local frame = 1
-    local iconsShown = false
-    local anim = self.widgets.anim
-    local function animate()
-        if not self.ui or self.ui:isDestroyed() then
-            return
-        end
-        frame = frame + 1
-        if frame > TOTAL_FRAMES then
-            self:finishOpening(holdMs)
-            return
-        end
-        local progress = (frame - 1) / (TOTAL_FRAMES - 1)
-        local currentWidth = MAX_WIDTH * progress
-        self:setPaperSize(currentWidth)
-        anim:setMarginLeft(currentWidth - ANIM_OFFSET)
-        anim:setImageSource(OPEN_FRAMES[frame])
-        if not iconsShown and progress >= ICON_SHOW_PROGRESS then
-            self:setLeftIconsOpacity(1)
-            iconsShown = true
-        end
-        self.event = scheduleEvent(animate, FRAME_MS)
-    end
-    self.event = scheduleEvent(animate, FRAME_MS)
-end
-
-function notificationsController:finishOpening(holdMs)
-    debugPrint("Opening finished. Holding.")
-    self:setPaperSize(MAX_WIDTH)
-    self.widgets.anim:hide()
-    self.ui:setMarginLeft(0)
-    self.state = "holding"
-    self:fadeIn(holdMs)
-end
-
-function notificationsController:fadeIn(holdMs)
-    local startTime = g_clock.millis()
-    local function fadeInText()
-        if not self.ui or self.ui:isDestroyed() then
-            self:cancelEvent()
-            self.state = "idle"
-            return
-        end
-        local elapsed = g_clock.millis() - startTime
-        local t = math.min(1, elapsed / FADE_IN_MS)
-        self:setContentOpacity(t)
-        if t < 1 then
-            self.event = scheduleEvent(fadeInText, FADE_INTERVAL_MS)
-        else
+    self:tween(FADE_MS, function(t)
+        self.ui:setOpacity(t)
+    end, function()
+        self:tween(ANIMATION_MS, function(t)
+            self:applyAnimationPercent(100 * outQuad(t))
+        end, function()
+            self.state = "holding"
             self.event = scheduleEvent(function()
                 self:close()
             end, holdMs)
-        end
-    end
-    self.event = scheduleEvent(fadeInText, FADE_INTERVAL_MS)
+        end)
+    end)
 end
 
+-- Transicao open -> closed do oficial: enrola de volta em 570 ms (OutQuad) e some em 150 ms.
 function notificationsController:close()
     if not self.ui or self.ui:isDestroyed() then
         return
@@ -583,61 +595,15 @@ function notificationsController:close()
     self:cancelEvent()
     self.state = "closing"
     debugPrint("Closing phase.")
-    self:fadeOut()
-end
-
-function notificationsController:fadeOut()
-    local startTime = g_clock.millis()
-    local function fadeOutText()
-        if not self.ui or self.ui:isDestroyed() then
-            self:cancelEvent()
-            self.state = "idle"
-            return
-        end
-        local elapsed = g_clock.millis() - startTime
-        local t = math.min(1, elapsed / FADE_OUT_MS)
-        self:setContentOpacity(1 - t)
-        if t < 1 then
-            self.event = scheduleEvent(fadeOutText, FADE_INTERVAL_MS)
-        else
-            self:animateClose()
-        end
-    end
-    self.event = scheduleEvent(fadeOutText, FADE_INTERVAL_MS)
-end
-
-function notificationsController:animateClose()
-    local frame = TOTAL_FRAMES
-    local iconsHidden = false
-    local anim = self.widgets.anim
-    anim:show()
-    local function retract()
-        if not self.ui or self.ui:isDestroyed() then
-            self:cancelEvent()
-            self.state = "idle"
-            return
-        end
-        frame = frame - 1
-        if frame < 1 then
-            debugPrint("Retract finished. Running Exit.")
-            self:setPaperSize(0)
-            anim:setMarginLeft(0)
-            anim:setImageSource(OPEN_FRAMES[1])
+    self:tween(ANIMATION_MS, function(t)
+        self:applyAnimationPercent(100 * (1 - outQuad(t)))
+    end, function()
+        self:tween(FADE_MS, function(t)
+            self.ui:setOpacity(1 - t)
+        end, function()
             self:exit()
-            return
-        end
-        local progress = (frame - 1) / (TOTAL_FRAMES - 1)
-        local currentWidth = MAX_WIDTH * progress
-        self:setPaperSize(currentWidth)
-        anim:setMarginLeft(currentWidth - ANIM_OFFSET)
-        anim:setImageSource(OPEN_FRAMES[frame])
-        if not iconsHidden and progress <= ICON_HIDE_PROGRESS then
-            self:setLeftIconsOpacity(0)
-            iconsHidden = true
-        end
-        self.event = scheduleEvent(retract, FRAME_MS)
-    end
-    self.event = scheduleEvent(retract, FRAME_MS)
+        end)
+    end)
 end
 
 function notificationsController:exit()
@@ -655,7 +621,7 @@ end
 function notificationsController:hideImmediate()
     self:cancelEvent()
     if self.ui then
-        self:unloadHtml()
+        self:destroyUI()
         self.widgets = {}
     end
     self.queue = {}

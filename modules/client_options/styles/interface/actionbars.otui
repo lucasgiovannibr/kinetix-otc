@@ -119,102 +119,51 @@ UIWidget
         width: 58
         !text: tr('Bar 3')
 
-  OptionGroup
+  OptionColumn
     id: toggleGroup
     anchors.top: prev.bottom
-    margin-top: 3
-    height: 130
-    padding: 2
-    OptionRow
+    margin-top: 5
+    height: 184
+    OptionLine
       anchors.top: parent.top
-      OptionInlineCheckBox
-        id: showAssignedHKButton
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Hotkey on Action Buttons')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows the assigned hotkey on each button.')
-    OptionRow
+      id: showAssignedHKButton
+      !text: tr('Show Hotkey on Action Buttons')
+      !gui-help: tr('Shows the assigned hotkey on each button.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showHKObjectsBars
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Object Amount')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows how many objects you have.')
-    OptionRow
+      margin-top: 5
+      id: showHKObjectsBars
+      !text: tr('Show Object Amount')
+      !gui-help: tr('Shows how many objects you have.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showSpellParameters
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Spell Parameters')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows the parameters of spells.')
-    OptionRow
+      margin-top: 5
+      id: showSpellParameters
+      !text: tr('Show Spell Parameters')
+      !gui-help: tr('Shows the parameters of spells.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: graphicalCooldown
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Graphical Cooldown')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Cooldown drawn over the button.')
-    OptionRow
+      margin-top: 5
+      id: graphicalCooldown
+      !text: tr('Show Graphical Cooldown')
+      !gui-help: tr('Cooldown drawn over the button.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: cooldownSecond
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Cooldown in Seconds')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Remaining cooldown as a number.')
-    OptionRow
+      margin-top: 5
+      id: cooldownSecond
+      !text: tr('Show Cooldown in Seconds')
+      !gui-help: tr('Remaining cooldown as a number.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: actionTooltip
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Action Button Tooltip')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Tooltip when hovering a button.')
-    OptionRow
+      margin-top: 5
+      id: actionTooltip
+      !text: tr('Show Action Button Tooltip')
+      !gui-help: tr('Tooltip when hovering a button.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Auto-Insert New Spells')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
+      margin-top: 5
+      !text: tr('Auto-Insert New Spells')
+      !gui-help: tr('Not available yet.')
 
   OptionGroup
     id: clearGroup

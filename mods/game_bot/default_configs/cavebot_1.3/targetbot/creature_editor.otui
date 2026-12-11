@@ -63,7 +63,7 @@ TargetBotCreatureEditorCheckBox < BotSwitch
 TargetBotCreatureEditorWindow < MainWindow
   text: TargetBot creature editor
   width: 500
-  height: 630
+  height: 623
 
   $mobile:
     height: 300
@@ -95,17 +95,6 @@ TargetBotCreatureEditorWindow < MainWindow
     anchors.left: parent.left
     text: Target name:
 
-  VerticalScrollBar
-    id: contentScroll
-    anchors.top: name.bottom
-    anchors.right: parent.right
-    anchors.bottom: help.top
-    step: 28
-    pixels-scroll: true
-    margin-right: -10
-    margin-top: 5
-    margin-bottom: 5
-
   ScrollablePanel
     id: content
     anchors.top: name.bottom
@@ -114,6 +103,10 @@ TargetBotCreatureEditorWindow < MainWindow
     anchors.bottom: help.top
     vertical-scrollbar: contentScroll
     margin-bottom: 10
+    margin-right: -10
+    scroll-bar: true
+    scroll-bar-step: 28
+    scroll-bar-margin: 5 0 -5
 
     Panel
       id: left

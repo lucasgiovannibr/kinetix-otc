@@ -21,13 +21,8 @@ ChatDialogWindow
     margin-left: 16
     size: 218 147
     vertical-scrollbar: channelsScrollBar
-
-  VerticalQtScrollBar
-    id: channelsScrollBar
-    anchors.top: channelList.top
-    anchors.bottom: channelList.bottom
-    anchors.right: channelList.right
-    step: 16
+    scroll-bar: true
+    scroll-bar-step: 16
 
   ChatDialogLabel
     anchors.top: parent.top

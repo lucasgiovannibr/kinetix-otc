@@ -81,26 +81,19 @@ ExtrasWindow < MainWindow
     text-align: center
     text: < Miscellaneous >
 
-  VerticalScrollBar
-    id: contentScroll
-    anchors.top: prev.bottom
-    margin-top: 3
-    anchors.right: parent.right
-    anchors.bottom: separator.top
-    step: 28
-    pixels-scroll: true
-    margin-right: -10
-    margin-top: 5
-    margin-bottom: 5
-
   ScrollablePanel
     id: content
-    anchors.top: prev.top
+    anchors.top: prev.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: separator.top
     vertical-scrollbar: contentScroll
     margin-bottom: 10
+    margin-top: 5
+    margin-right: -10
+    scroll-bar: true
+    scroll-bar-step: 28
+    scroll-bar-margin: 0 0 -5
 
     Panel
       id: left

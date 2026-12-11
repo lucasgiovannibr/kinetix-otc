@@ -1,0 +1,11 @@
+// Design system: cobertura quadriculada de controle desativado. Espelha o TibiaDisabledOverlay do client.exe 15.40
+// (23 telas): BorderImage de /images/ditherpattern.png (40x40, xadrez de 1 px #363636 e #727272 a 60%) repetida
+// nas duas direcoes. Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Como no oficial, nao tem ancora: a tela poe `anchors.fill: parent` (ou a posicao) e liga `visible` ao estado
+// desativado. Nao segura o mouse (phantom); para barrar cliques no que esta embaixo use `phantom: false`.
+TibiaDisabledOverlay < UIWidget
+  image-source: /images/ui/ditherpattern
+  image-repeated: true
+  phantom: true
+  focusable: false

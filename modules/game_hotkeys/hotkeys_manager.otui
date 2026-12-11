@@ -11,7 +11,7 @@ HotkeyListLabel < UILabel
 MainWindow
   id: hotkeysWindow
   !text: tr('Hotkeys')
-  size: 340 470
+  size: 340 463
 
   @onEnter: modules.game_hotkeys.ok()
   @onEscape: modules.game_hotkeys.cancel()
@@ -23,22 +23,17 @@ MainWindow
     anchors.right: parent.right
     anchors.top: parent.top
 
-  VerticalScrollBar
-    id: currentHotkeysScrollBar
-    height: 150
-    anchors.top: parent.top
-    anchors.right: parent.right
-    step: 14
-    pixels-scroll: true
-
   TextList
     id: currentHotkeys
     vertical-scrollbar: currentHotkeysScrollBar
     anchors.left: parent.left
-    anchors.right: prev.left
-    anchors.top: prev.top
-    anchors.bottom: prev.bottom
+    anchors.right: parent.right
+    anchors.top: parent.top
     focusable: false
+    height: 150
+    scroll-bar: true
+    scroll-bar-step: 14
+    scroll-bar-margin: 0 0 0
 
   Button
     id: resetButton
@@ -142,7 +137,7 @@ MainWindow
     margin-top: 2
     @onClick: modules.game_hotkeys.clearObject()
 
-  ButtonBox
+  CheckBoxButton
     id: useOnSelf
     !text: tr('Use on yourself')
     width: 128
@@ -153,7 +148,7 @@ MainWindow
     checked: false
     margin-left: 10
 
-  ButtonBox
+  CheckBoxButton
     id: useOnTarget
     !text: tr('Use on target')
     width: 128
@@ -164,7 +159,7 @@ MainWindow
     checked: false
     margin-top: 2
 
-  ButtonBox
+  CheckBoxButton
     id: useWith
     !text: tr('With crosshair')
     width: 128
@@ -175,7 +170,7 @@ MainWindow
     checked: false
     margin-top: 2
 
-  ButtonBox
+  CheckBoxButton
     id: useAtCursor
     !text: tr('Use at cursor position')
     width: 128
@@ -213,7 +208,7 @@ MainWindow
 HotkeyAssignWindow < MainWindow
   id: assignWindow
   !text: tr('Button Assign')
-  size: 360 150
+  size: 360 143
   @onEscape: self:destroy()
 
   Label

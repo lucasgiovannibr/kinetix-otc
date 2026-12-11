@@ -34,8 +34,9 @@ local function calcValues(self)
         end
     end
 
-    -- For horizontal scrollbars, use a larger minimum size for better usability
-    local minSize = (self.orientation == 'horizontal') and 40 or 12
+    -- For horizontal scrollbars, use a larger minimum size for better usability; slider-minimum (TibiaScrollBar:
+    -- minimumHandleLength 14 of the official client) replaces it
+    local minSize = self.sliderMinimum or ((self.orientation == 'horizontal') and 40 or 12)
     local px = math.max(proportion * pxrange, minSize)
 
     px = px - (px % 2) + 1
@@ -93,6 +94,11 @@ local function updateSlider(self)
         slider:setMarginLeft(offset)
     end
     updateValueDisplay(self)
+
+    -- slider-hide-empty (TibiaSlider): the official handle is visible only when from < to
+    if self.hideEmptySlider then
+        slider:setVisible(self.maximum > self.minimum)
+    end
 
     local status = true
 
@@ -197,6 +203,13 @@ function UIScrollBar:onSetup()
             local stepv = tonumber(parent.scrollSize)
             if stepv then self:setStep(stepv) end
         end
+        -- TibiaMenuSlider (uimenuslider.lua): slider-width and slider-margin-right of the line
+        if parent.sliderWidth ~= nil then
+            self:setWidth(parent.sliderWidth)
+        end
+        if parent.sliderMarginRight ~= nil then
+            self:setMarginRight(parent.sliderMarginRight)
+        end
         if parent.defaultScroll ~= nil then
             -- support older naming if used in styles
             if parent.defaultScroll then self:setDefaultScroll() end
@@ -281,6 +294,10 @@ function UIScrollBar:onStyleApply(styleName, styleNode)
             self.mouseScroll = value
         elseif name == 'slider-size' then
             self.sliderSize = tonumber(value)
+        elseif name == 'slider-hide-empty' then
+            self.hideEmptySlider = value
+        elseif name == 'slider-minimum' then
+            self.sliderMinimum = tonumber(value)
         elseif name == 'default-scroll' then
             self.defaultSlider = value
         elseif name == 'increment' then

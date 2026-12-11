@@ -656,8 +656,8 @@ local function createRows()
             extras = extras or category.extra == true
         end
     end
-    -- with more than four lines the panel scrolls and leaves room for the bar
-    panel:setWidth(extras and 297 or 310)
+    -- with more than four lines the panel scrolls: its own bar shows and the rows keep clear of it
+    panel:setPaddingRight(extras and 13 or 0)
     get("settingsScroll"):setVisible(extras)
 end
 

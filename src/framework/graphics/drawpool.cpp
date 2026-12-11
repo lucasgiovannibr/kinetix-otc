@@ -108,6 +108,8 @@ void DrawPool::addCoords(CoordsBuffer& buffer, const DrawMethod& method)
         buffer.addTriangle(method.a, method.b, method.c);
     } else if (method.type == DrawMethodType::UPSIDEDOWN_RECT) {
         buffer.addUpsideDownRect(method.dest, method.src);
+    } else if (method.type == DrawMethodType::HORIZONTALLY_FLIPPED_RECT) {
+        buffer.addHorizontallyFlippedQuad(method.dest, method.src);
     } else if (method.type == DrawMethodType::REPEATED_RECT) {
         buffer.addRepeatedRects(method.dest, method.src);
     }
@@ -158,6 +160,7 @@ bool DrawPool::updateHash(const DrawMethod& method, const Texture* texture, cons
         } else {
             if (method.dest.isValid()) stdext::hash_union(hash, method.dest.hash());
             if (method.src.isValid()) stdext::hash_union(hash, method.src.hash());
+            if (method.type == DrawMethodType::HORIZONTALLY_FLIPPED_RECT) stdext::hash_combine(hash, 1);
         }
 
         // check to skip the next drawing that is the same as the previous one.

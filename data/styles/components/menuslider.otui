@@ -1,0 +1,37 @@
+// Design system: linha de opcao com controle deslizante. Espelha o TibiaMenuSlider do client.exe 15.40 (QML 0x1c4b840).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: RowLayout com o texto TibiaText (fillWidth: "<text> <valor><unitSymbol>", ou o marcador "off" no minimo
+// com offAtMinimum), o TibiaSlider de sliderPreferredWidth (sliderDefaultPreferredWidth 175) e o TibiaGuiHelp a
+// marginRelated do slider; o espaco do "i" fica reservado mesmo sem texto (reserverGuiHelpSpace). withFrame poe a
+// linha numa TibiaFrame1PixelDown de optionLineFrameHeight (22) com margens marginRelated.
+// Aqui o proprio widget e o texto (setText continua valendo) e tem os filhos valueBar (TibiaSlider) e guiHelp.
+// Chaves: slider-width, slider-margin-right (padrao: "i" + 2 x marginRelated = 22), label + unit-symbol (texto
+// automatico com o valor), off-at-minimum, with-frame, gui-help, e os &minimumScrollValue/&maximumScrollValue/
+// &scrollSize que o UIScrollBar le do pai. Evento: @onValueChange (self:getValue()). Logica:
+// modules/corelib/ui/uimenuslider.lua.
+
+TibiaMenuSlider < UIWidget
+  __class: UIMenuSlider
+  height: 14
+  font: $font-default
+  color: $text-dialog
+  text-align: left
+  text-auto-resize: false
+
+  $disabled:
+    color: $text-disabled
+
+  TibiaGuiHelp
+    id: guiHelp
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: $margin-related
+    visible: false
+
+  TibiaSlider
+    id: valueBar
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 22
+    @onValueChange: self:getParent():onSliderValueChange(self:getValue())

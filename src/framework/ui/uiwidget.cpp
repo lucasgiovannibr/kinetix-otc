@@ -84,6 +84,32 @@ UIWidget::~UIWidget()
 
 void UIWidget::draw(const Rect& visibleRect, const DrawPoolType drawPane)
 {
+    if (drawPane == DrawPoolType::FOREGROUND && hasShadow())
+        drawShadow(visibleRect);
+
+    drawContent(visibleRect, drawPane);
+}
+
+void UIWidget::drawShadow(const Rect& visibleRect)
+{
+    // Like the drop shadow of Qt's MultiEffect: the whole subtree goes to a temporary framebuffer the size of the
+    // foreground (so absolute coordinates and clip rects keep working) and is drawn back moved by the offset and
+    // tinted with the shadow color. Overlapping children make a single silhouette, never a darker overlap.
+    const auto& foreground = g_drawPool.get(DrawPoolType::FOREGROUND)->getFrameBuffer();
+    if (!foreground)
+        return;
+
+    const Size size = foreground->getSize();
+    Color color = m_shadowColor;
+    color.setAlpha(m_shadowColor.aF() * m_shadowOpacity);
+
+    g_drawPool.bindFrameBuffer(size, color);
+    drawContent(visibleRect, DrawPoolType::FOREGROUND);
+    g_drawPool.releaseFrameBuffer(Rect(m_shadowOffset, size));
+}
+
+void UIWidget::drawContent(const Rect& visibleRect, const DrawPoolType drawPane)
+{
     Rect oldClipRect;
     if (isClipping()) {
         oldClipRect = g_drawPool.getClipRect();

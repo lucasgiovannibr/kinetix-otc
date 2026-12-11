@@ -2,12 +2,6 @@
 // official images of graphics_resources.rcc (bossdifficultysel/, boostedbosspodestal, animation-fire-bowl).
 // Every margin below is the print coordinate minus the window padding (4, 17).
 
-BossDifficultyPageButton < Button
-  size: 20 20
-
-  $pressed:
-    icon-offset: 1 1
-
 // One line of the modifier lists: icon (red minus or green plus) and text, 18px high as in the print
 BossDifficultyLine < UIWidget
   height: 18
@@ -177,55 +171,14 @@ NewMainWindow
       text-align: center
       !text: tr('Select Difficulty:')
 
-    BossDifficultyPageButton
-      id: first
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 223
-      margin-left: 97
-      icon: /images/icons/icon-arrowskip
-      $disabled:
-        icon: /images/icons/icon-arrowskip-disabled
-
-    BossDifficultyPageButton
-      id: prev
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 223
-      margin-left: 117
-      icon: /images/icons/icon-arrow
-      $disabled:
-        icon: /images/icons/icon-arrow-disabled
-
-    TextQtEdit
+    // official TibiaSpinBox: [lowest][-][value][+][highest], 130 wide (first button at 97 as before)
+    TibiaSpinBox
       id: level
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 223
-      margin-left: 137
-      size: 50 20
+      margin-left: 97
       max-length: 2
-      text-align: right
-
-    BossDifficultyPageButton
-      id: next
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 223
-      margin-left: 187
-      icon: /images/icons/icon-arrow-right
-      $disabled:
-        icon: /images/icons/icon-arrow-right-disabled
-
-    BossDifficultyPageButton
-      id: last
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 223
-      margin-left: 207
-      icon: /images/icons/icon-arrowskip-right
-      $disabled:
-        icon: /images/icons/icon-arrowskip-right-disabled
 
     HorizontalSeparator
       anchors.top: parent.top

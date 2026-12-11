@@ -116,7 +116,7 @@ AttackBotBotPanel < Panel
 
 CategoryLabel < Panel
   size: 315 15
-  image-source: /images/ui/panel_flat
+  image-source: /images/ui/1pixel-down-frame
   image-border: 5
   padding: 1
 
@@ -130,7 +130,7 @@ CategoryLabel < Panel
 
 SourceLabel < Panel
   size: 105 15
-  image-source: /images/ui/panel_flat
+  image-source: /images/ui/1pixel-down-frame
   image-border: 5
   padding: 1
 
@@ -144,7 +144,7 @@ SourceLabel < Panel
 
 RangeLabel < Panel
   size: 323 15
-  image-source: /images/ui/panel_flat
+  image-source: /images/ui/1pixel-down-frame
   image-border: 5
   padding: 1
 
@@ -166,7 +166,7 @@ NexButton < NextButton
 
 AttackBotPanel < Panel
   size: 500 200
-  image-source: /images/ui/panel_flat
+  image-source: /images/ui/1pixel-down-frame
   image-border: 5
   padding: 5
 
@@ -178,14 +178,8 @@ AttackBotPanel < Panel
     margin-top: 3
     size: 430 100
     vertical-scrollbar: entryListScrollBar
-
-  VerticalScrollBar
-    id: entryListScrollBar
-    anchors.top: entryList.top
-    anchors.bottom: entryList.bottom
-    anchors.right: entryList.right
-    step: 14
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 14
 
   PreButton
     id: previousCategory
@@ -412,7 +406,7 @@ AttackBotPanel < Panel
 
 SettingsPanel < Panel
   size: 500 200
-  image-source: /images/ui/panel_flat
+  image-source: /images/ui/1pixel-down-frame
   image-border: 5
   padding: 10
 

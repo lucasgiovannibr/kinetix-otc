@@ -1,0 +1,65 @@
+// Design system: barra de progresso. Espelha o TibiaProgressBar do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: frameSource 1pixel-down-frame (borda 1), backgroundSource backdrop-dark-grey repetido, fillSource
+// progressbar-<cor>-large (1x18, esticada) ou -small (1x12), fillOffset 1, fillPercentage. Alturas
+// progressBarLargeHeight 20 e progressBarSmallHeight 14.
+// Uso: bar:setValue(valor, minimo, maximo) ou bar:setPercent(p); cor por "fill-source" (ou bar:setFillSource);
+// texto por cima em bar.label (o texto do proprio widget ficaria por baixo do preenchimento).
+
+TibiaProgressBar < UIProgressBar
+  height: $progressbar-large-height
+  image-source: /images/ui/1pixel-down-frame
+  image-border: 1
+  fill-offset: $progressbar-fill-offset
+  fill-source: /images/bars/progressbar-orange-large
+
+  UIWidget
+    id: backdrop
+    anchors.fill: parent
+    margin: 1
+    image-source: /images/ui/backdrop-dark-grey
+    image-repeated: true
+    phantom: true
+
+  UIWidget
+    id: fill
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin: 1
+    width: 0
+    image-source: /images/bars/progressbar-orange-large
+    phantom: true
+    visible: false
+
+  UILabel
+    id: label
+    anchors.centerIn: parent
+    text-auto-resize: true
+    font: $font-default
+    color: $progressbar-text
+    phantom: true
+
+TibiaProgressBarSmall < TibiaProgressBar
+  height: $progressbar-small-height
+  fill-source: /images/bars/progressbar-orange-small
+
+// Barra fina (QML SlimProgressbar: Rectangle preto, borda 1 preta, preenchimento progressbarColor 1 px para dentro,
+// largura arredondada). Altura progressBarSlimHeight 5. Cor por "fill-color" (ou bar:setFillColor).
+TibiaSlimProgressBar < UIProgressBar
+  height: $progressbar-slim-height
+  background-color: $progressbar-slim-background
+  fill-offset: $progressbar-fill-offset
+  fill-round: true
+
+  UIWidget
+    id: fill
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin: 1
+    width: 0
+    background-color: $progressbar-slim-fill
+    phantom: true
+    visible: false

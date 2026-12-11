@@ -26,51 +26,15 @@ TabBar < UITabBar
     id: buttonsPanel
     anchors.fill: parent
 TabBarPanel < Panel
-TabBarButton < UIButton
-  size: 17 18
-  image-source: /images/ui/tabbutton_square
-  image-color: #dfdfdf
-  image-clip: 0 0 98 18
-  image-border: 3
-  icon-color: #dfdfdf
-  color: #dfdfdf
+// aba do design system (data/styles/components/tabbar.otui); a imagem tabbutton_square nao era oficial
+TabBarButton < TibiaTabButton
   anchors.top: parent.top
-  padding: 5
 
   $first:
     anchors.left: parent.left
 
   $!first:
     anchors.left: prev.right
-    margin-left: 5
-
-  $hover !checked:
-    image-clip: 0 18 98 18
-    color: #dfdfdf
-
-  $disabled:
-    image-color: #dfdfdf88
-    icon-color: #dfdfdf
-
-  $checked:
-    image-clip: 0 36 98 18
-    color: #dfdfdf
-
-  $on !checked:
-    color: #de6f6f
-
-TabBarRounded < TabBar
-TabBarRoundedPanel < TabBarPanel
-TabBarRoundedButton < TabBarButton
-  image-source: /images/ui/button
-  size: 22 23
-  image-clip: 0 0 22 23
-
-  $hover !checked:
-    image-clip: 0 23 22 23
-
-  $checked:
-    image-clip: 0 46 22 23
 
 TabBarVertical < UITabBar
   width: 96
@@ -78,21 +42,14 @@ TabBarVertical < UITabBar
     id: buttonsPanel
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: scrollBar.left
+    anchors.right: parent.right
     anchors.bottom: parent.bottom
     vertical-scrollbar: scrollBar
-    margin-right: 1
+    margin-right: 0
     padding-top: 10
+    scroll-bar: true
+    scroll-bar-step: 16
     
-  VerticalScrollBar
-    id: scrollBar
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    step: 16
-    pixels-scroll: true
-    $!on:
-      width: 0
 TabBarVerticalPanel < Panel
 TabBarVerticalButton < UIButton
   size: 48 48
@@ -221,16 +178,9 @@ TabBarQtVertical < UITabBar
     id: buttonsPanel
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: scrollBar.left
+    anchors.right: parent.right
     anchors.bottom: parent.bottom
     vertical-scrollbar: scrollBar
-
-  VerticalScrollBar
-    id: scrollBar
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    step: 16
-    pixels-scroll: true
-    $!on:
-      width: 0
+    margin-right: 0
+    scroll-bar: true
+    scroll-bar-step: 16

@@ -41,25 +41,14 @@ KillTrackerRow < UIWidget
     text-align: topleft
     phantom: true
 
-  UIWidget
+  TibiaSlimProgressBar
     id: bar
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 14
     margin-left: 44
-    size: 95 5
-    border-width: 1
-    border-color: #000000
+    width: 95
     phantom: true
-
-    UIWidget
-      id: fill
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin: 1
-      size: 0 3
-      phantom: true
-      visible: false
 
   // state of the prey automatic reroll / lock
   KillTrackerIcon
@@ -101,34 +90,12 @@ KillTrackerSection < UIWidget
     margin-top: 22
 
 TaskBoardKillTracker < MiniWindow
+  caption-icon: /images/icons/icon-killtracker-widget
+  !caption: tr('Kill Tracker')
   id: taskboardKillTracker
   &save: true
   &type: 'taskboardKillTracker'
   height: 180
-
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    size: 12 12
-    image-source: /images/icons/icon-killtracker-widget
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 1
-    margin-left: 19
-    margin-right: 30
-    height: 13
-    font: Verdana Bold-11px
-    color: #909090
-    text-align: topleft
-    !text: tr('Kill Tracker')
 
   MiniWindowContents
     id: contentsPanel

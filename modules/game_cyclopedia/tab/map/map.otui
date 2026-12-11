@@ -23,28 +23,19 @@ MapMarkButton < UICheckBox
     phantom: true
 
 // panel with a title bar and a button that folds it
-MapPanel < UIWidget
-  image-source: /images/ui/t2pixel-up-frame-borderimage
-  image-border: 4
-  image-border-top: 17
-  font: Verdana Bold-11px
-  color: #909090
-  text-align: top
-  text-offset: 0 1
+MapPanel < TibiaFrame2PixelUpFilledWithCaption
   clipping: true
 
-  UICheckBox
+  TibiaIconButton
     id: Fold
     anchors.top: parent.top
     anchors.right: parent.right
     margin-top: 3
     margin-right: 3
     size: 12 12
-    image-source: /images/ui/miniwindow/button-expand-12x12-up
+    source: /images/ui/miniwindow/button-expand-12x12
+    checkable: true
     @onCheckChange: modules.game_cyclopedia.Cyclopedia.foldMapPanel(self:getParent(), self:isChecked())
-
-    $checked:
-      image-source: /images/ui/miniwindow/button-expand-12x12-down
 
 MapValueBox < UIWidget
   image-source: /images/ui/backdrop-dark-grey
@@ -77,25 +68,21 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  UIWidget
+  TibiaFrame2PixelUpFilled
     id: InformationBase
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 1
     margin-left: 0
     size: 170 415
-    image-source: /images/ui/2pixel-up-frame-borderimage
-    image-border: 2
 
-    UIWidget
+    TibiaFrame1PixelDown
       id: ScrollFrame
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 5
       margin-left: 5
       size: 160 406
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
 
       ScrollablePanel
         id: InternalBase
@@ -103,11 +90,13 @@ UIWidget
         anchors.left: parent.left
         margin-top: 1
         margin-left: 1
-        size: 146 404
+        size: 158 404
         vertical-scrollbar: MapScrollBar
         layout:
           type: verticalBox
           spacing: 5
+        scroll-bar: true
+        scroll-bar-step: 40
 
         MapPanel
           id: DisplayBase
@@ -126,15 +115,13 @@ UIWidget
             text-align: top
             !text: tr('Filter Marks')
 
-          UIWidget
+          TibiaFrame1PixelDown
             id: MarkList
             anchors.top: parent.top
             anchors.left: parent.left
             margin-top: 40
             margin-left: 7
             size: 132 191
-            image-source: /images/ui/1pixel-down-frame
-            image-border: 1
 
             MapMarkButton
               id: npc
@@ -184,8 +171,6 @@ UIWidget
               margin-left: 5
               text-auto-resize: true
               !text: tr('Show All')
-              font: Verdana Bold-11px
-              color: #c0c0c0
               @onCheckChange: modules.game_cyclopedia.Cyclopedia.onShowAllChange(self)
 
           Label
@@ -200,15 +185,13 @@ UIWidget
             text-align: top
             !text: tr('Views')
 
-          UIWidget
+          TibiaFrame1PixelDown
             id: ViewBase1
             anchors.top: parent.top
             anchors.left: parent.left
             margin-top: 254
             margin-left: 7
             size: 132 76
-            image-source: /images/ui/1pixel-down-frame
-            image-border: 1
 
             CheckBoxCircle
               id: SurfaceCheck
@@ -217,12 +200,8 @@ UIWidget
               margin-top: 5
               margin-left: 5
               !text: tr('Surface View')
-              font: Verdana Bold-11px
-              color: #c0c0c0
               text-auto-resize: true
 
-              $disabled:
-                color: #707070
 
             CheckBoxCircle
               id: MapCheck
@@ -231,12 +210,8 @@ UIWidget
               margin-top: 23
               margin-left: 5
               !text: tr('Map View')
-              font: Verdana Bold-11px
-              color: #c0c0c0
               text-auto-resize: true
 
-              $disabled:
-                color: #707070
 
             Label
               id: SeparatorLabel
@@ -262,21 +237,18 @@ UIWidget
               minimum: 0
               maximum: 100
               value: 0
-              &sliderSize: 12
 
         MapPanel
           id: NavigationBase
           height: 133
           !text: tr('Navigation')
 
-          UIWidget
+          TibiaGuiHelp
             id: InfoIcon
             anchors.top: parent.top
             anchors.left: parent.left
             margin-top: 22
             margin-left: 7
-            size: 12 12
-            image-source: /images/icons/show-gui-help-grey
             !tooltip: tr('Gain a speed bonus while travelling through fully discovered areas,\nincreasing with each one.\n\nYour current speed bonus from fully discovered areas amounts to\n0.')
 
           Label
@@ -341,7 +313,7 @@ UIWidget
               image-clip: 0 0 43 43
               phantom: true
 
-            Button
+            TibiaImageButton
               image-source: /images/automap/automap_rose
               image-clip: 14 0 15 8
               anchors.left: parent.left
@@ -357,7 +329,7 @@ UIWidget
               $pressed !disabled:
                 image-clip: 57 0 15 8
 
-            Button
+            TibiaImageButton
               image-source: /images/automap/automap_rose
               image-clip: 28 0 15 15
               anchors.left: parent.left
@@ -373,7 +345,7 @@ UIWidget
               $pressed !disabled:
                 image-clip: 114 0 15 15
 
-            Button
+            TibiaImageButton
               image-source: /images/automap/automap_rose
               image-clip: 35 14 8 15
               anchors.left: parent.left
@@ -390,7 +362,7 @@ UIWidget
               $pressed !disabled:
                 image-clip: 164 14 8 15  
 
-            Button
+            TibiaImageButton
               image-source: /images/automap/automap_rose
               image-clip: 28 28 15 15
               anchors.left: parent.left
@@ -407,7 +379,7 @@ UIWidget
               $pressed !disabled:
                 image-clip: 200 28 15 15
 
-            Button
+            TibiaImageButton
               image-source: /images/automap/automap_rose
               image-clip: 14 35 15 8
               anchors.left: parent.left
@@ -424,7 +396,7 @@ UIWidget
               $pressed !disabled:
                 image-clip: 229 35 15 8
 
-            Button
+            TibiaImageButton
               image-source: /images/automap/automap_rose
               image-clip: 0 28 15 15
               anchors.left: parent.left
@@ -440,7 +412,7 @@ UIWidget
               $pressed !disabled:
                 image-clip: 258 28 15 15
 
-            Button
+            TibiaImageButton
               image-source: /images/automap/automap_rose
               image-clip: 0 14 8 15
               anchors.left: parent.left
@@ -456,7 +428,7 @@ UIWidget
               $pressed !disabled:
                 image-clip: 301 14 8 15
 
-            Button
+            TibiaImageButton
               image-source: /images/automap/automap_rose
               image-clip: 0 0 15 15
               anchors.left: parent.left
@@ -587,15 +559,13 @@ UIWidget
             size: 132 20
             text: -
 
-          UIWidget
+          TibiaFrame1PixelDown
             id: Amount
             anchors.top: parent.top
             anchors.left: parent.left
             margin-top: 123
             margin-left: 7
             size: 68 16
-            image-source: /images/ui/1pixel-down-frame
-            image-border: 1
             background-color: #363636
             font: Verdana Bold-11px
             color: #707070
@@ -653,25 +623,13 @@ UIWidget
             !text: tr('Reset Points of Interest')
             enabled: false
 
-      VerticalQtScrollBar
-        id: MapScrollBar
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 1
-        margin-left: 147
-        size: 12 404
-        step: 40
-        pixels-scroll: true
-
-  UIWidget
+  TibiaFrame1PixelDown
     id: MapBase
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 1
     margin-left: 175
     size: 493 415
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
     padding: 1
 
     UIMinimap
@@ -720,7 +678,7 @@ MapLayerSelector < UIWidget
       image-source: /images/automap/automap_indicator_slider_left
       margin-top: 28
 
-    Button
+    TibiaImageButton
       image-source: /images/automap/automap_phantom
       anchors.left: automapLayers.left
       anchors.right: automapLayers.right
@@ -728,7 +686,7 @@ MapLayerSelector < UIWidget
       anchors.bottom: automapLayers.verticalCenter
       @onClick: modules.game_cyclopedia.Cyclopedia.upLayer()
 
-    Button
+    TibiaImageButton
       image-source: /images/automap/automap_phantom
       anchors.left: automapLayers.left
       anchors.right: automapLayers.right

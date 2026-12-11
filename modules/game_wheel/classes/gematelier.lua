@@ -669,10 +669,10 @@ local function drawRevelation()
         setRevealName(row:getChildById('name'), gemName(quality), owned[quality])
 
         local price = GemRevealPrice[quality]
-        local cost = row:getChildById('cost'):getChildById('value')
+        local cost = row:getChildById('cost')
         cost:setText(comma_value(price / 1000) .. ' k')
-        cost:setColor(gold >= price and '#c0c0c0' or '#d33c3c')
-        row:getChildById('cost'):setTooltip(comma_value(price))
+        cost:setTooLowBalance(gold < price)
+        cost:setTooltip(comma_value(price))
 
         local reasons = {}
         if gold < price then

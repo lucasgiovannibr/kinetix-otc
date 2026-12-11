@@ -84,22 +84,10 @@ StoreWindow < UIWindow
   $dragging:
     opacity: 0.8
 
-StoreFlatLabel < UILabel
-  font: verdana-11px-antialised
-  color: #dfdfdf
-  size: 86 20
-  text-offset: 3 3
-  image-source:  /images/ui/panel_flat
-  image-border: 1
-  clipping: true
-
-  $disabled:
-    color: #dfdfdf88
-
 confirmarSHOP < UIMessageBox
   icon-rect: 4 4 16 16
   size: 390 165
-  image-source: /images/ui/popupwindow
+  image-source: /images/ui/dialog-frame-borderimage
   image-border: 4
   image-border-top: 17
   image-border-bottom: 4
@@ -153,18 +141,14 @@ confirmarSHOP < UIMessageBox
     margin-top: 32
     text-align: center
 
-  Label
-
+  // official storePurchaseSuccessDialog: the message is a read-only TibiaTextArea
+  TibiaReadOnlyTextArea
     id: Box
     size: 250 105
     anchors.left: parent.left
     anchors.top: content.bottom
     margin-left: 10
-    text-wrap: true
-    text-align: topLeft
-    image-source:  /images/ui/panel_flat
-    image-border: 1
-  Button
+  TibiaImageButton
     id: buttonAnimation
     size: 105 105
     anchors.left: Box.right
@@ -190,8 +174,6 @@ confirmarSHOP < UIMessageBox
     anchors.left: Box.left
     anchors.right: additionalLabel.right
     anchors.top: additionalLabel.bottom
-    image-source: /images/ui/horizontal_line_bright
-    height: 1
     margin-top: 10
 
   UIWidget

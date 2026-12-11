@@ -100,6 +100,8 @@ MonsterPanel < Panel
     font: Verdana Bold-11px
 
 MiniWindow
+  caption-icon: /images/icons/icon-loottracker-widget
+  !caption: tr('Drop Tracker')
   id: dropTrackerMiniWindow
   &type: 'lootTracker'
   !text: tr('Drop Tracker')
@@ -108,34 +110,15 @@ MiniWindow
   &save: true
   &autoOpen: true
 
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    size: 12 12
-    image-source: /images/icons/icon-loottracker-widget
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 2
-    margin-left: 20
-    margin-right: 50
-    font: verdana-11px-monochrome
-    height: 13
-    color: #9d9d9dff
-    !text: tr('Drop Tracker')
-
   ScrollablePanel
     id: contentsPanel
     anchors.fill: parent
     margin: 16 18 5 5
     vertical-scrollbar: miniwindowScrollBar
+    scroll-bar: true
+    scroll-bar-anchor: parent
+    scroll-bar-margin: 16 3 3
+    scroll-bar-step: 14
 
     Panel
       id: dropItems
@@ -147,7 +130,7 @@ MiniWindow
         type: verticalBox
         fit-children: true
 
-    Button
+    TibiaImageButton
       id: trackedDropButton
       size: 108 20
       anchors.top: prev.bottom

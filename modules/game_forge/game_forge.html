@@ -8,32 +8,8 @@
       placement="center"
       onescape="self:hide()"
     >
-      <div class="tabs">
-        <img
-          class="tabs-img-history"
-          src="/modules/game_forge/images/fusionButton.png"
-          *image-clip="self.fusion.clip"
-          onclick="self:toggleFusionMenu()"
-        />
-        <img
-          class="tabs-img"
-          src="/modules/game_forge/images/transferButton.png"
-          *image-clip="self.transfer.clip"
-          onclick="self:toggleTransferMenu()"
-        />
-        <img
-          class="tabs-img"
-          src="/modules/game_forge/images/conversionButton.png"
-          *image-clip="self.conversion.clip"
-          onclick="self:toggleConversionMenu()"
-        />
-        <img
-          class="tabs-img-history"
-          src="/modules/game_forge/images/historyButton.png"
-          *image-clip="self.history.clip"
-          onclick="self:toggleHistoryMenu()"
-        />
-      </div>
+      <!-- official TibiaDialogTabBar: the tabs come from ForgeController:setupTabs -->
+      <TibiaDialogTabBar id="forgeTabs" class="tabs"></TibiaDialogTabBar>
 
       <div class="content">
         <div *if="self.currentTab == 'fusion'" class="transfer-container">
@@ -874,10 +850,10 @@
 
       <div class="footer">
         <div class="footer-content">
-          <ForgeGoldBalance *text="tostring(self.currentGold)"></ForgeGoldBalance>
-          <ForgeDustBalance *text="tostring(self.currentDustAndMaxLabel)" style="margin-left: 5px"></ForgeDustBalance>
-          <ForgeSliverBalance *text="tostring(self.currentSlivers)" style="margin-left: 5px"></ForgeSliverBalance>
-          <ForgeCoreBalance *text="tostring(self.currentExaltedCores)" style="margin-left: 5px"></ForgeCoreBalance>
+          <ForgeGoldBalance></ForgeGoldBalance>
+          <ForgeDustBalance style="margin-left: 5px"></ForgeDustBalance>
+          <ForgeSliverBalance style="margin-left: 5px"></ForgeSliverBalance>
+          <ForgeCoreBalance style="margin-left: 5px"></ForgeCoreBalance>
         </div>
         <button class="close-btn" onclick="self:hide()">Close</button>
       </div>

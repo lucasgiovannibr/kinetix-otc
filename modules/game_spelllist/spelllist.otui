@@ -18,12 +18,10 @@ SpellListRow < UIWidget
     size: 32 32
     phantom: true
 
-    UIWidget
+    TibiaDisabledOverlay
       id: gray
       anchors.fill: parent
-      image-source: /images/ui/ditherpattern
       visible: false
-      phantom: true
 
   Label
     id: name
@@ -74,6 +72,7 @@ SpellListInfo < UIWidget
     phantom: false
 
 SpellListWindow < MiniWindow
+  caption: Spell List
   id: spelllistWindow
   icon: /images/ui/spells/icon-spell-list-widget
   icon-offset: 4 2
@@ -82,19 +81,6 @@ SpellListWindow < MiniWindow
   @onOpen: modules.game_spelllist.onOpen()
   @onClose: modules.game_spelllist.onClose()
   &save: true
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 2
-    margin-left: 20
-    margin-right: 50
-    height: 13
-    font: Verdana Bold-11px
-    color: #909090
-    text: Spell List
 
   UIWidget
     id: miniborder
@@ -123,44 +109,31 @@ SpellListWindow < MiniWindow
       anchors.left: parent.left
       anchors.right: parent.right
       height: 18
-      font: Verdana Bold-11px
       placeholder: Type to search
       placeholder-color: #707070
       placeholder-font: Verdana Bold-11px
-      padding-left: 5
 
-      UIButton
+      TibiaIconButton
         id: searchClear
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         margin-right: 1
         size: 16 16
-        image-source: /images/ui/buttons/button-clear-20x20-up
-        $pressed:
-          image-source: /images/ui/buttons/button-clear-20x20-down
-
+        source: /images/ui/buttons/button-clear-20x20
     UIScrollArea
       id: list
       anchors.top: search.bottom
       anchors.left: parent.left
-      anchors.right: listScrollBar.left
+      anchors.right: parent.right
       anchors.bottom: info.top
       margin-top: 1
       margin-bottom: 2
       layout: verticalBox
       auto-focus: none
       vertical-scrollbar: listScrollBar
-
-    VerticalQtScrollBar
-      id: listScrollBar
-      anchors.top: search.bottom
-      anchors.bottom: info.top
-      anchors.right: parent.right
-      margin-top: 1
-      margin-bottom: 2
-      margin-right: 0
-      step: 34
-      pixels-scroll: true
+      scroll-bar: true
+      scroll-bar-step: 34
+      scroll-bar-margin: 1 0 2
 
     UIWidget
       id: info

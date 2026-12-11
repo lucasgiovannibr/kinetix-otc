@@ -2,26 +2,15 @@
 // contentContainer. Older clients keep character.otui
 
 // ---- shared pieces ---------------------------------------------------------------------------------
-CharLabel < UILabel
+CharLabel < TibiaText
   height: 14
-  font: Verdana Bold-11px
-  color: #c0c0c0
   phantom: true
   text-auto-resize: true
 
 // sunken column or box
-CharBox < UIWidget
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
+CharBox < TibiaFrame1PixelDown
 
-CharTitledBox < UIWidget
-  image-source: /images/ui/t2pixel-up-frame-borderimage
-  image-border: 4
-  image-border-top: 17
-  font: Verdana Bold-11px
-  color: #909090
-  text-align: top
-  text-offset: 0 1
+CharTitledBox < TibiaFrame2PixelUpFilledWithCaption
 
 // flat two tone lines (dark, then light)
 CharSeparator < UIWidget
@@ -60,9 +49,7 @@ CharBar < UIProgressBar
   phantom: false
 
 // raised frame of the filter boxes
-CharRaised < UIWidget
-  image-source: /images/ui/2pixel-up-frame-borderimage
-  image-border: 2
+CharRaised < TibiaFrame2PixelUpFilled
 
 // dark textured box, as the balances of the footer
 CharBackdrop < UIWidget
@@ -75,9 +62,7 @@ CharBackdrop < UIWidget
   border-color-bottom: #747474
 
 // scrollable list with the bar inside its frame
-CharScroll < UIWidget
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
+CharScroll < TibiaFrame1PixelDown
 
   ScrollablePanel
     id: list
@@ -86,20 +71,11 @@ CharScroll < UIWidget
     vertical-scrollbar: bar
     layout:
       type: verticalBox
+    margin-right: 1
+    scroll-bar: true
+    scroll-bar-step: 36
 
-  VerticalQtScrollBar
-    id: bar
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    margin: 1 1 1 0
-    width: 12
-    step: 36
-    pixels-scroll: true
-
-CharTable < UIWidget
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
+CharTable < TibiaFrame1PixelDown
   background-color: #404040
 
   UIWidget
@@ -133,16 +109,10 @@ CharTable < UIWidget
     vertical-scrollbar: bar
     layout:
       type: verticalBox
-
-  VerticalQtScrollBar
-    id: bar
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    margin: 1 1 1 0
-    width: 12
-    step: 36
-    pixels-scroll: true
+    margin-right: 1
+    scroll-bar: true
+    scroll-bar-step: 36
+    scroll-bar-margin: -16 0 0
 
 // stat column of Offence, Defence and Misc., without a frame of its own
 CharColumn < UIWidget
@@ -151,77 +121,39 @@ CharColumn < UIWidget
     anchors.fill: parent
     padding-top: 2
     vertical-scrollbar: bar
+    scroll-bar: true
+    scroll-bar-step: 36
     layout:
       type: verticalBox
 
-  VerticalQtScrollBar
-    id: bar
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    width: 12
-    step: 36
-    pixels-scroll: true
-
 CharRadio < CheckBoxCircle
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-offset: 15 -1
   text-auto-resize: true
 
 CharCheck < CheckBox
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-offset: 15 -1
   text-auto-resize: true
 
-CharSearch < TextEdit
-  height: 16
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
-  background-color: #363636
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  padding: 0 3 1 3
-  placeholder: Type to search
-  placeholder-font: Verdana Bold-11px
-  placeholder-color: #6e706f
+// campo de busca do design system (data/styles/components/textfield.otui)
+CharSearch < TibiaTextSearchField
 
 CharCombo < ComboBox
-  height: 20
-  color: #c0c0c0
-  font: Verdana Bold-11px
-  text-align: center
-  text-offset: -10 0
-
-CharComboPopupMenu < ComboBoxPopupMenu
-CharComboPopupMenuButton < ComboBoxPopupMenuButton
-CharComboPopupScrollMenu < ComboBoxPopupScrollMenu
-CharComboPopupScrollMenuButton < ComboBoxPopupScrollMenuButton
 
 // ---- left menu ------------------------------------------------------------------------------------
-CharMenuGroup < UIWidget
+CharMenuGroup < TibiaFrame1PixelDown
   width: 150
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
   padding: 1
   layout:
     type: verticalBox
 
-CharMenuButton < UIButton
+CharMenuButton < TibiaIconButton
   height: 20
-  image-source: /game_cyclopedia/images/character/menu-button-up
+  source: /game_cyclopedia/images/character/menu-button
   image-border: 1
   font: cipsoftFont
   color: #ffffff
   text-align: left
   text-offset: 23 1
 
-  $pressed:
-    image-source: /game_cyclopedia/images/character/menu-button-down
-
   $on:
-    image-source: /game_cyclopedia/images/character/menu-button-down
     text-offset: 25 2
 
   UIWidget
@@ -384,10 +316,8 @@ CharTableRow < UIWidget
   height: 16
   focusable: false
 
-CharCell < UILabel
+CharCell < TibiaText
   height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
   text-offset: 3 0
   text-align: left
   phantom: true
@@ -519,12 +449,18 @@ CharBadge < UIWidget
   size: 64 64
   image-source: /game_cyclopedia/images/character_icons/friend-badge-icons
 
+// the rows go in "rows": a box layout on the frame would take its title in as a row
 CharStoreSection < CharTitledBox
   margin-left: 5
   margin-right: 10
-  padding: 19 6 0 6
-  layout:
-    type: verticalBox
+
+  UIWidget
+    id: rows
+    anchors.fill: parent
+    margin: 19 6 0 6
+    phantom: true
+    layout:
+      type: verticalBox
 
 // ---- the tab ---------------------------------------------------------------------------------------
 UIWidget
@@ -573,14 +509,12 @@ UIWidget
       text-align: top
       font: Verdana Bold-11-px-lowspace
 
-  UIWidget
+  TibiaFrame2PixelUpFilledDark
     id: Menu
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 151
     size: 164 265
-    image-source: /images/ui/2pixel-up-frame-borderimage-dark
-    image-border: 2
 
     UIWidget
       id: Groups
@@ -1064,16 +998,10 @@ UIWidget
           cell-size: 36 36
           cell-spacing: 3
           flow: true
-
-      VerticalQtScrollBar
-        id: gridBar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        margin: 1 1 1 0
-        width: 12
-        step: 39
-        pixels-scroll: true
+        margin-right: 1
+        scroll-bar: true
+        scroll-bar-step: 39
+        scroll-bar-margin: -3 0 -3
 
   // ---- Appearances -----------------------------------------------------------------------------------
   UIWidget
@@ -1122,7 +1050,6 @@ UIWidget
         margin-top: 7
         margin-left: 267
         width: 220
-        text-offset: -13 0
 
     CharBox
       id: GridBase
@@ -1141,16 +1068,10 @@ UIWidget
           cell-size: 152 110
           cell-spacing: 5
           flow: true
-
-      VerticalQtScrollBar
-        id: gridBar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        margin: 1 1 1 0
-        width: 12
-        step: 38
-        pixels-scroll: true
+        margin-right: 1
+        scroll-bar: true
+        scroll-bar-step: 38
+        scroll-bar-margin: -5 0 -1
 
   // ---- Store Summary ---------------------------------------------------------------------------------
   CharScroll
@@ -1258,7 +1179,8 @@ UIWidget
         margin-top: 30
         margin-left: 234
         size: 253 16
-        padding: 0 18 1 3
+        // espaco do icone de busca a direita
+        padding-right: 18
 
       UIButton
         id: SearchClear

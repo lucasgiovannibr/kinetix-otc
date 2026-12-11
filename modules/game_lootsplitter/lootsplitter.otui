@@ -35,16 +35,9 @@ NewHeadlessWindow
       vertical-scrollbar: huntLogScroll
       text-wrap: true
       padding-top: 5
-      padding-left: 5
       visible: false
-    VerticalScrollBar
-      id: huntLogScroll
-      anchors.top: prev.top
-      anchors.bottom: prev.bottom
-      anchors.right: prev.right
-      margin: 1 1 1 0
-      visible: false
-
+      scroll-bar: true
+      scroll-bar-margin: 1 1 1
     VerticalSeparator
       id: verticalSeparator
       anchors.top: huntLogContent.top
@@ -89,14 +82,9 @@ NewHeadlessWindow
       editable: false
       text-align: center
       cursor-visible: false
+      scroll-bar: true
+      scroll-bar-margin: 1 1 1
   
-    VerticalScrollBar
-      id: resultLogScroll
-      anchors.top: prev.top
-      anchors.bottom: prev.bottom
-      anchors.right: prev.right
-      margin: 1 1 1 0
-
     HorizontalSeparator
       id: separator
       anchors.bottom: next.top
@@ -118,10 +106,9 @@ NewHeadlessWindow
       margin-right: 5
       !text: tr('Copy')
       @onClick: copyResultText()
-    Button
+    TibiaButtonBlue
       id: advancedOptions
       size: 83 20
-      image-source: /images/ui/buttons-blue
       anchors.bottom: parent.bottom
       anchors.left: parent.left
       !text: tr('Advanced Options')

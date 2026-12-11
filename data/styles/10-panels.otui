@@ -6,26 +6,20 @@ ScrollablePanel < UIScrollArea
   phantom: true
   auto-focus: first
 
+// painel afundado: a moldura oficial TibiaFrame1PixelDown (1pixel-down-frame); panel_flat nao era oficial
 FlatPanel < Panel
-  image-source: /images/ui/panel_flat
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
 ScrollableFlatPanel < ScrollablePanel
-  image-source: /images/ui/panel_flat
+  image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
-LightFlatPanel < Panel
-  image-source: /images/ui/panel_flat
-  image-border: 1
-
-QtPanel < UIWidget
+// moldura TibiaFrame2PixelUpFilledDark (data/styles/components/frame.otui) com padding
+QtPanel < TibiaFrame2PixelUpFilledDark
   padding: 10
   auto-focus: first
-  image-source: /images/ui/2pixel-up-frame-borderimage-dark
-  image-border: 2
 
-SmallReversedQtPanel < UIWidget
+SmallReversedQtPanel < TibiaFrame2PixelUpFilledDarkUpsideDown
   padding: 4
   auto-focus: first
-  image-source: /images/ui/2pixel-up-frame-borderimage-dark-upside-down
-  image-border: 2

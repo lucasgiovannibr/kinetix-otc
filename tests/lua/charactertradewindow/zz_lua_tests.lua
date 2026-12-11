@@ -32,6 +32,11 @@ local function find(style)
     end
 end
 
+-- the list of a combo box keeps the id "<combo id>PopupMenu" (its style comes from TibiaComboBox)
+local function findPopup(comboId)
+    return g_ui.getRootWidget():getChildById(comboId .. 'PopupMenu')
+end
+
 local function window() return find('CharacterTradeWindow') end
 
 local function click(widget)
@@ -242,7 +247,7 @@ local function run(finish)
     step('date selector: the hour menu opens with a background', function()
         local s = window().lower.dateSelector
         s.hour:onMousePress(s.hour:getPosition(), MouseLeftButton)
-        local menu = find('QtComboBoxPopupScrollMenu')
+        local menu = findPopup('hour')
         assert(menu, 'menu not opened')
         eq(menu:getWidth(), s.hour:getWidth(), 'menu as wide as the combo')
         eq(menu.scrollArea:getChildCount(), 24, 'hours')
@@ -250,9 +255,9 @@ local function run(finish)
     end, 'ct_8b_hour_menu')
 
     step('date selector: the menu closes', function()
-        local menu = find('QtComboBoxPopupScrollMenu')
+        local menu = findPopup('hour')
         if menu then menu:destroy() end
-        eq(find('QtComboBoxPopupScrollMenu'), nil)
+        eq(findPopup('hour'), nil)
         eq(content().slot1.add.tooltip, nil, 'no tooltip on a locked slot')
     end)
 

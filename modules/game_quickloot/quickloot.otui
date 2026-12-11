@@ -6,30 +6,20 @@ SelectBagButton < UIWidget
   $pressed:
     image-clip: 0 20 20 20
 
-RemoveBagButton < UIWidget
+RemoveBagButton < TibiaClearButton
   size: 20 20
-  image-source: /images/ui/buttons/button-clear-20x20-up
-  $pressed:
-    image-source: /images/ui/buttons/button-clear-20x20-down
+  source-disabled: /game_quickloot/images/remove-disabled
 
-QuickLootText < Label
-  font: Verdana Bold-11px
-  color: #c0c0c0
+QuickLootText < TibiaText
   height: 14
 
-QuickLootFrame < UIWidget
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
+QuickLootFrame < TibiaFrame1PixelDown
 
-QuickLootPanel < UIWidget
-  image-source: /images/ui/2pixel-up-frame-borderimage
-  image-border: 2
+QuickLootPanel < TibiaFrame2PixelUpFilled
 
 QuickLootButton < Button
   size: 128 20
-  font: cipsoftFont
   // this font draws at about 75% of the colour: white gives the grey of the reference
-  color: #ffffff
   text-offset: 0 1
 
 // list with its scroll bar inside the frame
@@ -43,16 +33,9 @@ QuickLootList < QuickLootFrame
     vertical-scrollbar: bar
     layout:
       type: verticalBox
-
-  VerticalQtScrollBar
-    id: bar
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    margin: 1 1 1 0
-    width: 12
-    step: 38
-    pixels-scroll: true
+    margin-right: 1
+    scroll-bar: true
+    scroll-bar-step: 38
 
 QuicLootIgnoreItem < UIWidget
   height: 38
@@ -190,8 +173,6 @@ QuicklootBagLabel < UIWidget
 Window
   id: main
   !text: tr('Manage Containers')
-  font: Verdana Bold-11px
-  color: #909090
   size: 700 445
   padding: 0
   anchors.centerIn: parent
@@ -212,20 +193,15 @@ Window
       margin-top: 4
       margin-left: 5
       width: 240
-      text-offset: 17 -1
-      font: Verdana Bold-11px
-      color: #c0c0c0
       !text: tr('Use main container as fallback')
       @onCheckChange: QuickLoot.fallback(self, self:isChecked())
 
-    UIWidget
+    TibiaGuiHelp
       id: info
       anchors.top: parent.top
       anchors.right: parent.right
       margin-top: 5
       margin-right: 5
-      size: 12 12
-      image-source: /images/icons/show-gui-help-grey
       !tooltip: tr('Tick this check box to loot into your main container if you cannot \nloot into the container for the particular loot category and \nunassigned loot. Note that "Auto-Sort \nPurchases" and "Auto-Sort Stash into Containers" are not afflected by this option.')
 
   QuickLootText
@@ -281,10 +257,6 @@ Window
       margin-left: 7
       width: 125
       height: 12
-      image-rect: 0 0 12 12
-      text-offset: 16 0
-      font: Verdana Bold-11px
-      color: #c0c0c0
       text: Skipped Loot
       checked: true
       @onClick: QuickLoot.filter(self, self:isChecked())
@@ -297,10 +269,6 @@ Window
       margin-left: 7
       width: 125
       height: 12
-      image-rect: 0 0 12 12
-      text-offset: 16 0
-      font: Verdana Bold-11px
-      color: #c0c0c0
       text: Accepted Loot
       @onClick: QuickLoot.filter(self, self:isChecked())
 
@@ -387,29 +355,21 @@ Window
     margin-top: 29
     margin-left: 447
     size: 236 22
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
-    background-color: #363636
-    font: Verdana Bold-11px
-    color: #c0c0c0
     padding: 1 22 2 4
     placeholder: Type to search
     placeholder-font: Verdana Bold-11px
     placeholder-color: #6e706f
     @onTextChange: QuickLoot.search(self:getText())
 
-  UIButton
+  TibiaIconButton
     id: clearSearch
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 30
     margin-left: 663
     size: 20 20
-    image-source: /images/ui/buttons/button-clear-20x20-up
+    source: /images/ui/buttons/button-clear-20x20
     @onClick: QuickLoot.clearSearch()
-    $pressed:
-      image-source: /images/ui/buttons/button-clear-20x20-down
-
   QuickLootList
     id: ignored
     anchors.top: parent.top
@@ -434,6 +394,5 @@ Window
     margin-left: 641
     size: 43 20
     text: Close
-    color: #ffffff
     text-offset: 0 2
     @onClick: QuickLoot.toggle()

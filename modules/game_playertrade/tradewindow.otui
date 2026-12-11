@@ -39,31 +39,9 @@ TradeButton < Button
   padding: 0
 
 TradeWindow < MiniWindow
+  caption-icon: /images/game/trade/icon-trade
+  !caption: tr('Trade')
   height: 100
-
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 2
-    margin-left: 4
-    size: 12 12
-    image-source: /images/game/trade/icon-trade
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 2
-    margin-left: 19
-    margin-right: 30
-    height: 13
-    font: Verdana Bold-11px
-    color: #909090
-    text-align: left
-    !text: tr('Trade')
 
   // everything below the title goes away when the window is minimized
   MiniWindowContents
@@ -94,8 +72,11 @@ TradeWindow < MiniWindow
       anchors.left: parent.left
       margin-top: 14
       margin-left: 5
-      size: 154 40
+      size: 166 40
       vertical-scrollbar: offersScroll
+      scroll-bar: true
+      scroll-bar-step: 35
+      scroll-bar-margin: -1 0 -1
 
       TradeOffer
         id: ownOffer
@@ -110,16 +91,6 @@ TradeWindow < MiniWindow
       margin-top: 12
       margin-left: 80
       height: 38
-
-    VerticalScrollBar
-      id: offersScroll
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 13
-      margin-left: 159
-      height: 42
-      step: 35
-      pixels-scroll: true
 
     TradeLine
       margin-top: 55

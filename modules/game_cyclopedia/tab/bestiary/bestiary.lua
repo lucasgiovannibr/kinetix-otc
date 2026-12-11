@@ -248,19 +248,13 @@ Cyclopedia.Bestiary = {}
 Cyclopedia.Bestiary.Stage = STAGES.CATEGORY
 Cyclopedia.Bestiary.DetailBackStage = STAGES.CATEGORY
 
-function Cyclopedia.SetBestiaryProgress(fit, firstBar, secondBar, thirdBar, killCount, firstGoal, secondGoal, thirdGoal)
-    -- each segment fills between two goals; the golden gradient is the one of the reference
-    -- every segment turns green once the last goal is reached
+-- the three segments (TibiaProgressBar) of the kill progress, like the official CreatureUnlockProgress: each one
+-- fills between two goals, golden, and every segment turns green once the last goal is reached
+function Cyclopedia.SetBestiaryProgress(firstBar, secondBar, thirdBar, killCount, firstGoal, secondGoal, thirdGoal)
     local color = (thirdGoal > 0 and killCount >= thirdGoal) and "green" or "orange"
     local function setSegment(bar, value, goal)
-        local width = goal > 0 and math.floor(math.max(0, math.min(value / goal, 1)) * fit) or 0
-        bar:setVisible(width > 0)
-        if width > 0 then
-            bar:setImageRect({})
-            bar:setImageSource("/images/bars/progressbar-" .. color .. "-" ..
-                (bar:getHeight() > 12 and "large" or "small"))
-            bar:setWidth(width)
-        end
+        bar:setFillSource("/images/bars/progressbar-" .. color .. "-" .. (bar:getHeight() > 14 and "large" or "small"))
+        bar:setValue(goal > 0 and math.max(0, math.min(value, goal)) or 0, 0, math.max(goal, 1))
     end
 
     setSegment(firstBar, killCount, firstGoal)
@@ -393,8 +387,8 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
     UI.ListBase.CreatureInfo.LeftBase.Sprite:setOutfit(raceData.outfit)
     UI.ListBase.CreatureInfo.LeftBase.Sprite:getCreature():setStaticWalking(1000)
 
-    Cyclopedia.SetBestiaryProgress(60, UI.ListBase.CreatureInfo.ProgressBack, UI.ListBase.CreatureInfo.ProgressBack33,
-        UI.ListBase.CreatureInfo.ProgressBack55, data.killCounter, data.thirdDifficulty, data.secondUnlock,
+    Cyclopedia.SetBestiaryProgress(UI.ListBase.CreatureInfo.ProgressBorder1, UI.ListBase.CreatureInfo.ProgressBorder2,
+        UI.ListBase.CreatureInfo.ProgressBorder3, data.killCounter, data.thirdDifficulty, data.secondUnlock,
         data.lastProgressKillCount)
 
     UI.ListBase.CreatureInfo.ProgressValue:setText(comma_value(data.killCounter))
@@ -1228,7 +1222,7 @@ function Cyclopedia.onParseCyclopediaTracker(trackerType, data)
         setTrackerHandCursor(widget.spacer)
         setTrackerHandCursor(widget.label)
 
-        Cyclopedia.SetBestiaryProgress(49, widget.killsBar2, widget.ProgressBack33, widget.ProgressBack55, kills, uno, dos, maxKills)
+        Cyclopedia.SetBestiaryProgress(widget.ProgressBorder1, widget.ProgressBorder2, widget.ProgressBorder3, kills, uno, dos, maxKills)
     end
 end
 

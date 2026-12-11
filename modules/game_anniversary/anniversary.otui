@@ -113,29 +113,16 @@ NewMainWindow
       color: #c0c0c0
       !text: tr('Progress:')
 
-    SunkenBox
+    // official splittedBar: TibiaProgressBar on progressbar-grey-18px with progressbar-green-large
+    TibiaProgressBar
       id: bar
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 63
       margin-left: 86
-      size: 538 20
-
-      // the gradient rows of the track and of the fill are created in anniversary.lua (buildBarRows)
-      UIWidget
-        id: track
-        anchors.fill: parent
-        margin: 1
-        phantom: true
-
-      UIWidget
-        id: fill
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        margin: 1
-        width: 0
-        phantom: true
+      width: 538
+      backdrop-source: /images/bars/progressbar-grey-18px
+      fill-source: /images/bars/progressbar-green-large
 
     DarkField
       id: counter
@@ -179,22 +166,16 @@ NewMainWindow
         id: list
         anchors.fill: parent
         margin: 6
-        margin-right: 15
+        margin-right: 1
         vertical-scrollbar: listScroll
         layout:
           type: grid
           cell-size: 291 182
           cell-spacing: 0
           flow: true
-
-      VerticalQtScrollBar
-        id: listScroll
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        margin: 1
-        step: 40
-        pixels-scroll: true
+        scroll-bar: true
+        scroll-bar-step: 40
+        scroll-bar-margin: -5 0 -5
 
     Button
       id: close

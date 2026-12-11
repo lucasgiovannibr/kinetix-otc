@@ -1,21 +1,15 @@
 // Positions measured from the reference: a 175x410 mini window with a 14px title bar
-DepotSearchText < UILabel
-  font: Verdana Bold-11px
-  color: #c0c0c0
+DepotSearchText < TibiaText
   text-align: topleft
   height: 14
   phantom: true
 
-DepotSearchFrame < UIWidget
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
+DepotSearchFrame < TibiaFrame1PixelDown
   phantom: true
 
 // labels are phantom by default, these have to receive the click
-DepotSearchCategory < UILabel
+DepotSearchCategory < TibiaText
   phantom: false
-  font: Verdana Bold-11px
-  color: #c0c0c0
   height: 16
   text-align: left
   text-offset: 2 -1
@@ -28,31 +22,11 @@ DepotSearchCategory < UILabel
 
 DepotSearchCombo < ComboBox
   size: 77 20
-  text-offset: -10 1
   mouse-scroll: false
-
-  // without these the disabled color stayed after enabling again
-  $!disabled:
-    color: #c0c0c0
-    opacity: 1
-
-  $disabled:
-    color: #707070
-
-// a ComboBox style needs its own popup styles, looked up by its name
-DepotSearchComboPopupMenu < ComboBoxPopupMenu
-
-DepotSearchComboPopupScrollMenu < ComboBoxPopupScrollMenu
-
-DepotSearchComboPopupMenuButton < ComboBoxPopupMenuButton
-
-DepotSearchComboPopupScrollMenuButton < ComboBoxPopupScrollMenuButton
 
 DepotSearchToggle < Button
   size: 40 20
   padding: 0
-  font: cipsoftFont
-  color: #ffffff
   text-offset: 0 1
   focusable: false
 
@@ -134,8 +108,6 @@ DepotSearchRetrieve < Button
   text: Retrieve Items
   size: 86 20
   padding: 0
-  font: cipsoftFont
-  color: #ffffff
   text-offset: 0 1
   focusable: false
 
@@ -150,42 +122,18 @@ DepotSearchTab < Button
     size: 32 32
     phantom: true
 
-  UIWidget
+  TibiaDisabledOverlay
     id: disabledPattern
     anchors.fill: parent
     margin: 1
-    image-source: /images/ui/ditherpattern
-    image-repeated: true
-    phantom: true
 
 DepotSearchWindow < MiniWindow
+  caption-icon-size: 11 11
+  caption-icon: /images/game/depot/icon-widget-search
+  caption: Search Locker
   id: depotSearchWindow
   height: 410
   &minimizedHeight: 20
-
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 3
-    margin-left: 4
-    size: 11 11
-    image-source: /images/game/depot/icon-widget-search
-    phantom: true
-
-  Label
-    id: miniwindowTitle
-    text: Search Locker
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 1
-    margin-left: 19
-    margin-right: 32
-    height: 13
-    font: Verdana Bold-11px
-    color: #909090
-    text-align: left
 
   UIButton
     id: backButton
@@ -214,7 +162,7 @@ DepotSearchWindow < MiniWindow
       anchors.fill: parent
       margin-bottom: 69
 
-      UIWidget
+      TibiaFrame1PixelDown
         id: categoryFrame
         anchors.top: parent.top
         anchors.left: parent.left
@@ -223,30 +171,22 @@ DepotSearchWindow < MiniWindow
         margin-right: 4
         height: 60
         background-color: #414141
-        image-source: /images/ui/1pixel-down-frame
-        image-border: 1
         phantom: true
         margin-top: 1
 
       ScrollablePanel
         id: categoryList
         anchors.fill: categoryFrame
-        anchors.right: categoryScroll.left
+        anchors.right: categoryFrame.right
         margin-top: 1
         margin-left: 1
         margin-bottom: 1
         vertical-scrollbar: categoryScroll
         layout:
           type: verticalBox
-
-      VerticalScrollBar
-        id: categoryScroll
-        anchors.top: categoryFrame.top
-        anchors.bottom: categoryFrame.bottom
-        anchors.right: categoryFrame.right
-        margin: 1 1 1 0
-        step: 16
-        pixels-scroll: true
+        margin-right: 1
+        scroll-bar: true
+        scroll-bar-step: 16
 
       DepotSearchCombo
         id: traderCombo
@@ -318,9 +258,6 @@ DepotSearchWindow < MiniWindow
         margin-top: 140
         margin-left: 6
         size: 160 12
-        font: Verdana Bold-11px
-        color: #c0c0c0
-        text-offset: 16 0
 
       DepotSearchText
         text: Items:
@@ -330,7 +267,7 @@ DepotSearchWindow < MiniWindow
         margin-left: 5
         width: 100
 
-      UIWidget
+      TibiaFrame1PixelDown
         id: itemsFrame
         anchors.top: parent.top
         anchors.left: parent.left
@@ -340,8 +277,6 @@ DepotSearchWindow < MiniWindow
         margin-left: 4
         margin-right: 4
         background-color: #404040
-        image-source: /images/ui/1pixel-down-frame
-        image-border: 1
 
       UIWidget
         id: itemsPanel
@@ -357,7 +292,6 @@ DepotSearchWindow < MiniWindow
         anchors.right: itemsFrame.right
         margin: 1 1 1 0
         step: 36
-        pixels-scroll: true
 
     UIWidget
       id: detailPanel
@@ -423,7 +357,7 @@ DepotSearchWindow < MiniWindow
         text-align: topright
 
       // goes down to the foot of the window, as far as the buttons of the search view
-      UIWidget
+      TibiaFrame1PixelDown
         id: detailFrame
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -433,8 +367,6 @@ DepotSearchWindow < MiniWindow
         margin-bottom: 10
         margin-left: 4
         margin-right: 4
-        image-source: /images/ui/1pixel-down-frame
-        image-border: 1
         phantom: true
 
       // dark texture inside the frame
@@ -454,22 +386,17 @@ DepotSearchWindow < MiniWindow
       ScrollablePanel
         id: detailItems
         anchors.fill: detailFrame
-        anchors.right: detailScroll.left
+        anchors.right: detailFrame.right
         margin-top: 4
         margin-bottom: 2
         margin-left: 7
         vertical-scrollbar: detailScroll
+        margin-right: 1
+        scroll-bar: true
+        scroll-bar-step: 36
+        scroll-bar-margin: -3 0 -1
 
       // inside the frame, so its right edge stays visible
-      VerticalScrollBar
-        id: detailScroll
-        anchors.top: detailFrame.top
-        anchors.bottom: detailFrame.bottom
-        anchors.right: detailFrame.right
-        margin: 1 1 1 0
-        step: 36
-        pixels-scroll: true
-
     UIWidget
       id: bottomPanel
       anchors.left: parent.left
@@ -515,27 +442,21 @@ DepotSearchWindow < MiniWindow
         margin-left: 45
         margin-right: 5
         margin-bottom: 31
-        height: 16
         padding: 0 3
         padding-right: 16
-        font: Verdana Bold-11px
         placeholder: Type to search
         placeholder-color: #707070
         placeholder-font: Verdana Bold-11px
 
-        UIButton
+        TibiaIconButton
           id: clearButton
           anchors.verticalCenter: parent.verticalCenter
           anchors.right: parent.right
           // the anchor respects the padding that keeps the text off the button
           margin-right: -15
           size: 15 15
-          image-source: /images/store/button-erase-small-up
-          focusable: false
+          source: /images/store/button-erase-small
           @onClick: self:getParent():clearText()
-          $pressed:
-            image-source: /images/store/button-erase-small-down
-
       Button
         id: refreshButton
         anchors.right: parent.right

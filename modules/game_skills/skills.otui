@@ -99,34 +99,13 @@ XpBoostButton < UIWidget
       image-source: /images/ui/button-storexp-pressed
 
 MiniWindow
+  caption-icon: /images/topbuttons/skills
+  caption: Skills
   id: skillWindow
   height: 150
   @onOpen: modules.game_skills.onMiniWindowOpen()
   @onClose: modules.game_skills.onMiniWindowClose()
   &save: true
-
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    image-source: /images/topbuttons/skills
-    image-rect: 0 0 12 12
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 2
-    margin-left: 20
-    margin-right: 50
-    font: Verdana Bold-11px
-    height: 13
-    text: Skills
-    color: #9d9d9dff
 
   MiniWindowContents
     padding-left: 7
@@ -544,34 +523,9 @@ MiniWindow
     margin-left: 2
     margin-bottom: 2
 
-SkillsSubMenuOption < ThickCheckBox
-  height: 19
-  text-offset: 18 1
-  text-align: left
-  color: #f4f4f4
-  background-color: alpha
-  font: Verdana Bold-11px
-  padding: 3 6
+SkillsSubMenuOption < TibiaContextMenuCheckEntry
 
-  $hover:
-    background-color: #ffffff1a
-
-  $disabled:
-    color: #c0c0c0ff
-
-SkillsListOption < UIButton
-  text-align: left
-  color: #f4f4f4
-  background-color: alpha
-  font: Verdana Bold-11px
-  padding: 3 6
-  margin-left: 5
-
-  $hover:
-    background-color: #ffffff1a
-
-  $disabled:
-    color: #c0c0c0ff
+SkillsListOption < TibiaContextMenuEntry
 
 SkillsListSubMenu < PopupMenu
   id: skillsListSubMenu

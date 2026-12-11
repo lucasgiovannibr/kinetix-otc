@@ -4,19 +4,12 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  UIWidget
+  TibiaFrame2PixelUpFilledWithCaption
     id: InformationBase
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 1
     size: 550 120
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 4
-    image-border-top: 17
-    font: Verdana Bold-11px
-    color: #909090
-    text-align: top
-    text-offset: 0 1
 
     Label
       id: Description
@@ -81,11 +74,6 @@ UIWidget
       margin-top: 22
       margin-left: 320
       size: 140 20
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
-      background-color: #363636
-      font: Verdana Bold-11px
-      color: #c0c0c0
       padding: 3 20 0 3
       placeholder: Type to search
       placeholder-font: Verdana Bold-11px
@@ -115,15 +103,13 @@ UIWidget
         image-source: /game_cyclopedia/images/button_clear_search
         phantom: true
 
-    UIWidget
+    TibiaFrame1PixelDown
       id: CreaturesBase
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 47
       margin-left: 320
       size: 140 67
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
       background-color: #404040
 
       ScrollablePanel
@@ -133,16 +119,9 @@ UIWidget
         vertical-scrollbar: CreatureScrollbar
         layout:
           type: verticalBox
-
-      VerticalQtScrollBar
-        id: CreatureScrollbar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        margin: 1 1 1 0
-        width: 12
-        step: 16
-        pixels-scroll: true
+        margin-right: 1
+        scroll-bar: true
+        scroll-bar-step: 16
 
     QtButton
       id: SelectButton
@@ -163,15 +142,13 @@ UIWidget
       margin-left: 465
       size: 78 67
 
-  UIWidget
+  TibiaFrame2PixelUpFilled
     id: anotherPanel
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 3
     margin-left: 555
     size: 113 117
-    image-source: /images/ui/2pixel-up-frame-borderimage
-    image-border: 2
 
     Label
       id: AssignLabel
@@ -184,30 +161,23 @@ UIWidget
       color: #c0c0c0
       text-align: top
 
-    UIWidget
+    TibiaGuiHelp
       id: InfoIcon
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 43
       margin-left: 7
-      size: 12 12
-      image-source: /images/icons/show-gui-help-grey
       !tooltip: tr('The number of Charms you can assign to creatures is limited.\nA Charm Expansion from the Store raises this limit.')
 
-    UIButton
+    TibiaButtonBlue
       id: StoreButton
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 39
       margin-left: 25
       size: 78 20
-      image-source: /images/ui/buttons/button-blue-up
-      image-border: 3
       @onClick: modules.game_mainpanel.toggleStore()
       !tooltip: tr('Go to the Store')
-
-      $pressed:
-        image-source: /images/ui/buttons/button-blue-down
 
       UIWidget
         anchors.centerIn: parent
@@ -234,24 +204,20 @@ UIWidget
       margin-left: 7
       size: 100 20
 
-  UIWidget
+  TibiaFrame2PixelUpFilled
     id: mainPanelCharmsType
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 126
     size: 668 294
-    image-source: /images/ui/2pixel-up-frame-borderimage
-    image-border: 2
 
-    UIWidget
+    TibiaFrame1PixelDown
       id: typeCharmPanel
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 4
       margin-left: 4
       size: 661 38
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
 
       CharmTypeButton
         id: MajorCharms
@@ -289,15 +255,13 @@ UIWidget
           image-source: /game_cyclopedia/images/charms/icon-charms-minor
           phantom: true
 
-    UIWidget
+    TibiaFrame1PixelDown
       id: panelCharmList
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 47
       margin-left: 4
       size: 660 243
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
 
       UIScrollArea
         id: CharmList
@@ -305,20 +269,12 @@ UIWidget
         anchors.left: parent.left
         margin-top: 1
         margin-left: 4
-        size: 640 241
+        size: 655 241
         vertical-scrollbar: CharmScrollbar
         layout:
           type: grid
           cell-size: 160 99
           cell-spacing: 0
           flow: true
-
-      VerticalQtScrollBar
-        id: CharmScrollbar
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        margin: 1 1 1 0
-        width: 12
-        step: 50
-        pixels-scroll: true
+        scroll-bar: true
+        scroll-bar-step: 50

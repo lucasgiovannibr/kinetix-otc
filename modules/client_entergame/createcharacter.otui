@@ -1,12 +1,10 @@
 // Create a new Character, as in the official 15.40 client (CreateCharacterDialog.qml), opened by the
 // "Create Character" button of Select Character. Window 508x390 measured on the official print.
 
-CreateCharacterLabel < Label
+CreateCharacterLabel < TibiaText
   width: 145
   anchors.left: parent.left
   margin-left: 4
-  font: Verdana Bold-11px
-  color: #c0c0c0
   text-align: right
 
 CreateCharacterCheck < UIWidget
@@ -18,8 +16,6 @@ CreateCharacterCheck < UIWidget
     image-source: /images/icons/icon-yes
 
 CreateCharacterRadio < CheckBoxCircle
-  font: Verdana Bold-11px
-  color: #c0c0c0
   text-horizontal-auto-resize: true
   anchors.left: parent.left
 

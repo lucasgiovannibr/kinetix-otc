@@ -9,11 +9,6 @@ local sellOffers = {}
 local lastSelectedCategory = nil
 local lastSelectedItem = {}
 
-local lastSelectedMySell = nil
-local lastSelectedMyBuy = nil
-
-local lastSelectedHistorySell = nil
-local lastSelectedHistoryBuy = nil
 
 local showLockerOnly = false
 local mainMarket = nil
@@ -35,21 +30,12 @@ local cache = {
         scrollDelay = 0
     },
 
+    -- index of the chosen offer in sellOffers / buyOffers (0: none)
     SCROLL_SELL_OFFERS = {
-        listMin = 0,
-        listMax = 0,
-        listFit = 0,
-        listPool = 14,
-        listData = {},
         lastSelected = 0
     },
 
     SCROLL_BUY_OFFERS = {
-        listMin = 0,
-        listMax = 0,
-        listFit = 0,
-        listPool = 14,
-        listData = {},
         lastSelected = 0
     }
 }
@@ -79,6 +65,7 @@ end
 function init()
     marketWindow = g_ui.displayUI('t_market')
     mainMarket = marketWindow.contentPanel.mainMarket
+    setupOfferTables()
     marketWindow.contentPanel.lockerOnly.onCheckChange = function(self, checked)
         toggleShowLockerOnly(self, checked)
     end
@@ -283,12 +270,6 @@ function myOffersButton(widget)
             offerHistoryPanel:setVisible(true)
             marketWindow:setText(tr('Offer History'))
         else
-            currentOffersPanel.sellSeparator:setVisible(false)
-            currentOffersPanel.sellStatusButton:setVisible(false)
-            currentOffersPanel.buySeparator:setVisible(false)
-            currentOffersPanel.buyStatusButton:setVisible(false)
-            currentOffersPanel.sellEndButton:setWidth(220)
-            currentOffersPanel.buyEndButton:setWidth(220)
             currentOffersPanel:setVisible(true)
             offerHistoryPanel:setVisible(false)
             marketWindow:setText(tr('My Offers'))
@@ -302,32 +283,10 @@ function myOffersButton(widget)
             offerHistoryPanel:setVisible(true)
             marketWindow:setText(tr('Offer History'))
         elseif widget:getId() == 'myOffers' or widget:getId() == 'currentOffers' then
-            if currentOffersPanel.sellSeparator then
-                currentOffersPanel.sellSeparator:setVisible(false)
-            end
-            if currentOffersPanel.sellStatusButton then
-                currentOffersPanel.sellStatusButton:setVisible(false)
-            end
-            if currentOffersPanel.buySeparator then
-                currentOffersPanel.buySeparator:setVisible(false)
-            end
-            if currentOffersPanel.buyStatusButton then
-                currentOffersPanel.buyStatusButton:setVisible(false)
-            end
-            if currentOffersPanel.sellEndButton then
-                currentOffersPanel.sellEndButton:setWidth(220)
-            end
-            if currentOffersPanel.buyEndButton then
-                currentOffersPanel.buyEndButton:setWidth(220)
-            end
             offerHistoryPanel:setVisible(false)
             currentOffersPanel:setVisible(true)
             marketWindow:setText(tr('My Offers'))
         elseif widget:getId() == 'marketButton' then
-            lastSelectedMySell = nil
-            lastSelectedMyBuy = nil
-            lastSelectedHistorySell = nil
-            lastSelectedHistoryBuy = nil
             marketHistory:setVisible(false)
             marketMain:setVisible(true)
             detailsMarket:setVisible(false)
@@ -336,10 +295,6 @@ function myOffersButton(widget)
             marketWindow:setText(tr('Market'))
         end
     else
-        lastSelectedMySell = nil
-        lastSelectedMyBuy = nil
-        lastSelectedHistorySell = nil
-        lastSelectedHistoryBuy = nil
         marketHistory:setVisible(false)
         marketMain:setVisible(true)
         detailsMarket:setVisible(false)
@@ -421,14 +376,7 @@ function onParseStoreGetCoin(coins, transferableCoins)
         return
     end
 
-    local coinTooltip = "Total Tibia Coins: " .. comma_value(coins + transferableCoins) ..
-                            "\nIncluded transferable Tibia Coins: " .. comma_value(transferableCoins)
-
-    marketWindow.contentPanel.coinPanel.gold:setText(comma_value(transferableCoins))
-    marketWindow.contentPanel.coinPanel.gold:setTooltip(coinTooltip)
-    marketWindow.MarketHistory.currentOffers.coinPanel.gold:setText(comma_value(transferableCoins))
-    marketWindow.MarketHistory.currentOffers.coinPanel.gold:setTooltip(coinTooltip)
-
+    -- the balance boxes (TibiaCurrentBalanceView) follow the coins by themselves
     local selectedItem = marketWindow.contentPanel.selectedItem:getItem()
     if selectedItem and selectedItem:getId() == 22118 then
         selectedItem:setCount(transferableCoins)
@@ -457,18 +405,7 @@ function onResourcesBalanceChange(value, oldBalance, resourceType)
         return
     end
 
-    local playerBank = g_game.getLocalPlayer():getResourceBalance(ResourceTypes.BANK_BALANCE)
-    local playerInventory = g_game.getLocalPlayer():getResourceBalance(ResourceTypes.GOLD_EQUIPPED)
-    local playerCoins = getTransferableTibiaCoins()
-    local moneyTooltip = "Cash: " .. comma_value(playerInventory) .. "\nBank: " .. comma_value(playerBank)
-
-    marketWindow.contentPanel.moneyPanel.gold:setText(comma_value(playerBank + playerInventory))
-    marketWindow.contentPanel.moneyPanel.gold:setTooltip(moneyTooltip)
-    marketWindow.contentPanel.coinPanel.gold:setText(comma_value(playerCoins))
-
-    marketWindow.MarketHistory.currentOffers.moneyPanel.gold:setText(comma_value(playerBank + playerInventory))
-    marketWindow.MarketHistory.currentOffers.moneyPanel.gold:setTooltip(moneyTooltip)
-    marketWindow.MarketHistory.currentOffers.coinPanel.gold:setText(comma_value(playerCoins))
+    -- the gold and coin boxes are TibiaCurrentBalanceView: they read the balances by themselves
 end
 
 function configureList()
@@ -745,257 +682,13 @@ function onMarketBrowse(intOffers, nameOffers)
         lastItemTier = tier
     end
 
-    cache.SCROLL_BUY_OFFERS.listFit = math.floor(mainMarket.buyOffersList:getHeight() / 16) - 1
-    cache.SCROLL_BUY_OFFERS.listMin = 0
-    cache.SCROLL_BUY_OFFERS.listPool = {}
-    cache.SCROLL_BUY_OFFERS.listData = buyOffers or {}
     cache.SCROLL_BUY_OFFERS.lastSelected = 0
-
-    local colorCount = 0
-    mainMarket.buyOffersList:destroyChildren()
-
-    if buyOffers then
-        for i, data in ipairs(buyOffers) do
-            if i > cache.SCROLL_BUY_OFFERS.listFit then
-                break
-            end
-
-            local widget = g_ui.createWidget('MarketOfferWidget', mainMarket.buyOffersList)
-            local color = colorCount % 2 == 0 and '#484848' or '#414141'
-            local holder = data.holder
-            widget:setId(color)
-            widget.offerId = i
-            widget:setBackgroundColor(color)
-            widget.name:setText(short_text(data.holder, 15))
-            widget.amount:setText(data.amount)
-            widget.endAt:setText(os.date("%Y-%m-%d, %H:%M:%S", data.timestamp))
-
-            if #holder >= 15 then
-                widget.name:setTooltip(data.holder)
-            end
-
-            local totalPrice = data.price * data.amount
-            local unitPrice = data.price
-            widget.piecePrice:setText(convertGold(unitPrice))
-            widget.totalPrice:setText(convertGold(totalPrice))
-            colorCount = colorCount + 1
-
-            local count = getDepotItemCount(itemID, tier)
-            widget.piecePrice:setColor(count > 0 and "#c0c0c0" or "#808080")
-            widget.totalPrice:setColor(count > 0 and "#c0c0c0" or "#808080")
-            widget.name:setColor(count > 0 and "#c0c0c0" or "#808080")
-            widget.amount:setColor(count > 0 and "#c0c0c0" or "#808080")
-            widget.endAt:setColor(count > 0 and "#c0c0c0" or "#808080")
-            table.insert(cache.SCROLL_BUY_OFFERS.listPool, widget)
-        end
-    end
-
-    cache.SCROLL_BUY_OFFERS.listMin = (buyOffers and #buyOffers > 0) and 1 or 0
-    cache.SCROLL_BUY_OFFERS.listMax = (buyOffers and #buyOffers or 0) + 1
-
-    local buyListScroll = marketWindow:recursiveGetChildById("buyOffersListScroll")
-    buyListScroll:setValue(cache.SCROLL_BUY_OFFERS.listMin)
-    buyListScroll:setMinimum(cache.SCROLL_BUY_OFFERS.listMin)
-    buyListScroll:setMaximum(#cache.SCROLL_BUY_OFFERS.listPool < 11 and 0 or
-                                 math.max(0, cache.SCROLL_BUY_OFFERS.listMax - #cache.SCROLL_BUY_OFFERS.listPool))
-    buyListScroll.onValueChange = function(self, value, delta)
-        onBuyListValueChange(self, value, delta)
-    end
-
-    cache.SCROLL_SELL_OFFERS.listFit = math.floor(mainMarket.sellOffersList:getHeight() / 16) - 1
-    cache.SCROLL_SELL_OFFERS.listMin = 0
-    cache.SCROLL_SELL_OFFERS.listPool = {}
-    cache.SCROLL_SELL_OFFERS.listData = sellOffers or {}
     cache.SCROLL_SELL_OFFERS.lastSelected = 0
-
-    colorCount = 0
-    mainMarket.sellOffersList:destroyChildren()
-
-    if sellOffers then
-        for i, data in ipairs(sellOffers) do
-            if i > cache.SCROLL_SELL_OFFERS.listFit then
-                break
-            end
-
-            local widget = g_ui.createWidget('MarketOfferWidget', mainMarket.sellOffersList)
-            local color = colorCount % 2 == 0 and '#484848' or '#414141'
-            local holder = data.holder
-            widget:setId(color)
-            widget.offerId = i
-            widget:setBackgroundColor(color)
-            widget.name:setText(short_text(data.holder, 15))
-            widget.amount:setText(data.amount)
-            widget.endAt:setText(os.date("%Y-%m-%d, %H:%M:%S", data.timestamp))
-
-            local totalPrice = data.price * data.amount
-            local unitPrice = data.price
-            widget.piecePrice:setText(convertGold(unitPrice))
-            widget.totalPrice:setText(convertGold(totalPrice))
-
-            if #holder >= 15 then
-                widget.name:setTooltip(data.holder)
-            end
-
-            if totalPrice > 99999999 then
-                widget.totalPrice:setTooltip(comma_value(totalPrice))
-            end
-
-            if unitPrice > 99999999 then
-                widget.piecePrice:setTooltip(comma_value(unitPrice))
-            end
-
-            local hasMoney = getTotalMoney() >= unitPrice
-            widget.piecePrice:setColor(hasMoney and "#c0c0c0" or "#808080")
-            widget.totalPrice:setColor(hasMoney and "#c0c0c0" or "#808080")
-            widget.name:setColor(hasMoney and "#c0c0c0" or "#808080")
-            widget.amount:setColor(hasMoney and "#c0c0c0" or "#808080")
-            widget.endAt:setColor(hasMoney and "#c0c0c0" or "#808080")
-            colorCount = colorCount + 1
-            table.insert(cache.SCROLL_SELL_OFFERS.listPool, widget)
-        end
-    end
-
-    cache.SCROLL_SELL_OFFERS.listMin = (sellOffers and #sellOffers > 0) and 1 or 0
-    cache.SCROLL_SELL_OFFERS.listMax = (sellOffers and #sellOffers or 0) + 1
-
-    local sellListScroll = marketWindow:recursiveGetChildById("sellOffersListScroll")
-    sellListScroll:setValue(cache.SCROLL_SELL_OFFERS.listMin)
-    sellListScroll:setMinimum(cache.SCROLL_SELL_OFFERS.listMin)
-    sellListScroll:setMaximum(#cache.SCROLL_SELL_OFFERS.listPool < 11 and 0 or
-                                  math.max(0, cache.SCROLL_SELL_OFFERS.listMax - #cache.SCROLL_SELL_OFFERS.listPool))
-    sellListScroll.onValueChange = function(self, value, delta)
-        onSellListValueChange(self, value, delta)
-    end
-
+    fillOffersTable(mainMarket.buyOffersList, buyOffers, convertGold)
+    fillOffersTable(mainMarket.sellOffersList, sellOffers, convertGold)
     lastItemID = itemID
     lastItemTier = tier
-    mainMarket.sellOffersList.onChildFocusChange = function(self, selected, oldFocus)
-        onSelectSellOffer(self, selected, oldFocus)
-    end
-    mainMarket.buyOffersList.onChildFocusChange = function(self, selected, oldFocus)
-        onSelectBuyOffer(self, selected, oldFocus)
-    end
-
     onUpdateChildItem(itemID, tier)
-    local firstChild = mainMarket.sellOffersList:getChildren()[1]
-    if firstChild then
-        mainMarket.sellOffersList:focusChild(firstChild)
-    end
-
-    firstChild = mainMarket.buyOffersList:getChildren()[1]
-    if firstChild then
-        mainMarket.buyOffersList:focusChild(firstChild)
-    end
-end
-
-function onBuyListValueChange(scroll, value, delta)
-    local startLabel = math.max(cache.SCROLL_BUY_OFFERS.listMin, value)
-    local endLabel = startLabel + #cache.SCROLL_BUY_OFFERS.listPool - 1
-
-    if endLabel > cache.SCROLL_BUY_OFFERS.listMax then
-        endLabel = cache.SCROLL_BUY_OFFERS.listMax
-        startLabel = endLabel - #cache.SCROLL_BUY_OFFERS.listPool + 1
-    end
-
-    for i, widget in ipairs(cache.SCROLL_BUY_OFFERS.listPool) do
-        local index = startLabel + i - 1
-        local data = cache.SCROLL_BUY_OFFERS.listData[index]
-
-        if data then
-            local color = index % 2 == 0 and '#484848' or '#414141'
-            local holder = data.holder
-            widget:setId(color)
-            widget.offerId = index
-            widget:setBackgroundColor(color)
-            widget.name:setText(short_text(data.holder, 15))
-            widget.amount:setText(data.amount)
-            widget.endAt:setText(os.date("%Y-%m-%d, %H:%M:%S", data.timestamp))
-
-            if #holder >= 15 then
-                widget.name:setTooltip(data.holder)
-            end
-
-            local totalPrice = data.price * data.amount
-            local unitPrice = data.price
-            widget.piecePrice:setText(convertGold(unitPrice))
-            widget.totalPrice:setText(convertGold(totalPrice))
-
-            local count = getDepotItemCount(lastItemID, lastItemTier)
-            widget.piecePrice:setColor(count > 0 and "#c0c0c0" or "#808080")
-            widget.totalPrice:setColor(count > 0 and "#c0c0c0" or "#808080")
-            widget.name:setColor(count > 0 and "#c0c0c0" or "#808080")
-            widget.amount:setColor(count > 0 and "#c0c0c0" or "#808080")
-            widget.endAt:setColor(count > 0 and "#c0c0c0" or "#808080")
-
-            if index == cache.SCROLL_BUY_OFFERS.lastSelected then
-                widget:setBackgroundColor('#585858')
-                widget.piecePrice:setColor("#f4f4f4")
-                widget.totalPrice:setColor("#f4f4f4")
-                widget.name:setColor("#f4f4f4")
-                widget.amount:setColor("#f4f4f4")
-                widget.endAt:setColor("#f4f4f4")
-            end
-        end
-    end
-end
-
-function onSellListValueChange(scroll, value, delta)
-    local startLabel = math.max(cache.SCROLL_SELL_OFFERS.listMin, value)
-    local endLabel = startLabel + #cache.SCROLL_SELL_OFFERS.listPool - 1
-
-    if endLabel > cache.SCROLL_SELL_OFFERS.listMax then
-        endLabel = cache.SCROLL_SELL_OFFERS.listMax
-        startLabel = endLabel - #cache.SCROLL_SELL_OFFERS.listPool + 1
-    end
-
-    for i, widget in ipairs(cache.SCROLL_SELL_OFFERS.listPool) do
-        local index = startLabel + i - 1
-        local data = cache.SCROLL_SELL_OFFERS.listData[index]
-
-        if data then
-            local color = index % 2 == 0 and '#484848' or '#414141'
-            local holder = data.holder
-            widget:setId(color)
-            widget.offerId = index
-            widget:setBackgroundColor(color)
-            widget.name:setText(short_text(data.holder, 15))
-            widget.amount:setText(data.amount)
-            widget.endAt:setText(os.date("%Y-%m-%d, %H:%M:%S", data.timestamp))
-
-            local totalPrice = data.price * data.amount
-            local unitPrice = data.price
-            widget.piecePrice:setText(convertGold(unitPrice))
-            widget.totalPrice:setText(convertGold(totalPrice))
-
-            if #holder >= 15 then
-                widget.name:setTooltip(data.holder)
-            end
-
-            if totalPrice > 99999999 then
-                widget.totalPrice:setTooltip(comma_value(totalPrice))
-            end
-
-            if unitPrice > 99999999 then
-                widget.piecePrice:setTooltip(comma_value(unitPrice))
-            end
-
-            local hasMoney = getTotalMoney() >= unitPrice
-            widget.piecePrice:setColor(hasMoney and "#c0c0c0" or "#808080")
-            widget.totalPrice:setColor(hasMoney and "#c0c0c0" or "#808080")
-            widget.name:setColor(hasMoney and "#c0c0c0" or "#808080")
-            widget.amount:setColor(hasMoney and "#c0c0c0" or "#808080")
-            widget.endAt:setColor(hasMoney and "#c0c0c0" or "#808080")
-
-            if index == cache.SCROLL_SELL_OFFERS.lastSelected then
-                widget:setBackgroundColor('#585858')
-                widget.piecePrice:setColor("#f4f4f4")
-                widget.totalPrice:setColor("#f4f4f4")
-                widget.name:setColor("#f4f4f4")
-                widget.amount:setColor("#f4f4f4")
-                widget.endAt:setColor("#f4f4f4")
-            end
-        end
-    end
 end
 
 function onItemListValueChange(scroll, value, delta)
@@ -1265,15 +958,9 @@ function onUpdateChildItem(itemID, tier)
             break
         end
     end
-    local firstChild = mainMarket.sellOffersList:getChildren()[1]
-    if firstChild then
-        mainMarket.sellOffersList:onChildFocusChange(firstChild, nil, KeyboardFocusReason)
-    end
-
-    firstChild = mainMarket.buyOffersList:getChildren()[1]
-    if firstChild then
-        mainMarket.buyOffersList:onChildFocusChange(firstChild, nil, KeyboardFocusReason)
-    end
+    -- the depot count or the money may have changed: dim the offers again and refresh the chosen one
+    refreshOffersTable(mainMarket.sellOffersList, true)
+    refreshOffersTable(mainMarket.buyOffersList, false)
 end
 
 function onSelectChildItem(widget, selected, oldFocus)
@@ -1329,8 +1016,8 @@ function onClearMainMarket(cleanList)
     lastItemTier = 0
     mainMarket.sellAcceptButton:setEnabled(false)
     mainMarket.buyAcceptButton:setEnabled(false)
-    mainMarket.sellOffersList:destroyChildren()
-    mainMarket.buyOffersList:destroyChildren()
+    mainMarket.sellOffersList:clearData()
+    mainMarket.buyOffersList:clearData()
     mainMarket.amountSellScrollBar:setRange(0, 0)
     mainMarket.amountBuyScrollBar:setRange(0, 0)
     mainMarket.piecePriceCreate:clearText()
@@ -1345,33 +1032,8 @@ function onClearMainMarket(cleanList)
         marketWindow.contentPanel.itemList:destroyChildren()
     end
 
-    cache.SCROLL_BUY_OFFERS.listMin = 0
-    cache.SCROLL_BUY_OFFERS.listMax = 0
-    cache.SCROLL_BUY_OFFERS.listFit = 0
-    cache.SCROLL_BUY_OFFERS.listMin = 0
-    cache.SCROLL_BUY_OFFERS.listPool = {}
-    cache.SCROLL_BUY_OFFERS.listData = {}
     cache.SCROLL_BUY_OFFERS.lastSelected = 0
-
-    cache.SCROLL_SELL_OFFERS.listMin = 0
-    cache.SCROLL_SELL_OFFERS.listMax = 0
-    cache.SCROLL_SELL_OFFERS.listFit = 0
-    cache.SCROLL_SELL_OFFERS.listMin = 0
-    cache.SCROLL_SELL_OFFERS.listPool = {}
-    cache.SCROLL_SELL_OFFERS.listData = {}
     cache.SCROLL_SELL_OFFERS.lastSelected = 0
-
-    local buyListScroll = marketWindow:recursiveGetChildById("buyOffersListScroll")
-    buyListScroll.onValueChange = nil
-    buyListScroll:setValue(0)
-    buyListScroll:setMinimum(0)
-    buyListScroll:setMaximum(0)
-
-    local sellListScroll = marketWindow:recursiveGetChildById("sellOffersListScroll")
-    sellListScroll.onValueChange = nil
-    sellListScroll:setValue(0)
-    sellListScroll:setMinimum(0)
-    sellListScroll:setMaximum(0)
 
     mainMarket.totalValue:setText(0)
     mainMarket.totalSellValue:setText(0)
@@ -1392,30 +1054,12 @@ function toggleShowLockerOnly(widget, checked)
     onSelectChildCategory(nil, lastSelectedCategory, true)
 end
 
-function onSelectSellOffer(widget, selected, oldFocus)
+function onSelectSellOffer(selected)
     if not selected then
         return
     end
 
     local money = getTotalMoney()
-    if oldFocus then
-        local offer = sellOffers[cache.SCROLL_SELL_OFFERS.lastSelected]
-        local offerPrice = offer and offer.price or 0
-        local color = money >= offerPrice and "#c0c0c0" or "#808080"
-        oldFocus:setBackgroundColor(oldFocus:getId())
-        oldFocus.piecePrice:setColor(color)
-        oldFocus.totalPrice:setColor(color)
-        oldFocus.name:setColor(color)
-        oldFocus.amount:setColor(color)
-        oldFocus.endAt:setColor(color)
-    end
-
-    selected:setBackgroundColor('#585858')
-    selected.piecePrice:setColor("#f4f4f4")
-    selected.totalPrice:setColor("#f4f4f4")
-    selected.name:setColor("#f4f4f4")
-    selected.amount:setColor("#f4f4f4")
-    selected.endAt:setColor("#f4f4f4")
     cache.SCROLL_SELL_OFFERS.lastSelected = selected.offerId
 
     local currentOffer = sellOffers[cache.SCROLL_SELL_OFFERS.lastSelected]
@@ -1453,34 +1097,14 @@ function onSelectSellOffer(widget, selected, oldFocus)
     end
 
     updateSellCount(nil, startValue)
-    local sellListScroll = marketWindow:recursiveGetChildById("sellOffersListScroll")
-    if cache.SCROLL_SELL_OFFERS.listFit > 11 then
-        onSellListValueChange(sellListScroll, sellListScroll:getValue(), 0)
-    end
 end
 
-function onSelectBuyOffer(widget, selected, oldFocus)
+function onSelectBuyOffer(selected)
     if not selected or table.empty(lastSelectedItem) then
         return
     end
 
     local count = getDepotItemCount(lastItemID, lastItemTier)
-    if oldFocus then
-        local color = count > 0 and "#c0c0c0" or "#808080"
-        oldFocus:setBackgroundColor(oldFocus:getId())
-        oldFocus.piecePrice:setColor(color)
-        oldFocus.totalPrice:setColor(color)
-        oldFocus.name:setColor(color)
-        oldFocus.amount:setColor(color)
-        oldFocus.endAt:setColor(color)
-    end
-
-    selected:setBackgroundColor('#585858')
-    selected.piecePrice:setColor("#f4f4f4")
-    selected.totalPrice:setColor("#f4f4f4")
-    selected.name:setColor("#f4f4f4")
-    selected.amount:setColor("#f4f4f4")
-    selected.endAt:setColor("#f4f4f4")
     cache.SCROLL_BUY_OFFERS.lastSelected = selected.offerId
 
     if count == 0 then
@@ -1519,11 +1143,6 @@ function onSelectBuyOffer(widget, selected, oldFocus)
         end
 
         updateBuyCount(nil, startValue)
-    end
-
-    local buyListScroll = marketWindow:recursiveGetChildById("buyOffersListScroll")
-    if cache.SCROLL_BUY_OFFERS.listFit > 11 then
-        onBuyListValueChange(buyListScroll, buyListScroll:getValue(), 0)
     end
 end
 
@@ -2476,97 +2095,6 @@ function focusNextItemWidget(list)
     cache.SCROLL_MARKET_ITEMS.scrollDelay = g_clock.millis() + 30
 end
 
-function focusPrevSellLabel(list)
-    local c = list:getFocusedChild()
-    if not c then
-        return
-    end
-    local cIndex = list:getChildIndex(c)
-
-    local scrollbar = list:getParent():recursiveGetChildById('sellOffersListScroll')
-    if cache.SCROLL_SELL_OFFERS.lastSelected - 1 > 0 then
-        cache.SCROLL_SELL_OFFERS.lastSelected = cache.SCROLL_SELL_OFFERS.lastSelected - 1
-    end
-
-    if cIndex > 1 then
-        list:focusPreviousChild(KeyboardFocusReason)
-    else
-        scrollbar:setValue(scrollbar:getValue() - 1)
-        list:focusChild(c)
-        if cIndex == 1 then
-            list:focusPreviousChild(KeyboardFocusReason)
-        end
-    end
-
-    scrollbar:setValue(scrollbar:getValue())
-end
-
-function focusNextSellLabel(list)
-    local scrollbar = list:getParent():recursiveGetChildById('sellOffersListScroll')
-
-    local c = list:getFocusedChild()
-    local cIndex = list:getChildIndex(c)
-    local cCount = list:getChildCount()
-
-    if cIndex < cCount then
-        list:focusNextChild(KeyboardFocusReason)
-    else
-        scrollbar:setValue(scrollbar:getValue() + 1)
-        list:focusChild(c)
-        if cIndex == cCount then
-            list:focusNextChild(KeyboardFocusReason)
-        end
-    end
-
-    if cache.SCROLL_SELL_OFFERS.lastSelected + 1 < #cache.SCROLL_SELL_OFFERS.listData then
-        cache.SCROLL_SELL_OFFERS.lastSelected = cache.SCROLL_SELL_OFFERS.lastSelected + 1
-    end
-end
-
-function focusPrevBuyLabel(list)
-    local c = list:getFocusedChild()
-    if not c then
-        return
-    end
-    local cIndex = list:getChildIndex(c)
-    local scrollbar = list:getParent():recursiveGetChildById('buyOffersListScroll')
-
-    if cache.SCROLL_BUY_OFFERS.lastSelected - 1 > 0 then
-        cache.SCROLL_BUY_OFFERS.lastSelected = cache.SCROLL_BUY_OFFERS.lastSelected - 1
-    end
-
-    if cIndex > 1 then
-        list:focusPreviousChild(KeyboardFocusReason)
-    else
-        scrollbar:setValue(scrollbar:getValue() - 1)
-        list:focusChild(c)
-        if cIndex == 1 then
-            list:focusPreviousChild(KeyboardFocusReason)
-        end
-    end
-end
-
-function focusNextBuyLabel(list)
-    local c = list:getFocusedChild()
-    local cIndex = list:getChildIndex(c)
-    local cCount = list:getChildCount()
-    local scrollbar = list:getParent():recursiveGetChildById('buyOffersListScroll')
-
-    if cIndex < cCount then
-        list:focusNextChild(KeyboardFocusReason)
-    else
-        scrollbar:setValue(scrollbar:getValue() + 1)
-        list:focusChild(c)
-        if cIndex == cCount then
-            list:focusNextChild(KeyboardFocusReason)
-        end
-    end
-
-    if cache.SCROLL_BUY_OFFERS.lastSelected + 1 < #cache.SCROLL_BUY_OFFERS.listData then
-        cache.SCROLL_BUY_OFFERS.lastSelected = cache.SCROLL_BUY_OFFERS.lastSelected + 1
-    end
-end
-
 function openStorePotions()
     -- Close market window
     if marketWindow and marketWindow:isVisible() then
@@ -2615,4 +2143,113 @@ function openStorePotions()
             end, 300)
         end
     end, 500)
+end
+
+-- ------------------------------------------------------------ offer tables (TibiaTableView)
+-- Official widths: item offers name 244, amount/piece/total 130, ends at 150 (QML market offers view);
+-- My Offers and History: name the rest, amount 60, prices 85 (marketColumnWidth*), date 150 (columnWidthDateTime),
+-- status 70 (marketColumnWidthStatus; My Offers leaves that room empty, as the official).
+function setupOfferTables()
+    local columns = {
+        { text = tr('Name'), width = 244 },
+        { text = tr('Amount'), width = 130, align = AlignRight },
+        { text = tr('Piece Price'), width = 130, align = AlignRight },
+        { text = tr('Total Price'), width = 130, align = AlignRight },
+        { text = tr('Ends At') }
+    }
+    for _, list in ipairs({ mainMarket.sellOffersList, mainMarket.buyOffersList }) do
+        list:setColumns(columns)
+    end
+    mainMarket.sellOffersList.onSelectionChange = function(_, row)
+        onSelectSellOffer(row)
+    end
+    mainMarket.buyOffersList.onSelectionChange = function(_, row)
+        onSelectBuyOffer(row)
+    end
+
+    local history = marketWindow.MarketHistory
+    local itemColumn = { text = tr('Item') }
+    -- a translation longer than the official column falls back to the short title
+    local amount = { text = tr('Amount'), shortText = tr('Qty.'), width = 60, align = AlignRight }
+    local piece = { text = tr('Piece Price'), shortText = tr('Price/Piece'), width = 85, align = AlignRight }
+    local total = { text = tr('Total Price'), width = 85, align = AlignRight }
+    for _, list in ipairs({ history.currentOffers.sellOffersList, history.currentOffers.buyOffersList }) do
+        list:setColumns({ itemColumn, amount, piece, total, { text = tr('Ends At'), width = 150 }, { text = '', width = 70 } })
+    end
+    for _, list in ipairs({ history.offerHistory.sellOffersList, history.offerHistory.buyOffersList }) do
+        list:setColumns({ itemColumn, amount, piece, total, { text = tr('Ended At'), width = 150 },
+            { text = tr('Status'), width = 70 } })
+    end
+end
+
+-- one row per offer; row.offerId is the index in the offer list. extra: more cells after the date
+function fillOffersTable(list, offers, formatGold, nameOf, extra)
+    -- the chosen offer stays chosen when the list comes again (an offer accepted or cancelled)
+    local previous = list:getSelectedRow()
+    local previousKey = previous and previous.offerKey
+    list:clearData()
+    for i, data in ipairs(offers or {}) do
+        local unitPrice = data.price
+        local totalPrice = data.price * data.amount
+        local cells = {
+            { text = nameOf and nameOf(data) or data.holder },
+            { text = tostring(data.amount) },
+            { text = formatGold(unitPrice), tooltip = unitPrice > 99999999 and comma_value(unitPrice) or nil },
+            { text = formatGold(totalPrice), tooltip = totalPrice > 99999999 and comma_value(totalPrice) or nil },
+            { text = os.date("%Y-%m-%d, %H:%M:%S", data.timestamp) }
+        }
+        if extra then
+            table.insert(cells, { text = extra(data) or '' })
+        end
+        local row = list:addRow(cells)
+        row.offerId = i
+        row.counter = data.counter
+        row.offerKey = tostring(data.timestamp) .. ':' .. tostring(data.counter)
+    end
+    if previousKey then
+        for _, row in ipairs(list.rows) do
+            if row.offerKey == previousKey then
+                list:selectRow(row)
+                break
+            end
+        end
+    end
+end
+
+-- item name with the tier, for My Offers and History
+function marketOfferItemName(data)
+    local name = g_things.getThingType(data.itemId, ThingCategoryItem):getMarketData().name
+    local itemTier = data.itemTier or 0
+    if itemTier > 0 then
+        name = name .. " (Tier " .. itemTier .. ")"
+    end
+    return name
+end
+
+-- item offers: a sell offer the player cannot pay, or a buy offer for an item he has not, is dimmed (#808080);
+-- then the chosen offer (or the first) is chosen again, which updates amount, total and Accept
+function refreshOffersTable(list, selling)
+    if not list.rows then
+        return
+    end
+    local offers = selling and sellOffers or buyOffers
+    local money = getTotalMoney()
+    local count = getDepotItemCount(lastItemID, lastItemTier)
+    for _, row in ipairs(list.rows) do
+        local data = offers[row.offerId]
+        if data then
+            local available = selling and money >= data.price or (not selling and count > 0)
+            list:setRowDimmed(row, not available)
+        end
+    end
+    local selected = list:getSelectedRow()
+    if selected then
+        if selling then
+            onSelectSellOffer(selected)
+        else
+            onSelectBuyOffer(selected)
+        end
+    else
+        list:selectFirstRow()
+    end
 end

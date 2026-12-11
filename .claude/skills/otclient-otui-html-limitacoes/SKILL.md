@@ -1,6 +1,6 @@
 ---
 name: otclient-otui-html-limitacoes
-description: Armadilhas do OTUI e do motor HTML/CSS do OTClient: callbacks do .otui só recebem self, phantom bloqueia tooltip, subclasse de ComboBox quebra o popup, scrollbar de overflow vira irmã da lista no flex, cor do CSS sobrescreve *color. Use ao criar ou editar arquivos .otui, .html ou .css de módulos.
+description: Armadilhas do OTUI e do motor HTML/CSS do OTClient: callbacks do .otui só recebem self, phantom bloqueia tooltip, texto do ComboBox centraliza sem padding, scrollbar de overflow vira irmã da lista no flex, cor do CSS sobrescreve *color. Use ao criar ou editar arquivos .otui, .html ou .css de módulos.
 ---
 
 > Cópia de `docs/skills/otclient-otui-html-limitacoes.md`. Ao alterar uma, altere a outra (ou rode `python tools/sync_skills.py`).
@@ -22,16 +22,24 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
 
 ### OTUI
 
+- **Herança e ordem das chaves**: ao herdar (`Filho < Pai`, ou uma instância), a chave que o pai já tem é
+  atualizada **no lugar dela**, e a chave nova vai para o fim. Se o pai tem `padding-left: 5` e o filho escreve
+  `padding: 0` e depois `padding-left: 2`, o `padding-left: 2` atualiza a linha do pai (antes) e o `padding: 0`
+  vem depois e zera tudo. Por isso estilo base usa um atalho só (`padding: $textfield-padding`), nunca as
+  quatro chaves separadas. Vale para `margin`, `border-width` e outros atalhos.
+- Variável `$nome` só vale como valor inteiro (`padding: $textfield-padding`); `padding: $a $b` não é resolvido.
 - Callbacks escritos no `.otui` (`@onClick:`, `@onKeyPress:`, `@onTextChange:` etc.) viram
   `function(self) ... end`. **Só recebem `self`.** Variáveis como `keyCode` ou `...` não existem ali.
   Quando o callback precisa dos argumentos, ligar em Lua: `widget.onKeyPress = funcao`.
 - `phantom: true` faz o widget ignorar o mouse: bloqueia clique, hover e **tooltip**. Painéis
   costumam vir `phantom` por padrão; se o elemento precisa de tooltip, usar `phantom: false`.
-- Redeclarar numa instância um filho que o estilo já cria (ex.: `miniwindowScrollBar` do `MiniWindow`) cria um **segundo** widget com o mesmo id, sem âncoras, e quebra o layout. Ajustar o existente em Lua (`getChildById(...):setMarginRight`).
+- Redeclarar numa instância um filho que o estilo já cria cria um **segundo** widget com o mesmo id, sem âncoras, e quebra o layout. Ajustar o existente em Lua (`getChildById(...):setMarginRight`). A barra da mini janela (`miniwindowScrollBar`) e a de qualquer lista com `scroll-bar: true` nascem da própria área: não declarar barra irmã.
 - `signalcall`: um handler que retorna verdadeiro interrompe a cadeia.
-- Estilo derivado de `ComboBox` com nome próprio precisa dos quatro estilos de popup com o mesmo
-  prefixo (`<Estilo>PopupMenu`, `PopupMenuButton`, `PopupScrollMenu`, `PopupScrollMenuButton`), senão a
-  lista não abre (modelo: `StashComboBox` em `game_stash.otui`). Sem estilo próprio, usar `ComboBox`.
+- Estilo derivado de `ComboBox`/`TibiaComboBox`: a lista procura `<Estilo>PopupMenu` (ou `PopupScrollMenu`)
+  e, sem ele, usa o do `TibiaComboBox` (`modules/corelib/ui/uicombobox.lua`, desde 2026-12-10). Só declarar
+  os estilos de lista quando a lista do estilo for diferente (modelo: `StashComboBox` em `game_stash.otui`).
+- No `UIComboBox` e nos itens da lista o texto é centralizado no widget inteiro, sem olhar o `padding`:
+  posição de texto vai em `text-offset`.
 - Nunca declarar `@onSetup` num `UIScrollBar`: substitui o `onSetup` da classe (arrastar, setas, clique).
 - Ao sair de um estado (`$disabled`, `$hover`), só volta a propriedade que existe no estilo base:
   declarar sempre o valor base.
@@ -94,7 +102,8 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
   letra. Correção: `SearchEdit.onKeyPress = onSearchKeyPress` no `onInit`.
 - **Imbuement tracker**: o tooltip do slot não aparecia porque o slot era `phantom`; corrigido com
   `phantom: false` no `ImbuementSlot`.
-- **Highscores**: `HighscoreCombo < ComboBox` sem os estilos de popup quebrou a lista; voltou a `ComboBox`.
+- **Highscores**: `HighscoreCombo < ComboBox` sem os estilos de popup quebrou a lista; voltou a `ComboBox`
+  (antes da lista de reserva do `TibiaComboBox`; hoje funcionaria).
 - **Forge**: caixas de valor viraram widgets próprios (`forge_values.otui`, `ForgeDustValue` etc.)
   que posicionam o ícone sozinhos (`layoutForgeValue`), porque o HTML não realinhava.
 - **Forge, Transfer/Fusion**: scrollbar das listas saía do lugar dentro do flex; resolvido com
@@ -110,6 +119,10 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
   filhos (`ForgeDustValue`) funcionam. `UIItem` em fluxo dentro de uma caixa menor que ele é ENCOLHIDO pelo flex (64x53, borrado: conferir com
   `getRect()`), e margem negativa em cima é cortada. Para sobrepor itens, usar `position: absolute; left; top` com
   tamanho 64x64 exato: o `left` é aplicado duas vezes (usar a metade), o `top` vale como escrito.
+- **Info banner (`game_notifications`, 2026-12-10)**: peças sobrepostas em posição fixa, com recorte que cresce a
+  cada passo da animação. Em HTML, `left`/`top` saíam dobrados em `div` e `label` absolutos e as margens postas pelo
+  Lua eram desfeitas no layout seguinte. Passou a OTUI (`templates/infobanner.otui`): âncoras `top`/`left` no pai,
+  margens fixas e `clipping: true` no recorte. Para tela com sobreposição e animação de posição, preferir OTUI.
 - **Evento de pacote que chega junto do login**: `Controller:onGameStart` só conecta os `registerEvents` no ciclo
   seguinte (`addEvent`); um pacote que vem na mesma mensagem do login (ex.: `forgeData` 0x86) é perdido. Registrar
   esse evento em `onInit` (liga junto com o módulo) e zerar os dados do personagem em `onGameEnd`, senão o
@@ -136,8 +149,10 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
   janela fecha por um clique nela (ex.: `bye`), chamar `g_tooltip.hide()` quando o mouse está sobre ela.
 - **Borda e padding**: a borda (`--border-width-*`) é desenhada dentro da área de padding, e o padding soma no
   tamanho. Para 1 px de fundo entre a borda e o conteúdo, usar padding 2 do lado da borda e descontar do
-  `width`/`height` (lista da troca do NPC: `padding: 2 1 1 1`, altura `h - 3`). O mesmo vale para `input` com
-  padding: o campo de quantidade de 71 px é `width: 67` + `padding: 0 2 0 2`.
+  `width`/`height` (lista da troca do NPC: `padding: 2 1 1 1`, altura `h - 3`). Exceção: com
+  `box-sizing: border-box` o `width`/`height` em px (do CSS ou de `setWidth`/`setHeight`) é o tamanho total; o
+  `html.css` liga isso em todo `input` (campo do design system), então o campo de quantidade de 71 px é
+  `width: 71`, sem descontar o padding.
 - **Fonte padrão da label HTML**: sem `font:` a label usa uma Verdana arredondada com contorno escuro; texto
   comum do Qt (`TibiaText`, `defaultTextFont`) é `Verdana Bold-11px`, sem contorno, na cor `#C0C0C0`.
 - **Janela HTML que lembra a posição**: `placement="center"` é aplicado numa fila de tarefas do motor que pode

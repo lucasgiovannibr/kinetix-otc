@@ -110,7 +110,6 @@ function init()
     onGameEnd = onGameEnd,
     onGameStart = onGameStart,
     onDestinyWheelVessels = GemVessels.onDestinyWheel,
-    onResourcesBalanceChange = onResourceBalance,
     onGemAtelierMods = GemAtelier.onReshapeOffer,
   })
   
@@ -132,7 +131,6 @@ function terminate()
     onGameEnd = onGameEnd,
     onGameStart = onGameStart,
     onDestinyWheelVessels = GemVessels.onDestinyWheel,
-    onResourcesBalanceChange = onResourceBalance,
     onGemAtelierMods = GemAtelier.onReshapeOffer
   })
 
@@ -304,9 +302,8 @@ function loadMenu(menuId)
     fragmentWindow:hide()
   end
 
-  wheelMenuButton = wheelWindow.optionsTabBar:getChildById('wheelMenu')
-  gemMenuButton = wheelWindow.optionsTabBar:getChildById('gemMenu')
-  fragmentMenuButton = wheelWindow.optionsTabBar:getChildById('fragmentMenu')
+  -- the tab bar (TibiaDialogTabBar) shows the page; a click on it already called this
+  wheelWindow.optionsTabBar:setActiveTab(menuId)
 
   if menuId == 'wheelMenu' then
     gemAtelierWindow:hide()
@@ -316,9 +313,6 @@ function loadMenu(menuId)
     wheelPanel.onMouseMove = WheelOfDestiny.onMouseMove
 
     centerReferencePoint = wheelOfDestinyWindow:recursiveGetChildById('centerReferencePoint')
-    wheelMenuButton:setChecked(true)
-    gemMenuButton:setChecked(false)
-    fragmentMenuButton:setChecked(false)
     local informationButton = wheelWindow.mainPanel.wheelMenu.info.presetTabBar:getChildById('informationButton')
     local managePresetsButton = wheelWindow.mainPanel.wheelMenu.info.presetTabBar:getChildById('managePresetsButton')
     local summaryButton = wheelWindow.mainPanel.wheelMenu.dedicationPerks:getChildById('summaryButton')
@@ -340,16 +334,10 @@ function loadMenu(menuId)
     Workshop.createFragments()
     gemAtelierWindow:show(true)
     GemAtelier.show()
-    wheelMenuButton:setChecked(false)
-    fragmentMenuButton:setChecked(false)
-    gemMenuButton:setChecked(true)
   elseif menuId == 'fragmentMenu' then
     Workshop.createFragments()
     Workshop.showFragmentList(true)
     fragmentWindow:show(true)
-    wheelMenuButton:setChecked(false)
-    gemMenuButton:setChecked(false)
-    fragmentMenuButton:setChecked(true)
   end
 end
 
@@ -396,25 +384,7 @@ function toggleTabBarButtons(selectedButtonId)
   end
 end
 
-function onResourceBalance()
-  -- no value here: returning true would stop the signal and no module connected later would get it
-  if not wheelWindow:isVisible() then
-    return
-  end
-  local player = g_game.getLocalPlayer()
-
-  local bankMoney = player:getResourceBalance(ResourceTypes.BANK_BALANCE)
-  local characterMoney = player:getResourceBalance(ResourceTypes.GOLD_EQUIPPED)
-  local lesserFragment = player:getResourceBalance(ResourceTypes.LESSER_FRAGMENT)
-  local greaterFragment = player:getResourceBalance(ResourceTypes.GREATER_FRAGMENT)
-
-  local value = bankMoney + characterMoney
-
-  wheelWindow.moneyPanel.gold:setText(formatMoney(value, ','))
-  wheelWindow.lesserFragmentPanel.gold:setText(lesserFragment)
-  wheelWindow.greaterFragmentPanel.gold:setText(greaterFragment)
-
-end
+-- moneyPanel and the fragment panels are TibiaCurrentBalanceView: they follow the balances by themselves
 
 function loadConfigJson()
 	local file = "/json/SkillwheelStringsJsonLibrary.json"

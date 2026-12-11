@@ -1167,6 +1167,17 @@ void UIWidget::applyDimension(bool isWidth, std::string valueStr) {
         m_htmlNode->getStyles()["styles"][isWidth ? "width" : "height"] = { valueStr , "" };
 }
 
+void UIWidget::setBorderBox(const bool borderBox) {
+    if (m_borderBox == borderBox)
+        return;
+    m_borderBox = borderBox;
+    // a px size already applied is applied again from the value written in the CSS
+    if (m_width.unit == Unit::Px && m_pxWidth >= 0)
+        applyDimension(true, Unit::Px, m_pxWidth);
+    if (m_height.unit == Unit::Px && m_pxHeight >= 0)
+        applyDimension(false, Unit::Px, m_pxHeight);
+}
+
 void UIWidget::applyDimension(bool isWidth, Unit unit, int32_t value) {
     int32_t valueCalculed = -1;
 
@@ -1201,13 +1212,14 @@ void UIWidget::applyDimension(bool isWidth, Unit unit, int32_t value) {
         case Unit::Invalid:
         default: {
             valueCalculed = value;
+            (isWidth ? m_pxWidth : m_pxHeight) = value;
 
             if (isWidth) {
-                if (isOnHtml())
+                if (isOnHtml() && !m_borderBox)
                     value += getPaddingLeft() + getPaddingRight();
                 setWidth_px(value);
             } else {
-                if (isOnHtml())
+                if (isOnHtml() && !m_borderBox)
                     value += getPaddingTop() + getPaddingBottom();
                 setHeight_px(value);
             }

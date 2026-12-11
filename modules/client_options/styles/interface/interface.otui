@@ -7,83 +7,35 @@ UIWidget
     anchors.top: parent.top
     height: 136
     padding: 2
-    OptionRow
+    OptionPlainLine
       anchors.top: parent.top
-      OptionInlineCheckBox
-        id: enableHighlightMouseTarget
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Highlight Mouse Target')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Highlights what is under the mouse cursor.')
-    OptionRow
+      id: enableHighlightMouseTarget
+      !text: tr('Highlight Mouse Target')
+      !gui-help: tr('Highlights what is under the mouse cursor.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: nativeCursor
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Use Native Mouse Cursor')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Uses the cursor of your operating system.')
-    OptionRow
+      id: nativeCursor
+      !text: tr('Use Native Mouse Cursor')
+      !gui-help: tr('Uses the cursor of your operating system.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showSpellGroupCooldowns
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Cooldown Bar')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows the spell group cooldowns (client 8.7 or higher).')
-    OptionRow
+      id: showSpellGroupCooldowns
+      !text: tr('Show Cooldown Bar')
+      !gui-help: tr('Shows the spell group cooldowns (client 8.7 or higher).')
+    UnavailablePlainLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Link Copy Warning')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Show Link Copy Warning')
+      !gui-help: tr('Not available yet.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showAnimatedCursor
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Animated Mouse Cursor')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Animated cursors over the map.')
-    OptionRow
+      id: showAnimatedCursor
+      !text: tr('Show Animated Mouse Cursor')
+      !gui-help: tr('Animated cursors over the map.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showDragIcon
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Item Icon While Dragging')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows the item following the cursor.')
+      id: showDragIcon
+      !text: tr('Show Item Icon While Dragging')
+      !gui-help: tr('Shows the item following the cursor.')
     OptionRow
       anchors.top: prev.bottom
       height: 24
@@ -107,71 +59,31 @@ UIWidget
     id: panelGroup
     anchors.top: prev.bottom
     margin-top: 3
-    height: 94
+    height: 112
     padding: 2
-    OptionRow
+    UnavailablePlainLine
       anchors.top: parent.top
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Right Horizontal Panel')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Show Right Horizontal Panel')
+      !gui-help: tr('Not available yet.')
+    UnavailablePlainLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Left Horizontal Panel')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Show Left Horizontal Panel')
+      !gui-help: tr('Not available yet.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showLeftPanel
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Left Panel')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Side panel on the left.')
-    OptionRow
+      id: showLeftPanel
+      !text: tr('Show Left Panel')
+      !gui-help: tr('Side panel on the left.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showRightExtraPanel
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show an Extra Right Panel')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Second side panel on the right.')
-    OptionRow
+      id: showRightExtraPanel
+      !text: tr('Show an Extra Right Panel')
+      !gui-help: tr('Second side panel on the right.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: openMaximized
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Open Containers Maximized')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('New containers open with their full height.')
+      id: openMaximized
+      !text: tr('Open Containers Maximized')
+      !gui-help: tr('New containers open with their full height.')
     OptionRow
       anchors.top: prev.bottom
       $!mobile:
@@ -210,46 +122,22 @@ UIWidget
       OptionInfo
         anchors.verticalCenter: parent.verticalCenter
         !tooltip: tr('If you select Frames or Corners, your loot will be marked with\ndifferent colours in loot messages, containers and the Bestiary.')
-    OptionRow
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showExpiryInInvetory
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Expiry Time in Inventory')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('See how much time or how many charges are left on your equipped items.')
-    OptionRow
+      id: showExpiryInInvetory
+      !text: tr('Show Expiry Time in Inventory')
+      !gui-help: tr('See how much time or how many charges are left on your equipped items.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showExpiryInContainers
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Expiry Time in Containers')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('See how much time or how many charges the items in open containers have left.')
-    OptionRow
+      id: showExpiryInContainers
+      !text: tr('Show Expiry Time in Containers')
+      !gui-help: tr('See how much time or how many charges the items in open containers have left.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showExpiryOnUnusedItems
-        enabled: false
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Expiry Time on Unused Items')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('See the time or charges of items that have not been used yet.')
+      id: showExpiryOnUnusedItems
+      enabled: false
+      !text: tr('Show Expiry Time on Unused Items')
+      !gui-help: tr('See the time or charges of items that have not been used yet.')
 
   QtButton
     anchors.right: parent.right

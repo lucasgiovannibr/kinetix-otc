@@ -14,7 +14,6 @@ ShopCategory < FlatPanel
     icon-offset: 6 0
     @onClick: modules.game_shop.select(self)
     $checked:
-      image-clip: 0 46 22 23
       text-offset: 1 1
     
   Label
@@ -59,7 +58,6 @@ ShopSubCategory < UIWidget
     icon-offset: 6 0
     @onClick: modules.game_shop.select(self)
     $checked:
-      image-clip: 0 46 22 23
       text-offset: 1 1
     
   Label
@@ -328,8 +326,7 @@ OfferWidget < FlatPanel
 MainWindow
   id: shopWindow
   !text: 'Store'
-  size: 776 533
-  color: #909090
+  size: 776 526
   @onEscape: modules.game_shop.hide()
   @onEnter: modules.game_shop.onSearch()
 
@@ -354,7 +351,6 @@ MainWindow
     margin-right: 29
     placeholder: Type to search
     placeholder-color: #667070
-    color: #C0C0C0
     @onTextChange: modules.game_shop.onTypeSearch(self)
 
   Button
@@ -543,20 +539,14 @@ MainWindow
       anchors.top: parent.top
       anchors.left: parent.left
       anchors.bottom: parent.bottom
-      padding-right: 17
+      padding-right: 5
       padding-left: 5
       margin: 5
       width: 260
       vertical-scrollbar: offersListScrollBar
+      scroll-bar: true
+      scroll-bar-step: 50
       layout: verticalBox
-
-    VerticalScrollBar
-      id: offersListScrollBar
-      anchors.top: prev.top
-      anchors.bottom: prev.bottom
-      anchors.right: prev.right
-      step: 50
-      pixels-scroll: true
 
     UIWidget
       id: offerDetails
@@ -638,15 +628,9 @@ MainWindow
         anchors.bottom: parent.bottom
         image-color: #A0A0A0
         margin-top: 10
-        margin-right: 13
+        margin-right: 2
         padding: 5
         vertical-scrollbar: descriptionScrollBar
         layout: verticalBox
-
-      VerticalScrollBar
-        id: descriptionScrollBar
-        anchors.top: prev.top
-        anchors.bottom: prev.bottom
-        anchors.left: prev.right
-        step: 50
-        pixels-scroll: true
+        scroll-bar: true
+        scroll-bar-step: 50

@@ -181,14 +181,8 @@ SpellHealing < FlatPanel
     margin-left: 7
     margin-top: 10
     vertical-scrollbar: spellListScrollBar
-
-  VerticalScrollBar
-    id: spellListScrollBar
-    anchors.top: spellList.top
-    anchors.bottom: spellList.bottom
-    anchors.right: spellList.right
-    step: 14
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 14
 
   Button
     id: addSpell
@@ -294,14 +288,8 @@ ItemHealing < FlatPanel
     margin-bottom: 7
     margin-left: 8
     vertical-scrollbar: itemListScrollBar
-
-  VerticalScrollBar
-    id: itemListScrollBar
-    anchors.top: itemList.top
-    anchors.bottom: itemList.bottom
-    anchors.right: itemList.right
-    step: 14
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 14
 
   Button
     id: addItem
@@ -443,7 +431,7 @@ HealBotSettingsPanel < Panel
 
 HealWindow < MainWindow
   !text: tr('Self Healer')
-  size: 520 360
+  size: 520 353
   @onEscape: self:hide()
 
   Label

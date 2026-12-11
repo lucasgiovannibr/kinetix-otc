@@ -3,7 +3,6 @@
 StashWindow < MainWindow
   id: stashWindow
   !text: tr('Stash')
-  color: #909090
   size: 788 571
   padding: 0
 
@@ -18,7 +17,7 @@ StashWindow < MainWindow
     !placeholder: tr('Type to search')
     placeholder-color: #707070
 
-    UIButton
+    TibiaIconButton
       id: clearButton
       anchors.top: parent.top
       anchors.right: parent.right
@@ -26,12 +25,8 @@ StashWindow < MainWindow
       // the anchor respects the padding that keeps the text off the button
       margin-right: -19
       size: 18 18
-      image-source: /images/store/button-erase-small-up
-      focusable: false
+      source: /images/store/button-erase-small
       @onClick: self:getParent():clearText()
-      $pressed:
-        image-source: /images/store/button-erase-small-down
-
   StashComboBox
     id: sortCombo
     anchors.top: parent.top
@@ -39,14 +34,10 @@ StashWindow < MainWindow
     margin-top: 29
     margin-left: 265
     size: 257 20
-    text-offset: -10 1
     mouse-scroll: false
 
   CheckBox
     id: hideDeliveryCheck
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-offset: 15 0
     !text: tr('Hide Delivery Task Items')
     anchors.top: parent.top
     anchors.left: parent.left
@@ -61,7 +52,6 @@ StashWindow < MainWindow
     margin-top: 54
     margin-left: 16
     size: 243 20
-    text-offset: -10 1
     mouse-scroll: false
 
   StashComboBox
@@ -71,7 +61,6 @@ StashWindow < MainWindow
     margin-top: 54
     margin-left: 265
     size: 257 20
-    text-offset: -10 1
     mouse-scroll: false
     menu-scroll: true
     menu-height: 398
@@ -79,9 +68,6 @@ StashWindow < MainWindow
 
   CheckBox
     id: hideAstralCheck
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-offset: 15 0
     !text: tr('Hide Astral Sources')
     anchors.top: parent.top
     anchors.left: parent.left
@@ -89,15 +75,13 @@ StashWindow < MainWindow
     margin-left: 527
     width: 245
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: itemsFrame
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 84
     margin-left: 16
     size: 756 429
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
     phantom: true
 
   ScrollablePanel
@@ -106,7 +90,7 @@ StashWindow < MainWindow
     anchors.left: parent.left
     margin-top: 88
     margin-left: 19
-    size: 737 424
+    size: 752 424
     vertical-scrollbar: itemsScrollBar
     layout:
       type: grid
@@ -114,13 +98,9 @@ StashWindow < MainWindow
       cell-spacing: 3
       num-columns: 20
       flow: true
-
-  VerticalQtScrollBar
-    id: itemsScrollBar
-    anchors.top: itemsFrame.top
-    anchors.bottom: itemsFrame.bottom
-    anchors.right: itemsFrame.right
-    step: 37
+    scroll-bar: true
+    scroll-bar-step: 37
+    scroll-bar-margin: -3 0 0
 
   HorizontalSeparator
     anchors.top: parent.top

@@ -1,9 +1,7 @@
 // Reward Wall (Daily Reward), rebuilt from the official client screenshots (832x329).
 // Window coordinates: x = margin-left + 4, y = margin-top + 17.
 
-RewardInfoIcon < UIWidget
-  size: 12 12
-  image-source: /images/icons/show-gui-help-grey
+RewardInfoIcon < TibiaGuiHelp
 
 // Reward card: scroll, icon and amount; the cover hides the days that are not the current one
 RewardDaySlot < SunkenBox
@@ -48,13 +46,10 @@ RewardDaySlot < SunkenBox
     phantom: true
     visible: false
 
-  UIWidget
+  TibiaDisabledOverlay
     id: dither
     anchors.fill: parent
     margin: 1
-    image-source: /images/ui/ditherpattern
-    image-repeated: true
-    phantom: true
     visible: false
 
   UIWidget
@@ -70,16 +65,10 @@ RewardStateBox < UIWidget
   image-source: /game_rewardwall/images/rewardButton
   image-clip: 0 60 66 20
 
-  // remaining time of the cycle: the script sets the width (0 to 64)
-  UIWidget
+  // remaining time of the cycle (official timeUntillPickUp / timeLeftKeepRewardStreak: TibiaProgressBar)
+  TibiaProgressBar
     id: progress
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 1
-    margin-left: 1
-    size: 64 18
-    image-source: /images/bars/progressbar-orange-large
-    image-repeated: true
+    anchors.fill: parent
     phantom: true
     visible: false
 
@@ -145,9 +134,7 @@ RewardBalance < DarkField
     color: #c0c0c0
     phantom: true
 
-RewardHistoryColumn < Label
-  font: Verdana Bold-11px
-  color: #c0c0c0
+RewardHistoryColumn < TibiaText
   text-align: topleft
   text-offset: 3 -1
   phantom: true
@@ -230,51 +217,14 @@ NewMainWindow
         size: 435 13
         image-source: /game_rewardwall/images/icon-rewardarrow-loop-inactive
 
-      BigPremiumButton
+      // official TibiaPremiumStateButton: "Get Premium" (blue) or "Premium" (grey, checked, disabled)
+      TibiaPremiumStateButton
         id: premiumButton
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 136
         margin-left: 22
         @onClick: modules.game_rewardwall.rewardWallController:onClickPremium()
-
-      // "Get Premium" in the other languages: the official image is written in English
-      Button
-        id: premiumPlain
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 136
-        margin-left: 22
-        size: 128 37
-        image-source: /images/ui/buttons/button-blue-up
-        image-clip: 0 0 98 40
-        image-border: 3
-        padding: 0
-        visible: false
-        @onClick: modules.game_rewardwall.rewardWallController:onClickPremium()
-
-        $pressed:
-          image-source: /images/ui/buttons/button-blue-down
-          image-clip: 0 0 98 40
-
-        UIWidget
-          anchors.top: parent.top
-          anchors.left: parent.left
-          margin-top: 9
-          margin-left: 6
-          size: 22 19
-          image-source: /game_rewardwall/images/icon-get-premium
-          image-clip: 0 0 22 19
-          phantom: true
-
-        Label
-          id: caption
-          anchors.fill: parent
-          margin-left: 32
-          text-align: center
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          phantom: true
 
       Label
         id: premiumText
@@ -446,7 +396,9 @@ NewMainWindow
           id: header
           anchors.top: parent.top
           anchors.left: parent.left
-          anchors.right: scroll.left
+          anchors.right: parent.right
+          // up to the list's bar (12 px, 1 px from the edge)
+          margin-right: 13
           margin-top: 1
           margin-left: 1
           height: 14
@@ -499,25 +451,19 @@ NewMainWindow
         UIScrollArea
           id: list
           anchors.top: headerLine.bottom
-          anchors.left: header.left
-          anchors.right: header.right
+          anchors.left: parent.left
+          anchors.right: parent.right
           anchors.bottom: parent.bottom
+          margin-left: 1
           margin-bottom: 1
           vertical-scrollbar: scroll
           auto-focus: first
           layout:
             type: verticalBox
-
-        VerticalQtScrollBar
-          id: scroll
-          anchors.top: parent.top
-          anchors.bottom: parent.bottom
-          anchors.right: parent.right
-          margin-top: 1
-          margin-bottom: 1
           margin-right: 1
-          step: 30
-          pixels-scroll: true
+          scroll-bar: true
+          scroll-bar-step: 30
+          scroll-bar-margin: -14 0 0
 
     HorizontalSeparator
       anchors.top: parent.top
@@ -547,22 +493,16 @@ NewMainWindow
       margin-top: 276
       margin-left: 126
 
-    Button
+    TibiaButtonBlue
       id: storeButton
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 276
       margin-left: 180
       size: 26 20
-      image-source: /images/ui/buttons/button-blue-up
-      image-clip: 0 0 98 40
-      image-border: 3
       !tooltip: tr('Go to the Store to get more Instant Reward Access!')
       @onClick: modules.game_rewardwall.rewardWallController:onClickStore()
 
-      $pressed:
-        image-source: /images/ui/buttons/button-blue-down
-        image-clip: 0 0 98 40
 
       UIWidget
         anchors.top: parent.top

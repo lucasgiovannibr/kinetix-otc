@@ -19,14 +19,12 @@ NewMainWindow
       color: #c0c0c0
       font: Verdana Bold-11px
 
-    UIWidget
+    TibiaGuiHelpOrange
       id: presetNameTooltip
-      size: 12 12
       anchors.top: prev.top
       anchors.left: prev.right
       margin-left: 6
       margin-top: 2
-      image-source: /images/skin/show-gui-help-orange
       !tooltip: tr('Presets names need to be unique. Also, this field must not be empty.')
 
     TextEdit
@@ -36,8 +34,6 @@ NewMainWindow
       anchors.top: prev.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-      color: #c0c0c0
-      font: Verdana Bold-11px
       margin-top: 7
       @onTextChange: modules.game_wheel.WheelOfDestiny.onPresetNameChange(self:getText())
       !placeholder: tr('Enter a unique name')

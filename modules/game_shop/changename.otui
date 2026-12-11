@@ -1,5 +1,5 @@
 MainWindow
-  size: 400 125
+  size: 400 118
   !text: 'Enter New Character Name'
   @onEnter: modules.game_shop.confirmChangeName()
 

@@ -1,34 +1,6 @@
-Button < UIButton
-  font: cipsoftFont
-  color: #ffffffff
-  size: 43 20
-  text-offset: 0 2
-  image-source: /images/ui/buttons
-  image-clip: 0 0 43 20
-  image-border: 1
-  padding: 10
-  opacity: 1.0
-  click-sound: 2774
-
-  $hover !disabled:
-    image-clip: 0 0 43 20
-
-  $pressed:
-    image-clip: 0 20 43 20
-    text-offset: 1 1
-  
-  $on:
-    image-clip: 0 20 43 20
-    text-offset: 1 1
-
-  $checked:
-    image-clip: 0 20 43 20
-    text-offset: 1 1
-
-  $disabled:
-    color: #dfdfdf88
-    opacity: 0.8
-    change-cursor-image: false
+// Nomes antigos (cerca de 400 usos): sao o botao do design system (data/styles/components/button.otui).
+// Tela nova usa TibiaButton (ou TibiaButtonBlue etc.) direto; botao so de imagem usa TibiaImageButton.
+Button < TibiaButton
 
 TabButton < UIButton
   size: 22 23
@@ -211,37 +183,7 @@ NextQtButton < UIButton
   $disabled:
     image-clip: 48 16 16 16
 
-QtButton < UIButton
-  font: cipsoftFont
-  size: 106 23
-  text-offset: 0 0
-  image-source: /images/ui/button
-  image-clip: 0 0 22 23
-  image-border: 3
-  padding: 5 10 5 10
-  opacity: 1.0
-  color: #ffffffff
-
-  $pressed:
-    image-clip: 0 46 22 23
-    text-offset: 1 1
-
-  $disabled:
-    color: #dfdfdf88
-    opacity: 0.8
-
-BigPremiumButton < UIButton
-  size: 128 37
-  image-source: /images/ui/getpremium
-  image-clip: 0 0 128 37
-  image-border: 3
-  $pressed:
-    image-clip: 0 37 128 37
-  $!on:
-    image-clip: 0 74 128 37
-  $disabled:
-    color: #dfdfdf88
-    opacity: 0.8
+QtButton < TibiaButton
 
 MiniPremiumButton < UIButton
   size: 26 22

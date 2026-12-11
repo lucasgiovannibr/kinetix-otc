@@ -344,12 +344,7 @@ local function canConfirmSelector()
 end
 
 local function drawFooter()
-    local transferable = balance(ResourceTypes.COIN_TRANSFERRABLE)
-    local reserved = balance(ResourceTypes.COIN_AUCTION)
-    window.balance:setText(comma_value(transferable))
-    window.balance:setTooltip(tr(
-        'Transferable Tibia Coins\n(%s of your Tibia Coins are currently reserved\nfor e.g. character auctions or other features.)',
-        comma_value(reserved)))
+    -- window.balance is a TibiaCurrentBalanceView (TibiaCoinTransferable): value and tooltip come by themselves
 
     -- while a selector is open the official footer has only "Ok" and "Cancel"
     if state.selecting then

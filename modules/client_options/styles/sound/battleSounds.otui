@@ -41,7 +41,7 @@ UIWidget
       anchors.right: parent.right
       anchors.top: prev.bottom
       height: 62
-      vertical-scrollbar: none
+      scroll-bar: false
       padding-left: 10
       padding-right: 5
       padding-top: 10
@@ -96,7 +96,7 @@ UIWidget
       anchors.right: parent.right
       anchors.top: prev.bottom
       height: 62
-      vertical-scrollbar: none
+      scroll-bar: false
       padding-left: 10
       padding-right: 5
       padding-top: 10

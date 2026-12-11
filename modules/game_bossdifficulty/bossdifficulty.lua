@@ -73,9 +73,14 @@ local function fillList(list, lines, icon)
     end
 end
 
+-- the TibiaSpinBox keeps the limits and enables its four buttons; the value set here does not go to the server
 local function setLevelText(value)
+    local spin = window.content.level
     updating = true
-    window.content.level:setText(tostring(value))
+    spin:setMinimum(state.minLevel)
+    spin:setMaximum(state.groupCap)
+    spin:setValue(value, true)
+    spin:setText(tostring(value))
     updating = false
 end
 
@@ -147,11 +152,7 @@ local function draw()
     -- the official client shows "Selected Difficulty:" to the four players who are not the leader
     -- (boss_difficulty_selection_difficulty_selection_passive in client.en.qm 15.40)
     content.selectLabel:setText(editable and tr('Select Difficulty:') or tr('Selected Difficulty:'))
-    content.first:setEnabled(editable and state.level > state.minLevel)
-    content.prev:setEnabled(editable and state.level > state.minLevel)
-    content.next:setEnabled(editable and state.level < state.groupCap)
-    content.last:setEnabled(editable and state.level < state.groupCap)
-    content.level:setEnabled(editable)
+    content.level:setEnabled(editable) -- disabled, the buttons of the spin box are disabled too
 
     local start = content.startButton
     start.label:setText(tr('Start Fight'))
@@ -208,26 +209,16 @@ local function changeLevel(value)
     value = math.max(state.minLevel, math.min(state.groupCap, value))
     if value ~= state.level then
         state.level = value
-        sendAction(ACTION_SELECT, value)
-        -- the answer of the server brings the texts of the new level; until then the buttons already follow the value
-        local content = window.content
-        content.first:setEnabled(value > state.minLevel)
-        content.prev:setEnabled(value > state.minLevel)
-        content.next:setEnabled(value < state.groupCap)
-        content.last:setEnabled(value < state.groupCap)
+        sendAction(ACTION_SELECT, value) -- the answer of the server brings the texts of the new level
     end
-    setLevelText(value)
 end
 
-local function onLevelTextChange(_, text)
-    if updating or not state or not state.leader then
+-- buttons, mouse wheel and typing of the spin box (it already keeps the value inside the limits)
+local function onLevelValueChange(_, value)
+    if updating then
         return
     end
-    local digits = text:gsub('%D', '')
-    if digits == '' then
-        return -- the player is still typing
-    end
-    changeLevel(tonumber(digits))
+    changeLevel(value)
 end
 
 function bossDifficultyController:requestClose()
@@ -325,23 +316,7 @@ function bossDifficultyController:onInit()
     end
     window:hide()
     local content = window.content
-    content.first.onClick = function()
-        changeLevel(state.minLevel)
-        draw()
-    end
-    content.prev.onClick = function()
-        changeLevel(state.level - 1)
-        draw()
-    end
-    content.next.onClick = function()
-        changeLevel(state.level + 1)
-        draw()
-    end
-    content.last.onClick = function()
-        changeLevel(state.groupCap)
-        draw()
-    end
-    content.level.onTextChange = onLevelTextChange
+    content.level.onValueChange = onLevelValueChange
     content.startButton.onClick = function() bossDifficultyController:start() end
     content.cancelButton.onClick = function() bossDifficultyController:requestClose() end
     ProtocolGame.unregisterOpcode(OPCODE_WINDOW)

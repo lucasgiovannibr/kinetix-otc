@@ -25,7 +25,7 @@ já existe muda só pela migração descrita mais abaixo.
 | 1 | Título de diálogo: **`NewMainWindow`** (`Verdana Bold-11px` `#909090`) | `MainWindow` (fonte fina `#dfdfdf`) é **legado**: continua funcionando e sai de uma tela só quando ela for refatorada e recapturada |
 | 2 | Título de card: `text-offset: 0 1` como padrão **inicial** | conferir o alinhamento vertical contra a borda e o fundo, em captura ampliada, antes de fechar o padrão |
 | 3 | `verdana-11px-monochrome` (login e atalhos de Opções): **pendente de medição** contra o oficial | não alterar até haver medição |
-| 4 | Card = **montagem oficial da Prey**: `2pixel-up-frame-borderimage` + cabeçalho `2pixel-up-header-smoother` | `t2pixel-up-frame-borderimage` é **legado**; trocar muda o desenho do cabeçalho (ver migração) |
+| 4 | Card = **montagem oficial da Prey**: `2pixel-up-frame-borderimage` + cabeçalho `2pixel-up-header-smoother` | `t2pixel-up-frame-borderimage` (não oficial) foi apagado em 2026-12-11; todos os cards usam a montagem oficial |
 | 5 | Estilos base ficam em `data/styles/` (`15-boxes.otui`); módulos não criam cópias | migração uma janela por vez, com captura antes e depois |
 | 6 | Uma imagem, um arquivo: fundos, texturas, molduras e ícones compartilhados ficam em pastas centrais de `data/images/` e todo estilo aponta para o mesmo caminho | 115 grupos de cópias idênticas mapeados; nada movido ainda (ver "Imagens compartilhadas") |
 
@@ -33,29 +33,30 @@ já existe muda só pela migração descrita mais abaixo.
 
 | Camada | Padrão |
 |---|---|
-| Janela (diálogo) | `NewMainWindow`, imagem `popupwindow`, título de 17px `Verdana Bold-11px` `#909090` (`MainWindow` é legado) |
-| Mini janela lateral | `MiniWindow`, imagem `widget-borderimage`, título de 15px |
-| Bloco com título (card) | `TitledBox`: `2pixel-up-frame-borderimage` + cabeçalho `2pixel-up-header-smoother` de 17px |
-| Bloco em relevo sem título | `RaisedBox` (`2pixel-up-frame-borderimage`, borda 2) |
-| Caixa afundada (lista, slot, prévia) | `SunkenBox` (`1pixel-down-frame`, borda 1) |
+| Janela (diálogo) | `TibiaDialog`/`TibiaMainDialog` (nomes antigos `Window`/`MainWindow`): moldura oficial `dialog-frame-borderimage`, título de 17 px `Verdana Bold-11px` `#909090`, conteúdo a 29/16; ver `docs/referencia/design-system.md` |
+| Mini janela lateral | `MiniWindow` (= `TibiaSidebarWidget`), com `caption` e `caption-icon`; nunca redeclarar ícone e título |
+| Bloco com título (card) | `TibiaFrame2PixelUpFilledWithCaption` (nome antigo `TitledBox`): `2pixel-up-frame-borderimage` + cabeçalho `2pixel-up-header-smoother` de 17px |
+| Bloco em relevo sem título | `TibiaFrame2PixelUpFilled` (nome antigo `RaisedBox`; borda 2) |
+| Caixa afundada (lista, slot, prévia) | `TibiaFrame1PixelDown` (nome antigo `SunkenBox`; borda 1) |
 | Campo escuro (saldo, preço) | `DarkField` (`backdrop-dark-grey` repetida + borda afundada de 1px) |
-| Desativado | `DitherCover` por cima, ou cor `#707070` |
+| Desativado | `TibiaDisabledOverlay` por cima (`anchors.fill: parent`; `DitherCover` já vem recuado 1px e escondido), ou cor `#707070` |
 | Item | `Item` (34px, `item.png`) e as regras de "Itens reutilizáveis" |
 | Texto | `Verdana Bold-11px`: `#c0c0c0` texto, `#909090` títulos, `#f4f4f4` destaque |
-| Botão | `Button`: `cipsoftFont` branco, 43x20, tira `buttons` |
+| Botão | `TibiaButton` (nomes antigos `Button`, `QtButton`): `cipsoftFont`, 43x20, imagens oficiais `button-grey-up/down`; ver `docs/referencia/design-system.md` |
 
 ## Janelas
 
 | Estilo | Arquivo | Imagem | Título | Padding | Uso nas telas refeitas |
 |---|---|---|---|---|---|
-| `MainWindow` (`Window` centralizada) | `10-windows.otui` | `popupwindow`, borda 4, topo 17 | `verdana-11px-antialised` `#dfdfdf`, `text-offset: 0 2` | topo 36, lados 16 | 8 (inspect, report, stash, social, chat, count) |
-| `NewMainWindow` | idem | idem | `Verdana Bold-11px` `#909090`, `text-offset: -2 1` | topo 17, lados 4 | 2 (console) |
-| `MiniWindow` | `30-miniwindow.otui` | `widget-borderimage`, borda 4, topo 15 | na própria imagem | | 9 |
+| `MainWindow` (`Window` centralizada) = `TibiaMainDialog` | `components/dialog.otui` | `dialog-frame-borderimage` (oficial), borda 4, topo 17 | `Verdana Bold-11px` `#909090`, `text-offset: -2 1` | topo 29, lados e baixo 16 (oficial) | cerca de 50 |
+| `NewMainWindow` | `10-windows.otui` | idem (herda o `TibiaDialog`) | idem | topo 17, lados 4 (conteúdo posicionado pela tela) | cerca de 25 |
+| `MiniWindow` | `components/sidebarwidget.otui` (`TibiaSidebarWidget`) | `widget-borderimage`, borda 4, topo 15 | na própria imagem | | 9 |
 | `UIWindow` com imagem própria | módulo | | | | Store (`StoreWindow`), calendário |
 
-- `MainWindow` mantém `padding-top: 36` porque há telas com margem negativa que dependem dele. Telas com
-  posições medidas (inspect, report) posicionam os filhos com `anchors.top/left: parent` e `margin-*`
-  absolutas a partir da borda da janela.
+- `MainWindow` usa o recuo oficial (29 em cima, 16 nos lados e embaixo) desde 2026-12-10; antes era 36. As
+  janelas que seguiam o recuo perderam 7 px de altura e as margens `-7` que punham o conteúdo a 29 saíram.
+  Telas com posições medidas (inspect, report, Store, Prey) usam `padding: 0` e `margin-*` absolutas a partir
+  da borda da janela.
 - Tamanho da janela é o do print (ex.: inspect 700x404, Store 780x537, Prey 698x563, Stash 788x571).
 - A diferença entre `MainWindow` e `NewMainWindow` não é só o título: o padding muda (36/16 contra 17/4).
   Ao trocar uma janela legada, as margens dos filhos precisam ser revistas (ver migração).
@@ -70,7 +71,7 @@ já existe muda só pela migração descrita mais abaixo.
 | `RaisedBox` | relevo sem título | `PreyRaised`, `CharRaised` |
 | `SunkenBox` | afundada de 1px, sem fundo | `PreySunken`, `CharBox`, `ItemsFrame` (com `background-color`), `ArchiveFrame` |
 | `DarkField` | campo de valor com textura e borda afundada, texto centralizado | `PreyField`, `CharBackdrop`, `CharmPriceBox`, `MapValueBox` |
-| `DitherCover` | quadriculado sobre controle desativado, recuado 1px | `OutfitDither` e as coberturas de Imbuing, Cyclopedia e action bar |
+| `DitherCover` | quadriculado sobre controle desativado, recuado 1px (herda o `TibiaDisabledOverlay`) | `OutfitDither` e as coberturas de Imbuing, Cyclopedia e action bar |
 
 Uso:
 
@@ -103,25 +104,14 @@ dentro de painel com `layout`.
 Ainda não testados dentro do cliente: o arquivo só declara estilos e nenhum módulo os usa. A primeira tela
 migrada serve de teste.
 
-### Bloco com título legado (`t2pixel-up-frame-borderimage`)
+### Bloco com título legado (`t2pixel-up-frame-borderimage`): substituído
 
-Mesma receita em Blessings (`BlessPanel`), Social (`SocialBox`), Cyclopedia Character (`CharTitledBox`),
-Houses (`HouseCard`), Highscores, Imbuing e Proficiency:
-
-```otui
-CharTitledBox < UIWidget
-  image-source: /images/ui/t2pixel-up-frame-borderimage
-  image-border: 4
-  image-border-top: 17
-  font: Verdana Bold-11px
-  color: #909090
-  text-align: top
-  text-offset: 0 1
-```
-
-O título é o `text` do próprio widget; o conteúdo começa 22px abaixo do topo (17 do cabeçalho + 5).
-`t2pixel-up-frame-borderimage.png` (100x125) é uma moldura em relevo de 2px com cabeçalho de 17px desenhado;
-veio do upstream (Wheel of Destiny) e **não existe** em `graphics_resources.rcc`.
+A imagem `t2pixel-up-frame-borderimage.png` (100x125, cabeçalho de 17 px desenhado sobre a moldura de 2 px) veio
+do upstream e **não existe** em `graphics_resources.rcc`. Em 2026-12-11 as 26 cópias (Blessings, Social,
+Cyclopedia Character/Bestiary/Bosstiary/Boss Slots/Charms/Houses/Map, Highscores, Imbuing, Proficiency, Wheel e
+Gem Atelier) passaram a herdar `TibiaFrame2PixelUpFilledWithCaption`; o `text:` e o `setText` do bloco vão para o
+título (`corelib/ui/uicaptionframe.lua`). O Forge (HTML/CSS) usa `2pixel-up-frame-borderimage` no bloco e
+`2pixel-up-header-smoother` no `.transfer-header`. A imagem e a `_2` foram apagadas.
 
 Variante com o cabeçalho oficial separado, **padrão adotado** (Prey, `PreySlot`, agora `TitledBox`): bloco `2pixel-up-frame-borderimage` e, dentro,
 um widget de 17px com `2pixel-up-header-smoother` (`image-border: 2`, `image-border-bottom: 1`), texto
@@ -171,8 +161,8 @@ A textura é `data/images/ui/backdrop-dark-grey.png` (a cópia da Prey foi remov
 
 ### Separadores
 
-- `HorizontalSeparator` / `VerticalSeparator`: imagens `separator_*`, 2px.
-- Linhas finas de 1px: `horizontal_line_dark` / `horizontal_line_bright` (as mesmas usadas no `TextQtEdit`).
+- `HorizontalSeparator` / `VerticalSeparator` = `TibiaHorizontalSeparator` / `TibiaVerticalSeparator`: linhas oficiais escura e clara de 1 px, 2px ao todo.
+- Linhas finas de 1px: `horizontal_line_dark` / `horizontal_line_bright`.
 - Separador plano em dois tons feito no módulo: `CharSeparator` (`#272727` e depois a linha clara).
 
 ## Texto
@@ -185,7 +175,7 @@ A textura é `data/images/ui/backdrop-dark-grey.png` (a cópia da Prey foi remov
 | `cipsoftFont` | 39 | texto de botão (branco) |
 | `verdana-11px-rounded` | 30 | menus de clique direito (`PopupMenuButton`) |
 | `verdana-11px-monochrome` | 22 | login, lista de personagens, servidores, atalhos de Opções, `dev_otui` |
-| `verdana-11px-antialised` | 20 | `Label`/`Window` padrão do motor, `TextQtEdit` |
+| `verdana-11px-antialised` | 20 | `Label`/`Window` padrão do motor |
 | `Verdana Bold-11-px-lowspace` | 14 | parágrafos com linhas de 13px (Blessings, menus) |
 | `Verdana Bold-11px-13line` | 6 | chat e lista do Assign Spell (13px por linha) |
 | `Verdana Bold-11px-new` | 3 | tooltip global |
@@ -203,7 +193,7 @@ O nome é o `name:` de dentro do `.otfont`, não o nome do arquivo (`Verdana Bol
 | Texto normal | `#c0c0c0` | 289 | `$var-text-cip-color` |
 | Título de bloco e cabeçalho | `#909090` | 87 | `$var-text-cip-color-grey` |
 | Desativado, inativo | `#707070` | 53 | `$var-cip-inactive-color` |
-| Texto de botão | `#ffffff` | 44 | |
+| Texto de botão | `#ffffff` na `cipsoftFont` (a textura já é `#C0C0C0`) | 44 | `$font-small-dialog` |
 | Selecionado, destaque | `#f4f4f4` | 37 | `$var-text-cip-color-highlight` |
 | Texto do motor (`Label` padrão) | `#dfdfdf` / `#dfdfdf88` | 41 | `$var-text-color` |
 | Erro, custo sem saldo | `#d33c3c`, `#f75f5f` | | `$var-text-cip-store-red`, `-light-red` |
@@ -226,7 +216,7 @@ O nome é o `name:` de dentro do `.otfont`, não o nome do arquivo (`Verdana Bol
 
 | Imagem | Papel |
 |---|---|
-| `popupwindow` | fundo e moldura de diálogo |
+| `dialog-frame-borderimage` | moldura e fundo de diálogo (oficial, `skin/classic`; substituiu `popupwindow`) |
 | `widget-borderimage` | mini janela |
 | `backdrop-dark-grey` (repetida) | campos de valor, rodapés de saldo |
 | `background-dark` | fundo escuro texturizado (resultado do Search Locker) |
@@ -239,16 +229,52 @@ Moldura e figura de produto não esticam: imagem pequena usa `icon` com `icon-al
 
 | Componente | Estilo | Medida | Estados |
 |---|---|---|---|
-| Botão | `Button` (`buttons`) | 43x20 (61 usos), `cipsoftFont` branco | `$pressed`/`$on`/`$checked` quadro de baixo e texto 1,1; `$disabled` `#dfdfdf88`, opacidade 0.8 |
+| Botão | `TibiaButton` (`Button`, `QtButton`), cores `TibiaButtonBlue` etc.; só imagem: `TibiaImageButton` | 43x20, `button-<cor>-up/down`, borda 1, texto em `0 1` | `$pressed`/`$on`/`$checked` imagem de baixo e texto `1 2`; `$disabled` texto `#707070` (cor `$font-small-disabled`) |
 | Botão desativado com texto nítido | `AssignButton` | | `cipsoftFont-alpha`, `#6f6f6f`, `opacity: 1` |
 | Botão de menu lateral | `button-grey-up/down` | | Opções, Store, Cyclopedia |
 | Botão quadrado de ícone | vários | 20x20 | |
-| Checkbox | `CheckBox`, `QtCheckBox` | 12x12, tira de 3 quadros | desmarcado, marcado, marcado desativado |
-| Select | `QtComboBox` | 91x20, `Verdana Bold-11px` `#c0c0c0` | desativado: 3º quadro e `#707070` |
-| Campo de texto | `TextQtEdit` | 22px de altura, fundo `#363636` | linhas escuras em cima/esquerda e claras embaixo/direita |
-| Barra de rolagem | `VerticalQtScrollBar`, `HorizontalQtScrollBar` | 12px | alça some desativada (horizontal) |
+| Botão de opção | `TibiaRadioButton` (nome antigo `CheckBoxCircle`) | 12x12, tira `checkboxcircle` de 3 quadros, texto em `15 -1` | desmarcado, marcado, marcado desativado; grupo com `UIRadioGroup` |
+| Checkbox | `TibiaCheckBox` (nomes antigos `CheckBox`, `QtCheckBox`); ver `docs/referencia/design-system.md` | 12x12, tira de 3 quadros, texto em `15 -1` | desmarcado, marcado, marcado desativado; texto `#C0C0C0`/`#707070` |
+| Select | `TibiaComboBox` (nomes antigos `ComboBox`, `QtComboBox`); ver `docs/referencia/design-system.md` | 20 de altura, `button-9grid` + seta `button-dropdown-20x20`, `Verdana Bold-11px` `#c0c0c0` | aberta: imagens `-pressed`; desativada: texto `#707070` |
+| Número com setas | `TibiaSpinBox` (nome antigo `SpinBox`); ver `docs/referencia/design-system.md` | 130x20: botões de 20 e campo | no mínimo/máximo os botões daquele lado ficam desativados |
+| Campo de texto | `TibiaTextField` (nomes antigos `TextEdit`, `TextQtEdit`); ver `docs/referencia/design-system.md` | 16 de altura (20 em layout de diálogo), fundo `#363636` | moldura `1pixel-down-frame` |
+| Tabela | `TibiaTableView`: cabeçalho 16 `#363636`, linhas 16 alternadas `#484848`/`#414141`, escolhida `#585858` | 16px | linha escolhida, seta de ordem |
+| Área com rolagem | `TibiaScrollView` ou `scroll-bar: true` na lista (`TextList` etc.): a barra vem da área, dentro da borda, e o conteúdo recua 12 | 12px | sem o que rolar, alça cheia |
+| Barra de rolagem | `TibiaVerticalScrollBar` (nomes antigos `VerticalScrollBar`, `VerticalQtScrollBar`); ver `docs/referencia/design-system.md` | 12px, alça mínima 14 | sem o que rolar, alça cheia |
+| Abas | `TibiaTabBar` atrás + `TibiaTabButton` (nome antigo `TabBarButton`); ver `docs/referencia/design-system.md` | 64x18, fonte pequena `#C0C0C0` | escolhida se abre para a moldura de baixo |
+| Linha de opção com caixa e "i" | `TibiaMenuOptionCheckBox` com `id`, `!text` e `!gui-help` | 22 de altura | ver `docs/referencia/design-system.md` |
+| Valor com moeda (preço, custo) | `TibiaCurrencyView` com `icon-id` e `right-aligned`; valor por `setText`, falta de saldo por `setTooLowBalance` | 104x20 |
+| Saldo do jogador (ouro, coins, fragmentos, dust...) | `TibiaCurrentBalanceView` com `balance-type`; não escrever no Lua: a caixa se atualiza sozinha | 104x20 | ver `docs/referencia/design-system.md` |
+| Botão só de imagem (limpar, setas, zoom, fechar) | `TibiaIconButton` com `source:` (`-up`/`-down`); `TibiaClearButton` para limpar busca | o da imagem | ver `docs/referencia/design-system.md` |
+| Ícone de ajuda ("i") | `TibiaGuiHelp` (cinza), `TibiaGuiHelpOrange`, `TibiaGuiHelpRed`; texto em `!tooltip` | 12x12 | ver `docs/referencia/design-system.md` |
+| Texto | `TibiaText` (`Dialog`, `#C0C0C0`) e variantes `TibiaTextCaption`, `-White`, `-Error`, `-Warning`, `-Positive`, `-Negative`; ver `docs/referencia/design-system.md` | Verdana Bold 11 | desativado `#707070` |
+| Barra de progresso | `TibiaProgressBar`, `TibiaProgressBarSmall`, `TibiaSlimProgressBar` (fina, cor sólida); ver `docs/referencia/design-system.md` | 20 ou 14 de altura | cor por `fill-source`; texto em `bar.label` |
+| Controle deslizante | `TibiaSlider` (nomes antigos `HorizontalScrollBar`, `HorizontalQtScrollBar`); ver `docs/referencia/design-system.md` | 12px, alça de 12 | sem faixa, alça some |
 | Menu | `GameMenu` (linhas de 20px), `StatusBarMenu` (19px) | `3pixel-frame-borderimage` | hover `#ffffff36` |
 | Tooltip | global | | não criar próprio |
+
+## Efeitos visuais: código ou imagem
+
+O oficial (Qt) faz parte dos efeitos por código (sombra do `MultiEffect`, opacidade, recorte, animação de
+propriedades) e parte por imagem (molduras, texturas, quadros de animação como o rolo do info banner). Regra:
+
+1. **Conferir no oficial** como o efeito é feito antes de escolher: QML compilado do `client.exe`
+   (`ghidra-scripts\qml_unidade.py`) e imagens do `graphics_resources.rcc`. Se o oficial usa imagem, usar a imagem
+   oficial; se usa código, fazer por código.
+2. **Efeito por código vira recurso do motor**, ligado por propriedade de estilo e por função Lua, para qualquer
+   widget usar. Nunca gerar imagens para imitar um efeito que o oficial calcula (dá um arquivo por caso e quebra
+   quando a peça muda).
+3. **Quando não for viável por código** (precisaria de shader ou custaria demais), registrar a diferença na seção da
+   tela e no catálogo, em vez de imitar com imagem.
+
+### Efeitos do motor disponíveis
+
+| Efeito | OTUI | Lua | Observações |
+|---|---|---|---|
+| Sombra (drop shadow) | `shadow-offset: 8 8`, `shadow-color` (padrão preto), `shadow-opacity` (padrão 1) | `setShadowOffset`, `setShadowColor`, `setShadowOpacity`, `hasShadow` | silhueta única do widget **e de todos os filhos**, desenhada embaixo deles; sobreposições não escurecem em dobro. Sem blur. A cor multiplica as cores das peças: preto dá a silhueta exata (caso do oficial); cor clara não vira silhueta lisa. Deslocamento 0 desliga. Usado no info banner (`8 8`, `0.33`). |
+| Opacidade | `opacity` | `setOpacity` | vale para o widget e os filhos |
+| Recorte | `clipping: true` | `setClipping` | filhos cortados pelo retângulo do widget |
+| Rotação | `rotation` | `setRotation` | graus |
 
 ## Itens reutilizáveis
 
@@ -285,8 +311,9 @@ Regras:
 
 ### Preço e saldo (valor com ícone)
 
-Mesma ideia em `PreyPrice`, `CharmPriceBox`, `ImbuingValue`/`ImbuingCost`, `ForgeValue`/`ForgeBalance`,
-`MapValueBox` e no `ui/price-box` (Store, Prey, Imbuing, Forge). Fixo: `DarkField`, `Verdana Bold-11px` `#c0c0c0`, valor centralizado
+Mesma ideia em `PreyPrice`, `CharmPriceBox`, `ImbuingValue`/`ImbuingCost`, `ForgeValue`,
+`MapValueBox` e no `ui/price-box` (preços da Store, Prey, Imbuing e Forge). Saldo do jogador não entra aqui:
+é `TibiaCurrentBalanceView` (a Store usa `TibiaCoinBalanceLongView`). Fixo: `DarkField`, `Verdana Bold-11px` `#c0c0c0`, valor centralizado
 e ícone logo depois do texto (`CharmPriceBox`: `Value` com `anchors.centerIn: parent` e `Icon` com
 `anchors.left: Value.right`, `margin-left: 1`). Varia: largura, ícone da moeda e cor (vermelho sem saldo).
 
@@ -310,14 +337,14 @@ Usar as pastas que já existem em `data/images/`, por função. Pasta nova só q
 
 | Função | Pasta central | Exemplos |
 |---|---|---|
-| Molduras e bordas (9-slice) | `data/images/ui/` | `popupwindow`, `2pixel-up-frame-borderimage`, `1pixel-down-frame`, `2pixel-up-header-smoother` |
+| Molduras e bordas (9-slice) | `data/images/ui/` | `dialog-frame-borderimage`, `2pixel-up-frame-borderimage`, `1pixel-down-frame`, `2pixel-up-header-smoother` |
 | Fundos e texturas | `data/images/ui/` | `backdrop-dark-grey`, `background-dark`, `background`, `ditherpattern` |
-| Botões e controles genéricos | `data/images/ui/` e `data/images/ui/buttons/` | `buttons`, `button-grey-up/down`, `buttons/button-blue-up/down`, `buttons/button-clear-20x20-up/down`, `price-box`, `getpremium`, `checkbox`, `combobox_new` |
-| Ícones genéricos (ajuda, sim/não, setas, cadeado, moedas, editar) | `data/images/icons/` | `show-gui-help-grey`, `icon-questionmark`, `icon-edit`, `icon-delete`, `icon-add`, `icon-exclamationmark`, `icon-search`, `icon-refresh`, `icon-viewers`, `icon-yes`, `icon-no`, `icon-goldcoin`, `icon-tibiacoin`, `icon-tibiacointransferable`, `icon-star-gold/-silver/-dark/-inactive`, `icon-locked`, `icon-arrow`, `icon-arrowskip-right` |
+| Botões e controles genéricos | `data/images/ui/` e `data/images/ui/buttons/` | `buttons`, `button-grey-up/down`, `buttons/button-blue-up/down`, `buttons/button-clear-20x20-up/down`, `price-box`, `getpremium`, `checkbox`, `buttons/button-9grid-*`, `buttons/button-dropdown-20x20-*` |
+| Ícones genéricos (ajuda, sim/não, setas, cadeado, moedas, editar) | `data/images/icons/` | `show-gui-help-grey`/`-orange`/`-red` (pelo `TibiaGuiHelp`), `icon-questionmark`, `icon-edit`, `icon-delete`, `icon-add`, `icon-exclamationmark`, `icon-search`, `icon-refresh`, `icon-viewers`, `icon-yes`, `icon-no`, `icon-goldcoin`, `icon-tibiacoin`, `icon-tibiacointransferable`, `icon-star-gold/-silver/-dark/-inactive`, `icon-locked`, `icon-arrow`, `icon-arrowskip-right` |
 | Itens e slots | `data/images/ui/` (`item`, `item66`, `rarity_frames`) e `data/images/inventory/` (silhuetas) | |
 | Barras | `data/images/bars/` | `progressbar-orange-large/-small`, `progressbar-green-large/-small` |
 | Peças de um sistema usadas por mais de um módulo | `data/images/game/<sistema>/` | `game/prey/`, `game/imbuing/`, `game/bestiary/icons/` |
-| Imagem usada por um módulo só | `modules/<módulo>/images/` | abas da Forge, figuras da Store |
+| Imagem usada por um módulo só | `modules/<módulo>/images/` | ícones das abas da Forge (`game_forge/images/tabs/`), figuras da Store |
 
 Regras:
 
@@ -386,7 +413,7 @@ A troca de caminho não muda o desenho (arquivos idênticos): a conferência é 
 | `ui/2pixel_up_frame_borderimage` | `ui/2pixel-up-frame-borderimage` | 25 |
 | `ui/2pixel_up_frame_borderimage_dark` | `ui/2pixel-up-frame-borderimage-dark` | 11 |
 | `ui/3pixel_frame_borderimage` | `ui/3pixel-frame-borderimage` | 6 |
-| `game_forge/images/window-upper` | `ui/t2pixel-up-frame-borderimage` | 2 (`game_forge.css`) |
+| `game_forge/images/window-upper` | `ui/2pixel-up-frame-borderimage` + faixa `ui/2pixel-up-header-smoother` (a `t2pixel` foi apagada) | 2 (`game_forge.css`) |
 | `game_forge/images/conversion-column` | (sem uso; o nome era só de classe CSS) | 0 |
 
 119 referências em 45 arquivos (`.otui`, `.lua`, `.css`, `.html`), todas no formato `/images/ui/<nome>`; nenhuma
@@ -480,8 +507,8 @@ login. As telas do jogo não foram abertas.
 | `icons/icon-tibiacointransferable` (movida de `store/`) | `game_shop/images/coin_second`, Store | 15 |
 | `ui/price-box` (era `game/prey/balanceBg`, sem nome oficial) | Forge `balanceBg`, Store `price-box` | 9 |
 | `ui/buttons/button-blue-up`, `-down` (movidas de `game/prey/official/`) | Cyclopedia `charms/` (as duas), Store (`up`) | 9 |
-| `ui/button-grey-up`, `-down` (ficaram) | `button-9grid-idle`/`-pressed` em `ui/` e na Cyclopedia `tabs/` (o oficial tem os dois nomes para a mesma figura) | 9 |
-| `ui/getpremium` (ficou) | Quick Loot, Reward Wall (sem uso) | 1 |
+| `ui/buttons/button-grey-up`, `-down` (as cópias em `ui/` saíram em 2026-12-10) | `button-9grid-idle`/`-pressed` em `ui/` e na Cyclopedia `tabs/` (o oficial tem os dois nomes para a mesma figura) | 9 |
+| `ui/getpremium` (ficou) | Quick Loot e Blessing (a Reward Wall e o Team Finder usam o `TibiaPremiumStateButton` com os ícones oficiais de `images/game/premium/`) | 1 |
 
 Todas as referências eram estáticas (OTUI, CSS e strings completas em Lua). `/images/store/coin_second`, que
 continua, é outra figura. Pixels iguais, nenhuma tela muda. Conferido: nenhum caminho quebrado, cliente aberto
@@ -597,7 +624,7 @@ Ficaram onde estavam, sem as cópias:
 | `ui/icon-arrow7x7-right`, `-down` | Cyclopedia `icon-arrow7x7-right`, `icon-right-arrow`, `icon-arrow7x7-down` |
 | `ui/checkbox-checked`, `-unchecked` | Store |
 | `ui/miniwindow/button-expand-12x12-up`, `-down` | Cyclopedia `map/` |
-| `ui/window`, `ui/panel_flat` | Store; `ui/panel_lightflat` (mesma figura; `LightFlatPanel` usa `panel_flat`) |
+| `ui/window`, `ui/panel_flat` | Store; `ui/panel_lightflat` (mesma figura). Em 2026-12-11 `panel_flat` (não oficial) saiu: os usos passaram à moldura oficial `1pixel-down-frame` |
 | `topbuttons/icon-questtracker-widget` | Quest Log (sem uso) |
 | `automap/automap_indicator_maplayers` | Cyclopedia `houses/` |
 
@@ -665,7 +692,7 @@ Segura e incremental: **uma janela por vez**, nunca uma troca em massa por busca
 | `PreyRaised`, `CharRaised` → `RaisedBox` | não | captura rápida |
 | `PreyField`, `CharmPriceBox`, `MapValueBox` → `DarkField` | não, mas fonte, cor e alinhamento passam a vir do estilo | texto centralizado |
 | `OutfitDither` e coberturas → `DitherCover` | só se a opacidade era outra | estado desativado |
-| card `t2pixel-up-frame-borderimage` → `TitledBox` | **sim**: cabeçalho oficial no lugar do desenhado, e o texto vai do widget para o filho `title` | recaptura com o print oficial: título e conteúdo |
+| card `t2pixel-up-frame-borderimage` → `TibiaFrame2PixelUpFilledWithCaption` | feito em 2026-12-11 (o texto do bloco vai sozinho para o título) | recaptura em jogo das telas da lista |
 | `MainWindow` → `NewMainWindow` | **sim**: fonte e cor do título, padding 36/16 → 17/4 | rever as margens de todos os filhos; recaptura completa |
 | ícone de ouro duplicado → `icon-goldcoin` | feito em 2026-11-30 | |
 
@@ -673,8 +700,8 @@ Segura e incremental: **uma janela por vez**, nunca uma troca em massa por busca
 
 | Grupo | Módulos | Risco |
 |---|---|---|
-| Card legado (`t2pixel`) | Blessings, Social, Highscores, Imbuing (novo e antigo), Proficiency, Cyclopedia (widgets, Bestiary, Bosstiary, Boss Slots, Character, Charms, Houses, Map) | alto: muda o cabeçalho |
-| Wheel of Destiny (`t2pixel` com `image-border: 30`) | `game_wheel` | não migrar sem print do oficial: é desenho do upstream, não das telas refeitas |
+| Card legado (`t2pixel`) | Blessings, Social, Highscores, Imbuing (novo e antigo), Proficiency, Cyclopedia (widgets, Bestiary, Bosstiary, Boss Slots, Character, Charms, Houses, Map) | feito em 2026-12-11 (`TibiaFrame2PixelUpFilledWithCaption`) |
+| Wheel of Destiny (`t2pixel` com `image-border: 30`) | `game_wheel` | feito em 2026-12-11: moldura oficial; conferir em jogo |
 | Campo escuro copiado | Prey, Proficiency, Cyclopedia (janela, Character, Items, Map, widgets) | baixo |
 | `MainWindow` legado | 45 arquivos, inclusive inspect, report, stash, social, chat e count | alto: padding |
 
@@ -693,7 +720,7 @@ uma tela por vez com o print; `MainWindow` por último, só quando a tela for re
 |---|---|---|
 | Bloco com título redefinido em cada módulo (resolvido por `TitledBox`; migração pendente) | `BlessPanel`, `SocialBox`, `CharTitledBox`, `HouseCard`, Highscores, Imbuing | mesma receita copiada; já varia em detalhes |
 | `text-offset` do título | `0 1` (Character, Houses) e `0 2` (Blessings, Social) | título 1px mais alto ou mais baixo |
-| `image-border` do mesmo arquivo | `t2pixel-up-frame-borderimage` com 4 (14), 5 (2), 2 (1); `1pixel-down-frame` com 1, 3 e 5 | com 2 o cabeçalho estica; os demais desenham igual, mas confundem |
+| `image-border` do mesmo arquivo | `1pixel-down-frame` com 1, 3 e 5 (a `t2pixel` com 4, 5, 2 e 30 saiu em 2026-12-11) | desenham igual, mas confundem |
 | Caixa afundada copiada | `PreySunken`, `CharBox`, `ItemsFrame`, `ArchiveFrame` | idênticas na imagem |
 | Imagens duplicadas | 115 grupos de cópias idênticas (molduras com hífen e sublinhado, `backdrop-dark-grey`, ícones, botões) | ver "Imagens compartilhadas" |
 | `QuestLogPanel` | `widget-borderimage` (moldura de mini janela) dentro de diálogo | diverge da regra da tabela de molduras do o guia de interface |
@@ -706,11 +733,12 @@ captura de cada uma.
 
 ## O que não fazer
 
-- Não usar `widget-borderimage` em diálogo nem `popupwindow` em mini janela.
+- Não usar `widget-borderimage` em diálogo nem `dialog-frame-borderimage` em mini janela.
 - Não desenhar ou recortar imagem antes de procurar em `graphics_resources.rcc` (nome e pixels).
 - Não esticar item, ícone ou criatura por fator não inteiro.
 - Não deixar scrollbar, botão X ou ícone por cima da borda de 1px de uma área.
-- Não escurecer botão desativado com `cipsoftFont` e cor escura (as letras somem): `cipsoftFont-alpha`.
+- Não escurecer botão desativado com `cipsoftFont` e cor escura (as letras somem): o `TibiaButton` já usa
+  `$font-small-disabled`, que dá o `#707070` oficial.
 - Não usar opacidade para desativar onde o oficial usa o quadriculado (Conversion da Forge, Outfit, Imbuing).
 - Não criar tooltip próprio nem mudar as constantes por módulo.
 - Não misturar controle antigo e novo na mesma tela (`CheckBox` + `QtCheckBox`, `ComboBox` + `QtComboBox`).

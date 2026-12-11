@@ -24,17 +24,10 @@ CaveBotPanel < Panel
       id: list
       anchors.fill: parent
       vertical-scrollbar: listScrollbar
-      margin-right: 15
+      scroll-bar: true
+      scroll-bar-step: 10
       focusable: false
       auto-focus: first
-
-    VerticalScrollBar
-      id: listScrollbar
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      pixels-scroll: true
-      step: 10
 
   BotSwitch
     id: showEditor

@@ -9,11 +9,7 @@ BotContainer < Panel
       type: grid
       cell-size: 34 34
       flow: true
-
-  BotSmallScrollBar
-    id: scroll
-    anchors.top: prev.top
-    anchors.bottom: prev.bottom
-    anchors.right: parent.right
-    step: 10
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-style: BotSmallScrollBar
+    scroll-bar-step: 10
+    scroll-bar-margin: 0 0 1

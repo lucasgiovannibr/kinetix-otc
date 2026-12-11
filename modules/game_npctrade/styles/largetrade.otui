@@ -29,15 +29,13 @@ NpcLargeTradeWindow < MainWindow
     margin-left: 16
     margin-right: 16
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: dontShowAgainFrame
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 77
     margin-left: 16
     size: 221 22
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
 
     CheckBox
       id: dontShowAgain
@@ -47,9 +45,6 @@ NpcLargeTradeWindow < MainWindow
       margin-left: 5
       size: 212 15
       image-rect: 0 0 12 12
-      text-offset: 16 -1
-      font: Verdana Bold-11px
-      color: #c0c0c0
       !text: tr('Do not show this dialog again!')
 
   Button
@@ -60,8 +55,6 @@ NpcLargeTradeWindow < MainWindow
     margin-left: 293
     size: 43 20
     padding: 0
-    font: cipsoftFont
-    color: #ffffff
     opacity: 1
     text-offset: 0 1
     !text: tr('Yes')
@@ -74,8 +67,6 @@ NpcLargeTradeWindow < MainWindow
     margin-left: 341
     size: 43 20
     padding: 0
-    font: cipsoftFont
-    color: #ffffff
     opacity: 1
     text-offset: 0 1
     !text: tr('No')

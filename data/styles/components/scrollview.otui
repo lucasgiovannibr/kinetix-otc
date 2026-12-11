@@ -1,0 +1,15 @@
+// Design system: area com rolagem. Espelha o TibiaScrollView do client.exe 15.40 (69 usos em 57 telas).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: ScrollView com clip, TibiaScrollBar vertical sempre visivel (verticalScrollBarPolicy AlwaysOn) na borda
+// direita de dentro, horizontal desligada, conteudo recuado scrollBarWidth (12) a direita; a roda do mouse move a
+// barra pelo passo dela. Aqui a area cria a propria barra (chave `scroll-bar: true`, logica em
+// modules/corelib/ui/uiscrollarea.lua): a tela nao declara mais a barra irma nem as ancoras dela.
+// Uso: `TibiaScrollView` com `id`, ancoras e `layout`; `vertical-scrollbar: <id>` da o id da barra (padrao
+// <id>ScrollBar) e `scroll-bar-step: N` o passo. Numa lista com outra aparencia (TextList etc.), basta a chave
+// `scroll-bar: true` na instancia.
+
+TibiaScrollView < UIScrollArea
+  scroll-bar: true
+  phantom: true
+  auto-focus: first

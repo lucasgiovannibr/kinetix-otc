@@ -1,0 +1,299 @@
+// Design system: tokens oficiais do cliente 15.40.
+// Fonte: TibiaStyle.qml do client.exe 15.40 (D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\TibiaStyle.qml).
+// Cada token leva o nome oficial em kebab-case, com o prefixo do grupo. Valor novo so entra aqui se vier do
+// oficial; medida de uma tela so fica na tela (ou no componente dela). Guia: docs/referencia/design-system.md.
+// Carregado antes de todos os estilos (modules/client_styles/styles.lua). Uso: `color: $text-dialog`.
+
+// ---------------------------------------------------------------------------------------------------------
+// Paleta (TibiaStyle: white1..teal1)
+&color-white1: #DFDFDF
+&color-white2: #F7F7F7
+&color-white3: #F4F4F4
+&color-white4: #FFFFFF
+&color-white5: #C0C0C0
+&color-red1: #F75F5F
+&color-red2: #D33C3C
+&color-red3: #A40F0F
+&color-green1: #44AD25
+&color-green2: #3C9921
+&color-blue1: #0E84DA
+&color-blue2: #1872C3
+&color-gold1: #F7AF48
+&color-grey1: #BFBFBF
+&color-grey2: #727272
+&color-grey3: #707070
+&color-grey4: #393939
+&color-orange1: #FF9854
+&color-orange2: #C28400
+&color-black1: #242424
+&color-black2: #000000
+&color-black3: #3F3F3F
+&color-yellow1: #F8DB38
+&color-purple1: #9800C1
+&color-purple2: #D437FF
+&color-purple3: #9966CC
+&color-teal1: #00746F
+&color-transparent: #00000000
+
+// ---------------------------------------------------------------------------------------------------------
+// Cores de texto por papel (TibiaStyle.textColors). Usar o papel, nao a cor: `color: $text-dialog`.
+&text-default: $color-white3
+&text-dialog: $color-white5
+&text-caption: #909090
+&text-disabled: $color-grey3
+&text-dark: $color-black3
+&text-context-menu: $color-white2
+&text-tab-caption-current: $color-white1
+&text-tab-caption-idle: #7F7F7F
+&text-tab-caption-flash: $color-white2
+&text-tab-caption-new-message: $color-red1
+&text-special-channel-chat-input: #9F9FFE
+&text-vip-highlight: $color-white2
+&text-vip-online: #60F860
+&text-vip-offline: #F86060
+&text-vip-pending: $color-orange1
+&text-vip-exercise-weapon-training: $color-purple3
+&text-vip-group: $color-white2
+&text-vip-group-background: $color-black3
+&text-error: #C04040
+&text-ignore-permanently: $color-red1
+&text-allow-permanently: #5FF75F
+&text-lenshelp-caption: $color-red1
+&text-lenshelp-content: $color-white1
+&text-store-new: $color-green1
+&text-store-sale: $color-gold1
+&text-store-timed: $color-blue2
+&text-store-negative-balance: $color-red2
+&text-store-positive-balance: $color-green1
+&text-inventory-overlay: $color-grey1
+&text-modifier-positive: $color-green1
+&text-modifier-negative: $color-orange1
+&text-modifier-zero: $color-red2
+&text-currency-low-balance: $color-red2
+&text-message-warning: $color-orange1
+&text-message-critical: $color-red2
+&text-action-button-overlay: $color-white1
+&text-list-value: $color-white3
+&text-white: $color-white4
+&text-positive: $color-green1
+&text-positive-tooltip: $color-green2
+&text-negative: $color-red2
+&text-tracked-quest-highlight: $color-white2
+&text-white-caption: $color-white2
+&text-calendar-date-current: $color-white4
+&text-calendar-date-invalid: $color-grey3
+&text-widget-caption-highlight: $color-white1
+&text-table-view-highlight: $color-orange1
+&text-party-leader: $color-yellow1
+&text-textfield-selected: $color-white3
+&text-textfield: $color-white5
+&text-warning: $color-red1
+&text-remaining-time-almost-gone: $color-red2
+&text-remaining-time-used: $color-yellow1
+&text-remaining-time-almost-new: $color-grey1
+&text-tutorial-caption: $color-white1
+&text-container-manual-sort-mode: $color-orange2
+&outline-default: $color-black2
+
+// ---------------------------------------------------------------------------------------------------------
+// Fontes. O oficial usa Verdana do sistema; aqui, a fonte bitmap equivalente. Sem equivalente: ver o guia.
+// defaultTextFont = Verdana 11px bold
+&font-default: Verdana Bold-11px
+// TibiaCachedOutlineText: defaultTextFont com contorno (outline-default)
+&font-outline: Verdana Bold-11px-outline
+// smallFont (Verdana 8 px, negrito): fonte dos botoes (buttonFont)
+&font-small: cipsoftFont
+// A textura da cipsoftFont ja vem pintada em #C0C0C0 (o motor multiplica pela cor): para o texto sair na cor
+// do oficial, a cor passada e (cor desejada / 192) * 255. Dialog #C0C0C0 -> #FFFFFF; Disabled #707070 -> #959595.
+&font-small-dialog: #FFFFFF
+&font-small-disabled: #959595
+&text-line-height: 13
+
+// ---------------------------------------------------------------------------------------------------------
+// Margens entre objetos (TibiaStyle: DIALOG)
+&margin-narrow: 2
+&margin-related: 5
+&margin-unrelated: 10
+&margin-wide: 15
+&margin-1pixel-frame-to-content: 4
+// Molduras (TibiaFrame*): distancia da borda de fora ao conteudo = borderWidth + margem (marginsToContent)
+&frame-1pixel-content-margin: 5
+&frame-2pixel-content-margin: 7
+&frame-3pixel-content-margin: 8
+&frame-4pixel-content-margin: 9
+// TibiaFrame2PixelUpFilledWithCaption: faixa do titulo e inicio do conteudo (captionHeight + marginRelated)
+&frame-caption-height: 17
+&frame-caption-content-top: 22
+// TibiaPanel2PixelUpFilledWithCaption: captionHeight + innerMargin em cima, innerMargin nos lados e embaixo
+&panel-caption-padding: 22 5 5 5
+&margin-label: 4
+&paragraph-indentation: 17
+
+// Dialogo
+&dialog-header-line-height: 17
+&dialog-frame-width: 4
+&dialog-content-to-frame-margin: 12
+&dialog-margin-border: 16
+&option-line-frame-height: 22
+
+// Mini janela da barra lateral (widget)
+&sidebar-width: 176
+&widget-header-line-height: 15
+&widget-border-width: 4
+&widget-control-button-size: 12
+
+// ---------------------------------------------------------------------------------------------------------
+// Botao
+&button-text: $font-small-dialog
+&button-font: $font-small
+// sem padding no oficial; 5 = marginRelated, onde o icone alinhado a esquerda comeca (cima/baixo esquerda/direita)
+&button-padding: 0 5
+&button-width-default: 43
+&button-width-small: 34
+&button-width-broad: 64
+&button-width-wide: 86
+&button-width-wider: 108
+&button-width-widest: 128
+&button-width-extra-wide: 200
+&button-height-default: 20
+// TibiaPremiumStateButton: premiumStateButtonWidth x premiumStateButtonHeight (flat: premiumStateButtonHeightFlat)
+&premium-state-button-width: 128
+&premium-state-button-height: 37
+&premium-state-button-height-flat: 23
+&button-height-high: 26
+&icon-button-size: 20
+
+// Combo box
+&combobox-height: 20
+// Qt escreve #AARRGGBB ("#55808080"); o motor le #RRGGBBAA
+&combobox-selection: #80808055
+&combobox-options-width: 150
+// implicitWidth do TibiaComboBox
+&combobox-width-default: 200
+// texto centralizado entre leftPadding marginNarrow (2) e a seta de 20: o centro anda (2 - 20) / 2 = -9.
+// Vai em text-offset porque o motor centraliza o texto no widget inteiro, sem olhar o padding.
+&combobox-text-offset: -9 0
+// item da lista: leftPadding marginRelated (5), tambem por text-offset
+&combobox-item-text-offset: 5 0
+&combobox-item-height: 17
+
+// Barra de rolagem (TibiaScrollBar): TibiaStyle.scrollBarWidth 12; alca com pontas de 6 (endCapSize) e no minimo 14
+&scrollbar-width: 12
+&scrollbar-handle-cap: 6
+&scrollbar-handle-minimum: 14
+
+// Controle deslizante (TibiaSliderWithButtons): largura preferida 175, alca de 12 (passos Shift 10, Ctrl 100 no UIScrollBar)
+&slider-width-default: 175
+&slider-handle-width: 12
+
+// Abas (TibiaTabBar/TibiaTabButton): aba de tabWidth (buttonWidthBroad 64) e 18 (altura da imagem); fundo da
+// barra grey3 (#707070), que aparece nas 2 linhas de baixo da aba nao escolhida e liga as abas a moldura
+&tab-width: 64
+&tab-height: 18
+&tabbar-background: #707070
+
+// Barra de abas de janela (TibiaDialogTabBar): dialogTabBarHeight 36 com moldura de 1 px; abas TibiaButton de
+// dialogTabBarDefaultWidth 150 (Wider 200, Huge 250), coladas; fundo do que sobra background-dark (modo compacto)
+&dialog-tab-bar-height: 36
+&dialog-tab-width-default: 150
+&dialog-tab-width-wider: 200
+&dialog-tab-width-huge: 250
+
+// SpinBox (TibiaSpinBox): botoes de 20 e campo TibiaIntField de 50, sem espaco entre eles
+&spinbox-button-width: 20
+&spinbox-field-width: 50
+&spinbox-width: 130
+// texto do campo: 2 botoes (40) + padding do campo (5 a esquerda, 2 a direita); cima direita baixo esquerda
+&spinbox-padding: 2 42 2 45
+
+// Campo de texto (TibiaTextField)
+&textfield-height: 16
+// topPadding 2, rightPadding marginNarrow, bottomPadding 2, leftPadding marginRelated (cima direita baixo esquerda)
+&textfield-padding: 2 2 2 5
+&textfield-text: $text-textfield
+&textfield-text-disabled: $text-disabled
+&textfield-background: #363636
+&textfield-selection-text: $text-textfield-selected
+&textfield-selection: #808080
+
+// Mini janela da barra lateral (TibiaSidebarWidget)
+&sidebar-width: 176
+&widget-header-height: 15
+&widget-border-width: 4
+// widgetHeaderLineHeight + widgetBorderWidth
+&widget-minimized-height: 19
+&widget-button-size: 12
+// o mesmo como tamanho (um token dentro de um par nao e aceito)
+&widget-button-box: 12 12
+&widget-caption: $text-caption
+
+// Campo de varias linhas (TibiaTextArea): moldura de 1 (pixelBorder) + topPadding/bottomPadding marginNarrow + 2,
+// leftPadding marginRelated, sem espaco a direita alem da barra (rightPadding scrollBarWidth, somado pela propria
+// barra); cima direita baixo esquerda
+&textarea-padding: 5 1 5 6
+&textarea-height: 64
+
+// Tabela
+&tableview-header-height: 16
+&tableview-row-height: 16
+&tableview-row-height-2-lines: 30
+&tableview-background: #404040
+&tableview-header-background: #363636
+&tableview-item-background: #484848
+&tableview-alternate-background: #414141
+&tableview-selection: #585858
+
+// Menu de contexto
+&context-menu-selected-background: #808080
+&context-menu-entry-spacing-vertical: 3
+&context-menu-entry-part-margin: 2
+&context-menu-min-after-entry-space: 40
+
+// Tooltip
+&tooltip-background: #C0C0C0
+&tooltip-text: $text-dark
+&tooltip-border-margin: 4
+&tooltip-restricted-width: 450
+
+// Slot de container e da action bar
+&container-slot-size: 34
+&container-slots-margin: 3
+&action-bar-slot-size: 34
+
+// Barras de progresso
+&progressbar-large-height: 20
+&progressbar-small-height: 14
+&progressbar-slim-height: 5
+// TibiaProgressBar: preenchimento 1 px para dentro da moldura (fillOffset); texto por cima em branco
+&progressbar-fill-offset: 1
+&progressbar-text: #FFFFFF
+// TibiaSlimProgressBar (SlimProgressbar): retangulo preto com borda 1 e preenchimento de cor solida
+&progressbar-slim-background: #000000
+&progressbar-slim-fill: #C28400
+
+// Ajuda (TibiaGuiHelp): icone 12x12 show-gui-help-<cor>; tooltip sem atraso (guiHelpDelay 0), largura
+// maxima guiHelpTooltipWidth = tooltipRestrictedWidth
+// Caixa de valor com moeda (TibiaCurrencyView): currencyViewWidth = 4 * currencyViewWidthNarrow (26),
+// altura = buttonHeightDefault; conteudo a marginNarrow + 1 px de borda
+&currency-view-width: 104
+&currency-view-width-narrow: 26
+&currency-view-height: 20
+&currency-view-content-margin: 3
+// Dialogo (TibiaDialog): moldura dialogFrameWidith 4, faixa do titulo dialogHeaderLineHeight 17, conteudo a
+// dialogContentToFrameMargin 12 da moldura -> 16 dos lados e embaixo (dialogMarginBorder), 29 em cima
+&dialog-frame-width: 4
+&dialog-header-line-height: 17
+&dialog-margin-border: 16
+&dialog-content-top: 29
+// Linha de opcao (TibiaMenuOptionCheckBox): altura optionLineFrameHeight; caixa a 5 px da esquerda
+&option-line-height: 22
+&option-line-checkbox-margin: 5
+&gui-help-size: 12
+&gui-help-tooltip-width: 450
+
+// Camada de desativado (TibiaDisabledOverlay)
+&disabled-overlay-opacity: 0.6
+&disabled-overlay-color: $color-grey2
+
+// Fundo de slot (Cyclopedia)
+&slot-background: #404040

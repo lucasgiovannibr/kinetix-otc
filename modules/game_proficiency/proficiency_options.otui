@@ -85,17 +85,14 @@ NewMainWindow
     placeholder: Type to search
     @onTextChange: modules.game_proficiency.WeaponProficiency:fillOptionsDialog(self:getText())
 
-  UIButton
+  TibiaIconButton
     id: clear
     size: 20 20
     anchors.verticalCenter: search.verticalCenter
     anchors.right: search.right
     margin-right: 2
-    image-source: /images/ui/buttons/button-clear-20x20-up
+    source: /images/ui/buttons/button-clear-20x20
     @onClick: modules.game_proficiency.WeaponProficiency.optionsDialog:recursiveGetChildById('search'):setText('')
-
-    $pressed:
-      image-source: /images/ui/buttons/button-clear-20x20-down
 
   // header row of the table
   UIWidget
@@ -146,25 +143,20 @@ NewMainWindow
     font: Verdana Bold-11px
     color: #c0c0c0
 
-  VerticalQtScrollBar
-    id: scroll
-    anchors.top: headPerk.top
-    anchors.bottom: separator.top
-    anchors.right: parent.right
-    margin: 0 10 10 0
-    step: 40
-    pixels-scroll: true
-
   ScrollablePanel
     id: list
     anchors.top: headPerk.bottom
     anchors.left: parent.left
-    anchors.right: scroll.left
+    anchors.right: parent.right
     anchors.bottom: separator.top
     margin: -1 0 10 10
     vertical-scrollbar: scroll
     layout:
       type: verticalBox
+    margin-right: 10
+    scroll-bar: true
+    scroll-bar-step: 40
+    scroll-bar-margin: -21 0 0
 
   HorizontalSeparator
     id: separator

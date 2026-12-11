@@ -6,10 +6,8 @@ ControlButtonsTitle < Label
   color: #909090
   text-auto-resize: true
 
-ControlButtonItem < UILabel
+ControlButtonItem < TibiaText
   height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
   background-color: alpha
   text-align: left
   text-offset: 3 0
@@ -52,52 +50,37 @@ UIWidget
       ControlButtonsList
         id: displayedButtonsList
         vertical-scrollbar: displayedButtonsScrollBar
+        scroll-bar: true
+        scroll-bar-step: 16
 
-      VerticalQtScrollBar
-        id: displayedButtonsScrollBar
-        anchors.top: displayedButtonsList.top
-        anchors.bottom: displayedButtonsList.bottom
-        anchors.right: displayedButtonsList.right
-        step: 16
-        pixels-scroll: true
-
-      UIButton
+      TibiaIconButton
         id: moveToDisplayedAvailableButtonsList
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 52
         margin-left: 240
         size: 20 20
-        image-source: /images/ui/buttons/button-clear-20x20-up
+        source: /images/ui/buttons/button-clear-20x20
         image-clip: 0 0 20 20
         @onClick: moveToAvailable()
-        $pressed:
-          image-source: /images/ui/buttons/button-clear-20x20-down
-
-      UIButton
+      TibiaIconButton
         id: reordenUp
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 120
         margin-left: 240
         size: 20 20
-        image-source: /images/ui/buttons/automap-button-moveup-up
+        source: /images/ui/buttons/automap-button-moveup
         @onClick: moveButtonUp()
-        $pressed:
-          image-source: /images/ui/buttons/automap-button-moveup-down
-
-      UIButton
+      TibiaIconButton
         id: reordenDown
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 145
         margin-left: 240
         size: 20 20
-        image-source: /images/ui/buttons/automap-button-movedown-up
+        source: /images/ui/buttons/automap-button-movedown
         @onClick: moveButtonDown()
-        $pressed:
-          image-source: /images/ui/buttons/automap-button-movedown-down
-
     Panel
       id: panelAvailableButtons
       anchors.top: parent.top
@@ -115,14 +98,8 @@ UIWidget
         id: displayedAvailableButtonsList
         margin-left: 28
         vertical-scrollbar: displayedButtonsScrollBar
-
-      VerticalQtScrollBar
-        id: displayedButtonsScrollBar
-        anchors.top: displayedAvailableButtonsList.top
-        anchors.bottom: displayedAvailableButtonsList.bottom
-        anchors.right: displayedAvailableButtonsList.right
-        step: 16
-        pixels-scroll: true
+        scroll-bar: true
+        scroll-bar-step: 16
 
       UIButton
         id: moveToDisplayedButtonsList

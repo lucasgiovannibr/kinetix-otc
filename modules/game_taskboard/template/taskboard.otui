@@ -13,9 +13,7 @@ TaskBoardWell < UIWidget
   border-color-right: #747474
   border-color-bottom: #747474
 
-TaskBoardText < UILabel
-  font: Verdana Bold-11px
-  color: #c0c0c0
+TaskBoardText < TibiaText
   height: 15
   text-offset: 0 -1
   phantom: true
@@ -32,9 +30,7 @@ TaskBoardTopLeft < UIWidget
 TaskBoardIcon < UIWidget
   phantom: true
 
-TaskBoardHelp < UIWidget
-  size: 12 12
-  image-source: /images/icons/show-gui-help-grey
+TaskBoardHelp < TibiaGuiHelp
 
 // Not derived from Button: its image tiles a 41px centre, which shows seams on wide buttons.
 // Here the window texture runs under a 1px bevel.
@@ -116,26 +112,6 @@ TaskBoardPreview < DarkField
     size: 64 64
     phantom: true
     visible: false
-
-TaskBoardTab < UIButton
-  size: 322 34
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-offset: 7 1
-  image-source: /images/ui/1pixel-up-frame
-  image-border: 1
-
-  $on:
-    image-source: /images/ui/1pixel-down-frame
-    text-offset: 8 2
-
-  TaskBoardIcon
-    id: icon
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 1
-    margin-left: 11
-    size: 32 32
 
 // ---------------------------------------------------------------- Bounty tasks
 
@@ -411,9 +387,6 @@ TaskBoardBountyPanel < UIWidget
       margin-top: 31
       margin-left: 122
       width: 52
-      text-offset: 15 0
-      font: Verdana Bold-11px
-      color: #c0c0c0
       !text: tr('Elite')
 
     VerticalSeparator
@@ -613,13 +586,8 @@ TaskBoardDeliveryCard < TaskBoardKillCard
     !text: tr('Deliver')
 
 // "Unlock permanently": takes the place of the third row of a task box
-TaskBoardUnlock < UIButton
+TaskBoardUnlock < TibiaButtonBlue
   size: 442 100
-  image-source: /images/ui/buttons/button-blue-up
-  image-border: 2
-
-  $pressed:
-    image-source: /images/ui/buttons/button-blue-down
 
   TaskBoardIcon
     id: picture
@@ -765,24 +733,14 @@ TaskBoardWeeklyPanel < UIWidget
       margin-left: 673
       height: 10
 
-    DarkField
+    TibiaProgressBar
       id: bar
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 53
       margin-left: 160
-      size: 579 20
-
-      UIWidget
-        id: fill
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        margin: 1
-        width: 0
-        image-source: /images/bars/progressbar-green-large
-        phantom: true
-        visible: false
+      width: 579
+      fill-source: /images/bars/progressbar-green-large
 
     TaskBoardThreshold
       margin-top: 82
@@ -862,16 +820,14 @@ TaskBoardWeeklyPanel < UIWidget
       color: #dfdfdf
 
   // Difficulty selection: dims the tab and blocks what is under it
-  UIWidget
+  TibiaDisabledOverlay
     id: overlay
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 10
     margin-left: 10
     size: 948 484
-    image-source: /images/ui/ditherpattern
-    image-repeated: true
-    focusable: false
+    phantom: false
     visible: false
 
   TitledBox
@@ -1022,7 +978,7 @@ TaskBoardShopPanel < UIWidget
     anchors.left: parent.left
     margin-top: 13
     margin-left: 13
-    size: 929 478
+    size: 942 478
     padding-top: 10
     padding-left: 11
     padding-bottom: 10
@@ -1032,18 +988,8 @@ TaskBoardShopPanel < UIWidget
       cell-size: 296 146
       cell-spacing: 10
       num-columns: 3
-
-  VerticalQtScrollBar
-    id: shopScrollBar
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 13
-    margin-left: 943
-    height: 478
-    margin-right: 0
-    margin-bottom: 0
-    step: 52
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 52
 
 // ---------------------------------------------------------------- Preferred List
 
@@ -1207,19 +1153,15 @@ TaskBoardPreferred < RaisedBox
       margin-left: 9
       size: 235 22
       !placeholder: tr('Type to search')
-      placeholder-color: #707070
 
-    UIButton
+    TibiaIconButton
       id: clear
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 10
       margin-left: 245
       size: 22 22
-      image-source: /images/ui/buttons/button-clear-20x20-up
-
-      $pressed:
-        image-source: /images/ui/buttons/button-clear-20x20-down
+      source: /images/ui/buttons/button-clear-20x20
 
     SunkenBox
       id: area
@@ -1322,36 +1264,30 @@ TaskBoardWindow < NewMainWindow
   size: 1000 633
   visible: false
 
-  SunkenBox
+  // official TibiaDialogTabBar (buttonImageXOffset 6: the icon 11 px from the edge of the tab)
+  TibiaDialogTabBar
+    id: tabBar
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 12
     margin-left: 12
     size: 968 36
+    button-image-x-offset: 6
 
-  TaskBoardTab
-    id: tabBounty
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 13
-    margin-left: 13
-    !text: tr('Bounty Tasks')
+    TibiaDialogTab
+      id: tabBounty
+      !text: tr('Bounty Tasks')
+      tab-icon: /game_taskboard/assets/images/icon-bountytasks
 
-  TaskBoardTab
-    id: tabWeekly
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 13
-    margin-left: 335
-    !text: tr('Weekly Tasks')
+    TibiaDialogTab
+      id: tabWeekly
+      !text: tr('Weekly Tasks')
+      tab-icon: /game_taskboard/assets/images/icon-weeklytasks
 
-  TaskBoardTab
-    id: tabShop
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 13
-    margin-left: 657
-    !text: tr('Hunting Task Shop')
+    TibiaDialogTab
+      id: tabShop
+      !text: tr('Hunting Task Shop')
+      tab-icon: /game_taskboard/assets/images/icon-huntingtaskshop
 
   RaisedBox
     id: content
@@ -1377,16 +1313,14 @@ TaskBoardWindow < NewMainWindow
       visible: false
 
   // Preferred List: dims the content and blocks what is under it
-  UIWidget
+  TibiaDisabledOverlay
     id: preferredOverlay
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 63
     margin-left: 22
     size: 948 484
-    image-source: /images/ui/ditherpattern
-    image-repeated: true
-    focusable: false
+    phantom: false
     visible: false
 
   TaskBoardPreferred

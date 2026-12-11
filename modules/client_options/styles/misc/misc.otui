@@ -2,78 +2,39 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  OptionGroup
+  OptionColumn
     id: stowGroup
     anchors.top: parent.top
     height: 22
-    padding: 2
-    OptionRow
+    UnavailableOptionLine
       anchors.top: parent.top
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Ask Before Stowing Items')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
+      !text: tr('Ask Before Stowing Items')
+      !gui-help: tr('Not available yet.')
 
-  OptionGroup
+  OptionColumn
     id: connectionGroup
     anchors.top: prev.bottom
-    margin-top: 3
-    height: 76
-    padding: 2
-    OptionRow
+    margin-top: 5
+    height: 103
+    UnavailableOptionLine
       anchors.top: parent.top
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Stay Logged In for Session')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      !text: tr('Stay Logged In for Session')
+      !gui-help: tr('Not available yet.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Quick Login')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      margin-top: 5
+      !text: tr('Quick Login')
+      !gui-help: tr('Not available yet.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Optimise Connection Stability')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      margin-top: 5
+      !text: tr('Optimise Connection Stability')
+      !gui-help: tr('Not available yet.')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('ExitLag Debug Mode')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
+      margin-top: 5
+      !text: tr('ExitLag Debug Mode')
+      !gui-help: tr('Not available yet.')
 
   OptionGroup
     id: profileGroup

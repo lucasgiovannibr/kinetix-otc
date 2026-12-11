@@ -36,6 +36,10 @@ MainWindow
     margin: 5 5 5 5
     padding-left: 5
     vertical-scrollbar: debugScroll
+    margin-right: 0
+    scroll-bar: true
+    scroll-bar-step: 48
+    scroll-bar-margin: -5 0 -5
 
     DebugText
       id: sleepTime
@@ -139,14 +143,6 @@ MainWindow
     DebugText
       id: slowPackets
       text: -
-
-  VerticalScrollBar
-    id: debugScroll
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    step: 48
-    pixels-scroll: true
 
   ResizeBorder
     anchors.bottom: parent.bottom

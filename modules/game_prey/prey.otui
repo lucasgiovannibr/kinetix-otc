@@ -1,20 +1,14 @@
 // Prey dialog; positions measured from the reference (698x563)
-PreyText < Label
-  font: Verdana Bold-11px
-  color: #c0c0c0
+PreyText < TibiaText
   height: 13
 
 // one line of the description; the box overlaps them to get 13px between lines
 PreyDescription < PreyText
   height: 15
 
-PreySunken < UIWidget
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
+PreySunken < TibiaFrame1PixelDown
 
-PreyRaised < UIWidget
-  image-source: /images/ui/2pixel-up-frame-borderimage
-  image-border: 2
+PreyRaised < TibiaFrame2PixelUpFilled
 
 // dark field of prices and balances
 PreyField < UIWidget
@@ -82,25 +76,14 @@ PreyAction < UIButton
     anchors.top: parent.top
     phantom: true
 
-  PreyField
+  TibiaProgressBarSmall
     id: timer
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     margin: 0 2 2 2
-    height: 14
     visible: false
     phantom: true
-
-    UIWidget
-      id: fill
-      anchors.left: parent.left
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      margin: 1
-      width: 0
-      image-source: /images/bars/progressbar-orange-small
-      phantom: true
 
     PreyText
       id: text
@@ -109,13 +92,8 @@ PreyAction < UIButton
       text-align: center
       phantom: true
 
-PreyUnlockButton < UIButton
+PreyUnlockButton < TibiaButtonBlue
   size: 204 67
-  image-source: /images/ui/buttons/button-blue-up
-  image-border: 3
-
-  $pressed:
-    image-source: /images/ui/buttons/button-blue-down
 
   UIWidget
     id: label
@@ -132,9 +110,6 @@ PreyCheckRow < PreySunken
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 5
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-offset: 15 0
 
 // one of the 9 creatures of a reroll list
 PreyCreatureBox < UIWidget
@@ -244,23 +219,13 @@ PreySlot < PreyRaised
         cell-spacing: 2
         num-columns: 5
 
-  PreyField
+  TibiaProgressBar
     id: timeBar
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 158
     margin-left: 7
-    size: 205 20
-
-    UIWidget
-      id: fill
-      anchors.left: parent.left
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      margin: 1
-      width: 0
-      image-source: /images/bars/progressbar-orange-large
-      phantom: true
+    width: 205
 
     PreyText
       id: text
@@ -300,7 +265,6 @@ PreySlot < PreyRaised
       anchors.right: parent.right
       margin: 3
       height: 20
-      font: Verdana Bold-11px
       !placeholder: tr('Type to search')
       placeholder-color: #707070
       placeholder-font: Verdana Bold-11px
@@ -314,15 +278,9 @@ PreySlot < PreyRaised
       margin: 3
       background-color: #404040
       vertical-scrollbar: racesScrollBar
+      scroll-bar: true
+      scroll-bar-step: 16
       auto-focus: none
-
-    VerticalQtScrollBar
-      id: racesScrollBar
-      anchors.top: races.top
-      anchors.bottom: races.bottom
-      anchors.right: races.right
-      step: 16
-      pixels-scroll: true
 
   PreyAction
     id: listReroll
@@ -436,21 +394,16 @@ MainWindow
   !text: tr('Prey')
   size: 698 563
   padding: 0
-  font: Verdana Bold-11px
-  color: #909090
-  text-offset: 0 1
   @onEscape: modules.game_prey.hide()
 
   // the only tab of the window, drawn as pressed
-  UIWidget
+  TibiaFrame2PixelUpFilledUpsideDown
     id: header
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 29
     margin-left: 16
     size: 666 36
-    image-source: /images/ui/2pixel-up-frame-borderimage-upside-down
-    image-border: 2
 
     UIWidget
       anchors.left: parent.left
@@ -511,21 +464,23 @@ MainWindow
     margin-left: 16
     margin-right: 16
 
-  PreyPrice
+  TibiaCurrentBalanceView
     id: gold
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 527
     margin-left: 16
     size: 130 20
+    balance-type: GoldCoin
 
-  PreyPrice
+  TibiaCurrentBalanceView
     id: wildcards
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 527
     margin-left: 151
     size: 52 20
+    balance-type: PreyWildcards
 
   UIButton
     id: openStore
@@ -603,27 +558,6 @@ PreyTracker < MiniWindow
   @onOpen: modules.game_prey.onMiniWindowOpen()
   @onClose: modules.game_prey.onMiniWindowClose()
   &save: true
-
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    size: 12 12
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 2
-    margin-left: 20
-    margin-right: 50
-    font: verdana-11px-monochrome
-    height: 13
-    color: #9d9d9dff
 
   MiniWindowContents
     id: contentsPanel

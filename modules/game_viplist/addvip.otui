@@ -24,7 +24,6 @@ VipDialogWindow
     margin-top: 47
     margin-left: 16
     margin-right: 16
-    height: 16
 
   HorizontalSeparator
     anchors.top: parent.top

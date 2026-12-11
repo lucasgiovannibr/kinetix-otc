@@ -1,7 +1,5 @@
 // "Gift Tibia Coins" (280x238)
-StoreGiftText < Label
-  font: Verdana Bold-11px
-  color: #c0c0c0
+StoreGiftText < TibiaText
   anchors.top: parent.top
   anchors.left: parent.left
   height: 14
@@ -18,9 +16,6 @@ MainWindow
   !text: tr('Gift Tibia Coins')
   size: 280 238
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 1
 
   Label
     id: descriptionText
@@ -90,9 +85,6 @@ MainWindow
     margin-left: 16
     size: 248 12
     step: 25
-    pixels-scroll: true
-    // small square handle, as in the reference
-    default-scroll: true
 
   HorizontalSeparator
     anchors.top: parent.top

@@ -24,6 +24,33 @@ function UISpinBox:onSetup()
     g_mouse.bindAutoPress(self:getChildById('down'), function()
         self:downSpin()
     end, 300)
+    -- TibiaSpinBox (data/styles/components/spinbox.otui): ir ao minimo e ao maximo
+    local first = self:getChildById('first')
+    if first then
+        first.onClick = function()
+            self:setValue(self.minimum)
+        end
+    end
+    local last = self:getChildById('last')
+    if last then
+        last.onClick = function()
+            self:setValue(self.maximum)
+        end
+    end
+    self:updateButtons()
+end
+
+-- Botao que nao pode agir fica desativado (oficial: no minimo, ir ao minimo e menos; no maximo, mais e ir ao
+-- maximo)
+function UISpinBox:updateButtons()
+    local canDown = self.maximum ~= self.minimum and self.value ~= self.minimum
+    local canUp = self.maximum ~= self.minimum and self.value ~= self.maximum
+    for id, enabled in pairs({ first = canDown, down = canDown, up = canUp, last = canUp }) do
+        local button = self:getChildById(id)
+        if button then
+            button:setEnabled(enabled)
+        end
+    end
 end
 
 function UISpinBox:onMouseWheel(mousePos, direction)
@@ -167,15 +194,25 @@ function UISpinBox:onStyleApply(styleName, styleNode)
     end
 end
 
+local SPIN_BUTTONS = { 'first', 'down', 'up', 'last' }
+
 function UISpinBox:showButtons()
-    self:getChildById('up'):show()
-    self:getChildById('down'):show()
+    for _, id in ipairs(SPIN_BUTTONS) do
+        local button = self:getChildById(id)
+        if button then
+            button:show()
+        end
+    end
     self.displayButtons = true
 end
 
 function UISpinBox:hideButtons()
-    self:getChildById('up'):hide()
-    self:getChildById('down'):hide()
+    for _, id in ipairs(SPIN_BUTTONS) do
+        local button = self:getChildById(id)
+        if button then
+            button:hide()
+        end
+    end
     self.displayButtons = false
 end
 
@@ -200,14 +237,7 @@ function UISpinBox:setValue(value, dontSignal)
         self:setText(value)
     end
 
-    local upButton = self:getChildById('up')
-    local downButton = self:getChildById('down')
-    if upButton then
-        upButton:setEnabled(self.maximum ~= self.minimum and self.value ~= self.maximum)
-    end
-    if downButton then
-        downButton:setEnabled(self.maximum ~= self.minimum and self.value ~= self.minimum)
-    end
+    self:updateButtons()
 
     if not dontSignal then
         signalcall(self.onValueChange, self, value)
@@ -227,6 +257,7 @@ function UISpinBox:setMinimum(minimum)
     if self.value < minimum then
         self:setValue(minimum)
     end
+    self:updateButtons()
 end
 
 function UISpinBox:getMinimum()
@@ -239,6 +270,7 @@ function UISpinBox:setMaximum(maximum)
     if self.value > maximum then
         self:setValue(maximum)
     end
+    self:updateButtons()
 end
 
 function UISpinBox:getMaximum()

@@ -4,10 +4,6 @@ ScreenshotCheckBox < QtCheckBox
   anchors.verticalCenter: parent.verticalCenter
   margin-left: 3
   width: 300
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  $disabled:
-    color: #707070
 
 // one event of the list; the Lua code fills it and places it in its column
 ScreenshotType < UIWidget

@@ -1,11 +1,9 @@
 // "Customise Hireling" (347x194): name and sex of a new hireling, bought with "Buy Now"
-StoreHirelingLabel < Label
+StoreHirelingLabel < TibiaText
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 15
   size: 48 14
-  font: Verdana Bold-11px
-  color: #c0c0c0
   phantom: true
 
 MainWindow
@@ -13,9 +11,6 @@ MainWindow
   text: Customise Hireling
   size: 347 194
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 1
 
   Label
     anchors.top: parent.top
@@ -53,9 +48,6 @@ MainWindow
     margin-top: 117
     margin-left: 65
     size: 267 20
-    font: Verdana Bold-11px
-    text-align: center
-    text-offset: 0 0
 
   HorizontalSeparator
     anchors.top: parent.top

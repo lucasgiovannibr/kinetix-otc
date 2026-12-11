@@ -1,0 +1,51 @@
+// Design system: entradas do menu de contexto. Espelha o menu de contexto do client.exe 15.40 (QML 0x1798ea0).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: moldura TibiaFrame3PixelFilled (aqui o PopupMenu, 3pixel-frame-borderimage); cada entrada e uma linha
+// (RowLayout) com entryPartMargin (2), um TibiaCheckBox (so se a entrada for marcavel), o texto
+// TibiaCachedOutlineText (defaultTextFont com contorno preto, cor do styleType "ContextMenu" = white2 #F7F7F7),
+// minAfterEntrySpace (40), o atalho e entryPartMargin (2). Com o mouse em cima a linha e pintada de
+// contextMenuSelectedBackgroundColor (#808080). Clicar numa entrada marcavel alterna o check e dispara a acao.
+// Recuo: a linha do menu do mapa medida no print (GameMenu: padding 4, texto com text-offset 3) bate com
+// entryPartMargin (2) + espaco de 2 entre as partes da linha. ASSUMED(15.40): o QML nao da o espaco da RowLayout;
+// com ele, o check fica a 4 px da borda da linha e o texto da entrada marcavel a 4 + 12 + 2 = 18.
+
+TibiaContextMenuEntry < UIButton
+  height: 19
+  font: $font-outline
+  color: $text-context-menu
+  text-align: left
+  text-offset: 3 0
+  background-color: alpha
+
+  $hover !disabled:
+    background-color: $context-menu-selected-background
+
+  $disabled:
+    color: $text-disabled
+
+// entrada marcavel: o indicador e a imagem oficial do TibiaCheckBox (12x12; marcado, desmarcado, marcado desativado)
+TibiaContextMenuCheckEntry < UICheckBox
+  height: 19
+  font: $font-outline
+  color: $text-context-menu
+  text-align: left
+  text-offset: 17 0
+  background-color: alpha
+  image-source: /images/ui/checkbox
+  image-clip: 0 0 12 12
+  image-rect: 0 0 12 12
+  // x = entryPartMargin + 2 (o motor nao aceita token dentro de um par)
+  image-offset: 4 3
+
+  $hover !disabled:
+    background-color: $context-menu-selected-background
+
+  $checked:
+    image-clip: 0 12 12 12
+
+  $checked disabled:
+    image-clip: 0 24 12 12
+
+  $disabled:
+    color: $text-disabled

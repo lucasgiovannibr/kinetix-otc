@@ -1,0 +1,46 @@
+// Design system: controle deslizante. Espelha o TibiaSliderWithButtons do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial (QML): linha sem espaco [seta esquerda][TibiaStyledSlider][seta direita]. Setas
+// skin/classic/slider-button{left,right}-up (-down apertada), que repetem segurando, com a dica
+// slider_button_tooltip. Trilho slider-texture repetido; alca TibiaScrollBarHandle horizontal de 12
+// (scrollbar-handle-horizontal, pontas de 6), visivel so quando ha faixa (from < to). Passo com Shift 10,
+// Ctrl 100 (sliderModifierShift/Control) e Ctrl+Shift 1000, ja no UIScrollBar.
+// Ids que o UIScrollBar procura: decrementButton, incrementButton, sliderButton.
+
+TibiaSlider < UIScrollBar
+  orientation: horizontal
+  width: $slider-width-default
+  height: $scrollbar-width
+  image-source: /images/ui/slider-texture
+  image-repeated: true
+  slider-size: $slider-handle-width
+  slider-hide-empty: true
+
+  UIButton
+    id: decrementButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 12 12
+    image-source: /images/ui/slider-buttonleft-up
+    !tooltip: tr("Hold Shift, Ctrl, or Ctrl+Shift to modify the slider's step size")
+    $pressed:
+      image-source: /images/ui/slider-buttonleft-down
+
+  UIButton
+    id: incrementButton
+    anchors.top: parent.top
+    anchors.right: parent.right
+    size: 12 12
+    image-source: /images/ui/slider-buttonright-up
+    !tooltip: tr("Hold Shift, Ctrl, or Ctrl+Shift to modify the slider's step size")
+    $pressed:
+      image-source: /images/ui/slider-buttonright-down
+
+  UIButton
+    id: sliderButton
+    anchors.centerIn: parent
+    size: 12 12
+    image-source: /images/ui/scrollbar-handle-horizontal
+    image-border-left: $scrollbar-handle-cap
+    image-border-right: $scrollbar-handle-cap

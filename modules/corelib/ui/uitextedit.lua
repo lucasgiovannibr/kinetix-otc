@@ -1,6 +1,10 @@
 function UITextEdit:onStyleApply(styleName, styleNode)
+    -- "scroll-bar: true": own bar, as TibiaScrollView (modules/corelib/ui/uiscrollarea.lua)
+    local own = OwnScrollBar.readStyle(self, styleNode)
     for name, value in pairs(styleNode) do
-        if name == 'vertical-scrollbar' then
+        if name == 'vertical-scrollbar' and own then
+            -- the id of the own bar
+        elseif name == 'vertical-scrollbar' then
             addEvent(function()
                 -- the widget may be gone before the event runs
                 if not self:isDestroyed() and self:getParent() then
@@ -16,6 +20,15 @@ function UITextEdit:onStyleApply(styleName, styleNode)
             end)
         end
     end
+    OwnScrollBar.create(self)
+end
+
+function UITextEdit:onVisibilityChange(visible)
+    OwnScrollBar.onVisibilityChange(self, visible)
+end
+
+function UITextEdit:onDestroy()
+    OwnScrollBar.onDestroy(self)
 end
 
 function UITextEdit:onMouseWheel(mousePos, mouseWheel)

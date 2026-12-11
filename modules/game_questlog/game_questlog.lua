@@ -685,6 +685,12 @@ local function showQuestTracker()
             previous = button
         end
     end
+    -- the title ends before the leftmost header button
+    if titleWidget and newWindowButton then
+        titleWidget:removeAnchor(AnchorRight)
+        titleWidget:addAnchor(AnchorRight, 'newWindowButton', AnchorLeft)
+        titleWidget:setMarginRight(4)
+    end
 
     -- Set up contextMenuButton click handler (moved from menuButton)
     if contextMenuButton then

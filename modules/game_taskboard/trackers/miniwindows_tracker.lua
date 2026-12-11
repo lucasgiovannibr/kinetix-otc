@@ -140,13 +140,13 @@ local function setCreature(row, outfit)
 end
 
 local function setProgress(row, ratio, color)
-    local width = math.floor(93 * math.max(0, math.min(1, ratio)))
-    if ratio > 0 then
-        width = math.max(1, width)
+    -- TibiaSlimProgressBar; any progress shows at least 1 px
+    local percent = math.max(0, math.min(1, ratio)) * 100
+    if percent > 0 then
+        percent = math.max(percent, 100 / (row.bar:getWidth() - 2))
     end
-    row.bar.fill:setBackgroundColor(color or FILL_PROGRESS)
-    row.bar.fill:setWidth(width)
-    row.bar.fill:setVisible(width > 0)
+    row.bar:setFillColor(color or FILL_PROGRESS)
+    row.bar:setPercent(percent)
 end
 
 -- long names are cut by their width, ending with "..."

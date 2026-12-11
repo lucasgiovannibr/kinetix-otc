@@ -1,0 +1,145 @@
+// Design system: molduras e separadores. Espelham os TibiaFrame* e TibiaHorizontal/VerticalSeparator do
+// client.exe 15.40. Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// As molduras nao poem padding: o conteudo fica a marginsToContent da borda de fora, que a tela aplica com
+// margens ($frame-1pixel-content-margin etc. nos tokens) ou com padding na instancia.
+// O motor desenha o miolo de imagem com borda sempre repetido (o oficial repete; so o TibiaFrame4Pixel estica).
+
+// Borda afundada de 1 px, sem fundo (listas, campos, previas). Oficial: 4 imagens de grid/1pixel-down-frame-*,
+// iguais as bordas de /images/1pixel-down-frame.png. Conteudo a 1 + margin1PixelFrameToContent.
+TibiaFrame1PixelDown < UIWidget
+  image-source: /images/ui/1pixel-down-frame
+  image-border: 1
+
+// Bloco elevado de 2 px com fundo texturizado. Variantes: escuro e "preso embaixo" (imagem de cabeca para
+
+// Moldura de 1 px com o "i" de ajuda no canto (QML TibiaFrame1PixelDownWithGuiHelp, 17 usos): TibiaGuiHelp a
+// marginRelated do topo e da direita (ou centrado na vertical: -Centered), so visivel com texto. Texto pela
+// chave `gui-help: ...` (ou `!gui-help: tr('...')`); logica em modules/corelib/ui/uimenuoptioncheckbox.lua.
+TibiaFrame1PixelDownWithGuiHelp < TibiaFrame1PixelDown
+  __class: UIGuiHelpFrame
+
+  TibiaGuiHelp
+    id: guiHelp
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: $margin-related
+    margin-right: $margin-related
+    visible: false
+
+TibiaFrame1PixelDownWithGuiHelpCentered < TibiaFrame1PixelDown
+  __class: UIGuiHelpFrame
+
+  TibiaGuiHelp
+    id: guiHelp
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.right: parent.right
+    margin-right: $margin-related
+    visible: false
+
+// baixo). Conteudo a 2 + marginRelated.
+TibiaFrame2PixelUpFilled < UIWidget
+  image-source: /images/ui/2pixel-up-frame-borderimage
+  image-border: 2
+
+TibiaFrame2PixelUpFilledDark < TibiaFrame2PixelUpFilled
+  image-source: /images/ui/2pixel-up-frame-borderimage-dark
+
+TibiaFrame2PixelUpFilledUpsideDown < TibiaFrame2PixelUpFilled
+  image-source: /images/ui/2pixel-up-frame-borderimage-upside-down
+
+TibiaFrame2PixelUpFilledDarkUpsideDown < TibiaFrame2PixelUpFilled
+  image-source: /images/ui/2pixel-up-frame-borderimage-dark-upside-down
+
+// Bloco elevado com titulo: faixa 2pixel-up-header-smoother de 17 px no alto, texto "Caption" (#909090)
+// centralizado, cortado com reticencias, a borderWidth + marginNarrow das laterais. O filho "title" recebe o
+// texto; `text:`/`!text:`/`caption:` no estilo e box:setText(...) no Lua vao para ele (corelib/ui/uicaptionframe.lua).
+// Conteudo comeca a 22 (captionHeight + marginRelated).
+TibiaFrame2PixelUpFilledWithCaption < TibiaFrame2PixelUpFilled
+  __class: UICaptionFrame
+  UIWidget
+    id: title
+    @onSetup: UICaptionFrame.applyCaption(self:getParent())
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: $frame-caption-height
+    image-source: /images/ui/2pixel-up-header-smoother
+    image-border: 2
+    image-border-bottom: 1
+    font: $font-default
+    color: $text-caption
+    text-align: center
+    // a fonte bitmap desenha uma linha acima do Qt
+    text-offset: 0 1
+    phantom: true
+
+// Moldura de 3 px com fundo (janelas e menus pequenos)
+TibiaFrame3PixelFilled < UIWidget
+  image-source: /images/ui/3pixel-frame-borderimage
+  image-border: 3
+
+// Moldura elevada de 4 px (skin/classic/4pixel-up-frame, esticada no oficial)
+TibiaFrame4Pixel < UIWidget
+  image-source: /images/ui/4pixel-up-frame
+  image-border: 4
+
+// Separadores: uma linha escura e uma clara de 1 px, repetidas (skin/classic/horizontal-line-dark e -bright;
+// na vertical, escura a esquerda). Os filhos "dark" e "bright" desenham as linhas.
+TibiaHorizontalSeparator < UIWidget
+  height: 2
+  phantom: true
+  focusable: false
+
+  UIWidget
+    id: dark
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 1
+    image-source: /images/ui/horizontal_line_dark
+    image-repeated: true
+    phantom: true
+
+  UIWidget
+    id: bright
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 1
+    image-source: /images/ui/horizontal_line_bright
+    image-repeated: true
+    phantom: true
+
+TibiaVerticalSeparator < UIWidget
+  width: 2
+  phantom: true
+  focusable: false
+
+  UIWidget
+    id: dark
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    width: 1
+    image-source: /images/ui/vertical_line_dark
+    image-repeated: true
+    phantom: true
+
+  UIWidget
+    id: bright
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    width: 1
+    image-source: /images/ui/vertical_line_bright
+    image-repeated: true
+    phantom: true
+
+// TibiaPanel2PixelUpFilledWithCaption do QML: a mesma moldura com os filhos dentro dela, recuados innerMargin
+// (marginRelated 5) nas laterais e embaixo e captionHeight + innerMargin (22) em cima. No oficial os filhos sao
+// empilhados (ColumnLayout); aqui o titulo e um filho e entraria na pilha, entao os filhos se ancoram: o primeiro
+// em `parent.top`, os outros em `prev.bottom` com `margin-top: $margin-related`, todos em `parent.left/right`
+// (a ancora `parent` ja usa a area de dentro do recuo). A faixa do titulo fica na borda (uicaptionframe.lua).
+TibiaPanel2PixelUpFilledWithCaption < TibiaFrame2PixelUpFilledWithCaption
+  padding: $panel-caption-padding

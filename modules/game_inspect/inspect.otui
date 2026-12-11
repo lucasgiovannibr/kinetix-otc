@@ -64,9 +64,6 @@ InspectDetailRow < UIWidget
 InspectWindow < MainWindow
   size: 700 404
   padding: 0
-  color: #909090
-  font: Verdana Bold-11px
-  text-offset: 0 0
   @onEscape: modules.game_inspect.InspectController:hide()
 
   // ------------------------------------------------------------------ equipment
@@ -191,21 +188,17 @@ InspectWindow < MainWindow
     anchors.top: box.top
     anchors.bottom: box.bottom
     anchors.left: box.left
-    anchors.right: detailsScroll.left
+    anchors.right: box.right
     margin-top: 3
     margin-bottom: 1
     margin-left: 1
     vertical-scrollbar: detailsScroll
     layout:
       type: verticalBox
-
-  VerticalQtScrollBar
-    id: detailsScroll
-    anchors.top: box.top
-    anchors.bottom: box.bottom
-    anchors.right: box.right
-    step: 20
-    pixels-scroll: true
+    margin-right: 1
+    scroll-bar: true
+    scroll-bar-step: 20
+    scroll-bar-margin: -2 0 0
 
   // ------------------------------------------------------------------ footer
   HorizontalSeparator

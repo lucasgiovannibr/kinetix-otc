@@ -952,7 +952,7 @@ local function section(title, rows, height)
 end
 
 local function storeRow(box, name, value)
-    local row = g_ui.createWidget("CharStatRow", box)
+    local row = g_ui.createWidget("CharStatRow", box.rows)
     row.Name:setMarginLeft(0)
     row.Name:setText(name)
     row.Value:setMarginRight(1)

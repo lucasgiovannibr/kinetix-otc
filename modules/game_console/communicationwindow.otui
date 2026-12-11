@@ -31,13 +31,8 @@ ChatDialogWindow
     margin-left: 16
     size: 265 116
     vertical-scrollbar: ignoreListScrollBar
-
-  VerticalQtScrollBar
-    id: ignoreListScrollBar
-    anchors.top: ignoreList.top
-    anchors.bottom: ignoreList.bottom
-    anchors.right: ignoreList.right
-    step: 16
+    scroll-bar: true
+    scroll-bar-step: 16
 
   ChatDialogFrame
     anchors.top: parent.top
@@ -123,13 +118,8 @@ ChatDialogWindow
     margin-left: 291
     size: 266 116
     vertical-scrollbar: whiteListScrollBar
-
-  VerticalQtScrollBar
-    id: whiteListScrollBar
-    anchors.top: whiteList.top
-    anchors.bottom: whiteList.bottom
-    anchors.right: whiteList.right
-    step: 16
+    scroll-bar: true
+    scroll-bar-step: 16
 
   ChatDialogFrame
     anchors.top: parent.top

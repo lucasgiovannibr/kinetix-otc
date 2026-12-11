@@ -24,6 +24,7 @@ Responder ao usuário em português.
 | Passo a passo para nova funcionalidade | `docs/praticas/receitas.md` |
 | Criar ou refazer uma tela: padrões e armadilhas | `docs/praticas/padroes-e-armadilhas.md` |
 | Visual de janelas: molduras, textos, cores, estados | `docs/praticas/design-visual.md` |
+| Design system: tokens (`data/styles/0-tokens.otui`) e componentes `Tibia*` (`data/styles/components/`) | `docs/referencia/design-system.md` |
 | Ambiente local deste usuário | `docs/projeto/ambiente-local.md` |
 | O que falta da 15.40 (cliente e Canary) | `docs/projeto/pendencias-1540.md` |
 | Testar o Stash em jogo | `docs/funcionalidades/stash/roteiro-teste.md` |

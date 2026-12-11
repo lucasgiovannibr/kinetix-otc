@@ -33,20 +33,14 @@ TreeCategory < UIWidget
   border-color-right: #747474
   phantom: true
 
-  UIWidget
+  TibiaButton
     id: Button
     size: 115 20
     anchors.fill: parent
     margin-left: 1
     margin-top: 1
-    image-source: /images/ui/button-grey-up
-    image-border: 5
-    
-    opacity: 1.0
-    $pressed:
-      image-source: /images/ui/button-grey-down
-    $checked:
-      image-source: /images/ui/button-grey-down
+    // official TibiaButton checkable with imageAnchor left; padding 0 keeps the icon margins measured on the print
+    padding: 0
     UIWidget
       id: Icon
       size: 13 13

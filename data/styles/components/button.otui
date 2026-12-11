@@ -1,0 +1,121 @@
+// Design system: botoes. Espelham o TibiaButton e o Button do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// TibiaButton (QML): fundo Optimized1PixelBorderImage com /images/skin/classic/button-<cor>-up.png e
+// -down.png (cor padrao "grey"), borda de 1 px; a imagem de baixo vale para pressionado e marcado.
+// Tamanho buttonWidthDefault x buttonHeightDefault, fonte buttonFont (smallFont), texto TibiaText
+// "Dialog" centralizado (#C0C0C0, #707070 desativado, ver $font-small-dialog nos tokens; a imagem nao muda quando desativado),
+// pressedPadding 2: pressionado ou marcado, o texto desce e vai para a direita 1 px (o icone tambem no
+// oficial; aqui nao, porque icon-offset de estado apagaria o icon-offset das telas).
+// Icone: centro, ou a esquerda a marginRelated. Sem foco. Som ao apertar.
+// As imagens oficiais estao em /images/ui/buttons/button-<cor>-<up|down>.png, sem edicao.
+//
+// Botao que troca de imagem pelo Lua (setImageSource) ou com imagem propria: TibiaImageButton,
+// nunca TibiaButton (o estado pressionado do TibiaButton troca a imagem de volta).
+
+TibiaButton < UIButton
+  width: $button-width-default
+  height: $button-height-default
+  font: $button-font
+  color: $button-text
+  image-source: /images/ui/buttons/button-grey-up
+  image-border: 1
+  padding: $button-padding
+  // Qt: Verdana 8 px centralizada numa linha de 10 px, maiusculas nas linhas 7 a 12 de 20; a fonte bitmap
+  // desenha uma linha acima, por isso o 1
+  text-offset: 0 1
+  focusable: false
+  click-sound: 2774
+
+  $pressed:
+    image-source: /images/ui/buttons/button-grey-down
+    text-offset: 1 2
+
+  $checked:
+    image-source: /images/ui/buttons/button-grey-down
+    text-offset: 1 2
+
+  $on:
+    image-source: /images/ui/buttons/button-grey-down
+    text-offset: 1 2
+
+  $disabled:
+    color: $font-small-disabled
+
+TibiaButtonBlue < TibiaButton
+  image-source: /images/ui/buttons/button-blue-up
+  $pressed:
+    image-source: /images/ui/buttons/button-blue-down
+  $checked:
+    image-source: /images/ui/buttons/button-blue-down
+  $on:
+    image-source: /images/ui/buttons/button-blue-down
+
+TibiaButtonGreen < TibiaButton
+  image-source: /images/ui/buttons/button-green-up
+  $pressed:
+    image-source: /images/ui/buttons/button-green-down
+  $checked:
+    image-source: /images/ui/buttons/button-green-down
+  $on:
+    image-source: /images/ui/buttons/button-green-down
+
+TibiaButtonGold < TibiaButton
+  image-source: /images/ui/buttons/button-gold-up
+  $pressed:
+    image-source: /images/ui/buttons/button-gold-down
+  $checked:
+    image-source: /images/ui/buttons/button-gold-down
+  $on:
+    image-source: /images/ui/buttons/button-gold-down
+
+TibiaButtonDarkGrey < TibiaButton
+  image-source: /images/ui/buttons/button-darkgrey-up
+  $pressed:
+    image-source: /images/ui/buttons/button-darkgrey-down
+  $checked:
+    image-source: /images/ui/buttons/button-darkgrey-down
+  $on:
+    image-source: /images/ui/buttons/button-darkgrey-down
+
+TibiaButtonVeryDarkGrey < TibiaButton
+  image-source: /images/ui/buttons/button-verydarkgrey-up
+  $pressed:
+    image-source: /images/ui/buttons/button-verydarkgrey-down
+  $checked:
+    image-source: /images/ui/buttons/button-verydarkgrey-down
+  $on:
+    image-source: /images/ui/buttons/button-verydarkgrey-down
+
+// Button do QML: so imagem (sourceUp, sourceDown, sourceChecked), desenhada sem esticar. A tela da a
+// imagem e os estados; o componente so da fonte, cor, foco e som.
+TibiaImageButton < UIButton
+  font: $button-font
+  color: $button-text
+  focusable: false
+  click-sound: 2774
+
+  $pressed:
+    text-offset: 1 2
+
+  $disabled:
+    color: $font-small-disabled
+
+// TibiaPremiumStateButton (QML 0x1c58da0): TibiaButton de premiumStateButtonWidth x premiumStateButtonHeight.
+// Sem premium: azul, habilitado, imagem /images/dailyreward/icon-get-premium ("Get Premium" ja escrito, em ingles
+// tambem no oficial). Com premium (hasPremium): cinza marcado e desativado, icon-have-premium ("Premium").
+// Dica get_premium. No Lua: setHasPremium(bool) (modules/corelib/ui/uipremiumstatebutton.lua), que liga o $on.
+TibiaPremiumStateButton < TibiaButtonBlue
+  __class: UIPremiumStateButton
+  width: $premium-state-button-width
+  height: $premium-state-button-height
+  padding: 0
+  icon-source: /images/game/premium/icon-get-premium
+  !tooltip: tr('Get Premium')
+
+  $on:
+    image-source: /images/ui/buttons/button-grey-down
+    icon-source: /images/game/premium/icon-have-premium
+
+TibiaPremiumStateButtonFlat < TibiaPremiumStateButton
+  height: $premium-state-button-height-flat

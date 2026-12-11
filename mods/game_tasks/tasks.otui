@@ -27,8 +27,8 @@ SelectionButton < Panel
 
   Panel
     id: progress
-    image-source: /images/ui/panel_flat
-    image-color: #00ff00
+    // panel_flat tinted green before (it was not official): the same green as a plain fill
+    background-color: #004900
     margin-left: 1
     margin-top: 1
     anchors.top: parent.top
@@ -81,7 +81,7 @@ SelectionButton < Panel
     text-wrap: true
 
 MainWindow
-  size: 549 509
+  size: 549 502
   id: tasksWindow
   !text: tr('Tasks')
 
@@ -110,24 +110,18 @@ MainWindow
     anchors.bottom: separator.top
     margin-top: 5
     margin-bottom: 5
-    image-source: /images/ui/panel_flat
+    image-source: /images/ui/1pixel-down-frame
     image-border: 1
     padding: 4
-    padding-right: 16
+    padding-right: 4
     vertical-scrollbar: selectionScroll
+    scroll-bar: true
+    scroll-bar-step: 80
     layout:
       type: grid
       cell-size: 160 160
       cell-spacing: 2
       flow: true
-
-  VerticalScrollBar
-    id: selectionScroll
-    anchors.top: prev.top
-    anchors.right: prev.right
-    anchors.bottom: prev.bottom
-    step: 80
-    pixel-scroll: true
 
   HorizontalSeparator
     id: separator

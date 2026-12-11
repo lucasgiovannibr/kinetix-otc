@@ -1,19 +1,15 @@
-DatailsLabel < UILabel
+DatailsLabel < TibiaText
   width: 520
-  color: #c0c0c0
-  font: Verdana Bold-11px
   margin-left: 6
   margin-top: 1
   text-wrap: true
   text-auto-resize: true
 
-CategoryItemListLabel < Label
-  font: Verdana Bold-11px
+CategoryItemListLabel < TibiaText
   height: 16
   background-color: alpha
   text-offset: 1 -1
   focusable: true
-  color: #c0c0c0
 
 StatisticWidget < UIWidget
   size: 300 65
@@ -71,307 +67,6 @@ StatisticWidget < UIWidget
     font: Verdana Bold-11px
     text-auto-resize: true
     margin-top: -1
-
-MarketHistoryWidget < UIWidget
-  height: 16
-
-  UIWidget
-    id: name
-    width: 502
-    anchors.top: parent.top
-    anchors.left: parent.left
-    text-align: left
-    text-offset: 1 -1
-    color: #c0c0c0
-    font: Verdana Bold-11px
-
-  UIWidget
-    id: separator1
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: amount
-    size: 54 16
-    text-align: right
-    color: #c0c0c0
-    font: Verdana Bold-11px
-    anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 2
-
-  UIWidget
-    width: 60
-    anchors.top: parent.top
-    anchors.left: separator1.right
-
-  UIWidget
-    id: separator2
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: piecePrice
-    size: 78 16
-    text-align: right
-    color: #c0c0c0
-    font: Verdana Bold-11px
-    anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 2
-
-  UIWidget
-    width: 86
-    anchors.top: parent.top
-    anchors.left: separator2.right
-
-  UIWidget
-    id: separator3
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: totalPrice
-    size: 78 16
-    text-align: right
-    color: #c0c0c0
-    font: Verdana Bold-11px
-    anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 2
-
-  UIWidget
-    width: 87
-    anchors.top: parent.top
-    anchors.left: separator3.right
-
-  UIWidget
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: endAt
-    width: 150
-    anchors.top: parent.top
-    anchors.left: prev.right
-    text-align: left
-    text-offset: 2 -1
-    color: #c0c0c0
-    font: Verdana Bold-11px
-
-  UIWidget
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    margin-left: 1
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: status
-    width: 70
-    anchors.top: parent.top
-    anchors.left: prev.right
-    text-align: left
-    text-offset: 2 -1
-    color: #c0c0c0
-    font: Verdana Bold-11px
-
-MarketCurrentWidget < UIWidget
-  height: 16
-
-  UIWidget
-    id: name
-    width: 502
-    anchors.top: parent.top
-    anchors.left: parent.left
-    text-align: left
-    text-offset: 1 -1
-    color: #c0c0c0
-    font: Verdana Bold-11px
-
-  UIWidget
-    id: separator1
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: amount
-    size: 54 16
-    text-align: right
-    color: #c0c0c0
-    font: Verdana Bold-11px
-    anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 2
-
-  UIWidget
-    width: 60
-    anchors.top: parent.top
-    anchors.left: separator1.right
-
-  UIWidget
-    id: separator2
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: piecePrice
-    size: 78 16
-    text-align: right
-    color: #c0c0c0
-    font: Verdana Bold-11px
-    anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 2
-
-  UIWidget
-    width: 86
-    anchors.top: parent.top
-    anchors.left: separator2.right
-
-  UIWidget
-    id: separator3
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: totalPrice
-    size: 78 16
-    text-align: right
-    color: #c0c0c0
-    font: Verdana Bold-11px
-    anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 2
-
-  UIWidget
-    width: 87
-    anchors.top: parent.top
-    anchors.left: separator3.right
-
-  UIWidget
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: endAt
-    width: 150
-    anchors.top: parent.top
-    anchors.left: prev.right
-    text-align: left
-    text-offset: 2 -1
-    color: #c0c0c0
-    font: Verdana Bold-11px
-
-MarketOfferWidget < UIWidget
-  height: 16
-  UIWidget
-    id: name
-    width: 243
-    anchors.top: parent.top
-    anchors.left: parent.left
-    text-align: left
-    text-offset: 1 -1
-    color: #c0c0c0
-    font: Verdana Bold-11px
-
-  UIWidget
-    id: separator1
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: amount
-    size: 122 16
-    text-align: right
-    color: #c0c0c0
-    font: Verdana Bold-11px
-    anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 2
-
-  UIWidget
-    width: 130
-    anchors.top: parent.top
-    anchors.left: separator1.right
-
-  UIWidget
-    id: separator2
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: piecePrice
-    size: 122 16
-    text-align: right
-    color: #c0c0c0
-    font: Verdana Bold-11px
-    anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 2
-
-  UIWidget
-    width: 130
-    anchors.top: parent.top
-    anchors.left: separator2.right
-
-  UIWidget
-    id: separator3
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: totalPrice
-    size: 122 16
-    text-align: right
-    color: #c0c0c0
-    font: Verdana Bold-11px
-    anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 2
-
-  UIWidget
-    width: 130
-    anchors.top: parent.top
-    anchors.left: separator3.right
-
-  UIWidget
-    anchors.left: prev.right
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    image-source: /images/ui/separator_vertical
-
-  UIWidget
-    id: endAt
-    width: 150
-    anchors.top: parent.top
-    anchors.left: prev.right
-    text-align: left
-    text-offset: 2 -1
-    color: #c0c0c0
-    font: Verdana Bold-11px
 
 MarketItemList < UIWidget
   size: 36 36
@@ -449,6 +144,8 @@ MarketMainWindow < Panel
     anchors.top: parent.top
     anchors.left: parent.left
     vertical-scrollbar: categoryScroll
+    scroll-bar: true
+    scroll-bar-step: 16
     background-color: #404040
     border-width: 1
     border-color-top: #141414
@@ -460,17 +157,6 @@ MarketMainWindow < Panel
       g_keyboard.bindKeyPress('Up', function() self:focusPreviousChild(KeyboardFocusReason) self:ensureChildVisible(self:getFocusedChild()) end, self)
       g_keyboard.bindKeyPress('Down', function() self:focusNextChild(KeyboardFocusReason) self:ensureChildVisible(self:getFocusedChild()) end, self)
 
-  VerticalScrollBar
-    id: categoryScroll
-    anchors.top: prev.top
-    anchors.bottom: prev.bottom
-    anchors.right: prev.right
-    margin-right: 1
-    margin-top: 1
-    margin-bottom: 1
-    step: 16
-    pixels-scroll: true
-
   Button
     id: levelButton
     size: 37 20
@@ -478,7 +164,6 @@ MarketMainWindow < Panel
     anchors.left: parent.left
     margin-top: 30
     !text: tr('Level')
-    font: cipsoftFont
     color: #dfdfdfff
     @onClick: modules.game_market.onSortMarketFields(self, self:isChecked())
 
@@ -489,7 +174,6 @@ MarketMainWindow < Panel
     anchors.left: prev.right
     margin-left: 5
     !text: tr('Voc.')
-    font: cipsoftFont
     color: #dfdfdfff
     @onClick: modules.game_market.onSortMarketFields(self, self:isChecked())
 
@@ -500,7 +184,6 @@ MarketMainWindow < Panel
     anchors.left: prev.right
     margin-left: 5
     !text: tr('1H')
-    font: cipsoftFont
     color: #dfdfdfff
     enabled: false
     @onClick: modules.game_market.onSortMarketFields(self, self:isChecked())
@@ -512,7 +195,6 @@ MarketMainWindow < Panel
     anchors.left: prev.right
     margin-left: 5
     !text: tr('2H')
-    font: cipsoftFont
     color: #dfdfdfff
     enabled: false
     @onClick: modules.game_market.onSortMarketFields(self, self:isChecked())
@@ -537,17 +219,12 @@ MarketMainWindow < Panel
 
   CheckBox
     id: lockerOnly
-    size: 12 12
     !text: tr('Show Locker only')
-    font: Verdana Bold-11px
     text-auto-resize: true
-    color: #C0C0C0
     text-offset: 14 -2
     anchors.left: parent.left
     anchors.top: prev.bottom
     margin-top: 6
-    image-source: /images/ui/checkbox
-    image-clip: 0 0 12 12
     change-cursor-image: false
 
     $hover !disabled:
@@ -570,6 +247,8 @@ MarketMainWindow < Panel
     margin-top: 3
     text-wrap: true
     vertical-scrollbar: itemListScroll
+    scroll-bar: true
+    scroll-bar-step: 1
     background-color: #404040
     border-width: 1
     border-color-top: #141414
@@ -579,17 +258,6 @@ MarketMainWindow < Panel
     @onSetup: |
       g_keyboard.bindKeyPress('Up', function() focusPrevItemWidget(self) end, self)
       g_keyboard.bindKeyPress('Down', function() focusNextItemWidget(self) end, self)
-
-  VerticalScrollBar
-    id: itemListScroll
-    anchors.top: prev.top
-    anchors.bottom: prev.bottom
-    anchors.right: prev.right
-    margin-right: 1
-    margin-top: 1
-    margin-bottom: 1
-    step: 1
-    pixels-scroll: true
 
   UIWidget
     size: 34 34
@@ -633,7 +301,7 @@ MarketMainWindow < Panel
     @onTextChange: modules.game_market.onSearchItem(self)
     !placeholder: tr('Type to search')
 
-  Button
+  TibiaImageButton
     id: clearSearchButton
     anchors.top: prev.top
     anchors.right: prev.right
@@ -673,6 +341,8 @@ MarketMainWindow < Panel
       anchors.left: parent.left
       margin-top: 12
       vertical-scrollbar: detailsListScroll
+      scroll-bar: true
+      scroll-bar-step: 16
       background-color: #404040
       border-width: 1
       border-color-top: #141414
@@ -680,17 +350,6 @@ MarketMainWindow < Panel
       border-color-bottom: #747575
       border-color-right: #747575
       text-wrap: true
-
-    VerticalScrollBar
-      id: detailsListScroll
-      anchors.top: prev.top
-      anchors.bottom: prev.bottom
-      anchors.right: prev.right
-      margin-right: 1
-      margin-top: 1
-      margin-bottom: 1
-      step: 16
-      pixels-scroll: true
 
     Label
       anchors.top: prev.bottom
@@ -709,6 +368,8 @@ MarketMainWindow < Panel
       anchors.left: parent.left
       margin-top: 12
       vertical-scrollbar: statisticsListScroll
+      scroll-bar: true
+      scroll-bar-step: 16
       background-color: #404040
       border-width: 1
       border-color-top: #141414
@@ -716,17 +377,6 @@ MarketMainWindow < Panel
       border-color-bottom: #747575
       border-color-right: #747575
       text-wrap: true
-
-    VerticalScrollBar
-      id: statisticsListScroll
-      anchors.top: prev.top
-      anchors.bottom: prev.bottom
-      anchors.right: prev.right
-      margin-right: 1
-      margin-top: 1
-      margin-bottom: 1
-      step: 16
-      pixels-scroll: true
 
   Panel
     id: mainMarket
@@ -781,7 +431,6 @@ MarketMainWindow < Panel
       margin-top: 1
       minimum: 0
       maximum: 0
-      default-scroll: true
       @onValueChange: modules.game_market.updateSellCount(self, self:getValue())
 
     Label
@@ -811,7 +460,6 @@ MarketMainWindow < Panel
       anchors.top: parent.top
       anchors.right: parent.right
       !text: tr('Accept')
-      font: cipsoftFont
       color: #dfdfdfff
       enabled: false
       @onClick: modules.game_market.onAcceptSellOffer()
@@ -824,174 +472,17 @@ MarketMainWindow < Panel
       margin-right: 6
       margin-top: 6
 
-    TextList
+    // colunas e linhas em t_market.lua / classes (setColumns, addRow)
+    TibiaTableView
       id: sellOffersList
       size: 798 196
       anchors.top: sellAcceptButton.bottom
       anchors.right: parent.right
       margin-top: 5
-      padding-top: 17
-      vertical-scrollbar: sellOffersListScroll
-      text-wrap: true
-      keep-scroll-range: true
-      background-color: #404040
-      border-width: 1
-      border-color-top: #141414
-      border-color-left: #141414
-      border-color-bottom: #747575
-      border-color-right: #747575
-      @onSetup: |
-        g_keyboard.bindKeyPress('Up', function() focusPrevSellLabel(self) end, self)
-        g_keyboard.bindKeyPress('Down', function() focusNextSellLabel(self) end, self)
-
-    // HEADER
-    UIWidget
-      size: 784 17
-      anchors.top: sellOffersList.top
-      anchors.left: sellOffersList.left
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #757575
-
-    UIWidget
-      id: nameButton
-      size: 243 15
-      text: Name
-      color: #C0C0C0
-      font: Verdana Bold-11px
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: sellOffersList.left
-      margin-top: 1
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: amountButton
-      size: 128 15
-      text: Amount
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 34 -1
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: piecepriceButton
-      size: 128 15
-      text: Piece Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 23 -1
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: totalpriceButton
-      size: 128 15
-      text: Total Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 24 -1
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: endButton
-      size: 150 15
-      text: Ends At
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-    // HEADER
-    VerticalScrollBar
-      id: sellOffersListScroll
-      anchors.top: sellOffersList.top
-      anchors.bottom: sellOffersList.bottom
-      anchors.right: sellOffersList.right
-      margin-right: 1
-      margin-top: 1
-      margin-bottom: 1
-      step: 1
-      pixels-scroll: true
 
     // BUY OFFERS
     Label
-      anchors.top: prev.bottom
+      anchors.top: sellOffersList.bottom
       anchors.left: parent.left
       margin-top: 16
       margin-left: -1
@@ -1032,7 +523,6 @@ MarketMainWindow < Panel
       margin-top: 1
       minimum: 0
       maximum: 0
-      default-scroll: true
       @onValueChange: modules.game_market.updateBuyCount(self, self:getValue())
 
     Label
@@ -1063,7 +553,6 @@ MarketMainWindow < Panel
       anchors.right: parent.right
       margin-top: 12
       !text: tr('Accept')
-      font: cipsoftFont
       color: #dfdfdfff
       enabled: false
       @onClick: modules.game_market.onAcceptBuyOffer()
@@ -1076,173 +565,16 @@ MarketMainWindow < Panel
       margin-right: 6
       margin-top: 6
 
-    TextList
+    // colunas e linhas em t_market.lua / classes (setColumns, addRow)
+    TibiaTableView
       id: buyOffersList
       size: 798 195
       anchors.top: buyAcceptButton.bottom
       anchors.right: parent.right
       margin-top: 5
-      padding-top: 17
-      vertical-scrollbar: buyOffersListScroll
-      keep-scroll-range: true
-      text-wrap: true
-      background-color: #404040
-      border-width: 1
-      border-color-top: #141414
-      border-color-left: #141414
-      border-color-bottom: #747575
-      border-color-right: #747575
-      @onSetup: |
-        g_keyboard.bindKeyPress('Up', function() focusPrevBuyLabel(self) end, self)
-        g_keyboard.bindKeyPress('Down', function() focusNextBuyLabel(self) end, self)
-
-    // HEADER
-    UIWidget
-      size: 784 17
-      anchors.top: buyOffersList.top
-      anchors.left: buyOffersList.left
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #757575
-
-    UIWidget
-      id: nameButton
-      size: 243 15
-      text: Name
-      color: #C0C0C0
-      font: Verdana Bold-11px
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: buyOffersList.left
-      margin-top: 1
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: amountButton
-      size: 128 15
-      text: Amount
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 34 -1
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: piecepriceButton
-      size: 128 15
-      text: Piece Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 23 -1
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: totalpriceButton
-      size: 128 15
-      text: Total Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 24 -1
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: endButton
-      size: 150 15
-      text: Ends At
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    VerticalScrollBar
-      id: buyOffersListScroll
-      anchors.top: prev.top
-      anchors.bottom: buyOffersList.bottom
-      anchors.right: buyOffersList.right
-      margin-right: 1
-      margin-top: 1
-      margin-bottom: 1
-      step: 1
-      pixels-scroll: true
 
     Label
-      anchors.top: prev.bottom
+      anchors.top: buyOffersList.bottom
       anchors.left: parent.left
       margin-top: 10
       !text: tr('Create Offer:')
@@ -1250,43 +582,25 @@ MarketMainWindow < Panel
       font: Verdana Bold-11px
       color: #C0C0C0
 
-    CheckBox
+    TibiaRadioButton
       id: createOfferSell
-      size: 12 12
       !text: tr('Sell')
-      font: Verdana Bold-11px
       text-auto-resize: true
-      color: #C0C0C0
-      text-offset: 16 -2
       anchors.left: parent.left
       anchors.top: prev.bottom
       margin-top: 7
-      image-source: /images/ui/checkboxcircle
-      image-clip: 0 0 12 12
       change-cursor-image: false
       @onClick: modules.game_market.changeOfferType(self, true)
 
-      $hover !disabled:
-        color: #c0c0c0
-
-    CheckBox
+    TibiaRadioButton
       id: createOfferBuy
-      size: 12 12
       !text: tr('Buy')
-      font: Verdana Bold-11px
       text-auto-resize: true
-      color: #C0C0C0
-      text-offset: 16 -2
       anchors.left: parent.left
       anchors.top: prev.bottom
       margin-top: 6
-      image-source: /images/ui/checkboxcircle
-      image-clip: 0 0 12 12
       change-cursor-image: false
       @onClick: modules.game_market.changeOfferType(self, false)
-
-      $hover !disabled:
-        color: #c0c0c0
 
     Label
       id: createOfferAmount
@@ -1308,7 +622,6 @@ MarketMainWindow < Panel
       margin-top: 5
       minimum: 0
       maximum: 0
-      default-scroll: true
       @onValueChange: modules.game_market.updateCreateCount(self, self:getValue())
 
     Label
@@ -1430,18 +743,13 @@ MarketMainWindow < Panel
 
     CheckBox
       id: anonymous
-      size: 12 12
       !text: tr('Anonymous')
-      font: Verdana Bold-11px
       text-auto-resize: true
-      color: #C0C0C0
       text-offset: 14 -2
       anchors.left: profitLabel.right
       anchors.top: profitLabel.bottom
       margin-top: 8
       margin-left: -22
-      image-source: /images/ui/checkbox
-      image-clip: 0 0 12 12
       change-cursor-image: false
 
       $hover !disabled:
@@ -1454,11 +762,10 @@ MarketMainWindow < Panel
       anchors.right: parent.right
       enabled: false
       !text: tr('Create')
-      font: cipsoftFont
       color: #dfdfdfff
       @onClick: modules.game_market.createMarketOffer()
 
-    Button
+    TibiaImageButton
       id: getPotionsButton
       size: 108 20
       anchors.bottom: parent.bottom
@@ -1479,58 +786,22 @@ MarketMainWindow < Panel
     anchors.right: parent.right
     margin-bottom: 30
 
-  Panel
+  TibiaCurrentBalanceView
     id: moneyPanel
     size: 130 20
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    image-source: /images/ui/progress
-    image-border: 7
-    Panel
-      image-source: /images/icons/icon-goldcoin
-      anchors.right: parent.right
-      anchors.top: parent.top
-      margin-top: 5
-      margin-right: 3
-    UIWidget
-      id: gold
-      !text: tr('0')
-      anchors.top: parent.top
-      anchors.right: prev.left
-      margin-right: 5
-      margin-top: 3
-      text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
-      tooltip-font: Verdana Bold-11px-wheel
+    balance-type: GoldCoin
 
-  Panel
+  TibiaCurrentBalanceView
     id: coinPanel
     size: 130 20
     anchors.bottom: parent.bottom
     anchors.left: prev.right
     margin-left: 5
-    image-source: /images/ui/progress
-    image-border: 7
-    Panel
-      image-source: /images/icons/icon-tibiacointransferable
-      anchors.right: parent.right
-      anchors.top: parent.top
-      margin-top: 5
-      margin-right: 3
-    UIWidget
-      id: gold
-      !text: tr('0')
-      anchors.top: parent.top
-      anchors.right: prev.left
-      margin-right: 5
-      margin-top: 3
-      text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
-      tooltip-font: Verdana Bold-11px-wheel
+    balance-type: TibiaCoinTransferable
 
-  Button
+  TibiaImageButton
     id: getCoins
     size: 64 20
     anchors.bottom: parent.bottom
@@ -1559,7 +830,6 @@ MarketMainWindow < Panel
     anchors.right: parent.right
     visible: true
     !text: tr('Close')
-    font: cipsoftFont
     color: #dfdfdfff
     size: 75 20
     @onClick: closeMarket()
@@ -1569,7 +839,6 @@ MarketMainWindow < Panel
     anchors.bottom: parent.bottom
     anchors.right: prev.left
     !text: tr('My Offers')
-    font: cipsoftFont
     color: #dfdfdfff
     size: 75 20
     margin-right: 5
@@ -1580,7 +849,6 @@ MarketMainWindow < Panel
     anchors.bottom: parent.bottom
     anchors.right: prev.left
     !text: tr('Details')
-    font: cipsoftFont
     color: #dfdfdfff
     size: 75 20
     margin-right: 5
@@ -1591,7 +859,6 @@ MarketMainWindow < Panel
     anchors.bottom: parent.bottom
     anchors.right: prev.left
     !text: tr('Offers')
-    font: cipsoftFont
     color: #dfdfdfff
     size: 75 20
     margin-right: 5
@@ -1629,207 +896,17 @@ MarketHistory < Panel
       text-auto-resize: true
       color: #C0C0C0
 
-    // começo
-    TextList
+    // colunas e linhas em t_market.lua / classes (setColumns, addRow)
+    TibiaTableView
       id: sellOffersList
       size: 968 244
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 12
-      padding-top: 17
-      vertical-scrollbar: sellOffersListScroll
-      text-wrap: true
-      keep-scroll-range: true
-      background-color: #404040
-      border-width: 1
-      border-color-top: #141414
-      border-color-left: #141414
-      border-color-bottom: #747575
-      border-color-right: #747575
 
-    UIWidget
-      id: sellHolder
-      size: 954 17
-      anchors.top: sellOffersList.top
-      anchors.left: sellOffersList.left
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #757575
-
-    UIWidget
-      id: itemButton
-      size: 502 15
-      text: Item
-      color: #C0C0C0
-      font: Verdana Bold-11px
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: sellOffersList.left
-      margin-top: 1
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: amountButton
-      size: 59 15
-      text: Amount
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 4 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: piecepriceButton
-      size: 84 15
-      text: Piece Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 7 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: totalpriceButton
-      size: 84 15
-      text: Total Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 7 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: sellEndButton
-      size: 220 15
-      //220 tela 1 - 149 tela 2
-      text: Ended At
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      id: sellSeparator
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-      margin-left: 0
-      visible: false
-
-    UIWidget
-      id: sellStatusButton
-      size: 70 15
-      text: Status
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 152
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      visible: false
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    VerticalScrollBar
-      id: sellOffersListScroll
-      anchors.top: sellOffersList.top
-      anchors.bottom: sellOffersList.bottom
-      anchors.right: sellOffersList.right
-      margin-right: 1
-      margin-top: 1
-      margin-bottom: 1
-      step: 1
-
-// fim
     Label
       id: buyOffersLabel
-      anchors.top: prev.bottom
+      anchors.top: sellOffersList.bottom
       anchors.left: parent.left
       margin-top: 12
       margin-left: 1
@@ -1847,258 +924,37 @@ MarketHistory < Panel
       enabled: false
       @onClick: modules.game_market.MarketOwnOffers.cancelMarketOffer(false)
 
-    TextList
+    // colunas e linhas em t_market.lua / classes (setColumns, addRow)
+    TibiaTableView
       id: buyOffersList
       size: 968 244
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 9
-      padding-top: 17
-      vertical-scrollbar: buyOffersListScroll
-      text-wrap: true
-      keep-scroll-range: true
-      background-color: #404040
-      border-width: 1
-      border-color-top: #141414
-      border-color-left: #141414
-      border-color-bottom: #747575
-      border-color-right: #747575
-
-    UIWidget
-      size: 954 17
-      anchors.top: buyOffersList.top
-      anchors.left: buyOffersList.left
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #757575
-
-    UIWidget
-      id: itemButton
-      size: 502 15
-      text: Item
-      color: #C0C0C0
-      font: Verdana Bold-11px
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: buyOffersList.left
-      margin-top: 1
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: amountButton
-      size: 59 15
-      text: Amount
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 4 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: piecepriceButton
-      size: 84 15
-      text: Piece Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 7 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: totalpriceButton
-      size: 84 15
-      text: Total Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 7 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: buyEndButton
-      size: 220 15
-      text: Ended At
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    UIWidget
-      id: buySeparator
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-      margin-left: 0
-      visible: false
-
-    UIWidget
-      id: buyStatusButton
-      size: 70 15
-      text: Status
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 152
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-      opacity: 1.0
-      visible: false
-      $pressed:
-        color: #dfdfdf88
-        opacity: 0.8
-
-    VerticalScrollBar
-      id: buyOffersListScroll
-      anchors.top: buyOffersList.top
-      anchors.bottom: buyOffersList.bottom
-      anchors.right: buyOffersList.right
-      margin-right: 1
-      margin-top: 1
-      margin-bottom: 1
-      step: 1
-      pixels-scroll: true
 
     HorizontalSeparator
       id: separator
-      anchors.top: prev.bottom
+      anchors.top: buyOffersList.bottom
       anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 10
 
-    Panel
+    TibiaCurrentBalanceView
       id: moneyPanel
       size: 130 20
       anchors.bottom: parent.bottom
       anchors.left: parent.left
-      image-source: /images/ui/progress
-      image-border: 7
-      Panel
-        image-source: /images/icons/icon-goldcoin
-        anchors.right: parent.right
-        anchors.top: parent.top
-        margin-top: 5
-        margin-right: 3
-      Label
-        id: gold
-        !text: tr('0')
-        anchors.top: parent.top
-        anchors.right: prev.left
-        margin-right: 5
-        margin-top: 3
-        text-auto-resize: true
-        color: #c0c0c0
-        font: Verdana Bold-11px
+      balance-type: GoldCoin
 
-    Panel
+    TibiaCurrentBalanceView
       id: coinPanel
       size: 130 20
       anchors.bottom: parent.bottom
       anchors.left: prev.right
       margin-left: 5
-      image-source: /images/ui/progress
-      image-border: 7
-      Panel
-        image-source: /images/icons/icon-tibiacointransferable
-        anchors.right: parent.right
-        anchors.top: parent.top
-        margin-top: 5
-        margin-right: 3
-      Label
-        id: gold
-        !text: tr('0')
-        anchors.top: parent.top
-        anchors.right: prev.left
-        margin-right: 5
-        margin-top: 3
-        text-auto-resize: true
-        color: #c0c0c0
-        font: Verdana Bold-11px
+      balance-type: TibiaCoinTransferable
 
-    Button
+    TibiaImageButton
       id: getCoins
       size: 64 20
       anchors.bottom: parent.bottom
@@ -2158,173 +1014,13 @@ MarketHistory < Panel
       text-auto-resize: true
       color: #C0C0C0
 
-    TextList
+    // colunas e linhas em t_market.lua / classes (setColumns, addRow)
+    TibiaTableView
       id: sellOffersList
       size: 968 244
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 12
-      padding-top: 17
-      vertical-scrollbar: sellOffersListScroll
-      text-wrap: true
-      keep-scroll-range: true
-      background-color: #404040
-      border-width: 1
-      border-color-top: #141414
-      border-color-left: #141414
-      border-color-bottom: #747575
-      border-color-right: #747575
-
-    UIWidget
-      id: sellHolder
-      size: 954 17
-      anchors.top: sellOffersList.top
-      anchors.left: sellOffersList.left
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #757575
-
-    UIWidget
-      id: itemButton
-      size: 502 15
-      text: Item
-      color: #C0C0C0
-      font: Verdana Bold-11px
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: sellOffersList.left
-      margin-top: 1
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: amountButton
-      size: 59 15
-      text: Amount
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 4 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: piecepriceButton
-      size: 84 15
-      text: Piece Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 7 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: totalpriceButton
-      size: 84 15
-      text: Total Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 7 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: sellEndButton
-      size: 149 15
-      text: Ended At
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: sellOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: sellStatusButton
-      size: 70 15
-      text: Status
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: sellOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    VerticalScrollBar
-      id: sellOffersListScroll
-      anchors.top: sellOffersList.top
-      anchors.bottom: sellOffersList.bottom
-      anchors.right: sellOffersList.right
-      margin-right: 1
-      margin-top: 1
-      margin-bottom: 1
-      step: 16
-      pixels-scroll: true
 
     Label
       id: buyOffersLabel
@@ -2337,231 +1033,37 @@ MarketHistory < Panel
       font: Verdana Bold-11px
       color: #C0C0C0
 
-    TextList
+    // colunas e linhas em t_market.lua / classes (setColumns, addRow)
+    TibiaTableView
       id: buyOffersList
       size: 968 244
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 12
-      padding-top: 17
-      vertical-scrollbar: buyOffersListScroll
-      text-wrap: true
-      keep-scroll-range: true
-      background-color: #404040
-      border-width: 1
-      border-color-top: #141414
-      border-color-left: #141414
-      border-color-bottom: #747575
-      border-color-right: #747575
-
-    UIWidget
-      id: buyHolder
-      size: 954 17
-      anchors.top: buyOffersList.top
-      anchors.left: buyOffersList.left
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #757575
-
-    UIWidget
-      id: itemButton
-      size: 502 15
-      text: Item
-      color: #C0C0C0
-      font: Verdana Bold-11px
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: buyOffersList.left
-      margin-top: 1
-      margin-left: 1
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: amountButton
-      size: 59 15
-      text: Amount
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 4 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: piecepriceButton
-      size: 84 15
-      text: Piece Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 7 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: totalpriceButton
-      size: 84 15
-      text: Total Price
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 7 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: buyEndButton
-      size: 149 15
-      text: Ended At
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    UIWidget
-      height: 14
-      anchors.left: prev.right
-      anchors.top: buyOffersList.top
-      image-source: /images/ui/separator_vertical
-      margin-top: 1
-
-    UIWidget
-      id: buyStatusButton
-      size: 70 15
-      text: Status
-      font: Verdana Bold-11px
-      color: #C0C0C0
-      text-offset: 1 -1
-      text-align: leftCenter
-      anchors.top: buyOffersList.top
-      anchors.left: prev.right
-      margin-top: 1
-      margin-left: 2
-      border-width-bottom: 1
-      border-color-bottom: #292a29
-      background-color: #363636
-
-    VerticalScrollBar
-      id: buyOffersListScroll
-      anchors.top: buyOffersList.top
-      anchors.bottom: buyOffersList.bottom
-      anchors.right: buyOffersList.right
-      margin-right: 1
-      margin-top: 1
-      margin-bottom: 1
-      step: 16
-      pixels-scroll: true
 
     HorizontalSeparator
       id: separator
-      anchors.top: prev.bottom
+      anchors.top: buyOffersList.bottom
       anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 10
 
-    Panel
+    TibiaCurrentBalanceView
       id: moneyPanel
       size: 130 20
       anchors.bottom: parent.bottom
       anchors.left: parent.left
-      image-source: /images/ui/progress
-      image-border: 7
-      Panel
-        image-source: /images/icons/icon-goldcoin
-        anchors.right: parent.right
-        anchors.top: parent.top
-        margin-top: 5
-        margin-right: 3
-      Label
-        id: gold
-        !text: tr('0')
-        anchors.top: parent.top
-        anchors.right: prev.left
-        margin-right: 5
-        margin-top: 3
-        text-auto-resize: true
-        color: #c0c0c0
-        font: Verdana Bold-11px
+      balance-type: GoldCoin
 
-    Panel
+    TibiaCurrentBalanceView
       id: coinPanel
       size: 130 20
       anchors.bottom: parent.bottom
       anchors.left: prev.right
       margin-left: 5
-      image-source: /images/ui/progress
-      image-border: 7
-      Panel
-        image-source: /images/icons/icon-tibiacointransferable
-        anchors.right: parent.right
-        anchors.top: parent.top
-        margin-top: 5
-        margin-right: 3
-      Label
-        id: gold
-        !text: tr('0')
-        anchors.top: parent.top
-        anchors.right: prev.left
-        margin-right: 5
-        margin-top: 3
-        text-auto-resize: true
-        color: #c0c0c0
-        font: Verdana Bold-11px
+      balance-type: TibiaCoinTransferable
 
-    Button
+    TibiaImageButton
       id: getCoins
       size: 64 20
       anchors.bottom: parent.bottom
@@ -2604,9 +1106,6 @@ MarketHistory < Panel
 NewMainWindow
   id: marketWindow
   !text: tr('Market')
-  font: Verdana Bold-11-px-lowspace
-  color: #909090
-  text-offset: 0 2
   anchors.horizontalCenter: parent.horizontalCenter
   size: 1000 645
   @onEscape: modules.game_market.hide()

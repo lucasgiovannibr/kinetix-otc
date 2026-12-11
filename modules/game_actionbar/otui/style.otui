@@ -6,7 +6,6 @@ SpellPreview < UICheckBox
   focusable: true
   text-offset: 35 4
 
-
   $hover !disabled:
     color: #ffffff
 
@@ -32,14 +31,13 @@ SpellPreview < UICheckBox
     margin-left: 2
     margin-top: 2
 
-    Panel
+    TibiaDisabledOverlay
       id: gray
       size: 32 32
       anchors.left: parent.left
       anchors.top: parent.top
       margin-top: -1
       margin-left: -1
-      image-source: /images/ui/ditherpattern
       visible: false
 
   UIWidget
@@ -100,22 +98,10 @@ AssignRadio < CheckBoxCircle
   anchors.left: parent.left
   margin-left: 107
   size: 180 12
-  image-rect: 0 0 12 12
-  text-offset: 17 -1
-  font: Verdana Bold-11px
-  color: #c0c0c0
-
-  $hover !disabled:
-    color: #c0c0c0
-
-  $disabled:
-    color: #707070
 
 AssignButton < QtButton
   size: 43 20
   padding: 0
-  font: cipsoftFont
-  color: #ffffff
   anchors.top: parent.top
   anchors.left: parent.left
 
@@ -126,13 +112,11 @@ AssignButton < QtButton
     color: #6f6f6f
     opacity: 1
 
-AssignLabel < Label
+AssignLabel < TibiaText
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 16
   height: 14
-  font: Verdana Bold-11px
-  color: #c0c0c0
   text-align: left
 
 AssignSeparator < HorizontalSeparator
@@ -146,15 +130,13 @@ AssignSeparator < HorizontalSeparator
 AssignObjectBody < UIWidget
   size: 302 180
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: itemFrame
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 11
     margin-left: 16
     size: 86 86
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
 
     UIItem
       id: item
@@ -234,16 +216,13 @@ AssignTextBody < UIWidget
     margin-top: 30
     margin-left: 16
     size: 244 16
-    font: Verdana Bold-11px
 
-  UIWidget
+  TibiaFrame1PixelDown
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 51
     margin-left: 16
     size: 244 22
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
     focusable: false
 
     QtCheckBox
@@ -255,9 +234,6 @@ AssignTextBody < UIWidget
       margin-left: 5
       margin-right: 5
       height: 12
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      text-offset: 16 0
       text: Send automatically
 
   AssignSeparator
@@ -290,15 +266,13 @@ AssignHotkeyBody < UIWidget
     size: 370 14
     text-align: center
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: display
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 35
     margin-left: 16
     size: 370 33
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
     font: Verdana Bold-11px
     color: #c0c0c0
     text-align: center
@@ -369,15 +343,10 @@ AssignPassiveBody < UIWidget
     size: 242 120
     background-color: #404040
     padding: 1
-    padding-right: 13
+    padding-right: 1
     vertical-scrollbar: passiveScrollBar
-
-  VerticalQtScrollBar
-    id: passiveScrollBar
-    anchors.top: passiveList.top
-    anchors.bottom: passiveList.bottom
-    anchors.right: passiveList.right
-    step: 34
+    scroll-bar: true
+    scroll-bar-step: 34
 
   AssignSeparator
     margin-top: 196

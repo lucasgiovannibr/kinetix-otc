@@ -1,0 +1,88 @@
+// Design system: SpinBox. Espelha o TibiaSpinBox do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial (QML): linha sem espaco com [ir ao minimo][menos][campo TibiaIntField de 50, numero a direita]
+// [mais][ir ao maximo]. Botoes TibiaButton de 20 com icone icon-arrowskiptoend e icon-arrow (os da direita
+// espelhados, imageMirrored; aqui icon-mirrored) e as versoes -disabled; menos e mais repetem segurando.
+// Botao que nao pode agir (valor no minimo ou no maximo) fica desativado.
+//
+// Montagem: o proprio widget e o campo (UISpinBox, modules/corelib/ui/uispinbox.lua). O fundo do campo cobre a
+// linha e os botoes ficam por cima; o texto fica no meio pelo padding. As ancoras dos filhos contam a partir
+// da area interna, por isso as margens negativas (iguais ao padding).
+// Ids: first, down, up, last (down e up sao os nomes que o UISpinBox ja usava).
+
+TibiaSpinBox < UITextEdit
+  __class: UISpinBox
+  width: $spinbox-width
+  height: $button-height-default
+  font: $font-default
+  color: $textfield-text
+  background-color: $textfield-background
+  padding: $spinbox-padding
+  text-align: right
+  selection-color: $textfield-selection-text
+  selection-background-color: $textfield-selection
+  cursor: none
+  blink-speed: 600
+  change-cursor-image: false
+
+  $disabled:
+    color: $textfield-text-disabled
+
+  TibiaFrame1PixelDown
+    id: frame
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: -2
+    margin-bottom: -2
+    margin-left: -5
+    margin-right: -2
+    phantom: true
+
+  TibiaButton
+    id: first
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -2
+    margin-left: -45
+    width: $spinbox-button-width
+    icon-source: /images/icons/icon-arrowskiptoend
+    $disabled:
+      icon-source: /images/icons/icon-arrowskiptoend-disabled
+
+  TibiaButton
+    id: down
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -2
+    margin-left: -25
+    width: $spinbox-button-width
+    icon-source: /images/icons/icon-arrow
+    $disabled:
+      icon-source: /images/icons/icon-arrow-disabled
+
+  TibiaButton
+    id: up
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: -2
+    margin-right: -22
+    width: $spinbox-button-width
+    icon-source: /images/icons/icon-arrow
+    icon-mirrored: true
+    $disabled:
+      icon-source: /images/icons/icon-arrow-disabled
+
+  TibiaButton
+    id: last
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: -2
+    margin-right: -42
+    width: $spinbox-button-width
+    icon-source: /images/icons/icon-arrowskiptoend
+    icon-mirrored: true
+    $disabled:
+      icon-source: /images/icons/icon-arrowskiptoend-disabled

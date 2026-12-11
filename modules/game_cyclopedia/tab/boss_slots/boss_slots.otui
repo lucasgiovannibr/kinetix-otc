@@ -2,20 +2,13 @@ UIWidget
   id: Cat8
   anchors.fill: parent
   visible: false
-  UIWidget
+  TibiaFrame2PixelUpFilledWithCaption
     id: TopBase
     anchors.left: parent.left
     anchors.top: parent.top
     anchors.right: parent.right
     margin-top: 1
     height: 48
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 4
-    image-border-top: 17
-    font: Verdana Bold-11px
-    color: #909090
-    text-offset: 0 2
-    text-align: top
     !text: tr('Progress')
     Label
       id: PointsLabel
@@ -27,37 +20,19 @@ UIWidget
       font: Verdana Bold-11px
       color: #c0c0c0
       text-auto-resize: true
-    ProgressBackground
+    TibiaProgressBar
       id: PointsBar
-      size: 278 20
+      width: 278
       anchors.left: parent.left
       anchors.top: parent.top
       margin-left: 94
       margin-top: 22
-      image-border: 1
-      UIWidget
-        id: fill
-        anchors.left: parent.left
-        anchors.top: parent.top
-        margin-left: 1
-        margin-top: 1
-        height: 18
-        image-source: /images/bars/progressbar-orange-large
-      Label
-        id: Value
-        anchors.centerIn: parent
-        text-auto-resize: true
-        font: Verdana Bold-11px
-        color: #ffffff
-        !text: tr('0 / 0')
-    UIWidget
+    TibiaGuiHelp
       id: InfoIcon
       anchors.right: parent.right
       anchors.top: parent.top
       margin-right: 10
       margin-top: 26
-      size: 12 12
-      image-source: /images/icons/show-gui-help-grey
       !tooltip: ('Whenever you defat a creature, it drops a set of loot with a\ncertain chance. The equipment loot bonus shows your chance to\nget a second set of loot, but limited to equipment.')
     Label
       id: InfoLabel

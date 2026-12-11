@@ -1,33 +1,13 @@
 // Cyclopedia "Items"; positions measured from the reference, relative to contentContainer
-ItemsText < Label
-  font: Verdana Bold-11px
-  color: #c0c0c0
+ItemsText < TibiaText
   text-auto-resize: true
 
 // framed list background
-ItemsFrame < UIWidget
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
+ItemsFrame < TibiaFrame1PixelDown
   background-color: #404040
 
-ItemsFilterButton < fakeCheckBox
-  font: cipsoftFont
-  text-align: center
-  color: #dfdfdf
-  image-color: #dfdfdf
-  checkable: true
-
-  $checked:
-    image-clip: 0 46 22 23
-    text-offset: 1 1
-
-  $!checked:
-    image-clip: 0 0 22 23
-    text-offset: 0 0
-
-  $disabled:
-    color: #a0a0a0
-    opacity: 1
+// official filter buttons (Level, Voc., 1H, 2H): TibiaButton checkable, the click toggles it
+ItemsFilterButton < CheckBoxButton
 
 // dark field of a gold value
 ItemsGoldField < UIWidget
@@ -70,17 +50,10 @@ ItemsGoldField < UIWidget
     color: #c0c0c0
 
 ItemsCheck < QtCheckBox
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-offset: 18 0
   text-auto-resize: true
 
 ItemsRadio < CheckBoxCircle
   height: 12
-  image-rect: 0 0 12 12
-  text-offset: 17 0
-  font: Verdana Bold-11px
-  color: #c0c0c0
 
 // "key: value" line of the details, the colon column is fixed
 ItemsDetailRow < UIWidget

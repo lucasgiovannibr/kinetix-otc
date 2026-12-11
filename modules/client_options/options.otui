@@ -18,40 +18,27 @@ SpecialConditionLabelSettings < UIWidget
 
   CheckBox
     id: showInHudCheckBox
-    size: 12 12
     anchors.right: showInBarCheckBox.left
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 96
-    image-source: /images/ui/checkbox
-    image-clip: 0 0 12 12
 
   CheckBox
     id: showInBarCheckBox
-    size: 12 12
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 22
-    image-source: /images/ui/checkbox
-    image-clip: 0 0 12 12
 
-OptionsCategory < UIWidget
+OptionsCategory < TibiaFrame1PixelDown
   size: 115 22
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 5
-  UIWidget
+  TibiaButton
     id: Button
     size: 115 20
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 1
     margin-top: 1
-    image-source: /images/ui/button-grey-up
-    image-border: 5
-    opacity: 1.0
-    $pressed:
-      image-source: /images/ui/button-grey-down
-    $checked:
-      image-source: /images/ui/button-grey-down
+    // official TibiaButton checkable with imageAnchor left; padding 0 keeps the icon margins measured on the print
+    padding: 0
     UIWidget
       id: Icon
       size: 13 13
@@ -95,35 +82,24 @@ OptionCheckBox < QtCheckBox
   anchors.left: parent.left
   anchors.right: parent.right
   anchors.top: parent.top
-  color: #c0c0c0ff
   @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
 
 OptionCheckBoxMarked < OptionCheckBox
-  UIWidget
+  TibiaGuiHelp
     id: toolTipWidget
-    image-source: /images/icons/show-gui-help-grey
-    size: 12 12  
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 3
 
-OptionScaleScroll < Label
+// linha de som: TibiaMenuSlider (data/styles/components/menuslider.otui) sem o espaco do "i"
+OptionScaleScroll < TibiaMenuSlider
   anchors.left: parent.left
   anchors.right: parent.right
   anchors.top: parent.top
-  text-align: left
   text-offset: 18 0
-  color: #c0c0c0ff
-
-  HorizontalQtScrollBar
-    id: valueBar
-    step: 1
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 3
-    width: 174
-    @onValueChange: |
-      modules.client_options.setOption(self:getParent():getId(), self:getValue())
+  slider-width: 174
+  slider-margin-right: 3
+  @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
 
 OptionLabelMarked < Label
   anchors.left: parent.left
@@ -133,39 +109,11 @@ OptionLabelMarked < Label
   text-offset: 18 0
   color: #c0c0c0ff
 
-  UIWidget
+  TibiaGuiHelp
     id: toolTipWidget
-    image-source: /images/icons/show-gui-help-grey
-    size: 12 12
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 3
-
-OptionScaleScrollMarked < Label
-  anchors.left: parent.left
-  anchors.right: parent.right
-  anchors.top: parent.top
-  text-align: left
-  text-offset: 18 0
-  color: #c0c0c0ff
-
-  UIWidget
-    id: toolTipWidget
-    image-source: /images/icons/show-gui-help-grey
-    size: 12 12
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 3
-
-  HorizontalQtScrollBar
-    id: valueBar
-    step: 1
-    anchors.right: toolTipWidget.left
-    anchors.verticalCenter: toolTipWidget.verticalCenter
-    margin-right: 10
-    width: 174
-    @onValueChange: |
-      modules.client_options.setOption(self:getParent():getId(), self:getValue())
 
 MainWindow
   id: optionsWindow
@@ -174,9 +122,6 @@ MainWindow
   visible: false
   draggable: true
   !text: tr('Options')
-  font: Verdana Bold-11px
-  color: #909090
-  text-offset: 0 2
   padding-top: 29
   padding-left: 13
   padding-right: 13
@@ -196,17 +141,15 @@ MainWindow
     height: 2
     margin-bottom: 29
 
-  UIWidget
+  TibiaFrame2PixelUpFilledDark
     id: optionsTabBar
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.bottom: separator.top
     margin-bottom: 12
     width: 128
-    image-source: /images/ui/2pixel-up-frame-borderimage-dark
-    image-border: 2
 
-  UIWidget
+  TibiaFrame2PixelUpFilled
     id: optionsTabContent
     anchors.top: optionsTabBar.top
     anchors.left: optionsTabBar.right
@@ -214,8 +157,6 @@ MainWindow
     anchors.bottom: optionsTabBar.bottom
     margin-left: 4
     padding: 4
-    image-source: /images/ui/2pixel-up-frame-borderimage
-    image-border: 2
 
   QtButton
     id: languageButton

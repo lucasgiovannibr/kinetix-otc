@@ -6,7 +6,6 @@ local processingWindow = nil
 local messageBox = nil
 
 
-local a0xF2 = true
 local coinPacketSize = 25 -- coins are gifted in multiples of it; the server sends it at login
 local openingShortcut = false -- the Store is being opened on the page of a shortcut
 
@@ -396,46 +395,19 @@ local function formatNumberWithCommas(value)
     return sign .. formattedValue
 end
 
+-- total and transferable coins, from the balance the server sends (0xDF), as the footer shows them
 local function getCoinsBalance()
-    local function extractNumber(text)
-        if type(text) ~= "string" then 
-            return 0 
-        end
-        local numberStr = text:match("%d[%d,]*")
-        if not numberStr then 
-            return 0 
-        end
-        local cleanNumber = numberStr:gsub("[^%d]", "")
-        return tonumber(cleanNumber) or 0
+    local player = g_game.getLocalPlayer()
+    if not player then
+        return 0, 0
     end
-
-    -- get coins: normal (non transferableCoins) | transfer(transferableCoins))
-    local lblNormal = controllerShop.ui.lblCoins.lblTibiaCoins
-    local lblTransfer = controllerShop.ui.lblCoins.lblTibiaTransfer
-
-    local normalCoins = lblNormal and extractNumber(lblNormal:getText()) or 0
-    local transferableCoins = lblTransfer and extractNumber(lblTransfer:getText()) or 0
-
-    return normalCoins, transferableCoins
+    return player:getResourceBalance(ResourceTypes.COIN_NORMAL), player:getResourceBalance(ResourceTypes.COIN_TRANSFERRABLE)
 end
 
+-- the footer (TibiaCoinBalanceLongView) follows 0xDF by itself; refresh it when a screen asks for the balance
 local function fixServerNoSend0xF2()
-    if a0xF2 then
-        local player = g_game.getLocalPlayer()
-        local coin, transfer = getCoinsBalance()
-        local coinBalance = g_game.getLocalPlayer():getResourceBalance(ResourceTypes.COIN_NORMAL)
-        local transferBalance = player:getResourceBalance(ResourceTypes.COIN_TRANSFERRABLE)
-        if not coin or not transfer or coin ~= coinBalance or transfer ~= transferBalance then
-            controllerShop.ui.lblCoins.lblTibiaCoins:setText(formatNumberWithCommas(coinBalance))
-    
-            if transfer ~= transferBalance then
-                controllerShop.ui.lblCoins.lblTibiaTransfer:setText(
-                    string.format("(Including: %s", formatNumberWithCommas(transferBalance))
-                )
-            end
-            local packet2 = GameStore.SendingPackets.S_CoinBalanceUpdating
-            g_logger.warning(string.format("[game_store BUG] Check 0x%X (%d) on server  onParseStoreGetCoin", packet2, packet2))
-        end 
+    if controllerShop.ui and controllerShop.ui.lblCoins then
+        controllerShop.ui.lblCoins:refreshBalance()
     end
 end
 
@@ -1132,6 +1104,16 @@ function onTokenBalanceChange(value, oldBalance, resourceType)
     if resourceType == ResourceTypes.COSMETIC_TOKENS and controllerShop.ui.lblTokens:isExplicitlyVisible() then
         updateTokenBalance()
     end
+    -- prices follow the coins of 0xDF, which can arrive after the 0xF2 notice
+    if (resourceType == ResourceTypes.COIN_NORMAL or resourceType == ResourceTypes.COIN_TRANSFERRABLE) and
+        controllerShop.ui and controllerShop.ui:isVisible() then
+        local coins, transferable = getCoinsBalance()
+        local balance = coins .. "/" .. transferable
+        if shownBalance ~= balance then
+            shownBalance = balance
+            refreshAffordability()
+        end
+    end
 end
 
 function resetTokens()
@@ -1149,20 +1131,10 @@ function initTokenBox()
 end
 
 function onParseStoreGetCoin(getTibiaCoins, getTransferableCoins)
-    a0xF2 = false
-    controllerShop.ui.lblCoins.lblTibiaCoins:setText(formatNumberWithCommas(getTibiaCoins))
-    controllerShop.ui.lblCoins.lblTibiaTransfer:setText(string.format("(Including: %s",
-        formatNumberWithCommas(getTransferableCoins)))
-    -- official tooltip of the transferable balance, with the coins held by character auctions (0xDF, third value)
-    local transferableIcon = controllerShop.ui.lblCoins.iconTransferable
-    local localPlayer = g_game.getLocalPlayer()
-    if transferableIcon and localPlayer then
-        transferableIcon:setTooltip(tr(
-            'Transferable Tibia Coins\n(%s of your Tibia Coins are currently reserved\nfor e.g. character auctions or other features.)',
-            formatNumberWithCommas(localPlayer:getResourceBalance(ResourceTypes.COIN_AUCTION))))
-    end
+    -- the footer (TibiaCoinBalanceLongView) shows the coins and their tooltips by itself
 
-    local balance = getTibiaCoins .. "/" .. getTransferableCoins
+    local coins, transferable = getCoinsBalance()
+    local balance = coins .. "/" .. transferable
     if shownBalance ~= balance then
         shownBalance = balance
         refreshAffordability()
@@ -2055,12 +2027,6 @@ function transferPoints()
     transferPointsWindow.amountBar:setMaximum(maxStep)
     transferPointsWindow.amountBar:setValue(initialValue)
     transferPointsWindow.amount:setText(formatNumberWithCommas(initialValue))
-
-    local sliderButton = transferPointsWindow.amountBar:getChildById('sliderButton')
-    if sliderButton then
-        sliderButton:setEnabled(true)
-        sliderButton:setVisible(true)
-    end
 
     transferPointsWindow.onEscape = function()
         destroyWindow(transferPointsWindow)

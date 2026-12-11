@@ -61,18 +61,18 @@ Imagens oficiais em `graphics_resources.rcc/images/`; as usadas ficam em `data/i
 
 | Imagem | Uso | `image-border` |
 |---|---|---|
-| `popupwindow` (cabeçalho `2pixel-up-header-smoother`) | Diálogos: `Window`, `NewWindow`, `WindowPanel`, `FloatingInputWindow`, caixas de mensagem | 4, topo 17 |
+| `dialog-frame-borderimage` (oficial) | Diálogos: `TibiaDialog` e os nomes antigos `Window`, `NewWindow`; `WindowPanel`, `FloatingInputWindow`, caixas de mensagem, diálogo do NPC (HTML) | 4, topo 17 |
 | `widget-borderimage` | Só mini janelas (painéis do jogo) | 4, topo 15 |
 | `2pixel-up-frame-borderimage-dark` | `QtPanel` | 2 |
 | `2pixel-up-frame-borderimage-dark-upside-down` | `SmallReversedQtPanel` (afundado) | 2 |
-| `t2pixel-up-frame-borderimage` (não oficial, veio do upstream) | Bloco com título dentro de diálogos (Blessings, Social, Cyclopedia, Highscores, Imbuing) | 4, topo 17 |
+| `2pixel-up-frame-borderimage` + `2pixel-up-header-smoother` (`TibiaFrame2PixelUpFilledWithCaption`) | Bloco com título dentro de diálogos (Blessings, Social, Cyclopedia, Highscores, Imbuing, Wheel, Forge); a antiga `t2pixel-up-frame-borderimage`, não oficial, foi apagada | 2, faixa de 17 |
 | `2pixel-up-frame-borderimage` | Bloco em relevo sem título | 2 |
 | `1pixel-down-frame` | Caixa afundada (listas, prévias, slots) | 1 |
 | `2pixel-up-header-smoother` | Cabeçalho de 17px sobre um bloco em relevo (Prey) | 2, base 1 |
 | `1pixel-up-frame`, `2pixel-up-frame-borderimage-upside-down` | Copiadas, pouco uso | |
 
 - Título de diálogo: 17 px; de mini janela: 15 px. `Window` usa `padding-top: 36` (mantido, há telas com margem negativa que dependem dele) e `text-offset: 0 2`.
-- Em `MiniWindow` o cabeçalho vem na própria imagem; `miniwindowHeader` e os widgets de linha existem só como âncoras.
+- Em `MiniWindow` (`TibiaSidebarWidget`) o cabeçalho vem na própria imagem; `miniwindowHeader` existe só como âncora. Ícone e título já estão no componente: a tela dá `caption`/`!caption` e `caption-icon`.
 - `window.png`, `window_new.png` e `miniwindow.png` ainda são usados como fundo genérico em Cyclopedia, Highscore, Prey, Proficiency, Taskboard, comércio com NPC e vBot (bordas próprias, não convertidos).
 - As cópias com sublinhado (`2pixel_up_frame_borderimage`, `1pixel_down_frame` etc.) foram removidas em 2026-11-30: use os nomes oficiais com hífen.
 
@@ -86,7 +86,7 @@ Layout igual ao cliente de referência do usuário (682x556): menu lateral, pág
 - `useDefaultKeyDelay`, `keyboardDelay` e `rotateWith{Ctrl,Shift,Alt}` são aplicados por `applyKeyboardSettings` (`game_walk/walk.lua`).
 - Menu lateral: texto `cipsoftFont` branco (a textura já é cinza) centralizado no botão; categoria aberta tem `22 + 20 por subitem` de altura. Recordings usa o ícone de Misc. por falta de imagem.
 - Atalhos: General, Action Bar e Custom usam a mesma página (`styles/controls/keybinds.otui`); `setHotkeyPage` (`keybins.lua`) troca o conteúdo. Action Bar lê e grava por `getActionBarHotkeys`/`setActionBarHotkey` (`game_actionbar/logics/ActionHotkeys.lua`), só a First Key. Custom está vazio, com New Action e Reset desativados.
-- Interface: `styles/interface/{interface,HUD,console,gamewindow}.otui`. Linhas usam `OptionRow` + `OptionInlineCheckBox` (id = opção) ou `UnavailableCheckBox` (sem função). Não há abas Advanced: o que a referência não tem fica na aba do mesmo assunto.
+- Interface: `styles/interface/{interface,HUD,console,gamewindow}.otui`. Caixas de opção são `OptionLine` (id = opção; `!gui-help` = texto do "i") ou `UnavailableOptionLine` (sem função) dentro de `OptionColumn`; num `OptionGroup` com sliders ou combos usam `OptionPlainLine`/`UnavailablePlainLine`. Outras linhas usam `OptionRow`. Não há abas Advanced: o que a referência não tem fica na aba do mesmo assunto.
 - Cada id de opção deve existir em uma única página (`setOption` atualiza só a primeira que achar).
 - Reset de página: `resetOptions({ ... })`. "Show Messages" é `displayText` e desativa `messageChildren`.
 - HUD: "Show Name/Health" (coluna Other Creatures) são `displayNames/displayHealth` e valem para todas as criaturas. Os arcos e o estilo das barras de status ficam aqui; a aba HP/MP Circle foi removida e `game_healthcircle` usa os widgets dessa página (`optionPanel = panels.interfaceHUD`).
@@ -120,13 +120,15 @@ Antes de trocar um componente, compare os pixels: a diferença visual costuma es
 
 Assign Spell tem o bloco **Target Options** (`#aimLabel` + `#aimOptions`, rádios `CheckBoxCircle` num `UIRadioGroup` criados em `showAimOptions`); a seleção na lista vai pelo `onClick` do item, e o campo Parameter mostra o placeholder `"name"` quando a magia aceita parâmetro (`mergeStyle({placeholder=...})`, aspas duplicadas no valor porque o OTML tira as de fora). Medidas de 2026-12-02, conferidas linha a linha contra o print 15.40 (que é a janela 375x646 mais 10 px de jogo em volta): janela 594 px de CSS (646 com a moldura), lista 340, separador do topo com margem 12, separador do Parameter com margem 24. Ver `game_spellaim`.
 
-Medidas tiradas das referências (375x609 e 275x148), usadas pela action bar e pelos Custom Hotkeys. Cuidados do renderizador HTML: `<button>` ignora o tamanho (usar `<QtButton>` com `padding: 0` e `height: 10px`, que resulta em 20 px); `input` soma 4 px de padding à largura; `setTitle` força a cor do título (definir a cor depois). Para conferir, capture a janela e compare pixel a pixel.
+Medidas tiradas das referências (375x609 e 275x148), usadas pela action bar e pelos Custom Hotkeys. Cuidados do renderizador HTML: `<button>` ignora o tamanho (usar `<QtButton>` com `padding: 0` e `height: 10px`, que resulta em 20 px); `input` usa `box-sizing: border-box` (`data/styles/html.css`): `width`/`height` são o tamanho total do campo, padding incluído; `setTitle` força a cor do título (definir a cor depois). Para conferir, capture a janela e compare pixel a pixel.
 
-Assign Spell segue o print do cliente alvo de 2026-11-28: 13 px entre as linhas (`Verdana Bold-11px-13line`, na prévia e em `SpellPreview`), lista sem fundo próprio, com borda preta em cima; busca, lista, filtro e Parameter terminam na mesma coluna (x=359 na janela) e o X da busca recua 1px (`left: 340px`) para a borda do campo aparecer, ícones recuados 2 px e campo Parameter com fundo sólido mesmo desativado (`:disabled { opacity: 1 }`). `--padding-left` e bordas no CSS entram no tamanho do `input`: confira o `getRect`. `cipsoftFont` escurece a cor (`#ffffff` aparece como `#c0c0c0`).
+Assign Spell segue o print do cliente alvo de 2026-11-28: 13 px entre as linhas (`Verdana Bold-11px-13line`, na prévia e em `SpellPreview`), lista sem fundo próprio, com borda preta em cima; busca, lista, filtro e Parameter terminam na mesma coluna (x=359 na janela) e o X da busca recua 1px (`left: 340px`) para a borda do campo aparecer, ícones recuados 2 px e campo Parameter com fundo sólido mesmo desativado (`:disabled { opacity: 1 }`). Busca 343x21 e Parameter 265x16 (totais, desde o `border-box` de 2026-12-10); confira o `getRect`. `cipsoftFont` escurece a cor (`#ffffff` aparece como `#c0c0c0`).
 
 Assign Object (275x198) é montada em OTUI (`AssignObjectBody`, em `game_actionbar/otui/style.otui`) dentro da janela HTML: o código acha os controles por `recursiveGetChildById`.
 
 ## Listas com scrollbar
+
+Tabela nova: `TibiaTableView` (colunas por `setColumns`, linhas por `addRow`). Lista nova: `TibiaScrollView` ou `scroll-bar: true` na `UIScrollArea` ou no campo de texto (a área cria a própria barra, sem barra irmã no `.otui`; mini janela: `MiniWindowContents` já traz a barra da moldura); ver `docs/referencia/design-system.md`.
 
 Vale para qualquer objeto encostado numa área com borda (barra, botão X etc.): ele recua para a moldura aparecer. A barra fica **dentro** da moldura de 1px, com a borda clara aparecendo à direita dela. Já vem do estilo: `TextList` tem borda direita/inferior `#747474` e `VerticalQtScrollBar` tem margem 1 (topo, direita, base). Use `VerticalQtScrollBar` e não zere essas margens; em painel que não seja `TextList`, use moldura `1pixel-down-frame`. Em HTML, a área com `overflow: scroll` e borda direita recua a barra sozinha (`uihtml.lua`).
 

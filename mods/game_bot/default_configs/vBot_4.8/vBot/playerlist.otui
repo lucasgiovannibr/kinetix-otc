@@ -71,14 +71,8 @@ tPanel < Panel
     anchors.right: parent.right
     anchors.top: parent.top
     vertical-scrollbar: listScrollBar
-
-  VerticalScrollBar
-    id: listScrollBar
-    anchors.top: list.top
-    anchors.bottom: list.bottom
-    anchors.right: list.right
-    step: 14
-    pixels-scroll: true
+    scroll-bar: true
+    scroll-bar-step: 14
 
   TextEdit
     id: name
@@ -98,7 +92,7 @@ tPanel < Panel
 
 PlayerListWindow < MainWindow
   !text: tr('Player List')
-  size: 405 356
+  size: 405 349
   @onEscape: self:hide()
 
   TabBar

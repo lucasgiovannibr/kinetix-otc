@@ -1,9 +1,7 @@
 // Shape dialog, laid out from the official 15.40 video print (scaled to the native size, ~0.65): titled card with the
 // perk on the left, panel with Refine / Maximise / Reshape / Clear and their prices on the right, separator, dust and
 // orb balances and Close. Coordinates are relative to the window padding (4px sides, 17px title).
-ProficiencyShapeRow < UIWidget
-  size: 12 12
-  image-source: /images/icons/show-gui-help-grey
+ProficiencyShapeRow < TibiaGuiHelp
   image-smooth: false
   tooltip-delayed: true
 
@@ -150,9 +148,10 @@ NewMainWindow
     anchors.right: parent.right
     margin: 12 10 0 10
 
-  ProficiencyField
+  TibiaCurrentBalanceView
     id: dustBalance
     size: 103 22
+    balance-type: Dust
     anchors.top: separator.bottom
     anchors.left: parent.left
     margin: 9 0 0 10

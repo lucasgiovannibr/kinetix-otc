@@ -27,10 +27,9 @@ HouseBidArea < UIWidget
     anchors.left: prev.right
     margin-top: 3
     margin-left: 5
-  UIWidget
+  TibiaGuiHelp
     anchors.right: parent.right
     anchors.top: prev.top
-    image-source: /images/icons/show-gui-help-grey
   Label
     id: information
     color: #C0C0C0
@@ -110,25 +109,6 @@ House < UICheckBox
 CharacterBadge < UIWidget
   image-source: /game_cyclopedia/images/character_icons/friend-badge-icons
 
-CharacterAppearance < UIWidget
-  image-source: /images/ui/button-grey-up
-  image-border: 5
-  $pressed:
-    image-source: /images/ui/button-grey-down
-  UICreature
-    id: creature
-    size: 64 64
-    anchors.centerIn: parent
-    phantom: true
-    margin-right: 5
-    margin-bottom: 10
-  Label
-    id: name
-    color: #C0C0C0
-    text-auto-resize: true
-    anchors.top: creature.bottom
-    anchors.horizontalCenter: parent.horizontalCenter
-    phantom: true
 CharacterGridItem < UIWidget
   UIWidget
     size: 32 32
@@ -442,6 +422,8 @@ SlotBossSlots < UIWidget
       UIScrollArea
         id: List
         vertical-scrollbar: ListScrollbar
+        scroll-bar: true
+        scroll-bar-step: 80
         anchors.fill: parent
         padding-left: 7
         padding-top: 8
@@ -451,13 +433,6 @@ SlotBossSlots < UIWidget
           cell-size: 88 103
           cell-spacing: 4
           flow: true
-      VerticalScrollBar
-        id: ListScrollbar
-        anchors.top: List.top
-        anchors.right: List.right
-        anchors.bottom: List.bottom
-        step: 80
-        pixel-scroll: true
     TextEdit
       id: SearchEdit
       height: 19
@@ -466,11 +441,6 @@ SlotBossSlots < UIWidget
       anchors.left: ListBase.left
       margin-top: 7
       margin-right: 20
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
-      background-color: #363636
-      font: Verdana Bold-11px
-      color: #c0c0c0
       padding: 1 3 0 4
       placeholder: Type to search
       placeholder-font: Verdana Bold-11px
@@ -579,7 +549,7 @@ SlotBossSlots < UIWidget
 BossSlotProgress < UIWidget
   size: 128 35
 
-  ProgressBackground
+  TibiaProgressBar
     id: ProgressBorder1
     anchors.left: parent.left
     anchors.top: parent.top
@@ -587,7 +557,7 @@ BossSlotProgress < UIWidget
     margin-top: 1
     size: 42 14
 
-  ProgressBackground
+  TibiaProgressBar
     id: ProgressBorder2
     anchors.left: parent.left
     anchors.top: parent.top
@@ -595,43 +565,13 @@ BossSlotProgress < UIWidget
     margin-top: 1
     size: 42 14
 
-  ProgressBackground
+  TibiaProgressBar
     id: ProgressBorder3
     anchors.left: parent.left
     anchors.top: parent.top
     margin-left: 86
     margin-top: 1
     size: 42 14
-
-  UIWidget
-    id: ProgressBack
-    anchors.left: ProgressBorder1.left
-    anchors.top: ProgressBorder1.top
-    margin-left: 1
-    margin-top: 1
-    height: 12
-    visible: false
-    phantom: true
-
-  UIWidget
-    id: ProgressBack33
-    anchors.left: ProgressBorder2.left
-    anchors.top: ProgressBorder2.top
-    margin-left: 1
-    margin-top: 1
-    height: 12
-    visible: false
-    phantom: true
-
-  UIWidget
-    id: ProgressBack55
-    anchors.left: ProgressBorder3.left
-    anchors.top: ProgressBorder3.top
-    margin-left: 1
-    margin-top: 1
-    height: 12
-    visible: false
-    phantom: true
 
   Label
     id: ProgressValue
@@ -759,27 +699,17 @@ ItemBasicDetail < UIWidget
       !text: tr('0')
       text-auto-resize: true
       color: #BDBDBD
-MarkListItem < ButtonBox
-  icon-size: 11 11
-  icon-offset: 3 3
-CharacterCategoryItem < UIWidget
+CharacterCategoryItem < TibiaFrame1PixelDown
   size: 150 22
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 5
-  UIWidget
+  TibiaButton
     id: Button
     size: 148 20
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 1
     margin-top: 1
-    image-source: /images/ui/button-grey-up
-    image-border: 5
-    opacity: 1.0
-    $pressed:
-      image-source: /images/ui/button-grey-down
-    $checked:
-      image-source: /images/ui/button-grey-down
+    // official TibiaButton checkable with imageAnchor left; padding 0 keeps the icon margins measured on the print
+    padding: 0
     UIWidget
       id: Icon
       size: 13 13
@@ -815,22 +745,12 @@ CharacterCategoryItem < UIWidget
       phantom: true
       image-source: /images/ui/icon-arrow7x7-down
       visible: false
-BestiaryText < Label
-  font: Verdana Bold-11px
-  color: #c0c0c0
+BestiaryText < TibiaText
 
 BestiaryCheck < QtCheckBox
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-offset: 18 0
   text-auto-resize: true
 
 // one segment of the kill progress
-BestiarySegment < UIWidget
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
-  background-color: #262626
-
 BestiaryCharmSlot < UIButton
   image-source: /images/ui/backdrop-dark-grey
   image-repeated: true
@@ -860,15 +780,8 @@ BestiaryCharmSlot < UIButton
     phantom: true
     visible: false
 
-BestiaryCategory < UIWidget
+BestiaryCategory < TibiaFrame2PixelUpFilledWithCaption
   size: 126 118
-  image-source: /images/ui/t2pixel-up-frame-borderimage
-  image-border: 4
-  image-border-top: 17
-  font: Verdana Bold-11px
-  text-align: top
-  text-offset: -1 1
-  color: #909090
   UIWidget
     id: ClassBase
     anchors.top: parent.top
@@ -898,15 +811,8 @@ BestiaryCategory < UIWidget
     margin-right: 1
     margin-top: 101
     text-align: center
-BosstiaryItem < UIWidget
-  image-source: /images/ui/t2pixel-up-frame-borderimage
-  image-border: 4
-  image-border-top: 17
+BosstiaryItem < TibiaFrame2PixelUpFilledWithCaption
   !text: tr('?')
-  font: Verdana Bold-11px
-  text-align: top
-  text-offset: 0 2
-  color: #909090
 
   UIWidget
     id: TypeIcon
@@ -934,7 +840,7 @@ BosstiaryItem < UIWidget
     font: Verdana Bold-11px
     color: #c0c0c0
 
-  ProgressBackground
+  TibiaProgressBar
     id: ProgressBorder1
     anchors.left: parent.left
     anchors.top: parent.top
@@ -942,7 +848,7 @@ BosstiaryItem < UIWidget
     margin-top: 118
     size: 48 14
 
-  ProgressBackground
+  TibiaProgressBar
     id: ProgressBorder2
     anchors.left: parent.left
     anchors.top: parent.top
@@ -950,43 +856,13 @@ BosstiaryItem < UIWidget
     margin-top: 118
     size: 48 14
 
-  ProgressBackground
+  TibiaProgressBar
     id: ProgressBorder3
     anchors.left: parent.left
     anchors.top: parent.top
     margin-left: 105
     margin-top: 118
     size: 48 14
-
-  UIWidget
-    id: ProgressBack
-    anchors.left: ProgressBorder1.left
-    anchors.top: ProgressBorder1.top
-    margin-left: 1
-    margin-top: 1
-    height: 12
-    visible: false
-    phantom: true
-
-  UIWidget
-    id: ProgressBack33
-    anchors.left: ProgressBorder2.left
-    anchors.top: ProgressBorder2.top
-    margin-left: 1
-    margin-top: 1
-    height: 12
-    visible: false
-    phantom: true
-
-  UIWidget
-    id: ProgressBack55
-    anchors.left: ProgressBorder3.left
-    anchors.top: ProgressBorder3.top
-    margin-left: 1
-    margin-top: 1
-    height: 12
-    visible: false
-    phantom: true
 
   Label
     id: ProgressValue
@@ -1258,7 +1134,7 @@ TrackerButton < Panel
     text-auto-resize: true
     color: #c0c0c0
 
-  BestiarySegment
+  TibiaProgressBar
     id: ProgressBorder1
     anchors.top: parent.top
     anchors.left: parent.left
@@ -1267,7 +1143,7 @@ TrackerButton < Panel
     size: 51 13
     phantom: true
 
-  BestiarySegment
+  TibiaProgressBar
     id: ProgressBorder2
     anchors.top: parent.top
     anchors.left: parent.left
@@ -1276,7 +1152,7 @@ TrackerButton < Panel
     size: 51 13
     phantom: true
 
-  BestiarySegment
+  TibiaProgressBar
     id: ProgressBorder3
     anchors.top: parent.top
     anchors.left: parent.left
@@ -1284,39 +1160,6 @@ TrackerButton < Panel
     margin-left: 104
     size: 51 13
     phantom: true
-
-  UIWidget
-    id: killsBar2
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 19
-    margin-left: 1
-    size: 49 11
-    image-source: /images/bars/progressbar-orange-small
-    phantom: true
-    visible: false
-
-  UIWidget
-    id: ProgressBack33
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 19
-    margin-left: 53
-    size: 49 11
-    image-source: /images/bars/progressbar-orange-small
-    phantom: true
-    visible: false
-
-  UIWidget
-    id: ProgressBack55
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 19
-    margin-left: 105
-    size: 49 11
-    image-source: /images/bars/progressbar-orange-small
-    phantom: true
-    visible: false
 
   Label
     id: kills
@@ -1338,30 +1181,9 @@ TrackerButton < Panel
     phantom: true
 
 BestiaryTracker < MiniWindow
+  caption-icon: /images/icons/icon-bestiarytracker-widget
   id: BestiaryTracker
   @onClose: modules.game_cyclopedia.Cyclopedia.onTrackerClose(self:getText())
-
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    size: 12 12
-    image-source: /images/icons/icon-bestiarytracker-widget
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 2
-    margin-left: 20
-    margin-right: 50
-    font: Verdana Bold-11px
-    height: 13
-    color: #909090
 
   MiniWindowContents
     id: contentsPanel
@@ -1377,7 +1199,6 @@ BestiaryTracker < MiniWindow
     padding-right: 0
     padding-bottom: 3
     layout: verticalBox
-
 
 bestiaryTrackerMenu < PopupMenu
   id: imbuementTrackerMenu
@@ -1528,12 +1349,10 @@ CharmIconBox < UIWidget
     anchors.fill: parent
     phantom: true
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: Slot
     anchors.centerIn: parent
     size: 42 42
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
     phantom: true
 
   UIWidget
@@ -1543,16 +1362,12 @@ CharmIconBox < UIWidget
     image-source: /game_cyclopedia/images/charms/monster-bonus-effects
     phantom: true
 
-  UIWidget
+  TibiaDisabledOverlay
     id: Mask
     anchors.centerIn: parent
     size: 40 40
-    image-source: /images/ui/ditherpattern
-    phantom: true
 
-CharmCreatureBox < UIWidget
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
+CharmCreatureBox < TibiaFrame1PixelDown
   background-color: #404040
   phantom: true
 
@@ -1563,34 +1378,29 @@ CharmCreatureBox < UIWidget
     phantom: true
     visible: false
 
-CharmTypeButton < UIButton
-  image-source: /images/ui/button-grey-up
-  image-border: 3
+CharmTypeButton < TibiaButton
   font: Verdana Bold-11px
-  color: #c0c0c0
   text-offset: 8 0
 
+  // pressedPadding: the text goes 1 px right and down (the TibiaButton offset is for centred text)
+  $pressed:
+    text-offset: 9 1
   $checked:
-    image-source: /images/ui/button-grey-down
+    text-offset: 9 1
+  $on:
+    text-offset: 9 1
 
 // 160x99 grid cell holding a 149x95 card and the 2px selection outline
 CharmCard < UIWidget
   size: 160 99
 
-  UIWidget
+  TibiaFrame2PixelUpFilledWithCaption
     id: Frame
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 2
     margin-left: 2
     size: 149 95
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 4
-    image-border-top: 17
-    font: Verdana Bold-11px
-    color: #909090
-    text-align: top
-    text-offset: 0 1
     phantom: true
 
   CharmIconBox

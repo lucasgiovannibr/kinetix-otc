@@ -116,16 +116,26 @@ function UIComboBox:removeOption(text)
     end
 end
 
+-- Estilo da lista: <estilo>PopupMenu, ou o do TibiaComboBox quando o estilo derivado nao tem o seu
+-- (data/styles/components/combobox.otui).
+local function popupStyle(self, suffix)
+    local name = self:getStyleName() .. suffix
+    if g_ui.getStyle(name) then
+        return name
+    end
+    return 'TibiaComboBox' .. suffix
+end
+
 function UIComboBox:onMousePress(mousePos, mouseButton)
     local menu
     if self.menuScroll then
-        menu = g_ui.createWidget(self:getStyleName() .. 'PopupScrollMenu')
+        menu = g_ui.createWidget(popupStyle(self, 'PopupScrollMenu'))
         menu:setHeight(self.menuHeight)
         if self.menuScrollStep > 0 then
             menu:setScrollbarStep(self.menuScrollStep)
         end
     else
-        menu = g_ui.createWidget(self:getStyleName() .. 'PopupMenu')
+        menu = g_ui.createWidget(popupStyle(self, 'PopupMenu'))
     end
     menu:setId(self:getId() .. 'PopupMenu')
     for i, v in ipairs(self.options) do

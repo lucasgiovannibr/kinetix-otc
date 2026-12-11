@@ -1,0 +1,95 @@
+// Info banner: medidas do InfoBannerAnimation.qml oficial (15.40, lidas do client.exe).
+// O papel (289x88) comeca em (12, 18) do container: 12 px dos dois lados mantem o papel centralizado como no
+// oficial, e 18 px em cima cabem o icone (y -17 do papel) e o topo do rolo. O #clip recorta o papel, o
+// ornamento e os textos: a largura dele cresce pelo Lua e o conteudo aparece conforme o papel desenrola.
+// A posicao do rolo (#animation) e o quadro dele vem do Lua a cada passo.
+
+InfoBannerImage < UIWidget
+  phantom: true
+  focusable: false
+  anchors.top: parent.top
+  anchors.left: parent.left
+
+InfoBannerWindow < UIWidget
+  size: 313 114
+  phantom: true
+  focusable: false
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  // sombra do oficial (MultiEffect): preta, deslocada (8, 8), sem blur, 33%; efeito do motor, sem imagem
+  shadow-offset: 8 8
+  shadow-opacity: 0.33
+
+  InfoBannerImage
+    id: clip
+    size: 76 88
+    margin-left: 12
+    margin-top: 18
+    clipping: true
+
+    InfoBannerImage
+      id: paper
+      size: 289 88
+      image-source: /game_notifications/assets/images/infobanner/backdrop-infobanner-bottom
+
+    InfoBannerImage
+      id: ornaments
+      size: 129 38
+      margin-left: 111
+      margin-top: 6
+      image-source: /game_notifications/assets/images/infobanner/backdrop-infobanner-ornaments
+
+    Label
+      id: title
+      phantom: true
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 195 18
+      margin-left: 77
+      margin-top: 14
+      font: terminus-14px-bold
+      color: #ffe1b5
+      text-align: center
+
+    Label
+      id: desc
+      phantom: true
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 196 30
+      margin-left: 77
+      margin-top: 44
+      color: #c0c0c0
+      text-align: top
+      text-wrap: true
+
+  InfoBannerImage
+    id: icon
+    size: 72 75
+    margin-left: 15
+    margin-top: 1
+
+  InfoBannerImage
+    id: append
+    size: 72 75
+    margin-left: 15
+    margin-top: 1
+
+  InfoBannerImage
+    id: animation
+    size: 21 105
+    image-source: /game_notifications/assets/images/infobanner/backdrop-infobanner-anim0
+
+  InfoBannerImage
+    id: mid
+    size: 11 40
+    margin-left: 12
+    margin-top: 12
+    image-source: /game_notifications/assets/images/infobanner/backdrop-infobanner-mid
+
+  InfoBannerImage
+    id: top
+    size: 10 25
+    margin-left: 59
+    margin-top: 62
+    image-source: /game_notifications/assets/images/infobanner/backdrop-infobanner-top

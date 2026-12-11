@@ -213,6 +213,7 @@ function onForgeConfigForDust(data)
     local limit = type(data) == 'table' and tonumber(data.maxDustLevel) or 0
     if limit > 0 then
         WeaponProficiency.dustLimit = limit
+        UICurrentBalanceView.refreshAll()
         updateDustFields()
         WeaponProficiency:refreshShapeDialog()
     end
@@ -222,6 +223,7 @@ function onOpenForgeForDust(data)
     local limit = type(data) == 'table' and tonumber(data.dustLevel) or 0
     if limit > 0 then
         WeaponProficiency.dustLimit = limit
+        UICurrentBalanceView.refreshAll()
         updateDustFields()
         WeaponProficiency:refreshShapeDialog()
     end
@@ -236,6 +238,9 @@ function getDustLimit()
 end
 
 function init()
+    -- the Dust balance boxes (here and in the Forge) show "dust/limit"
+    BalanceMaximums.Dust = getDustLimit
+
     -- Load proficiency JSON data
     if ProficiencyData:loadProficiencyJson() then
         -- Create item cache from market data
@@ -1119,9 +1124,7 @@ function updateDustFields()
     end
     local player = g_game.getLocalPlayer()
     local dust = player and player:getResourceBalance(ResourceTypes.FORGE_DUST) or 0
-    local limit = getDustLimit()
-    window:recursiveGetChildById('dustBalance'):getChildById('value'):setText(dust .. '/' .. limit)
-    setCurrencyTooltip(window:recursiveGetChildById('dustBalance'), tr('Dust'))
+    -- dustBalance is a TibiaCurrentBalanceView ("dust/limit", with the Dust tooltip): it follows the balance itself
     setCurrencyTooltip(window:recursiveGetChildById('modifyCost'), tr('Dust'))
     local cost = window:recursiveGetChildById('modifyCost'):getChildById('value')
     local price = WeaponProficiency.modifyPrice or MODIFY_COST
@@ -3163,15 +3166,13 @@ function WeaponProficiency:refreshShapeDialog()
     dialog:recursiveGetChildById('maximiseButton'):setEnabled(not atMax)
     setCost('maximiseCost', atMax and '-' or ShapedPerks.MAXIMISE_ORBS, atMax or orbs >= ShapedPerks.MAXIMISE_ORBS, true)
     setCost('reshapeCost', ShapedPerks.RESHAPE_COST, dust >= ShapedPerks.RESHAPE_COST)
-    local limit = getDustLimit()
-    dialog:recursiveGetChildById('dustBalance'):getChildById('value'):setText(dust .. '/' .. limit)
     local orbField = dialog:recursiveGetChildById('orbBalance')
     orbField:getChildById('value'):setText(tostring(orbs))
     local orbIcon = orbField:getChildById('icon')
     orbIcon:setImageSource('/images/icons/icon_lunar_ascension_orb_currency')
     orbIcon:setSize({width = 12, height = 11})
 
-    for _, id in ipairs({'refineCost', 'reshapeCost', 'dustBalance'}) do
+    for _, id in ipairs({'refineCost', 'reshapeCost'}) do
         setCurrencyTooltip(dialog:recursiveGetChildById(id), tr('Dust'))
     end
     for _, id in ipairs({'maximiseCost', 'orbBalance'}) do

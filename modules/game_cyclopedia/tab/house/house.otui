@@ -1,16 +1,6 @@
 // positions measured on the reference, relative to the Cyclopedia contentContainer
 
 HouseCombo < ComboBox
-  height: 20
-  color: #c0c0c0
-  font: Verdana Bold-11px
-  text-align: center
-  text-offset: -9 0
-
-HouseComboPopupMenu < ComboBoxPopupMenu
-HouseComboPopupMenuButton < ComboBoxPopupMenuButton
-HouseComboPopupScrollMenu < ComboBoxPopupScrollMenu
-HouseComboPopupScrollMenuButton < ComboBoxPopupScrollMenuButton
 
 // icon of a list entry or of the details: shop, own house, transfer, move out
 HouseIcon < UIWidget
@@ -20,30 +10,21 @@ HouseIcon < UIWidget
 HouseCard < UIWidget
   size: 395 60
 
-  UIWidget
+  TibiaFrame2PixelUpFilledWithCaption
     id: Frame
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 2
     margin-left: 2
     size: 391 56
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 4
-    image-border-top: 17
-    font: Verdana Bold-11px
-    color: #909090
-    text-align: top
-    text-offset: 0 1
     phantom: true
 
-    UIWidget
+    TibiaFrame1PixelDown
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 16
       margin-left: 4
       size: 384 37
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
       phantom: true
 
     HouseCardLabel
@@ -149,10 +130,8 @@ HouseCard < UIWidget
     phantom: true
     visible: false
 
-HouseCardLabel < UILabel
+HouseCardLabel < TibiaText
   height: 14
-  font: Verdana Bold-11px
-  color: #c0c0c0
   text-auto-resize: true
   phantom: true
 
@@ -205,14 +184,12 @@ UIWidget
   anchors.fill: parent
   visible: false
 
-  UIWidget
+  TibiaFrame2PixelUpFilled
     id: TopBase
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 1
     size: 668 52
-    image-source: /images/ui/2pixel-up-frame-borderimage
-    image-border: 2
 
     HouseCombo
       id: CityOption
@@ -244,9 +221,6 @@ UIWidget
       anchors.left: parent.left
       margin-top: 32
       margin-left: 228
-      text-offset: 17 -1
-      font: Verdana Bold-11px
-      color: #c0c0c0
       text-auto-resize: true
       !text: tr('Houses and Flats')
       $disabled:
@@ -259,33 +233,26 @@ UIWidget
       anchors.left: parent.left
       margin-top: 32
       margin-left: 360
-      text-offset: 17 -1
-      font: Verdana Bold-11px
-      color: #c0c0c0
       text-auto-resize: true
       !text: tr('Guildhalls')
       $disabled:
         color: #707070
         opacity: 0.6
 
-  UIWidget
+  TibiaFrame2PixelUpFilled
     id: LateralBase
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 58
     size: 250 358
-    image-source: /images/ui/2pixel-up-frame-borderimage
-    image-border: 2
 
-    UIWidget
+    TibiaFrame1PixelDown
       id: Preview
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 7
       margin-left: 7
       size: 188 212
-      image-source: /images/ui/1pixel-down-frame
-      image-border: 1
       padding: 1
 
       UIMinimap
@@ -412,43 +379,34 @@ UIWidget
       size: 15 15
       &direction: 'nw'
 
-    UIButton
+    TibiaIconButton
       id: ZoomOut
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 109
       margin-left: 200
       size: 20 20
-      image-source: /game_cyclopedia/images/houses/automap-button-zoomout-up
+      source: /game_cyclopedia/images/houses/automap-button-zoomout
       @onClick: modules.game_cyclopedia.Cyclopedia.houseZoom(-1)
-      $pressed:
-        image-source: /game_cyclopedia/images/houses/automap-button-zoomout-down
-
-    UIButton
+    TibiaIconButton
       id: ZoomIn
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 129
       margin-left: 200
       size: 20 20
-      image-source: /game_cyclopedia/images/houses/automap-button-zoomin-up
+      source: /game_cyclopedia/images/houses/automap-button-zoomin
       @onClick: modules.game_cyclopedia.Cyclopedia.houseZoom(1)
-      $pressed:
-        image-source: /game_cyclopedia/images/houses/automap-button-zoomin-down
-
-    UIButton
+    TibiaIconButton
       id: MapButton
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 149
       margin-left: 200
       size: 20 20
-      image-source: /game_cyclopedia/images/houses/automap-button-cyclopediamap-up
+      source: /game_cyclopedia/images/houses/automap-button-cyclopediamap
       !tooltip: tr('Show on the Cyclopedia map')
       @onClick: modules.game_cyclopedia.Cyclopedia.houseShowOnMap()
-      $pressed:
-        image-source: /game_cyclopedia/images/houses/automap-button-cyclopediamap-down
-
     UIWidget
       id: LayerIndicator
       anchors.top: parent.top
@@ -525,15 +483,13 @@ UIWidget
         align-right: true
         spacing: 5
 
-  UIWidget
+  TibiaFrame1PixelDown
     id: ListBase
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 58
     margin-left: 255
     size: 413 358
-    image-source: /images/ui/1pixel-down-frame
-    image-border: 1
 
     UIScrollArea
       id: AuctionList
@@ -541,21 +497,14 @@ UIWidget
       anchors.left: parent.left
       margin-top: 3
       margin-left: 3
-      size: 395 354
+      size: 409 354
       vertical-scrollbar: AuctionListScrollbar
       layout:
         type: verticalBox
         spacing: 1
-
-    VerticalQtScrollBar
-      id: AuctionListScrollbar
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      margin: 1 1 1 0
-      width: 12
-      step: 61
-      pixels-scroll: true
+      scroll-bar: true
+      scroll-bar-step: 61
+      scroll-bar-margin: -2 0 0
 
     UILabel
       id: Empty
@@ -565,20 +514,13 @@ UIWidget
       text-auto-resize: true
 
   // bid, move out and transfer screens take the place of the list
-  UIWidget
+  TibiaFrame2PixelUpFilledWithCaption
     id: ActionBase
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 58
     margin-left: 255
     size: 413 358
-    image-source: /images/ui/t2pixel-up-frame-borderimage
-    image-border: 4
-    image-border-top: 17
-    font: Verdana Bold-11px
-    color: #909090
-    text-align: top
-    text-offset: 0 1
     visible: false
 
     UIWidget

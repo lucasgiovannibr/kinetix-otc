@@ -15,21 +15,15 @@ PlayerOptionInfo < Panel
     anchors.top: prev.bottom
     anchors.left: prev.left
     margin-top: 5
-    padding-top: 2
     box-text-padding: 70
     !placeholder: tr('Extra Gold Costs')
   CheckBox
     id: removePlayer
-    size: 12 12
     anchors.top: prev.bottom
     anchors.left: prev.left
     margin-top: 5
     !text: tr('Remove Player')
-    font: Verdana Bold-11px
     text-auto-resize: true
-    color: #C0C0C0
-    image-source: /images/ui/checkbox
-    image-clip: 0 0 12 12
 
 NewMainWindow
   id: advancedOptionsWindow

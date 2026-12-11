@@ -67,6 +67,16 @@ Cobre `src/client/uiitem.*`, `uieffect.cpp`, `uimissile.cpp`, `thingtype.*`, `it
 
 ## Exemplos já resolvidos
 
+- **Sombra de widget (drop shadow, 2026-12-10)**: `UIWidget::drawShadow` desenha o widget e os filhos num
+  framebuffer temporário do tamanho do FOREGROUND (coordenadas absolutas e `clipping` continuam valendo) e o devolve
+  deslocado e pintado com a cor da sombra (`bindFrameBuffer(size, cor)`). Igual ao `MultiEffect` do oficial: uma
+  silhueta só, sem escurecer em dobro nas sobreposições. Estilo `shadow-offset`, `shadow-color`, `shadow-opacity`.
+
+- **Ícone espelhado (2026-12-10)**: `icon-mirrored` (Lua `setIconMirrored`) desenha o ícone invertido na
+  horizontal, como o `imageMirrored` do QML (setas do `TibiaSpinBox`). Método de desenho
+  `HORIZONTALLY_FLIPPED_RECT` no `DrawPool` (`g_drawPool.addHorizontallyFlippedTexturedRect`), que entra no hash
+  do pool para não ser pulado como repetição do desenho sem espelho.
+
 - **Dust da Forge borrado**: item de 32px em widget de 64px saía suavizado; com `nearest` em
   ampliação inteira ficou nítido. Vale para qualquer item em 2x/3x.
 - **Primeiro dust do limite da Forge borrado**: ficava 64x62 (cortado em 2px), escala quebrada;

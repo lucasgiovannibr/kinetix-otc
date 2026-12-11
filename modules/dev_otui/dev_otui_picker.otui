@@ -13,7 +13,7 @@ OtuiPickerItem < UILabel
 
 MainWindow
   id: otuiPickerWindow
-  size: 620 460
+  size: 620 453
   !text: 'Select'
 
   @onEscape: modules.dev_otui.closePicker()
@@ -43,27 +43,20 @@ MainWindow
     id: itemList
     anchors.top: filterEdit.bottom
     anchors.left: parent.left
-    anchors.right: itemScroll.left
+    anchors.right: previewBox.left
     anchors.bottom: acceptBtn.top
     margin-top: 4
     margin-bottom: 6
     padding: 1
     focusable: true
     vertical-scrollbar: itemScroll
+    margin-right: 8
+    scroll-bar: true
+    scroll-bar-step: 14
+    scroll-bar-margin: 0 0 0
 
   # every anchor here points at neighbours the list also uses, never at the list
   # itself: mutual anchors become a circular dependency and the layout is aborted
-  VerticalScrollBar
-    id: itemScroll
-    anchors.top: filterEdit.bottom
-    anchors.bottom: acceptBtn.top
-    anchors.right: previewBox.left
-    margin-top: 4
-    margin-bottom: 6
-    margin-right: 8
-    step: 14
-    pixels-scroll: true
-
   UIWidget
     id: previewBox
     width: 250

@@ -1,4 +1,6 @@
 MiniWindow
+  caption-icon: /images/icons/icon-progressanalyser-widget
+  !caption: tr('XP Analyser')
   id: xpAnalyserMiniWindow
   &type: 'xpAnalyser'
   !text: tr('XP Analyser')
@@ -7,34 +9,15 @@ MiniWindow
   &autoOpen: false
   @onExtra: modules.game_analyser.onXPExtra(g_window.getMousePosition())
 
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    size: 12 12
-    image-source: /images/icons/icon-progressanalyser-widget
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 2
-    margin-left: 20
-    margin-right: 50
-    font: verdana-11px-monochrome
-    height: 13
-    color: #9d9d9dff
-    !text: tr('XP Analyser')
-
   ScrollablePanel
     id: contentsPanel
     anchors.fill: parent
     margin: 16 18 5 5
     vertical-scrollbar: miniwindowScrollBar
+    scroll-bar: true
+    scroll-bar-anchor: parent
+    scroll-bar-margin: 16 3 3
+    scroll-bar-step: 14
     UIWidget
       id: topParent
       size: 1 1

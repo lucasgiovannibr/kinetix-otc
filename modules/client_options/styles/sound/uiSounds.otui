@@ -94,10 +94,8 @@ UIWidget
         !text: tr('Private Messages')
         !tooltip: tr('Check this box to hear a sound when receiving a private message')
         @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-        UIWidget
+        TibiaGuiHelp
           id: toolTipWidget
-          image-source: /images/icons/show-gui-help-grey
-          size: 12 12
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
           margin-right: 3
@@ -110,10 +108,8 @@ UIWidget
         !text: tr('Global')
         !tooltip: tr('Check this box to hear a sound for global messages')
         @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-        UIWidget
+        TibiaGuiHelp
           id: toolTipWidget
-          image-source: /images/icons/show-gui-help-grey
-          size: 12 12
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
           margin-right: 3
@@ -130,10 +126,8 @@ UIWidget
         !text: tr('System Announcements')
         !tooltip: tr('Check this box to hear a sound for system announcements')
         @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-        UIWidget
+        TibiaGuiHelp
           id: toolTipWidget
-          image-source: /images/icons/show-gui-help-grey
-          size: 12 12  
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
           margin-right: 3

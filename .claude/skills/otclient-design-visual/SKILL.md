@@ -23,9 +23,10 @@ um print com precisão, usar junto `otclient-ui-reproducao-prints`.
 
 ## Decisões fixas (2026-11-30)
 
-1. Diálogo novo ou refatorado: `NewMainWindow` (título `Verdana Bold-11px` `#909090`). `MainWindow` é legado:
-   não usar em tela nova e não trocar fora de uma refatoração da tela.
-2. Card: `TitledBox` (montagem oficial da Prey). `t2pixel-up-frame-borderimage` é legado.
+1. Diálogo novo: `TibiaMainDialog` (moldura e recuo oficiais, 29/16). `MainWindow` e `NewMainWindow` herdam o
+   `TibiaDialog`; `NewMainWindow` só para tela cujo conteúdo é posicionado pelas medidas do print (recuo 17/4).
+   Não repetir fonte, cor ou `text-offset` do título na janela.
+2. Card: `TitledBox` (= `TibiaFrame2PixelUpFilledWithCaption`, montagem oficial). A `t2pixel-up-frame-borderimage` não oficial foi apagada.
 3. Título de card com `text-offset: 0 1`, ainda a conferir em captura ampliada.
 4. `verdana-11px-monochrome` (login, atalhos de Opções): pendente de medição; não alterar.
 5. Estilos base em `data/styles/15-boxes.otui`; módulo não cria cópia de card, caixa, campo ou quadriculado.
@@ -34,17 +35,29 @@ um print com precisão, usar junto `otclient-ui-reproducao-prints`.
 
 ## Regras
 
-- Mini janela lateral: `MiniWindow`. Tamanho e posições do print, `margin-*` absolutas a partir da borda.
+- **Design system primeiro** (`docs/referencia/design-system.md`): cor, margem e medida de controle vêm dos
+  tokens de `data/styles/0-tokens.otui` (`$text-dialog`, `$margin-related`), nunca de valor solto. Campo de
+  texto é `TibiaTextField`/`TibiaTextSearchField`/`TibiaPasswordField` (`data/styles/components/`). Check box é
+  `TibiaCheckBox`, botão de opção é `TibiaRadioButton` com `UIRadioGroup`, combo é `TibiaComboBox`, número com setas é `TibiaSpinBox`, barra de rolagem é `TibiaVerticalScrollBar`, área com rolagem é `TibiaScrollView` (ou `scroll-bar: true` na lista, sem declarar barra irmã), tabela com cabeçalho é `TibiaTableView` (`setColumns`/`addRow`), controle deslizante é `TibiaSlider`, abas são `TibiaTabButton` sobre `TibiaTabBar` (barra de abas no topo de diálogo é `TibiaDialogTabBar`, ícone em `tab-icon:`), entrada de menu de contexto é `TibiaContextMenuEntry` (marcável: `TibiaContextMenuCheckEntry`), linha de opção com slider é `TibiaMenuSlider` (`slider-width:`, `@onValueChange` com `self:getValue()`), barra de progresso é `TibiaProgressBar`, texto é `TibiaText` (e variantes por `styleType`), ícone de ajuda é `TibiaGuiHelp`, botão só de imagem é `TibiaIconButton` (`source:`), valor com moeda é `TibiaCurrencyView` (`icon-id:`), saldo do jogador é `TibiaCurrentBalanceView` (`balance-type:`, sem Lua), linha de opção com "i" é `TibiaMenuOptionCheckBox` (`!gui-help:`), botão é `TibiaButton` (cores
+  `TibiaButtonBlue` etc.; só imagem ou imagem trocada pelo Lua: `TibiaImageButton`) (nunca `text-offset`, fonte ou cor própria na tela). Controle
+  sem componente: criar o componente a partir do `Tibia*` oficial, não estilo próprio na tela.
+
+- Mini janela lateral: `MiniWindow` (= `TibiaSidebarWidget`), com `caption`/`!caption: tr(...)` e `caption-icon`; não redeclare `miniwindowIcon` nem `miniwindowTitle`. Conteúdo: tamanho e posições do print, `margin-*` absolutas a partir da borda.
 - Fonte padrão `Verdana Bold-11px`; botão `cipsoftFont`; menu `verdana-11px-rounded`; parágrafo de linhas de
   13px `Verdana Bold-11-px-lowspace`; tooltip global, sem mexer.
 - Cores: texto `#c0c0c0`, título `#909090`, destaque `#f4f4f4`, desativado `#707070`, botão `#ffffff`,
   erro `#d33c3c`. Não inventar tons.
-- Molduras pelo estilo base: `TitledBox`, `RaisedBox`, `SunkenBox`, `DarkField`, `DitherCover`. Variação de
+- Molduras pelo componente: `TibiaFrame2PixelUpFilledWithCaption` (`TitledBox`), `TibiaFrame2PixelUpFilled`
+  (`RaisedBox`), `TibiaFrame1PixelDown` (`SunkenBox`), separadores `TibiaHorizontalSeparator`/`TibiaVerticalSeparator`,
+  nunca `image-source` de moldura ou separador na tela; mais `DarkField` e `DitherCover` (bloco com título é `TibiaFrame2PixelUpFilledWithCaption`, com `text:`/`setText` indo para o título, e painel com recuo `TibiaPanel2PixelUpFilledWithCaption`; nunca `t2pixel-up-frame-borderimage`; campo de várias linhas é `TibiaTextArea`/`TibiaReadOnlyTextArea`; cobertura de desativado é `TibiaDisabledOverlay`; nunca `image-source: /images/ui/ditherpattern` na tela). Variação de
   tamanho, posição, `background-color` da `SunkenBox` e `opacity` da `DitherCover` é permitida; nova moldura ou
   cor vai para `15-boxes.otui`.
 - Botão `cipsoftFont` desativado: `cipsoftFont-alpha` + `#6f6f6f` + `opacity: 1`.
 - Nada encosta por cima da borda de uma área: barra, X e ícone recuam 1px.
-- Um tipo de controle por tela: `QtCheckBox`, `QtComboBox`, `TextQtEdit`, `VerticalQtScrollBar`.
+- Efeito visual: conferir no oficial se é imagem ou código. Imagem oficial quando é imagem; recurso do motor quando
+  é código (ex.: sombra com `shadow-offset`/`shadow-opacity`, ver "Efeitos visuais" em `design-visual.md`); nunca
+  gerar imagem para imitar efeito calculado. Inviável por código: registrar a diferença.
+- Um tipo de controle por tela: `QtCheckBox`, `QtComboBox`, `TibiaTextField`, `VerticalQtScrollBar`.
 - Imagem nova só depois de procurar em `graphics_resources.rcc` (nome e pixels) **e** no repositório:
   `python tools/find_duplicate_images.py <nome>` (compara pixels; precisa do Pillow, sem ele só acha bytes
   iguais). Recorte de print é avisado.
@@ -63,7 +76,7 @@ um print com precisão, usar junto `otclient-ui-reproducao-prints`.
 - `virtual: true` quando o item é só desenho; contagem por `setItemCount`/`setDisplayCount`.
 - Ampliação só por fator inteiro; móvel grande com `setCenterContent(true)`; cama com `setSouthPartnerId`.
 - Preço ou saldo: `DarkField` com valor centralizado e ícone logo depois (`margin-left: 1`).
-- Ouro: `/images/icons/icon-goldcoin`. Ajuda: `/images/icons/show-gui-help-grey`. Sim/não:
+- Ouro: `/images/icons/icon-goldcoin`. Ajuda: componente `TibiaGuiHelp` (`-Orange`, `-Red`) com `!tooltip`. Sim/não:
   `/images/icons/icon-yes` / `icon-no`. Limpar: `/images/ui/buttons/button-clear-20x20-up/-down`.
   Tibia Coin: `/images/icons/icon-tibiacoin` e `icon-tibiacointransferable`. Fundo de preço:
   `/images/ui/price-box`. Botão azul: `/images/ui/buttons/button-blue-up/-down`.
@@ -165,7 +178,7 @@ o "Estado da migração" do guia.
 
 ## Checklist de consistência visual
 
-- [ ] `NewMainWindow` em diálogo novo; `MiniWindow` em mini janela; nada de `widget-borderimage` em diálogo
+- [ ] `TibiaMainDialog` em diálogo novo; `MiniWindow` em mini janela; nada de `widget-borderimage` em diálogo
 - [ ] Cards e caixas pelos estilos de `15-boxes.otui`, sem cópia local
 - [ ] Toda imagem conferida com `graphics_resources.rcc/images` (e `skin/classic`)
 - [ ] Nenhuma imagem nova que já exista no repositório; compartilhada na pasta central

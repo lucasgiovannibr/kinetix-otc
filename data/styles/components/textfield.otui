@@ -1,0 +1,91 @@
+// Design system: campo de texto. Espelha o TibiaTextField do client.exe 15.40.
+// Medidas, cores e estados vem do QML oficial; valores so por token (data/styles/0-tokens.otui).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+//   TibiaTextField          campo de uma linha (o padrao)
+//   TibiaPasswordField      igual, com o texto escondido
+//   TibiaTextSearchField    campo de busca, com "Type to search" por padrao
+//   TibiaRevealTextField    senha com o botao de mostrar/esconder (login e criacao de conta)
+//   TibiaTextArea           campo de varias linhas com barra de rolagem (descricao, livro, Bug Report)
+//   TibiaReadOnlyTextArea   o mesmo so para leitura (Quest Log, informacoes): seleciona e copia, nao edita
+
+TibiaTextField < UITextEdit
+  height: $textfield-height
+  font: $font-default
+  color: $textfield-text
+  // fundo do oficial (Rectangle textFieldBackgroundColor) com a moldura TibiaFrame1PixelDown por cima
+  background-color: $textfield-background
+  image-source: /images/ui/1pixel-down-frame
+  image-border: 1
+  // um atalho so, nunca padding-left/top/...: o estilo filho que usa "padding:" e depois "padding-right:"
+  // so funciona se a base nao tiver as chaves separadas (o OTML atualiza no lugar as chaves que a base ja tem)
+  padding: $textfield-padding
+  selection-color: $textfield-selection-text
+  selection-background-color: $textfield-selection
+  placeholder-font: $font-default
+  placeholder-color: $text-disabled
+  cursor: none
+  blink-speed: 600
+  change-cursor-image: false
+
+  $disabled:
+    color: $textfield-text-disabled
+    placeholder-color: $text-dark
+
+TibiaPasswordField < TibiaTextField
+  text-hidden: true
+
+TibiaTextSearchField < TibiaTextField
+  placeholder: Type to search
+
+// Botao quadrado de mostrar/esconder o texto. No oficial e um TibiaButton marcavel (checkable) com o icone
+// icon-viewers.png, width = height, preso dentro da moldura (margens = borderWidth). Marcado = texto visivel.
+TibiaTextFieldRevealButton < UICheckBox
+  size: 18 18
+  // TibiaButton marcavel: mesmas imagens oficiais do botao (data/styles/components/button.otui)
+  image-source: /images/ui/buttons/button-grey-up
+  image-border: 1
+  icon-source: /images/icons/icon-viewers
+  change-cursor-image: false
+  focusable: false
+  $checked:
+    image-source: /images/ui/buttons/button-grey-down
+  $disabled:
+    opacity: 0.5
+
+// Login e criacao de conta (QML: TibiaFrame1PixelDown de altura buttonHeightDefault com o TibiaTextField
+// e o botao dentro). Aqui o proprio campo e a moldura; o botao fica dentro, a direita.
+TibiaRevealTextField < TibiaPasswordField
+  height: $button-height-default
+  // espaco do botao: 18 + 1 de borda, somado ao rightPadding do campo
+  padding-right: 21
+
+  // ancora conta a partir da area interna (descontado o padding): -20 = 1 de borda - 21 de padding-right
+  TibiaTextFieldRevealButton
+    id: revealButton
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.right: parent.right
+    margin-right: -20
+    @onCheckChange: |
+      self:getParent():setTextHidden(not self:isChecked())
+
+// TibiaTextArea do QML: TibiaScrollView com TibiaFrame1PixelDown de fundo (#363636), TextArea com quebra de linha
+// (TextEdit.Wrap), fonte e cores do campo, TibiaScrollBar vertical sempre visivel dentro da moldura e horizontal
+// desligada. Aqui o proprio campo e a moldura e cria a barra (chave `scroll-bar: true`, logica em
+// modules/corelib/ui/uiscrollarea.lua); `vertical-scrollbar: <id>` da o id da barra (padrao <id>ScrollBar).
+TibiaTextArea < TibiaTextField
+  height: $textarea-height
+  multiline: true
+  text-wrap: true
+  text-align: topleft
+  padding: $textarea-padding
+  scroll-bar: true
+  scroll-bar-step: 14
+  // barra dentro da moldura (rightMargin/topMargin/bottomMargin = borderWidth); a moldura e imagem, nao border-width
+  scroll-bar-margin: 1 1 1
+
+// readOnly do oficial: o texto continua selecionavel (copiar), sem cursor nem edicao
+TibiaReadOnlyTextArea < TibiaTextArea
+  editable: false
+  cursor-visible: false
+  selectable: true

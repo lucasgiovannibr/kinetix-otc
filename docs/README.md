@@ -44,6 +44,7 @@ foto de uma data que não se atualiza (`ponto-no-tempo`).
 | [protocolo-rede](referencia/protocolo-rede.md) | Login, pacotes, opcodes, features |
 | [lua-e-modulos](referencia/lua-e-modulos.md) | Módulos Lua, Controller, bindings |
 | [interface](referencia/interface.md) | OTUI e HTML/CSS |
+| [design-system](referencia/design-system.md) | Tokens e componentes oficiais (`TibiaStyle`, `Tibia*`), como criar e migrar |
 | [catalogo-modulos](referencia/catalogo-modulos.md) | Qual módulo faz o quê |
 | [assets-e-dados](referencia/assets-e-dados.md) | Assets e configurações |
 | [versao-unica](referencia/versao-unica.md) | Regra do cliente de versão única |

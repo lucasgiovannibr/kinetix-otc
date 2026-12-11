@@ -54,19 +54,15 @@ UIWindow
     vertical-scrollbar: terminalScroll
     inverted-scroll: true
     margin-left: 2
+    scroll-bar: true
+    scroll-bar-step: 48
+    scroll-bar-anchor: parent
+    scroll-bar-margin: 0 0 0
 
   TerminalSelectText
     id: terminalSelectText
     anchors.fill: terminalBuffer
     focusable: false
-
-  VerticalScrollBar
-    id: terminalScroll
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    step: 48
-    pixels-scroll: true
 
   UILabel
     id: commandSymbolLabel

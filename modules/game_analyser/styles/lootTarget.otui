@@ -2,8 +2,6 @@ NewMainWindow
   id: setLootTarget
   anchors.horizontalCenter: parent.horizontalCenter
   !text: tr('Set Loot Target')
-  font: Verdana Bold-11px
-  color: #909090
   size: 360 147
   @onClose:
   @onEscape: self:hide()

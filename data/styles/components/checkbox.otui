@@ -1,0 +1,31 @@
+// Design system: caixa de marcar. Espelha o TibiaCheckBox do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial (QML): indicador = imagem de 12x12 de skin/classic (checkbox-unchecked, -checked, -checked-disabled;
+// desmarcado usa a mesma imagem ativo ou desativado), spacing = labelMargin entre o indicador e o texto,
+// padding 0, texto TibiaText styleType "Dialog" (cor Disabled quando desativado), focusPolicy NoFocus.
+// A tira /images/ui/checkbox e identica as tres imagens oficiais (um quadro de 12 por estado).
+
+TibiaCheckBox < UICheckBox
+  size: 12 12
+  image-source: /images/ui/checkbox
+  image-rect: 0 0 12 12
+  image-clip: 0 0 12 12
+  font: $font-default
+  color: $text-dialog
+  text-align: left
+  // Oficial: texto em indicador (12) + labelMargin (4) = 16, e a Verdana do Qt desenha a letra 1 px depois
+  // (comentario do labelMargin no TibiaStyle) -> primeiro pixel em 17. A fonte bitmap tem 2 px antes da letra,
+  // entao 15 poe o primeiro pixel em 17. O -1 centraliza o texto na caixa de 12. A confirmar com print oficial.
+  text-offset: 15 -1
+  focusable: false
+  change-cursor-image: false
+
+  $checked:
+    image-clip: 0 12 12 12
+
+  $checked disabled:
+    image-clip: 0 24 12 12
+
+  $disabled:
+    color: $text-disabled

@@ -52,63 +52,33 @@ UIWidget
         width: 90
         !text: tr('HD Mode')
 
-  OptionGroup
+  OptionColumn
     id: screenGroup
     anchors.top: prev.bottom
-    margin-top: 3
-    height: 76
-    padding: 2
-    OptionRow
+    margin-top: 5
+    height: 103
+    OptionLine
       anchors.top: parent.top
-      OptionInlineCheckBox
-        id: fullscreen
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Full Screen Mode')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Ctrl+Shift+F')
-    OptionRow
+      id: fullscreen
+      !text: tr('Full Screen Mode')
+      !gui-help: tr('Ctrl+Shift+F')
+    UnavailableOptionLine
       anchors.top: prev.bottom
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Scale Only by Whole Multiples')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
+      margin-top: 5
+      !text: tr('Scale Only by Whole Multiples')
+      !gui-help: tr('Not available yet.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: dontStretchShrink
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Don\'t Stretch/Shrink Game Window')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Keeps the game window size.')
-    OptionRow
+      margin-top: 5
+      id: dontStretchShrink
+      !text: tr('Don\'t Stretch/Shrink Game Window')
+      !gui-help: tr('Keeps the game window size.')
+    OptionLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: limitVisibleDimension
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Limit Visible Dimension')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('The limit is based on your maximum range.')
+      margin-top: 5
+      id: limitVisibleDimension
+      !text: tr('Limit Visible Dimension')
+      !gui-help: tr('The limit is based on your maximum range.')
 
   OptionGroup
     id: rateGroup
@@ -116,58 +86,31 @@ UIWidget
     margin-top: 3
     height: 134
     padding: 2
-    OptionRow
+    OptionPlainLine
       anchors.top: parent.top
-      OptionInlineCheckBox
-        id: vsync
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('V-Sync')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Limits the frame rate to the monitor refresh rate.')
-    OptionRow
+      id: vsync
+      !text: tr('V-Sync')
+      !gui-help: tr('Limits the frame rate to the monitor refresh rate.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: noFrameLimit
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        width: 240
-        !text: tr('No Frame Rate Limit')
-        @onCheckChange: modules.client_options.setNoFrameLimit(self:isChecked())
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Draws as many frames as possible.')
+      id: noFrameLimit
+      !text: tr('No Frame Rate Limit')
+      @onCheckChange: modules.client_options.setNoFrameLimit(self:isChecked())
+      !gui-help: tr('Draws as many frames as possible.')
     OptionRow
       anchors.top: prev.bottom
       height: 22
-      OptionText
+      TibiaMenuSlider
         id: backgroundFrameRate
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 19 0
-        color: #c0c0c0
         !text: 'Frame Rate Limit: 200'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 10
         &maximumScrollValue: 501
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 254
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
+        slider-width: 254
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
     OptionRow
       anchors.top: prev.bottom
       OptionText
@@ -179,45 +122,21 @@ UIWidget
       OptionInfo
         anchors.verticalCenter: parent.verticalCenter
         !tooltip: tr('Frames drawn in the last second.')
-    OptionRow
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showFps
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Frame Rate')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows the frame rate on the screen.')
-    OptionRow
+      id: showFps
+      !text: tr('Show Frame Rate')
+      !gui-help: tr('Shows the frame rate on the screen.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: optimizeFps
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Optimize FPS')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Tries to optimize when below 60 fps. Visual problems may occur.')
-    OptionRow
+      id: optimizeFps
+      !text: tr('Optimize FPS')
+      !gui-help: tr('Tries to optimize when below 60 fps. Visual problems may occur.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: showPing
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Show Connection Ping')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Latency to the server, in milliseconds.')
+      id: showPing
+      !text: tr('Show Connection Ping')
+      !gui-help: tr('Latency to the server, in milliseconds.')
 
   OptionGroup
     id: drawingGroup
@@ -246,81 +165,37 @@ UIWidget
     OptionRow
       anchors.top: prev.bottom
       height: 20
-      OptionText
+      TibiaMenuSlider
         id: floorFading
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: 14
-        text-auto-resize: false
-        text-align: left
         text-offset: 3 0
-        color: #c0c0c0
         !text: 'Floor Fading: 500 ms'
-        $disabled:
-          color: #707070
         &minimumScrollValue: 0
         &maximumScrollValue: 1000
-        HorizontalQtScrollBar
-          id: valueBar
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 22
-          width: 160
-          slider-size: 13
-          @onValueChange: modules.client_options.setOption(self:getParent():getId(), self:getValue())
-    OptionRow
+        slider-width: 160
+        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: drawEffectOnTop
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Draw Effect On Top')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Draws effects after the entire floor.')
-    OptionRow
+      id: drawEffectOnTop
+      !text: tr('Draw Effect On Top')
+      !gui-help: tr('Draws effects after the entire floor.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: floatingEffect
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Draw Floating Effects')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Draws floating effects.')
-    OptionRow
+      id: floatingEffect
+      !text: tr('Draw Floating Effects')
+      !gui-help: tr('Draws floating effects.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: forceEffectOptimization
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Force Effect Optimization')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Avoids drawing effects on certain occasions.')
-    OptionRow
+      id: forceEffectOptimization
+      !text: tr('Force Effect Optimization')
+      !gui-help: tr('Avoids drawing effects on certain occasions.')
+    OptionPlainLine
       anchors.top: prev.bottom
-      OptionInlineCheckBox
-        id: asyncTxtLoading
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
-        !text: tr('Async Texture Loading')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Loads textures asynchronously and uses less memory.')
+      id: asyncTxtLoading
+      !text: tr('Async Texture Loading')
+      !gui-help: tr('Loads textures asynchronously and uses less memory.')
 
   QtButton
     anchors.right: parent.right

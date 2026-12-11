@@ -1,121 +1,75 @@
-// top tabs: icon only, or pressed with the page name when selected
-CyclopediaTab < UIButton
-  // width on its own: the base must declare what $on overrides, or closing the tab keeps 200px
-  width: 34
-  height: 34
-  image-source: /images/ui/button-grey-up
-  image-border: 3
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-offset: 12 0
-
-  $!on:
-    text:
-
-  $pressed !on:
-    image-source: /images/ui/button-grey-down
-
-  $on:
-    width: 200
-    image-source: /images/ui/button-grey-down
-
-  UIWidget
-    id: icon
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 1
-    size: 32 32
-    phantom: true
-
 MainWindow
   // size and top padding of the reference: tabs 28px below the top of a 536px window
   size: 700 536
   padding-top: 28
   !text: tr('Cyclopedia')
-  font: Verdana Bold-11px
-  color: #909090
-  text-offset: 0 0
   visible: false
   @onEscape: toggle()
 
-  UIWidget
+  // official TibiaDialogTabBar, compact: icons, the chosen tab 200 wide with its caption
+  TibiaDialogTabBar
     id: buttonSelection
     anchors.top: parent.top
     anchors.left: parent.left
     size: 668 36
-    background-color: #404040
-    border-width-top: 1
-    border-color-top: black
-    border-width-left: 1
-    border-color-left: black
-    border-width-bottom: 1
-    border-color-bottom: #747474
-    border-width-right: 1
-    border-color-right: #747474
+    compact-style: true
+    active-tab-width: 200
+    button-image-x-offset: 6
+    button-text-x-offset: 24
 
-    CyclopediaTab
+    TibiaDialogTab
       id: items
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 1
-      margin-left: 1
-      @onClick: SelectWindow("items")
+      !text: tr('Items')
+      tab-icon: /game_cyclopedia/images/tabs/icon-cyclopedia-iteminfo
+      @onSelect: SelectWindow("items")
 
-    CyclopediaTab
+    TibiaDialogTab
       id: bestiary
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      @onClick: SelectWindow("bestiary")
+      !text: tr('Bestiary')
+      tab-icon: /game_cyclopedia/images/tabs/icon-cyclopedia-monsterinfo
+      @onSelect: SelectWindow("bestiary")
 
-    CyclopediaTab
+    TibiaDialogTab
       id: charms
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      @onClick: SelectWindow("charms")
+      !text: tr('Charms')
+      tab-icon: /game_cyclopedia/images/tabs/icon-cyclopedia-monsterbonusinfo
+      @onSelect: SelectWindow("charms")
 
-    CyclopediaTab
+    TibiaDialogTab
       id: map
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      @onClick: SelectWindow("map")
+      !text: tr('Map')
+      tab-icon: /game_cyclopedia/images/tabs/icon-cyclopedia-map
+      @onSelect: SelectWindow("map")
 
-    CyclopediaTab
+    TibiaDialogTab
       id: houses
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      @onClick: SelectWindow("houses")
+      !text: tr('Houses')
+      tab-icon: /game_cyclopedia/images/tabs/icon-cyclopedia-houses
+      @onSelect: SelectWindow("houses")
 
-    CyclopediaTab
+    TibiaDialogTab
       id: character
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      @onClick: SelectWindow("character")
+      !text: tr('Character')
+      tab-icon: /game_cyclopedia/images/tabs/icon-cyclopedia-characterinfo
+      @onSelect: SelectWindow("character")
 
-    CyclopediaTab
+    TibiaDialogTab
       id: bosstiary
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      @onClick: SelectWindow("bosstiary")
+      !text: tr('Bosstiary')
+      tab-icon: /game_cyclopedia/images/tabs/icon-cyclopedia-bosstiary
+      @onSelect: SelectWindow("bosstiary")
 
-    CyclopediaTab
+    TibiaDialogTab
       id: bossSlot
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      @onClick: SelectWindow("bossSlot")
+      !text: tr('Boss Slots')
+      tab-icon: /game_cyclopedia/images/tabs/icon-cyclopedia-bossslots
+      @onSelect: SelectWindow("bossSlot")
 
-    CyclopediaTab
+    TibiaDialogTab
       id: magicalArchives
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 1
-      @onClick: SelectWindow("magicalArchives")
+      !text: tr('Magical Archive')
+      tab-icon: /game_cyclopedia/images/tabs/icon-cyclopedia-magicalarchive
+      @onSelect: SelectWindow("magicalArchives")
 
   UIWidget
     id: contentContainer
@@ -154,92 +108,29 @@ MainWindow
     anchors.left: parent.left
     anchors.right: parent.right
     margin-bottom: 10
-  UIWidget
+  TibiaCurrentBalanceView
     id: GoldBase
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    image-source: /images/ui/backdrop-dark-grey
-    image-repeated: true
-    size: 130 20
-    border-width: 1
-    border-color-top: #161616
-    border-color-left: #161616
-    border-color-right: #747474
-    border-color-bottom: #747474
-    UIWidget
-      id: Icon
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 4
-      image-source: /images/icons/icon-goldcoin
-    Label
-      id: Value
-      anchors.right: Icon.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 4
-      !text: tr('0')
-      text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
-  UIWidget
+    width: 130
+    balance-type: GoldCoin
+  TibiaCurrentBalanceView
     id: CharmsBase
     anchors.bottom: parent.bottom
     anchors.left: GoldBase.right
     margin-left: 5
-    image-source: /images/ui/backdrop-dark-grey
-    image-repeated: true
-    size: 130 20
-    border-width: 1
-    border-color-top: #161616
-    border-color-left: #161616
-    border-color-right: #747474
-    border-color-bottom: #747474
-    UIWidget
-      id: Icon
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 4
-      image-source: /game_cyclopedia/images/icon_charms
-    Label
-      id: Value
-      anchors.right: Icon.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 4
-      !text: tr('0')
-      text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
+    width: 130
+    balance-type: MonsterBonusPoints
 
-  UIWidget
+  TibiaCurrentBalanceView
     id: CharmsBase1410
     visible: false
     anchors.bottom: parent.bottom
     anchors.left: prev.right
     margin-left: 5
-    image-source: /images/ui/backdrop-dark-grey
-    image-repeated: true
-    size: 130 20
-    border-width: 1
-    border-color-top: #161616
-    border-color-left: #161616
-    border-color-right: #747474
-    border-color-bottom: #747474
+    width: 130
+    balance-type: MinorCharmEchoes
     !tooltip: tr("Minor Charm echoes\nEarned by unlocking or upgrading major charm and promotion your character")
-    UIWidget
-      id: Icon
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 4
-      image-source: /game_cyclopedia/images/minor-charm-echoes
-    Label
-      id: Value
-      anchors.right: Icon.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 4
-      !text: tr('0 / 0')
-      text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
   QtButton
     id: BestiaryTrackerButton
     size: 86 20

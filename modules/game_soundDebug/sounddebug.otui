@@ -650,17 +650,11 @@ SoundDebugWindow
       anchors.top: sourceSummaryLabel.bottom
       anchors.bottom: parent.bottom
       margin-top: 6
-      margin-right: 14
+      margin-right: 0
       layout: verticalBox
       vertical-scrollbar: sourceScroll
-
-    VerticalScrollBar
-      id: sourceScroll
-      anchors.top: sourceList.top
-      anchors.bottom: sourceList.bottom
-      anchors.right: parent.right
-      step: 24
-      pixels-scroll: true
+      scroll-bar: true
+      scroll-bar-step: 24
 
   SoundDebugSection
     id: itemsSection
@@ -716,17 +710,11 @@ SoundDebugWindow
       anchors.top: eventSummaryLabel.bottom
       anchors.bottom: parent.bottom
       margin-top: 6
-      margin-right: 14
+      margin-right: 0
       layout: verticalBox
       vertical-scrollbar: eventScroll
-
-    VerticalScrollBar
-      id: eventScroll
-      anchors.top: eventList.top
-      anchors.bottom: eventList.bottom
-      anchors.right: parent.right
-      step: 24
-      pixels-scroll: true
+      scroll-bar: true
+      scroll-bar-step: 24
 
   ResizeBorder
     anchors.bottom: parent.bottom

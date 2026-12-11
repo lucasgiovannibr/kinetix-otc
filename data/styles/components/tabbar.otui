@@ -1,0 +1,89 @@
+// Design system: abas. Espelha o TibiaTabBar e o TibiaTabButton do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial (QML): TabBar sem espaco entre as abas, fundo grey3 (#707070). TabButton de largura tabWidth (64),
+// BorderImage console-tab-passive (console-tab-active na escolhida) com borda 2 e centro repetido; texto
+// buttonFont (fonte pequena) na cor buttonTextColor (#C0C0C0), centralizado. A imagem passiva tem 16 linhas e 2
+// transparentes embaixo: o fundo da barra aparece ali e faz a linha de cima da moldura; a ativa tem 18 e se abre
+// para o que esta embaixo. Uso oficial: as quatro abas de cor da janela de roupa.
+// Aba escolhida: $checked (UITabBar) ou $on (tela que liga a aba pelo Lua).
+
+TibiaTabBar < UIWidget
+  height: $tab-height
+  background-color: $tabbar-background
+  phantom: true
+  focusable: false
+
+TibiaTabButton < UIButton
+  width: $tab-width
+  height: $tab-height
+  font: $button-font
+  color: $button-text
+  text-align: center
+  text-offset: 0 -1
+  image-source: /images/ui/console-tab-passive
+  image-border: 2
+  focusable: false
+
+  $checked:
+    image-source: /images/ui/console-tab-active
+    text-offset: 0 0
+
+  $on:
+    image-source: /images/ui/console-tab-active
+    text-offset: 0 0
+
+// TibiaDialogTabBar (QML): abas de topo das janelas (Cyclopedia, Forge, Social, Roda, Task Board...). Moldura
+// TibiaFrame1PixelDown de dialogTabBarHeight (36); dentro, a 1 px da borda, uma linha de TibiaButton marcaveis
+// coladas, com o icone a esquerda (marginRelated + buttonImageXOffset; +1 px marcada) e o texto defaultTextFont
+// centrado com recuo buttonTextXOffset (+pressedPadding marcada). Normal: as abas dividem a largura (a ultima leva
+// a sobra). compactStyle: abas quadradas so com icone e a escolhida com texto em activeTabWidth (150), ou o resto
+// da barra com fillWithCurrentTab; o que sobra mostra background-dark. Aba desativada: TibiaDisabledOverlay.
+// Uso: `TibiaDialogTabBar` com filhos `TibiaDialogTab` (`tab-id:`, `!text:`, `tab-icon:`, `@onSelect:`) ou
+// `bar:addTab(id, caption, icon)` no Lua; chaves `compact-style`, `active-tab-width`, `fill-with-current-tab`,
+// `button-image-x-offset`, `button-text-x-offset`; `bar:setActiveTab(id)`, `bar.onTabChange(bar, id)`.
+// Logica: modules/corelib/ui/uidialogtabbar.lua.
+TibiaDialogTabBar < TibiaFrame1PixelDown
+  __class: UIDialogTabBar
+  height: $dialog-tab-bar-height
+  padding: 1
+  focusable: false
+
+  UIWidget
+    id: filler
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    image-source: /images/ui/background-dark
+    image-repeated: true
+    phantom: true
+    visible: false
+
+TibiaDialogTab < TibiaButton
+  __class: UIDialogTab
+  font: $font-default
+  color: $text-dialog
+  padding: 0
+  text-align: center
+  // the horizontal shift is the left padding (buttonTextXOffset + pressedPadding, UIDialogTab:updateLook); the
+  // states only move the text 1 px down
+  text-offset: 0 1
+  $pressed:
+    text-offset: 0 2
+  $checked:
+    text-offset: 0 2
+  $on:
+    text-offset: 0 2
+
+  UIWidget
+    id: icon
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    image-auto-resize: true
+    phantom: true
+
+  TibiaDisabledOverlay
+    id: disabledOverlay
+    anchors.fill: parent
+    visible: false
+

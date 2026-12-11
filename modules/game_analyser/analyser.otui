@@ -1,4 +1,6 @@
 MiniWindow
+  caption-icon: /images/icons/icon-analyticsselector-widget
+  !caption: tr('Analytics Selector')
   id: analyserMiniWindow
   &type: 'analyticsSelector'
   !text: tr('Analytics Selector')
@@ -9,35 +11,12 @@ MiniWindow
   &save: true
   &autoOpen: true
 
-  UIWidget
-    id: miniwindowIcon
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    margin-top: 2
-    margin-left: 4
-    size: 12 12
-    image-source: /images/icons/icon-analyticsselector-widget
-    image-smooth: false
-
-  Label
-    id: miniwindowTitle
-    anchors.top: miniwindowHeader.top
-    anchors.left: miniwindowHeader.left
-    anchors.right: miniwindowHeader.right
-    margin-top: 2
-    margin-left: 20
-    margin-right: 50
-    font: verdana-11px-monochrome
-    height: 13
-    color: #9d9d9dff
-    !text: tr('Analytics Selector')
-
   MiniWindowContents
     id: contentsPanel
     anchors.fill: parent
     margin: 20 9 5 9
 
-    Button
+    TibiaImageButton
       id: huntingButton
       size: 148 20
       anchors.top: parent.top
@@ -52,7 +31,7 @@ MiniWindow
         image-clip: 0 20 158 20
       @onClick: toggleAnalysers('huntingButton')
 
-    Button
+    TibiaImageButton
       id: lootButton
       size: 148 20
       anchors.top: prev.bottom
@@ -68,7 +47,7 @@ MiniWindow
         image-clip: 0 20 158 20
       @onClick: toggleAnalysers('lootButton')
 
-    Button
+    TibiaImageButton
       id: supplyButton
       size: 148 20
       anchors.top: prev.bottom
@@ -84,7 +63,7 @@ MiniWindow
         image-clip: 0 20 158 20
       @onClick: toggleAnalysers('supplyButton')
 
-    Button
+    TibiaImageButton
       id: impactButton
       size: 148 20
       anchors.top: prev.bottom
@@ -100,7 +79,7 @@ MiniWindow
         image-clip: 0 20 158 20
       @onClick: toggleAnalysers('impactButton')
 
-    Button
+    TibiaImageButton
       id: damageButton
       size: 148 20
       anchors.top: prev.bottom
@@ -116,7 +95,7 @@ MiniWindow
         image-clip: 0 20 158 20
       @onClick: toggleAnalysers('damageButton')
 
-    Button
+    TibiaImageButton
       id: xpButton
       size: 148 20
       anchors.top: prev.bottom
@@ -132,7 +111,7 @@ MiniWindow
         image-clip: 0 20 158 20
       @onClick: toggleAnalysers('xpButton')
 
-    Button
+    TibiaImageButton
       id: dropButton
       size: 148 20
       anchors.top: prev.bottom
@@ -148,7 +127,7 @@ MiniWindow
         image-clip: 0 20 158 20
       @onClick: toggleAnalysers('dropButton')
 
-    Button
+    TibiaImageButton
       id: partyButton
       size: 148 20
       anchors.top: prev.bottom
@@ -164,7 +143,7 @@ MiniWindow
         image-clip: 0 20 158 20
       @onClick: toggleAnalysers('partyButton')
 
-    Button
+    TibiaImageButton
       id: bossButton
       size: 148 20
       anchors.top: prev.bottom

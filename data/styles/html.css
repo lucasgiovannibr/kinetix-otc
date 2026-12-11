@@ -36,7 +36,9 @@ input[type="password"] {
   --text-hidden: true;
 }
 
+/* the field of the design system (TibiaTextField) has its padding inside the size, as in the official Qt */
 input {
+  box-sizing: border-box;
   width: 80;
   height: 20;
   padding: 2;

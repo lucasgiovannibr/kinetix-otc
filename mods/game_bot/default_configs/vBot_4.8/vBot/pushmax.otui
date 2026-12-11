@@ -1,6 +1,6 @@
 PushMaxWindow < MainWindow
   !text: tr('Pushmax Settings')
-  size: 200 240
+  size: 200 233
   @onEscape: self:hide()
 
   BotLabel

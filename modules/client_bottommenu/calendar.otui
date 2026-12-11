@@ -6,9 +6,7 @@ CalendarLine < UIWidget
   anchors.left: parent.left
   phantom: true
 
-CalendarText < Label
-  font: Verdana Bold-11px
-  color: #c0c0c0
+CalendarText < TibiaText
   height: 14
   phantom: true
 
