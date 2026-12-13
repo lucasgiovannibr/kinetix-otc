@@ -1,0 +1,339 @@
+// Assignment windows of the action bar: Assign Spell, Assign Object, Assign Text and Assign Passive. Each one mirrors
+// its QML of client.exe 15.40 (AssignSpellActionDialog, AssignObjectActionDialog, AssignTextActionDialog,
+// AssignPassiveAbilityActionDialog): a TibiaDialog of fixed width whose height follows a ColumnLayout of
+// marginUnrelated, with groups of marginRelated inside. The Edit Hotkey window is the RecordKeyboardShortcutDialog of
+// the Options (modules/client_options/styles/controls/key_edit.otui). Logic: logics/ActionAssignmentWindows.lua.
+// Margins between siblings are the official ones plus 1 (the anchor starts on the last pixel of the sibling).
+
+// Ok, Apply and Cancel on the right, marginRelated apart
+AssignDialogButtons < UIWidget
+  height: $button-height-default
+  phantom: true
+
+  TibiaButton
+    id: ok
+    anchors.top: parent.top
+    anchors.right: next.left
+    margin-right: 6
+    !text: tr('Ok')
+
+  TibiaButton
+    id: apply
+    anchors.top: parent.top
+    anchors.right: next.left
+    margin-right: 6
+    !text: tr('Apply')
+
+  TibiaButton
+    id: cancel
+    anchors.top: parent.top
+    anchors.right: parent.right
+    !text: tr('Cancel')
+
+// 32 px icon with the name and the formula beside it (RowLayout of marginRelated, texts centred on the icon)
+AssignPreview < UIWidget
+  height: 32
+  phantom: true
+
+  UIWidget
+    id: icon
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 32 32
+    phantom: true
+
+  TibiaText
+    id: text
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: icon.right
+    anchors.right: parent.right
+    margin-left: 6
+    font: $font-default-lines
+    text-align: left
+
+// SpellList.qml row: 32 px icon (marginNarrow around, half of it between rows), name and formula in the text field
+// colours, group icon and level on the right. The first and the last row get the missing pixel (spellListRow).
+SpellPreview < UICheckBox
+  height: 34
+  font: $font-default-lines
+  color: $text-textfield
+  text-align: left
+  text-offset: 36 0
+  focusable: true
+  change-cursor-image: false
+
+  $checked:
+    background-color: $tableview-selection
+    color: $text-textfield-selected
+
+  UIWidget
+    id: image
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 2
+    margin-top: 1
+    size: 32 32
+    phantom: true
+
+    TibiaDisabledOverlay
+      id: gray
+      anchors.fill: parent
+      visible: false
+
+  UIWidget
+    id: imageGroup
+    size: 20 20
+    anchors.verticalCenter: image.verticalCenter
+    anchors.right: levelLabel.left
+    margin-right: 6
+    phantom: true
+    visible: false
+    image-source: /images/game/spells/spellgroup-icons-20x20
+    image-clip: 0 0 20 20
+
+  TibiaText
+    id: levelLabel
+    anchors.verticalCenter: image.verticalCenter
+    anchors.right: parent.right
+    margin-right: 2
+    width: 80
+    height: 14
+    color: $text-textfield
+    phantom: true
+    visible: false
+
+// PassiveAbilityList.qml row: 32 px icon and the name, chosen one on the selection colour
+PassivePreview < UICheckBox
+  height: 34
+  font: $font-default
+  color: $text-textfield
+  text-align: left
+  text-offset: 36 0
+  focusable: true
+  change-cursor-image: false
+
+  $checked:
+    background-color: $tableview-selection
+    color: $text-textfield-selected
+
+  UIWidget
+    id: image
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 2
+    margin-top: 1
+    size: 32 32
+    phantom: true
+
+AssignSpellDialog < TibiaMainDialog
+  width: 375
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: $margin-unrelated
+
+    AssignPreview
+      id: preview
+
+    TibiaHorizontalSeparator
+
+    TibiaColumnLayoutGroup
+      TibiaFrame1PixelDown
+        id: listFrame
+        height: 365
+        padding: 1
+
+        TibiaTextSearchField
+          id: search
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          !placeholder: tr('Type to search')
+
+        TibiaScrollView
+          id: spellList
+          anchors.top: search.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          margin-top: 6
+          scroll-bar-step: 34
+          layout:
+            type: verticalBox
+
+      TibiaMenuOptionCheckBox
+        id: learnt
+        !text: tr('Only show learnt spells')
+
+      UIWidget
+        id: paramRow
+        height: $textfield-height
+        phantom: true
+
+        TibiaText
+          id: paramLabel
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          height: 14
+          text-auto-resize: true
+          !text: tr('Parameter:')
+
+        TibiaTextField
+          id: paramText
+          anchors.top: parent.top
+          anchors.left: paramLabel.right
+          anchors.right: parent.right
+          margin-left: 6
+
+      TibiaColumnLayoutGroup
+        id: aim
+
+        TibiaText
+          id: aimLabel
+          height: 14
+          !text: tr('Target Options:')
+
+        TibiaColumnLayoutGroup
+          id: aimOptions
+
+    TibiaHorizontalSeparator
+
+    AssignDialogButtons
+      id: buttons
+
+// Smart mode (hotkeys_equip_smart_mode) is not here: the action bar does not save it yet
+AssignObjectDialog < TibiaMainDialog
+  width: 300
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: $margin-unrelated
+
+    UIWidget
+      id: body
+      height: 111
+      phantom: true
+
+      TibiaFrame1PixelDown
+        id: itemFrame
+        anchors.top: parent.top
+        anchors.left: parent.left
+        width: $button-width-wide
+        height: $button-width-wide
+
+        // ScalableObjectDisplay at actionBarAssignObjectScaleFactor (2)
+        UIItem
+          id: item
+          anchors.centerIn: parent
+          size: 64 64
+          virtual: true
+          phantom: true
+
+      TibiaButton
+        id: select
+        anchors.top: itemFrame.bottom
+        anchors.left: parent.left
+        margin-top: 6
+        width: $button-width-wide
+        !text: tr('Select Object')
+
+      TibiaColumnLayoutGroup
+        id: options
+        anchors.top: parent.top
+        anchors.left: itemFrame.right
+        anchors.right: parent.right
+        margin-left: 6
+
+        TibiaTextRadioButton
+          id: UseOnYourself
+          !text: tr('Use on yourself')
+
+        TibiaTextRadioButton
+          id: UseOnTarget
+          !text: tr('Use on target')
+
+        TibiaTextRadioButton
+          id: SelectUseTarget
+          !text: tr('With crosshair')
+
+        TibiaTextRadioButton
+          id: UseAtCursorPosition
+          !text: tr('Use at cursor position')
+
+        TibiaTextRadioButton
+          id: Equip
+          !text: tr('Equip/unequip')
+
+        TibiaTextRadioButton
+          id: Use
+          !text: tr('Use')
+
+    TibiaHorizontalSeparator
+
+    AssignDialogButtons
+      id: buttons
+
+AssignTextDialog < TibiaMainDialog
+  width: 275
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: $margin-unrelated
+
+    TibiaColumnLayoutGroup
+      TibiaText
+        height: 14
+        !text: tr('Text:')
+
+      TibiaTextField
+        id: text
+
+      TibiaMenuOptionCheckBox
+        id: tick
+        !text: tr('Send automatically')
+
+    TibiaHorizontalSeparator
+
+    AssignDialogButtons
+      id: buttons
+
+AssignPassiveDialog < TibiaMainDialog
+  width: 275
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: $margin-unrelated
+
+    AssignPreview
+      id: preview
+
+    TibiaHorizontalSeparator
+
+    TibiaSunkenRectangle
+      height: 120
+      padding: 1
+
+      TibiaScrollView
+        id: passiveList
+        anchors.fill: parent
+        scroll-bar-step: 34
+        layout:
+          type: verticalBox
+
+    TibiaHorizontalSeparator
+
+    AssignDialogButtons
+      id: buttons

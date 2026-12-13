@@ -3825,7 +3825,7 @@ function selfTest()
       mappingReferences[1].functionName == 'module scope',
     'generic UIWidget scans should keep only the metadata mapping')
   local mappingSources = luaReferenceOtuiSources('UIWidget', 'UseOnTarget')
-  check(#mappingSources > 0 and mappingSources[1].file == '/modules/game_actionbar/otui/style.otui',
+  check(#mappingSources > 0 and mappingSources[1].file == '/modules/game_actionbar/otui/assign.otui',
     'OTUI source lookup should resolve a generic widget by id')
   local trackerReferences = scanLuaReferenceFile(
     '/modules/game_imbuementtracker/imbuementtracker.lua', 'item', 'Item')

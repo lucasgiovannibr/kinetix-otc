@@ -62,9 +62,9 @@ local function updateLockIcon(button, optionKey)
     end
     local locked = ApiJson.getClientOption(optionKey) and true or false
     button:setIcon(locked and "/images/icons/icon-locked" or "/images/icons/icon-unlocked")
-    -- the text of the locked state of the official client is not known yet
+    -- actionbar_button_locked_tooltip and actionbar_button_unlocked_tooltip
     if locked then
-        button:removeTooltip()
+        button:setTooltip(tr('Action Bars Locked: You cannot assign actions to or switch actions on action buttons by "drag&drop".'))
     else
         button:setTooltip(tr('Action Bars Unlocked: You can assign actions to or switch actions on action buttons by "drag&drop".'))
     end

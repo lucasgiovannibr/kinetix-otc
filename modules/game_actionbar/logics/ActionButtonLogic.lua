@@ -1213,6 +1213,7 @@ function updateButton(button)
         button.item.text:setImageClip("0 0 32 32")
         button.cache.actionType = UseTypes["passiveAbility"]
         button.cache.isPassive = true
+        button.cache.passiveId = passiveAbility
         updateActionPassive(button)
     end
 

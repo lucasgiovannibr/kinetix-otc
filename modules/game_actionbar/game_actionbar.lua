@@ -337,7 +337,8 @@ end
 
 --- Initializes the action bar controller
 function ActionBarController:onInit()
-    g_ui.importStyle("otui/style.otui")
+    g_ui.importStyle("otui/actionbutton.otui")
+    g_ui.importStyle("otui/assign.otui")
     g_ui.importStyle("otui/multiaction.otui")
     gameRootPanel = modules.game_interface.getRootPanel()
 end

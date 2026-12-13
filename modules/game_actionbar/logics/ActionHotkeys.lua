@@ -137,122 +137,74 @@ function removeHotkeyFromActionBar(keyCombo)
     return false
 end
 -- /*=============================================
--- =            Windows hotkeys html             =
+-- =            Edit Hotkey                      =
 -- =============================================*/
+-- RecordKeyboardShortcutDialog: the window of the Options (client_options/styles/controls/key_edit.otui). A key used by
+-- another button or by game_hotkeys is taken from it on Ok; a fixed key of the client cannot be used.
+local BAR_SIDES = { 'Bottom', 'Left', 'Right' }
+
 function assignHotkey(button)
-    if ActionBarController.ui then
-        ActionBarController:unloadHtml()
-    end
     local actionbar = button:getParent():getParent()
     if actionbar.locked then
-        alert('Action bar is locked')
+        alert(tr('Action bar is locked'))
         return
     end
-    ActionBarController:loadHtml('html/hotkeys.html')
-    local ui = ActionBarController.ui
-
-    ActionBarController:scheduleEvent(function()
-        ui:centerIn('parent')
-    end, 1, "lazyHtml")
-
-    ui:show()
-    ui:raise()
-    ui:focus()
-
-    local assignWindow = ui
-    assignWindow.hotkeyBlock = modules.game_hotkeys.createHotkeyBlock("actionbar_assign_hotkey")
-    assignWindow.onDestroy = function()
-        if assignWindow.hotkeyBlock then
-            assignWindow.hotkeyBlock:release()
-            assignWindow.hotkeyBlock = nil
+    closeAssignWindow()
+    local ui = g_ui.displayUI('/modules/client_options/styles/controls/key_edit')
+    local content = ui.content
+    local keyCombo, info, used = content.keyCombo, content.info, content.used
+    local buttonOk = content.buttons.ok
+    ui.hotkeyBlock = modules.game_hotkeys.createHotkeyBlock("actionbar_assign_hotkey")
+    connect(ui, { onDestroy = function()
+        if ui.hotkeyBlock then
+            ui.hotkeyBlock:release()
+            ui.hotkeyBlock = nil
         end
+    end })
+    setAssignWindow(ui)
+
+    local side = BAR_SIDES[math.min(3, math.floor((actionbar.n - 1) / 3) + 1)]
+    local name = tr(side .. ' Action Bar') .. ': ' .. getActionButtonName(button)
+    ui:setText(tr('Edit Hotkey for "%s"', name))
+    info:setText(tr('Click "Ok" to assign the hotkey. Click "Clear" to remove\nthe hotkey from "%s".', name))
+    content.mode:setText(tr('Mode: "%s"', modules.game_console.isChatEnabled() and tr('Chat On') or tr('Chat Off')))
+
+    -- the red text keeps its place while hidden, as in the official dialog
+    local function warn(text, blocked)
+        used:setText(text or '')
+        used:setOpacity(text and 1 or 0)
+        buttonOk:setEnabled(not blocked)
     end
-
-    local barN = button:getParent():getParent().n
-    local barDesc
-    if barN < 4 then
-        barDesc = "Bottom"
-    elseif barN < 7 then
-        barDesc = "Left"
-    else
-        barDesc = "Right"
-    end
-
-    barDesc = barDesc .. " Action Bar: Action Button " .. button:getId()
-    ui:setTitle('Edit Hotkey for "' .. barDesc .. '"')
-
-    ui:setColor('#909090') -- title colour of the reference; setTitle forces its own
-    local chatMode = ui:recursiveGetChildById("chatMode")
-    local display = ui:recursiveGetChildById("display")
-    local desc = ui:recursiveGetChildById("desc")
-    local warning = ui:recursiveGetChildById("warning")
-    local buttonOk = ui:recursiveGetChildById("buttonOk")
-    local buttonClear = ui:recursiveGetChildById("buttonClear")
-    local buttonClose = ui:recursiveGetChildById("buttonClose")
-
-    desc:setText('Click "Ok" to assign the hotkey. Click "Clear" to remove the hotkey from "' .. barDesc .. '".')
 
     local currentHotkey = (button.cache and button.cache.hotkey) or ""
-    if currentHotkey ~= "" then
-        display:setText(currentHotkey)
-    else
-        display:setText("")
-    end
-    display.combo = currentHotkey
-
-    local chatOn = modules.game_console.isChatEnabled()
-    if chatOn then
-        chatMode:setText('Mode: "Chat On"')
-    else
-        chatMode:setText('Mode: "Chat Off"')
-    end
+    keyCombo:setText(currentHotkey)
+    keyCombo.combo = currentHotkey
+    warn(nil)
 
     ui:grabKeyboard()
-    ui.onKeyDown = function(window, keyCode, keyboardModifiers, keyText)
-        local keyCombo = determineKeyComboDesc(keyCode, keyboardModifiers, keyText)
-        local resetCombo = {"Shift", "Ctrl", "Alt"}
-        if table.contains(resetCombo, keyCombo) then
-            display:setText('')
-            display.combo = ''
-            warning:setVisible(false)
-            buttonOk:setEnabled(true)
+    ui.onKeyDown = function(_, keyCode, keyboardModifiers, keyText)
+        local combo = determineKeyComboDesc(keyCode, keyboardModifiers, keyText)
+        if table.contains({ "Shift", "Ctrl", "Alt" }, combo) then
+            keyCombo:setText('')
+            keyCombo.combo = ''
+            warn(nil)
             return true
         end
 
-        local shortCut = (keyCombo == "HalfQuote" and "'" or keyCombo)
-        display:setText(shortCut)
-        display.combo = keyCombo
-        warning:setVisible(false)
-        buttonOk:setEnabled(true)
-        if isHotkeyUsed(keyCombo) then
-            warning:setVisible(true)
-            warning:setText("This hotkey is already in use and will be overwritten.")
-        end
-
-        -- check game_hotkeys
-        if isHotkeyUsedByGameHotkeys(keyCombo) then
-            warning:setVisible(true)
-            warning:setText("This hotkey is already in use and will be overwritten.")
-        end
-
-        -- check keybinds
-        if isHotkeyUsedByKeybinds(keyCombo) then
-            warning:setVisible(true)
-            warning:setText("This hotkey is already in use and cannot be overwritten.")
-            buttonOk:disable()
-            return true
-        end
-        if table.contains(blockedKeys, keyCombo) then
-            warning:setVisible(true)
-            warning:setText("This hotkey is already in use and cannot be overwritten.")
-            buttonOk:setEnabled(false)
+        keyCombo:setText(combo == "HalfQuote" and "'" or combo)
+        keyCombo.combo = combo
+        warn(nil)
+        if isHotkeyUsedByKeybinds(combo) or table.contains(blockedKeys, combo) then
+            warn(tr('This hotkey is already in use and cannot be overwritten.'), true)
+        elseif isHotkeyUsed(combo) or isHotkeyUsedByGameHotkeys(combo) then
+            warn(tr('This hotkey is already in use and will be overwritten.'))
         end
         return true
     end
 
-    local okFunc = function()
+    local function okFunc()
         local lastHotkey = (button.cache and button.cache.hotkey) or ""
-        local hotkey = display.combo or ""
+        local hotkey = keyCombo.combo or ""
 
         if hotkey == "" then
             if lastHotkey ~= "" then
@@ -261,22 +213,19 @@ function assignHotkey(button)
                 invalidateHotkeyButtonCache()
                 updateButton(button)
             end
-
-            ActionBarController:unloadHtml()
+            closeAssignWindow()
             return true
         end
 
         ApiJson.clearHotkey(hotkey)
-       if isHotkeyUsedByGameHotkeys(hotkey) then
+        if isHotkeyUsedByGameHotkeys(hotkey) then
             removeHotkeyFromGameHotkeys(hotkey)
         end
         local usedButton = getUsedHotkeyButton(hotkey)
         if usedButton then
             ApiJson.removeHotkey(usedButton:getId())
-            unbindHotkey(hotkey)
-        else
-            unbindHotkey(hotkey)
         end
+        unbindHotkey(hotkey)
 
         if lastHotkey ~= "" and lastHotkey ~= hotkey then
             ApiJson.removeHotkey(button:getId())
@@ -289,34 +238,29 @@ function assignHotkey(button)
             updateButton(usedButton)
         end
         updateButton(button)
-
-        ActionBarController:unloadHtml()
+        closeAssignWindow()
     end
 
-    local clearFunc = function()
+    local function clearFunc()
         local assignedHotkey = (button.cache and button.cache.hotkey) or ""
         ApiJson.removeHotkey(button:getId())
         if assignedHotkey ~= '' then
             unbindHotkey(assignedHotkey)
         end
-
         invalidateHotkeyButtonCache()
         updateButton(button)
-        display:setText('')
-        display.combo = ''
-        ActionBarController:unloadHtml()
-    end
-
-    local closeFunc = function()
-        ActionBarController:unloadHtml()
+        closeAssignWindow()
     end
 
     buttonOk.onClick = okFunc
-    buttonClear.onClick = clearFunc
-    buttonClose.onClick = closeFunc
-
-    ui.onEnter = okFunc
-    ui.onEscape = closeFunc
+    content.buttons.clear.onClick = clearFunc
+    content.buttons.cancel.onClick = closeAssignWindow
+    ui.onEnter = function()
+        if buttonOk:isEnabled() then
+            okFunc()
+        end
+    end
+    ui.onEscape = closeAssignWindow
 end
 
 function unbindHotkey(hotkey)

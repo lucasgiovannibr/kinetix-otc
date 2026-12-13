@@ -1,169 +1,150 @@
-BottomMultiAction < QtPanel
+// Multi-action panel (ActionBarMultiActionExpandable.qml of client.exe 15.40): TibiaFrame2PixelUpFilled with the three
+// slot buttons 2 px apart, marginRelated from the edge, and the infobar (28 px) with I, II and III in uniform cells and the
+// two arrows between them. Vertical (bottom bars, Direction.Up) 67x116 and mirrored: III on top. Left bars open it to the
+// right (I, II, III from the left); right bars to the left, mirrored, with the vertical arrow turned -90 degrees. The
+// position next to the button is in MultiActionLogic.getMultiActionPosition. The tooltip is
+// actionbar_button_multiaction_tooltip with "->" for the arrow, which the bitmap fonts do not have.
+MultiActionPanel < TibiaFrame2PixelUpFilled
   id: multiActionPanel
+  draggable: false
+  focusable: true
+  !tooltip: tr('Assign spells, objects or text to the slots.\nThey activate in order I -> II -> III.\nEach next slot only triggers if the previous one is on cooldown.')
+  @onEscape: modules.game_actionbar.closeCurrentMultiActionPanel()
+
+MultiActionSlot < ActionButton
+  anchors.top: parent.top
+  anchors.left: parent.left
+  margin-left: 0
+
+MultiActionLabel < TibiaText
+  anchors.top: parent.top
+  anchors.left: parent.left
+  text-align: center
+  phantom: true
+
+MultiActionArrow < UIWidget
+  anchors.top: parent.top
+  anchors.left: parent.left
+  phantom: true
+
+BottomMultiAction < MultiActionPanel
   size: 67 116
-  draggable: false
-  image-source: /images/ui/2pixel-up-frame-borderimage
-  @onEscape: modules.game_actionbar.closeCurrentMultiActionPanel()
-  ActionButton
+  MultiActionSlot
     id: actionButton3
-    size: 34 34
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-right: -5
-    margin-top: -5
-  ActionButton
+    margin-left: 28
+    margin-top: 5
+  MultiActionSlot
     id: actionButton2
-    size: 34 34
-    anchors.top: actionButton3.bottom
-    anchors.right: actionButton3.right
-    margin-top: 3
-  ActionButton
+    margin-left: 28
+    margin-top: 41
+  MultiActionSlot
     id: actionButton1
-    size: 34 34
-    anchors.top: actionButton2.bottom
-    anchors.right: actionButton3.right
-    margin-top: 3
-  UIWidget
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 27
-    margin-left:  -1
+    margin-left: 28
+    margin-top: 77
+  MultiActionLabel
+    text: III
+    width: 28
+    height: 35
+    margin-top: 5
+  MultiActionLabel
+    text: II
+    width: 28
+    height: 36
+    margin-top: 40
+  MultiActionLabel
+    text: I
+    width: 28
+    height: 35
+    margin-top: 76
+  MultiActionArrow
+    size: 9 6
     image-source: /images/game/actionbar/icon-arrow-greater-vertical
-  UIWidget
-    anchors.top: actionButton2.bottom
-    anchors.left: parent.left
-    margin-left:  -2
-    margin-top:  1
+    margin-left: 9
+    margin-top: 37
+  MultiActionArrow
+    size: 9 6
     image-source: /images/game/actionbar/icon-arrow-greater-vertical
-  Label
-    anchors.top: parent.top
-    anchors.left: parent.left
-    text: "III"
-    color: #c0c0c0
-    margin-left:  -4
-    margin-top:  5
-  Label
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.left: parent.left
-    text: "II"
-    color: #c0c0c0
-    margin-left:  -2
-  Label
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    text: "I"
-    color: #c0c0c0
-    margin-left: 1
-    margin-bottom: 4
+    margin-left: 9
+    margin-top: 72
 
-LeftMultiAction < QtPanel
-  id: multiActionPanel
+LeftMultiAction < MultiActionPanel
   size: 116 67
-  image-source: /images/ui/2pixel-up-frame-borderimage
-  draggable: false
-  @onEscape: modules.game_actionbar.closeCurrentMultiActionPanel()
-  ActionButton
-    id: actionButton3
-    size: 34 34
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-top: 15
-    margin-right: -5
-  ActionButton
-    id: actionButton2
-    size: 34 34
-    anchors.top: parent.top
-    anchors.right: actionButton3.left
-    margin-top: 15
-    margin-right: 3
-  ActionButton
+  MultiActionSlot
     id: actionButton1
-    size: 34 34
-    anchors.top: parent.top
-    anchors.right: actionButton2.left
-    margin-top: 15
-    margin-right: 3
-  UIWidget
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left:  25
+    margin-left: 5
+    margin-top: 28
+  MultiActionSlot
+    id: actionButton2
+    margin-left: 41
+    margin-top: 28
+  MultiActionSlot
+    id: actionButton3
+    margin-left: 77
+    margin-top: 28
+  MultiActionLabel
+    text: I
+    width: 35
+    height: 28
+    margin-left: 5
+  MultiActionLabel
+    text: II
+    width: 36
+    height: 28
+    margin-left: 40
+  MultiActionLabel
+    text: III
+    width: 35
+    height: 28
+    margin-left: 76
+  MultiActionArrow
+    size: 6 9
     image-source: /images/game/actionbar/icon-arrow-greater-horizontal
-  UIWidget
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-right:  25
+    margin-left: 37
+    margin-top: 11
+  MultiActionArrow
+    size: 6 9
     image-source: /images/game/actionbar/icon-arrow-greater-horizontal
-  Label
-    anchors.top: parent.top
-    anchors.right: parent.right
-    text: "III"
-    margin-right: 2
-    margin-top: -2
-  Label
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    text: "II"
-    margin-left:  -2
-    margin-top: -2
-  Label
-    anchors.top: parent.top
-    anchors.left: parent.left
-    text: "I"
-    margin-top: -2
-    margin-left: 8
+    margin-left: 72
+    margin-top: 11
 
-RightMultiAction < QtPanel
-  id: multiActionPanel
+RightMultiAction < MultiActionPanel
   size: 116 67
-  image-source: /images/ui/2pixel-up-frame-borderimage
-  draggable: false
-  @onEscape: modules.game_actionbar.closeCurrentMultiActionPanel()
-  ActionButton
+  MultiActionSlot
     id: actionButton3
-    size: 34 34
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 18
-    margin-left: -4
-  ActionButton
+    margin-left: 5
+    margin-top: 28
+  MultiActionSlot
     id: actionButton2
-    size: 34 34
-    anchors.top: parent.top
-    anchors.left: actionButton3.right
-    margin-top: 18
-    margin-left: 3
-  ActionButton
+    margin-left: 41
+    margin-top: 28
+  MultiActionSlot
     id: actionButton1
-    size: 34 34
-    anchors.top: parent.top
-    anchors.left: actionButton2.right
-    margin-top: 18
-    margin-left: 3
-  UIWidget
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left:  26
-    image-source: /images/game/actionbar/icon-arrow-greater-horizontal
-  UIWidget
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-right:  27
-    image-source: /images/game/actionbar/icon-arrow-greater-horizontal
-  Label
-    anchors.top: parent.top
-    anchors.right: parent.right
-    text: "I"
-    margin-right: 8
-    margin-top: -2
-  Label
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    text: "II"
-    margin-left:  -2
-    margin-top: -2
-  Label
-    anchors.top: parent.top
-    anchors.left: parent.left
-    text: "III"
-    margin-top: -2
-    margin-left: 2
+    margin-left: 77
+    margin-top: 28
+  MultiActionLabel
+    text: III
+    width: 35
+    height: 28
+    margin-left: 5
+  MultiActionLabel
+    text: II
+    width: 36
+    height: 28
+    margin-left: 40
+  MultiActionLabel
+    text: I
+    width: 35
+    height: 28
+    margin-left: 76
+  MultiActionArrow
+    size: 9 6
+    image-source: /images/game/actionbar/icon-arrow-greater-vertical
+    rotation: -90
+    margin-left: 36
+    margin-top: 13
+  MultiActionArrow
+    size: 9 6
+    image-source: /images/game/actionbar/icon-arrow-greater-vertical
+    rotation: -90
+    margin-left: 71
+    margin-top: 13

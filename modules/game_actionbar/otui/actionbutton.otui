@@ -1,0 +1,120 @@
+// Button of the action bars. Imported by game_actionbar.lua (onInit) before the bars are created.
+// ActionBarButton.qml: the empty slot is slot-actionbar; an assigned one is a TibiaButton grey that fills the slot
+// (pressed or checked: the down image). The side bars use SideActionButton, the same button with the slot margin on
+// top. Lua finds the children by id: item, item.gray, item.text, item.text.gray, hotkeyLabel,
+// parameterText, cooldown, activeSpell, multiIcon.
+ActionButton < UIButton
+  font: $font-small
+  width: $action-bar-slot-size
+  height: $action-bar-slot-size
+  margin-left: $action-bar-slot-margin
+  image-source: /images/game/actionbar/slot-actionbar
+  Item
+    id: item
+    anchors.fill: parent
+    padding: 1
+    virtual: true
+    draggable: true
+    &selectable: true
+    &editable: false
+    font: $action-button-font
+    color: $action-button-overlay-text
+    always-show-count: true
+    $!on:
+      image-source: /images/game/actionbar/slot-actionbar
+      image-border: 0
+    $on:
+      image-source: /images/ui/buttons/button-grey-up
+      image-border: 1
+    $pressed on:
+      image-source: /images/ui/buttons/button-grey-down
+    $checked on:
+      image-source: /images/ui/buttons/button-grey-down
+
+    TibiaDisabledOverlay
+      id: gray
+      anchors.fill: parent
+      visible: false
+    Label
+      id: text
+      size: 30 27
+      anchors.fill: prev
+      text-wrap: true
+      text-align: center
+      margin: 1
+      font: $action-button-text-font
+      color: $action-button-overlay-text
+      phantom: true
+      // typed text may use the whole slot; spell icons keep the 1px margin
+      @onTextChange: |
+        local margin = self:getText() == '' and 1 or -1
+        self:setMarginLeft(margin)
+        self:setMarginRight(margin)
+      TibiaDisabledOverlay
+        id: gray
+        anchors.fill: parent
+        visible: false
+
+  Label
+    id: hotkeyLabel
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-right: 2
+    text-offset: 0 2
+    text-align: right
+    text-auto-resize: true
+    text-wrap: false
+    phantom: true
+    font: $action-button-font
+    color: $action-button-overlay-text
+
+  // spell parameters, centred at the bottom
+  Label
+    id: parameterText
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-bottom: 1
+    margin-left: 1
+    margin-right: 1
+    height: 10
+    font: $action-button-font
+    color: $action-button-overlay-text
+    phantom: true
+    text-align: center
+
+  UIProgressRect
+    id: cooldown
+    background: $action-button-cooldown
+    percent: 100
+    focusable: false
+    phantom: true
+    anchors.fill: parent
+    font: $action-button-cooldown-font
+    color: $action-button-overlay-text
+    border-color: $action-button-cooldown-border
+
+  Panel
+    id: activeSpell
+    anchors.fill: parent
+    margin: 1
+    image-source: /images/game/actionbar/border_activespell
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: multiIcon
+    image-source: /images/game/actionbar/marker-multiactionbutton
+    size: 5 11
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 1
+    margin-top: 1
+    phantom: true
+    visible: false
+
+// the button of the side bars: the slot margin on top
+SideActionButton < ActionButton
+  margin-left: 0
+  margin-top: $action-bar-slot-margin
+

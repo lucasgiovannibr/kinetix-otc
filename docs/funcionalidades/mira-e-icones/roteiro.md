@@ -20,7 +20,7 @@ confirmada em jogo em 2026-12-02.
 | Parte | Onde | Estado |
 |---|---|---|
 | Byte de opção e posição no `TALK` 0x96 | `src/client/protocolgamesend.cpp` (`sendTalk`), `Game::talkAimed` | feito, **jogo** |
-| Target Options na janela Assign Spell | `modules/game_actionbar/logics/ActionAssignmentWindows.lua`, `html/spells.html` | feito, **offline** e **jogo** |
+| Target Options na janela Assign Spell | `modules/game_actionbar/logics/ActionAssignmentWindows.lua`, `otui/assign.otui` (até 2026-12-12 `html/spells.html`) | feito, **offline** e **jogo** |
 | Lógica dos modos | `modules/game_spellaim/spellaim.lua` | feito |
 | Crosshair | `modules/game_interface/gameinterface.lua` (`startSpellAim`) e `modules/corelib/ui/uitargetselection.lua` | feito, clique real no mapa **sem teste** |
 | Servidor | Canary `parseSay`, `spells.cpp` (`applyInstantSpellDirection`), `spell_aim.lua` | feito, **jogo** |
