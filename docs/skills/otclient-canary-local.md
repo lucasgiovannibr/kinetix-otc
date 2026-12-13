@@ -18,7 +18,7 @@ em que versão o servidor está. Complementa `otclient-servidor-cliente` (que co
   (o 1525 não entra mais). O log mostra "Allowed client protocols: 15.40, 10x and 8.6".
 - O código-fonte que vale é o `src` dessa pasta. Ela tem git (`origin` = fork, branch `main` de 2026-11-05), mas o
   `git status` mostra milhares de arquivos só por fim de linha: não commitar dali. Commits vão pelo clone
-  `D:\canary-fork\canary` (branch `container-sort`), copiando só os arquivos mudados. Ao mudar um arquivo do
+  `D:\canary-fork\canary` (branch `main`, o único do fork), copiando só os arquivos mudados. Ao mudar um arquivo do
   servidor, deixar os dois iguais.
 - O servidor é **só lido** por padrão; alterar apenas quando o usuário pedir.
 

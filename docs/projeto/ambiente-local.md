@@ -49,7 +49,7 @@ A saída é `D:\OT SERVER\CLIENTES\otclient-build\bin\otclient.exe`. Para usar n
 
 Testado em 2026-12-01: o Canary compila localmente, sem GitHub Actions. Ferramentas: Visual Studio 2026 Community (já traz MSVC 14.52, CMake e Ninja) e vcpkg completo em `D:\vcpkg` (não precisa de `VCPKG_ROOT` permanente: o script define só para a sessão).
 
-Código-fonte: o `src` da pasta do servidor. Ela tem git (`origin` = fork, `main` de 2026-11-05), mas o `git status` acusa milhares de arquivos só por fim de linha; commits vão pelo clone `D:\canary-fork\canary` (branch `container-sort`), que deve ficar igual nos arquivos mudados.
+Código-fonte: o `src` da pasta do servidor. Ela tem git (`origin` = fork, `main` de 2026-11-05), mas o `git status` acusa milhares de arquivos só por fim de linha; commits vão pelo clone `D:\canary-fork\canary` (branch `main`, o único do fork), que deve ficar igual nos arquivos mudados.
 
 1. Rode `D:\canary-build-compilar.cmd` (corrigido em 2026-12-08 para a pasta nova) (ou, no `src` da pasta do servidor, em um terminal com `vcvars64.bat`, `VCPKG_ROOT=D:\vcpkg`, `cmake --preset windows-release -B D:\canary-build -DTOGGLE_BIN_FOLDER=ON` e `cmake --build D:\canary-build --config RelWithDebInfo`).
 2. A 1ª vez baixa e compila as dependências (30 a 60 min); as seguintes só recompilam o que mudou.

@@ -68,7 +68,7 @@ Legenda: **jogo** = testado pelo usuário em jogo; **offline** = testado no clie
   achados A1 a A17; roteiro `docs/funcionalidades/combate-pvp/roteiro-teste.md`, casos 1 a 19 e 13a a 13zb). Cliente e
   Canary compilados e instalados (exes anteriores em `backup-exe\2026-12-08-*`), subida do servidor limpa a cada troca;
   suíte offline `pvp` com 8 casos passando. **Nada testado em jogo.** Commits enviados aos forks em 2026-12-08
-  (`lucasgiovannibr/canary` branch `container-sort`, `lucasgiovannibr/otclient` branch `main`).
+  (`lucasgiovannibr/canary` branch `container-sort`, hoje apagado: tudo está no `main`; `lucasgiovannibr/otclient` branch `main`).
   - B1 caveiras e kills (`caveiras.md`): durações 30/45 dias, janela de 24 h, preta renovada, kill aditivo (5 atacantes,
     assisted, cura e bloqueio somam; `player_kills.weight`, migração 64), widget de Unjustified Points com o byte de
     progresso do 0xB7, cores e textos oficiais; regras do Retro Open (verde só nele, branca por Paralyse, 2 punidos).

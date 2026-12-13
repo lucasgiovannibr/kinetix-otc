@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exaltation Forge: revisão da janela contra o cliente oficial</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › forge › Exaltation Forge: revisão da janela contra o cliente oficial</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>forge</h2><ul><li><a href="analise.html" aria-current="page">Exaltation Forge: revisão da janela contra o cliente oficial</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-como-a-janela-é-montada-no-oficial">2. Como a janela é montada no oficial</a></li><li><a href="#3-diferenças-encontradas-e-o-que-foi-feito">3. Diferenças encontradas e o que foi feito</a></li><li><a href="#4-tradução">4. Tradução</a></li><li><a href="#5-pendências">5. Pendências</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: exaltation-forge</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="exaltation-forge-revisão-da-janela-contra-o-cliente-oficial">Exaltation Forge: revisão da janela contra o cliente oficial</h1>
+<p>Feito em 2026-12-13. Há código alterado (<code>modules/game_forge/</code>, <code>modules/corelib/ui/uidialogtabbar.lua</code>,
+<code>data/locales/pt.lua</code>). <strong>Testado offline</strong> com a suíte <code>forge</code> (<code>powershell -File tools\run_lua_tests.ps1 -Suite forge</code>,
+30 verificações, jogador e pacotes simulados, capturas em português e inglês). <strong>Não testado em jogo</strong>; nenhum pacote foi
+alterado.</p>
+<h2 id="1-fontes">1. Fontes</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Versão</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>QML oficial (<code>recursos-exe-1540/qml</code>): <code>ExaltationForgeDialog</code>, <code>FusionPage</code>, <code>TransferPage</code>, <code>ConversionPage</code>, <code>ConversionPanel</code>, <code>HistoryPage</code>, <code>ExaltationResultDialog</code>, <code>TibiaDialogTabBar</code>, <code>TibiaButton</code>, <code>TibiaStyle</code></td>
+<td>15.40</td>
+<td>montagem da janela, medidas, cores, quando cada texto aparece</td>
+</tr>
+<tr>
+<td><code>bin/client.en.qm</code> (textos oficiais em inglês)</td>
+<td>15.40</td>
+<td>texto exato de títulos, dicas de hover, ajuda, resultado e bônus</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-como-a-janela-é-montada-no-oficial">2. Como a janela é montada no oficial</h2>
+<p>De cima para baixo, largura 500 (468 de área útil):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Altura</th>
+<th>Observação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TibiaDialogTabBar</code> (Fusion, Transfer, Conversion, History)</td>
+<td>36</td>
+<td>não compacta; ícone à esquerda, tooltip = nome da aba</td>
+</tr>
+<tr>
+<td>espaço</td>
+<td>5 (<code>marginRelated</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>página da aba</td>
+<td>313</td>
+<td></td>
+</tr>
+<tr>
+<td>espaço</td>
+<td>5 (<code>marginRelated</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>TibiaHorizontalSeparator</code></td>
+<td>2</td>
+<td></td>
+</tr>
+<tr>
+<td>espaço</td>
+<td>10 (<code>marginUnrelated</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>linha de botões</td>
+<td>20</td>
+<td>4 <code>TibiaCurrentBalanceView</code> (gold 130, dust 130, slivers 52, exalted cores 52, espaço 5) e Close</td>
+</tr>
+</tbody>
+</table></div>
+<p>Outros dados usados: fonte Verdana 11 bold; verde de sucesso <code>#44AD25</code> (<code>green1</code>), vermelho <code>#D33C3C</code>; histórico com
+colunas Date 150 e Action 95, rodapé "Page %1/%2"; porcentagens de Success Rate e Tier Loss em verde quando o exalted
+core está marcado e em vermelho de aviso quando não.</p>
+<h2 id="3-diferenças-encontradas-e-o-que-foi-feito">3. Diferenças encontradas e o que foi feito</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Diferença</th>
+<th>Correção</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A barra de abas começava 7 px abaixo do lugar, o separador ocupava 18 px e o rodapé passava da moldura de baixo</td>
+<td>a <code>&lt;window&gt;</code> do HTML começa o conteúdo a 36 px do topo (<code>data/styles/custom.css</code>); o oficial começa a 29 (<code>TibiaDialog.topMarginsToContent</code>, o mesmo <code>$dialog-content-top</code> do design system). A janela da Forge leva <code>padding-top: 29px</code> e a barra entra direto nela, sem margem negativa nem <code>&lt;div&gt;</code> em volta; separador com 5 px acima e 10 abaixo; conteúdo de 391 px, a soma do QML (<code>game_forge.css</code>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Texto da aba por cima do ícone ("Transferir", "Histórico")</td>
+<td>o motor desenha o texto no widget inteiro e ignora o padding; o recuo oficial (<code>leftPadding</code> 15, +2 marcada) passou a ser dado por <code>text-offset</code> e, se a tradução for longa, o texto começa logo depois do ícone (<code>UIDialogTab:updateLook</code>). Vale para todas as janelas que usam a barra</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Abas sobrepostas 1 px</td>
+<td><code>margin-left: 1</code> entre abas (<code>layoutTabs</code>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Janela só em inglês, com parte dos textos diferente do oficial</td>
+<td>todos os textos passam por <code>tr()</code> com o texto oficial como chave; 107 traduções novas em <code>data/locales/pt.lua</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Resultado de falha dizia "Your fusion attempt was failed."</td>
+<td>oficial: "Your fusion attempt failed."; sucesso e Convergence também com as frases e os títulos oficiais ("Fusion Result", "Convergence Fusion Result", "Tier Transfer Result", "Convergence Tier Transfer Result")</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Textos de bônus da fusão diferentes do oficial</td>
+<td>os 8 textos oficiais ("Neat! The used %d dust were not consumed." etc.)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Dicas de hover incompletas</td>
+<td>casos oficiais que faltavam: lista vazia, sem item doador escolhido, item de tier 0 x perda de tier, falta de dust ou de cores, 1 x vários exalted cores, limite de dust no máximo; hover do checkbox Convergence da fusão</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Com Convergence marcada na fusão o texto padrão continuava o da fusão comum</td>
+<td>as 4 linhas oficiais da Convergence fusion</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Ícones "i" do texto padrão sem dica</td>
+<td>tooltip com o texto oficial de ajuda (o que é fusão, classificações, cores, bônus por tier)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Rodapé do histórico "1/2"</td>
+<td>"Page 1/2" (<code>Página 1/2</code>)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Verde do resultado <code>#4a8738</code></td>
+<td><code>#44ad25</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="achados-do-teste-em-jogo-2026-12-13">Achados do teste em jogo (2026-12-13)</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Defeito visto em jogo</th>
+<th>Causa e correção</th>
+<th>Conferido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12</td>
+<td>Itens do botão de forja desenhados fora dele (um acima, outro abaixo do preço)</td>
+<td>as três peças (item, setas, item) somavam exatamente os 128 px do botão e a última quebrava de linha; a última peça passou a ter só a largura do item (sobram 8 px) e a linha tem tamanho fixo. <strong>Não reproduzido offline</strong> (nem com item 64x64, nem com clique real): confirmar em jogo</td>
+<td>só visual offline (posição não mudou)</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Botões "Melhorar para 65%" / "Reduzir para 50%" pareciam desativados e piscavam ao clicar</td>
+<td>usavam imagem própria com <code>*image-clip</code> trocado por código, somado ao estado pressionado. Agora são o botão padrão marcável (<code>*checked</code>): 108 x 20, imagem afundada quando marcado, texto cinza só quando não pode ser usado; caixa de custo 2 px depois (antes cobria a borda do botão). A dica de hover acompanha o estado ao clicar (oficial <code>onCheckedChanged</code>)</td>
+<td>suíte <code>forge</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>"Gerar 3" e "Gerar 1" com o ícone longe do texto</td>
+<td>texto e ícone lado a lado no HTML se separam quando o texto muda; viraram um widget só (<code>ForgeSliverInline</code>, <code>ForgeCoreInline</code>)</td>
+<td>suíte <code>forge</code> (captura após trocar o texto)</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Histórico: botões de página altos e por cima do separador, linhas saindo da moldura</td>
+<td>a linha de página estava dentro da moldura da tabela; agora fica abaixo dela (5 px), com 20 px de altura e botões de 86 px, como no QML. Botão sem página some por opacidade e mantém o lugar</td>
+<td>suíte <code>forge</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td>Baú entregue antes de a animação do resultado terminar</td>
+<td><strong>não alterado, sem confirmação do oficial</strong>. Canary (<code>Player::forgeFuseItems</code>): cria o exaltation chest e o põe no jogador na mesma chamada, antes de mandar o 0x8A. Cliente oficial (<code>ExaltationResultDialog.qml</code>): a animação é toda local (cerca de 1 s parado, piscadas, setas, 1 s de transição, texto) e o botão só fecha a janela; nenhum pedido ao servidor depende do fim dela, e o 0x8A não traz tempo. Ou seja, nada no cliente segura a entrega: se o oficial entrega depois, é o servidor que atrasa, e isso não achamos em fonte (tibia.com, TibiaWiki, TibiaQA só dizem que o baú vem da fusão). A janela oficial é modal, o que pode dar a impressão de entrega depois</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p>| 17 | Abas e tabela do histórico desenhadas por cima da moldura de 1 px (canto de cima à esquerda) | o HTML zera o <code>padding</code> dos elementos e com ele a moldura dos componentes; <code>.tabs-bar</code> e <code>.history-table-view</code> devolvem <code>padding: 1px</code> (466 + 2 de largura). As grades de itens não tinham o defeito | suíte <code>forge</code> e cantos ampliados na captura |</p>
+<h3 id="31-histórico-migrado-para-o-tibiatableview">3.1 Histórico: migrado para o <code>TibiaTableView</code></h3>
+<p>Feito em 2026-12-13, testado offline (suíte <code>forge</code>). A <code>&lt;table&gt;</code> do HTML saiu; a lista é o <code>TibiaTableView</code> do design
+system (<code>ForgeHistoryTable</code> em <code>forge_values.otui</code>: linhas de 30, célula de duas linhas), preenchido por
+<code>ForgeController:fillHistoryTable</code>. Passaram a valer os pontos do oficial que faltavam: cabeçalho de 16 px com
+separadores, texto na cor <code>$text-textfield</code>, colunas Date 150 (149 + borda) / Action 95 / Details o resto, linha
+escolhida (<code>#585858</code>).</p>
+<h3 id="32-componentes-o-que-a-janela-usa-e-o-que-ainda-é-feito-à-mão">3.2 Componentes: o que a janela usa e o que ainda é feito à mão</h3>
+<p>Já são componentes do design system: <code>TibiaDialogTabBar</code> (abas), <code>TibiaItemSelectionGrid</code> (4 grades de itens),
+<code>TibiaCurrentBalanceView</code> (4 saldos do rodapé), <code>TibiaTableView</code> (histórico), <code>TibiaButton</code> (Close, Previous/Next
+Page, Improve/Reduce, pelo <code>&lt;button&gt;</code> do HTML), <code>TibiaCheckBox</code> (Convergence, pelo <code>&lt;input type="checkbox"&gt;</code>) e o
+separador horizontal.</p>
+<p>Trocados em 2026-12-13 (testado offline, suíte <code>forge</code>):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Peça</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Caixas de valor (custos de dust, cores, preço, "2/1", custos da Conversão) e os valores sem caixa ("Gerar 3", "100 a 120")</td>
+<td><code>ForgeValue</code> com imagens próprias e o código <code>layoutForgeValue</code> (65 linhas, saiu)</td>
+<td><code>TibiaCurrencyView</code> (<code>forge_values.otui</code> só dá tamanho e moeda); texto por <code>*text</code>, vermelho por <code>*too-low-balance="self:isLow(...)"</code>; sem caixa pela chave nova <code>flat: true</code></td>
+</tr>
+<tr>
+<td>Ícones "i" do texto padrão</td>
+<td><code>&lt;img info.png&gt;</code></td>
+<td><code>&lt;TibiaGuiHelp&gt;</code></td>
+</tr>
+<tr>
+<td>Cobertura do que não pode ser usado</td>
+<td><code>&lt;div&gt;</code> com <code>ditherpattern</code> no CSS</td>
+<td><code>&lt;TibiaDisabledOverlay&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>O <code>TibiaCurrencyView</code> foi aprimorado para funcionar em página HTML (vale para todas as telas): reposiciona texto e
+ícone quando o tamanho chega depois e quando o texto muda (no HTML o tamanho do texto novo só é medido no quadro
+seguinte), e ganhou <code>flat: true</code>. Suítes <code>storeui</code>, <code>rewardwall</code>, <code>wheel</code>, <code>market</code>, <code>cyclopediaui</code>, <code>taskboard</code>,
+<code>options</code> e <code>charlist</code> rodadas depois da mudança, todas sem falha.</p>
+<p>Trocados em seguida, no mesmo dia (testado offline, suíte <code>forge</code>, 26 verificações):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Peça</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Painéis com título (2 por aba em Fusion e Transfer, 3 colunas da Conversão)</td>
+<td><code>&lt;div&gt;</code> com a moldura no CSS + <code>&lt;span class="transfer-header"&gt;</code>; colunas com as imagens próprias <code>conversion-body</code> e <code>conversion-header-line</code></td>
+<td><code>&lt;TibiaFrame2PixelUpFilledWithCaption *text="..."&gt;</code></td>
+</tr>
+<tr>
+<td>Molduras de item 66x66 (8)</td>
+<td><code>&lt;div&gt;</code> com a imagem <code>item66</code></td>
+<td><code>&lt;TibiaFrame1PixelDownBackdrop&gt;</code> (componente novo em <code>frame.otui</code>: <code>1pixel-down-frame</code> sobre <code>backdrop-dark-grey</code>)</td>
+</tr>
+<tr>
+<td>Caixas de descrição (6)</td>
+<td><code>&lt;div&gt;</code> com a moldura no CSS</td>
+<td><code>&lt;TibiaFrame2PixelUpFilled&gt;</code></td>
+</tr>
+<tr>
+<td>Botão de forja (2) e botões da Conversão (3)</td>
+<td><code>&lt;div&gt;</code> com as imagens próprias <code>bigger-button</code> / <code>bigger-button-disabled</code></td>
+<td><code>&lt;TibiaButton&gt;</code>; sem poder usar, <code>TibiaDisabledOverlay</code> no lugar da imagem <code>forge-empty</code>: 1 px para dentro no botão de forja (<code>anchors.margins: 1</code>) e 2 px (marginNarrow) nos da Conversão, como o QML</td>
+</tr>
+<tr>
+<td>Janela de resultado</td>
+<td>imagem própria <code>boxdragon</code> (400x277, dragão parado desenhado nela) e título posicionado à mão</td>
+<td><code>&lt;window *title&gt;</code> padrão + <code>&lt;TibiaDialogHeaderDragon&gt;</code> (dragão com os olhos acendendo, como o oficial)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Para os componentes funcionarem com conteúdo de página HTML dentro deles, mudou no design system (vale para todas
+as telas): o título do <code>TibiaFrame2PixelUpFilledWithCaption</code> e a moldura do <code>TibiaFrame1PixelDownBackdrop</code> levam
+<code>position: absolute</code> (ficam fora do fluxo do conteúdo), e o <code>UICaptionFrame</code> recoloca o título quando o tamanho ou o
+padding chegam depois. Suítes <code>storeui</code>, <code>rewardwall</code>, <code>wheel</code>, <code>market</code>, <code>cyclopediaui</code>, <code>taskboard</code>, <code>options</code>,
+<code>charlist</code>, <code>bossdifficulty</code>, <code>storeconfirm</code>, <code>proficiencyui</code> e <code>houses</code> rodadas depois, sem falha.</p>
+<p>CSS: 146 linhas a menos; saíram as regras sem uso (<code>.base-*-bg</code>, <code>.fusion-text-chance-cost</code>, <code>.default-line</code>,
+<code>.transfer-requirement-item-cost</code>, <code>.conversion-column-item-cost</code>, <code>ForgeDustPair</code>).</p>
+<p>O que ficou:</p>
+<ul>
+<li><strong>Cores e fontes por token</strong>: feito. O CSS aceita <code>$token</code> (o motor resolve os tokens de <code>0-tokens.otui</code> nos valores);
+  o CSS da Forge não tem mais cor nem fonte escrita.</li>
+<li><strong>Medidas dos painéis</strong> (prints do usuário em jogo, 2026-12-13: conteúdo encostado na borda de baixo e descrição por
+  cima do painel): os dois painéis seguem agora o QML (<code>ExaltationForgeFusionPage</code>): conteúdo 22 px abaixo do topo e
+  5 px acima da base, 5 px entre os blocos, 2 px entre moldura/botão e a caixa de valor. Painel de cima 109, de baixo
+  115 (era 127, com a descrição entrando 5 px por cima), descrição 79. Coberto por teste nas abas Fusion e Transfer.</li>
+<li>Limites do motor e o que vale corrigir no C++: <code>docs/projeto/motor-html-melhorias.md</code>. Corrigidos no motor em
+  2026-12-13: tamanho do texto atrasado (item 1) e página HTML apagando o padding/tamanho dos componentes (item 3).</li>
+<li><strong>Botão de forja e ícones de ajuda</strong> (prints do usuário em jogo, 2026-12-13: item caindo para baixo do botão,
+  quadriculado cobrindo a borda de baixo e da direita, ícone "i" colado ao texto). O conteúdo do botão segue o QML: uma
+  faixa de 100x32 centralizada (14, 17), item ancorado à esquerda, <code>icon_3arrows</code> no meio e o resultado à direita,
+  todos em posição absoluta (nada quebra para a linha de baixo); sem item, mostra "?" setas "?" como o oficial
+  (<code>noObjecSelectedComponent</code>), em vez de botão vazio. O quadriculado ia 4 px para dentro por um defeito do motor
+  (posição absoluta contada duas vezes, corrigido em <code>docs/projeto/motor-html-melhorias.md</code>) e agora fica 1 px para
+  dentro, 126x64. As linhas de ajuda deixaram o <code>flex</code> (que guardava a posição do fim do texto da primeira montagem):
+  o ícone vem 5 px (marginRelated) depois do texto e centralizado nele, como o <code>RowLayout</code> do QML. Suíte <code>forge</code> com
+  34 verificações. O deslocamento de 1 px do conteúdo com o botão pressionado (<code>verticalCenterOffset</code> do QML) não foi
+  feito.</li>
+<li><strong>Increase Dust Limit e janela de resultado depois da correção do motor</strong> (print do usuário em jogo, 2026-12-13:
+  montes de dust saindo do botão e o "a" fora do meio de "730 a 750"). Posições absolutas que tinham sido acertadas
+  em cima do defeito antigo (offset contado duas vezes) passaram aos valores reais: os dois montes seguem o QML
+  (<code>showDoubleIcon</code>: 64x64 centrados no botão de 128x66, deslocados (-25, +5) e (+25, -5), ou seja (7, 6) e (57, -4));
+  o Close do resultado volta a alinhar com o fim do separador (<code>right: 15px; bottom: 14px</code>); o dragão do resultado
+  zera a margem de -97 do próprio estilo OTUI (que o motor agora mantém) e fica 2 px sobre a moldura. A segunda linha
+  do limite virou "730 [dust] a 750 [dust]" centralizada como um todo: cada valor é um <code>ForgeDustInText</code>
+  (<code>TibiaCurrencyView</code> com <code>fit-width: true</code>, da largura do texto e do ícone) e o "a" é a chave <code>to</code> traduzida, com
+  4 px de cada lado. Suíte <code>forge</code> com 38 verificações.</li>
+<li><strong>Imagens próprias sem uso</strong>: as 11 (<code>boxdragon</code>, <code>bigger-button</code>, <code>bigger-button-disabled</code>, <code>conversion-body</code>,
+  <code>conversion-header-line</code>, <code>conversion-column-header</code>, <code>forge-empty</code>, <code>info</code>, <code>button</code>, <code>cardBg</code>, <code>scrollarea</code>) foram
+  apagadas em 2026-12-13 com autorização do usuário, depois de conferido que nada as usa. <code>info-bg</code> também não aparece
+  em nenhum arquivo da Forge, mas não estava na lista: ficou.</li>
+<li>A página continua HTML/CSS (herdada do upstream); as janelas já padronizadas (Store, Market, Roda) são OTUI.</li>
+</ul>
+<h2 id="4-tradução">4. Tradução</h2>
+<ul>
+<li>As chaves em <code>pt.lua</code> são o texto oficial em inglês, igual ao do Lua. Como <code>tr()</code> sempre passa por <code>string.format</code>,
+  um <code>%</code> literal é escrito <code>%%</code> na chave e na tradução ("100%% success rate").</li>
+<li>Nomes próprios ficaram em inglês: "Exaltation Forge", dust, slivers, exalted cores, tier, gold.</li>
+<li><code>pt.lua</code> é ISO-8859-1: editar só por script com <code>encoding='latin-1'</code>.</li>
+</ul>
+<h2 id="5-pendências">5. Pendências</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Situação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Teste em jogo (fusão, transferência, conversão, histórico, resultado com bônus)</td>
+<td>a fazer</td>
+</tr>
+<tr>
+<td>Modo só leitura (forja portátil): oficial acrescenta "Visit the Exaltation Forge to carry out a %1." e desativa as ações</td>
+<td>não implementado</td>
+</tr>
+<tr>
+<td>Ícones dentro dos textos de bônus e de hover (o oficial mostra a moeda no meio da frase)</td>
+<td>não implementado; hoje só texto</td>
+</tr>
+<tr>
+<td>Tipos de ação "Convergence Fusion" / "Convergence Transfer" no histórico</td>
+<td>o pacote do histórico não distingue; conferir em jogo</td>
+</tr>
+<tr>
+<td>Peças feitas à mão que têm componente (seção 3.2, itens 1 a 9)</td>
+<td>a migrar</td>
+</tr>
+<tr>
+<td>Bônus "BackfillDust" do oficial</td>
+<td>número do bônus no pacote não identificado</td>
+</tr>
+</tbody>
+</table></div></article><p class="origem">Fonte: <code>docs/funcionalidades/forge/analise.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,590 @@
+{
+  "id": "exaltation-forge",
+  "nome": "Exaltation Forge",
+  "tipo": "janela",
+  "ordem": 1,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Janela de quatro abas para fundir itens, transferir tier, converter dust/slivers/cores e ver o histórico; o resultado de uma fusão ou transferência abre um diálogo próprio.",
+  "modulo": "modules/game_forge",
+  "abre": "Pacote `0x87` do servidor (ou o botão da Forge portátil). Esc ou Close fecham; o servidor fecha com `0x89`.",
+  "medidas": "Área de conteúdo de 468x391 a 29 px do topo (QML `ExaltationForgeDialog`): barra de abas 468x36, 5, página 313, 5, separador 2, 10, linha de botões 20. Painéis da Fusão/Transferir: de cima 109 e de baixo 115 (conteúdo 22 px abaixo do topo e 5 acima da base), 5 entre os blocos, descrição 79. Molduras de item 66x66, botão de forja 128x66 (faixa interna 100x32, quadriculado 1 px para dentro), caixas de valor 66x20 a 2 px abaixo. Conversão: três painéis de 151/152x255. Histórico: tabela 468x288, linhas de 30, colunas Date 149, Action 95, Details o resto. Resultado: 400 de largura, moldura 211, dragão 192x70 2 px sobre a moldura.",
+  "oficial": {
+    "qml": [
+      "ExaltationForgeDialog.qml",
+      "ExaltationForgeFusionPage.qml",
+      "ExaltationForgeConversionPanel.qml",
+      "ExaltationForgeHistoryPage.qml",
+      "ExaltationResultDialog.qml",
+      "TibiaDialogTabBar.qml",
+      "TibiaStyle.qml"
+    ],
+    "nota": "textos e traduções conferidos no `client.en.qm`"
+  },
+  "capturas": [
+    {
+      "arquivo": "capturas/forge/fusao.png",
+      "legenda": "Aba Fusão sem item escolhido: botão de forja com \"?\", setas e \"?\" sob o quadriculado, e as linhas padrão com o ícone de ajuda a 5 px do texto.",
+      "origem": {
+        "suite": "forge",
+        "arquivo": "wtest_forge_pt_fusion_help.png",
+        "recorte": [
+          705,
+          279,
+          1215,
+          729
+        ]
+      },
+      "data": "2026-12-13"
+    },
+    {
+      "arquivo": "capturas/forge/fusao-pronta.png",
+      "legenda": "Fusão pronta: segundo item, custos, chances e o botão de forja com os dois itens.",
+      "origem": {
+        "suite": "forge",
+        "arquivo": "wtest_forge_pt_fusion_ready.png",
+        "recorte": [
+          705,
+          279,
+          1215,
+          729
+        ]
+      },
+      "data": "2026-12-13"
+    },
+    {
+      "arquivo": "capturas/forge/convergencia.png",
+      "legenda": "Fusão por Convergência marcada.",
+      "origem": {
+        "suite": "forge",
+        "arquivo": "wtest_forge_pt_fusion_convergence.png",
+        "recorte": [
+          705,
+          279,
+          1215,
+          729
+        ]
+      },
+      "data": "2026-12-13"
+    },
+    {
+      "arquivo": "capturas/forge/transferir.png",
+      "legenda": "Aba Transferir.",
+      "origem": {
+        "suite": "forge",
+        "arquivo": "wtest_forge_pt_transfer.png",
+        "recorte": [
+          705,
+          279,
+          1215,
+          729
+        ]
+      },
+      "data": "2026-12-13"
+    },
+    {
+      "arquivo": "capturas/forge/conversao.png",
+      "legenda": "Aba Conversão: três painéis com título.",
+      "origem": {
+        "suite": "forge",
+        "arquivo": "wtest_forge_pt_conversion.png",
+        "recorte": [
+          705,
+          279,
+          1215,
+          729
+        ]
+      },
+      "data": "2026-12-13"
+    },
+    {
+      "arquivo": "capturas/forge/historico.png",
+      "legenda": "Aba Histórico, página 2 de 20, linhas de duas linhas.",
+      "origem": {
+        "suite": "forge",
+        "arquivo": "wtest_forge_pt_history.png",
+        "recorte": [
+          705,
+          279,
+          1215,
+          729
+        ]
+      },
+      "data": "2026-12-13"
+    },
+    {
+      "arquivo": "capturas/forge/resultado.png",
+      "legenda": "Resultado de uma fusão que falhou, com o dragão animado no topo.",
+      "origem": {
+        "suite": "forge",
+        "arquivo": "wtest_forge_pt_result.png",
+        "recorte": [
+          745,
+          322,
+          1175,
+          625
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ],
+  "arquivos": [
+    {
+      "caminho": "modules/game_forge/game_forge.html",
+      "papel": "Página: abas, painéis, controles e diálogo de resultado"
+    },
+    {
+      "caminho": "modules/game_forge/game_forge.css",
+      "papel": "Medidas, cores e fontes (tokens do design system)"
+    },
+    {
+      "caminho": "modules/game_forge/game_forge.lua",
+      "papel": "Controller: dados do servidor, ações, histórico, resultado, textos por `tr()`"
+    },
+    {
+      "caminho": "modules/game_forge/game_forge_helpers.lua",
+      "papel": "Textos de hover e bônus, cores do resultado"
+    },
+    {
+      "caminho": "modules/game_forge/forge_values.otui",
+      "papel": "Caixas de valor e saldos (derivados de TibiaCurrencyView / TibiaCurrentBalanceView) e a célula do histórico"
+    },
+    {
+      "caminho": "tests/lua/forge/zz_lua_tests.lua",
+      "papel": "Suíte offline `forge`"
+    }
+  ],
+  "controles": [
+    {
+      "id": "forgeTabs",
+      "componente": "TibiaDialogTabBar",
+      "texto": "Fusion, Transfer, Conversion, History",
+      "regra": "Troca a página; 468x36 com a moldura de 1 px."
+    },
+    {
+      "id": "painéis",
+      "componente": "TibiaFrame2PixelUpFilledWithCaption",
+      "texto": "Select Item For Fusion e outros",
+      "regra": "Título pelo `*text`; conteúdo 22 px abaixo do topo."
+    },
+    {
+      "id": "grades de itens",
+      "componente": "TibiaItemSelectionGrid",
+      "texto": "",
+      "regra": "4 colunas, 2.1 linhas."
+    },
+    {
+      "id": "molduras de item",
+      "componente": "TibiaFrame1PixelDownBackdrop",
+      "texto": "",
+      "regra": "66x66; item ou o \"?\" quando vazio."
+    },
+    {
+      "id": "fusion_convergence",
+      "componente": "TibiaCheckBox",
+      "texto": "Convergence",
+      "regra": "Troca para a fusão por Convergência."
+    },
+    {
+      "id": "fusion-buttons-improve",
+      "componente": "TibiaButton (checkable)",
+      "texto": "Improve to 65% / Reduce to 50%",
+      "regra": "108x20; marcado fica desenhado pressionado; custo em exalted core numa TibiaCurrencyView de 26x20 a 2 px."
+    },
+    {
+      "id": "botão de forja",
+      "componente": "TibiaButton",
+      "texto": "item, setas e resultado (\"?\" sem item)",
+      "regra": "128x66; dentro, uma faixa de 100x32 centralizada (14, 17): item à esquerda, icon_3arrows no meio, resultado à direita, como no QML. Sem poder usar, coberto por TibiaDisabledOverlay 1 px para dentro (126x64)."
+    },
+    {
+      "id": "caixas de valor",
+      "componente": "TibiaCurrencyView",
+      "texto": "custos, preço, \"2/1\"",
+      "regra": "Vermelho pelo `too-low-balance` quando falta saldo; `flat: true` para os valores sem caixa da Conversão."
+    },
+    {
+      "id": "ícones de ajuda",
+      "componente": "TibiaGuiHelp",
+      "texto": "i",
+      "regra": "12x12, 5 px (marginRelated) depois do texto e centralizado nele; tooltip com o texto oficial."
+    },
+    {
+      "id": "descrição",
+      "componente": "TibiaFrame2PixelUpFilled",
+      "texto": "texto do hover ou o padrão da aba",
+      "regra": ""
+    },
+    {
+      "id": "forgeHistory",
+      "componente": "TibiaTableView",
+      "texto": "Date, Action, Details",
+      "regra": "Linhas de 30 com texto em duas linhas (ForgeHistoryCell); Previous/Next Page somem (opacidade 0) quando não há página."
+    },
+    {
+      "id": "saldos",
+      "componente": "TibiaCurrentBalanceView",
+      "texto": "gold, dust, slivers, cores",
+      "regra": "Rodapé da janela."
+    },
+    {
+      "id": "resultado",
+      "componente": "window + TibiaDialogHeaderDragon",
+      "texto": "Fusion Result / Transfer Result",
+      "regra": "Close só depois da animação (coberto por TibiaDisabledOverlay até lá). Dragão 2 px sobre a moldura (margem própria do estilo zerada); Close alinhado ao fim do separador."
+    },
+    {
+      "id": "Increase Dust Limit",
+      "componente": "TibiaButton + ForgeDustInText",
+      "texto": "Raise limit from / X [dust] to Y [dust]",
+      "regra": "Dois montes 64x64 em (7, 6) e (57, -4) do botão 128x66 (QML showDoubleIcon); a linha dos valores é centralizada como um todo, valores com fit-width e 4 px em volta do \"to\"."
+    }
+  ],
+  "regras": [
+    "Todas as cores e fontes da página vêm dos tokens (`$text-dialog`, `$text-negative`, `$font-default`, `$font-small`...).",
+    "Componente usado como tag mantém o padding e o tamanho do próprio estilo OTUI, é `inline-block` (margem vertical conta) e seus filhos próprios ficam fora do fluxo da página (motor, 2026-12-13); o tamanho dado no CSS inclui esse padding. A distância de 2 px até as caixas de valor é `margin-top: 2px`.",
+    "O baú da fusão é entregue pelo Canary no mesmo momento do resultado (`0x8A`), antes do fim da animação; nenhuma fonte oficial diz o momento (achado 16 da análise)."
+  ],
+  "estados": [
+    {
+      "nome": "Sem item / item escolhido / pronta",
+      "efeito": "\"?\" na moldura e botão de forja coberto; depois os itens e os custos; pronta, o botão fica liberado."
+    },
+    {
+      "nome": "Saldo insuficiente",
+      "efeito": "Valor em vermelho na caixa."
+    },
+    {
+      "nome": "Convergência",
+      "efeito": "Título do painel de baixo e texto padrão trocam; grade do segundo item aparece."
+    },
+    {
+      "nome": "Improve/Reduce marcado",
+      "efeito": "Botão desenhado pressionado e chance em verde."
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0x86 / 0x87 / 0x88 / 0x89 / 0x8A",
+      "uso": "Dados, abertura, histórico, fechar e resultado."
+    },
+    {
+      "tipo": "Binário",
+      "nome": "0xBF / 0xC0",
+      "uso": "Ação (fusão, transferência, conversão) e pedido de página do histórico."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x86",
+      "nome": "EXALTATIONBASEDATA",
+      "funcao": "0x140675170",
+      "fonte": "pacotes 1540/servidor_para_cliente/forja_imbuement/0x86_EXALTATIONBASEDATA.txt",
+      "uso": "Classes de item e custos de cada tier.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x86`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "quantidade de classes",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "por classe: u8 classe, u8 quantidade de tiers, e por tier u8 tier + u64 preço",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "campo final",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "Layout com laços; o detalhe está na fonte.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseItemClasses"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x87",
+      "nome": "EXALTATIONDIALOGREFRESH",
+      "funcao": "0x140675450",
+      "fonte": "pacotes 1540/servidor_para_cliente/forja_imbuement/0x87_EXALTATIONDIALOGREFRESH.txt",
+      "uso": "Abre ou atualiza a janela com os itens que podem ser fundidos, convergidos e transferidos.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x87`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "grupos de fusão",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "por grupo: u8 itens, e por item id u16 (+ tier u8 se o item tem tier) e u16 quantidade",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "grupos de fusão por Convergência (mesmo formato)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "grupos de transferência e de transferência por Convergência, com doadores e receptores",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "saldos e limites no fim (ver a fonte)",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "Item com tier usa a estrutura `item_e_tier` (0x1406753f0).",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseOpenForge"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x88",
+      "nome": "EXALTATIONHISTORY",
+      "funcao": "0x140675b80",
+      "fonte": "pacotes 1540/servidor_para_cliente/forja_imbuement/0x88_EXALTATIONHISTORY.txt",
+      "uso": "Uma página do histórico.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x88`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "página atual",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "última página",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "quantidade de linhas",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "por linha: data (timestamp)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo da ação",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "descrição",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "bônus",
+          "origem": "provavel"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseBrowseForgeHistory"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x89",
+      "nome": "CLOSEEXALTATIONDIALOG",
+      "funcao": "-",
+      "fonte": "pacotes 1540/servidor_para_cliente/forja_imbuement/0x89_CLOSEEXALTATIONDIALOG.txt",
+      "uso": "Fecha a janela.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x89`",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseCloseForgeWindow"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x8A",
+      "nome": "EXALTATIONRESULT",
+      "funcao": "0x140675c50",
+      "fonte": "pacotes 1540/servidor_para_cliente/forja_imbuement/0x8A_EXALTATIONRESULT.txt",
+      "uso": "Resultado de fusão ou transferência.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x8A`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo da ação",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "convergência",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "bool",
+          "nome": "sucesso",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u16",
+          "nome": "item da esquerda (+ tier u8 se tiver)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "item da direita (+ tier u8 se tiver)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo do bônus",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "conforme o bônus: u8 (caso 2) ou item com tier (casos 4 a 8)",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "O leitor oficial tem queda entre casos no switch do bônus (marcado \"revisar\" na fonte).",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseForgeResult"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xBF",
+      "nome": "EXALTATIONACTION",
+      "funcao": "0x140688890",
+      "fonte": "pacotes 1540/cliente_para_servidor/forja_imbuement/0xBF_EXALTATIONACTION.txt",
+      "uso": "Pede fusão, transferência ou conversão.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xBF`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "ação (0 fusão, 1 transferência, outros conversão)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "convergência (fusão e transferência)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "primeiro item",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tier",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "segundo item",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "melhorar a chance (só fusão sem convergência)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "reduzir a perda de tier (só fusão sem convergência)",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Na transferência e na fusão por Convergência vão só ação, convergência, tier e item (u8 + u16).",
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendForgeRequest"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xC0",
+      "nome": "OPENEXALTATIONHISTORY",
+      "funcao": "0x140688970",
+      "fonte": "pacotes 1540/cliente_para_servidor/forja_imbuement/0xC0_OPENEXALTATIONHISTORY.txt",
+      "uso": "Pede uma página do histórico.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xC0`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "página",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "campo +0x1c",
+          "origem": "provavel"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendForgeBrowseHistoryRequest"
+      }
+    }
+  ],
+  "diferencas": [
+    "A página é HTML/CSS (herdada do upstream); as janelas já padronizadas são OTUI.",
+    "Entrega do baú antes do fim da animação vem do Canary; o momento oficial não está documentado."
+  ],
+  "testes": [
+    "Suíte offline `forge` (38 casos): layout pt/en, abas, hovers, fusão, convergência, transferência, conversão, histórico, resultado, componentes, medidas dos painéis, tokens e o tamanho imediato do texto no motor, botão de forja (faixa, \"?\", quadriculado) e ícones de ajuda, montes e linha do limite de dust, dragão e Close do resultado.",
+    "Não testada em jogo depois das mudanças de 2026-12-13."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/forge/analise.md",
+      "assunto": "montagem pelo QML, achados, componentes, tradução e pendências"
+    },
+    {
+      "caminho": "docs/projeto/motor-html-melhorias.md",
+      "assunto": "limites do motor HTML/CSS corrigidos e pendentes"
+    }
+  ]
+}

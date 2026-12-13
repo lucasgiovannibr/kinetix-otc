@@ -309,7 +309,7 @@ O código deixa de comparar `WORLD_TYPE_PVP` ou o texto do config espalhado (hoj
 - [x] `parseLogin`: guarda os dois bools de 0x17; `g_game.isPvpFramesAllowed()` e `g_game.getExpertPvpMode()` no Lua
       (o segundo não tinha binding) e no `meta.lua`.
 - [x] `game_inventory/inventory.lua`: o botão do Expert Mode (e as mãos) só aparecem quando `g_game.getExpertPvpMode()`.
-- [x] Opção "Show PvP Frames" (`gamewindow.otui:223`): já é um `UnavailableCheckBox` ("Not available yet.") e as
+- [x] Opção "Show PvP Frames" (`gamewindow.otui:223`): já era um `UnavailableCheckBox` ("Not available yet.") e as
       molduras 0x93 aparecem sempre que o servidor manda; nada mudado. Se um dia virar opção de verdade, depende de
       `g_game.isPvpFramesAllowed()`.
 - [x] Join Aggression (A1, 0x8E): cliente envia pelo menu e o Canary aplica no Open (2026-12-08, bloco B3; não testado em jogo).

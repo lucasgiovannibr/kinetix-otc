@@ -36,6 +36,7 @@ Responder ao usuário em português.
 | Dificuldade de boss (janela 0x2F/0xC2, regras, correções e roadmap) e seu roteiro de teste em jogo | `docs/funcionalidades/boss-difficulty/sistema.md`, `docs/funcionalidades/boss-difficulty/roteiro-teste.md` |
 | Mira de magias (Target Options, crosshair) e ícones de magia/Proficiência: achados e roteiro de correção | `docs/funcionalidades/mira-e-icones/roteiro.md` |
 | Painel principal direito (minimapa, vida/mana, inventário, Store e botões, moldura dourada): medidas dos prints oficiais | `docs/funcionalidades/painel-principal/medidas.md` |
+| Exaltation Forge (montagem da janela pelo QML, textos oficiais, tradução, pendências; suíte offline `forge`) | `docs/funcionalidades/forge/analise.md` |
 | Versão única do cliente: regra, o que já foi limpo, como trocar de versão | `docs/referencia/versao-unica.md` |
 | Character Auction (venda de personagem pela Store): pacotes 0x76/0x80, textos, regras e cronograma | `docs/funcionalidades/character-auction/plano.md` |
 | Janela de conversa com NPC (0x1C, QML oficial extraído, diferenças e etapas de correção) | `docs/funcionalidades/janela-npc/plano.md` |

@@ -122,7 +122,53 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
   `label:setHeight(label:getTextSize().height + 3)` (`fitText` em `game_charactertrade`).
 - A borda direita (e a de baixo) de um widget é inclusiva: `anchors.right: outro.left` com `margin-right: 0`
   sobrepõe 1 px. Para encostar use `margin-right: 1`; um espaço de N px do QML oficial vira `margin-right: N+1`
-  (botões do cabeçalho das mini windows, `layoutTitleButtons` em `game_containers`).
+  (botões do cabeçalho das mini windows, `layoutTitleButtons` em `game_containers`). Vale igual para
+  `anchors.left: outro.right`: encostar é `margin-left: 1` (abas do `TibiaDialogTabBar`, `layoutTabs`).
+- O texto de um widget é desenhado no retângulo inteiro: `padding` não o desloca (só desloca filhos e âncoras).
+  Para recuar o texto use `text-offset`; se os estados do estilo também definem `text-offset`, reaplique a parte
+  horizontal no `onStyleApply` (`UIDialogTab:applyTextShift`).
+- A `<window>` do HTML começa o conteúdo a 36 px do topo (`data/styles/custom.css`); o oficial e o `TibiaDialog` do
+  design system começam a 29. Janela HTML refeita pelo QML leva `padding-top: 29px` no CSS dela (Forge). Não
+  compense com margem negativa nem com `<div>` em volta do componente: quando um componente não encaixa, o ajuste
+  vai na janela ou no próprio componente, nunca numa cópia dele.
+- **Bordas sempre visíveis.** Quase tudo tem moldura (1 px nos componentes, 2 px nos painéis) e o conteúdo nunca
+  pode cobri-la. Nos componentes a moldura é o `padding` (`TibiaDialogTabBar`, `TibiaTableView`: `padding: 1`), então o
+  conteúdo já nasce para dentro; o que quebra isso é a tela zerar o padding ou pôr um filho com `anchors.fill` sem
+  margem. Em toda tela nova ou alterada, amplie os quatro cantos de cada moldura na captura (8x) e confira as quatro
+  linhas; no teste, verifique que o primeiro filho começa `padding` px para dentro (suíte `forge`).
+- Componente usado como tag numa página HTML (`<TibiaTableView>`, não um estilo derivado nem `<div class>`) mantém o
+  que o seu estilo OTUI define: o motor não deixa a regra universal do `html.css` zerar padding, tamanho ou cor de um
+  componente (corrigido em 2026-12-13; antes era preciso uma lista no `custom.css`). O tamanho dado no CSS da página
+  inclui o padding do componente, como no OTUI (barra de abas: `width: 468px; height: 36px`). Se a página define o
+  padding do componente, vale o comportamento do HTML: o padding soma ao tamanho.
+- Componente com filhos próprios (título, moldura por cima) usado como tag HTML com conteúdo dentro: o filho do
+  componente fica fora do fluxo da página e só obedece às próprias âncoras (corrigido no motor em 2026-12-13; antes
+  empurrava o conteúdo e o estilo precisava de `position: absolute` no filho, que ficou em `frame.otui`). Na página,
+  a tag leva `display: block` quando deve ocupar a linha toda, e tamanho no CSS. Componente usado como tag é
+  `inline-block` por padrão (antes `inline`, que ignorava margem de cima e de baixo). Trocar `<div class="x">` pela tag do componente mantendo a classe é o caminho:
+  o CSS da classe continua valendo e só as linhas de imagem saem.
+- Componente usado como tag mantém também a **margem** do estilo OTUI (ex.: `TibiaDialogHeaderDragon` tem
+  `margin-top: -97`, feita para janela OTUI): se a página posiciona o componente por `top`/`left`, zere a margem no CSS.
+  Ao corrigir um defeito do motor, procure valores da página que o compensavam (na Forge, posições absolutas acertadas
+  com o offset dobrado) e meça de novo contra o QML.
+- Linha de texto centralizada com valores e ícones ("730 [dust] a 750 [dust]"): valores com `fit-width: true`
+  (`TibiaCurrencyView` da largura do texto e do ícone) dentro de um bloco `text-align: center`. O espaço entre as peças
+  vai na margem esquerda da peça seguinte: o motor centraliza a linha pela largura e pela margem esquerda de cada peça.
+- CSS de módulo aceita os tokens do design system: `color: $text-negative;`, `font: $font-default;`. Não escreva cor
+  nem fonte por extenso.
+- Painel com conteúdo: confira as quatro distâncias contra o QML (22 em cima com título, 5 nas outras) e ponha no teste;
+  no HTML a margem de cima e de baixo funciona entre blocos e componentes (corrigido em 2026-12-13); duas margens que
+  se tocam ficam com a maior, como no navegador. Em elemento inline (`span`, `label`, texto) ela não conta, como no
+  CSS. Comportamento de layout duvidoso se reproduz na página da suíte `htmlmotor` antes de contornar.
+- No HTML, `*text` não dispara `onTextChange`: componente que posiciona algo ao lado do texto refaz a conta num
+  `setText` próprio (`UICurrencyView:setText`). O tamanho do texto novo já vale logo depois de `setText` (corrigido no
+  motor em 2026-12-13; antes só no quadro seguinte).
+- No HTML, peças em linha que somam exatamente a largura do pai podem quebrar para a linha de baixo em jogo: deixe
+  folga (botão de forja: 50 + 28 + 42 em 128). Texto e ícone lado a lado se separam quando o texto muda: use um
+  widget só (`ForgeValue` e derivados em `forge_values.otui`).
+- Botão marcável no HTML: `<button *checked="...">` usa as imagens padrão (afundado quando marcado); não troque
+  `image-clip` por código.
+- `tr()` sempre passa o texto por `string.format`: `%` literal vira `%%` na chave e na tradução.
 
 Ver [06-interface](../referencia/interface.md), [13-design-visual](design-visual.md) e a skill
 [otclient-otui-html-limitacoes](../skills/otclient-otui-html-limitacoes.md).

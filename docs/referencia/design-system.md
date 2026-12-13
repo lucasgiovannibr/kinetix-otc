@@ -320,12 +320,14 @@ Barra de abas de diálogo (QML `TibiaDialogTabBar`: Forge, Cyclopedia, Social, T
 de altura `dialogTabBarHeight` (36, token `$dialog-tab-bar-height`), abas coladas por dentro da borda de 1 px.
 Cada aba é um `TibiaButton` checkable com o ícone à esquerda (`marginRelated` 5 + `buttonImageXOffset`, +1 px e
 +1 px abaixo quando marcada) e o texto `defaultTextFont` centralizado depois de `buttonTextXOffset` (+2 marcada).
+O motor desenha o texto no widget inteiro e ignora o padding, então esse recuo é dado por `text-offset` (metade de
+15, ou de 17 na marcada); legenda longa demais (tradução) começa 2 px depois do ícone em vez de passar por baixo dele.
 
 - Normal: largura = largura da barra / número de abas; a última leva a sobra (Forge 468: 116, 116, 116, 118).
 - `compact-style: true`: aba não escolhida quadrada (largura = altura), só o ícone centralizado e o nome no tooltip;
   a escolhida tem `active-tab-width` (padrão `dialogTabBarDefaultWidth` 150; tokens `$dialog-tab-width-wider` 200 e
   `-huge` 250) ou o resto com `fill-with-current-tab: true`. A sobra à direita é `background-dark` (filho `filler`).
-- Chaves: `button-image-x-offset`, `button-text-x-offset` (padrão 15, `ASSUMED(15.40)`: o QML não dá número). Abas no
+- Chaves: `button-image-x-offset`, `button-text-x-offset` (padrão 15, o `buttonTextXOffset` do QML). Abas no
   `.otui` como filhos `TibiaDialogTab` (`!text:`, `tab-icon:`, `@onSelect:`) ou no Lua com
   `bar:addTab(id, texto, ícone, {onSelect, tooltip, disabled, disabledTooltip})`.
 - `bar:selectTab(id)` = clique (chama `onSelect` da aba e `onTabChange` da barra, só se mudou); `bar:setActiveTab(id)` só
@@ -614,6 +616,16 @@ Horário do servidor: `ServerTime` (`corelib/servertime.lua`). O server save é 
 Corte de texto: `widget:setElidedText(texto, largura)` (`corelib/ui/uiwidget.lua`) é o `elide ElideRight` do oficial e devolve
 `true` quando cortou. Usar em vez de escrever outro laço. Num bloco com título o mesmo método corta o título; sem largura, usa
 a do bloco menos 6.
+
+`TibiaFrame1PixelDownBackdrop` (`frame.otui`): caixa afundada com fundo escuro (`1pixel-down-frame` sobre
+`backdrop-dark-grey` repetido), a moldura de item 66x66 da Exaltation Forge; o conteúdo da tela fica entre o fundo e a
+moldura.
+
+`TibiaCurrencyView` em página HTML (Forge): a tela usa a tag ou um estilo derivado só com tamanho e `icon-id`, o
+valor vai por `*text` e o vermelho por `*too-low-balance`; `flat: true` tira a caixa e deixa só texto e ícone (o
+RichText oficial com a moeda na linha, "Generate 3" + sliver), e `fit-width: true` deixa o componente da largura do
+texto e do ícone, para um valor dentro de uma linha centralizada ("730 [dust] a 750 [dust]"). O componente refaz a
+posição quando o tamanho ou o texto mudam.
 
 Saldo atual do jogador (QML `TibiaCurrentBalanceView`, 11 telas: Cyclopedia, Forge, Imbuing, Market, Roda, Store,
 Proficiência, Character Trade, Prey): uma `TibiaCurrencyView` encostada à direita cujo valor, ícone e tooltip saem

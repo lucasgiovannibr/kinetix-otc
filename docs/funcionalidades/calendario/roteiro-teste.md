@@ -79,7 +79,7 @@ aniversário). Módulos: `modules/game_anniversary/` (cliente) e
 | 23 | Resgatar um bônus de forja (por exemplo Onslaught, dia 09) sem item com tier | Mensagem do bônus; Cyclopedia > Offence mostra Onslaught com a linha "from Reward of the Month" 4%; golpes fatais acontecem | |
 | 24 | Ruse, Momentum, Transcendence, Amplification ativos (um por vez) | Cyclopedia: Dodge em Defence; Momentum, Transcendence e Amplification em Misc, cada um com "from Reward of the Month"; efeito acontece em combate | |
 | 25 | Ficar 1 minuto parado sem sinal de batalha, depois 1 minuto em combate | `/getkv anniversary-calendar.buff-seconds` só diminui em combate (passos de 5 s) | |
-| 26 | Com bônus ativo, clicar em Claim de outro dia com bônus temporário | Janela "Overwrite Bonus"; No não envia nada; Yes resgata, o bônus antigo some e o novo começa com 2 h | |
+| 26 | Com bônus ativo, clicar em Claim de outro dia com bônus temporário | Janela "Overwrite Bonus" ("Substituir bônus" em português, texto traduzido); o calendário some enquanto ela está aberta e volta ao fechar (nunca sobrepostas); No não envia nada; Yes resgata, o bônus antigo some e o novo começa com 2 h | |
 | 27 | Com bônus ativo, resgatar dia de tokens/pontos | Sem pergunta; o bônus ativo continua | |
 | 28 | Loot +50% (dia 07) | Mensagem de loot com "anniversary calendar bonus 50%"; mais loot que sem o bônus | |
 | 29 | Bounty Task XP +100% (dia 18) e Weapon Proficiency XP +100% (dia 02) | XP da bounty entregue em dobro; XP de proficiência em dobro ao matar | |

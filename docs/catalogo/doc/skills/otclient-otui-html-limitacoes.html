@@ -96,8 +96,11 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.</p>
 <ul>
 <li>Texto e ícone lado a lado não são re-alinhados quando o valor muda.</li>
 <li>A cor herdada do CSS sobrescreve <code>*color</code> ligado no HTML.</li>
-<li>Tags que são widgets OTUI próprios ignoram tamanho do <code>style</code> e às vezes margem: definir
-  <code>width</code>/<code>height</code>/<code>text-align</code> por tag no CSS e usar <code>div</code> espaçador no lugar de margem.</li>
+<li>Componente usado como tag (<code>&lt;TibiaButton&gt;</code>, <code>&lt;TibiaCurrencyView&gt;</code>) mantém padding e tamanho do estilo OTUI, é
+  <code>inline-block</code> (margem de cima e de baixo contam) e seus filhos próprios ficam fora do fluxo da página (motor,
+  2026-12-13). Margem entre blocos e componentes funciona; duas margens que se tocam ficam com a maior. Em <code>span</code>,
+  <code>label</code> e texto (inline) a margem vertical não conta, como no CSS. Dúvida de layout: reproduzir na página da suíte
+  <code>htmlmotor</code> antes de contornar.</li>
 <li>Elementos removidos por <code>*if</code> deixam a scrollbar deles para trás: envolver a lista num contêiner
   com o <code>*if</code>.</li>
 <li>A scrollbar de <code>overflow: scroll</code> é criada como <strong>irmã</strong> da lista; dentro de um <code>flex</code> ela entra
@@ -108,7 +111,8 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.</p>
 <li>Função Lua passada direto a <code>g_dispatcher.*</code> é guardada no C++ por referência fraca: sem outra referência, o
   coletor de lixo pode apagá-la antes ("attempt to call an expired lua function"). Usar <code>addEvent</code>/<code>scheduleEvent</code>.</li>
 <li>A altura desenhada de um painel vem de <code>--image-size</code>, não de <code>height</code>.</li>
-<li>Posicionamento absoluto é instável; preferir fluxo normal e espaçadores.</li>
+<li><code>position: absolute</code> conta <code>left</code>/<code>top</code> a partir do pai posicionado mais próximo: o pai leva <code>position: relative</code>
+  (conferido na suíte <code>htmlmotor</code>).</li>
 <li>O primeiro seletor do CSS não tem quebra de linha antes; arquivos podem ter BOM UTF-8 e CRLF.
   Editar preservando BOM e quebras.</li>
 <li>Uma regra CSS apagada por engano quebra o layout em cascata (já aconteceu com <code>.footer</code>):

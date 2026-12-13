@@ -204,7 +204,53 @@ qualquer módulo. Passo a passo: skill <a href="../skills/otclient-modulo-janela
   <code>label:setHeight(label:getTextSize().height + 3)</code> (<code>fitText</code> em <code>game_charactertrade</code>).</li>
 <li>A borda direita (e a de baixo) de um widget é inclusiva: <code>anchors.right: outro.left</code> com <code>margin-right: 0</code>
   sobrepõe 1 px. Para encostar use <code>margin-right: 1</code>; um espaço de N px do QML oficial vira <code>margin-right: N+1</code>
-  (botões do cabeçalho das mini windows, <code>layoutTitleButtons</code> em <code>game_containers</code>).</li>
+  (botões do cabeçalho das mini windows, <code>layoutTitleButtons</code> em <code>game_containers</code>). Vale igual para
+  <code>anchors.left: outro.right</code>: encostar é <code>margin-left: 1</code> (abas do <code>TibiaDialogTabBar</code>, <code>layoutTabs</code>).</li>
+<li>O texto de um widget é desenhado no retângulo inteiro: <code>padding</code> não o desloca (só desloca filhos e âncoras).
+  Para recuar o texto use <code>text-offset</code>; se os estados do estilo também definem <code>text-offset</code>, reaplique a parte
+  horizontal no <code>onStyleApply</code> (<code>UIDialogTab:applyTextShift</code>).</li>
+<li>A <code>&lt;window&gt;</code> do HTML começa o conteúdo a 36 px do topo (<code>data/styles/custom.css</code>); o oficial e o <code>TibiaDialog</code> do
+  design system começam a 29. Janela HTML refeita pelo QML leva <code>padding-top: 29px</code> no CSS dela (Forge). Não
+  compense com margem negativa nem com <code>&lt;div&gt;</code> em volta do componente: quando um componente não encaixa, o ajuste
+  vai na janela ou no próprio componente, nunca numa cópia dele.</li>
+<li><strong>Bordas sempre visíveis.</strong> Quase tudo tem moldura (1 px nos componentes, 2 px nos painéis) e o conteúdo nunca
+  pode cobri-la. Nos componentes a moldura é o <code>padding</code> (<code>TibiaDialogTabBar</code>, <code>TibiaTableView</code>: <code>padding: 1</code>), então o
+  conteúdo já nasce para dentro; o que quebra isso é a tela zerar o padding ou pôr um filho com <code>anchors.fill</code> sem
+  margem. Em toda tela nova ou alterada, amplie os quatro cantos de cada moldura na captura (8x) e confira as quatro
+  linhas; no teste, verifique que o primeiro filho começa <code>padding</code> px para dentro (suíte <code>forge</code>).</li>
+<li>Componente usado como tag numa página HTML (<code>&lt;TibiaTableView&gt;</code>, não um estilo derivado nem <code>&lt;div class&gt;</code>) mantém o
+  que o seu estilo OTUI define: o motor não deixa a regra universal do <code>html.css</code> zerar padding, tamanho ou cor de um
+  componente (corrigido em 2026-12-13; antes era preciso uma lista no <code>custom.css</code>). O tamanho dado no CSS da página
+  inclui o padding do componente, como no OTUI (barra de abas: <code>width: 468px; height: 36px</code>). Se a página define o
+  padding do componente, vale o comportamento do HTML: o padding soma ao tamanho.</li>
+<li>Componente com filhos próprios (título, moldura por cima) usado como tag HTML com conteúdo dentro: o filho do
+  componente fica fora do fluxo da página e só obedece às próprias âncoras (corrigido no motor em 2026-12-13; antes
+  empurrava o conteúdo e o estilo precisava de <code>position: absolute</code> no filho, que ficou em <code>frame.otui</code>). Na página,
+  a tag leva <code>display: block</code> quando deve ocupar a linha toda, e tamanho no CSS. Componente usado como tag é
+  <code>inline-block</code> por padrão (antes <code>inline</code>, que ignorava margem de cima e de baixo). Trocar <code>&lt;div class="x"&gt;</code> pela tag do componente mantendo a classe é o caminho:
+  o CSS da classe continua valendo e só as linhas de imagem saem.</li>
+<li>Componente usado como tag mantém também a <strong>margem</strong> do estilo OTUI (ex.: <code>TibiaDialogHeaderDragon</code> tem
+  <code>margin-top: -97</code>, feita para janela OTUI): se a página posiciona o componente por <code>top</code>/<code>left</code>, zere a margem no CSS.
+  Ao corrigir um defeito do motor, procure valores da página que o compensavam (na Forge, posições absolutas acertadas
+  com o offset dobrado) e meça de novo contra o QML.</li>
+<li>Linha de texto centralizada com valores e ícones ("730 [dust] a 750 [dust]"): valores com <code>fit-width: true</code>
+  (<code>TibiaCurrencyView</code> da largura do texto e do ícone) dentro de um bloco <code>text-align: center</code>. O espaço entre as peças
+  vai na margem esquerda da peça seguinte: o motor centraliza a linha pela largura e pela margem esquerda de cada peça.</li>
+<li>CSS de módulo aceita os tokens do design system: <code>color: $text-negative;</code>, <code>font: $font-default;</code>. Não escreva cor
+  nem fonte por extenso.</li>
+<li>Painel com conteúdo: confira as quatro distâncias contra o QML (22 em cima com título, 5 nas outras) e ponha no teste;
+  no HTML a margem de cima e de baixo funciona entre blocos e componentes (corrigido em 2026-12-13); duas margens que
+  se tocam ficam com a maior, como no navegador. Em elemento inline (<code>span</code>, <code>label</code>, texto) ela não conta, como no
+  CSS. Comportamento de layout duvidoso se reproduz na página da suíte <code>htmlmotor</code> antes de contornar.</li>
+<li>No HTML, <code>*text</code> não dispara <code>onTextChange</code>: componente que posiciona algo ao lado do texto refaz a conta num
+  <code>setText</code> próprio (<code>UICurrencyView:setText</code>). O tamanho do texto novo já vale logo depois de <code>setText</code> (corrigido no
+  motor em 2026-12-13; antes só no quadro seguinte).</li>
+<li>No HTML, peças em linha que somam exatamente a largura do pai podem quebrar para a linha de baixo em jogo: deixe
+  folga (botão de forja: 50 + 28 + 42 em 128). Texto e ícone lado a lado se separam quando o texto muda: use um
+  widget só (<code>ForgeValue</code> e derivados em <code>forge_values.otui</code>).</li>
+<li>Botão marcável no HTML: <code>&lt;button *checked="..."&gt;</code> usa as imagens padrão (afundado quando marcado); não troque
+  <code>image-clip</code> por código.</li>
+<li><code>tr()</code> sempre passa o texto por <code>string.format</code>: <code>%</code> literal vira <code>%%</code> na chave e na tradução.</li>
 </ul>
 <p>Ver <a href="../referencia/interface.html">06-interface</a>, <a href="design-visual.html">13-design-visual</a> e a skill
 <a href="../skills/otclient-otui-html-limitacoes.html">otclient-otui-html-limitacoes</a>.</p>

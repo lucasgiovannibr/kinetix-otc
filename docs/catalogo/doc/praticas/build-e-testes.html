@@ -132,6 +132,13 @@ as três telas que o usam: "Edit Mark" do minimapa, "Edit VIP" e filtro de marca
 horas, hora do jogo) e os três mapas que a usam (distância de cada clique e volta ao centro).</p>
 <p>Suíte <code>maplayers</code> (<code>-Suite maplayers</code>, 15 casos): <code>TibiaMapLayersSlider</code> (clique, arrasto, roda, faixa, sem mapa), medidas
 do painel do minimapa, botões de zoom e os três mapas, com a faixa de andares de todas as casas dos assets.</p>
+<p>Suíte <code>forge</code> (<code>-Suite forge</code>, 38 casos): janela da Exaltation Forge (botão de forja e quadriculado, ícones de ajuda, barra de abas e rodapé dentro da moldura, texto
+das abas sem passar pelo ícone, textos oficiais de hover, resultado e histórico, tradução), com capturas
+<code>wtest_forge_*.png</code> em português e inglês.</p>
+<p>Suíte <code>htmlmotor</code> (<code>-Suite htmlmotor</code>, 15 casos): página HTML mínima (<code>zz_lua_tests_page.html</code>) que confere o layout
+do motor contra o que um navegador faz: margens verticais entre blocos e componentes, junção de margens, posição
+absoluta (também depois de medida de novo) e filho próprio de componente fora do fluxo. Uma suíte pode trazer páginas <code>zz_lua_tests*.html</code>: o
+<code>run_lua_tests.ps1</code> as copia para <code>modules/zz_lua_tests</code> (pasta sem <code>.otmod</code>, lida por <code>g_html.load</code>) e apaga no fim.</p>
 <p>Suíte <code>itemgrid</code> (<code>-Suite itemgrid</code>, 16 casos): <code>TibiaItemSelectionGrid</code> (medidas, borda, clique, rolagem, tier, quantidade,
 estrelas) e as quatro grades da Forge com lista simulada do servidor.</p>
 <p>Suíte <code>autorepeat</code> (<code>-Suite autorepeat</code>, 25 casos): <code>TibiaAutorepeatIconButton</code> e <code>g_mouse.bindAutoRepeat</code> (tempos, teclas,

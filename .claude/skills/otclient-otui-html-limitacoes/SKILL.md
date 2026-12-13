@@ -89,8 +89,11 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
 
 - Texto e ícone lado a lado não são re-alinhados quando o valor muda.
 - A cor herdada do CSS sobrescreve `*color` ligado no HTML.
-- Tags que são widgets OTUI próprios ignoram tamanho do `style` e às vezes margem: definir
-  `width`/`height`/`text-align` por tag no CSS e usar `div` espaçador no lugar de margem.
+- Componente usado como tag (`<TibiaButton>`, `<TibiaCurrencyView>`) mantém padding e tamanho do estilo OTUI, é
+  `inline-block` (margem de cima e de baixo contam) e seus filhos próprios ficam fora do fluxo da página (motor,
+  2026-12-13). Margem entre blocos e componentes funciona; duas margens que se tocam ficam com a maior. Em `span`,
+  `label` e texto (inline) a margem vertical não conta, como no CSS. Dúvida de layout: reproduzir na página da suíte
+  `htmlmotor` antes de contornar.
 - Elementos removidos por `*if` deixam a scrollbar deles para trás: envolver a lista num contêiner
   com o `*if`.
 - A scrollbar de `overflow: scroll` é criada como **irmã** da lista; dentro de um `flex` ela entra
@@ -101,7 +104,8 @@ armadilhas que já já causaram bugs e o jeito certo de contorná-las.
 - Função Lua passada direto a `g_dispatcher.*` é guardada no C++ por referência fraca: sem outra referência, o
   coletor de lixo pode apagá-la antes ("attempt to call an expired lua function"). Usar `addEvent`/`scheduleEvent`.
 - A altura desenhada de um painel vem de `--image-size`, não de `height`.
-- Posicionamento absoluto é instável; preferir fluxo normal e espaçadores.
+- `position: absolute` conta `left`/`top` a partir do pai posicionado mais próximo: o pai leva `position: relative`
+  (conferido na suíte `htmlmotor`).
 - O primeiro seletor do CSS não tem quebra de linha antes; arquivos podem ter BOM UTF-8 e CRLF.
   Editar preservando BOM e quebras.
 - Uma regra CSS apagada por engano quebra o layout em cascata (já aconteceu com `.footer`):

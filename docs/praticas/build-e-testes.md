@@ -180,6 +180,15 @@ horas, hora do jogo) e os três mapas que a usam (distância de cada clique e vo
 Suíte `maplayers` (`-Suite maplayers`, 15 casos): `TibiaMapLayersSlider` (clique, arrasto, roda, faixa, sem mapa), medidas
 do painel do minimapa, botões de zoom e os três mapas, com a faixa de andares de todas as casas dos assets.
 
+Suíte `forge` (`-Suite forge`, 38 casos): janela da Exaltation Forge (botão de forja e quadriculado, ícones de ajuda, barra de abas e rodapé dentro da moldura, texto
+das abas sem passar pelo ícone, textos oficiais de hover, resultado e histórico, tradução), com capturas
+`wtest_forge_*.png` em português e inglês.
+
+Suíte `htmlmotor` (`-Suite htmlmotor`, 15 casos): página HTML mínima (`zz_lua_tests_page.html`) que confere o layout
+do motor contra o que um navegador faz: margens verticais entre blocos e componentes, junção de margens, posição
+absoluta (também depois de medida de novo) e filho próprio de componente fora do fluxo. Uma suíte pode trazer páginas `zz_lua_tests*.html`: o
+`run_lua_tests.ps1` as copia para `modules/zz_lua_tests` (pasta sem `.otmod`, lida por `g_html.load`) e apaga no fim.
+
 Suíte `itemgrid` (`-Suite itemgrid`, 16 casos): `TibiaItemSelectionGrid` (medidas, borda, clique, rolagem, tier, quantidade,
 estrelas) e as quatro grades da Forge com lista simulada do servidor.
 

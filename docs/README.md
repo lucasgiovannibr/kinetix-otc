@@ -77,6 +77,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 | Mini windows e containers (moldura, alturas, ordenação, Store inbox, marcadores) | [analise](funcionalidades/containers/analise.md) · [roteiro-teste](funcionalidades/containers/roteiro-teste.md) |
 | Cyclopedia | [revisao](funcionalidades/cyclopedia/revisao.md) |
 | Daily Reward | [analise](funcionalidades/daily-reward/analise.md) · [implementacao](funcionalidades/daily-reward/implementacao.md) · [roteiro-teste](funcionalidades/daily-reward/roteiro-teste.md) |
+| Exaltation Forge | [analise](funcionalidades/forge/analise.md) |
 | Denúncias, menus e inspect | [implementacao](funcionalidades/denuncias-e-menus/implementacao.md) |
 | Magias, stances e mira | [implementacao](funcionalidades/magias-e-stances/implementacao.md) |
 | Janela de NPC | [plano](funcionalidades/janela-npc/plano.md) |
@@ -97,6 +98,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 | [pendencias-1540](projeto/pendencias-1540.md) | O que falta no cliente e no Canary | vivo |
 | [ambiente-local](projeto/ambiente-local.md) | Máquina, servidor, build, regras de troca de executável | vivo |
 | [historico-canary](projeto/historico-canary.md) | Alterações datadas do Canary local | ponto-no-tempo |
+| [motor-html-melhorias](projeto/motor-html-melhorias.md) | Limites do motor HTML/CSS, causa no C++ e custo de corrigir | ponto-no-tempo |
 | [analise-update-1540](projeto/analise-update-1540.md) | Levantamento do update 15.40 | ponto-no-tempo |
 | [auditoria-1540](projeto/auditoria-1540.md) | Auditoria de 2026-12-01 e 2026-12-02 | ponto-no-tempo |
 | [auditoria-design-system-2026-12-12](projeto/auditoria-design-system-2026-12-12.md) | Migrações para o design system: o que mudou, diferenças do oficial, o que conferir em jogo | ponto-no-tempo |
