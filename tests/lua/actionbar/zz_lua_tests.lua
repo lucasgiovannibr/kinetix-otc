@@ -128,6 +128,21 @@ local function panelCheck(name, bar, w, h, dx, dy, order)
 end
 step(function()
     panelCheck('bottom', 1, 67, 116, -29, -116, { 3, 2, 1 })
+    test('multi-action slots: no pressed image (sourceDown = up); bar buttons keep it', function()
+        local up, down = '/images/ui/buttons/button-grey-up', '/images/ui/buttons/button-grey-down'
+        local slot = button(1, 12).multiPanel:getChildById('actionButton1').item
+        local style = slot:getStyle()
+        eq(style['$pressed on']['image-source'], up, 'slot pressed')
+        eq(style['$checked on']['image-source'], up, 'slot checked')
+        eq(button(1, 1).item:getStyle()['$pressed on']['image-source'], down, 'bar pressed')
+        slot:setChecked(true)
+        eq(slot:getImageSource():find('button-grey-up', 1, true) ~= nil, true, 'slot checked image ' .. slot:getImageSource())
+        slot:setChecked(false)
+        local bar = button(1, 1).item
+        bar:setChecked(true)
+        eq(bar:getImageSource():find('button-grey-down', 1, true) ~= nil, true, 'bar checked image ' .. bar:getImageSource())
+        bar:setChecked(false)
+    end)
     shot('multi_bottom'); mod.assignMultiAction(button(4, 12))
 end)
 step(function()

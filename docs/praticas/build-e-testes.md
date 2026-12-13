@@ -137,8 +137,8 @@ Suíte `proficiencyui` (`-Suite proficiencyui`, 23 casos): as quatro janelas da 
 Modify, Ok/Apply/Reset e Close/Cancel, Shape (hover, sem saldo, rank máximo, trava de 1 s), Reshape (Keep, Replace, duas
 ofertas) e a tabela de opções, com jogador e pacotes simulados. As regras dos perks ficam na suíte `proficiency`.
 
-Suíte `actionbar` (`-Suite actionbar`, 14 casos): botões das barras (um estilo, margem das laterais), dica do cadeado nos
-dois estados, os três painéis de multi-ação (tamanho, posição e ordem do QML) e as janelas de atribuição: largura e título
+Suíte `actionbar` (`-Suite actionbar`, 15 casos): botões das barras (um estilo, margem das laterais), dica do cadeado nos
+dois estados, os três painéis de multi-ação (tamanho, posição e ordem do QML; espaços sem imagem de apertado) e as janelas de atribuição: largura e título
 oficiais, Ok/Apply só com algo escolhido, busca e filtro de magias aprendidas, Target Options gravadas, opções de um
 objeto, Edit Hotkey com tecla já usada, barra travada. Mapeamentos só na memória (`ApiJson.saveData` trocado): nada vai
 para o `clientoptions.json`. Capturas `wtest_ab_<língua>_<tela>.png`.

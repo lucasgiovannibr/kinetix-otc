@@ -11,10 +11,15 @@ MultiActionPanel < TibiaFrame2PixelUpFilled
   !tooltip: tr('Assign spells, objects or text to the slots.\nThey activate in order I -> II -> III.\nEach next slot only triggers if the previous one is on cooldown.')
   @onEscape: modules.game_actionbar.closeCurrentMultiActionPanel()
 
+// ActionBarButton.qml: a multi-action child has sourceDown = the up image (no click animation). The item is a child of
+// ActionButton, and a child declared again here would be a second widget, so its pressed/checked states change here.
 MultiActionSlot < ActionButton
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 0
+  @onSetup: |
+    local up = { ['image-source'] = '/images/ui/buttons/button-grey-up' }
+    self.item:mergeStyle({ ['$pressed on'] = up, ['$checked on'] = up })
 
 MultiActionLabel < TibiaText
   anchors.top: parent.top
