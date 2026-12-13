@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Padrões, decisões de design e armadilhas</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas" aria-current="true">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Práticas › Padrões, decisões de design e armadilhas</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Práticas</h2><ul><li><a href="build-e-testes.html">Build, testes e CI</a></li><li><a href="design-visual.html">Design visual do cliente</a></li><li><a href="padroes-e-armadilhas.html" aria-current="page">Padrões, decisões de design e armadilhas</a></li><li><a href="receitas.html">Receitas</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#decisões-de-design">Decisões de design</a></li><li><a href="#como-um-módulo-refeito-é-organizado">Como um módulo refeito é organizado</a></li><li><a href="#peças-compartilhadas-usar-antes-de-criar-outra">Peças compartilhadas (usar antes de criar outra)</a></li><li><a href="#armadilhas">Armadilhas</a></li><li><a href="#o-que-não-fazer">O que não fazer</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-pratica">pratica</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: interface</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="padrões-decisões-de-design-e-armadilhas">Padrões, decisões de design e armadilhas</h1>
+<p>Consolidado das telas refeitas neste fork (histórico de 2026-11-29 e 2026-11-30), conferido no código.
+Detalhes por tela ficam no <a href="../referencia/catalogo-modulos.html">catálogo de módulos</a>; aqui está o que vale para
+qualquer módulo. Passo a passo: skill <a href="../skills/otclient-modulo-janela.html">otclient-modulo-janela</a>.</p>
+<h2 id="decisões-de-design">Decisões de design</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Decisão</th>
+<th>Onde se vê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A referência é o cliente oficial: layout medido em prints, imagens de <code>graphics_resources.rcc</code></td>
+<td>Store, Cyclopedia, Stash, Skills, Prey, inspect</td>
+</tr>
+<tr>
+<td>Janelas novas usam OTUI com posições medidas; o HTML ficou onde já havia e dá menos controle</td>
+<td>Quest Log, Blessings, inspect e Reporting saíram do HTML ou nunca entraram</td>
+</tr>
+<tr>
+<td>Janela que precisa de precisão é OTUI com os componentes <code>Tibia*</code>; o HTML só onde já havia e não precisa de medida exata</td>
+<td>janelas de atribuição da action bar (<code>game_actionbar/otui/assign.otui</code>), que saíram do HTML em 2026-12-12</td>
+</tr>
+<tr>
+<td>Mudança no C++ é a mais estreita possível, desligada por padrão, e o Lua funciona sem ela</td>
+<td><code>setSharpScaling</code>, <code>getSkillLevelPercentExact</code></td>
+</tr>
+<tr>
+<td>Pacote que o motor lê e descarta (ou lê diferente) é lido em Lua, sem recompilar</td>
+<td>casas, personagem, bestiary, Team Finder</td>
+</tr>
+<tr>
+<td>O servidor é a autoridade: a tela só marca o que ele confirmou e repete as regras dele para desativar botões</td>
+<td>Prey, Store (<code>canAfford</code>), Charms</td>
+</tr>
+<tr>
+<td>O que o servidor não implementa fica só como interface, desativado ou com aviso, e isso é documentado</td>
+<td>Social, Report Statement, controles de Opções</td>
+</tr>
+<tr>
+<td>O que não há como confirmar no oficial é escolha nossa e fica escrito como tal</td>
+<td>catálogo ("é escolha nossa", "pedido do usuário")</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="como-um-módulo-refeito-é-organizado">Como um módulo refeito é organizado</h2>
+<ul>
+<li><strong>Uma fonte de verdade e um redesenho.</strong> Os eventos do servidor atualizam uma tabela de estado e uma
+  função desenha a partir dela: <code>vips</code> + <code>redraw()</code> (<code>game_viplist/viplist.lua</code>), estado do slot +
+  <code>renderSlot</code> (<code>game_prey/prey.lua</code>), <code>refresh()</code> (<code>game_imbuing/new_design/main.lua</code>).</li>
+<li><strong>Atualização frequente muda a linha existente.</strong> Recriar a linha apaga o hover e faz o tooltip piscar
+  (Kill Tracker: tempo e saldo).</li>
+<li><strong>Redesenho só quando chega pacote novo do item</strong>, não a cada mudança de saldo: senão a escolha do
+  usuário se perde (Prey: criatura escolhida e listas).</li>
+<li><strong>Depois de uma ação, conferir se o servidor reenvia.</strong> Quando não reenvia, o cliente pede de novo
+  (<code>reloadCurrentPage</code> na Store, <code>refreshBossSlots</code>, Search Locker 700 ms depois).</li>
+<li><strong>Rajadas viram um pedido só</strong> (pacote 0xD9 no Bestiary, 300 ms).</li>
+<li><strong>Listas grandes</strong> criam só as linhas visíveis (Search Locker).</li>
+<li><strong>Uma janela de cada tipo por vez</strong>: a nova substitui a anterior (VIP, <code>openCountWindow</code>).</li>
+</ul>
+<h2 id="peças-compartilhadas-usar-antes-de-criar-outra">Peças compartilhadas (usar antes de criar outra)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Peça</th>
+<th>Onde</th>
+<th>Para quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blockInterfaceBehind(window)</code></td>
+<td><code>game_interface/gameinterface.lua</code></td>
+<td>bloquear o resto sem <code>lock()</code>, que escurece os itens</td>
+</tr>
+<tr>
+<td><code>openCountWindow(options)</code></td>
+<td>idem</td>
+<td>única janela de quantidade</td>
+</tr>
+<tr>
+<td><code>GameMenu</code> e <code>fitThingMenu</code></td>
+<td><code>data/styles/20-popupmenus.otui</code>, <code>gameinterface.lua</code></td>
+<td>menus de clique direito</td>
+</tr>
+<tr>
+<td><code>StatusBarMenu</code></td>
+<td><code>data/styles/20-popupmenus.otui</code></td>
+<td>menus da barra de status e da action bar</td>
+</tr>
+<tr>
+<td><code>displayGeneralBox</code> / <code>displayErrorBox</code></td>
+<td><code>corelib</code></td>
+<td>confirmações e erros (ajustar fonte só na caixa criada, como <code>styleConfirmation</code> da Prey)</td>
+</tr>
+<tr>
+<td><code>openOverStore</code>, <code>showStoreMessage</code>, <code>openShortcut</code></td>
+<td><code>game_store/game_store.lua</code></td>
+<td>janelas e atalhos da Store</td>
+</tr>
+<tr>
+<td>Tooltip global</td>
+<td><code>corelib/ui/tooltip.lua</code></td>
+<td>não criar tooltip próprio</td>
+</tr>
+<tr>
+<td><code>TitledBox</code>, <code>RaisedBox</code>, <code>SunkenBox</code>, <code>DarkField</code>, <code>DitherCover</code></td>
+<td><code>data/styles/15-boxes.otui</code></td>
+<td>cards e caixas (ver <a href="design-visual.html">13-design-visual</a>)</td>
+</tr>
+<tr>
+<td><code>ItemsDatabase.setRarityItem</code> / <code>setTier</code></td>
+<td><code>gamelib/items.lua</code></td>
+<td>moldura de raridade e tier de qualquer slot</td>
+</tr>
+<tr>
+<td><code>ItemsDatabase.getLootValue(id)</code></td>
+<td><code>gamelib/items.lua</code></td>
+<td>valor de loot que decide a cor (ver "Colourised Loot Value" em <code>docs/praticas/design-visual.md</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="armadilhas">Armadilhas</h2>
+<h3 id="ciclo-de-vida-e-eventos">Ciclo de vida e eventos</h3>
+<ul>
+<li><strong><code>Controller:registerOpcode</code> e <code>registerExtendedOpcode</code> só são desfeitos quando o módulo é
+  descarregado</strong>, não ao sair do jogo. Registrar dentro de <code>onGameStart</code> dá erro no segundo login
+  ("already registered" / "Opcode is already taken"). Registre em <code>onInit</code>, ou desregistre antes de
+  registrar (<code>unregisterOpcode</code> + <code>registerOpcode</code>, como em <code>house.lua</code> e <code>bestiary.lua</code>).</li>
+<li><strong><code>self:registerEvents</code> chamado depois que o jogo já começou não conecta.</strong> Os eventos são conectados
+  uma vez, logo após <code>onInit</code> ou <code>onGameStart</code>. Registrado mais tarde, nunca dispara (aconteceu no mapa da
+  Cyclopedia).</li>
+<li><strong><code>onGameStart</code> do <code>Controller</code> roda adiado</strong> (<code>addEvent</code>): um pacote do login pode chegar antes. Quem
+  precisa dele escuta desde o <code>onInit</code> (preços de itens, Kill Tracker).</li>
+<li><strong>Um handler que devolve valor verdadeiro interrompe o sinal</strong> (<code>signalcall</code>): os módulos conectados
+  depois não recebem. Em evento compartilhado, <code>return</code> puro.</li>
+<li><strong><code>ProtocolGame.registerOpcode</code> toma o opcode inteiro do motor.</strong> Há um só handler por opcode no cliente;
+  retornar <code>nil</code> consome o pacote e <strong>só <code>false</code></strong> devolve ao C++ (e então sem ter lido nada). Se o mesmo
+  formato é lido no C++, mudar nos dois lados.</li>
+<li><strong>Callbacks escritos no <code>.otui</code> só recebem <code>self</code></strong> (<code>function(self) ... end</code>). Para ter os outros
+  argumentos, ligar em Lua.</li>
+<li><code>scheduleEvent</code> guarda o callback em <code>event._callback</code>; com <code>g_dispatcher.scheduleEvent</code> direto, guarde a
+  referência você mesmo.</li>
+<li><strong><code>widget.id</code> devolve um método do <code>UIWidget</code> quando não há filho com esse id</strong> (<code>unlock</code>, <code>lock</code>,
+  <code>focus</code>, <code>show</code> etc.). Num widget que pode não ter o filho, usar <code>widget:getChildById('unlock')</code>
+  (Preferred List do Task Board, 2026-12-01).</li>
+</ul>
+<h3 id="dados-do-jogo-e-do-servidor">Dados do jogo e do servidor</h3>
+<ul>
+<li><strong>Textura carrega em segundo plano.</strong> <code>ThingType</code>/<code>Item:getExactSize()</code> responde 0 antes; a criatura
+  responde ao menos o tamanho do sprite (32) e <strong>guarda esse valor</strong>. Medir só depois de desenhar.</li>
+<li><strong>Nos assets 15.x os campos de mercado vêm zerados</strong>: nível e vocação por <code>getMinimumLevel</code> /
+  <code>getRestrictVocation</code>.</li>
+<li><strong><code>LoadedPlayer</code> nunca é preenchido</strong>: o id vem de <code>g_game.getLocalPlayer()</code>. Arquivo por personagem vai
+  em <code>characterdata/&lt;id&gt;/</code>, lido no início do jogo e gravado após mudar e ao sair.</li>
+<li><strong>O servidor desconecta acima de 25 pacotes por segundo</strong>: envios em lote precisam de ritmo
+  (<code>game_containers/sorting.lua</code>: 18 a cada 2,1 s).</li>
+<li><strong>Pedido sem resposta precisa de prazo</strong> (inspect 5 s; ordenação 1,2 s, depois faz no cliente).</li>
+<li><strong>O pacote que o motor descarta não dá erro nenhum</strong>: antes de culpar a tela, conferir se o <code>switch</code> de
+  <code>protocolgameparse.cpp</code> entrega o dado ao Lua e se o Canary trata o envio (0xF2 está comentado lá).</li>
+</ul>
+<h3 id="compatibilidade">Compatibilidade</h3>
+<ul>
+<li><strong>Executável antigo + Lua novo</strong> é uma situação real (o usuário troca o exe à mão). Função nova do C++ é
+  testada antes de usar: <code>if creature.setSharpScaling then ... end</code>.</li>
+<li>Cada campo ou formato novo respeita a versão (<code>g_game.getClientVersion</code>) ou a <code>GameFeature</code>.</li>
+<li>O servidor do usuário é 15.25: testar com <strong>1525</strong>.</li>
+</ul>
+<h3 id="textos-e-arquivos">Textos e arquivos</h3>
+<ul>
+<li><code>data/locales/pt.lua</code> (e <code>de</code>, <code>es</code>, <code>sv</code>) estão em <strong>cp1252</strong>, não UTF-8. Editores e ferramentas que
+  regravam em UTF-8 estragam os acentos: editar preservando a codificação.
+  <code>magicalArchives/descriptions.lua</code> também é cp1252.</li>
+<li>Texto UTF-8 vindo da web precisa virar Latin-1 antes de ir para a tela.</li>
+<li>Muitas telas reproduzem o oficial com textos <strong>fixos em inglês</strong>, sem <code>tr()</code> (Skills, chat, Search
+  Locker); Prey e menus de clique direito usam <code>tr()</code> com português. Seguir o que o módulo já faz.</li>
+<li>Nome de fonte errado cai na fonte padrão em silêncio (só "Font ... not found" no log).</li>
+</ul>
+<h3 id="layout">Layout</h3>
+<ul>
+<li><code>next</code>, <code>prev</code>, <code>previous</code> e <code>parent</code> são palavras das âncoras: um widget com um desses ids faz o OTUI ancorar
+  nele mesmo ("recursively anchored to itself", milhares de linhas no log e o cliente trava). Usar <code>nextButton</code>,
+  <code>previousButton</code>.</li>
+<li>Label com <code>text-wrap</code> e <code>text-auto-resize</code> na fonte <code>Verdana Bold-11-px-lowspace</code> fica 3px baixo e corta os
+  descendentes (p, g, vírgula) da última linha. Ajustar a altura no Lua não basta, porque o motor refaz o
+  auto-resize ao desenhar: desligar antes (<code>label:setTextAutoResize(false)</code>) e então
+  <code>label:setHeight(label:getTextSize().height + 3)</code> (<code>fitText</code> em <code>game_charactertrade</code>).</li>
+<li>A borda direita (e a de baixo) de um widget é inclusiva: <code>anchors.right: outro.left</code> com <code>margin-right: 0</code>
+  sobrepõe 1 px. Para encostar use <code>margin-right: 1</code>; um espaço de N px do QML oficial vira <code>margin-right: N+1</code>
+  (botões do cabeçalho das mini windows, <code>layoutTitleButtons</code> em <code>game_containers</code>).</li>
+</ul>
+<p>Ver <a href="../referencia/interface.html">06-interface</a>, <a href="design-visual.html">13-design-visual</a> e a skill
+<a href="../skills/otclient-otui-html-limitacoes.html">otclient-otui-html-limitacoes</a>.</p>
+<h2 id="o-que-não-fazer">O que não fazer</h2>
+<ul>
+<li>Não alterar o servidor Canary sem o usuário pedir.</li>
+<li>Não commitar nem fazer push sem pedido; nunca enviar nada ao repositório oficial (<code>upstream</code>).</li>
+<li>Não versionar <code>graphics_resources.rcc/</code>.</li>
+<li>Não relaxar as regras de assets do <code>AGENTS.md</code>.</li>
+<li>Não sobrescrever <code>otclient.exe</code> sem guardar cópia em <code>backup-exe/&lt;data&gt;-&lt;motivo&gt;/</code> (na raiz, o cliente
+  apaga outros <code>otclient*.exe</code> da mesma pasta).</li>
+<li>Não dizer que algo foi testado com o servidor quando o teste usou dados simulados.</li>
+<li><strong>Forge, botão "Increase Dust Limit" pedia dois cliques</strong>: o botão continha o widget OTUI <code>ForgeDustPair</code> (dois
+  <code>UIItem</code> filhos, não HTML); o motor perdia o clique e o <code>onclick</code> só rodava no clique seguinte. Os dois montes
+  de dust agora são <code>&lt;UIItem&gt;</code> de HTML no próprio botão. Os botões de converter dust e slivers estavam certos.</li>
+<li><strong>Forge, limite de dust de outro personagem</strong>: o <code>forgeData</code> do login chega na mesma mensagem do <code>onGameStart</code> e o
+  <code>Controller</code> só conecta os eventos no ciclo seguinte, então era perdido, e os dados do personagem anterior não eram
+  zerados. Agora o <code>forgeData</code> é registrado no <code>onInit</code> e <code>onGameEnd</code> chama <code>resetCharacterData</code>.</li>
+</ul></article><p class="origem">Fonte: <code>docs/praticas/padroes-e-armadilhas.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

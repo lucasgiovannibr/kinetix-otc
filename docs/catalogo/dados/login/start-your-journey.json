@@ -1,0 +1,280 @@
+{
+  "id": "start-your-journey",
+  "nome": "Start Your Journey (criar conta)",
+  "tipo": "janela",
+  "ordem": 3,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Cria a conta e o primeiro personagem numa janela só. Tem duas etapas, uma visível por vez: o formulário (FillForm) e a escolha de mundo (SelectWorld).",
+  "modulo": "modules/client_entergame",
+  "abre": "Botão Create New Account da janela de login (`createWidgetAccount()`). Esc ou Already Registered voltam ao login.",
+  "medidas": "Largura 510, altura pelo conteúdo. Linhas de formulário: rótulo 144, campo 180, ícone em 334, botão em 355 (`accountform.otui`). Faixa de cima 426x44.",
+  "oficial": {
+    "qml": [
+      "CreateAccountDialog.qml",
+      "WorldSelection.qml",
+      "TibiaStyle.qml"
+    ],
+    "nota": "três estados no oficial (`accountCreationStage`): FillForm, SelectWorld e RecaptchaV2"
+  },
+  "capturas": [
+    {
+      "arquivo": "capturas/login/start-your-journey.png",
+      "legenda": "Formulário completo e válido, com o balão Password Requirements aberto (foco na senha).",
+      "origem": {
+        "suite": "charlist",
+        "arquivo": "wtest_ca1.png",
+        "recorte": [
+          704,
+          303,
+          1427,
+          693
+        ]
+      },
+      "data": "2026-12-13"
+    },
+    {
+      "arquivo": "capturas/login/start-your-journey-mundo.png",
+      "legenda": "Etapa SelectWorld, aberta por Change World.",
+      "origem": {
+        "suite": "charlist",
+        "arquivo": "wtest_ca2.png",
+        "recorte": [
+          704,
+          340,
+          1217,
+          670
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ],
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/createAccount.otui",
+      "papel": "Layout das duas etapas, faixa e balão de regras da senha"
+    },
+    {
+      "caminho": "modules/client_entergame/createAccount.lua",
+      "papel": "Validação, pedidos ao serviço, estados e criação"
+    },
+    {
+      "caminho": "modules/client_entergame/accountform.otui",
+      "papel": "Linhas de formulário, compartilhadas com Create a new Character"
+    },
+    {
+      "caminho": "modules/client_entergame/worldselection.otui",
+      "papel": "Painel de mundos compartilhado"
+    },
+    {
+      "caminho": "modules/client_entergame/worldselection.lua",
+      "papel": "Regras do painel de mundos"
+    }
+  ],
+  "controles": [
+    {
+      "id": "banner",
+      "componente": "CreateAccountBannerImage",
+      "texto": "",
+      "regra": "Três emblemas (`accountData`, `allData`, `characterData`) trocam entre a imagem válida e a inválida conforme os dados da conta, do personagem e do conjunto."
+    },
+    {
+      "id": "emailEdit",
+      "componente": "AccountFormField",
+      "texto": "Email:",
+      "regra": "Até 49 caracteres. Conferido no serviço (`CheckEMail`) 500 ms depois de parar de digitar."
+    },
+    {
+      "id": "passwordEdit",
+      "componente": "AccountFormRevealField",
+      "texto": "Password:",
+      "regra": "Até 29 caracteres. Conferida no serviço (`checkpassword`); a força (very weak, weak, medium, strong) sai em `passwordStrength`, com a cor que o serviço manda."
+    },
+    {
+      "id": "repeatPasswordEdit",
+      "componente": "AccountFormRevealField",
+      "texto": "Repeat Password:",
+      "regra": "Tem de ser igual à senha; senão \"The two passwords do not match!\". Os dois olhos mudam juntos."
+    },
+    {
+      "id": "termsCheckBox",
+      "componente": "TibiaCheckBox + TibiaLinkText",
+      "texto": "I agree to the Tibia Service Agreement, Tibia Rules and Tibia Privacy Policy.",
+      "regra": "Obrigatória. Os três links abrem no navegador e não marcam a caixa; clicar no resto do texto marca."
+    },
+    {
+      "id": "adsCheckBox",
+      "componente": "TibiaCheckBox + TibiaLinkText",
+      "texto": "Optional: I agree to the use of my data for personalized advertising (More info).",
+      "regra": "Opcional, sem ícone de validação. Vai em `PersonalizedAdsAccepted`."
+    },
+    {
+      "id": "nameEdit",
+      "componente": "AccountFormField",
+      "texto": "Character Name:",
+      "regra": "Até 29 caracteres. Conferido no serviço (`CheckCharacterName`)."
+    },
+    {
+      "id": "suggestNameButton",
+      "componente": "AccountFormButton",
+      "texto": "Suggest Name",
+      "regra": "Pede um nome ao serviço (`GenerateCharacterName`)."
+    },
+    {
+      "id": "male / female",
+      "componente": "AccountFormRadio",
+      "texto": "Character Sex:",
+      "regra": "Sempre válido (ícone verde fixo)."
+    },
+    {
+      "id": "worldLabel",
+      "componente": "TibiaText",
+      "texto": "Recommended World:",
+      "regra": "Mostra `<mundo> (<região>)`. Começa no `RecommendedWorld` do serviço."
+    },
+    {
+      "id": "changeWorldButton",
+      "componente": "AccountFormButton",
+      "texto": "Change World",
+      "regra": "Vai para a etapa SelectWorld, já no mundo escolhido."
+    },
+    {
+      "id": "alreadyRegisteredButton",
+      "componente": "TibiaButton",
+      "texto": "Already Registered",
+      "regra": "Fecha e volta ao login."
+    },
+    {
+      "id": "startPlayingButton",
+      "componente": "TibiaButtonGreen",
+      "texto": "Start Playing",
+      "regra": "Só liga com o formulário inteiro válido. Fica desativado enquanto o pedido de criação está em curso."
+    },
+    {
+      "id": "recaptchaNotice",
+      "componente": "TibiaLinkText",
+      "texto": "This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply.",
+      "regra": "Escondido quando o serviço responde `IsCaptchaDeactivated` diferente de `false`."
+    },
+    {
+      "id": "backButton / resetButton / okButton",
+      "componente": "TibiaButton",
+      "texto": "Back, Reset, Ok",
+      "regra": "Etapa SelectWorld: Back volta sem trocar, Reset volta ao recomendado, Ok confirma o mundo escolhido."
+    }
+  ],
+  "regras": [
+    "A validação de cada campo é atrasada em 500 ms (`textAsyncValidationDealy` do `TibiaStyle.qml`) para não pedir ao serviço a cada letra.",
+    "O motivo de um campo recusado aparece num balão embaixo dele enquanto ele tem o foco (`fieldTooltip`). O texto do campo não muda de cor, como no oficial.",
+    "Ao focar a senha aparece o balão Password Requirements com 5 critérios: 10-29 characters, No invalid characters, At least one lower case letter (a-z), At least one upper case letter (A-Z), At least one number (0-9).",
+    "Caps Lock ligado no campo de senha mostra \"Capslock is active!\".",
+    "Serviço fechado ou sem resposta: diálogo Sorry com \"This Service is currently not available. Please try again later or use the website.\"",
+    "Depois de criar, o cliente guarda o personagem e o mundo como últimos usados e entra com o e-mail e a senha digitados."
+  ],
+  "estados": [
+    {
+      "nome": "FillForm",
+      "efeito": "`formPage` visível: painéis Create Your Account e Create Your Character e o rodapé."
+    },
+    {
+      "nome": "SelectWorld",
+      "efeito": "`worldPage` visível: só o painel de mundos e os botões Back, Reset, Ok."
+    },
+    {
+      "nome": "Campo válido / inválido",
+      "efeito": "Ícone `icon-yes` ou `icon-no` na linha; emblema da faixa aceso ou apagado."
+    },
+    {
+      "nome": "Processando",
+      "efeito": "Start Playing desativado até a resposta."
+    },
+    {
+      "nome": "reCAPTCHA desligado no serviço",
+      "efeito": "Separador e aviso do reCAPTCHA escondidos."
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "HTTP POST",
+      "nome": "getaccountcreationstatus",
+      "uso": "Ao abrir: mundo recomendado, lista de mundos e se há reCAPTCHA."
+    },
+    {
+      "tipo": "HTTP POST",
+      "nome": "CheckEMail",
+      "uso": "E-mail válido e livre."
+    },
+    {
+      "tipo": "HTTP POST",
+      "nome": "checkpassword",
+      "uso": "Validade, força e os 5 critérios. A grafia da chave `Type`/`type` é `ASSUMED(15.40)`."
+    },
+    {
+      "tipo": "HTTP POST",
+      "nome": "CheckCharacterName",
+      "uso": "Nome disponível."
+    },
+    {
+      "tipo": "HTTP POST",
+      "nome": "GenerateCharacterName",
+      "uso": "Nome sugerido."
+    },
+    {
+      "tipo": "HTTP POST",
+      "nome": "CreateAccountAndCharacter",
+      "uso": "Cria conta e personagem. Leva `EMail`, `Password`, `CharacterName`, `CharacterSex`, `SelectedWorld`, `ClientType`, `PersonalizedAdsAccepted`, `DistributionChannel`, `OperatingSystem`."
+    }
+  ],
+  "config": [
+    {
+      "chave": "last-used-character, last-used-world",
+      "onde": "config.otml",
+      "guarda": "Personagem e mundo recém-criados, para a lista abrir neles."
+    }
+  ],
+  "diferencas": [
+    "O estado RecaptchaV2 não existe: o oficial abre o desafio do Google num navegador embutido (Qt WebEngine), que este cliente não tem. Se o serviço pedir, aparece o erro de serviço.",
+    "Start Playing não tem o brilho animado de 10 quadros: os quadros não estão no `graphics_resources.rcc`; usa `button_startplaying_idle`.",
+    "Entrar sozinho depois de `Success` é `ASSUMED(15.40)` (deduzido do fluxo)."
+  ],
+  "testes": [
+    "Suíte offline `charlist`: balões, regras da senha, senhas diferentes, formulário completo, troca de mundo e corpo dos pedidos, em inglês e português.",
+    "Suíte `accountservice` (4 casos) contra o site local ligado, só com pedidos de leitura.",
+    "Não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "seção 2.3 (corpo exato dos pedidos), 5 (C4) e 7 (textos oficiais)"
+    },
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/roteiro-teste.md",
+      "assunto": "roteiro de teste em jogo"
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "cliente-web",
+      "nome": "getaccountcreationstatus",
+      "fonte": "decompilado/str_getaccountcreationstatus.c",
+      "uso": "Ao abrir a janela. `application/json` para `accountCreationClientServices`.",
+      "corpo": "{\"type\":\"getaccountcreationstatus\"}",
+      "nota": "A chave `type` vai em minúscula neste pedido. Resposta (campos vistos): `RecommendedWorld`, `IsCaptchaDeactivated`, `Worlds[]` com `Name`, `Region`, `PlayersOnline`, `PvPType`, `CreationDate`, `PremiumOnly`, `BattlEyeInitiallyActive`, `BattlEyeActivationTimestamp`, `TransferType`."
+    },
+    {
+      "sentido": "cliente-web",
+      "nome": "CheckCharacterName",
+      "fonte": "decompilado/str_CheckCharacterName.c",
+      "corpo": "{\"Type\":\"CheckCharacterName\",\"CharacterName\":\"<nome>\"}",
+      "nota": "Resposta: `IsAvailable`, `CharacterName`, `errorCode`, `errorMessage`."
+    },
+    {
+      "sentido": "cliente-web",
+      "nome": "CreateAccountAndCharacter",
+      "fonte": "decompilado/str_CreateAccountAndCharacter.c",
+      "uso": "Start Playing.",
+      "corpo": "{\n  \"Type\": \"CreateAccountAndCharacter\",\n  \"ReCaptcha2Token\": \"...\",\n  \"ReCaptcha3Token\": \"...\",\n  \"EMail\": \"...\",\n  \"Password\": \"...\",\n  \"CharacterName\": \"...\",\n  \"CharacterSex\": \"male\" | \"female\",\n  \"SelectedWorld\": \"...\",\n  \"ClientType\": \"Client\",\n  \"PersonalizedAdsAccepted\": true | false,\n  \"DistributionChannel\": \"Regular\" | \"Epic\",\n  \"OperatingSystem\": \"...\"\n}",
+      "nota": "Resposta: `Success`, `IsRecaptcha2Requested`, `errorCode`, `errorMessage`."
+    }
+  ]
+}

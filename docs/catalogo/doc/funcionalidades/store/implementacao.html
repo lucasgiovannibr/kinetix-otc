@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store: notas de implementação</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › store › Store: notas de implementação</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>store</h2><ul><li><a href="analise.html">Análise da Store: o que o servidor exige e o que falta no cliente</a></li><li><a href="implementacao.html" aria-current="page">Store: notas de implementação</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#design-system-2026-12-12">Design system (2026-12-12)</a></li><li><a href="#casks-e-revalidação-da-compra-2026-12-03">Casks e revalidação da compra (2026-12-03)</a></li><li><a href="#destino-dos-banners-da-home-2026-12-03">Destino dos banners da Home (2026-12-03)</a></li><li><a href="#details-do-history-2026-11-29">Details do History (2026-11-29)</a></li><li><a href="#pendências-da-store-2026-11-29">Pendências da Store (2026-11-29)</a></li><li><a href="#promoção-na-store-preço-antigo-e-prazo">Promoção na Store (preço antigo e prazo)</a></li><li><a href="#indicador-no-botão-store-pacote-0x19">Indicador no botão Store (pacote 0x19)</a></li><li><a href="#grupos-popularidade-e-novidade-na-store">Grupos, popularidade e novidade na Store</a></li><li><a href="#compras-de-coins-no-market-no-history">Compras de coins no Market no History</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-funcionalidade">funcionalidade</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: store</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="store-notas-de-implementação">Store: notas de implementação</h1>
+<p>Seções extraídas de <code>projeto/ambiente-local.md</code> na reorganização de 2026-12-06 (texto original, sem alteração; cada seção mantém a data em que foi escrita).</p>
+<h2 id="design-system-2026-12-12">Design system (2026-12-12)</h2>
+<p>Textos, cores, molduras e botões da Store usam os componentes <code>Tibia*</code> e os tokens, conferidos nos QMLs da 15.40. Testado
+offline (suítes <code>storeui</code>, <code>storelist</code>, <code>storeconfirm</code> e capturas); <strong>falta ver em jogo</strong>. O que mudou de comportamento:</p>
+<ul>
+<li><strong>History, coluna Balance</strong> (regra lida no client.exe, <code>FUN_1401cf100</code>): modo 1 mostra "Gift" e modo 2 "Refund", em azul
+  (<code>$text-store-timed</code>) e sem moeda; valor 0 mostra "Free", sem moeda; os demais levam sinal, moeda e verde ou vermelho. A
+  linha escolhida clareia data e descrição, o valor mantém a cor. Botões "Previous Page" e "Next Page".</li>
+<li><strong>Busca</strong> só com 3 letras ou mais, no botão e no Enter.</li>
+<li><strong>Compra concluída</strong> (<code>style/purchasesuccess.otui</code>, <code>StorePurchaseSuccessDialog.qml</code>): dragão sobre a janela, baú que balança
+  até o clique ou Enter, abre e fecha a janela; Esc fecha direto.</li>
+<li><strong>Nomes</strong> (personagem e hireling): Enter confirma e nome vazio não compra.</li>
+<li>O menu continua bloqueado enquanto uma página não chega, mas os textos não mudam mais de cor nesse intervalo.</li>
+<li>O ícone de presentear coins agora é o oficial (<code>skin/classic/icon-transfercoins.png</code>).</li>
+</ul>
+<p>A loja antiga <code>modules/game_shop</code> é outro módulo e não foi alterada.</p>
+<h2 id="casks-e-revalidação-da-compra-2026-12-03">Casks e revalidação da compra (2026-12-03)</h2>
+<ul>
+<li>Servidor (Lua, vale ao reiniciar; originais em <code>D:/OT SERVER/backup/store-casks-2026-12-03/</code>):<ul>
+<li>Casks: a categoria <code>Casks</code> (<code>catalog/consumables_casks.lua</code>) tem <code>transferableOnly = true</code>; <code>gamestore.lua</code> marca cada
+oferta e <code>canPayForOffer</code>/<code>makeCoinTransaction</code> (<code>player.lua</code>) cobram só as coins transferíveis, nunca as normais. Alerta:
+"You don't have enough transferable coins.". O cliente já seguia essa regra (nome termina em "Cask").</li>
+<li>Revalidação: <code>parseBuyStoreOffer</code> (<code>parsers.lua</code>) chama <code>canBuyOffer</code> também na compra com coins (antes só com tokens), então um
+pacote forjado não compra produto indisponível, já possuído ou desativado; o aviso é o motivo do <code>canBuyOffer</code>.</li>
+</ul>
+</li>
+<li>Testes: <code>tests/lua/test_gamestore_purchase_rules.lua</code> (novo; casks com coins normais recusados e sem cobrança, com
+  transferíveis comprados, oferta não-cask ainda usa coins normais, montaria já possuída recusada, oferta desativada
+  recusada). Os demais testes da Store do servidor também passam (bootstrap, entregas, tokens, banners, task board).
+  <code>test_gamestore_cosmetic_tokens.lua</code> foi corrigido (jogador simulado sem <code>getClient</code> desde a 15.40 e <code>coin_type</code> 3).
+  Rodados no LuaJIT do OTClient com módulo temporário. <strong>Falta ver em jogo</strong> (comprar um cask só com coins normais e
+  com transferíveis; tentar comprar algo já possuído).</li>
+</ul>
+<h2 id="destino-dos-banners-da-home-2026-12-03">Destino dos banners da Home (2026-12-03)</h2>
+<ul>
+<li>Servidor (Lua, vale ao reiniciar; originais em <code>D:/OT SERVER/backup/store-banners-2026-12-03/</code>): <code>HomeBanners.offers</code>
+  em <code>data/modules/scripts/gamestore/gamestore.lua</code> (nome do produto na mesma posição de <code>images</code>: "Full Armoured
+  Archer Outfit" e "Podium of Tenacity") e <code>sendHomePage</code> em <code>data/libs/gamestore/senders.lua</code> manda o id da oferta no
+  banner tipo 4 (0 se o nome não existir). O cliente não mudou: <code>openBanner</code> pede a oferta e a Store abre a categoria
+  com ela focada.</li>
+<li>Teste: <code>tests/lua/test_gamestore_home_banners.lua</code> (catálogo real: cada banner resolve para uma oferta e uma
+  categoria). Rodado no LuaJIT do OTClient com módulo temporário. <strong>Falta ver em jogo</strong> (clicar nos dois banners).</li>
+</ul>
+<h2 id="details-do-history-2026-11-29">Details do History (2026-11-29)</h2>
+<p>Código enviado ao fork (<code>container-sort</code>, commit <code>fa1fea9</code>) e já copiado para a pasta local do Canary.
+O <code>canary.exe</code> do build (Actions, run 46323467564) foi instalado em 2026-11-29; o anterior está em
+<code>canary-main\backup-exe\2026-11-29-history-details\</code>. Falta iniciar o servidor (a migration 60 cria
+<code>store_history_market</code>) e testar uma venda real. Só vendas de coins feitas depois disso aparecem no
+History com Details.</p>
+<h2 id="pendências-da-store-2026-11-29">Pendências da Store (2026-11-29)</h2>
+<p>Character Auction e destino do clique nos banners da Home: ver a seção "Pendente" de <code>docs/funcionalidades/store/analise.md</code>.</p>
+<h2 id="promoção-na-store-preço-antigo-e-prazo">Promoção na Store (preço antigo e prazo)</h2>
+<p>Desde 2026-12-12 a promoção segue o oficial: nas listas, na Home e no painel do produto o preço antigo aparece riscado dentro da caixa de preço, e o tooltip traz o desconto e o tempo (<code>-20%, 3 d left</code>, <code>getSaleShort</code> em <code>modules/game_store/game_store.lua</code>). Os textos antigos "Before: / Ends in" saíram. Regras em <code>docs/referencia/catalogo-modulos.md</code> (Store).</p>
+<h2 id="indicador-no-botão-store-pacote-0x19">Indicador no botão Store (pacote 0x19)</h2>
+<p>O servidor envia <code>0x19</code> (u8 sale, u8 new) no login a clientes 1540 ou mais (script <code>data/scripts/creaturescripts/player/store_button_indicators.lua</code>, só Lua, vale ao reiniciar). Sale = alguma oferta em <code>STATE_SALE</code> ainda válida (mesma regra do dia do mês das páginas); new = alguma oferta em <code>STATE_NEW</code>. Como o catálogo marca ofertas novas sem prazo, o selo "new" fica aceso enquanto houver alguma. No cliente, <code>parseStoreButtonIndicators</code> (C++, precisa do <code>otclient.exe</code> recompilado) chama <code>g_game.onStoreButtonIndicators</code>, e <code>modules/game_mainpanel/mainpanel.lua</code> mostra/esconde <code>flagNew</code> e <code>flagSale</code> sobre o botão; ao sair do jogo somem. Imagens e posição dos selos no botão: <code>ASSUMED(15.40)</code>.</p>
+<h2 id="grupos-popularidade-e-novidade-na-store">Grupos, popularidade e novidade na Store</h2>
+<ul>
+<li><strong>Layout 15.40 conferido</strong> em <code>pacotes 1540/servidor_para_cliente/store/0xFC_STOREOFFERS.txt</code>: o cabeçalho tem u8 + lista de strings (o menu "Show All") e cada produto termina em u8 tryOn, <strong>string16</strong>, u16, u32, bool, u16. O campo que o OTClient lia como <code>collection</code> (u16) é na verdade uma string; vazia tem os mesmos 2 bytes do u16 0. Que essa string seja o nome do grupo do produto é <code>ASSUMED(15.40)</code> (combina com o menu do cabeçalho).</li>
+<li>Cliente: para 1540 o C++ lê <code>offer.collectionName</code> (string; 1311 a 1539 continuam com o u16 <code>collection</code>). <code>game_store.lua</code> filtra pelo grupo escolhido em "Show All" e ordena "Most Popular First" por <code>popularityScore</code> (empate: ordem do catálogo); "Newest First" já usava <code>stateNewUntil</code>. Precisa do <code>otclient.exe</code> recompilado.</li>
+<li>Servidor (só Lua, vale ao reiniciar): <code>store.lua</code> tem <code>getPopularityScore(name)</code> (lê <code>store_history</code> com <code>coin_amount &lt; 0</code>, soma as linhas "Nome (detalhe)", teto u16, cache de 10 min) e <code>getNewUntil(offer)</code>; <code>senders.lua</code> (<code>sendShowStoreOffers</code>) envia os grupos no cabeçalho e, por produto, grupo/popularidade/novidade. Para criar um grupo, ponha <code>group = "Nome"</code> nas ofertas do catálogo; nada foi inventado.</li>
+<li>Testes: <code>tests/lua/test_gamestore_popularity_groups.lua</code> (decodifica a página inteira no layout oficial). Backup dos originais em <code>D:\OT SERVER\backup\store-popularity-groups-2026-12-03\</code>.</li>
+</ul>
+<h2 id="compras-de-coins-no-market-no-history">Compras de coins no Market no History</h2>
+<p><code>Game::playerAcceptMarketOffer</code> (<code>src/game/game.cpp</code>, função <code>recordMarketCoinTransaction</code>) agora grava no <code>store_history</code> a linha de <strong>compra</strong> de coins (coin_type 1, valor positivo, descrição "Purchased via the Market", <code>ASSUMED(15.40)</code>: o texto oficial não foi encontrado) e os dados em <code>store_history_market</code>, para o comprador, nas duas direções da oferta (aceitar oferta de compra ou de venda). A venda segue como antes ("Transferred via the Market", valor negativo). <code>senders.lua</code> marca as duas descrições com o botão Details; o pedido de detalhes (opcode 225) usa a mesma tabela. Compilado com <code>D:\canary-build-compilar.cmd</code> (sem instalar). Original em <code>D:\OT SERVER\backup\market-history-purchases-2026-12-03\game.cpp</code>. Sem o <code>canary.exe</code> novo, compras não aparecem no History.</p></article><p class="origem">Fonte: <code>docs/funcionalidades/store/implementacao.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

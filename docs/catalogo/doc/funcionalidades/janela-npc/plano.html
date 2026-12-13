@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Janela de conversa com NPC (NPC Dialog): análise e roteiro de correção</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › janela-npc › Janela de conversa com NPC (NPC Dialog): análise e roteiro de correção</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>janela-npc</h2><ul><li><a href="plano.html" aria-current="page">Janela de conversa com NPC (NPC Dialog): análise e roteiro de correção</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes-conferidas">1. Fontes conferidas</a></li><li><a href="#2-protocolo-conferido-sem-divergência">2. Protocolo (conferido, sem divergência)</a></li><li><a href="#3-regras-oficiais-notas-de-versão">3. Regras oficiais (notas de versão)</a></li><li><a href="#4-como-é-o-oficial-npcdialogqml">4. Como é o oficial (NpcDialog.qml)</a></li><li><a href="#5-diferenças-encontradas-nosso-oficial">5. Diferenças encontradas (nosso × oficial)</a></li><li><a href="#6-etapas-de-correção-ordem-sugerida">6. Etapas de correção (ordem sugerida)</a></li><li><a href="#7-verificação-roteiro-para-cada-etapa">7. Verificação (roteiro para cada etapa)</a></li><li><a href="#8-pontos-em-aberto">8. Pontos em aberto</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: npc</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="janela-de-conversa-com-npc-npc-dialog-análise-e-roteiro-de-correção">Janela de conversa com NPC (NPC Dialog): análise e roteiro de correção</h1>
+<p>Análise feita em 2026-12-06 comparando o módulo <code>modules/game_npctrade</code> com o cliente oficial 15.40.
+Este arquivo é o plano de trabalho; o que já foi feito está marcado em cada etapa da seção 6.</p>
+<p><strong>Situação em 2026-12-06</strong>: etapas 1 a 20 feitas e testadas <strong>offline</strong> (<code>powershell -File tools\run_lua_tests.ps1
+-Suite npcdialog</code>, 86 verificações, capturas <code>wtest_npc1..7.png</code> na pasta de configuração do cliente). Dos 22
+itens da seção 5, 21 estão feitos; o 15 (exaustão) ficou sem mudança. As etapas 7 e 8 corrigiram o que os
+prints oficiais mostraram (seção 6). <strong>Nada foi testado em jogo</strong>: o roteiro está na seção 7 e as dúvidas
+na seção 8. Nada foi commitado.</p>
+<h2 id="1-fontes-conferidas">1. Fontes conferidas</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\NpcDialog.qml</code></td>
+<td>Janela oficial (extraída do <code>client.exe</code> 15.40, recurso zlib em <code>0x16385c2</code>)</td>
+</tr>
+<tr>
+<td><code>...\recursos-exe-1540\NpcTrade.qml</code></td>
+<td>Painel de compra e venda à direita</td>
+</tr>
+<tr>
+<td><code>...\recursos-exe-1540\ChatInput.qml</code>, <code>ChatOutput.qml</code>, <code>Chat.qml</code></td>
+<td>Linha de digitação, área de texto e console usados pela janela</td>
+</tr>
+<tr>
+<td><code>...\recursos-exe-1540\TibiaDialog.qml</code>, <code>TibiaStyle.qml</code></td>
+<td>Moldura de diálogo, margens, cores e fontes oficiais</td>
+</tr>
+<tr>
+<td><code>D:\OT SERVER\PARSE-CLIENT\1540\bin\client.en.qm</code></td>
+<td>Textos oficiais (chaves <code>npc_dialog_*</code>, <code>npc_trade_*</code>, <code>chat_*</code>)</td>
+</tr>
+<tr>
+<td><code>client.exe</code> (texto solto)</td>
+<td>Marcação de texto do NPC: <code>\{([^\}]*)\}</code>, <code>\{([0-9]+)\|([^\}]*)\}</code>, <code>\{(#[0-9a-fA-F]{6})\|([^\}]*)\}</code>, link <code>&lt;a href="../../../../../../../../../../../../../../../1" style="color:%1; text-decoration:none"&gt;</code>, recuo <code>&lt;p style="margin-left:%1px; text-indent:-%1px"&gt;</code></td>
+</tr>
+<tr>
+<td><code>pacotes 1540\servidor_para_cliente\chat\0x1C_NPCTALKPARTERS</code> e <code>decompilado\funcoes\14065dff0.c</code></td>
+<td>Pacote que abre, atualiza e fecha a janela</td>
+</tr>
+<tr>
+<td><code>pacotes 1540\cliente_para_servidor\chat\0x9E_CLOSENPCCHANNEL</code></td>
+<td>Pacote de fechar o canal de NPC (só opcode)</td>
+</tr>
+<tr>
+<td><code>graphics_resources.rcc</code> (<code>images/</code>)</td>
+<td><code>blue-golden-flag-banner</code>, <code>backdrop-npcdialog-podestal</code>, <code>icon-npcdialog-multiplenpcs</code>, <code>icons-npcdialog</code>, <code>skin/classic/button-contextmenu-12x12-*</code></td>
+</tr>
+<tr>
+<td>Canary <code>data/modules/scripts/npc/npc_dialog.lua</code>, <code>npclib/npc_system/*</code>, <code>Game::playerCloseNpcChannel</code></td>
+<td>Quando o servidor manda 0x1C e o que faz com 0x9E</td>
+</tr>
+<tr>
+<td>Notas de versão (TibiaWiki/Fandom "Version 15 Updates", tibia.com)</td>
+<td>Regras de comportamento (ver seção 3)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-protocolo-conferido-sem-divergência">2. Protocolo (conferido, sem divergência)</h2>
+<p><code>0x1C</code> (servidor → cliente), igual ao <code>14065dff0.c</code> e ao <code>ProtocolGame::parseNpcChatWindow</code>:</p>
+<pre><code>u8   opcode 0x1C
+bool fechar            (1 = fecha a janela; nada mais vem)
+u8   quantidade de NPCs   -&gt; u32 id de cada NPC (talk partners)
+u8   quantidade de botões -&gt; u8 ícone, string16 palavra
+</code></pre>
+<p>Ícones (<code>KEYWORDBUTTONICON_*</code>, número usado pelo Canary e pelo nosso <code>trader_const.lua</code>; números conferidos
+na tabela do enum protobuf do <code>client.exe</code>, etapa 17): 0 trade geral, 1 poções, 2 equipamento, 3 sail, 4 deposit all,
+5 withdraw, 6 balance, 7 yes, 8 no, 9 bye. A folha <code>icons-npcdialog.png</code> (10 × 32 px) está na ordem
+sail, trade, poções, equipamento, balance, deposit, withdraw, yes, no, bye; o <code>IconSpriteIndex</code> já bate.</p>
+<p>Imagens do módulo: as quatro são idênticas pixel a pixel às do rcc.</p>
+<p>Canary: o NPC entra na lista ao cumprimentar (<code>NpcDialog.add</code>) e sai no bye, ao se afastar ou no fim da
+conversa (<code>NpcDialog.remove</code>); cada mudança reenvia o 0x1C. Os botões vêm do <strong>último</strong> NPC da lista.
+<code>0x9E</code> chama <code>onPlayerCloseChannel</code> de todos os NPCs à volta. O servidor <strong>não</strong> devolve ao jogador a fala
+que ele mandou ao NPC (o cliente precisa escrevê-la sozinho) e aplica exaustão de UI (<code>isUIExhausted</code>).</p>
+<h2 id="3-regras-oficiais-notas-de-versão">3. Regras oficiais (notas de versão)</h2>
+<ul>
+<li><strong>15.13 (Newhaven, 21/10/2025)</strong>: nova janela de diálogo com sprite e nome do NPC, palavras-chave
+  clicáveis e barra de rolagem com o histórico. Tamanho e posição configuráveis. Botões de atalho conforme o
+  NPC (trade geral/equipamento, sail, banco); clicar escreve a palavra no chat, o sistema de palavras-chave
+  não muda.</li>
+<li><strong>15.13.6a3f05 (28/10/2025)</strong>: botões <strong>Yes, No e Bye</strong>. A aba "NPCs" do console <strong>não abre mais sozinha
+  nem pisca</strong> com mensagem nova: vira só histórico. Ao sair do diálogo, <strong>o modo de chat anterior é
+  restaurado</strong>.</li>
+<li><strong>04/11/2025</strong>: atalhos de texto da action bar passam a funcionar no diálogo.</li>
+<li><strong>11/11/2025 (15.13.02dfc3)</strong>: texto de hotkeys próprias aparece no diálogo; o atalho "Open NPC Channel"
+  volta a funcionar.</li>
+</ul>
+<p>Fontes: versão 15.13 (anterior à 15.40). Tratar como regra provável da 15.40; o QML é da 15.40 e confirma
+o que é visual.</p>
+<h2 id="4-como-é-o-oficial-npcdialogqml">4. Como é o oficial (NpcDialog.qml)</h2>
+<p><strong>Moldura</strong>: <code>TibiaDialog</code> com título em bandeira (<code>flagCaption</code>, <code>blue-golden-flag-banner</code>), título =
+nomes de todos os NPCs da conversa (<code>talkPartnerNames</code>; se não houver nome, <code>Some NPC</code>; nomes demais são
+cortados com <code>others</code>). Redimensionável, lembra posição e tamanho. Largura inicial 600, altura mínima 350,
+largura mínima = margens + 7 botões de 35 px com espaço 5. Opacidade 0,90 quando nem o diálogo nem o
+painel de troca têm foco. ESC não fecha (o comentário do QML diz que o ESC é consumido antes).</p>
+<p><strong>Retrato</strong>: pódio (<code>backdrop-npcdialog-podestal</code>, 65 × 67) sai para fora da moldura no canto superior
+esquerdo (âncora de 33 px de altura); outfit 64 × 64 com margem direita 14 e inferior 15 dentro do pódio.
+Com <strong>mais de um NPC</strong> a figura vira <code>icon-npcdialog-multiplenpcs</code> no lugar do outfit.</p>
+<p><strong>Texto</strong> (<code>ChatOutput</code>): moldura <code>TibiaFrame3Pixel</code> (borda 3), margem do texto 2, barra de rolagem sempre
+visível, rolagem automática para o fim só se já estava no fim. Fonte Verdana 11 negrito. Linhas com recuo
+pendurado (a 2ª linha em diante recua). Clique esquerdo numa palavra-chave manda a palavra; clique direito
+abre o menu da linha; arrastar seleciona texto; duplo clique seleciona a palavra. O canal mostrado é o
+mesmo modelo do canal NPCs (o histórico não se perde ao trocar de NPC).</p>
+<p><strong>Marcação do texto do NPC</strong> (conferida no <code>client.exe</code>, etapa 18): nas falas do NPC todo <code>{...}</code> vira link sem
+sublinhado na cor <code>#20A0FF</code>; <code>}</code> seguido de espaços e <code>{</code> junta dois trechos; <code>&lt;</code> e <code>&gt;</code> são escapados.
+<code>{#RRGGBB|texto}</code> só vale em outro tipo de mensagem e <code>{número|texto}</code> só nas mensagens de loot.</p>
+<p><strong>Botões de palavra</strong>: linha escondida se não há botão. Cada botão 35 × 35 (32 + 3), espaço 5, imagem
+deslocada −1/−1, tooltip = a palavra; clique = <code>sendKeyword(palavra)</code>.</p>
+<p><strong>Digitação</strong> (<code>ChatInput</code>, <code>showSpeechVolumeButton: false</code>): sem botão de volume de fala; texto na cor
+<code>#9F9FFE</code>; máximo 255 caracteres; placeholder <code>Type here to chat</code>; Shift+↑/↓ percorre o histórico do que
+foi digitado (o mesmo histórico do chat principal, até 1000); botão de modo 64 × 16 com <code>Chat On</code> / <code>Chat On*</code> / <code>Chat Off</code> e tooltip <code>Enable/disable chat</code>.</p>
+<p><strong>Título da conversa</strong>: <code>Talking to %1</code> (T maiúsculo). Nome do NPC na fala: cabeçalho <code>%1:</code>
+(<code>speech_npc_header</code>); a forma <code>%1 says:</code> é só a do balão no mapa.</p>
+<p><strong>Botão de menu</strong> (só com a troca aberta): <code>button-contextmenu-12x12-idle/pressed</code>, tooltip
+<code>Click here to configure the NPC trade.</code></p>
+<p><strong>Troca (NpcTrade.qml)</strong>, painel de 180 px à direita depois de um separador vertical, com moldura branca de
+2 px quando tem foco:
+- Topo: <code>Currency:</code> + nome da moeda; ícone da moeda 34 × 34 (pilha de 250, animado); botões <code>Buy</code> e <code>Sell</code>
+  marcáveis, tooltips <code>Buy items from the NPC</code> / <code>You are currently buying items from the NPC</code> e
+  <code>Sell items to the NPC</code> / <code>You are currently selling items to the NPC</code>.
+- Lista: fundo <code>#404040</code>, linha de 35 px, selecionada <code>#585858</code>, slot do item + nome + <code>Price %1, %2 oz</code>;
+  item que não pode ser trocado em cinza <code>#707070</code>. Clique esquerdo seleciona, direito abre menu.
+- Busca (<code>Show search field</code> no menu), até 29 caracteres; trocar Buy/Sell limpa a busca e volta ao topo.
+- Slider não linear (linear até 50; passos 5/10/25/100/1000 acima de 50/100/200/500/2000); mínimo 1,
+  máximo = <code>maximumTradeAmount</code> do item.
+- <code>Amount:</code> (campo à direita), <code>Price:</code>, <code>Gold:</code> (ou <code>Stock:</code> em moeda que não é ouro) com tooltip
+  <code>Cash: %1 / Bank: %2</code> e ícone de moeda.
+- Item escolhido: clique esquerdo = Look; direito = menu (Look/Inspect).
+- Botão <code>Buy</code>/<code>Sell</code>: tooltip <code>Buy %1x %2 for %3 %4</code> (<code>gold</code> para ouro) ou, sem item,
+  <code>Please select an item you want to buy/sell</code>; fica desativado 100 ms após o clique.
+- Menu: <code>Sort by name</code>, <code>Sort by price</code>, <code>Sort by weight</code>, <code>Sort by amount</code>, <code>Ignore capacity</code>,
+  <code>Buy in shopping bags</code>, <code>Sell equipped</code>, <code>Show search field</code>,
+  <code>Do not show a warning when trading large amounts</code>.
+- Aviso de quantidade grande: <code>You are about to %1 %2 items.\nDo you really want to proceed?</code></p>
+<h2 id="5-diferenças-encontradas-nosso-oficial">5. Diferenças encontradas (nosso × oficial)</h2>
+<p>Gravidade: <strong>A</strong> = erro de funcionamento, <strong>B</strong> = texto/regra diferente, <strong>C</strong> = visual/medida.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Grav.</th>
+<th>Área</th>
+<th>Hoje no nosso</th>
+<th>Oficial</th>
+<th>Arquivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A (feito)</td>
+<td>Fechar</td>
+<td>O X e o ESC só destroem a janela; o servidor não sabe (NPC continua "falando" com o jogador)</td>
+<td>Fechar encerra a conversa: <code>0x9E</code> e depois <code>0x7C</code>, sempre (conferido no <code>client.exe</code>, etapa 16)</td>
+<td><code>npc_dialog.lua</code>, <code>game_npctrader.lua</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>A (feito)</td>
+<td>Histórico</td>
+<td>Cada 0x1C (outro NPC cumprimenta, botões mudam) chama <code>cloneConsoleMessages</code>, que apaga todo o texto</td>
+<td>O texto é o do canal NPCs e continua</td>
+<td><code>npc_dialog.lua</code> (<code>initNpcWindow</code>)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>A (feito)</td>
+<td>Vários NPCs</td>
+<td>Usa só o último id; se não achar a criatura, não abre; ícone de vários NPCs nunca aparece</td>
+<td>Título com todos os nomes (<code>Some NPC</code>, <code>others</code>); com 2+ NPCs, <code>icon-npcdialog-multiplenpcs</code></td>
+<td><code>npc_dialog.lua</code> (<code>onNpcChatWindow</code>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>A (feito)</td>
+<td>Marcação</td>
+<td><code>{#RRGGBB|texto}</code> e <code>{n|texto}</code> viram palavra-chave clicável com o texto cru</td>
+<td>Cor aplicada / marcador; só <code>{palavra}</code> é link</td>
+<td><code>getHighlightedText</code> (dialog e console)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>A (feito)</td>
+<td>Aba NPCs</td>
+<td>Abre e ganha foco a cada fala de NPC (<code>addPrivateText</code>, <code>focus = true</code>)</td>
+<td>Não abre nem pisca sozinha; é só histórico</td>
+<td><code>game_console/console.lua</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>A (feito)</td>
+<td>Modo de chat</td>
+<td>A janela não mexe no modo; ao fechar nada é restaurado</td>
+<td>Ao sair do diálogo, volta o modo de chat anterior</td>
+<td><code>npc_dialog.lua</code>, console</td>
+</tr>
+<tr>
+<td>7</td>
+<td>A (feito)</td>
+<td>Atalhos de texto</td>
+<td>Hotkey/action bar manda para a aba atual; não aparece no diálogo</td>
+<td>Texto de hotkey e action bar vai ao NPC e aparece no diálogo</td>
+<td><code>ActionButtonLogic.lua:442</code>, <code>hotkeys_manager.lua:537</code>, console</td>
+</tr>
+<tr>
+<td>8</td>
+<td>B (feito)</td>
+<td>Cabeçalho</td>
+<td><code>talking to Quentin</code> (minúsculo), hora só nessa linha</td>
+<td><code>Talking to %1</code>; hora segue a opção Show Timestamps em todas as linhas</td>
+<td><code>npc_dialog.lua</code> (<code>buildTalkingToEntry</code>)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>B (feito)</td>
+<td>Fala do NPC</td>
+<td><code>Quentin says: ...</code></td>
+<td><code>Quentin: ...</code> (<code>%1:</code>); confirmar com print oficial</td>
+<td><code>npc_dialog.lua</code> (<code>onNpcTalk</code>)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>B (feito)</td>
+<td>Fala do jogador</td>
+<td>Sem hora e sem nível</td>
+<td>Hora (opção) e <code>[nível]</code> (opção Show Levels), igual ao console</td>
+<td><code>npc_dialog.lua</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>B (feito)</td>
+<td>Menu da troca</td>
+<td><code>Sort by Name/Price/Weight</code>, <code>Ignore Capacity</code>, <code>Buy with Backpack</code>, <code>Sell Equipped</code>; falta <code>Sort by amount</code>, <code>Show search field</code>, aviso de quantidade grande</td>
+<td>Textos da seção 4</td>
+<td><code>npc_options.lua</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td>B (feito)</td>
+<td>Tooltips</td>
+<td>Botões Buy/Sell, OK, Gold e botão de menu sem os tooltips oficiais; botão Chat sem <code>Enable/disable chat</code></td>
+<td>Seção 4</td>
+<td><code>game_npctrader.html</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td>B (feito)</td>
+<td>Chat On*</td>
+<td>Só <code>Chat On</code>/<code>Chat Off</code></td>
+<td>Também <code>Chat On*</code> (modo temporário)</td>
+<td><code>npc_dialog.lua</code> (<code>updateChatButton</code>)</td>
+</tr>
+<tr>
+<td>14</td>
+<td>B (feito)</td>
+<td>Quantidade</td>
+<td>Máximo fixo 100 / 10000, slider linear</td>
+<td>Máximo do item (<code>maximumTradeAmount</code>), slider não linear</td>
+<td><code>npc_trader.lua</code>, <code>trader_const.lua</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td>B</td>
+<td>Exaustão</td>
+<td>Botões e links podem ser clicados sem limite (servidor responde "You are exhausted")</td>
+<td>Sem trava no QML; manter, mas não escrever no diálogo a fala que o servidor recusou <code>ASSUMED(15.40)</code></td>
+<td><code>npc_dialog.lua</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td>C (feito)</td>
+<td>Tamanho</td>
+<td>Fixo 395 × 400 (600 com troca), não redimensiona, não lembra posição</td>
+<td>600 de largura, mín. 350 de altura, redimensionável, lembra posição e tamanho</td>
+<td>html + controller</td>
+</tr>
+<tr>
+<td>17</td>
+<td>C (feito)</td>
+<td>Opacidade</td>
+<td>Sempre 100%</td>
+<td>90% sem foco</td>
+<td>html/controller</td>
+</tr>
+<tr>
+<td>18</td>
+<td>C (feito)</td>
+<td>Botões de palavra</td>
+<td><code>npc-button</code> 19 × 19 no CSS, espaço 2, linha sempre visível</td>
+<td>35 × 35, imagem 32 com −1/−1, espaço 5, linha some sem botões (hoje some, mas o lugar fica; ver seção 8)</td>
+<td>html</td>
+</tr>
+<tr>
+<td>19</td>
+<td>C (feito)</td>
+<td>Área de texto</td>
+<td>Moldura própria, barra só quando precisa, sem recuo pendurado, sem menu de clique direito nem seleção</td>
+<td>Seção 4 (ChatOutput)</td>
+<td>html + <code>npc_dialog.lua</code></td>
+</tr>
+<tr>
+<td>20</td>
+<td>C (feito)</td>
+<td>Digitação</td>
+<td>Cor padrão, sem limite, sem Shift+↑/↓, Chat On/Off com <code>cipsoftFont</code></td>
+<td><code>#9F9FFE</code>, 255 caracteres, histórico, botão 64 × 16</td>
+<td>html</td>
+</tr>
+<tr>
+<td>21</td>
+<td>C (feito)</td>
+<td>Troca</td>
+<td>Linhas de 48 px, cores <code>#383838</code>/<code>#224466</code>, ícone de moeda sem animação (já animava; ver etapa 14), sem moldura branca de foco (feita na etapa 13), sem <code>Stock:</code></td>
+<td>Seção 4 (NpcTrade)</td>
+<td>html</td>
+</tr>
+<tr>
+<td>22</td>
+<td>C (feito)</td>
+<td>Pódio</td>
+<td>Pódio dentro da janela, outfit com margem 10</td>
+<td>Pódio saindo da moldura no canto superior esquerdo; outfit 14/15 dentro do pódio</td>
+<td>html</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-etapas-de-correção-ordem-sugerida">6. Etapas de correção (ordem sugerida)</h2>
+<ol>
+<li><strong>Comportamento de sessão (itens 1, 2, 3, 6)</strong> – controller.
+   - Guardar a lista de NPCs do 0x1C; título com todos os nomes (<code>Some NPC</code>, <code>others</code>); ícone de vários NPCs.
+   - Não apagar o texto a cada 0x1C; limpar só quando a janela abre do zero (decidir com o usuário se o
+     histórico da aba NPCs deve aparecer ao reabrir).
+   - X: mandar <code>g_game.closeNpcChannel()</code> (e <code>closeNpcTrade</code> se a troca estiver aberta) antes de fechar,
+     com marcador <code>ASSUMED(15.40)</code>. Testar no Canary que o NPC encerra a conversa.
+   - Guardar o modo de chat ao abrir e restaurar ao fechar.</li>
+<li><strong>Texto do NPC (itens 4, 8, 9, 10)</strong> – um único formatador para console e diálogo:
+   <code>{palavra}</code>, <code>{#cor|texto}</code>, <code>{n|texto}</code>, junção <code>} {</code>; cabeçalho <code>Talking to %1</code>; <code>Nome:</code>; hora e nível
+   pelas opções do console.</li>
+<li><strong>Console e atalhos (itens 5, 7)</strong> – aba NPCs sem foco automático e sem piscar; hotkeys e action bar
+   com a janela aberta mandam para o NPC e aparecem no diálogo.</li>
+<li><strong>Layout da janela (itens 13, 16 a 20, 22)</strong> – refazer o html pelas medidas da seção 4, com
+   <code>docs/praticas/design-visual.md</code> e as imagens do rcc (feita; ver "Etapa 4" abaixo).</li>
+<li><strong>Troca (itens 11, 12, 14, 21)</strong> – textos e opções do menu, tooltips, slider e máximo por item,
+   <code>Stock:</code>, tooltip Cash/Bank, aviso de quantidade grande, Buy desativado 100 ms (feita; ver "Etapa 5").</li>
+<li><strong>Documentar</strong>: atualizar este guia, <code>docs/referencia/catalogo-modulos.md</code> e <code>docs/projeto/pendencias-1540.md</code> (feita; ver
+   "Etapa 6" abaixo).</li>
+</ol>
+<p>Cada etapa pode ser feita e testada sozinha; 1 e 2 corrigem o que o jogador sente primeiro.</p>
+<h3 id="etapa-1-feita-em-2026-12-06-itens-1-2-3-e-6">Etapa 1 – feita em 2026-12-06 (itens 1, 2, 3 e 6)</h3>
+<ul>
+<li><code>npc_dialog.lua</code>: <code>setTalkPartners</code> guarda os ids do 0x1C; título com os nomes em ordem do pacote, até
+  2 nomes e depois <code>, others</code> (refeito na etapa 18: a primeira versão que cabe), <code>Some NPC</code> se nenhum nome é
+  conhecido; <code>activeNpcName</code> (último id) é o NPC do <code>talking to</code>. Com 2+ NPCs, ou NPC fora da tela, o pódio
+  mostra <code>icon-npcdialog-multiplenpcs</code> (<code>setCreature(nil)</code> antes, para não sobrar o outfit).</li>
+<li><code>initNpcWindow(npcIds, buttons)</code>: só limpa o texto quando a janela abre; um 0x1C com a janela aberta troca
+  título, figura e botões e mantém a conversa. Sem <code>npcIds</code> (troca aberta sem 0x1C) mantém os NPCs atuais.</li>
+<li>X da janela → <code>onCloseButtonClick</code>: manda <code>g_game.closeNpcChannel()</code> (0x9E; na etapa 16 veio também o 0x7C) e fecha. No
+  Canary o 0x9E vira <code>onCloseChannel</code> → <code>onWalkAway</code>: o NPC se despede e manda o 0x1C de fechar.</li>
+<li><code>bye</code> (botão ou link) não fecha mais a janela sozinho: espera o 0x1C do servidor.</li>
+<li>ESC não fecha a janela (o <code>onescape</code> saiu do html), como no QML oficial.</li>
+<li><code>game_npctrader.lua</code>: <code>closeNpcDialog</code> (0x1C de fechar, fim de jogo, X) fecha tudo; <code>closeTradePanel</code>
+  (0x7C do servidor) só esconde a troca e volta a largura; <code>onCloseNpcTrade</code> ficou como apelido para o vBot.
+  O pedido de duração de imbuements (<code>stopEquippedImbuementsTracking</code>) só sai se a troca estava aberta.</li>
+<li>Modo de chat: guardado ao abrir a janela (<code>previousChatEnabled</code>) e restaurado ao fechar
+  (<code>restoreChatMode</code>). A janela não liga o chat sozinha (não confirmado no oficial).</li>
+<li>Teste offline: <code>tools\run_lua_tests.ps1 -Suite npcdialog</code> (<code>tests/lua/npcdialog</code>), 13 verificações com o
+  0x1C e o 0x7C passando pelo leitor C++ (<code>parseTestBuffer</code>) e NPCs falsos: abrir, manter histórico, títulos
+  com 1/2/3 NPCs e <code>Some NPC</code>, ícone de vários NPCs, 0x7C, modo de chat, X mandando 0x9E (clique conferido
+  com <code>recursiveGetChildByPos</code>), <code>bye</code> sem fechar local. <strong>Não testado em jogo.</strong></li>
+<li>Achado para a etapa 4: no oficial o outfit (64 × 64) e o ícone de vários NPCs (57 × 58) saem do pódio para
+  cima e para a esquerda (âncora direita 14 e inferior 15 dentro do pódio de 65 × 67); o nosso está deslocado
+  +10/+10 e estica o ícone para 64 × 64.</li>
+<li>Achado do teste: os botões (<code>*for</code>) e as capturas só mostram a mudança no quadro seguinte; o título é
+  trocado na hora por <code>setText</code>.</li>
+</ul>
+<h3 id="etapa-2-feita-em-2026-12-06-itens-4-8-9-e-10">Etapa 2 – feita em 2026-12-06 (itens 4, 8, 9 e 10)</h3>
+<ul>
+<li><code>game_console/console.lua</code>: <code>parseNpcMarkup</code> lê a marcação como o <code>client.exe</code>: <code>{palavra}</code> = link sem
+  sublinhado; <code>{#RRGGBB|texto}</code> = texto na cor dada, sem link; <code>{número|texto}</code> = só o texto (o papel do número
+  é <code>ASSUMED(15.40)</code>). <code>getHighlightedText</code> (console e diálogo) e <code>stripNpcMarkup</code> (fala no mapa) usam essa
+  leitura; a cópia própria que o <code>npc_dialog.lua</code> tinha saiu. A junção <code>} {</code> do exe não foi feita (efeito
+  desconhecido). Cor do link continua <code>#1f9ffe</code>, <code>ASSUMED(15.40)</code> (o compendium oficial só diz "light blue").
+  (Refeito na etapa 18: junção <code>} {</code>, todo <code>{...}</code> é link, cor <code>#20A0FF</code>.)</li>
+<li><code>npc_dialog.lua</code>: linhas no mesmo formato do console (<code>applyMessagePrefixies</code>): hora só com a opção Show
+  Timestamps, <code>Nome: texto</code> para o NPC (cabeçalho oficial <code>%1:</code>; o <code>%1 says:</code> é só do balão no mapa) e
+  <code>Nome [nível]: texto</code> para o jogador com Show Levels. A fala do jogador fica sem marcação.</li>
+<li><code>Talking to %s</code> (T maiúsculo, <code>npc_dialog_talking_to</code>) sai antes da primeira resposta de cada NPC, não
+  mais ao abrir a janela; trocar de NPC na mesma janela escreve outro cabeçalho.</li>
+<li>Teste offline: <code>-Suite npcdialog</code> com 16 verificações (as 13 da etapa 1 ajustadas e mais formato das
+  linhas, cor e número na marcação, fala do jogador, texto do mapa). <strong>Não testado em jogo.</strong> Falta confirmar
+  com print oficial se o <code>Talking to</code> leva hora e se a linha do NPC é mesmo <code>Nome:</code>.</li>
+</ul>
+<h3 id="etapa-3-feita-em-2026-12-06-itens-5-e-7">Etapa 3 – feita em 2026-12-06 (itens 5 e 7)</h3>
+<ul>
+<li><code>game_console/console.lua</code>: fala de NPC não abre, não seleciona e não faz piscar a aba NPCs. Tudo vai para
+  <code>npcHistory</code> (até 1000 linhas desde a etapa 18, <code>CHAT/maxChatBacklogLength</code>) com a hora já gravada; <code>Talking to %s</code> também.
+  Se a aba estiver aberta, a linha entra nela em modo <code>quiet</code>. <code>openNpcTab()</code> (lista de canais) abre a aba já
+  com o histórico. O histórico é limpo no fim do jogo.</li>
+<li><code>sendNpcMessage(texto)</code>: único caminho do que o jogador diz ao NPC (aba NPCs, janela, atalhos):
+  <code>talkPrivate(NpcTo)</code>, linha no histórico e, como o servidor não devolve a fala, <code>onNpcTalk</code> da janela.
+  A janela não depende mais da aba NPCs existir (antes, sem a aba, o clique não mandava nada).</li>
+<li>Atalhos de texto com a janela aberta: <code>sendHotkeyText</code> (envio automático) manda ao NPC;
+  <code>setHotkeyText</code> (sem envio automático) põe o texto na linha de digitação da janela. Ligados em
+  <code>game_actionbar/logics/ActionButtonLogic.lua</code>, <code>game_hotkeys/hotkeys_manager.lua</code> e
+  <code>corelib/keybind.lua</code> (TEXT e TEXT_AUTO). Magias seguem o caminho delas (<code>castSpell</code>/SPELL); o Canary
+  testa magia antes do tipo de fala (<code>playerSaySpell</code>), então magia escrita para o NPC também sai.</li>
+<li>O Enter do console passa a aba atual de forma explícita (<code>sendMessage(msg, getCurrentTab())</code>): só os
+  atalhos chamam <code>sendMessage</code> sem aba.</li>
+<li><code>game_npctrade</code>: <code>isNpcDialogOpen()</code> e <code>setNpcDialogInputText(texto)</code> (globais do módulo).</li>
+<li>Não feito aqui: o atalho oficial "Open NPC Channel" (<code>label_gameactionidentifier_OpenNPCChannel</code>); feito na
+  etapa 19.</li>
+<li>Teste offline: <code>-Suite npcdialog</code> com 22 verificações (mais 6 desta etapa: aba não abre sozinha, histórico
+  ao abrir, sem piscar, envio sem a aba, atalho com e sem envio automático, atalho com a janela fechada).
+  <strong>Não testado em jogo.</strong></li>
+</ul>
+<h3 id="etapa-4-feita-em-2026-12-06-itens-13-16-a-20-e-22">Etapa 4 – feita em 2026-12-06 (itens 13, 16 a 20 e 22)</h3>
+<p>Medidas tiradas do <code>NpcDialog.qml</code>, do <code>TibiaDialog.qml</code> e do <code>TibiaStyle.qml</code> (coordenadas da moldura):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Posição e tamanho</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Moldura</td>
+<td>398 × 395 sem troca, 600 × 395 com troca (<code>rightPadding</code> 202 = separador 2 + 10 + troca 180 + 10)</td>
+</tr>
+<tr>
+<td>Janela inteira</td>
+<td>17 px mais alta que a moldura: o outfit sai por cima (<code>topPadding</code> do diálogo)</td>
+</tr>
+<tr>
+<td>Outfit</td>
+<td>(1, −17), 64 × 64 (no pódio com margens 14 à direita e 15 embaixo)</td>
+</tr>
+<tr>
+<td>Pódio</td>
+<td>(12, −5), 65 × 67</td>
+</tr>
+<tr>
+<td>Bandeira</td>
+<td>(0, −7), largura <code>87 + max(70, texto) + 12</code>; texto em (87, 8)</td>
+</tr>
+<tr>
+<td>Área de conversa</td>
+<td>(16, 29), largura − 32, altura 289 (barra vertical sempre visível)</td>
+</tr>
+<tr>
+<td>Botões de palavra</td>
+<td>(16, 323), 35 × 35, espaço 5; sem botões a linha fica com altura 0 e a conversa cresce 35 (etapa 17)</td>
+</tr>
+<tr>
+<td>Linha de digitação</td>
+<td>(16, 363), altura 16, largura da área − 66; cor <code>#9F9FFE</code>, 255 caracteres</td>
+</tr>
+<tr>
+<td>Botão Chat</td>
+<td>64 × 16 à direita da linha; dica <code>Enable/disable chat</code></td>
+</tr>
+<tr>
+<td>Botão X</td>
+<td><code>exit-button-small-up/down</code>, canto superior direito a 3 px; à esquerda, só com a troca, <code>button-contextmenu-12x12-*</code> com a dica <code>Click here to configure the NPC trade.</code></td>
+</tr>
+<tr>
+<td>Redimensionar</td>
+<td><code>windowresizer.png</code> no canto inferior direito a 3 px; mínimo 307 de largura (sem troca) e 350 de altura (janela inteira)</td>
+</tr>
+<tr>
+<td>Troca</td>
+<td>separador em (392, 29), painel em (404, 29), 180 × 350</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>templates/game_npctrader.html</code>: a janela de fora é transparente; a moldura (<code>#dialogFrame</code>) fica 17 px
+  abaixo, e bandeira, pódio e outfit vêm depois dela para ficarem por cima. As medidas saem de
+  <code>controllerNpcTrader:updateDialogGeometry()</code> (<code>npc_dialog.lua</code>), ligadas por <code>*width</code>, <code>*height</code>,
+  <code>*margin-left</code> e <code>*margin-top</code>.</li>
+<li>Armadilhas do motor HTML encontradas: <code>margin-top</code> ligado só funciona em <code>div</code> (em <code>scrollablepanel</code>,
+  <code>input</code>, <code>button</code> e <code>label</code> é ignorado), por isso cada controle fica dentro de um <code>div</code> "slot"; o padding
+  soma na largura e na altura (a área de conversa recebe largura − 16 e altura − 8); <code>button</code> ignora
+  <code>height</code> do CSS e precisa de <code>*width</code>/<code>*height</code>; o motor não espelha imagem, então o <code>windowresizer</code>
+  (espelhado no oficial) é girado 270°, que dá o mesmo desenho por ser um triângulo simétrico.</li>
+<li>Tamanho e posição ficam em <code>g_settings</code> (<code>npcDialog</code>: <code>width</code> sem a troca, <code>height</code> da área de conteúdo,
+  <code>x</code>, <code>y</code>), gravados ao mover, ao terminar de redimensionar e ao fechar. Ao abrir, a posição é aplicada
+  um quadro depois (o <code>placement="center"</code> do HTML centraliza ao carregar); se não couber na tela, fica no
+  centro.</li>
+<li>Opacidade 0,9 quando a janela perde o foco e 1,0 com foco (<code>onFocusChange</code>). Ao abrir, o foco vai para a
+  linha de digitação (<code>initialFocusItem: chatInput</code>).</li>
+<li>Botão Chat com o mesmo texto do botão do console (<code>Chat On</code>, <code>Chat On*</code>, <code>Chat Off</code>).
+  <code>game_console.switchChat</code> avisa a janela (<code>onChatModeChanged</code>): a linha liga e desliga junto e, com o
+  chat ligado, o foco fica na janela, não no console.</li>
+<li>Shift+↑ / Shift+↓: histórico da linha de digitação (desde a etapa 18, o mesmo do console, 1000 entradas); descer além
+  da mais nova guarda o que estava escrito, como <code>getNewerChatInputHistoryEntry</code> do oficial.</li>
+<li>Clique direito numa linha abre o mesmo menu do console para NPC (Copy, Select all, Copy Message,
+  Copy Name) e o arraste seleciona texto; Ctrl+C copia. O código das linhas do console virou
+  <code>bindMessageLabel(label, buffer, aba, nome, texto)</code> em <code>game_console/console.lua</code>, usado pelos dois.</li>
+<li>Não feito: recuo pendurado das linhas longas (<code>text-indent</code> negativo; o <code>UILabel</code> não tem) e a moldura
+  branca de foco da troca (fica na etapa 5). O painel da troca só foi encaixado na altura nova (lista
+  211 px); o resto dele é a etapa 5.</li>
+<li>Teste offline: <code>-Suite npcdialog</code> com 39 verificações (17 desta etapa: medidas da moldura, pódio,
+  outfit, bandeira, área de conversa, botões 35 × 35, X e redimensionar, cor e limite da digitação, texto e
+  dica do botão Chat, foco ao ligar o chat, histórico, opacidade, largura com a troca, tamanho mínimo,
+  tamanho e posição lembrados, menu do clique direito, selecionar tudo). Capturas <code>wtest_npc3.png</code> (sem
+  troca), <code>wtest_npc4.png</code> (com troca) e <code>wtest_npc5.png</code> (redimensionada e movida).
+  <strong>Não testado em jogo.</strong></li>
+</ul>
+<h3 id="etapa-5-feita-em-2026-12-06-itens-11-12-14-e-21">Etapa 5 – feita em 2026-12-06 (itens 11, 12, 14 e 21)</h3>
+<p>Fontes: <code>NpcTrade.qml</code>, <code>TibiaStyle.qml</code> e os textos de <code>client.en.qm</code> (<code>npc_trade_*</code>,
+<code>gold_balance_tooltip</code>, <code>gold_coin_short</code>); regra do máximo nas notas do Summer Update 2022 (tibia.com e
+TibiaWiki/Fandom): até 10.000 itens empilháveis por troca, os outros continuam em 100, e acima de 100 o
+cliente pede confirmação (pode ser desligado).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Parte (painel de 180)</th>
+<th>Posição e tamanho</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Topo</td>
+<td>(2, 0), 176 × 34: <code>Currency:</code> em cima e o nome da moeda embaixo; moeda 34 × 34 em (102, 0) com pilha de 250 sem número; <code>Buy</code> e <code>Sell</code> 40 × 16 em (138, 0) e (138, 18)</td>
+</tr>
+<tr>
+<td>Lista</td>
+<td>(0, 39), 180 de largura, altura = conteúdo − 105 (245 no tamanho padrão; 227 com a busca), fundo <code>#404040</code>, linhas de 35, item 34 × 34, texto de 113, selecionada <code>#585858</code></td>
+</tr>
+<tr>
+<td>Busca</td>
+<td>só com <code>Show search field</code>, (2, lista + 44), 176 × 16, até 29 caracteres</td>
+</tr>
+<tr>
+<td>Rodapé</td>
+<td>61 de altura no fim: slider, <code>Amount:</code> (campo à direita), <code>Price:</code>, <code>Gold:</code>/<code>Stock:</code>; à direita o item escolhido 34 × 34 e o botão <code>Buy</code>/<code>Sell</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>templates/game_npctrader.html</code>: painel refeito com "slots" posicionados (mesma técnica da etapa 4); as
+  alturas vêm de <code>updateDialogGeometry</code> (<code>tradeListHeight</code>, <code>tradeBottomTop</code>, <code>tradeAmountTop</code>) e
+  acompanham o redimensionamento da janela.</li>
+<li><code>Buy</code>/<code>Sell</code> são botões marcáveis (<code>setOn</code>), com as dicas <code>Buy items from the NPC</code> / <code>You are currently
+  buying items from the NPC</code> e <code>Sell items to the NPC</code> / <code>You are currently selling items to the NPC</code>.
+  Trocar de modo limpa a busca e volta ao topo da lista.</li>
+<li>Linha da lista: <code>Price %1, %2 oz</code> (peso com 2 casas); nome e preço em <code>#F4F4F4</code>, ou <code>#707070</code> quando o
+  item não pode ser trocado (máximo 0).</li>
+<li>Máximo por item (<code>getMaxTradeAmount</code>): 10.000 se empilhável, senão 100; na compra também o dinheiro e,
+  sem <code>Ignore capacity</code>, a capacidade livre; na venda, o que o jogador carrega (<code>Sell equipped</code> conta o que
+  está equipado). Espaço nas mochilas não entra (o servidor confere).</li>
+<li>Slider não linear (<code>sliderValueAt</code> / <code>sliderPositionOf</code>): linear até 50 na primeira metade; na segunda,
+  curva exponencial com 10% do resto no meio, arredondada aos passos 5/10/25/100/1000 acima de
+  50/100/200/500/2000. Com máximo até 50 o slider é linear de 1 em 1. Refeito na etapa 18 com a fórmula do
+  <code>TibiaSliderNonLinear</code> oficial. O valor digitado em <code>Amount:</code> não é arredondado pelo slider.</li>
+<li><code>Gold:</code> com a dica <code>Cash: %1</code> / <code>Bank: %2</code> (equipado e banco); outra moeda mostra <code>Stock:</code> sem dica.</li>
+<li>Botão <code>Buy</code>/<code>Sell</code>: dica <code>Buy %1x %2 for %3 %4</code> / <code>Sell ...</code> (<code>gold</code> para ouro, senão o nome da
+  moeda) ou <code>Please select an item you want to buy/sell</code>; fica desativado 100 ms depois do clique. Acima de
+  100 itens abre <code>You are about to %1 %2 items.
+Do you really want to proceed?</code> (título <code>NPC Trade</code>;
+  na etapa 17 virou o aviso oficial <code>Warning</code> com a caixa <code>Do not show this dialog again!</code>), a menos que <code>Do not show a warning when trading large amounts</code> esteja marcado.</li>
+<li>Item escolhido: clique esquerdo = Look; direito = menu. Clique direito numa linha: <code>Look</code>, <code>Inspect</code> (só item
+  com a flag <code>take</code>, etapa 20) e as opções da troca.</li>
+<li>Menu (<code>npc_options.lua</code>): <code>Sort by name</code>, <code>Sort by price</code>, <code>Sort by weight</code>, <code>Sort by amount</code> (marcado o
+  atual), <code>Ignore capacity</code> e <code>Buy in shopping bags</code> (só ouro) na compra ou <code>Sell equipped</code> na venda,
+  <code>Show search field</code>, <code>Do not show a warning when trading large amounts</code>. Quais entradas aparecem em cada
+  modo foi conferido no <code>client.exe</code> na etapa 17 (ordenação por modo, sacolas antes da capacidade). As opções ficam em <code>g_settings</code> (<code>npcTrade</code>).</li>
+<li>A lista segue só a ordenação escolhida (antes a venda punha sempre o que o jogador tem em cima). Depois de
+  vender tudo de um item, a seleção passa ao primeiro item que ainda pode ser vendido.</li>
+<li>Não feito: moldura branca de 2 px quando a troca tem o foco (feita na etapa 13); animação da moeda (já existia, etapa 14);
+  marcador de tutorial do botão (feito na etapa 15); tradução para português dos textos novos (feita na etapa 11).</li>
+<li>Teste offline: <code>-Suite npcdialog</code> com 57 verificações (18 desta etapa: largura e botão marcado, posições
+  do painel, linhas de 35 com preço e peso, moeda e dica Cash/Bank, textos do menu nos dois modos, menu do
+  item, máximo por item, slider, valor digitado e dica do botão, trava de 100 ms, aviso acima de 100,
+  venda, busca, linha destacada, <code>Stock:</code>). Captura <code>wtest_npc6.png</code>. <strong>Não testado em jogo.</strong></li>
+</ul>
+<h3 id="etapa-6-feita-em-2026-12-06-documentação">Etapa 6 – feita em 2026-12-06 (documentação)</h3>
+<ul>
+<li><code>docs/referencia/catalogo-modulos.md</code>: parágrafo da janela de NPC (arquivos, funções, globais usadas por outros módulos e
+  pelo vBot, chaves <code>npcDialog</code> e <code>npcTrade</code> do <code>g_settings</code>, suíte de teste).</li>
+<li><code>docs/projeto/pendencias-1540.md</code>: entrada em "Feito" (offline) e lista do que falta em "Falta no cliente".</li>
+<li><code>docs/skills/otclient-otui-html-limitacoes.md</code> (e a cópia em <code>.claude/skills/</code>): armadilhas de posicionamento
+  do motor HTML achadas na etapa 4.</li>
+<li>Este guia: situação no topo, roteiro em jogo com a troca e pontos em aberto revistos.</li>
+</ul>
+<h3 id="etapa-7-feita-em-2026-12-06-conferência-com-prints-do-cliente-oficial">Etapa 7 – feita em 2026-12-06 (conferência com prints do cliente oficial)</h3>
+<p>O usuário mandou prints da janela oficial (Benjamin; Benjamin e Desmond Cheers; troca com label, letter e
+parcel, 195,256 de gold). Conferência por blocos, com o que mudou:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Bloco</th>
+<th>Oficial (print / QML)</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Título</td>
+<td><code>Benjamin and Desmond Cheers</code></td>
+<td><code>A, B</code></td>
+<td><code>A and B</code>; 3+: a primeira versão que cabe (<code>A, B and C</code>, <code>A and others</code>, <code>A...</code>; etapa 18)</td>
+</tr>
+<tr>
+<td>Título longo</td>
+<td>uma linha na bandeira</td>
+<td>a label media o texto já quebrado e a bandeira não crescia</td>
+<td>largura medida numa label oculta (<code>measureTextWidth</code>)</td>
+</tr>
+<tr>
+<td>Ícone de vários NPCs</td>
+<td>57 × 58, ancorado embaixo à direita como o outfit</td>
+<td>esticado a 64 × 64, saía por cima</td>
+<td><code>image-rect</code> 7,6 57 × 58</td>
+</tr>
+<tr>
+<td><code>Talking to</code></td>
+<td><code>Talking to %1</code> com todos os interlocutores</td>
+<td>uma linha por NPC que falava</td>
+<td>uma linha com todos os nomes (a versão inteira), escrita quando chega uma lista de ids diferente (etapa 20)</td>
+</tr>
+<tr>
+<td>Botões Buy/Sell do topo</td>
+<td>43 × 16, fonte pequena (<code>smallFont</code> 8 px negrito), sem aspecto de apertado</td>
+<td>40 × 16, Verdana 11, o do modo atual apertado</td>
+<td>43 × 16, <code>cipsoftFont</code>, sem <code>setOn</code></td>
+</tr>
+<tr>
+<td>Moeda e item escolhido</td>
+<td><code>ContainerSlot</code> (imagem <code>containerslot</code>) 34 × 34</td>
+<td>moldura de 1 px</td>
+<td><code>/images/inventory/containerslot</code> (a mesma do rcc), item 32 × 32 nítido dentro</td>
+</tr>
+<tr>
+<td>Moeda: posição</td>
+<td>à esquerda dos botões</td>
+<td>x 100</td>
+<td>x 97 (176 − 43 − 2 − 34)</td>
+</tr>
+<tr>
+<td>Linhas da lista</td>
+<td>slot escuro; texto ~7 px depois do slot; corte com <code>...</code> em 113 px</td>
+<td>sem slot; texto 4 px; corte por 18 letras</td>
+<td>slot <code>containerslot</code>; texto a 5 px; corte por largura (<code>elideText</code>)</td>
+</tr>
+<tr>
+<td>Seleção</td>
+<td>nada selecionado ao abrir (prévia vazia, Amount vazio, Price 0)</td>
+<td>primeiro item selecionado; a última linha ficava cinza pelo foco</td>
+<td>sem seleção ao abrir e ao trocar de modo (conferido no exe, etapa 18); destaque só no item escolhido (<code>refreshRowHighlight</code>)</td>
+</tr>
+<tr>
+<td>Números</td>
+<td><code>195,256</code></td>
+<td><code>195256</code></td>
+<td><code>comma_value</code> no saldo, preço, peso, tooltip do OK e Cash/Bank</td>
+</tr>
+<tr>
+<td>Campo de busca</td>
+<td>visível numa troca nova</td>
+<td>escondido</td>
+<td>ligado por padrão (conferido no <code>client.exe</code> na etapa 17: <code>showNameFilter</code> padrão <code>true</code>)</td>
+</tr>
+<tr>
+<td>Botão OK</td>
+<td>43 × 20</td>
+<td>44 × 20</td>
+<td>43 × 20</td>
+</tr>
+<tr>
+<td>Tooltip após <code>bye</code></td>
+<td>some</td>
+<td>ficava na tela: a janela é descarregada sem o evento de saída do mouse</td>
+<td><code>closeNpcDialog</code> chama <code>g_tooltip.hide()</code> se o mouse está sobre a janela</td>
+</tr>
+</tbody>
+</table></div>
+<p>Diferenças que ficaram: a fonte Qt é mais larga, então <code>Price 10, 18.00 oz</code> cabe inteiro em 113 px no nosso
+cliente (no oficial vira <code>18.00 ...</code>); o campo de busca e o recuo das linhas longas foram acertados na etapa 8.</p>
+<p>Teste offline: <code>-Suite npcdialog</code> com 60 verificações. Novas: título com <code>and</code>, <code>Talking to</code> com os dois
+nomes, ícone 57 × 58, bandeira em uma linha, troca sem seleção e sem botão apertado, posições 43 px, imagem
+do slot, separador de milhar, corte por largura, busca ligada por padrão e a cena do print (<code>wtest_npc7.png</code>).
+O tooltip após <code>bye</code> não tem teste automático (depende do mouse): conferir em jogo.</p>
+<h3 id="etapa-8-feita-em-2026-12-06-ajustes-finos-pelos-prints-oficiais">Etapa 8 – feita em 2026-12-06 (ajustes finos pelos prints oficiais)</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Bloco</th>
+<th>Oficial (print)</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linhas longas da conversa</td>
+<td>continuam 8 px à direita (<code>Tenebroso? Ask me...</code>)</td>
+<td>começavam na margem</td>
+<td><code>NpcDialogLabel</code> com <code>text-wrap-indent: 8</code> (recurso novo do motor, <strong>exige o <code>otclient.exe</code> novo</strong>)</td>
+</tr>
+<tr>
+<td>Campo de busca</td>
+<td>um campo afundado 176 × 20, fundo <code>#363636</code>, texto de exemplo <code>#707070</code> a 6 px</td>
+<td>entrada de 16 px e X da Cyclopedia fora do campo</td>
+<td>campo 176 × 20 com moldura, entrada dentro, X 18 × 18 com a imagem oficial <code>button-clear-20x20</code> dentro da borda direita</td>
+</tr>
+<tr>
+<td>Espaço da busca</td>
+<td>5 px abaixo da lista, 20 de campo, 2 até o slider</td>
+<td>16 + 2</td>
+<td>20 + 2 (a lista perde 22 px quando a busca aparece)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Mudança no C++ (<code>bitmapfontwrapoptions.h</code>, <code>bitmapfont.cpp</code>, <code>uiwidgettext.cpp</code>, <code>uitextedit.cpp</code>): opção
+<code>hangingIndent</code> na quebra de linha, com padrão 0 (as outras telas ficam iguais). Compilado com
+<code>tools\build_local.cmd</code> e instalado; o executável anterior está em <code>backup-exe\2026-12-06-antes-recuo-npc\</code>.</p>
+<p>Teste offline: <code>-Suite npcdialog</code> com 61 verificações (nova: a fala longa do print quebra com o recuo, o texto
+original fica sem quebra e <code>mail</code>, depois da quebra, continua link). A captura <code>wtest_npc7.png</code> quebra a fala nos
+mesmos pontos do print oficial. As suítes <code>bugreport</code>, <code>charactertradewindow</code>, <code>cyclopedia</code> e <code>taskboard</code>
+continuam passando com o executável novo. Falta em jogo: clicar numa palavra azul depois da quebra e
+selecionar ou copiar uma fala longa.</p>
+<h3 id="etapa-9-feita-em-2026-12-06-título-da-bandeira">Etapa 9 – feita em 2026-12-06 (título da bandeira)</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Bloco</th>
+<th>Oficial (print)</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fonte do título</td>
+<td><code>TibiaText</code> com <code>defaultTextFont</code> (Verdana 11 px negrito, sem contorno): <code>Benjamin and Desmond Cheers</code> mede 200 px</td>
+<td><code>verdana-11px-rounded</code> (padrão da label, com contorno escuro, mais grossa)</td>
+<td><code>Verdana Bold-11px</code>, a mesma das falas; mede os mesmos 200 px; altura 15 (a da fonte)</td>
+</tr>
+<tr>
+<td>Largura da bandeira com um nome curto</td>
+<td><code>Quentin</code>: a bandeira inteira, 186 px (largura da imagem)</td>
+<td>87 + 70 + 12 = 169</td>
+<td>nunca menos que 186 (<code>FLAG_MIN_WIDTH</code>, <code>ASSUMED(15.40)</code>: medido no print; o <code>TibiaDialog.qml</code> do exe só diz 70 de texto, sem mínimo)</td>
+</tr>
+<tr>
+<td>Falas da conversa</td>
+<td>Verdana 11 px negrito; cores <code>Talking to</code> <code>#FFFFFF</code>, NPC <code>#5FF7F7</code>, palavra-chave <code>#1F9FFE</code></td>
+<td>iguais</td>
+<td>sem mudança (conferido pixel a pixel no print com dois NPCs)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cor do título: revista na etapa 10 (<code>#C0C0C0</code>). O print com <code>Wayland Smythers and Quentin</code> mostra as letras do título
+encavaladas (180 px para um texto de 200); parece defeito de desenho do cliente oficial e não foi imitado.</p>
+<p>Teste offline: <code>-Suite npcdialog</code> com 62 verificações (nova: fonte do título e largura de 200 px do texto do print).</p>
+<h3 id="etapa-10-feita-em-2026-12-06-textos-e-medidas-da-troca-print-3">Etapa 10 – feita em 2026-12-06 (textos e medidas da troca, print 3)</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Bloco</th>
+<th>Oficial (print)</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Textos da troca (Currency, Gold Coin, nomes, preços, Amount, Price, Gold, busca, quantidade)</td>
+<td><code>TibiaText</code>: Verdana 11 px negrito em <code>textColors["Dialog"]</code> <code>#C0C0C0</code>, sem antialias</td>
+<td><code>verdana-11px-antialised</code> <code>#F4F4F4</code></td>
+<td><code>Verdana Bold-11px</code> <code>#C0C0C0</code> (itens sem condição de troca continuam <code>#707070</code>)</td>
+</tr>
+<tr>
+<td>Cor do título</td>
+<td><code>#C0C0C0</code> nos prints 2, 3 e 4 (sessão atual); <code>#FFFFFF</code> nos prints 1 e 5</td>
+<td><code>#FFFFFF</code></td>
+<td><code>#C0C0C0</code>, a cor padrão do <code>TibiaText</code> (conferida no <code>TibiaText.qml</code> do exe, etapa 18)</td>
+</tr>
+<tr>
+<td>Corte dos textos das linhas</td>
+<td><code>Price 10, 18.00 ...</code> (o Qt mantém o espaço antes do <code>...</code>)</td>
+<td>não cortava</td>
+<td>corta em 110 px: a fonte bitmap fica 2 a 3 px mais estreita que a do Qt (<code>Price 1, 0.10 oz</code>: 98 no print, 96 aqui), então 110 corta os mesmos textos do print (<code>ASSUMED(15.40)</code>)</td>
+</tr>
+<tr>
+<td>Área de baixo</td>
+<td>59 px (miniatura 34 + 5 + botão 20); o botão termina na mesma linha do campo de chat</td>
+<td>61: lista 2 px mais curta, busca, slider e Amount 2 px acima</td>
+<td>59; Price e Gold a 30 e 45 px do slider; tudo na altura do print</td>
+</tr>
+<tr>
+<td>Moldura da lista</td>
+<td>180 px de largura na altura toda, 1 px de fundo entre a borda e a primeira linha</td>
+<td>178 × (altura − 2), linhas encostadas na borda</td>
+<td>180 × altura, <code>padding: 2 1 1 1</code> (a borda fica dentro do padding)</td>
+</tr>
+<tr>
+<td>Campo de quantidade</td>
+<td>começa 56 px dentro (<code>Amount:</code> + 2) e tem 71 px</td>
+<td>77 px (o padding somava): cobria o <code>:</code></td>
+<td>67 + 4 de padding = 71 px</td>
+</tr>
+<tr>
+<td><code>Currency:</code></td>
+<td>1 px acima da moldura da moeda</td>
+<td>alinhado com a moldura</td>
+<td>margem −1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Comparação lado a lado com o print 3: busca, slider, Amount, Price, Gold, botão, lista e textos das linhas na
+mesma posição, pixel a pixel. Diferenças que ficam: a nossa letra começa 1 px à direita em alguns textos (desenho
+da fonte bitmap); os itens aparecem cinza offline porque o jogador simulado não tem capacidade; os botões
+mostram <code>Comprar</code>/<code>Vender</code> porque o cliente está em português (<code>tr</code>), e o oficial só tem inglês.</p>
+<p>Teste offline: <code>-Suite npcdialog</code> com 62 verificações (novas: moldura da lista 180 × altura, primeira linha 1 px
+abaixo da borda, campo de quantidade a 56 px e com 71 de largura, fonte e cor dos textos, corte do print).</p>
+<h3 id="etapa-11-feita-em-2026-12-06-tradução-da-troca-e-da-conversa-para-português">Etapa 11 – feita em 2026-12-06 (tradução da troca e da conversa para português)</h3>
+<p>O cliente oficial só tem inglês; a tradução segue os termos que o <code>data/locales/pt.lua</code> já usava
+(<code>Quantidade:</code>, <code>Preço:</code>, <code>Ordenar por nome</code>, <code>Ignorar capacidade</code>, <code>Olhar</code>, <code>Troca com NPC</code>).</p>
+<ul>
+<li><code>data/locales/pt.lua</code> (gravado em <strong>cp1252</strong>, como o resto do arquivo): 24 textos novos no bloco
+  <code>-- NPC trade (game_npctrade)</code> (moeda, estoque, preço e peso das linhas, tooltips das abas, do OK e do Gold,
+  menu da troca, <code>Inspecionar</code>, aviso de compra grande com <code>comprar</code>/<code>vender</code>).</li>
+<li>HTML: <code>Currency:</code>, <code>Amount:</code> e <code>Price:</code> passaram a usar <code>tr()</code>; o texto de exemplo da busca é trocado pelo
+  Lua (<code>mergeStyle({ placeholder = tr('Type to search') })</code>), porque o <code>--placeholder</code> do CSS é fixo.</li>
+<li>Campo de quantidade: começa depois do texto, como o <code>RowLayout</code> oficial (<code>getAmountFieldWidth</code>). Em inglês
+  continua a 56 px e com 71 de largura (print oficial); <code>Quantidade:</code> empurra o campo para 80 px (43 de largura,
+  cabem 5 algarismos).</li>
+<li>Conversa (mesmo dia): <code>Falando com %s</code>, título <code>A e B</code> / <code>A, B e outros</code>, <code>Algum NPC</code>, dica <code>Ligar/desligar
+  o chat</code> e o texto de exemplo <code>Digite aqui para conversar</code> (trocado pelo Lua em <code>setupChatInput</code>).</li>
+<li>Ficou em inglês de propósito: <code>Gold:</code> e <code>gold</code> (nome da moeda, como a comunidade usa; o nome do item vem do
+  servidor, <code>Gold Coin</code>); <code>Chat On</code>/<code>Chat Off</code> (nome do modo de chat, o mesmo texto do console principal e das
+  teclas de atalho, que o mostram sem tradução); as dicas dos botões de palavra-chave (<code>yes</code>, <code>bye</code>, <code>trade</code>...),
+  porque são a palavra dita ao NPC, que só entende inglês; e as falas, que vêm do servidor.</li>
+</ul>
+<p>Teste offline: <code>-Suite npcdialog</code> com 64 verificações, agora no idioma do cliente (português). Novo: todos os
+textos da troca existem no <code>pt.lua</code> com os mesmos <code>%s</code>/<code>%d</code>. As medidas do print oficial são conferidas em
+inglês (<code>inEnglish</code> no teste troca o idioma e volta).</p>
+<h3 id="etapa-12-feita-em-2026-12-06-posição-da-janela-e-atraso-da-fala-relatados-em-jogo">Etapa 12 – feita em 2026-12-06 (posição da janela e atraso da fala, relatados em jogo)</h3>
+<p><strong>Posição não era lembrada.</strong> Ao abrir, o motor HTML aplica <code>placement="center"</code> numa fila de tarefas; o
+<code>applySavedPosition</code> movia a janela no quadro seguinte. Offline a fila é curta e a ordem dava certo; em jogo a
+centralização rodava depois, a janela voltava ao centro e, ao fechar, o centro era gravado por cima do lugar
+escolhido (a config do usuário tinha <code>x: 761, y: 299</code>, o centro exato de 1920 × 1009). Correção em
+<code>npc_dialog.lua</code>:</p>
+<ul>
+<li><code>lockedPosition</code>: o lugar escolhido (arrastado ou restaurado). <code>watchLockedPosition</code> (<code>onGeometryChange</code>) põe
+  a janela de volta sempre que ela sai desse lugar sem arraste; <code>moveToLockedPosition</code> faz o movimento.</li>
+<li><code>saveDialogSettings</code> grava só <code>lockedPosition</code> (ou o que já estava salvo), nunca a posição que o layout deu.</li>
+<li><code>onDialogDropped</code>: o fim de um arraste (pela faixa do cabeçalho ou pela janela) fixa e grava o lugar.</li>
+<li>Tela menor que o lugar salvo: abre centralizada e o lugar salvo fica guardado para uma tela maior.</li>
+</ul>
+<p>Teste offline: 3 verificações novas reproduzem a recentralização tardia (<code>setPlacement('center')</code> depois de
+abrir) e o arraste pela faixa do cabeçalho; antes da correção a janela ia para o centro (735,274).</p>
+<p><strong>Atraso da fala do NPC.</strong> O cliente mostra a fala assim que o pacote chega (nenhum atraso no módulo). Quem
+segura é o Canary: <code>data/npclib/npc_system/npc_handler.lua</code> manda toda fala com
+<code>talkDelayTimeForOutgoingMessages = 1</code> (1 segundo) e, entre mensagens de uma lista, <code>talkDelay = 300</code> ms. A
+janela abre antes porque o 0x1C sai na hora. Não mexido (servidor é só leitura neste trabalho).</p>
+<p><strong>A bandeira também arrasta.</strong> A bandeira e o título ficavam por cima da faixa de arraste e não moviam a janela
+(o motor só começa um arraste no widget mais fundo sob o mouse). Agora <code>setupWindowDragBehavior</code> liga o mesmo
+arraste em <code>#dragHandle</code> e <code>#captionFlag</code>, e <code>#titleSlot</code>/<code>#talkPartnerNames</code> ficam <em>phantom</em>: o clique no texto
+cai na bandeira. A ponta esquerda da bandeira fica sob o retrato do NPC, que não arrasta (no <code>NpcDialog.qml</code> o
+retrato é conteúdo, fora da <code>mouseAreaDrag</code> do <code>TibiaDialog.qml</code>). Teste offline: o widget sob o título e sob a
+ponta direita da bandeira é <code>captionFlag</code>, arrastável; um arraste por ela move e grava a posição (68 verificações na época).</p>
+<h3 id="etapa-13-feita-em-2026-12-06-moldura-branca-de-foco-da-troca">Etapa 13 – feita em 2026-12-06 (moldura branca de foco da troca)</h3>
+<p>Oficial (<code>NpcDialog.qml</code>, <code>highlightFrame</code>): <code>Rectangle</code> transparente com borda branca de 2 px, <code>anchors.margins:
+-marginRelated</code> (5 px para fora do painel da troca), visível com <code>controller.tradeHasFocus</code>. O <code>NpcTrade.qml</code> pede
+o foco (<code>requestTakeFocus</code>) quando a busca ou o campo de quantidade ganha o foco ativo e o devolve
+(<code>requestReleaseFocus</code>) com ESC nesses campos. Sem imagem: é só borda.</p>
+<p>Nosso:</p>
+<ul>
+<li><code>#tradeFocusFrame</code> no html: <code>tradeLeft - 5</code>, topo 24, 190 × (altura do conteúdo + 10), borda branca de 2 px,
+  <em>phantom</em> (cliques passam para a lista, botões e campos).</li>
+<li><code>npc_trader.lua</code>: <code>setupTradeFocusFrame</code> liga <code>onFocusChange</code> da busca, da quantidade e do painel;
+  <code>updateTradeFocus</code> (no quadro seguinte) mostra a moldura se um dos dois campos está ativo (<code>isActive</code>: o campo
+  e todos os pais com o foco). ESC num deles (<code>releaseTradeFocus</code>) devolve o foco à linha de digitação ou, com o
+  chat desligado, tira o foco do painel.</li>
+<li>A moldura some quando a janela inteira perde o foco: <code>ASSUMED(15.40)</code> (o <code>tradeHasFocus</code> é mantido no C++
+  oficial). Refeito na etapa 18: some com ESC ou um clique fora do painel da troca.</li>
+</ul>
+<p>Teste offline: 5 verificações novas (escondida sem foco; com foco na busca: posição −5,−5 190 × altura + 10,
+<em>phantom</em>, borda <code>#ffffff</code> 2 px, clique na linha chega na linha; ESC esconde e devolve o foco à linha de
+digitação; foco na quantidade mostra; foco na linha de digitação esconde), 73 no total. Captura
+<code>wtest_npc_focus.png</code>. Achado: <code>widget:focus()</code> só foca o widget dentro do pai; um clique foca a cadeia toda
+(<code>recursiveFocus</code>, sem binding no Lua), então o teste e o ESC focam cada pai.</p>
+<h3 id="etapa-14-feita-em-2026-12-06-animação-da-moeda-conferida-já-existia">Etapa 14 – feita em 2026-12-06 (animação da moeda: conferida, já existia)</h3>
+<p>Oficial (<code>NpcTrade.qml</code>): o ícone da moeda é um <code>SingleObjectAppearanceInstanceRenderer</code> com <code>animated: true</code> e
+<code>cumulativeCount: 250</code>; é o único <code>animated</code> dos QML extraídos (linhas e prévia usam <code>ContainerSlot</code>).</p>
+<p>Nosso: nada a mudar. O <code>UIItem</code> desenha as fases do item (<code>Item::calculateAnimationPhase</code>, com as durações da
+aparência), e o ícone já anima. Nos dados 15.40, a moeda de ouro (3031), a de platina (3035) e a de cristal
+(3043) têm <strong>uma fase só</strong>, logo ficam paradas também no oficial; a Tibia Coin (22118) tem 12 fases e
+brilha (4 capturas seguidas deram 4 quadros diferentes). A nota anterior ("ícone de moeda sem animação") vinha da
+moeda de ouro parada e estava errada.</p>
+<p>Teste offline: 1 verificação nova (com Tibia Coin: <code>canAnimate</code>, 12 fases; moeda de ouro com 1 fase), 74 no
+total.</p>
+<h3 id="etapa-15-feita-em-2026-12-06-marcador-de-tutorial-do-botão-buysell">Etapa 15 – feita em 2026-12-06 (marcador de tutorial do botão Buy/Sell)</h3>
+<p>Oficial: no <code>NpcTrade.qml</code> o botão tem um <code>Loader</code> com <code>TibiaTutorialMarker</code> enquanto
+<code>tradeController.okButtonTutorialMarker</code> não é 0 (<code>TibiaStyle.noTutorialMarker</code>). O <code>TibiaTutorialMarker</code> é C++
+(<code>TTutorialMarkerQuickItem</code>); o desenho vem do modelo do overlay de tutorial, extraído do <code>client.exe</code> (recurso
+zlib em <code>0x1656905</code>): <code>Rectangle</code> transparente, <code>anchors.margins: -10</code> (<code>tutorialMarkerBorderMargins</code>), borda 2 px
+<code>#FF00FF00</code>, raio 5 (<code>marginRelated</code>), piscando sem parar (opacidade até 0 em 500 ms e de volta a 1 em 500 ms).
+<strong>Quem liga</strong>: só o tutorial embutido no cliente oficial, que reproduz uma gravação de sessão
+(<code>TTutorialSessiondumpGameActionHandler</code>, <code>TGameActionAddGUITutorialMarker</code>, <code>handleRemoveAllTutorialMarkersGameAction</code>).
+O pacote <code>0xDC</code> (<code>GameserverMessageTutorialHint</code>) só traz um <code>u8</code> e abre o diálogo de dica; nenhum pacote do
+servidor marca o botão. O Canary manda <code>0xDC</code> em Dawnport e no Carlos, mas isso não acende este marcador.</p>
+<p>Nosso (<code>npc_trader.lua</code>):</p>
+<ul>
+<li><code>setOkButtonTutorialMarker(id)</code>: com <code>id ≠ 0</code> e a troca aberta, cria <code>okButtonTutorialMarker</code> (desde 2026-12-11 o
+  componente <code>TibiaTutorialMarker</code>, filho da janela) em volta do botão; ele segue o botão e pisca sozinho (opacidade
+  1 → 0 → 1 em 1 s, ver <code>docs/referencia/design-system.md</code>). <code>0</code> apaga. Fechar a
+  troca remove o marcador; reabrir com o id ainda ligado mostra de novo.</li>
+<li>Nada chama a função ainda: fica pronta para um tutorial nosso.</li>
+<li>Cantos retos: o motor não tem <code>border-radius</code> (oficial: raio 5).</li>
+</ul>
+<p>Achado no caminho: o rótulo <code>Gold:</code> ficava com a largura do primeiro texto (33 px); com outra moeda o texto
+<code>Stock:</code>/<code>Estoque:</code> quebrava em duas linhas e aparecia cortado. Agora a largura segue o texto
+(<code>measureTextWidth</code>).</p>
+<p>Teste offline: 3 verificações novas (sem marcador por padrão; com id 1: retângulo −10,−10 e +20, borda <code>#00ff00</code>
+2 px, <em>phantom</em>, o clique no botão chega no botão; pisca e some com 0) e a largura do rótulo <code>Estoque:</code> na
+verificação de outra moeda, 77 no total. Captura <code>wtest_npc_tutorial.png</code>.</p>
+<h3 id="etapa-16-feita-em-2026-12-06-pacote-exato-do-x-e-do-esc-conferido-no-clientexe">Etapa 16 – feita em 2026-12-06 (pacote exato do X e do ESC, conferido no <code>client.exe</code>)</h3>
+<p>Caminho no <code>client.exe</code> 15.40 (Ghidra, <code>PARSE-CLIENT\projeto-ghidra</code>; script novo
+<code>ghidra-scripts\ChamadoresVtable.java</code>, que descompila quem usa a vtable de uma classe e os chamadores; saída em
+<code>dados-protocolo\decompilado\vt_GameclientMessageCloseNPCChannel.c</code> e <code>vt_GameclientMessageCloseNPCTrade.c</code>):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Função</th>
+<th>O que é</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FUN_14044db40</code></td>
+<td><code>TNpcDialogController</code>, método virtual 13 (na base <code>TDialogControllerBase</code> o mesmo slot, <code>FUN_140253cf0</code>, só esconde e emite <code>dialogClosed</code>): o fechar do diálogo</td>
+<td>esconde; emite <code>dialogClosed</code>; pede o handler de chat e chama <code>FUN_14026ae00</code>; chama <code>FUN_140452410</code> com o controlador da troca; limpa o estado (<code>FUN_14044f950</code>)</td>
+</tr>
+<tr>
+<td><code>FUN_14026ae00</code></td>
+<td>sinal <code>sendCloseNPCChannel</code> do handler de chat (índice 4)</td>
+<td>manda uma <code>GameclientMessageCloseNPCChannel</code> vazia → <code>0x9E</code>, só o opcode</td>
+</tr>
+<tr>
+<td><code>FUN_140452410</code> → slot <code>0x58</code></td>
+<td><code>TNPCTradeProtocolMessageHandler</code>, método virtual 11 (<code>FUN_1406f3aa0</code>)</td>
+<td>manda <code>GameclientMessageCloseNPCTrade</code> → <code>0x7C</code>, só o opcode; só confere se o objeto existe, então sai <strong>mesmo sem troca aberta</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Resultado: o X manda <code>0x9E</code> e depois <code>0x7C</code>. O ESC não fecha o diálogo (o <code>TibiaDialog</code> consome a tecla) e não
+manda nada; o nosso já era assim (etapa 1).</p>
+<p>Nosso: <code>onCloseButtonClick</code> passou a mandar <code>g_game.closeNpcTrade()</code> depois do <code>closeNpcChannel()</code>; o marcador
+<code>ASSUMED(15.40)</code> saiu. No Canary, <code>0x7C</code> vira <code>playerCloseShop</code> → <code>closeShopWindow</code>, que não faz nada sem loja aberta.</p>
+<p>Teste offline: a verificação do X agora confere os dois pacotes e a ordem (<code>9E,7C</code>); 77 no total. <strong>Não testado em
+jogo.</strong></p>
+<h3 id="etapa-17-feita-em-2026-12-06-pontos-assumed1540-da-troca-e-da-conversa-conferidos-no-clientexe">Etapa 17 – feita em 2026-12-06 (pontos <code>ASSUMED(15.40)</code> da troca e da conversa conferidos no <code>client.exe</code>)</h3>
+<p>Fontes no <code>client.exe</code> 15.40 (Ghidra e leitura direta do exe; saída em <code>PARSE-CLIENT\dados-protocolo\decompilado</code>):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Ponto</th>
+<th>Oficial (onde)</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Números dos ícones</td>
+<td>tabela <code>EnumEntry</code> do enum protobuf <code>KeywordButtonIcon</code>: GENERALTRADE 0, POTIONTRADE 1, EQUIPMENTTRADE 2, SAIL 3, DEPOSITALL 4, WITHDRAW 5, BALANCE 6, YES 7, NO 8, BYE 9</td>
+<td>iguais, marcados como suposição</td>
+<td>iguais; marcador saiu</td>
+</tr>
+<tr>
+<td>Linha de botões vazia</td>
+<td><code>NpcDialog.qml</code>: o <code>Item</code> em volta tem <code>preferredHeight: talkButtonLayout.height</code>; <code>RowLayout</code> sem filhos tem altura 0</td>
+<td>guardava 35 px</td>
+<td>altura 0; a conversa cresce; os espaços de 5 px ficam (<code>updateDialogGeometry</code>)</td>
+</tr>
+<tr>
+<td>Menu da troca</td>
+<td><code>FUN_140452ae0</code> (<code>contextMenuForObject</code>)</td>
+<td>4 ordenações nos dois modos; capacidade antes das sacolas</td>
+<td>compra: name, price, weight, separador, <code>Buy in shopping bags</code> (só ouro), <code>Ignore capacity</code>; venda: name, price, amount, separador, <code>Sell equipped</code>; depois <code>Show search field</code> e o aviso</td>
+</tr>
+<tr>
+<td>Ordenação</td>
+<td>opções <code>sortFieldWhenBuying</code> e <code>sortFieldWhenSelling</code> (leitor <code>FUN_14020f2c0</code>; mapa name 0, price 1, weight 2, amount 3)</td>
+<td>uma só para os dois modos, padrão nome</td>
+<td>uma por modo (<code>sortByBuy</code>, <code>sortBySell</code> em <code>g_settings</code>), padrão nome na compra e <strong>quantidade na venda</strong></td>
+</tr>
+<tr>
+<td>Padrões das opções</td>
+<td><code>FUN_14020f2c0</code>: <code>showNameFilter</code> <strong>true</strong>; <code>ignoreCapacityWhenBuying</code>, <code>purchaseShoppingBagWhenBuying</code>, <code>allowSellingEquippedItems</code>, <code>allowLargeTradesWithoutWarning</code> false</td>
+<td>busca ligada por suposição</td>
+<td>iguais; marcador saiu</td>
+</tr>
+<tr>
+<td>Aviso de troca grande</td>
+<td><code>FUN_140452800</code>: 101 a 10.000 itens abrem <code>GenericConfirmWithDontShowAgainDialog</code> (QML em texto no exe): 400 de largura, título <code>Warning</code>, texto <code>npc_trade_allow_large_trades_without_warning</code>, separador, caixa <code>Do not show this dialog again!</code>, <code>Yes</code>/<code>No</code>; Enter = Yes, Escape = No; <code>onLargeTradeConfirmed(dontShowAgain)</code> grava a mesma opção do menu</td>
+<td>caixa genérica com título <code>NPC Trade</code>, sem caixa de marcar</td>
+<td>janela <code>NpcLargeTradeWindow</code> (<code>styles/largetrade.otui</code>, medidas da janela igual de containers); a caixa marcada com <code>Yes</code> grava <code>noLargeTradeWarning</code>; a moldura da caixa cresce com textos traduzidos maiores</td>
+</tr>
+<tr>
+<td><code>Price %1</code></td>
+<td>papel 0x107 do modelo (<code>FUN_140450450</code>): peso 0 → <code>Price %1</code>, senão <code>Price %1, %2 oz</code></td>
+<td>sempre com peso</td>
+<td><code>formatPriceAndWeight</code> igual ao oficial; tradução <code>Preço %s</code></td>
+</tr>
+<tr>
+<td><code>Talking to</code></td>
+<td><code>FUN_14044e7e0</code> (lista de interlocutores mudou): lista vazia fecha; senão atualiza o título e escreve <code>Talking to %1</code></td>
+<td>escreve quando a lista muda</td>
+<td>igual; sem mudança</td>
+</tr>
+<tr>
+<td>Quantidade ao escolher</td>
+<td><code>FUN_140454410</code>: compra 1 (se o máximo &gt; 0), venda o máximo</td>
+<td>igual</td>
+<td>sem mudança</td>
+</tr>
+</tbody>
+</table></div>
+<p>Continuam como suposição: direção da ordenação por quantidade (maior primeiro); <code>Inspect</code> no menu, que no
+oficial só aparece com o campo <code>+0x52</code> da aparência ligado (significado não identificado: o nosso mostra sempre);
+moldura de foco ao perder o foco da janela; uso de <code>{número|texto}</code>.</p>
+<p>Teste offline: 3 verificações novas (linha de botões que recolhe e volta; preço sem peso; aviso desenhado) e as
+do menu e do aviso refeitas (menu completo de cada modo, ordenação por modo e gravada, título <code>Warning</code>, largura
+400, <code>No</code> não troca, caixa marcada + <code>Yes</code> troca e desliga os avisos); 80 no total. Captura
+<code>wtest_npc_largetrade.png</code> (em português: <code>Alerta</code>, <code>Não mostrar esta janela novamente!</code> inteiro). <strong>Não testado
+em jogo.</strong></p>
+<h3 id="etapa-18-feita-em-2026-12-06-os-pontos-que-ainda-eram-suposição-conferidos-no-clientexe">Etapa 18 – feita em 2026-12-06 (os pontos que ainda eram suposição, conferidos no <code>client.exe</code>)</h3>
+<p>Fontes no <code>client.exe</code> 15.40: Ghidra (<code>PARSE-CLIENT\projeto-ghidra</code>, saída em <code>dados-protocolo\decompilado</code>) e os
+QML internos que estão no exe em texto ou comprimidos com zlib (<code>TibiaText</code>, <code>TibiaSliderNonLinear</code>,
+<code>TibiaDialog</code>).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Ponto</th>
+<th>Oficial (onde)</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ordenação por quantidade</td>
+<td><code>FUN_140450770</code>: maior primeiro; empate por nome e depois id</td>
+<td>maior primeiro (suposição)</td>
+<td>igual; marcador saiu</td>
+</tr>
+<tr>
+<td>Seleção ao abrir Buy/Sell</td>
+<td><code>switchToBuyItems</code> / <code>switchToSellItems</code> chamam <code>FUN_1404524d0(this, 0, 0)</code>: nada selecionado</td>
+<td>nada selecionado (venda: suposição)</td>
+<td>igual; marcador saiu</td>
+</tr>
+<tr>
+<td>Quantidade ao escolher</td>
+<td><code>FUN_140454410</code>: compra 1, venda o máximo; ao atualizar a lista, a compra mantém o valor (limitado ao máximo) e a venda cai para o máximo se passar dele</td>
+<td>igual</td>
+<td>sem mudança; marcador saiu</td>
+</tr>
+<tr>
+<td>Marcação do NPC</td>
+<td>linhas do NPC (tipo 1): <code>} {</code> junta os trechos e todo <code>{...}</code> vira link; <code>{#cor\|texto}</code> só vale no tipo 3; <code>{n\|texto}</code> só nas mensagens de loot</td>
+<td><code>{#cor\|texto}</code> colorido e <code>{n\|texto}</code> só texto</td>
+<td><code>parseNpcMarkup</code>: junção <code>} {</code> e todo <code>{...}</code> é link (o texto inteiro, com <code>#cor\|</code> ou <code>n\|</code>)</td>
+</tr>
+<tr>
+<td>Cor do link</td>
+<td><code>#20A0FF</code> no exe (o print dava <code>#1F9FFE</code>, 1 de diferença do desenho)</td>
+<td><code>#1f9ffe</code></td>
+<td><code>NPC_KEYWORD_COLOR = "#20a0ff"</code></td>
+</tr>
+<tr>
+<td>Moldura de foco da troca</td>
+<td><code>TUiFocusManager</code> (<code>TNpcDialogController</code> +0x160) e <code>TClickAreaEventFilter</code>: ESC ou um clique fora da área da troca, em qualquer lugar do programa, tira o foco</td>
+<td>sumia quando a janela perdia o foco</td>
+<td>fica enquanto o foco continua dentro do painel; sai ao clicar fora dele ou com ESC. Aproximado: o motor não tem gancho global de mouse para Lua</td>
+</tr>
+<tr>
+<td>Histórico da digitação</td>
+<td>o diálogo usa o mesmo <code>TChatController</code> do chat principal: <code>CHAT/maxChatInputHistoryLength</code>, padrão 1000; não grava texto vazio nem repetição do mais novo</td>
+<td>histórico próprio, 50</td>
+<td>usa o <code>messageHistory</code> do console (<code>getInputHistory</code>); <code>MAX_HISTORY = 1000</code></td>
+</tr>
+<tr>
+<td>Histórico da conversa</td>
+<td><code>CHAT/maxChatBacklogLength</code>, padrão 1000 (mínimo 5), lido em <code>FUN_14022e060</code> ao criar o canal</td>
+<td><code>npcHistory</code> 200; diálogo sem limite</td>
+<td><code>NPC_HISTORY_MAX = 1000</code> e o diálogo também corta a 1000 linhas</td>
+</tr>
+<tr>
+<td>Nomes no título</td>
+<td><code>FUN_14044dc00</code>: texto do Qt com várias versões separadas por U+009C, da maior para a menor (<code>A, B, C and D</code>, <code>A, B and others</code>, <code>A and others</code>, <code>A...</code>); o Qt mostra a primeira que cabe. NPC desconhecido vira <code>Some NPC</code></td>
+<td>até 2 nomes e <code>others</code>, sempre</td>
+<td><code>buildTalkPartnerVariants</code> + <code>updateFlagWidth</code>: a bandeira mede a versão inteira e mostra a primeira que cabe; <code>Talking to</code> usa a versão inteira, como <code>FUN_14044f490</code></td>
+</tr>
+<tr>
+<td>Cor do título</td>
+<td><code>TibiaText.qml</code>: <code>styleType: "Dialog"</code> por padrão → <code>white5</code> <code>#C0C0C0</code></td>
+<td><code>#C0C0C0</code> (suposição)</td>
+<td>igual; marcador saiu</td>
+</tr>
+<tr>
+<td>Slider</td>
+<td><code>TibiaSliderNonLinear.qml</code>: posição 0 a 1 em passos de 1/máximo; modo <code>nonLinear</code> (10% do máximo &gt; 100): metade esquerda linear do mínimo a 50, direita <code>a + b·e^(c·x)</code> passando por 50, 10% do máximo e o máximo; <code>biLinear</code> (máximo &gt; 100): direita linear de 50 ao máximo; <code>linear</code> no resto; entre as pontas arredonda ao passo da faixa. Setas: passo da faixa (descendo para outra faixa para no limiar), Shift 10, Ctrl 100; roda ±10%</td>
+<td>curva aproximada com 100 posições; setas de 1 posição</td>
+<td>fórmula oficial (<code>sliderValueForPosition</code> / <code>sliderPositionForValue</code>), uma posição por unidade; setas (<code>sliderArrowValue</code>) e roda iguais</td>
+</tr>
+</tbody>
+</table></div>
+<p>Conferido e mantido como suposição, com o motivo no código:</p>
+<ul>
+<li>Largura mínima da bandeira (186): o <code>TibiaDialog.qml</code> só pede 87 + max(70, texto) + 12, sem mínimo; o 186 vem
+  do print oficial com <code>Quentin</code>.</li>
+<li>Corte das linhas em 110 px: o QML diz 113; a fonte bitmap é 2 a 3 px mais estreita que a do Qt, então 110 corta
+  os mesmos textos do print.</li>
+<li><code>Talking to</code> repetido para uma atualização com a mesma lista e <code>Inspect</code> no menu: resolvidos na etapa 20.</li>
+</ul>
+<p>Teste offline: <code>-Suite npcdialog</code> com 83 verificações (novas ou refeitas: slider com os valores da fórmula oficial,
+setas, Shift e Ctrl; versões dos nomes e a que cabe numa janela estreita; histórico compartilhado com o console,
+sem vazio nem repetição; junção <code>} {</code> e links da marcação). O limite de 1000 linhas do diálogo não tem verificação
+própria. <strong>Não testado em jogo.</strong></p>
+<h3 id="etapa-19-feita-em-2026-12-06-atalhos-open-npc-channel-e-open-loot-channel">Etapa 19 – feita em 2026-12-06 (atalhos "Open NPC Channel" e "Open Loot Channel")</h3>
+<p>Oficial (<code>client.exe</code> 15.40): ação de jogo <code>OpenNPCChannel</code>, texto <code>Chat Channel: Open NPC Channel</code>
+(<code>label_gameactionidentifier_OpenNPCChannel</code> no <code>client.en.qm</code>), no grupo de <code>Open Loot Channel</code>, <code>Open Channel List</code>
+e <code>Close Current Channel</code>. Nenhum preset do <code>clientoptions.json</code> oficial liga uma tecla a ela (já <code>OpenChannelList</code>
+aparece em todos), então começa sem tecla.</p>
+<p>Nosso (<code>game_console/console.lua</code>): <code>Keybind.new("Chat Channel", "Open NPC Channel", "", "")</code>, ligado a
+<code>openNpcTab</code> no painel do jogo (abre a aba NPCs com o histórico ou seleciona a aba já aberta); apagado no
+<code>onTerminate</code>. Aparece sozinho na tela de atalhos das opções, onde o jogador escolhe a tecla.</p>
+<p>Junto, o vizinho <code>OpenLootChannel</code> (<code>Chat Channel: Open Loot Channel</code>), também sem tecla em nenhum preset oficial:
+<code>Keybind.new("Chat Channel", "Open Loot Channel", "", "")</code> chama <code>openLootTab()</code>, função nova do console que abre a
+aba Loot (canal local <code>0xFFF0</code>) ou seleciona a que já está aberta; a lista de canais passou a usar a mesma função.</p>
+<p>Teste offline: 2 verificações novas (cada atalho registrado, sem tecla padrão, abre e seleciona a aba, segunda vez
+só seleciona; a aba NPCs vem com o histórico, a Loot não duplica e fecha), 85 no total. <strong>Não testado em jogo.</strong></p>
+<h3 id="etapa-20-feita-em-2026-12-06-talking-to-e-inspect-conferidos-no-clientexe">Etapa 20 – feita em 2026-12-06 (<code>Talking to</code> e <code>Inspect</code>, conferidos no <code>client.exe</code>)</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Ponto</th>
+<th>Oficial (onde)</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quando sai o <code>Talking to</code></td>
+<td>O <code>TChatStorage</code> guarda a lista de ids do 0x1C; <code>FUN_14026ec10</code> compara com <code>memcmp</code> e só emite <code>npcTalkPartnersChanged</code> se mudou. O slot <code>onNpcTalkPartnersChanged</code> do diálogo (<code>FUN_14044e7e0</code>) escreve a linha no canal do NPC (<code>FUN_14044f490</code>, versão inteira dos nomes); lista vazia fecha o diálogo</td>
+<td>antes da primeira fala do NPC, comparando os nomes</td>
+<td>junto com o 0x1C, comparando os ids (<code>writeTalkingTo</code> no fim de <code>initNpcWindow</code>); a fala do NPC não escreve mais o cabeçalho; a mesma lista não repete</td>
+</tr>
+<tr>
+<td>Histórico da aba NPCs</td>
+<td>a linha vai para o mesmo canal</td>
+<td>o console escrevia o seu <code>Talking to &lt;NPC&gt;</code> antes da primeira fala de cada NPC</td>
+<td><code>game_console.addNpcTalkingTo</code> grava a mesma linha (com a hora) no histórico; com o diálogo em uso (<code>npcTalkingToByDialog</code>), o console não escreve o seu</td>
+</tr>
+<tr>
+<td><code>Inspect</code> no menu da troca</td>
+<td><code>FUN_140452ae0</code> testa o byte <code>+0x52</code> do tipo de aparência. O conversor <code>FUN_140608760</code> o enche com o offset <code>+0x76</code> de <code>AppearanceFlags</code> (achado pela instância padrão em <code>0x1424670c8</code>); o serializador <code>FUN_140f14bb0</code> grava esse offset com a tag <code>0x90</code> = <strong>campo 18, <code>take</code></strong> (item que se pega). No menu do mapa (<code>FUN_14070a1e0</code>) também precisa de <code>+0xa5</code> desligado = offset <code>+0xe9</code>, tag <code>0x108</code> = campo 33, <code>ignore_look</code>; o menu da troca não testa esse</td>
+<td>sempre</td>
+<td>só se <code>item.ptr:isPickupable()</code> (a flag <code>take</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Teste offline: 1 verificação nova (<code>Inspect</code> some para um item sem <code>take</code>) e as do <code>Talking to</code> refeitas (sai com o
+0x1C, a mesma lista não repete, a fala do NPC não repete, mesma linha no histórico da aba NPCs, reabrir começa só
+com o cabeçalho); 86 no total. <strong>Não testado em jogo.</strong></p>
+<h2 id="7-verificação-roteiro-para-cada-etapa">7. Verificação (roteiro para cada etapa)</h2>
+<p>Offline (<code>docs/skills/otclient-testes-offline.md</code>): simular 0x1C com 1 e 3 NPCs, com 0 e 10 botões, e o
+fechamento (<code>fechar = 1</code>); simular falas com <code>{trade}</code>, <code>{#FF0000|perigo}</code>, <code>{3|texto}</code> e texto longo para
+o recuo; comparar capturas com o print do usuário e com as medidas da seção 4.</p>
+<p>Em jogo (Canary 15.40):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Passo</th>
+<th>Esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hi</code> para um NPC comum</td>
+<td>Janela com nome no título, outfit, <code>Talking to &lt;nome&gt;</code>, botões Yes/No/Bye</td>
+</tr>
+<tr>
+<td>Clicar em <code>bye</code> com o mouse parado no botão</td>
+<td>Janela fecha e o tooltip <code>bye</code> some junto</td>
+</tr>
+<tr>
+<td>Fala longa do NPC (ex.: <code>hi</code> no Benjamin)</td>
+<td>Linhas seguintes recuadas 8 px; clicar numa palavra azul da 2ª linha funciona; copiar a fala não traz espaços extras</td>
+</tr>
+<tr>
+<td><code>hi</code> para comerciante, banqueiro, barqueiro</td>
+<td>Botões trade / deposit all, withdraw, balance / sail</td>
+</tr>
+<tr>
+<td>Clicar numa palavra azul e num botão</td>
+<td>A fala do jogador aparece; o NPC responde</td>
+</tr>
+<tr>
+<td>Falar com 2 NPCs ao mesmo tempo</td>
+<td>Título <code>A and B</code> (em português <code>A e B</code>) em uma linha; janela estreita mostra <code>A...</code>; ícone de vários NPCs, <code>Talking to A and B</code> (<code>Falando com A e B</code>) assim que o segundo NPC entra, antes da fala dele; a mesma linha na aba NPCs; histórico preservado</td>
+</tr>
+<tr>
+<td>Clique direito num item da troca</td>
+<td><code>Look</code> e <code>Inspect</code> em itens comuns; item que não se pega (se o NPC vender algum) só <code>Look</code></td>
+</tr>
+<tr>
+<td>Fechar no X</td>
+<td>NPC encerra a conversa (não responde mais sem novo <code>hi</code>)</td>
+</tr>
+<tr>
+<td><code>bye</code> / afastar-se</td>
+<td>Janela fecha sozinha; modo de chat volta ao anterior</td>
+</tr>
+<tr>
+<td>Aba NPCs com a janela aberta</td>
+<td>Não abre nem pisca sozinha</td>
+</tr>
+<tr>
+<td>Opções → atalhos, <code>Chat Channel: Open NPC Channel</code> com uma tecla</td>
+<td>A tecla abre a aba NPCs com a conversa até ali; com a aba aberta, só a seleciona</td>
+</tr>
+<tr>
+<td>Opções → atalhos, <code>Chat Channel: Open Loot Channel</code> com uma tecla</td>
+<td>A tecla abre a aba Loot (e o loot passa a aparecer nela); com a aba aberta, só a seleciona</td>
+</tr>
+<tr>
+<td>Hotkey de texto e action bar com a janela aberta</td>
+<td>Texto vai ao NPC e aparece na janela</td>
+</tr>
+<tr>
+<td><code>trade</code></td>
+<td>Painel de troca abre sem item escolhido, busca visível, gold com vírgula; textos, tooltips e menu da seção 4</td>
+</tr>
+<tr>
+<td>Redimensionar, mover, fechar e reabrir</td>
+<td>Tamanho e posição mantidos (também depois de sair e entrar no jogo); não fica menor que 307 × 350</td>
+</tr>
+<tr>
+<td>Clicar fora da janela</td>
+<td>Janela a 90%; ao clicar nela, volta a 100%</td>
+</tr>
+<tr>
+<td>Enter no jogo com o chat desligado</td>
+<td>Botão vira <code>Chat On</code> (ou <code>Chat On*</code>), a linha da janela liga e recebe o foco</td>
+</tr>
+<tr>
+<td>Shift+↑ / Shift+↓ na linha</td>
+<td>Percorre o que foi digitado na janela e no chat principal (o mesmo histórico)</td>
+</tr>
+<tr>
+<td>Clique direito numa fala</td>
+<td>Menu Select all, Copy Message, Copy Name; arrastar seleciona, Ctrl+C copia</td>
+</tr>
+<tr>
+<td><code>trade</code> com pouco dinheiro</td>
+<td>Itens que não dá para comprar em cinza; máximo do slider = o que o dinheiro paga</td>
+</tr>
+<tr>
+<td>Item empilhável com muito dinheiro</td>
+<td>Slider vai até 10.000: metade esquerda de 1 a 50, três quartos em 1.000; setas sobem 5/10/25/100/1000 conforme a faixa, Shift 10, Ctrl 100; item comum até 100</td>
+</tr>
+<tr>
+<td>Comprar mais de 100</td>
+<td>Aviso <code>Warning</code> com <code>You are about to buy N items...</code>, caixa <code>Do not show this dialog again!</code>, <code>Yes</code>/<code>No</code>; marcar a caixa e <code>Yes</code> compra e desliga os próximos avisos (a mesma opção do menu)</td>
+</tr>
+<tr>
+<td>NPC sem botões de palavra</td>
+<td>A linha de botões some e a conversa ganha a altura dela; voltar a ter botões devolve a linha</td>
+</tr>
+<tr>
+<td>Ordenação</td>
+<td>Compra começa por nome, venda por quantidade; mudar a ordenação de um modo não muda a do outro</td>
+</tr>
+<tr>
+<td>Item sem peso</td>
+<td>Linha mostra só <code>Price N</code>, sem <code>, 0.00 oz</code></td>
+</tr>
+<tr>
+<td>Clicar duas vezes rápido em Buy</td>
+<td>Só uma compra (botão fica 100 ms desativado)</td>
+</tr>
+<tr>
+<td><code>Sell</code></td>
+<td>Lista do que o NPC compra; máximo = o que o personagem carrega; <code>Sell equipped</code> no menu</td>
+</tr>
+<tr>
+<td>Menu da troca e reabrir</td>
+<td>Ordenação e opções continuam como foram deixadas</td>
+</tr>
+<tr>
+<td>Comerciante de outra moeda</td>
+<td><code>Stock:</code> no lugar de <code>Gold:</code>, sem a dica Cash/Bank</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-pontos-em-aberto">8. Pontos em aberto</h2>
+<p>Resolvidos pelos prints (etapas 9 e 10): formato das linhas (<code>18:50 Talking to ...</code>, <code>18:50 Nome: ...</code>), iguais aos
+nossos. Resolvidos no <code>client.exe</code> (etapa 18): marcação e cor do link (<code>#20A0FF</code>), ordenação por quantidade, seleção
+e quantidade ao abrir, cor do título, nomes com <code>others</code>, slider, históricos e moldura de foco (aproximada); etapa 20:
+<code>Talking to</code> junto com o 0x1C e <code>Inspect</code> só para item com <code>take</code>.</p>
+<ul>
+<li>Largura mínima 186 da bandeira e corte das linhas em 110 px: medidos nos prints, não no QML (etapa 18).</li>
+<li>Item 15 (exaustão) continua sem mudança.</li>
+<li>Marcador de tutorial do botão: pronto (<code>setOkButtonTutorialMarker</code>), mas nada o liga; no oficial só o tutorial
+  embutido do cliente liga. Cantos retos (o motor não tem raio de borda).</li>
+<li>Moldura de foco: o oficial vigia cliques em todo o programa; o nosso só vê o foco entrar e sair do painel.</li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/janela-npc/plano.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

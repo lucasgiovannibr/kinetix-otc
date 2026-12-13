@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assets e dados</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia" aria-current="true">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Referência › Assets e dados</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Referência</h2><ul><li><a href="arquitetura.html">Arquitetura, boot e threads</a></li><li><a href="assets-e-dados.html" aria-current="page">Assets e dados</a></li><li><a href="catalogo-modulos.html">Catálogo de módulos</a></li><li><a href="cliente-cpp.html">Cliente C++ (src/client/)</a></li><li><a href="design-system.html">Design system</a></li><li><a href="framework-cpp.html">Framework C++ (src/framework/)</a></li><li><a href="interface.html">Interface: OTUI e HTML</a></li><li><a href="lua-e-modulos.html">Lua e módulos</a></li><li><a href="protocolo-rede.html">Protocolo e rede</a></li><li><a href="versao-unica.html">Cliente de versão única</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#data">data/</a></li><li><a href="#download-automático-client_assets">Download automático (client_assets)</a></li><li><a href="#configurações">Configurações</a></li><li><a href="#molduras-de-raridade">Molduras de raridade</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-referencia">referencia</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: assets</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="assets-e-dados">Assets e dados</h1>
+<h2 id="data"><code>data/</code></h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pasta</th>
+<th>Conteúdo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>things/&lt;versão&gt;/</code></td>
+<td>sprites e appearances do Tibia (não versionado)</td>
+</tr>
+<tr>
+<td><code>sounds/&lt;versão&gt;/</code></td>
+<td>sons (opcionais; falha não bloqueia o login)</td>
+</tr>
+<tr>
+<td><code>images/</code></td>
+<td>imagens da interface (onde cada tipo mora e como evitar cópias: <code>docs/praticas/design-visual.md</code>, "Imagens compartilhadas")</td>
+</tr>
+<tr>
+<td><code>styles/</code></td>
+<td>estilos OTUI e CSS</td>
+</tr>
+<tr>
+<td><code>fonts/</code></td>
+<td>bitmap e TTF</td>
+</tr>
+<tr>
+<td><code>locales/</code></td>
+<td>de, en, es, pl, pt, sv</td>
+</tr>
+<tr>
+<td><code>particles/</code></td>
+<td>sistemas de partículas</td>
+</tr>
+<tr>
+<td><code>cursors/</code>, <code>json/</code></td>
+<td>cursores e dados auxiliares</td>
+</tr>
+<tr>
+<td><code>setup.otml</code></td>
+<td>parâmetros do jogo (sprite-size, viewport, tempos, fontes)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Versão &lt; 1281: <code>data/things/&lt;v&gt;/Tibia.dat</code> e <code>Tibia.spr</code>.</li>
+<li>Versão &gt;= 1281: pasta com <code>catalog-content.json</code>, <code>appearances-*.dat</code>, folhas de sprite e <code>assets.json.sha256</code>.</li>
+</ul>
+<p>O identificador de assets (<code>assets.json.sha256</code>) é enviado no login para versões &gt;= 1334.</p>
+<h2 id="download-automático-client_assets">Download automático (<code>client_assets</code>)</h2>
+<p>Configurado em <code>Services.clientAssets</code> no <code>init.lua</code>. Detalhes: <code>docs/client-assets-auto-install.md</code>.</p>
+<p><strong>Regras obrigatórias (<code>AGENTS.md</code>):</strong></p>
+<ol>
+<li>Destino final: <code>data/things/&lt;v&gt;/</code>, <code>data/sounds/&lt;v&gt;/</code>, extras como <code>bin/*</code>.</li>
+<li>Não criar outra raiz permanente de assets.</li>
+<li>Manter <code>strictManifestSha256 = true</code> e <code>allowRawFallbackHashMismatch = false</code>.</li>
+<li>Android não pode depender de <code>libarchive</code>; extração no desktop deve continuar funcionando.</li>
+<li>A descrição do PR deve citar os caminhos de instalação testados.</li>
+</ol>
+<h2 id="configurações">Configurações</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>Para quê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>init.lua</code></td>
+<td>serviços, servidores, ordem de boot</td>
+</tr>
+<tr>
+<td><code>config.ini</code></td>
+<td>atlas gráfico e fontes</td>
+</tr>
+<tr>
+<td><code>data/setup.otml</code></td>
+<td>parâmetros do jogo</td>
+</tr>
+<tr>
+<td><code>otclientrc.lua</code></td>
+<td>código do usuário executado no fim do boot</td>
+</tr>
+<tr>
+<td><code>config.otml</code> (pasta do usuário)</td>
+<td>preferências salvas por <code>g_settings</code></td>
+</tr>
+<tr>
+<td><code>src/framework/config.h</code></td>
+<td>opções de compilação (criptografia, Discord)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="servers_init"><code>Servers_init</code></h3>
+<pre><code class="language-lua">[&quot;host ou URL&quot;] = {
+    port = 7171,
+    httpLogin = true,
+    useAuthenticator = false
+}
+</code></pre>
+<ul>
+<li>Não há campo de versão: o cliente usa sempre a fixa (<code>docs/referencia/versao-unica.md</code>). Um <code>protocol</code> numa entrada (ou num servidor salvo antigo) é ignorado, com aviso no log se for diferente.</li>
+<li>Com <strong>uma</strong> entrada: <code>setUniqueServer</code> esconde host e porta na tela de login.</li>
+<li>Com várias: a primeira (ordem de <code>next</code>, não garantida) só preenche a tela quando não há host salvo.</li>
+<li>A porta decide entre login TCP e HTTP (ver <code>docs/referencia/protocolo-rede.md</code>).</li>
+</ul>
+<h2 id="molduras-de-raridade">Molduras de raridade</h2>
+<p><code>data/images/ui/rarity_frames*.png</code> (opção "frames") e <code>containerslot-coloredges*.png</code> ("corners") são composições do slot <code>ui/item.png</code> com <code>containerslot-glowingborders</code> e <code>containerslot-coloredges</code> da <code>graphics_resources.rcc</code>. As versões <code>-34</code> são para slots de 34px; <code>ItemsDatabase.setRarityItem</code> escolhe pelo tamanho do widget.</p></article><p class="origem">Fonte: <code>docs/referencia/assets-e-dados.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

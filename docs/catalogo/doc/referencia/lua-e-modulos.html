@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lua e módulos</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia" aria-current="true">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Referência › Lua e módulos</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Referência</h2><ul><li><a href="arquitetura.html">Arquitetura, boot e threads</a></li><li><a href="assets-e-dados.html">Assets e dados</a></li><li><a href="catalogo-modulos.html">Catálogo de módulos</a></li><li><a href="cliente-cpp.html">Cliente C++ (src/client/)</a></li><li><a href="design-system.html">Design system</a></li><li><a href="framework-cpp.html">Framework C++ (src/framework/)</a></li><li><a href="interface.html">Interface: OTUI e HTML</a></li><li><a href="lua-e-modulos.html" aria-current="page">Lua e módulos</a></li><li><a href="protocolo-rede.html">Protocolo e rede</a></li><li><a href="versao-unica.html">Cliente de versão única</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#anatomia-de-um-módulo">Anatomia de um módulo</a></li><li><a href="#sandbox">Sandbox</a></li><li><a href="#controller-modulesmodulelibcontrollerlua">Controller (modules/modulelib/controller.lua)</a></li><li><a href="#eventos">Eventos</a></li><li><a href="#bibliotecas">Bibliotecas</a></li><li><a href="#singletons-expostos">Singletons expostos</a></li><li><a href="#criar-um-binding">Criar um binding</a></li><li><a href="#depuração">Depuração</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-referencia">referencia</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: lua</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="lua-e-módulos">Lua e módulos</h1>
+<h2 id="anatomia-de-um-módulo">Anatomia de um módulo</h2>
+<pre><code>modules/game_exemplo/
+├── exemplo.otmod
+├── exemplo.lua
+└── exemplo.otui   (ou .html + .css)
+</code></pre>
+<pre><code>Module
+  name: game_exemplo
+  description: ...
+  sandboxed: true
+  scripts: [ exemplo ]
+  dependencies: [ game_interface ]
+  @onLoad: exemploController:init()
+  @onUnload: exemploController:terminate()
+</code></pre>
+<p>Campos do <code>.otmod</code> (<code>core/module.cpp</code>): <code>name</code>, <code>description</code>, <code>author</code>, <code>website</code>, <code>version</code>, <code>enabled</code>, <code>autoload</code>, <code>autoload-priority</code> (padrão 9999), <code>reloadable</code>, <code>sandboxed</code>, <code>devices</code>, <code>dependencies</code>, <code>scripts</code> (aceita <code>pasta/*</code>), <code>load-later</code>, <code>@onLoad</code>, <code>@onUnload</code>.</p>
+<p><strong>Um módulo novo só carrega se</strong>: tiver <code>autoload: true</code>, ou estiver em <code>load-later</code> de outro (<code>game_interface/interface.otmod</code> para jogo, <code>client/client.otmod</code> para cliente, <code>mods/client_mods/mods.otmod</code> para mods), ou for dependência de um módulo carregado.</p>
+<h2 id="sandbox">Sandbox</h2>
+<p>Com <code>sandboxed: true</code>, os globais do módulo ficam em um ambiente próprio. De fora: <code>modules.game_exemplo.minhaFuncao()</code>.</p>
+<h2 id="controller-modulesmodulelibcontrollerlua">Controller (<code>modules/modulelib/controller.lua</code>)</h2>
+<p>Padrão recomendado: limpa eventos, teclas, timers, opcodes e UI automaticamente (em momentos diferentes, ver abaixo).</p>
+<pre><code class="language-lua">exemploController = Controller:new()
+
+function exemploController:onInit()            -- ao carregar o módulo
+    self:registerEvents(g_game, { onTextMessage = onTextMessage })
+end
+
+function exemploController:onGameStart()       -- ao entrar no jogo
+    self:registerEvents(LocalPlayer, { onHealthChange = onHealthChange })
+    self:cycleEvent(atualizar, 1000, 'tick')
+end
+
+function exemploController:onGameEnd() end
+function exemploController:onTerminate() end
+</code></pre>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Método</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setUI(nome, pai)</code> / <code>loadUI</code></td>
+<td>tela OTUI</td>
+</tr>
+<tr>
+<td><code>loadHtml(arquivo)</code> / <code>unloadHtml</code></td>
+<td>tela HTML</td>
+</tr>
+<tr>
+<td><code>findWidget('#id')</code>, <code>findWidgets</code></td>
+<td>seletor CSS</td>
+</tr>
+<tr>
+<td><code>registerEvents(ator, tabela)</code></td>
+<td>eventos do ator</td>
+</tr>
+<tr>
+<td><code>registerUIEvents</code></td>
+<td>eventos de widgets</td>
+</tr>
+<tr>
+<td><code>scheduleEvent</code>, <code>cycleEvent</code></td>
+<td>timers (retornar <code>false</code> encerra o ciclo)</td>
+</tr>
+<tr>
+<td><code>bindKeyDown/Up/Press</code></td>
+<td>teclas</td>
+</tr>
+<tr>
+<td><code>registerOpcode</code>, <code>registerExtendedOpcode</code>, <code>sendExtendedOpcode</code></td>
+<td>rede</td>
+</tr>
+<tr>
+<td><code>openModal</code> / <code>closeModal</code></td>
+<td>janelas avulsas</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ao sair do jogo são desfeitos os eventos, timers e teclas registrados em <code>onGameStart</code> e a UI marcada para ele. <strong>Opcodes (<code>registerOpcode</code>, <code>registerExtendedOpcode</code>) só são removidos quando o módulo é descarregado</strong>, mesmo registrados em <code>onGameStart</code>: registre em <code>onInit</code>, senão o segundo login dá erro de opcode já registrado. O registrado em <code>onInit</code> vive até o descarregamento.</p>
+<p>Os eventos de <code>registerEvents</code> são conectados uma vez, logo depois de <code>onInit</code> ou de <code>onGameStart</code> (este roda adiado por <code>addEvent</code>). Chamado depois disso, o evento não é conectado. Mais armadilhas em <a href="../praticas/padroes-e-armadilhas.html">12-padroes-e-armadilhas</a>.</p>
+<p>Módulos antigos usam funções soltas <code>init()</code> / <code>terminate()</code> com <code>connect</code> / <code>disconnect</code>.</p>
+<h2 id="eventos">Eventos</h2>
+<pre><code class="language-lua">connect(g_game, { onGameStart = fn })
+disconnect(g_game, { onGameStart = fn })
+connect(LocalPlayer, { onManaChange = fn })   -- vale para a classe
+</code></pre>
+<p>Um handler que devolve um valor verdadeiro <strong>interrompe o sinal</strong>: os conectados depois não são chamados. Em handlers de eventos compartilhados (como <code>onResourcesBalanceChange</code>), saia com <code>return</code> puro.</p>
+<p>Origem em C++:</p>
+<ul>
+<li><code>g_lua.callGlobalField("g_game", "onXxx", ...)</code>: eventos globais</li>
+<li><code>obj-&gt;callLuaField("onXxx", ...)</code>: eventos do objeto</li>
+</ul>
+<p>Grupos úteis:</p>
+<ul>
+<li><strong>g_game</strong>: <code>onGameStart</code>, <code>onGameEnd</code>, <code>onTalk</code>, <code>onTextMessage</code>, <code>onOpenNpcTrade</code>, <code>onQuestLog</code>, <code>onModalDialog</code>, <code>onUse</code>, <code>onUseWith</code>, <code>onAttackingCreatureChange</code>, <code>onClientVersionChange</code></li>
+<li><strong>LocalPlayer</strong>: <code>onHealthChange</code>, <code>onManaChange</code>, <code>onLevelChange</code>, <code>onSkillChange</code>, <code>onStatesChange</code>, <code>onInventoryChange</code></li>
+<li><strong>Creature</strong>: <code>onAppear</code>, <code>onDisappear</code>, <code>onWalk</code>, <code>onHealthPercentChange</code></li>
+<li><strong>Widget</strong>: <code>onClick</code>, <code>onTextChange</code>, <code>onKeyDown</code>, <code>onGeometryChange</code>, <code>onDestroy</code></li>
+</ul>
+<p>Para achar todos: buscar <code>callGlobalField</code> e <code>callLuaField</code> em <code>src/</code>.</p>
+<p>Há cache de "evento inexistente" no C++. <code>connect</code> já o invalida; se atribuir um handler direto em uma tabela de classe, chame <code>invalidateEventCache()</code>.</p>
+<h2 id="bibliotecas">Bibliotecas</h2>
+<p><strong>corelib</strong>: <code>globals.lua</code> (<code>scheduleEvent</code>, <code>addEvent</code>, <code>cycleEvent</code>, <code>removeEvent</code>), <code>util.lua</code> (<code>connect</code>, <code>signalcall</code>, <code>tr</code>), extensões <code>table</code>/<code>string</code>/<code>math</code>, <code>json</code>, <code>http</code>, <code>settings</code> (<code>g_settings</code>), <code>keybind</code>, <code>keyboard</code>, <code>mouse</code>, <code>struct</code>, <code>base64</code>, <code>objectpool</code>, <code>ui/</code> (classes de widgets: janelas, miniwindow, combobox, scroll, tabela, tooltip, menus...).</p>
+<p><strong>gamelib</strong>: <code>const</code>, <code>game</code>, <code>creature</code>, <code>player</code>, <code>thing</code>, <code>tile</code>, <code>position</code>, <code>items</code>, <code>spells</code>, <code>market</code>, <code>textmessages</code>, <code>protocol</code>, <code>protocollogin</code>, <code>protocolgame</code> (opcodes).</p>
+<h2 id="singletons-expostos">Singletons expostos</h2>
+<ul>
+<li><strong>Motor</strong>: <code>g_app</code>, <code>g_platform</code>, <code>g_window</code>, <code>g_ui</code>, <code>g_html</code>, <code>g_resources</code>, <code>g_modules</code>, <code>g_dispatcher</code>, <code>g_configs</code>, <code>g_logger</code>, <code>g_clock</code>, <code>g_crypt</code>, <code>g_http</code>, <code>g_proxy</code>, <code>g_stats</code>, <code>g_mouse</code>, <code>g_graphics</code>, <code>g_textures</code>, <code>g_atlas</code>, <code>g_fonts</code>, <code>g_particles</code>, <code>g_shaders</code>, <code>g_sounds</code></li>
+<li><strong>Jogo</strong>: <code>g_game</code>, <code>g_map</code>, <code>g_minimap</code>, <code>g_satelliteMap</code>, <code>g_things</code>, <code>g_sprites</code>, <code>g_spriteAppearances</code>, <code>g_gameConfig</code>, <code>g_client</code>, <code>g_attachedEffects</code>, <code>g_paperdolls</code></li>
+</ul>
+<p><code>g_keyboard</code> e <code>g_settings</code> são implementados em Lua (corelib).</p>
+<p><code>meta.lua</code> (raiz) contém anotações LuaLS de toda a API: é a melhor referência de assinaturas.</p>
+<h2 id="criar-um-binding">Criar um binding</h2>
+<pre><code class="language-cpp">// src/client/luafunctions.cpp (ou framework/luafunctions.cpp)
+g_lua.bindSingletonFunction(&quot;g_game&quot;, &quot;walk&quot;, &amp;Game::walk, &amp;g_game);
+g_lua.bindClassMemberFunction&lt;Creature&gt;(&quot;getName&quot;, &amp;Creature::getName);
+g_lua.registerClass&lt;MinhaClasse, Base&gt;();
+g_lua.bindClassStaticFunction&lt;MinhaClasse&gt;(&quot;create&quot;, [] { return std::make_shared&lt;MinhaClasse&gt;(); });
+</code></pre>
+<p>Structs próprias precisam de conversão em <code>luavaluecasts_client.*</code>.</p>
+<h2 id="depuração">Depuração</h2>
+<ul>
+<li><code>otclient.log</code> na pasta do cliente</li>
+<li>Terminal Lua no jogo (<code>client_terminal</code>)</li>
+<li><code>g_logger.info/warning/error</code>, <code>print</code></li>
+<li>Recarga automática: descomentar <code>g_modules.enableAutoReload()</code> no <code>init.lua</code> (só em desenvolvimento; não commitar)</li>
+<li>Depurador VS Code: variável <code>LOCAL_LUA_DEBUGGER_VSCODE=1</code></li>
+</ul></article><p class="origem">Fonte: <code>docs/referencia/lua-e-modulos.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

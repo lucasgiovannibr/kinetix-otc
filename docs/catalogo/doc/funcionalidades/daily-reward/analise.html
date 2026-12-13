@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Reward: análise consolidada e roteiro de correção</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › daily-reward › Daily Reward: análise consolidada e roteiro de correção</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>daily-reward</h2><ul><li><a href="analise.html" aria-current="page">Daily Reward: análise consolidada e roteiro de correção</a></li><li><a href="implementacao.html">Daily Reward e Reward Wall: notas de implementação</a></li><li><a href="roteiro-teste.html">Roteiro de teste em jogo: Daily Reward e áreas de descanso</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-estado-atual-o-que-já-está-certo">1. Estado atual (o que já está certo)</a></li><li><a href="#2-achados-de-2026-12-05-clientexe">2. Achados de 2026-12-05 (client.exe)</a></li><li><a href="#3-roteiro-de-correção">3. Roteiro de correção</a></li><li><a href="#4-continua-suposição-depois-disso">4. Continua suposição depois disso</a></li><li><a href="#5-janela-pelo-qml-oficial-2026-12-12">5. Janela pelo QML oficial (2026-12-12)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: daily-reward</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="daily-reward-análise-consolidada-e-roteiro-de-correção">Daily Reward: análise consolidada e roteiro de correção</h1>
+<p>Criado em 2026-12-05. Junta o que já foi feito, o que foi conferido de novo no <code>client.exe</code> oficial 15.40 e o que
+ainda falta para o Daily Reward ficar igual ao oficial. A Fase 1 do roteiro (seção 3) foi feita no mesmo dia; as
+seções 1 e 2 descrevem o estado <strong>antes</strong> dela.</p>
+<p>Fontes: <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540\...\recompensa_diaria\</code>, Ghidra sem interface
+(<code>ghidra-scripts\consultar.ps1</code>, saída em <code>dados-protocolo\decompilado\class_TDailyReward*.c</code> e
+<code>class_TRewardWallDialogController.c</code>) e os textos de <code>1540\bin\client.en.qm</code>. Versão da fonte: 15.40. O sistema
+existe desde a 11.x; os formatos anteriores à 15.40 não mudam.</p>
+<h2 id="1-estado-atual-o-que-já-está-certo">1. Estado atual (o que já está certo)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pacote</th>
+<th>Oficial 15.40</th>
+<th>Canary</th>
+<th>Cliente</th>
+<th>Situação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xD8</code>, <code>0xD9</code> (pedidos)</td>
+<td>só o opcode</td>
+<td>lê</td>
+<td>envia</td>
+<td>igual</td>
+</tr>
+<tr>
+<td><code>0xDA</code> (resgate)</td>
+<td><code>bool</code>, <code>u8 n {u16, u8}</code></td>
+<td>ignora o <code>bool</code>, decide pela posição</td>
+<td>envia <code>0</code> no shrine, <code>1</code> no painel</td>
+<td>igual (ver 2.2)</td>
+</tr>
+<tr>
+<td><code>0xE4</code> dias</td>
+<td><code>u8 n</code>; por dia 2 conjuntos: <code>u8 n {u8 tipo ...}</code>; tipos 1 a 4</td>
+<td>envia</td>
+<td>lê (<code>readOfficialRewardDay</code>)</td>
+<td>igual</td>
+</tr>
+<tr>
+<td><code>0xE4</code> final</td>
+<td><code>u8 n {u32}</code>, <code>u16</code></td>
+<td>6 valores (2 a 7) e <code>1</code></td>
+<td>lê e descarta</td>
+<td><strong>formato igual, conteúdo errado (2.1)</strong></td>
+</tr>
+<tr>
+<td><code>0xE2</code></td>
+<td>ver 2.3</td>
+<td>envia estados 1 e 2</td>
+<td>lê os dois casos que o Canary manda</td>
+<td>funciona; leitor não é o oficial completo</td>
+</tr>
+<tr>
+<td><code>0xE3</code></td>
+<td>só o opcode</td>
+<td>não envia</td>
+<td>fecha a janela</td>
+<td>igual</td>
+</tr>
+<tr>
+<td><code>0xE5</code></td>
+<td><code>u8 n {u32, u8, string, u16}</code></td>
+<td>envia</td>
+<td>lê</td>
+<td>igual</td>
+</tr>
+<tr>
+<td><code>0xDE</code></td>
+<td><code>bool</code></td>
+<td>envia 0 (coletado) ou 1</td>
+<td>lê, <strong>ninguém usa</strong></td>
+<td>falta o destaque do botão (2.5)</td>
+</tr>
+<tr>
+<td><code>0xA9</code></td>
+<td><code>bool</code></td>
+<td>envia só o <code>bool</code></td>
+<td>lê só o <code>bool</code></td>
+<td>igual (ajustado em 2026-12-03, <strong>jogo</strong>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Regras no servidor já feitas: sete recompensas (tokens 2/4 e 3/6, wildcards 1/2, scroll, XP Boost 30 min
+10/25% e 20/50%), resgate grátis só no shrine (2 sqm, 15 min), Instant Reward Access fora dele, jokers no login,
+descanso pela conta (Premium tudo, Free HP e mana), chance de XP de proficiência em dobro pelo streak. Testado em
+jogo em 2026-12-03 com o roteiro 22 (o usuário relatou nenhum erro, sem resultado caso a caso).</p>
+<h2 id="2-achados-de-2026-12-05-clientexe">2. Achados de 2026-12-05 (<code>client.exe</code>)</h2>
+<h3 id="21-final-do-0xe4-resolvido-e-o-que-o-canary-manda-está-errado">2.1 Final do <code>0xE4</code>: resolvido, e o que o Canary manda está errado</h3>
+<p><code>handleDailyRewardBasicMessage</code> (<code>FUN_1406f6030</code>) entrega os <code>u32</code> e o <code>u16</code> ao <code>TDailyRewardStorage</code>:</p>
+<ul>
+<li>cada <code>u32</code> entra numa lista (<code>FUN_1402dba40</code>); o <code>u16</code> vai para o campo <code>+0x70</code> (<code>FUN_1402dbb40</code>);</li>
+<li>o <strong>mesmo campo <code>+0x70</code></strong> recebe o último <code>u16</code> do <code>0xE2</code> (o reward streak). Logo o <code>u16</code> final do <code>0xE4</code> é o
+  <strong>reward streak atual</strong>;</li>
+<li><code>FUN_1402dba00</code> devolve <code>lista[min(streak, n) - 1]</code> (0 quando o streak é 0) e <code>FUN_1402dba90</code> monta o texto:
+  streak 0 = <code>rewardwall_reward_streak_no_bonus</code> ("You currently have no Reward Streak Bonus."); senão
+  <code>rewardwall_reward_streak_current_bonus</code> ("Your reward streak currently grants you a %1% chance to gain double
+  weapon proficiency XP.") com esse valor.</li>
+</ul>
+<p>Ou seja, os <code>u32</code> <strong>não são ids de bônus de descanso</strong> (como o o guia de protocolo dizia): são a <strong>tabela do Reward Streak
+Bonus</strong>, o percentual por tamanho de streak. Hoje o Canary manda 6 valores (2 a 7) e <code>u16 = 1</code>; um cliente oficial
+mostraria 2% com streak 1 e 7% já no streak 6.</p>
+<p>Correção: mandar 7 valores (1 a 7) e <code>u16 = getStreakLevel()</code>. Os valores por nível são <code>ASSUMED(15.40)</code>: o texto
+oficial só garante o teto ("up to 7%"). O cliente passa a ler a tabela em vez de calcular <code>min(streak, 7)</code>.</p>
+<h3 id="22-bool-do-0xda-resolvido-nada-a-mudar">2.2 <code>bool</code> do <code>0xDA</code>: resolvido, nada a mudar</h3>
+<p><code>handleCollectFixedItemsDailyRewardGameAction</code> (caso 4 de <code>FUN_14012eef0</code>) chama o envio com
+<code>getter(+0x98) == 0</code>, e <code>+0x98</code> é gravado pelo primeiro <code>bool</code> do <code>0xE2</code> (<code>FUN_1406f5ca0</code>, slot <code>0x118</code>). O <code>bool</code>
+do <code>0xDA</code> é sempre o <strong>inverso do primeiro <code>bool</code> do último <code>0xE2</code></strong>. Com o primeiro <code>bool</code> = "aberto num shrine"
+(textos <code>rewardwall_daily_reward_shrine_theretfore_free</code> / <code>..._shrine_makes_it_free</code>), dá 0 = shrine e
+1 = Instant Reward Access, que é o que o nosso cliente envia. Que o primeiro <code>bool</code> seja o shrine não sai do
+binário sozinho (a decisão está no QML), mas os textos e a inversão batem.</p>
+<h3 id="23-0xe2-nomes-dos-campos-e-duas-diferenças">2.3 <code>0xE2</code>: nomes dos campos e duas diferenças</h3>
+<p>Leitor <code>FUN_14066c730</code> e tratador <code>FUN_1406f5ca0</code>:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Destino no storage</th>
+<th>Sentido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bool</code></td>
+<td><code>+0x98</code></td>
+<td>aberto num shrine (2.2)</td>
+</tr>
+<tr>
+<td><code>u32</code></td>
+<td><code>+0x94</code></td>
+<td>horário da próxima recompensa</td>
+</tr>
+<tr>
+<td><code>u8</code></td>
+<td><code>+0x90</code></td>
+<td>posição no ciclo (0 a 6)</td>
+</tr>
+<tr>
+<td><code>u8</code> + <code>string</code> se ≠ 0</td>
+<td><code>+0x9c</code>, <code>+0xa0</code></td>
+<td><code>EDailyRewardState</code> 0, 1 ou 2; <strong>outro valor lança exceção</strong> no oficial</td>
+</tr>
+<tr>
+<td><code>u8</code></td>
+<td><code>+0xbc</code></td>
+<td><code>EDailyRewardStreakState</code> 0 a 4</td>
+</tr>
+<tr>
+<td>se 1: <code>u16</code>; se 2: <code>u32</code>, <code>u16</code></td>
+<td><code>+0xb8</code> (<code>u16</code>), <code>+0x74</code> (<code>u32</code>)</td>
+<td>ver abaixo</td>
+</tr>
+<tr>
+<td><code>u16</code></td>
+<td><code>+0x70</code></td>
+<td>reward streak</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>O <code>u16</code> do estado vai para <code>+0xb8</code>, que <strong>não é o saldo de jokers</strong>: o saldo fica em <code>+0x14</code> e vem do recurso
+  <code>0x15</code> do <code>0xEE</code> (<code>FUN_1406f5fb0</code>). Pelas propriedades do diálogo (<code>dailyRewardJokerAmount</code>,
+  <code>jokersNeededForCollecting</code>) o <code>+0xb8</code> é quase certamente os <strong>jokers necessários para manter o streak</strong>.
+  O Canary manda o saldo ali e o nosso cliente o mostra como saldo, com "necessários" fixo em 0. Confiança média
+  (a ligação nome↔campo é inferida).</li>
+<li>Os estados 0, 3 e 4 do streak (sem dados) nunca são enviados pelo Canary. Textos oficiais existentes: nunca
+  coletou, correndo, já coletado, expirado, pausado. Qual número é qual: <code>ASSUMED(15.40)</code>.</li>
+<li>O leitor C++ do OTClient (<code>parseOpenRewardWall</code>) só acerta as duas combinações que o Canary usa; "coletado +
+  estado 2" ou "não coletado + estado ≠ 2" desalinhariam o pacote.</li>
+</ul>
+<h3 id="24-recurso-0x59-do-0xee">2.4 Recurso <code>0x59</code> do <code>0xEE</code></h3>
+<p>O <code>TDailyRewardStorage</code> guarda três saldos: <code>0x14</code> (Instant Reward Access), <code>0x15</code> (jokers) e <strong><code>0x59</code></strong> (<code>s32</code>).
+O terceiro saldo do rodapé da Reward Wall é o de Cosmetic Tokens, então <code>0x59</code> é muito provavelmente o id oficial
+deles. O fork usa o recurso 22 (<code>u64</code>), enviado só ao OTClient. Além disso, o oficial lê como <code>s32</code> os ids <code>0x1e</code> a
+<code>0x21</code>, <code>0x3c</code>, <code>0x50</code> e <code>0x56</code> a <code>0x5a</code>; o nosso <code>parseResourceBalance</code> leria <code>0x59</code> como <code>u64</code>.</p>
+<h3 id="25-0xde-destaque-do-botão">2.5 <code>0xDE</code>: destaque do botão</h3>
+<p>Texto oficial do botão: "Whenever a reward is waiting for you, this button will be highlighted." O C++ do cliente
+dispara <code>g_game.onDailyRewardCollectionState</code>, mas nenhum módulo Lua escuta: o botão da Reward Wall nunca destaca.
+Qual valor do <code>bool</code> significa "esperando" é <code>ASSUMED(15.40)</code> (o Canary manda 1 = não coletado).</p>
+<h3 id="26-textos-oficiais-clientenqm">2.6 Textos oficiais (<code>client.en.qm</code>)</h3>
+<p>A janela usa textos nossos. Os oficiais, entre outros:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Chave</th>
+<th>Texto oficial</th>
+<th>Nosso hoje</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rewardwall_daily_reward_xp_boost</code></td>
+<td><code>%1 minutes XP Boost %2%</code></td>
+<td><code>%d minutes %d%% XP Boost</code></td>
+</tr>
+<tr>
+<td><code>rewardwall_daily_cosmetic_tokens</code></td>
+<td><code>%1 Cosmetic Tokens</code></td>
+<td><code>%dx Cosmetic Token</code></td>
+</tr>
+<tr>
+<td><code>rewardwall_daily_prey_wildcard(s)</code></td>
+<td><code>%1x Prey Wildcard</code> / <code>Prey Wildcards</code></td>
+<td>só singular</td>
+</tr>
+<tr>
+<td><code>rewardwall_daily_temple_teleport_scroll</code></td>
+<td><code>1 Temple Teleport Scroll</code></td>
+<td>nome do item do servidor</td>
+</tr>
+<tr>
+<td><code>rewardwall_confirm_instant_reward_access_caption</code></td>
+<td><code>Confirmation of Using Instant Reward Access</code></td>
+<td><code>Confirm Daily Reward</code></td>
+</tr>
+<tr>
+<td><code>..._plural</code> / <code>..._last</code></td>
+<td><code>You currently own %1x Instant Reward Access. Do you really want to use one to claim your daily reward now?</code> / versão "last"</td>
+<td>texto próprio</td>
+</tr>
+<tr>
+<td><code>rewardwall_warning_instant_reward_access_caption</code> + <code>..._not_possible</code></td>
+<td><code>Warning: No Sufficient Instant Reward Access</code> / <code>You do not have an Instant Reward Access.\n\nVisit the Store to buy more!</code></td>
+<td>texto próprio</td>
+</tr>
+<tr>
+<td><code>rewardwall_daily_reward_shrine_theretfore_free</code> / <code>..._makes_it_free</code></td>
+<td>textos do shrine</td>
+<td>textos próprios</td>
+</tr>
+<tr>
+<td><code>rewardwall_reward_streak</code></td>
+<td><code>Claim your daily reward once between two regular server saves to keep your streak rising. Your streak grants a chance of up to 7% to gain double weapon proficiency XP.</code></td>
+<td>texto próprio</td>
+</tr>
+<tr>
+<td><code>rewardwall_jokers_explanation</code></td>
+<td>texto com nome, 1 por mês e máximo</td>
+<td>texto próprio</td>
+</tr>
+</tbody>
+</table></div>
+<p>A lista completa sai de <code>client.en.qm</code> (chaves <code>rewardwall_*</code>, <code>dailyreward_state_*</code>, <code>currency_view_*</code>).
+Observação: o <code>.qm</code> ainda traz textos antigos de bônus de descanso por streak ("at least daily reward streak 2"),
+ao lado dos novos de proficiência. A nossa regra (Premium tudo, Free HP e mana) veio da notícia da Winter Update
+2026; os textos antigos parecem sobras, mas vale reconferir se aparecer fonte nova.</p>
+<h3 id="27-pontos-menores-já-conhecidos">2.7 Pontos menores já conhecidos</h3>
+<ul>
+<li>Quem <strong>ganha</strong> Premium com o jogo aberto só passa a regenerar stamina e soul depois de relogar ou resgatar.</li>
+<li>A seta de volta do dia 7 usava só <code>icon-rewardarrow-loop-inactive</code> (corrigido em 2026-12-12, seção 5).</li>
+<li>O teste em jogo de 2026-12-03 não tem resultado caso a caso (roteiro 22).</li>
+</ul>
+<h2 id="3-roteiro-de-correção">3. Roteiro de correção</h2>
+<p><strong>Fase 1, só Lua (sem recompilar; reiniciar servidor e cliente): feita em 2026-12-05, offline.</strong>
+Canary: <code>data/modules/scripts/daily_reward/daily_reward.lua</code> (original em
+<code>D:\OT SERVER\backup\daily-reward-fase1-2026-12-05\</code>); teste novo <code>tests/lua/test_daily_reward_wire.lua</code> (6 passam;
+o <code>test_daily_reward_shrine.lua</code> segue com 7), rodados no LuaJIT do OTClient. Cliente: <code>game_rewardwall.lua</code>,
+<code>.otui</code> e <code>data/locales/pt.lua</code>; teste novo <code>tests/lua/rewardwall</code> (8 passam, pacote <code>0xE4</code> simulado que confere o
+tipo de cada leitura). Falta o teste em jogo (roteiro 22, casos 20 a 25). Os textos só têm tradução em português
+(os outros idiomas nunca tiveram as chaves da Reward Wall). A frase do tooltip do dia atual junta dois textos
+oficiais; a junção é <code>ASSUMED(15.40)</code> (o diálogo oficial é QML).</p>
+<ol>
+<li><code>0xE4</code> final: Canary manda a tabela 1 a 7 e o streak; cliente lê a tabela, usa-a no texto e mostra
+   "no bonus" com streak 0 (2.1).</li>
+<li><code>0xE2</code>: Canary manda os jokers necessários (0, pois os dias perdidos já são pagos no login) no <code>u16</code> do
+   estado; cliente mostra o saldo pelo recurso 21 e os necessários pelo <code>0xE2</code> (2.3). Só para <code>&gt;= 1540</code>.</li>
+<li><code>0xDE</code>: botão da Reward Wall destacado quando há recompensa esperando (2.5).</li>
+<li>Textos oficiais na janela e nos diálogos (2.6), com tradução nos 5 idiomas.</li>
+</ol>
+<p><strong>Fase 2: feita em 2026-12-05.</strong> O servidor não precisou de C++: o saldo de tokens sai do Lua
+(<code>daily_reward.lua</code>, <code>Player.setCosmeticTokens</code>; original em <code>D:\OT SERVER\backup\daily-reward-fase2-2026-12-05\</code>), que para
+<code>&gt;= 1540</code> manda o recurso <code>0x59</code> com 32 bits a qualquer cliente (22 continua para OTClient antigo). Só o cliente
+foi recompilado (<code>const.h</code>, <code>parseResourceBalance</code>, <code>parseOpenRewardWall</code>). <code>test_daily_reward_wire.lua</code> passou a
+ter 8 testes. Os dois leitores C++ não têm teste offline: só compilação e os testes Lua; falta o teste em jogo.
+<strong>Servidor reiniciado e <code>otclient.exe</code> novo têm de entrar juntos</strong> (o executável anterior desalinha no <code>0x59</code>).
+Itens originais:</p>
+<ol start="5">
+<li>Recurso <code>0x59</code> como <code>s32</code> para <code>&gt;= 1540</code> nos dois lados; 22 continua para versões antigas (2.4).</li>
+<li><code>parseOpenRewardWall</code> com a estrutura oficial para <code>&gt;= 1540</code> (2.3).</li>
+</ol>
+<p><strong>Fase 3: feita em 2026-12-05, offline e em jogo</strong> (o usuário rodou o roteiro 22 com servidor reiniciado e
+executável novo e relatou que funcionou tudo, sem detalhe por caso). Os dois leitores C++ ganharam teste:
+<code>ProtocolGame:parseTestBuffer(bytes)</code> (só para testes; <code>protocolgame.h</code>, <code>protocolgameparse.cpp</code>,
+<code>luafunctions.cpp</code>, <code>meta.lua</code>) passa bytes simulados pelo <code>parseMessage</code> real, sem conexão. A suíte <code>rewardwall</code>
+tem agora 12 testes: os 4 novos mandam <code>0xE2</code> (estados de streak 0, 1, 2 e 3, com e sem mensagem) e <code>0xEE</code> com o
+recurso <code>0x59</code>, sempre seguidos de um segundo pacote que sai errado se o primeiro ler um byte a mais ou a menos.
+O ramo antigo (<code>&lt; 1540</code>) do <code>parseOpenRewardWall</code> continua sem teste offline (trocar a versão no C++ carrega os
+assets da versão). <code>otclient.exe</code> recompilado e instalado; o anterior (Fase 2) está em
+<code>backup-exe/2026-12-05-daily-reward-fase3/</code>. Todas as suítes do cliente passam (rewardwall 12, anniversary 6,
+bossdifficulty 21, proficiency 22, taskboard 53; a taskboard falhava em 6 por não fixar o idioma em inglês, o
+que foi corrigido no teste).</p>
+<h2 id="4-continua-suposição-depois-disso">4. Continua suposição depois disso</h2>
+<ul>
+<li>Valores da tabela do streak por nível (só o teto de 7% é oficial).</li>
+<li><code>0x59</code> = Cosmetic Tokens (inferido pelos nomes e pelo uso).</li>
+<li>Valor do <code>bool</code> do <code>0xDE</code> que significa "recompensa esperando".</li>
+</ul>
+<h2 id="5-janela-pelo-qml-oficial-2026-12-12">5. Janela pelo QML oficial (2026-12-12)</h2>
+<p>Fontes: <code>RewardWallDialog.qml</code>, as funções do <code>TRewardWallDialogController</code> no <code>client.exe</code> 15.40 e os dois prints oficiais
+do usuário (parede e History). Testado offline (suíte <code>rewardwall</code>, 18 casos, e capturas comparadas com os prints); <strong>falta em
+jogo</strong> (casos 28 a 33 do roteiro de teste).</p>
+<h3 id="estados-agora-confirmados">Estados, agora confirmados</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Valor</th>
+<th>Estado da sequência (<code>FUN_140486930</code>, <code>FUN_140486220</code>)</th>
+<th>Barra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>já coletado</td>
+<td>cinza, visto</td>
+</tr>
+<tr>
+<td>1 (<code>u16</code>)</td>
+<td>expirado: o <code>u16</code> é quantos jokers faltaram</td>
+<td>vazia, "expired"</td>
+</tr>
+<tr>
+<td>2 (<code>u32</code>, <code>u16</code>)</td>
+<td>correndo: prazo e jokers que serão usados</td>
+<td>laranja, tempo</td>
+</tr>
+<tr>
+<td>3</td>
+<td>pausado</td>
+<td>cinza, cadeado</td>
+</tr>
+<tr>
+<td>4</td>
+<td>nunca coletou</td>
+<td>cinza, visto</td>
+</tr>
+</tbody>
+</table></div>
+<p>Estado do dia (<code>FUN_140486780</code>, ao clicar): 0 resgata; 1 abre "Warning" com a mensagem do servidor, Ok e Cancel; 2 abre
+"Reward Not Collectable" só com Ok. <code>ASSUMED(15.40)</code>: o Ok do estado 1 segue para o resgate normal. O dia fica bloqueado só
+pelo horário da próxima recompensa (<code>FUN_140488b70</code>), não pelo estado.</p>
+<h3 id="o-que-mudou-na-janela">O que mudou na janela</h3>
+<ul>
+<li>Botão "Claim" embaixo do dia liberado, e o próprio dia vira botão; antes uma caixa própria mostrava o custo "1".</li>
+<li>Texto do mouse oficial: "You get:" com marcadores e "(with Premium: N)"; antes "Free Account:" e "Premium Account:", que
+  não existem no cliente oficial. O texto do estado aparece no mesmo lugar, sem dica flutuante.</li>
+<li>Estados expirado, pausado e nunca coletou; antes tudo que não fosse "correndo" virava visto.</li>
+<li>"To prevent a reset..." passou da ajuda dos jokers para a da sequência; jokers insuficientes em vermelho, "&gt;3" no teto.</li>
+<li>Confirmações começam com "Remember! You can always collect your daily reward for free by visiting a reward shrine!".</li>
+<li>Seta do ciclo acesa no dia 1 (menos na primeira recompensa da vida); entradas do History feitas pelo suporte em verde.</li>
+<li>O ícone do botão da Store, que estava cortado no canto, voltou ao centro.</li>
+</ul>
+<h3 id="pendente-no-servidor">Pendente no servidor</h3>
+<p><code>Player.sendOpenRewardWall</code> (<code>data/modules/scripts/daily_reward/daily_reward.lua</code>) manda o estado de sequência <strong>1</strong> (expirado)
+depois do resgate; o oficial é <strong>0</strong>, sem o <code>u16</code>. O nosso cliente trata "expirado com o dia bloqueado" como coletado, então
+nada muda na tela; um cliente oficial mostraria "expired".</p></article><p class="origem">Fonte: <code>docs/funcionalidades/daily-reward/analise.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

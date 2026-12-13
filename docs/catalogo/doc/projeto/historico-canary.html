@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Histórico de alterações do Canary local</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto" aria-current="true">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Projeto › Histórico de alterações do Canary local</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Projeto</h2><ul><li><a href="ambiente-local.html">Ambiente local</a></li><li><a href="analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></li><li><a href="auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></li><li><a href="auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></li><li><a href="historico-canary.html" aria-current="page">Histórico de alterações do Canary local</a></li><li><a href="pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#containers-pacote-0x75-2026-12-09">Containers: pacote 0x75 (2026-12-09)</a></li><li><a href="#canary-1540-2026-12-01-primeira-rodada-depois-compilada">Canary 15.40 (2026-12-01): primeira rodada, depois compilada</a></li><li><a href="#versão-do-servidor-1525-2026-11-28-histórico">Versão do servidor 15.25 (2026-11-28, histórico)</a></li><li><a href="#correções-da-auditoria-2026-12-01">Correções da auditoria (2026-12-01)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-projeto">projeto</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: canary</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="histórico-de-alterações-do-canary-local">Histórico de alterações do Canary local</h1>
+<p>Registro datado do que foi alterado no servidor <code>canary-main</code>, em ordem de escrita. <strong>Não editar</strong>: o estado atual do ambiente está em <code>docs/projeto/ambiente-local.md</code> e o que falta em <code>docs/projeto/pendencias-1540.md</code>. Alterações por sistema estão em <code>docs/funcionalidades/&lt;sistema&gt;/implementacao.md</code>.</p>
+<h2 id="containers-pacote-0x75-2026-12-09">Containers: pacote 0x75 (2026-12-09)</h2>
+<ul>
+<li><code>parseContainerAction</code> trata o 0x75 oficial: ação 0 ordena (<code>Game::playerSortContainer</code>), ação 1 move para os containers de Obtain (<code>Game::playerMoveContainerContentToObtain</code>). Originais em <code>D:\OT SERVER\backup\containers-0x75-2026-12-09\</code>; mesma mudança em <code>D:\canary-fork\canary</code> (sem commit).</li>
+<li><code>canary.exe</code> compilado e instalado no mesmo dia (protocolo 1540); anterior em <code>backup-exe/2026-12-09-containers-0x75/</code>. Não testado em jogo. Detalhes: <code>docs/funcionalidades/containers/analise.md</code>.</li>
+</ul>
+<h2 id="canary-1540-2026-12-01-primeira-rodada-depois-compilada">Canary 15.40 (2026-12-01): primeira rodada, depois compilada</h2>
+<blockquote>
+<p>Atualização de 2026-12-06: o Canary foi compilado localmente e roda em 1540 (<code>CLIENT_VERSION = 1540</code>, <code>canary.exe</code> de 2026-12-06 em <code>canary-main</code>). O texto abaixo descreve o que foi mudado nessa primeira rodada, quando ainda não estava compilado.</p>
+</blockquote>
+<ul>
+<li>Mudado em <code>D:\OT SERVER\CANARY SERVER\canary-main</code> (originais em <code>D:/OT SERVER/backup/canary-1540-wheel-2026-12-01/</code>): <code>CLIENT_VERSION</code> 1540 (o servidor passa a recusar 1525), Roda com 8 encaixes por qualidade, Reshape (<code>0xE7</code> ação 2), pacotes <code>0x5F</code> e <code>0x62</code> no formato 15.40, perks das fatias e augments por vocação como no planner oficial, Roda em qualquer protection zone. <code>data/items/appearances.dat</code> é o da 1540; <code>proficiencies.json</code> era o da 1525 (trocado em 2026-12-02, ver <code>docs/funcionalidades/proficiencia/implementacao.md</code>).</li>
+<li>O build local passou a existir em 2026-12-01 (<code>D:\canary-build-compilar.cmd</code>); antes o executável vinha do GitHub Actions no fork <code>lucasgiovannibr/canary</code>.</li>
+</ul>
+<h2 id="versão-do-servidor-1525-2026-11-28-histórico">Versão do servidor 15.25 (2026-11-28, histórico)</h2>
+<p>O <code>canary.exe</code> em <code>canary-main</code> passou a ser compilado da própria pasta (protocolo <strong>15.25</strong>): entrar com a versão <strong>1525</strong>. O executável anterior (22/11) aceitava 1511 e está em <code>D:\OT SERVER\backup\social-team-finder-2026-11-28\exe-2026-11-22</code>. Com 1511 contra o servidor novo o cliente falha ao entrar (<code>Unhandled opcode 0x00 ... previous opcode: 0xE5</code>, <code>invalid packet size</code>). Com 1525 o login funcionou (testado pelo usuário). <code>data/things/1525</code> já existe.</p>
+<h2 id="correções-da-auditoria-2026-12-01">Correções da auditoria (2026-12-01)</h2>
+<ul>
+<li>Reward Wall, Task Board, Soulseals, Highscores e nome de criatura fiendish; testado só offline (dados simulados).</li>
+<li>Executável novo (Soulseals semanais só a partir da 15.21 e horário do reset semanal no Lua). Anterior em
+  <code>backup-exe/2026-12-01-weekly-soulseals-reset/</code>. A leitura do pacote semanal não foi testada com pacote real.</li>
+<li><strong>Servidor corrigido no mesmo dia</strong> (Lua, vale ao reiniciar; originais em
+  <code>D:/OT SERVER/backup/audit-server-2026-12-01/</code>):<ul>
+<li>Daily Reward: o resgate grátis exige a Reward Wall aberta num shrine (<code>daily_reward_shrine.lua</code> passa a
+posição) há até 15 min e o jogador a até 2 sqm dele, no mesmo andar. O byte do cliente é ignorado; fora
+disso o resgate gasta 1 Instant Reward Access. Um novo pedido da janela perto do shrine continua sendo de
+shrine. Teste: <code>tests/lua/test_daily_reward_shrine.lua</code> (7).</li>
+<li>Preferred List (<code>rules.assignPreference</code>): só criatura sorteável (estrelas de alguma dificuldade), vaga
+ocupada só muda limpando (paga) e a mesma raça não fica em dois lugares. Teste novo em
+<code>tests/lua/test_taskboard_module.lua</code> (97 passam).</li>
+<li>Opcode 227 termina com o custo de limpar e a base do custo de desbloquear as vagas; o cliente usa esses
+valores (10 e 300 com servidor antigo).</li>
+<li>Jokers necessários: nada a mudar. O Canary gasta os jokers dos dias perdidos no login
+(<code>DailyReward.init</code>), então na janela o número necessário é sempre 0.</li>
+</ul>
+</li>
+<li>Não há Lua instalado nesta máquina: os testes do servidor rodaram no LuaJIT do OTClient, com um módulo
+  temporário que carrega o arquivo de teste num ambiente próprio (caminhos relativos à raiz do <code>canary-main</code>).</li>
+</ul></article><p class="origem">Fonte: <code>docs/projeto/historico-canary.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

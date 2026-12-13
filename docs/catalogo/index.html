@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentação · OTClient Redemption</title>
+<link rel="stylesheet" href="assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="index.html" aria-current="true">Início</a><a href="index.html#telas">Telas</a><a href="index.html#funcionalidades">Funcionalidades</a><a href="index.html#referencia">Referência</a><a href="index.html#praticas">Práticas</a><a href="index.html#projeto">Projeto</a><a href="index.html#skills">Skills</a></nav>
+</header>
+
+<main class="pagina">
+<h1>Documentação do OTClient Redemption</h1>
+<p class="lede">Tudo num lugar só: as <strong>fichas de tela</strong> (o que cada janela faz, seus controles, regras e como está em relação ao cliente oficial 15.40) e os <strong>documentos</strong> de cada sistema, da referência do cliente, das práticas e do projeto.</p>
+<div class="filtros"><input id="busca" type="search" placeholder="Buscar tela, documento, módulo ou arquivo" aria-label="Buscar"></div>
+<div class="numeros">
+<div class="numero"><b>11</b><span>fichas de tela</span></div>
+<div class="numero numero-igual"><b>2</b><span>igual ao oficial</span></div>
+<div class="numero numero-diferenca"><b>6</b><span>com diferença conhecida</span></div>
+<div class="numero numero-pendente"><b>3</b><span>não conferida</span></div>
+<div class="numero"><b>2 de 92</b><span>módulos com ficha</span></div>
+<div class="numero"><b>77</b><span>documentos</span></div>
+</div>
+<h2 id="telas">Telas</h2>
+<div class="areas">
+<a class="area" href="telas/login.html"><h3>Login e conta</h3><p>Tudo o que aparece antes de entrar no jogo: login, dois fatores, criar conta, lista de personagens, criar personagem, fila e diálogos de erro. Módulo <code>modules/client_entergame</code>.</p><p class="meta">11 fichas · 2 igual ao oficial · 6 com diferença conhecida · 3 não conferida</p></a>
+</div>
+<div class="filtros"><select id="filtro-estado" aria-label="Filtrar fichas por estado"><option value="">Todos os estados</option><option value="igual">Igual ao oficial</option><option value="diferenca">Com diferença conhecida</option><option value="pendente">Não conferida</option></select></div>
+<div class="rolagem"><table class="lista" id="lista"><thead><tr><th>Tela</th><th>Área</th><th>Tipo</th><th>Estado</th><th>Teste</th><th>Módulo</th></tr></thead><tbody>
+<tr data-estado="diferenca" data-busca="journey onwards (login) login e conta modules/client_entergame primeira janela do cliente: e-mail, senha e o botão login. segue o `loginmask` do `gamewindow.qml`; mantém, fora do oficial, o auto login e o grupo de opções de servidor usado em desenvolvimento. modules/client_entergame/entergame.otui modules/client_entergame/entergame.lua src/framework/net/httplogin.cpp init.lua"><td><a href="telas/login.html#login">Journey Onwards (login)</a></td><td>Login e conta</td><td>janela</td><td><span class="selo selo-diferenca">Com diferença conhecida</span></td><td><span class="selo selo-teste-offline">Testada offline</span></td><td><code>modules/client_entergame</code></td></tr>
+<tr data-estado="diferenca" data-busca="two-factor authentication login e conta modules/client_entergame pede o token do autenticador quando o login responde que a conta usa dois fatores. é uma caixa de texto genérica (`displayinputbox`), não uma janela própria. modules/client_entergame/entergame.lua"><td><a href="telas/login.html#dois-fatores">Two-Factor Authentication</a></td><td>Login e conta</td><td>dialogo</td><td><span class="selo selo-diferenca">Com diferença conhecida</span></td><td><span class="selo selo-teste-offline">Testada offline</span></td><td><code>modules/client_entergame</code></td></tr>
+<tr data-estado="diferenca" data-busca="start your journey (criar conta) login e conta modules/client_entergame cria a conta e o primeiro personagem numa janela só. tem duas etapas, uma visível por vez: o formulário (fillform) e a escolha de mundo (selectworld). modules/client_entergame/createaccount.otui modules/client_entergame/createaccount.lua modules/client_entergame/accountform.otui modules/client_entergame/worldselection.otui modules/client_entergame/worldselection.lua"><td><a href="telas/login.html#start-your-journey">Start Your Journey (criar conta)</a></td><td>Login e conta</td><td>janela</td><td><span class="selo selo-diferenca">Com diferença conhecida</span></td><td><span class="selo selo-teste-offline">Testada offline</span></td><td><code>modules/client_entergame</code></td></tr>
+<tr data-estado="igual" data-busca="select a game world to play on login e conta modules/client_entergame painel de escolha de mundo, com filtros, lista e detalhes do mundo escolhido. é um componente (`worldselectionpanel`) usado dentro de start your journey e de create a new character. modules/client_entergame/worldselection.otui modules/client_entergame/worldselection.lua"><td><a href="telas/login.html#selecao-de-mundo">Select a Game World to Play on</a></td><td>Login e conta</td><td>componente</td><td><span class="selo selo-igual">Igual ao oficial</span></td><td><span class="selo selo-teste-offline">Testada offline</span></td><td><code>modules/client_entergame</code></td></tr>
+<tr data-estado="diferenca" data-busca="select character login e conta modules/client_entergame lista de personagens da conta, com status da conta, benefícios premium e as opções de exibição. daqui se entra no mundo ou se cria um personagem. modules/client_entergame/characterlist.otui modules/client_entergame/characterlist.lua"><td><a href="telas/login.html#select-character">Select Character</a></td><td>Login e conta</td><td>janela</td><td><span class="selo selo-diferenca">Com diferença conhecida</span></td><td><span class="selo selo-teste-offline">Testada offline</span></td><td><code>modules/client_entergame</code></td></tr>
+<tr data-estado="diferenca" data-busca="create a new character login e conta modules/client_entergame cria um personagem numa conta que já existe: nome, sexo, tutorial e mundo. usa as mesmas linhas de formulário e o mesmo painel de mundos de start your journey. modules/client_entergame/createcharacter.otui modules/client_entergame/createcharacter.lua modules/client_entergame/accountform.otui modules/client_entergame/worldselection.otui"><td><a href="telas/login.html#create-character">Create a new Character</a></td><td>Login e conta</td><td>janela</td><td><span class="selo selo-diferenca">Com diferença conhecida</span></td><td><span class="selo selo-teste-offline">Testada offline</span></td><td><code>modules/client_entergame</code></td></tr>
+<tr data-estado="pendente" data-busca="connecting (carregando) login e conta modules/client_entergame caixa de espera com botão cancel. aparece em dois momentos: enquanto a lista de personagens é carregada (depois do login) e enquanto o cliente entra no mundo (depois de escolher o personagem). modules/client_entergame/entergame.lua modules/client_entergame/characterlist.lua"><td><a href="telas/login.html#connecting">Connecting (carregando)</a></td><td>Login e conta</td><td>dialogo</td><td><span class="selo selo-pendente">Não conferida</span></td><td><span class="selo selo-teste-offline">Testada offline</span></td><td><code>modules/client_entergame</code></td></tr>
+<tr data-estado="pendente" data-busca="sorry (erro de login, conta ou personagem banido) login e conta modules/client_entergame caixa de erro do login. serve para tudo o que recusa a entrada: senha errada, serviço fora do ar, conta banida, ip banido, personagem com namelock, servidor fechado. o cliente só mostra; o texto vem do servidor, menos quando o serviço web não responde. modules/client_entergame/entergame.lua modules/client_entergame/characterlist.lua"><td><a href="telas/login.html#sorry">Sorry (erro de login, conta ou personagem banido)</a></td><td>Login e conta</td><td>dialogo</td><td><span class="selo selo-pendente">Não conferida</span></td><td><span class="selo selo-teste-offline">Testada offline</span></td><td><code>modules/client_entergame</code></td></tr>
+<tr data-estado="igual" data-busca="please wait (fila de espera) login e conta modules/client_entergame aparece quando o servidor de jogo põe o personagem na fila (`0x16`). mostra o texto do servidor, uma barra e o tempo até a próxima tentativa, que é feita sozinha. modules/client_entergame/waitinglist.otui modules/client_entergame/characterlist.lua"><td><a href="telas/login.html#fila-de-espera">Please wait (fila de espera)</a></td><td>Login e conta</td><td>dialogo</td><td><span class="selo selo-igual">Igual ao oficial</span></td><td><span class="selo selo-teste-offline">Testada offline</span></td><td><code>modules/client_entergame</code></td></tr>
+<tr data-estado="pendente" data-busca="for your information (aviso) login e conta modules/game_interface aviso do servidor de jogo durante o login (`0x15`). não impede a entrada: só informa. modules/game_interface/gameinterface.lua"><td><a href="telas/login.html#for-your-information">For Your Information (aviso)</a></td><td>Login e conta</td><td>dialogo</td><td><span class="selo selo-pendente">Não conferida</span></td><td><span class="selo selo-teste-nao">Não testada</span></td><td><code>modules/game_interface</code></td></tr>
+<tr data-estado="diferenca" data-busca="connection failed / connection lost login e conta modules/client_entergame erro de rede com o servidor de jogo. o título e o texto dependem de a conexão ter falhado ao abrir (failed) ou caído depois de aberta (lost). modules/client_entergame/characterlist.lua"><td><a href="telas/login.html#conexao">Connection failed / Connection lost</a></td><td>Login e conta</td><td>dialogo</td><td><span class="selo selo-diferenca">Com diferença conhecida</span></td><td><span class="selo selo-teste-offline">Testada offline</span></td><td><code>modules/client_entergame</code></td></tr>
+</tbody></table></div>
+<h2 id="funcionalidades">Funcionalidades</h2><p class="nota">Uma pasta por sistema do jogo.</p>
+<div class="sistemas">
+<section class="sistema" data-busca="animacao-de-ataque animacao de ataque animação de ataque corpo a corpo: análise e plano funcionalidades/animacao-de-ataque/analise.md"><h3>Animacao de ataque</h3><ul>
+<li><a href="doc/funcionalidades/animacao-de-ataque/analise.html">analise</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+</ul></section>
+<section class="sistema" data-busca="boss-difficulty boss difficulty roteiro de teste em jogo: dificuldade de boss (boss difficulty system) funcionalidades/boss-difficulty/roteiro-teste.md sistema de dificuldade escalável de boss (boss difficulty system) funcionalidades/boss-difficulty/sistema.md"><h3>Boss difficulty</h3><ul>
+<li><a href="doc/funcionalidades/boss-difficulty/roteiro-teste.html">roteiro-teste</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/boss-difficulty/sistema.html">sistema</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+</ul></section>
+<section class="sistema" data-busca="calendario calendario roteiro de teste em jogo: calendário de aniversário funcionalidades/calendario/roteiro-teste.md"><h3>Calendario</h3><ul>
+<li><a href="doc/funcionalidades/calendario/roteiro-teste.html">roteiro-teste</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="character-auction character auction character auction (venda de personagem): análise e plano de implementação funcionalidades/character-auction/plano.md"><h3>Character auction</h3><ul>
+<li><a href="doc/funcionalidades/character-auction/plano.html">plano</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+</ul></section>
+<section class="sistema" data-busca="combate-pvp combate pvp combate e pvp: divisão em blocos e plano de trabalho funcionalidades/combate-pvp/blocos.md b1. caveiras, kills e unjustified points funcionalidades/combate-pvp/caveiras.md combate e pvp: roteiro de teste em jogo (b1 caveiras e b6 tipos de mundo) funcionalidades/combate-pvp/roteiro-teste.md tibiadrome: roteiro de teste em jogo funcionalidades/combate-pvp/tibiadrome-roteiro-teste.md tibiadrome (b12): análise e plano funcionalidades/combate-pvp/tibiadrome.md tipos de mundo: regras oficiais e suporte no canary funcionalidades/combate-pvp/tipos-de-mundo.md"><h3>Combate pvp</h3><ul>
+<li><a href="doc/funcionalidades/combate-pvp/blocos.html">blocos</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+<li><a href="doc/funcionalidades/combate-pvp/caveiras.html">caveiras</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+<li><a href="doc/funcionalidades/combate-pvp/roteiro-teste.html">roteiro-teste</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/combate-pvp/tibiadrome-roteiro-teste.html">tibiadrome-roteiro-teste</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/combate-pvp/tibiadrome.html">tibiadrome</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+<li><a href="doc/funcionalidades/combate-pvp/tipos-de-mundo.html">tipos-de-mundo</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+</ul></section>
+<section class="sistema" data-busca="containers containers mini windows e containers: análise e plano funcionalidades/containers/analise.md mini windows e containers: roteiro de teste em jogo funcionalidades/containers/roteiro-teste.md"><h3>Containers</h3><ul>
+<li><a href="doc/funcionalidades/containers/analise.html">analise</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+<li><a href="doc/funcionalidades/containers/roteiro-teste.html">roteiro-teste</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="cosmetic-tokens cosmetic tokens cosmetic tokens: notas de implementação funcionalidades/cosmetic-tokens/implementacao.md roteiro de teste em jogo: cosmetic tokens na store funcionalidades/cosmetic-tokens/roteiro-teste.md"><h3>Cosmetic tokens</h3><ul>
+<li><a href="doc/funcionalidades/cosmetic-tokens/implementacao.html">implementacao</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/cosmetic-tokens/roteiro-teste.html">roteiro-teste</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="customise-character customise character customise character: notas de implementação funcionalidades/customise-character/implementacao.md"><h3>Customise character</h3><ul>
+<li><a href="doc/funcionalidades/customise-character/implementacao.html">implementacao</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="cyclopedia cyclopedia cyclopedia: revisão das telas funcionalidades/cyclopedia/revisao.md"><h3>Cyclopedia</h3><ul>
+<li><a href="doc/funcionalidades/cyclopedia/revisao.html">revisao</a><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span></li>
+</ul></section>
+<section class="sistema" data-busca="daily-reward daily reward daily reward: análise consolidada e roteiro de correção funcionalidades/daily-reward/analise.md daily reward e reward wall: notas de implementação funcionalidades/daily-reward/implementacao.md roteiro de teste em jogo: daily reward e áreas de descanso funcionalidades/daily-reward/roteiro-teste.md"><h3>Daily reward</h3><ul>
+<li><a href="doc/funcionalidades/daily-reward/analise.html">analise</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+<li><a href="doc/funcionalidades/daily-reward/implementacao.html">implementacao</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/daily-reward/roteiro-teste.html">roteiro-teste</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="denuncias-e-menus denuncias e menus menus de clique, inspect e denúncias: notas de implementação funcionalidades/denuncias-e-menus/implementacao.md"><h3>Denuncias e menus</h3><ul>
+<li><a href="doc/funcionalidades/denuncias-e-menus/implementacao.html">implementacao</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="janela-npc janela npc janela de conversa com npc (npc dialog): análise e roteiro de correção funcionalidades/janela-npc/plano.md"><h3>Janela npc</h3><ul>
+<li><a href="doc/funcionalidades/janela-npc/plano.html">plano</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+</ul></section>
+<section class="sistema" data-busca="login-e-conta login e conta login, conta e personagens: análise e plano funcionalidades/login-e-conta/analise.md login, conta e personagens: roteiro de teste em jogo funcionalidades/login-e-conta/roteiro-teste.md"><h3>Login e conta</h3><ul>
+<li class="telas"><a href="telas/login.html">Telas: Login e conta</a><span class="selo selo-tipo">11 fichas</span></li>
+<li><a href="doc/funcionalidades/login-e-conta/analise.html">analise</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+<li><a href="doc/funcionalidades/login-e-conta/roteiro-teste.html">roteiro-teste</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="magias-e-stances magias e stances magias, stances e mira de magias: notas de implementação funcionalidades/magias-e-stances/implementacao.md"><h3>Magias e stances</h3><ul>
+<li><a href="doc/funcionalidades/magias-e-stances/implementacao.html">implementacao</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="mira-e-icones mira e icones roteiro: mira de magias e ícones (15.40) funcionalidades/mira-e-icones/roteiro.md"><h3>Mira e icones</h3><ul>
+<li><a href="doc/funcionalidades/mira-e-icones/roteiro.html">roteiro</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+</ul></section>
+<section class="sistema" data-busca="painel-principal painel principal painel principal direito (minimapa, vida/mana, inventário, botões) funcionalidades/painel-principal/medidas.md"><h3>Painel principal</h3><ul>
+<li><a href="doc/funcionalidades/painel-principal/medidas.html">medidas</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="proficiencia proficiencia proficiência e itens moonsilver: notas de implementação (canary) funcionalidades/proficiencia/implementacao.md weapon proficiency: reshape (modificar perks) na 15.40 funcionalidades/proficiencia/reshape.md"><h3>Proficiencia</h3><ul>
+<li><a href="doc/funcionalidades/proficiencia/implementacao.html">implementacao</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/proficiencia/reshape.html">reshape</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="roda-do-destino roda do destino análise completa da wheel of destiny (2026-12-04) funcionalidades/roda-do-destino/analise-completa.md roda do destino, gem atelier e fragment workshop (mapa do sistema) funcionalidades/roda-do-destino/mapa-do-sistema.md mods supremos de gema 15.40: tabela oficial (extraída do client.exe) funcionalidades/roda-do-destino/mods-supremos.md roda do destino: protocolo 15.40 no cliente funcionalidades/roda-do-destino/protocolo-1540.md"><h3>Roda do destino</h3><ul>
+<li><a href="doc/funcionalidades/roda-do-destino/analise-completa.html">analise-completa</a><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span></li>
+<li><a href="doc/funcionalidades/roda-do-destino/mapa-do-sistema.html">mapa-do-sistema</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/roda-do-destino/mods-supremos.html">mods-supremos</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/roda-do-destino/protocolo-1540.html">protocolo-1540</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="stash stash stash, depot e ordenação de containers: notas de implementação (canary) funcionalidades/stash/implementacao.md roteiro de teste em jogo do stash funcionalidades/stash/roteiro-teste.md"><h3>Stash</h3><ul>
+<li><a href="doc/funcionalidades/stash/implementacao.html">implementacao</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/stash/roteiro-teste.html">roteiro-teste</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="store store análise da store: o que o servidor exige e o que falta no cliente funcionalidades/store/analise.md store: notas de implementação funcionalidades/store/implementacao.md"><h3>Store</h3><ul>
+<li><a href="doc/funcionalidades/store/analise.html">analise</a><span class="selo selo-status-em-andamento">em-andamento</span></li>
+<li><a href="doc/funcionalidades/store/implementacao.html">implementacao</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="task-board task board task board: notas de implementação funcionalidades/task-board/implementacao.md task board: mapa completo (cliente, protocolo, servidor) funcionalidades/task-board/mapa.md roteiro de teste em jogo do task board funcionalidades/task-board/roteiro-teste.md"><h3>Task board</h3><ul>
+<li><a href="doc/funcionalidades/task-board/implementacao.html">implementacao</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/task-board/mapa.html">mapa</a><span class="selo selo-status-vivo">vivo</span></li>
+<li><a href="doc/funcionalidades/task-board/roteiro-teste.html">roteiro-teste</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+<section class="sistema" data-busca="tutorial tutorial tutorial: dicas do servidor (0xdc) e escolha de vocação funcionalidades/tutorial/escolha-de-vocacao.md"><h3>Tutorial</h3><ul>
+<li><a href="doc/funcionalidades/tutorial/escolha-de-vocacao.html">escolha-de-vocacao</a><span class="selo selo-status-vivo">vivo</span></li>
+</ul></section>
+</div>
+<h2 id="referencia">Referência</h2><p class="nota">Como o cliente é.</p>
+<div class="rolagem"><table class="lista docs"><tbody>
+<tr data-busca="arquitetura, boot e threads referencia/arquitetura.md arquitetura referência"><td><a href="doc/referencia/arquitetura.html">Arquitetura, boot e threads</a></td><td>arquitetura</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="assets e dados referencia/assets-e-dados.md assets referência"><td><a href="doc/referencia/assets-e-dados.html">Assets e dados</a></td><td>assets</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="catálogo de módulos referencia/catalogo-modulos.md modulos referência"><td><a href="doc/referencia/catalogo-modulos.html">Catálogo de módulos</a></td><td>modulos</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="cliente c++ (src/client/) referencia/cliente-cpp.md cliente referência"><td><a href="doc/referencia/cliente-cpp.html">Cliente C++ (src/client/)</a></td><td>cliente</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="design system referencia/design-system.md interface referência"><td><a href="doc/referencia/design-system.html">Design system</a></td><td>interface</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="framework c++ (src/framework/) referencia/framework-cpp.md motor referência"><td><a href="doc/referencia/framework-cpp.html">Framework C++ (src/framework/)</a></td><td>motor</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="interface: otui e html referencia/interface.md interface referência"><td><a href="doc/referencia/interface.html">Interface: OTUI e HTML</a></td><td>interface</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="lua e módulos referencia/lua-e-modulos.md lua referência"><td><a href="doc/referencia/lua-e-modulos.html">Lua e módulos</a></td><td>lua</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="protocolo e rede referencia/protocolo-rede.md protocolo referência"><td><a href="doc/referencia/protocolo-rede.html">Protocolo e rede</a></td><td>protocolo</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="cliente de versão única referencia/versao-unica.md versao referência"><td><a href="doc/referencia/versao-unica.html">Cliente de versão única</a></td><td>versao</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+</tbody></table></div>
+<h2 id="praticas">Práticas</h2><p class="nota">Como trabalhar: build, receitas, padrões de tela.</p>
+<div class="rolagem"><table class="lista docs"><tbody>
+<tr data-busca="build, testes e ci praticas/build-e-testes.md build práticas"><td><a href="doc/praticas/build-e-testes.html">Build, testes e CI</a></td><td>build</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="design visual do cliente praticas/design-visual.md interface práticas"><td><a href="doc/praticas/design-visual.html">Design visual do cliente</a></td><td>interface</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="padrões, decisões de design e armadilhas praticas/padroes-e-armadilhas.md interface práticas"><td><a href="doc/praticas/padroes-e-armadilhas.html">Padrões, decisões de design e armadilhas</a></td><td>interface</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="receitas praticas/receitas.md desenvolvimento práticas"><td><a href="doc/praticas/receitas.html">Receitas</a></td><td>desenvolvimento</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+</tbody></table></div>
+<h2 id="projeto">Projeto</h2><p class="nota">Estado do projeto: pendências, ambiente, auditorias.</p>
+<div class="rolagem"><table class="lista docs"><tbody>
+<tr data-busca="ambiente local projeto/ambiente-local.md ambiente projeto"><td><a href="doc/projeto/ambiente-local.html">Ambiente local</a></td><td>ambiente</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+<tr data-busca="update 15.40 (winter update 2026): mudanças e pacotes projeto/analise-update-1540.md update-1540 projeto"><td><a href="doc/projeto/analise-update-1540.html">Update 15.40 (Winter Update 2026): mudanças e pacotes</a></td><td>update-1540</td><td><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span></td></tr>
+<tr data-busca="auditoria da implementação 15.40 (2026-12-01 e 2026-12-02) projeto/auditoria-1540.md update-1540 projeto"><td><a href="doc/projeto/auditoria-1540.html">Auditoria da implementação 15.40 (2026-12-01 e 2026-12-02)</a></td><td>update-1540</td><td><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span></td></tr>
+<tr data-busca="auditoria das migrações para o design system (2026-12-12) projeto/auditoria-design-system-2026-12-12.md design-system projeto"><td><a href="doc/projeto/auditoria-design-system-2026-12-12.html">Auditoria das migrações para o design system (2026-12-12)</a></td><td>design-system</td><td><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span></td></tr>
+<tr data-busca="histórico de alterações do canary local projeto/historico-canary.md canary projeto"><td><a href="doc/projeto/historico-canary.html">Histórico de alterações do Canary local</a></td><td>canary</td><td><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span></td></tr>
+<tr data-busca="pendências da 15.40 (cliente e servidor canary) projeto/pendencias-1540.md pendencias projeto"><td><a href="doc/projeto/pendencias-1540.html">Pendências da 15.40 (cliente e servidor Canary)</a></td><td>pendencias</td><td><span class="selo selo-status-vivo">vivo</span></td></tr>
+</tbody></table></div>
+<h2 id="skills">Skills</h2><p class="nota">Regras e checklists para agentes.</p>
+<div class="rolagem"><table class="lista docs"><tbody>
+<tr data-busca="skill: servidor canary local (build e instalação) skills/otclient-canary-local.md  skills"><td><a href="doc/skills/otclient-canary-local.html">Skill: servidor Canary local (build e instalação)</a></td><td></td><td></td></tr>
+<tr data-busca="skill: configurações, assets, fontes e rede skills/otclient-config-assets-rede.md  skills"><td><a href="doc/skills/otclient-config-assets-rede.html">Skill: configurações, assets, fontes e rede</a></td><td></td><td></td></tr>
+<tr data-busca="skill: design visual das janelas (consistência) skills/otclient-design-visual.md  skills"><td><a href="doc/skills/otclient-design-visual.html">Skill: design visual das janelas (consistência)</a></td><td></td><td></td></tr>
+<tr data-busca="skill: lógica de filtros, ordenação e estado de exibição skills/otclient-filtros-exibicao.md  skills"><td><a href="doc/skills/otclient-filtros-exibicao.html">Skill: lógica de filtros, ordenação e estado de exibição</a></td><td></td><td></td></tr>
+<tr data-busca="skill: criar ou refazer um módulo ou janela (lua) skills/otclient-modulo-janela.md  skills"><td><a href="doc/skills/otclient-modulo-janela.html">Skill: criar ou refazer um módulo ou janela (Lua)</a></td><td></td><td></td></tr>
+<tr data-busca="skill: comportamento do otui e do motor html skills/otclient-otui-html-limitacoes.md  skills"><td><a href="doc/skills/otclient-otui-html-limitacoes.html">Skill: comportamento do OTUI e do motor HTML</a></td><td></td><td></td></tr>
+<tr data-busca="skill: pesquisar regras do jogo (tibia, alvo 15.40) skills/otclient-pesquisa-regras-jogo.md  skills"><td><a href="doc/skills/otclient-pesquisa-regras-jogo.html">Skill: pesquisar regras do jogo (Tibia, alvo 15.40)</a></td><td></td><td></td></tr>
+<tr data-busca="skill: renderização e alterações no motor c++ skills/otclient-renderizacao-cpp.md  skills"><td><a href="doc/skills/otclient-renderizacao-cpp.html">Skill: renderização e alterações no motor C++</a></td><td></td><td></td></tr>
+<tr data-busca="skill: integração entre o servidor canary e o cliente skills/otclient-servidor-cliente.md  skills"><td><a href="doc/skills/otclient-servidor-cliente.html">Skill: integração entre o servidor Canary e o cliente</a></td><td></td><td></td></tr>
+<tr data-busca="skill: testar telas sem servidor (teste offline com capturas) skills/otclient-testes-offline.md  skills"><td><a href="doc/skills/otclient-testes-offline.html">Skill: testar telas sem servidor (teste offline com capturas)</a></td><td></td><td></td></tr>
+<tr data-busca="skill: reproduzir telas do otclient a partir de prints skills/otclient-ui-reproducao-prints.md  skills"><td><a href="doc/skills/otclient-ui-reproducao-prints.html">Skill: reproduzir telas do OTClient a partir de prints</a></td><td></td><td></td></tr>
+<tr data-busca="skill: verificações obrigatórias em toda tarefa skills/otclient-verificacoes-obrigatorias.md  skills"><td><a href="doc/skills/otclient-verificacoes-obrigatorias.html">Skill: verificações obrigatórias em toda tarefa</a></td><td></td><td></td></tr>
+<tr data-busca="skills do projeto otclient skills/readme.md  skills"><td><a href="doc/skills/README.html">Skills do projeto OTClient</a></td><td></td><td></td></tr>
+</tbody></table></div>
+<h2 id="geral">Sobre a documentação</h2><p class="nota">Índice, regras de manutenção e este catálogo.</p>
+<div class="rolagem"><table class="lista docs"><tbody>
+<tr data-busca="documentação do otclient redemption readme.md  sobre a documentação"><td><a href="doc/README.html">Documentação do OTClient Redemption</a></td><td></td><td></td></tr>
+<tr data-busca="como manter a documentação como-manter.md  sobre a documentação"><td><a href="doc/COMO-MANTER.html">Como manter a documentação</a></td><td></td><td></td></tr>
+<tr data-busca="páginas da documentação catalogo/readme.md  sobre a documentação"><td><a href="doc/catalogo/README.html">Páginas da documentação</a></td><td></td><td></td></tr>
+</tbody></table></div>
+<p id="vazio" class="vazio" hidden>Nada encontrado com esse filtro.</p>
+<h2 id="sem-ficha">Módulos ainda sem ficha (90)</h2>
+<p class="nota">Lista tirada das pastas <code>modules/</code> e <code>mods/</code> que têm um <code>.otmod</code>. Nem todo módulo tem tela.</p>
+<ul class="colunas"><li><code>modules/client</code></li><li><code>modules/client_assets</code></li><li><code>modules/client_background</code></li><li><code>modules/client_bottommenu</code></li><li><code>modules/client_debug_info</code></li><li><code>modules/client_locales</code></li><li><code>modules/client_options</code></li><li><code>modules/client_serverlist</code></li><li><code>modules/client_styles</code></li><li><code>modules/client_terminal</code></li><li><code>modules/client_topmenu</code></li><li><code>modules/corelib</code></li><li><code>modules/dev_otui</code></li><li><code>modules/game_actionbar</code></li><li><code>modules/game_analyser</code></li><li><code>modules/game_anniversary</code></li><li><code>modules/game_attachedeffects</code></li><li><code>modules/game_attackanimation</code></li><li><code>modules/game_battle</code></li><li><code>modules/game_blessing</code></li><li><code>modules/game_bossdifficulty</code></li><li><code>modules/game_bugreport</code></li><li><code>modules/game_charactertrade</code></li><li><code>modules/game_compendium</code></li><li><code>modules/game_console</code></li><li><code>modules/game_containers</code></li><li><code>modules/game_cooldown</code></li><li><code>modules/game_creatureinformation</code></li><li><code>modules/game_cyclopedia</code></li><li><code>modules/game_depotsearch</code></li><li><code>modules/game_features</code></li><li><code>modules/game_forge</code></li><li><code>modules/game_healthcircle</code></li><li><code>modules/game_healthinfo</code></li><li><code>modules/game_highscore</code></li><li><code>modules/game_hotkeys</code></li><li><code>modules/game_htmlsample</code></li><li><code>modules/game_imbuementtracker</code></li><li><code>modules/game_imbuing</code></li><li><code>modules/game_inspect</code></li><li><code>modules/game_inventory</code></li><li><code>modules/game_joystick</code></li><li><code>modules/game_lootsplitter</code></li><li><code>modules/game_mainpanel</code></li><li><code>modules/game_market</code></li><li><code>modules/game_minimap</code></li><li><code>modules/game_modaldialog</code></li><li><code>modules/game_notifications</code></li><li><code>modules/game_npctrade</code></li><li><code>modules/game_outfit</code></li><li><code>modules/game_paperdolls</code></li><li><code>modules/game_partylist</code></li><li><code>modules/game_playerdeath</code></li><li><code>modules/game_playermount</code></li><li><code>modules/game_playertrade</code></li><li><code>modules/game_prey</code></li><li><code>modules/game_proficiency</code></li><li><code>modules/game_questlog</code></li><li><code>modules/game_quickloot</code></li><li><code>modules/game_rewardwall</code></li><li><code>modules/game_shaders</code></li><li><code>modules/game_shop</code></li><li><code>modules/game_shortcuts</code></li><li><code>modules/game_skills</code></li><li><code>modules/game_social</code></li><li><code>modules/game_soundDebug</code></li><li><code>modules/game_spellaim</code></li><li><code>modules/game_spelllist</code></li><li><code>modules/game_stash</code></li><li><code>modules/game_store</code></li><li><code>modules/game_taskboard</code></li><li><code>modules/game_textmessage</code></li><li><code>modules/game_textwindow</code></li><li><code>modules/game_things</code></li><li><code>modules/game_tutorial</code></li><li><code>modules/game_unjustifiedpoints</code></li><li><code>modules/game_viplist</code></li><li><code>modules/game_walk</code></li><li><code>modules/game_wheel</code></li><li><code>modules/gamelib</code></li><li><code>modules/modulelib</code></li><li><code>modules/startup</code></li><li><code>modules/updater</code></li><li><code>mods/client_mods</code></li><li><code>mods/client_profiles</code></li><li><code>mods/client_textedit</code></li><li><code>mods/game_bot</code></li><li><code>mods/game_buttons</code></li><li><code>mods/game_itemselector</code></li><li><code>mods/game_tasks</code></li></ul>
+</main>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

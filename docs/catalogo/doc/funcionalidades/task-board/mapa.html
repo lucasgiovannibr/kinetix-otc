@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Board: mapa completo (cliente, protocolo, servidor)</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › task-board › Task Board: mapa completo (cliente, protocolo, servidor)</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>task-board</h2><ul><li><a href="implementacao.html">Task Board: notas de implementação</a></li><li><a href="mapa.html" aria-current="page">Task Board: mapa completo (cliente, protocolo, servidor)</a></li><li><a href="roteiro-teste.html">Roteiro de teste em jogo do Task Board</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-peças-e-tamanho">1. Peças e tamanho</a></li><li><a href="#2-fluxo-de-dados">2. Fluxo de dados</a></li><li><a href="#3-estado-do-controller-resumo">3. Estado do controller (resumo)</a></li><li><a href="#4-dois-protocolos-elite-convivendo">4. Dois protocolos Elite convivendo</a></li><li><a href="#5-regras-do-servidor-que-o-cliente-espelha-e-que-podem-divergir">5. Regras do servidor que o cliente espelha (e que podem divergir)</a></li><li><a href="#6-achados-da-leitura-candidatos-a-trabalho-nada-confirmado-em-jogo">6. Achados da leitura (candidatos a trabalho; nada confirmado em jogo)</a></li><li><a href="#6b-resultado-da-conferência-de-2026-12-03-sem-servidor-real">6b. Resultado da conferência de 2026-12-03 (sem servidor real)</a></li><li><a href="#7-o-que-falta-confirmar-em-jogo-lista-de-teste">7. O que falta confirmar em jogo (lista de teste)</a></li><li><a href="#8-regras-para-mexer">8. Regras para mexer</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-funcionalidade">funcionalidade</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: task-board</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="task-board-mapa-completo-cliente-protocolo-servidor">Task Board: mapa completo (cliente, protocolo, servidor)</h1>
+<p>Levantamento de 2026-12-03, só leitura do código; nada foi alterado nem testado em jogo. Detalhes de comportamento
+continuam em <code>docs/referencia/catalogo-modulos.md</code> (seção Task Board) e <code>docs/funcionalidades/task-board/implementacao.md</code>; este arquivo diz <strong>onde cada coisa
+está e como se conecta</strong>.</p>
+<h2 id="1-peças-e-tamanho">1. Peças e tamanho</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Camada</th>
+<th>Arquivo</th>
+<th>Linhas</th>
+<th>Papel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cliente Lua</td>
+<td><code>modules/game_taskboard/tasks.lua</code></td>
+<td>540</td>
+<td><code>TaskBoardController</code>: ciclo de vida, janela, abas, saldos, confirmações, canal Elite 227</td>
+</tr>
+<tr>
+<td></td>
+<td><code>controller/tab_bounty.lua</code></td>
+<td>429</td>
+<td>aba Bounty: cartões, talismãs, reroll, Elite, ações</td>
+</tr>
+<tr>
+<td></td>
+<td><code>controller/tab_weekly.lua</code></td>
+<td>515</td>
+<td>aba Weekly: kill/delivery, barra, dificuldade, entrega ao vivo</td>
+</tr>
+<tr>
+<td></td>
+<td><code>controller/tab_shop.lua</code></td>
+<td>321</td>
+<td>Hunting Task Shop + ofertas Elite montadas no cliente</td>
+</tr>
+<tr>
+<td></td>
+<td><code>controller/modal_preferred.lua</code></td>
+<td>544</td>
+<td>Preferred List (lista virtual, 5 vagas, busca)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>controller/modal_soulseal.lua</code></td>
+<td>399</td>
+<td>janela Soulseals (Soulpit)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>trackers/miniwindows_tracker.lua</code></td>
+<td>548</td>
+<td>Kill Tracker (Prey + Bounty + Weekly)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>const/*.lua</code></td>
+<td>142</td>
+<td>ações, custos, imagens, dificuldades</td>
+</tr>
+<tr>
+<td></td>
+<td><code>template/taskboard.otui</code> (1446), <code>soulseals.otui</code> (309), <code>trackers/styles/kill_tracker.otui</code> (157)</td>
+<td></td>
+<td>layout</td>
+</tr>
+<tr>
+<td>Cliente C++</td>
+<td><code>src/client/protocolgameparse.cpp</code> (~4587-5208)</td>
+<td></td>
+<td><code>parseTaskBoard{Bounty,Weekly,Shop}Data</code>, <code>parseTaskHuntingBasicData</code> (Soulseals), talismã calculado em C++</td>
+</tr>
+<tr>
+<td></td>
+<td><code>protocolgamesend.cpp</code> 1776 (<code>sendTaskBoardAction</code>), 788 (<code>sendSoulSealsAction</code>)</td>
+<td></td>
+<td>envio</td>
+</tr>
+<tr>
+<td></td>
+<td><code>game.cpp</code> 1885-2011</td>
+<td></td>
+<td><code>bountyTaskAction</code>, <code>weeklyTaskAction</code>, <code>taskHuntingShop*</code>, <code>bountyPreferredAction</code>, <code>soulsealFightAction</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>const.h</code> 395-451, <code>protocolcodes.h</code> (91, 95, 186/187)</td>
+<td></td>
+<td>enums, opcodes</td>
+</tr>
+<tr>
+<td>Servidor Canary</td>
+<td><code>data/modules/scripts/taskboard/</code> (<code>wire</code>, <code>actions</code>, <code>rules</code> 1541, <code>state</code> 625, <code>settings</code> 558, <code>catalog</code>, <code>soulpit</code>, <code>expansion</code>, <code>admin</code>, <code>diagnostics</code>, <code>lifecycle</code>)</td>
+<td></td>
+<td>regras e pacotes</td>
+</tr>
+<tr>
+<td></td>
+<td><code>data/scripts/eventcallbacks/{player/on_kill_taskboard,player/on_login_complete_taskboard,creature/on_combat_taskboard}.lua</code>, <code>creaturescripts/others/taskboard_elite.lua</code>, <code>talkactions/god/manage_task_board.lua</code></td>
+<td></td>
+<td>abates, login, dano Elite, comandos GM</td>
+</tr>
+<tr>
+<td></td>
+<td><code>data/libs/gamestore/taskboard.lua</code>, <code>player_wheel.cpp</code>, <code>player.cpp</code>, <code>protocolgame.cpp</code></td>
+<td></td>
+<td>Store (Weekly expansion), Promotion Points da Roda, rede</td>
+</tr>
+<tr>
+<td>Testes</td>
+<td><code>canary-main/tests/lua/test_taskboard_module.lua</code> (3596 linhas, 97 casos)</td>
+<td></td>
+<td>só servidor, motor simulado</td>
+</tr>
+</tbody>
+</table></div>
+<p>No cliente <strong>não há teste automatizado</strong> do Task Board (o diretório <code>tests/</code> só tem <code>proficiency</code>); a verificação é por
+módulo temporário <code>zz_tmp_shot</code> + <code>playRecord</code> (ver skill <code>otclient-testes-offline</code>).</p>
+<h2 id="2-fluxo-de-dados">2. Fluxo de dados</h2>
+<pre><code>Servidor 0x5B (janela 0 bounty / 1 weekly / 2 shop)  -&gt;  parseTaskBoard*Data (C++)
+   -&gt; g_game.onBountyTaskData / onBountyPreferredData / onWeeklyTaskData / onTaskHuntingShopData  (mapas string-&gt;u32)
+   -&gt; TaskBoardController:onBountyServerData / onPreferredServerData / onWeeklyServerData / onShopData
+   -&gt; guarda estado em self.* e chama render*  (os pacotes só mudam estado)
+Servidor 0xEE (recursos): BOUNTY_POINTS 86 | SOULSEALS 87 | ELITE_BOUNTY_POINTS 88 (0x58) | TASK_HUNTING -&gt; onResourceBalance
+Servidor 0xBA (Soulpit): lista de raças dominadas -&gt; onSoulsealsData -&gt; janela Soulseals abre sozinha
+Cliente 0x5F: g_game.bountyTaskAction / weeklyTaskAction / taskHuntingShopPurchase / bountyPreferredAction / bountyTalismanUpgrade
+Cliente 0xBA: g_game.soulsealFightAction(raceId)
+Servidor 0x75 evento 11 / 12: &quot;tarefa terminou&quot; (bounty / weekly criatura específica)
+</code></pre>
+<p>Ações do cliente (0x5F), idênticas nos dois lados: 0 abrir bounty, 1 abrir weekly, 2 dificuldade (<code>u8</code> + <code>bool Elite</code> na 15.40),
+3 reroll, 4 claim diário, 5 selecionar, 6 resgatar, 7 melhorar talismã, 8 entregar item, 9 dificuldade semanal,
+10 abrir shop, 11 comprar (índice), 12 destravar vaga (sem valor na 15.40), 13/14 limpar preferida/evitada, 15/16 atribuir.
+Os nomes Lua (<code>BOUNTY_ACTION_*</code>) são traduzidos em <code>Game::bountyTaskAction</code>; conferir a tradução ao mexer em qualquer um.</p>
+<p><strong>Gatilhos de abertura:</strong> o botão do painel (<code>modules.game_mainpanel.addToggleButton</code>, ordem 1006), a tecla "Show/hide
+Task Board" (sem padrão), clique numa linha do Kill Tracker e o atalho de Store da expansão semanal. Cada <code>selectTab</code>
+<strong>pede o quadro de novo ao servidor</strong> (bounty 4, weekly 2, shop <code>taskHuntingShopRequest</code>). No login, 1 s depois, pede
+bounty e weekly uma vez para acender o botão.</p>
+<h2 id="3-estado-do-controller-resumo">3. Estado do controller (resumo)</h2>
+<p><code>activeTab, bountyTasks, talismans, bountyDifficulty, rerollPoints, claimDailyAvailable, eliteData, weeklyMonsters/Items/Hdr,
+weeklyDifficultyPending, weeklyDifficulties, shopItems, eliteOfferIds, pendingPurchase, allAvailableMonsters</code> + saldos.
+<code>resetSessionState</code> zera tudo no <code>onGameEnd</code>. A janela é <strong>destruída ao fechar</strong> (<code>hide</code> -&gt; <code>destroyWindow</code>) e recriada em
+<code>show</code>; por isso todo <code>render*</code> começa com <code>getPanel(...)</code> ou <code>self.ui</code> e sai se a janela não existe.</p>
+<h2 id="4-dois-protocolos-elite-convivendo">4. Dois protocolos Elite convivendo</h2>
+<ul>
+<li>Cliente &lt; 15.40: Elite vai pelo extended opcode <strong>227</strong> (texto <code>state|...</code>), pedidos <code>toggle|0/1</code> e <code>buy|nome</code>.</li>
+<li>Cliente &gt;= 15.40 (<code>getClientVersion() &gt;= 1540</code>): Elite vai dentro de 0x5B/0x5F e o recurso 0x58; ofertas Elite são
+  os tipos 5/6/7 da shop. <code>usesOfficialElite()</code> escolhia o caminho; foi removida em 2026-12-05 junto com o opcode 227 (cliente de versão única); <code>officialEliteData()</code> cria o estado a partir do pacote.</li>
+<li>Registro de tarefa do 0x5B bounty (15.40), significado lido do modelo da lista no <code>client.exe</code> oficial (papéis QML
+  <code>rewardDust</code>, <code>isEscalated</code>, <code>isBestiaryCompleted</code>, <code>rewardElitePoints</code>; Ghidra <code>addr_1405c2ba0.c</code>, 2026-12-03):
+  <code>u8 índice, u16 raça, u16 kills totais, u32 XP, u32 XP Elite, u16 bounty points, u16 kills atuais, u8 estado,
+  u8 marcador, bool elite, u16 Elite points, bool isEscalated, bool isBestiaryCompleted, u16 dust</code>. Antes o cliente
+  lia o 2º <code>u32</code> como dust e ignorava os três últimos campos; agora o 2º <code>u32</code> vira o XP mostrado quando a tarefa é Elite
+  e o <code>u16</code> final é o dust (só premium). A ordem vem do dump do 0x5B e dos offsets do modelo; <strong>a ligação campo a campo
+  segue <code>ASSUMED(15.40)</code> até conferir em jogo</strong> (função que converte a mensagem no modelo não foi localizada: chamada virtual).
+  O Canary (<code>wire.lua</code>) envia no mesmo formato.</li>
+<li><strong>Confirmado no cliente oficial em 2026-12-03</strong> (enum <code>EShopRewardType</code>, textos <code>client.en.qm</code>, papéis QML, ramos do leitor 0x5B):<ul>
+<li>Shop: enum <code>0 Object, 1 Mount, 2 Outfit, 3 Bed, 4 PromotionPoint, 5 ElitePromotionPoint, 6 WeeklyTasksTalisman,
+7 RerollTokenLimit</code>. No leitor, os tipos 4 a 7 não trazem título/descrição (o cliente usa as chaves
+<code>taskboard_shop_offer_*</code>); 4 e 5 trazem <code>u16</code> de compras. Os tipos 5/6/7 estão certos.</li>
+<li>Cabeçalho do bounty: o <code>bool</code> após a dificuldade é o <strong>Elite ligado</strong> (<code>setElite</code>/<code>isElite</code> do controller).</li>
+<li><code>u8</code> final: <strong>limite de Reroll Tokens</strong> (texto oficial: 10, sobe para 20 com o upgrade da loja Elite).</li>
+<li>Recurso 0x58: está entre os casos <code>s32</code> do 0xEE (0x56 a 0x5A) e o storage de moedas emite
+<code>bountyPoints</code>, <code>soulSeals</code>, <code>eliteBountyPoints</code> nessa ordem (86, 87, 88); alta confiança, sem chamada direta achada.</li>
+<li>Ação 2 do 0x5F (<code>u8</code> + <code>bool</code>) = trocar a dificuldade: <code>u8</code> dificuldade e <code>bool</code> <strong>Elite</strong> (controller
+<code>setBountyTaskDifficulty</code> + <code>setElite</code>). É o que <code>sendTaskBoardAction</code> já envia.</li>
+<li>Preferred List: o preço <strong>não vem no pacote</strong> (slot é só <code>bool destravado, u16, u16</code>); os papéis <code>unlockCost</code> e
+<code>clearCost</code> são calculados no cliente. Fonte: TibiaQA (12/2025): destravar 300/600/900/1.200 e limpar 10 Bounty Points, como já usamos.
+O modelo oficial <code>TBountyTasksPreferredMonsterListModel</code> tem <strong>um único</strong> <code>clearCost</code> (não por criatura).</li>
+<li>Mudar a dificuldade: o texto oficial diz que só vale para a <strong>próxima</strong> tarefa; nenhuma fonte oficial diz que a lista é
+apagada, e o cliente 15.40 não tem nenhuma ligação entre <code>preferredSlotData</code> e a dificuldade.</li>
+</ul>
+</li>
+<li><strong>Ainda sem confirmação</strong>: o <code>bool</code> de cada kill task semanal (nenhum papel o nomeia; provável "concluída") e a ligação
+  campo a campo do registro do bounty (ordem do pacote + offsets do modelo, sem a função conversora).</li>
+<li><strong>Descartado (não implementar)</strong>: a wiki <code>wiki.iglaots.net</code> descreve o <strong>servidor privado Igła OTS (15.20)</strong>, não o Tibia
+  oficial. Suas regras "Auto Preferred" (reroll automático até sair uma preferida), "Clear grátis para preferida de 1-2
+  estrelas" e "Clear exige 10 pontos" <strong>não existem no cliente oficial 15.40</strong> (nenhuma string <code>auto preferred</code>, e o
+  <code>clearCost</code> é único). Não foram implementadas; só vale com fonte oficial.</li>
+</ul>
+<h2 id="5-regras-do-servidor-que-o-cliente-espelha-e-que-podem-divergir">5. Regras do servidor que o cliente espelha (e que podem divergir)</h2>
+<ul>
+<li>Pontos semanais (25/50/100/110 por abate, 75 por entrega), multiplicadores <code>{1,2,3,5,8}</code> nos limiares <code>{0,4,8,12,16}</code>:
+  duplicados em <code>const_tab_weekly.lua</code> (usados só no tooltip). Se o servidor mudar, o tooltip mente.</li>
+<li>Degraus do talismã (nível máx. 355, bônus em centésimos): <strong>calculados em C++</strong> (<code>getTaskBoardTalismanBonusHundredths</code>)
+  em paralelo a <code>rules.lua</code>; o valor mostrado vem do cliente, não do servidor.</li>
+<li>Custos da Preferred List: cliente usa 10 (limpar) e 300 x (N-1) (desbloquear) na 15.40; o servidor tem os dois em
+  <code>config.bounty.preferenceClearCost</code> / <code>preferenceUnlockBaseCost</code>. Se o servidor mudar, o cliente 15.40 não vê.</li>
+<li>Faixa de criaturas da Preferred List (estrelas 2 a 5), peso 5x e "nunca sai": regra de <code>rules.lua</code>; o filtro do cliente
+  usa <code>category</code> do Bestiary.</li>
+<li>Limite de Reroll Token: 10, ou 20 com a melhoria Elite (<code>REROLL_TOKEN_CAP</code> é só o padrão).</li>
+<li>Dificuldade semanal liberada por nível: 8/30/150/400 (<code>WEEKLY_DIFFICULTIES</code>; o servidor manda o máximo liberado).</li>
+</ul>
+<h2 id="6-achados-da-leitura-candidatos-a-trabalho-nada-confirmado-em-jogo">6. Achados da leitura (candidatos a trabalho; nada confirmado em jogo)</h2>
+<p>Ordem aproximada de risco. "Verificar" = suspeita de leitura, não bug provado.</p>
+<ol>
+<li><strong>Estado 3 do bounty nunca enviado pelo servidor?</strong> O cliente interpreta <code>0 disponível, 1 ativa, 2 resgatável, 3
+   resgatada</code> (<code>isCompleted = estado == 3</code>), mas o servidor usa <code>taskState {notSelected 0, selected 1, completed 2}</code>.
+   Com estado 2 o cliente marca <code>isActive</code> e calcula <code>canClaim</code> por abates; "Completed" só aparece se o servidor mandar 3.
+   Verificar o que <code>rules.claimBounty</code> faz com a tarefa depois do resgate e o que o cliente mostra.</li>
+<li><strong>Ofertas Elite da shop desenhadas sem o servidor ter mandado</strong>: <code>eliteShopItems()</code> sempre lista as 3 ofertas quando
+   há shop; em 15.40 sem os tipos 5/6/7 o botão Buy fica habilitado com preço 0 e <code>sendEliteRequest</code> ignora em silêncio
+   (<code>eliteOfferIds</code> vazio). Pouco provável no Canary do fork, real em outro servidor.</li>
+<li><strong><code>officialEliteData()</code> guarda <code>eliteData</code> fora do ciclo</strong>: <code>resetSessionState</code> zera <code>eliteData</code>, mas
+   <code>eliteOfferIds</code> só é resetado ao receber a shop; entre personagens a tabela antiga sobrevive até o primeiro 0x5B shop.</li>
+<li><strong><code>onBountyPreferredData</code> é chamado a cada pacote bounty</strong> com <code>getAllMonsterRaceIds()</code> (todas as raças). Barato,
+   mas refaz <code>rebuildAvailableMonsters</code>? Verificar custo ao abrir a aba repetidas vezes (cada <code>selectTab</code> pede de novo).</li>
+<li><strong>Duas fontes do saldo de Elite Points</strong>: recurso 0x58 (<code>getResourceBalance</code>) e <code>eliteData.points</code> (canal 227). Em
+   15.40 <code>onBountyServerData</code> relê do jogador a cada pacote; se o recurso 0x58 chegar depois, o valor só atualiza via
+   <code>onResourceBalance</code> (cobre). Ok, mas sem teste com servidor real.</li>
+<li><strong>Reroll Token "reservado"</strong>: <code>rewardReroll = 1</code> fixo no C++ ("servidor não expõe"). Tarefa Elite/Platinum pode dar
+   mais; o cartão sempre mostra 1.</li>
+<li><strong>Weekly: tarefa "Any Creature" só existe se total/atual &gt; 0</strong>; semana recém-sorteada com 0 pode esconder o cartão.
+   Verificar com o servidor (ele sempre manda <code>required &gt; 0</code> quando há tarefa).</li>
+<li><strong>Entrega</strong>: <code>unknown1/unknown2</code> descartados. Se forem parte do <code>itemId</code> (u32) funciona só até 65535; itens novos da
+   15.40 acima disso quebrariam. Conferir com o pacote oficial (<code>pacotes 1540</code>).</li>
+<li><strong>Pagamento da shop sem resposta</strong>: recusa é detectada por temporizador de 1,5 s e saldo (heurística). Se o saldo for
+   0 e <code>purchase.balance &gt; 0</code> falso, nunca avisa.</li>
+<li><strong>Tracker</strong> depende de <code>TaskBoardController</code> global (<code>openTaskBoard</code>) e de <code>Tracker.reset</code> no <code>onGameEnd</code>; ok, só anotado.</li>
+<li>Sem teste automatizado no cliente; só o servidor tem. Todo o 15.40 do Task Board foi testado <strong>offline</strong> (pacotes
+    gerados pelo código do servidor + <code>playRecord</code>).</li>
+</ol>
+<h2 id="6b-resultado-da-conferência-de-2026-12-03-sem-servidor-real">6b. Resultado da conferência de 2026-12-03 (sem servidor real)</h2>
+<ul>
+<li><strong>Testes do servidor</strong> (<code>luajit tests/lua/test_taskboard_module.lua</code> e os dois da Store): 97 + 1 + 4 passam.</li>
+<li><strong>Teste do cliente</strong> (novo, <code>tests/lua/taskboard/</code>, <code>powershell -File tools\run_lua_tests.ps1 -Suite taskboard</code>): 25 passam. Cobre bounty
+  (3 cartões, selecionar, resgatar, tarefa com 0 abates, Elite 15.40, talismã), weekly (cartões, entrega, dificuldade pendente, tempo
+  restante), shop (ofertas Elite pelo índice do pacote, saldo) e os achados 2 e 3. Os pacotes são tabelas no formato que o C++ entrega
+  ao Lua: <strong>prova o Lua, não o parser C++ nem o servidor</strong>.</li>
+<li><strong>Preferred List e Soulseals</strong> (mesmo teste, agora 53 casos): vagas 1 a 5, só a próxima vaga travada destrava (custo 300 x (N-1), ou o valor do
+  canal 227), Assign/Clear com a vaga contada de 0, confirmação antes de limpar (custo 10) e de destravar, criaturas usadas saem da lista,
+  seleção solta quando a criatura some, saldo ligando/desligando botões; Soulseals abre sozinha, ordena as dominadas por último, busca,
+  seleção, "sem Soulseals suficientes", pergunta antes de lutar, envio da raça e fechamento, lista nova sem filtros, lista vazia.</li>
+<li><strong>Defeito achado e corrigido (Soulseals):</strong> o filtro de categoria estava deslocado em 1. As raças reais têm categoria 0 a 5 (1.298 raças:
+  0=459, 1=64, 2=173, 3=310, 4=222, 5=70) e o menu tem "All" na posição 1; o código comparava <code>categoria == opção - 1</code>, então "Harmless" mostrava
+  as Trivial e "Challenging" ficava vazio. Agora <code>opção - 2</code> (<code>modal_soulseal.lua</code>, <code>filterSoulseals</code>).</li>
+<li><strong>Ainda sem prova:</strong> o filtro de "criaturas sorteáveis" da Preferred List (categoria 2 a 5) e a lista de soul cores dependem dos nomes reais
+  das raças e itens; o teste usa nomes de teste. Conferir em jogo (linhas 19 e 41 do roteiro).</li>
+<li><strong>Pesquisa dos dois itens que faltavam (2026-12-03):</strong> dados reais do cliente 15.40 (1.298 raças com categoria, 840 nomes de "soul core") contra
+  o catálogo do Canary (746 monstros) e fontes web (tibia.gg: Task Board, atualizada 29/11/2026, e Soul Cores/Soulpit, 17/02/2026; as páginas do
+  fandom responderam 402 e não foram lidas).<ul>
+<li><strong>Preferred List (categoria 2 a 5): regra confirmada.</strong> Beginner = Easy (2); Adept = 2-3; Expert = 3-4; Master = 4-5; a tibia.gg lista 153/450/507/292
+criaturas por faixa, e o Canary (só por estrelas, sem filtro de ocorrência) dá 154/451/477/233: bate onde o datapack tem a criatura. A
+diferença (30 Expert, 59 Master) são criaturas novas que o Canary não tem; por isso o cliente lista 91 criaturas sorteáveis que o servidor
+recusa (<code>isRollableRace</code>). O cliente não tem como saber quais faltam no servidor; solução é completar o datapack.</li>
+<li><strong>Estrelas do servidor corrigidas:</strong> 12 criaturas tinham <code>Stars</code> diferente da categoria oficial 15.40 (Dragolisk, Mega Dragon, Wardragon 5 para 4;
+Rorc 3 para 2; Gingerbread Man, Cream Blob, Fruit Drop, Sugar Cube, Sugar Cube Worker, Truffle, Truffle Cook, Chocolate Blob 1 para 0). Isso
+mudava o custo no Soulpit e o sorteio. Originais em <code>D:/OT SERVER/backup/taskboard-stars-2026-12-03/</code>; vale ao reiniciar o servidor (sem teste em jogo).</li>
+<li><strong>Soulseals: custo e elegibilidade.</strong> A tibia.gg confirma custo 10 a 60 por dificuldade (Harmless 10 ... Challenging 60 = <code>(categoria+1)*10</code>) e
+que o Soulseal enfrenta criatura <strong>comum ou incomum</strong>, sem soul core (regra desde a 15.21). O Canary aplica <code>ocorrência &lt;= 1</code> e exige o nome na lista de
+soul cores. O cliente não conhece a ocorrência, então mostra 845 criaturas contra 671 que o servidor aceita: 174 sobram (46 raras, 28 muito raras
+e 100 que o Canary não tem). A janela continua lista completa e o servidor recusa com mensagem; não há dado no cliente para filtrar melhor.
+Não confirmado: se a janela oficial esconde as raras (a fonte não diz).</li>
+<li><strong>Soul cores:</strong> 840 nomes <code>&lt;criatura&gt; soul core</code> nos itens do cliente; o Canary usa os mesmos mais 10 variações (cavalos, borboletas, nomades).</li>
+</ul>
+</li>
+<li><strong>Achado 1 resolvido (não é defeito):</strong> <code>rules.claimBounty</code> gera a lista nova ao resgatar, então o estado 3 nunca precisa existir; a
+  tarefa concluída chega como estado 2 e o cliente mostra "Claim Reward".</li>
+<li><strong>Achado 2 corrigido</strong> (<code>tab_shop.lua</code>): na 15.40 as ofertas Elite só são desenhadas se o servidor as listou (tipos 5/6/7).</li>
+<li><strong>Achado 3 corrigido</strong> (<code>tasks.lua</code>): <code>resetSessionState</code> limpa <code>eliteOfferIds</code>.</li>
+<li><strong>Achado 8 descartado:</strong> o dump oficial do <code>0x5B</code> weekly lê <code>u8, u32 itemId, u32, u32, u8</code> por entrega; o cliente lê <code>u16 + 2 bytes</code>,
+  equivalente para ids abaixo de 65536 (todos os itens atuais).</li>
+<li><strong>Conferido contra o dump oficial</strong> (<code>pacotes 1540/.../0x5B_TASKBOARD.txt</code> e <code>0x5F</code>): ordem e tamanho dos campos do bounty (14 campos
+  por criatura, cabeçalho <code>u8 u8 u8 bool</code>, 4 talismãs <code>u16 bool u16</code>, preferred, <code>u8</code> final), do weekly (kill com <code>bool</code>, entrega, cauda) e
+  da shop (tipos 4 a 7 sem texto, <code>u16</code> nos tipos 4 e 5) batem com o <code>parseTaskBoard*</code> e com o <code>wire.lua</code> do Canary.</li>
+</ul>
+<h2 id="7-o-que-falta-confirmar-em-jogo-lista-de-teste">7. O que falta confirmar em jogo (lista de teste)</h2>
+<ol>
+<li>Entrar com 1540: bounty (3 cartões, selecionar, reroll com e sem tarefa ativa, resgatar, claim diário).</li>
+<li>Elite ligado/desligado antes e depois do reroll; marcador prata/ouro/platina e caveira.</li>
+<li>Talismã: os 4 caminhos, saldo e botão desabilitado sem pontos.</li>
+<li>Preferred List: vaga principal, destravar 2 a 5, atribuir/limpar preferida e evitada, recusa do servidor.</li>
+<li>Weekly: escolha de dificuldade, kill, entrega com confirmação, entrega ao vivo ao mover item, reset, "Unlock permanently".</li>
+<li>Shop: item, montaria, outfit (cores do personagem), Promotion Points, ofertas Elite, compra recusada.</li>
+<li>Soulseals: abrir pelo obelisco, filtro, luta, recusa de criatura não elegível.</li>
+<li>Kill Tracker: Prey, Bounty, Weekly (Expired/Inactive) e clique abrindo a aba certa.</li>
+<li>Botão do painel aceso (recompensa pendente / weekly concluída) e apagando ao abrir.</li>
+<li>Highscores categorias 15 e 16.</li>
+</ol>
+<h2 id="8-regras-para-mexer">8. Regras para mexer</h2>
+<ul>
+<li>Cliente Lua/OTUI não exige recompilar; mudar <code>parseTaskBoard*</code> exige <code>tools\build_local.cmd</code> e backup em <code>backup-exe/</code>.</li>
+<li>O módulo é <code>sandboxed</code>: callbacks do <code>.otui</code> não enxergam o controller; ligar em Lua.</li>
+<li>Todo texto novo passa por <code>tr()</code> e ganha chave em <code>data/locales/pt.lua</code> (cp1252).</li>
+<li>Mudou formato de pacote: atualizar <code>wire.lua</code> do Canary, o C++ do cliente, <code>docs/referencia/protocolo-rede.md</code> e este arquivo juntos;
+  campo suposto leva <code>ASSUMED(15.40)</code>.</li>
+<li>Imagens só do <code>graphics_resources.rcc</code> oficial (a figura <code>icon-promotionpoint-elite</code> é recorte de print: pendente trocar).</li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/task-board/mapa.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

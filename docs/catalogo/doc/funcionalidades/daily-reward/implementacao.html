@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Reward e Reward Wall: notas de implementação</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › daily-reward › Daily Reward e Reward Wall: notas de implementação</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>daily-reward</h2><ul><li><a href="analise.html">Daily Reward: análise consolidada e roteiro de correção</a></li><li><a href="implementacao.html" aria-current="page">Daily Reward e Reward Wall: notas de implementação</a></li><li><a href="roteiro-teste.html">Roteiro de teste em jogo: Daily Reward e áreas de descanso</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#reward-wall-e-daily-reward-novos-2026-11-30">Reward Wall e Daily Reward novos (2026-11-30)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-funcionalidade">funcionalidade</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: daily-reward</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="daily-reward-e-reward-wall-notas-de-implementação">Daily Reward e Reward Wall: notas de implementação</h1>
+<p>Seções extraídas de <code>projeto/ambiente-local.md</code> na reorganização de 2026-12-06 (texto original, sem alteração; cada seção mantém a data em que foi escrita).</p>
+<h2 id="reward-wall-e-daily-reward-novos-2026-11-30">Reward Wall e Daily Reward novos (2026-11-30)</h2>
+<p>Janela refeita e regras do Winter Update 2026 em <code>canary-main</code>; originais em
+<code>D:/OT SERVER/backup/daily-reward-2026-11-30/</code>. Testado só offline (janela com dados simulados; script do servidor
+com o motor simulado).</p>
+<ul>
+<li><strong>Vale ao reiniciar o servidor (Lua)</strong>: sete recompensas novas, resgate com um clique, Cosmetic Tokens
+  (KV <code>daily-reward/cosmetic-tokens</code>), XP Boost
+  diário com tempo próprio que soma com o da Store, regeneração de stamina e soul das áreas de descanso pela conta.</li>
+<li><strong>C++ compilado e instalado em 2026-11-30</strong> (<code>container-sort</code>, commit <code>e3614d4</code>, Actions run 46547003606): chance
+  de weapon proficiency XP em dobro, regeneração de HP/mana das áreas de descanso pela conta
+  (<code>Player::getRestingAreaBonusLevel</code>) e o XP Boost diário na janela de skills. Executável anterior em
+  <code>canary-main/backup-exe/2026-11-30-daily-reward/</code>. Servidor iniciado e testado em jogo em 2026-12-03 (roteiro <code>docs/funcionalidades/daily-reward/roteiro-teste.md</code>, sem erro relatado, sem detalhe por caso).</li>
+<li>O push não disparou o build (GitHub tinha desativado o Actions do fork); foi disparado à mão com
+  <code>gh workflow run 434030199 --ref container-sort</code>.</li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/daily-reward/implementacao.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

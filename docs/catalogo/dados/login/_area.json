@@ -1,0 +1,12 @@
+{
+  "nome": "Login e conta",
+  "ordem": 1,
+  "resumo": "Tudo o que aparece antes de entrar no jogo: login, dois fatores, criar conta, lista de personagens, criar personagem, fila e diálogos de erro. Módulo `modules/client_entergame`.",
+  "fluxo": [
+    "O cliente abre em **Journey Onwards** (login). Com `Services.createAccount` configurado, o botão Create New Account leva a **Start Your Journey**.",
+    "O login pede a lista ao serviço web (`Services.status`); enquanto espera aparece o diálogo Connecting. Se a conta pedir token, abre **Two-Factor Authentication**.",
+    "Com a resposta, abre **Select Character**. Dali saem **Create a new Character** e a entrada no mundo (protocolo binário).",
+    "Ao entrar no mundo podem aparecer a fila **Please wait** (`0x16`) e os diálogos Sorry, For Your Information, Connection failed e Connection lost."
+  ],
+  "sistema": "login-e-conta"
+}

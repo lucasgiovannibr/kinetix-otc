@@ -25,6 +25,7 @@ Responder ao usuário em português.
 | Criar ou refazer uma tela: padrões e armadilhas | `docs/praticas/padroes-e-armadilhas.md` |
 | Visual de janelas: molduras, textos, cores, estados | `docs/praticas/design-visual.md` |
 | Design system: tokens (`data/styles/0-tokens.otui`) e componentes `Tibia*` (`data/styles/components/`) | `docs/referencia/design-system.md` |
+| Páginas HTML da documentação e fichas de tela (o usuário lê em `docs/catalogo/index.html`): fontes, gerador, capturas | `docs/catalogo/README.md` |
 | Ambiente local deste usuário | `docs/projeto/ambiente-local.md` |
 | O que falta da 15.40 (cliente e Canary) | `docs/projeto/pendencias-1540.md` |
 | Testar o Stash em jogo | `docs/funcionalidades/stash/roteiro-teste.md` |
@@ -72,4 +73,5 @@ Skills do projeto (regras, checklists e exemplos já testados): `docs/skills/` (
 - Binding C++ → Lua novo: atualizar também `meta.lua`.
 - `GameFeature` nova só para opção que se liga e desliga (do usuário ou do servidor), nunca para diferença de versão: `src/client/const.h` **e** `modules/gamelib/const.lua`, com o mesmo número.
 - Chamada OpenGL só na thread principal (`g_mainDispatcher`).
+- O usuário lê a documentação nas páginas HTML de `docs/catalogo/`. Depois de mudar um `.md` de `docs/` ou uma ficha, rode `python tools/gen_catalogo.py`. Ao mudar uma tela, atualize a ficha dela (`docs/catalogo/dados/`) e, depois da suíte offline, as capturas (`python tools/capturas_catalogo.py`). Informação nova sobre uma tela vai na ficha; todo layout de pacote tirado do oficial (servidor → cliente e cliente → servidor) vai no campo `pacotes` da ficha, com a fonte.
 - Ao mudar algo que o guia descreve, atualize o guia na mesma tarefa. Documento novo entra no índice `docs/README.md` e leva o cabeçalho de `docs/_modelos/`; antes de entregar, rode `python tools/check_docs.py`.

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentação do OTClient Redemption</title>
+<link rel="stylesheet" href="../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../index.html">Início</a><a href="../index.html#telas">Telas</a><a href="../index.html#funcionalidades">Funcionalidades</a><a href="../index.html#referencia">Referência</a><a href="../index.html#praticas">Práticas</a><a href="../index.html#projeto">Projeto</a><a href="../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Sobre a documentação › Documentação do OTClient Redemption</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Sobre a documentação</h2><ul><li><a href="README.html" aria-current="page">Documentação do OTClient Redemption</a></li><li><a href="COMO-MANTER.html">Como manter a documentação</a></li><li><a href="catalogo/README.html">Páginas da documentação</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#por-onde-começar">Por onde começar</a></li><li><a href="#estrutura">Estrutura</a></li><li><a href="#referência">Referência</a></li><li><a href="#práticas">Práticas</a></li><li><a href="#funcionalidades">Funcionalidades</a></li><li><a href="#projeto">Projeto</a></li><li><a href="#herdado-do-upstream-não-mover">Herdado do upstream (não mover)</a></li></ul></nav><main class="pagina"><div class="selos"></div><article class="texto"><h1 id="documentação-do-otclient-redemption">Documentação do OTClient Redemption</h1>
+<p>Documentação interna do fork (cliente Tibia <strong>15.40</strong>, versão única). Escrita a partir da leitura do código e dos testes feitos
+neste projeto. A pasta mistura duas coisas: o que é <strong>nosso</strong> (organizado abaixo) e o que veio do <strong>upstream</strong>
+(<code>mehah/otclient</code>, listado no fim; não mover, para não gerar conflito em merges).</p>
+<p>Como escrever e manter: <a href="COMO-MANTER.html">COMO-MANTER.md</a>. Verificação automática: <code>python tools/check_docs.py</code>.</p>
+<h2 id="por-onde-começar">Por onde começar</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Quero...</th>
+<th>Leia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entender o projeto e o boot</td>
+<td><a href="referencia/arquitetura.html">referencia/arquitetura.md</a></td>
+</tr>
+<tr>
+<td>Compilar e testar</td>
+<td><a href="praticas/build-e-testes.html">praticas/build-e-testes.md</a></td>
+</tr>
+<tr>
+<td>Criar uma funcionalidade nova</td>
+<td><a href="praticas/receitas.html">praticas/receitas.md</a></td>
+</tr>
+<tr>
+<td>Criar ou refazer uma tela</td>
+<td><a href="praticas/padroes-e-armadilhas.html">praticas/padroes-e-armadilhas.md</a> e <a href="praticas/design-visual.html">praticas/design-visual.md</a></td>
+</tr>
+<tr>
+<td>Saber o que falta da 15.40</td>
+<td><a href="projeto/pendencias-1540.html">projeto/pendencias-1540.md</a></td>
+</tr>
+<tr>
+<td>Ler a documentação em páginas (telas e documentos, com busca)</td>
+<td><a href="../index.html">catalogo/index.html</a> (como manter: <a href="catalogo/README.html">catalogo/README.md</a>)</td>
+</tr>
+<tr>
+<td>Mexer em uma funcionalidade existente</td>
+<td>pasta dela em <a href="#funcionalidades">funcionalidades/</a></td>
+</tr>
+<tr>
+<td>Regras e checklists de trabalho</td>
+<td><a href="skills/README.html">skills/README.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="estrutura">Estrutura</h2>
+<pre><code>docs/
+  referencia/        Como o cliente é. Estável; muda quando o código muda.
+  praticas/          Como trabalhar: build, receitas, padrões de tela, design visual.
+  funcionalidades/   Uma pasta por sistema do jogo, com tudo sobre ele.
+  projeto/           Estado do projeto: ambiente local, pendências, auditorias.
+  catalogo/          Páginas HTML de toda a documentação e fichas de tela, geradas por tools/gen_catalogo.py.
+  skills/            Regras e checklists para agentes (espelhadas em .claude/skills/).
+  _modelos/          Modelos para criar um documento novo.
+</code></pre>
+<p>Cada documento nosso começa com um bloco <code>tipo / status / area / versao</code> (ver <a href="COMO-MANTER.html">COMO-MANTER.md</a>).
+O <strong>status</strong> diz se o texto deve acompanhar o código (<code>vivo</code>), se é uma tarefa em curso (<code>em-andamento</code>) ou se é uma
+foto de uma data que não se atualiza (<code>ponto-no-tempo</code>).</p>
+<h2 id="referência">Referência</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Documento</th>
+<th>Assunto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="referencia/arquitetura.html">arquitetura</a></td>
+<td>Visão geral, boot, threads</td>
+</tr>
+<tr>
+<td><a href="referencia/framework-cpp.html">framework-cpp</a></td>
+<td>Motor genérico (<code>src/framework</code>)</td>
+</tr>
+<tr>
+<td><a href="referencia/cliente-cpp.html">cliente-cpp</a></td>
+<td>Mapa, criaturas, itens (<code>src/client</code>)</td>
+</tr>
+<tr>
+<td><a href="referencia/protocolo-rede.html">protocolo-rede</a></td>
+<td>Login, pacotes, opcodes, features</td>
+</tr>
+<tr>
+<td><a href="referencia/lua-e-modulos.html">lua-e-modulos</a></td>
+<td>Módulos Lua, Controller, bindings</td>
+</tr>
+<tr>
+<td><a href="referencia/interface.html">interface</a></td>
+<td>OTUI e HTML/CSS</td>
+</tr>
+<tr>
+<td><a href="referencia/design-system.html">design-system</a></td>
+<td>Tokens e componentes oficiais (<code>TibiaStyle</code>, <code>Tibia*</code>), como criar e migrar</td>
+</tr>
+<tr>
+<td><a href="referencia/catalogo-modulos.html">catalogo-modulos</a></td>
+<td>Qual módulo faz o quê</td>
+</tr>
+<tr>
+<td><a href="referencia/assets-e-dados.html">assets-e-dados</a></td>
+<td>Assets e configurações</td>
+</tr>
+<tr>
+<td><a href="referencia/versao-unica.html">versao-unica</a></td>
+<td>Regra do cliente de versão única</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="práticas">Práticas</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Documento</th>
+<th>Assunto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="praticas/build-e-testes.html">build-e-testes</a></td>
+<td>Compilar, testar, CI</td>
+</tr>
+<tr>
+<td><a href="praticas/receitas.html">receitas</a></td>
+<td>Passo a passo para funcionalidade nova</td>
+</tr>
+<tr>
+<td><a href="praticas/padroes-e-armadilhas.html">padroes-e-armadilhas</a></td>
+<td>Padrões, decisões e armadilhas de tela</td>
+</tr>
+<tr>
+<td><a href="praticas/design-visual.html">design-visual</a></td>
+<td>Molduras, textos, cores, estados</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="funcionalidades">Funcionalidades</h2>
+<p>Convenção dos arquivos: <code>mapa</code>/<code>sistema</code> (como funciona), <code>analise</code>/<code>plano</code> (o que falta e em que ordem),
+<code>implementacao</code> (notas do que foi feito), <code>roteiro-teste</code> (checklist para testar em jogo).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Funcionalidade</th>
+<th>Arquivos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Boss Difficulty</td>
+<td><a href="funcionalidades/boss-difficulty/sistema.html">sistema</a> · <a href="funcionalidades/boss-difficulty/roteiro-teste.html">roteiro-teste</a></td>
+</tr>
+<tr>
+<td>Calendário de Aniversário</td>
+<td><a href="funcionalidades/calendario/roteiro-teste.html">roteiro-teste</a></td>
+</tr>
+<tr>
+<td>Character Auction</td>
+<td><a href="funcionalidades/character-auction/plano.html">plano</a></td>
+</tr>
+<tr>
+<td>Combate e PvP (caveiras, logout block, modos, party, shared XP, Tibiadrome)</td>
+<td><a href="funcionalidades/combate-pvp/blocos.html">blocos</a> · <a href="funcionalidades/combate-pvp/caveiras.html">caveiras</a> · <a href="funcionalidades/combate-pvp/tipos-de-mundo.html">tipos-de-mundo</a> · <a href="funcionalidades/combate-pvp/tibiadrome.html">tibiadrome</a> · <a href="funcionalidades/combate-pvp/roteiro-teste.html">roteiro-teste</a> · <a href="funcionalidades/combate-pvp/tibiadrome-roteiro-teste.html">tibiadrome-roteiro-teste</a></td>
+</tr>
+<tr>
+<td>Animação de ataque corpo a corpo</td>
+<td><a href="funcionalidades/animacao-de-ataque/analise.html">analise</a></td>
+</tr>
+<tr>
+<td>Cosmetic Tokens</td>
+<td><a href="funcionalidades/cosmetic-tokens/implementacao.html">implementacao</a> · <a href="funcionalidades/cosmetic-tokens/roteiro-teste.html">roteiro-teste</a></td>
+</tr>
+<tr>
+<td>Customise Character</td>
+<td><a href="funcionalidades/customise-character/implementacao.html">implementacao</a></td>
+</tr>
+<tr>
+<td>Mini windows e containers (moldura, alturas, ordenação, Store inbox, marcadores)</td>
+<td><a href="funcionalidades/containers/analise.html">analise</a> · <a href="funcionalidades/containers/roteiro-teste.html">roteiro-teste</a></td>
+</tr>
+<tr>
+<td>Cyclopedia</td>
+<td><a href="funcionalidades/cyclopedia/revisao.html">revisao</a></td>
+</tr>
+<tr>
+<td>Daily Reward</td>
+<td><a href="funcionalidades/daily-reward/analise.html">analise</a> · <a href="funcionalidades/daily-reward/implementacao.html">implementacao</a> · <a href="funcionalidades/daily-reward/roteiro-teste.html">roteiro-teste</a></td>
+</tr>
+<tr>
+<td>Denúncias, menus e inspect</td>
+<td><a href="funcionalidades/denuncias-e-menus/implementacao.html">implementacao</a></td>
+</tr>
+<tr>
+<td>Magias, stances e mira</td>
+<td><a href="funcionalidades/magias-e-stances/implementacao.html">implementacao</a></td>
+</tr>
+<tr>
+<td>Janela de NPC</td>
+<td><a href="funcionalidades/janela-npc/plano.html">plano</a></td>
+</tr>
+<tr>
+<td>Login, conta e personagens</td>
+<td><a href="funcionalidades/login-e-conta/analise.html">analise</a>, <a href="funcionalidades/login-e-conta/roteiro-teste.html">roteiro-teste</a></td>
+</tr>
+<tr>
+<td>Tutorial: escolha de vocação e Alternative Controls</td>
+<td><a href="funcionalidades/tutorial/escolha-de-vocacao.html">escolha-de-vocacao</a></td>
+</tr>
+<tr>
+<td>Mira de magias e ícones</td>
+<td><a href="funcionalidades/mira-e-icones/roteiro.html">roteiro</a></td>
+</tr>
+<tr>
+<td>Painel principal direito</td>
+<td><a href="funcionalidades/painel-principal/medidas.html">medidas</a></td>
+</tr>
+<tr>
+<td>Proficiência (Reshape)</td>
+<td><a href="funcionalidades/proficiencia/reshape.html">reshape</a> · <a href="funcionalidades/proficiencia/implementacao.html">implementacao</a></td>
+</tr>
+<tr>
+<td>Roda do Destino, gemas e workshop</td>
+<td><a href="funcionalidades/roda-do-destino/mapa-do-sistema.html">mapa-do-sistema</a> · <a href="funcionalidades/roda-do-destino/mods-supremos.html">mods-supremos</a> · <a href="funcionalidades/roda-do-destino/protocolo-1540.html">protocolo-1540</a> · <a href="funcionalidades/roda-do-destino/analise-completa.html">analise-completa</a></td>
+</tr>
+<tr>
+<td>Stash e containers</td>
+<td><a href="funcionalidades/stash/roteiro-teste.html">roteiro-teste</a> · <a href="funcionalidades/stash/implementacao.html">implementacao</a></td>
+</tr>
+<tr>
+<td>Store</td>
+<td><a href="funcionalidades/store/analise.html">analise</a> · <a href="funcionalidades/store/implementacao.html">implementacao</a></td>
+</tr>
+<tr>
+<td>Task Board</td>
+<td><a href="funcionalidades/task-board/mapa.html">mapa</a> · <a href="funcionalidades/task-board/implementacao.html">implementacao</a> · <a href="funcionalidades/task-board/roteiro-teste.html">roteiro-teste</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="projeto">Projeto</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Documento</th>
+<th>Assunto</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="projeto/pendencias-1540.html">pendencias-1540</a></td>
+<td>O que falta no cliente e no Canary</td>
+<td>vivo</td>
+</tr>
+<tr>
+<td><a href="projeto/ambiente-local.html">ambiente-local</a></td>
+<td>Máquina, servidor, build, regras de troca de executável</td>
+<td>vivo</td>
+</tr>
+<tr>
+<td><a href="projeto/historico-canary.html">historico-canary</a></td>
+<td>Alterações datadas do Canary local</td>
+<td>ponto-no-tempo</td>
+</tr>
+<tr>
+<td><a href="projeto/analise-update-1540.html">analise-update-1540</a></td>
+<td>Levantamento do update 15.40</td>
+<td>ponto-no-tempo</td>
+</tr>
+<tr>
+<td><a href="projeto/auditoria-1540.html">auditoria-1540</a></td>
+<td>Auditoria de 2026-12-01 e 2026-12-02</td>
+<td>ponto-no-tempo</td>
+</tr>
+<tr>
+<td><a href="projeto/auditoria-design-system-2026-12-12.html">auditoria-design-system-2026-12-12</a></td>
+<td>Migrações para o design system: o que mudou, diferenças do oficial, o que conferir em jogo</td>
+<td>ponto-no-tempo</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="herdado-do-upstream-não-mover">Herdado do upstream (não mover)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Caminho</th>
+<th>Assunto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../building">building/</a></td>
+<td>Compilar por sistema (Windows, Ubuntu, Debian, WSL, Android)</td>
+</tr>
+<tr>
+<td><a href="../../development/shared-build-cache.md">development/shared-build-cache.md</a></td>
+<td>Cache de build compartilhado</td>
+</tr>
+<tr>
+<td><a href="../../client-assets-auto-install.md">client-assets-auto-install.md</a></td>
+<td>Instalação automática de assets (regra em <code>AGENTS.md</code>)</td>
+</tr>
+<tr>
+<td><a href="../../otml-variables.md">otml-variables.md</a></td>
+<td>Variáveis do OTML</td>
+</tr>
+<tr>
+<td><a href="../../string-encoding-policy.md">string-encoding-policy.md</a></td>
+<td>Política de codificação de texto</td>
+</tr>
+<tr>
+<td><a href="../../exampleHTML_flex">exampleHTML_flex/</a></td>
+<td>Exemplos de layout flex (usados pelo módulo <code>game_htmlsample</code>)</td>
+</tr>
+<tr>
+<td><code>game_compendium.html</code></td>
+<td>Página baixada pelo cliente em tempo de execução (URL fixa no módulo <code>game_compendium</code>; não mover)</td>
+</tr>
+<tr>
+<td><code>generate_spell_data.py</code>, <code>convert_stdext_format.py</code></td>
+<td>Scripts de apoio</td>
+</tr>
+</tbody>
+</table></div></article><p class="origem">Fonte: <code>docs/README.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

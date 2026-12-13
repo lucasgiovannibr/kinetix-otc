@@ -15,6 +15,7 @@ Como escrever e manter: [COMO-MANTER.md](COMO-MANTER.md). Verificação automát
 | Criar uma funcionalidade nova | [praticas/receitas.md](praticas/receitas.md) |
 | Criar ou refazer uma tela | [praticas/padroes-e-armadilhas.md](praticas/padroes-e-armadilhas.md) e [praticas/design-visual.md](praticas/design-visual.md) |
 | Saber o que falta da 15.40 | [projeto/pendencias-1540.md](projeto/pendencias-1540.md) |
+| Ler a documentação em páginas (telas e documentos, com busca) | [catalogo/index.html](catalogo/index.html) (como manter: [catalogo/README.md](catalogo/README.md)) |
 | Mexer em uma funcionalidade existente | pasta dela em [funcionalidades/](#funcionalidades) |
 | Regras e checklists de trabalho | [skills/README.md](skills/README.md) |
 
@@ -26,6 +27,7 @@ docs/
   praticas/          Como trabalhar: build, receitas, padrões de tela, design visual.
   funcionalidades/   Uma pasta por sistema do jogo, com tudo sobre ele.
   projeto/           Estado do projeto: ambiente local, pendências, auditorias.
+  catalogo/          Páginas HTML de toda a documentação e fichas de tela, geradas por tools/gen_catalogo.py.
   skills/            Regras e checklists para agentes (espelhadas em .claude/skills/).
   _modelos/          Modelos para criar um documento novo.
 ```

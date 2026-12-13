@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill: renderização e alterações no motor C++</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills" aria-current="true">Skills</a></nav>
+</header>
+<div class="migalha">Skills › Skill: renderização e alterações no motor C++</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Skills</h2><ul><li><a href="otclient-canary-local.html">Skill: servidor Canary local (build e instalação)</a></li><li><a href="otclient-config-assets-rede.html">Skill: configurações, assets, fontes e rede</a></li><li><a href="otclient-design-visual.html">Skill: design visual das janelas (consistência)</a></li><li><a href="otclient-filtros-exibicao.html">Skill: lógica de filtros, ordenação e estado de exibição</a></li><li><a href="otclient-modulo-janela.html">Skill: criar ou refazer um módulo ou janela (Lua)</a></li><li><a href="otclient-otui-html-limitacoes.html">Skill: comportamento do OTUI e do motor HTML</a></li><li><a href="otclient-pesquisa-regras-jogo.html">Skill: pesquisar regras do jogo (Tibia, alvo 15.40)</a></li><li><a href="otclient-renderizacao-cpp.html" aria-current="page">Skill: renderização e alterações no motor C++</a></li><li><a href="otclient-servidor-cliente.html">Skill: integração entre o servidor Canary e o cliente</a></li><li><a href="otclient-testes-offline.html">Skill: testar telas sem servidor (teste offline com capturas)</a></li><li><a href="otclient-ui-reproducao-prints.html">Skill: reproduzir telas do OTClient a partir de prints</a></li><li><a href="otclient-verificacoes-obrigatorias.html">Skill: verificações obrigatórias em toda tarefa</a></li><li><a href="README.html">Skills do projeto OTClient</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#objetivo-e-escopo">Objetivo e escopo</a></li><li><a href="#quando-não-usar">Quando NÃO usar</a></li><li><a href="#regras-e-padrões-consolidados">Regras e padrões consolidados</a></li><li><a href="#checklist-fluxo-de-trabalho">Checklist / fluxo de trabalho</a></li><li><a href="#exemplos-já-resolvidos">Exemplos já resolvidos</a></li></ul></nav><main class="pagina"><div class="selos"></div><article class="texto"><h1 id="skill-renderização-e-alterações-no-motor-c">Skill: renderização e alterações no motor C++</h1>
+<h2 id="objetivo-e-escopo">Objetivo e escopo</h2>
+<p>Usar quando a correção não é possível só em Lua/OTUI: imagem borrada, item com tamanho errado,
+efeito ou míssil cortado, criatura fora de posição, campo de pacote que o Lua não recebe.
+Cobre <code>src/client/uiitem.*</code>, <code>uieffect.cpp</code>, <code>uimissile.cpp</code>, <code>thingtype.*</code>, <code>item.*</code>,
+<code>src/framework/graphics/drawpool*</code>, bindings Lua e compilação.</p>
+<h2 id="quando-não-usar">Quando NÃO usar</h2>
+<ul>
+<li>Para problema só de layout, cor ou texto em <code>.otui</code>/HTML: <code>otclient-otui-html-limitacoes</code> ou <code>otclient-design-visual</code>.</li>
+<li>Para compilar o <strong>servidor</strong>: <code>otclient-canary-local</code>.</li>
+<li>Para um módulo novo que só usa bindings existentes: <code>otclient-modulo-janela</code> (nenhum C++ necessário).</li>
+</ul>
+<h2 id="regras-e-padrões-consolidados">Regras e padrões consolidados</h2>
+<ul>
+<li>Chamada OpenGL só na thread principal; desenhar sempre via <code>g_drawPool</code>.</li>
+<li><code>UIItem</code>, <code>UIEffect</code> e <code>UIMissile</code> desenham num framebuffer temporário e depois escalam para o
+  retângulo do widget. O primeiro framebuffer temporário do pool FOREGROUND é suavizado.</li>
+<li><code>releaseFrameBuffer(dest, flipDirection, nearest)</code>: com <code>nearest = true</code> o framebuffer é desenhado
+  sem suavização só naquele desenho. <code>UIItem</code> usa isso quando a ampliação é fator inteiro.</li>
+<li><code>antialiasingMode</code> das opções afeta só o mapa (framebuffer do <code>MapView</code>), não a interface.</li>
+<li>Itens de vários tiles (2x2) têm área desenhada menor que o sprite; para mostrá-los bem, usar
+  a área visível: <code>ThingType::getContentRect</code> / <code>Item::getContentRect</code>.</li>
+<li><code>UIItem:setCenterContent(true)</code> (Lua): desenha só os pixels visíveis, centralizados, sem esticar;
+  1x em áreas até 127px, 2x em 128px+.</li>
+<li>Efeitos e mísseis: framebuffer com o tamanho completo do sprite (<code>m_width/height</code>), senão cortam.</li>
+<li>A textura carrega em segundo plano. Antes disso <code>ThingType</code>/<code>Item:getExactSize()</code> retorna 0; a criatura
+  retorna ao menos o tamanho do sprite (32) e <strong>guarda</strong> o valor. Medir só depois de desenhar.</li>
+<li><code>UICreature:setSharpScaling(true)</code> amplia a criatura por fator inteiro sem suavizar (padrão desligado).</li>
+<li>Função nova chamada pelo Lua é testada antes (<code>if widget.setSharpScaling then</code>): o usuário pode estar com
+  um executável anterior.</li>
+<li>Binding novo para Lua: registrar em <code>src/client/luafunctions.cpp</code> <strong>e</strong> documentar em <code>meta.lua</code>.</li>
+<li>Arquivo <code>.cpp</code> novo: <code>src/CMakeLists.txt</code> <strong>e</strong> <code>vc18/otclient.vcxproj</code>.</li>
+<li><code>GameFeature</code> nova: <code>src/client/const.h</code> e <code>modules/gamelib/const.lua</code> com o mesmo número.</li>
+<li>Funções inline no header não podem usar tipos só declarados (ex.: <code>ThingType</code> em <code>item.h</code>):
+  mover a implementação para o <code>.cpp</code>.</li>
+</ul>
+<h3 id="compilação-e-instalação">Compilação e instalação</h3>
+<ul>
+<li>Compilar: <code>tools\build_local.cmd</code> (no bash: <code>cmd //c 'tools\build_local.cmd'</code>).
+  Saída: <code>D:\OT SERVER\CLIENTES\otclient-build\bin\otclient.exe</code>.</li>
+<li>Instalar: copiar <code>otclient.exe</code> e <code>otclient.pdb</code> para a raiz do projeto <strong>só com o cliente
+  fechado</strong>, depois de guardar o anterior em <code>backup-exe\&lt;data&gt;-&lt;motivo&gt;\</code> (nunca como <code>otclient*.exe</code>
+  na raiz: o cliente apaga).</li>
+<li><code>LNK1235</code> em <code>otclient_core.lib</code>: apagar a lib e o <code>.obj</code> recém-gerado e compilar de novo.</li>
+<li>Lua/OTUI/HTML/CSS/imagens não precisam recompilar: basta reabrir o cliente.</li>
+</ul>
+<h2 id="checklist-fluxo-de-trabalho">Checklist / fluxo de trabalho</h2>
+<ol>
+<li>Confirmar com captura ampliada que o defeito é de renderização (borrado, cortado, deslocado).</li>
+<li>Medir no cliente (<code>getExactSize</code>, retângulos) depois que a textura carregou.</li>
+<li>Fazer a mudança mais restrita possível (parâmetro novo com padrão antigo) para não afetar outras
+   telas.</li>
+<li>Se expor algo ao Lua: <code>luafunctions.cpp</code> + <code>meta.lua</code>.</li>
+<li>Compilar, verificar erros, instalar com o cliente fechado.</li>
+<li>Capturar antes/depois e conferir outras telas que usam o mesmo widget.</li>
+<li>Avisar o usuário o que mudou fora da tela pedida.</li>
+</ol>
+<h2 id="exemplos-já-resolvidos">Exemplos já resolvidos</h2>
+<ul>
+<li>
+<p><strong>Sombra de widget (drop shadow, 2026-12-10)</strong>: <code>UIWidget::drawShadow</code> desenha o widget e os filhos num
+  framebuffer temporário do tamanho do FOREGROUND (coordenadas absolutas e <code>clipping</code> continuam valendo) e o devolve
+  deslocado e pintado com a cor da sombra (<code>bindFrameBuffer(size, cor)</code>). Igual ao <code>MultiEffect</code> do oficial: uma
+  silhueta só, sem escurecer em dobro nas sobreposições. Estilo <code>shadow-offset</code>, <code>shadow-color</code>, <code>shadow-opacity</code>.</p>
+</li>
+<li>
+<p><strong>Ícone espelhado (2026-12-10)</strong>: <code>icon-mirrored</code> (Lua <code>setIconMirrored</code>) desenha o ícone invertido na
+  horizontal, como o <code>imageMirrored</code> do QML (setas do <code>TibiaSpinBox</code>). Método de desenho
+  <code>HORIZONTALLY_FLIPPED_RECT</code> no <code>DrawPool</code> (<code>g_drawPool.addHorizontallyFlippedTexturedRect</code>), que entra no hash
+  do pool para não ser pulado como repetição do desenho sem espelho.</p>
+</li>
+<li>
+<p><strong>Dust da Forge borrado</strong>: item de 32px em widget de 64px saía suavizado; com <code>nearest</code> em
+  ampliação inteira ficou nítido. Vale para qualquer item em 2x/3x.</p>
+</li>
+<li><strong>Primeiro dust do limite da Forge borrado</strong>: ficava 64x62 (cortado em 2px), escala quebrada;
+  virou o widget <code>ForgeDustPair</code> com os dois itens em 64x64.</li>
+<li><strong>Móveis da Store grandes e borrados</strong> (Artist Chest 39px, Vengothic Table 43px, Artist Shelf 64px,
+  Verdant Cabinet 61px, Artist Table 53px): eram esticados até o quadro; com <code>setCenterContent</code>
+  ficaram em tamanho real na lista e 2x no detalhe.</li>
+<li><strong>Previews do Magical Archive</strong>: efeitos como Rage of the Skies cortados; framebuffer passou a
+  usar o tamanho completo do sprite.</li>
+<li><strong>Home da Store</strong>: campo <code>disabled</code> adicionado em <code>HomeOffer</code>.</li>
+<li><strong>Erro de compilação</strong>: <code>getContentRect</code> inline em <code>item.h</code> usava <code>ThingType</code> incompleto; movido
+  para <code>item.cpp</code>.</li>
+<li><strong>Recuo das linhas longas da conversa com NPC</strong>: <code>WrapOptions::hangingIndent</code> (tag OTUI
+  <code>text-wrap-indent</code>); <code>BitmapFont::wrapText</code> põe espaços depois de cada quebra criada por ele. Os mapas
+  texto original → texto quebrado (<code>buildSrcPosToDrawPosMap</code> em <code>uiwidgettext.cpp</code> e
+  <code>UITextEdit::updateDisplayedText</code>) pulam esses espaços, senão os links de palavra (<code>[text-event]</code>) e a
+  seleção ficam deslocados. Padrão 0: as outras telas não mudam.</li>
+</ul></article><p class="origem">Fonte: <code>docs/skills/otclient-renderizacao-cpp.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

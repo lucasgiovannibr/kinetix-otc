@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro de teste em jogo do Task Board</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › task-board › Roteiro de teste em jogo do Task Board</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>task-board</h2><ul><li><a href="implementacao.html">Task Board: notas de implementação</a></li><li><a href="mapa.html">Task Board: mapa completo (cliente, protocolo, servidor)</a></li><li><a href="roteiro-teste.html" aria-current="page">Roteiro de teste em jogo do Task Board</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#preparação">Preparação</a></li><li><a href="#bloco-1-bounty">Bloco 1 - Bounty</a></li><li><a href="#bloco-2-talismã">Bloco 2 - Talismã</a></li><li><a href="#bloco-3-preferred-list">Bloco 3 - Preferred List</a></li><li><a href="#bloco-4-weekly">Bloco 4 - Weekly</a></li><li><a href="#bloco-5-shop">Bloco 5 - Shop</a></li><li><a href="#bloco-6-soulseals-e-kill-tracker">Bloco 6 - Soulseals e Kill Tracker</a></li><li><a href="#bloco-7-sessão">Bloco 7 - Sessão</a></li><li><a href="#o-que-registrar">O que registrar</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-roteiro-teste">roteiro-teste</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: task-board</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="roteiro-de-teste-em-jogo-do-task-board">Roteiro de teste em jogo do Task Board</h1>
+<p>Mapa do sistema em <code>docs/funcionalidades/task-board/mapa.md</code>. Até 2026-12-03 o Task Board 15.40 só foi testado <strong>offline</strong> (pacotes gerados
+pelo código do servidor e tocados com <code>playRecord</code>); nada abaixo foi executado em jogo. Marque cada linha e anote o
+que divergiu na coluna "Resultado".</p>
+<h2 id="preparação">Preparação</h2>
+<ol>
+<li>Subir MySQL, o site (<code>php artisan serve</code>, porta 8000) e o <code>canary.exe</code> (build de 2026-12-03 08:46; conferir "Weapon proficiencies loaded!" no log).</li>
+<li>Abrir <code>otclient.exe</code> (build de 2026-12-02 22:41) e entrar com protocolo <strong>1540</strong> com personagem <strong>premium</strong>, nível 150 ou mais (libera Expert) e GM.</li>
+<li>Deixar a janela do servidor visível (o módulo registra <code>Taskboard.diagnostics.trace</code> em <code>recv</code>/<code>send</code>/<code>action</code>) e o <code>otclient.log</code> aberto.</li>
+<li>Comandos GM (talkactions): <code>/bountypoints nome,qtd</code>, <code>/elitepoints nome,qtd</code>, <code>/soulseals nome,qtd</code>, <code>/taskpoints nome,qtd</code>, <code>/taskslot</code>, <code>/taskboarddelivery</code>. Sem a quantia, mostram o saldo.</li>
+<li>Dar saldo: <code>/bountypoints nome,5000</code>, <code>/taskpoints nome,3000</code>, <code>/elitepoints nome,3000</code>, <code>/soulseals nome,100</code>.</li>
+<li>Ter equipado o Bounty Talisman (Jeweller, 5.000 gp) para os testes de talismã.</li>
+</ol>
+<h2 id="bloco-1-bounty">Bloco 1 - Bounty</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Abrir pelo botão do painel e pela tecla (configurar em Options &gt; Keybinds)</td>
+<td>Janela 1000x633 abre na aba Bounty; saldos no rodapé; botão aceso apaga</td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Ver os 3 cartões</td>
+<td>Nome, criatura animada, abates, XP, bounty points, reroll; escudo prata/ouro/platina quando houver</td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Selecionar uma tarefa</td>
+<td>Só ela fica, no meio; botão "In Progress"</td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Matar a criatura</td>
+<td>Contagem sobe; Kill Tracker acompanha; ao terminar, aviso e botão "Claim Reward"</td>
+<td></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Resgatar</td>
+<td>Pontos, XP e dust (premium) entram; cartões novos; sem pergunta de confirmação</td>
+<td></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Reroll sem tarefa ativa</td>
+<td>Pergunta "gasta 1 token?"; 3 novos cartões; token -1</td>
+<td></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Reroll com tarefa ativa</td>
+<td>Aviso de perder progresso; tarefa abandonada</td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Reroll com tarefa concluída</td>
+<td>Botão desligado (precisa resgatar antes)</td>
+<td></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Claim diário</td>
+<td>Token +1, botão apaga; volta após o server save</td>
+<td></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Chegar a 10 tokens</td>
+<td>Ícone de aviso e tooltip; claim não perde o token</td>
+<td></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Trocar dificuldade</td>
+<td>Lista mostrada não muda; vale no próximo reroll/resgate</td>
+<td></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Ligar Elite (antes e depois do reroll)</td>
+<td>Caixa só marca quando o servidor confirma; cartões ainda oferecidos viram Elite (caveira, XP dobrada)</td>
+<td></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Matar criatura de tarefa Elite</td>
+<td>Causa 75% mais dano e recebe 25% menos; Elite Bounty Points e dust no resgate</td>
+<td></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Descartar criaturas várias vezes</td>
+<td>Surgem Silver, Gold e depois Platinum; escolher o especial zera a chance</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="bloco-2-talismã">Bloco 2 - Talismã</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15</td>
+<td>Nível 0</td>
+<td>2.5% (5% no bestiário) em cada caminho</td>
+<td></td>
+</tr>
+<tr>
+<td>16</td>
+<td>Melhorar cada um dos 4 caminhos</td>
+<td>Saldo desce, percentual sobe igual ao do servidor (conferir dano, leech, loot, bestiary em combate)</td>
+<td></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Sem pontos</td>
+<td>Botão desligado com tooltip "not enough"</td>
+<td></td>
+</tr>
+<tr>
+<td>18</td>
+<td>Loot com charm Gut na mesma criatura</td>
+<td>Bônus não soma</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="bloco-3-preferred-list">Bloco 3 - Preferred List</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>19</td>
+<td>Abrir a lista</td>
+<td>Só criaturas de 2 a 5 estrelas; busca filtra 100 ms depois da tecla; rolagem sem travar</td>
+<td></td>
+</tr>
+<tr>
+<td>20</td>
+<td>Atribuir preferida na vaga principal</td>
+<td>Grátis; vale na próxima lista (peso 5x)</td>
+<td></td>
+</tr>
+<tr>
+<td>21</td>
+<td>Atribuir evitada</td>
+<td>Nunca sai nos próximos sorteios</td>
+<td></td>
+</tr>
+<tr>
+<td>22</td>
+<td>Criatura em dois lugares, vaga ocupada, criatura não sorteável</td>
+<td>Servidor recusa; cliente volta ao estado real</td>
+<td></td>
+</tr>
+<tr>
+<td>23</td>
+<td>Limpar vaga</td>
+<td>Custa 10 bounty points</td>
+<td></td>
+</tr>
+<tr>
+<td>24</td>
+<td>Destravar vagas 2 a 5</td>
+<td>Só a próxima; custo 300 x (N-1); sem pontos, botão desligado</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="bloco-4-weekly">Bloco 4 - Weekly</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>25</td>
+<td>Personagem sem semana</td>
+<td>Aba vazia atrás do aviso de dificuldade; Bounty e Shop abrem normal</td>
+<td></td>
+</tr>
+<tr>
+<td>26</td>
+<td>Escolher dificuldade</td>
+<td>Só até a liberada pelo nível; botão travado mostra o nível mínimo no tooltip</td>
+<td></td>
+</tr>
+<tr>
+<td>27</td>
+<td>Kill tasks</td>
+<td>Cartões com abates; "Any Creature" aparece; concluída mostra "done"</td>
+<td></td>
+</tr>
+<tr>
+<td>28</td>
+<td>Delivery: deliver</td>
+<td>Pergunta "Confirm" com quantidade e nome; item sai; cartão conclui</td>
+<td></td>
+</tr>
+<tr>
+<td>29</td>
+<td>Mover o item com a aba aberta</td>
+<td>Quantidade e botão atualizam sozinhos (0xF5)</td>
+<td></td>
+</tr>
+<tr>
+<td>30</td>
+<td>Barra e tooltip de pontos</td>
+<td>18 tarefas; multiplicadores 1/2/3/5/8 em 0/4/8/12/16; tabela do tooltip bate com os pontos recebidos</td>
+<td></td>
+</tr>
+<tr>
+<td>31</td>
+<td>Tempo restante</td>
+<td>Dias; no último dia, horas</td>
+<td></td>
+</tr>
+<tr>
+<td>32</td>
+<td>Concluir tarefa com a janela fechada</td>
+<td>Botão do painel acende; apaga ao abrir</td>
+<td></td>
+</tr>
+<tr>
+<td>33</td>
+<td>Sem expansão</td>
+<td>"Unlock permanently" na primeira linha vazia abre a Store; some após comprar</td>
+<td></td>
+</tr>
+<tr>
+<td>34</td>
+<td>Soulseals da semana</td>
+<td>Sobem a cada tarefa; saldo bate com o rodapé</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="bloco-5-shop">Bloco 5 - Shop</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>35</td>
+<td>Listar ofertas</td>
+<td>Item, montaria, outfit (cores do personagem), Promotion Point, 3 ofertas Elite no fim</td>
+<td></td>
+</tr>
+<tr>
+<td>36</td>
+<td>Comprar item com Store Inbox cheia</td>
+<td>Aviso de recusa 1,5 s depois, saldo intacto</td>
+<td></td>
+</tr>
+<tr>
+<td>37</td>
+<td>Comprar outfit sem o base</td>
+<td>Botão desligado com motivo</td>
+<td></td>
+</tr>
+<tr>
+<td>38</td>
+<td>Promotion Point</td>
+<td>Sobe até 50; Roda soma os dois tipos</td>
+<td></td>
+</tr>
+<tr>
+<td>39</td>
+<td>Ofertas Elite: talismã semanal e limite 20</td>
+<td>Compra confirma; talismã vale nas kill tasks (não em Any Creature); limite sobe para 20</td>
+<td></td>
+</tr>
+<tr>
+<td>40</td>
+<td>Saldo insuficiente</td>
+<td>Buy desligado com "Not enough ..."</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="bloco-6-soulseals-e-kill-tracker">Bloco 6 - Soulseals e Kill Tracker</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>41</td>
+<td>Usar o obelisco da Soulpit (32375, 31157, 8)</td>
+<td>Janela Soulseals abre sozinha; criaturas com soul core; dominadas marcadas</td>
+<td></td>
+</tr>
+<tr>
+<td>42</td>
+<td>Escolher criatura elegível</td>
+<td>Pergunta de confirmação com ícone; saldo desce; luta começa</td>
+<td></td>
+</tr>
+<tr>
+<td>43</td>
+<td>Criatura rara ou sem elegibilidade</td>
+<td>Servidor recusa com mensagem</td>
+<td></td>
+</tr>
+<tr>
+<td>44</td>
+<td>Kill Tracker</td>
+<td>Prey, Bounty ("Inactive" sem tarefa) e Weekly ("Expired" sem tarefas); clique abre a aba certa</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="bloco-7-sessão">Bloco 7 - Sessão</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>45</td>
+<td>Relogar</td>
+<td>Botão acende só com pendência; estados limpos entre personagens</td>
+<td></td>
+</tr>
+<tr>
+<td>46</td>
+<td>Highscores</td>
+<td>Categorias "Bounty Points earned" (15) e "Weekly Tasks completed" (16) sobem</td>
+<td></td>
+</tr>
+<tr>
+<td>47</td>
+<td><code>otclient.log</code> e log do servidor</td>
+<td>Sem <code>Unhandled opcode</code>, <code>invalid packet size</code>, nem <code>rejected ... reason</code> do <code>taskboard</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="o-que-registrar">O que registrar</h2>
+<ul>
+<li>Qualquer linha divergente vira item no fim de <code>docs/funcionalidades/task-board/mapa.md</code> (seção 6) com o trecho do log.</li>
+<li>Campos supostos (<code>ASSUMED(15.40)</code>): se algum número estiver trocado (dust, pontos, limite de reroll, estado), anotar o
+  valor visto e o esperado; é a prova que falta para tirar a suposição.</li>
+<li>Achados 1, 2 e 8 da seção 6 do mapa: linhas 5, 35/39 e 28.</li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/task-board/roteiro-teste.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

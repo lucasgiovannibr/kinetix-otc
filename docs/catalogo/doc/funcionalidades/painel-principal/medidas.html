@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel principal direito (minimapa, vida/mana, inventário, botões)</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › painel-principal › Painel principal direito (minimapa, vida/mana, inventário, botões)</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>painel-principal</h2><ul><li><a href="medidas.html" aria-current="page">Painel principal direito (minimapa, vida/mana, inventário, botões)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#medidas-x-a-partir-da-borda-esquerda-do-botão-store-que-fica-a-8-px-do-painel">Medidas (x a partir da borda esquerda do botão Store, que fica a 8 px do painel)</a></li><li><a href="#botão-de-menu-expandirrecolher-os-atalhos">Botão de menu (expandir/recolher os atalhos)</a></li><li><a href="#botões-pvp-e-stop">Botões PvP e Stop</a></li><li><a href="#botões-que-o-oficial-não-tem-removidos-em-2026-12-05">Botões que o oficial não tem (removidos em 2026-12-05)</a></li><li><a href="#regras-de-comportamento">Regras de comportamento</a></li><li><a href="#control-buttons-options-interface-quais-botões-aparecem-e-em-que-ordem">Control Buttons (Options &gt; Interface): quais botões aparecem e em que ordem</a></li><li><a href="#janelas-laterais-mini-windows-onde-abrem-e-o-que-acontece-sem-espaço">Janelas laterais (mini windows): onde abrem e o que acontece sem espaço</a></li><li><a href="#imagens-oficiais-usadas-todas-do-rcc">Imagens oficiais usadas (todas do rcc)</a></li><li><a href="#correções-feitas-nesta-rodada">Correções feitas nesta rodada</a></li><li><a href="#diferenças-que-restam">Diferenças que restam</a></li><li><a href="#como-foi-testado">Como foi testado</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-referencia">referencia</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: interface</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="painel-principal-direito-minimapa-vidamana-inventário-botões">Painel principal direito (minimapa, vida/mana, inventário, botões)</h1>
+<p>Medido em 4 prints do cliente oficial 15.40 (2026-12-05): inventário aberto/minimizado x botões de atalho
+abertos/recolhidos, mais 3 recortes ampliados (Soul/Cap, PvP/Stop, inventário minimizado). Os prints batem
+pixel a pixel com as imagens do <code>graphics_resources.rcc</code>, então as medidas são exatas.</p>
+<p>O painel (<code>gameMainRightPanel</code>, 176 px) empilha quatro blocos; <code>reloadMainPanelSizes()</code> (<code>game_mainpanel/mainpanel.lua</code>)
+soma as alturas (<code>&amp;panelHeight</code>) mais 2 px da moldura de baixo.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Bloco</th>
+<th>Arquivo</th>
+<th>Altura</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Minimapa</td>
+<td><code>modules/game_minimap/minimap.otui</code></td>
+<td>117</td>
+</tr>
+<tr>
+<td>Vida e mana</td>
+<td><code>modules/game_healthinfo/healthinfo.otui</code></td>
+<td>28</td>
+</tr>
+<tr>
+<td>Inventário</td>
+<td><code>modules/game_inventory/inventory.otui</code> + <code>.lua</code></td>
+<td>160 aberto, 60 minimizado</td>
+</tr>
+<tr>
+<td>Store e botões</td>
+<td><code>modules/game_mainpanel/mainoptionspanel.otui</code> + <code>mainpanel.lua</code></td>
+<td>26 recolhido; aberto = 26 + linhas de botões</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cada bloco é um <code>TibiaSidebarPanel</code> (<code>docs/referencia/design-system.md</code>): arrastar para cima ou para baixo troca a
+ordem, gravada em <code>main_panel_order</code> e reaplicada por <code>reloadMainPanelSizes()</code>.</p>
+<h2 id="medidas-x-a-partir-da-borda-esquerda-do-botão-store-que-fica-a-8-px-do-painel">Medidas (x a partir da borda esquerda do botão Store, que fica a 8 px do painel)</h2>
+<ul>
+<li><strong>Minimapa</strong>: moldura 108x111; rosa dos ventos 43x43 em x=118; zoom-, zoom+ e mapa cheio de 20x20 colados (passo de 20),
+  em x=118, com o último alinhado ao fim do controle de andares; controle 20x67 em x=140, 1 px abaixo da rosa.</li>
+<li><strong>Vida/mana</strong>: barras de 93 px, 11 de altura, a 3 e 16 px do topo do bloco; números em <code>verdana-11px-antialised-wide</code>.</li>
+<li><strong>Inventário aberto</strong>: caixas Soul e Cap com rótulo em <code>Verdana-8px</code> (topo da letra 1 px abaixo da moldura) e valor em
+  <code>verdana-11px-antialised</code>, ambos <code>#c0c0c0</code>; barra de estados 106x13 (<code>inventory-states-bar</code>) e <code>Stop</code> 42x13 na mesma linha,
+  144 px abaixo do botão de minimizar; <code>PvP</code> 42x20 (9-grid + texto + ícone de 14x14) 7 px abaixo do botão Expert.</li>
+<li><strong>Inventário minimizado</strong> (posições a partir do botão <code>+</code>): caixa Cap/Soul 32x44 em (14,0), com Cap em cima; os três
+  botões de 20 px em x=48, 68 e 88; Expert em (0,30); bênção em (0,44); barra de estados 94x13 em (14,44); <code>Stop</code> em (118,44).
+  A bênção fica <strong>à esquerda</strong> da barra, não dentro dela.
+  Soltar um item na caixa Cap/Soul (contorno branco) manda mover para a posição de inventário 0, "qualquer lugar":
+  o servidor escolhe onde guardar.</li>
+<li><strong>Store</strong> 108x20; botão de menu 42x20 em x=118; separador vertical (escuro+claro) em x=112..113; grade de botões 20x20
+  com passo de 22, 6 px abaixo da Store e 2 px acima do fim do bloco.</li>
+</ul>
+<h2 id="botão-de-menu-expandirrecolher-os-atalhos">Botão de menu (expandir/recolher os atalhos)</h2>
+<ul>
+<li>A seta (<code>options/icon-menu</code>, 31x13) é sempre a mesma, apontando para baixo. O que muda é o fundo: <strong>afundado</strong>
+  (<code>button-9grid-pressed</code>, ícone 1 px para baixo e para a direita) com os atalhos abertos, <strong>normal</strong> (<code>button-9grid-idle</code>) recolhido.</li>
+<li>Recolhido, some a grade, os botões especiais e o separador; fica só a linha Store + menu.</li>
+<li><strong>Moldura dourada</strong>: um botão com novidade mostra o filho <code>highlight</code> (componente <code>TibiaRectangleHighlight</code>, 1 px por fora do botão). Com os atalhos recolhidos,
+  se algum botão visível estiver com <code>highlight</code>, o botão de menu ganha a mesma moldura (44x22, widget
+  <code>resizerHighlight</code>). Ao abrir, a moldura do menu some e a dos botões aparece.</li>
+<li>Mecanismo: <code>createButton</code> embrulha <code>setVisible/show/hide</code> do <code>highlight</code> de cada botão e chama <code>updateResizerHighlight()</code>
+  (global de <code>game_mainpanel</code>). Quem acende o <code>highlight</code> hoje: Reward Wall, Task Board e Proficiência. Qualquer módulo novo
+  só precisa mostrar o <code>highlight</code> do seu botão; não há lista fixa.</li>
+</ul>
+<h2 id="botões-pvp-e-stop">Botões PvP e Stop</h2>
+<ul>
+<li>Estilo <code>MainPanelButton</code> (<code>inventory.otui</code>): 9-grid <code>button-9grid-idle/pressed</code>, fonte <code>cipsoftFont-wide</code>, <code>#d0d0d0</code>.</li>
+<li><code>PvP</code> é <code>UICheckBox</code>: marcado usa o fundo afundado; o ícone troca em <code>onSetSafeFight</code> entre <code>icon-secure-mode</code> (mão) e
+  <code>icon-normal-mode</code> (punho vermelho).</li>
+</ul>
+<h2 id="botões-que-o-oficial-não-tem-removidos-em-2026-12-05">Botões que o oficial não tem (removidos em 2026-12-05)</h2>
+<ul>
+<li><strong>Atalhos</strong> (<code>hotkeysWindowButton</code>, de <code>game_hotkeys</code>): a janela continua abrindo com Ctrl+K.</li>
+<li><strong>Calendário de aniversário</strong> (<code>anniversaryButton</code>): a janela só abre sozinha no login, quando o servidor manda (em todo login enquanto houver recompensa para resgatar).</li>
+</ul>
+<h2 id="regras-de-comportamento">Regras de comportamento</h2>
+<ul>
+<li><strong>Cap</strong> aparece como número inteiro; a caixa comporta 4 dígitos, então de 10000 em diante vira "10k", "50k" (até "999k").</li>
+<li><strong>Botão ligado só com a janela aberta</strong>: o botão deve seguir a janela, nunca o clique. A Roda do Destino ligava o botão
+  ao pedir a janela ao servidor; se o servidor não respondia (nível, promoção, premium), ficava preso ligado. Agora segue
+  <code>wheelWindow.onVisibilityChange</code>. Os outros módulos já ligam o botão só ao mostrar a janela.</li>
+<li>Botão com imagem própria usa <code>UIButton</code>, não <code>Button</code>: o <code>$hover</code> do estilo <code>Button</code> troca o recorte da imagem e
+  desenhava uma borda branca no botão de minimizar/maximizar o inventário e no de bênçãos.</li>
+</ul>
+<h2 id="control-buttons-options-interface-quais-botões-aparecem-e-em-que-ordem">Control Buttons (Options &gt; Interface): quais botões aparecem e em que ordem</h2>
+<ul>
+<li>A escolha do usuário fica em <code>control_buttons</code> do <code>config.otml</code> (<code>buttons[id].visible</code> e <code>order</code>). É carregada no
+  <code>onInit</code> de <code>game_mainpanel</code> e aplicada <strong>toda vez que um botão é criado</strong> (<code>createButton</code> -&gt; <code>scheduleButtonsRefresh</code> -&gt;
+  <code>refreshButtons</code>), não só no login. Antes era aplicada uma única vez, 50 ms depois do login: botão criado depois disso
+  (ou recriado na troca de idioma, que recarrega todos os módulos) voltava a aparecer e ia para o fim da fila.</li>
+<li>Um botão é desenhado quando o módulo quer (<code>moduleVisible</code>, o <code>setVisible/show/hide</code> normal) <strong>e</strong> o usuário não o
+  escondeu. Os módulos não precisam saber da configuração.</li>
+<li>Ordem: primeiro os ids de <code>order</code>, depois o resto pelo <code>index</code> que cada módulo passa em <code>addToggleButton</code>.
+  Ids salvos de botões que não existem agora (outra versão, módulo desligado) ficam guardados e no lugar.</li>
+<li>As listas da tela mostram só botões que existem; "Displayed" segue a ordem do painel.</li>
+<li>Módulo que cria o botão no <code>onGameStart</code> precisa chamar <code>onGameStart()</code> no <code>init</code> quando <code>g_game.isOnline()</code>,
+  senão o botão some na troca de idioma (era o caso de <code>game_proficiency</code> e <code>game_imbuementtracker</code>).</li>
+<li>O arquivo devolve <code>visible</code> como texto; <code>loadButtonConfig</code> converte ("false" contava como ligado).</li>
+<li>Configuração antiga pode ter botões marcados como escondidos por engano (o código antigo gravava "escondido" para
+  botão criado com os atalhos recolhidos): eles aparecem em "Available Buttons"; "Reset" volta ao padrão.</li>
+</ul>
+<h2 id="janelas-laterais-mini-windows-onde-abrem-e-o-que-acontece-sem-espaço">Janelas laterais (mini windows): onde abrem e o que acontece sem espaço</h2>
+<p>Vale para toda janela aberta pelos botões que fica encaixada num painel lateral (Skills, Battle, VIP, trackers...).</p>
+<ul>
+<li>Uma janela guarda o último painel mesmo fechada. Antes, ao reabrir, ela voltava para esse painel sem conferir
+  espaço: abria além do fim do painel (fora da vista) ou o painel <strong>fechava outras janelas</strong> para caber.</li>
+<li>Agora <code>UIMiniWindow:open()</code> chama <code>modules.game_interface.placeMiniWindow(janela)</code> antes de mostrar, e de novo logo
+  depois (o módulo costuma acertar a altura depois do <code>open</code>). Ordem da escolha: (1) fica no painel atual se couber;
+  (2) vai para um painel visível com espaço livre (o selecionado primeiro, depois direita, direita extra, esquerda,
+  esquerda extra); (3) painel onde cabe na altura mínima; (4) painel onde cabe encolhendo as outras.</li>
+<li><code>UIMiniWindowContainer:fitAll</code> (painel cheio): encolhe a janela nova até o mínimo, depois as outras redimensionáveis
+  de baixo para cima, e <strong>só então</strong> fecha janelas. Com <code>shrinkOnly</code> nunca fecha.</li>
+<li>Painel que diminui (janela do cliente redimensionada, painel principal maior) e janelas restauradas no login só
+  encolhem (<code>onGeometryChange</code> e <code>onGameStart</code> de <code>game_interface</code>).</li>
+<li>Esconder um painel lateral (<code>movePanel</code>): as janelas abertas vão para outro painel com espaço e <strong>continuam abertas</strong>;
+  sem espaço em lugar nenhum, são fechadas e guardadas no painel direito. Antes todas eram fechadas, e uma janela podia
+  ficar presa no painel escondido (o botão ligava e nada aparecia).</li>
+<li>Janela nova que mostra/esconde com <code>show()/hide()</code> em vez de <code>open()/close()</code> precisa chamar <code>placeMiniWindow</code> antes
+  (caso do Prey Tracker).</li>
+<li>A altura encolhida fica salva; a janela não cresce sozinha quando o espaço volta.</li>
+</ul>
+<h2 id="imagens-oficiais-usadas-todas-do-rcc">Imagens oficiais usadas (todas do rcc)</h2>
+<p><code>ui/buttons/button-9grid-idle.png</code>, <code>button-9grid-pressed.png</code>, <code>options/icon-menu.png</code>,
+<code>game/combatmodes/icon-secure-mode.png</code>, <code>icon-normal-mode.png</code>, <code>inventory/inventory-states-bar.png</code>,
+<code>ui/rectangle-highlight.png</code>.</p>
+<h2 id="correções-feitas-nesta-rodada">Correções feitas nesta rodada</h2>
+<ul>
+<li>Bloco do mapa 3 px alto demais em relação à Store, zoom com passo 21, moldura 1 px curta.</li>
+<li>Vida/mana 4 px alto demais, barra 1 px curta.</li>
+<li><code>PvP</code> era uma imagem própria de 44x21; <code>Stop</code> tinha 11 px de altura e o texto 2 px acima.</li>
+<li>Inventário minimizado 3 px alto demais, com caixa, botões, Expert, bênção e barra fora do lugar; rótulo Soul 5 px baixo.</li>
+<li>Botão de menu com 44 px, 2 px à esquerda, nunca afundado, <strong>desenhado duas vezes</strong> quando recolhido e sem moldura dourada.</li>
+<li>8 px sobrando abaixo da última linha de botões.</li>
+<li>Erro "attempt to index field 'amulet'" ao deslogar com o inventário minimizado (<code>toggleAdventurerStyle</code>/<code>reloadInventory</code>).</li>
+<li>O RubinOT (<code>D:\OT SERVER\CLIENTES\RubinOT</code>) é uma cópia mais antiga do mesmo painel e tinha os mesmos erros; nada a aproveitar.</li>
+</ul>
+<h2 id="diferenças-que-restam">Diferenças que restam</h2>
+<ul>
+<li>Fontes: o oficial usa Verdana com ClearType (bordas coloridas); as nossas são bitmap. Posição e largura batem; o
+  desenho de <code>Stop</code>, <code>PvP</code> e dos números difere em 1 px aqui e ali.</li>
+<li>Sulco abaixo do painel: 3 linhas (escuro, claro, claro) contra 4 no oficial.</li>
+<li>A imagem <code>max-button-small-highlight-*</code> (destaque do botão <code>+</code> do inventário) existe no rcc, mas não sabemos o que a
+  acende; não foi usada.</li>
+<li>Quais funcionalidades acendem a moldura dourada no oficial, além das três acima, não está confirmado.</li>
+</ul>
+<h2 id="como-foi-testado">Como foi testado</h2>
+<p>Só <strong>offline</strong>, com sessão simulada (<code>g_game.playRecord</code>, versão 1540, valores falsos): os quatro estados capturados e
+comparados com os prints por correlação e por leitura de linhas/colunas de pixels; moldura do menu ligada e desligada
+(<code>resizerHL false/true/false</code>); clique no centro do botão de menu cai nele mesmo; botões Atalhos e Calendário ausentes; Cap de 50000 vira "50k" (21 de 32 px); Roda sem resposta do servidor deixa o botão desligado. O hover do botão de minimizar foi conferido só pelo estilo (o teste não move o mouse). Control Buttons: configuração gravada (2 escondidos, 3 ordenados, 1 id inexistente), troca de idioma com recarga dos módulos, botão criado com os atalhos recolhidos, subir, esconder, mostrar e Reset; os 27 botões voltaram após a recarga, na ordem pedida. Janelas laterais: com dois painéis à direita, as 12 janelas dos botões abertas em sequência ficaram todas visíveis, nenhuma além do painel e nenhuma fechada (antes: 3 além do painel e 3 fechadas); esconder o painel extra moveu ou fechou as dele sem deixar nenhuma presa. <strong>Não foi testado em jogo.</strong>
+Os rótulos saem em português ("Alma:") e cabem na caixa de 32 px.</p></article><p class="origem">Fonte: <code>docs/funcionalidades/painel-principal/medidas.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

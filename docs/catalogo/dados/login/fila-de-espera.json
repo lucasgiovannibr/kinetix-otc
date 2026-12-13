@@ -1,0 +1,101 @@
+{
+  "id": "fila-de-espera",
+  "nome": "Please wait (fila de espera)",
+  "tipo": "dialogo",
+  "ordem": 9,
+  "estado": "igual",
+  "testado": "offline",
+  "resumo": "Aparece quando o servidor de jogo põe o personagem na fila (`0x16`). Mostra o texto do servidor, uma barra e o tempo até a próxima tentativa, que é feita sozinha.",
+  "modulo": "modules/client_entergame",
+  "abre": "Ao receber `0x16 LOGINWAIT` durante a entrada no mundo. Esc ou Abort cancelam (`CharacterList.cancelWait`).",
+  "medidas": "Largura 250; a altura segue os textos (`fitWaitingWindow`). Blocos separados por 10.",
+  "oficial": {
+    "qml": [
+      "WaitDialog.qml"
+    ]
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/waitinglist.otui",
+      "papel": "Layout"
+    },
+    {
+      "caminho": "modules/client_entergame/characterlist.lua",
+      "papel": "Contagem, nova tentativa e cancelamento"
+    }
+  ],
+  "controles": [
+    {
+      "id": "infoLabel",
+      "componente": "TibiaText",
+      "texto": "(texto do servidor)",
+      "regra": "Quebra em linhas; a janela cresce com ele."
+    },
+    {
+      "id": "progressBar",
+      "componente": "TibiaProgressBarClassicRed",
+      "texto": "",
+      "regra": "Enche até a hora de tentar de novo."
+    },
+    {
+      "id": "timeLabel",
+      "componente": "TibiaText",
+      "texto": "Trying to reconnect in %s.",
+      "regra": "Até 60 s mostra segundos; acima disso, minutos (`getWaitTimeText`)."
+    },
+    {
+      "id": "buttonAbort",
+      "componente": "TibiaButton",
+      "texto": "Abort",
+      "regra": "Desiste da fila e volta à lista."
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0x16 LOGINWAIT",
+      "uso": "Texto e tempo de espera em segundos."
+    }
+  ],
+  "testes": [
+    "Suíte offline `charlist`: textos, medida e contagem. Sem captura no catálogo ainda. Não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "tabela 2.6 e C7 da seção 5"
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x16",
+      "nome": "LOGINWAIT",
+      "funcao": "0x140660180",
+      "fonte": "pacotes 1540/servidor_para_cliente/login/0x16_LOGINWAIT.txt",
+      "uso": "Personagem na fila.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x16`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "mensagem",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "segundos até tentar de novo",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "Mesma função leitora do LOGINERROR.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseLoginWait"
+      }
+    }
+  ]
+}

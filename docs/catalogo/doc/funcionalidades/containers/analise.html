@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini windows e containers: análise e plano</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › containers › Mini windows e containers: análise e plano</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>containers</h2><ul><li><a href="analise.html" aria-current="page">Mini windows e containers: análise e plano</a></li><li><a href="roteiro-teste.html">Mini windows e containers: roteiro de teste em jogo</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-como-funciona-no-oficial">2. Como funciona no oficial</a></li><li><a href="#3-protocolo">3. Protocolo</a></li><li><a href="#4-diferenças-corrigidas-nosso-x-oficial">4. Diferenças corrigidas (nosso x oficial)</a></li><li><a href="#5-etapas">5. Etapas</a></li><li><a href="#6-pontos-em-aberto">6. Pontos em aberto</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: containers</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="mini-windows-e-containers-análise-e-plano">Mini windows e containers: análise e plano</h1>
+<p>Feito em 2026-12-09. Há código alterado no cliente (C++ e Lua) e no Canary local (fonte, build e exe instalado).
+Testado <strong>offline com pacotes simulados</strong> (<code>tests/lua/containers</code>, 11/11) e capturas de tela; <strong>não testado em jogo</strong>.</p>
+<h2 id="1-fontes">1. Fontes</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Versão</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>QML extraído do <code>client.exe</code> (streams zlib)</td>
+<td>15.40</td>
+<td><code>TibiaSidebarWidget</code> (moldura e botões), <code>ContainerWidget</code> (alturas, páginas, marcador de destino), <code>ContainerSlot</code> (marcadores), <code>TibiaStyle</code> (medidas e cores)</td>
+</tr>
+<tr>
+<td><code>client.en.qm</code> (<code>ghidra-scripts/qm_textos.py</code>)</td>
+<td>15.40</td>
+<td>textos <code>container_*</code>, <code>loot_categories_*</code>, <code>obtain_categories_*</code>, <code>market_category_*</code></td>
+</tr>
+<tr>
+<td>Tabela protobuf <code>EContainerSortCriteria</code> no <code>client.exe</code></td>
+<td>15.40</td>
+<td>valores 0 a 7 do critério de ordenação</td>
+</tr>
+<tr>
+<td><code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code> e decompilado</td>
+<td>15.40</td>
+<td>0x6E, 0x75, 0x78, 0xCC</td>
+</tr>
+<tr>
+<td>Canary (<code>protocolgame.cpp</code>, <code>object_category.hpp</code>, <code>ContainerSpecial_t</code>)</td>
+<td>fonte local</td>
+<td>o que o servidor manda e lê; categorias do Quick Loot</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-como-funciona-no-oficial">2. Como funciona no oficial</h2>
+<p><strong>Moldura (TibiaSidebarWidget)</strong>: cabeçalho de 15 px, borda de 4 px, minimizada com 19 px. Botões, da esquerda para a direita:
+ícone, título (cinza <code>#909090</code>), botões próprios da janela (busca, menu), "subir", minimizar/maximizar, fechar.
+Tooltips: "Close this window", "Maximise or minimise window", "Show higher container". Duplo clique no cabeçalho minimiza.
+Janela nova pisca uma borda branca de 2 px (350 ms acesa, 350 ms apagada).
+- <strong>Medidas do cabeçalho</strong> (<code>RowLayout</code> do <code>TibiaSidebarWidget.qml</code>): margem esquerda 4, direita 3 (os botões encostam na moldura),
+  <code>spacing: 4</code> entre ícone (12×12), título, grupo próprio da janela e grupo fixo; <strong>dentro de cada grupo <code>spacing: 0</code></strong>.
+  Grupo próprio do container: [busca][menu]; grupo fixo: [subir][minimizar/maximizar][fechar]. Todos os botões têm 12×12,
+  centrados na faixa de 15 px (topo em 2). Imagens: <code>skin/classic/exit-button-small-*</code>, <code>min-button-small-*</code>, <code>max-button-small-*</code>,
+  <code>container-level-up-*</code>, <code>button-contextmenu-12x12-*</code>; a busca é um <code>TibiaButton</code> "verydarkgrey" 12×12 com <code>icon-search-tiny</code> (8×8).
+  Só há imagem solta e apertada (sem hover). No OTClient a borda direita de um widget é inclusiva: "encostado" é <code>margin-right: 1</code>
+  e os 4 px são <code>margin-right: 5</code>.
+- <strong>Cadeado</strong>: <strong>não existe</strong> no oficial. Procurado em todos os 272 QML extraídos e no <code>client.en.qm</code>: o único cadeado de
+  interface é o das action bars (<code>actionbar_button_locked_tooltip</code>); nenhum texto ou botão trava janela da barra lateral.
+  O nosso "lock" (travar arrastar e redimensionar) é extra do OTClient; fica como grupo próprio, 4 px à esquerda dos demais.
+- <strong>Minimizar/maximizar</strong>: minimizar guarda a altura atual (<code>maximizedHeight = widgetHeight</code>) e deixa 19 px; maximizar devolve
+  <strong>essa</strong> altura (abrindo espaço encolhendo as outras janelas). Se o conteúdo muda com a janela minimizada, o tamanho novo fica
+  guardado para o maximizar (<code>applyInitialContentHeight</code>). Duplo clique na faixa de 15 px alterna.
+- <strong>Redimensionar</strong>: faixa de 4 px na borda de baixo e o ícone <code>windowresizer.png</code> no canto inferior esquerdo (margem 3),
+  só com a janela maximizada e quando mínimo &lt; máximo.</p>
+<p><strong>Container (ContainerWidget)</strong>: slot de 34 px + 3 de margem (passo 37), 4 por linha, conteúdo com margens 4/6/7, rodapé de páginas de 24 px.
+- Altura ao abrir: <code>ceil(itens/4) * 37 + rodapé + 10</code> (mais cabeçalho e bordas): 1 linha = 66, vazio = 60.
+- Mínimo: uma linha (<code>37 + rodapé + 4</code>): 60 sem páginas, 84 com páginas. Máximo: todas as linhas da capacidade.
+- Rodapé: "Page %L1 of %L2"; "+" com "This container has more than %1 pages." quando o servidor indica mais páginas.
+- Arrastar item: contorno de 1 px <strong>branco</strong> se o container aceita, <strong>vermelho</strong> se não; marcador no slot de destino:
+  em ordenação manual, o primeiro slot vazio; senão, o slot 0.
+- Slot: marcador <code>icon-loot-container.png</code> (container de Loot/Obtain, tooltip "Loot container for:" / "Obtain container for:" + categorias)
+  e <code>icon-boxed.png</code> ("Wrapped Item"), no canto inferior direito (superior se houver número de quantidade).
+- Store inbox: botão de menu com tooltip "Click here to set filters for your Store inbox." e filtro por categoria.
+- Busca do depot: "Search for items stored in your depot, stash and your inbox".
+- Menu de ordenação: Name/Weight/Expiry/Stack Size, crescente/decrescente, "containers primeiro", "aninhados";
+  "Move to Obtain Containers". Com aninhados ligado, confirmação com "não mostrar de novo".</p>
+<h2 id="3-protocolo">3. Protocolo</h2>
+<ul>
+<li><strong>0x6E</strong> (abrir): cid u8, item, nome, capacidade u8, tem pai, busca no depot, desbloqueado, tem páginas (bools), tamanho u16, primeiro índice u16,
+  n itens, <strong>categoria atual do Store inbox u8</strong>, n categorias (<code>u8 id</code> + string), <strong>bool movível</strong>, <strong>bool segurado pelo jogador</strong>.
+  Antes os quatro últimos eram lidos e descartados; agora ficam em <code>Container</code>.</li>
+<li><strong>Byte de container do item</strong> é máscara de bits: bit 1 → u32 flags de Loot, bit 2 → u32 contador, bit 8 → u32 flags de Obtain (nessa ordem);
+  bit 4 → só destaque de loot. Antes era lido como valor único, e combinações (5, 6, 7, 10, 12...) desalinhavam o pacote.
+  Flags = <code>1 &lt;&lt; categoria</code> (<code>object_category.hpp</code>: 1 Armors ... 30 Gold, 31 Default/Unassigned).</li>
+<li><strong>0x75</strong> (cliente): cid u8, ação u8. Ação 0 ordenar: critério u8 (0 Name asc, 1 Name desc, 2 Weight asc ... 7 Stack desc),
+  bool containers primeiro, bool aninhados. Ação 1 mover para Obtain: bool aninhados.</li>
+<li><strong>0xCC</strong> (página): cid u16 índice, <strong>categoria u8</strong>. Antes ia sempre 0 e trocar de página apagava o filtro do Store inbox.</li>
+<li><strong>0x78</strong> (mover): posição, id u16, stackpos u8, destino, quantidade u8 e um <strong>bool a mais</strong> no oficial (sentido desconhecido; vai 0,
+  <code>ASSUMED(15.40)</code>; o Canary ignora).</li>
+</ul>
+<h2 id="4-diferenças-corrigidas-nosso-x-oficial">4. Diferenças corrigidas (nosso x oficial)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Byte de container do item</td>
+<td>valor único, desalinhava</td>
+<td>máscara de bits (<code>protocolgameparse.cpp</code>)</td>
+</tr>
+<tr>
+<td>Filtro do Store inbox</td>
+<td>não existia; paginar zerava a categoria</td>
+<td>menu de filtro; 0xCC leva a categoria atual</td>
+</tr>
+<tr>
+<td>Ordenar</td>
+<td>extended opcode 224 + movimentos pelo cliente</td>
+<td>0x75 oficial; o antigo fica como reserva se o servidor não responder</td>
+</tr>
+<tr>
+<td>Move to Obtain Containers</td>
+<td>TODO</td>
+<td>0x75 ação 1, com confirmação oficial</td>
+</tr>
+<tr>
+<td>Marcadores de slot</td>
+<td>não existiam</td>
+<td>ícones oficiais do rcc com tooltips</td>
+</tr>
+<tr>
+<td>Tooltips da moldura e da busca</td>
+<td>ausentes ou diferentes</td>
+<td>textos do <code>client.en.qm</code></td>
+</tr>
+<tr>
+<td>Altura mínima</td>
+<td>66</td>
+<td>60 (84 com páginas); abertura conforme o QML</td>
+</tr>
+<tr>
+<td>Contorno ao arrastar</td>
+<td>só vermelho</td>
+<td>branco/vermelho + marcador do slot de destino</td>
+</tr>
+<tr>
+<td>Janela nova</td>
+<td>sem destaque</td>
+<td>pisca a borda branca (<code>UIMiniWindow:highlightFlash</code>)</td>
+</tr>
+<tr>
+<td>0x78</td>
+<td>sem o bool final</td>
+<td>bool final 0</td>
+</tr>
+<tr>
+<td>Imagens dos botões do cabeçalho</td>
+<td>folha <code>miniwindow_buttons</code> de 14×14 espremida em 12×12, com hover</td>
+<td>imagens oficiais 12×12 (<code>data/images/ui/miniwindow/</code>), só solta/apertada</td>
+</tr>
+<tr>
+<td>Espaço entre botões</td>
+<td>minimizar–fechar encostados; subir a 2 px; menu a 6 px; cadeado a 1 px; busca a 3/4 px</td>
+<td>grupos encostados, 4 px entre grupos (<code>layoutTitleButtons</code>)</td>
+</tr>
+<tr>
+<td>Maximizar</td>
+<td>devolvia a altura salva nas configurações (podia ser de outro container no mesmo lugar)</td>
+<td>devolve a altura de antes de minimizar; conteúdo novo com a janela minimizada fica para o maximizar</td>
+</tr>
+</tbody>
+</table></div>
+<p>Canary local (fonte em <code>D:\canary-fork\canary</code> e <code>canary-main</code>, backup em <code>D:\OT SERVER\backup\containers-0x75-2026-12-09\</code>):
+<code>parseContainerAction</code> passa a tratar 0x75 (<code>Game::playerSortContainer</code>, <code>Game::playerMoveContainerContentToObtain</code>). Build OK em
+<code>D:\canary-build\bin\canary.exe</code>, instalado em <code>canary-main</code> em 2026-12-09 (anterior em <code>backup-exe/2026-12-09-containers-0x75/</code>). Com um exe antigo, a ordenação cai no caminho antigo (opcode 224) e "Move to Obtain" não faz nada.</p>
+<h2 id="5-etapas">5. Etapas</h2>
+<ul>
+<li class="tarefa feita"><span class="caixa">✓</span>Leitura de 0x6E e do byte de container</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Envio de 0x75, 0xCC com categoria, 0x78 com bool final</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Textos, marcadores, alturas, contorno, piscada</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Canary: 0x75 (fonte e build)</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Cabeçalho com imagens e espaços oficiais; maximizar como o QML (2026-12-09)</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Testes offline (<code>powershell -File tools\run_lua_tests.ps1 -Suite containers</code>, 11/11)</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Trocar o <code>canary.exe</code> (servidor fechado, backup; protocolo 1540)</li>
+<li class="tarefa"><span class="caixa"></span>Testar em jogo (<a href="roteiro-teste.html">roteiro-teste</a>): ordenar, mover para Obtain, filtro do Store inbox, marcadores</li>
+</ul>
+<h2 id="6-pontos-em-aberto">6. Pontos em aberto</h2>
+<ul>
+<li>Sentido do bool final de 0x78 (vai 0).</li>
+<li>Origem do "+" de mais páginas (<code>hasPossiblyMorePages</code>): não achado no pacote; não implementado.</li>
+<li>Tooltip quando o container é Loot e Obtain ao mesmo tempo: as duas listas juntas (<code>ASSUMED(15.40)</code>).</li>
+<li><code>bool movível</code> e <code>segurado pelo jogador</code> de 0x6E ficam guardados (<code>isMovable</code>, <code>isHeldByPlayer</code>), sem uso na tela ainda.</li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/containers/analise.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

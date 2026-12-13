@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill: integração entre o servidor Canary e o cliente</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills" aria-current="true">Skills</a></nav>
+</header>
+<div class="migalha">Skills › Skill: integração entre o servidor Canary e o cliente</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Skills</h2><ul><li><a href="otclient-canary-local.html">Skill: servidor Canary local (build e instalação)</a></li><li><a href="otclient-config-assets-rede.html">Skill: configurações, assets, fontes e rede</a></li><li><a href="otclient-design-visual.html">Skill: design visual das janelas (consistência)</a></li><li><a href="otclient-filtros-exibicao.html">Skill: lógica de filtros, ordenação e estado de exibição</a></li><li><a href="otclient-modulo-janela.html">Skill: criar ou refazer um módulo ou janela (Lua)</a></li><li><a href="otclient-otui-html-limitacoes.html">Skill: comportamento do OTUI e do motor HTML</a></li><li><a href="otclient-pesquisa-regras-jogo.html">Skill: pesquisar regras do jogo (Tibia, alvo 15.40)</a></li><li><a href="otclient-renderizacao-cpp.html">Skill: renderização e alterações no motor C++</a></li><li><a href="otclient-servidor-cliente.html" aria-current="page">Skill: integração entre o servidor Canary e o cliente</a></li><li><a href="otclient-testes-offline.html">Skill: testar telas sem servidor (teste offline com capturas)</a></li><li><a href="otclient-ui-reproducao-prints.html">Skill: reproduzir telas do OTClient a partir de prints</a></li><li><a href="otclient-verificacoes-obrigatorias.html">Skill: verificações obrigatórias em toda tarefa</a></li><li><a href="README.html">Skills do projeto OTClient</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#objetivo-e-escopo">Objetivo e escopo</a></li><li><a href="#quando-não-usar">Quando NÃO usar</a></li><li><a href="#regras-e-padrões-consolidados">Regras e padrões consolidados</a></li><li><a href="#checklist-fluxo-de-trabalho">Checklist / fluxo de trabalho</a></li><li><a href="#exemplos-já-resolvidos">Exemplos já resolvidos</a></li></ul></nav><main class="pagina"><div class="selos"></div><article class="texto"><h1 id="skill-integração-entre-o-servidor-canary-e-o-cliente">Skill: integração entre o servidor Canary e o cliente</h1>
+<h2 id="objetivo-e-escopo">Objetivo e escopo</h2>
+<p>Usar quando uma tela depende de dados do servidor (Store, Cyclopedia Houses, Highscores, Forge,
+Bosstiary) ou quando é preciso descobrir se um defeito é do cliente ou do servidor. O servidor do
+usuário é o Canary em <code>D:\OT SERVER\meu-server\canary\canary-main</code>, protocolo <strong>15.40</strong>: o cliente entra com
+<strong>1540</strong> (o 1525 não entra mais). Antes de dar um defeito como do cliente ou do servidor, conferir os
+pacotes com <code>docs/skills/otclient-verificacoes-obrigatorias.md</code>.</p>
+<h2 id="quando-não-usar">Quando NÃO usar</h2>
+<ul>
+<li>Para compilar ou trocar o <code>canary.exe</code>: <code>otclient-canary-local</code>.</li>
+<li>Para o visual da tela: <code>otclient-design-visual</code>.</li>
+<li>Para conferir bytes de um pacote com o oficial: <code>otclient-verificacoes-obrigatorias</code>.</li>
+</ul>
+<h2 id="regras-e-padrões-consolidados">Regras e padrões consolidados</h2>
+<ul>
+<li>Por padrão o servidor é <strong>só lido</strong>. Não alterar nada no Canary sem o usuário pedir; quando houver
+  problema lá, descrever onde e deixar a decisão com o usuário.</li>
+<li>Quando ele pede a mudança: guardar os originais em <code>D:\OT SERVER\backup\&lt;assunto&gt;-&lt;data&gt;\</code>. O Canary
+  é <strong>compilado localmente</strong> neste PC (script <code>D:\canary-build-compilar.cmd</code>, saída em
+  <code>D:\canary-build\bin\canary.exe</code>; passo a passo em <code>docs/projeto/ambiente-local.md</code>). Não enviar ao fork nem usar
+  o GitHub Actions para compilar, salvo pedido do usuário. Nunca enviar nada ao repositório oficial. Antes
+  de trocar o <code>canary.exe</code>: servidor fechado, backup do atual em <code>backup-exe</code>, comparar a versão de protocolo
+  e pedir confirmação. Ver <code>docs/skills/otclient-canary-local.md</code>.</li>
+<li>Para senhas ou contas de teste que o usuário passar em chat: não gravar em arquivo nem memória, não
+  repetir.</li>
+<li>Caminho de leitura de um pacote: servidor (<code>src/server/network/protocol/protocolgame.cpp</code>,
+  <code>data/libs/...</code>) -&gt; cliente (<code>src/client/protocolgameparse.cpp</code>) -&gt; conversão para Lua
+  (<code>src/client/luavaluecasts_client.cpp</code>) -&gt; evento Lua (<code>g_game.onParse...</code>).</li>
+<li>Pacotes que o motor lê e descarta podem ser lidos no Lua com <code>ProtocolGame.registerOpcode</code>
+  (exemplo: lista de casas, opcode 199, e mensagem de leilão, opcode 195). Tabela completa de opcodes lidos
+  em Lua e de extended opcodes: <code>docs/referencia/protocolo-rede.md</code>.</li>
+<li><code>registerOpcode</code> toma o opcode do motor; retornar <code>false</code> sem ler devolve ao C++.</li>
+<li>Campo novo vindo do servidor: adicionar em <code>staticdata.h</code>, ler em <code>protocolgameparse.cpp</code> e
+  expor em <code>luavaluecasts_client.cpp</code>.</li>
+</ul>
+<h3 id="store">Store</h3>
+<ul>
+<li>No login, o servidor manda <code>coinImagesURL</code> (config do Canary) e o tamanho do pacote de coins;
+  o cliente recebe em <code>onStoreInit(url, coinsPacketSize)</code> e <strong>sempre usa o último endereço</strong>.</li>
+<li>Pedidos: <code>g_game.openStore</code>, <code>sendRequestStoreHome</code>, <code>requestStoreOffers(nome, "", 0, 1)</code>,
+  <code>sendRequestStoreOfferById(id)</code>, <code>sendRequestStoreSearch(texto, 0, 1)</code>, <code>buyStoreOffer</code>,
+  <code>transferCoins</code>, <code>requestTransactionHistory</code>.</li>
+<li>Respostas: <code>onParseStoreGetCategories</code>, <code>onParseStoreCreateHome</code>, <code>onParseStoreCreateProducts</code>
+  (busca vem com <code>categoryName == "Search"</code>), <code>onParseStoreOfferDescriptions</code>,
+  <code>onParseStoreGetCoin</code>, <code>onParseStoreGetHistory</code>, <code>onParseStoreGetPurchaseStatus</code>,
+  <code>onParseStoreError</code>.</li>
+<li>Catálogo do Canary: <code>data/modules/scripts/gamestore/catalog/*.lua</code> (nomes de ícone como
+  <code>Premium_Time_30.png</code>, <code>Category_PremiumTime.png</code>).</li>
+<li>Todo pedido de loja (opcode de ofertas) a partir da 12.00 termina em dois bytes (ordenação e tipo
+  de serviço); o Canary os lê mesmo na Home, Premium Boost e Useful Things. Se faltarem, o console
+  do servidor mostra "Not enough data to read a byte" (<code>addStoreRequestTail</code> em <code>protocolgamesend.cpp</code>).</li>
+<li>Details do History (venda de coins no Market): o servidor grava em <code>store_history</code> e
+  <code>store_history_market</code> (<code>game.cpp</code>, <code>recordMarketCoinSale</code>; migration 60), marca a linha com
+  <code>details = 1</code> e responde pelo extended opcode 225 (<code>store_history_details.lua</code>):
+  <code>ok|time|coins|piecePrice|total|character|description</code>, <code>none|data</code> ou <code>wait</code>.</li>
+<li>Saldo de coins: a tela só muda quando o servidor envia o saldo; coins postas pelo site ou banco só
+  aparecem ao reabrir a Store (a consulta periódica foi removida a pedido do usuário).</li>
+<li><code>player:addTransferableCoins</code> não envia saldo: o item de coin (<code>actions/items/store_coins.lua</code>) chama
+  <code>sendUpdatedStoreBalances</code> logo depois. O NPC de teste e as coins por tempo online fazem o mesmo.</li>
+<li>Store: os produtos vão na ordem do catálogo e a busca é por texto puro (antes: <code>pairs</code> e padrão Lua).
+  Para checar Lua do servidor sem abrir o jogo: <code>otclient-build/vcpkg_installed/*/tools/luajit/luajit.exe</code>.</li>
+<li>Home: oferta bloqueada vem com <code>hasDisabledReason</code>; o cliente agora expõe <code>disabled</code>.</li>
+</ul>
+<h3 id="cyclopedia-houses">Cyclopedia Houses</h3>
+<ul>
+<li>Pedido de lista: tipo 0 com nome da cidade; vazio = casas do personagem.</li>
+<li>Servidor (<code>Game::playerCyclopediaHousesByTown</code>): com cidade, todas as casas da cidade; sem cidade,
+  casas cujo dono é o personagem mais a casa em que ele é o maior lance.</li>
+<li>Lista enviada em <code>ProtocolGame::sendCyclopediaHouseList</code> com estados 0 disponível, 2 alugada,
+  3 transferência, 4 mudança.</li>
+</ul>
+<h3 id="highscores">Highscores</h3>
+<ul>
+<li><code>sendHighscoreInfo</code>: a página só é enviada quando a ação é 0. Só Vocation e Category vão para o
+  servidor; os demais filtros são visuais.</li>
+</ul>
+<h3 id="limites-conhecidos-do-canary-local">Limites conhecidos do Canary local</h3>
+<ul>
+<li><code>0xF2</code> (Report Name, Report Bot/Macro) está comentado em <code>protocolgame.cpp</code>: o envio é descartado sem
+  mensagem.</li>
+<li>Só inspeciona o próprio personagem, pela Cyclopedia; <code>0xCE</code> é lido e descartado.</li>
+<li>Não implementa Friend List, Invitations, Search nem Display Badge da janela Social.</li>
+<li>Desconecta acima de 25 pacotes por segundo.</li>
+</ul>
+<h2 id="checklist-fluxo-de-trabalho">Checklist / fluxo de trabalho</h2>
+<ol>
+<li>Reproduzir o problema com dados simulados no cliente (teste offline).</li>
+<li>Ler o envio no Canary e a leitura no cliente, campo a campo, e comparar.</li>
+<li>Se o dado chega e some, corrigir no cliente; se não chega, explicar ao usuário o ponto do servidor.</li>
+<li>Ao adicionar campo no C++: <code>staticdata.h</code>, <code>protocolgameparse.cpp</code>, <code>luavaluecasts_client.cpp</code>,
+   recompilar e testar.</li>
+<li>Testar com o servidor real quando possível e dizer claramente quando o teste foi simulado.</li>
+</ol>
+<h2 id="exemplos-já-resolvidos">Exemplos já resolvidos</h2>
+<ul>
+<li><strong>Guildhall em Own Houses</strong>: confirmado no Canary que ela vinha na lista; o defeito era filtro no
+  cliente.</li>
+<li><strong>Imagens da Store</strong>: <code>config.lua</code> do Canary aponta <code>coinImagesURL = "http://127.0.0.1/images/store/"</code>;
+  nada respondia na porta 80, por isso a loja mostrava "carregando" e depois "?".</li>
+<li><strong>Item bloqueado da Home</strong>: o campo de motivo era lido mas não exposto; adicionado <code>disabled</code>.</li>
+<li><strong>Busca "days"</strong>: servidor responde como categoria <code>Search</code>, cliente cria "Search Results".</li>
+<li><strong>Highscore</strong>: o envio da página foi restrito à ação 0 em <code>protocolgamesend.cpp</code>.</li>
+</ul></article><p class="origem">Fonte: <code>docs/skills/otclient-servidor-cliente.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

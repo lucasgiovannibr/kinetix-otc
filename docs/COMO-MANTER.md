@@ -1,5 +1,9 @@
 # Como manter a documentação
 
+**A documentação é lida em páginas HTML**: abra `docs/catalogo/index.html`. As páginas são geradas por
+`python tools/gen_catalogo.py` a partir das fichas de tela (JSON) e dos `.md` desta pasta, que ficam só como texto-fonte.
+Depois de mudar qualquer documento ou ficha, rode o gerador. Detalhes: [catalogo/README.md](catalogo/README.md).
+
 ## Onde cada coisa vai
 
 | Pergunta | Pasta |
@@ -8,6 +12,7 @@
 | Ensina **como trabalhar** (build, receita, padrão de tela)? | `praticas/` |
 | É sobre **um sistema do jogo** (Store, Roda, Task Board...)? | `funcionalidades/<sistema>/` |
 | É sobre o **estado do projeto** (pendências, ambiente, auditoria)? | `projeto/` |
+| É a ficha de **uma tela** (controles, regras, estado)? | `catalogo/dados/<area>/` (JSON; o HTML é gerado) |
 | É regra ou checklist para agente? | `skills/` (e `python tools/sync_skills.py`) |
 
 Nomes de arquivo: minúsculas, sem número de ordem, sem data (a data fica dentro do texto). O significado vem da pasta e do papel
@@ -48,6 +53,7 @@ A data da última alteração não fica no cabeçalho (apodrece): `python tools/
 python tools/check_docs.py            # links quebrados, cabeçalho, órfãos, status
 python tools/check_docs.py --idade    # lista docs 'vivo' sem alteração há mais de 30 dias
 python tools/sync_skills.py --check   # skills em sincronia com .claude/skills
+python tools/gen_catalogo.py --check  # fichas de tela, arquivos citados e páginas HTML em dia (docs/catalogo/README.md)
 ```
 
 ## Modelos

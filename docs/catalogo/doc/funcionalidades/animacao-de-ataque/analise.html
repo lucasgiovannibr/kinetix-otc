@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animação de ataque corpo a corpo: análise e plano</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › animacao-de-ataque › Animação de ataque corpo a corpo: análise e plano</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>animacao-de-ataque</h2><ul><li><a href="analise.html" aria-current="page">Animação de ataque corpo a corpo: análise e plano</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-como-funciona-no-oficial-o-que-se-sabe">2. Como funciona no oficial (o que se sabe)</a></li><li><a href="#3-como-as-peças-existentes-se-comportam-achados-de-código">3. Como as peças existentes se comportam (achados de código)</a></li><li><a href="#4-diferenças-nosso-x-oficial">4. Diferenças (nosso x oficial)</a></li><li><a href="#5-pontos-em-aberto-antes-de-implementar">5. Pontos em aberto (antes de implementar)</a></li><li><a href="#6-plano-de-etapas">6. Plano de etapas</a></li><li><a href="#implementação-no-cliente-2026-12-07">Implementação no cliente (2026-12-07)</a></li><li><a href="#7-achados-da-etapa-e1-2026-12-07">7. Achados da etapa E1 (2026-12-07)</a></li><li><a href="#8-sprites-identificadas-2026-12-07">8. Sprites identificadas (2026-12-07)</a></li><li><a href="#9-como-foi-testado">9. Como foi testado</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: animacao-de-ataque</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="animação-de-ataque-corpo-a-corpo-análise-e-plano">Animação de ataque corpo a corpo: análise e plano</h1>
+<p>Feito em <strong>2026-12-07</strong>. <strong>Só análise, nenhum código foi alterado.</strong> Nada foi testado em jogo: tudo abaixo vem de leitura de código (cliente e Canary), dos dados 15.40 locais e de notícias oficiais.</p>
+<h2 id="1-fontes">1. Fontes</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Versão</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Notícia oficial "A New Helping Hand" (08/10/2025), lida pelo espelho tibiaroute.com</td>
+<td>15.12 (anúncio)</td>
+<td>O recurso existe: "animação opcional para armas corpo a corpo a cada auto-ataque"</td>
+</tr>
+<tr>
+<td>Notícia oficial "A New Helping Hand II" (15/10/2025), mesmo espelho</td>
+<td>15.12</td>
+<td>A animação <strong>depende da arma equipada</strong>: espada, clava, machado, punho de duas mãos, punho dual-wield ou punho limpo. Lançamento em 21/10/2025 (Newhaven)</td>
+</tr>
+<tr>
+<td>tibia.com direto</td>
+<td>–</td>
+<td>Não abre (403 do Cloudflare); a página da TibiaWiki (update 15.12.c7d92c) devolve 402. Os detalhes de interface, abaixo, <strong>não foram confirmados</strong></td>
+</tr>
+<tr>
+<td><code>src/client/*</code> (este repositório)</td>
+<td>15.40</td>
+<td>Não existe nada parecido hoje (seção 4)</td>
+</tr>
+<tr>
+<td>Canary <code>D:\OT SERVER\CANARY SERVER\canary-main</code> (só leitura)</td>
+<td>15.40</td>
+<td>O servidor só manda efeito de acerto por <strong>raça do alvo</strong>, nunca por arma (seção 3)</td>
+</tr>
+<tr>
+<td><code>data/things/1540/appearances-*.dat</code> x <code>data/things/1525</code></td>
+<td>15.40</td>
+<td>O 15.40 tem 246 efeitos (maior id 353); 4 novos em relação ao 15.25: 343, 350, 351, 353</td>
+</tr>
+</tbody>
+</table></div>
+<p>Atenção à versão: o recurso nasceu na 15.12, antes da 15.40. Não há nota de mudança nele depois, mas o comportamento exato na 15.40 é <strong>provável, a confirmar</strong>.</p>
+<h2 id="2-como-funciona-no-oficial-o-que-se-sabe">2. Como funciona no oficial (o que se sabe)</h2>
+<ul>
+<li>É uma animação <strong>desenhada na janela do jogo</strong> a cada <strong>auto-ataque</strong> (o golpe normal contra o alvo marcado, sem magia).</li>
+<li>É <strong>opcional</strong>: há uma opção do cliente para ligar/desligar. <strong>Confirmado no cliente oficial 15.40</strong> (<code>D:/OT SERVER/PARSE-CLIENT/1540</code>): texto <strong>"Show Melee Attack Animation"</strong> com dica "Tick this box to enable animations for melee attacks against creatures" (em <code>bin/client.en.qm</code>), chave <strong><code>gameWindowShowAttackAnimation</code></strong>, <strong>ligada por padrão</strong> (<code>conf/clientoptions.json</code>). A chave aparece também no <code>client.exe</code> junto de <code>showAttackAnimation</code>. O nome do grupo/aba do menu onde fica ainda não foi lido da interface.</li>
+<li>A dica diz "contra criaturas": a animação é no ataque do jogador a criaturas (monstros/jogadores alvo); nada indica que se aplique a ataques de monstros.</li>
+<li>Seis variantes, escolhidas pelo que está nas mãos: espada, clava, machado, punho de duas mãos, punho dual-wield, punho limpo (sem arma).</li>
+<li>Não vale para arco, besta, varinha/cajado nem magia (a notícia diz só "armas corpo a corpo").</li>
+<li>Não confundir com os "Attack Effects" de Proficiência/Monk (efeitos visuais ligados a catalisadores e habilidades), que são outra coisa.</li>
+</ul>
+<h2 id="3-como-as-peças-existentes-se-comportam-achados-de-código">3. Como as peças existentes se comportam (achados de código)</h2>
+<h3 id="31-servidor-canary">3.1 Servidor Canary</h3>
+<ul>
+<li><code>Game::combatGetTypeInfo</code> (<code>src/game/game.cpp:8167</code>) escolhe o efeito de acerto de dano físico <strong>pela raça do alvo</strong>: sangue (<code>CONST_ME_DRAWBLOOD</code>=1), veneno, tinta/morto-vivo (<code>CONST_ME_HITAREA</code>=10), energia etc. Não olha a arma do atacante.</li>
+<li><code>Game::sendEffects</code> (<code>game.cpp:9126</code>) envia esse efeito na posição do alvo com <code>addMagicEffect(..., attacker)</code>.</li>
+<li>Os efeitos <code>CONST_ME_SLASH</code>=216, <code>CONST_ME_BIG_SCRATCH</code>=215, <code>CONST_ME_BITE</code>=217 existem na tabela, mas <code>CONST_ME_SLASH</code> só é usado no <strong>Chain System</strong> (<code>combat.cpp:1387-1390</code>, espada e punho), com clava e machado usando outros efeitos. Isso é o ataque encadeado, não o auto-ataque.</li>
+<li>Resultado: o servidor atual <strong>não tem</strong> nenhuma noção de "animação de auto-ataque por arma".</li>
+</ul>
+<h3 id="32-protocolo">3.2 Protocolo</h3>
+<ul>
+<li>O efeito chega no pacote <code>0x83</code> (graphical effects), um laço de subtipos: <code>1</code> delta, <code>2</code> delay, <code>3</code> efeito (u16 id + u8 fonte), <code>4/5</code> míssil, <code>6/7</code> som. <code>parseMagicEffect</code> em <code>src/client/protocolgameparse.cpp:1720</code> já implementa tudo isso.</li>
+<li>Estrutura do <code>0x83</code> no <code>pacotes 1540</code> está marcada <strong>"revisar"</strong> (laço sem contador identificado, queda entre casos). Não foi encontrado campo novo para animação de ataque nele, mas a conferência não é completa.</li>
+<li>O alvo atual vem do <code>0xA3</code> (UPDATETARGET) e o ataque sai pelo <code>0xA1</code>; o cliente guarda o alvo em <code>Game::m_attackingCreature</code> (<code>game.cpp:1663</code>, evento Lua <code>onAttackingCreatureChange</code>).</li>
+</ul>
+<h3 id="33-cliente">3.3 Cliente</h3>
+<ul>
+<li><code>Effect</code> (<code>src/client/effect.cpp</code>) desenha efeitos de mapa por id de <code>ThingCategoryEffect</code>, com opacidade por fonte (<code>ME_SOURCE_OWN/OTHER_PLAYER/MONSTER/BOSS</code>, opções de transparência em <code>modules/client_options/data_options.lua:1204+</code>).</li>
+<li>O tipo de arma já está disponível: <code>Item::getWeaponType()</code> e <code>ThingType::getWeaponType()</code> (<code>thingtype.cpp:474</code>) leem <code>weapon_type</code> do appearances (espada, machado, clava, punho, arco, besta, varinha, arremesso).</li>
+<li><strong>Não existe</strong> hoje: detecção de "auto-ataque aconteceu", animação de ataque, opção "attack animation", ligação entre arma equipada e efeito. Busca por <code>attackAnimation</code>, <code>meleeEffect</code> etc. em <code>src</code>, <code>modules</code> e <code>docs</code> não achou nada.</li>
+</ul>
+<h2 id="4-diferenças-nosso-x-oficial">4. Diferenças (nosso x oficial)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Oficial</th>
+<th>Nosso hoje</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Animação por arma no auto-ataque</td>
+<td>Sim, 6 variantes</td>
+<td>Não existe</td>
+</tr>
+<tr>
+<td>Opção para ligar/desligar</td>
+<td>Sim</td>
+<td>Não existe</td>
+</tr>
+<tr>
+<td>Efeito de acerto no alvo</td>
+<td>(a confirmar se continua além da animação)</td>
+<td>Só o de raça (sangue etc.), vindo do servidor</td>
+</tr>
+<tr>
+<td>Quem dispara a animação</td>
+<td><strong>Desconhecido</strong> (cliente ou servidor)</td>
+<td>–</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-pontos-em-aberto-antes-de-implementar">5. Pontos em aberto (antes de implementar)</h2>
+<ol>
+<li><strong>Quem dispara a animação.</strong> Três hipóteses, nesta ordem de probabilidade:
+   - <strong>A. Cliente</strong> desenha a partir do estado local: alvo marcado, em alcance, ritmo de ataque (<code>ASSUMED(15.40)</code>). Seria só Lua/C++ do cliente, sem mudar o servidor.
+   - <strong>B. Servidor</strong> manda um efeito (<code>0x83</code> subtipo 3) na posição do alvo com id próprio por arma.
+   - <strong>C. Campo novo em outro pacote</strong> (por exemplo no <code>0xA3</code>/<code>0xA1</code> ou em combate). Menos provável.
+   Como separar: capturar o tráfego do cliente oficial atacando com e sem a opção ligada; se não aparecer <code>0x83</code> novo a cada golpe, é A. O decompilado em <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\decompilado</code> não tem a palavra "attack animation"; a opção deve estar em recurso QML/<code>client.en.qm</code>, que ainda não foi procurado por texto.</li>
+<li>~~Quais sprites~~ <strong>resolvido</strong>: efeitos 304 a 309 (seção 8). Falta confirmar 307 (punho de duas mãos).</li>
+<li>~~Nome e padrão da opção~~ <strong>resolvido</strong> (acima). Falta só a aba do menu e a ordem entre as opções vizinhas (<code>gameWindow*</code>).</li>
+<li><strong>Dual-wield de punho</strong> (monk): como o cliente identifica "duas armas de punho" (item da mão esquerda e da direita) e "punho de duas mãos" (<code>ITEM_CATEGORY_TWOHANDWEAPON</code> junto com <code>FIST</code>).</li>
+<li><strong>Escala</strong>: a animação aparece também quando <strong>outros jogadores e monstros</strong> atacam? A notícia só fala do auto-ataque do jogador; a pergunta do usuário cita "uma pessoa ou monstro" (a conferir no oficial).</li>
+<li><strong>Efeito de hit do servidor + animação</strong>: no oficial os dois convivem? (a conferir).</li>
+</ol>
+<h2 id="6-plano-de-etapas">6. Plano de etapas</h2>
+<ul>
+<li class="tarefa feita"><span class="caixa">✓</span><strong>E1a Opção</strong> achada (chave, texto, padrão). Nosso cliente <strong>não tem</strong> a chave <code>gameWindowShowAttackAnimation</code> em lugar nenhum.</li>
+<li class="tarefa feita"><span class="caixa">✓</span><strong>E1b Sprites</strong> identificadas: efeitos <strong>304 a 309</strong> do <code>appearances</code> (seção 8). Disparo (cliente x servidor) ainda pendente.</li>
+<li class="tarefa"><span class="caixa"></span><strong>E1 Descoberta (sem código)</strong>: capturar pacotes do cliente oficial atacando com cada arma, ligar/desligar a opção; abrir o <code>appearances</code> 15.40 e listar os efeitos 343, 350, 351, 353 e 215-217; achar o texto da opção em <code>client.en.qm</code>.</li>
+<li class="tarefa"><span class="caixa"></span><strong>E2 Mapeamento arma → variante</strong> em Lua: tabela <code>weaponType</code>/mãos → <code>sword|club|axe|fist2h|fistDual|fistBare</code>. Sem <code>if</code> de versão (cliente de versão única).</li>
+<li class="tarefa"><span class="caixa"></span><strong>E3 Disparo</strong>: conforme a hipótese confirmada em E1. Se for A, usar <code>onAttackingCreatureChange</code> mais um temporizador de ataque; se for B, nenhum código novo além do <code>0x83</code> que já funciona, só garantir os ids.</li>
+<li class="tarefa"><span class="caixa"></span><strong>E4 Opção</strong> no <code>modules/client_options/data_options.lua</code> (padrão do oficial), com <code>GameFeature</code> <strong>só</strong> se a opção ligar/desligar a coisa (<code>src/client/const.h</code> e <code>modules/gamelib/const.lua</code>, mesmo número) e, se tocar C++, <code>meta.lua</code>.</li>
+<li class="tarefa"><span class="caixa"></span><strong>E5 Servidor (só se B)</strong>: no Canary, escolher o efeito por arma no auto-ataque (hoje só há o de raça), com build local e conferência de versão antes de trocar o <code>canary.exe</code>.</li>
+<li class="tarefa"><span class="caixa"></span><strong>E6 Teste</strong>: offline com jogador e alvo simulados (skill <code>otclient-testes-offline</code>) e depois em jogo com cada uma das 6 armas, opção ligada e desligada; registrar o que foi testado e onde.</li>
+</ul>
+<h2 id="implementação-no-cliente-2026-12-07">Implementação no cliente (2026-12-07)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Peça</th>
+<th>Onde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Opção "Show Melee Attack Animation" (<code>showAttackAnimation</code>, ligada por padrão)</td>
+<td><code>client_options</code>: <code>gamewindow.otui</code>, <code>data_options.lua</code> (a caixa já existia desativada)</td>
+</tr>
+<tr>
+<td>Arma na mão → efeito 304 a 309</td>
+<td><code>modules/game_attackanimation/attackanimation.lua</code></td>
+</tr>
+<tr>
+<td>Padrão 3x3 pela direção atacante → alvo</td>
+<td><code>Effect::setPatternDirection</code> (<code>effect.h</code>/<code>effect.cpp</code>)</td>
+</tr>
+<tr>
+<td>Punho de duas mãos (307) x dual (308)</td>
+<td>flag oficial <code>dual_wielding</code> do <code>appearances</code> (<code>ThingType::isDualWielding</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Correção do mapeamento:</strong> todas as 37 armas de punho ocupam as duas mãos; quem separa 307 de 308 é a flag <code>dual_wielding</code>. Isso confirma o 307 pelos dados (staff, jo staff = 307; sai, monk fists = 308). <code>pair of iron fists</code> (17828) e <code>traditional sai</code> (10389) não têm a flag no <code>appearances</code> e caem no 307, embora o <code>items.xml</code> do Canary marque o 17828 como <code>dualwielding</code>.</li>
+<li><strong>Disparo provisório</strong> <code>ASSUMED(15.40)</code>: mensagem de dano "due to your" contendo o nome do alvo atacado, alvo adjacente, no máximo uma vez a cada 1500 ms. Limitações: golpe errado ou bloqueado não anima; magia em alvo adjacente também anima; só o próprio jogador.</li>
+<li>A convenção do padrão (<code>x = dx+1</code>, <code>y = dy+1</code>) foi deduzida pela posição do desenho nas sprites; <strong>falta ver em jogo</strong>.</li>
+<li><strong>Testado offline</strong> (jogador, alvo e mensagem simulados): mapeamento das armas, filtro da mensagem, intervalo, opção ligada e desligada, alvo distante. <strong>Não testado:</strong> o desenho no mapa (só aparece com o jogo conectado) e o jogo real.</li>
+<li><strong>Testado em jogo</strong> em 2026-12-08 pelo usuário: funcionou. Não ficou registrado quais armas e direções foram conferidas; o disparo continua provisório.</li>
+</ul>
+<h2 id="7-achados-da-etapa-e1-2026-12-07">7. Achados da etapa E1 (2026-12-07)</h2>
+<ul>
+<li>Opção oficial: <code>gameWindowShowAttackAnimation</code> (padrão <code>true</code>); mesma família de <code>gameWindow*</code> do <code>clientoptions.json</code>. Em <code>client.exe</code> também aparecem <code>showAttackAnimation</code> (propriedade do jogo na interface QML) e <code>createTutorialAttackAni…</code>/<code>resetTutorialAttackAni…</code>, que são do <strong>tutorial novo</strong> (ensina o ataque), não da animação em si.</li>
+<li>As imagens da animação <strong>não estão</strong> no <code>graphics_resources.rcc</code> (nenhum arquivo com attack/melee/slash além de cursor e ícones de monstro). Logo são efeitos do <code>appearances</code> (ou sprites do catálogo), coerente com a hipótese de efeito de mapa.</li>
+<li>Estrutura dos efeitos candidatos no <code>appearances</code> 15.40 (um grupo de quadros, padrão 1x1x1): 215=7 sprites, 216=6, 217=10, <strong>343=16, 350=22, 351=8, 353=11</strong>. Os quatro novos são maiores que os antigos, mas <strong>só olhando os quadros dá para saber qual é qual</strong>; isso exige renderizar as sprites (módulo <code>zz_tmp_shot</code>, skill <code>otclient-testes-offline</code>) e ainda não foi feito.</li>
+<li>Ainda <strong>não</strong> se sabe se o disparo é cliente (A) ou servidor (B): ver seção 5.1. A existência de uma opção <strong>do cliente</strong> que liga/desliga reforça A ou, no mínimo, que o cliente decide se mostra.</li>
+</ul>
+<h2 id="8-sprites-identificadas-2026-12-07">8. Sprites identificadas (2026-12-07)</h2>
+<p>As sprites foram extraídas direto dos arquivos de folha do 15.40 (<code>catalog-content.json</code> + <code>sprites-*.bmp.lzma</code>, mesmo decodificador de <code>spriteappearances.cpp</code>) e vistas uma a uma. Imagem: <img alt="efeitos 304-309" src="../../../../funcionalidades/animacao-de-ataque/efeitos-304-309.png" /> (uma fase, 9 padrões por linha).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Efeito</th>
+<th>Desenho</th>
+<th>Variante da notícia (na mesma ordem)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>304</strong></td>
+<td>lâmina branca girando</td>
+<td>espada</td>
+</tr>
+<tr>
+<td><strong>305</strong></td>
+<td>maça azul-escura</td>
+<td>clava</td>
+</tr>
+<tr>
+<td><strong>306</strong></td>
+<td>machado de lâmina branca</td>
+<td>machado</td>
+</tr>
+<tr>
+<td><strong>307</strong></td>
+<td>haste marrom com pontas curvas</td>
+<td>punho de duas mãos (a confirmar: pode ser a arma de duas mãos do Monk)</td>
+</tr>
+<tr>
+<td><strong>308</strong></td>
+<td>duas armas de punho prateadas</td>
+<td>punho dual-wield</td>
+</tr>
+<tr>
+<td><strong>309</strong></td>
+<td>mão fechada, cor de pele</td>
+<td>punho limpo</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Mesma estrutura nos seis:</strong> 5 fases e padrão <strong>3x3</strong> (45 sprites). O quadrado do centro é <strong>vazio</strong>: são as <strong>8 direções</strong> ao redor do alvo (o golpe vem do lado do atacante). Duração por fase: 100, 100, 50, 50, 150 ms = <strong>450 ms</strong>, uma volta só (<code>loop_count</code> 1). Cada um tem 3 caixas de limite por direção.</li>
+<li>A ordem 304..309 é a mesma da lista da notícia (espada, clava, machado, punho 2 mãos, punho dual, punho limpo), o que reforça o mapeamento. No Canary <code>CONST_ME_EFFECT_304</code>..<code>309</code> existem só como "sem nome" (<code>utils_definitions.hpp</code>), isto é, o servidor atual conhece os ids mas não os usa.</li>
+<li>Ids vizinhos 310 a 317 parecem pequenos objetos (verde, roxo, laranja, cinza) de outro uso; não analisados.</li>
+<li>Os ids novos 343, 350, 351 e 353 <strong>não</strong> têm relação: faíscas, dragão de fogo, osso e chicote de fogo (provavelmente magias/eventos).</li>
+<li><strong>Problema para o nosso <code>Effect</code>:</strong> <code>src/client/effect.cpp</code> escolhe o padrão X/Y pela <strong>posição do tile</strong> (<code>m_position % pattern</code>), não pela direção do golpe. Com padrão 3x3 isso mostraria uma direção aleatória. Será preciso um modo "padrão por direção" (do atacante para o alvo) para esses seis ids, em C++ (<code>Effect</code>) ou criando o efeito com o padrão já definido.</li>
+<li>Candidatos antigos rejeitados: 73/171 (riscos brancos, de magia), 216 corte azul, 215 arranhão, 217 mordida (usados em ataques de monstros e no Chain System).</li>
+</ul>
+<h2 id="9-como-foi-testado">9. Como foi testado</h2>
+<p>Nada em jogo e nada compilado. Opção e padrão: leitura de <code>client.en.qm</code>, <code>client.exe</code> (strings) e <code>clientoptions.json</code> do cliente oficial, sem executar nada. As sprites 304-309 foram renderizadas em Python (Pillow) a partir dos arquivos oficiais e olhadas a olho; o cliente não foi aberto. Os números de efeitos novos (343, 350, 351, 353) vieram de uma leitura binária dos dois <code>appearances</code> (15.25 e 15.40) com um script de fio protobuf; não foi aberta nenhuma sprite ainda.</p></article><p class="origem">Fonte: <code>docs/funcionalidades/animacao-de-ataque/analise.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitetura, boot e threads</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia" aria-current="true">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Referência › Arquitetura, boot e threads</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Referência</h2><ul><li><a href="arquitetura.html" aria-current="page">Arquitetura, boot e threads</a></li><li><a href="assets-e-dados.html">Assets e dados</a></li><li><a href="catalogo-modulos.html">Catálogo de módulos</a></li><li><a href="cliente-cpp.html">Cliente C++ (src/client/)</a></li><li><a href="design-system.html">Design system</a></li><li><a href="framework-cpp.html">Framework C++ (src/framework/)</a></li><li><a href="interface.html">Interface: OTUI e HTML</a></li><li><a href="lua-e-modulos.html">Lua e módulos</a></li><li><a href="protocolo-rede.html">Protocolo e rede</a></li><li><a href="versao-unica.html">Cliente de versão única</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#pastas">Pastas</a></li><li><a href="#boot">Boot</a></li><li><a href="#threads">Threads</a></li><li><a href="#fluxo-de-um-dado-do-servidor-até-a-tela">Fluxo de um dado do servidor até a tela</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-referencia">referencia</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: arquitetura</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="arquitetura-boot-e-threads">Arquitetura, boot e threads</h1>
+<h2 id="pastas">Pastas</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Caminho</th>
+<th>Conteúdo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/main.cpp</code></td>
+<td>ponto de entrada</td>
+</tr>
+<tr>
+<td><code>src/framework/</code></td>
+<td>motor</td>
+</tr>
+<tr>
+<td><code>src/client/</code></td>
+<td>lógica Tibia</td>
+</tr>
+<tr>
+<td><code>src/protobuf/</code></td>
+<td><code>appearances.proto</code>, <code>sounds.proto</code>, <code>staticdata.proto</code></td>
+</tr>
+<tr>
+<td><code>src/tools/datdump.*</code></td>
+<td>dump de <code>.dat</code> para JSON (build com <code>FRAMEWORK_EDITOR</code>)</td>
+</tr>
+<tr>
+<td><code>modules/</code></td>
+<td>módulos oficiais</td>
+</tr>
+<tr>
+<td><code>mods/</code></td>
+<td>módulos extras (bot etc.); mesmo formato</td>
+</tr>
+<tr>
+<td><code>data/</code></td>
+<td>imagens, fontes, estilos, idiomas, partículas, sons, things</td>
+</tr>
+<tr>
+<td><code>tests/</code></td>
+<td>GoogleTest</td>
+</tr>
+<tr>
+<td><code>tools/</code></td>
+<td>scripts auxiliares, API PHP de updater/status</td>
+</tr>
+<tr>
+<td><code>android/</code>, <code>browser/</code></td>
+<td>ports Android e WebAssembly</td>
+</tr>
+<tr>
+<td><code>vc18/</code></td>
+<td>solução Visual Studio</td>
+</tr>
+<tr>
+<td><code>cmake/</code>, <code>overlay-ports/</code></td>
+<td>build e ports vcpkg</td>
+</tr>
+<tr>
+<td><code>records/</code></td>
+<td>gravações <code>.cam</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="boot">Boot</h2>
+<h3 id="c-srcmaincpp">C++ (<code>src/main.cpp</code>)</h3>
+<ol>
+<li><code>g_platform.init</code></li>
+<li><code>g_resources.init</code>; opção <code>--user-dir=&lt;path&gt;</code> muda a pasta de configurações</li>
+<li><code>g_resources.discoverWorkDir("init.lua")</code></li>
+<li><code>g_app.init</code> (janela, UI, gráficos, som)</li>
+<li><code>g_client.init</code> → registra bindings Lua e inicia <code>g_gameConfig</code>, <code>g_map</code>, <code>g_minimap</code>, <code>g_game</code>, <code>g_shaders</code>, <code>g_sprites</code>, <code>g_spriteAppearances</code>, <code>g_things</code></li>
+<li><code>g_http.init</code></li>
+<li>executa <code>init.lua</code></li>
+<li><code>g_app.run()</code> (loop principal)</li>
+<li>encerramento: <code>deinit</code> / <code>terminate</code></li>
+</ol>
+<h3 id="lua-initlua">Lua (<code>init.lua</code>)</h3>
+<ol>
+<li>Define <code>Services</code> (updater, status, clientAssets...) e <code>Servers_init</code> (servidores pré-configurados)</li>
+<li>Configura log (<code>otclient.log</code> na pasta de trabalho)</li>
+<li>Adiciona caminhos de busca: <code>data/</code>, <code>modules/</code>, <code>mods/</code> (viram a raiz <code>/</code> do sistema de arquivos virtual) e pacotes <code>.otpkg</code></li>
+<li><code>g_configs.loadSettings('/config.otml')</code></li>
+<li><code>g_modules.discoverModules()</code> (lê todos os <code>.otmod</code>)</li>
+<li>Carrega: <code>corelib</code>, <code>gamelib</code>, <code>modulelib</code>, <code>startup</code> → <code>game_shaders</code> → <code>client</code> → <code>game_interface</code> → <code>client_mods</code></li>
+<li>Executa <code>otclientrc.lua</code>, se existir (customizações do usuário)</li>
+</ol>
+<p>Se <code>Services.updater</code> estiver definido, o módulo <code>updater</code> roda antes do passo 6 (a partir de <code>client</code>).</p>
+<p>Carregamento por prioridade: <code>autoLoadModules(99)</code> (bibliotecas), <code>(499)</code> (cliente), <code>(999)</code> (jogo), <code>(9999)</code> (mods).</p>
+<h2 id="threads">Threads</h2>
+<p>Definidas em <code>GraphicalApplication::run()</code> (<code>src/framework/core/graphicalapplication.cpp</code>).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Thread</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Principal</strong></td>
+<td><code>mainPoll()</code> (relógio, <code>g_mainDispatcher</code>, janela/input, texturas), <code>g_drawPool.draw()</code>, <code>swapBuffers</code></td>
+</tr>
+<tr>
+<td><strong>Eventos/mapa</strong></td>
+<td><code>poll()</code> → <code>g_dispatcher</code> (<strong>Lua</strong>, eventos agendados), som, partículas, GC; monta o que será desenhado (mapa)</td>
+</tr>
+<tr>
+<td><strong>Pool</strong></td>
+<td>monta UI, luz e foreground do mapa em paralelo; tarefas assíncronas (<code>g_asyncDispatcher</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Consequências:</p>
+<ul>
+<li>Durante o jogo, o Lua roda na thread de eventos.</li>
+<li>Input e resize da janela são reenviados ao <code>g_dispatcher</code>.</li>
+<li>Código que precisa de OpenGL vai para <code>g_mainDispatcher.addEvent</code>.</li>
+<li>Trabalho pesado: <code>g_asyncDispatcher-&gt;detach_task</code>, voltando com <code>g_dispatcher.addEvent</code>. Nunca chamar Lua direto de uma tarefa do pool.</li>
+</ul>
+<h3 id="dispatchers-coreeventdispatcher">Dispatchers (<code>core/eventdispatcher.*</code>)</h3>
+<ul>
+<li><code>g_dispatcher</code>: eventos do jogo e do Lua</li>
+<li><code>g_mainDispatcher</code>: thread gráfica (se já estiver nela, <code>addEvent</code> executa na hora)</li>
+<li><code>g_textDispatcher</code>: textos sobre o mapa</li>
+</ul>
+<p>Métodos: <code>addEvent</code>, <code>deferEvent</code> (fim do ciclo), <code>scheduleEvent(delay)</code>, <code>cycleEvent(intervalo)</code>.</p>
+<h2 id="fluxo-de-um-dado-do-servidor-até-a-tela">Fluxo de um dado do servidor até a tela</h2>
+<pre><code>socket (net/connection) → Protocol (decrypt, checksum, zlib)
+  → ProtocolGame::parseMessage → parseXxx
+  → atualiza objetos (g_map, g_game, LocalPlayer, Creature...)
+  → callLuaField / callGlobalField(&quot;g_game&quot;, &quot;onXxx&quot;)
+  → módulo Lua atualiza widgets
+</code></pre>
+<p>Caminho inverso:</p>
+<pre><code>widget/hotkey → Lua g_game.xxx() → Game::xxx → ProtocolGame::sendXxx → socket
+</code></pre></article><p class="origem">Fonte: <code>docs/referencia/arquitetura.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

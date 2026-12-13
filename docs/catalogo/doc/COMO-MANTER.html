@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como manter a documentação</title>
+<link rel="stylesheet" href="../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../index.html">Início</a><a href="../index.html#telas">Telas</a><a href="../index.html#funcionalidades">Funcionalidades</a><a href="../index.html#referencia">Referência</a><a href="../index.html#praticas">Práticas</a><a href="../index.html#projeto">Projeto</a><a href="../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Sobre a documentação › Como manter a documentação</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Sobre a documentação</h2><ul><li><a href="README.html">Documentação do OTClient Redemption</a></li><li><a href="COMO-MANTER.html" aria-current="page">Como manter a documentação</a></li><li><a href="catalogo/README.html">Páginas da documentação</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#onde-cada-coisa-vai">Onde cada coisa vai</a></li><li><a href="#cabeçalho-obrigatório">Cabeçalho obrigatório</a></li><li><a href="#regras">Regras</a></li><li><a href="#verificação">Verificação</a></li><li><a href="#modelos">Modelos</a></li></ul></nav><main class="pagina"><div class="selos"></div><article class="texto"><h1 id="como-manter-a-documentação">Como manter a documentação</h1>
+<p><strong>A documentação é lida em páginas HTML</strong>: abra <code>docs/catalogo/index.html</code>. As páginas são geradas por
+<code>python tools/gen_catalogo.py</code> a partir das fichas de tela (JSON) e dos <code>.md</code> desta pasta, que ficam só como texto-fonte.
+Depois de mudar qualquer documento ou ficha, rode o gerador. Detalhes: <a href="catalogo/README.html">catalogo/README.md</a>.</p>
+<h2 id="onde-cada-coisa-vai">Onde cada coisa vai</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pergunta</th>
+<th>Pasta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Descreve como o cliente <strong>é</strong> (código, protocolo, módulos)?</td>
+<td><code>referencia/</code></td>
+</tr>
+<tr>
+<td>Ensina <strong>como trabalhar</strong> (build, receita, padrão de tela)?</td>
+<td><code>praticas/</code></td>
+</tr>
+<tr>
+<td>É sobre <strong>um sistema do jogo</strong> (Store, Roda, Task Board...)?</td>
+<td><code>funcionalidades/&lt;sistema&gt;/</code></td>
+</tr>
+<tr>
+<td>É sobre o <strong>estado do projeto</strong> (pendências, ambiente, auditoria)?</td>
+<td><code>projeto/</code></td>
+</tr>
+<tr>
+<td>É a ficha de <strong>uma tela</strong> (controles, regras, estado)?</td>
+<td><code>catalogo/dados/&lt;area&gt;/</code> (JSON; o HTML é gerado)</td>
+</tr>
+<tr>
+<td>É regra ou checklist para agente?</td>
+<td><code>skills/</code> (e <code>python tools/sync_skills.py</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nomes de arquivo: minúsculas, sem número de ordem, sem data (a data fica dentro do texto). O significado vem da pasta e do papel
+do arquivo: <code>mapa</code>, <code>sistema</code>, <code>analise</code>, <code>plano</code>, <code>implementacao</code>, <code>roteiro-teste</code>.</p>
+<h2 id="cabeçalho-obrigatório">Cabeçalho obrigatório</h2>
+<pre><code class="language-yaml">---
+tipo: referencia | pratica | funcionalidade | analise | roteiro-teste | projeto
+status: vivo | em-andamento | ponto-no-tempo
+area: nome-curto-do-sistema
+versao: &quot;15.40&quot;
+---
+</code></pre>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>status</th>
+<th>Significa</th>
+<th>O que fazer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vivo</code></td>
+<td>Deve refletir o código de hoje</td>
+<td>Atualizar na mesma tarefa que muda o código</td>
+</tr>
+<tr>
+<td><code>em-andamento</code></td>
+<td>Plano ou análise com etapas abertas</td>
+<td>Marcar etapa feita; ao terminar, passar para <code>vivo</code> ou <code>ponto-no-tempo</code></td>
+</tr>
+<tr>
+<td><code>ponto-no-tempo</code></td>
+<td>Foto de uma data (auditoria, levantamento)</td>
+<td><strong>Não editar</strong>; no topo, apontar o documento <code>vivo</code> que o substituiu</td>
+</tr>
+</tbody>
+</table></div>
+<p>A data da última alteração não fica no cabeçalho (apodrece): <code>python tools/check_docs.py</code> lê do Git.</p>
+<h2 id="regras">Regras</h2>
+<ol>
+<li>Mudou código descrito num documento? Atualize o documento <strong>na mesma tarefa</strong>.</li>
+<li>Cada fato mora em <strong>um</strong> lugar. Em outros, aponte com link; não copie.</li>
+<li>Toda afirmação que depende de pacote, imagem ou regra de jogo diz a fonte e a versão (ver <code>skills/otclient-verificacoes-obrigatorias.md</code>).</li>
+<li>Diga como foi testado: em jogo, offline com pacotes simulados, ou só sintaxe.</li>
+<li>Documento novo entra no índice de <code>README.md</code> (o verificador reclama de órfão).</li>
+<li>Notas de implementação de uma funcionalidade vão em <code>funcionalidades/&lt;sistema&gt;/implementacao.md</code>, não em <code>projeto/</code>.</li>
+<li>Ao concluir um plano, deixe o arquivo como <code>vivo</code> (resumo do que ficou) e mova o histórico de etapas para o fim.</li>
+</ol>
+<h2 id="verificação">Verificação</h2>
+<pre><code class="language-powershell">python tools/check_docs.py            # links quebrados, cabeçalho, órfãos, status
+python tools/check_docs.py --idade    # lista docs 'vivo' sem alteração há mais de 30 dias
+python tools/sync_skills.py --check   # skills em sincronia com .claude/skills
+python tools/gen_catalogo.py --check  # fichas de tela, arquivos citados e páginas HTML em dia (docs/catalogo/README.md)
+</code></pre>
+<h2 id="modelos">Modelos</h2>
+<p>Copie de <code>_modelos/</code> ao criar um documento novo.</p></article><p class="origem">Fonte: <code>docs/COMO-MANTER.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

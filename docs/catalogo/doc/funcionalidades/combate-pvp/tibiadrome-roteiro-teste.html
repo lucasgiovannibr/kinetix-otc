@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tibiadrome: roteiro de teste em jogo</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › combate-pvp › Tibiadrome: roteiro de teste em jogo</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>combate-pvp</h2><ul><li><a href="blocos.html">Combate e PvP: divisão em blocos e plano de trabalho</a></li><li><a href="caveiras.html">B1. Caveiras, kills e Unjustified Points</a></li><li><a href="roteiro-teste.html">Combate e PvP: roteiro de teste em jogo (B1 caveiras e B6 tipos de mundo)</a></li><li><a href="tibiadrome-roteiro-teste.html" aria-current="page">Tibiadrome: roteiro de teste em jogo</a></li><li><a href="tibiadrome.html">Tibiadrome (B12): análise e plano</a></li><li><a href="tipos-de-mundo.html">Tipos de mundo: regras oficiais e suporte no Canary</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-salão-npc-e-placar">1. Salão, NPC e placar</a></li><li><a href="#2-entrada-pela-alavanca">2. Entrada pela alavanca</a></li><li><a href="#3-ondas">3. Ondas</a></li><li><a href="#4-regras-dentro-da-arena">4. Regras dentro da arena</a></li><li><a href="#5-modificadores-usar-drome-mods-ab-para-cada-par">5. Modificadores (usar /drome mods &lt;a&gt;,&lt;b&gt; para cada par)</a></li><li><a href="#6-fim-da-rotação">6. Fim da rotação</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-roteiro-teste">roteiro-teste</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: combate-pvp</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="tibiadrome-roteiro-de-teste-em-jogo">Tibiadrome: roteiro de teste em jogo</h1>
+<p>Plano e o que foi feito: <a href="tibiadrome.html">tibiadrome.md</a>. O sistema está no Canary local (não no cliente): núcleo em
+<code>data/libs/systems/tibiadrome.lua</code>, registros em <code>data/scripts/systems/tibiadrome.lua</code>, monstros em
+<code>data-otservbr-global/monster/tibiadrome/</code>, NPC em <code>data-otservbr-global/npc/lorenzo.lua</code>, banco na migration 65.</p>
+<p><strong>Pré-requisitos</strong>
+- Canary local 15.40 (entrar com 1540) com o <code>canary.exe</code> desta tarefa. No log do boot: <code>Updating database to version 65</code>
+  (só na 1ª vez) e <code>[Tibiadrome] rotation #&lt;n&gt;; modifiers: &lt;a&gt;, &lt;b&gt;</code>. Nenhum erro com "tibiadrome" no log.
+- Um GOD (para o comando <code>/drome</code>) e de 1 a 5 personagens Premium de nível 50+ (para grupo: party com shared XP dentro do
+  alcance, ou seja, menor nível ≥ 2/3 do maior).
+- Caminho: em Thais, prédio da entrada em 32352,32221,7 (duas chamas místicas). A chama de 32352,32221 leva ao <strong>salão</strong>
+  (32249–32261, 32201–32208, andar 11); a de 32353,32223 leva ao <strong>telhado</strong> de espectadores (andar 8).
+- Comando de GM: <code>/drome info</code> (rotação, modificadores, níveis, pontos, espera), <code>/drome reset</code> (tira a espera de 60 min),
+  <code>/drome start &lt;n&gt;</code> (nível de início), <code>/drome points &lt;n&gt;</code> (soma pontos), <code>/drome mods lava,roots</code> (troca os
+  modificadores da rotação atual), <code>/drome close</code> (fecha a rotação atual e passa para a próxima).</p>
+<h2 id="1-salão-npc-e-placar">1. Salão, NPC e placar</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Passo</th>
+<th>Esperado</th>
+<th>Resultado (data, quem)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Entrar pela chama de 32352,32221,7</td>
+<td>Chega ao salão (andar 11), ao lado da chama de volta</td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Olhar o salão</td>
+<td>Alavanca em 32257,32202; Lorenzo atrás do balcão (32251,32207); placar ("arena leaderboard") em 32260,32202</td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Pisar numa das chamas do corredor norte (32255/32256,32198) sem luta</td>
+<td>Volta para 32255,32201 com a mensagem "Use the lever to start a Tibiadrome fight..."</td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Usar o placar</td>
+<td>Janela com a rotação, tempo até a próxima, os 2 modificadores e o ranking (vazio no início)</td>
+<td></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Lorenzo: <code>hi</code>, <code>information</code>, <code>level</code>, <code>starting level</code>, <code>drome points</code>, <code>trade</code>, <code>phants</code>, <code>attires</code></td>
+<td>Respostas da TibiaWiki (Emilio); <code>trade</code> lista os 18 prêmios e preços</td>
+<td></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>/drome start 12</code>; Lorenzo: <code>starting level</code>, <code>yes</code>, <code>yes</code>, <code>yes</code></td>
+<td>12 → 7 → 2 → "I can't lower your level any further!"</td>
+<td></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>/drome points 300</code>; Lorenzo: <code>arena badge replica</code>, <code>yes</code></td>
+<td>Item na Store inbox; sobram 50 pontos. Pedir de novo: "For 250 drome points..."</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-entrada-pela-alavanca">2. Entrada pela alavanca</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Passo</th>
+<th>Esperado</th>
+<th>Resultado (data, quem)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td>Personagem nível &lt; 50 usa a alavanca</td>
+<td>Cancela: "needs at least level 50"</td>
+<td></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Conta free usa a alavanca</td>
+<td>Cancela: "needs a Premium account"</td>
+<td></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Party: um membro (não líder) usa a alavanca</td>
+<td>Cancela: "Only the leader of your party..."</td>
+<td></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Party com níveis fora do alcance de shared XP (ex.: 50 e 100)</td>
+<td>Cancela: "level range of a shared experience party"</td>
+<td></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Solo nível 50+ Premium usa a alavanca</td>
+<td>Vai para a arena (32255,32187,11); mensagem com onda inicial e modificadores; alavanca muda de lado</td>
+<td></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Party de 2 a 5 no salão; líder usa a alavanca</td>
+<td>Todos os membros que estão no salão entram juntos</td>
+<td></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Outro grupo usa a alavanca com a luta em andamento</td>
+<td>Cancela: "There is already a group fighting..."</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-ondas">3. Ondas</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Passo</th>
+<th>Esperado</th>
+<th>Resultado (data, quem)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15</td>
+<td>Esperar</td>
+<td>"Wave N starts in 8 seconds", depois "Wave N! Defeat all creatures within 120 seconds"</td>
+<td></td>
+</tr>
+<tr>
+<td>16</td>
+<td>Contar os monstros</td>
+<td>1 jogador: 4; 2: 8; 3: 11; 4: 14; 5: 17. Só Domestikion, Hoodinion, Mearidion, Murmillion e Scissorion</td>
+<td></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Olhar a vida de um monstro (onda 1)</td>
+<td>Base × 1,039 (ex.: Murmillion 1142, Domestikion 779)</td>
+<td></td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>/drome start 49</code>, entrar e olhar a vida (onda 50)</td>
+<td>Base × 1,039^50 ≈ 6,77 × (Murmillion 7.450)</td>
+<td></td>
+</tr>
+<tr>
+<td>19</td>
+<td>Matar todos</td>
+<td>"Wave N beaten!"; 8 s depois começa N+1; <code>/drome info</code> mostra drome level e nível de início = N</td>
+<td></td>
+</tr>
+<tr>
+<td>20</td>
+<td>Deixar o tempo da onda acabar</td>
+<td>"The wave was not beaten in time. The fight is over."; volta ao salão</td>
+<td></td>
+</tr>
+<tr>
+<td>21</td>
+<td>Ver o visual dos monstros</td>
+<td>Looktypes 1422–1426 (Domestikion a Scissorion, em ordem alfabética) são <code>ASSUMED(12.70)</code>: anotar qual aparece e comparar com a TibiaWiki</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-regras-dentro-da-arena">4. Regras dentro da arena</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Passo</th>
+<th>Esperado</th>
+<th>Resultado (data, quem)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>22</td>
+<td>Usar poções de vida/mana</td>
+<td>A quantidade não diminui</td>
+<td></td>
+</tr>
+<tr>
+<td>23</td>
+<td>Usar runa (ex.: SD) e atacar com flechas/virotes</td>
+<td>Runa e munição não diminuem</td>
+<td></td>
+</tr>
+<tr>
+<td>24</td>
+<td>Magia com custo de soul</td>
+<td>Cancela ("Sorry, not possible.")</td>
+<td></td>
+</tr>
+<tr>
+<td>25</td>
+<td>Treinar skill/magic level na arena</td>
+<td>Sem progresso de skill nem de ML</td>
+<td></td>
+</tr>
+<tr>
+<td>26</td>
+<td>Matar monstros</td>
+<td>Sem XP; stamina não cai</td>
+<td></td>
+</tr>
+<tr>
+<td>27</td>
+<td>Em grupo, atacar outro membro</td>
+<td>Sem dano</td>
+<td></td>
+</tr>
+<tr>
+<td>28</td>
+<td>Deixar a vida chegar a 0</td>
+<td>Não morre: sai da luta, volta ao salão com a vida e a mana da entrada, sem perda</td>
+<td></td>
+</tr>
+<tr>
+<td>29</td>
+<td>Sair pela chama de um canto da arena ou subir a escada</td>
+<td>Sai da luta (mensagem "You have left..."), volta ao salão</td>
+<td></td>
+</tr>
+<tr>
+<td>30</td>
+<td>Deslogar na arena e logar de novo</td>
+<td>Está no salão; luta encerrada para ele</td>
+<td></td>
+</tr>
+<tr>
+<td>31</td>
+<td>Tentar a alavanca logo depois de sair</td>
+<td>Cancela: "has to wait 60 more minutes"; <code>/drome reset</code> libera</td>
+<td></td>
+</tr>
+<tr>
+<td>32</td>
+<td>Depois de sair, <code>/drome info</code></td>
+<td>Nível de início = o anterior − 5 (mínimo 0)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-modificadores-usar-drome-mods-ab-para-cada-par">5. Modificadores (usar <code>/drome mods &lt;a&gt;,&lt;b&gt;</code> para cada par)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Modificador</th>
+<th>Esperado</th>
+<th>Resultado (data, quem)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>33</td>
+<td><code>somersault</code></td>
+<td>Monstros corpo a corpo às vezes (15% por golpe) aparecem ao lado do jogador mais distante</td>
+<td></td>
+</tr>
+<tr>
+<td>34</td>
+<td><code>goingdown</code></td>
+<td>Ao matar, quem deu o último golpe e quem está a 1 sqm dele perdem 40% da vida atual</td>
+<td></td>
+</tr>
+<tr>
+<td>35</td>
+<td><code>corpses</code></td>
+<td>Monstro explode ao morrer: quem está a 1 sqm perde 25% da vida atual</td>
+<td></td>
+</tr>
+<tr>
+<td>36</td>
+<td><code>escalated</code></td>
+<td>Monstro abaixo de 25% da vida bate como 5 ondas acima (≈ 21% mais)</td>
+<td></td>
+</tr>
+<tr>
+<td>37</td>
+<td><code>lava</code></td>
+<td>A cada 15 s, 100 casas piscam por 3 s; quem fica nelas perde 60% da vida atual</td>
+<td></td>
+</tr>
+<tr>
+<td>38</td>
+<td><code>beam</code></td>
+<td>Idem; quem fica é levado a um ponto aleatório da arena</td>
+<td></td>
+</tr>
+<tr>
+<td>39</td>
+<td><code>tanked</code></td>
+<td>Idem; quem fica fica bêbado 10 s e recebe 10% mais dano</td>
+<td></td>
+</tr>
+<tr>
+<td>40</td>
+<td><code>sorrow</code></td>
+<td>Sementes a cada 20/17/14/11/8 s (por nº de jogadores); pisar some com ela; senão em 6 s todos ficam com medo 2 s (+15% de dano)</td>
+<td></td>
+</tr>
+<tr>
+<td>41</td>
+<td><code>roots</code></td>
+<td>Idem; todos presos 3 s (+25% de dano)</td>
+<td></td>
+</tr>
+<tr>
+<td>42</td>
+<td>Vários Domestikions vivos</td>
+<td>Dano dos monstros maior com cada Domestikion (<code>ASSUMED(12.70)</code>: +10% cada)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-fim-da-rotação">6. Fim da rotação</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Passo</th>
+<th>Esperado</th>
+<th>Resultado (data, quem)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>43</td>
+<td>Com 1 a 3 personagens tendo vencido ondas, <code>/drome close</code></td>
+<td>Log: "rotation #n closed: X participant(s)". Online recebem mensagem com posição, pontos (10 × drome level), poções na Store inbox e, no top 5, o título</td>
+<td></td>
+</tr>
+<tr>
+<td>44</td>
+<td>Personagem offline que participou loga</td>
+<td>Recebe a mesma mensagem e os prêmios no login</td>
+<td></td>
+</tr>
+<tr>
+<td>45</td>
+<td><code>/drome info</code> depois do fechamento</td>
+<td>Drome level 0; nível de início − 5</td>
+<td></td>
+</tr>
+<tr>
+<td>46</td>
+<td>Cyclopedia → títulos (relogar)</td>
+<td>"Reigning Drome Champion" para o top 5, até o fim da rotação seguinte</td>
+<td></td>
+</tr>
+<tr>
+<td>47</td>
+<td>Highscores → "Drome Score"</td>
+<td>Lista com a soma dos drome levels alcançados</td>
+<td></td>
+</tr>
+<tr>
+<td>48</td>
+<td>Placar do salão</td>
+<td>Ranking da nova rotação vazio; modificadores trocados</td>
+<td></td>
+</tr>
+<tr>
+<td>49</td>
+<td><code>/drome start 99</code>, vencer a onda 100</td>
+<td>Título "Bringer of Rain"</td>
+<td></td>
+</tr>
+</tbody>
+</table></div></article><p class="origem">Fonte: <code>docs/funcionalidades/combate-pvp/tibiadrome-roteiro-teste.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

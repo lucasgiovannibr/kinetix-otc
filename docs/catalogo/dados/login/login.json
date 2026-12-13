@@ -1,0 +1,225 @@
+{
+  "id": "login",
+  "nome": "Journey Onwards (login)",
+  "tipo": "janela",
+  "ordem": 1,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Primeira janela do cliente: e-mail, senha e o botão Login. Segue o `loginMask` do `gamewindow.qml`; mantém, fora do oficial, o Auto login e o grupo de opções de servidor usado em desenvolvimento.",
+  "modulo": "modules/client_entergame",
+  "abre": "Sozinha ao abrir o cliente (`EnterGame.firstShow`), ao sair do jogo e ao cancelar a lista de personagens. Enter faz o login.",
+  "medidas": "Largura 280, altura pelo conteúdo (coluna com espaço 10). Não arrasta (`TibiaStaticMainDialog`).",
+  "oficial": {
+    "qml": [
+      "gamewindow.qml (loginMask)",
+      "TibiaStyle.qml"
+    ],
+    "nota": "textos do `client.en.qm`; não há print oficial desta janela"
+  },
+  "capturas": [
+    {
+      "arquivo": "capturas/login/login.png",
+      "legenda": "Em inglês, com o grupo de opções de servidor visível (mais de um servidor no `init.lua`).",
+      "origem": {
+        "suite": "charlist",
+        "arquivo": "wtest_login_en.png",
+        "recorte": [
+          820,
+          335,
+          1102,
+          676
+        ]
+      },
+      "data": "2026-12-13"
+    },
+    {
+      "arquivo": "capturas/login/login-servidor-unico-pt.png",
+      "legenda": "Em português com servidor único: o grupo `serverOptions` some e a janela fica como a oficial.",
+      "origem": {
+        "suite": "charlist",
+        "arquivo": "wtest_login_unique.png",
+        "recorte": [
+          820,
+          403,
+          1102,
+          605
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ],
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/entergame.otui",
+      "papel": "Layout da janela"
+    },
+    {
+      "caminho": "modules/client_entergame/entergame.lua",
+      "papel": "Regras: login web e binário, lembrar e-mail, foco e Tab, Caps Lock, token"
+    },
+    {
+      "caminho": "src/framework/net/httplogin.cpp",
+      "papel": "Pedido HTTP de login (`type: login`)"
+    },
+    {
+      "caminho": "init.lua",
+      "papel": "Tabela `Services` (URLs) e `Servers_init` (servidores)"
+    }
+  ],
+  "controles": [
+    {
+      "id": "accountNameTextEdit",
+      "componente": "TibiaRevealTextField",
+      "texto": "Email:",
+      "regra": "Até 49 caracteres. Aparece mascarado; o olho mostra o texto. Sem `@`, o `i` vermelho (`emailHelp`) aparece com a dica \"You have not entered a valid email address.\""
+    },
+    {
+      "id": "accountPasswordTextEdit",
+      "componente": "TibiaPasswordField",
+      "texto": "Password:",
+      "regra": "Ao entrar no campo com Caps Lock ligado, o balão `capsLockTooltip` aparece embaixo dele."
+    },
+    {
+      "id": "rememberEmailBox",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Remember Email",
+      "regra": "Marcado, grava e-mail e senha em `config.otml`. O `i` ao lado (`rememberEmailTip`) avisa onde o dado fica."
+    },
+    {
+      "id": "Forgot_password_email",
+      "componente": "TibiaClickableLink",
+      "texto": "Forgot password and/or email",
+      "regra": "Abre `Services.recoverAccount` no navegador (`Services.websites` de reserva). A linha some se nenhum dos dois existir."
+    },
+    {
+      "id": "autoLoginBox",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Auto login",
+      "nosso": true,
+      "regra": "Abre a lista de personagens sozinho ao iniciar. Começa desativado no layout."
+    },
+    {
+      "id": "stayLoggedBox",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Stay Logged In for Session",
+      "nosso": true,
+      "regra": "No oficial é uma opção do menu de Opções, não da janela de login. Faz parte do grupo `serverOptions`."
+    },
+    {
+      "id": "serverHostTextEdit",
+      "componente": "TibiaTextField",
+      "texto": "Server",
+      "nosso": true,
+      "regra": "Endereço do servidor. O botão do globo (`serverListButton`) abre a lista de servidores."
+    },
+    {
+      "id": "serverPortTextEdit",
+      "componente": "TibiaTextField",
+      "texto": "Port",
+      "nosso": true,
+      "regra": "Porta; começa em 7171."
+    },
+    {
+      "id": "httpLoginBox",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Enable HTTP login",
+      "nosso": true,
+      "regra": "Usa HTTP em vez de HTTPS no pedido de login."
+    },
+    {
+      "id": "btnCreateNewAccount",
+      "componente": "TibiaButton",
+      "texto": "Create New Account",
+      "regra": "Só aparece com `Services.createAccount` configurado. Abre Start Your Journey e fica desativado enquanto ela está aberta."
+    },
+    {
+      "id": "loginButton",
+      "componente": "TibiaButton",
+      "texto": "Login",
+      "regra": "`EnterGame.doLogin()`; o mesmo que Enter."
+    }
+  ],
+  "regras": [
+    "Os dois campos começam depois do maior rótulo e têm a mesma largura (`alignFields`), para a tradução não desalinhar.",
+    "Com um servidor só no `init.lua` (`EnterGame.setUniqueServer`), o grupo `serverOptions` (Stay Logged In, Server, Port, HTTP) some inteiro.",
+    "Tab passa pelos campos na ordem da tela (`bindTabOrder`). Para saber qual campo tem o foco use `isActive()`, não `isFocused()`: com um campo por linha, `isFocused()` é sempre verdadeiro.",
+    "Erro do serviço web vira o diálogo Sorry com o texto oficial; o motivo técnico vai só para o log."
+  ],
+  "estados": [
+    {
+      "nome": "E-mail sem `@`",
+      "efeito": "`emailHelp` (i vermelho) visível ao lado do rótulo."
+    },
+    {
+      "nome": "Caps Lock ligado no campo de senha",
+      "efeito": "Balão embaixo da senha. Lido da tecla no Windows, Linux e macOS; deduzido da última letra no Android e no navegador."
+    },
+    {
+      "nome": "Servidor único",
+      "efeito": "`serverOptions` escondido; janela só com os controles oficiais mais o Auto login."
+    },
+    {
+      "nome": "Sem serviço de criação",
+      "efeito": "Create New Account escondido."
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "HTTP POST",
+      "nome": "Services.status",
+      "uso": "Pedido `type: login` com `email`, `password`, `stayloggedin`, `token`. Resposta: `session`, `playdata.worlds[]`, `playdata.characters[]`."
+    },
+    {
+      "tipo": "Binário",
+      "nome": "0x1F / 0x0A / 0x17",
+      "uso": "Desafio, login no servidor de jogo e sucesso, ao escolher o personagem."
+    }
+  ],
+  "config": [
+    {
+      "chave": "account, password",
+      "onde": "config.otml",
+      "guarda": "E-mail e senha, só com Remember Email marcado."
+    },
+    {
+      "chave": "autologin",
+      "onde": "config.otml",
+      "guarda": "Auto login."
+    },
+    {
+      "chave": "staylogged, httpLogin",
+      "onde": "config.otml",
+      "guarda": "Stay Logged In e HTTP login."
+    },
+    {
+      "chave": "host, port",
+      "onde": "config.otml",
+      "guarda": "Último servidor usado."
+    }
+  ],
+  "diferencas": [
+    "Auto login não existe no oficial (mantido do OTClient).",
+    "O grupo de servidor (Stay Logged In, Server, Port, Enable HTTP login) não existe no oficial; some com servidor único.",
+    "O aviso do Remember Email cita `config.otml`; o oficial cita `clientoptions.json`.",
+    "O pedido de login não envia `clienttype`, `clientversion`, `operatingsystem` nem `assetversion`, e `stayloggedin` vai sempre verdadeiro.",
+    "Sem print oficial para conferir o layout pixel a pixel; ele segue as medidas do QML."
+  ],
+  "testes": [
+    "Suíte offline `charlist` (`powershell -File tools\\run_lua_tests.ps1 -Suite charlist`): alinhamento, Tab, servidor único e textos em inglês e português.",
+    "Não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "fontes, pedidos oficiais, diferenças e etapas (seções 2.2, 4.2 e 5)"
+    },
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/roteiro-teste.md",
+      "assunto": "roteiro de teste em jogo"
+    },
+    {
+      "caminho": "docs/referencia/protocolo-rede.md",
+      "assunto": "login web e binário"
+    }
+  ]
+}

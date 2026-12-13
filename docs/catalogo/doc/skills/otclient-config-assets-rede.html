@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill: configurações, assets, fontes e rede</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills" aria-current="true">Skills</a></nav>
+</header>
+<div class="migalha">Skills › Skill: configurações, assets, fontes e rede</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Skills</h2><ul><li><a href="otclient-canary-local.html">Skill: servidor Canary local (build e instalação)</a></li><li><a href="otclient-config-assets-rede.html" aria-current="page">Skill: configurações, assets, fontes e rede</a></li><li><a href="otclient-design-visual.html">Skill: design visual das janelas (consistência)</a></li><li><a href="otclient-filtros-exibicao.html">Skill: lógica de filtros, ordenação e estado de exibição</a></li><li><a href="otclient-modulo-janela.html">Skill: criar ou refazer um módulo ou janela (Lua)</a></li><li><a href="otclient-otui-html-limitacoes.html">Skill: comportamento do OTUI e do motor HTML</a></li><li><a href="otclient-pesquisa-regras-jogo.html">Skill: pesquisar regras do jogo (Tibia, alvo 15.40)</a></li><li><a href="otclient-renderizacao-cpp.html">Skill: renderização e alterações no motor C++</a></li><li><a href="otclient-servidor-cliente.html">Skill: integração entre o servidor Canary e o cliente</a></li><li><a href="otclient-testes-offline.html">Skill: testar telas sem servidor (teste offline com capturas)</a></li><li><a href="otclient-ui-reproducao-prints.html">Skill: reproduzir telas do OTClient a partir de prints</a></li><li><a href="otclient-verificacoes-obrigatorias.html">Skill: verificações obrigatórias em toda tarefa</a></li><li><a href="README.html">Skills do projeto OTClient</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#objetivo-e-escopo">Objetivo e escopo</a></li><li><a href="#quando-não-usar">Quando NÃO usar</a></li><li><a href="#regras-e-padrões-consolidados">Regras e padrões consolidados</a></li><li><a href="#checklist-fluxo-de-trabalho">Checklist / fluxo de trabalho</a></li><li><a href="#exemplos-já-resolvidos">Exemplos já resolvidos</a></li></ul></nav><main class="pagina"><div class="selos"></div><article class="texto"><h1 id="skill-configurações-assets-fontes-e-rede">Skill: configurações, assets, fontes e rede</h1>
+<h2 id="objetivo-e-escopo">Objetivo e escopo</h2>
+<p>Usar ao gravar preferências do usuário, adicionar imagens ou fontes, baixar imagens por HTTP ou
+diagnosticar por que uma imagem não aparece. Cobre <code>config.otml</code>, <code>clientoptions.json</code>,
+<code>g_settings</code>, <code>.otfont</code>, <code>graphics_resources.rcc</code> e o download de imagens da Store.</p>
+<h2 id="quando-não-usar">Quando NÃO usar</h2>
+<ul>
+<li>Para o visual de uma janela (molduras, cores, fontes de texto): <code>otclient-design-visual</code>.</li>
+<li>Para copiar um print: <code>otclient-ui-reproducao-prints</code> (esta skill só cuida de onde a imagem ou a fonte é gravada e carregada).</li>
+<li>Para dados que vêm do servidor de jogo: <code>otclient-servidor-cliente</code>.</li>
+</ul>
+<h2 id="regras-e-padrões-consolidados">Regras e padrões consolidados</h2>
+<h3 id="arquivos-de-configuração-do-usuário">Arquivos de configuração do usuário</h3>
+<ul>
+<li>Pasta: <code>%APPDATA%\otcr\otclient\otclient\</code>.</li>
+<li><code>config.otml</code>: chaves de <code>g_settings</code> (<code>g_settings.set</code>, <code>getBoolean</code> etc.).</li>
+<li><code>settings\clientoptions.json</code>: opções do cliente, atalhos e conjuntos de hotkeys.</li>
+<li>Testes não podem estragar esses arquivos: fazer backup antes e restaurar depois
+  (o <code>clientoptions.json</code> precisa de backup explícito).</li>
+<li>Nunca restaurar nem sobrescrever atalhos do usuário sem um "sim" (já houve perda de F1/F2 num set de
+  hotkeys durante testes). A cópia de segurança de um teste vive na pasta de rascunho da sessão, que é
+  temporária.</li>
+<li>Dados por personagem: <code>characterdata/&lt;id&gt;/</code> na pasta de escrita.</li>
+</ul>
+<h3 id="chave-da-store">Chave da Store</h3>
+<ul>
+<li>Opção <code>confirmStorePurchases</code> (client_options, padrão <code>true</code>, gravada no <code>config.otml</code>):
+  em Opções &gt; Misc. &gt; Gameplay, "Confirm Store Purchases". Desligada, "Buy" compra direto.
+  A janela de confirmação a desliga quando o usuário marca "Do not show this dialog again!"
+  <strong>e</strong> confirma com "Buy"; marcar e clicar "Cancel" não muda nada. O botão Reset da aba a religa.</li>
+<li>Chave antiga <code>store_skip_purchase_confirmation</code>: se existir, a Store a apaga na primeira compra
+  e desliga a opção (migração).</li>
+</ul>
+<h3 id="imagens">Imagens</h3>
+<ul>
+<li>Referência oficial: <code>graphics_resources.rcc/images</code> (+ <code>skin/classic</code>, <code>dynamic</code>).</li>
+<li>Store: figuras de produto, categoria e banner vêm <strong>somente</strong> de <code>coinImagesURL</code>
+  (<code>13/&lt;ícone&gt;</code>, <code>64/&lt;produto&gt;</code>, caminho do banner). Locais ficam só as figuras da interface
+  (botões, moedas, ícone Home, <code>dynamic-image-error</code>; o <code>dynamic-image-loading</code> fica em <code>data/images/ui/</code>, também usado pela Task Board).</li>
+<li>Exceção: camas não precisam de imagem no site. O servidor manda só o nome da figura, e o cliente as
+  desenha pelos dois itens (tabela <code>STORE_BEDS</code> em <code>game_store.lua</code>, <code>UIItem:setSouthPartnerId</code>).
+  Cama nova no catálogo do servidor precisa de uma linha na tabela, senão volta a usar a imagem.</li>
+<li>O mesmo vale para as figuras <code>Hireling_*.png</code> (habilidades, trajes, troca de nome e sexo):
+  tabela <code>STORE_HIRELINGS</code>, com o outfit masculino de <code>HIRELING_OUTFITS_TABLE</code> e as cores do jogador.
+  Traje novo no servidor precisa de uma linha na tabela.</li>
+<li>O servidor web das imagens precisa responder em <strong>HTTP/1.1</strong> (Apache, nginx e XAMPP respondem;
+  <code>python -m http.server</code> precisa de <code>--protocol HTTP/1.1</code>). Em 1.0 o cliente dá
+  "Cannot parse response code".</li>
+<li>Timeout de download: cerca de 2 s por imagem, uma por vez; com o endereço fora do ar a loja fica
+  muito tempo com "carregando".</li>
+<li><code>127.0.0.1</code> só serve para o próprio computador; para jogadores remotos usar IP/domínio do servidor.</li>
+<li>Não usar <code>localhost</code> no <code>coinImagesURL</code> com <code>php artisan serve</code>: ele escuta só em IPv4, o cliente
+  tenta <code>::1</code> primeiro e o timeout de 2 s estoura ("Cannot connect ... Cancelled"). Usar <code>127.0.0.1</code>.</li>
+<li>Imagens com direitos da CipSoft (cache do cliente oficial, recortes de print): avisar antes de
+  distribuir ou commitar.</li>
+</ul>
+<h3 id="codificação">Codificação</h3>
+<ul>
+<li><code>data/locales/pt.lua</code>, <code>de</code>, <code>es</code> e <code>sv</code> são cp1252: editar sem regravar em UTF-8.</li>
+</ul>
+<h3 id="fontes">Fontes</h3>
+<ul>
+<li>Formato <code>.otfont</code>: <code>name</code>, <code>texture</code>, <code>height</code>, <code>glyph-size</code>, <code>space-width</code>, <code>spacing</code>,
+  <code>y-offset</code>. Larguras dos glifos calculadas pela transparência da textura.</li>
+<li>Fontes criadas: <code>store-description</code> (Verdana Bold-11px com linhas 13px) e
+  <code>store-description-italic</code> (mesma textura inclinada até 2px).</li>
+<li>Fontes medidas: <code>Verdana Bold-11px</code>, <code>-new</code>, <code>verdana-11px-antialised</code> (mais estreita), <code>-10px</code>.</li>
+<li>O nome de uma fonte é o <code>name:</code> de dentro do <code>.otfont</code>; nome errado cai na fonte padrão e só
+  registra "Font ... not found" no log.</li>
+<li>Fontes são carregadas pelo módulo <code>client_styles</code> (<code>g_fonts.importFont</code>).</li>
+</ul>
+<h2 id="checklist-fluxo-de-trabalho">Checklist / fluxo de trabalho</h2>
+<ol>
+<li>Preferência nova: escolher nome de chave claro, gravar só com confirmação do usuário e
+   documentar como desfazer.</li>
+<li>Imagem nova: procurar primeiro em <code>graphics_resources.rcc</code>; comparar pixels com a atual.</li>
+<li>Download por HTTP: testar com servidor local em HTTP/1.1, com arquivo existente, inexistente
+   (404) e endereço fora do ar.</li>
+<li>Fonte nova: medir larguras no cliente e comparar com o print.</li>
+<li>Antes de testar, backup de <code>config.otml</code> e <code>clientoptions.json</code>; restaurar no fim.</li>
+</ol>
+<h2 id="exemplos-já-resolvidos">Exemplos já resolvidos</h2>
+<ul>
+<li><strong>Store só pela URL</strong>: removidas as imagens copiadas para o módulo e o mapeamento de nomes; teste
+  com servidor temporário em <code>127.0.0.1:8765</code> mostrou imagens carregando e "?" nas ausentes.</li>
+<li><strong>HTTP/1.0 vs 1.1</strong>: primeiro teste falhou em todas as imagens por causa do protocolo do servidor
+  de teste, não do cliente.</li>
+<li><strong>Confirmação de compra</strong>: testes registraram "No" sem mudar nada, "Yes" com caixa marcada
+  desligando <code>confirmStorePurchases</code>, compra seguinte direta, e a caixa em Opções religando.</li>
+<li><strong>Descrição da Store</strong> em itálico: fonte gerada porque não havia Verdana Bold itálica.</li>
+</ul></article><p class="origem">Fonte: <code>docs/skills/otclient-config-assets-rede.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

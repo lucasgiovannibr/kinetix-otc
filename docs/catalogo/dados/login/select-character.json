@@ -1,0 +1,474 @@
+{
+  "id": "select-character",
+  "nome": "Select Character",
+  "tipo": "janela",
+  "ordem": 5,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Lista de personagens da conta, com status da conta, benefícios Premium e as opções de exibição. Daqui se entra no mundo ou se cria um personagem.",
+  "modulo": "modules/client_entergame",
+  "abre": "Depois de um login aceito (`CharacterList.create` e `show`). Enter ou duplo clique entram; Esc volta ao login.",
+  "medidas": "745x430. Colunas: outfit 66 (só com Show Outfits), Character (o resto), Status 55, Level 50, Vocation 115, World 200. Linhas de 66 (com outfit) ou 29.",
+  "oficial": {
+    "qml": [
+      "CharacterSelection.qml",
+      "TibiaStyle.qml"
+    ],
+    "nota": "ordenação conferida no `client.exe` (`TCharacterSelectionController`)"
+  },
+  "capturas": [
+    {
+      "arquivo": "capturas/login/select-character.png",
+      "legenda": "Conta Free com Show Outfits marcado: linhas altas, pino na linha escolhida, M verde do personagem principal.",
+      "origem": {
+        "suite": "charlist",
+        "arquivo": "wtest_char1.png",
+        "recorte": [
+          586,
+          288,
+          1334,
+          722
+        ]
+      },
+      "data": "2026-12-13"
+    },
+    {
+      "arquivo": "capturas/login/select-character-avisos.png",
+      "legenda": "Conta congelada com recovery pendente: aviso laranja no topo, status em vermelho, sem painel de benefícios.",
+      "origem": {
+        "suite": "charlist",
+        "arquivo": "wtest_char3.png",
+        "recorte": [
+          586,
+          288,
+          1334,
+          722
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ],
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/characterlist.otui",
+      "papel": "Layout da janela e das células da tabela"
+    },
+    {
+      "caminho": "modules/client_entergame/characterlist.lua",
+      "papel": "Lista, ordenação, fixados, busca, status da conta, entrada no mundo, fila e erros"
+    }
+  ],
+  "controles": [
+    {
+      "id": "createCharacterButton",
+      "componente": "TibiaButton",
+      "texto": "Create Character",
+      "regra": "Abre Create a new Character."
+    },
+    {
+      "id": "manageAccountButton",
+      "componente": "TibiaButton",
+      "texto": "Manage Account",
+      "regra": "Abre `Services.manageAccount` no navegador."
+    },
+    {
+      "id": "recoveryWarning",
+      "componente": "TibiaText",
+      "texto": "You need to complete the recovery setup process!",
+      "regra": "Só com `recoverysetupcomplete` falso na sessão."
+    },
+    {
+      "id": "characters",
+      "componente": "TibiaTableView",
+      "texto": "Character, Status, Level, Vocation, World",
+      "regra": "Clicar no cabeçalho ordena. World em duas linhas: nome e `(tipo de PvP)`."
+    },
+    {
+      "id": "pin",
+      "componente": "TibiaButton",
+      "texto": "",
+      "regra": "Fixa o personagem no topo. Visível na linha escolhida ou em personagem já fixado. Dicas: \"Pin this character…\" e \"Remove pin…\"."
+    },
+    {
+      "id": "mainCharacter",
+      "componente": "UIWidget",
+      "texto": "",
+      "regra": "M verde (`maincharacter.png`), dica \"Main Character\". Vem de `ismaincharacter`."
+    },
+    {
+      "id": "dailyReward",
+      "componente": "UIWidget",
+      "texto": "",
+      "regra": "Ícone do Daily Reward conforme `dailyrewardstate` (pronta, pega, desativada), com dica em cada estado."
+    },
+    {
+      "id": "hiddenIcon",
+      "componente": "UIWidget",
+      "texto": "",
+      "regra": "Olho (`icon-status-hidden.png`), dica \"Hidden\". Vem de `ishidden`."
+    },
+    {
+      "id": "unknownOutfit",
+      "componente": "UIWidget",
+      "texto": "",
+      "regra": "No lugar do outfit quando o cliente ainda não o tem; dica \"Outfit display not available…\"."
+    },
+    {
+      "id": "accountStatusLabel",
+      "componente": "AccountStatusText",
+      "texto": "Account Status:",
+      "regra": "Free Account, Premium Account, Gratis Premium Account, `%1 days left`, Account frozen ou Account suspended. Congelada e suspensa saem em vermelho."
+    },
+    {
+      "id": "premiumButton",
+      "componente": "TibiaButtonGreen",
+      "texto": "Get Premium",
+      "regra": "Abre `Services.getCoinsUrl`; sem URL, mostra um aviso."
+    },
+    {
+      "id": "premiumBenefitsPanel",
+      "componente": "PremiumBenefit x3",
+      "texto": "Premium Benefits include:",
+      "regra": "Três benefícios com ícone e o link \"... and many more!\". Com Premium, a altura vai a 0."
+    },
+    {
+      "id": "checkBoxHidden",
+      "componente": "TibiaMenuOptionCheckBox",
+      "texto": "Show Hidden Characters",
+      "regra": "Mostra ou esconde os personagens com `ishidden`."
+    },
+    {
+      "id": "checkBoxOutfit",
+      "componente": "TibiaMenuOptionCheckBox",
+      "texto": "Show Outfits",
+      "regra": "Liga a coluna do outfit e as linhas de 66."
+    },
+    {
+      "id": "autoReconnect",
+      "componente": "TibiaMenuOptionCheckBox",
+      "texto": "Auto Reconnect",
+      "nosso": true,
+      "regra": "Reentra sozinho 2,5 s depois de cair."
+    },
+    {
+      "id": "buttonOk / buttonCancel",
+      "componente": "TibiaButton",
+      "texto": "Ok, Cancel",
+      "regra": "Ok entra com o personagem escolhido; Cancel volta ao login."
+    }
+  ],
+  "regras": [
+    "Os fixados vêm primeiro em todas as colunas e nas duas ordens. Empate vai pelo nome, sempre crescente.",
+    "Clicar no cabeçalho da coluna do outfit ordena por nome.",
+    "Digitar letras escolhe o primeiro personagem cujo nome começa com elas; a busca zera depois de 250 ms (`searchDelay`).",
+    "Setas para cima e para baixo movem a seleção.",
+    "A lista abre no último personagem usado (`last-used-character` e `last-used-world`).",
+    "As caixas de marcar e a coluna Status crescem para caber a tradução."
+  ],
+  "estados": [
+    {
+      "nome": "Show Outfits marcado / desmarcado",
+      "efeito": "Linhas de 66 com a coluna do outfit, ou linhas de 29 sem ela."
+    },
+    {
+      "nome": "Conta Free / Premium",
+      "efeito": "Free mostra o painel de benefícios; Premium esconde (altura 0)."
+    },
+    {
+      "nome": "Conta congelada ou suspensa",
+      "efeito": "Texto do status em vermelho."
+    },
+    {
+      "nome": "Recovery pendente",
+      "efeito": "Aviso laranja na linha dos botões."
+    },
+    {
+      "nome": "Linha escolhida",
+      "efeito": "Texto claro e pino visível."
+    },
+    {
+      "nome": "Personagem fixado",
+      "efeito": "Pino sempre visível e marcado; vai para o topo."
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "HTTP",
+      "nome": "playdata.characters[] / session",
+      "uso": "A janela não pede nada: usa a resposta do login (`worldid`, `name`, `level`, `vocation`, `ishidden`, `ismaincharacter`, `dailyrewardstate`, outfit e cores; `ispremium`, `premiumuntil`, `status`, `recoverysetupcomplete`)."
+    },
+    {
+      "tipo": "Binário",
+      "nome": "0x0A LOGIN",
+      "uso": "Ao entrar no mundo, com a `sessionkey` e o nome do personagem."
+    }
+  ],
+  "config": [
+    {
+      "chave": "characterlist-pinned-characters",
+      "onde": "config.otml",
+      "guarda": "Personagens fixados."
+    },
+    {
+      "chave": "characterlist-sort-ascending (e a coluna)",
+      "onde": "config.otml",
+      "guarda": "Coluna e sentido da ordenação."
+    },
+    {
+      "chave": "autoReconnect",
+      "onde": "config.otml",
+      "guarda": "Auto Reconnect."
+    },
+    {
+      "chave": "last-used-character, last-used-world",
+      "onde": "config.otml",
+      "guarda": "Último personagem usado."
+    }
+  ],
+  "diferencas": [
+    "Auto Reconnect não existe no oficial (mantido do OTClient).",
+    "Os três benefícios Premium são fixos (Cast all powerful spells, Create and lead powerful guilds, No level cap while training your skills offline); a análise registra que o oficial sorteia três da lista `premium_*`. A ligação texto → ícone é nossa.",
+    "`dailyrewardstate` 2 = desativada é `ASSUMED(15.40)`.",
+    "Falta \"Connect Using DDoS Protection\" (só faz sentido com proxy)."
+  ],
+  "testes": [
+    "Suíte offline `charlist`: colunas, ordem, fixados, busca, conta congelada, aviso de recovery, em inglês e português.",
+    "Não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "seção 2.4, 5 (C2 e janelas refeitas pelos QMLs) e 7 (textos)"
+    },
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/roteiro-teste.md",
+      "assunto": "roteiro de teste em jogo"
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x1F",
+      "nome": "LOGINCHALLENGE",
+      "funcao": "0x140660140",
+      "fonte": "pacotes 1540/servidor_para_cliente/login/0x1F_LOGINCHALLENGE.txt",
+      "uso": "Primeiro pacote do servidor de jogo. Os dois valores voltam dentro do bloco RSA do LOGIN.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x1F`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "timestamp",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "número aleatório",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "Tipos e ordem vêm do código do `client.exe`; o executável não traz o nome dos campos, por isso o significado marcado como provável foi deduzido (`login.md`).",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseLoginChallenge"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0x0A",
+      "nome": "LOGIN",
+      "funcao": "0x140683b90",
+      "fonte": "pacotes 1540/cliente_para_servidor/login/0x0A_LOGIN.txt",
+      "uso": "Pedido de entrada no mundo com o personagem escolhido.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x0A`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "tipo de cliente / sistema operacional",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u16",
+          "nome": "versão de protocolo, fixa em `0x0604` (1540)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "número da versão do cliente",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "texto da versão",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "segundo identificador (hash ou revisão dos assets)",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "parâmetro da função de login (estado de preview)",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "não identificado",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "não identificado",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "não identificado",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "bloco RSA cifrado, sem prefixo de tamanho",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Bloco RSA antes de cifrar (`login.md`): `u8` 0, chave XTEA da sessão, `u8` 0, as strings (com tipo de cliente diferente de 4: provável `sessionKey` e nome do personagem; igual a 4: quatro strings), o `u32` e o `u8` do LOGINCHALLENGE. O arquivo de pacotes lista três campos entre o parâmetro de login e o bloco que o `login.md` não descreve: ficam como não identificados. Enquadramento do pacote e cifragem RSA ainda não mapeados.",
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendLoginPacket"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x17",
+      "nome": "LOGINSUCCESS",
+      "funcao": "0x14065f3e0",
+      "fonte": "pacotes 1540/servidor_para_cliente/login/0x17_LOGINSUCCESS.txt",
+      "uso": "Entrada aceita.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x17`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id do jogador",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u16",
+          "nome": "beat do servidor",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "double",
+          "nome": "velocidade A",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "double",
+          "nome": "velocidade B",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "double",
+          "nome": "velocidade C",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "bool",
+          "nome": "pode reportar bugs",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "bool",
+          "nome": "pode alterar moldura de PvP",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "string",
+          "nome": "URL das imagens da loja",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u16",
+          "nome": "tamanho do pacote de coins",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "flag (por exemplo, botão de exiva)",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "Tipos e ordem vêm do código do `client.exe`; o executável não traz o nome dos campos, por isso o significado marcado como provável foi deduzido (`login.md`). `double` = `u8` casas `p` + `u32` `v`; valor = (v - 0x7FFFFFFF) / 10^p.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseLogin"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x0A",
+      "nome": "PENDINGSTATEENTERED",
+      "fonte": "pacotes 1540/servidor_para_cliente/login/0x0A_PENDINGSTATEENTERED.txt",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x0A`",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Só o opcode.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parsePendingGame"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x0F",
+      "nome": "WORLDENTERED",
+      "fonte": "pacotes 1540/servidor_para_cliente/login/0x0F_WORLDENTERED.txt",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x0F`",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Só o opcode; o cliente não lê nada depois dele.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseEnterGame"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0x0F",
+      "nome": "ENTERWORLD",
+      "fonte": "pacotes 1540/cliente_para_servidor/login/0x0F_ENTERWORLD.txt",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x0F`",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Só o opcode.",
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendEnterGame"
+      }
+    }
+  ]
+}

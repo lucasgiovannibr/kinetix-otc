@@ -1,0 +1,80 @@
+{
+  "id": "connecting",
+  "nome": "Connecting (carregando)",
+  "tipo": "dialogo",
+  "ordem": 7,
+  "estado": "pendente",
+  "testado": "offline",
+  "resumo": "Caixa de espera com botão Cancel. Aparece em dois momentos: enquanto a lista de personagens é carregada (depois do Login) e enquanto o cliente entra no mundo (depois de escolher o personagem).",
+  "modulo": "modules/client_entergame",
+  "abre": "`displayCancelBox` em `EnterGame.tryHttpLogin` / `doLogin` (lista) e em `characterlist.lua` ao entrar no mundo. Fecha sozinha quando chega a resposta, um erro ou a fila.",
+  "oficial": {
+    "qml": [],
+    "nota": "título e textos do `client.en.qm`; falta print oficial para conferir o layout"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/entergame.lua",
+      "papel": "Espera da lista de personagens"
+    },
+    {
+      "caminho": "modules/client_entergame/characterlist.lua",
+      "papel": "Espera da entrada no mundo (`destroyLoadBox`)"
+    }
+  ],
+  "controles": [
+    {
+      "id": "Carregando a lista",
+      "componente": "displayCancelBox",
+      "texto": "Your character list is being loaded. Please wait.",
+      "regra": "Título Connecting. Enquanto o serviço web (`Services.status`) não responde."
+    },
+    {
+      "id": "Entrando no mundo",
+      "componente": "displayCancelBox",
+      "texto": "Connecting to the game world. Please wait.",
+      "regra": "Título Connecting. Entre o pedido de login no servidor de jogo e o `0x17` / `0x0F`."
+    },
+    {
+      "id": "Cancel",
+      "componente": "TibiaButton",
+      "texto": "Cancel",
+      "regra": "Desiste: na lista volta ao login; no mundo volta a Select Character."
+    }
+  ],
+  "estados": [
+    {
+      "nome": "Resposta do login",
+      "efeito": "Fecha e abre Select Character."
+    },
+    {
+      "nome": "Erro",
+      "efeito": "Fecha e dá lugar a Sorry, Connection failed ou Connection lost."
+    },
+    {
+      "nome": "Fila (`0x16`)",
+      "efeito": "Fecha e dá lugar a Please wait."
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "HTTP POST",
+      "nome": "Services.status",
+      "uso": "Espera da lista."
+    },
+    {
+      "tipo": "Binário",
+      "nome": "0x0A LOGIN → 0x17 / 0x0F",
+      "uso": "Espera da entrada no mundo."
+    }
+  ],
+  "testes": [
+    "Suíte offline `charlist`: título e textos. Sem captura no catálogo ainda. Não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "tabela 2.6 e C7 da seção 5"
+    }
+  ]
+}

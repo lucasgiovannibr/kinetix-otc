@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro de teste em jogo do Stash</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › stash › Roteiro de teste em jogo do Stash</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>stash</h2><ul><li><a href="implementacao.html">Stash, depot e ordenação de containers: notas de implementação (Canary)</a></li><li><a href="roteiro-teste.html" aria-current="page">Roteiro de teste em jogo do Stash</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#regras-do-servidor-que-o-teste-precisa-respeitar">Regras do servidor que o teste precisa respeitar</a></li><li><a href="#defeito-achado-em-03122026-fragments-não-saíam-do-stash-there-is-not-enough-room">Defeito achado em 03/12/2026: fragments não saíam do Stash (&quot;There is not enough room.&quot;)</a></li><li><a href="#preparação">Preparação</a></li><li><a href="#bloco-1-abrir-e-guardar-stow">Bloco 1 - Abrir e guardar (Stow)</a></li><li><a href="#bloco-2-retirar-withdraw">Bloco 2 - Retirar (Withdraw)</a></li><li><a href="#bloco-3-filtros-e-ordenação">Bloco 3 - Filtros e ordenação</a></li><li><a href="#bloco-4-tooltip-e-bordas">Bloco 4 - Tooltip e bordas</a></li><li><a href="#bloco-5-persistência-e-idioma">Bloco 5 - Persistência e idioma</a></li><li><a href="#ao-reportar-falhas">Ao reportar falhas</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-roteiro-teste">roteiro-teste</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: stash</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="roteiro-de-teste-em-jogo-do-stash">Roteiro de teste em jogo do Stash</h1>
+<p>Roteiro para conferir o Stash com o Canary real (protocolo 15.40). Até 02/12/2026 o Stash só foi testado offline (pacotes simulados e capturas); nada abaixo foi executado em jogo.</p>
+<p>Referências: formatos dos pacotes 0x28 e 0x29 em <code>docs/referencia/protocolo-rede.md</code>; módulo e filtros em <code>docs/referencia/catalogo-modulos.md</code>; regras do servidor lidas em <code>canary-main/src/items/item.cpp</code> (<code>isItemStorable</code>) e <code>game/game.cpp</code> (<code>loadItemsPrice</code>).</p>
+<h2 id="regras-do-servidor-que-o-teste-precisa-respeitar">Regras do servidor que o teste precisa respeitar</h2>
+<ul>
+<li>O menu de Stow só aparece quando o servidor liga o 0x2A (<code>player:setSpecialContainersAvailable</code>): o Canary liga em <code>data/scripts/movements/special_tiles.lua</code> ao pisar num tile com depot e desliga ao sair. Fora da área do depot (ou do hireling) não há "Stow" e o 0x28 é recusado ("You can't use stash right now.").</li>
+<li>O 0x28 tem limite de uso a cada 500 ms (<code>isUIExhausted</code>): cliques rápidos recebem "You need to wait to do this again."</li>
+<li>
+<p>Retirar exige pelo menos 1 oz livre (<code>getFreeCapacity() &lt; 100</code>) e leva só o que o peso permite.</p>
+</li>
+<li>
+<p>Só entra no Stash o que <code>Item::isItemStorable</code> aceita: não é item de Store, sem dono, não decai, e é stowable (tem Market, sem tier, <code>wareId &gt; 0</code>, <code>wareId == id</code>, não é container) ou é container com conteúdo. O <code>ITEM_GOLD_POUCH</code> é exceção.</p>
+</li>
+<li><code>stashMoving = false</code> no <code>config.lua</code>: não guarda container dentro do Stash.</li>
+<li><code>stashCountByEachTime</code> não está no <code>config.lua</code>: vale o padrão 100000 por retirada.</li>
+<li>O preço do pacote 0xCD é a média do histórico de compras do Market, ou a maior oferta de compra ativa se for maior; recalculado a cada <code>marketRefreshPricesInterval</code> (30 min). Sem histórico nem ofertas o pacote vai vazio e Market Value fica 0.</li>
+</ul>
+<h2 id="defeito-achado-em-03122026-fragments-não-saíam-do-stash-there-is-not-enough-room">Defeito achado em 03/12/2026: fragments não saíam do Stash ("There is not enough room.")</h2>
+<ul>
+<li>Causa (servidor): <code>Player::addItemFromStash</code> calculava <code>availableCapacity / itemWeight</code>. O peso vem só do <code>items.xml</code>, e os Lesser/Greater Fragment (46625, 46626) não estão lá: peso 0, divisão por zero, <code>static_cast&lt;uint32_t&gt;(inf)</code> virava 0 e a retirada era recusada com <code>RETURNVALUE_NOTENOUGHROOM</code>. Vale para qualquer item guardável sem peso no <code>items.xml</code>.</li>
+<li>Correção no <code>player.cpp</code> do Canary (peso 0 = sem limite por peso; resultado limitado a <code>UINT32_MAX</code>). Original em <code>D:\OT SERVER\backup\stash-peso-zero-2026-12-03\player.cpp</code>. Só sintaxe conferida: precisa compilar (<code>D:\canary-build-compilar.cmd</code>) e testar em jogo (retirar 1 e 55 Lesser Fragment, 91 Greater Fragment).</li>
+<li>Bytes conferidos com <code>0x28_STASHACTION</code> e <code>0x29_STASH</code> do 15.40: cliente e Canary batem (retirada = u8 ação 3, u16 id, u32 quantidade, u8 stackpos). O cliente não tinha defeito aqui.</li>
+</ul>
+<h3 id="auditoria-de-03122026-leitura-do-código-nada-testado-em-jogo">Auditoria de 03/12/2026 (leitura do código, nada testado em jogo)</h3>
+<ul>
+<li>Bytes: 0x28 (ações 0 a 3) e 0x29 conferem com os pacotes oficiais 15.40; 0xCD confere (id u16, tier u8 só quando o item tem classificação, preço u64).</li>
+<li>Stow: o servidor exige premium, item guardável, distância 1 do item e não aceita item de Store. A quantidade da ação 0 é 1 byte, então empilhar mais de 255 de uma vez no menu guarda no máximo 255 (igual ao oficial; use "Stow all items of this type" para o resto).</li>
+<li>Retirada: depois de uma retirada o Canary manda o 0x29 duas vezes (<code>addItemFromStash</code> e <code>playerStashWithdraw</code>); o cliente só atualiza a lista, sem efeito visível.</li>
+<li>Limite do Canary: <code>processStashItem</code> recebe a quantidade em <code>uint16_t</code>; só truncaria se um único item passasse de 65535, o que não acontece (pilhas têm no máximo 100). Sem ação.</li>
+<li>Pendente de teste em jogo: todo o roteiro abaixo. Itens guardáveis sem peso no <code>items.xml</code> ficavam sem retirada; depois da correção qualquer um sai sem limite de peso.</li>
+</ul>
+<h2 id="preparação">Preparação</h2>
+<ol>
+<li>Servidor Canary local aberto e <code>otclient.exe</code> com o byte de quantidade do Stow corrigido (ver <code>docs/skills/otclient-canary-local.md</code>).</li>
+<li>Entrar com o protocolo 1540 em conta premium (sem premium o Stash não abre).</li>
+<li>Deixar ofertas de compra no Market para uns 5 itens, para o Market Value não ficar em 0.</li>
+<li>Ter no inventário: itens empilháveis (uma pilha acima de 255), itens com preço de NPC alto e baixo, um ingrediente de imbuement (Astral), um item de Delivery, um item sem Market, um item com tier, um item de Store e um container com itens dentro.</li>
+<li>Deixar a janela do servidor visível para ler o log nas falhas.</li>
+</ol>
+<h2 id="bloco-1-abrir-e-guardar-stow">Bloco 1 - Abrir e guardar (Stow)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Abrir o Locker pelo item 28750</td>
+<td>Janela do Stash abre</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Guardar um empilhável (clique direito)</td>
+<td>Entra e a janela atualiza</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Guardar uma pilha acima de 255</td>
+<td>Entra a pilha inteira, sem cortar (teste do byte de quantidade do 0x28)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Guardar um container com itens</td>
+<td>Os itens dele entram (<code>stashMoving = false</code>)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Guardar item sem Market e item com tier</td>
+<td>Servidor recusa com mensagem, nada some</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Guardar item de Store</td>
+<td>Recusado</td>
+</tr>
+<tr>
+<td>6a</td>
+<td>Clique direito num item (não container) &gt; "Stow all items of this type"</td>
+<td>Entram todos os itens daquele tipo da backpack e do locker (ação 2)</td>
+</tr>
+<tr>
+<td>6b</td>
+<td>Clique direito num container &gt; "Stow container's content"</td>
+<td>Entra o que é guardável dentro dele; o container fica</td>
+</tr>
+<tr>
+<td>6c</td>
+<td>Arrastar um item para o ícone do Stash no Locker (slot 1)</td>
+<td>Item entra no Stash (servidor: <code>isTryingToStow</code>)</td>
+</tr>
+<tr>
+<td>6d</td>
+<td>Guardar mais de 10 000 de uma vez (limite oficial; no Canary vale <code>stashCountByEachTime</code>)</td>
+<td>Entra só até o limite, com mensagem se houver</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="bloco-2-retirar-withdraw">Bloco 2 - Retirar (Withdraw)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td>Retirar quantidade pequena</td>
+<td>Chega na mochila; Stash desconta certo</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Retirar a pilha toda</td>
+<td>Item some da lista; janela não trava</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Retirar com a mochila cheia</td>
+<td>Mensagem de falta de espaço, nada se perde</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Retirar com a capacidade quase cheia: (a) com menos de 1 oz livre; (b) uma quantidade que pesa mais que o livre</td>
+<td>(a) o servidor recusa com a mensagem de capacidade (<code>getFreeCapacity() &lt; 100</code>, unidade de 1/100 oz); (b) traz só o que cabe no peso, com a mensagem "Not enough capacity" se não couber nada; sem perda</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Retirar acima de 100000 por vez</td>
+<td>Limita ao máximo, sem erro</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="bloco-3-filtros-e-ordenação">Bloco 3 - Filtros e ordenação</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12</td>
+<td>Busca por nome</td>
+<td>Filtra enquanto digita</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Categoria "Show Astral Sources"</td>
+<td>Só ingredientes de imbuement</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Categoria "Show Delivery Task Items"</td>
+<td>Só itens de Delivery</td>
+</tr>
+<tr>
+<td>15</td>
+<td>"Hide Astral Sources" e "Hide Delivery Task Items" em cada filtro</td>
+<td>Escondem esses grupos em qualquer filtro</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Combo "Sell to" (trader)</td>
+<td>Só itens que aquele NPC compra</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Ordenações (NPC Value, Market Value, totais)</td>
+<td>Ordem coerente com os valores</td>
+</tr>
+</tbody>
+</table></div>
+<p>Anotar todo item da lista Astral ou Delivery que apareça fora do grupo ou falte nele: as duas listas são suposição (<code>ASSUMED(15.40)</code>).</p>
+<h2 id="bloco-4-tooltip-e-bordas">Bloco 4 - Tooltip e bordas</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>18</td>
+<td>Mouse sobre item com oferta no Market</td>
+<td>Tooltip com NPC Value e Market Value</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Item sem oferta</td>
+<td>Market Value 0</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Cores das bordas por valor</td>
+<td>Cinza (1-999), verde (1k), azul (10k), roxo (100k), amarelo (1M)</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Cyclopedia &gt; Items: mudar o valor próprio com o Stash aberto</td>
+<td>Borda atualiza sozinha</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Cyclopedia: trocar a fonte do valor (Market/NPC)</td>
+<td>Bordas seguem a fonte</td>
+</tr>
+</tbody>
+</table></div>
+<p>Comparar o roxo com o jogo oficial (o cliente usa o fallback <code>#c07cff</code>).</p>
+<h2 id="bloco-5-persistência-e-idioma">Bloco 5 - Persistência e idioma</h2>
+<ol start="23">
+<li>Fechar e abrir o Stash: filtros, ordenação e checkboxes se mantêm.</li>
+<li>Sair e entrar de novo: conteúdo e preços voltam.</li>
+<li>Repetir os blocos 1 a 4 em português e conferir textos cortados.</li>
+</ol>
+<h2 id="ao-reportar-falhas">Ao reportar falhas</h2>
+<p>Informar o número do passo, um print da janela e o trecho dos logs do cliente (<code>otclient*.log</code>) e do servidor no momento do erro. Com isso dá para separar defeito do cliente, do servidor ou das listas supostas.</p></article><p class="origem">Fonte: <code>docs/funcionalidades/stash/roteiro-teste.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

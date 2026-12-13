@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roteiro de teste em jogo: Daily Reward e áreas de descanso</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › daily-reward › Roteiro de teste em jogo: Daily Reward e áreas de descanso</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>daily-reward</h2><ul><li><a href="analise.html">Daily Reward: análise consolidada e roteiro de correção</a></li><li><a href="implementacao.html">Daily Reward e Reward Wall: notas de implementação</a></li><li><a href="roteiro-teste.html" aria-current="page">Roteiro de teste em jogo: Daily Reward e áreas de descanso</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#como-o-servidor-decide-resumo-do-código">Como o servidor decide (resumo do código)</a></li><li><a href="#preparação">Preparação</a></li><li><a href="#casos">Casos</a></li><li><a href="#casos-da-fase-1-de-2026-12-05-reiniciar-servidor-e-cliente-antes">Casos da Fase 1 de 2026-12-05 (reiniciar servidor e cliente antes)</a></li><li><a href="#casos-da-janela-refeita-pelo-qml-2026-12-12-só-lua-reiniciar-o-cliente">Casos da janela refeita pelo QML (2026-12-12, só Lua: reiniciar o cliente)</a></li><li><a href="#correção-do-caso-19-2026-12-03-vale-ao-reiniciar-o-servidor">Correção do caso 19 (2026-12-03, vale ao reiniciar o servidor)</a></li><li><a href="#registro">Registro</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-roteiro-teste">roteiro-teste</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: daily-reward</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="roteiro-de-teste-em-jogo-daily-reward-e-áreas-de-descanso">Roteiro de teste em jogo: Daily Reward e áreas de descanso</h1>
+<p>Criado em 2026-12-03. Até aqui o Daily Reward 15.40 foi testado só offline (cliente com pacote simulado) e o
+servidor só por sintaxe. O <code>0xA9</code> (descanso) só com <code>bool</code> foi instalado em 2026-12-03 e o usuário o testou em jogo
+(sem detalhe por caso). Este roteiro cobre o que só o servidor real prova. Regras e pacotes:
+<code>docs/referencia/protocolo-rede.md</code> (Daily Reward), <code>docs/funcionalidades/daily-reward/implementacao.md</code>.</p>
+<h2 id="como-o-servidor-decide-resumo-do-código">Como o servidor decide (resumo do código)</h2>
+<ul>
+<li>Dia atual = <code>getDayStreak()</code> (0 a 6, storage 14897) + 1; ao pegar o 7º volta a 0. Streak = KV <code>daily-reward/streak</code>.</li>
+<li>Janela de resgate: a cada server save (<code>global_server_save.lua</code> chama <code>UpdateDailyRewardServerSave</code>). Resgatar
+  uma vez por janela; perder uma janela gasta 1 Joker por janela perdida (no login) ou zera o streak.</li>
+<li>Resgate grátis: parede aberta num shrine (ids 25720 a 25723, 25802, 25803), a até 2 sqm, no mesmo andar, nos
+  últimos 15 min. Fora disso gasta 1 Instant Reward Access (recurso 20, storage 14901).</li>
+<li>Descanso: Premium sempre nível 7 (HP e mana dobrados, stamina, soul); Free nível 3 (HP e mana). Vale em
+  qualquer tile de zona de proteção. Texto do ícone montado no cliente (15.40).</li>
+</ul>
+<h2 id="preparação">Preparação</h2>
+<ol>
+<li>Feche cliente e servidor. Suba MySQL, site e <code>canary.exe</code> (instalado em 2026-12-03, com o <code>0xA9</code> só bool).</li>
+<li>Entre com 1540 num personagem <strong>god</strong>. Comandos úteis (god): <code>/setstorage 14897, 0</code> (dia 1),
+   <code>/setstorage 14901, 3</code> (Instant Reward Access), <code>/setstorage 14903, 1</code> (Jokers),
+   <code>/setkv daily-reward.streak,0</code>, <code>/getkv daily-reward.cosmetic-tokens</code>.</li>
+<li>Zerar o "já resgatou hoje": <code>/setstorage 13412, 0</code> (storage <code>avoidDouble</code>).</li>
+</ol>
+<h2 id="casos">Casos</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Passo</th>
+<th>Esperado</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Abrir a Reward Wall pelo botão do painel</td>
+<td>Janela com 7 cartões, dia atual destacado, saldo de tokens, jokers e Instant Reward Access</td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Passar o mouse nos cartões</td>
+<td>"You get:" com a recompensa da sua conta; Free vê também "(with Premium: N)"</td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Resgatar pelo painel sem Instant Reward Access</td>
+<td>Mensagem "No Instant Reward Access", nada resgatado</td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Resgatar pelo painel com 1 acesso</td>
+<td>Confirmação; ao aceitar, recompensa entregue e acesso cai para 0</td>
+<td></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Voltar ao dia 1 (caso 2 do preparo) e abrir a parede <strong>no shrine</strong></td>
+<td>Texto "it's absolutely free" no botão Claim; resgate grátis, acesso não é gasto</td>
+<td></td>
+</tr>
+<tr>
+<td>6</td>
+<td>No shrine, afastar-se mais de 2 sqm e resgatar</td>
+<td>Resgate cobrado como painel (gasta acesso) ou erro sem acesso</td>
+<td></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Dia 1 e dia 5: tokens</td>
+<td>Free 2 e 3, Premium 4 e 6; saldo muda sem reabrir a Store</td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Dia 2 e 6: Prey Wildcards</td>
+<td>Free 1, Premium 2 (conferir em Prey)</td>
+<td></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Dia 3</td>
+<td>1 Temporary Temple Teleport Scroll no Store Inbox</td>
+<td></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Dia 4 e 7: XP Boost</td>
+<td>30 min, 10% e 20% (Free) ou 25% e 50% (Premium); soma com o da Store na janela de skills</td>
+<td></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Resgatar de novo na mesma janela</td>
+<td>Mensagem "already collected"; cartão em estado coletado e contagem até o próximo</td>
+<td></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Botão History</td>
+<td>Últimas 15 entradas (data, streak, "Claimed reward no.N")</td>
+<td></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Deslogar/logar após 1 server save sem resgatar, com 1 Joker</td>
+<td>Mensagem de joker usado, streak mantido</td>
+<td></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Idem sem Joker</td>
+<td>"You just lost your daily reward streak", streak 0</td>
+<td></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Streak 7 e 30</td>
+<td>Ícone do streak muda (bronze a 25, prata a 50, ouro a 100)</td>
+<td></td>
+</tr>
+<tr>
+<td>16</td>
+<td>Descanso Premium: entrar em PZ ferido</td>
+<td>Ícone aparece; tooltip com 4 bônus; HP e mana sobem dobrados; stamina +1 a cada 3 min (6 min acima de 39h) e soul +1 por ciclo</td>
+<td></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Descanso Free</td>
+<td>Tooltip só HP e mana; stamina e soul <strong>não</strong> sobem</td>
+<td></td>
+</tr>
+<tr>
+<td>18</td>
+<td>Sair da PZ</td>
+<td>Ícone some; regeneração volta ao normal</td>
+<td></td>
+</tr>
+<tr>
+<td>19</td>
+<td>Perder Premium com o jogo aberto (<code>/removepremium</code> ou zerar os dias) e ficar na PZ</td>
+<td>Stamina e soul <strong>param</strong> de subir; HP e mana seguem no nível Free</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="casos-da-fase-1-de-2026-12-05-reiniciar-servidor-e-cliente-antes">Casos da Fase 1 de 2026-12-05 (reiniciar servidor e cliente antes)</h2>
+<p>Mudanças só em Lua (ver <code>docs/funcionalidades/daily-reward/analise.md</code>). Testadas offline; faltam em jogo. Os casos 26 e 27 são da
+Fase 2 e pedem o <code>otclient.exe</code> instalado em 2026-12-05 (11:00) <strong>e</strong> o servidor reiniciado depois das mudanças
+de 2026-12-05: um sem o outro desalinha a leitura do <code>0xEE</code>/<code>0xE2</code>. Anote na coluna Resultado "ok" ou o que
+apareceu de diferente; se a janela não abrir, mande o <code>otclient.log</code>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Passo</th>
+<th>Esperado</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20</td>
+<td><code>/setkv daily-reward.streak,3</code> e abrir a parede</td>
+<td>"Your reward streak currently grants you a 3% chance to gain double weapon proficiency XP."</td>
+<td></td>
+</tr>
+<tr>
+<td>21</td>
+<td>Streak 0 e streak 30</td>
+<td>"You currently have no Reward Streak Bonus." e 7%</td>
+<td></td>
+</tr>
+<tr>
+<td>22</td>
+<td>Logar com recompensa não coletada</td>
+<td>Botão da Reward Wall com moldura dourada e brilho; some ao resgatar</td>
+<td></td>
+</tr>
+<tr>
+<td>23</td>
+<td><code>/setstorage 14903, 2</code> e abrir a parede</td>
+<td>Rodapé mostra 2 jokers; bloco de sequência mostra 0 (necessários)</td>
+<td></td>
+</tr>
+<tr>
+<td>24</td>
+<td>Resgatar pelo painel com 1 e com 3 Instant Reward Access</td>
+<td>Título "Confirmation of Using Instant Reward Access"; texto do "last" com 1 e "You currently own 3x..." com 3</td>
+<td></td>
+</tr>
+<tr>
+<td>25</td>
+<td>Resgatar pelo painel sem acesso; passar o mouse nas caixas e nos ícones de ajuda</td>
+<td>"Warning: No Sufficient Instant Reward Access"; tooltips com os textos oficiais (em português, traduzidos)</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>| 26 | (Fase 2, <code>otclient.exe</code> de 2026-12-05) Abrir a Store e a Reward Wall com tokens; resgatar o dia 1 ou 5 | Saldo de Cosmetic Tokens certo nas duas janelas e sobe na hora; nenhum erro de pacote no log do cliente | |
+| 27 | Abrir a parede antes e depois de resgatar, no painel e no shrine | Janela abre nos dois estados, contagens e streak certos (leitor novo do <code>0xE2</code>) | |</p>
+<h2 id="casos-da-janela-refeita-pelo-qml-2026-12-12-só-lua-reiniciar-o-cliente">Casos da janela refeita pelo QML (2026-12-12, só Lua: reiniciar o cliente)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Passo</th>
+<th>Esperado</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>28</td>
+<td>Abrir a parede com a recompensa liberada</td>
+<td>O dia atual é um botão, com "Claim" embaixo; os dois resgatam e afundam ao clicar</td>
+<td></td>
+</tr>
+<tr>
+<td>29</td>
+<td>Resgatar e olhar de novo</td>
+<td>O dia seguinte mostra a contagem; a sequência mostra o visto (não "expired")</td>
+<td></td>
+</tr>
+<tr>
+<td>30</td>
+<td>Passar o mouse nos dias e nas barras</td>
+<td>Texto no bloco da direita do Premium, sem dica flutuante; some ao tirar o mouse</td>
+<td></td>
+</tr>
+<tr>
+<td>31</td>
+<td>Esperar a contagem chegar a zero com a janela aberta</td>
+<td>A barra vira o botão Claim sozinha</td>
+<td></td>
+</tr>
+<tr>
+<td>32</td>
+<td>Resgatar fora do shrine</td>
+<td>A confirmação começa com "Remember! You can always collect..."</td>
+<td></td>
+</tr>
+<tr>
+<td>33</td>
+<td>History com mais de 7 entradas</td>
+<td>Linhas de duas linhas, primeira escolhida, barra de rolagem</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="correção-do-caso-19-2026-12-03-vale-ao-reiniciar-o-servidor">Correção do caso 19 (2026-12-03, vale ao reiniciar o servidor)</h2>
+<p><code>RegenStamina</code> e <code>RegenSoul</code> (<code>data/libs/systems/daily_reward.lua</code>) agora conferem <code>getRestingAreaBonusLevel()</code> a cada ciclo, então quem perde o Premium com o jogo aberto para de regenerar. Original em <code>D:\OT SERVER\backup\resting-premium-check-2026-12-03\</code>. Não testado em jogo. Limite: quem <strong>ganha</strong> Premium com o jogo aberto só começa a regenerar stamina e soul depois de relogar ou resgatar a recompensa (os eventos nascem em <code>loadDailyRewardBonuses</code>).</p>
+<h2 id="registro">Registro</h2>
+<p>2026-12-03: o usuário rodou o roteiro (inclusive a correção do caso 19, servidor reiniciado) e relatou <strong>nenhum erro</strong>. A coluna Resultado não foi preenchida caso a caso; valores de recompensa e tempos não foram reportados um a um.</p>
+<p>2026-12-05: com o servidor reiniciado e o <code>otclient.exe</code> da Fase 3, o usuário testou em jogo as Fases 1 e 2 (casos 20 a 27) e relatou que <strong>funcionou tudo</strong>. A coluna Resultado não foi preenchida caso a caso e nenhum log foi enviado.</p></article><p class="origem">Fonte: <code>docs/funcionalidades/daily-reward/roteiro-teste.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

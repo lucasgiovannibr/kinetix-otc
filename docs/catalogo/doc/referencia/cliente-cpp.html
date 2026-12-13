@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cliente C++ (src/client/)</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia" aria-current="true">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Referência › Cliente C++ (src/client/)</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Referência</h2><ul><li><a href="arquitetura.html">Arquitetura, boot e threads</a></li><li><a href="assets-e-dados.html">Assets e dados</a></li><li><a href="catalogo-modulos.html">Catálogo de módulos</a></li><li><a href="cliente-cpp.html" aria-current="page">Cliente C++ (src/client/)</a></li><li><a href="design-system.html">Design system</a></li><li><a href="framework-cpp.html">Framework C++ (src/framework/)</a></li><li><a href="interface.html">Interface: OTUI e HTML</a></li><li><a href="lua-e-modulos.html">Lua e módulos</a></li><li><a href="protocolo-rede.html">Protocolo e rede</a></li><li><a href="versao-unica.html">Cliente de versão única</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#hierarquia-principal">Hierarquia principal</a></li><li><a href="#arquivos-por-assunto">Arquivos por assunto</a></li><li><a href="#g_game">g_game</a></li><li><a href="#movimento">Movimento</a></li><li><a href="#sprites-dois-formatos">Sprites: dois formatos</a></li><li><a href="#acrescentado-neste-fork">Acrescentado neste fork</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-referencia">referencia</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: cliente</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="cliente-c-srcclient">Cliente C++ (<code>src/client/</code>)</h1>
+<h2 id="hierarquia-principal">Hierarquia principal</h2>
+<pre><code>LuaObject
+└── AttachableObject          aceita efeitos e widgets anexados
+    ├── Thing                 qualquer coisa em um tile
+    │   ├── Item
+    │   ├── Effect
+    │   ├── Missile
+    │   └── Creature
+    │       ├── Npc
+    │       ├── Monster
+    │       └── Player
+    │           └── LocalPlayer
+    └── Tile
+ThingType, Container, MapView (LuaObject)
+UIMap, UIItem, UICreature, UIMinimap... (UIWidget)
+</code></pre>
+<h2 id="arquivos-por-assunto">Arquivos por assunto</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Assunto</th>
+<th>Arquivos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inicialização e desenho</td>
+<td><code>client.*</code></td>
+</tr>
+<tr>
+<td>Estado e ações do jogo (<code>g_game</code>)</td>
+<td><code>game.*</code></td>
+</tr>
+<tr>
+<td>Protocolo</td>
+<td><code>protocolgame.h</code>, <code>protocolgame.cpp</code>, <code>protocolgameparse.cpp</code>, <code>protocolgamesend.cpp</code>, <code>protocolcodes.*</code></td>
+</tr>
+<tr>
+<td>Enums e <code>GameFeature</code></td>
+<td><code>const.h</code></td>
+</tr>
+<tr>
+<td>Bindings Lua</td>
+<td><code>luafunctions.cpp</code>, <code>luavaluecasts_client.*</code></td>
+</tr>
+<tr>
+<td>Mapa (<code>g_map</code>)</td>
+<td><code>map.*</code>, <code>mapio.cpp</code> (OTBM/OTCM), <code>tile.*</code>, <code>position.*</code></td>
+</tr>
+<tr>
+<td>Desenho do mapa e luz</td>
+<td><code>mapview.*</code>, <code>uimap.*</code>, <code>lightview.*</code>, <code>uimapanchorlayout.*</code></td>
+</tr>
+<tr>
+<td>Minimapa</td>
+<td><code>minimap.*</code>, <code>uiminimap.*</code>, <code>satellitemap.*</code></td>
+</tr>
+<tr>
+<td>Criaturas</td>
+<td><code>creature.*</code>, <code>player.*</code>, <code>localplayer.*</code>, <code>outfit.*</code>, <code>creatures.*</code></td>
+</tr>
+<tr>
+<td>Itens e containers</td>
+<td><code>item.*</code>, <code>itemtype.*</code>, <code>container.*</code></td>
+</tr>
+<tr>
+<td>Tipos e sprites</td>
+<td><code>thingtype.*</code>, <code>thingtypemanager.*</code> (<code>g_things</code>), <code>spritemanager.*</code> (<code>.spr</code>), <code>spriteappearances.*</code> (sprites modernos), <code>animator.*</code></td>
+</tr>
+<tr>
+<td>Efeitos visuais</td>
+<td><code>effect.*</code>, <code>missile.*</code>, <code>animatedtext.*</code>, <code>statictext.*</code>, <code>attachableobject.*</code>, <code>attachedeffect*</code>, <code>paperdoll*</code>, <code>shadermanager.cpp</code></td>
+</tr>
+<tr>
+<td>Widgets Tibia</td>
+<td><code>uiitem</code>, <code>uicreature</code>, <code>uieffect</code>, <code>uimissile</code>, <code>uisprite</code>, <code>uiprogressrect</code>, <code>uigraph</code></td>
+</tr>
+<tr>
+<td>Mapas de editor</td>
+<td><code>houses</code>, <code>towns</code>, <code>creatures</code> (maior parte sob <code>FRAMEWORK_EDITOR</code>)</td>
+</tr>
+<tr>
+<td>Valores configuráveis</td>
+<td><code>gameconfig.*</code>, lido de <code>data/setup.otml</code></td>
+</tr>
+<tr>
+<td>Metadados estáticos</td>
+<td><code>staticdata.h</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="g_game"><code>g_game</code></h2>
+<p>Concentra o estado da sessão (online, personagem, features, containers, VIPs, alvo) e as ações.</p>
+<ul>
+<li>Métodos <code>processXxx</code>: chamados pelo parser, disparam eventos Lua.</li>
+<li>Métodos públicos (<code>walk</code>, <code>look</code>, <code>use</code>, <code>move</code>, <code>attack</code>, <code>talk</code>, <code>buyItem</code>...): validam e chamam <code>m_protocolGame-&gt;sendXxx</code>.</li>
+<li><code>setClientVersion</code> / <code>setProtocolVersion</code> disparam <code>onClientVersionChange</code>, que liga as features e carrega os assets.</li>
+</ul>
+<h2 id="movimento">Movimento</h2>
+<ul>
+<li>Teclado e mouse: <code>modules/game_walk/walk.lua</code>.</li>
+<li><code>LocalPlayer::canWalk</code> / <code>preWalk</code>: o cliente antecipa o passo antes da resposta do servidor (<code>GameAllowPreWalk</code>).</li>
+<li><code>LocalPlayer::walk</code> confirma; <code>cancelWalk</code> desfaz.</li>
+<li><code>g_game.setWalkMaxSteps</code> limita os passos antecipados.</li>
+</ul>
+<h2 id="sprites-dois-formatos">Sprites: dois formatos</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Versão do cliente</th>
+<th>Formato</th>
+<th>Carregamento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&lt; 1281 (ou <code>GameLoadSprInsteadProtobuf</code>)</td>
+<td><code>Tibia.dat</code> + <code>Tibia.spr</code></td>
+<td><code>g_things.loadDat</code>, <code>g_sprites.loadSpr</code></td>
+</tr>
+<tr>
+<td>&gt;= 1281</td>
+<td>protobuf <code>appearances</code> + folhas de sprite</td>
+<td><code>g_things.loadAppearances</code>, <code>loadStaticData</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Decidido em <code>Game::isUsingProtobuf()</code> e <code>modules/game_things/things.lua</code>.</p>
+<h2 id="acrescentado-neste-fork">Acrescentado neste fork</h2>
+<p>Parâmetros e funções novos têm padrão que mantém o comportamento antigo.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Função (Lua)</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UIItem:setCenterContent(true)</code></td>
+<td>desenha só os pixels visíveis, centralizados, sem esticar</td>
+</tr>
+<tr>
+<td><code>UIItem:setSouthPartnerId(id)</code></td>
+<td>desenha as duas metades de um móvel de dois tiles (camas da Store)</td>
+</tr>
+<tr>
+<td><code>UICreature:setSharpScaling(true)</code></td>
+<td>criatura ampliada por fator inteiro sem suavização</td>
+</tr>
+<tr>
+<td><code>LocalPlayer:getSkillLevelPercentExact</code> / <code>getMagicLevelPercentExact</code></td>
+<td>porcentagem com centésimos (1281+)</td>
+</tr>
+<tr>
+<td><code>Creature:setManaPercent</code></td>
+<td>mana dos membros da party (pacote 0x8B)</td>
+</tr>
+<tr>
+<td><code>g_game.changeOutfit(outfit, randomMount, onFoot)</code> e <code>g_game.onOutfitWindowMountState</code></td>
+<td>montaria aleatória; <code>onFoot</code>: montaria só escolhida. O outfit traz <code>mountHead/Body/Legs/Feet</code> e <code>familiar</code></td>
+</tr>
+<tr>
+<td><code>g_app.onFps(fps, exactFps)</code></td>
+<td>FPS médio com casas decimais</td>
+</tr>
+</tbody>
+</table></div>
+<p>Também: envio e leitura do Search Locker (0x92-0x95; <code>g_game.onDepotSearchItems</code>, <code>onDepotSearchDetail</code>, <code>onDepotSearchClose</code>), preços de itens (0xCD, <code>g_game.onItemsPrice</code>) e o fim extra dos pedidos da Store (<code>addStoreRequestTail</code>).</p></article><p class="origem">Fonte: <code>docs/referencia/cliente-cpp.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

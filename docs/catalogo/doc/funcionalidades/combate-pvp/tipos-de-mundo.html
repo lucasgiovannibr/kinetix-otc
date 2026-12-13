@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tipos de mundo: regras oficiais e suporte no Canary</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › combate-pvp › Tipos de mundo: regras oficiais e suporte no Canary</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>combate-pvp</h2><ul><li><a href="blocos.html">Combate e PvP: divisão em blocos e plano de trabalho</a></li><li><a href="caveiras.html">B1. Caveiras, kills e Unjustified Points</a></li><li><a href="roteiro-teste.html">Combate e PvP: roteiro de teste em jogo (B1 caveiras e B6 tipos de mundo)</a></li><li><a href="tibiadrome-roteiro-teste.html">Tibiadrome: roteiro de teste em jogo</a></li><li><a href="tibiadrome.html">Tibiadrome (B12): análise e plano</a></li><li><a href="tipos-de-mundo.html" aria-current="page">Tipos de mundo: regras oficiais e suporte no Canary</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-regras-oficiais-por-tipo-de-mundo">2. Regras oficiais por tipo de mundo</a></li><li><a href="#3-o-que-o-canary-faz-hoje">3. O que o Canary faz hoje</a></li><li><a href="#4-proposta-de-configuração-para-o-plano-da-fase-3">4. Proposta de configuração (para o plano da fase 3)</a></li><li><a href="#5-pontos-em-aberto">5. Pontos em aberto</a></li><li><a href="#6-plano-fase-3-2026-12-08">6. Plano (fase 3, 2026-12-08)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: combate-pvp</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="tipos-de-mundo-regras-oficiais-e-suporte-no-canary">Tipos de mundo: regras oficiais e suporte no Canary</h1>
+<p>Bloco B6 de <a href="blocos.html">blocos.md</a>, com o que é específico de caveira em <a href="caveiras.html">caveiras.md</a>. Feito em 2026-12-08
+(tibia.com e Fandom). <strong>Só pesquisa e leitura de código</strong>, nada alterado, nada testado em jogo.</p>
+<p><strong>Objetivo do usuário:</strong> o Canary deve aceitar <strong>todos</strong> os tipos de mundo oficiais, escolhidos no <code>config.lua</code>
+(<code>worldType</code>), cada um com as regras do oficial.</p>
+<h2 id="1-fontes">1. Fontes</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Data / versão</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Manual 5.3 Combat (PDF local)</td>
+<td>2025+ (cita Monk)</td>
+<td>Optional, Open, Hardcore, Retro Hardcore; caveiras; logout/PZ</td>
+</tr>
+<tr>
+<td>Manual 2 "Setting Up the Game" (<code>section=starting</code>)</td>
+<td>atual</td>
+<td>Descrição curta de cada tipo</td>
+</tr>
+<tr>
+<td>Manual 3.5 "Combat Controls" (<code>section=interface</code>)</td>
+<td>atual</td>
+<td>Secure mode, Expert Mode, punho vermelho fixo no Hardcore</td>
+</tr>
+<tr>
+<td>Manual 5.1.11 "Death" (<code>section=characters</code>)</td>
+<td>atual</td>
+<td>Penalidade de morte, itens, bênçãos, Twist of Fate, Adventurer's Blessing, fair fight, Death Redemption</td>
+</tr>
+<tr>
+<td>Manual 5.2 e 5.8.4 (<code>section=world</code>, <code>section=guilds</code>)</td>
+<td>atual</td>
+<td>Sem PvP em Rookgaard/Newhaven; guerra de guild</td>
+</tr>
+<tr>
+<td>FAQ tibia.com <code>entryid=100</code> (Retro Open) e <code>101</code> (Retro Hardcore)</td>
+<td>sem data</td>
+<td>Regras dos dois retro</td>
+</tr>
+<tr>
+<td>Lista de mundos tibia.com</td>
+<td>2026-12-08</td>
+<td>Optional 38, Open 34, Retro Open 13, Retro Hardcore 3, Hardcore 2 (Zuna, Zunera; experimentais)</td>
+</tr>
+<tr>
+<td>Fandom: <code>Game_Worlds</code>, <code>Open_PvP</code> (seção Retro Open), <code>Optional_PvP</code>, <code>Hardcore_PvP</code>, <code>Retro_Hardcore_PvP</code>, <code>Skull_System</code>, <code>Death</code>, <code>Protection_Zone_Block</code>, <code>War_System</code></td>
+<td>lidas em 2026-12-08</td>
+<td>Detalhes que o tibia.com não traz (marcados "Fandom" abaixo)</td>
+</tr>
+<tr>
+<td>Fandom: notas de update 10.00 (05/06/2013), 10.37 (12/03/2014), 10.53 (26/08/2014), 10.73 (20/01/2015), 11.44.5516</td>
+<td>históricas</td>
+<td>Quando cada regra nasceu</td>
+</tr>
+<tr>
+<td>Canary fork <code>D:\canary-fork\canary</code> (<code>bc7b75592</code>)</td>
+<td>protocolo 15.40</td>
+<td>Como cada <code>worldType</code> é tratado hoje</td>
+</tr>
+</tbody>
+</table></div>
+<p>Não lidos: notícias do tibia.com (403 para leitura automática) e TibiaWiki BR (verificação anti-robô da Cloudflare; não foi
+contornada). Páginas da Fandom inexistentes: <code>Unjustified_Points</code>, <code>Expert_Mode</code>, <code>Fair_Fight_Rules</code>.</p>
+<p>Regra de uso: tibia.com vale mais que Fandom. Onde discordam, fica o tibia.com e a divergência é anotada.</p>
+<h2 id="2-regras-oficiais-por-tipo-de-mundo">2. Regras oficiais por tipo de mundo</h2>
+<p>Legenda: <strong>—</strong> = nenhuma fonte fala; <em>(ASSUMED)</em> = deduzido, a confirmar.</p>
+<h3 id="21-quem-ataca-quem">2.1 Quem ataca quem</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Regra</th>
+<th>Optional</th>
+<th>Open</th>
+<th>Retro Open</th>
+<th>Hardcore</th>
+<th>Retro Hardcore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PvP livre</td>
+<td>não: só em guerra de guild</td>
+<td>sim, com caveiras</td>
+<td>sim, com caveiras</td>
+<td>sim, sem restrição</td>
+<td>sim, sem restrição</td>
+</tr>
+<tr>
+<td>Nível mínimo para atacar</td>
+<td>—</td>
+<td>8</td>
+<td>8 <em>(ASSUMED)</em></td>
+<td>8</td>
+<td>8 <em>(ASSUMED)</em></td>
+</tr>
+<tr>
+<td>Proteção após login</td>
+<td>10 s (todas)</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Rookgaard e Newhaven (até 8)</td>
+<td>sem PvP em todos os tipos</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Dano em PvP</td>
+<td>50% (todas), exceto contra caveira preta = 100%</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Summons em PvP</td>
+<td>não atacam nem são atacados (contam como jogador; Fandom)</td>
+<td>normal</td>
+<td>normal</td>
+<td>normal</td>
+<td>normal</td>
+</tr>
+<tr>
+<td>Party e guild se ferem</td>
+<td>não (todas), salvo friendly fire. Hardcore: não dá para mirar no aliado, mas área fere (Fandom)</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Treina skill atacando jogador</td>
+<td>não, na guerra</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Curar monstro selvagem</td>
+<td>não (Fandom)</td>
+<td>não</td>
+<td>—</td>
+<td>não (desde 10.00)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Curar, de dentro da PZ, quem ataca unjustified</td>
+<td>—</td>
+<td><strong>não</strong> (desde 10.73)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-caveiras-e-kills">2.2 Caveiras e kills</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Regra</th>
+<th>Optional</th>
+<th>Open</th>
+<th>Retro Open</th>
+<th>Hardcore</th>
+<th>Retro Hardcore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sistema de caveiras</td>
+<td>não (nem verde)</td>
+<td>sim</td>
+<td>sim</td>
+<td>não</td>
+<td>não</td>
+</tr>
+<tr>
+<td>Caveiras existentes</td>
+<td>—</td>
+<td>branca, amarela, laranja, vermelha, preta</td>
+<td>branca, <strong>verde</strong>, vermelha, preta (amarela e laranja: —)</td>
+<td>nenhuma</td>
+<td>nenhuma</td>
+</tr>
+<tr>
+<td>Branca</td>
+<td>—</td>
+<td>atacar não marcado</td>
+<td><strong>só por usar Paralyse</strong></td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Verde</td>
+<td>—</td>
+<td>removida em 2013</td>
+<td>membros da party; matar verde é justificado; atacar verde não dá PZ block</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Quem é punido por morte</td>
+<td>—</td>
+<td>até 5 com dano nos últimos 5 min; fração; teto de 5 kills somados (desde 10.53); assisted conta</td>
+<td><strong>só 2</strong>: mais dano e golpe final, kill inteiro cada</td>
+<td>—</td>
+<td>2 identificados, só para o PZ</td>
+</tr>
+<tr>
+<td>Apoio (cura, bloqueio)</td>
+<td>—</td>
+<td>dá pontos</td>
+<td><strong>não pune</strong></td>
+<td>—</td>
+<td>sempre permitido</td>
+</tr>
+<tr>
+<td>Vermelha</td>
+<td>—</td>
+<td>3–5 / 24 h, 5–9 / 7 d, 10–19 / 30 d; 30 dias</td>
+<td>3 / 24 h, 5 / 7 d, 10 / 30 d</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Preta</td>
+<td>—</td>
+<td>6+ / 24 h, 10+ / 7 d, 20+ / 30 d; 45 dias</td>
+<td>6 / 10 / 20</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>XP por matar jogador</td>
+<td>não (manual 5.1)</td>
+<td>não</td>
+<td>não</td>
+<td>não (já teve; Fandom)</td>
+<td><strong>sim</strong> (2.6)</td>
+</tr>
+<tr>
+<td>Bosses de Killing in the Name of</td>
+<td>—</td>
+<td>—</td>
+<td>1 vez a cada 22 h (10.73)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="23-logout-pz-e-campos">2.3 Logout, PZ e campos</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Regra</th>
+<th>Optional</th>
+<th>Open</th>
+<th>Retro Open</th>
+<th>Hardcore</th>
+<th>Retro Hardcore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logout block</td>
+<td>60 s após a última violência (geral)</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>PZ após kill</td>
+<td>—</td>
+<td>15 min (renova se houver violência no último minuto)</td>
+<td>15 min para os 2 matadores; 1 min para os outros com dano</td>
+<td>—</td>
+<td>15 min para os 2; 1 min para os outros</td>
+</tr>
+<tr>
+<td>Revidar dá PZ block</td>
+<td>—</td>
+<td>não</td>
+<td><strong>sim</strong> (atacante ou defensor)</td>
+<td><strong>sim</strong> (não dá para revidar e entrar na PZ; Fandom)</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>Atacar membro da party</td>
+<td>sem PZ block</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Guild em guerra</td>
+<td>atacar dá PZ block; quem revida também (Fandom)</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Campo fere o criador</td>
+<td><strong>não</strong></td>
+<td>—</td>
+<td>—</td>
+<td>sim</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>Campo de jogador</td>
+<td>pisa sem efeito ("puff"), cor diferente; Magic Wall e Wild Growth amarelos (10.00)</td>
+<td>fere</td>
+<td>fere só nos primeiros 5 s</td>
+<td>fere sempre</td>
+<td>fere só nos primeiros 5 s</td>
+</tr>
+<tr>
+<td>Criar campo dá PZ e logout block</td>
+<td>—</td>
+<td>sim (field runes)</td>
+<td>sim</td>
+<td>—</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>Área fere todos no sqm</td>
+<td>—</td>
+<td>—</td>
+<td>sim</td>
+<td>—</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>Atirar e curar através de Magic Wall alheia</td>
+<td>—</td>
+<td>sim, se você não tem moldura amarela (10.00)</td>
+<td>—</td>
+<td>sim, mesma regra</td>
+<td>parede bloqueia todos os tiros, inclusive os seus; Magic Wall não conta como ataque</td>
+</tr>
+<tr>
+<td>Empilhar Magic Wall e Wild Growth</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td><strong>não</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="24-movimento-modos-e-visual">2.4 Movimento, modos e visual</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Regra</th>
+<th>Optional</th>
+<th>Open</th>
+<th>Retro Open</th>
+<th>Hardcore</th>
+<th>Retro Hardcore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Atravessar jogadores</td>
+<td>sim; não atravessa inimigos de guerra e seus summons</td>
+<td>sim</td>
+<td><strong>não</strong> ("sem ghosting/swapping")</td>
+<td>só em PZ</td>
+<td>só em PZ</td>
+</tr>
+<tr>
+<td>Bloquear conta como ataque</td>
+<td>—</td>
+<td>sim</td>
+<td>—</td>
+<td><strong>não</strong></td>
+<td>Magic Wall bloqueia sem ser ataque</td>
+</tr>
+<tr>
+<td>Secure mode</td>
+<td>sem efeito</td>
+<td>sim</td>
+<td>sim</td>
+<td>sem efeito</td>
+<td>padrão punho vermelho, pode mudar</td>
+</tr>
+<tr>
+<td>Expert mode</td>
+<td>pombo, mão branca, mão amarela (mão amarela deixa matar o próprio summon; 10.00)</td>
+<td>pombo, mão branca, mão amarela, punho vermelho</td>
+<td><strong>não aparece no cliente</strong> (10.73)</td>
+<td><strong>fixo em punho vermelho; não aparece no cliente</strong> (10.73)</td>
+<td>não; fixo em punho vermelho</td>
+</tr>
+<tr>
+<td>Join Aggression</td>
+<td>—</td>
+<td>sim</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Molduras PvP (amarela, laranja, marrom)</td>
+<td>—</td>
+<td>sim</td>
+<td><strong>não</strong> (Fandom)</td>
+<td>—</td>
+<td><strong>não</strong></td>
+</tr>
+<tr>
+<td>Escudo de guild (dourado = sua, prateado = outra) e raio vermelho (5+ da guild/party online)</td>
+<td>—</td>
+<td>sim (10.00)</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Cancel Invisibility destrói stealth ring</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>20% (Fandom)</td>
+<td>chance</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="25-morte">2.5 Morte</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Regra</th>
+<th>Optional</th>
+<th>Open</th>
+<th>Retro Open</th>
+<th>Hardcore</th>
+<th>Retro Hardcore</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Perda de XP</td>
+<td>fórmula geral</td>
+<td>geral</td>
+<td><strong>igual à morte por criatura</strong></td>
+<td>geral</td>
+<td><strong>16% mais dura</strong></td>
+</tr>
+<tr>
+<td>Redução por bênção</td>
+<td>8% cada (7 bênçãos + promoção = 86%)</td>
+<td>8%</td>
+<td>8%</td>
+<td>8%</td>
+<td><strong>6,31%</strong> (74,17%); a Fandom diz 6,4%, vale o tibia.com</td>
+</tr>
+<tr>
+<td>Twist of Fate</td>
+<td>sim</td>
+<td>sim</td>
+<td><strong>não</strong></td>
+<td>sim</td>
+<td><strong>não</strong> (ignorado mesmo se tiver)</td>
+</tr>
+<tr>
+<td>Death Redemption</td>
+<td>sim</td>
+<td>sim</td>
+<td>sim</td>
+<td>sim</td>
+<td><strong>não</strong></td>
+</tr>
+<tr>
+<td>Adventurer's Blessing (até nível 20)</td>
+<td>—</td>
+<td><strong>só Open</strong></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Fair fight</td>
+<td>sim</td>
+<td>sim</td>
+<td><strong>não</strong> ("sem compensação por morte injusta")</td>
+<td>sim</td>
+<td><strong>não</strong></td>
+</tr>
+<tr>
+<td>Vermelha/preta perdem tudo</td>
+<td>—</td>
+<td>sim</td>
+<td>sim</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Fair fight (Fandom <code>Death</code>):</strong> se a soma dos níveis dos matadores passa o nível da vítima, a perda de XP e skill é
+multiplicada por <code>nível da vítima / soma dos níveis dos matadores</code>, com redução máxima de 80%. Membros da própria guild em
+guerra não contam (manual).</p>
+<h3 id="26-xp-por-matar-jogador-no-retro-hardcore-fandom">2.6 XP por matar jogador no Retro Hardcore (Fandom)</h3>
+<ul>
+<li>Ganha XP se <code>floor(nível da vítima × 1,1) &gt; seu nível</code> (ex.: nível 40 só ganha matando 38 ou mais).</li>
+<li>Teto por kill: 200% da sua XP atual a partir do nível 50; 25% abaixo de 50.</li>
+<li>Só os 5 primeiros kills do mesmo jogador entre dois server saves dão XP, e cada kill dá 10% menos que o anterior.</li>
+<li>Todos que participaram ganham, proporcional ao dano. Matar membro da party não dá XP. Bônus de XP (boost, fim de semana
+  dobrado) não se aplicam.</li>
+</ul>
+<h3 id="27-guerra-de-guild-manual-584-e-fandom-war_system">2.7 Guerra de guild (manual 5.8.4 e Fandom <code>War_System</code>)</h3>
+<p>Vale em todos os tipos; no Optional é a <strong>única</strong> forma de PvP. Requisitos: líder + 4 vice-líderes; até 5 guerras ao
+mesmo tempo; duração de 7 a 180 dias; 10 a 1.000 kills para vencer; taxa de 0 a 2.000.000.000 gold para cada lado,
+mais 1.000 gold; começa no server save seguinte (tenta de novo nos próximos se faltar dinheiro); recusa bloqueia nova
+declaração por 7 dias; matar o mesmo inimigo conta no máximo 5 vezes em 24 h; não convida membros durante a guerra; rendição
+dá a vitória ao outro. Matar inimigo de guerra é sempre justificado; atacar dá PZ block e revidar também. Personagens em
+guerra têm ícones próprios; o canal da guild avisa mortes e o resultado.</p>
+<h3 id="28-divergências-entre-fontes">2.8 Divergências entre fontes</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Assunto</th>
+<th>tibia.com</th>
+<th>Fandom</th>
+<th>Fica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bênção no Retro Hardcore</td>
+<td>6,31%</td>
+<td>6,4%</td>
+<td>6,31%</td>
+</tr>
+<tr>
+<td>Caveira preta invoca e convence criaturas</td>
+<td>—</td>
+<td><code>Skull_System</code>: não pode; <code>Updates/10.00</code>: <strong>pode</strong> desde 10.00</td>
+<td>pode (nota de update mais recente); confirmar</td>
+</tr>
+<tr>
+<td>Branca após matar</td>
+<td>dura o logout block (15 min após kill)</td>
+<td>15 min, renovados a cada ofensa</td>
+<td>iguais na prática</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-o-que-o-canary-faz-hoje">3. O que o Canary faz hoje</h2>
+<p><code>worldType</code> aceita <code>expert-pvp</code>, <code>retro-pvp</code>, <code>pvp</code> (alias de <code>retro-pvp</code>), <code>no-pvp</code> e <code>pvp-enforced</code>
+(<code>src/canary_server.cpp:319</code>). Por dentro existem só 3 tipos (<code>WORLD_TYPE_NO_PVP</code>, <code>WORLD_TYPE_PVP</code>,
+<code>WORLD_TYPE_PVP_ENFORCED</code>); <code>expert-pvp</code> e <code>retro-pvp</code> viram o mesmo <code>WORLD_TYPE_PVP</code>, e a diferença fica em
+<code>ExpertPvp::isEnabled()</code> (módulo <code>src/creatures/players/components/pvp/expert_pvp.cpp</code>, PR upstream #4033).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Oficial</th>
+<th>Canary</th>
+<th>Situação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Optional PvP</td>
+<td><code>no-pvp</code></td>
+<td>Falta conferir guerra de guild, summons, campos sem efeito e cores</td>
+</tr>
+<tr>
+<td>Open PvP</td>
+<td><code>expert-pvp</code></td>
+<td>Tem Expert Mode, molduras e Join Aggression; caveiras pelo sistema antigo (D1, D2)</td>
+</tr>
+<tr>
+<td>Retro Open PvP</td>
+<td><code>retro-pvp</code></td>
+<td>O mais próximo, com as diferenças D3, D4, D7</td>
+</tr>
+<tr>
+<td>Hardcore PvP</td>
+<td><code>pvp-enforced</code></td>
+<td>Sem caveiras; falta conferir passagem só em PZ, campos, PZ ao revidar e punho vermelho fixo</td>
+</tr>
+<tr>
+<td>Retro Hardcore PvP</td>
+<td><strong>não existe</strong></td>
+<td>Precisa de um tipo novo (XP por kill, 16% e 6,31%, sem Twist/Redemption/fair fight)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Diferenças encontradas no código</strong> (conferidas na fase 2, 2026-12-08, só leitura):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Onde</th>
+<th>O que acontece</th>
+<th>Oficial</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td><code>Player::addUnjustifiedDead</code> (<code>player.cpp:7275</code>)</td>
+<td>Janela "dia" conta kills das últimas <strong>4 horas</strong> (<code>4 * 60 * 60</code>)</td>
+<td>24 horas</td>
+</tr>
+<tr>
+<td>D2</td>
+<td><code>addUnjustifiedDead</code></td>
+<td>Cada kill = 1 frag inteiro, nos dois tipos</td>
+<td>Open: fração por participação, teto de 5 kills somados, assisted; Retro Open: kill inteiro (confere)</td>
+</tr>
+<tr>
+<td>D3</td>
+<td><code>Player::getSkullClient</code> (<code>player.cpp:7135</code>)</td>
+<td>Verde para party em <strong>qualquer</strong> <code>WORLD_TYPE_PVP</code></td>
+<td>Verde só no Retro Open</td>
+</tr>
+<tr>
+<td>D4</td>
+<td><code>Player::getLostPercent</code> (<code>player.cpp:7381</code>)</td>
+<td>Bênção reduz 6,31% quando <code>retro-pvp</code></td>
+<td>6,31% é do <strong>Retro Hardcore</strong>; Retro Open usa 8% e penalidade de criatura</td>
+</tr>
+<tr>
+<td>D5</td>
+<td><code>ProtocolGame::sendBlessingWindow</code> (<code>protocolgame.cpp:6139</code>)</td>
+<td>Esconde Twist of Fate em <code>retro-pvp</code></td>
+<td>Confere para Retro Open e Retro Hardcore</td>
+</tr>
+<tr>
+<td>D6</td>
+<td><code>parseFightModes</code></td>
+<td>No perfil 15.40 o byte do Expert Mode é descartado</td>
+<td>Open usa o modo; ver achado A2 em <a href="blocos.html">blocos.md</a></td>
+</tr>
+<tr>
+<td>D7</td>
+<td><code>Player::onAttackedCreature</code> (<code>player.cpp:6513</code>)</td>
+<td>Branca ao atacar não marcado em qualquer <code>WORLD_TYPE_PVP</code></td>
+<td>Retro Open: branca só por Paralyse</td>
+</tr>
+<tr>
+<td>D8</td>
+<td><code>config.lua.dist</code></td>
+<td><code>redSkullDuration = 1</code>, <code>blackSkullDuration = 3</code></td>
+<td>30 e 45 dias. (<code>whiteSkullTime = 15 min</code> confere com a Fandom: branca e PZ de 15 min após kill)</td>
+</tr>
+<tr>
+<td>D9</td>
+<td><code>Creature::onDeath</code> (<code>creature.cpp:583</code>)</td>
+<td>Punidos: golpe final e maior dano</td>
+<td>Confere com Retro; no Open são até 5, com fração</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-proposta-de-configuração-para-o-plano-da-fase-3">4. Proposta de configuração (para o plano da fase 3)</h2>
+<p>Um valor de <code>worldType</code> por tipo oficial, mantendo os nomes antigos como apelido:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th><code>worldType</code> novo</th>
+<th>Oficial</th>
+<th>Apelidos aceitos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>optional-pvp</code></td>
+<td>Optional PvP</td>
+<td><code>no-pvp</code></td>
+</tr>
+<tr>
+<td><code>open-pvp</code></td>
+<td>Open PvP</td>
+<td><code>expert-pvp</code></td>
+</tr>
+<tr>
+<td><code>retro-open-pvp</code></td>
+<td>Retro Open PvP</td>
+<td><code>retro-pvp</code>, <code>pvp</code></td>
+</tr>
+<tr>
+<td><code>hardcore-pvp</code></td>
+<td>Hardcore PvP</td>
+<td><code>pvp-enforced</code></td>
+</tr>
+<tr>
+<td><code>retro-hardcore-pvp</code></td>
+<td>Retro Hardcore PvP</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>Por dentro, um enum com os 5 tipos e funções de regra (<code>hasSkullSystem()</code>, <code>usesFractionalUnjustifiedPoints()</code>,
+<code>canWalkThroughPlayers()</code>, <code>isExpertModeAvailable()</code>, <code>fieldDamageWindow()</code>, <code>blessingReduction()</code>,
+<code>isTwistOfFateAvailable()</code>, <code>hasFairFight()</code>, <code>givesPlayerKillExperience()</code>...) no lugar de comparações espalhadas com
+<code>WORLD_TYPE_PVP</code>. Os valores numéricos (limites, durações, porcentagens) ficam no <code>config.lua</code> com os padrões oficiais.</p>
+<p><strong>Cliente:</strong> quase nada depende do tipo de mundo; ele mostra o que o servidor manda (caveira 0x90, molduras 0x93,
+widget 0xB7/0xB8, diálogo de bênçãos 0x9B). Exceção confirmada: desde a 10.73 o cliente oficial <strong>esconde o Expert Mode</strong>
+no Hardcore e no Retro Open. Como ele sabe disso está na seção 4.1. Join Aggression no cliente (A1) foi feito em 2026-12-08 (bloco B3).</p>
+<h3 id="41-como-o-tipo-de-mundo-chega-ao-cliente-fase-2-2026-12-08">4.1 Como o tipo de mundo chega ao cliente (fase 2, 2026-12-08)</h3>
+<p>Só leitura de arquivos; nada testado em jogo.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Caminho</th>
+<th>Oficial 15.40</th>
+<th>Nosso cliente</th>
+<th>Canary / site</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSON do login, campo <code>pvptype</code> de cada mundo</td>
+<td>0 Open, 1 Optional, 2 Hardcore, 3 Retro Open, 4 Retro Hardcore</td>
+<td><code>client_entergame</code> guarda o valor, mas nada o usa</td>
+<td>O site monta o JSON: <code>D:\OT SERVER\WEBSITE\app\Support\CanaryWorld.php</code> faz <code>expert-pvp</code> → 0, <code>retro-pvp</code> e <code>pvp</code> → 3, <code>no-pvp</code> → 1, <code>pvp-enforced</code> → 2. Não existe 4</td>
+</tr>
+<tr>
+<td>0x17 (entrar no jogo), 1º bool depois dos 3 doubles</td>
+<td>Liga a opção "Show PvP Frames"</td>
+<td>Lido e descartado (<code>parseLogin</code>: "can change pvp frame option")</td>
+<td>—</td>
+</tr>
+<tr>
+<td>0x17, 2º bool</td>
+<td>Mostra os botões do Expert Mode</td>
+<td>Guardado em <code>setExpertPvpMode</code>, mas <code>game_inventory</code> mostra os botões sempre</td>
+<td><code>protocolgame.cpp</code> envia <code>expertPvpControlsEnabled</code>, que no perfil 15.40 é <strong>sempre 0</strong> (falta <code>ExpertPvpModeByte</code>): Expert Mode e molduras ficam desligados até no <code>expert-pvp</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Achados para a fase 3:</p>
+<ul>
+<li><strong>Site:</strong> o <code>.env</code> do site aponta <code>OT_CANARY_CONFIG</code> para <code>D:/OT SERVER/CANARY SERVER/canary-main/config.lua</code>, que não
+  existe mais. Sem ler o <code>config.lua</code>, <code>CanaryWorld::configWorldType()</code> devolve nulo e o <code>pvptype</code> cai em 0 (Open), embora
+  o servidor esteja em <code>pvp</code> (Retro Open). O caminho certo hoje é <code>D:/OT SERVER/meu-server/canary/canary-main/config.lua</code>.
+  <strong>Corrigido em 2026-12-08</strong> (etapa 4 e A11 de <a href="blocos.html">blocos.md</a>).</li>
+<li><strong>Cliente:</strong> usar o 2º bool de 0x17 para mostrar ou esconder os botões do Expert Mode e o 1º para a opção "Show PvP
+  Frames" (texto oficial <code>optionsmenu_show_frames_pvp</code>).</li>
+<li><strong>Canary:</strong> enviar os dois bools conforme o tipo de mundo (ligados só no Open PvP), aceitar o byte de PvP de 0xA0 no
+  perfil 15.40 e enviar o modo real em 0xA7 (hoje sempre pombo). Ver A2 em <a href="blocos.html">blocos.md</a>.</li>
+<li>Com 5 tipos, o site precisa mandar 4 para Retro Hardcore.</li>
+</ul>
+<h2 id="5-pontos-em-aberto">5. Pontos em aberto</h2>
+<ul>
+<li>~~Qual pacote informa o tipo de mundo ao cliente?~~ Respondido em 4.1: <code>pvptype</code> do login e os 2 bools de 0x17.</li>
+<li>Retro Open: amarela e laranja existem? Nenhuma fonte lida diz (nova busca em 2026-12-08); ficaram como no Open, com
+  <code>ASSUMED(15.40)</code>. ~~Duração da vermelha e da preta?~~ 30 e 45 dias, pelo texto do cliente oficial 15.40 (um só para
+  todos os mundos) e pela Fandom. Ver <a href="caveiras.html">caveiras.md</a> etapa B1-5.</li>
+<li>Caveira preta pode invocar e convencer? (2.8)</li>
+<li>Ler a TibiaWiki BR à mão (bloqueio anti-robô) e as notícias do tibia.com de 2014 (introdução do Retro Open, 15/10/2014,
+  e do novo sistema de unjustified) para fechar as células "—" e <em>(ASSUMED)</em>.</li>
+</ul>
+<h2 id="6-plano-fase-3-2026-12-08">6. Plano (fase 3, 2026-12-08)</h2>
+<p>Fase 4 começou em 2026-12-08 (itens marcados abaixo). Servidor = fork local <code>D:\canary-fork\canary</code> (build local, sem enviar ao oficial).
+Cliente = este repositório. Site = <code>D:\OT SERVER\WEBSITE</code>.</p>
+<h3 id="61-decisão-de-desenho">6.1 Decisão de desenho</h3>
+<p>Manter o enum antigo <code>WorldType_t</code> (1 NO_PVP, 2 PVP, 3 PVP_ENFORCED), porque scripts Lua e o Character Auction dependem
+dele, e acrescentar <strong>um segundo enum com os 5 tipos oficiais</strong>. Cada tipo novo aponta para um antigo:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th><code>PvpWorldType_t</code> (novo)</th>
+<th><code>worldType</code> no config</th>
+<th>Apelidos</th>
+<th><code>WorldType_t</code> antigo</th>
+<th><code>pvptype</code> do site</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PVP_WORLD_OPTIONAL</code></td>
+<td><code>optional-pvp</code></td>
+<td><code>no-pvp</code></td>
+<td><code>WORLD_TYPE_NO_PVP</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>PVP_WORLD_OPEN</code></td>
+<td><code>open-pvp</code></td>
+<td><code>expert-pvp</code></td>
+<td><code>WORLD_TYPE_PVP</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>PVP_WORLD_RETRO_OPEN</code></td>
+<td><code>retro-open-pvp</code></td>
+<td><code>retro-pvp</code>, <code>pvp</code></td>
+<td><code>WORLD_TYPE_PVP</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>PVP_WORLD_HARDCORE</code></td>
+<td><code>hardcore-pvp</code></td>
+<td><code>pvp-enforced</code></td>
+<td><code>WORLD_TYPE_PVP_ENFORCED</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>PVP_WORLD_RETRO_HARDCORE</code></td>
+<td><code>retro-hardcore-pvp</code></td>
+<td>—</td>
+<td><code>WORLD_TYPE_PVP_ENFORCED</code></td>
+<td>4</td>
+</tr>
+</tbody>
+</table></div>
+<p>As regras ficam num só lugar, <code>src/game/world_rules.hpp/.cpp</code> (namespace <code>WorldRules</code>), com funções como
+<code>hasSkulls()</code>, <code>usesFractionalUnjustified()</code>, <code>punishedKillersPerDeath()</code>, <code>hasGreenPartySkull()</code>,
+<code>whiteSkullOnlyByParalyse()</code>, <code>isExpertModeAvailable()</code>, <code>canWalkThroughPlayers()</code>, <code>blessingReductionPercent()</code>,
+<code>isTwistOfFateAvailable()</code>, <code>hasFairFight()</code>, <code>givesPlayerKillExperience()</code>, <code>fieldDamagesPlayersSeconds()</code>.
+O código deixa de comparar <code>WORLD_TYPE_PVP</code> ou o texto do config espalhado (hoje: <code>ExpertPvp::isEnabled()</code>,
+<code>ExpertPvp::isRetroPvpWorldType()</code>, <code>IsExpertPVP()</code>/<code>IsRetroPVP()</code> em <code>data/global.lua</code>).</p>
+<h3 id="62-etapas-marcar-x-ao-fazer">6.2 Etapas (marcar [x] ao fazer)</h3>
+<p><strong>Etapa 1. Base dos 5 tipos (servidor)</strong>
+- [x] <code>game_definitions.hpp</code>: enum <code>PvpWorldType_t</code> (valores = <code>pvptype</code> do site: 0 Open, 1 Optional, 2 Hardcore,
+      3 Retro Open, 4 Retro Hardcore); <code>Game::getPvpWorldType()</code>/<code>setPvpWorldType()</code> (este também ajusta o
+      <code>WorldType_t</code> antigo).
+- [x] <code>canary_server.cpp</code> <code>setWorldType</code>: aceita os 5 nomes e os apelidos; erro com a lista nova; log
+      "World type set as Retro Open PvP (retro-open-pvp)". Passou a rodar <strong>antes</strong> de <code>loadModules()</code>: scripts que leem o
+      tipo de mundo ao carregar (ex.: <code>trap.lua</code>) viam sempre o padrão.
+- [x] <code>configmanager.cpp</code>: padrão mantido em <code>retro-pvp</code> (= Retro Open), para não mudar servidores existentes.
+- [x] <code>src/game/world_rules.hpp/.cpp</code> (namespace <code>WorldRules</code>); no <code>CMakeLists.txt</code> e no <code>vcproj</code>.
+- [x] <code>ExpertPvp::isEnabled()</code> pergunta <code>WorldRules::isExpertModeAvailable()</code> (só Open); <code>isExpertPvpWorldType()</code>,
+      <code>isRetroPvpWorldType()</code> e os <code>...WorldTypeName()</code> foram removidos (testes unitários trocados por <code>WorldRulesTest</code>).
+- [x] Lua: <code>Game.getPvpWorldType()</code> e enums <code>PVP_WORLD_*</code>. <code>data/global.lua</code> lê o nome do config (os scripts carregam
+      antes do jogo) com a mesma tabela de apelidos: <code>IsExpertPVP()</code> = Open, <code>IsRetroPVP()</code> = Retro Open, novos
+      <code>IsOptionalPVP()</code>, <code>IsHardcorePVP()</code>, <code>IsRetroHardcorePVP()</code>.
+- [x] <code>config.lua.dist</code>: comentário com os 5 valores e o que cada um faz.</p>
+<p><strong>Etapa 2. Protocolo do Expert Mode no perfil 15.40 (servidor)</strong>
+- [x] <code>parseFightModes</code>: no perfil 15.40 lê o 3º byte como modo PvP no Open; nos outros tipos usa
+      <code>WorldRules::fixedPvpMode()</code> (punho vermelho no Hardcore e Retro Hardcore, pombo nos demais).
+- [x] <code>sendFightModes</code>: 0xA7 leva o modo real no Open e o modo fixo nos outros.
+- [x] 0x17: os dois bools ligados só no Open. A exigência de <code>ExpertPvpModeByte</code> virou <code>clientCarriesPvpMode()</code>
+      (<code>ExpertPvpModeByte</code> <strong>ou</strong> <code>TacticsWithoutFightMode</code>), também no login e no relogin, que não zeram mais o modo
+      guardado de quem entra pelo 15.40.</p>
+<p><strong>Etapa 3. Regras por tipo (servidor)</strong> — usar as matrizes da seção 2
+- [x] Optional (2026-12-08): guerra de guild passou a ser o único PvP (<code>canDoCombat</code> deixa o membro da guerra atacar
+      o inimigo; <code>ASSUMED(15.40)</code>: summons continuam fora); summons não atacam nem são atacados, campos de jogador não
+      ferem e a magic wall segura (<code>ITEM_MAGICWALL_SAFE</code>) já existiam.
+- [x] Open (2026-12-08): kill dividido entre quem deu dano nos últimos 5 min: inteiro para até 5; com mais, 5 kills
+      repartidos pelo dano (<code>ASSUMED(15.40)</code>, a fórmula não é pública). Peso em milésimos no <code>Kill</code> e na coluna nova
+      <code>player_kills.weight</code> (migração 64); caveira e 0xB7 somam os pesos e o "full kills left" arredonda para cima.
+      Assisted e apoio aditivo (paralisar, debuff, cura do atacante, trap) entraram em 2026-12-08: regras e valores em
+      <a href="caveiras.html">caveiras.md</a>, etapa B1-6.
+- [x] Retro Open (2026-12-08): verde só aqui (D3); bênçãos 8% (D4); sem Twist of Fate (D5); sem fair fight; não
+      atravessa jogadores fora da PZ (já era). Branca só por Paralyse (D7): <code>onAttackedCreature</code> não dá mais branca e
+      <code>CombatConditionFunc</code> chama <code>Player::onParalysedPlayer</code> quando um jogador paralisa outro. Punidos: maior dano e
+      golpe final (um summon conta para o dono), kill inteiro e PZ de 15 min cada, mesmo quando são o mesmo caso que antes
+      deixava o de mais dano de fora; os outros com dano ficam com o PZ normal de luta (1 min). Campo de jogador fere
+      outros jogadores só nos primeiros 5 s (o criador sempre).
+- [x] Hardcore: sem caveiras nem unjustified (já); atravessar só em PZ (já: fora da PZ só Optional e Open deixam);
+      PZ ao revidar (já: <code>onAttackedCreature</code> dá PZ em qualquer ataque no <code>WORLD_TYPE_PVP_ENFORCED</code>); punho vermelho
+      fixo (<code>fixedPvpMode</code>); molduras e Expert Mode desligados (0x17 com 0).
+- [x] Retro Hardcore (2026-12-08): aceita <code>retro-hardcore-pvp</code>, bênçãos 6,31%, morte 16% mais dura, sem Twist of Fate,
+      sem fair fight, punho vermelho fixo, campo de jogador só nos primeiros 5 s. XP por matar jogador
+      (<code>Player::getGainedExperience</code>, Fandom <code>Retro_Hardcore_PvP</code> lida em 2026-12-08): só se <code>floor(nível da vítima ×
+      1,1)</code> passa o nível do matador; 5 primeiros kills do mesmo jogador, −10% cada; teto de 200% da XP do matador (25%
+      abaixo do 50); por dano; nada por membro da party; sem bônus. <code>ASSUMED(15.40)</code>: a quantidade base não é pública
+      (usa a do Canary, 75% do que a vítima perde) e o "ciclo do servidor" vale até o servidor reiniciar. Death
+      Redemption não existe no Canary.
+- [x] Revisar os outros pontos que comparam <code>WORLD_TYPE_*</code> (2026-12-08: os que testam <code>WORLD_TYPE_PVP</code> para caveira
+      e marcas valem para Open e Retro Open; os de <code>PVP_ENFORCED</code> valem para os dois Hardcore; nada mudado) (lista: <code>combat.cpp</code>, <code>spells.cpp</code>, <code>player.cpp</code>,
+      <code>game.cpp:9715</code>, <code>protocolgame.cpp:4906/8601</code>, <code>iologindata_*</code>, <code>character_auction.cpp:243</code>, scripts de runa e
+      <code>trap.lua</code>) e decidir caso a caso se valem igual nos tipos Retro.</p>
+<p><strong>Etapa 4. Site</strong>
+- [x] (2026-12-08) <code>.env</code>: <code>OT_CANARY_CONFIG="D:/OT SERVER/meu-server/canary/canary-main/config.lua"</code> (hoje aponta para pasta
+      inexistente; achado A11).
+- [x] (2026-12-08) <code>app/Support/CanaryWorld.php</code>: mapear os 5 nomes e apelidos para <code>pvptype</code> 0 a 4 (tabela 6.1).</p>
+<p><strong>Etapa 5. Cliente</strong>
+- [x] <code>parseLogin</code>: guarda os dois bools de 0x17; <code>g_game.isPvpFramesAllowed()</code> e <code>g_game.getExpertPvpMode()</code> no Lua
+      (o segundo não tinha binding) e no <code>meta.lua</code>.
+- [x] <code>game_inventory/inventory.lua</code>: o botão do Expert Mode (e as mãos) só aparecem quando <code>g_game.getExpertPvpMode()</code>.
+- [x] Opção "Show PvP Frames" (<code>gamewindow.otui:223</code>): já é um <code>UnavailableCheckBox</code> ("Not available yet.") e as
+      molduras 0x93 aparecem sempre que o servidor manda; nada mudado. Se um dia virar opção de verdade, depende de
+      <code>g_game.isPvpFramesAllowed()</code>.
+- [x] Join Aggression (A1, 0x8E): cliente envia pelo menu e o Canary aplica no Open (2026-12-08, bloco B3; não testado em jogo).</p>
+<p><strong>Etapa 6. Testes</strong> — roteiro em <a href="roteiro-teste.html">roteiro-teste.md</a>: subir o servidor uma vez com cada <code>worldType</code> e
+repetir os casos com dois personagens.</p>
+<h3 id="63-o-que-foi-testado-2026-12-08">6.3 O que foi testado (2026-12-08)</h3>
+<p>Nada em jogo. Canary compilado do <code>src</code> da pasta do servidor (<code>D:\canary-build\bin\canary.exe</code>, sem erro nem aviso);
+código igual no clone do fork. <strong>Instalados juntos em 2026-12-08</strong> (servidor e cliente fechados, protocolo 1540 nos
+dois, hash conferido): <code>canary.exe</code> na pasta do servidor e <code>otclient.exe</code> na raiz do cliente; os anteriores estão em
+<code>backup-exe\2026-12-08-b6-tipos-de-mundo\</code> em cada pasta. Originais em <code>D:\OT SERVER\backup\b6-tipos-de-mundo-2026-12-08\</code>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Teste</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Canary novo subindo na pasta do servidor com o <code>config.lua</code> em uso (<code>pvp</code>)</td>
+<td>"World type set as Retro Open PvP (retro-open-pvp)" antes do Lua; online em 27 s; nenhum erro ou aviso</td>
+</tr>
+<tr>
+<td>Subida com <code>optional-pvp</code>, <code>open-pvp</code>, <code>hardcore-pvp</code>, <code>retro-hardcore-pvp</code>, <code>expert-pvp</code> e <code>nada-pvp</code> (config trocado e restaurado, hash conferido)</td>
+<td>Os 5 tipos e o apelido reconhecidos; nome inválido para a subida com a lista nova</td>
+</tr>
+<tr>
+<td>Cliente, suíte <code>pvp</code> (<code>run_lua_tests.ps1 -Suite pvp -Exe ..\otclient-build\bin\otclient.exe</code>)</td>
+<td>5/0, com o teste novo do 0x17 (bools 1/1, 0/0 e 1/0 chegam a <code>g_game</code>)</td>
+</tr>
+<tr>
+<td>Cliente, regressão: bugreport, taskboard, charactertrade</td>
+<td>27/0, 53/0, 10/0</td>
+</tr>
+<tr>
+<td>Testes unitários do Canary (<code>WorldRulesTest</code>)</td>
+<td><strong>Não rodados</strong>: a build local tem os testes desligados</td>
+</tr>
+<tr>
+<td>Botões do Expert Mode escondidos fora do Open</td>
+<td>Não testado (só aparece com o jogo aberto)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Etapa 3, compilação e instalação (2026-12-08):</strong> <code>D:\canary-build\bin\canary.exe</code> sem erro nem aviso; instalado
+(hash conferido, protocolo 1540), exe anterior em <code>backup-exe\2026-12-08-b6-etapa3\</code>. Antes, dump completo do banco em
+<code>D:\OT SERVER\backup\b6-etapa3-2026-12-08\banco\otservbr-global.sql</code> (versão 63). Na primeira subida a migração 64
+rodou: banco na versão 64 e <code>player_kills.weight</code> (smallint, padrão 1000) criada. Segunda subida: "World type set as
+Retro Open PvP (retro-open-pvp)", online em cerca de 50 s, sem erro nem aviso no log. Originais do código em
+<code>D:\OT SERVER\backup\b6-etapa3-2026-12-08\</code>. Nada testado em jogo.</p>
+<h3 id="64-ordem-sugerida">6.4 Ordem sugerida</h3>
+<ol>
+<li>Etapa 4 (site) e as correções rápidas do B1 (config, janela de 24 h, widget do cliente): pequenas e independentes.</li>
+<li>Etapa 1 (base) e Etapa 2 (protocolo), juntas: sem elas nada mais por tipo funciona.</li>
+<li>Etapa 5 (cliente), que depende da etapa 2 para ser testada.</li>
+<li>Etapa 3, um tipo por vez: Retro Open (é o do servidor local), Open, Hardcore, Optional, Retro Hardcore.</li>
+</ol></article><p class="origem">Fonte: <code>docs/funcionalidades/combate-pvp/tipos-de-mundo.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

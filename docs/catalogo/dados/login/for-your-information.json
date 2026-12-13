@@ -1,0 +1,70 @@
+{
+  "id": "for-your-information",
+  "nome": "For Your Information (aviso)",
+  "tipo": "dialogo",
+  "ordem": 10,
+  "estado": "pendente",
+  "testado": "nao",
+  "resumo": "Aviso do servidor de jogo durante o login (`0x15`). Não impede a entrada: só informa.",
+  "modulo": "modules/game_interface",
+  "abre": "Ao receber `0x15 LOGINADVICE` (evento `onLoginAdvice` do `g_game`, tratado em `gameinterface.lua`).",
+  "oficial": {
+    "qml": [],
+    "nota": "título do `client.en.qm`; falta print oficial"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_interface/gameinterface.lua",
+      "papel": "Mostra o aviso com `displayInfoBox`"
+    }
+  ],
+  "controles": [
+    {
+      "id": "Aviso",
+      "componente": "displayInfoBox",
+      "texto": "(texto do servidor)",
+      "regra": "Título For Your Information. Botão Ok fecha."
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0x15 LOGINADVICE",
+      "uso": "Texto do aviso."
+    }
+  ],
+  "testes": [
+    "Sem caso na suíte `charlist` e sem captura: falta testar com o pacote simulado e em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "tabela 2.6 e C7 da seção 5"
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x15",
+      "nome": "LOGINADVICE",
+      "funcao": "0x140662060",
+      "fonte": "pacotes 1540/servidor_para_cliente/login/0x15_LOGINADVICE.txt",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x15`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "mensagem",
+          "origem": "provavel"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseLoginAdvice"
+      }
+    }
+  ]
+}

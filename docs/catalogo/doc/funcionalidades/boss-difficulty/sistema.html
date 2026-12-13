@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de Dificuldade Escalável de Boss (Boss Difficulty System)</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › boss-difficulty › Sistema de Dificuldade Escalável de Boss (Boss Difficulty System)</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>boss-difficulty</h2><ul><li><a href="roteiro-teste.html">Roteiro de teste em jogo: Dificuldade de Boss (Boss Difficulty System)</a></li><li><a href="sistema.html" aria-current="page">Sistema de Dificuldade Escalável de Boss (Boss Difficulty System)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes-e-versão-de-origem">1. Fontes e versão de origem</a></li><li><a href="#2-regras-do-jogo">2. Regras do jogo</a></li><li><a href="#3-protocolo">3. Protocolo</a></li><li><a href="#4-o-que-existe-hoje">4. O que existe hoje</a></li><li><a href="#5-correções-defeitos-no-que-já-existe">5. Correções (defeitos no que já existe)</a></li><li><a href="#6-comportamento-nosso-a-confirmar-pode-estar-diferente-do-oficial">6. Comportamento nosso a confirmar (pode estar diferente do oficial)</a></li><li><a href="#7-falta-implementar">7. Falta implementar</a></li><li><a href="#8-pesquisas-em-aberto">8. Pesquisas em aberto</a></li><li><a href="#9-roadmap">9. Roadmap</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-funcionalidade">funcionalidade</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: boss</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="sistema-de-dificuldade-escalável-de-boss-boss-difficulty-system">Sistema de Dificuldade Escalável de Boss (Boss Difficulty System)</h1>
+<p>Revisão completa de 2026-12-04: regras pesquisadas de novo, código do cliente e do servidor relido, lista de correções e
+roadmap até o fim. A seção 9 é o roadmap; as seções 7 e 8 são a lista do que falta.</p>
+<p>Legenda de confiança: <strong>[OFICIAL]</strong> notícia ou cliente da CipSoft; <strong>[WIKI]</strong> TibiaWiki/Fandom; <strong>[PRINT]</strong> captura da
+janela oficial enviada pelo usuário; <strong>[COMUNIDADE]</strong> fansite, só pista; <strong>[NOSSO]</strong> decisão nossa, sem fonte oficial.</p>
+<h2 id="1-fontes-e-versão-de-origem">1. Fontes e versão de origem</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Data</th>
+<th>O que dá</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tibia.com, notícia "Make Believe" (teaser 2; PDF em <code>D:\OT SERVER\TibiaWiki\</code>)</td>
+<td>2026-06-18</td>
+<td>regras da janela, desbloqueio, nível 0, pity, Phosphorus Record <strong>[OFICIAL]</strong></td>
+</tr>
+<tr>
+<td>Print da janela oficial (Mimar Haffar, nível 4)</td>
+<td>—</td>
+<td>layout, textos, valores 6/6/75% <strong>[PRINT]</strong></td>
+</tr>
+<tr>
+<td>Imagem do teaser oficial "SU26_T4 - Boss UI" (Mimar Haffar, nível 5; usada no Fandom, <code>static.wikia.nocookie.net/tibia/images/4/46/SU26_T4_-_Boss_UI.jpg</code>)</td>
+<td>2026-06-18</td>
+<td>1ª lista com marcador vermelho (contras), 2ª com verde (prós); prós na ordem "8% more loot.", "'Radiant attire scraps' added to loot pool.", "Title 'Lamp Breaker' unlocked."; rótulos "Highest Difficulty in Group: 25", "Personal Highest Difficulty: 5", "Current Bad Luck Drop Bonus: 2%" <strong>[OFICIAL]</strong></td>
+</tr>
+<tr>
+<td><code>client.exe</code> e <code>client.en.qm</code> da 15.40 (<code>D:\OT SERVER\PARSE-CLIENT\1540\bin</code>)</td>
+<td>15.40</td>
+<td>nomes dos campos e textos da janela <strong>[OFICIAL]</strong></td>
+</tr>
+<tr>
+<td>tibia.com, Highscores</td>
+<td>lido em 2026-12-04</td>
+<td>categoria 18 = "Phosphorus Record", coluna "Score" = maior dificuldade (máximo visto: 25) <strong>[OFICIAL]</strong></td>
+</tr>
+<tr>
+<td>Notícias "Balancing, Fixes and Changes" (2026-07-28) e "Fixes and Changes" (2026-08-18)</td>
+<td>—</td>
+<td>ajustes dos bosses; Agony em % deixou de escalar <strong>[OFICIAL]</strong></td>
+</tr>
+<tr>
+<td>Fandom "Boss Difficulty System"</td>
+<td>lido em 2026-12-04</td>
+<td>textos de cada nível 0 a 30 dos 3 bosses <strong>[WIKI]</strong></td>
+</tr>
+<tr>
+<td>Fandom "Updates/15.30.a30dad" e "Updates/15.40.bc14e9"</td>
+<td>lido em 2026-12-04</td>
+<td>títulos, HP dos bosses, boss Archfoe da 15.40 com dificuldade ajustável <strong>[WIKI]</strong></td>
+</tr>
+<tr>
+<td>TibiaQA (bad luck bonus)</td>
+<td>2026-07</td>
+<td>"100% = dobro da chance" <strong>[COMUNIDADE]</strong>, sem fonte</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Versão de origem: 15.30 (Summer Update 2026, 2026-07-13).</strong> A 15.40 (Winter Update 2026, 2026-11-30) reaproveita o
+sistema num boss Archfoe (Banner's Nemesis, quest Banner's Return) "with adjustable difficulty and a pity tracker that
+applies only your first drop" <strong>[WIKI]</strong>. O pacote 0x2F/0xC2 está no <code>client.exe</code> 15.40. Manter o comportamento da 15.30
+e tratar o boss da 15.40 como uso novo do mesmo sistema, com regra de pity própria.</p>
+<h2 id="2-regras-do-jogo">2. Regras do jogo</h2>
+<h3 id="21-janela-e-fluxo-oficial">2.1 Janela e fluxo <strong>[OFICIAL]</strong></h3>
+<ol>
+<li>Puxar a alavanca de um boss com o sistema abre a janela de dificuldade; a luta só começa pela janela.</li>
+<li>Janela e seleção visíveis para os 5 jogadores dos campos; só o <strong>líder</strong> altera e inicia; para os outros 4 os controles
+   ficam desabilitados. O cliente oficial troca o rótulo para <strong>"Selected Difficulty:"</strong> nos outros 4
+   (<code>boss_difficulty_selection_difficulty_selection_passive</code>); o líder vê "Select Difficulty:".</li>
+<li>Se alguém entrar ou sair de um dos 5 campos, a janela fecha para todos que estão neles.</li>
+<li>Ao começar, cada jogador teleportado recebe uma mensagem <strong>no log do servidor</strong> confirmando a dificuldade (pesquisado
+   de novo em 2026-12-04, sem resultado). Texto exato
+   desconhecido.</li>
+</ol>
+<h3 id="22-teto-e-desbloqueio-oficial">2.2 Teto e desbloqueio <strong>[OFICIAL]</strong></h3>
+<ol start="5">
+<li>Nível 1 liberado para todos e padrão.</li>
+<li>Acima de 1, cada personagem teleportado precisa ter liberado o nível; o teto do grupo é o <strong>menor teto pessoal</strong> entre
+   os jogadores dos campos, e a janela o mostra.</li>
+<li>Digitar acima do teto volta sozinho ao máximo permitido.</li>
+<li>Vencer o boss libera <strong>até o nível vencido + 3</strong>. Progresso por personagem. <strong>[NOSSO]</strong> progresso separado por boss
+   (o print mostra valores por boss; a notícia não diz).</li>
+<li>Máximo: o wiki lista 0 a 30 e "the sky is the limit" na notícia. O maior valor no highscore oficial hoje é 25.</li>
+</ol>
+<h3 id="23-nível-0-aprendizado-oficial">2.3 Nível 0 (aprendizado) <strong>[OFICIAL]</strong></h3>
+<ol start="10">
+<li>Dano recebido reduzido (<strong>-50%</strong> pelo wiki), <strong>sem loot e sem progresso na Bosstiary</strong>; ainda dá para morrer.</li>
+<li><strong>[NOSSO]</strong> nível 0 não libera níveis e consome o tempo de espera (<code>LEARNING_UNLOCKS</code>, <code>LEARNING_USES_COOLDOWN</code>).</li>
+</ol>
+<h3 id="24-escala-por-nível-wiki-confirmada-pelo-print-no-nível-4-30-15-6">2.4 Escala por nível <strong>[WIKI]</strong> (confirmada pelo <strong>[PRINT]</strong> no nível 4: +30% / +15% / 6%)</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Nível</th>
+<th>Dano recebido (personagens e summons)</th>
+<th>HP dos monstros</th>
+<th>Loot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>-50%</td>
+<td>igual</td>
+<td>sem loot, sem Bosstiary</td>
+</tr>
+<tr>
+<td>1</td>
+<td>igual</td>
+<td>igual</td>
+<td>sem bônus</td>
+</tr>
+<tr>
+<td>n ≥ 2</td>
+<td>+10% x (n-1)</td>
+<td>+5% x (n-1)</td>
+<td>+2% x (n-1)</td>
+</tr>
+</tbody>
+</table></div>
+<p>"Hit points <strong>of monsters</strong>": o texto fala de monstros no plural, não só do boss. <strong>[NOSSO]</strong> aplicar a todos os
+monstros da sala da luta.</p>
+<p>Mecânicas, itens e títulos (limiar = primeiro nível em que a linha aparece no wiki):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Nível</th>
+<th>Mimar Haffar</th>
+<th>Maior Domus</th>
+<th>Phosphorus</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>título Lamp Breaker</td>
+<td>título Pit Fighter</td>
+<td>título Light Reaver</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Radiant attire scraps</td>
+<td>—</td>
+<td>Radiant attire scraps</td>
+</tr>
+<tr>
+<td>7</td>
+<td>—</td>
+<td>Radiant attire scraps</td>
+<td>—</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Cloud in a Bottle; jogadores trocados de andar ao acaso (aviso 4 a 15 s antes); minions mais rápidos</td>
+<td>Cloud in a Bottle; guardiões em volta das soul plates; duas maldições com raio maior; soul plate causa root</td>
+<td>Cloud in a Bottle; fase 1: protetores na fase de dano, augurs onde o rival nasce; fase 2: campos de tempestade (Lesser Hex ~12 s); fase 3: Sanctified Draining Rifts (40% da HP máx. como Agony)</td>
+</tr>
+<tr>
+<td>20</td>
+<td>título Djinn Dominator</td>
+<td>título Armor Breaker</td>
+<td>título Eclipse Bringer</td>
+</tr>
+<tr>
+<td>25</td>
+<td>barreiras quebram mais; custodians explodem</td>
+<td>guardiões com efeito de morte; soul plates carregadas dão dano em %</td>
+<td>fase 3: magias de área na sala (Holy a cada 10 s, Death a cada 15 s); mais rifts; auric moon sigil +1,25%</td>
+</tr>
+<tr>
+<td>26 a 30</td>
+<td>só a fórmula</td>
+<td>só a fórmula</td>
+<td>auric moon sigil +0,05% por nível</td>
+</tr>
+</tbody>
+</table></div>
+<p>As duas listas da janela são <strong>contras</strong> e <strong>prós</strong>, não "efeitos" e "recompensas": os ícones do cliente oficial são
+<code>bds_con_icon</code> e <code>bds_pro_icon</code>, o teaser mostra vermelho e verde, e o wiki marca as linhas com <code>diff-con</code> e <code>diff-pro</code>.
+Por isso, no nível 0, "No Boss Loot." e "No Bosstiary Progress." ficam na 1ª lista e "50% less damage" na 2ª <strong>[WIKI]</strong>.</p>
+<p>Ordem dos prós:
+- <strong>[OFICIAL]</strong> teaser, nível 5: loot %, Radiant attire scraps, título de entrada (título <strong>no fim</strong>).
+- <strong>[WIKI]</strong> nível 25 do Phosphorus: título de entrada, loot %, sigil, Cloud in a Bottle, Radiant attire scraps, título
+  do nível 20. O wiki põe o título de entrada no começo, o teaser no fim; vale o teaser.
+- Seguido (2026-12-04): loot %, sigil, Cloud, Radiant, título de entrada, título do nível 20; a posição do sigil, do
+  Cloud e do título 20 vem só do wiki (<code>ASSUMED(15.30)</code>).</p>
+<p>Linha de título: <strong>[PRINT]</strong> no nível 4 a lista tem só "6% more loot.", sem "Title 'Lamp Breaker' unlocked."; o teaser
+do nível 5 tem a linha para um personagem que ainda não tinha vencido. Isso apoia a hipótese de a linha sumir quando o
+personagem já tem o título; implementada assim (F9), ainda sem confirmação direta.</p>
+<p>Agony em % da vida (Draining Rift): <strong>não escala</strong> com a dificuldade e ignora Barrier, Magic Shield e Gift of Life
+(correção oficial de 2026-08-18).</p>
+<h3 id="25-pity-current-bad-luck-drop-bonus">2.5 Pity (Current Bad Luck Drop Bonus)</h3>
+<ol start="12">
+<li><strong>[OFICIAL]</strong> A cada vitória <strong>sem receber peça Moonsilver</strong>, a chance na próxima aumenta; ao receber uma peça, volta
+    ao valor inicial. O bônus de cada boss aparece na janela.</li>
+<li><strong>[PRINT]</strong> 75% com o personagem que liberou até 6 (provavelmente 3 vitórias). <strong>[COMUNIDADE]</strong> um jogador relatou
+    51% depois de vencer no nível 4. Passo, valor inicial e teto <strong>desconhecidos</strong>; os dois números não fecham uma regra
+    só (pode depender do nível vencido).</li>
+<li><strong>[COMUNIDADE]</strong> o bônus multiplica a chance: 100% = dobro. Sem fonte oficial.</li>
+<li><strong>[WIKI]</strong> Banner's Nemesis (15.40): o pity vale só até o <strong>primeiro</strong> drop; depois, só a chance base.</li>
+<li><strong>[COMUNIDADE]</strong> o valor aparece também na aba do boss na Bosstiary ("Bad luck drop bonus xx.xx%"). Não há texto
+    para isso no <code>client.en.qm</code>; a confirmar.</li>
+</ol>
+<h3 id="26-recompensas-fora-do-loot">2.6 Recompensas fora do loot</h3>
+<ol start="17">
+<li><strong>[OFICIAL]</strong> Highscore <strong>Phosphorus Record</strong>: quem venceu o end boss, ordenado pela maior dificuldade de uma única
+    vitória. No tibia.com é a categoria 18, coluna "Score", empates com o mesmo rank.</li>
+<li><strong>[WIKI]</strong> Títulos: Lamp Breaker, Pit Fighter, Light Reaver (garantidos) e Djinn Dominator, Armor Breaker, Eclipse
+    Bringer (nível 20). <strong>[OFICIAL]</strong> "new achievements" ligados às lutas; quais e com que condição, a confirmar.</li>
+<li><strong>[WIKI]</strong> Classes na Bosstiary: Mimar Haffar e Maior Domus Archfoe (3.500.000 HP); Phosphorus Nemesis (16.000.000 HP).</li>
+</ol>
+<h2 id="3-protocolo">3. Protocolo</h2>
+<p>Fontes: <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540\...\bestiary_bosstiary\</code> e o <code>client.exe</code> 15.40 lido
+no Ghidra (Fase 6, 2026-12-04):
+- <code>14065e240</code>: parser do 0x2F;
+- <code>1402e7050</code>: tradutor protobuf → <code>TBossDifficultySelectionDialogData</code>, que decide o tipo;
+- <code>140146cf0</code>: <code>qt_static_metacall</code> do <code>TBossDifficultySelectionDialogController</code> (propriedade → offset, Start e Cancel);
+- <code>140343960</code>: timer que envia a mudança de nível;
+- <code>140688330</code>: escritor do 0xC2.</p>
+<pre><code>S→C 0x2F
+  u8 tipo
+  tipo 0 (BossDifficultySelectionDetailed)            campo protobuf → propriedade do controller
+    u32  id da seleção (+0x40 → +0xac)                 devolvido em todo 0xC2; não é propriedade QML
+    bool (+0x44)                                        isActiveUser = (bool == 0): **0 = líder**
+    u16  raceId (+0x48 → +0xb0)
+    u16  lowestDifficulty (+0x4c → +0xb4)               mínimo do seletor
+    u16  highestDifficultyOfGroup (+0x50 → +0xb8)       teto do grupo, máximo do seletor
+    u16  personalHighestDifficulty (+0x54 → +0xbc)
+    u32  currentBadLuckDropBonus (+0x58 → +0xc0)        float = u32 / 1000.0 (constante lida: 1000.0)
+    string16 x5  playerNames (+0x18..+0x38 → +0xc8)     ASSUMED(15.40): nomes dos jogadores dos campos
+  tipo 1: fecha a janela (sem payload; o tradutor emite o sinal de fechar)
+  tipo 0 e tipo 2 (BossDifficultySelectionUpdate)
+    u16  selectedDifficulty
+    u8 n + n string16  conModifiers (ícone bds_con_icon, vermelho)
+    u8 n + n string16  proModifiers (ícone bds_pro_icon, verde)
+
+C→S 0xC2 (GameclientMessageBossDifficultySelection)
+  u32 id da seleção, u8 ação, [u16 nível nas ações 0 e 2]
+  ação 0 = Start Fight, com o nível selecionado (só se isActiveUser)
+  ação 1 = Cancel, sem nível (qualquer jogador; o cliente não confere se é líder)
+  ação 2 = o nível mudou, com o nível (após um QTimer de espera depois de setSelectedDifficulty)
+  ação 3 = o cliente oficial não envia
+</code></pre>
+<p>Não há campo de "nível máximo": o seletor vai de <code>lowestDifficulty</code> a <code>highestDifficultyOfGroup</code>.
+<code>ASSUMED(15.40)</code> que resta: o que o servidor oficial põe no u32 de seleção (usamos o raceId) e no u16
+<code>personalHighestDifficulty</code> (usamos o nível liberado pessoal).</p>
+<p>Extensão só nossa (não existe no oficial):
+- <strong>Opcode estendido 229</strong>: buffer em texto com a máscara de cooldown (bit i-1 = jogador da string i), enviado logo
+  depois do tipo 0. <strong>Nunca</strong> acrescentar bytes ao 0x2F: o <code>getUnreadSize()</code> conta os pacotes seguintes do mesmo quadro,
+  e isso desalinhou o fluxo ("You cannot use this object." e máscara errada, corrigido em 2026-12-04).</p>
+<h2 id="4-o-que-existe-hoje">4. O que existe hoje</h2>
+<h3 id="41-cliente-modulesgame_bossdifficulty">4.1 Cliente (<code>modules/game_bossdifficulty/</code>)</h3>
+<ul>
+<li>Janela de 840x558 refeita pelo <code>BossDifficultySelectionDialog.qml</code> da 15.40 em 2026-12-12 e conferida contra os dois prints
+  oficiais: componentes <code>Tibia*</code>, dragão animado em cima, imagens oficiais (<code>bossdifficultysel/</code>, pódio,
+  <code>animation-fire-bowl</code> com 9 quadros de 32x48, 100 ms cada, a chama direita 6 quadros à frente), nome e roupa do boss pelo <code>g_things.getRaceData(raceId)</code>.</li>
+<li>Lê 0x2F tipos 0, 1 e 2; envia 0xC2 (ações 0 Start, 1 Cancel, 2 mudança de nível; Fase 6). Só o líder edita; valor acima do teto volta ao máximo.</li>
+<li>5 casas sempre visíveis (<code>TibiaSunkenPillLabel</code>), na ordem do QML oficial (<code>BossDifficultySelectionDialog.qml</code>): 1ª
+  string na casa de baixo, no centro; 2ª à esquerda em cima; 3ª à direita em cima; 4ª à esquerda embaixo; 5ª à direita
+  embaixo (<code>PLATE_OF_STRING = {3,1,5,2,4}</code>). Nome longo cortado com "..." e inteiro na dica.</li>
+<li>Cooldown (opcode 229): casa desativada com borda vermelha de 1px; Start Fight desativado com tooltip.</li>
+<li>Textos em <code>data/locales/pt.lua</code>; testes em <code>tests/lua/bossdifficulty</code> (26/26, cliente real, pacotes simulados).</li>
+<li>Rótulo "Select Difficulty:" para o líder e "Selected Difficulty:" para os outros (texto do cliente oficial).</li>
+<li>Seleção do nível: <code>TibiaSpinBox</code> do design system (2026-12-10), como no QML oficial (<code>spinBoxComponent</code>): ir ao
+  mínimo, menos, campo, mais, ir ao máximo, com os ícones <code>icon-arrowskiptoend</code>/<code>icon-arrow</code> (os da direita
+  espelhados). Os limites do campo são <code>minLevel</code> e o teto do grupo; quem não é líder vê só o
+  número (<code>labelComponent</code> do QML), sem campo nem botões.</li>
+<li>As duas listas quebram o texto e ganham barra de rolagem só quando não cabem. Enter começa a luta, só com o Start ativo. O
+  bônus de azar mostra no máximo duas casas decimais.</li>
+</ul>
+<h3 id="42-servidor-canary-local-lua-mais-o-c-da-fase-5">4.2 Servidor (Canary local; Lua, mais o C++ da Fase 5)</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Arquivo (<code>canary-main/data</code>)</th>
+<th>Função</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>libs/systems/boss_difficulty.lua</code></td>
+<td>regras: modificadores, desbloqueio, teto, KV <code>boss-difficulty</code>, escala de HP e dano, nível 0</td>
+</tr>
+<tr>
+<td><code>libs/systems/boss_difficulty_window.lua</code></td>
+<td>0x2F, 0xC2, opcode 229, textos por boss, vigia dos campos, cooldown</td>
+</tr>
+<tr>
+<td><code>libs/functions/boss_lever.lua</code></td>
+<td><code>difficulty = true</code> na config; alavanca só abre a janela; <code>onUse(player, nível)</code> começa a luta e passa a zona da sala a <code>beginFight</code></td>
+</tr>
+<tr>
+<td><code>scripts/creaturescripts/monster/boss_lever_death.lua</code></td>
+<td>vitória registrada na morte do boss</td>
+</tr>
+<tr>
+<td><code>scripts/creaturescripts/monster/boss_difficulty.lua</code></td>
+<td><code>onHealthChange</code> (dano, também o absorvido pelo Magic Shield), <code>onManaChange</code> (mana drain) e <code>onLogout</code></td>
+</tr>
+<tr>
+<td><code>scripts/talkactions/player/boss_difficulty.lua</code></td>
+<td><code>!difficulty boss, nível</code> para clientes sem a janela</td>
+</tr>
+<tr>
+<td><code>scripts/talkactions/god/boss_difficulty_set.lua</code></td>
+<td><code>/bossdifficulty jogador, boss, nível vencido</code></td>
+</tr>
+<tr>
+<td><code>modules/scripts/boss_difficulty/boss_difficulty.lua</code> + <code>modules/modules.xml</code></td>
+<td>recebe o 0xC2 (byte 194)</td>
+</tr>
+<tr>
+<td><code>scripts/systems/reward_chest.lua</code></td>
+<td>nível 0 sem loot; <code>lootFactor</code> x bônus do nível; itens por nível e pity no sorteio (<code>BD.lootItemFactors</code>) e pity no resultado; boss do sistema morto fora da janela conta como nível 1</td>
+</tr>
+<tr>
+<td><code>data-otservbr-global/monster/quests/make_believe/</code> (<code>mimar_haffar.lua</code>, <code>maior_domus.lua</code>, <code>phosphorus.lua</code>), <code>.../banners_return/banners_nemesis.lua</code></td>
+<td>os 4 bosses (Fase 7), só dados, sem sala</td>
+</tr>
+<tr>
+<td><code>libs/functions/monster.lua</code>, <code>libs/functions/monstertype.lua</code></td>
+<td><code>getBossReward(..., itemFactors)</code> e <code>config.itemFactors</code> no <code>generateLootRoll</code> (fator de chance por item)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Também da sessão: correção do crash de desligamento (<code>src/lib/thread/thread_pool.hpp</code>), compilada e instalada; fechar o servidor sem dump faz parte da preparação do roteiro 25, que o usuário relatou que os testes passaram (sem resultado por caso) em 2026-12-05.</p>
+<p>Testado em jogo pelo usuário: janela abre pela alavanca da The Pale Worm (<code>difficulty = true</code>, só para teste), o comando
+de GM libera níveis, a vida do boss sobe. Em 2026-12-05 o roteiro completo (<code>docs/funcionalidades/boss-difficulty/roteiro-teste.md</code>,
+Fases 1 a 6) foi rodado em jogo: o usuário relatou que os testes passaram (sem resultado por caso).</p>
+<h2 id="5-correções-defeitos-no-que-já-existe">5. Correções (defeitos no que já existe)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Onde</th>
+<th>Defeito</th>
+<th>Correção</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>servidor, <code>boss_difficulty.lua</code></td>
+<td><strong>Nível 0 deve estar entregando loot</strong> (lido no código, não visto em jogo): <code>setDropLoot(false)</code> não impede o baú de recompensa (<code>scripts/systems/reward_chest.lua</code> gera loot de todo boss com <code>isRewardBoss</code>)</td>
+<td><strong>feito em 2026-12-04</strong> (<code>BD.monsterLevels</code>; <code>reward_chest.lua</code> sai sem loot no nível 0)</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>servidor</td>
+<td><code>BossLeverOnDeath</code> apaga a luta (<code>BD.onBossDeath</code>) e o <code>BossDeath</code> do baú pode rodar depois sem saber o nível</td>
+<td><strong>feito em 2026-12-04</strong> (<code>BD.levelOfMonster</code>; o nível fica 10 s depois da morte)</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>servidor, <code>dropWindowPlayer</code> (o <code>onLogout</code> é global no Canary e roda sempre)</td>
+<td>quem sai do jogo fecha a janela no servidor com <code>notify = false</code> para <strong>todos</strong>: os outros continuam com a janela aberta no cliente</td>
+<td><strong>feito em 2026-12-04</strong> (<code>closeWindow(window, true, idDeQuemSaiu)</code>)</td>
+</tr>
+<tr>
+<td>F0</td>
+<td>servidor, <code>BD.scaleDamage</code></td>
+<td><strong>o aumento de dano nunca era aplicado</strong>: o Canary entrega o dano negativo ao <code>onHealthChange</code> (o <code>abs</code> vem depois, em <code>Game::combatChangeHealth</code>) e a função saía com <code>damage &lt;= 0</code></td>
+<td><strong>feito em 2026-12-04</strong> (conta com o valor absoluto e devolve com o sinal de entrada)</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>servidor</td>
+<td>dano de quem absorve com Magic Shield não escala</td>
+<td><strong>feito em 2026-12-04</strong>. No Canary o <code>onHealthChange</code> roda antes de o dano ser dividido entre vida e mana (e o <code>onManaChange</code> desse caminho não roda quando há evento de vida), então o Magic Shield já sai escalado com o F0. Ficou o mana drain: evento <code>BossDifficultyMana</code> (<code>onManaChange</code>), só com monstro atacante e tipo <code>COMBAT_MANADRAIN</code>, <code>ASSUMED(15.30)</code> que "damage taken" inclui mana drain</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>servidor</td>
+<td>dano sem atacante (campos e magias da sala, como as de Phosphorus) não escala</td>
+<td><strong>feito em 2026-12-04</strong>: sem atacante, escala só se o jogador está na zona da sala (<code>fight.zoneName</code>, de <code>BossLever:getZone()</code>); Agony e cura ficam fora. Dano de jogador ou de summon de jogador nunca escala</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>servidor</td>
+<td>summons não recebem mais dano ("characters and their summons")</td>
+<td><strong>feito em 2026-12-04</strong>: a vigia da luta (<code>BD.watchFight</code>, a cada 1 s) registra <code>BossDifficultyDamage</code> nos summons dos jogadores, inclusive os invocados durante a luta</td>
+</tr>
+<tr>
+<td>F8</td>
+<td>servidor</td>
+<td>HP sobe só no boss; o texto é "monsters"</td>
+<td><strong>feito em 2026-12-04</strong>: a vigia aplica o HP uma vez a cada monstro da zona que não seja summon de jogador, mantendo a proporção da vida atual. <code>ASSUMED(15.30)</code>: os summons do boss contam como monstros da sala</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>servidor, <code>describe</code></td>
+<td>linha "Title ... unlocked." aparece em todo nível ≥ 1; o print não a mostra no nível 4</td>
+<td><strong>feito em 2026-12-04</strong>: <code>BD.describe(boss, nível, player)</code> esconde o título que o personagem já tem (<code>BD.hasTitle</code>, por <code>player:getTitles()</code>); até os títulos existirem no Canary (Fase 5) a linha aparece sempre</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>servidor, <code>describe</code></td>
+<td>ordem dos prós e nível 0 com as listas trocadas</td>
+<td><strong>feito em 2026-12-04</strong>: listas como contras/prós (nível 0 corrigido) e ordem do item 2.4 (teaser oficial, completada pelo wiki); itens agora numa lista ordenada (<code>items = { {level, text} }</code>)</td>
+</tr>
+<tr>
+<td>F11</td>
+<td>servidor</td>
+<td>mensagem de início em <code>MESSAGE_EVENT_ADVANCE</code>; a notícia diz "server log message"</td>
+<td><strong>aberto (P5)</strong>. Texto e tipo ficaram em constantes (<code>BD.MSG_TYPE</code>, <code>BD.MSG_FIGHT_START</code>, <code>ASSUMED(15.30)</code>); <code>MESSAGE_EVENT_ADVANCE</code> já vai ao Server Log. Trocar quando houver print</td>
+</tr>
+<tr>
+<td>F12</td>
+<td>servidor</td>
+<td>cabeçalho de <code>boss_difficulty_window.lua</code> ainda diz "string x5 (boss, lider, 3 vazias)"</td>
+<td><strong>feito em 2026-12-04</strong></td>
+</tr>
+<tr>
+<td>F13</td>
+<td>cliente</td>
+<td>rótulo sempre "Select Difficulty:"; o oficial mostra "Selected Difficulty:" para quem não é líder</td>
+<td><strong>feito em 2026-12-04</strong> (tradução "Dificuldade selecionada:")</td>
+</tr>
+<tr>
+<td>F14</td>
+<td>servidor</td>
+<td>The Pale Worm com <code>difficulty = true</code> (teste; a The Pale Worm real não usa o sistema)</td>
+<td><strong>feito em 2026-12-05</strong>, depois do teste em jogo. Antes ficou mantido de propósito (Fase 8): é o único boss com a janela. Junto, <code>boss_difficulty_test_pale_worm.lua</code> (título e pity de teste). Desfazer pelo último passo de <code>docs/funcionalidades/boss-difficulty/roteiro-teste.md</code>; original da alavanca em <code>D:\OT SERVER\backup\boss-difficulty-2026-12-04\actions_the_pale_worm_lever.lua</code></td>
+</tr>
+<tr>
+<td>F15</td>
+<td>guias</td>
+<td>guia fora do <code>CLAUDE.md</code> e do catálogo</td>
+<td><strong>feito em 2026-12-04</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-comportamento-nosso-a-confirmar-pode-estar-diferente-do-oficial">6. Comportamento nosso a confirmar (pode estar diferente do oficial)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Situação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>Jogador em cooldown</td>
+<td>o oficial deve barrar na alavanca com "You have to wait..." (como as alavancas antigas) e não ter tooltip de cooldown: não há texto disso no <code>client.en.qm</code>. A janela com cooldown é pedido do usuário (2026-12-04) e fica como extensão</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>Fechar a janela (tipo 1)</td>
+<td><strong>confirmado em 2026-12-04</strong>: o tradutor oficial fecha a janela no tipo 1</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>Ordem das casas e líder no centro</td>
+<td><strong>resolvido em 2026-12-12</strong>: ordem lida no QML oficial 15.40 (<code>playerNames[0]</code> no centro)</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>Ação 2 do 0xC2</td>
+<td><strong>resolvido em 2026-12-04</strong>: é a mudança de nível do líder (não pré-visualização); o servidor manda o tipo 2 a todos. Cancel de quem não é líder fecha para todos: <code>ASSUMED(15.40)</code></td>
+</tr>
+<tr>
+<td>A5</td>
+<td>Nível escolhido lembrado por líder e boss (em memória)</td>
+<td>sem fonte</td>
+</tr>
+<tr>
+<td>A6</td>
+<td>Mensagem "You unlocked difficulty N against X."</td>
+<td>inventada; o oficial pode não ter. Em <code>BD.MSG_UNLOCKED</code> (<code>nil</code> desliga)</td>
+</tr>
+<tr>
+<td>A7</td>
+<td>Criatura sobre o pódio, tamanho do Cancel</td>
+<td><strong>resolvido em 2026-12-12</strong> pelo QML: criatura a 32 px da direita e 38 px de baixo do pódio, ampliada 2x sem suavizar (confere com o print em 1 a 3 px); Cancel 43x20</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-falta-implementar">7. Falta implementar</h2>
+<h3 id="servidor">Servidor</h3>
+<ol>
+<li>~~<strong>Bônus de loot</strong>~~ <strong>feito em 2026-12-04</strong> (Fase 4): <code>lootFactor</code> x <code>BD.lootFactor(nível)</code>.</li>
+<li>~~<strong>Itens por nível</strong>~~ <strong>feito em 2026-12-05</strong> (Fase 7): <code>BD.lootItemFactors</code> zera a chance do item abaixo do limiar
+   da janela (<code>items = { {level, text, itemId} }</code>) e aplica a chance do sigil por nível (<code>levelItems</code>).</li>
+<li>~~<strong>Pity</strong>~~ <strong>feito em 2026-12-04</strong> (Fase 4), com valores <code>ASSUMED(15.30)</code> até P3. Peças de cada boss registradas na
+   Fase 7 (<code>boss_difficulty_window.lua</code>).</li>
+<li>~~<strong>Nível 0 sem Bosstiary</strong>~~ <strong>feito em 2026-12-04</strong> (Fase 5, compilado e instalado).</li>
+<li>~~<strong>Títulos</strong>~~ <strong>feito em 2026-12-04</strong> (Fase 5, compilado e instalado). IDs oficiais desconhecidos (P9).</li>
+<li><strong>Achievements</strong> das lutas: descobrir quais (P10) e criar.</li>
+<li>~~<strong>Phosphorus Record</strong>~~ <strong>feito em 2026-12-04</strong> (Fase 5, compilado e instalado).</li>
+<li><strong>Bosses</strong>: os 4 monstros existem desde 2026-12-05 (Fase 7, só dados). <strong>Falta a sala</strong>: Moonstone Crater, a sala da
+   Maior Domus e Radiant Ascendancy não estão no <code>otservbr.otbm</code>; sem sala não há alavanca com <code>difficulty = true</code> e a
+   janela não abre para eles.</li>
+<li><strong>Mecânicas por nível</strong>: o gancho existe (<code>BD.levelOfMonster(monsterId)</code>); as mecânicas dos níveis 10 e 25 (minions,
+   troca de andar, soul plates, campos da sala) dependem da sala e dos minions, que não existem. Ficam para quando houver mapa.</li>
+</ol>
+<h3 id="cliente">Cliente</h3>
+<ol start="10">
+<li>~~F13 (rótulo passivo)~~ <strong>feito em 2026-12-04</strong>.</li>
+<li>~~Highscores~~ <strong>feito em 2026-12-04</strong>: <code>SCORE_CATEGORIES[18]</code> em <code>game_highscore.lua</code> (coluna "Score").</li>
+<li>Se P7 confirmar o bônus na Bosstiary: mostrar na aba do boss.</li>
+</ol>
+<h2 id="8-pesquisas-em-aberto">8. Pesquisas em aberto</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Pergunta</th>
+<th>Como fechar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>Qual <code>u16</code> do 0x2F é qual campo</td>
+<td><strong>resolvido em 2026-12-04</strong> (seção 3): raceId, lowestDifficulty, highestDifficultyOfGroup, personalHighestDifficulty; o u32 é um id de seleção e o bool é 0 para o líder. A pista do teaser (grupo 25 x pessoal 5) parece dado de demonstração</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Sentido do <code>bool</code> e das ações 0 a 3 do 0xC2</td>
+<td><strong>resolvido em 2026-12-04</strong>: bool 0 = líder; ações 0 Start, 1 Cancel, 2 mudança de nível, 3 não usada</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>Pity: valor inicial, passo, teto; depende do nível?</td>
+<td>print/relato com o valor antes e depois de uma vitória; fórum oficial (CM posts julho/2026). Busca de 2026-12-04: notícia e TibiaQA sem números; Fandom recusou acesso (HTTP 402). Usado: início 0, +25 por vitória, sem teto (<code>BD.PITY_*</code>)</td>
+</tr>
+<tr>
+<td>P4</td>
+<td>Linha de título: some quando o personagem já tem o título?</td>
+<td><strong>apoiada</strong> pelo teaser (nível 5, personagem sem vitória, linha presente) contra o print (nível 4, personagem com vitória, sem linha); falta um print do mesmo personagem antes e depois</td>
+</tr>
+<tr>
+<td>P5</td>
+<td>Texto e tipo da mensagem "server log" do início</td>
+<td>print do Server Log oficial (notícia, Fandom e busca de 2026-12-04 não trazem o texto)</td>
+</tr>
+<tr>
+<td>P6</td>
+<td>Como o oficial fecha a janela e trata cooldown</td>
+<td><strong>resolvido em parte em 2026-12-04</strong>: fecha com o tipo 1. Cooldown: o cliente não tem nada; o servidor oficial deve barrar na alavanca (A1 segue como extensão nossa)</td>
+</tr>
+<tr>
+<td>P7</td>
+<td>Bônus de azar na Bosstiary</td>
+<td>print da aba do boss na Cyclopedia oficial</td>
+</tr>
+<tr>
+<td>P8</td>
+<td>Máximo de dificuldade (30?) e se há algo acima</td>
+<td>highscore e wiki ao longo do tempo</td>
+</tr>
+<tr>
+<td>P9</td>
+<td>IDs oficiais dos títulos</td>
+<td>lista de títulos do cliente 15.40 / pacote da Cyclopedia</td>
+</tr>
+<tr>
+<td>P10</td>
+<td>Achievements das lutas</td>
+<td>página "Achievements" do Fandom, filtro 15.30</td>
+</tr>
+<tr>
+<td>P11</td>
+<td>Banner's Nemesis (15.40) usa a mesma janela 0x2F? Usa "scorch level" junto? Textos da janela?</td>
+<td>Fandom "Banner's Return Quest" (página vazia em 2026-12-05), notícia da 15.40. Até lá o boss não tem <code>registerBossInfo</code></td>
+</tr>
+<tr>
+<td>P12</td>
+<td>Bônus de loot: multiplicador da chance de cada item ou mais itens?</td>
+<td>sem fonte; implementado como fator no <code>lootFactor</code> (<code>ASSUMED(15.30)</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-roadmap">9. Roadmap</h2>
+<p>Ordem pensada para cada fase deixar algo testável em jogo antes da seguinte.</p>
+<p><strong>Fase 1 — Correções do que já existe (Lua, sem compilar)</strong>
+<strong>Feita em 2026-12-04</strong> (testada em jogo em 2026-12-05). Arquivos: <code>libs/systems/boss_difficulty.lua</code>, <code>libs/systems/boss_difficulty_window.lua</code>,
+<code>scripts/systems/reward_chest.lua</code> (Canary; originais em <code>D:\OT SERVER\backup\boss-difficulty-2026-12-04\*.before-fase1.lua</code> e
+<code>reward_chest.original.lua</code>), <code>modules/game_bossdifficulty/bossdifficulty.lua</code>, <code>data/locales/pt.lua</code>. Testes: cliente 21/21
+(<code>tests/lua/bossdifficulty</code>); servidor simulado em LuaJIT (regra e janela, inclusive logout e cooldown); <code>reward_chest.lua</code> só
+conferido de sintaxe.
+F1, F2, F4, F12, F13 e testes. Teste em jogo: nível 0 sem loot no baú; sair do jogo com a janela aberta fecha para
+os outros; rótulo "Selected Difficulty:" no segundo jogador.</p>
+<p><strong>Fase 2 — Escala completa do combate (Lua)</strong>
+<strong>Feita em 2026-12-04</strong> (testada em jogo em 2026-12-05). F0 (achado nesta fase), F5, F6, F7, F8. Arquivos (Canary):
+<code>libs/systems/boss_difficulty.lua</code> (<code>scaleDamage</code> com sinal, <code>scaleManaDamage</code>, <code>inFightZone</code>, <code>watchFight</code>,
+<code>scaleMonsterHealth</code>, <code>beginFight(monster, players, level, zone)</code>), <code>libs/functions/boss_lever.lua</code> (passa <code>zone</code>),
+<code>scripts/creaturescripts/monster/boss_difficulty.lua</code> (<code>BossDifficultyMana</code>, dano sem atacante liberado). Originais em
+<code>D:\OT SERVER\backup\boss-difficulty-2026-12-04\*.before-fase2.lua</code>. Testes: servidor simulado em LuaJIT (dano negativo e
+positivo, sem atacante dentro e fora da sala, Agony, dano de jogador e de summon de jogador, mana drain e poção, summon
+registrado, HP de monstro novo com proporção, vigia parada no fim) e sintaxe (<code>luajit -b</code>).
+Teste em jogo: no nível 4, conferir que o dano do boss sobe 30% (comparar com o nível 1), também com Magic Shield (utamo
+vita); summon do druida recebendo mais dano; monstro que surge na sala com mais vida; nível 0 com metade do dano.</p>
+<p><strong>Fase 3 — Textos e mensagens (Lua)</strong>
+<strong>Feita em 2026-12-04</strong> no que tinha fonte (testada em jogo em 2026-12-05). F9 e F10 feitos; F11 e A6 seguem abertos (sem
+texto oficial), agora em constantes. Arquivos (Canary): <code>libs/systems/boss_difficulty_window.lua</code> (<code>describe</code> com
+<code>player</code>, <code>hasTitle</code>, contras/prós, ordem), <code>libs/systems/boss_difficulty.lua</code> (constantes de mensagem). Originais em
+<code>D:\OT SERVER\backup\boss-difficulty-2026-12-04\*.before-fase3.lua</code>. Testes: servidor simulado em LuaJIT (nível 0, ordem do teaser
+no nível 5, ordem do Phosphorus 25, título já obtido escondido, nível 1 com título obtido = lista vazia) e sintaxe.
+Teste em jogo: no nível 0 a janela mostra "No Boss Loot." e "No Bosstiary Progress." com o ícone vermelho e "50% less
+damage" com o verde; no nível 5 a ordem é loot, Radiant, título.</p>
+<p><strong>Fase 4 — Loot e pity (Lua)</strong>
+<strong>Feita em 2026-12-04</strong> (testada em jogo em 2026-12-05). Itens 7.1 e 7.3 e o <code>u32</code> da janela com o valor real.
+- Bônus de loot: <code>BD.lootFactor(nível)</code> = 1 + loot/100 multiplica o <code>lootFactor</code> do baú (chance de cada item, P12).
+- Pity (<code>ASSUMED(15.30)</code>, P3): KV <code>pity.&lt;raceId&gt;</code> por personagem, em pontos percentuais. Começa em <code>BD.PITY_START</code> (0),
+  sobe <code>BD.PITY_STEP</code> (25; o print oficial mostra 75% depois de cerca de 3 vitórias) a cada vitória sem peça, sem teto
+  (<code>BD.PITY_MAX = nil</code>), e volta ao início ao receber uma peça. Bônus de X% = chance x (1 + X/100) (TibiaQA). Só vale
+  para os itens registrados em <code>BD.registerPityItems</code>; boss sem itens não tem pity e mostra 0%.
+- Banner's Nemesis (15.40): <code>registerPityItems(raceId, itens, true)</code> faz o pity parar de vez depois do 1º drop
+  (KV <code>pity-done.&lt;raceId&gt;</code>).
+- Janela: <code>BD.getPityBonus</code> manda o valor em milésimos (75% = 75000; o cliente divide por 1000).
+- Arquivos (Canary): <code>libs/systems/boss_difficulty.lua</code>, <code>libs/systems/boss_difficulty_window.lua</code>,
+  <code>scripts/systems/reward_chest.lua</code>, <code>libs/functions/monster.lua</code>, <code>libs/functions/monstertype.lua</code>. Originais em
+  <code>D:\OT SERVER\backup\boss-difficulty-2026-12-04\</code> (<code>*.before-fase4.lua</code>, <code>monster.original.lua</code>,
+  <code>monstertype.original.lua</code>).
+- Testes: servidor simulado em LuaJIT (fator de loot, pity sobe, zera, teto opcional, só até o 1º drop, itens com
+  count 0, u32 da janela); <code>reward_chest.lua</code>, <code>monster.lua</code> e <code>monstertype.lua</code> só de sintaxe.
+- Teste em jogo: no boss de teste, registrar um item comum do loot dele como peça (ex.: em um script de teste,
+  <code>BossDifficulty.registerPityItems(&lt;raceId&gt;, { &lt;itemId&gt; })</code>), vencer sem o item e reabrir a janela: "Current Bad Luck
+  Drop Bonus" passa a 25%; receber o item volta a 0%. Loot maior em nível alto só aparece em muitas lutas.</p>
+<p><strong>Fase 5 — C++ do servidor (uma compilação)</strong>
+<strong>Compilado e instalado em 2026-12-04</strong> (<code>D:\canary-build\bin\canary.exe</code>, sem erro; exe anterior em <code>backup-exe\2026-12-04-fase5-boss-difficulty\</code>). Testado em jogo em 2026-12-05 (roteiro 25). Antes de trocar o
+<code>canary.exe</code>: servidor fechado, backup em <code>backup-exe/</code>, versão de protocolo conferida e backup do banco (a migração 62
+altera a tabela <code>players</code>).
+- Nível 0 sem Bosstiary: <code>Monster::m_bosstiaryProgress</code> + <code>Monster:setBosstiaryProgress(bool)</code> /
+  <code>hasBosstiaryProgress()</code> (<code>monster.hpp</code>, <code>monster_functions.cpp/.hpp</code>); <code>Player::onKilledMonster</code> só chama
+  <code>addBosstiaryKill</code> com a flag ligada. <code>BD.beginFight</code> desliga no nível 0 (só se o método existir, então o exe antigo
+  continua funcionando).
+- Títulos: <code>Title(94..99, OTHERS, ..., permanent = true)</code> em <code>game.cpp</code> (Lamp Breaker, Djinn Dominator, Pit Fighter,
+  Armor Breaker, Light Reaver, Eclipse Bringer; ids e descrições <code>ASSUMED(15.30)</code>). O Canary guarda o título pelo nome
+  (KV), então trocar o id depois não perde nada. <code>BD.grantVictoryRewards</code> concede na vitória os títulos de limiar ≤ nível
+  (<code>BD.TITLE_IDS</code>); nível 0 não dá título.
+- Phosphorus Record: <code>HighscoreCategories_t::PHOSPHORUS_RECORD = 18</code> (id do tibia.com), nome, lista e coluna
+  <code>phosphorus_record</code> em <code>game.cpp</code>; coluna em <code>schema.sql</code> (db_version 62) e <code>data-otservbr-global/migrations/62.lua</code>.
+  A vitória contra Phosphorus grava <code>GREATEST(phosphorus_record, nível)</code>. Empates já saem com o mesmo rank (consulta do
+  Canary). Como nas outras categorias, quem tem 0 também aparece na lista.
+- Cliente: <code>SCORE_CATEGORIES[18]</code> em <code>modules/game_highscore/game_highscore.lua</code>.
+- Originais em <code>D:\OT SERVER\backup\boss-difficulty-2026-12-04\fase5-src\</code>.
+- Testes: servidor simulado em LuaJIT (títulos por limiar, ids, recorde só no Phosphorus e só com nível ≥ 1, Bosstiary
+  desligada só no 0, vitória completa); cliente 21/21; sintaxe de <code>62.lua</code> e <code>game_highscore.lua</code>. C++ compilado sem erro e
+  instalado; o servidor ainda não subiu com ele.
+- Teste em jogo (com o exe novo): nível 0 não soma kill na Bosstiary; vencer no nível ≥ 1 dá o título de entrada (para
+  testar no boss de teste, incluir <code>titles</code> em <code>BD.registerBossInfo</code> dele); Highscores mostra "Phosphorus Record".</p>
+<p><strong>Fase 6 — Pesquisa de protocolo (Ghidra)</strong>
+<strong>Feita em 2026-12-04</strong> (testada em jogo em 2026-12-05). P1, P2 e P6 resolvidos pelo <code>client.exe</code> (seção 3).
+- <strong>Corrigido no cliente</strong> (<code>modules/game_bossdifficulty/bossdifficulty.lua</code>): layout do tipo 0 (u32 de seleção, bool 0 =
+  líder, u16 raceId, sem o u16 de máximo que não existe), ações 0/1/2 oficiais, Start envia o nível, Cancel de qualquer
+  jogador envia a ação 1.
+- <strong>Corrigido no servidor</strong> (<code>libs/systems/boss_difficulty_window.lua</code>, original em <code>*.before-fase6.lua</code>): o mesmo
+  layout e as mesmas ações; o Start usa o nível do pacote, limitado ao teto do grupo.
+- Testes: cliente 21/21 (layout oficial, ações 0/1/2, Cancel do não líder); servidor simulado (bytes do tipo 0, ações,
+  Start limitado, Cancel de qualquer jogador).
+- Teste em jogo: abrir a janela com dois personagens (líder e outro); mudar o nível no líder atualiza o outro; Start
+  inicia no nível escolhido; Cancel do segundo fecha para os dois.
+- Cliente e servidor mudaram juntos: os dois precisam estar atualizados (só Lua, sem compilar).</p>
+<p><strong>Fase 7 — Conteúdo (projeto à parte)</strong>
+Bosses Make Believe e Banner's Nemesis (7.8, 7.9, 7.2, 7.6). Depende de mapa, monstros e itens.
+<strong>Feita em 2026-12-05 só com dados, sem sala</strong> (decisão do usuário: o mapa não tem as áreas). Testada em jogo em
+2026-12-05 (casos 29 a 34 do roteiro 25): o usuário relatou que os testes passaram (sem resultado por caso).
+- Fonte: TibiaWiki/Fandom (páginas dos bosses, dos itens e da quest, e a tabela da janela, lidas em 2026-12-05) e o
+  <code>staticdata</code> do client 15.40 (raceId e roupa). Lacunas aproximadas e marcadas (decisão do usuário).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Boss</th>
+<th>raceId / lookType</th>
+<th>Oficial</th>
+<th><code>ASSUMED</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mimar Haffar</td>
+<td>2812 / 1953</td>
+<td>vida 460.000, XP 3,5 mi, Archfoe, loot (Battle Visor, Spirit Mask, figurine, dirty turban, loot comum com chances das estatísticas)</td>
+<td>ataques, defesas, resistências ("100%?"), corpo, chance das peças; Nimbus Hat aqui</td>
+</tr>
+<tr>
+<td>Maior Domus</td>
+<td>2815 / 1959</td>
+<td>XP 3,5 mi, mitigation 2.53, resistências, falas, Archfoe, loot (Strike Helm, Trail Hood, figurine)</td>
+<td>vida (a da Mimar), ataques, loot comum, corpo</td>
+</tr>
+<tr>
+<td>Phosphorus</td>
+<td>2826 / 1963</td>
+<td>ataques da forma inicial, resistências, fala, XP e loot da forma final (Claymore, Epee, Sceptre, Channeler, Bow, figurine, sigil), Nemesis</td>
+<td>vida, um monstro só (sem os 3 estágios), as outras 6 armas Moonsilver aqui</td>
+</tr>
+<tr>
+<td>Banner's Nemesis</td>
+<td>2902 / 1992</td>
+<td>mitigation 3.69, terra 60%</td>
+<td>vida, XP, ataques, Bosstiary e todo o loot (botas "corrupted moonsilver", pity só até o 1º drop)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Itens novos no <code>items.xml</code>: 54268-54270 (figurines), 54640 (scraps of a radiant attire), 54651 (cloud in a bottle);
+  ids, nomes e pesos do <code>appearances.dat</code>/Fandom.</li>
+<li>Itens por nível: limiares do texto da janela (Radiant 5, Domus 7; Cloud 10). <strong>Divergência</strong>: a página do item no
+  Fandom diz Cloud só da Mimar e da Phosphorus a partir do 15, e Radiant só da Mimar e da Domus; é registro de drops
+  vistos, a janela (conferida em jogo pela wiki até 25/15/28) manda o contrário. Ficou a janela.</li>
+<li>Sigil: só no nível 25+ (post citado no Fandom); chance 1,25% + 0,05% por nível, do texto da janela (<code>ASSUMED(15.30)</code>:
+  chance absoluta).</li>
+<li>Sem sala, boss invocado pelo GM e morto fora da janela conta como nível 1 no baú.</li>
+<li>Testes: sintaxe dos 7 arquivos, nomes e ids do loot conferidos no <code>items.xml</code>, corpos conferidos como containers,
+  servidor simulado (limiares por boss, sigil no 25 e no 30, pity combinado, texto do sigil) e os testes antigos.</li>
+<li>Backups: <code>D:\OT SERVER\backup\boss-difficulty-2026-12-04\fase7</code> e <code>items.before-fase7.xml</code>.</li>
+<li>Teste em jogo possível sem sala: <code>/m Mimar Haffar</code> (e os outros), conferir roupa, nome, vida, ataques, resistências
+  e o baú de recompensa (sem Radiant scraps, Cloud nem sigil); Cyclopedia &gt; Bosstiary com os 4 bosses.</li>
+</ul>
+<p><strong>Fase 8 — Fechamento</strong>
+F14 (reverter The Pale Worm), guias (pendências da 15.40), roteiro de teste em jogo
+(<code>docs/funcionalidades/boss-difficulty/roteiro-teste.md</code>) e commit quando o usuário pedir.
+<strong>Feita em 2026-12-05</strong>, com o teste em jogo:
+- Roteiro: <code>docs/funcionalidades/boss-difficulty/roteiro-teste.md</code> (28 casos: janela, textos, combate, recompensas, cooldown;
+  backup do banco antes da migração 62).
+- Boss de teste: The Pale Worm segue com <code>difficulty = true</code>, e
+  <code>data-otservbr-global/scripts/quests/feaster_of_souls/boss_difficulty_test_pale_worm.lua</code> (novo, só de teste) dá a ela o
+  título "Lamp Breaker" no nível 1 e o Ring of Souls (32621) como peça de pity (raceId 1881). Testado no servidor simulado
+  (LuaJIT): janela no nível 1 e 4, títulos por limiar, pity registrado.
+- Teste em jogo (2026-12-05): o usuário relatou que os testes passaram (sem resultado por caso).
+- F14 desfeito em 2026-12-05 com o servidor fechado: alavanca da Pale Worm restaurada do backup (igual à do fork) e
+  <code>boss_difficulty_test_pale_worm.lua</code> apagado; cópias dos dois em
+  <code>D:\OT SERVER\backup\boss-difficulty-2026-12-04\teste-pale-worm\</code>. Para testar de novo, copiar de volta.
+- Guias: <code>docs/projeto/pendencias-1540.md</code> (feito e falta), <code>docs/referencia/catalogo-modulos.md</code>, <code>CLAUDE.md</code> e este guia.
+- Commit: só quando o usuário pedir.</p></article><p class="origem">Fonte: <code>docs/funcionalidades/boss-difficulty/sistema.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

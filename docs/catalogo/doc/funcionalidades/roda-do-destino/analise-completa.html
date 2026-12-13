@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise completa da Wheel of Destiny (2026-12-04)</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › roda-do-destino › Análise completa da Wheel of Destiny (2026-12-04)</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>roda-do-destino</h2><ul><li><a href="analise-completa.html" aria-current="page">Análise completa da Wheel of Destiny (2026-12-04)</a></li><li><a href="mapa-do-sistema.html">Roda do Destino, Gem Atelier e Fragment Workshop (mapa do sistema)</a></li><li><a href="mods-supremos.html">Mods supremos de gema 15.40: tabela oficial (extraída do client.exe)</a></li><li><a href="protocolo-1540.html">Roda do Destino: protocolo 15.40 no cliente</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-defeito-relatado-grau-do-mod-não-aumenta-vida-mana-e-capacidade">1. Defeito relatado: grau do mod não aumenta vida, mana e capacidade</a></li><li><a href="#2-outros-achados-no-servidor-player_wheelcpp-wheel_gemscpp">2. Outros achados no servidor (player_wheel.cpp, wheel_gems.cpp)</a></li><li><a href="#20-segunda-rodada-de-auditoria-2026-12-04">2.0 Segunda rodada de auditoria (2026-12-04)</a></li><li><a href="#20b-dados-oficiais-do-planner-tibiacom-lidos-em-2026-12-04">2.0b Dados oficiais do planner (tibia.com, lidos em 2026-12-04)</a></li><li><a href="#20c-perks-de-revelation-grandes-e-de-convicção-médios-planner-oficial-x-servidor">2.0c Perks de Revelation (grandes) e de convicção (médios): planner oficial x servidor</a></li><li><a href="#21-por-que-o-defeito-do-5-passou-despercebido-e-como-evitar">2.1 Por que o defeito do +5 passou despercebido, e como evitar</a></li><li><a href="#22-matriz-de-regras-ordem-para-auditar-ok-conferido-no-código-em-2026-12-04-ou-no-o-guia-da-roda">2.2 Matriz de regras (ordem para auditar; ok = conferido no código em 2026-12-04 ou no o guia da Roda)</a></li><li><a href="#3-achados-no-cliente">3. Achados no cliente</a></li><li><a href="#4-fontes-e-limites-da-pesquisa">4. Fontes e limites da pesquisa</a></li><li><a href="#5-ordem-sugerida">5. Ordem sugerida</a></li><li><a href="#6-lista-final-de-correções-2026-12-04">6. Lista final de correções (2026-12-04)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-ponto-no-tempo">ponto-no-tempo</span><span class="selo selo-tipo">área: roda</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="análise-completa-da-wheel-of-destiny-2026-12-04">Análise completa da Wheel of Destiny (2026-12-04)</h1>
+<p>Só leitura: nada foi alterado em código. É a lista para decidirmos e corrigirmos por partes. Mapa do sistema em <code>docs/funcionalidades/roda-do-destino/mapa-do-sistema.md</code>, mods supremos em <code>docs/funcionalidades/roda-do-destino/mods-supremos.md</code>.</p>
+<h2 id="1-defeito-relatado-grau-do-mod-não-aumenta-vida-mana-e-capacidade">1. Defeito relatado: grau do mod não aumenta vida, mana e capacidade</h2>
+<p><strong>Causa confirmada (servidor):</strong> o Canary não aplica o bônus de grau em vida, mana e capacidade.
+- <code>PlayerWheel::improveGemGrade</code> (<code>player_wheel.cpp:1564</code>) só grava o grau (<code>m_basicGrades</code> / <code>m_supremeGrades</code>), conta <code>m_modsMaxGrade</code> (ponto de promoção no grau IV) e chama <code>loadPlayerBonusData()</code>.
+- <code>loadPlayerBonusData</code> → <code>registerPlayerBonusData</code> (linha 2299) soma só <code>m_playerBonusData.stats.{health,mana,capacity}</code>, que vêm das fatias (<code>io_wheel.cpp</code>) e das gemas (<code>wheel_gems.cpp</code>). Nenhum trecho soma <code>grau × 5</code>.
+- O cliente só <strong>mostra</strong> o número: <code>Workshop.updateSummary</code> (<code>workshop.lua:97</code>) calcula <code>soma dos graus × 5</code> localmente. Por isso o resumo diz +5 e o personagem não muda.</p>
+<p><strong>Regra confirmada</strong> (notícia oficial CipSoft "Gems Polished Up!", 09/11/2026, texto lido por inteiro em <a href="https://tibiaroute.com/news/Gems-Polished-Up-9030-yJge">https://tibiaroute.com/news/Gems-Polished-Up-9030-yJge</a>): "Each mod upgrade from Grade I to Grade IV will grant you +5 hit points, mana and capacity." O grau IV continua dando 1 ponto de promoção, e há uma caixa de resumo no Fragment Workshop. Cada mod tem 3 melhorias (II, III, IV), então um mod no máximo dá +15 de cada. O texto não limita a mods que estejam em gema, e o resumo do cliente já conta todos os mods melhorados; manter assim.</p>
+<p><strong>Correção proposta (servidor, pequena):</strong> em <code>loadPlayerBonusData</code>, depois de <code>loadRevelationPerks</code>, somar <code>5 × (soma dos graus de m_basicGrades e m_supremeGrades das vocações válidas)</code> em <code>stats.health</code>, <code>stats.mana</code> e <code>stats.capacity</code>. Capacidade já é multiplicada por 100 em <code>player.cpp:5463</code>, então somar 5 inteiro. Precisa recompilar o servidor (regra: servidor fechado, backup em <code>backup-exe/</code>).</p>
+<h2 id="2-outros-achados-no-servidor-player_wheelcpp-wheel_gemscpp">2. Outros achados no servidor (<code>player_wheel.cpp</code>, <code>wheel_gems.cpp</code>)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Achado</th>
+<th>Gravidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Graus só são gravados em <code>saveKVModGrades</code> no logout/salvamento do jogador. Se o servidor cair depois de gastar fragmentos e ouro, o grau some e o gasto fica perdido. Gravar no <code>improveGemGrade</code>.</td>
+<td>média</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Regra de grau por gema: a de 2024 (grau limitado pelos mods anteriores) foi <strong>substituída</strong> pela notícia de 09/11/2026: "the highest grade you have unlocked for a mod now always applies", sem olhar os mods anteriores. O servidor (<code>processActiveGems</code>) já faz isso. Nada a mudar.</td>
+<td>ok (confirmado)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Limite de gemas reveladas está em 225 (<code>WHEEL_MAX_REVEALED_GEMS</code>, <code>wheel_definitions.hpp:310</code>; no cliente <code>MAX_GEMS</code> em <code>gematelier.lua:21</code> e o texto em <code>icons.lua:1170</code>). A notícia oficial de <strong>21/06/2024</strong> (print do usuário, "Summer Update Changes during Test Server") diz: limite do Gem Atelier de 225 para <strong>600</strong>. Nenhuma notícia posterior muda isso. Trocar nos três lugares.</td>
+<td><strong>divergente</strong></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Beam Mastery: a notícia de 21/06/2024 diz que o dano aumentado vale para <strong>todos</strong> os alvos do feixe, não só os 3 primeiros. <code>getBeamAffectedTotal</code> (<code>player_wheel.cpp:4177</code>) fixa em 3. Manter o corte de 3 só para a redução de recarga, se for essa a regra (não confirmada).</td>
+<td><strong>divergente</strong></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Os custos de grau e os fragmentos de desmontar (1-5 / 2-10 / 1-5) e de triturar (1-4 / 2-8 / 1-4, <code>crushers.lua</code>) batem com a notícia de 21/06/2024. Grau IV = 50% do grau I, regra de 50% mínimo de recarga (<code>spells.cpp:872</code>), recarga de grupo 2 s das magias de alvo único (Ultimate Flame Strike e Annihilation) e pontos de promoção (pergaminhos 3+5+9+13+20 = 50, Monk 10) também conferem.</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>improveGemGrade</code> não confere se a posição é um mod válido da vocação do jogador (só confere o tamanho do vetor). Um cliente adulterado gasta recursos num mod inexistente.</td>
+<td>baixa</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>m_modsMaxGrade</code> é <code>uint8_t</code> e só soma, nunca recalcula; seguro hoje, mas frágil se os mods passarem de 255.</td>
+<td>baixa</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Multiplicador de grau do servidor (1,1 / 1,2 / 1,5) bate com o oficial (grau IV = +50%).</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Custos de grau do servidor: básicos 2kk/5kk/30kk com 5/15/30 lesser; conferem com o post oficial (07/06/2024: 30kk). Supremos: conferir 5kk/12,5kk/75kk com 5/15/30 greater.</td>
+<td>conferir</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Reshape: fluxo oficial (ações 2 e 5, 0xC5 tipo 1) segue sem captura; Canary cobra e sorteia na hora.</td>
+<td>já listado</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Mods de redução de recarga: regra oficial de não baixar da metade do recarga base (arredondada para cima); o o guia da Roda cita 50%, conferir no código.</td>
+<td>conferir</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="20-segunda-rodada-de-auditoria-2026-12-04">2.0 Segunda rodada de auditoria (2026-12-04)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Achado</th>
+<th>Fonte</th>
+<th>Situação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12</td>
+<td><strong>Custo do grau III de mod supremo</strong>: servidor cobra 12.000.000 (<code>getGreaterGradeCost</code>, <code>player_wheel.cpp:1652</code>); oficial e cliente (<code>icons.lua:963</code>) usam 12.500.000. O cliente mostra um preço e o servidor cobra outro.</td>
+<td>notícia 21/06/2024 + wiki</td>
+<td><strong>divergente, corrigir no servidor</strong></td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Estágio de Revelation</strong>: <code>getPlayerSliceStage</code> (<code>player_wheel.cpp:3042</code>) soma <code>m_modsMaxGrade</code> (pontos de promoção dos mods) aos pontos de <strong>cada</strong> domínio. Os pontos dos mods entram no total gastável, não num domínio; somar nos quatro adianta os estágios sem o jogador ter investido no domínio. Limiares 250/500/1000 estão certos.</td>
+<td>notícias 2022 e 2026 (estágio = pontos investidos no domínio + Revelation Mastery)</td>
+<td><strong>suspeito</strong>; confirmar em jogo e no planner</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>Teto de resistência de gemas (30%)</strong>: <code>addResistance</code> só soma, sem teto. O o guia da Roda cita o teto do planner.</td>
+<td>planner (bloqueado por Cloudflare)</td>
+<td>a confirmar, depois implementar</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Momentum dos mods de recarga: servidor (<code>0,33 × grau</code>, 1 no grau III) e cliente (<code>baseII = 0.33</code>) concordam entre si; <strong>nenhuma fonte oficial</strong> do valor. Mesmo caso dos 900 s do Avatar (cliente e servidor iguais).</td>
+<td>sem fonte</td>
+<td>só confirmar no jogo oficial</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Pontos de vida, mana e capacidade por ponto de cada fatia e por vocação (<code>io_wheel.cpp</code> 520-940; <code>bonusStep</code> do cliente) e perks de magia: não dá para conferir sem o planner oficial.</td>
+<td>planner/prints</td>
+<td><strong>precisa de prints do usuário</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="20b-dados-oficiais-do-planner-tibiacom-lidos-em-2026-12-04">2.0b Dados oficiais do planner (tibia.com, lidos em 2026-12-04)</h2>
+<p>Fonte: <code>https://static.tibia.com/javascripts/wheelofdestiny/SkillwheelStringsJsonLibrary.json</code> (versão 622d5ad2…; 118 KB, aberta no navegador do app, que o Cloudflare não bloqueou). O cálculo em si está em <code>skillgrid.js</code>, um módulo WebAssembly de 480 KB que não consegui ler como texto; o <code>wheelofdestinyplanner.min.js</code> é só a interface. O JSON tem 49 mods básicos, 114 supremos (bate com o client.exe), perks pequenos, médios e grandes, e os limites.</p>
+<p><strong>Limites oficiais (texto do planner):</strong> recarga nunca abaixo de 50% da base; resistências de gemas somam no máximo 30%; alcance de magia no máximo 10; alvos em cadeia no máximo 12.</p>
+<p><strong>Conferido contra o servidor</strong> (<code>wheel_gems.cpp</code>): resistências dos 49 mods básicos (1%, 2%, 1,5%/-1%, 3%/-2%, 3% de drain), vida/mana/capacidade por vocação dos mods de vida (31, 38-41) e de mana (33-37), multiplicador de grau (1,1 / 1,2 / 1,5), Dodge 0,28%, Crítico 2%, Life Leech 2%, Mana Leech 0,8%, Ultimate Healing 5%, Gift of Life 150, Momentum dos mods de recarga (0 / 0,33 / 0,66 / 1%) e Avatar -900 s. <strong>Tudo certo.</strong> O texto oficial do Revelation Mastery confirma que ele conta como pontos do domínio.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Divergência nova</th>
+<th>Oficial</th>
+<th>Servidor</th>
+<th>Cliente</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>17</td>
+<td><strong>Monk sem capacidade nos mods de capacidade</strong> (ids 44-48)</td>
+<td>Monk: +250 (cap + resistência) e +500 (cap)</td>
+<td><code>getCapacityValue</code> não tem entrada do Monk, devolve 0</td>
+<td>conferir <code>bonusStep</code> do Monk (tem capacidade)</td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>Mitigation Multiplier</strong> (mod 30)</td>
+<td>20% / 22% / 24% / 30% nos graus I a IV</td>
+<td>500 (5%) com os mesmos multiplicadores</td>
+<td>5% (<code>icons.lua:816</code>, <code>:1015</code>)</td>
+</tr>
+<tr>
+<td>19</td>
+<td><strong>Teto de 30% de resistência de gemas</strong> (resolve o item 14)</td>
+<td>existe</td>
+<td>não existe (<code>addResistance</code> só soma)</td>
+<td>não existe</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Mods 32, 42 e 43 do oficial não têm efeito (ficam "unknown"); o servidor define <code>Vocation_Mixed</code>/<code>Mixed2</code> (42/43) mas eles nunca são sorteados</td>
+<td>n/a</td>
+<td>código morto, sem efeito</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sobre o 18: o texto oficial diz "Increases your mitigation multiplicatively" com 20,00%; confirmar em jogo se o valor mostrado no cliente oficial é 20% ou se é 5% somado ao do Dedication. Sobre o 19: o texto não diz se o teto é por elemento ou somado entre elementos; o mais provável é por elemento.</p>
+<h2 id="20c-perks-de-revelation-grandes-e-de-convicção-médios-planner-oficial-x-servidor">2.0c Perks de Revelation (grandes) e de convicção (médios): planner oficial x servidor</h2>
+<p>Fonte: o mesmo JSON do planner (<code>LargePerkInfos</code> com 16 perks e <code>MediumPerkInfos</code> com 47). O valor por ponto das fatias (Dedication) e os valores numéricos dos perks médios não estão no JSON (ficam no WebAssembly <code>skillgrid.js</code>); só aparecem nos tooltips do planner.</p>
+<p><strong>Estágio de Revelation:</strong> estágio 1, 2 e 3 dão +4, +9 e +20 de dano e cura; o servidor usa 4/9/20 (<code>io_wheel.hpp:45</code>). Certo.</p>
+<p><strong>Conferidos e certos:</strong> Gift of Life (20/25/30% de vida e mana, recarga 30/20/10 h), Executioner's Throw (100/125/150%, 18/14/10 s), Divine Empowerment (8/10/12%, 32/28/24 s), Twin Bursts (20/40/60%, 22/18/14 s), os cinco Avatars (5/10/15% e recarga 120/90/60 min) e Spiritual Outburst (24/20/16 s). Beam Mastery: bônus de 10/12/14% por alvo com teto de 30/36/42% (3 alvos) e -1 s de recarga por alvo até 3 s, como o servidor faz. Isso <strong>reduz</strong> o item 10: o corte em 3 está certo; só falta confirmar que o bônus acumulado vale para todos os alvos do feixe e o dano de 25/40/70% nos tiles adjacentes.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Divergência</th>
+<th>Oficial (planner 2026)</th>
+<th>Servidor / cliente</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>21</td>
+<td><strong>Sorcerer: Lord of Destruction no lugar de Drain Body</strong></td>
+<td>perk grande 8 = Lord of Destruction; o mod supremo 58 é "RM Lord of Destruction"; "Drain Body" não aparece em nenhum texto</td>
+<td>servidor: <code>applyBlueStageBonus</code> usa <code>drainBody</code>; cliente: <code>bonus.lua:1598</code>, <code>icons.lua:896/1106</code>, <code>wheelclass.lua:1406</code> ainda dizem Drain Body; <code>Lord of Destruction</code> não existe no servidor</td>
+</tr>
+<tr>
+<td>22</td>
+<td><strong>Lord of Destruction</strong> (a implementar)</td>
+<td>+2/3/4% de dano de fogo (Master of Flames), +2/3/4% de chance de crítico (Master of Thunder), +15/25,5/30% de dano crítico (Master of Decay)</td>
+<td>ausente</td>
+</tr>
+<tr>
+<td>23</td>
+<td><strong>Combat Mastery</strong> (Knight)</td>
+<td>menos dano recebido quanto menor a sua vida (1% a cada 14/12/10% de vida perdida, dobrado com escudo) e mais dano causado quanto menor a vida do alvo (idem, dobrado com arma de duas mãos)</td>
+<td>servidor usa a versão antiga: defesa +10/20/30 com escudo e +4/8/12% de crítico com duas mãos (<code>checkCombatMastery</code>)</td>
+</tr>
+<tr>
+<td>24</td>
+<td><strong>Divine Grenade</strong></td>
+<td>+16% de dano base por estágio adicional</td>
+<td>servidor: +30/60/100% (<code>checkDivineGrenade</code>)</td>
+</tr>
+<tr>
+<td>25</td>
+<td><strong>Blessing of the Grove</strong></td>
+<td>cura +5/7,5/10% em alvos abaixo de 60% de vida, dobrada abaixo de 30%</td>
+<td>servidor: 6/9/12% (≤60%) e 12/18/24% (≤30%)</td>
+</tr>
+<tr>
+<td>26</td>
+<td>Ascetic, Lord of Destruction, Spiritual Outburst (37,5/50/62,5% na repetição) e Combat Mastery: sem conferência de código</td>
+<td>texto oficial acima</td>
+<td>só conferir lendo <code>spiritual_outburst.lua</code> e o combate do Monk</td>
+</tr>
+</tbody>
+</table></div>
+<p>Não são regras da 15.40 recente, mas da versão atual do planner (que já traz os 114 mods supremos da 15.40). O item 21 é o mais sério: o servidor e o cliente tratam como Drain Body o que na 15.40 já é Lord of Destruction.</p>
+<h2 id="21-por-que-o-defeito-do-5-passou-despercebido-e-como-evitar">2.1 Por que o defeito do +5 passou despercebido, e como evitar</h2>
+<p>O +5 por grau saiu na notícia de 09/11/2026, que muda a regra de 2024 (por exemplo, a regra "grau limitado pelos mods anteriores" caiu). As páginas antigas (TibiaWiki, fórum do test server de 2024) ainda mostram a regra velha e não trazem o +5. Regra de trabalho: <strong>a notícia mais recente vence</strong>, e cada regra da Roda precisa de uma linha com fonte, data e onde é aplicada (matriz abaixo). Só a tela do cliente mostrar o número não prova que o servidor aplica.</p>
+<h2 id="22-matriz-de-regras-ordem-para-auditar-ok-conferido-no-código-em-2026-12-04-ou-no-o-guia-da-roda">2.2 Matriz de regras (ordem para auditar; ok = conferido no código em 2026-12-04 ou no o guia da Roda)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Funcionalidade</th>
+<th>Regra e fonte</th>
+<th>Situação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pontos</td>
+<td>1 por nível a partir do 51, Premium promovido (wiki, 2022); pergaminhos 50, Hunting Task 50, Monk 10</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Pontos por mods</td>
+<td>+1 por mod no grau IV (notícias 2024 e 2026)</td>
+<td>ok no servidor; limite de 69 do wiki não é aplicado, só informativo</td>
+</tr>
+<tr>
+<td>Bônus de grau</td>
+<td>+5 vida, mana e capacidade por melhoria (09/11/2026)</td>
+<td><strong>faltando no servidor</strong></td>
+</tr>
+<tr>
+<td>Grau no gem</td>
+<td>maior grau liberado vale sempre (09/11/2026)</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Grau IV</td>
+<td>50% do grau I (21/06/2024)</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Custos de grau</td>
+<td>2/5/30 kk básicos, 5/12,5/75 kk supremos; 5/15/30 fragmentos</td>
+<td>ok (supremos: conferir valor exato no código)</td>
+</tr>
+<tr>
+<td>Encaixes</td>
+<td>8 encaixes na ordem fixa, +1 dano e cura por perk (09/11/2026)</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Revelation Mastery</td>
+<td>125 pontos no domínio, 4 fatias (09/11/2026)</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Sem domínio/afinidade</td>
+<td>qualquer encaixe da mesma qualidade (09/11/2026)</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Reshape</td>
+<td>Premium, em templo, ouro e fragmentos por slot (09/11/2026)</td>
+<td>ok; texto "temple" x zona de proteção: o servidor usa protection zone</td>
+</tr>
+<tr>
+<td>Revelar</td>
+<td>custos 125k/1kk/6kk; limite de gemas</td>
+<td><strong>limite divergente (600)</strong></td>
+</tr>
+<tr>
+<td>Desmontar e triturar</td>
+<td>fragmentos acima</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Novos mods supremos</td>
+<td>4 por vocação (09/11/2026)</td>
+<td>aplicado sem teste em jogo</td>
+</tr>
+<tr>
+<td>Recarga</td>
+<td>mínimo 50% da base; mods de recarga dão chance de Momentum; Avatar com 900 s</td>
+<td>50% ok; Momentum e Avatar conferir valores</td>
+</tr>
+<tr>
+<td>Beam Mastery</td>
+<td>dano em todos os alvos (21/06/2024)</td>
+<td><strong>divergente</strong></td>
+</tr>
+<tr>
+<td>Revelation stages</td>
+<td>250/500/1000 pontos por domínio (wiki)</td>
+<td>conferir no código</td>
+</tr>
+<tr>
+<td>Gift of Life, perks de magia, resistências (teto 30%)</td>
+<td>planner oficial</td>
+<td>conferir por vocação (próxima etapa)</td>
+</tr>
+<tr>
+<td>Presets, exportar/importar</td>
+<td>só no cliente</td>
+<td>testado em jogo</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-achados-no-cliente">3. Achados no cliente</h2>
+<ul>
+<li>Resumo de bônus em <code>workshop.lua</code> conta tudo que o servidor mandou; depois da correção do servidor o número passa a bater com a ficha do jogador. Acrescentar teste offline com pacote simulado.</li>
+<li>Pendências já listadas no o guia da Roda (seção 5): visual dos graus bloqueados, texto dos ids 97 e 105 (<code>ASSUMED(15.40)</code>), exportação antiga de 4 bytes, <code>onGemAtelierGem</code>/<code>onGemAtelierMods</code> sem uso.</li>
+<li>Troca de domínio da gema (post oficial): "não deve ser limitada por melhorias"; para liberar, a gema sai do encaixe. Conferir se o cliente respeita.</li>
+<li>Filtros do Workshop (qualidade, grau, mods nas gemas encaixadas): conferir contra o oficial.</li>
+</ul>
+<h2 id="4-fontes-e-limites-da-pesquisa">4. Fontes e limites da pesquisa</h2>
+<ul>
+<li>Lido por inteiro: backup do fórum do test server 2024 (<a href="https://tibia-forum-backup.pages.dev/2024-summer-test/433">https://tibia-forum-backup.pages.dev/2024-summer-test/433</a>). Dados de <strong>2024</strong>, podem ter mudado no live. Não menciona o +5 por grau nem pontos de promoção.</li>
+<li>O +5 por grau, a regra "maior grau vale sempre", os 8 encaixes, Revelation Mastery (125 pontos), Reshape em templo para Premium e os 8 novos mods supremos estão na notícia oficial de 09/11/2026 (via espelho TibiaRoute, texto assinado "CipSoft"). Tudo isso já bate com o que o projeto implementa.</li>
+<li>O tibia.com direto bloqueou o navegador do app com verificação anti-bot (Cloudflare); não contornei. Fandom (402) e Reddit (403) também recusaram.</li>
+<li>TibiaWiki (Fandom) abriu no navegador do app (<a href="https://tibia.fandom.com/wiki/Wheel_of_Destiny">https://tibia.fandom.com/wiki/Wheel_of_Destiny</a>), mas o conteúdo é <strong>anterior à 15.40</strong> (ainda fala de afinidade de domínio e Vessel Resonance). Serve só para: limite de 225 gemas reveladas, custos de grau (2kk/5kk/30kk básicos, 5kk/12,5kk/75kk supremos, 5/15/30 fragmentos) e até 69 pontos extras por mods.</li>
+<li>Ainda sem fonte da 15.40 para o <strong>limite de gemas</strong> (225 hoje; 600 no test server de 2024) e para os custos dos supremos; ficam como pendência, sem mudar o valor atual.</li>
+</ul>
+<h2 id="5-ordem-sugerida">5. Ordem sugerida</h2>
+<ol>
+<li>(Feito) Regra do +5 por grau confirmada na notícia oficial de 09/11/2026. Resta confirmar o limite de gemas.</li>
+<li>Servidor: aplicar +5 por grau (vida, mana, capacidade), gravar grau na hora, validar posição do mod. Recompilar com backup.</li>
+<li>(Fechado) Regra de grau por gema já está certa no servidor.</li>
+<li>Cliente: teste offline do resumo e teste em jogo (subir grau e ver vida, mana e capacidade mudarem).</li>
+<li>Reshape só com captura real.</li>
+</ol>
+<h2 id="6-lista-final-de-correções-2026-12-04">6. Lista final de correções (2026-12-04)</h2>
+<p><strong>Grupo A, pequenas e confirmadas (servidor, uma recompilação):</strong>
+1. +5 vida, mana e capacidade por melhoria de mod (<code>loadPlayerBonusData</code>).
+2. Gravar o grau no <code>improveGemGrade</code> e validar a posição do mod.
+3. Limite de gemas 225 para 600 (servidor <code>wheel_definitions.hpp:310</code>; cliente <code>gematelier.lua:21</code>, <code>icons.lua:1170</code>).
+4. Custo do grau III supremo 12.000.000 para 12.500.000 (<code>player_wheel.cpp:1652</code>).
+5. Monk com capacidade nos mods 44 a 48 (<code>getCapacityValue</code>: +250 e +500).
+6. Teto de 30% de resistência vinda de gemas (por elemento, a confirmar).</p>
+<p><strong>Grupo A aplicado em 2026-12-04 (código alterado; servidor compilado sem erros em <code>D:\canary-build\bin\canary.exe</code> (04/12 00:39), instalado em 04/12 com backup em <code>backup-exe/2026-12-04-roda-grupo-a/</code>; <strong>testado em jogo pelo usuário: correto</strong>. Teto de 30% por elemento e Monk não foram citados no teste.).</strong> Originais em <code>D:\OT SERVER\backup\canary-1540-roda-grupoA-2026-12-04\</code> (servidor e <code>cliente\</code>).
+- Servidor <code>player_wheel.cpp</code>: +5 de vida, mana e capacidade por grau em <code>loadPlayerBonusData</code> (soma os graus de todos os mods básicos e dos supremos da vocação); <code>improveGemGrade</code> grava o grau na hora (<code>saveKVModGrades</code>) e recusa posição que não é mod do jogador; grau III supremo cobra 12.500.000; <code>addResistance</code> com teto de 30% por elemento para resistência de gemas (<code>m_gemResistance</code>, <code>ASSUMED(15.40)</code>: por elemento).
+- Servidor <code>wheel_definitions.hpp</code>: <code>WHEEL_MAX_REVEALED_GEMS = 600</code>, <code>WHEEL_GEM_RESISTANCE_CAP = 3000</code>.
+- Servidor <code>wheel_gems.cpp</code>: Monk com +250 (capacidade + resistência) e +500 (capacidade).
+- Cliente: <code>MAX_GEMS = 600</code> (<code>gematelier.lua</code>), texto "600 revealed gems" e Monk <code>capacity = 5</code> em <code>bonusStep</code> (<code>icons.lua</code>, arquivo em cp1252, editado preservando a codificação). O 5 vem do servidor (<code>wheelCapacityPerPoint</code>) e do oficial (gema do Monk +250, igual ao Knight).
+- Teste em jogo: subir um grau de mod e ver vida, mana e capacidade +5; revelar gema acima de 225; mod de capacidade num Monk.</p>
+<p><strong>Grupo B, a confirmar antes:</strong>
+7. Mitigation Multiplier 5% ou 20% (mod 30).
+8. <code>getPlayerSliceStage</code> somando pontos de mods nos domínios.
+9. Beam Mastery: bônus em todos os alvos e dano de 25/40/70% nos tiles adjacentes.</p>
+<p><strong>Grupo C, grandes (servidor e cliente):</strong>
+10. Lord of Destruction no lugar de Drain Body (Sorcerer, perk, mod supremo 58, textos).
+11. Combat Mastery novo.
+12. Divine Grenade +16% por estágio.
+13. Blessing of the Grove 5/7,5/10%.</p>
+<p><strong>Grupo C aplicado em 2026-12-04 (compilado, instalado com backup em <code>backup-exe/2026-12-04-roda-grupo-c/</code>; testado em jogo pelo usuário: correto, sem erro no log).</strong> Originais em <code>D:\OT SERVER\backup\canary-1540-roda-grupoC-2026-12-04\</code>.
+- Divine Grenade: <code>checkDivineGrenade</code> = (estágio-1) × 16% (0/16/32). <code>ASSUMED(15.40)</code>: estágio 1 é a base.
+- Blessing of the Grove: <code>checkBlessingGroveHealingByTarget</code> devolve <code>double</code> (5/7,5/10%, dobrado abaixo de 30%, só abaixo de 60%). <strong>Não feito:</strong> "curas podem dar crítico" (não achado/investigado no servidor).
+- Combat Mastery: <code>checkCombatMasteryTaken</code> e <code>checkCombatMasteryDealt</code>, chamados em <code>Game::applyWheelOfDestinyEffectsToDamage</code> (<code>game.cpp</code>). Escudo = item no slot esquerdo com <code>WEAPON_SHIELD</code>; duas mãos = <code>SLOTP_TWO_HAND</code>. O efeito antigo (defesa e crítico) é zerado em <code>checkCombatMastery</code>.
+- Lord of Destruction: o estágio continua guardado como "Drain Body" (<code>stages.drainBody</code>, lido no Lua por <code>player:revelationStageWOD("Drain Body")</code>). Efeito em <code>data/scripts/eventcallbacks/creature/on_combat_stances.lua</code> (+2/3/4% fogo, +2/3/4% chance de crítico, +15/25,5/30% dano crítico extra, <code>ASSUMED(15.40)</code>: somado ao bônus-base dos Masters). O vazamento do Drain Body segue no código, mas inerte.
+- Cliente: textos em <code>bonus.lua</code>, <code>icons.lua</code> (mod 58) e <code>wheelclass.lua</code>.</p>
+<p><strong>Grupo B aplicado em 2026-12-04 (compilado e instalado com backup do exe em <code>backup-exe/2026-12-04-roda-grupo-b/</code>; ainda não testado em jogo).</strong> Decisões do usuário: remover a soma (7 e 8 confirmados) e Beam só nos alvos.
+- Item 7: planner oficial (<code>BasicModConfig</code> mod 30, efeito 9) = 20/22/24/30% nos graus I a IV; servidor <code>wheel_gems.cpp</code> passou de 500 para 2000 × multiplicador do grau; cliente <code>icons.lua</code> (<code>bonus1</code> e <code>baseI</code> de 5 para 20).
+- Item 8: <code>getPlayerSliceStage</code> não soma mais <code>m_modsMaxGrade</code> aos quatro domínios (o ponto é gasto como qualquer outro e já entra pelos slots). O total gastável (linha ~934) continua somando.
+- Item 9: o bônus de dano do Beam Mastery (10/12/14% por alvo, até 3 alvos) agora é somado uma vez antes do laço em <code>combat.cpp</code> e vale para todos os alvos do feixe; <code>updateBeamMasteryDamage</code> só reduz a recarga (1 s por alvo, máx. 3 s). Os 25/40/70% nos tiles adjacentes seguem sem confirmação (Grupo D). Original de <code>combat.cpp</code> não foi guardado (servidor sem git); a mudança é só o bloco comentado "beam mastery" antes do laço.
+- Teste em jogo: mod 30 no grau I deve dar +20% de mitigação; estágio da Revelation não sobe só por ter mods grau IV; Sorcerer com Beam Mastery atinge 1, 2 e 3+ alvos com o mesmo bônus em todos.</p>
+<p><strong>Grupo B testado em jogo pelo usuário: correto (2026-12-04).</strong></p>
+<p><strong>Grupo D, resultado da conferência dos perks médios (planner oficial <code>MediumPerkInfos</code> x servidor, 2026-12-04; nada alterado ainda):</strong></p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Perk</th>
+<th>Planner oficial</th>
+<th>Servidor</th>
+<th>Situação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Battle Instinct</td>
+<td>+6 escudo e +1 arma a cada criatura a partir de 5 adjacentes (até 8)</td>
+<td><code>checkBattleInstinct</code> igual</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Positional Tactics</td>
+<td>+3 distância sem monstro a 1 sqm; senão +3 mágica santa e +3 cura</td>
+<td><code>checkPositionalTactics</code> igual</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Runic Mastery</td>
+<td>25% de chance de +10% (ou +20% com runa da vocação) no nível mágico</td>
+<td><code>combat.cpp:141/1973</code> igual</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>Focus Mastery</td>
+<td>+35% no próximo dano em 12 s; <strong>recarga primária -2 s</strong></td>
+<td>+35% e 12 s ok; o -2 s não foi achado</td>
+<td>conferir</td>
+</tr>
+<tr>
+<td>Sanctuary</td>
+<td>+10% dano/cura em alvos adjacentes; Harmony consumida: campo de 5 s, +2% por Harmony</td>
+<td>só o campo com 2% por Harmony (<code>spells.cpp</code>); os +10% adjacentes não foram achados</td>
+<td>conferir</td>
+</tr>
+<tr>
+<td><strong>Battle Healing</strong></td>
+<td>magias de cura +10%, <strong>dobrado com escudo</strong></td>
+<td><code>checkBattleHealingAmount</code>/<code>healIfBattleHealingActive</code>: cura própria de escudo×0,2 quando um monstro ataca (versão antiga)</td>
+<td><strong>divergente</strong></td>
+</tr>
+<tr>
+<td><strong>Ballistic Mastery</strong></td>
+<td>besta: +10% dano crítico extra; arco: <strong>+4%</strong> pierce físico e santo</td>
+<td>arco com <strong>2%</strong></td>
+<td><strong>divergente</strong></td>
+</tr>
+<tr>
+<td><strong>Healing Link</strong></td>
+<td>cura 25% do valor aplicado em si ao usar Nature's Embrace/Heal Friend</td>
+<td><code>damage.healingLink += 10</code> (10%)</td>
+<td><strong>divergente</strong></td>
+</tr>
+<tr>
+<td>Guiding Presence</td>
+<td>aura que divide a mantra e aumenta bônus passivos de grupo em 33%</td>
+<td><code>party.cpp:applyGuidingPresence</code> (não conferido o valor)</td>
+<td>conferir</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Aplicado em 2026-12-04 (compilado e instalado, backup do exe em <code>backup-exe/2026-12-04-roda-grupo-d/</code>, originais em <code>D:\OT SERVER\backup\canary-1540-roda-grupoD-2026-12-04\</code>; ainda não testado em jogo):</strong> Battle Healing agora é +10% (20% com escudo) nas magias de cura (<code>checkBattleHealingBonus</code>, usado em <code>applyWheelOfDestinyHealing</code>; a cura própria antiga foi desligada em <code>healIfBattleHealingActive</code>); Ballistic Mastery com arco 4%; Healing Link 25%. Textos do cliente em <code>bonus.lua</code> atualizados.</p>
+<p><strong>Grupo D testado em jogo pelo usuário: correto.</strong> <strong>Sanctuary aplicado em 2026-12-04 (instalado, backup em <code>backup-exe/2026-12-04-roda-sanctuary/</code>; não testado):</strong> +10% de dano e cura em alvos adjacentes (distância 1, mesmo andar, não em si mesmo, <code>ASSUMED(15.40)</code>) em <code>applyWheelOfDestinyEffectsToDamage</code> e <code>applyWheelOfDestinyHealing</code> (<code>game.cpp</code>). <strong>Ainda não implementados:</strong> Focus Mastery com recarga primária -2 s (não há mecanismo simples; falta saber quais magias entram) e Guiding Presence com +33% nos bônus passivos de grupo (o servidor só divide metade da mantra, <code>party.cpp</code>); Beam Mastery nos tiles adjacentes (25/40/70%) e crítico de cura do Blessing of the Grove continuam sem fonte confirmada.</p>
+<p><strong>TibiaWiki Conviction Perks (PDF de 2026, histórico cita a "Vocation Adjustments Update 2026" de 16/06/2026) x planner:</strong> confirmam o planner: Sanctuary (+10% dano em inimigos adjacentes e +10% cura em aliados adjacentes), Ballistic Mastery (arco +4% pierce), Guiding Presence (+33% nos bônus passivos de grupo), Focus Mastery +35% em 12 s. <strong>Conflitam com o planner (a decidir com a notícia de 16/06/2026):</strong> Battle Healing "triplicado com escudo" (wiki) x dobrado (planner, aplicado); Healing Link 10% (wiki) x 25% (planner, aplicado); Focus Mastery "reduz a recarga <strong>de grupo</strong> das Focus Spells em 2 s" (wiki) x "recarga <strong>primária</strong> -2 s" (planner), ainda não implementado; Battle Instinct na wiki repete o texto de Battle Healing (página incompleta). Augmentations da wiki a conferir contra o planner: Strong Ethereal Spear, Divine Dazzle, Shield Slam (75% total), Front Sweep (+2 sqm).</p>
+<p><strong>Decisão do usuário (2026-12-04): em conflito entre a wiki e o planner, vale o planner</strong> (Battle Healing dobrado, Healing Link 25%, Focus Mastery com recarga primária; este último ainda não implementado).</p>
+<p><strong>Conferência de augmentations, Ascetic e Spiritual Outburst contra o planner (2026-12-04, sem alterar código):</strong>
+- Todas as 25 augmentations de <code>IOWheel::initialize*Spells</code> (<code>io_wheel.cpp</code>) batem com <code>MediumPerkInfos</code> do planner. Diferenças só de arredondamento (o campo é inteiro): Terra Wave 6,5% vira 7% e Groundshaker 12,5% vira 13%. Flurry of Blows +1 de alcance não é aplicado (sem campo). O crítico de 10% que a wiki cita na Great Fire Wave não existe no planner, então não vale.
+- Ascetic: autoataques +100/200/300% da mantra (<code>combat.cpp:859</code>) e base do Harmony +1/2/3% (<code>Player::getHarmonyBonus</code>) conferem.
+- Spiritual Outburst: repetição 37,5/50/62,5% (<code>spiritual_outburst.lua</code>) e recarga 24/20/16 s conferem. A cadeia usa 6 (mais o alvo inicial); o planner diz "7 inimigos adicionais" igual em todos os estágios, então a contagem exata do servidor fica a confirmar em jogo.</p>
+<p><strong>Pendências resolvidas pelo planner em 2026-12-04 (compilado e instalado, backup do exe em <code>backup-exe/2026-12-04-roda-grupo-e/</code>, originais em <code>D:\OT SERVER\backup\canary-1540-roda-grupoE-2026-12-04\</code>; não testado em jogo; decisão do usuário: o planner vale mais que a wiki):</strong>
+- Focus Mastery: recarga de Hell's Core e Rage of the Skies -2 s (<code>addSpellBonus</code> em <code>loadPlayerBonusData</code>; <code>ASSUMED(15.40)</code>: é a recarga da própria magia).
+- Blessing of the Grove: magias de cura (<code>instantSpellName</code> preenchido) podem dar crítico com a chance e o dano crítico do jogador (<code>applyWheelOfDestinyHealing</code>, <code>ASSUMED(15.40)</code>). O crítico de cura não tem destaque visual próprio.
+- Beam Mastery: os tiles vizinhos ao feixe recebem 25/40/70% do dano inicial (<code>checkBeamMasteryAdjacentPercent</code> e bloco depois do laço em <code>Combat::CombatFunc</code>).
+- Guiding Presence +33% nos bônus passivos de grupo: o servidor não tem "bônus passivos de grupo" para multiplicar (só a mantra compartilhada), então continua sem implementar.
+- Dedication por ponto: o planner não traz esses números (cálculo em WebAssembly); continua pendente.</p>
+<p><strong>Guiding Presence aplicado em 2026-12-04 (fonte: print da TibiaWiki.com.br, versão de 02/09/2026, e planner; instalado com backup em <code>backup-exe/2026-12-04-roda-guiding-presence/</code>; originais de <code>party.cpp/.hpp</code> em <code>D:\OT SERVER\backup\canary-1540-roda-grupoE-2026-12-04\</code>; não testado):</strong> a mantra agora é compartilhada em 100% (<code>Party::applyGuidingPresence</code>, antes 50%). Para membros da party com um Monk com Guiding Presence (o Monk não recebe): Knight leva 4% menos dano, Paladin causa 8% mais com ataques básicos (melee/ranged), Sorcerer causa 8% mais com magias e runas (<code>ORIGIN_SPELL</code>), Druid cura 16% mais com magias e runas (<code>game.cpp</code>, <code>partyHasGuidingPresence</code>). <code>ASSUMED(15.40)</code>: valem para qualquer membro, sem limite de distância, e os valores são os já com o +33% (3/6/6/12% × 1,33). Os bônus passivos de grupo sem o perk não estão implementados (valores desconhecidos).</p>
+<p><strong>Dedication (print da TibiaWiki "Wheel of Destiny/Dedication Perks", 2026-12-04):</strong> mana por ponto 1/3/6/6 e capacidade 5/4/2/2 (Knight/Paladin/Druid/Sorcerer) já conferem com <code>wheelManaPerPoint</code> e <code>wheelCapacityPerPoint</code>; vida por ponto 3/2/1/1 (Knight/Paladin/Druid/Sorcerer) também confere com <code>wheelHealthPerPoint</code> (print completo da wiki; o Monk não é citado na wiki e o servidor usa 2 por ponto de vida, 2 de mana e 5 de capacidade, sem fonte). <strong>Mitigation:</strong> 0,075% por ponto (a "Vocation Adjustments Update 2026", 16/06/2026, subiu de 0,03%); <code>MITIGATION_INCREASE</code> em <code>io_wheel.cpp</code> e <code>bonus.lua</code> (<code>["mitigation"]</code>) passaram de 0,03 para 0,075 (instalado com backup em <code>backup-exe/2026-12-04-roda-mitigation-dedication/</code>; não testado). Originais em <code>D:\OT SERVER\backup\canary-1540-roda-grupoE-2026-12-04\</code>.</p>
+<p><strong>Grupo D, só conferir:</strong> valor por ponto das fatias (Dedication), perks médios, Ascetic, Spiritual Outburst (repetição), Reshape (captura).</p>
+<p><strong>Grupo F (2026-12-04; compilado e instalado, backup do exe em <code>backup-exe/2026-12-04-roda-grupo-f/</code>, originais em <code>D:\OT SERVER\backup\canary-1540-roda-grupoF-2026-12-04\</code>; não testado em jogo):</strong>
+- Flurry of Blows, augmentation 1 (Enlarges the affected area): <code>increase.area</code> no <code>io_wheel.cpp</code>; <code>flurry_of_blows.lua</code> usa o novo <code>AREA_FLURRY_OF_BLOWS_EXPANDED</code> (<code>register_spells.lua</code>) quando <code>player:getWheelSpellAdditionalArea("Flurry of Blows")</code>. <code>ASSUMED(15.40)</code>: o formato exato da área ampliada não está em nenhuma fonte; é uma fileira a mais à frente e mais larga.
+- Decimais: novo <code>WheelSpellBoost_t::DAMAGE_HALF</code> (cada unidade = +0,5%), <code>Increase::damageHalf</code>, <code>CombatDamage::damageMultiplierHalf</code>, somado em <code>Game::applyWheelOfDestinyEffectsToDamage</code>. Terra Wave estágio 1 = 6 + 0,5 = 6,5% e Groundshaker estágio 2 = 12 + 0,5 = 12,5% (antes 7% e 13%).
+- Limpeza do Drain Body: tudo o que é interno virou Lord of Destruction (<code>WheelStage_t::LORD_OF_DESTRUCTION</code>, <code>stages.lordOfDestruction</code>, nome "Lord of Destruction" no <code>setSpellInstant</code>/<code>revelationStageWOD</code>, <code>on_combat_stances.lua</code>). Removidos <code>checkDrainBodyLeech</code> (e o uso em <code>game.cpp</code>, que nunca valia nada porque o debuff não era mais aplicado) e o <code>addSpellToVector("Drain_Body_Spells")</code>. Ficaram com o nome antigo, de propósito, só os nomes de enum que o Lua e a Gem Atelier usam (<code>Sorcerer_RevelationMastery_DrainBody</code>, <code>CONDITION_PARAM_DRAIN_BODY</code>, <code>drainBodyStage</code>, <code>wheelOfDestinyDrainBodyDebuff</code>).</p>
+<p><strong>Prints da TibiaWiki.com.br (2026-12-04, atualizadas em 16/06/2026):</strong> Spiritual Outburst atinge até 8 inimigos, salto de 2 sqm (<code>spiritual_outburst.lua</code>, as duas correntes passaram de 6 para 8 alvos). Divine Dazzle acorrenta até 3 criaturas por 8 s (<code>divine_dazzle.lua</code>: base passou de 12 s para 8 s; com o augment, 12 s). Dedication do Monk: um texto colado dava 2 HP, 3 mana e 4 cap por ponto, mas não cita fonte e foge do padrão 1/5 do ganho por nível das outras vocações (Monk 10/10/25 dá 2/2/5), então ficam 2/2/5; a mitigação 0,075% já está aplicada. Só Lua, sem recompilar; originais em <code>D:\OT SERVER\backup\canary-1540-roda-grupoF-2026-12-04\</code>.</p>
+<p><strong>Dedication do Monk (2026-12-04, a pedido do usuario, a partir de texto colado sem fonte oficial):</strong> 2 HP, 3 mana e 4 capacidade por ponto (wheelManaPerPoint/wheelCapacityPerPoint em io_wheel.cpp e <code>bonusStep</code> em icons.lua; antes 2/2/5). Instalado com backup em <code>backup-exe/2026-12-04-roda-dedication-monk/</code>; nao testado.</p>
+<p><strong>Nomes antigos do Drain Body trocados (2026-12-04; instalado com backup em <code>backup-exe/2026-12-04-roda-rename-lord/</code>, originais em <code>D:\OT SERVER\backup\canary-1540-roda-grupoF-2026-12-04\rename\</code>; nao testado):</strong> <code>Sorcerer_RevelationMastery_LordOfDestruction</code>, <code>CONDITION_PARAM_LORD_OF_DESTRUCTION</code> (mesmo valor 61), <code>lordOfDestructionStage</code> e <code>wheelOfDestinyLordOfDestructionDebuff</code>. O servidor nao tem mais nenhum 'Drain Body'. No cliente, <code>data/json/SkillwheelStringsJsonLibrary.json</code> (texto oficial extraido do cliente, anterior ao rework) foi trocado para 'Lord of Destruction' (6 ocorrencias; original em <code>backup/canary-1540-roda-grupoF-2026-12-04/rename/</code>).</p>
+<p><strong>Visual do critico de cura (pesquisa, 2026-12-04):</strong> a TibiaWiki (Critical Heal e Updates/15.25.3a4a52, 16/06/2026) so diz que existe um efeito proprio, 'Critical Heal Effect' (GIF de 64x64, 1 sqm, causado por uma cura critica). Cor do numero e id do efeito no 15.40 nao constam em nenhuma fonte e nao consegui ver o GIF; por isso nao implementei, a cura critica continua sem efeito visual.</p></article><p class="origem">Fonte: <code>docs/funcionalidades/roda-do-destino/analise-completa.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

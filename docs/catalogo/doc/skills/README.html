@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skills do projeto OTClient</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills" aria-current="true">Skills</a></nav>
+</header>
+<div class="migalha">Skills › Skills do projeto OTClient</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Skills</h2><ul><li><a href="otclient-canary-local.html">Skill: servidor Canary local (build e instalação)</a></li><li><a href="otclient-config-assets-rede.html">Skill: configurações, assets, fontes e rede</a></li><li><a href="otclient-design-visual.html">Skill: design visual das janelas (consistência)</a></li><li><a href="otclient-filtros-exibicao.html">Skill: lógica de filtros, ordenação e estado de exibição</a></li><li><a href="otclient-modulo-janela.html">Skill: criar ou refazer um módulo ou janela (Lua)</a></li><li><a href="otclient-otui-html-limitacoes.html">Skill: comportamento do OTUI e do motor HTML</a></li><li><a href="otclient-pesquisa-regras-jogo.html">Skill: pesquisar regras do jogo (Tibia, alvo 15.40)</a></li><li><a href="otclient-renderizacao-cpp.html">Skill: renderização e alterações no motor C++</a></li><li><a href="otclient-servidor-cliente.html">Skill: integração entre o servidor Canary e o cliente</a></li><li><a href="otclient-testes-offline.html">Skill: testar telas sem servidor (teste offline com capturas)</a></li><li><a href="otclient-ui-reproducao-prints.html">Skill: reproduzir telas do OTClient a partir de prints</a></li><li><a href="otclient-verificacoes-obrigatorias.html">Skill: verificações obrigatórias em toda tarefa</a></li><li><a href="README.html" aria-current="page">Skills do projeto OTClient</a></li></ul></nav><main class="pagina"><div class="selos"></div><article class="texto"><h1 id="skills-do-projeto-otclient">Skills do projeto OTClient</h1>
+<p>Conhecimento consolidado nas sessões de refinamento do cliente. Leia a skill da área antes de mexer.
+Explicações e decisões de design: <a href="../praticas/padroes-e-armadilhas.html">o guia de padrões e armadilhas</a>.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>Quando usar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="otclient-modulo-janela.html">otclient-modulo-janela.md</a></td>
+<td>Criar ou refazer um módulo ou janela (Lua, eventos, opcodes)</td>
+</tr>
+<tr>
+<td><a href="otclient-design-visual.html">otclient-design-visual.md</a></td>
+<td>Padrão visual: estilos base, itens reutilizáveis, textos, cores, migração e checklist</td>
+</tr>
+<tr>
+<td><a href="otclient-ui-reproducao-prints.html">otclient-ui-reproducao-prints.md</a></td>
+<td>Deixar uma tela igual a prints de referência</td>
+</tr>
+<tr>
+<td><a href="otclient-otui-html-limitacoes.html">otclient-otui-html-limitacoes.md</a></td>
+<td>Criar ou editar <code>.otui</code> e telas HTML/CSS</td>
+</tr>
+<tr>
+<td><a href="otclient-filtros-exibicao.html">otclient-filtros-exibicao.md</a></td>
+<td>Filtros, ordenação, menus e estados de botões (Houses, Store, Forge)</td>
+</tr>
+<tr>
+<td><a href="otclient-servidor-cliente.html">otclient-servidor-cliente.md</a></td>
+<td>Dados que vêm do Canary e pacotes</td>
+</tr>
+<tr>
+<td><a href="otclient-renderizacao-cpp.html">otclient-renderizacao-cpp.md</a></td>
+<td>Itens borrados/cortados, bindings, compilação</td>
+</tr>
+<tr>
+<td><a href="otclient-config-assets-rede.html">otclient-config-assets-rede.md</a></td>
+<td><code>config.otml</code>, imagens, fontes, download HTTP</td>
+</tr>
+<tr>
+<td><a href="otclient-testes-offline.html">otclient-testes-offline.md</a></td>
+<td>Testar sem servidor, com capturas</td>
+</tr>
+<tr>
+<td><a href="otclient-canary-local.html">otclient-canary-local.md</a></td>
+<td>Compilar e trocar o Canary local (15.40), backups, versão</td>
+</tr>
+<tr>
+<td><a href="otclient-pesquisa-regras-jogo.html">otclient-pesquisa-regras-jogo.md</a></td>
+<td>Pesquisar regras do jogo em fontes recentes e confiáveis</td>
+</tr>
+<tr>
+<td><a href="otclient-verificacoes-obrigatorias.html">otclient-verificacoes-obrigatorias.md</a></td>
+<td>Em toda tarefa: pacotes 15.40, imagens oficiais, pesquisa recente</td>
+</tr>
+</tbody>
+</table></div>
+<p>Regras gerais:</p>
+<ul>
+<li>Responder em português.</li>
+<li>Não commitar até o usuário pedir; nunca enviar ao repositório oficial.</li>
+<li>Imagens só de <code>graphics_resources.rcc</code>, nunca recortadas de print.</li>
+<li>Pacotes iguais ao oficial 15.40; suposição marcada com <code>ASSUMED(15.40)</code> (ou <code>ASSUMED(&lt;versão&gt;)</code>).</li>
+<li>Nunca usar dado de OT server (servidor privado) como regra oficial; só tibia.com, TibiaWiki/Fandom e o cliente oficial.</li>
+<li>Cliente de versão única (15.40): sem seletor de versão; código novo não leva <code>if getClientVersion()</code>, feature por versão nem <code>minClientVersion</code> (<code>docs/referencia/versao-unica.md</code>).</li>
+<li>Na pesquisa, anotar a versão da fonte: uma mecânica pode ter nascido antes e mudado na 15.40.</li>
+<li>Scrollbar dentro da moldura; testar todos os estados de cada controle.</li>
+<li>Atualizar <code>docs/guia/</code> junto com a mudança.</li>
+<li>Skill nova ou alterada: rodar <code>python tools/sync_skills.py</code> (cópia em <code>.claude/skills/</code>); <code>--check</code> confere.</li>
+</ul>
+<p>Como escolher: se duas skills se aplicam (ex.: design-visual + ui-reproducao-prints), leia as duas; em conflito,
+vale a mais específica à tarefa.</p>
+<p>Cada skill tem uma cópia em <code>.claude/skills/&lt;nome&gt;/SKILL.md</code> (com cabeçalho <code>name</code>/<code>description</code>); alterou
+uma, altere a outra.</p></article><p class="origem">Fonte: <code>docs/skills/README.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

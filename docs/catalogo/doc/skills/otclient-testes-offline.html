@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill: testar telas sem servidor (teste offline com capturas)</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills" aria-current="true">Skills</a></nav>
+</header>
+<div class="migalha">Skills › Skill: testar telas sem servidor (teste offline com capturas)</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Skills</h2><ul><li><a href="otclient-canary-local.html">Skill: servidor Canary local (build e instalação)</a></li><li><a href="otclient-config-assets-rede.html">Skill: configurações, assets, fontes e rede</a></li><li><a href="otclient-design-visual.html">Skill: design visual das janelas (consistência)</a></li><li><a href="otclient-filtros-exibicao.html">Skill: lógica de filtros, ordenação e estado de exibição</a></li><li><a href="otclient-modulo-janela.html">Skill: criar ou refazer um módulo ou janela (Lua)</a></li><li><a href="otclient-otui-html-limitacoes.html">Skill: comportamento do OTUI e do motor HTML</a></li><li><a href="otclient-pesquisa-regras-jogo.html">Skill: pesquisar regras do jogo (Tibia, alvo 15.40)</a></li><li><a href="otclient-renderizacao-cpp.html">Skill: renderização e alterações no motor C++</a></li><li><a href="otclient-servidor-cliente.html">Skill: integração entre o servidor Canary e o cliente</a></li><li><a href="otclient-testes-offline.html" aria-current="page">Skill: testar telas sem servidor (teste offline com capturas)</a></li><li><a href="otclient-ui-reproducao-prints.html">Skill: reproduzir telas do OTClient a partir de prints</a></li><li><a href="otclient-verificacoes-obrigatorias.html">Skill: verificações obrigatórias em toda tarefa</a></li><li><a href="README.html">Skills do projeto OTClient</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#objetivo-e-escopo">Objetivo e escopo</a></li><li><a href="#quando-não-usar">Quando NÃO usar</a></li><li><a href="#regras-e-padrões-consolidados">Regras e padrões consolidados</a></li><li><a href="#resultado-esperado">Resultado esperado</a></li><li><a href="#checklist-fluxo-de-trabalho">Checklist / fluxo de trabalho</a></li><li><a href="#exemplos-já-resolvidos">Exemplos já resolvidos</a></li></ul></nav><main class="pagina"><div class="selos"></div><article class="texto"><h1 id="skill-testar-telas-sem-servidor-teste-offline-com-capturas">Skill: testar telas sem servidor (teste offline com capturas)</h1>
+<h2 id="objetivo-e-escopo">Objetivo e escopo</h2>
+<p>Usar para verificar qualquer mudança visual ou de comportamento sem entrar no jogo: abrir a janela,
+simular os pacotes do servidor, clicar, digitar, capturar a tela e ler resultados. Cobre o módulo
+temporário <code>mods/zz_tmp_shot</code>, scripts PowerShell e comparação de imagens.</p>
+<h2 id="quando-não-usar">Quando NÃO usar</h2>
+<ul>
+<li>Para validar com o servidor real (login, pacotes verdadeiros, comportamento do Canary): testar em jogo; o teste offline só prova o cliente.</li>
+<li>Para um defeito que não é de tela (rede, protocolo): <code>otclient-servidor-cliente</code>.</li>
+<li>Para dúvidas de como construir a tela: <code>otclient-modulo-janela</code>.</li>
+</ul>
+<h2 id="regras-e-padrões-consolidados">Regras e padrões consolidados</h2>
+<ul>
+<li>O cliente precisa estar <strong>fechado</strong> (o teste abre o <code>otclient.exe</code> da raiz).</li>
+<li>O teste cria <code>mods/zz_tmp_shot</code> (<code>autoload</code>, prioridade 9999), espera, fecha o cliente e <strong>apaga</strong>
+  o módulo. Conferir no fim que não sobrou <code>zz_</code> em <code>mods/</code>.</li>
+<li>Backup e restauração de <code>config.otml</code>, <code>settings/clientoptions.json</code>, <code>minimap.otmm</code> e <code>minimap/minimapmarkers.bin</code> em
+  toda rodada: disparar <code>g_game.onGameEnd</code> grava um mapa vazio por cima do minimapa explorado do usuário
+  (<code>tools/run_lua_tests.ps1</code> já protege os quatro).</li>
+<li>Versão simulada: sempre a fixa, <code>g_game.setClientVersion(g_game.getFixedClientVersion())</code> <strong>e</strong>
+  <code>g_game.setProtocolVersion</code> correspondente (sem o segundo, desenhar itens derruba o cliente). Não simular outra
+  versão: o cliente é de versão única (<code>docs/referencia/versao-unica.md</code>).</li>
+<li>Se o teste abrir o mapa da Cyclopedia, desativar <code>g_minimap.saveOtmm</code> para não gravar o minimapa real.</li>
+<li>Jogador falso: tabela com <code>getLevel</code>, <code>getVocation</code>, <code>getResourceBalance</code>, <code>getTotalMoney</code>,
+  <code>getName</code> etc., colocada em <code>g_game.getLocalPlayer</code>.</li>
+<li>Pacotes simulados: substituir funções <code>g_game.send...</code>/<code>request...</code> e chamar os
+  <code>onParse...</code> com tabelas no formato do C++.</li>
+<li>Leitor C++ de um pacote: <code>ProtocolGame.create():parseTestBuffer(bytes)</code> passa os bytes (opcode incluído) pelo
+  <code>parseMessage</code> real, sem conexão; conferir pelos eventos <code>g_game.on...</code> e pôr um segundo pacote depois do
+  primeiro para pegar leitura de byte a mais ou a menos. Exemplo em <code>tests/lua/rewardwall</code>. Só existe no
+  executável de 2026-12-05 em diante.</li>
+<li>Envio C++ de um pacote: <code>local p = ProtocolGame.create(); p:setTestCapture(true)</code>, chamar a função de envio
+  ligada ao Lua (ex.: <code>p:sendGetTextForReport(pos, id, pilha)</code>) e comparar <code>p:takeTestSent()</code> (opcode incluído)
+  com os bytes oficiais. Função de envio ainda sem binding precisa de um em <code>luafunctions.cpp</code> (e <code>meta.lua</code>).
+  Exemplo em <code>tests/lua/bugreport</code>.</li>
+<li>Passos em sequência com intervalo (~900 ms) para dar tempo de layout e carga de texturas.</li>
+<li>Resultados em <code>wtest.txt</code> (<code>g_resources.writeFileContents</code>) e linhas <code>WTEST</code> no log.</li>
+<li>Capturas com <code>g_app.doScreenshot('wtest_charN.png')</code>; o script move para a pasta de rascunho.</li>
+<li>Erros ao descarregar <code>game_forge</code> ("expired lua function", <code>cancel</code> nil) já existiam antes e não
+  vêm das mudanças.</li>
+<li>Dizer sempre ao usuário quando o teste foi simulado e não com o servidor real.</li>
+<li>Botão novo: conferir quem está por cima no centro dele (<code>rootWidget:recursiveGetChildByPos</code>);
+  chamar <code>onClick</code> direto não pega um widget sobreposto (o "Try On" ficou sem clique assim).</li>
+<li>Testar eventos pelo mesmo caminho do jogo (o callback que o widget tem), senão bugs escapam.</li>
+</ul>
+<h2 id="resultado-esperado">Resultado esperado</h2>
+<p>Um teste só conta como passou quando <strong>todos</strong> os itens abaixo são verdadeiros; senão, relatar a falha e o que
+foi medido.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Verificação</th>
+<th>Passou quando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cliente</td>
+<td>abre sem <code>ERROR</code>/<code>Lua error</code> novos no <code>otclient.log</code> e fecha sozinho ao fim do teste</td>
+</tr>
+<tr>
+<td>Linhas <code>WTEST</code></td>
+<td>cada passo escreveu a sua linha em <code>wtest.txt</code> e no log, na ordem do script</td>
+</tr>
+<tr>
+<td>Janela</td>
+<td>aparece com o tamanho previsto (<code>getRect</code>) e centralizada; nada cortado ou fora da moldura</td>
+</tr>
+<tr>
+<td>Estados</td>
+<td>vazio, com dados, selecionado, desativado e erro foram capturados e cada um difere do anterior como esperado</td>
+</tr>
+<tr>
+<td>Controles</td>
+<td><code>isEnabled</code>/<code>isChecked</code> e as cores batem com o estado que o passo definiu</td>
+</tr>
+<tr>
+<td>Clique</td>
+<td><code>recursiveGetChildByPos</code> no centro do botão devolve o próprio botão (nada por cima) e o callback do widget roda</td>
+</tr>
+<tr>
+<td>Idiomas</td>
+<td>captura em inglês e em português, sem texto cortado nem chave de tradução crua</td>
+</tr>
+<tr>
+<td>Comparação</td>
+<td>lado a lado, ampliado, sem diferença visível para o print de referência (ou a diferença é explicada)</td>
+</tr>
+<tr>
+<td>Limpeza</td>
+<td><code>mods/</code> sem <code>zz_</code>, <code>config.otml</code> e <code>clientoptions.json</code> restaurados, servidores temporários parados</td>
+</tr>
+<tr>
+<td>Relatório</td>
+<td>diz que o teste foi <strong>simulado</strong> (pacotes e jogador falsos) e o que ainda precisa de teste em jogo</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="checklist-fluxo-de-trabalho">Checklist / fluxo de trabalho</h2>
+<ol>
+<li>Escrever o <code>.ps1</code> e o módulo na pasta de rascunho da sessão (não há script versionado no repositório).</li>
+<li>Simular os dados mínimos que a tela precisa.</li>
+<li>Incluir passos para cada estado: vazio, com dados, selecionado, desativado, erro. Capturar em inglês e em
+   português: chamar <code>modules.client_locales.setLocale('en')</code> ou <code>('pt')</code> <strong>antes</strong> de criar a janela (o <code>tr()</code>
+   é avaliado na criação). O <code>config.otml</code> é restaurado no fim.</li>
+<li>Registrar medidas (<code>getRect</code>, <code>getTextSize</code>, <code>isEnabled</code>, <code>isChecked</code>, cores).</li>
+<li>Rodar, ler <code>WTEST</code> e erros do log.</li>
+<li>Recortar a janela na captura (janela centralizada em 1920x1009) e comparar com o print,
+   lado a lado e ampliado.</li>
+<li>Conferir limpeza (<code>mods/</code> sem <code>zz_</code>, configs restauradas, servidores temporários parados).</li>
+</ol>
+<h2 id="exemplos-já-resolvidos">Exemplos já resolvidos</h2>
+<ul>
+<li><strong>Store</strong>: catálogo falso (Premium Time, Consumables, Bundles), Home com banner e quatro produtos,
+  histórico, busca; quatro capturas comparadas com os prints.</li>
+<li><strong>Busca</strong>: letras enviadas uma a uma por <code>field.onKeyPress(field, tecla)</code>; o campo acumulou
+  "days" e só o Enter pesquisou.</li>
+<li><strong>Confirmação e Gift</strong>: compra com "No", com caixa marcada e "Yes", compra direta, Gift vazio,
+  com nome e apagado.</li>
+<li><strong>Houses</strong>: lista simulada com a Warriors' Guildhall alugada pelo personagem; troca entre
+  Own Houses e Thais, Houses e Guildhalls.</li>
+<li><strong>Imagens por URL</strong>: <code>python -m http.server 8765 --bind 127.0.0.1 --protocol HTTP/1.1</code> servindo
+  uma pasta temporária; parado no fim.</li>
+<li><strong>Medição de fonte</strong>: um <code>Label</code> temporário imprimiu a largura das frases em oito fontes.</li>
+</ul></article><p class="origem">Fonte: <code>docs/skills/otclient-testes-offline.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

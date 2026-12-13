@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magias, stances e mira de magias: notas de implementação</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › magias-e-stances › Magias, stances e mira de magias: notas de implementação</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>magias-e-stances</h2><ul><li><a href="implementacao.html" aria-current="page">Magias, stances e mira de magias: notas de implementação</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#magias-novas-da-1540-no-cliente">Magias novas da 15.40 no cliente</a></li><li><a href="#magias-e-efeitos-da-1540-estado-e-pendências">Magias e efeitos da 15.40: estado e pendências</a></li><li><a href="#modos-de-mira-das-magias-1540">Modos de mira das magias (15.40)</a></li><li><a href="#efeitos-das-stances-canary">Efeitos das stances (Canary)</a></li><li><a href="#regras-das-stances-exclusividade-recarga-e-magias-removidas">Regras das stances (exclusividade, recarga e magias removidas)</a></li><li><a href="#stances-antigas-blood-rage-protector-sharpshooter">Stances antigas (Blood Rage, Protector, Sharpshooter)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-funcionalidade">funcionalidade</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: magias</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="magias-stances-e-mira-de-magias-notas-de-implementação">Magias, stances e mira de magias: notas de implementação</h1>
+<p>Seções movidas de <code>docs/projeto/ambiente-local.md</code> em 2026-12-06 (texto original, cada seção com a data em que foi escrita).</p>
+<h2 id="magias-novas-da-1540-no-cliente">Magias novas da 15.40 no cliente</h2>
+<p>Ethereal Barrage, Divine Barrage, Shield Slam, Death Echo, Thousand Fist Blows e Forked Thorns (ids oficiais desde 2026-12-05: 303, 302, 316, 310, 301 e 318; antes 298–303) estão em <code>modules/gamelib/spells.lua</code>. Os ícones oficiais foram <strong>acrescentados</strong> no fim das folhas <code>spell-icons-32x32.png</code> e <code>spell-icons-20x20.png</code> (tiles 187–192), sem trocar a folha: a folha oficial da 15.40 reordenou os tiles a partir do 109 e trocá-la obrigaria a refazer todos os <code>clientId</code>. Os mesmos ícones entraram nas folhas <code>icons-9.png</code> e <code>icons-9-off.png</code> do <code>game_proficiency</code> (tiles de 64 px na linha 192, a partir de x=320) e em <code>SpellAugmentIcons</code>. Forked Glacier (id 304, <code>exevo fur frigo</code>, ícone tile 193 e offset <code>704 192</code>) cadastrada do mesmo jeito; o script do Canary é <code>forked_glacier.lua</code>.</p>
+<h2 id="magias-e-efeitos-da-1540-estado-e-pendências">Magias e efeitos da 15.40: estado e pendências</h2>
+<ul>
+<li>Magias registradas (cliente <code>spells.lua</code> + Canary <code>data/scripts/spells</code>): ids oficiais 300–319 desde 2026-12-05 (antes 298–314; tabela em <code>docs/funcionalidades/mira-e-icones/roteiro.md</code>, seção 4.3). As folhas <code>spell-icons-*</code> passaram a ser os arquivos oficiais inteiros e o <code>clientId</code> é o <code>iconIndex</code> oficial. Ataque: Ethereal Barrage, Divine Barrage, Shield Slam, Death Echo, Thousand Fist Blows, Forked Thorns, Forked Glacier, Lesser Mystic Repulse, Shield Bash. Stances (só alternam o estado em <code>_G.ActiveStances</code>; o efeito no combate falta): Master of Decay/Flames/Thunder, Elemental Synthesis, Shared Conservation, Divine Defiance, Aura of Sapped Strength, Aura of Exposed Weakness. Ícones acrescentados nas folhas de 32 e 20 px (tiles 187–203).</li>
+<li>Efeitos: todos os ids do assets 1540 (até 353) têm <code>CONST_ME_*</code> no Canary (<code>utils_definitions.hpp</code>); os sem nome são <code>CONST_ME_EFFECT_&lt;id&gt;</code> (40 em 2026-12-08; os nomes vêm da página Effects/IDs da TibiaWiki). Precisa compilar o Canary para valer.</li>
+<li>A lista completa de pendências está em <code>docs/projeto/pendencias-1540.md</code>.</li>
+</ul>
+<h2 id="modos-de-mira-das-magias-1540">Modos de mira das magias (15.40)</h2>
+<ul>
+<li>Regra do jogo (wiki, Vocation Adjustments 2026): magias com posição podem ser lançadas <strong>com crosshair</strong> (clique no mapa), <strong>na posição do cursor</strong> ou <strong>nos pés do alvo</strong> (nos do jogador, sem alvo). Só o Death Echo usa isso hoje; o Thousand Fist Blows não tem modos de mira, só atinge o alvo e a área ao redor (alcance não confirmado, deixei 1).</li>
+<li>Cliente: módulo <code>modules/game_spellaim</code> troca <code>g_game.talk</code> e, para as palavras de <code>AIMED_SPELLS</code>, descobre a posição pelo modo (a opção global <strong>Spell aim mode</strong> foi removida em 2026-12-02: o modo agora é escolhido por botão em Target Options; sem escolha, crosshair) e a envia por extended opcode <strong>228</strong> (<code>x,y,z,palavras</code>) antes de falar a magia. O crosshair usa <code>startSpellAim</code> em <code>game_interface/gameinterface.lua</code>, sobre o <code>TargetSelection</code> (clique esquerdo escolhe, qualquer outro clique cancela).</li>
+<li>Servidor (Canary): <code>data/scripts/creaturescripts/others/spell_aim.lua</code> guarda a posição (vale 1,5 s, no máximo 7 sqm e no mesmo andar) e o <code>death_echo.lua</code> a consome com <code>SpellAim.consume</code>. O evento <code>SpellAim</code> é registrado no <code>login.lua</code>.</li>
+<li>Para uma magia nova com mira: acrescentar as palavras em <code>AIMED_SPELLS</code> (cliente) e chamar <code>SpellAim.consume(player, palavras)</code> no script.</li>
+<li><strong>Mira no TALK (15.40, implementado 2026-12-02)</strong>: o cliente 1540 não usa mais o opcode 228. <code>g_game.talkAimed(palavras, opção, posição)</code> (<code>Game::talkAimed</code>, <code>sendTalk</code>) fecha o <code>TALK</code> (0x96) com o byte da opção (0 facing, 1 crosshair, 2 cursor, 3 alvo) e, só para 1 e 2, a posição (x u16, y u16, z u8). A opção é por botão: na janela Assign Spell o bloco <strong>Target Options</strong> (rádios; "None" nas magias sem mira) grava <code>aimOption</code> no <code>ApiJson</code> (<code>actionsetting.aimOption</code>) e em <code>button.cache.aimOption</code>/<code>multiActions</code>. <code>game_spellaim.castSpell(palavras, opção)</code> envia; magias de direção (17) oferecem facing/cursor/alvo, as de posição (Death Echo, Divine Grenade) crosshair/cursor/pés do alvo. Clientes antigos continuam no opcode 228. Canary: <code>parseSay</code> lê o byte e <code>Player:getSpellAim()</code>; <code>spells.cpp</code> aplica a direção (<code>getAimedDirection</code>); <code>spell_aim.lua</code> usa o aim do talk antes do opcode. Originais em <code>D:\OT SERVER\backup\spellaim-talk-2026-12-02\</code>. <strong>Testado</strong>: janela offline (en e pt) e, em 2026-12-02, <strong>em jogo</strong> com o Canary recompilado (<code>backup-exe/2026-12-02-spellaim-talk/</code> guarda o exe anterior): funcionou. <strong>Não testado</strong>: captura do tráfego do cliente oficial. <code>ASSUMED(15.40)</code>: sentido das opções 3/4 e qual valor é "facing".</li>
+<li>Testado offline (lógica dos três modos, cancelamento e o caminho de soltar o mouse do crosshair, com o tile simulado). Falta testar com o mapa real e o servidor.</li>
+<li>Opções oficiais (2026-12-05, <strong>offline</strong>): os valores do byte são o enum <code>ESpellCastOptionalTargetType</code> do <code>client.exe</code> (0 None, 1 Crosshair, 2 AtMousePosition, 3 AtTargetOrSelf, 4 OnYourself). Magias de posição (Death Echo, Divine Grenade, Thousand Fist Blows, Divine Barrage, Ethereal Barrage) têm quatro opções; no Canary as três últimas usam <code>SpellAim.areaPosition</code> (<code>spell_aim.lua</code>). Detalhes em <code>docs/funcionalidades/mira-e-icones/roteiro.md</code>.</li>
+<li>Crosshair (2026-12-05, <strong>offline</strong>): <code>getSpellAimPosition</code> decide a posição do clique (tile do mapa, criatura da entrada da battle list, ou cancela em qualquer outro widget) e o <code>TargetSelection</code> (<code>corelib/ui/uitargetselection.lua</code>, desde 2026-12-12) solta a mira ao sair do jogo. Achados e roteiro: <code>docs/funcionalidades/mira-e-icones/roteiro.md</code>.</li>
+</ul>
+<h2 id="efeitos-das-stances-canary">Efeitos das stances (Canary)</h2>
+<p><code>data/scripts/eventcallbacks/creature/on_combat_stances.lua</code> aplica o efeito das 8 stances no callback <code>creatureOnCombat</code> (depois que o crítico já foi sorteado, por isso os críticos do Master of Thunder e do Master of Decay são aproximações): Masters (bônus do elemento e conversão da próxima magia, janela de 150 ms), Elemental Synthesis e Divine Defiance (ML extra como fração do dano), Shared Conservation (+10% de cura própria e cura de 30% em outro membro da party, com o contexto marcado em <code>heal_friend.lua</code> e <code>nature's_embrace.lua</code>), Auras (condições de -10% de dano causado e +8% de dano recebido nos monstros atingidos). O desvio de 12% da Divine Defiance é o evento <code>StanceDodge</code> e a limpeza no logout é o <code>StanceLogout</code> (ambos registrados no <code>login.lua</code>). Testar em jogo.</p>
+<h2 id="regras-das-stances-exclusividade-recarga-e-magias-removidas">Regras das stances (exclusividade, recarga e magias removidas)</h2>
+<p>Regra da wiki: só uma stance ativa por vez, exceto o sorcerer (uma elemental e uma crippling), e todas dividem o grupo de recarga "stance". <code>StanceGroup.toggle</code> (em <code>on_combat_stances.lua</code>) cuida disso para as 8 stances novas: confere a recarga compartilhada (a da stance lançada), desliga as outras do mesmo conjunto e alterna a stance (a Divine Defiance também tira o buff do Sharpshooter). Expose Weakness e Sap Strength foram tirados de <code>data/scripts</code> (cópias em <code>backup-removed-spells/</code> do Canary) e da lista do cliente, porque as Auras os substituem. Blood Rage, Protector, Sharpshooter e as Virtues ainda são as magias antigas, não entram no conjunto.</p>
+<h2 id="stances-antigas-blood-rage-protector-sharpshooter">Stances antigas (Blood Rage, Protector, Sharpshooter)</h2>
+<p>Na 15.25 viraram stances (nível 20, sem duração): Blood Rage (+30% sword/axe/club, +15% de dano recebido), Protector (+30% shielding, -15% de dano causado e recebido) e Sharpshooter (+40% distance fighting, palavras <code>utori con</code>, mana 250). São condições permanentes de atributos, o estado vem da própria condição, e <code>StanceGroup.toggle</code> (<code>on_combat_stances.lua</code>) cuida da exclusividade (Blood Rage ou Protector; Sharpshooter ou Divine Defiance) e da recarga. A condição é removida no logout. As Virtues dos monks já eram stances no Canary (condição permanente + <code>setVirtue</code>).</p></article><p class="origem">Fonte: <code>docs/funcionalidades/magias-e-stances/implementacao.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

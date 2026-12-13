@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill: verificações obrigatórias em toda tarefa</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills" aria-current="true">Skills</a></nav>
+</header>
+<div class="migalha">Skills › Skill: verificações obrigatórias em toda tarefa</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Skills</h2><ul><li><a href="otclient-canary-local.html">Skill: servidor Canary local (build e instalação)</a></li><li><a href="otclient-config-assets-rede.html">Skill: configurações, assets, fontes e rede</a></li><li><a href="otclient-design-visual.html">Skill: design visual das janelas (consistência)</a></li><li><a href="otclient-filtros-exibicao.html">Skill: lógica de filtros, ordenação e estado de exibição</a></li><li><a href="otclient-modulo-janela.html">Skill: criar ou refazer um módulo ou janela (Lua)</a></li><li><a href="otclient-otui-html-limitacoes.html">Skill: comportamento do OTUI e do motor HTML</a></li><li><a href="otclient-pesquisa-regras-jogo.html">Skill: pesquisar regras do jogo (Tibia, alvo 15.40)</a></li><li><a href="otclient-renderizacao-cpp.html">Skill: renderização e alterações no motor C++</a></li><li><a href="otclient-servidor-cliente.html">Skill: integração entre o servidor Canary e o cliente</a></li><li><a href="otclient-testes-offline.html">Skill: testar telas sem servidor (teste offline com capturas)</a></li><li><a href="otclient-ui-reproducao-prints.html">Skill: reproduzir telas do OTClient a partir de prints</a></li><li><a href="otclient-verificacoes-obrigatorias.html" aria-current="page">Skill: verificações obrigatórias em toda tarefa</a></li><li><a href="README.html">Skills do projeto OTClient</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#objetivo-e-escopo">Objetivo e escopo</a></li><li><a href="#quando-não-usar">Quando NÃO usar</a></li><li><a href="#0-versão-única-no-código-versão-da-fonte-na-pesquisa">0. Versão única no código, versão da fonte na pesquisa</a></li><li><a href="#1-pacotes-e-bytes">1. Pacotes e bytes</a></li><li><a href="#2-imagens">2. Imagens</a></li><li><a href="#3-pesquisa-de-regras-do-jogo">3. Pesquisa de regras do jogo</a></li><li><a href="#4-servidor-canary">4. Servidor Canary</a></li><li><a href="#checklist">Checklist</a></li></ul></nav><main class="pagina"><div class="selos"></div><article class="texto"><h1 id="skill-verificações-obrigatórias-em-toda-tarefa">Skill: verificações obrigatórias em toda tarefa</h1>
+<h2 id="objetivo-e-escopo">Objetivo e escopo</h2>
+<p>Checklist fixo, pedido pelo usuário, para qualquer tarefa que toque pacotes, imagens ou regras do jogo.
+Cumprir os itens aplicáveis antes de entregar e informar o que foi conferido.</p>
+<h2 id="quando-não-usar">Quando NÃO usar</h2>
+<ul>
+<li>Para tarefas que não tocam pacotes, imagens nem regras do jogo (ex.: renomear variável, ajuste puramente interno): os itens não se aplicam; ainda valem as regras de <code>CLAUDE.md</code>.</li>
+<li>Para o procedimento de pesquisa em si: <code>otclient-pesquisa-regras-jogo</code>.</li>
+<li>Para compilar ou instalar o servidor: <code>otclient-canary-local</code>.</li>
+</ul>
+<h2 id="0-versão-única-no-código-versão-da-fonte-na-pesquisa">0. Versão única no código, versão da fonte na pesquisa</h2>
+<p>O cliente é de <strong>versão única</strong>: só fala a <strong>15.40</strong>, fixada em <code>modules/gamelib/game.lua</code>
+(<code>g_game.getFixedClientVersion()</code>), e não tem seletor de versão. Regra completa em <code>docs/referencia/versao-unica.md</code>.</p>
+<p>No código:</p>
+<ul>
+<li>Código novo <strong>não</strong> leva <code>if g_game.getClientVersion() ...</code>, <code>GameFeature</code> ligada por versão nem <code>minClientVersion</code>
+  no <code>.otmod</code>: escreve-se direto o comportamento da 15.40.</li>
+<li>Ramo de versão antiga encontrado no arquivo em edição pode ser apagado, com o cuidado do o guia de versão única (há features que
+  são <strong>desligadas</strong> em versão nova: o ramo morto pode ser o do <code>if</code>, não o do <code>else</code>). No protocolo em C++, só apagar
+  conferindo os bytes com os pacotes oficiais e testando.</li>
+<li><code>GameFeature</code> continua valendo para opção que se liga e desliga (do usuário ou do servidor pelo opcode 67).</li>
+</ul>
+<p>Na pesquisa (isto não mudou):</p>
+<ul>
+<li>Uma mecânica pode vir de versões anteriores (15.2x, 14.x...) e continuar igual, ou ter sido <strong>alterada</strong> na 15.40
+  (ex.: Task Board nasceu na 15.2x e ganhou Elite, dust e limite de reroll na 15.40).</li>
+<li>Um campo ou regra só é "da 15.40" se a fonte disser; se vem de fonte de versão anterior (ex.: wiki da 15.20),
+  registrar a versão da fonte e tratar como <strong>provável, a confirmar na 15.40</strong>.</li>
+<li>Marcadores: <code>ASSUMED(15.40)</code> continua sendo o marcador de suposição; quando a dúvida é de outra versão, usar
+  <code>ASSUMED(&lt;versão&gt;)</code> com a versão em questão (o <code>grep</code> por <code>ASSUMED(</code> acha todos).</li>
+<li>No relatório final, dizer para cada item <strong>a versão da fonte</strong> e se foi conferido na 15.40.</li>
+</ul>
+<h2 id="1-pacotes-e-bytes">1. Pacotes e bytes</h2>
+<p>Os pacotes (leitura e escrita, opcodes, ordem e tamanho dos campos) devem ficar iguais ao oficial 15.40.</p>
+<p>Referência: <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code>.</p>
+<ul>
+<li><code>INDICE.md</code>: lista todos os pacotes por área, com o status de cada um.</li>
+<li><code>cliente_para_servidor/&lt;área&gt;/&lt;0xOP&gt;_&lt;NOME&gt;.json</code> (e <code>.txt</code>) e <code>servidor_para_cliente/&lt;área&gt;/...</code>: a
+  estrutura de cada pacote, com <code>body</code> (sequência de <code>read</code> u8/u16/u32/string, <code>switch</code> com <code>cases</code>, laços).</li>
+<li>Status: <strong>estrutura completa</strong> (condições e laços interpretados, mas não validado com tráfego real),
+  <strong>revisar</strong> (ver <code>reviews</code> no arquivo), <strong>sem tratamento no tradutor</strong> e <strong>somente opcode</strong> (corpo
+  desconhecido). Só os dois primeiros servem de base; nos demais, o campo é suposição.</li>
+</ul>
+<p>Procedimento:</p>
+<ol>
+<li>Achar o opcode no <code>INDICE.md</code> e abrir o <code>.json</code> do pacote (<code>servidor_para_cliente</code> = o que o cliente lê).</li>
+<li>Comparar campo a campo com o código: cliente em <code>src/client/protocolgameparse.cpp</code> (leitura) e
+   <code>protocolgamesend.cpp</code> (envio); servidor Canary em <code>src/server/network/protocol/protocolgame.cpp</code>.
+   Conferir ordem, tipo e tamanho (<code>u8</code>, <code>u16</code>, <code>u32</code>, <code>u64</code>, string com <code>u16</code> de tamanho) e as condições.</li>
+<li>Se o pacote tem status "revisar" ou "somente opcode", ler os <code>reviews</code> e tratar como incerto.</li>
+<li>Todo campo que não foi confirmado por esses arquivos recebe o marcador <strong><code>ASSUMED(15.40)</code></strong> no código,
+   com uma frase do que foi suposto: <code>// ASSUMED(15.40): bool depois de cada kill task = concluída</code>
+   (em Lua: <code>-- ASSUMED(15.40): ...</code>). O padrão já existe em <code>protocolgameparse.cpp</code> ("assumed").</li>
+<li>Listar o que falta confirmar: <code>grep -rn "ASSUMED(15.40)" src modules</code> (e <code>src</code> do Canary). Ao confirmar
+   um campo com tráfego real ou captura, remover o marcador.</li>
+<li>Registrar no relatório final quais pacotes foram conferidos e quais seguem como suposição.</li>
+</ol>
+<h2 id="2-imagens">2. Imagens</h2>
+<ul>
+<li>Usar sempre a imagem oficial de <code>D:\OT SERVER\CLIENTES\Imagens Tibia 15.40\rcc\qresource\res\graphics_resources.rcc</code>
+  (inclusive <code>images/skin/classic/</code>).</li>
+<li>Nunca recortar de um print, nem editar uma imagem para ficar parecida. Se não existir no rcc, avisar o usuário.</li>
+<li>Comparar por nome e por pixels em toda a pasta antes de concluir que a imagem não existe.</li>
+</ul>
+<h2 id="3-pesquisa-de-regras-do-jogo">3. Pesquisa de regras do jogo</h2>
+<p>Seguir <code>docs/skills/otclient-pesquisa-regras-jogo.md</code>: sempre a notícia mais recente, em fonte confiável,
+anotando a data da fonte.</p>
+<h2 id="4-servidor-canary">4. Servidor Canary</h2>
+<p>A build do servidor é local e o protocolo é 15.40. Ver <code>docs/skills/otclient-canary-local.md</code>.</p>
+<h2 id="checklist">Checklist</h2>
+<ul>
+<li class="tarefa"><span class="caixa"></span>Pacotes conferidos com <code>pacotes 1540</code>; suposições marcadas com <code>ASSUMED(15.40)</code> (ou <code>ASSUMED(&lt;versão&gt;)</code>)</li>
+<li class="tarefa"><span class="caixa"></span>Versão da fonte de cada regra anotada; nenhum <code>if</code> de versão, feature por versão ou <code>minClientVersion</code> novo</li>
+<li class="tarefa"><span class="caixa"></span>Imagens vindas do <code>graphics_resources.rcc</code></li>
+<li class="tarefa"><span class="caixa"></span>Regras pesquisadas em fonte recente e confiável, com data</li>
+<li class="tarefa"><span class="caixa"></span>Guia atualizado se algo descrito nele mudou</li>
+</ul></article><p class="origem">Fonte: <code>docs/skills/otclient-verificacoes-obrigatorias.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

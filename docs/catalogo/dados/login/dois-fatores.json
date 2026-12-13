@@ -1,0 +1,83 @@
+{
+  "id": "dois-fatores",
+  "nome": "Two-Factor Authentication",
+  "tipo": "dialogo",
+  "ordem": 2,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Pede o token do autenticador quando o login responde que a conta usa dois fatores. É uma caixa de texto genérica (`displayInputBox`), não uma janela própria.",
+  "modulo": "modules/client_entergame",
+  "abre": "`EnterGame.showAuthenticatorInput()`, depois de um login recusado por falta de token em servidor com `useAuthenticator`.",
+  "medidas": "Largura 360 (padrão do `displayInputBox`); campo de até 8 caracteres.",
+  "oficial": {
+    "qml": [
+      "TwoFactorTextEnterDialog.qml"
+    ],
+    "nota": "o oficial tem também a variante por e-mail (Two-Factor Email Code Authentication, com Resend)"
+  },
+  "capturas": [
+    {
+      "arquivo": "capturas/login/dois-fatores.png",
+      "legenda": "Caixa do token sobre a janela de login.",
+      "origem": {
+        "suite": "charlist",
+        "arquivo": "wtest_token.png",
+        "recorte": [
+          780,
+          442,
+          1142,
+          567
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ],
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/entergame.lua",
+      "papel": "`showAuthenticatorInput`, `doLoginWithToken`, `destroyToken`"
+    }
+  ],
+  "controles": [
+    {
+      "id": "(campo)",
+      "componente": "displayInputBox",
+      "texto": "Please enter a new, valid token:",
+      "regra": "Vazio: mostra o erro \"Token is required.\" e reabre a caixa."
+    },
+    {
+      "id": "Ok",
+      "componente": "TibiaButton",
+      "texto": "Ok",
+      "regra": "Refaz o login web com o token (`G.authenticatorToken`)."
+    },
+    {
+      "id": "Cancel",
+      "componente": "TibiaButton",
+      "texto": "Cancel",
+      "regra": "Limpa o token e volta para a janela de login."
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "HTTP POST",
+      "nome": "Services.status",
+      "uso": "O mesmo pedido de login, agora com `token`."
+    }
+  ],
+  "diferencas": [
+    "Falta a caixa \"Trusted Device\" do oficial.",
+    "Falta a variante do código por e-mail (título Two-Factor Email Code Authentication, botão Resend).",
+    "Faltam Login Confirmation e Device Verification Code Required.",
+    "Motivo: o site local não tem dois fatores; fica fora até haver suporte no servidor."
+  ],
+  "testes": [
+    "Suíte offline `charlist`: abertura da caixa e captura. Não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "tabela 2.6 (títulos e textos oficiais) e ponto 7 da seção 6"
+    }
+  ]
+}

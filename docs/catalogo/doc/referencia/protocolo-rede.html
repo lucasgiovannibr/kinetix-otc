@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocolo e rede</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia" aria-current="true">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Referência › Protocolo e rede</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Referência</h2><ul><li><a href="arquitetura.html">Arquitetura, boot e threads</a></li><li><a href="assets-e-dados.html">Assets e dados</a></li><li><a href="catalogo-modulos.html">Catálogo de módulos</a></li><li><a href="cliente-cpp.html">Cliente C++ (src/client/)</a></li><li><a href="design-system.html">Design system</a></li><li><a href="framework-cpp.html">Framework C++ (src/framework/)</a></li><li><a href="interface.html">Interface: OTUI e HTML</a></li><li><a href="lua-e-modulos.html">Lua e módulos</a></li><li><a href="protocolo-rede.html" aria-current="page">Protocolo e rede</a></li><li><a href="versao-unica.html">Cliente de versão única</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#login">Login</a></li><li><a href="#versões">Versões</a></li><li><a href="#enquadramento-do-pacote-netprotocolcpp">Enquadramento do pacote (net/protocol.cpp)</a></li><li><a href="#recebimento">Recebimento</a></li><li><a href="#opcodes-customizados-do-otclient-servidor-cliente">Opcodes customizados do OTClient (servidor → cliente)</a></li><li><a href="#extended-opcode-forma-mais-simples-de-integrar-com-o-servidor">Extended opcode (forma mais simples de integrar com o servidor)</a></li><li><a href="#pacotes-binários-lidos-em-lua">Pacotes binários lidos em Lua</a></li><li><a href="#features-de-protocolo">Features de protocolo</a></li><li><a href="#outros-recursos-de-rede">Outros recursos de rede</a></li><li><a href="#dados-de-criaturas-da-party-opcode-0x8b">Dados de criaturas da party (opcode 0x8B)</a></li><li><a href="#team-finder-0x2c-e-0x2d">Team Finder (0x2C e 0x2D)</a></li><li><a href="#tipo-de-criatura-opcode-0x95">Tipo de criatura (opcode 0x95)</a></li><li><a href="#containers-0x6e-0x75-0x78-0xcc-conferido-em-2026-12-09">Containers (0x6E, 0x75, 0x78, 0xCC; conferido em 2026-12-09)</a></li><li><a href="#morte-0x28-servidor-cliente">Morte (0x28 servidor → cliente)</a></li><li><a href="#stash-0x28-cliente-servidor-0x29-servidor-cliente">Stash (0x28 cliente → servidor, 0x29 servidor → cliente)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-referencia">referencia</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: protocolo</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="protocolo-e-rede">Protocolo e rede</h1>
+<h2 id="login">Login</h2>
+<p>Controlado por <code>modules/client_entergame/entergame.lua</code> (<code>EnterGame.doLogin</code>).</p>
+<ol>
+<li>A versão é sempre a fixa (<code>g_game.getFixedClientVersion()</code>, hoje 1540); a tela de login não tem seletor. Se os assets faltam, <code>client_assets</code> oferece o download.</li>
+<li>Escolha do caminho:</li>
+</ol>
+<pre><code class="language-lua">if clientVersion &gt;= 1281 and G.port ~= 7171 then  -- HTTP
+else                                              -- ProtocolLogin (TCP)
+</code></pre>
+<blockquote>
+<p>A caixa "HTTP login" <strong>não</strong> decide o caminho; só escolhe HTTP ou HTTPS dentro do caminho HTTP. Com a porta 7171 o cliente sempre usa TCP.</p>
+</blockquote>
+<h3 id="caminho-http">Caminho HTTP</h3>
+<ul>
+<li><code>EnterGame.tryHttpLogin</code> separa host, path e porta da URL (porta na URL sobrescreve a do campo).</li>
+<li><code>net/httplogin.cpp</code> faz POST JSON <code>{email, password, stayloggedin, type:"login"}</code> (+ <code>token</code>).</li>
+<li>Resposta precisa ter <code>session</code> e <code>playdata.{worlds, characters}</code>.</li>
+<li>Mundo usa <code>externaladdressprotected</code> / <code>externalportprotected</code>.</li>
+<li>Porta 443 ou <code>https://</code> força HTTPS primeiro, com fallback para HTTP.</li>
+</ul>
+<h3 id="serviço-de-criação-de-conta-e-personagem-servicescreateaccount">Serviço de criação de conta e personagem (<code>Services.createAccount</code>)</h3>
+<p>POST JSON para o <code>accountCreationClientServices</code> oficial (no nosso <code>init.lua</code>: <code>Services.createAccount</code>,
+<code>http://127.0.0.1:8000/api/accountcreation</code>, atendido por <code>AccountCreationController</code> do site). Corpos iguais aos do <code>client.exe</code> 15.40; tabela completa e respostas em
+<code>docs/funcionalidades/login-e-conta/analise.md</code> (seção 2.3).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pedido</th>
+<th>Corpo</th>
+<th>Quem usa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Estado</td>
+<td><code>{"type":"getaccountcreationstatus"}</code> (chave minúscula)</td>
+<td>Start Your Journey e Create a new Character (lista de mundos, <code>RecommendedWorld</code>, <code>IsCaptchaDeactivated</code>)</td>
+</tr>
+<tr>
+<td>E-mail</td>
+<td><code>{"Type":"CheckEMail","EMail"}</code></td>
+<td>Start Your Journey</td>
+</tr>
+<tr>
+<td>Senha</td>
+<td><code>{"Type":"checkpassword","Password1"}</code> (<code>ASSUMED(15.40)</code>: <code>Type</code> ou <code>type</code>)</td>
+<td>Start Your Journey</td>
+</tr>
+<tr>
+<td>Nome</td>
+<td><code>{"Type":"CheckCharacterName","CharacterName"}</code></td>
+<td>as duas janelas, 500 ms depois da última tecla</td>
+</tr>
+<tr>
+<td>Sugerir</td>
+<td><code>{"Type":"GenerateCharacterName"}</code></td>
+<td>as duas janelas</td>
+</tr>
+<tr>
+<td>Criar conta</td>
+<td><code>{"Type":"CreateAccountAndCharacter","ReCaptcha2Token","ReCaptcha3Token","EMail","Password","CharacterName","CharacterSex","SelectedWorld","ClientType":"Client","PersonalizedAdsAccepted","DistributionChannel":"Regular","OperatingSystem"}</code></td>
+<td><code>createAccount.lua</code>; com <code>Success</code> entra com e-mail e senha digitados</td>
+</tr>
+<tr>
+<td>Criar personagem</td>
+<td><code>{"Type":"createCharacter","SessionKey","CharacterName","CharacterSex","SelectedWorld","PlayTutorial","ClientType":"Client","NameIsGenerated","DistributionChannel":"Regular"}</code></td>
+<td><code>createcharacter.lua</code>; <code>SessionKey</code> vem de <code>session.sessionkey</code> do login; depois refaz o login e seleciona o novo personagem</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sem o serviço (URL vazia, erro ou resposta sem mundos) as janelas mostram "Sorry" com "This Service is currently not
+available. Please try again later or use the website.". O Create a new Character, sem o serviço, usa os mundos do login
+e confere o nome só no cliente.</p>
+<h3 id="caminho-tcp">Caminho TCP</h3>
+<p><code>modules/gamelib/protocollogin.lua</code>.</p>
+<h3 id="entrada-no-mundo">Entrada no mundo</h3>
+<p><code>characterlist.lua</code> → <code>g_game.loginWorld(...)</code> → <code>ProtocolGame::login</code> → <code>sendLoginPacket</code> (<code>protocolgamesend.cpp</code>). Um módulo pode anexar dados ao pacote implementando <code>getLoginExtendedData</code>.</p>
+<h3 id="rsa">RSA</h3>
+<p><code>g_game.chooseRsa(host)</code> em <code>modules/gamelib/game.lua</code>: chave CipSoft para <code>*.tibia.com</code> / <code>*.cipsoft.com</code>, chave OTServ para o resto.</p>
+<h2 id="versões">Versões</h2>
+<p>Versão única: <code>FIXED_CLIENT_VERSION</code> em <code>modules/gamelib/game.lua</code> (hoje <strong>1540</strong>), lida por <code>g_game.getFixedClientVersion()</code>; <code>supportedClients</code> tem só essa entrada. Regra, limpeza em andamento e troca de versão em <code>docs/referencia/versao-unica.md</code>. O C++ ainda guarda os ramos de versões antigas (limpeza por fases); <code>getClientProtocolVersion</code> (exceções 980–1002) é resto disso.</p>
+<h2 id="enquadramento-do-pacote-netprotocolcpp">Enquadramento do pacote (<code>net/protocol.cpp</code>)</h2>
+<p>Envio: padding (&gt;= 1405) → XTEA → sequência ou checksum → tamanho. Recebimento faz o inverso, com descompressão zlib quando há sequência de pacotes.</p>
+<h2 id="recebimento">Recebimento</h2>
+<p><code>ProtocolGame::parseMessage</code> (<code>protocolgameparse.cpp</code>):</p>
+<ol>
+<li>Chama primeiro o Lua: <code>onOpcode(opcode, msg)</code>. Se um módulo registrou o opcode, <strong>o parser C++ é ignorado</strong>.</li>
+<li>Senão, <code>switch (opcode)</code> com os <code>parseXxx</code>. Vários opcodes mudam de significado conforme versão ou feature.</li>
+</ol>
+<p>Constantes: <code>Proto::GameServerOpcodes</code> e <code>Proto::ClientOpcodes</code> em <code>protocolcodes.h</code>. Faixa reservada ao OTClient: 50 em diante (51–99 no servidor, 51–94 no cliente, com alguns já usados).</p>
+<p>Atenção: um byte lido a mais ou a menos desalinha o resto do pacote. Confira o código do servidor ao mudar um parser.</p>
+<h2 id="opcodes-customizados-do-otclient-servidor-cliente">Opcodes customizados do OTClient (servidor → cliente)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Opcode</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>50</td>
+<td>extended opcode</td>
+</tr>
+<tr>
+<td>51</td>
+<td>alcance do mapa</td>
+</tr>
+<tr>
+<td>52 / 53</td>
+<td>anexar / remover efeito</td>
+</tr>
+<tr>
+<td>54 / 55</td>
+<td>shader de criatura / mapa</td>
+</tr>
+<tr>
+<td>56</td>
+<td>"digitando"</td>
+</tr>
+<tr>
+<td>60 / 61</td>
+<td>paperdoll</td>
+</tr>
+<tr>
+<td>67</td>
+<td>liga/desliga features</td>
+</tr>
+<tr>
+<td>75</td>
+<td>descrição de andar</td>
+</tr>
+<tr>
+<td>91</td>
+<td>Task Board</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="extended-opcode-forma-mais-simples-de-integrar-com-o-servidor">Extended opcode (forma mais simples de integrar com o servidor)</h2>
+<p>Texto ou JSON sem tocar em C++. O servidor precisa enviar o extended opcode <code>0</code> para liberar o envio do cliente. <code>0</code> e <code>2</code> (ping) são reservados.</p>
+<pre><code class="language-lua">-- receber
+ProtocolGame.registerExtendedOpcode(100, function(protocol, opcode, buffer) end)
+-- ou JSON, com partes S/P/E remontadas automaticamente
+ProtocolGame.registerExtendedJSONOpcode(101, function(protocol, opcode, data) end)
+
+-- enviar
+local protocol = g_game.getProtocolGame()
+protocol:sendExtendedOpcode(100, &quot;texto&quot;)
+protocol:sendExtendedJSONOpcode(101, { action = &quot;x&quot; })
+</code></pre>
+<p>Sempre fazer o <code>unregister</code> correspondente no <code>terminate</code>. Em módulos com <code>Controller</code>, <code>self:registerExtendedOpcode</code> já faz isso.</p>
+<p>Em uso hoje (conferido em 2026-11-30):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Uso</th>
+<th>Servidor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 / 2</td>
+<td>ativação / ping</td>
+<td>protocolo</td>
+</tr>
+<tr>
+<td><code>ExtendedIds.Locale</code></td>
+<td>idioma (<code>client_locales</code>)</td>
+<td>opcional</td>
+</tr>
+<tr>
+<td>201</td>
+<td><code>game_shop</code></td>
+<td>script em <code>modules/game_shop/serverSIDE</code></td>
+</tr>
+<tr>
+<td>215</td>
+<td><code>mods/game_tasks</code> (não carregado)</td>
+<td><code>mods/game_tasks/serverSIDE</code></td>
+</tr>
+<tr>
+<td>224</td>
+<td>ordenar container, só reserva quando o servidor não responde ao 0x75 (<code>game_containers/sorting.lua</code>)</td>
+<td><code>creaturescripts/others/container_sort.lua</code> (nosso)</td>
+</tr>
+<tr>
+<td>225</td>
+<td>Details do History da Store (<code>game_store.lua</code>)</td>
+<td><code>creaturescripts/others/store_history_details.lua</code> (nosso)</td>
+</tr>
+<tr>
+<td>226</td>
+<td>ofertas da página que aceitam Cosmetic Tokens, <code>"1,2,3"</code> (<code>game_store.lua</code>)</td>
+<td><code>libs/gamestore/senders.lua</code> (nosso)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Patch para TFS: <code>tools/tfs_extendedopcode.patch</code>.</p>
+<h2 id="pacotes-binários-lidos-em-lua">Pacotes binários lidos em Lua</h2>
+<p><code>ProtocolGame.registerOpcode</code> passa na frente do parser C++. Há um handler por opcode no cliente inteiro (registrar de novo é erro). O handler consome o pacote, a não ser que devolva <code>false</code> sem ter lido nada.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Opcode</th>
+<th>Conteúdo</th>
+<th>Arquivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x2C / 0x2D</td>
+<td>Team Finder</td>
+<td><code>game_social/protocol.lua</code></td>
+</tr>
+<tr>
+<td>195 / 199</td>
+<td>leilão e lista de casas</td>
+<td><code>game_cyclopedia/tab/house/house.lua</code></td>
+</tr>
+<tr>
+<td>217 (0xD9)</td>
+<td>estágio do bestiary mudou</td>
+<td><code>game_cyclopedia/tab/bestiary/bestiary.lua</code></td>
+</tr>
+<tr>
+<td>218</td>
+<td>dados do personagem: tipos 3, 4, 5 e 11 (os demais voltam ao motor)</td>
+<td><code>game_cyclopedia/tab/character/character1410.lua</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>0xDA</code> tipos 13, 14 e 15 (Offence, Defence, Misc) no formato oficial 15.40, 2026-12-05.</strong> Conferido no leitor do <code>client.exe</code> (<code>140665ab0</code>, <code>0xDA_CYCLOPEDIACHARACTERINFO.txt</code>). Cada <code>double</code> tem 5 bytes (<code>u8</code> precisão, <code>u32</code>). Em relação ao formato anterior, a 15.40 tem um <code>double</code> a mais nos grupos de forja, a fonte "Reward of the Month" (<code>charinfo_source_reward_month</code>; o enum do cliente lista ONSLAUGHT, RUSE, MOMENTUM, TRANSCENDENCE e AMPLIFICATION), e um sétimo valor no critical chance:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Grupos de <code>double</code> (15.40)</th>
+<th>Antes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>13 Offence</td>
+<td>critical chance 7, critical damage 6, life leech 5, mana leech 5, onslaught 5, cleave 1</td>
+<td>6, 6, 5, 5, 4, 1</td>
+</tr>
+<tr>
+<td>14 Defence</td>
+<td>dodge 6; depois <code>u32</code>, <code>u16</code>, <code>double</code> (magic shield), <code>u16</code> reflect, <code>u16</code> armor, <code>u16</code> mantra, <code>u16</code> defesa, <code>u16</code> do equipamento, <code>u8</code> skill, <code>u16</code> shielding, <code>u16</code> wheel, 5 <code>double</code> (mitigation) e <code>u8 n {u8, u8 elemento, double}</code> (85 bytes mais 7 por resistência)</td>
+<td>dodge 5</td>
+</tr>
+<tr>
+<td>15 Misc</td>
+<td>momentum 6, transcendence 5, amplification 4</td>
+<td>5, 4, 3</td>
+</tr>
+</tbody>
+</table></div>
+<p>O resto dos três pacotes não mudou. <code>ASSUMED(15.40)</code>: a posição do valor novo dentro de cada grupo (lido e enviado por último; desde 2026-12-05 o Canary manda ali o bônus temporário do calendário, 0 sem bônus ativo, e o cliente guarda em <code>onslaughtReward</code>, <code>dodgeReward</code>, <code>momentumReward</code>, <code>damageReflectionReward</code> e mostra a linha "from Reward of the Month"; na aba Misc da 15.40 o segundo e o terceiro grupos aparecem como Transcendence e Amplification) e o significado do sétimo valor do critical chance. O leitor do motor (<code>parseCyclopediaCharacterInfo</code>) segue esse formato com <code>getClientVersion() &gt;= 1540</code>; versões antigas ficam como estavam (no tipo 14 antigo há um <code>u16</code> depois do wheel e um sexto <code>double</code> de mitigation, que a 15.40 não tem: era a causa do <code>InputMessage eof reached</code> de 143 bytes ao abrir Defence). Canary: <code>sendCyclopediaCharacterOffenceStats</code>, <code>DefenceStats</code>, <code>MiscStats</code> e <code>addCyclopediaCriticalSkill</code> em <code>protocolgame.cpp</code>. Teste: <code>tools\run_lua_tests.ps1 -Suite cyclopedia</code>. <strong>Cliente e servidor precisam ser trocados juntos</strong>: um executável novo com o outro antigo quebra as três abas.</p>
+<h3 id="daily-reward-fork-do-canary-2026-11-30">Daily Reward (fork do Canary, 2026-11-30)</h3>
+<p><code>0xE4</code> é lido por <code>game_rewardwall</code>: <code>u8</code> dias; para cada dia, conta free e depois premium: <code>u8</code> 2 (resgate direto), <code>u8</code> quantidade de pacotes e, em cada um, <code>u8</code> tipo e os dados:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Dados</th>
+<th>Recompensa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>u16</code> item, <code>string</code> nome, <code>u8</code> quantidade</td>
+<td>item (temple teleport scroll)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>u8</code></td>
+<td>Prey Wildcards</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>u16</code> minutos</td>
+<td>XP Boost (formato antigo)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>u8</code></td>
+<td>Cosmetic Tokens</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>u8</code></td>
+<td>Bounty Reroll Token (não é mais enviado desde 2026-12-01: o token diário é o do "Claim" da Task Board)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>u16</code> minutos, <code>u8</code> percentual</td>
+<td>XP Boost</td>
+</tr>
+</tbody>
+</table></div>
+<p>Um tipo desconhecido é lido como <code>u8</code> e gera aviso no log (um tipo com outro formato desalinha o resto do pacote).</p>
+<p><strong>15.40 (formato oficial, a partir de <code>getClientVersion() &gt;= 1540</code>)</strong>: o <code>0xE4</code> não tem o byte de modo (sempre "resgatar tudo") e os tipos são 1 item (<code>u16</code>, <code>string</code>, <code>u8</code>), 2 Prey Wildcards (<code>u8</code>), 3 XP Boost (<code>u16</code> minutos, <code>u16</code> percentual) e 4 Cosmetic Tokens (<code>u8</code>); o final é <code>u8 n {u32}</code> (ids dos bônus da área de descanso, sem texto) e <code>u16</code>. No <code>0xE2</code>, com a recompensa já pega, o servidor manda sempre o estado 1 e o <code>u16</code> dos tokens (mesmo 0). O pacote de resgate do cliente (<code>0xDA</code>: <code>u8</code>, <code>u8 n {u16, u8}</code>) já era igual. Canary: <code>data/modules/scripts/daily_reward/daily_reward.lua</code>; cliente: <code>game_rewardwall.lua</code> (<code>readOfficialRewardDay</code>). Clientes antigos continuam no formato acima.</p>
+<p><strong>Conferido no <code>client.exe</code> oficial 15.40 (Ghidra, 2026-12-03; funções <code>14066c8d0</code>, <code>14066c730</code>, <code>14066c700</code>, <code>140686b10</code>, <code>1406f6030</code>):</strong></p>
+<ul>
+<li><code>0xE4</code> é a mensagem protobuf <code>DailyReward</code>: lista de dias (cada um com dois <code>DailyRewardSet</code>, free e premium), lista de <code>RewardStreakBonusEntry</code> e um <code>u16</code> final. <strong>Corrigido em 2026-12-05 (<code>TDailyRewardStorage</code>):</strong> os <code>u32</code> são a tabela do Reward Streak Bonus (percentual de XP de proficiência em dobro por tamanho de streak, lida como <code>lista[min(streak, n) - 1]</code>) e o <code>u16</code> final é o reward streak atual (mesmo campo que o último <code>u16</code> do <code>0xE2</code>). <strong>Ajustado em 2026-12-05 (Lua):</strong> o Canary manda 7 valores (1 a 7, <code>ASSUMED(15.40)</code> por nível) e o streak; o cliente lê a tabela e a usa no texto. Ver <code>docs/funcionalidades/daily-reward/analise.md</code> §2.1.</li>
+<li><code>0xE2</code>: estado 1 lê <code>u16</code> e <code>u16</code>; estado 2 lê <code>u32</code>, <code>u16</code> e <code>u16</code>; qualquer outro estado lê só o <code>u16</code> final. Confere byte a byte com o que o Canary envia. O <code>u16</code> do estado são os <strong>jokers necessários</strong> (o saldo é o recurso <code>0x15</code>); desde 2026-12-05 o Canary manda 0 ali para <code>&gt;= 1540</code> e o cliente lê assim (confirmado em 2026-12-12: <code>FUN_140486930</code> usa o campo no texto dos jokers). Estados da sequência: 0 coletado, 1 expirado, 2 correndo, 3 pausado, 4 nunca coletou; <strong>o Canary manda 1 depois de coletado, quando o oficial é 0</strong> (um cliente oficial mostraria "expired"; o nosso trata como coletado). O <code>parseOpenRewardWall</code> do cliente segue essa estrutura oficial para <code>&gt;= 1540</code> desde 2026-12-05.</li>
+<li><code>0xA9</code> (<code>GameserverMessageRestingAreaState</code>) tem <strong>um único <code>bool</code></strong>. O <code>0xDE</code> usa o mesmo leitor. O Canary manda <code>u8, u8, string</code> (formato antigo) e o OTClient lê assim; para um cliente oficial isso desalinharia o pacote.
+  <strong>Ajustado em 2026-12-03:</strong> com <code>getClientVersion() &gt;= 1540</code> / <code>clientVersion &gt;= 1540</code> o Canary (<code>sendRestingStatus</code>) manda só o <code>bool</code> e o cliente (<code>parseRestingAreaState</code>) lê só ele; o texto do ícone é montado em <code>game_rewardwall.lua</code> (<code>getRestingAreaText</code>: Premium todos os bônus, Free HP e mana). Formatos antigos inalterados. Executáveis instalados com backup em <code>backup-exe/2026-12-03-resting-a9/</code> (cliente e servidor).</li>
+<li><code>0xDA</code>: <code>bool</code>, <code>u8</code> (quantidade de itens escolhidos, sempre 0 hoje) e, por item, <code>u16</code> e <code>u8</code>. O <code>bool</code> é o inverso do primeiro <code>bool</code> do último <code>0xE2</code> (<strong>resolvido em 2026-12-05</strong>): 0 = shrine, 1 = Instant Reward Access, como o OTClient já envia (o Canary ignora o byte e decide pela posição).</li>
+<li>Análise completa, nomes dos campos do <code>0xE2</code>, recurso <code>0x59</code>, destaque do botão pelo <code>0xDE</code> e textos oficiais: <code>docs/funcionalidades/daily-reward/analise.md</code>.</li>
+<li>O cliente oficial tem as imagens <code>icon-rewardarrow-loop-active/inactive</code> (seta do dia 7 de volta ao dia 1), que o nosso ainda não usa.</li>
+</ul>
+<h3 id="calendário-de-aniversário-0x5a-0x5e-conferido-no-clientexe-2026-12-03">Calendário de aniversário: <code>0x5A</code> / <code>0x5E</code> (conferido no <code>client.exe</code>, 2026-12-03)</h3>
+<p>Nome oficial: <code>REWARDMONTHDIALOG</code> / <code>REWARDMONTHCLAIM</code> (<code>TRewardMonthProtocolMessageHandler</code>, modelo QML <code>TRewardMonthListModel</code>, papéis <code>caption</code>, <code>claimType</code>, <code>claimEndTimestamp</code>, <code>isCurrentDay</code>, <code>rewardInformation</code>, <code>rewardTooltip</code>, <code>isElided</code>). Funções Ghidra: <code>140676940</code> (leitura), <code>140567270</code> (conversão para o modelo), <code>140484a40</code> (clique em Claim). O que o decompilado mostra, e que <strong>difere do que o fork assumia</strong>:</p>
+<ul>
+<li>Cabeçalho: <code>bool</code> (abrir a janela), <code>u8</code> resgatados, <code>u8</code> mínimo para a montaria, <code>u8</code> dias. Confere.</li>
+<li><strong>A data de cada dia não vem no pacote</strong>: o cliente tem os títulos fixos "December 01" a "January 09" (40) e usa o índice. Os dois bytes que o fork chamava de "dia" e "mês" são, no oficial, <strong>dois <code>bool</code></strong> (o primeiro lido como <code>== 1</code>, o segundo como <code>!= 0</code>); no clique em Claim o primeiro decide se o cliente pede uma confirmação antes de resgatar.</li>
+<li>Cada dia: <code>u8 n</code> recompensas, o <code>u8</code> de estado (passa por uma tabela e um valor desconhecido lança "unhandled enum value"), os dois <code>bool</code> e <code>bool</code> + <code>u32</code> segundos (o <code>u32</code> vira <code>claimEndTimestamp</code> = agora + segundos).</li>
+<li>Cada recompensa: <code>s32</code> quantidade, <strong><code>u8</code> = caractere da unidade</strong> (<code>%</code> = formata como porcentagem, <code>x</code> = "x " antes do texto), <code>string</code> = texto do tooltip, <strong><code>u8</code> = tipo</strong> (0 a 13; tabela de tipo para ícone da folha <code>rewardmonth/icons-reward-month.png</code>, 16 ícones). O fork manda o tipo no primeiro <code>u8</code> e <code>0</code> no último: troca de posição em relação ao oficial.</li>
+<li>No clique, para a recompensa de tipo mapeado 2, o cliente soma o saldo atual com a quantidade e, se passar do teto, mostra um aviso em vez de resgatar (sugere um recurso com limite, por exemplo Hunting Task Points; <strong>não confirmado</strong>).</li>
+<li><code>0xE5</code>/<code>0x5E</code>: o <code>0x5E</code> é um <code>u8</code> (índice do dia).</li>
+<li><strong>Ajustado em 2026-12-03 (Lua, vale ao reiniciar o servidor e o cliente; sem recompilar):</strong> o Canary (<code>anniversary_calendar.lua</code>) manda unidade, texto e tipo na ordem oficial e os dois <code>bool</code> (confirmação sempre 0; "hoje" = dia que pode ser resgatado agora); o cliente (<code>anniversary.lua</code>) lê nessa ordem, monta o título do dia pelo índice a partir de 1 de dezembro de 2026 e formata como porcentagem quando a unidade é <code>%</code>. Os números de tipo continuam os nossos (1 a 6), <code>ASSUMED(15.40)</code>. Teste offline: <code>tests/lua/anniversary</code> (<code>powershell -File tools\run_lua_tests.ps1 -Suite anniversary</code>, 6 passam, pacote simulado que confere o tipo de cada leitura). Falta teste em jogo com o Canary real.</li>
+<li><strong>Tipos oficiais (enum lido no <code>client.exe</code>, 2026-12-05):</strong> 0 Bounty Points, 1 Cosmetic Tokens, 2 Prey Wildcards, 3 Weapon Proficiency XP, 4 Hunting Task Points, 5 Presents from Santa Claus, 6 Bonus Loot, 7 Extra Bestiary Progress Chance, 8 Bounty Task XP, 9 Transcendence, 10 Onslaught, 11 Ruse, 12 Momentum, 13 Amplification. O tipo 2 do aviso de teto é Prey Wildcards.</li>
+<li><strong>Porcentagem em décimos:</strong> o cliente oficial divide a quantidade por 10.0 (<code>140567270</code>) quando a unidade é <code>%</code>: 35 = 3.5%, 1000 = 100%. Servidor e cliente seguem isso desde 2026-12-05.</li>
+<li><strong>Completado em 2026-12-05 (Canary Lua + C++, cliente Lua + C++):</strong> tipos oficiais, os 38 dias, dias com várias recompensas (combo de forja e último dia), bônus temporários de 2 h contados só com o sinal de batalha (loot, bestiário, XP de proficiência, XP de bounty, Transcendence, Onslaught, Ruse, Momentum, Amplification), primeiro <code>bool</code> do dia = 1 quando resgatar trocaria um bônus ativo (o cliente pergunta antes de mandar o <code>0x5E</code>), +1% de XP por resgate com teto de 30% até o server save de 2027-01-15, dia virando no server save. Teste offline: suíte <code>anniversary</code>, 8 passam. <strong>Jogo em 2026-12-05</strong> pelo usuário (funcionou, sem detalhe por caso).</li>
+<li><code>ASSUMED(15.40)</code> (fonte única: tibia.gg; tibia.com e as wikis recusaram a leitura automática): a lista e os valores dos 38 dias, o bônus novo substituir o antigo (o <code>client.exe</code> tem o texto "bonusoverwrite"; o tibia.gg diz que não acumulam), o bônus de bestiário como chance de a morte contar em dobro, a Amplification do calendário também valer sobre os bônus do próprio calendário, o texto da janela de confirmação e o ícone de cada tipo na folha <code>icons-reward-month.png</code>.</li>
+<li><strong>Quando o servidor manda <code>open = 1</code></strong> (regra do usuário, 2026-12-05): em todo login enquanto houver dia disponível sem resgate; com tudo resgatado, só volta a abrir quando o próximo dia destravar. Em jogo em 2026-12-05.</li>
+<li><strong>Não decifrado</strong>: o valor de cada estado do <code>u8</code> do dia; a ligação de <code>isCurrentDay</code>/<code>isElided</code> com os dois <code>bool</code>. <strong>Não feito</strong>: a montaria (NPC Desmond Cheers) e o aviso de teto de Prey Wildcards no cliente.</li>
+</ul>
+<h3 id="character-auction-0x76-0x80-conferido-no-clientexe-2026-12-06">Character Auction: <code>0x76</code> / <code>0x80</code> (conferido no <code>client.exe</code>, 2026-12-06)</h3>
+<p>Lidos e enviados em C++ (<code>parseCharacterTradeConfiguration</code>, <code>sendCharacterTradeConfigurationAction</code>). Layout,
+eventos <code>g_game.onCharacterTrade*</code> e funções <code>g_game.*CharacterTrade*</code> em <code>docs/funcionalidades/character-auction/plano.md</code> (seções 3 e
+fase 3). Teste offline: <code>tools\run_lua_tests.ps1 -Suite charactertrade</code>.</p>
+<h3 id="weekly-tasks-task-board">Weekly Tasks (Task Board)</h3>
+<p>O quadro semanal termina com <code>u32</code> Soulseals da semana só para clientes a partir da 15.21 (Canary <code>usesWeeklySoulsealsTail</code>); o cliente lê esse campo só com <code>getClientVersion() &gt;= 1521</code>. O horário do reset (<code>u32</code>, unix) vai ao Lua como <code>resetTimestamp</code>.</p>
+<p>Os tipos 4 e 6 só vão para o OTClient (<code>client.os</code> 10 a 12). O saldo de Cosmetic Tokens usa o recurso 22 do pacote <code>0xEE</code> (<code>ResourceTypes.COSMETIC_TOKENS</code>, <code>u64</code>) antes da 15.40. <strong>Desde 2026-12-05, para <code>&gt;= 1540</code></strong>, o Canary manda o recurso <code>0x59</code> com 32 bits (id que o <code>client.exe</code> lê como <code>s32</code> e guarda no storage da Reward Wall; <code>ASSUMED(15.40)</code> que seja o de Cosmetic Tokens) e o C++ do cliente (<code>parseResourceBalance</code>) o guarda como <code>RESOURCE_COSMETIC_TOKENS</code>, então os módulos Lua não mudam. <strong>Servidor e executável do cliente têm de ser trocados juntos</strong>: um <code>otclient.exe</code> anterior leria o <code>0x59</code> como <code>u64</code> e desalinharia o pacote.</p>
+<h2 id="features-de-protocolo">Features de protocolo</h2>
+<p><code>Otc::GameFeature</code> (<code>const.h</code>) controla variações do formato. Ligadas em <code>modules/game_features/features.lua</code>, numa lista fixa (<code>FIXED_FEATURES</code>, sem blocos de versão; o Lua não checa mais as features dessa lista, só o C++); o servidor pode sobrescrever pelo opcode 67. Não criar feature nova para diferença de versão.</p>
+<pre><code class="language-lua">g_game.enableFeature(GameAllowPreWalk)
+if g_game.getFeature(GameTaskboard) then ... end
+</code></pre>
+<h2 id="outros-recursos-de-rede">Outros recursos de rede</h2>
+<ul>
+<li><code>HTTP.get/post/download/ws*</code> em <code>modules/corelib/http.lua</code> sobre <code>g_http</code>.</li>
+<li>Gravação e reprodução de sessão (<code>.cam</code>): ver <code>records/README.md</code>.</li>
+<li><code>g_proxy</code>: conexões por proxy.</li>
+<li><code>g_game.ping</code>, <code>g_game.changeMapAwareRange</code>.</li>
+</ul>
+<h2 id="dados-de-criaturas-da-party-opcode-0x8b">Dados de criaturas da party (opcode 0x8B)</h2>
+<p><code>parseCreatureData</code>: tipo 0 criatura completa; 11 mana em % (<code>Creature:setManaPercent</code>, evento <code>onManaPercentChange</code>); 12 mostrar ou esconder o status do membro (evento <code>onPartyShowStatusChange</code>); 13 vocação (evento <code>onCreatureVocationChange</code>); 14 ícones. Até 2026-11-28 os tipos 11 e 12 eram lidos como vocação.</p>
+<h2 id="team-finder-0x2c-e-0x2d">Team Finder (0x2C e 0x2D)</h2>
+<p>Tratado em Lua com <code>ProtocolGame.registerOpcode</code> (<code>modules/game_social/protocol.lua</code>), sem C++. 0x2C = próprio time (ações 0 pedir, 1 retirar, 2 status de um membro, 3 publicar); 0x2D = lista de times (0 pedir, 1 pedir para entrar, 2 sair). O servidor não responde ao retirar.</p>
+<p>Corrigido no Canary local em 2026-11-28 (<code>protocolgame.cpp</code>; original em <code>D:\OT SERVER\backup\social-team-finder-2026-11-28</code>; exige recompilar o servidor): <code>sendLeaderTeamFinder</code> escrevia a contagem por cima do primeiro membro, e <code>parseMemberFinderWindow</code> procurava o time de quem pedia em vez do líder. O cliente ainda lê o formato antigo (nele o primeiro membro fica sem id).</p>
+<p>Acrescentado no Canary local em 2026-11-28 (compilado no fork <code>lucasgiovannibr/canary</code>, branch <code>social-team-finder</code>, workflow <code>build-windows-teamfinder.yml</code>, e instalado no mesmo dia; subiu sem erros, Team Finder não testado em jogo; originais em <code>D:\OT SERVER\backup\social-team-finder-2026-11-28\antes-dos-tres</code>):</p>
+<ul>
+<li>Canal de chat do time (<code>Chat::createTeamChannel</code>, ids 10000+): criado ao publicar; entram o líder e quem está convidado ou aceito; sai quem é rejeitado ou desiste; fecha junto com o anúncio.</li>
+<li>O anúncio expira 30 minutos depois do horário marcado ("Immediately": depois da primeira publicação). O servidor manda 0x2C com o byte 1, que também passou a ser enviado ao retirar.</li>
+<li>O líder recebe 0x2C sem pedir quando alguém pede para entrar ou desiste.</li>
+<li>Ignore List: ela só existe no cliente, então quem rejeita é o cliente do líder (<code>rejectIgnored</code> em <code>game_social/tab_assemble.lua</code>), usando <code>game_console</code>.</li>
+</ul>
+<h2 id="tipo-de-criatura-opcode-0x95">Tipo de criatura (opcode 0x95)</h2>
+<p><code>parseCreatureType</code>: id (u32), tipo (u8) e, em 1281+ quando o tipo é summon (3), o id do dono (u32); se o dono não é o jogador local, vira <code>CreatureTypeSummonOther</code>. Até 2026-11-28 o id do dono não era lido.</p>
+<h2 id="containers-0x6e-0x75-0x78-0xcc-conferido-em-2026-12-09">Containers (0x6E, 0x75, 0x78, 0xCC; conferido em 2026-12-09)</h2>
+<ul>
+<li><code>0x6E</code>: depois dos itens vêm a categoria atual do Store inbox (u8), as categorias (<code>u8 n</code> + <code>{u8 id, string}</code>), <code>bool</code> movível e <code>bool</code> segurado pelo jogador; ficam em <code>Container</code> (<code>getStoreInboxCategory</code>, <code>getStoreInboxCategories</code>, <code>isMovable</code>, <code>isHeldByPlayer</code>).</li>
+<li>Byte de container do item: <strong>máscara</strong>; bit 1 → u32 Loot, bit 2 → u32 contador, bit 8 → u32 Obtain, nessa ordem; bit 4 só destaca.</li>
+<li><code>0x75</code> (cliente): cid, ação; 0 = ordenar (critério u8 0–7, bool containers primeiro, bool aninhados); 1 = mover para Obtain (bool aninhados).</li>
+<li><code>0xCC</code>: cid, índice u16, categoria do Store inbox u8 (a atual ao paginar).</li>
+<li><code>0x78</code>: termina com um <code>bool</code> a mais (vai 0, <code>ASSUMED(15.40)</code>).</li>
+<li>Detalhes e diferenças: <a href="../funcionalidades/containers/analise.html">containers/analise</a>.</li>
+</ul>
+<h2 id="morte-0x28-servidor-cliente">Morte (0x28 servidor → cliente)</h2>
+<ul>
+<li><code>0x28</code> + tipo (u8); se o tipo é 0 (morte comum), + redução por luta injusta (u8, 100 = sem redução); por fim um <code>bool</code> (u8): Death Redemption disponível.</li>
+<li>O cliente passa os três valores a <code>g_game.onDeath(deathType, penalty, canUseDeathRedemption)</code>; a janela de <code>game_playerdeath</code> usa os textos oficiais
+  <code>death_dialog_*</code> e, com o <code>bool</code> ligado, troca o parágrafo da Store por <code>death_dialog_store_button_subsequent_blessing</code>. No Canary, <code>Player::canUseDeathRedemption</code> decide (última morte, 24 h, fora do Retro Hardcore).</li>
+</ul>
+<h2 id="stash-0x28-cliente-servidor-0x29-servidor-cliente">Stash (0x28 cliente → servidor, 0x29 servidor → cliente)</h2>
+<p>Conferido em 2026-12-02 contra a função oficial <code>FUN_140687890</code> (<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\decompilado\funcoes\140687890.c</code>) e contra o Canary (<code>parseStashWithdraw</code>):</p>
+<ul>
+<li><code>0x28</code> + ação (u8). Ações 0 (guardar item), 1 (guardar conteúdo do container) e 2 (guardar pilha): posição, id (u16), stackpos (u8); só a ação 0 acrescenta a <strong>quantidade em 1 byte (u8)</strong>. Ação 3 (retirar): id (u16), quantidade (u32), stackpos (u8).</li>
+<li>Até 2026-12-02 <code>sendStashStow</code> mandava a quantidade da ação 0 em 4 bytes; o Canary lê 1, então os 3 bytes restantes eram lidos como outro pacote. Agora vai <code>min(count, 255)</code> em 1 byte.</li>
+<li><code>0x29</code>: u16 quantidade de entradas, depois <code>{u16 id, u32 quantidade}</code>. Não há mais "free slots" em 1410+.</li>
+</ul></article><p class="origem">Fonte: <code>docs/referencia/protocolo-rede.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

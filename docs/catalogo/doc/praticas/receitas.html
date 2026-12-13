@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receitas</title>
+<link rel="stylesheet" href="../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas" aria-current="true">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Práticas › Receitas</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Práticas</h2><ul><li><a href="build-e-testes.html">Build, testes e CI</a></li><li><a href="design-visual.html">Design visual do cliente</a></li><li><a href="padroes-e-armadilhas.html">Padrões, decisões de design e armadilhas</a></li><li><a href="receitas.html" aria-current="page">Receitas</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-nova-janela-funcionalidade-só-no-cliente">1. Nova janela / funcionalidade só no cliente</a></li><li><a href="#2-integração-com-o-servidor-sem-compilar">2. Integração com o servidor sem compilar</a></li><li><a href="#3-pacote-binário-novo">3. Pacote binário novo</a></li><li><a href="#4-variação-de-protocolo-feature-flag">4. Variação de protocolo (feature flag)</a></li><li><a href="#5-mudar-a-tela-existente">5. Mudar a tela existente</a></li><li><a href="#6-configurar-o-próprio-servidor">6. Configurar o próprio servidor</a></li><li><a href="#checklist-antes-de-concluir">Checklist antes de concluir</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-pratica">pratica</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: desenvolvimento</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="receitas">Receitas</h1>
+<h2 id="1-nova-janela-funcionalidade-só-no-cliente">1. Nova janela / funcionalidade só no cliente</h2>
+<ol>
+<li>Criar <code>modules/game_nome/</code> com <code>.otmod</code>, <code>.lua</code>, <code>.otui</code>.</li>
+<li>Adicionar <code>game_nome</code> ao <code>load-later</code> de <code>modules/game_interface/interface.otmod</code>.</li>
+<li>Usar <code>Controller</code>.</li>
+</ol>
+<pre><code class="language-lua">nomeController = Controller:new()
+
+function nomeController:onInit()
+    self:bindKeyDown('Ctrl+Shift+N', function() self:toggle() end)
+end
+
+function nomeController:onGameStart()
+    self.window = g_ui.loadUI('nome', modules.game_interface.getRootPanel())
+    self.window:hide()
+end
+
+function nomeController:onGameEnd()
+    if self.window then
+        self.window:destroy()
+        self.window = nil
+    end
+end
+
+function nomeController:toggle()
+    if self.window then
+        self.window:setVisible(not self.window:isVisible())
+    end
+end
+</code></pre>
+<p>Antes de usar, confira os nomes em um módulo parecido (por exemplo <code>game_stash</code>, <code>game_highscore</code>).</p>
+<p>Opcodes ficam em <code>onInit</code>, não em <code>onGameStart</code> (ver <a href="padroes-e-armadilhas.html">12-padroes-e-armadilhas</a>).</p>
+<h2 id="2-integração-com-o-servidor-sem-compilar">2. Integração com o servidor sem compilar</h2>
+<p>Usar extended opcode (ver <code>docs/referencia/protocolo-rede.md</code>).</p>
+<ol>
+<li>Escolher um código livre (0–255) fora da tabela de <code>docs/referencia/protocolo-rede.md</code> e anotá-lo nela.</li>
+<li>Cliente: <code>self:registerExtendedOpcode(...)</code> / <code>self:sendExtendedOpcode(...)</code>.</li>
+<li>Servidor: handler correspondente (TFS/Canary).</li>
+<li>Garantir que o servidor envie o opcode 0 de ativação.</li>
+</ol>
+<h2 id="3-pacote-binário-novo">3. Pacote binário novo</h2>
+<ol>
+<li>Opcode em <code>src/client/protocolcodes.h</code>.</li>
+<li>Declaração em <code>protocolgame.h</code>.</li>
+<li>Leitura em <code>protocolgameparse.cpp</code> (função + <code>case</code>) ou envio em <code>protocolgamesend.cpp</code>.</li>
+<li>Envio: método em <code>game.h/.cpp</code> e binding em <code>luafunctions.cpp</code>.</li>
+<li>Evento: <code>g_lua.callGlobalField("g_game", "onXxx", ...)</code>.</li>
+<li><code>meta.lua</code>.</li>
+<li>Compilar e testar contra o servidor.</li>
+</ol>
+<p>Protótipo sem compilar: <code>ProtocolGame.registerOpcode(op, function(protocol, msg) ... end)</code>.</p>
+<h2 id="4-variação-de-protocolo-feature-flag">4. Variação de protocolo (feature flag)</h2>
+<p>Só para opção que se liga e desliga (do usuário ou do servidor). Diferença de versão <strong>não</strong> vira feature nem <code>if getClientVersion()</code>: o cliente é de versão única (<code>docs/referencia/versao-unica.md</code>).</p>
+<ol>
+<li><code>const.h</code>: nova entrada antes de <code>LastGameFeature</code> (o enum é <code>uint8_t</code>).</li>
+<li><code>modules/gamelib/const.lua</code>: mesmo nome e número.</li>
+<li><code>modules/game_features/features.lua</code>: só se for opção de verdade, ligar no topo (fora de <code>FIXED_FEATURES</code>), ou o servidor liga pelo opcode 67. Feature que vale sempre na versão atual entra em <code>FIXED_FEATURES</code> e não ganha <code>getFeature</code> no Lua.</li>
+<li>Condicionar o parser com <code>g_game.getFeature(Otc::GameXxx)</code>.</li>
+</ol>
+<h2 id="5-mudar-a-tela-existente">5. Mudar a tela existente</h2>
+<ol>
+<li>Achar o módulo em <code>docs/referencia/catalogo-modulos.md</code>.</li>
+<li>Buscar o texto visível ou o <code>id</code> do widget.</li>
+<li>Layout no <code>.otui</code>/<code>.html</code>; comportamento no <code>.lua</code>; estilo compartilhado em <code>data/styles/</code>.</li>
+<li>Traduções em <code>data/locales/pt.lua</code>.</li>
+</ol>
+<h2 id="6-configurar-o-próprio-servidor">6. Configurar o próprio servidor</h2>
+<p>Editar <code>Servers_init</code> no <code>init.lua</code> (host, porta, <code>httpLogin</code>; sem versão); assets em <code>data/things/&lt;versão fixa&gt;/</code>.</p>
+<h2 id="checklist-antes-de-concluir">Checklist antes de concluir</h2>
+<ul>
+<li class="tarefa"><span class="caixa"></span>Eventos e opcodes desregistrados (relogar duas vezes sem erro duplicado)</li>
+<li class="tarefa"><span class="caixa"></span><code>otclient.log</code> sem erros novos</li>
+<li class="tarefa"><span class="caixa"></span>Testado na versão fixa do cliente; nenhum <code>if</code> de versão, feature por versão ou <code>minClientVersion</code> novo</li>
+<li class="tarefa"><span class="caixa"></span>Arquivos novos em CMake <strong>e</strong> vcxproj</li>
+<li class="tarefa"><span class="caixa"></span><code>meta.lua</code> e este guia atualizados</li>
+<li class="tarefa"><span class="caixa"></span>Se tocou em assets: regras do <code>AGENTS.md</code></li>
+</ul></article><p class="origem">Fonte: <code>docs/praticas/receitas.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

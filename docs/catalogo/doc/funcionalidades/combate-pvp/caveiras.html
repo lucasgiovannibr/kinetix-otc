@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B1. Caveiras, kills e Unjustified Points</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › combate-pvp › B1. Caveiras, kills e Unjustified Points</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>combate-pvp</h2><ul><li><a href="blocos.html">Combate e PvP: divisão em blocos e plano de trabalho</a></li><li><a href="caveiras.html" aria-current="page">B1. Caveiras, kills e Unjustified Points</a></li><li><a href="roteiro-teste.html">Combate e PvP: roteiro de teste em jogo (B1 caveiras e B6 tipos de mundo)</a></li><li><a href="tibiadrome-roteiro-teste.html">Tibiadrome: roteiro de teste em jogo</a></li><li><a href="tibiadrome.html">Tibiadrome (B12): análise e plano</a></li><li><a href="tipos-de-mundo.html">Tipos de mundo: regras oficiais e suporte no Canary</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-regras-oficiais-open-pvp-manual-confirmado-pelo-tibiaqa">2. Regras oficiais: Open PvP (manual, confirmado pelo TibiaQA)</a></li><li><a href="#3-regras-oficiais-retro-open-pvp-diferentes">3. Regras oficiais: Retro Open PvP (diferentes!)</a></li><li><a href="#4-o-que-isso-muda-para-o-projeto">4. O que isso muda para o projeto</a></li><li><a href="#5-fase-2-arquivos-oficiais-feita-em-2026-12-08">5. Fase 2: arquivos oficiais (feita em 2026-12-08)</a></li><li><a href="#6-pontos-em-aberto">6. Pontos em aberto</a></li><li><a href="#7-plano-fase-3-2026-12-08">7. Plano (fase 3, 2026-12-08)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: combate-pvp</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="b1-caveiras-kills-e-unjustified-points">B1. Caveiras, kills e Unjustified Points</h1>
+<p>Bloco B1 de <a href="blocos.html">blocos.md</a>. Fases 1 (pesquisa) e 2 (arquivos oficiais, seção 5) feitas em 2026-12-08.
+Nenhum código alterado, nada testado em jogo. A fase 3 (plano) entra neste mesmo arquivo.</p>
+<h2 id="1-fontes">1. Fontes</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Data / versão</th>
+<th>Lida?</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tibia.com, Manual 5.3 Combat (PDF local)</td>
+<td>sem data; cita Monk e Weapon Proficiency, logo 2025 ou depois</td>
+<td>sim</td>
+<td>Regras completas de Open PvP (seção 2)</td>
+</tr>
+<tr>
+<td>tibia.com, Support "Retro Open PvP Game World" (<code>support/?subtopic=gethelp&amp;entryid=100</code>)</td>
+<td>sem data</td>
+<td>sim</td>
+<td>Regras próprias do Retro Open PvP (seção 3)</td>
+</tr>
+<tr>
+<td>tibia.com, notícias <code>id=2749</code> e <code>id=2863</code> (redesenho do sistema de unjustified, 2014)</td>
+<td>2014</td>
+<td>não (403 / ECONNRESET)</td>
+<td>Só o trecho que aparece na busca: teto de "5 unjustified kills" somados, repartidos entre os atacantes; no ar nos mundos Open PvP em 26/08/2014</td>
+</tr>
+<tr>
+<td>tibia.com, notícia <code>id=996</code> (introdução da caveira preta, 8.50)</td>
+<td>2009</td>
+<td>não (403)</td>
+<td>Só pela busca e pela Fandom citada no TibiaQA</td>
+</tr>
+<tr>
+<td>Fandom "Skull System", "Protection Zone Block", "Death" (lidas pelo navegador em 2026-12-08)</td>
+<td>página criada na 7.2 (2003)</td>
+<td>sim</td>
+<td>Confirma o manual; branca de 15 min após matar; verde removida dos mundos normais em 2013 e mantida no Retro; lista de proibições da preta; fair fight com redução até 80%</td>
+</tr>
+<tr>
+<td>Fandom notas de update 10.00 (2013) e 10.53 (26/08/2014)</td>
+<td>históricas</td>
+<td>sim</td>
+<td>10.53: barra do widget, frags de 20 para 5; 10.00: preta <strong>pode</strong> invocar e convencer, e não usa punho vermelho</td>
+</tr>
+<tr>
+<td>TibiaWiki BR</td>
+<td>—</td>
+<td>não (verificação anti-robô da Cloudflare, não contornada)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>TibiaQA 19989 e 19133</td>
+<td>2020 (respostas citam o manual e a Fandom)</td>
+<td>sim</td>
+<td>Confirma o manual; detalha a caveira preta</td>
+</tr>
+<tr>
+<td>TibiaQA 225</td>
+<td>antiga</td>
+<td>só pela busca</td>
+<td>Após matar: logout block de pelo menos 15 min</td>
+</tr>
+<tr>
+<td>Busca por mudanças 2025–2026</td>
+<td>—</td>
+<td>—</td>
+<td>Nenhuma notícia oficial mudando o sistema. Única citação recente: correção de jan/2026 sobre cura das virtudes do Monk "while skulled" (não muda regra)</td>
+</tr>
+</tbody>
+</table></div>
+<p>A Fandom foi lida pelo navegador do app; a TibiaWiki BR continua sem leitura (seção 6).</p>
+<p>Descartados como regra (servidores privados, só pista): Minibia, Realera, Tibiara, Tibia-MU, OTLand.</p>
+<h2 id="2-regras-oficiais-open-pvp-manual-confirmado-pelo-tibiaqa">2. Regras oficiais: Open PvP (manual, confirmado pelo TibiaQA)</h2>
+<p><strong>Tipos de kill</strong></p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Kill</th>
+<th>Definição</th>
+<th>Efeito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ok</td>
+<td>Vítima marcada (branca, vermelha, preta para todos; amarela e laranja para quem as vê)</td>
+<td>Nenhum; sem limite</td>
+</tr>
+<tr>
+<td>Unjustified</td>
+<td>Vítima sem marca</td>
+<td>Pontos no widget</td>
+</tr>
+<tr>
+<td>Assisted</td>
+<td>Sem dano, mas ajudou nos 5 min antes da morte: paralisar, fazer parte de trap (ficar ao redor ou pôr magic wall)</td>
+<td>Conta para a caveira, enche a barra mais devagar; não existe entre membros da própria guild em guerra</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Distribuição dos pontos.</strong> A morte unjustified tem um valor; quem ajudou recebe uma parte. Dano dá a maior parte; bloquear
+ou debuffar a vítima e curar o atacante também somam; o sistema é aditivo (dano + bloqueio &gt; só dano). O kill conta
+inteiro para até 5 personagens que causaram dano nos últimos 5 min; com mais de 5, a parte de cada um cai. Desde 2014 a
+soma de todas as sanções de uma morte é limitada ao valor de 5 unjustified kills, repartido entre os atacantes.</p>
+<p><strong>Caveiras</strong></p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Caveira</th>
+<th>Quem vê</th>
+<th>Como ganha</th>
+<th>Duração</th>
+<th>Observações</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branca</td>
+<td>todos</td>
+<td>Atacar ou matar não marcado</td>
+<td>Enquanto durar o logout block; renovada a cada ação ofensiva (com o logout e o PZ block)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Amarela</td>
+<td>só quem foi atacado</td>
+<td>Atacar primeiro alguém que já tem caveira (direito de defesa)</td>
+<td>Igual à branca</td>
+<td>Matá-la não é kill ruim</td>
+</tr>
+<tr>
+<td>Laranja</td>
+<td>vítima e matador</td>
+<td>Ter matado a vítima unjustified</td>
+<td>7 dias ou até a vingança; uma por kill nos últimos 7 dias</td>
+<td>Matá-la não é unjustified; atacá-la dá amarela (para a vítima) e PZ block normal</td>
+</tr>
+<tr>
+<td>Vermelha</td>
+<td>todos</td>
+<td>Encher uma barra do widget</td>
+<td>30 dias, voltando a 30 a cada ponto novo</td>
+<td>Perde todos os itens ao morrer, mesmo com bênçãos ou Amulet of Loss</td>
+</tr>
+<tr>
+<td>Preta</td>
+<td>todos</td>
+<td>Encher a barra estando de vermelha</td>
+<td>45 dias, voltando a 45 a cada ponto novo</td>
+<td>Ver abaixo</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Regra prática dos limites</strong> (o manual avisa que a porcentagem por kill depende da luta):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Janela</th>
+<th>Vermelha</th>
+<th>Preta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>24 horas</td>
+<td>3 a 5</td>
+<td>6 ou mais</td>
+</tr>
+<tr>
+<td>7 dias</td>
+<td>5 a 9</td>
+<td>10 ou mais</td>
+</tr>
+<tr>
+<td>30 dias</td>
+<td>10 a 19</td>
+<td>20 ou mais</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Caveira preta.</strong> Perde todos os itens; não ataca não marcados (quem ele atacou ainda de vermelha fica protegido e não
+ganha amarela enquanto durar o battle sign); não escolhe o punho vermelho; recebe 100% do dano PvP (o normal é 50%);
+renasce no templo com 40 HP e 0 mana. Fandom <code>Skull_System</code>: também não usa magias e runas de área (ex.: Hell's Core,
+Explosion), Burst Arrow, Diamond Arrow, nem strikes sem alvo (ex.: Energy Strike), para não matar não marcados de forma
+indireta. A mesma página diz que não invoca nem convence criaturas, mas a nota da 10.00 (2013) diz que <strong>passou a poder</strong>;
+fica valendo a nota mais recente, a confirmar.</p>
+<p><strong>Branca após matar (Fandom):</strong> 15 min, renovados a cada ofensa; quem só atacou fica branco até o logout block acabar.
+Matar um branco deixa o matador 1 min com PZ block. <strong>Amarela (Fandom):</strong> também nasce ao atacar quem tem laranja.
+<strong>Verde (Fandom):</strong> atacar ou matar membro da party não dá PZ block (desde 2009); removida dos mundos normais no verão de
+2013, ficou só nos Retro.</p>
+<p><strong>Logout e PZ após kill.</strong> Matar jogador: 15 min sem sair e sem entrar em PZ; violência no último minuto renova. Isto é
+do bloco B2, citado aqui porque a branca dura o mesmo que o logout block.</p>
+<h2 id="3-regras-oficiais-retro-open-pvp-diferentes">3. Regras oficiais: Retro Open PvP (diferentes!)</h2>
+<p>Página de suporte do tibia.com (sem data):</p>
+<ul>
+<li>Limites: vermelha com 3 unjustified em 24 h, 5 em 7 dias ou 10 em 30 dias; preta com 6, 10 ou 20. Números fixos, sem a
+  "faixa" do Open PvP.</li>
+<li><strong>Só 2 personagens são punidos</strong> por morte: o que causou mais dano e o que deu o golpe final; para os dois conta como
+  um unjustified kill inteiro. Curar, bloquear e outros apoios <strong>não</strong> são punidos (não há pontos parciais nem assisted).</li>
+<li>Branca <strong>só por usar Paralyse</strong>.</li>
+<li><strong>Verde</strong>: membros da party; matar verde conta como kill justificado. Não há outra regra especial para guild ou party.</li>
+<li>PZ block de 15 min para os 2 identificados como matadores; 1 min para os outros que causaram dano. Quem tenta causar
+  dano ou paralisar sempre recebe PZ e logout block; o atacado recebe logout block; quem se defende causando dano recebe
+  PZ e logout block; criar campo dá PZ e logout block.</li>
+<li>Morte em PvP tem a mesma penalidade de morte por criatura; sem Twist of Fate; sem Expert Mode (o botão PvP funciona);
+  não atravessa personagens; dano de campo só nos primeiros 5 s; todos no mesmo sqm levam o dano de área.</li>
+<li>A página não fala de amarela, laranja, durações nem das penalidades da preta.</li>
+</ul>
+<h2 id="4-o-que-isso-muda-para-o-projeto">4. O que isso muda para o projeto</h2>
+<ul>
+<li><strong>Decidido em 2026-12-08:</strong> o Canary deve aceitar todos os tipos de mundo, escolhidos no <code>config.lua</code>; cada um com
+  as regras do oficial. Matriz completa, situação do Canary e proposta de <code>worldType</code> em <a href="tipos-de-mundo.html">tipos-de-mundo.md</a>.
+  O local está hoje em <code>pvp</code>, que o Canary trata como <code>retro-pvp</code> (<a href="blocos.html">blocos.md</a>, achado A7).</li>
+<li>No <strong>cliente</strong>, quase tudo é igual nos dois tipos: mostrar a caveira recebida em 0x90, o widget 0xB7 e o 0xB8. A
+  diferença visível é a <strong>verde</strong> (party), que só existe no Retro Open PvP; o cliente já tem <code>SkullGreen = 2</code>.</li>
+<li>O widget no Retro Open PvP enche por kill inteiro (só os 2 matadores); no Open PvP enche por fração. O cliente só mostra
+  o que o servidor manda, então a regra fica no servidor.</li>
+<li><code>config.lua.dist</code> do Canary: <code>redSkullDuration = 1</code> e <code>blackSkullDuration = 3</code> contrariam o oficial (30 e 45 dias, que
+  são os padrões do código do Canary); <code>whiteSkullTime = 15 min</code> mistura duas coisas que no oficial são diferentes (branca
+  dura o logout block; 15 min é o PZ após kill). A fase 2 confere o <code>config.lua</code> em uso e o código.</li>
+</ul>
+<h2 id="5-fase-2-arquivos-oficiais-feita-em-2026-12-08">5. Fase 2: arquivos oficiais (feita em 2026-12-08)</h2>
+<p>Só leitura de arquivos (client.exe decompilado no Ghidra, <code>client.en.qm</code>, folhas do rcc, código do Canary). Nada testado
+em jogo.</p>
+<ul>
+<li class="tarefa feita"><span class="caixa">✓</span><strong>0xB7</strong> (<code>addr_1406615a0.c</code>): 3 pares <code>(u8 progresso, u8 restante)</code> para 24 h, 7 dias e 30 dias, e <code>u8</code> dias de
+      caveira. O progresso é a <strong>porcentagem da barra</strong> (0 a 100); o restante é o número de <strong>kills inteiros</strong> que faltam
+      ("%1 full kill left"). O último byte são os dias que faltam da vermelha ou da preta ("%1 day(s)"; com 0 aparece
+      "You currently have no red or black skull."). Cliente e Canary leem e enviam os 7 bytes: confere.</li>
+<li class="tarefa feita"><span class="caixa">✓</span><strong>0xB8</strong> (<code>addr_14065f590.c</code>): <code>u8</code> com o número de situações de Open PvP ("Open: %1"). Confere.</li>
+<li class="tarefa feita"><span class="caixa">✓</span><strong>Caveiras</strong>: valores 0 a 6 (nenhuma, amarela, verde, branca, vermelha, preta, laranja); nomes internos no
+      <code>client.en.qm</code>: aggressor = branca, attacker = amarela, playerkiller = vermelha, excplayerkiller = preta,
+      revenge = laranja. Os tooltips oficiais de vermelha, preta, laranja e amarela repetem o manual (30 dias, 45 dias,
+      7 dias, 40 HP e 0 mana). Textos em <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\textos-pvp-1540.txt</code>.</li>
+<li class="tarefa feita"><span class="caixa">✓</span><strong>Imagens</strong>: nossas <code>/images/game/skulls/*</code> batem pixel a pixel com a folha oficial
+      <code>images/creatures/hud/flags/playerkiller.png</code>.</li>
+<li class="tarefa feita"><span class="caixa">✓</span><strong>Widget <code>game_unjustifiedpoints</code></strong> × oficial (diferenças, corrigir na fase 4, só cliente):
+            - a largura da barra é calculada com limites fixos 3/5/10 (6/10/20 se vermelha ou preta) a partir do "restante";
+        o oficial usa o <strong>byte de progresso</strong>. Com limites diferentes no servidor, ou fração no Open PvP, a barra erra;
+            - cor da barra: o oficial usa o número de kills que faltam: verde com 2 ou mais, amarela entre 2 e 1, vermelha com
+        1 ou menos (<code>#36902E</code>, <code>#DBB14F</code>, <code>#DB4F4F</code>);
+            - textos diferentes dos oficiais: tooltip das barras ("UPs gained in 24h. %1 full kill(s) left."), dias
+        ("%1 day" / "%1 days"), "Remaining skull time." e "You currently have no red or black skull.";
+            - <code>hasRedBlackSkull</code> (<code>unjustifiedpoints.lua</code>) tem precedência errada de <code>and</code>/<code>or</code> e chama <code>getSkull()</code> mesmo sem
+        jogador.</li>
+<li class="tarefa feita"><span class="caixa">✓</span><strong>Canary</strong> (<code>D:\canary-fork\canary</code>, commit <code>bc7b75592</code>):
+            - <code>Player::sendUnjustifiedPoints</code> conta kills inteiros em 24 h, 7 e 30 dias e calcula o progresso sobre os limites
+        do <code>config.lua</code> (dobrados com vermelha ou preta). A janela de 24 h aqui está certa; a de 4 h é só em
+        <code>addUnjustifiedDead</code> (D1 de <a href="tipos-de-mundo.html">tipos-de-mundo.md</a>), então a barra e a caveira podem discordar;
+            - não há fração nem assisted (D2); branca, verde e os punidos seguem D3, D7 e D9;
+            - <code>config.lua</code> em uso (<code>D:\OT SERVER\meu-server\canary\canary-main\config.lua</code>): <code>worldType = "pvp"</code>
+        (Retro Open), <code>redSkullDuration = 1</code>, <code>blackSkullDuration = 3</code> (oficial 30 e 45), <code>whiteSkullTime = 15 min</code>,
+        <code>dayKillsToRedSkull = 3</code>, <code>weekKillsToRedSkull = 5</code>, <code>monthKillsToRedSkull = 10</code>, <code>orangeSkullDuration = 7</code>.</li>
+</ul>
+<h2 id="6-pontos-em-aberto">6. Pontos em aberto</h2>
+<ul>
+<li>Ler à mão: TibiaWiki BR (página de skulls) e notícias tibia.com <code>id=2749</code> e <code>id=2863</code> (redesenho de 2014: como a fração
+  de pontos é calculada).</li>
+<li>Caveira preta pode invocar e convencer? Fandom se contradiz (ver <a href="tipos-de-mundo.html">tipos-de-mundo.md</a>, 2.8).</li>
+</ul>
+<h2 id="7-plano-fase-3-2026-12-08">7. Plano (fase 3, 2026-12-08)</h2>
+<p>Só plano; nada implementado. A base dos 5 tipos de mundo é a etapa 1 de <a href="tipos-de-mundo.html">tipos-de-mundo.md</a>, seção 6;
+aqui ficam só as etapas de caveira. Etapas marcadas "rápida" não dependem dessa base.</p>
+<p><strong>Etapa B1-1. Configuração (rápida, servidor)</strong>
+- [x] (2026-12-08) <code>config.lua</code> em uso e <code>config.lua.dist</code> do fork: <code>redSkullDuration = 30</code>, <code>blackSkullDuration = 45</code>. Os limites 3/5/10 e
+      <code>orangeSkullDuration = 7</code> já conferem. Trocar config exige servidor fechado e backup (regra do projeto).</p>
+<p><strong>Etapa B1-2. Contagem de kills (rápida, servidor)</strong>
+- [x] (2026-12-08) <code>Player::addUnjustifiedDead</code> (<code>player.cpp:7275</code>): janela de 24 h em vez de 4 h (D1).
+- [x] (2026-12-08) Juntar a contagem de <code>addUnjustifiedDead</code> e <code>sendUnjustifiedPoints</code> (<code>player.cpp:7889</code>) numa função só (<code>Player::countUnjustifiedKills</code>), para a
+      barra e a caveira usarem o mesmo número.
+- [x] (2026-12-08) Preta: antes, já de preta, um kill novo não renova o tempo (<code>if (getSkull() != SKULL_BLACK)</code>). Oficial: volta a 45
+      dias a cada ponto novo. Vermelha já renova.</p>
+<p><strong>Etapa B1-3. Widget de Unjustified Points (rápida, cliente)</strong> — achado A9
+- [x] (2026-12-08) <code>game_unjustifiedpoints/unjustifiedpoints.lua</code>: largura da barra pelo byte de progresso (0 a 100) de 0xB7, sem
+      limites fixos no cliente.
+- [x] (2026-12-08) Cor da barra pelo número de kills restantes: mais de 2 verde, 2 amarela, 1 ou menos vermelha
+      (limite confirmado no QML em 2026-12-12). As imagens <code>skin/classic/unjustified-points-*</code> do rcc são iguais às nossas.
+- [x] (2026-12-08) Textos oficiais: "UPs gained in 24h. %1 full kill left." (e plural, 7 e 30 dias), "%1 day" / "%1 days",
+      "Remaining skull time.", "You currently have no red or black skull.", tooltip "Open PvP situations.".
+- [x] (2026-12-12) Janela pelo QML <code>unjustifiedpointswidget</code>: <code>TibiaUnjustifiedPointsProgressBar</code> e <code>TibiaUnjustifiedPointsSkull</code>;
+      limites de cor confirmados no QML (mais de 2, mais de 1); tempo da caveira só aparece com caveira; dica "This is your
+      current skull.".
+- [x] (2026-12-08) Corrigir <code>hasRedBlackSkull</code> (precedência de <code>and</code>/<code>or</code>, jogador nulo); com o byte de progresso ele deixa de ser
+      necessário.</p>
+<p><strong>Etapa B1-4. 0x93 (pequena, cliente)</strong> — achado A3
+- [x] (2026-12-08) <code>parseCreaturesMark</code>: ler o byte de cor só nos tipos 1, 2 e 3, como o <code>client.exe</code>; o tipo 3 continua
+      como quadrado temporário (<code>ASSUMED(15.40)</code>). Conferir com o Canary que
+      nenhum envio quebra (o Canary hoje sempre manda cor).</p>
+<p><strong>Etapa B1-5. Retro Open (servidor, depois da base)</strong>
+- [x] (2026-12-08) Verde só em Retro Open (D3).
+- [x] (2026-12-08) Branca só por Paralyse (D7): <code>Player::onParalysedPlayer</code>, chamado em <code>CombatConditionFunc</code>.
+- [x] (2026-12-08) Punidos: maior dano e golpe final, kill inteiro para os dois (antes o de mais dano ficava de fora
+      quando o golpe final já era unjustified); um summon conta para o dono.
+- [x] (2026-12-08) PZ de 15 min para os 2 matadores; os outros com dano ficam com o PZ normal de luta (1 min).
+- [x] (2026-12-08) Amarela e laranja no Retro Open: nova busca em 2026-12-08 sem fonte que diga.
+            - A Fandom "Open PvP" (seção Retro Open PvP) lista o que muda no Retro Open e não cita as duas: 2 punidos, sem
+        ghosting, sem fair fight, sem Twist of Fate, verde de volta, PZ block para atacante e defensor, sem Expert Mode
+        e sem molduras.
+            - A Fandom "Skull System" e a "Talk:Skull System" não separam o Retro Open.
+            - As notícias do tibia.com de 2014 (ids 2936 e 2946) pedem verificação anti-robô e não foram lidas.
+            - Ficam como no Open, com <code>ASSUMED(15.40)</code> em <code>Player::getSkullClient</code>.
+- [x] (2026-12-08) Amarela corrigida no Retro Open. Como lá o ataque não dá branca, o atacante sem marca aparecia de
+      amarela para qualquer vítima. Agora a amarela só aparece se quem vê tem caveira (branca, vermelha ou preta) ou se é
+      o matador ainda não vingado do atacante (laranja), como manda o manual 5.3.12 b. O Open não muda.
+- [x] (2026-12-08) PZ ao revidar no Retro Open. A página de suporte diz que quem se defende causando dano recebe PZ e
+      logout block. <code>WorldRules::pzBlockOnAnyAttack()</code> (Hardcore, Retro Hardcore e Retro Open) substitui o teste de
+      <code>WORLD_TYPE_PVP_ENFORCED</code> em <code>Player::onAttackedCreature</code>.
+- [x] (2026-12-08) Duração da vermelha e da preta no Retro Open: 30 e 45 dias, como no Open; nada a mudar no Canary
+      (<code>redSkullDuration = 30</code> e <code>blackSkullDuration = 45</code>, iguais para todo tipo de mundo).
+            - O cliente oficial 15.40, que é um só para todos os mundos, diz "The red skull lasts 30 days" e "The black skull
+        lasts 45 days", sem texto próprio para o Retro Open (<code>textos-pvp-1540.txt</code>).
+            - A Fandom "Skull System" (lida em 2026-12-08) dá 30 e 45 dias junto com os limites fixos 3/5/10 e 6/10/20, que
+        são os do Retro Open na página de suporte.
+            - Nenhuma fonte dá outra duração para o Retro Open; a página de suporte não fala de duração.
+- [x] (2026-12-08) PZ ao criar campo no Retro Open. A página de suporte diz "creating a field spell leads to a
+      protection zone block and a logout block", e o Canary só dava o logout block. Em <code>Combat::combatTileEffects</code>, o
+      campo de dano (fire, poison, energy) e a magic wall ou wild growth de jogador passam a dar também PZ quando
+      <code>WorldRules::pzBlockOnFieldCreation()</code> vale (só Retro Open). <code>ASSUMED(15.40)</code>: magic wall e wild growth contam
+      como campo, como já contavam para o logout block. Compilado e instalado em 2026-12-08 (exe anterior em
+      <code>backup-exe\2026-12-08-b1-retro-campo-pz\</code>); subida de teste online sem erro nem aviso. Não testado em jogo.
+      Compilado e instalado em 2026-12-08 (exe anterior em <code>backup-exe\2026-12-08-b1-retro-amarela\</code>); subida de teste
+      online sem erro nem aviso. Não testado em jogo.</p>
+<p><strong>Etapa B1-6. Open PvP: pontos fracionados (servidor, a maior)</strong>
+- [x] (2026-12-08) Banco: <code>player_kills.weight</code> (milésimos, padrão 1000), migração 64 e <code>schema.sql</code>; load, save e
+      <code>player:getKills()</code>/<code>setKills()</code> com o peso. Migração aplicada no banco local em 2026-12-08 (dump anterior em
+      <code>D:\OT SERVER\backup\b6-etapa3-2026-12-08\banco\</code>).
+- [x] (2026-12-08) Distribuição aditiva (<code>Creature::onDeath</code>). Até 5 participantes com dano nos últimos 5 min recebem
+      kill inteiro; com mais de 5, 5 kills repartidos pelo dano. Somam também, nos 5 min: paralisar (0,5), outro debuff
+      na vítima (0,25), curar um atacante (0,25) e fazer parte do trap (0,5), com no máximo 0,75 de apoio por
+      personagem. Cada um fica com no máximo 1 kill; se a soma passa de 5 kills, todos caem na mesma proporção.
+      <strong>A fórmula exata não é pública</strong>: os valores levam <code>ASSUMED(15.40)</code> e são constantes no código (não no
+      <code>config.lua</code>).
+- [x] (2026-12-08) Assisted: quem ajudou sem dar dano recebe a parte por <code>Player::onAssistedKill</code>, que não exige ter
+      atacado; vale só contra vítima sem caveira, fora de guerra (sem assisted entre guilds em guerra), fora de party e
+      guild. Registro: <code>Player::addPvpSupportFrom</code> (debuff e paralyse em <code>CombatConditionFunc</code>, cura em
+      <code>Game::combatChangeHealth</code>). Trap: os 8 quadrados em volta tomados no instante da morte; contam quem está em pé
+      neles e o dono de magic wall ou wild growth (<code>ASSUMED(15.40)</code>: o manual fala dos últimos 5 min).
+      Compilado e instalado em 2026-12-08 (exe anterior em <code>backup-exe\2026-12-08-b1-assisted\</code>); subida de teste
+      online sem erro nem aviso no log (mundo Retro Open, então o assisted não age). Não testado em jogo.
+- [x] (2026-12-08) Limites e progresso de 0xB7 somando os pesos (o "restante" continua em kills inteiros, arredondado
+      para cima).</p>
+<p><strong>Etapa B1-7. Caveira preta (servidor, conferir)</strong>
+- [x] (2026-12-08) Conferido regra por regra. Fontes: manual 5.3.12 b, textos do cliente 15.40 e Fandom
+      "Skull System" (lida em 2026-12-08).</p>
+<pre><code>  | Regra | Fonte | No Canary |
+  |---|---|---|
+  | Vira preta com o dobro dos limites da vermelha | manual | já existia (`addUnjustifiedDead`; 6/10/20 com 3/5/10) |
+  | Dura 45 dias e volta a 45 a cada ponto novo | manual | já existia (correção rápida 7.1) |
+  | Perde todos os itens, mesmo com bênção ou Amulet of Loss | manual | já existia (`Player::death`, `hasSkull`) |
+  | Não ataca não marcado | manual | já existia (`Combat::canDoCombat` e `Game::combatChangeHealth`/`combatChangeMana`); vale também para cada alvo de magia, runa ou flecha de área |
+  | Recebe 100% do dano PvP (o normal é 50%) | manual | já existia (`CombatHealthFunc`, `CombatManaFunc`) |
+  | Renasce com 40 HP e 0 mana | manual | já existia (`Player::death`) |
+  | Não escolhe o punho vermelho | manual e tooltip do cliente | **corrigido**: `Player::getPvpMode` devolve mão amarela quando a preta está de punho vermelho (vale para o modo salvo no banco e para quem ganha a preta de punho vermelho; 0xA7 é reenviado na hora). Mão amarela como substituto é `ASSUMED(15.40)` |
+  | Não usa Burst nem Diamond Arrow | só Fandom (o manual não cita) | Burst já era barrada em `burst_arrow.lua`; **Diamond Arrow corrigida** (`diamond_arrow.lua`, mesma checagem) |
+  | Não usa magia ou runa de área, nem strike sem alvo | só Fandom | em parte: `Spell::playerSpellCheck` barra magia agressiva sem alcance e com alcance sem alvo; com alvo, runa de área funciona, mas não fere não marcados. Mantido |
+  | Não invoca nem convence | só Fandom; a nota da 10.00 diz que passou a poder | o Canary deixa, exceto Animate Dead (`animate_dead_rune.lua` barra a preta); mantido, a confirmar |
+
+  Compilado e instalado em 2026-12-08 (exe anterior em `backup-exe\2026-12-08-b1-7-preta\`); subida de teste
+  online sem erro nem aviso, com o `diamond_arrow.lua` novo carregado. Não testado em jogo.
+</code></pre>
+<p><strong>Teste:</strong> <a href="roteiro-teste.html">roteiro-teste.md</a>.</p>
+<h3 id="71-correções-rápidas-feitas-fase-4-2026-12-08">7.1 Correções rápidas feitas (fase 4, 2026-12-08)</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Onde</th>
+<th>O que mudou</th>
+<th>Como foi testado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Site (<code>D:\OT SERVER\WEBSITE</code>)</td>
+<td><code>.env</code> aponta para o <code>config.lua</code> em uso; <code>CanaryWorld.php</code> aceita os 5 nomes novos e os antigos (<code>pvptype</code> 0 a 4)</td>
+<td><code>php -l</code> e chamada direta de <code>CanaryWorld</code>: <code>pvp</code> → 3 "Retro Open PvP". Login real não testado</td>
+</tr>
+<tr>
+<td><code>config.lua</code> em uso e <code>config.lua.dist</code> do fork</td>
+<td><code>redSkullDuration = 30</code>, <code>blackSkullDuration = 45</code></td>
+<td>Só leitura do arquivo; vale ao reiniciar o servidor</td>
+</tr>
+<tr>
+<td>Canary (fork, <code>player.cpp</code>/<code>player.hpp</code>)</td>
+<td><code>countUnjustifiedKills</code> com janelas de 24 h, 7 e 30 dias, usada pela caveira e por 0xB7; preta renova 45 dias a cada kill</td>
+<td>Ver o resultado da compilação abaixo; não testado em jogo</td>
+</tr>
+<tr>
+<td>Cliente (<code>game_unjustifiedpoints</code>)</td>
+<td>Barra pelo byte de progresso, cor por kills restantes, textos oficiais, tooltip "Open PvP situations."</td>
+<td>Offline: <code>tools/run_lua_tests.ps1 -Suite pvp -Exe ..\otclient-build\bin\otclient.exe</code></td>
+</tr>
+<tr>
+<td>Cliente (<code>parseCreaturesMark</code>)</td>
+<td>Cor só nos tipos 1, 2 e 3</td>
+<td>Mesma suíte: com o exe novo 4 de 4 passam; com o exe antigo da raiz o teste do 0x93 falha (confirma o defeito)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Backups dos arquivos do site e do <code>config.lua</code>: <code>D:\OT SERVER\backup\pvp-correcoes-rapidas-2026-12-08\</code>.</p>
+<ul>
+<li><strong><code>otclient.exe</code> da raiz trocado em 2026-12-08</strong> pela build nova (<code>otclient-build\bin</code>, hash conferido); o exe e o pdb
+  anteriores estão em <code>backup-exe\2026-12-08-pvp-correcoes-rapidas\</code>. Suítes offline com o exe novo: pvp 4/0,
+  bugreport 27/0, rewardwall 11/0, charactertrade 10/0, taskboard 53/0. Uma execução do bugreport ficou sem fechar o
+  cliente no fim (timeout de 90 s, apesar de 27/0); repetida 2 vezes com o exe novo e 2 com o antigo, todas fecharam
+  normalmente: intermitente, não ligado à mudança do 0x93.</li>
+<li><strong>Canary do fork compilado</strong> em <code>D:\canary-build-fork\bin\canary.exe</code> (build local OK) e <strong>instalado em 2026-12-08</strong>
+  em <code>D:\OT SERVER\meu-server\canary\canary-main</code> (servidor fechado, <code>CLIENT_VERSION = 1540</code> conferido no fonte,
+  hash conferido). O exe e o pdb anteriores (de 2026-12-06) estão em <code>backup-exe\2026-12-08-unjustified-kills\</code> dentro
+  dessa pasta. O servidor ainda não foi iniciado com ele nem testado em jogo.</li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/combate-pvp/caveiras.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

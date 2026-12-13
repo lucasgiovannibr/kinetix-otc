@@ -1,0 +1,74 @@
+{
+  "id": "conexao",
+  "nome": "Connection failed / Connection lost",
+  "tipo": "dialogo",
+  "ordem": 11,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Erro de rede com o servidor de jogo. O título e o texto dependem de a conexão ter falhado ao abrir (failed) ou caído depois de aberta (lost).",
+  "modulo": "modules/client_entergame",
+  "abre": "`onGameConnectionError` de `characterlist.lua`. Ok volta a Select Character.",
+  "oficial": {
+    "qml": [],
+    "nota": "chaves `connection_failed_*` e `connection_lost_*` do `client.en.qm`"
+  },
+  "capturas": [
+    {
+      "arquivo": "capturas/login/dialogo-connection-lost.png",
+      "legenda": "Connection lost sobre Select Character.",
+      "origem": {
+        "suite": "charlist",
+        "arquivo": "wtest_dlg2.png",
+        "recorte": [
+          808,
+          426,
+          1112,
+          582
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ],
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/characterlist.lua",
+      "papel": "`onGameConnectionError`, `getConnectionErrorText`"
+    }
+  ],
+  "controles": [
+    {
+      "id": "Connection failed",
+      "componente": "displayErrorBox",
+      "texto": "Cannot connect to the game server. Error: %s. The game server is offline.",
+      "regra": "Quando o protocolo ainda estava conectando."
+    },
+    {
+      "id": "Connection lost",
+      "componente": "displayErrorBox",
+      "texto": "The connection to the game server was lost. Error: %s. Please try again later.",
+      "regra": "Quando a conexão já estava aberta."
+    },
+    {
+      "id": "Ok",
+      "componente": "TibiaButton",
+      "texto": "Ok",
+      "regra": "Volta a Select Character."
+    }
+  ],
+  "regras": [
+    "O motivo (`%s`) é a mensagem do erro sem o ponto final; sem mensagem, sai `(ERROR <código>)`.",
+    "Com Auto Reconnect marcado em Select Character, o cliente tenta entrar de novo sozinho depois de cair."
+  ],
+  "diferencas": [
+    "O texto oficial de Connection failed termina mandando ver www.tibia.com e o FAQ; essas linhas foram tiradas porque não valem para este servidor."
+  ],
+  "testes": [
+    "Suíte offline `charlist`: os dois títulos e textos. Não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "tabela 2.6 e C7 da seção 5"
+    }
+  ]
+}

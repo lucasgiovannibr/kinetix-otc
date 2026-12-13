@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Combate e PvP: divisão em blocos e plano de trabalho</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › combate-pvp › Combate e PvP: divisão em blocos e plano de trabalho</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>combate-pvp</h2><ul><li><a href="blocos.html" aria-current="page">Combate e PvP: divisão em blocos e plano de trabalho</a></li><li><a href="caveiras.html">B1. Caveiras, kills e Unjustified Points</a></li><li><a href="roteiro-teste.html">Combate e PvP: roteiro de teste em jogo (B1 caveiras e B6 tipos de mundo)</a></li><li><a href="tibiadrome-roteiro-teste.html">Tibiadrome: roteiro de teste em jogo</a></li><li><a href="tibiadrome.html">Tibiadrome (B12): análise e plano</a></li><li><a href="tipos-de-mundo.html">Tipos de mundo: regras oficiais e suporte no Canary</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-blocos">2. Blocos</a></li><li><a href="#3-regras-do-manual-por-bloco-resumo-a-confirmar-na-fase-1">3. Regras do manual por bloco (resumo, a confirmar na fase 1)</a></li><li><a href="#4-achados-preliminares-cliente-oficial-canary">4. Achados preliminares (cliente × oficial × Canary)</a></li><li><a href="#5-etapas-marcar-x-ao-fazer">5. Etapas (marcar [x] ao fazer)</a></li><li><a href="#6-pontos-em-aberto">6. Pontos em aberto</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: combate-pvp</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="combate-e-pvp-divisão-em-blocos-e-plano-de-trabalho">Combate e PvP: divisão em blocos e plano de trabalho</h1>
+<p>Feito em 2026-12-08. Começou só como análise; no mesmo dia todos os blocos foram corrigidos (achados da seção 4 e etapas
+da seção 5). Base: manual oficial "5.3 Combat" (tibia.com, salvo em PDF) e
+leitura do código do cliente, do Canary (<code>D:\canary-fork\canary</code>, commit <code>bc7b75592</code>) e das definições de pacote oficiais
+(<code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\pacotes 1540</code>). Nada foi testado em jogo.</p>
+<h2 id="1-fontes">1. Fontes</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Versão</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tibia.com, Game Guides &gt; Manual &gt; 5.3 Combat (PDF em <code>D:\OT SERVER\TibiaWiki\Tibia - Free Multiplayer Online Role Playing Game - Game Guides.pdf</code>)</td>
+<td>sem data; cita Monk, Weapon Proficiency e Task Board, então é de 2025 ou depois</td>
+<td>Regras de todos os blocos abaixo</td>
+</tr>
+<tr>
+<td>Pacotes oficiais 15.40 (<code>pacotes 1540</code>)</td>
+<td>15.40</td>
+<td>Leitura de 0x90, 0x91, 0x93, 0x95, 0xA7, 0xB7, 0xB8 (servidor→cliente) e 0x8E, 0xA0, 0xA8 (cliente→servidor)</td>
+</tr>
+<tr>
+<td>Canary (fork local)</td>
+<td>protocolo 15.40</td>
+<td>Handlers de 0x8E, 0xA0, 0xB7, 0xB8, 0x93 e <code>config.lua.dist</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Pesquisa atualizada (fase 1) ainda <strong>não feita</strong>: o manual pode estar desatualizado em números (limites de caveira, bônus do
+shared XP, durações). Cada bloco lista o que precisa ser confirmado.</p>
+<h2 id="2-blocos">2. Blocos</h2>
+<p>Cada bloco vira, na fase 3, um plano próprio (<code>docs/funcionalidades/combate-pvp/&lt;bloco&gt;.md</code>). Lado: <strong>C</strong> = cliente,
+<strong>S</strong> = servidor, <strong>C+S</strong> = os dois.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bloco</th>
+<th>Seções do manual</th>
+<th>Lado</th>
+<th>Prioridade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td>Caveiras e kills (ok, unjustified, assisted) + widget de Unjustified Points: <a href="caveiras.html">caveiras.md</a> (fase 1 feita)</td>
+<td>5.3.11 a, d; 5.3.12 a, b</td>
+<td>C+S</td>
+<td>alta</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>Logout block e Protection Zone block (achado A18)</td>
+<td>5.3.12 c; 5.3.7</td>
+<td>C+S</td>
+<td>alta</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>Modos de combate: Secure Mode, Expert Mode (pombo, mão branca, mão amarela, punho vermelho), bloqueio, Join Aggression, friendly fire</td>
+<td>5.3.11 f, g, h</td>
+<td>C+S</td>
+<td>alta</td>
+</tr>
+<tr>
+<td>B4</td>
+<td>Party: formar, sair, liderança, escudos, Shared Experience</td>
+<td>5.3.13</td>
+<td>C+S</td>
+<td>alta</td>
+</tr>
+<tr>
+<td>B5</td>
+<td>Indicadores visuais de PvP: marcas de summon, molduras amarela/laranja/marrom, emblemas de guild</td>
+<td>5.3.12 d, e</td>
+<td>C</td>
+<td>média</td>
+</tr>
+<tr>
+<td>B6</td>
+<td>Tipos de mundo e regras gerais de PvP (nível 8, 10 s após login, 50% de dano, party/guild sem dano, mundos optional/open/hardcore/retro): <a href="tipos-de-mundo.html">tipos-de-mundo.md</a> (fase 1 feita; meta: Canary aceitar os 5 tipos pelo <code>config.lua</code>)</td>
+<td>5.3.11 intro, b, c, e</td>
+<td>S</td>
+<td>alta</td>
+</tr>
+<tr>
+<td>B7</td>
+<td>Protection zones e áreas de nado</td>
+<td>5.3.7</td>
+<td>C+S</td>
+<td>média</td>
+</tr>
+<tr>
+<td>B8</td>
+<td>Rodadas de combate, ataque × defesa, máximo de 2 bloqueios, efeitos de golpe</td>
+<td>5.3.1</td>
+<td>S (C mostra efeito)</td>
+<td>baixa</td>
+</tr>
+<tr>
+<td>B9</td>
+<td>Tipos de dano, equipamento, Mantra e Elemental Bond (Monk)</td>
+<td>5.3.2, 5.3.3</td>
+<td>S</td>
+<td>baixa</td>
+</tr>
+<tr>
+<td>B10</td>
+<td>Crítico, Life Leech e Mana Leech</td>
+<td>5.3.5</td>
+<td>S</td>
+<td>baixa</td>
+</tr>
+<tr>
+<td>B11</td>
+<td>Combate à distância (chance por distância, penalidade adjacente, arma de arremesso some)</td>
+<td>5.3.6</td>
+<td>S</td>
+<td>baixa</td>
+</tr>
+<tr>
+<td>B12</td>
+<td>Tibiadrome: <a href="tibiadrome.html">tibiadrome.md</a></td>
+<td>5.3.14</td>
+<td>S (C: leaderboard)</td>
+<td>baixa</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fora deste plano (já têm pasta própria): Weapon Proficiency (5.3.4, <a href="../proficiencia/implementacao.html">proficiencia</a>),
+Prey (5.3.9, módulo <code>game_prey</code>), Task Board (5.3.10, <a href="../task-board/mapa.html">task-board</a>). O "Combat Strategy Guide"
+(5.3.8) é só texto de dicas, sem código.</p>
+<h2 id="3-regras-do-manual-por-bloco-resumo-a-confirmar-na-fase-1">3. Regras do manual por bloco (resumo, a confirmar na fase 1)</h2>
+<p><strong>B1. Caveiras e kills.</strong> Kill de personagem marcado = ok; de não marcado = unjustified; assisted = ajudou nos últimos
+5 min sem dano (paralisar, fazer trap, magic wall); assisted enche a barra mais devagar e não existe entre membros da
+própria guild em guerra. Um kill conta inteiro para no máximo 5 atacantes dos últimos 5 min; com mais de 5, os pontos
+individuais diminuem. Curar o atacante, bloquear ou debuffar a vítima também soma pontos (sistema aditivo).
+- Branca: atacou ou matou não marcado; dura enquanto durar o logout block e se renova a cada agressão.
+- Amarela: só visível para quem foi atacado primeiro por alguém já marcado; dura como a branca.
+- Laranja: visível para a vítima e para o matador; marca quem matou você unjustified, por 7 dias ou até a vingança
+  (uma por kill). Matar laranja não é unjustified, mas atacar dá amarela para a vítima e PZ block.
+- Vermelha: barra cheia (regra prática: 3 a 5 em 24 h, 5 a 9 em 7 dias, 10 a 19 em 30 dias); 30 dias, renovados a cada
+  ponto novo; perde todos os itens ao morrer, mesmo com bênçãos ou Amulet of Loss.
+- Preta: vermelha que continua (6+ em 24 h, 10+ em 7 dias, 20+ em 30 dias); 45 dias, renovados; perde tudo; não ataca
+  não marcados; não pode usar punho vermelho; recebe 100% do dano PvP; renasce com 40 HP e 0 mana.</p>
+<p><strong>B2. Logout block.</strong> Ganha ao atacar, ser atacado, causar ou receber dano, ou usar magia/runa ofensiva; dura 60 s após a
+última causa. PZ block: em PvP, além de não sair, não entra em PZ; field runes dão PZ block mesmo sem alvo. Após matar
+um jogador: 15 min sem sair nem entrar em PZ, renovado se houver violência no último minuto. Não dá PZ block atacar
+membro da party nem revidar quem atacou primeiro.</p>
+<p><strong>B3. Modos.</strong> Secure Mode impede atacar não marcados; Join Aggression só se todos os alvos forem justificados.
+Bloqueio por Expert Mode: pombo não bloqueia; mão branca bloqueia quem agrediu você, a party ou a guild; mão amarela
+bloqueia todos com caveira; punho vermelho bloqueia todos. Bloquear conta como ataque. Join Aggression (menu de contexto)
+coloca você nas mesmas situações PvP do aliado. Friendly fire: party/guild só se ferem quando atacam o mesmo inimigo;
+ferir só membro da guild ainda deixa entrar em PZ.</p>
+<p><strong>B4. Party.</strong> Convite e entrada pelo menu de contexto; líder passa liderança; não sai com logout block; desconectar tira
+da party; líder sai → liderança vai para o primeiro convidado. Shared XP: líder ativa sem battle sign; bônus 20% (criatura
+de 20+ XP), 30% com 2 vocações, 60% com 3, 100% com 4+; nível mínimo ≥ 2/3 do maior; até 30 sqm do líder (vale 1 andar
+acima ou abaixo); todos ativos (curou membro ou atacou monstro agressivo). Divisão igual, arredondada para cima; quem tem
+pouca stamina não afeta os outros; ganha soul se a parte ≥ nível; summon recebe a parte antes. Desativado: XP por dano.</p>
+<p><strong>B5. Visual.</strong> Summon próprio × de outro (cabecinha de animal). Moldura amarela: você e quem você atacou ou que atacou
+você; laranja: quem atacou membro da sua party/guild; marrom: PvP em que você não está envolvido.</p>
+<p><strong>B6. Mundos.</strong> Ataque livre a partir do nível 8 (exceto optional). Hardcore: sem restrição, bloquear não é ataque,
+secure sempre desligado, expert fixo em punho vermelho, campos ferem todos, cancel invisibility pode destruir stealth ring.
+Retro hardcore: kill dá XP se nível parecido ou maior, secure padrão em punho vermelho (alterável), sem expert mode, campos
+ferem só nos primeiros 5 s, sem Twist of Fate. Optional: só em guild war; não atravessa inimigos de guerra; campo não fere
+o criador; não treina skill atacando. Todas: sem dano em party/guild (salvo friendly fire), 10 s de proteção após login,
+50% do dano em PvP (exceto contra caveira preta).</p>
+<p><strong>B7. PZ.</strong> Ícone no campo de condições; nada ofensivo entra ou sai; sem regeneração (comida gasta normal); pode andar
+sobre jogadores; pode ser empurrado dentro, nunca para fora. Pirâmides de Ankrahmun barram quem tem PZ block. Nado:
+limpa condições, proíbe Invisible, Creature Illusion, Chameleon, stealth ring e trade.</p>
+<p><strong>B8 a B12.</strong> Mecânicas de servidor; o resumo fica para o plano de cada bloco (fase 3).</p>
+<h2 id="4-achados-preliminares-cliente-oficial-canary">4. Achados preliminares (cliente × oficial × Canary)</h2>
+<p>Primeira leitura na fase 0; A1 a A8 revistos e A9 a A11 acrescentados na fase 2 de B1 e B6 (2026-12-08, só leitura de
+arquivos, nada testado em jogo).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Bloco</th>
+<th>Achado</th>
+<th>Situação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>B3</td>
+<td><strong>0x8E JOINAGGRESSION</strong> (u32 id da criatura) existe no oficial e o Canary trata (<code>parseJoinAggression</code>), mas o cliente <strong>não envia</strong> e não tem a opção "Join Aggression" no menu. <strong>2026-12-08:</strong> o cliente envia 0x8E (<code>g_game.joinAggression</code>) pela opção "Join aggression of <nome>" no menu de um membro de party ou de guild (só com Expert Mode); o Canary junta o jogador às situações de PvP do aliado (<code>ExpertPvp::joinAggression</code>), respeitando o Secure Mode. Compilado, não testado em jogo.</td>
+<td>corrigido C+S</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>B3</td>
+<td>0xA0 (set tactics): o cliente envia chase, secure e pvpMode (3 bytes; <code>protocolgamesend.cpp:615</code>, com código morto depois do <code>return</code>). No perfil 15.40 o Canary (<code>TacticsWithoutFightMode</code>) <strong>lê e descarta</strong> o byte do Expert Mode: o servidor não aplica pombo/mão/punho. Fase 2: a ordem chase, secure, pvp do cliente confere (commit <code>f7ae4d17e</code> do Canary); o Canary ainda descarta o byte e envia sempre pombo em 0xA7. <strong>2026-12-08:</strong> o Canary lê o byte no Open e envia o modo real em 0xA7 (modo fixo nos outros tipos); compilado, não instalado nem testado em jogo.</td>
+<td>corrigido S</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>B5</td>
+<td>0x93 (marks): oficial lê <code>u32 id, u8 tipo</code> e só lê o byte de cor quando o tipo é 1, 2 ou 3; o cliente lê sempre os dois bytes. Com tipo 0 vindo do servidor, o cliente leria um byte a mais. O Canary só envia tipos com cor, então hoje não quebra. Fase 2: no oficial o tipo 3 é outro tipo de marca, não "esconder"; a cor 255 do Canary vira transparente no nosso <code>Color::from8bit</code> (≥216). <strong>2026-12-08:</strong> <code>parseCreaturesMark</code> lê o byte de cor só nos tipos 1, 2 e 3 (<a href="caveiras.html">caveiras.md</a> seção 7).</td>
+<td>corrigido C</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>B1</td>
+<td>0xB7 (Unjustified Points): oficial = 3 × (u8, u8) + u8; cliente e Canary = 7 × u8.</td>
+<td>confere</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>B1, B4</td>
+<td>0x90 skull e 0x91 party: oficial <code>u32 id, u8</code>; cliente igual.</td>
+<td>confere</td>
+</tr>
+<tr>
+<td>A6</td>
+<td>B5</td>
+<td>0x95 tipo de criatura: oficial lê <code>u32 master</code> só quando tipo = 3; cliente igual (<code>parseCreatureType</code>).</td>
+<td>confere</td>
+</tr>
+<tr>
+<td>A7</td>
+<td>B1</td>
+<td>Canary <code>config.lua.dist</code>: <code>redSkullDuration = 1</code>, <code>blackSkullDuration = 3</code> (padrão do código: 30 e 45 dias, como no manual); <code>whiteSkullTime = 15 min</code>; <code>protectionLevel = 7</code>; <code>worldType = "retro-pvp"</code>. Fase 2: o <code>config.lua</code> em uso (<code>meu-server</code>) tem <code>worldType = "pvp"</code> (= Retro Open) e as mesmas durações 1 e 3 dias, contra 30 e 45 do oficial. <strong>2026-12-08:</strong> 30 e 45 dias no <code>config.lua</code> em uso e no <code>config.lua.dist</code> (<a href="caveiras.html">caveiras.md</a> seção 7).</td>
+<td>corrigido S</td>
+</tr>
+<tr>
+<td>A8</td>
+<td>B1, B4, B5</td>
+<td>Imagens: o cliente usa <code>/images/game/skulls</code>, <code>/shields</code>, <code>/emblems</code> separadas; no rcc oficial são folhas <code>images/creatures/hud/flags/playerkiller.png</code>, <code>party.png</code>, <code>guild.png</code>, <code>summon.png</code>, além de <code>skin/classic/unjustified-points-*</code> e <code>icon-battlelist-skull.png</code>. Fase 2: caveiras e escudos de party batem pixel a pixel com as folhas oficiais; os emblemas de guild não (folha oficial de 56 px), fica para B5. <strong>2026-12-08 (B5):</strong> a folha <code>guild.png</code> tem 55 × 11 px (5 emblemas: verde, vermelho, azul, membro, outro) e <code>summon.png</code> 22 × 11 (próprio, de outro). Os desenhos eram os mesmos, mas as cores diferiam em 1 a 3 pontos por canal; <code>data/images/game/emblems/*</code> e <code>creaturetype/summon_*</code> agora são recortes exatos das folhas (0 pixels diferentes).</td>
+<td>confere</td>
+</tr>
+<tr>
+<td>A10</td>
+<td>B4</td>
+<td>Shared XP no Canary (<code>data/events/scripts/party.lua</code>): a fórmula tirava 10 pontos do bônus em toda party de 4 ou mais pessoas (1 vocação dava 10%, 2 davam 20%, 3 davam 50%) e não exigia criatura de 20+ XP. Valores atuais (TibiaWiki "Party", lida em 2026-12-08, e TibiaQA): 20%, 35%, 70%, 100% para 4 ou mais vocações; o manual do tibia.com ainda mostra os antigos 30% e 60%. <strong>2026-12-08:</strong> tabela 20/35/70/100 sem depender do tamanho da party; sem bônus quando a experiência base da criatura é menor que 20 (<code>Party::shareExperience</code> passa <code>bonusAllowed</code> ao evento). Conferido e já certo no Canary: 2/3 do nível maior (<code>partyShareRangeMultiplier = 1.5</code>), 30 sqm e 1 andar do líder, atividade nos últimos 2 min, ligar só sem battle sign, sair só sem battle sign. Compilado, não testado em jogo.</td>
+<td>corrigido S</td>
+</tr>
+<tr>
+<td>A11</td>
+<td>B4</td>
+<td>Menu de party do cliente com textos diferentes do oficial 15.40: "Join %s's Party", "Revoke %s's Invitation", "Pass Leadership to %s". <strong>2026-12-08:</strong> agora "Join %1's party", "Revoke %1's party invitation", "Pass leadership to %1" (<code>context_join_party</code>, <code>context_revoke_party_invitation</code>, <code>context_pass_party_leadership</code>); chaves das traduções renomeadas junto.</td>
+<td>corrigido C</td>
+</tr>
+<tr>
+<td>A12</td>
+<td>B7</td>
+<td>Protection zones (manual 5.3.7). Já certo: ícone e textos de PZ e PZ block no cliente iguais aos oficiais (<code>playerstatus_pz_description_tooltip</code>, <code>playerstatus_pzblock_description_tooltip</code>); no Canary, sem regeneração em PZ (exceto área de descanso do Daily Reward), andar sobre jogadores em PZ (0x92 a cada passo), não empurra para fora da PZ, PZ block barra entrar em qualquer PZ. Faltava no nado: tirar invisibilidade e bloquear Invisible, Creature Illusion, Chameleon e trade na água. <strong>2026-12-08:</strong> <code>isSwimming</code>/<code>cancelWhileSwimming</code> em <code>data/global.lua</code>; ao entrar na água tira invisibilidade (magia e stealth ring), rooted e feared; as três magias e o trade são recusados na água (mensagem genérica, <code>ASSUMED(15.40)</code>). Lacuna: pôr o stealth ring já dentro da água dá invisibilidade até o próximo passo. Servidor ligado sem erro de script; não testado em jogo.</td>
+<td>corrigido S</td>
+</tr>
+<tr>
+<td>A13</td>
+<td>B8</td>
+<td>Rodadas de combate (manual 5.3.1), conferido no Canary em 2026-12-08: ataque em intervalo fixo e um alvo por vez; até 2 bloqueios guardados, repostos a 1 por segundo (<code>Creature::onThink</code>/<code>blockHit</code>), o que dá no máximo 2 bloqueios numa rodada de 2 s, como em TibiaWiki "Formulae" ("protects you only from hits of two creatures in a single round"); puff (<code>CONST_ME_POFF</code>) quando a defesa bloqueia e faíscas (<code>CONST_ME_BLOCKHIT</code>) quando a armadura segura. Armadura: Canary reduz entre armadura/2 e armadura − 1; a TibiaWiki dá 0,475 × armadura a 0,95 × armadura − 1, mas sem fonte oficial e com cópias divergentes (OTLand, TibiaQA); o exemplo do TibiaQA (4 a 7) bate com o Canary. Mantido como está. Cliente: só mostra os efeitos e o número de dano.</td>
+<td>confere</td>
+</tr>
+<tr>
+<td>A14</td>
+<td>B9</td>
+<td>Tipos de dano, Mantra e Elemental Bond (manual 5.3.2 e 5.3.3, tibia.com, lido em 2026-12-08). Fontes divergem sobre o Mantra: a TibiaWiki (página "Mantra", 15.00) diz só fire, ice, energy e earth; o manual do tibia.com, mais recente, lista Fire, Earth, Ice, Energy, Holy, Death, Life Drain e Mana Drain; seguido o manual. Canary antes: o Mantra <strong>nunca reduzia dano de vida</strong> (<code>applyMantraAbsorb</code> só agia em valor negativo, mas <code>combatBlockHit</code> já passa o dano positivo), cobria só 4 elementos e não valia para Mana Drain; monk sem arma de punho lançava magia com dano inteiro (o manual diz metade, como Physical; toda arma de punho da TibiaWiki tem bond). <strong>2026-12-08:</strong> <code>applyMantraAbsorb</code> age nos dois sinais e nos 8 tipos; Mana Drain direto passa pelo Mantra em <code>combatChangeMana</code>; em <code>Combat::getCombatDamage</code>, monk sem bond em magia de ataque causa metade do dano como Physical. Já certo: Mantra depois das resistências e fora do dano por condição; ataque normal não muda com o bond. Lacuna: o Mantra é redução fixa, e o manual diz que soma "como armadura" (sem fórmula oficial). Compilado, não testado em jogo.</td>
+<td>corrigido S</td>
+</tr>
+<tr>
+<td>A15</td>
+<td>B10</td>
+<td>Crítico, Life Leech e Mana Leech (manual 5.3.5). O texto do manual é antigo: fala em "chance" de leech e em itens carregados por tempo (Charging, removido na 11.40); hoje vêm de imbuements, Wheel e augments e o leech sempre acontece. Fontes atuais (TibiaWiki "Imbuing", "Basic Strike", "Powerful Strike" e "Formulae", lidas em 2026-12-08): Vampirism 5/10/25%, Void 3/5/8%, Strike +5% de chance e +5/15/40% de dano crítico desde o Summer Update 2025 (21/07/2025, com a Weapon Proficiency; antes 10% e 15/25/50%); leech por criatura = dano × leech × (0,1·N + 0,9)/N, <strong>arredondado para cima</strong>; o dano além da vida do alvo conta; o bônus de dano do Prey não conta; o crítico conta. Canary: Vampirism e Void certos; Strike com os valores antigos; leech arredondado ao mais próximo, limitado pela vida do alvo e somando o bônus do Prey. <strong>2026-12-08:</strong> <code>imbuements.xml</code> com os valores de 2025; <code>calculateLeechAmount</code> arredonda para cima; <code>combatChangeHealth</code> calcula o leech sobre o dano sem limite e sem o bônus do Prey (<code>CombatDamage::leechExcludedDamage</code>). Lacuna: com Magic Shield no alvo, a parte absorvida pela mana não conta para o leech (sem fonte oficial). Cliente: textos dos imbuements vêm do servidor, nada a mudar. Compilado, não testado em jogo.</td>
+<td>corrigido S</td>
+</tr>
+<tr>
+<td>A16</td>
+<td>B11</td>
+<td>Combate à distância (manual 5.3.6: chance cai com a distância, penalidade a 1 sqm, arco/besta de 2 mãos, arma de arremesso às vezes quebra). Fontes: TibiaWiki "Formulae" &gt; Chance to hit (página já cita os ajustes de vocação de 2026), "Ammunition" e "Throwing Weapons", lidas em 2026-12-08. Canary tinha três defeitos: (1) toda munição com <code>maxhitchance</code> diferente de 75, 90 ou 100 (flecha comum 91, bolt 87, onyx 94...) ganhava <strong>chance fixa</strong>, sem perícia nem distância; o mesmo para armas de arremesso com 76 ou 80; (2) os limites eram aplicados à perícia e não ao resultado (arco parava em 89%), e a coluna da Sniper Arrow tinha números diferentes nas distâncias 2 e 3; (3) o bônus de chance da Weapon Proficiency só entrava com arco que tem Hit% próprio. <strong>2026-12-08:</strong> <code>WeaponDistance::useWeapon</code> usa as três colunas da TibiaWiki (arremesso até 75%; munição limitada pelo Max Hit Chance dela; Sniper Arrow na coluna própria), Hit% do arco e proficiência somados depois; <code>maxhitchance</code> de 17 munições igual à TibiaWiki (arrow 90, bolt e piercing bolt 86, sniper 99, onyx e envenomed 92, simple arrow 90, spectral bolt 90 etc.); arma de arremesso ignora o <code>maxhitchance</code> (a TibiaWiki não dá esse valor para ela). Suposição: distância 7 com munição fica com os valores antigos (a tabela não tem a linha). Já certo: quebra de arma de arremesso (<code>breakChance</code>), nível mínimo (uso "impróprio" abaixo do nível). Compilado, não testado em jogo.</td>
+<td>corrigido S</td>
+</tr>
+<tr>
+<td>A17</td>
+<td>B12</td>
+<td>Tibiadrome (manual 5.3.14): plano em <a href="tibiadrome.html">tibiadrome.md</a>. O Canary não tem a arena (monstros, NPC, ondas, modificadores, rotação); tem as poções de prêmio (conferem com a TibiaWiki), o título sem checagem e a categoria Drome Score sem pontos. O cliente oficial não tem pacote próprio. <strong>2026-12-08:</strong> cliente com a coluna "Score" na categoria Drome Score (tibia.com). <strong>2026-12-08 (sessão à parte):</strong> arena construída no Canary (seção 7 de <a href="tibiadrome.html">tibiadrome.md</a>; fork <code>1c02e8c11</code>), só Thais com mapa completo; não testado em jogo.</td>
+<td>corrigido S e C</td>
+</tr>
+<tr>
+<td>A18</td>
+<td>B2</td>
+<td>Logout block e PZ block (manual 5.3.12 c, 5.3.7; TibiaWiki "Logout Block" e "Protection Zone Block", lidas em 2026-12-08). Já certo no Canary: logout block de 60 s ao atacar, ser atacado, causar ou receber dano por qualquer meio (condições e campos passam por <code>blockHit</code>) e ao lançar magia ou runa ofensiva; PZ block ao atacar jogador, exceto party, guild e revide; campos dão PZ block no Retro Open (B6) e no Expert Mode (B3); PZ block barra entrar em PZ (inclusive as pirâmides de Ankrahmun, que são PZ comum); não sai da party com logout block (B4); mensagens "You may not logout during or immediately after a fight!" e "You can not enter a protection zone after attacking another player.". Faltava: (1) os 15 min só valiam para morte <strong>injustificada</strong>; a TibiaWiki diz "no matter if it's justified or not"; (2) PZ block sozinho (situações do Expert Mode, <code>addPzLockTicks</code>) não impedia o logout; (3) entrar em PZ não tirava o logout block (só escondia o ícone; voltava ao sair); (4) os ícones de logout block e PZ block apareciam juntos. <strong>2026-12-08:</strong> <code>Player::onKilledPlayer</code> dá 15 min a todo golpe final em jogador fora de arena; <code>ProtocolGame::logout</code> recusa também com <code>isPzLocked()</code>; <code>Player::onChangeZone</code> tira o <code>CONDITION_INFIGHT</code> ao entrar em PZ sem PZ block; <code>getClientIcons</code> tira as espadas comuns quando há PZ block. Suposição: só o golpe final recebe os 15 min (o manual fala em "killed"; sem fonte para quem só ajudou). Cliente: ícones e textos já conferidos (A12), nada a mudar. Compilado e instalado (backup em <code>backup-exe/2026-12-08-b2-logout-pz-block</code>), servidor subiu até "server online"; não testado em jogo.</td>
+<td>corrigido S</td>
+</tr>
+<tr>
+<td>A9</td>
+<td>B5</td>
+<td>Molduras de PvP: o cliente desenhava a moldura no mesmo quadrado que a battle list e a party list usam para hover/alvo, então passar o mouse na lista apagava a moldura; a opção "Show PvP Frames" estava desativada ("Not available yet."). O Canary não punha moldura no próprio personagem nem nos summons, contra o manual 5.3.12 e. <strong>2026-12-08:</strong> moldura separada (<code>Creature:setPvpFrame</code>), opção ligada com o texto oficial (<code>optionsmenu_show_frames_pvp_help</code>); no Canary, amarela no próprio personagem em situação ativa e summon com a moldura do dono (<code>ASSUMED(15.40)</code>: o Canary guarda situações só por jogador). Compilado, não testado em jogo.</td>
+<td>corrigido C+S</td>
+</tr>
+<tr>
+<td>A9</td>
+<td>B1</td>
+<td>Widget <code>game_unjustifiedpoints</code>: a barra ignora o byte de progresso de 0xB7 e usa limites fixos 3/5/10; cor e textos diferentes dos oficiais. Detalhes em <a href="caveiras.html">caveiras.md</a>, seção 5. <strong>2026-12-08:</strong> barra pelo byte de progresso, cores e textos oficiais (<a href="caveiras.html">caveiras.md</a> seção 7).</td>
+<td>corrigido C</td>
+</tr>
+<tr>
+<td>A10</td>
+<td>B6</td>
+<td>0x17: o cliente descarta o bool das molduras de PvP e ignora o bool do Expert Mode (botões sempre visíveis); o Canary envia os dois como 0 no perfil 15.40. Ver <a href="tipos-de-mundo.html">tipos-de-mundo.md</a>, 4.1. <strong>2026-12-08:</strong> Canary envia os dois bools no Open; cliente guarda os dois e esconde o Expert Mode fora do Open (seção 6.2).</td>
+<td>corrigido C+S</td>
+</tr>
+<tr>
+<td>A11</td>
+<td>B6</td>
+<td>Site: <code>pvptype</code> do login vem de <code>CanaryWorld.php</code>, mas o <code>.env</code> aponta para um <code>config.lua</code> que não existe; o mundo aparece como Open (0) em vez de Retro Open (3). <strong>2026-12-08:</strong> <code>OT_CANARY_CONFIG</code> aponta para <code>meu-server</code> e <code>CanaryWorld::pvpType()</code> devolve 3 com <code>worldType = "pvp"</code>; no mesmo <code>.env</code>, <code>OT_EVENTS_JSON</code> também apontava para a pasta antiga (calendário de eventos do login vazio) e foi corrigido (backup em <code>D:\OT SERVER\backup\site-env-2026-12-08</code>). Conferido com <code>php artisan tinker</code> e chamando <code>ClientLoginController</code> (tipo <code>eventschedule</code>); site fora do ar, login com personagem não testado.</td>
+<td>corrigido site</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-etapas-marcar-x-ao-fazer">5. Etapas (marcar [x] ao fazer)</h2>
+<ul>
+<li class="tarefa feita"><span class="caixa">✓</span>Fase 0: separar o manual em blocos e fazer a primeira leitura de pacotes (este documento).</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Fase 1 (B1 a B12 feitos em 2026-12-08): pesquisa atualizada por bloco (tibia.com, TibiaWiki/Fandom), anotando a
+      data e a versão de cada fonte. A TibiaWiki BR e as notícias do tibia.com de 2014 pedem verificação anti-robô e não
+      foram lidas (ver <a href="tipos-de-mundo.html">tipos-de-mundo.md</a> seção 5).</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Fase 2 (B1 a B12 feitos em 2026-12-08): análise dos arquivos oficiais por bloco: pacotes (<code>pacotes 1540</code>), <code>client.exe</code>
+      (0x93, 0xA0, 0xA7), imagens do rcc, textos do cliente oficial; e o caminho no Canary.</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Fase 3 (2026-12-08): plano próprio para os blocos maiores (<a href="caveiras.html">caveiras.md</a>, <a href="tipos-de-mundo.html">tipos-de-mundo.md</a>,
+      <a href="tibiadrome.html">tibiadrome.md</a>); os outros ficaram nos achados da seção 4 (A1 a A18). Roteiros:
+      <a href="roteiro-teste.html">roteiro-teste.md</a> e <a href="tibiadrome-roteiro-teste.html">tibiadrome-roteiro-teste.md</a>.</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Fase 4 (2026-12-08): correções e implementações de B1 a B12 no Canary e no cliente, compiladas, instaladas e com o
+      servidor subindo sem erro; testes offline onde havia (suíte <code>pvp</code>). Enviadas aos forks.</li>
+<li class="tarefa"><span class="caixa"></span>Fase 5: rodar os dois roteiros em jogo, com dois ou três personagens, nos tipos de mundo que cada caso pede.</li>
+<li class="tarefa"><span class="caixa"></span>Tibiadrome: mapa dos dromes de Edron, Rathleton, Ankrahmun e Kazordoon (<a href="tibiadrome.html">tibiadrome.md</a> seção 5).</li>
+</ul>
+<h2 id="6-pontos-em-aberto">6. Pontos em aberto</h2>
+<ul>
+<li>O manual não traz data. Números que costumam mudar e precisam de fonte recente: limites e durações de caveira, bônus de
+  Shared XP, regra de 2/3 de nível, duração do PZ após kill, regras de Retro Open PvP (o manual não fala desse tipo).</li>
+<li>Testar PvP em jogo exige dois personagens conectados ao Canary local ao mesmo tempo.</li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/combate-pvp/blocos.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

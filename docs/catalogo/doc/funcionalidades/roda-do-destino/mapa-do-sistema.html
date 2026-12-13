@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roda do Destino, Gem Atelier e Fragment Workshop (mapa do sistema)</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › roda-do-destino › Roda do Destino, Gem Atelier e Fragment Workshop (mapa do sistema)</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>roda-do-destino</h2><ul><li><a href="analise-completa.html">Análise completa da Wheel of Destiny (2026-12-04)</a></li><li><a href="mapa-do-sistema.html" aria-current="page">Roda do Destino, Gem Atelier e Fragment Workshop (mapa do sistema)</a></li><li><a href="mods-supremos.html">Mods supremos de gema 15.40: tabela oficial (extraída do client.exe)</a></li><li><a href="protocolo-1540.html">Roda do Destino: protocolo 15.40 no cliente</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-peças-e-onde-ficam">1. Peças e onde ficam</a></li><li><a href="#2-fluxo-de-dados">2. Fluxo de dados</a></li><li><a href="#3-regras-1540-já-implementadas">3. Regras 15.40 já implementadas</a></li><li><a href="#4-pacotes-oficiais-conferência-2026-12-03">4. Pacotes oficiais: conferência (2026-12-03)</a></li><li><a href="#5-o-que-sabemos-que-falta-lista-viva">5. O que sabemos que falta (lista viva)</a></li><li><a href="#6-pontos-para-investigar-na-fase-de-revisão-ainda-sem-verificação">6. Pontos para investigar na fase de revisão (ainda sem verificação)</a></li><li><a href="#7-como-seguir-uma-parte-por-vez-só-passa-para-a-próxima-quando-a-atual-estiver-fechada">7. Como seguir (uma parte por vez, só passa para a próxima quando a atual estiver fechada)</a></li><li><a href="#parte-4-visual-2026-12-03">Parte 4: visual (2026-12-03)</a></li><li><a href="#parte-5-código-2026-12-03">Parte 5: código (2026-12-03)</a></li><li><a href="#parte-6-revisão-visual-com-os-prints-oficiais-2026-12-05">Parte 6: revisão visual com os prints oficiais (2026-12-05)</a></li><li><a href="#textos-e-cores-pelo-design-system-2026-12-12">Textos e cores pelo design system (2026-12-12)</a></li><li><a href="#parte-7-diálogo-reshape-em-dois-passos-2026-12-05">Parte 7: diálogo Reshape em dois passos (2026-12-05)</a></li><li><a href="#parte-8-cor-das-fatias-pelo-planner-oficial-e-ajustes-do-teste-em-jogo-2026-12-05">Parte 8: cor das fatias pelo planner oficial e ajustes do teste em jogo (2026-12-05)</a></li><li><a href="#parte-9-botões-de-pontos-2026-12-12">Parte 9: botões de pontos (2026-12-12)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-funcionalidade">funcionalidade</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: roda</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="roda-do-destino-gem-atelier-e-fragment-workshop-mapa-do-sistema">Roda do Destino, Gem Atelier e Fragment Workshop (mapa do sistema)</h1>
+<blockquote>
+<p><strong>Atualização 2026-12-04:</strong> depois deste levantamento a Roda foi auditada e corrigida (Grupos A a E: +5 vida/mana/capacidade por grau, perks de Revelation, Conviction, Beam, Mitigation etc.). Os valores atuais e o que falta estão em <code>docs/funcionalidades/roda-do-destino/analise-completa.md</code>; onde este guia divergir, vale o 24.</p>
+</blockquote>
+<p>Levantamento de <strong>2026-12-03</strong> (só leitura, nada alterado em código). Serve de ponto de partida para corrigir,
+otimizar e completar o sistema por partes. Detalhes de tela em <code>docs/referencia/catalogo-modulos.md</code> ("Wheel of Destiny"),
+protocolo em <code>docs/projeto/analise-update-1540.md</code> (seções 2.1 e 6) e pendências em <code>docs/projeto/pendencias-1540.md</code>.</p>
+<h2 id="1-peças-e-onde-ficam">1. Peças e onde ficam</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Peça</th>
+<th>Cliente (OTClient)</th>
+<th>Servidor (Canary)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Janela e abas (Wheel, Gem Atelier, Fragment Workshop)</td>
+<td><code>modules/game_wheel/wheel.lua</code>, <code>wheel.otui</code>, <code>styles/{wheelMenu,gemMenu,fragmentMenu}.otui</code></td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Estado da Roda, pontos, presets, importar/exportar</td>
+<td><code>classes/wheelclass.lua</code> (<code>WheelOfDestiny</code>), <code>classes/wheelnode.lua</code>, <code>classes/geometry.lua</code>, <code>classes/buttons.lua</code></td>
+<td><code>creatures/players/components/wheel/player_wheel.{cpp,hpp}</code></td>
+</tr>
+<tr>
+<td>Bônus por fatia e textos</td>
+<td><code>classes/bonus.lua</code> (<code>WheelBonus</code>, <code>WheelConsts</code>, ordem das convicções)</td>
+<td><code>io/io_wheel.cpp</code> (tabelas de augments por vocação)</td>
+</tr>
+<tr>
+<td>Encaixes de gema (8)</td>
+<td><code>classes/vessels.lua</code> (<code>GemVessels</code>)</td>
+<td><code>PlayerWheel::getUnlockedVessels</code>, <code>setActiveGem</code>, <code>removeActiveGem</code></td>
+</tr>
+<tr>
+<td>Gem Atelier (revelar, reshape, destruir, travar, equipar)</td>
+<td><code>classes/gematelier.lua</code> (<code>GemAtelier</code>)</td>
+<td><code>wheel_gems.{cpp,hpp}</code>, <code>PlayerWheel::revealGem/reshapeGem/destroyGem/toggleGemLock</code></td>
+</tr>
+<tr>
+<td>Fragment Workshop (graus I a IV, Bonus Summary)</td>
+<td><code>classes/workshop.lua</code> (<code>Workshop</code>)</td>
+<td><code>PlayerWheel::improveGemGrade</code>, <code>gemsGradeKV</code>, <code>getGemGrade</code></td>
+</tr>
+<tr>
+<td>Textos e ícones dos mods</td>
+<td><code>classes/icons.lua</code> (<code>RegularGemDescription</code>, <code>SupremeGemDescription</code>, <code>FlatSupremeMods</code>, <code>VocationSupremeMods</code>, <code>BasicMods</code>)</td>
+<td><code>enums/player_wheel.hpp</code> (<code>WheelGemBasicModifier_t</code>, <code>WheelGemSupremeModifier_t</code>)</td>
+</tr>
+<tr>
+<td>Perks de magia e especiais</td>
+<td><code>classes/perks.lua</code> (<code>GemPerks</code>)</td>
+<td><code>io_wheel.cpp</code> (<code>initialize{Druid,Knight,...}Spells</code>)</td>
+</tr>
+<tr>
+<td>Protocolo</td>
+<td><code>src/client/protocolgameparse.cpp</code> (<code>parseOpenWheelWindow</code>, <code>parseOpenWheelWindowVessels</code>, <code>parseGemAtelierResponse</code>), <code>protocolgamesend.cpp</code>, <code>game.cpp</code></td>
+<td><code>protocolgame.cpp</code> (0x61, 0x62, 0xE7, envio 0x5F e 0xC5), <code>protocol_profile.cpp</code> (perfil 1540)</td>
+</tr>
+<tr>
+<td>Saldos exibidos (ouro, lesser e greater fragment)</td>
+<td><code>onResourceBalance</code> em <code>wheel.lua</code> (<code>ResourceTypes.LESSER_FRAGMENT</code>, <code>GREATER_FRAGMENT</code>)</td>
+<td>recursos enviados pelo servidor</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tamanhos (linhas): <code>wheelclass.lua</code> 2989, <code>bonus.lua</code> 1888, <code>icons.lua</code> 1143, <code>workshop.lua</code> 680, <code>gematelier.lua</code> 464,
+<code>wheelMenu.otui</code> 2713. O servidor tem <code>player_wheel.cpp</code> com 4249 linhas e <code>wheel_gems.cpp</code> com 948.</p>
+<h2 id="2-fluxo-de-dados">2. Fluxo de dados</h2>
+<ol>
+<li>Botão do painel principal (<code>game_mainpanel</code>, <code>wheelButton</code>) chama <code>toggle()</code>. Com cliente <code>&lt; 1540</code> mostra aviso e não abre.</li>
+<li><code>g_game.openWheel(playerId)</code> envia <strong>0x61</strong> (<code>u32 playerId</code>).</li>
+<li>Servidor responde <strong>0x5F</strong>. O C++ do cliente lê (ramo 1540) e dispara <code>g_game.onDestinyWheelVessels</code>; <code>GemVessels.onDestinyWheel</code> monta o estado (<code>WheelOfDestiny.create</code>).</li>
+<li>Gem Atelier e Workshop usam o mesmo estado (<code>atelierGems</code>, <code>basicModsUpgrade</code>, <code>supremeModsUpgrade</code>, <code>equipedGems</code>).</li>
+<li>Ações de gema: <code>g_game.gemAction(ação, ...)</code> envia <strong>0xE7</strong> (0 destruir, 1 revelar, 2 reshape, 3 travar, 4 melhorar grau; 5 confirmar o Reshape, ver Parte 7). Resposta <strong>0xC5</strong> (<code>onGemAtelierGem</code>, <code>onGemAtelierMods</code>) e novo 0x5F.</li>
+<li>Aplicar a Roda: <code>sendApplyWheelVessels(pontos, vessels)</code> envia <strong>0x62</strong> (36 <code>u16</code>, <code>u8 máscara</code>, um <code>u16</code> por bit ligado).</li>
+<li>Presets (nome, pontos, gemas) ficam no cliente (<code>loadWheelPresets</code>/<code>saveWheelPresets</code>) e saem em código de exportação (8 bytes de gemas).</li>
+</ol>
+<h2 id="3-regras-1540-já-implementadas">3. Regras 15.40 já implementadas</h2>
+<ul>
+<li>Sem domínio e sem afinidade: qualquer gema entra em qualquer encaixe da mesma qualidade.</li>
+<li>8 encaixes nas qualidades <code>{lesser, regular, greater, lesser, greater, regular, greater, greater}</code>; o enésimo perk Gem Vessel completo (fatias 5, 7, 10, 15, 22, 27, 30, 32) abre o enésimo encaixe.</li>
+<li>Revelation Mastery nas fatias 9, 17, 20, 28 (+125 pontos no domínio do quadrante).</li>
+<li>Reshape: 125k + 1 lesser, 1kk + 2 lesser, 5kk + 3 greater (mod 0, 1, 2). Botão desativado sem ouro, fragmentos, fora do estado de troca ou com a gema travada (tooltip "Unlock the gem before reshaping it.", adicionado em 2026-12-03 após o teste da Parte 3).</li>
+<li>Workshop: +5 vida, mana e capacidade por grau; 1 ponto de promoção por mod no grau máximo; grau desbloqueado vale sempre.</li>
+<li>Limites do planner: recuo de cooldown 50%, resistência de gemas 30% somada, alcance 10, cadeia 12.</li>
+<li>Perks de magia iguais em todas as vocações por par de fatias (6/21, 8/29, 11/26, 13/24, 16/31).</li>
+</ul>
+<h2 id="4-pacotes-oficiais-conferência-2026-12-03">4. Pacotes oficiais: conferência (2026-12-03)</h2>
+<p>Fonte: pseudocódigo do <code>client.exe</code> 15.40 em <code>D:\OT SERVER\PARSE-CLIENT\dados-protocolo\decompilado\funcoes\</code>
+(<code>140675e00</code> = 0x5F, <code>140672750</code> = 0xC5, <code>1406889b0</code> = 0x62, <code>140687000</code> = 0xE7). O tradutor automático marcava todos
+como "revisar" por não interpretar as condições; lendo o pseudocódigo direto, <strong>o cliente OTClient bate byte a byte</strong>:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pacote</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S→C 0x5F</td>
+<td><code>u32 id, bool canView</code> e, se 1: <code>u8 changeState, u8 vocação, u16 pontos, u16 extras, 36 u16, u16 n {u16 item, u8 pontos}, bool monk, u16 hunting, u8 máscara</code> (bit 0x80 = encaixe 1 ... 0x01 = encaixe 8, um <code>u16</code> por bit ligado), <code>u16 n</code> gemas <code>{u16 id, bool travada, u8 qualidade, u8 mod1, [u8 mod2 se qualidade 1 ou 2], [u8 mod3 se 2]}</code>, <code>u8 n {u8,u8}</code> básicos, <code>u8 n {u8,u8}</code> supremos. Nada depois. <strong>Confirmado.</strong></td>
+</tr>
+<tr>
+<td>C→S 0x62</td>
+<td>36 <code>u16</code> (0x24), <code>u8 máscara</code> (índice 0 = 0x80), <code>u16</code> por encaixe diferente de -1. <strong>Confirmado</strong>, inclusive o bit do primeiro encaixe.</td>
+</tr>
+<tr>
+<td>S→C 0xC5</td>
+<td><code>u8 tipo</code>; 0: <code>u16 gem</code>; 1: <code>u8 qualidade, u8 mod1, [u8 mod2 se qualidade 1 ou 2], [u8 mod3 se 2]</code>. <strong>Confirmado</strong> (o tradutor mostrava mod2 sempre por falta de leitura da condição). A mensagem protobuf se chama <code>GameserverMessageGemAtelierGemResponse</code> e guarda uma <code>Gem</code>.</td>
+</tr>
+<tr>
+<td>C→S 0xE7</td>
+<td><code>u8 ação</code>; 0 e 3: <code>u16 gem</code>; 1: <code>u8 qualidade</code>; 2: <code>u16 gem, u8 slot do mod</code>; 4: <code>bool, u8 posição</code>; 5: <code>u16 gem, u8 slot</code>. <strong>Confirmado.</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Defeito achado e corrigido no servidor:</strong> <code>ProtocolGame::sendGemAtelierGemRevealed</code>
+(<code>canary-main/src/server/network/protocol/protocolgame.cpp</code>) mandava <code>0xC5</code> + <code>u16</code> <strong>sem o byte de tipo</strong>. O cliente lê o
+tipo primeiro, então um byte do índice virava tipo e o outro virava opcode solto, que descarta o resto da mensagem
+(inclusive o 0x5F que vem logo depois do Revelar). Agora manda <code>0xC5, 0x00, u16</code>. Original em
+<code>D:\OT SERVER\backup\canary-1540-protocolo-2026-12-03\protocolgame.cpp</code>. <strong>Compilado e instalado em 2026-12-03</strong> (backup do exe anterior em <code>backup-exe/2026-12-03-before-gem-c5/</code>; <strong>Revelar testado em jogo pelo usuário (2026-12-03): funciona</strong>; regra do projeto:
+servidor fechado e backup em <code>backup-exe/</code> antes de trocar).</p>
+<p><strong>Ainda é hipótese</strong> (precisa de captura): o fluxo oficial do Reshape. O client.exe tem <code>TGemAtelierReshapeModDialogController</code>, a
+ação 2 manda gem + slot, a ação 5 também (gem + slot) e a resposta 0xC5 tipo 1 devolve uma gema (qualidade e mods). Leitura
+provável: ação 2 pede a nova opção, o servidor responde com 0xC5 tipo 1 e a ação 5 confirma ou mantém. O Canary atual <strong>aplica e cobra
+na ação 2 e nunca manda 0xC5 tipo 1</strong>; o OTClient trabalha assim e funciona, mas o "manter o mod atual" não existe. Também
+não se sabe se o <code>bool</code> da ação 4 é "supremo" ou "básico": o cliente manda supremo = 0 e o servidor trata 0 como Greater,
+o que é coerente com o Canary e foi usado em jogo.
+- <code>onGemAtelierGem</code> e <code>onGemAtelierMods</code> chegam ao Lua, mas <strong>nenhum módulo os usa</strong> hoje.
+- Pacote <strong>0xBB</strong> <code>SHAPEDPERKRESHAPEOFFERS</code> é da Proficiência, não da Roda.</p>
+<h3 id="41-reshape-e-regras-oficiais-investigação-de-2026-12-03">4.1 Reshape e regras oficiais (investigação de 2026-12-03)</h3>
+<p>Textos do cliente oficial (<code>PARSE-CLIENT/1540/bin/client.en.qm</code>) e sinais Qt do <code>client.exe</code>:</p>
+<ul>
+<li>Texto do Reshape de gema: "lets you randomly re-roll each mod of the gem". O "manter o perk atual" do <code>qm</code> é da <strong>Proficiência</strong> (perks moldados), não da gema; para gema o <code>qm</code> não traz essa opção. A frase "pode manter o mod atual" das notícias continua sem confirmação.</li>
+<li>Ações 2 e 5 são emitidas por <strong>sinais Qt</strong> do controlador (<code>FUN_1406faf40</code> = ação 2, <code>FUN_1406fb050</code> = ação 5, ambas <code>gem u16 + slot u8</code>), sem chamador direto no decompilado. O fluxo entre elas não dá para ler só pelo Ghidra: <strong>só captura real fecha</strong>.</li>
+<li>Conclusão de 2026-12-03 (substituída em 2026-12-05, Parte 7): o Reshape ficava em um clique. Com o print oficial do diálogo, o fluxo em dois passos foi implementado como <code>ASSUMED(15.40)</code>.</li>
+</ul>
+<p>Regras que o cliente oficial mostra (mensagens de erro), comparadas com o Canary atual (itens "falta" vão para a parte Servidor):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Ação</th>
+<th>Regra oficial</th>
+<th>Canary hoje</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Revelar</td>
+<td>protection zone, Premium, ouro, ter gema não revelada, máximo de gemas reveladas ("You can carry a maximum of %1 revealed gems")</td>
+<td>só ouro e gema; <strong>falta</strong> zona, limite (o valor %1 é desconhecido)</td>
+</tr>
+<tr>
+<td>Reshape</td>
+<td>protection zone, Premium, ouro, fragmentos "na posição", gema <strong>destravada</strong></td>
+<td>zona, Premium, ouro e fragmentos ok; <strong>falta</strong> checar travada</td>
+</tr>
+<tr>
+<td>Destruir ("Dismantle")</td>
+<td>protection zone, Premium, destravada, <strong>fora do encaixe e com a configuração aplicada</strong></td>
+<td>só destravada (e remove do encaixe sozinho); <strong>falta</strong> zona e fora-do-encaixe</td>
+</tr>
+<tr>
+<td>Travar/destravar</td>
+<td>protection zone</td>
+<td><strong>falta</strong> zona</td>
+</tr>
+<tr>
+<td>Colocar/remover do encaixe</td>
+<td>protection zone, Premium</td>
+<td>Premium ok (0x62); <strong>falta</strong> zona</td>
+</tr>
+<tr>
+<td>Melhorar grau (Workshop)</td>
+<td>fragmentos e ouro; Workshop não abre ao ver a Roda de outro jogador</td>
+<td><strong>falta</strong> conferir zona</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-regras-do-servidor-parte-3-2026-12-03">4.2 Regras do servidor (parte 3, 2026-12-03)</h3>
+<p>Em <code>player_wheel.cpp</code> (<code>requireProtectionZone</code>, <code>WHEEL_MAX_REVEALED_GEMS = 225</code> em <code>wheel_definitions.hpp</code>). Originais em <code>D:\OT SERVER\backup\canary-1540-servidor-roda-2026-12-03\</code>.
+- Revelar, destruir, travar, Reshape e melhorar grau: só em protection zone (mensagem oficial) e com Premium.
+- Revelar: máximo de 225 gemas reveladas.
+- Destruir: recusa gema travada e gema que está em um encaixe.
+- Reshape: recusa gema travada.
+- <strong>Corrigido (falha de segurança):</strong> <code>improveGemGrade</code> usava a posição do cliente como índice das tabelas de grau (49 e 95 posições) sem conferir; uma posição alta lia/gravava fora do vetor. Agora é conferida.
+- Cliente: tooltip de Revelar dizia "temple" e misturava a frase de gema sem revelar; agora usa o texto oficial de protection zone (<code>GemStaticTooltips[2]</code>, e <code>[4]</code> no Reshape).
+- Fora do escopo por falta de fonte: exigir que o mod melhorado exista em alguma gema do jogador.</p>
+<h3 id="43-mods-supremos-o-que-o-clientexe-1540-revela-parte-1-2026-12-03">4.3 Mods supremos: o que o client.exe 15.40 revela (parte 1, 2026-12-03)</h3>
+<p>A função <code>FUN_140e88650</code> do <code>client.exe</code> (string "Invalid SupremeMod value", achada com <code>ghidra-scripts\consultar-string.ps1</code>;
+saída em <code>PARSE-CLIENT\dados-protocolo\decompilado\str_Invalid_SupremeMod_value.c</code>) valida o id do mod supremo que o servidor
+envia. <strong>São 114 ids válidos (0 a 113)</strong>; o <code>WheelGemSupremeModifier_t</code> do Canary só tem 93 (0 a 92). Layout oficial (tipo de cada id:
+0 Dodge, 1 Critical Extra Damage, 2 Life Leech, 3 Mana Leech, <strong>4 augment de magia</strong>, <strong>5 Revelation Mastery</strong>):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Ids</th>
+<th>Conteúdo</th>
+<th>Conferido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 a 5</td>
+<td>gerais (5 = Gift of Life, 4 = Ultimate Healing)</td>
+<td>igual ao Canary</td>
+</tr>
+<tr>
+<td>6 a 23</td>
+<td>Knight (RM em 21, 22, 23)</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>24 a 41</td>
+<td>Paladin (RM em 39, 40, 41)</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>42 a 58</td>
+<td>Sorcerer (RM em 56, 57, 58)</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>59 a 75</td>
+<td>Druid (RM em 73, 74, 75)</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>76 a 93</td>
+<td>Monk (RM em 91, 92, 93)</td>
+<td>Canary vai até 92: <strong>falta 1</strong></td>
+</tr>
+<tr>
+<td><strong>94 a 113</strong></td>
+<td><strong>20 ids novos, todos augments de magia (tipo 4)</strong></td>
+<td><strong>ausentes no Canary e no cliente</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Os 20 ids novos = os "4 supreme mods novos por vocação" das notícias (5 x 4). A ordem por vocação (94 a 97 Knight, 98 a 101 Paladin, 102 a
+105 Sorcerer, 106 a 109 Druid, 110 a 113 Monk) é <strong>provável, não confirmada</strong>. O texto de cada um (magia e efeito: dano, crítico ou recarga) e os
+valores por grau <strong>não estão nesta função</strong>; só aparecem no cliente oficial ao ver uma gema com o mod. O padrão dos existentes é dois por
+magia (Base Damage + Critical Extra Damage), então os 4 novos devem ser as duas magias novas de cada vocação.</p>
+<p>Impacto no que já existe: <code>m_supremeGrades</code> do Canary tem 95 posições (precisa de 114); o servidor manda 23 supremos por vocação (<code>0x17</code> fixo)
+e o cliente mostra 69 de 73 mods. Para fechar é preciso, <strong>para cada id 94 a 113: magia, efeito e valores dos graus I a IV</strong>.</p>
+<p><strong>Resolvido pelo executável (2026-12-03):</strong> a tabela completa dos mods supremos (magia, efeito e valores dos 4 graus) está dentro do <code>client.exe</code> e foi extraída para
+<code>docs/funcionalidades/roda-do-destino/mods-supremos.md</code> (dados brutos em <code>PARSE-CLIENT/dados-protocolo/mods_supremos_1540.json</code>). Os 20 ids novos (94 a 113) têm magia, efeito e valores; só os
+pares "efeito 10 e 5" (Chivalrous Challenge e Lightning) e a magia oficial 317 (Druid, provável Forked Glacier) continuam sem nome. Além disso, <strong>23 mods atuais têm valor diferente do oficial</strong>.
+<strong>Aplicado (2026-12-03, sem teste em jogo):</strong> Canary (<code>enums/player_wheel.hpp</code> com ids 94 a 113, <code>wheel_gems.cpp</code> com os 23 valores corrigidos e os mods novos,
+listas por vocação, <code>m_supremeGrades</code> com 114 posições, contagem de mods no pacote 0x5F agora por vocação em vez de fixa em 0x17, os dois mods de "efeitos" fora do sorteio em
+<code>Vocation::getSupremeGemModifiers</code>) e cliente (<code>icons.lua</code>, <code>workshop.lua</code>). Também corrigido: Ice Burst é 61/62 e Terra Burst 63/64 (estavam trocados nos dois lados);
+Druid Nature's Embrace recarga 10 s (era 5), Monk Focus Serenity 150 s (era 300) e Spirit Mend agora escala por grau. Gemas já guardadas com os ids 61 a 64 trocam de magia.
+Backups em <code>D:\OT SERVER\backup\canary-1540-mods-supremos-2026-12-03\</code>.</p>
+<h2 id="5-o-que-sabemos-que-falta-lista-viva">5. O que sabemos que falta (lista viva)</h2>
+<ol>
+<li><strong>Mods supremos novos</strong>: 4 por vocação (oficial 73 contra nossos 69). Bloqueado por falta de dado (nome, valores dos graus I a IV, id). O servidor tem 93 supremos no enum (6 gerais + 17 ou 18 por vocação). Dado só sai de prints do Atelier oficial ou do planner.</li>
+<li><strong>Visual</strong> dos graus II a IV bloqueados no Workshop e cor dos encaixes travados: diferem um pouco do oficial.</li>
+<li><strong>Reshape no servidor</strong>: só o fluxo principal foi testado em jogo ("manter o mod atual" não confirmado).</li>
+<li><strong>Sem valor nos dados</strong>: +1 de alcance do Flurry of Blows e duração do Divine Dazzle.</li>
+<li><strong>Captura real</strong> só para o fluxo do Reshape (ações 2 e 5, 0xC5 tipo 1); o resto do protocolo já foi conferido com o pseudocódigo oficial.</li>
+<li>Códigos de exportação antigos (4 bytes de gemas) não trazem as gemas certas.</li>
+<li>Fragment Workshop e Atelier em qualquer protection zone: conferir se o servidor valida a regra (hoje só a regra de templo do Reshape está descrita).</li>
+<li>Teto de resistência 30% (por elemento ou somado: fontes divergem).</li>
+</ol>
+<h2 id="6-pontos-para-investigar-na-fase-de-revisão-ainda-sem-verificação">6. Pontos para investigar na fase de revisão (ainda sem verificação)</h2>
+<ul>
+<li>Tamanho de <code>wheelclass.lua</code> e <code>bonus.lua</code>: tabelas e lógica misturadas; candidato a dividir por responsabilidade.</li>
+<li><code>onGameStart</code> usa <code>&gt;= 1310</code> para carregar presets, mas <code>toggle</code> bloqueia <code>&lt; 1540</code>; revisar a coerência.</li>
+<li><code>exportCodeWindow</code> é destruído duas vezes seguidas em <code>onGameEnd</code> (código repetido).</li>
+<li>Testes: só offline com pacotes simulados; falta roteiro em jogo para Atelier e Workshop (como o <code>docs/funcionalidades/stash/roteiro-teste.md</code>).</li>
+</ul>
+<h2 id="7-como-seguir-uma-parte-por-vez-só-passa-para-a-próxima-quando-a-atual-estiver-fechada">7. Como seguir (uma parte por vez, só passa para a próxima quando a atual estiver fechada)</h2>
+<p>Ordem proposta, cada parte com critério de pronto próprio:</p>
+<ol>
+<li><strong>Dados e regras</strong>: fechar os 4 mods supremos por vocação, tetos, Reshape (fonte: planner oficial e <code>client.en.qm</code>).</li>
+<li><strong>Protocolo</strong>: capturar/confirmar 0x5F, 0xC5, 0xE7, 0x62 e remover <code>ASSUMED(15.40)</code>.</li>
+<li><strong>Servidor</strong>: validar regras (zona de proteção, Premium, custos) e persistência.</li>
+<li><strong>Cliente/tela</strong>: Atelier e Workshop conforme prints; ajustes de visual.</li>
+<li><strong>Organização e otimização</strong> do código Lua.</li>
+</ol>
+<h2 id="parte-4-visual-2026-12-03">Parte 4: visual (2026-12-03)</h2>
+<ul>
+<li><strong>Ícones dos mods supremos</strong>: <code>data/images/game/wheel/icons-skillwheel-suprememods.png</code> tinha 94 ícones (3290 px) e os ids 94..113 caíam fora da imagem. Trocada pela oficial de <code>graphics_resources.rcc</code> (3990 px, 114 ícones; mesma ordem, só cor diferente). Original guardado em <code>D:\OT SERVER\backup\cliente-1540-workshop-2026-12-03\</code>. Atelier e Workshop cortam por <code>id * 35</code>, sem mudança de código.</li>
+<li>Graus II-IV bloqueados no Workshop: o código já deixa em preto e branco e cinza (<code>#707070</code>) o que está acima do grau atual; falta conferir em jogo.</li>
+<li>Textos "Special effect" dos ids 97 e 105 seguem como <code>ASSUMED(15.40)</code>: o <code>client.en.qm</code> não traz a descrição do efeito 10+5.</li>
+<li><strong>Centralização</strong>: os ícones supremos 0..3 (mods gerais) têm o desenho de 30x30 colado no canto inferior esquerdo do quadro de 35x35 (tanto na imagem antiga quanto na oficial), então apareciam deslocados. <code>SupremeIconClip(id)</code> em <code>gematelier.lua</code> recorta só o desenho (<code>id*35 5 30 30</code>) e é usada no Atelier, nos encaixes e no Workshop. Os outros 110 estão centralizados (medido pelo centro de massa do alfa).</li>
+<li><strong>Selo dentro da imagem</strong>: nos ícones supremos 4..113 o selo do canto superior direito faz parte da arte, então o círculo fica embaixo à esquerda da célula de 35x35. O Workshop compensa com <code>margin-left: 3</code> e <code>margin-bottom: 2</code> (<code>fragmentMenu.otui</code>); o Atelier e os encaixes (<code>drawMod</code> em <code>gematelier.lua</code>) agora usam os mesmos valores.</li>
+<li><strong>Parte 4 fechada (2026-12-03)</strong>: ícones oficiais, centralização (mods 0..3 e ícones com selo) e botão de Reshape com gema travada confirmados em jogo. Resta só o texto oficial dos efeitos dos ids 97 e 105 (<code>ASSUMED(15.40)</code>), que depende de captura real.</li>
+</ul>
+<h2 id="parte-5-código-2026-12-03">Parte 5: código (2026-12-03)</h2>
+<p>Feito (<code>wheel.lua</code>, sem teste em jogo):
+- Bloco duplicado de <code>exportCodeWindow</code> no <code>onGameEnd</code> removido.
+- <strong>Removido em 2026-12-05 (cliente de versão única, <code>docs/referencia/versao-unica.md</code>)</strong>: a constante <code>WHEEL_MIN_CLIENT_VERSION</code> e as duas checagens abaixo. Histórico: versão mínima numa constante, <code>WHEEL_MIN_CLIENT_VERSION = 1540</code>, usada no <code>onGameStart</code> (antes <code>&gt;= 1310</code>) e no <code>toggle</code> (antes <code>&lt; 1540</code>). Com cliente abaixo de 15.40 o módulo se descarrega sozinho, em vez de mostrar a caixa de aviso.</p>
+<p>Feito (sem teste em jogo): os presets saíram do <code>wheelclass.lua</code> para <code>classes/presets.lua</code> (criar, renomear, apagar, importar, exportar, salvar e carregar; 988 linhas). O <code>wheelclass.lua</code> ficou com 2005 linhas. O <code>wheel.otmod</code> carrega <code>classes/presets</code> logo depois de <code>classes/wheelclass</code>. <code>normalizeEquipedGems</code> e <code>defaultExportString</code> agora também existem como <code>WheelOfDestiny.normalizeEquipedGems</code> e <code>WheelOfDestiny.defaultExportString</code>, e o <code>presets.lua</code> os pega por apelido local. Conferido por script: as 67 funções são as mesmas, nenhuma linha se perdeu e só entraram 6 linhas novas. Backup dos originais em <code>D:\OT SERVER\backup\cliente-1540-presets-2026-12-03\</code>.</p>
+<p>Ainda não feito: <code>bonus.lua</code> (1888 linhas, quase só tabela de dados); dividir só se for editar muito.</p>
+<p>Coluna <strong>Points</strong> da lista de presets: mostra os pontos gastos (soma de <code>pointInvested</code>), não os que sobram. O preset ativo atualiza ao vivo por <code>WheelOfDestiny.refreshActivePresetPoints()</code> (chamada em <code>checkApplyButton</code>); os demais mostram o valor salvo. Confirmado em jogo.</p>
+<p><strong>Parte 5 fechada (2026-12-03)</strong>: presets em <code>classes/presets.lua</code> e correções do <code>wheel.lua</code> confirmadas em jogo. O <code>bonus.lua</code> fica como está.</p>
+<h2 id="parte-6-revisão-visual-com-os-prints-oficiais-2026-12-05">Parte 6: revisão visual com os prints oficiais (2026-12-05)</h2>
+<p>Comparação pixel a pixel com quatro prints do cliente oficial 15.40 (conta <strong>free</strong>, fora de troca: Wheel of Destiny, Gem Atelier,
+Fragment Workshop e o diálogo Reshape). Teste <strong>offline</strong> (jogador e pacotes simulados), em inglês e português; falta o teste em jogo.</p>
+<p><strong>Confirmado pelos prints e pelo <code>client.en.qm</code></strong></p>
+<ul>
+<li>O diálogo <strong>Reshape</strong> de gema existe na 15.40: título "Reshape", cards "Current Mod" e "New Mod", botões "Keep" e "Replace"
+  (chaves <code>skill_wheel_mod_reshape_dialog_*</code>). Isso corrige a nota da seção 4.1: o "manter o mod atual" vale para gema. O cliente
+  e o Canary passaram a usar o fluxo em dois passos (ação 2, 0xC5 tipo 1, ação 5), ver <strong>Parte 7</strong>; a ordem dos pacotes segue <strong>sem captura</strong>.</li>
+<li>Textos oficiais usados: aviso de Premium e ajuda do painel Information, tooltips de Reshape, Dismantle e Enhance, confirmação
+  "Dismantle Gem", tooltip dos pontos de promoção, "You haven't made any changes in the Wheel of Destiny." e o aviso de fechar sem salvar.</li>
+</ul>
+<p><strong>O que mudou no cliente</strong></p>
+<ul>
+<li>Abas do topo: eram imagens com o texto desenhado (recorte antigo). Agora são <code>WheelTabButton</code> com texto real e os ícones oficiais
+  (<code>icon-skillwheel-large</code>, <code>icon-gematelier</code>, <code>icon-fragmentworkshop</code>).</li>
+<li>Rodapé: botão da Store (botão azul + <code>icon-store-16x10</code>), números com a fonte <code>verdana-11px-antialised-wide</code> (mesma textura,
+  1px entre os dígitos, largura igual à do oficial).</li>
+<li><strong>Ok, Apply e Reset</strong> só ficam ativos com alteração pendente (pontos ou gemas diferentes do que o servidor tem); sem alteração
+  mostram o tooltip oficial. <strong>Reset</strong> desfaz o que ainda não foi aplicado (<code>revertWheelChanges</code>, <code>ASSUMED(15.40)</code>: antes zerava a
+  roda e enviava). <strong>Close</strong> sempre ativo; com alteração pendente pergunta se quer salvar (<code>closeWheel</code>). O estado de referência
+  fica em <code>WheelOfDestiny.serverState</code> (gravado no 0x5F e a cada Apply).</li>
+<li>Fatias preenchidas: a cor era sólida. Agora é translúcida (<code>WHEEL_FILL_OPACITY</code>) com o shader <code>wheel_slice</code>, e a textura do fundo
+  da roda aparece por baixo.</li>
+<li>Shaders de widget: <code>image-shader:</code> e <code>setImageShader</code> <strong>não existem</strong>; só <code>shader:</code> no OTUI e <code>setShader(nome)</code>. O shader precisa
+  multiplicar por <code>u_Color</code> e <code>u_Opacity</code>, senão a opacidade do widget é ignorada. O cinza dos graus travados e das gemas em
+  encaixe travado usa <code>widget_grayscale</code> (<code>modules/corelib/shaders/</code>, registrado em <code>corelib/ui/uiproficiencyperk.lua</code>).</li>
+<li>Painel Information parado: aviso de Premium (laranja) para conta free, texto de ajuda para Premium.</li>
+<li>Revelation Perks em ordem alfabética, com "Gift of Life", nome cortado com "..." e ⓘ por linha; ⓘ nos títulos Conviction Perks e
+  Vessels; Mitigation "0%".</li>
+<li>Gem Atelier: mods centralizados, linhas do Gem Revelation e nomes em duas linhas no passo de 13px, textos oficiais.</li>
+<li>Fragment Workshop: círculos com passo de 103px, textos de grau centrados no círculo, coluna direita do resumo alinhada à
+  esquerda, custo no formato "5,000 k", moldura de seleção por fora do card.</li>
+</ul>
+<p><strong>Diferenças que restaram</strong></p>
+<ul>
+<li>Títulos dos painéis (Selection, Dedication Perks, Bonus Summary...) e "Current Preset": no oficial o texto é cerca de 10% mais
+  largo (espaçamento fracionado da fonte); com fonte bitmap não dá para igualar (1px a mais por letra passa do ponto).</li>
+<li>Título "Information" da aba pequena ainda vem de imagem com texto (7px à direita do oficial).</li>
+<li>Custos do Reshape no painel Modify Gem usam "1 kk"/"5 kk"; não há print oficial desse painel com gema selecionada.</li>
+<li>A cor exata das fatias cheias não foi medida em print oficial com fatia completa (só a transparência foi ajustada).</li>
+</ul>
+<h2 id="textos-e-cores-pelo-design-system-2026-12-12">Textos e cores pelo design system (2026-12-12)</h2>
+<p>Testado offline (suíte <code>wheel</code> e capturas), não em jogo. Fontes: QMLs <code>SkillWheel*</code> da 15.40 e os prints das três abas.</p>
+<ul>
+<li>Textos, custos e botões usam os componentes <code>Tibia*</code>; o Lua só liga o estado (<code>setOn</code>/<code>setEnabled</code>), não escreve a cor.</li>
+<li>Magia com augment (Conviction Perk) aparecia vazia: <code>setColoredText</code> recebia tabela. <code>coloredPerkText</code> e <code>setPerkTooltip</code>
+  (<code>classes/perks.lua</code>) convertem, e o texto mostra os ícones oficiais I e II.</li>
+<li>Dica de "More details" dos Revelation Perks vinha vazia: <code>bonus.lua</code> usava o <code>setStringColor</code> global de <code>gamelib/util.lua</code>, que
+  não faz nada; agora tem o seu.</li>
+<li>Revelation Perk aceso desde o estágio 1 (250 pontos). No Fragment Workshop só o grau atual fica aceso.</li>
+<li>Presets: abrir a aba não recarrega mais a Roda (perdia mudanças não salvas); presets com os mesmos pontos podem ser escolhidos.</li>
+<li>Falta: passar o mouse num perk grande não mostra os dados dele em Information, como no oficial; o "Yes" da pergunta de salvar
+  grava, mas não ativa o preset clicado.</li>
+</ul>
+<h2 id="parte-7-diálogo-reshape-em-dois-passos-2026-12-05">Parte 7: diálogo Reshape em dois passos (2026-12-05)</h2>
+<p>Fonte: print oficial do diálogo (15.40) e nomes do <code>client.exe</code> (<code>attemptReshapeGem</code>, <code>reshapeGem(GemId, ModIdx)</code>,
+<code>temporaryReshapedGemChanged</code>, <code>TGemAtelierReshapeModDialogController</code> com <code>confirmReshape</code>/<code>cancelReshape</code>/<code>chooseNewMod</code>,
+<code>GemAtelierGemReshapeDialog.qml</code>, <code>ModReshapeData</code>). Os bytes dos pacotes são os já conferidos (seção 4); <strong>a ordem do fluxo é
+suposição</strong> <code>ASSUMED(15.40)</code>, sem captura real.</p>
+<p>Fluxo implementado:</p>
+<ol>
+<li>Botão Reshape do mod: cliente envia <strong>0xE7 ação 2</strong> (<code>u16 gema, u8 slot</code>).</li>
+<li>Servidor valida (protection zone, Premium, gema destravada, ouro, fragmentos), <strong>cobra</strong>, sorteia o mod novo e guarda a oferta
+   em memória (<code>PlayerWheel::m_pendingGemReshape</code>: uuid da gema, slot, mod). A gema <strong>não</strong> muda. Responde <strong>0xC5 tipo 1</strong>
+   (<code>u8 qualidade, mods...</code>) com a gema como ficaria (<code>sendGemAtelierReshapedGem</code>) e reenvia saldos e a janela.</li>
+<li>Cliente (<code>GemAtelier.onReshapeOffer</code>, ligado a <code>g_game.onGemAtelierMods</code>) abre o <code>ReshapeDialog</code>: "Current Mod" e "New Mod".</li>
+<li><strong>Replace</strong>: cliente envia <strong>0xE7 ação 5</strong> (<code>u16 gema, u8 slot</code>); servidor (<code>PlayerWheel::confirmReshapeGem</code>) aplica a oferta se
+   gema e slot conferem. <strong>Keep</strong> (ou Esc): só fecha, nada é enviado; o custo já foi pago.</li>
+<li>A oferta vive só em memória: perde-se ao deslogar ou ao pedir outro Reshape. Ação 5 sem oferta é ignorada.</li>
+</ol>
+<p>Onde está:</p>
+<ul>
+<li>Cliente (só Lua/OTUI, sem recompilar): <code>classes/gematelier.lua</code> (<code>showReshapeDialog</code>, <code>GemAtelier.onReshapeOffer</code>,
+  <code>GemAtelier.closeReshapeDialog</code>, <code>ACTION_CONFIRM_RESHAPE</code>), <code>styles/gemMenu.otui</code> (<code>ReshapeDialog</code> 574x236, <code>ReshapeModCard</code>),
+  <code>wheel.lua</code> (liga o evento; fecha o diálogo ao esconder a janela), <code>pt.lua</code> ("Mod atual", "Novo mod", "Manter", "Substituir").
+  Um 0xC5 tipo 1 sem pedido pendente não abre nada. Enquanto o diálogo está aberto, um escudo cobre a janela da Roda.</li>
+<li>A moldura dourada do botão Replace é o componente <code>TibiaRectangleHighlight</code> (imagem oficial <code>rectangle-highlight.png</code>, 1 px por fora do botão, como no QML <code>0x18798b0</code>); ver <code>docs/referencia/design-system.md</code>. No print a moldura parece mais pálida que a imagem (compressão do print ou outra origem): conferir em jogo.</li>
+<li><strong>Luz que corre na moldura do Replace</strong>: no cliente oficial uma luz percorre a borda dourada (relato do usuário; no print a
+  borda esquerda e a de cima estão quase brancas). No <code>client.exe</code> não há recurso para isso: <code>TibiaRectangleHighlight</code> é um
+  <code>BorderImage</code> parado e o <code>ButtonHighlightAnimation</code> (folha <code>button-store-animation.png</code>) é o brilho diagonal <strong>dentro</strong> do
+  botão Store, que não é o efeito daqui. Por isso a luz é feita em Lua (<code>startReshapeShine</code> em <code>gematelier.lua</code>): 48 pontos
+  brancos de 1 px sobre a moldura, com opacidade em degradê linear (pico no meio, zero nas pontas), uma volta a cada 2 s,
+  sentido horário. <code>ASSUMED(15.40)</code>: comprimento,
+  velocidade, cor e sentido; ajustar comparando com o cliente oficial.</li>
+<li>Canary: <code>enums/player_wheel.hpp</code> (<code>WheelGemAction_t::ConfirmReshape = 5</code>), <code>player_wheel.{hpp,cpp}</code> (<code>reshapeGem</code> em dois
+  passos, <code>confirmReshapeGem</code>, <code>PendingGemReshape</code>), <code>protocolgame.{hpp,cpp}</code> (leitura da ação 5, <code>sendGemAtelierReshapedGem</code>),
+  <code>game.cpp</code> (protocolo antigo: reshape e confirmação seguidos, comportamento anterior mantido). Originais em
+  <code>D:\OT SERVERackup\wheel-reshape-dialog-2026-12-05\</code>.</li>
+</ul>
+<p><strong>Atenção à dupla cliente/servidor</strong>: com o cliente novo e o <code>canary.exe</code> antigo, o Reshape continua funcionando em um clique
+(o servidor antigo não manda 0xC5 tipo 1, o diálogo não abre). Com o servidor novo e um cliente sem o diálogo, o ouro é cobrado
+e o mod nunca troca.</p>
+<p>Testado: <strong>offline</strong> (pacotes e jogador simulados) em inglês e português: clique envia ação 2, a oferta abre o diálogo, Replace
+envia ação 5 e fecha, Keep fecha sem enviar, oferta sem pedido não abre nada; comparação lado a lado com o print. Canary:
+<strong>compilado</strong> (<code>D:\canary-buildin\canary.exe</code>, 2026-12-05 11:58), ainda <strong>não instalado nem testado em jogo</strong>.</p>
+<p>Roteiro de teste em jogo (depois de instalar o <code>canary.exe</code> novo):</p>
+<ol>
+<li>Em protection zone, com Premium, gema destravada, ouro e fragmentos: anotar ouro, fragmentos e o mod. Clicar em Reshape.
+   Esperado: diálogo com o mod atual à esquerda e outro mod à direita; ouro e fragmentos já descontados.</li>
+<li><strong>Keep</strong>: diálogo fecha, a gema mantém o mod antigo, o custo não volta.</li>
+<li>Reshape de novo e <strong>Replace</strong>: a gema passa a mostrar o mod novo; o Bonus Summary da Roda acompanha se a gema está equipada.</li>
+<li>Reshape, e com o diálogo aberto deslogar; ao voltar a gema tem o mod antigo (oferta perdida, custo pago).</li>
+<li>Repetir nos três slots (lesser, regular, supreme) e conferir que gema travada, sem ouro ou fora de protection zone não abre diálogo.</li>
+<li>Diferenças visuais conhecidas: título do card 1 px mais baixo que o oficial; o leve brilho dourado dentro do botão Replace não é reproduzido.</li>
+</ol>
+<h2 id="parte-8-cor-das-fatias-pelo-planner-oficial-e-ajustes-do-teste-em-jogo-2026-12-05">Parte 8: cor das fatias pelo planner oficial e ajustes do teste em jogo (2026-12-05)</h2>
+<p>Fonte: planner oficial (tibia.com, <code>wheelofdestinyplanner.min.js</code>, lido em 2026-12-05) e print oficial da roda completa.</p>
+<p><strong>Cor das fatias.</strong> O planner desenha cada fatia sobre o fundo com <code>globalCompositeOperation = "lighter"</code> (soma):</p>
+<ul>
+<li>fatia disponível: a forma inteira na cor "unlocked"; parte preenchida (do centro para fora): cor "fill" por cima;</li>
+<li>cores <code>#rrggbbaa</code>: verde <code>#46b21c31</code> / <code>#94c4126b</code>, vermelho <code>#ae143431</code> / <code>#ef1a386b</code>, verde-água <code>#198d4031</code> / <code>#18cd8f6b</code>,
+  roxo <code>#841d9e31</code> / <code>#e618da6b</code>; fatia sob o mouse <code>#80808067</code>.</li>
+</ul>
+<p>No cliente:</p>
+<ul>
+<li><strong>Motor (C++)</strong>: novo <code>CompositionMode::LIGHTER</code> (<code>GL_SRC_ALPHA, GL_ONE</code>) e propriedade de widget <code>image-blend-add: true</code>
+  (Lua <code>setImageBlendAdd</code>/<code>isImageBlendAdd</code>, em <code>meta.lua</code>). Exige o <code>otclient.exe</code> de 2026-12-05 12:40 em diante; no
+  executável antigo a propriedade é ignorada e a fatia sai com mistura normal (mais apagada).</li>
+<li><strong>Lua</strong>: <code>WHEEL_SLICE_COLORS</code> e <code>WHEEL_HOVER_COLOR</code> em <code>wheel.lua</code> (<code>setupSliceColors</code>); as imagens de
+  <code>wheel-colors/</code> só dão a <strong>forma</strong> (alfa), a cor vem do <code>image-color</code> pelo shader <code>shaders/mask.frag</code>. Nenhuma imagem
+  nova: não gerar imagem por fatia.</li>
+<li>Conferido offline: os pixels das quatro cores completas batem com o print oficial (ex.: verde 113,154,51 sobre a
+  célula clara do fundo).</li>
+</ul>
+<p><strong>Outros ajustes</strong> (todos testados offline, jogador e pacotes simulados):</p>
+<ul>
+<li>Lista <strong>Vessels</strong>: valores sempre com sinal; <code>%</code> em aumentos, mitigação e mods supremos de porcentagem; aumento de
+  cooldown mostra "-2s"; o nome usa a largura livre e só é encurtado se não couber (<code>vesselValueText</code>, <code>configureVessels</code>).
+  Antes a soma de dois mods perdia o "+" e o <code>%</code>.</li>
+<li>Painéis <strong>Selection</strong> e <strong>Information</strong>: texto do Conviction Perk com quebra automática (<code>convictionParagraph</code>,
+  <code>text-wrap</code>), sem cortar à direita; barra "0 / N" sem o pixel colorido quando a fatia está vazia
+  (<code>WheelOfDestiny.setSliceProgress</code>).</li>
+<li>Botão da <strong>Store</strong> no rodapé: só para conta free (<code>showInformationIdle</code>).</li>
+<li><strong>Gemas ao zerar os pontos</strong>: <code>resetWheel</code> não tira mais as gemas dos encaixes; gema em encaixe travado fica sem
+  efeito e volta a valer quando o perk Gem Vessel é preenchido (o Canary já guardava assim: só os encaixes abertos contam).</li>
+<li><strong>Reshape sem janela em jogo</strong>: acontece com o <code>canary.exe</code> antigo (ver Parte 7); o diálogo só abre com o servidor novo.</li>
+</ul>
+<p><strong>Ajustes do segundo teste em jogo (2026-12-05):</strong></p>
+<ul>
+<li>Barra do painel <strong>Information</strong> (<code>dedicationPB2</code>): a imagem era recolocada logo depois de removida, por isso o pixel
+  continuava em 0; agora só é posta com pontos (<code>&gt; 0</code>).</li>
+<li>Lista <strong>Vessels</strong>: linhas de 16px (eram 20), como as de Dedication Perks.</li>
+<li><strong>Reshape</strong>: o diálogo toma o lugar da janela da roda (a roda é escondida ao abrir e volta em Keep/Replace), como a
+  caixa de "alterações não salvas"; janelas não ficam sobrepostas. Com o diálogo aberto o atalho da roda é ignorado
+  (<code>GemAtelier.isReshapeOpen</code>).</li>
+<li>
+<p>Painel <strong>Modify Gem</strong> (<code>AtelierModEntry</code>, <code>drawModEntry</code>): o texto do mod tinha altura fixa de 2 linhas e cortava em
+  cima e embaixo quando quebrava em 3 ou 4. Agora a altura segue o número de linhas, o resto da entrada desce, a lista
+  começa 6px abaixo do botão (eram 22) e, se a soma passar da altura da lista (<code>LIST_HEIGHT</code>), as entradas cedem a
+  faixa livre de baixo. O texto usa a largura toda do painel (144px). Sem print oficial com gema selecionada: layout
+  ASSUMED(15.40).</p>
+</li>
+<li>
+<p>Lista de gemas do Atelier: 12 por página (3 filas de 4), como no oficial; eram 8 (<code>GEMS_PER_PAGE</code>, <code>num-lines</code> em <code>gemMenu.otui</code>).</p>
+</li>
+</ul>
+<h2 id="parte-9-botões-de-pontos-2026-12-12">Parte 9: botões de pontos (2026-12-12)</h2>
+<p>Regras lidas no QML (<code>SkillWheelTileInformation.qml</code>) e no <code>client.exe</code> 15.40, testadas offline (suíte <code>autorepeat</code>):</p>
+<ul>
+<li>Passo de -1/+1 e do botão direito: 1; Shift 10; Ctrl 100; os dois 1000 (<code>getPointStep</code>). Segurar -1/+1 repete de 1 em 1.</li>
+<li>Adicionar é limitado pelos pontos livres e pelo que cabe na fatia; tirar, pelo que a fatia tem (<code>addPoints</code>, <code>removePoints</code>).</li>
+<li>Botão direito na fatia: sem tecla enche; com tecla soma o passo (Alt sozinho = 1); fatia cheia, ou sem pontos livres, é esvaziada.</li>
+<li><code>changeState</code> 1 soma e tira, 2 só soma, qualquer outro só mostra. <code>canAddPoints</code> sozinho é a regra das fatias, usada também
+  para conferir os pontos que vêm do servidor; para o jogador, usar <code>canIncrease</code>.</li>
+<li>O painel atrás dos botões (<code>addArea</code>, <code>rmvArea</code>) diz por que estão desativados, com os textos oficiais.</li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/roda-do-destino/mapa-do-sistema.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

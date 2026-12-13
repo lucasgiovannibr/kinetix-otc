@@ -1,0 +1,148 @@
+{
+  "id": "sorry",
+  "nome": "Sorry (erro de login, conta ou personagem banido)",
+  "tipo": "dialogo",
+  "ordem": 8,
+  "estado": "pendente",
+  "testado": "offline",
+  "resumo": "Caixa de erro do login. Serve para tudo o que recusa a entrada: senha errada, serviço fora do ar, conta banida, IP banido, personagem com namelock, servidor fechado. O cliente só mostra; o texto vem do servidor, menos quando o serviço web não responde.",
+  "modulo": "modules/client_entergame",
+  "abre": "`displayErrorBox('Sorry', texto)`: no login web (`onError` de `entergame.lua`) e no `0x14` do servidor de jogo (`onGameLoginError` de `characterlist.lua`). Ok volta para a janela de onde veio.",
+  "oficial": {
+    "qml": [],
+    "nota": "título `loginerror_caption` do `client.en.qm`; falta print oficial para conferir o layout"
+  },
+  "capturas": [
+    {
+      "arquivo": "capturas/login/dialogo-sorry.png",
+      "legenda": "Serviço web sem resposta, sobre Select Character.",
+      "origem": {
+        "suite": "charlist",
+        "arquivo": "wtest_dlg1.png",
+        "recorte": [
+          698,
+          455,
+          1222,
+          555
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ],
+  "arquivos": [
+    {
+      "caminho": "modules/client_entergame/entergame.lua",
+      "papel": "Erro do login web (`onError`, `loginFailed`)"
+    },
+    {
+      "caminho": "modules/client_entergame/characterlist.lua",
+      "papel": "Erro `0x14` ao entrar no mundo (`onGameLoginError`)"
+    }
+  ],
+  "controles": [
+    {
+      "id": "Serviço web fora do ar",
+      "componente": "displayErrorBox",
+      "texto": "Login failed. Tibia might currently be down for maintenance. Please try again later.",
+      "regra": "Erro HTTP, resposta sem JSON ou sem conexão. Texto oficial fixo no cliente; o motivo técnico vai só para o log."
+    },
+    {
+      "id": "Erro do serviço de login",
+      "componente": "displayErrorBox",
+      "texto": "(texto do site)",
+      "regra": "`errorMessage` da resposta, por exemplo e-mail ou senha errados. Sem código de erro, os campos do login são limpos."
+    },
+    {
+      "id": "Conta banida",
+      "componente": "displayErrorBox",
+      "texto": "Your account has been banned until <data> by <quem>. Reason specified: <motivo>",
+      "regra": "Vem no `0x14` ao escolher o personagem. Banimento permanente: \"Your account has been permanently banned by <quem>.\" Texto do Canary local, não do cliente."
+    },
+    {
+      "id": "IP banido",
+      "componente": "displayErrorBox",
+      "texto": "Your IP has been banned until <data> by <quem>. Reason specified: <motivo>",
+      "regra": "`0x14`. Texto do Canary local."
+    },
+    {
+      "id": "Personagem com namelock",
+      "componente": "displayErrorBox",
+      "texto": "Your character has been namelocked.",
+      "regra": "`0x14`. Texto do Canary local."
+    },
+    {
+      "id": "Outras recusas do servidor",
+      "componente": "displayErrorBox",
+      "texto": "You are already logged in. / Server is currently closed. / Gameworld is starting up. Please wait. …",
+      "regra": "`0x14`. Qualquer texto que o servidor mandar aparece igual."
+    },
+    {
+      "id": "Ok",
+      "componente": "TibiaButton",
+      "texto": "Ok",
+      "regra": "Erro web: volta ao login. Erro `0x14`: volta a Select Character (`showAgain`)."
+    }
+  ],
+  "regras": [
+    "Conta banida continua entrando na lista: o site responde `status: suspended` e Select Character mostra \"Account suspended\" em vermelho. A recusa com o motivo só aparece ao tentar entrar no mundo.",
+    "Erro de código 6 no login web não abre Sorry: abre Two-Factor Authentication (ou \"Authentication Failed\" se o token já foi tentado).",
+    "Os textos de banimento são do servidor Canary local e servem de exemplo; não são textos do cliente oficial."
+  ],
+  "rede": [
+    {
+      "tipo": "HTTP",
+      "nome": "errorCode / errorMessage",
+      "uso": "Erro devolvido por `Services.status`."
+    },
+    {
+      "tipo": "Binário",
+      "nome": "0x14 LOGINERROR",
+      "uso": "Texto do servidor de jogo."
+    }
+  ],
+  "testes": [
+    "Suíte offline `charlist`: título e texto da falha web. Banimento e namelock não foram testados (precisam do servidor)."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/analise.md",
+      "assunto": "tabela 2.6, C7 e \"Login com dados reais\" (`status` suspended)"
+    },
+    {
+      "caminho": "docs/funcionalidades/login-e-conta/roteiro-teste.md",
+      "assunto": "roteiro de teste em jogo"
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x14",
+      "nome": "LOGINERROR",
+      "funcao": "0x140660180",
+      "fonte": "pacotes 1540/servidor_para_cliente/login/0x14_LOGINERROR.txt",
+      "uso": "Recusa da entrada; o texto vai para o diálogo Sorry.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x14`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "mensagem",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "u8",
+          "nome": "número extra",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "Mesma função leitora do LOGINWAIT. O nosso cliente lê o `u8` só se ainda houver bytes no pacote.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseLoginError"
+      }
+    }
+  ]
+}
