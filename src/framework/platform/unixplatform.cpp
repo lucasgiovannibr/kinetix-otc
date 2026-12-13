@@ -177,6 +177,11 @@ bool Platform::openDir(std::string path, bool now)
 	return true;
 }
 
+bool Platform::isCapsLockOn()
+{
+    return false; // not read on this platform: the login screens deduce it from the typed letters
+}
+
 std::string Platform::getCPUName()
 {
     std::string line;

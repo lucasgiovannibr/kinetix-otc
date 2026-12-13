@@ -610,6 +610,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Thing>("getClassification", &Thing::getClassification);
     g_lua.bindClassMemberFunction<Thing>("getCyclopediaType", &Thing::getCyclopediaType);
     g_lua.bindClassMemberFunction<Thing>("getProficiencyId", &Thing::getProficiencyId);
+    g_lua.bindClassMemberFunction<Thing>("getFormerObjectTypeId", &Thing::getFormerObjectTypeId);
     g_lua.bindClassMemberFunction<Thing>("setHighlight", &Thing::lua_setHighlight);
     g_lua.bindClassMemberFunction<Thing>("isHighlighted", &Thing::isHighlighted);
     g_lua.bindClassMemberFunction<Thing>("getExactSize", &Thing::getExactSize);
@@ -851,6 +852,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<ThingType>("getSkillWheelGemVocationId", &ThingType::getSkillWheelGemVocationId);
     g_lua.bindClassMemberFunction<ThingType>("getCyclopediaType", &ThingType::getCyclopediaType);
     g_lua.bindClassMemberFunction<ThingType>("getProficiencyId", &ThingType::getProficiencyId);
+    g_lua.bindClassMemberFunction<ThingType>("getFormerObjectTypeId", &ThingType::getFormerObjectTypeId);
     g_lua.bindClassMemberFunction<ThingType>("getWeaponType", &ThingType::getWeaponType);
     g_lua.bindClassMemberFunction<ThingType>("isDualWielding", &ThingType::isDualWielding);
     g_lua.bindClassMemberFunction<ThingType>("getMinimumLevel", &ThingType::getMinimumLevel);
@@ -894,6 +896,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Item>("hasExpireStop", &Item::hasExpireStop);
     g_lua.bindClassMemberFunction<Item>("getCyclopediaType", &Item::getCyclopediaType);
     g_lua.bindClassMemberFunction<Item>("getProficiencyId", &Item::getProficiencyId);
+    g_lua.bindClassMemberFunction<Item>("getFormerObjectTypeId", &Item::getFormerObjectTypeId);
     g_lua.bindClassMemberFunction<Item>("getWeaponType", &Item::getWeaponType);
     g_lua.bindClassMemberFunction<Item>("getMinimumLevel", &Item::getMinimumLevel);
     g_lua.bindClassMemberFunction<Item>("getImbueSlots", &Item::getImbueSlots);

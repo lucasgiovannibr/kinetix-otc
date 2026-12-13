@@ -258,6 +258,16 @@ step(function()
         sent = {}
         shape('refineButton').onClick(shape('refineButton'))
         eq(W.confirmWindow.title:getText(), tr('Refine') .. '?')
+        -- official text: the dust icon inside the sentence, not the word
+        local content = W.confirmWindow.content
+        eq(content:getText():find('<img', 1, true), nil, 'tag left in the text')
+        eq(content:getText():find('dust', 1, true), nil, 'word instead of the icon')
+        local icon = content:getChildren()[1]
+        eq(icon and icon:getImageSource():find('icon-currency-dust', 1, true) ~= nil, true, 'dust icon')
+        assert(icon:getX() - content:getX() >= 30 and icon:getX() + icon:getWidth() <= content:getX() + content:getWidth(),
+            'icon outside the gap: ' .. (icon:getX() - content:getX()))
+        assert(icon:getY() >= content:getY() and icon:getY() + icon:getHeight() <= content:getY() + content:getHeight(),
+            'icon outside the line')
         signalcall(W.confirmWindow.onEnter, W.confirmWindow)
         eq(sent[1][1], 5); eq(sent[1][2], 3066); eq(sent[1][3], 0); eq(sent[1][4], 0)
         shape('refineButton').onClick(shape('refineButton'))

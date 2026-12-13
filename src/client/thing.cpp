@@ -588,6 +588,12 @@ uint32_t Thing::getProficiencyId() const {
     return 0;
 }
 
+uint32_t Thing::getFormerObjectTypeId() const {
+    if (const auto t = getThingType(); t)
+        return t->getFormerObjectTypeId();
+    return 0;
+}
+
 uint32_t Thing::getWeaponType() const {
     if (const auto t = getThingType(); t)
         return t->getWeaponType();

@@ -271,6 +271,14 @@ AssignObjectDialog < TibiaMainDialog
           id: Equip
           !text: tr('Equip/unequip')
 
+        // hotkeys_equip_smart_mode: only for objects that change when worn (rings), only with Equip chosen
+        TibiaTextCheckBox
+          id: smartMode
+          margin-left: $paragraph-indentation
+          visible: false
+          !text: tr('Smart mode')
+          !tooltip: tr('If you use the smart mode, you will use the same action to equip and to unequip items which have a time limitation (e.g. rings).')
+
         TibiaTextRadioButton
           id: Use
           !text: tr('Use')

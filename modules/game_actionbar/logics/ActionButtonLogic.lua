@@ -364,6 +364,32 @@ local function use_item_at_cursor_position(button)
     g_game.useWith(item, useThing, subType)
     return true
 end
+-- Smart mode (official hotkeys_equip_smart_mode): an object that changes when worn (a ring) is unequipped by the same
+-- action. The worn object points back to the object of the action (appearance flag changedtoexpire).
+local smartModeObjects = nil
+function canHaveSmartMode(itemId)
+    if not smartModeObjects then
+        smartModeObjects = {}
+        for _, thing in ipairs(g_things.getThingTypes(ThingCategoryItem)) do
+            local former = thing.getFormerObjectTypeId and thing:getFormerObjectTypeId() or 0
+            if former > 0 then
+                smartModeObjects[former] = true
+            end
+        end
+    end
+    return smartModeObjects[itemId] == true
+end
+
+-- the worn version of the object of an action, when the player wears it
+function getWornSmartModeItem(player, itemId)
+    for slot = InventorySlotFirst, InventorySlotLast do
+        local item = player:getInventoryItem(slot)
+        if item and item.getFormerObjectTypeId and item:getFormerObjectTypeId() == itemId then
+            return item
+        end
+    end
+end
+
 -- /*=============================================
 -- =            button behavior             =
 -- =============================================*/
@@ -394,8 +420,13 @@ function onExecuteAction(button, isPress)
     end
 
     if action == UseTypes["Equip"] and button.item then
-        local tier = 0
-        tier = button.cache.upgradeTier
+        local tier = button.cache.upgradeTier
+        -- smart mode: the worn version is sent, and the server unequips the object it finds in the slot
+        local worn = button.cache.smartMode and getWornSmartModeItem(player, button.cache.itemId)
+        if worn then
+            g_game.equipItemId(worn:getId(), worn:getTier())
+            return
+        end
         if player:getInventoryCount(button.cache.itemId, tier) == 0 then
             return
         end
@@ -1160,6 +1191,7 @@ function updateButton(button)
 
         button.cache.itemId = button.item:getItemId()
         button.cache.upgradeTier = buttonData["actionsetting"]["upgradeTier"]
+        button.cache.smartMode = buttonData["actionsetting"]["useEquipSmartMode"] == true
         local useTypeName = buttonData["actionsetting"]["useType"]
         button.cache.actionType = UseTypes[useTypeName] or UseTypes["Use"]
         ItemsDatabase.setTier(button.item, button.cache.upgradeTier)

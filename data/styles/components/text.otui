@@ -18,6 +18,17 @@ TibiaTextWrap < TibiaText
   text-wrap: true
   text-align: topleft
 
+// paragraph with the links of the official texts (<a href='address'>label</a>): the label in $text-link, underlined,
+// and a click opens the address in the browser (official onLinkActivated: Qt.openUrlExternally). Text by
+// setLinkedText(text) (corelib/ui/uilinktext.lua), not by text:
+TibiaLinkText < TibiaTextWrap
+  __class: UILinkText
+  phantom: false
+
+// colour of the links of TibiaLinkText, read by uilinktext.lua (a & field does not take a token)
+TibiaLinkTextLink < UIWidget
+  color: $text-link
+
 // styleType "MessageWarning" (#FF9854): avisos em paragrafo (conta sem Premium na Roda)
 TibiaTextMessageWarning < TibiaTextWrap
   color: $text-message-warning

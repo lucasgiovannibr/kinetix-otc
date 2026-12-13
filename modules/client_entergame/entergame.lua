@@ -72,8 +72,30 @@ function bindTabOrder(fields)
     end
 end
 
--- Caps Lock: the client has no way to read the key state, so it is deduced from the last typed letter (upper case
--- without Shift, or lower case with Shift). nil when the last character is not a letter.
+-- Caps Lock: on Windows the key itself is read (g_platform.isCapsLockOn), as the official controller.capsLock; where the
+-- engine cannot read it, it is deduced from the last typed letter (isCapsLockTyped).
+function canReadCapsLock()
+    return g_app.getOs() == 'windows' and g_platform.isCapsLockOn ~= nil
+end
+
+-- calls callback(on) now and whenever the key changes, while the window exists (only where canReadCapsLock)
+function watchCapsLock(window, callback)
+    if not canReadCapsLock() then
+        return
+    end
+    local last = g_platform.isCapsLockOn()
+    callback(last)
+    local event = cycleEvent(function()
+        local on = g_platform.isCapsLockOn()
+        if on ~= last then
+            last = on
+            callback(on)
+        end
+    end, 150)
+    connect(window, { onDestroy = function() removeEvent(event) end })
+end
+
+-- upper case without Shift, or lower case with Shift; nil when the last character is not a letter
 function isCapsLockTyped(text)
     local last = text:sub(-1)
     if not last:match('%a') then
@@ -918,13 +940,17 @@ function EnterGame.setupWindow(window)
     end
 
     local function updateCapsLock()
-        if password.capsLock and password:isActive() and #password:getText() > 0 then
+        -- official: Caps Lock on and the password field focused (deduced: only after a letter was typed)
+        if password.capsLock and password:isActive() and (canReadCapsLock() or #password:getText() > 0) then
             capsLock:showUnder(password, tr('Capslock is active!'))
         else
             capsLock:hide()
         end
     end
     password.onTextChange = function(_, text, oldText)
+        if canReadCapsLock() then
+            return
+        end
         local typed = isCapsLockTyped(text)
         if #text == 0 or #text > #(oldText or '') + 1 then
             password.capsLock = false -- cleared, pasted or filled by the client
@@ -934,6 +960,10 @@ function EnterGame.setupWindow(window)
         updateCapsLock()
     end
     watchFocus(window, { email, password }, updateCapsLock)
+    watchCapsLock(window, function(on)
+        password.capsLock = on
+        updateCapsLock()
+    end)
 end
 
 function EnterGame.onRememberEmailChange(box)

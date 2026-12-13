@@ -391,6 +391,10 @@ void ThingType::applyAppearanceFlags(const appearances::AppearanceFlags& flags)
     }
 
     // charged to expire
+    if (flags.has_changedtoexpire()) {
+        m_formerObjectTypeId = flags.changedtoexpire().former_object_typeid();
+    }
+
     // corpse
     // player_corpse
     if (flags.has_cyclopediaitem()) {

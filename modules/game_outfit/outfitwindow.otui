@@ -39,11 +39,11 @@ OutfitRow < UIWidget
       margin: 1
       text-align: center
 
-  // something sold in the Store is only being tried: blue, with the icon of the Store before the name
+  // something sold in the Store is only being tried: blue, with the icon of the Store before the name; a click opens the
+  // offer in the Store (outfit.lua)
   TibiaButtonBlue
     id: store
     anchors.fill: frame
-    phantom: true
     visible: false
     font: $font-default
     color: $text-dialog

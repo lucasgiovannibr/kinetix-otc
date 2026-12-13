@@ -104,13 +104,13 @@ OptionPage
         anchors.top: parent.top
         anchors.left: parent.left
         width: 130
-        !text: tr('Chat Mode On')
+        !text: tr('Chat On')
       TibiaTextRadioButton
         id: off
         anchors.top: parent.top
         anchors.left: parent.horizontalCenter
         width: 130
-        !text: tr('Chat Mode Off')
+        !text: tr('Chat Off')
   UIWidget
     id: search
     anchors.top: panel.bottom

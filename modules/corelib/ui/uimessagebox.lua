@@ -11,6 +11,87 @@ function UIMessageBox.create(title, okCallback, cancelCallback)
     return calendar
 end
 
+-- Inline images of the official texts (<img src='...'>, e.g. weapon_proficiency_confirm_modify): each becomes a gap of
+-- spaces in the text and an image drawn over it. Lines are the ones of the text (\n); a line broken by the width is not
+-- followed, so keep such texts short.
+local INLINE_IMAGE = "<img src='([^']+)'%s*/?>"
+local SENTINEL = '\1'
+
+local function measureText(font, text)
+    local probe = g_ui.createWidget('UIWidget', rootWidget)
+    probe:hide()
+    probe:setFont(font)
+    probe:setText(text)
+    local width = text == '' and 0 or probe:getTextSize().width
+    probe:destroy()
+    return width
+end
+
+local function extractInlineImages(message)
+    local images = {}
+    message = message:gsub(INLINE_IMAGE, function(source)
+        images[#images + 1] = source
+        return SENTINEL
+    end)
+    return message, images
+end
+
+local function addInlineImages(content, marked, images)
+    if #images == 0 then
+        return marked
+    end
+    local font = content:getFont()
+    local spaceWidth = math.max(1, measureText(font, ' '))
+    local widgets, gaps = {}, {}
+    for i, source in ipairs(images) do
+        local image = g_ui.createWidget('UIWidget', content)
+        image:setPhantom(true)
+        image:setImageAutoResize(true)
+        image:setImageSource(source)
+        widgets[i] = image
+        gaps[i] = string.rep(' ', math.ceil((image:getWidth() + 2) / spaceWidth))
+    end
+    local index = 0
+    local text = marked:gsub(SENTINEL, function()
+        index = index + 1
+        return gaps[index]
+    end)
+    content.inlineImages = { marked = marked, gaps = gaps, widgets = widgets, font = font, spaceWidth = spaceWidth }
+    return text
+end
+
+-- places the images over their gaps; called once the content has its final size
+local function placeInlineImages(content)
+    local info = content.inlineImages
+    if not info then
+        return
+    end
+    local lines = {}
+    for line in (info.marked .. '\n'):gmatch('(.-)\n') do
+        lines[#lines + 1] = line
+    end
+    local lineHeight = content:getTextSize().height / math.max(1, #lines)
+    local index = 0
+    for lineIndex, line in ipairs(lines) do
+        local prefix, pos = '', 1
+        while true do
+            local at = line:find(SENTINEL, pos, true)
+            if not at then
+                break
+            end
+            index = index + 1
+            prefix = prefix .. line:sub(pos, at - 1)
+            local image, gap = info.widgets[index], info.gaps[index]
+            image:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+            image:addAnchor(AnchorTop, 'parent', AnchorTop)
+            image:setMarginLeft(measureText(info.font, prefix) + math.floor((#gap * info.spaceWidth - image:getWidth()) / 2))
+            image:setMarginTop(math.floor((lineIndex - 1) * lineHeight + (lineHeight - image:getHeight()) / 2))
+            prefix = prefix .. gap
+            pos = at + 1
+        end
+    end
+end
+
 function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscapeCallback)
     local rootWidth = rootWidget and rootWidget:getWidth() or 956
     local rootHeight = rootWidget and rootWidget:getHeight() or 656
@@ -38,7 +119,8 @@ function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscape
     messageBox.content = messageBox:getChildById('content')
     messageBox.content:setTextWrap(true)
     messageBox.content:setWidth(maxContentWidth)
-    messageBox.content:setText(message)
+    local marked, images = extractInlineImages(message)
+    messageBox.content:setText(addInlineImages(messageBox.content, marked, images))
     messageBox.content:resizeToText()
     currentSizes.width = currentSizes.width + math.min(maxContentWidth, math.max(messageBox.content:getWidth(), messageBox.content:getTextSize().width)) + horizontalPadding
     currentSizes.height = currentSizes.height + messageBox.content:getHeight() + 20
@@ -62,6 +144,7 @@ function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscape
     messageBox:setWidth(finalWidth)
     messageBox.content:setWidth(finalWidth - horizontalPadding)
     messageBox.content:resizeToText()
+    placeInlineImages(messageBox.content)
 
     currentSizes.height = messageBox.content:getHeight() + 20 + 22
     if #buttons > 0 then

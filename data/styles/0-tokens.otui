@@ -40,6 +40,8 @@
 &text-default: $color-white3
 &text-dialog: $color-white5
 &text-caption: #909090
+// link inside a text (official <a style='color:white'>, create_account_dialog_*): TibiaLinkText
+&text-link: $color-white4
 &text-disabled: $color-grey3
 &text-dark: $color-black3
 &text-context-menu: $color-white2

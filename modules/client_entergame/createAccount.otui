@@ -133,21 +133,21 @@ TibiaStaticMainDialog
               anchors.verticalCenter: parent.verticalCenter
               margin-left: 35
 
-            TibiaTextWrap
+            // official create_account_dialog_terms_and_services_which_is_long_text, with its three links
+            TibiaLinkText
               id: termsText
-              !text: tr('I agree to the Tibia Service Agreement, Tibia Rules and Tibia Privacy Policy.')
               width: 280
               text-vertical-auto-resize: true
               anchors.left: parent.left
               anchors.top: parent.top
               margin-left: 49
-              phantom: false
-              @onClick: self:getParent().termsCheckBox:onClick()
+              @onSetup: self:setLinkedText(tr("I agree to the <a href='https://www.tibia.com/support/?subtopic=legaldocuments&page=agreement'>Tibia Service Agreement</a>, <a href='https://www.tibia.com/support/?subtopic=legaldocuments&page=rules'>Tibia Rules</a> and <a href='https://www.tibia.com/support/?subtopic=legaldocuments&page=privacy'>Tibia Privacy Policy</a>."))
+              @onClick: if not self:consumeLinkClick() then self:getParent().termsCheckBox:onClick() end
 
             AccountFormCheckIcon
               id: termsCheck
 
-          // opcional: sem icone; o "(More info)" do oficial e um link para o tibia.com e ficou de fora
+          // opcional: sem icone; "(More info)" e um link, como no oficial
           UIWidget
             id: adsRow
             height: 26
@@ -159,16 +159,15 @@ TibiaStaticMainDialog
               anchors.verticalCenter: parent.verticalCenter
               margin-left: 35
 
-            TibiaTextWrap
+            TibiaLinkText
               id: adsText
-              !text: tr('Optional: I agree to the use of my data for personalized advertising.')
               width: 280
               text-vertical-auto-resize: true
               anchors.left: parent.left
               anchors.top: parent.top
               margin-left: 49
-              phantom: false
-              @onClick: self:getParent().adsCheckBox:onClick()
+              @onSetup: self:setLinkedText(tr("Optional: I agree to the use of my data for personalized advertising (<a href='https://www.tibia.com/support/?subtopic=legaldocuments&page=privacy#element-14'>More info</a>)."))
+              @onClick: if not self:consumeLinkClick() then self:getParent().adsCheckBox:onClick() end
 
       TibiaPanel2PixelUpFilledWithCaption
         !caption: tr('Create Your Character')
@@ -260,13 +259,14 @@ TibiaStaticMainDialog
         id: recaptchaSeparator
 
       // smallFont do oficial; so com o reCAPTCHA ligado no servico
-      TibiaText
+      TibiaLinkText
         id: recaptchaNotice
-        !text: tr('This site is protected by reCAPTCHA and the Google Privacy Policy and Terms of Service apply.')
         font: $font-small
         color: $font-small-dialog
         height: 12
+        text-wrap: false
         text-align: center
+        @onSetup: self:setLinkedText(tr("This site is protected by reCAPTCHA and the Google <a href='https://policies.google.com/privacy'>Privacy Policy</a> and <a href='https://policies.google.com/terms'>Terms of Service</a> apply."))
 
     TibiaColumnLayoutGroup
       id: worldPage

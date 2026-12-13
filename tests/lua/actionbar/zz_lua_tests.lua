@@ -35,6 +35,7 @@ local function shot(name) g_app.doScreenshot('wtest_ab_' .. SHOTS .. '_' .. name
 local POTION, RING, BACKPACK, RUNE, ARMOR = 239, 3052, 2854, 3155, 3357
 
 local real = {}
+local inventory = {}
 local counts = { [POTION] = 125, [ARMOR] = 1, [RUNE] = 1500 }
 local player = setmetatable({}, { __index = function(_, key)
     if key == 'getInventoryCount' then return function(_, id) return counts[id] or 0 end end
@@ -43,10 +44,22 @@ local player = setmetatable({}, { __index = function(_, key)
     if key == 'getMana' then return function() return 5000 end end
     if key == 'getSoul' then return function() return 100 end end
     if key == 'getVocation' then return function() return VocationsClient.RoyalPaladin end end
-    if key == 'getInventoryItem' then return function() return nil end end
+    if key == 'getInventoryItem' then return function(_, slot) return inventory[slot] end end
     if key == 'isDestroyed' then return nil end
     return function() return 0 end
 end })
+
+-- a ring that changes when worn (appearance changedtoexpire): the action keeps the unworn one
+SMART_RING, WORN_RING = 0, 0
+local function findSmartRing()
+    for _, thing in ipairs(g_things.getThingTypes(ThingCategoryItem)) do
+        local former = thing.getFormerObjectTypeId and thing:getFormerObjectTypeId() or 0
+        if former > 0 and thing:getClothSlot() == InventorySlotFinger then
+            return former, thing:getId()
+        end
+    end
+    return 0, 0
+end
 
 local function button(bar, n) return mod.actionBars[bar].tabBar:getChildById(bar .. '.' .. n) end
 local function dialog() return mod.getAssignWindow() end
@@ -248,6 +261,42 @@ step(function()
     test('object: an armor is equipped', function()
         eq(checked(), 'Equip'); eq(child('UseOnYourself'):isEnabled(), false)
         eq(dialog().buttons.ok:isEnabled(), true)
+        eq(child('smartMode'):isVisible(), false, 'smart mode for an object that does not change when worn')
+    end)
+    dialog().buttons.cancel:onClick()
+    SMART_RING, WORN_RING = findSmartRing()
+    counts[SMART_RING] = 1
+    mod.assignItem(button(1, 14), SMART_RING, 0)
+end)
+step(function()
+    shot('object_smart')
+    test('object: smart mode of a ring that changes when worn (changedtoexpire)', function()
+        assert(SMART_RING > 0, 'no ring with changedtoexpire in the assets')
+        local win, box = dialog(), child('smartMode')
+        eq(checked(), 'Equip')
+        eq(box:isVisible(), true, 'visible'); eq(box:isEnabled(), true, 'enabled with Equip')
+        eq(box:isChecked(), false, 'off by default')
+        eq(box:getText(), tr('Smart mode'))
+        eq(child('body'):getHeight() >= child('options'):getHeight(), true, 'options inside the row')
+        box:setChecked(true)
+        signalcall(win.onEnter, win)
+        eq(dialog(), nil, 'Enter closes')
+        eq(Api.getMapping(1, 14).actionsetting.useEquipSmartMode, true, 'saved')
+    end)
+    test('object: smart mode unequips the worn ring with the same action', function()
+        local ring = button(1, 14)
+        eq(ring.cache.smartMode, true, 'loaded')
+        local realEquip, sentEquip = g_game.equipItemId, nil
+        g_game.equipItemId = function(id, tier) sentEquip = { id, tier } end
+        inventory[InventorySlotFinger] = Item.create(WORN_RING, 1)
+        ring.cache.lastClick, ring.cache.nextDownKey = 0, 0
+        mod.onExecuteAction(ring, false)
+        eq(sentEquip and sentEquip[1], WORN_RING, 'worn version sent')
+        inventory[InventorySlotFinger] = nil
+        sentEquip, ring.cache.lastClick, ring.cache.nextDownKey = nil, 0, 0
+        mod.onExecuteAction(ring, false)
+        eq(sentEquip and sentEquip[1], SMART_RING, 'not worn: the ring of the action is equipped')
+        g_game.equipItemId = realEquip
     end)
     mod.assignPassive(button(1, 10))
 end)

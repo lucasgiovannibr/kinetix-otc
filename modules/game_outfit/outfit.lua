@@ -76,13 +76,19 @@ local function entryOf(data, value)
 end
 
 -- outfits are {id, name, addons, state}, mounts {id, name, state}; a familiar is always owned
+-- entries of the server: outfits {id, name, addons, mode, offerId}; mounts and familiars {id, name, mode, offerId}
 local function stateOf(data, entry)
     if data == "outfits" then
         return entry[4] or OWNED
-    elseif data == "mounts" then
+    elseif data == "mounts" or data == "familiars" then
         return entry[3] or OWNED
     end
     return OWNED
+end
+
+-- the Store offer of something sold there (0 when the server does not say)
+local function offerOf(data, entry)
+    return (data == "outfits" and entry[5] or entry[4]) or 0
 end
 
 local function isOwned(data, value)
@@ -223,19 +229,23 @@ local function nameOf(category)
     if not entry then
         return tr("(unknown)")
     end
-    return entry[2], stateOf(category.data, entry)
+    return entry[2], stateOf(category.data, entry), offerOf(category.data, entry)
 end
 
 local function updateRows()
     for _, category in ipairs(CATEGORIES) do
         local row = rows[category.id]
         if row then
-            local text, state = nameOf(category)
+            local text, state, offerId = nameOf(category)
             local inStore = state == IN_STORE
             row.frame.name:setText(text)
             row.frame:setVisible(not inStore)
             row.store:setVisible(inStore)
             row.store:setText(inStore and text or "")
+            -- official onClickedOpenStoreOffer(storeOfferID)
+            row.store.onClick = function()
+                modules.game_store.openOffer(offerId, text)
+            end
             -- the icon of the Store stays right before the name, whatever its length
             row.store:setIconOffset({ x = -math.floor(row.store:getTextSize().width / 2) - 1, y = 0 })
             row.radio:setChecked(category.id == selected)

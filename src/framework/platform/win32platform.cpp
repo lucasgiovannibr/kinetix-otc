@@ -182,6 +182,11 @@ bool Platform::openDir(std::string path, const bool now)
     return true;
 }
 
+bool Platform::isCapsLockOn()
+{
+    return (GetKeyState(VK_CAPITAL) & 0x0001) != 0;
+}
+
 std::string Platform::getCPUName()
 {
     char buf[1024];

@@ -108,6 +108,11 @@ std::string Platform::getCPUName()
     return std::string();
 }
 
+bool Platform::isCapsLockOn()
+{
+    return false;
+}
+
 double Platform::getTotalSystemMemory()
 {
     return 0;

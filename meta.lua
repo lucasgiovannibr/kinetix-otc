@@ -2112,6 +2112,11 @@ ThingType = {}
 ---@return boolean
 function ThingType:isDualWielding() end
 
+---Appearance flag changedtoexpire: the id of the object before it started to expire (0 if none); an equipped
+---ring points to the unequipped one.
+---@return integer
+function ThingType:getFormerObjectTypeId() end
+
 ---@return ThingType
 function ThingType.create() end
 
@@ -3504,6 +3509,10 @@ function g_platform.openUrl(url, now) end
 
 ---@return string
 function g_platform.getCPUName() end
+
+---State of the Caps Lock key (Windows); false where the platform cannot read it.
+---@return boolean
+function g_platform.isCapsLockOn() end
 
 ---@return number
 function g_platform.getTotalSystemMemory() end

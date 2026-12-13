@@ -50,6 +50,8 @@ public:
     bool openUrl(std::string url, bool now = false);
     bool openDir(std::string path, bool now = false);
     std::string getCPUName();
+    // state of the Caps Lock key; false where the platform cannot read it
+    bool isCapsLockOn();
     double getTotalSystemMemory();
     double getMemoryUsage();
     std::string getOSName();

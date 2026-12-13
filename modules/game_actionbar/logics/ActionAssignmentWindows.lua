@@ -460,11 +460,13 @@ function assignItem(button, itemId, itemTier, dragEvent, multiSlotIndex)
     end
     local preselectActionType = nil
     local preselectItemId = nil
+    local preselectSmartMode = not multiSlotIndex and button.cache and button.cache.smartMode or false
     if multiSlotIndex and button.cache and button.cache.multiActions then
         local slot = button.cache.multiActions[multiSlotIndex]
         if slot and slot["useObject"] then
             preselectItemId = slot["useObject"]
             preselectActionType = slot["useType"]
+            preselectSmartMode = slot["useEquipSmartMode"] == true
         end
     end
     local fromSelect
@@ -529,12 +531,30 @@ function assignItem(button, itemId, itemTier, dragEvent, multiSlotIndex)
     end
     setAcceptEnabled(ui, item and item:getId() > 100)
 
+    -- official useEquipSmartModeCheckBox: visible for objects that change when worn, enabled with Equip chosen
+    local smartBox = child(ui, 'smartMode')
+    smartBox:setVisible(canHaveSmartMode(itemId))
+    smartBox:setChecked(preselectSmartMode and not fromSelect)
+    local function updateSmartBox()
+        smartBox:setEnabled(group:getSelectedWidget() == boxes.Equip)
+    end
+    updateSmartBox()
+    connect(group, { onSelectionChange = updateSmartBox })
+    -- the row is as high as its taller column (official RowLayout)
+    local options, body = child(ui, 'options'), child(ui, 'body')
+    local function fitBody()
+        body:setHeight(math.max(111, options:getHeight()))
+    end
+    connect(options, { onGeometryChange = fitBody })
+    fitBody()
+
     local function okFunc(destroy)
         local selectedWidget = group:getSelectedWidget()
         local selected = selectedWidget and selectedWidget.useType
         if not selected then
             return
         end
+        local smartMode = selected == 'Equip' and smartBox:isVisible() and smartBox:isChecked()
         local barID, buttonID = string.match(button:getId(), "^(%d+)%.(%d+)$")
         if not barID or not buttonID then
             return
@@ -551,12 +571,12 @@ function assignItem(button, itemId, itemTier, dragEvent, multiSlotIndex)
         end
         if multiSlotIndex then
             if not button.cache.multiActions then button.cache.multiActions = {{}, {}, {}} end
-            button.cache.multiActions[multiSlotIndex] = {useObject = itemId, useType = selected, upgradeTier = itemTier, useEquipSmartMode = false}
-            ApiJson.createOrUpdateMultiAction(tonumber(barID), tonumber(buttonID), multiSlotIndex, selected, itemId, itemTier, false)
+            button.cache.multiActions[multiSlotIndex] = {useObject = itemId, useType = selected, upgradeTier = itemTier, useEquipSmartMode = smartMode}
+            ApiJson.createOrUpdateMultiAction(tonumber(barID), tonumber(buttonID), multiSlotIndex, selected, itemId, itemTier, smartMode)
             if updateMultiButtonState then updateMultiButtonState(button) end
             if assignMultiAction then assignMultiAction(button, true) end
         else
-            ApiJson.createOrUpdateAction(tonumber(barID), tonumber(buttonID), selected, itemId, itemTier)
+            ApiJson.createOrUpdateAction(tonumber(barID), tonumber(buttonID), selected, itemId, itemTier, smartMode)
             updateButton(button)
         end
 

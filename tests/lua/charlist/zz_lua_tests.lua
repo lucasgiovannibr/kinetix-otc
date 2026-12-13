@@ -338,6 +338,10 @@ step(function()
     end
     EnterGame.doLogin = function() caLoginCalls = caLoginCalls + 1 end
     CharacterList.hide(false)
+    -- the Caps Lock key is read on Windows (watchCapsLock polls it): a fake key
+    realCapsLock = g_platform.isCapsLockOn
+    g_platform.isCapsLockOn = function() return fakeCapsLock end
+    fakeCapsLock = true
     createWidgetAccount()
 end)
 
@@ -369,12 +373,49 @@ step(function()
         assert(not w.passwordEdit.revealButton:isChecked(), 'first eye')
         eq(w.passwordEdit.revealButton:getTooltip(), 'Show Password', 'tooltip')
     end)
-    test('caps lock balloon and password rules', function()
+    test('caps lock balloon (read from the key) and password rules', function()
         focusField(w.passwordEdit)
-        typeIn('passwordEdit', 'abcD')
+        assert(w.fieldTooltip:isVisible(), 'caps warning hidden before typing')
+        typeIn('passwordEdit', 'abcd')
         assert(w.fieldTooltip:isVisible(), 'caps warning hidden')
         eq(w.fieldTooltip:getText(), 'Capslock is active!', 'caps text')
         assert(w.passwordHints:isVisible(), 'rules hidden')
+    end)
+    fakeCapsLock = false
+end)
+
+step(function()
+    local w = caWindow()
+    if not w then return end
+    local function typeIn(id, text)
+        local field = caEdit(id)
+        field:setText('')
+        for i = 1, #text do field:appendText(text:sub(i, i)) end
+    end
+    test('terms, ads and reCAPTCHA notice: the official links', function()
+        local function count(widget)
+            local n = 0
+            for _ in pairs(widget.linkUrls or {}) do n = n + 1 end
+            return n
+        end
+        eq(count(w.termsText), 3, 'terms'); eq(count(w.adsText), 1, 'More info'); eq(count(w.recaptchaNotice), 2, 'reCAPTCHA')
+        local label, url = next(w.termsText.linkUrls)
+        eq(url:find('https://www.tibia.com/support/?subtopic=legaldocuments', 1, true), 1, 'address')
+        local realOpen, opened = g_platform.openUrl, nil
+        g_platform.openUrl = function(address) opened = address end
+        local box = w.termsCheckBox
+        local before = box:isChecked()
+        w.termsText:onTextClick(label)
+        w.termsText:onClick()
+        g_platform.openUrl = realOpen
+        eq(opened, url, 'link opened')
+        eq(box:isChecked(), before, 'a link does not tick the box')
+        w.termsText:onClick()
+        eq(box:isChecked(), not before, 'the rest of the text ticks it')
+        w.termsText:onClick()
+    end)
+    test('caps lock off hides the warning', function()
+        assert(not w.fieldTooltip:isVisible() or w.fieldTooltip:getText() ~= 'Capslock is active!', 'caps warning kept')
     end)
     test('email balloon only after the check', function()
         focusField(w.emailEdit)
@@ -393,6 +434,7 @@ end)
 
 step(function()
     g_app.doScreenshot('wtest_ca3.png')
+    if realCapsLock then g_platform.isCapsLockOn = realCapsLock end
 end)
 
 step(function()

@@ -95,9 +95,9 @@ protected:
     static void processRemoveAutomapFlag(const Position& pos, uint8_t icon, std::string_view message);
 
     // outfit
-    void processOpenOutfitWindow(const Outfit& currentOutfit, const std::vector<std::tuple<uint16_t, std::string, uint8_t, uint8_t>>& outfitList,
-                                const std::vector<std::tuple<uint16_t, std::string, uint8_t>>& mountList,
-                                const std::vector<std::tuple<uint16_t, std::string>>& familiarList,
+    void processOpenOutfitWindow(const Outfit& currentOutfit, const std::vector<std::tuple<uint16_t, std::string, uint8_t, uint8_t, uint32_t>>& outfitList,
+                                const std::vector<std::tuple<uint16_t, std::string, uint8_t, uint32_t>>& mountList,
+                                const std::vector<std::tuple<uint16_t, std::string, uint8_t, uint32_t>>& familiarList,
                                 const std::vector<std::tuple<uint16_t, std::string>>& wingsList,
                                 const std::vector<std::tuple<uint16_t, std::string>>& aurasList,
                                 const std::vector<std::tuple<uint16_t, std::string>>& effectsList,

@@ -2594,7 +2594,7 @@ function WeaponProficiency:onModifyClick()
         self:closeConfirm()
         g_game.sendWeaponProficiencyShaping(WeaponProficiency_Action.SHAPE, itemId, levelIndex - 1, perkIndex - 1)
     end
-    self:confirm(tr('Modify') .. '?', tr('Do you want to spend %d dust to modify this perk?', state.price), yes)
+    self:confirm(tr('Modify') .. '?', tr('Do you want to spend %d %s to modify this perk?', state.price, DUST_ICON), yes)
 end
 
 WeaponProficiency_Action = {
@@ -2635,6 +2635,11 @@ function WeaponProficiency:closeConfirm()
         self:syncMainWindow()
     end
 end
+
+-- the official confirmations draw the currency inside the text (weapon_proficiency_confirm_modify and the shape ones);
+-- the message box draws <img src> over a gap of the text
+DUST_ICON = "<img src='/images/icons/icon-currency-dust'>"
+ORB_ICON = "<img src='/images/icons/icon_lunar_ascension_orb_currency'>"
 
 function WeaponProficiency:confirm(title, text, onYes)
     self:closeConfirm()
@@ -2820,14 +2825,14 @@ function WeaponProficiency:shapeAction(action)
         g_game.sendWeaponProficiencyShaping(action, target.itemId, target.level - 1, target.pos - 1)
     end
     if action == WeaponProficiency_Action.REFINE then
-        self:confirm(tr('Refine') .. '?', tr('Do you want to spend %d dust to refine this perk?',
-            ShapedPerks.getRefineCost(entry.rank)), send)
+        self:confirm(tr('Refine') .. '?', tr('Do you want to spend %d %s to refine this perk?',
+            ShapedPerks.getRefineCost(entry.rank), DUST_ICON), send)
     elseif action == WeaponProficiency_Action.RESHAPE then
-        self:confirm(tr('Reshape') .. '?', tr('Do you want to spend %d dust to reshape this perk?',
-            ShapedPerks.RESHAPE_COST), send)
+        self:confirm(tr('Reshape') .. '?', tr('Do you want to spend %d %s to reshape this perk?',
+            ShapedPerks.RESHAPE_COST, DUST_ICON), send)
     elseif action == WeaponProficiency_Action.MAXIMISE then
-        self:confirm(tr('Maximise') .. '?', tr('Do you want to spend %d Lunar Ascension Orb to maximise this perk?',
-            ShapedPerks.MAXIMISE_ORBS), send)
+        self:confirm(tr('Maximise') .. '?', tr('Do you want to spend %d %s to maximise this perk?',
+            ShapedPerks.MAXIMISE_ORBS, ORB_ICON), send)
     elseif action == WeaponProficiency_Action.CLEAR then
         self:confirm(tr('Clear') .. '?', tr('Are you sure you want to clear this shaped perk? It will be reset to the original perk.')
             .. '\n' .. tr('You can modify and shape this perk again, but all current changes will be lost.'), send)

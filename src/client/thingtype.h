@@ -163,6 +163,8 @@ public:
     uint32_t getSkillWheelGemVocationId() { return m_skillWheelGem.vocation_id; }
     uint32_t getCyclopediaType() { return m_cyclopediaType; }
     uint32_t getProficiencyId() { return m_proficiencyId; }
+    // changedtoexpire: the id of the object before it started to expire (an equipped ring points to the unequipped one)
+    uint32_t getFormerObjectTypeId() { return m_formerObjectTypeId; }
     uint32_t getWeaponType() const { return m_weaponType; }
     bool isDualWielding() const { return m_dualWielding; }
     uint32_t getMinimumLevel() const { return m_minimumLevel; }
@@ -257,6 +259,7 @@ private:
     uint16_t m_upgradeClassification{ 0 };
     uint32_t m_cyclopediaType{ 0 };
     uint32_t m_proficiencyId{ 0 };
+    uint32_t m_formerObjectTypeId{ 0 };
     uint32_t m_weaponType{ 0 };
     bool m_dualWielding{ false };
     uint32_t m_minimumLevel{ 0 };

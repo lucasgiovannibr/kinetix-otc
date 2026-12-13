@@ -8,24 +8,3 @@ CombatBox < UICheckBox
 
 ChaseModeBox < CombatBox
   image-source: /images/game/combatmodes/chasemode
-MiniPanel < Panel
-  text-offset: 0 3
-  text-align: top
-  image-source: /images/ui/outfits/minipanel
-  image-border: 3
-  image-border-top: 22
-  padding-left: 6
-  padding-bottom: 6
-  padding-top: 25
-  padding-right: 6
-  color: #929292
-
-RotateButton < UIButton
-  anchors.bottom: parent.bottom
-  size: 20 20
-  margin-bottom: 3
-  image-source: /images/ui/outfits/rotate_button
-  image-color: #dfdfdf
-
-  $hover:
-    image-color: #ffffff

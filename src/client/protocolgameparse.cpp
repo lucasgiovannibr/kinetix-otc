@@ -2762,47 +2762,40 @@ void ProtocolGame::parseOpenOutfitWindow(const InputMessagePtr& msg) const
 
     currentOutfit.setFamiliar(msg->getU16());
 
-    std::vector<std::tuple<uint16_t, std::string, uint8_t, uint8_t>> outfitList;
+    // the lists keep the mode and, for something sold in the Store, the offer id (official controller.onClickedOpenStoreOffer)
+    std::vector<std::tuple<uint16_t, std::string, uint8_t, uint8_t, uint32_t>> outfitList;
 
     const uint16_t outfitCount = msg->getU16();
     for (auto i = 0; i < outfitCount; ++i) {
         const uint16_t outfitId = msg->getU16();
         const auto& outfitName = msg->getString();
         const uint8_t outfitAddons = msg->getU8();
-        uint8_t outfitMode = 0;
-        outfitMode = msg->getU8(); // mode: 0x00 - available, 0x01 store (requires U32 store offerId), 0x02 golden outfit tooltip (hardcoded)
-        if (outfitMode == 1) {
-            msg->getU32();
-        }
+        const uint8_t outfitMode = msg->getU8(); // mode: 0x00 - available, 0x01 store (requires U32 store offerId), 0x02 golden outfit tooltip (hardcoded)
+        const uint32_t outfitOfferId = outfitMode == 1 ? msg->getU32() : 0;
 
-        outfitList.emplace_back(outfitId, outfitName, outfitAddons, outfitMode);
+        outfitList.emplace_back(outfitId, outfitName, outfitAddons, outfitMode, outfitOfferId);
     }
 
-    std::vector<std::tuple<uint16_t, std::string, uint8_t>> mountList;
+    std::vector<std::tuple<uint16_t, std::string, uint8_t, uint32_t>> mountList;
 
     const uint16_t mountCount = msg->getU16();
     for (auto i = 0; i < mountCount; ++i) {
         const uint16_t mountId = msg->getU16(); // mount type
         const auto& mountName = msg->getString(); // mount name
-        uint8_t mountMode = 0;
-        mountMode = msg->getU8(); // mode: 0x00 - available, 0x01 store (requires U32 store offerId)
-        if (mountMode == 1) {
-            msg->getU32();
-        }
+        const uint8_t mountMode = msg->getU8(); // mode: 0x00 - available, 0x01 store (requires U32 store offerId)
+        const uint32_t mountOfferId = mountMode == 1 ? msg->getU32() : 0;
 
-        mountList.emplace_back(mountId, mountName, mountMode);
+        mountList.emplace_back(mountId, mountName, mountMode, mountOfferId);
     }
 
-    std::vector<std::tuple<uint16_t, std::string> > familiarList;
+    std::vector<std::tuple<uint16_t, std::string, uint8_t, uint32_t>> familiarList;
     const uint16_t familiarCount = msg->getU16();
     for (auto i = 0; i < familiarCount; ++i) {
         const uint16_t familiarLookType = msg->getU16(); // familiar lookType
         const auto& familiarName = msg->getString(); // familiar name
-        const uint8_t familiarMode = msg->getU8(); // 0x00 // mode: 0x00 - available, 0x01 store (requires U32 store offerId)
-        if (familiarMode == 1) {
-            msg->getU32();
-        }
-        familiarList.emplace_back(familiarLookType, familiarName);
+        const uint8_t familiarMode = msg->getU8(); // mode: 0x00 - available, 0x01 store (requires U32 store offerId)
+        const uint32_t familiarOfferId = familiarMode == 1 ? msg->getU32() : 0;
+        familiarList.emplace_back(familiarLookType, familiarName, familiarMode, familiarOfferId);
     }
 
     msg->getU8(); // Try outfit mode (?)

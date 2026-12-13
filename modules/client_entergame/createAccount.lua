@@ -189,6 +189,9 @@ local function scheduleCheck(key, field, request, onReply)
 end
 
 local function updateCapsLock(text)
+    if canReadCapsLock() then
+        return -- read from the key (watchCapsLock)
+    end
     local typed = isCapsLockTyped(text)
     if typed ~= nil or #text == 0 then
         state.capsLock = typed
@@ -264,6 +267,10 @@ local function connectFields()
     end
 
     watchFocus(window, { email, password, repeated, name }, refreshBalloons)
+    watchCapsLock(window, function(on)
+        state.capsLock = on
+        refreshBalloons()
+    end)
     -- official KeyNavigation.tab (the boxes between the passwords and the name do not take the focus here)
     bindTabOrder({ email, password, repeated, name })
 

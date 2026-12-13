@@ -382,6 +382,52 @@ local function run()
         eq(states[2][1], true); eq(states[2][2], false)
     end)
 
+    test('C++ 0xC8: the lists keep the mode and the Store offer of outfits, mounts and familiars', function()
+        module.destroy()
+        module.ignoreNextOutfitWindow = g_clock.millis()
+        local lists
+        local handlers = { onOpenOutfitWindow = function(_, outfits, _, mounts, familiars)
+            lists = { outfits = outfits, mounts = mounts, familiars = familiars }
+        end }
+        connect(g_game, handlers)
+        local packet = b8(0xC8) .. b16(128) .. b8(78) .. b8(69) .. b8(58) .. b8(76) .. b8(3) .. b16(0) ..
+            b8(0) .. b8(0) .. b8(0) .. b8(0) .. b16(0) ..
+            b16(2) .. b16(128) .. bstr('Citizen') .. b8(3) .. b8(0) .. b16(1331) .. bstr('Sold Outfit') .. b8(3) .. b8(1) .. b32(77) ..
+            b16(1) .. b16(368) .. bstr('Widow Queen') .. b8(1) .. b32(9) ..
+            b16(2) .. b16(991) .. bstr('Skullfrost') .. b8(1) .. b32(55) .. b16(992) .. bstr('Snowbash') .. b8(0) ..
+            b8(0) .. b8(1) .. b8(0)
+        local ok, err = pcall(function() ProtocolGame.create():parseTestBuffer(packet) end)
+        disconnect(g_game, handlers)
+        module.ignoreNextOutfitWindow = 0
+        assert(ok, err)
+        eq(lists.outfits[1][4], 0); eq(lists.outfits[1][5], 0)
+        eq(lists.outfits[2][4], 1); eq(lists.outfits[2][5], 77, 'outfit offer')
+        eq(lists.mounts[1][3], 1); eq(lists.mounts[1][4], 9, 'mount offer')
+        eq(lists.familiars[1][3], 1); eq(lists.familiars[1][4], 55, 'familiar offer')
+        eq(lists.familiars[2][3], 0)
+    end)
+
+    test('blue name: opens the offer in the Store; a familiar of the Store is not owned', function()
+        local store = modules.game_store
+        local realOpen, opened = store.openOffer, nil
+        store.openOffer = function(offerId, name) opened = { offerId, name } end
+        local ok, err = pcall(function()
+            module.destroy()
+            module.create({ getOutfit = function() return { type = 128, head = 0, body = 0, legs = 0, feet = 0, addons = 0, mount = 0, familiar = 0 } end },
+                { { 1331, 'Sold Outfit', 3, 1, 77 }, { 128, 'Citizen', 3, 0, 0 } }, nil, {},
+                { { 991, 'Skullfrost', 1, 55 }, { 992, 'Snowbash', 0, 0 } }, {}, {}, {}, {})
+            cell('Sold Outfit'):onClick()
+            row('outfit').store:onClick()
+            eq(opened and opened[1], 77, 'offer id'); eq(opened and opened[2], 'Sold Outfit')
+            choose('familiar')
+            cell('Skullfrost'):onClick()
+            eq(row('familiar').store:isExplicitlyVisible(), true, 'familiar of the Store in blue')
+            eq(get('okButton'):isEnabled(), false, 'Ok with a familiar of the Store')
+        end)
+        store.openOffer = realOpen
+        assert(ok, err)
+    end)
+
     test('C++ 0xD3: colours of the mount, "mounted" of its own and the familiar', function()
         local protocol = ProtocolGame.create()
         protocol:setTestCapture(true)

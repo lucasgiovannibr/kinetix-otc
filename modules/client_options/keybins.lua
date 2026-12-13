@@ -162,7 +162,7 @@ local function setKeyEditUsed(used)
 end
 
 function getChatModeLabel()
-    return tr('Mode: "%s"', getChatMode() == CHAT_MODE.ON and tr('Chat Mode On') or tr('Chat Mode Off'))
+    return tr('Mode: "%s"', getChatMode() == CHAT_MODE.ON and tr('Chat On') or tr('Chat Off'))
 end
 
 function editKeybindKeyDown(widget, keyCode, keyboardModifiers)
