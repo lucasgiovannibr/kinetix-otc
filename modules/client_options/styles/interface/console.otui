@@ -22,14 +22,18 @@ OptionPage
       id: showPrivateMessagesInConsole
       !text: tr('Show Private Messages')
       !gui-help: tr('Shows private messages in the console.')
-    UnavailableOptionLine
+    OptionLine
+      id: openNewPrivateMessagesInNewTab
       !text: tr('Open New Tabs When Receiving Private Messages')
+      !gui-help: tr('If this option is checked, a new tab will open automatically whenever you receive a private message from someone you are not already chatting with.')
     OptionLine
       id: showTimestampsInConsole
       !text: tr('Show Timestamps')
       !gui-help: tr('If this option is checked, a timestamp showing hours and minutes will be added to any message that is displayed in the game window. Note that the time that is set on your computer is displayed.')
-    UnavailableOptionLine
+    OptionLine
+      id: showTimestampsSeconds
       !text: tr('Show Seconds in Timestamps')
+      !gui-help: tr('If this option is checked in addition to "Show Timestamps", the timestamps added to messages in the game window will include hours, minutes and seconds.')
     OptionLine
       id: showLevelsInConsole
       !text: tr('Show Levels')

@@ -206,6 +206,8 @@ local function run(finish)
         settings['moveNestedContainers'] = 1
         settings['hideNestedMoveWarning'] = nil
         g_settings.setNode('containers', settings)
+        local keepAsk = modules.client_options.getOption('askBeforeMoveContainerContentToManagedContainersRecursive')
+        modules.client_options.setOption('askBeforeMoveContainerContentToManagedContainersRecursive', true)
         containers.containerSettings = settings
         containerSettings = settings
         local sent
@@ -225,11 +227,72 @@ local function run(finish)
         eq(window:getHeight(), 127, 'height with three lines')
         g_app.doScreenshot('wtest_containers_confirm.png')
         window:getChildById('yesButton').onClick()
-        g_game.moveContainerContentToManaged = original
-        settings['moveNestedContainers'] = keep
-        g_settings.setNode('containers', settings)
         assert(sent, 'nothing sent')
         eq(sent[1], 1, 'container'); eq(sent[2], true, 'nested')
+        eq(modules.client_options.getOption('askBeforeMoveContainerContentToManagedContainersRecursive'), true,
+            'option kept without "Don\'t show this again"')
+
+        -- unchecked option (Options > Misc.): moves without asking
+        sent = nil
+        modules.client_options.setOption('askBeforeMoveContainerContentToManagedContainersRecursive', false)
+        containers.onContainersMenuAction('moveToObtainContainers')
+        for _, child in ipairs(g_ui.getRootWidget():getChildren()) do
+            assert(child:getStyleName() ~= 'NestedConfirmWindow', 'asked with the option unchecked')
+        end
+        assert(sent, 'unchecked: nothing sent')
+
+        -- "Don't show this again" unchecks the option
+        sent = nil
+        modules.client_options.setOption('askBeforeMoveContainerContentToManagedContainersRecursive', true)
+        containers.onContainersMenuAction('moveToObtainContainers')
+        for _, child in ipairs(g_ui.getRootWidget():getChildren()) do
+            if child:getStyleName() == 'NestedConfirmWindow' then window = child end
+        end
+        window:recursiveGetChildById('dontShowAgain'):setChecked(true)
+        window:getChildById('yesButton').onClick()
+        assert(sent, 'dont show again: nothing sent')
+        eq(modules.client_options.getOption('askBeforeMoveContainerContentToManagedContainersRecursive'), false,
+            'option unchecked by "Don\'t show this again"')
+
+        -- the old "hide" flag of the containers node becomes the unchecked option once
+        modules.client_options.setOption('askBeforeMoveContainerContentToManagedContainersRecursive', true)
+        settings['hideNestedMoveWarning'] = 1
+        containers.onContainersMenuAction('moveToObtainContainers')
+        eq(modules.client_options.getOption('askBeforeMoveContainerContentToManagedContainersRecursive'), false,
+            'old flag migrated')
+        eq(settings['hideNestedMoveWarning'], nil, 'old flag removed')
+
+        g_game.moveContainerContentToManaged = original
+        modules.client_options.setOption('askBeforeMoveContainerContentToManagedContainersRecursive', keepAsk)
+        settings['moveNestedContainers'] = keep
+        g_settings.setNode('containers', settings)
+    end)
+
+    test('stowing a container: official confirmation when the option asks', function()
+        local containers = modules.game_containers
+        local keepAsk = modules.client_options.getOption('askBeforeStowContainerContent')
+        local stowed = 0
+        local function find()
+            for _, child in ipairs(g_ui.getRootWidget():getChildren()) do
+                if child:getStyleName() == 'NestedConfirmWindow' then return child end
+            end
+        end
+        modules.client_options.setOption('askBeforeStowContainerContent', true)
+        containers.confirmStowContainer(function() stowed = stowed + 1 end)
+        local window = find()
+        assert(window, 'confirmation')
+        eq(window:getText(), tr("Confirmation of Stowing Container's Content"))
+        eq(window:getHeight(), 127, 'height with three lines')
+        eq(stowed, 0, 'stowed before the answer')
+        g_app.doScreenshot('wtest_containers_stow_confirm.png')
+        window:getChildById('noButton').onClick()
+        eq(stowed, 0, 'stowed after No')
+        assert(not find(), 'closed by No')
+        modules.client_options.setOption('askBeforeStowContainerContent', false)
+        containers.confirmStowContainer(function() stowed = stowed + 1 end)
+        assert(not find(), 'asked with the option unchecked')
+        eq(stowed, 1, 'stowed without asking')
+        modules.client_options.setOption('askBeforeStowContainerContent', keepAsk)
     end)
 
     -- dragging an object over a container: TibiaObjectDropArea (the outline) and the marked slot

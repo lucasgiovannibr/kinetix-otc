@@ -243,6 +243,24 @@ return {
     showTimestampsInConsole           = true,
     showLevelsInConsole               = true,
     showPrivateMessagesInConsole      = true,
+    -- names of the official options set (OptionsPage*.qml); the defaults keep what the client did before them
+    openNewPrivateMessagesInNewTab    = false,
+    showTimestampsSeconds             = false,
+    showLinkCopyWarning               = true,
+    alwaysTurnTowardsMoveDirection    = false,
+    askBeforeStowContainerContent     = true,
+    askBeforeSortContainerRecursive   = true,
+    askBeforeMoveContainerContentToManagedContainersRecursive = true,
+    -- the same setting as the "Stay logged in" box of the login window
+    stayLoggedInByDefault             = {
+        value = g_settings.getBoolean('staylogged'),
+        action = function(value, options, controller, panels, extraWidgets)
+            g_settings.set('staylogged', value)
+            if EnterGame and EnterGame.setStayLogged then
+                EnterGame.setStayLogged(value)
+            end
+        end
+    },
     showOthersStatusMessagesInConsole = false,
     showPrivateMessagesOnScreen       = true,
     showLootMessagesOnScreen          = true,

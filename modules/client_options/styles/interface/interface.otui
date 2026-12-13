@@ -20,8 +20,10 @@ OptionPage
         id: showSpellGroupCooldowns
         !text: tr('Show Cooldown Bar')
         !gui-help: tr('Whenever you cast a spell, this spell and the spell groups it belongs to have a certain cooldown which is displayed in the cooldown bar. If you prefer not to see the cooldown bar, simply uncheck this option here.')
-      UnavailableCheck
+      OptionCheck
+        id: showLinkCopyWarning
         !text: tr('Show Link Copy Warning')
+        !gui-help: tr('If this option is checked, you will get a warning whenver you try to copy a link from the console. This warning will remind you to be careful about any posted links as they might have been designed to hack your Tibia account.')
       OptionCheck
         id: showDragIcon
         !text: tr('Show Item Icon While Dragging')

@@ -95,6 +95,17 @@ Moldura do `OptionsMenuDialog.qml`: 685 de largura, menu de 129, conteúdo de 51
 - Reset de página: `resetOptions({ ... })`. "Show Messages" é `displayText` e desativa `messageChildren`.
 - HUD: "Show Name/Health" (coluna Other Creatures) são `displayNames/displayHealth` e valem para todas as criaturas. Os arcos e o estilo das barras de status ficam aqui; a aba HP/MP Circle foi removida e `game_healthcircle` usa os widgets dessa página (`optionPanel = panels.interfaceHUD`).
 - Graphics, Effects, Sound, Misc., Gameplay e Action Bars: `styles/{graphics,sound,misc,interface}/`.  "Auto Chase Off" é `autoChaseOverride`; "Ask Before Buying Products" fica em Misc., como no oficial.
+- Opções ligadas em 2026-12-13, com o nome do conjunto oficial (`optionsSet.*` dos `OptionsPage*.qml`) e padrão que mantém o
+  comportamento anterior: `askBeforeStowContainerContent`, `askBeforeSortContainerRecursive` e
+  `askBeforeMoveContainerContentToManagedContainersRecursive` (confirmações de `game_containers`; o "Do not show this dialog
+  again!" desmarca a opção; a do Stow usa os textos `confirm_move_to_stash_*`), `stayLoggedInByDefault` (a mesma
+  configuração `staylogged` da caixa "Stay logged in" do login, nos dois sentidos), `openNewPrivateMessagesInNewTab`,
+  `showTimestampsSeconds` e `showLinkCopyWarning` (`game_console`: aba própria para quem manda a mensagem privada, hora com
+  segundos, e `copyToClipboard` abre o aviso `link_copy_warning_*` antes de copiar texto com `http(s)://` ou `www.`) e
+  `alwaysTurnTowardsMoveDirection` (`game_walk`: vira para o piso bloqueado). Padrões supostos, sem fonte oficial: avisos e
+  confirmações ligados, segundos e aba nova desligados, virar desligado.
+- Caixas de mensagem (`displayGeneralBox` e afins, `corelib/ui/uimessagebox.lua`): largura de 300 a 765 px, a regra do
+  `TibiaMessageDialog.qml` (`implicitWidth` 300, máximo 0,75 de `clientMinWidth` 1020).
 - Os sliders por fonte de efeito (`spellEffectGroup`) são os usados; `globalEffectGroup` fica escondido.
 - Control Buttons (`game_mainpanel/option_control_buttons.otui`): `mainpanel.lua` percorre `optionControlButtonsScrollArea.panel...`; os botões só existem depois do login.
 - Reset (com confirmação, só no preset e modo de chat exibidos): em Custom Hotkeys apaga as ações; em Action Bar Hotkeys volta para F1–F12 nos 12 primeiros botões da barra de baixo e remove as demais (`resetActionBarHotkeys`).

@@ -92,7 +92,7 @@ Antes de trocar o exe: cliente fechado, backup em `backup-exe/`, conferir a vers
 | Barra de ações | Janelas 1 px mais altas (Assign Spell com 4 opções: 649 contra 646) | Rótulo de uma linha tem 14 px; com 13 a fonte bitmap corta |
 | Barra de ações | "->" no lugar de "→" na dica da multi-ação | As fontes bitmap não têm a seta |
 | Barra de ações | Palavra maior que o botão sai cortada | Falta print do oficial |
-| Opções | 32 opções aparecem desativadas (`UnavailableOptionLine`/`UnavailableCheck`) | O cliente ainda não tem a função; lista na seção 6 |
+| Opções | 24 opções aparecem desativadas (`UnavailableOptionLine`/`UnavailableCheck`) | O cliente ainda não tem a função; lista na seção 6 |
 | Opções | Páginas e opções próprias (idioma, exportar/importar, versão, Repair, Recordings, escalas, andares, auras) | Do projeto; ficam nas páginas do mesmo assunto |
 | Opções | Recordings usa o ícone de Misc. | Não há imagem própria no rcc |
 | Login | Sem a etapa RecaptchaV2 | O oficial abre o desafio do Google num navegador embutido (Qt WebEngine), que o cliente não tem |
@@ -130,6 +130,9 @@ Antes de trocar o exe: cliente fechado, backup em `backup-exe/`, conferir a vers
 - **Canary, nome azul**: o 0xC8 leva o id da oferta (montaria: id da montaria; roupa: `0x100000 + looktype`, que a Store
   traduz para a oferta), e o nome azul abre a oferta direto.
 - **Canary, Proficiência**: o Modify confere o nível 3 ("Level 3 has not been unlocked yet.").
+- **Oito opções ligadas**: as três confirmações de containers (Stow, ordenar e mover subcontainers), Stay Logged In for
+  Session, Open New Tabs When Receiving Private Messages, Show Seconds in Timestamps, Show Link Copy Warning e Always turn
+  towards the direction of movement. As caixas de mensagem seguem a largura do `TibiaMessageDialog` (300 a 765 px).
 
 ## 5. Suposições marcadas `ASSUMED(15.40)` neste trabalho
 
@@ -143,14 +146,15 @@ Antes de trocar o exe: cliente fechado, backup em `backup-exe/`, conferir a vers
 ## 6. Opções que aparecem desativadas (sem função no cliente)
 
 Effects: Ignore Opacity for Special Effects, Stack Effects, Unlimited Effects, Show Shader Effects. Graphics: Scale Using
-Only Integral Multiples. Controls: Always turn towards the direction of movement. Action Bars: Auto-Insert New Spells.
-Console: Open New Tabs When Receiving Private Messages, Show Seconds in Timestamps, Use New NPC Dialog Window, Show Spells
-in a Separate Channel, Show Raids in a Separate Channel. Game Window/HUD/Interface: Show Textual Effects, Show Loot
-Highlighting, Show Combat Frames, Show HUD for Own Character, Show HUD for Other Creatures, Show Link Copy Warning, Show
-Right/Left Horizontal Panel. Gameplay: Show Expiry On Unused Items, Allow All to Inspect Me, Quick Loot Nearby Corpses, Dash
-Walk, Show Spell Preview Tooltips. Misc.: Ask Before Stowing Container Content, Ask Before Sorting Nested Containers, Ask
-Before Moving Contents of Nested Containers, Stay Logged In for Session, Optimise Connection Stability, Quick Login,
-ExitLag Debug Mode.
+Only Integral Multiples. Action Bars: Auto-Insert New Spells. Console: Use New NPC Dialog Window, Show Spells in a Separate
+Channel, Show Raids in a Separate Channel. Game Window/HUD/Interface: Show Textual Effects, Show Loot
+Highlighting, Show Combat Frames, Show HUD for Own Character, Show HUD for Other Creatures, Show Right/Left Horizontal
+Panel. Gameplay: Show Expiry On Unused Items, Allow All to Inspect Me, Quick Loot Nearby Corpses, Dash
+Walk, Show Spell Preview Tooltips. Misc.: Optimise Connection Stability, Quick Login, ExitLag Debug Mode.
+
+Ordem proposta (2026-12-13): Show Textual Effects (trava pequena em `Map::addAnimatedText`, exige recompilar); depois as
+médias, Auto-Insert New Spells, Allow All to Inspect Me e Quick Loot Nearby Corpses (as duas últimas dependem de campo
+de pacote a conferir); o resto é grande.
 
 ## 7. O que foi deixado como estava (de propósito)
 

@@ -95,10 +95,11 @@ end
 function UIMessageBox.display(title, message, buttons, onEnterCallback, onEscapeCallback)
     local rootWidth = rootWidget and rootWidget:getWidth() or 956
     local rootHeight = rootWidget and rootWidget:getHeight() or 656
+    -- TibiaMessageDialog.qml: at least implicitWidth (300), at most 0.75 of clientMinWidth (1020)
     local staticSizes = {
         width = {
-            max = math.min(916, math.max(260, rootWidth - 40)),
-            min = 246
+            max = math.min(765, math.max(300, rootWidth - 40)),
+            min = 300
         },
         height = {
             min = 56,

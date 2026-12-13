@@ -2051,6 +2051,13 @@ locale = {
     ["weak"] = "fraca",
     ["medium"] = "média",
     ["strong"] = "forte",
+    ["If you have checked this box, a confirmation dialog will open up whenever you try to stow container content."] = "Com esta caixa marcada, uma janela de confirmação se abre sempre que você tentar guardar o conteúdo de um container no stash.",
+    ["If this box is checked, a confirmation dialog will open whenever you try to sort the contents of containers and their nested subcontainers."] = "Com esta caixa marcada, uma janela de confirmação se abre sempre que você tentar ordenar o conteúdo de containers e dos subcontainers dentro deles.",
+    ["If you have checked this box, a confirmation dialog will open up whenever you try to move contents of containers and their nested subcontainers to \"Obtain\" containers under \"Manage Containers\"."] = "Com esta caixa marcada, uma janela de confirmação se abre sempre que você tentar mover o conteúdo de containers e dos subcontainers dentro deles para os containers de \"Obtain\" em \"Manage Containers\".",
+    ["If this option is checked, a new tab will open automatically whenever you receive a private message from someone you are not already chatting with."] = "Com esta opção marcada, uma aba nova se abre sozinha sempre que você receber uma mensagem privada de alguém com quem ainda não está conversando.",
+    ["If this option is checked in addition to \"Show Timestamps\", the timestamps added to messages in the game window will include hours, minutes and seconds."] = "Com esta opção marcada junto com \"Mostrar a hora\", a hora posta nas mensagens mostra horas, minutos e segundos.",
+    ["If this option is checked, you will get a warning whenver you try to copy a link from the console. This warning will remind you to be careful about any posted links as they might have been designed to hack your Tibia account."] = "Com esta opção marcada, um aviso aparece sempre que você tentar copiar um link do console, lembrando de ter cuidado com links enviados, que podem ter sido feitos para roubar sua conta do Tibia.",
+    ["When checked, the character will always turn in the direction it tries to walk, even if it targets a tile that cannot be walked on."] = "Com esta opção marcada, o personagem sempre vira para o lado em que tenta andar, mesmo que o piso de destino não possa ser pisado.",
   }
 }
 

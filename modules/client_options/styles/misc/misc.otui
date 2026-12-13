@@ -6,14 +6,22 @@ OptionPage
       id: confirmStorePurchases
       !text: tr('Ask Before Buying Products')
       !gui-help: tr('If you have checked this box, a confirmation dialog will open up whenever you try to buy something via the Store. If you uncheck this box, a click on "Buy Now" will get you the selected product without any delay.')
-    UnavailableOptionLine
+    OptionLine
+      id: askBeforeStowContainerContent
       !text: tr('Ask Before Stowing Container Content')
-    UnavailableOptionLine
+      !gui-help: tr('If you have checked this box, a confirmation dialog will open up whenever you try to stow container content.')
+    OptionLine
+      id: askBeforeSortContainerRecursive
       !text: tr('Ask Before Sorting Nested Containers')
-    UnavailableOptionLine
+      !gui-help: tr('If this box is checked, a confirmation dialog will open whenever you try to sort the contents of containers and their nested subcontainers.')
+    OptionLine
+      id: askBeforeMoveContainerContentToManagedContainersRecursive
       !text: tr('Ask Before Moving Contents of Nested Containers')
-    UnavailableOptionLine
+      !gui-help: tr('If you have checked this box, a confirmation dialog will open up whenever you try to move contents of containers and their nested subcontainers to "Obtain" containers under "Manage Containers".')
+    OptionLine
+      id: stayLoggedInByDefault
       !text: tr('Stay Logged In for Session')
+      !gui-help: tr('Check this box to stay logged in until you log out or until server save. Otherwise, you will be asked to enter your account data and, if available, your authenticator token whenever you log out of the game, e.g. to change your character.')
     UnavailableOptionLine
       !text: tr('Optimise Connection Stability')
     UnavailableOptionLine

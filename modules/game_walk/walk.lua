@@ -119,6 +119,11 @@ local function walk(dir)
         local toTile = g_map.getTile(toPos)
         if not toTile or not toTile:isWalkable() then
             if not canChangeFloor(toPos, 1) and not canChangeFloor(toPos, -1) then
+                -- "Always turn towards the direction of movement" (Options > Controls)
+                if modules.client_options.getOption('alwaysTurnTowardsMoveDirection') and
+                    player:getDirection() ~= dir then
+                    g_game.turn(dir)
+                end
                 return false
             end
         else

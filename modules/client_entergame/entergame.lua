@@ -158,8 +158,12 @@ local function onCharacterList(protocol, characters, account, otui)
     -- Try add server to the server list
     ServerList.add(G.host, G.port, g_game.getClientVersion(), httpLogin)
 
-    -- Save 'Stay logged in' setting
-    g_settings.set('staylogged', enterGame:recursiveGetChildById('stayLoggedBox'):isChecked())
+    -- Save 'Stay logged in' setting (also "Stay Logged In for Session" in Options > Misc.)
+    local stayLogged = enterGame:recursiveGetChildById('stayLoggedBox'):isChecked()
+    g_settings.set('staylogged', stayLogged)
+    if modules.client_options then
+        modules.client_options.setOption('stayLoggedInByDefault', stayLogged)
+    end
     g_settings.set('httpLogin', httpLogin)
 
     if enterGame:recursiveGetChildById('rememberEmailBox'):isChecked() then
@@ -358,6 +362,14 @@ function EnterGame.init()
 
     if g_app.isRunning() and not g_game.isOnline() then
         enterGame:show()
+    end
+end
+
+-- "Stay Logged In for Session" changed in the Options
+function EnterGame.setStayLogged(value)
+    local box = enterGame and enterGame:recursiveGetChildById('stayLoggedBox')
+    if box then
+        box:setChecked(value)
     end
 end
 

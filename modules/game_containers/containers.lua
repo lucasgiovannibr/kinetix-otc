@@ -308,16 +308,41 @@ local NESTED_CONFIRM = {
         caption = 'Confirmation to Sort Nested Containers',
         lines = { 'You are about to sort the contents of all containers and',
             'their nested subcontainers. Do you want to proceed?' },
-        setting = 'hideNestedSortWarning'
+        option = 'askBeforeSortContainerRecursive'
     },
     move = {
         caption = "Confirmation to Move Items to 'Obtain' Containers",
         lines = { 'You are about to move items of all containers and their',
             "nested subcontainers to 'Obtain' containers under Manage",
             'Containers. Do you want to proceed?' },
-        setting = 'hideNestedMoveWarning'
+        option = 'askBeforeMoveContainerContentToManagedContainersRecursive'
+    },
+    -- ConfirmMoveObjectToStashDialog.qml (confirm_move_to_stash_*)
+    stow = {
+        caption = "Confirmation of Stowing Container's Content",
+        lines = { 'You are about to move all stowable content of this',
+            'container into the stash.',
+            'This action is irreversible. Do you want to proceed?' },
+        option = 'askBeforeStowContainerContent'
     }
 }
+
+-- the three "Ask Before..." of Options > Misc.; "Don't show this again" unchecks the option
+-- before the options existed, "Don't show this again" was kept in the containers node
+local LEGACY_HIDE = { sort = 'hideNestedSortWarning', move = 'hideNestedMoveWarning' }
+
+local function askBefore(kind)
+    local option = NESTED_CONFIRM[kind].option
+    local legacy = LEGACY_HIDE[kind]
+    if legacy and containerSettings[legacy] ~= nil then
+        if containerSettings[legacy] == 1 then
+            modules.client_options.setOption(option, false)
+        end
+        containerSettings[legacy] = nil
+        g_settings.setNode('containers', containerSettings)
+    end
+    return modules.client_options.getOption(option) ~= false
+end
 
 local function confirmNested(kind, onAccept)
     closeSortConfirm()
@@ -335,8 +360,7 @@ local function confirmNested(kind, onAccept)
 
     local function accept()
         if window:recursiveGetChildById('dontShowAgain'):isChecked() then
-            containerSettings[texts.setting] = 1
-            g_settings.setNode('containers', containerSettings)
+            modules.client_options.setOption(texts.option, false)
         end
         closeSortConfirm()
         onAccept()
@@ -347,6 +371,15 @@ local function confirmNested(kind, onAccept)
     window.onEscape = closeSortConfirm
 
     modules.game_interface.blockInterfaceBehind(window)
+end
+
+-- "Stow container's content" (context menu): asks first when Options > Misc. says so
+function confirmStowContainer(onAccept)
+    if askBefore('stow') then
+        confirmNested('stow', onAccept)
+    else
+        onAccept()
+    end
 end
 
 function onContainersMenuAction(actionId)
@@ -365,14 +398,14 @@ function onContainersMenuAction(actionId)
                 -- 0x75 action 1, as the official client (ContainerActionMoveToManagedContainers)
                 g_game.moveContainerContentToManaged(container, nested)
             end
-            if nested and containerSettings['hideNestedMoveWarning'] ~= 1 then
+            if nested and askBefore('move') then
                 confirmNested('move', move)
             else
                 move()
             end
             return
         elseif actionId:find('sortAsc') or actionId:find('sortDesc') then
-            if containerSettings['sortNestedContainers'] == 1 and containerSettings['hideNestedSortWarning'] ~= 1 then
+            if containerSettings['sortNestedContainers'] == 1 and askBefore('sort') then
                 confirmNested('sort', function()
                     applySort(actionId)
                 end)

@@ -223,7 +223,7 @@ function consoleController:onInit()
             return false
         end
 
-        g_window.setClipboardText(selection)
+        copyToClipboard(selection)
         return true
     end
 
@@ -896,9 +896,14 @@ function addPrivateChannel(receiver)
     return addTab(receiver, true)
 end
 
+-- "Show Timestamps" and "Show Seconds in Timestamps" (Options > Console)
+local function timestamp()
+    return os.date(modules.client_options.getOption('showTimestampsSeconds') and '%H:%M:%S' or '%H:%M')
+end
+
 local function stampNpcText(text)
     if modules.client_options.getOption('showTimestampsInConsole') then
-        return os.date('%H:%M') .. ' ' .. text
+        return timestamp() .. ' ' .. text
     end
     return text
 end
@@ -1004,6 +1009,43 @@ function setHotkeyText(text)
     return false
 end
 
+-- "Show Link Copy Warning" (Options > Interface): texts of client.en.qm (link_copy_warning_*)
+local LINK_PATTERNS = { '[Hh][Tt][Tt][Pp][Ss]?://', '[Ww][Ww][Ww]%.' }
+local linkCopyBox
+
+function hasLink(text)
+    for _, pattern in ipairs(LINK_PATTERNS) do
+        if text:find(pattern) then
+            return true
+        end
+    end
+    return false
+end
+
+function copyToClipboard(text)
+    if not modules.client_options.getOption('showLinkCopyWarning') or not hasLink(text) then
+        g_window.setClipboardText(text)
+        return
+    end
+    if linkCopyBox then
+        linkCopyBox:destroy()
+    end
+    local function close()
+        if linkCopyBox then
+            linkCopyBox:destroy()
+            linkCopyBox = nil
+        end
+    end
+    local function copy()
+        close()
+        g_window.setClipboardText(text)
+    end
+    linkCopyBox = displayGeneralBox(tr('Link Copy Warning'), tr('Warning!\n\nThe text you are trying to copy seems to include a link. Please be very careful when following links sent to you by other players as they might be used to hack your account! If you are not sure if the link is safe, do not continue.\n\nIf you do not want to see this warning again, you can deactivate it in the Options menu.\n\nContinue?'), {
+        { text = tr('Yes'), callback = copy },
+        { text = tr('No'), callback = close }
+    }, copy, close)
+end
+
 function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName, statement)
     if speaktype.npcChat then
         addNpcText(text, speaktype, creatureName, statement)
@@ -1013,8 +1055,10 @@ function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName, s
 
     local privateTab = getTab(name)
     if privateTab == nil then
-        if (modules.client_options.getOption('showPrivateMessagesInConsole') and not focus) or
-            (isPrivateCommand and not privateTab) then
+        -- "Open New Tabs When Receiving Private Messages" (Options > Console) gives the sender a tab of their own
+        local newTab = modules.client_options.getOption('openNewPrivateMessagesInNewTab') and not isPrivateCommand
+        if not newTab and ((modules.client_options.getOption('showPrivateMessagesInConsole') and not focus) or
+            isPrivateCommand) then
             privateTab = defaultTab
         else
             privateTab = addTab(name, focus)
@@ -1506,7 +1550,7 @@ function addTabText(text, speaktype, tab, creatureName, quiet, statement, stampe
     end
 
     if not stamped and modules.client_options.getOption('showTimestampsInConsole') then
-        text = os.date('%H:%M') .. ' ' .. text
+        text = timestamp() .. ' ' .. text
     end
 
     local panel = consoleTabBar:getTabPanel(tab)
@@ -1748,7 +1792,7 @@ function processMessageMenu(mousePos, mouseButton, creatureName, text, label, ta
     local selection = consoleBuffer.selectionText
     if selection and #selection > 0 then
         menu:addOption(tr('Copy'), function()
-            g_window.setClipboardText(selection)
+            copyToClipboard(selection)
         end, '(Ctrl+C)')
     end
     menu:addOption(tr('Select all'), function()
@@ -1756,7 +1800,7 @@ function processMessageMenu(mousePos, mouseButton, creatureName, text, label, ta
     end)
     if text then
         menu:addOption(tr('Copy Message'), function()
-            g_window.setClipboardText(text)
+            copyToClipboard(text)
         end)
     end
 

@@ -38,7 +38,10 @@ local function shot(name) g_app.doScreenshot('wtest_opt_' .. modules.client_loca
 local saved = {}
 -- the test writes real options: what it changes goes back at the end
 local TOUCHED = { 'keyboardDelay', 'useDefaultKeyDelay', 'soundMaster', 'soundMusic', 'soundUI', 'battleSoundOwnBattle',
-    'battleSoundOwnBattlesubChannelsSpells', 'backgroundFrameRate', 'confirmStorePurchases' }
+    'battleSoundOwnBattlesubChannelsSpells', 'backgroundFrameRate', 'confirmStorePurchases',
+    'openNewPrivateMessagesInNewTab', 'showTimestampsSeconds', 'showTimestampsInConsole', 'showLinkCopyWarning',
+    'alwaysTurnTowardsMoveDirection', 'askBeforeStowContainerContent', 'askBeforeSortContainerRecursive',
+    'askBeforeMoveContainerContentToManagedContainersRecursive', 'stayLoggedInByDefault' }
 step(function()
     for _, key in ipairs(TOUCHED) do saved[key] = options.getOption(key) end
     if EnterGame and EnterGame.hide then EnterGame.hide() end
@@ -178,7 +181,7 @@ step(function()
                 eq(child:isChecked(), false, 'checked')
             end
         end
-        eq(count, 7, 'unavailable lines')
+        eq(count, 3, 'unavailable lines')
     end)
     test('categories open by their English name in any language', function()
         eq(options.openOptionsCategory('Interface', 'Console'), true, 'found')
@@ -196,6 +199,112 @@ step(function()
         list:focusChild(first, MouseFocusReason)
         eq(find('interfaceHUD', 'upButton'):isEnabled(), false, 'up on the first')
     end)
+end)
+
+-- the eight options of the official set that were drawn as unavailable
+local LIVE = {
+    { 'misc', 'askBeforeStowContainerContent' }, { 'misc', 'askBeforeSortContainerRecursive' },
+    { 'misc', 'askBeforeMoveContainerContentToManagedContainersRecursive' }, { 'misc', 'stayLoggedInByDefault' },
+    { 'interfaceConsole', 'openNewPrivateMessagesInNewTab' }, { 'interfaceConsole', 'showTimestampsSeconds' },
+    { 'interface', 'showLinkCopyWarning' }, { 'generalPanel', 'alwaysTurnTowardsMoveDirection' },
+}
+step(function()
+    test('eight official options: live boxes, checked and unchecked write the option', function()
+        for _, entry in ipairs(LIVE) do
+            local box = find(entry[1], entry[2])
+            assert(box, entry[2] .. ' missing')
+            assert(box:getStyle().__class ~= 'UIGuiHelpFrame', entry[2] .. ' still unavailable')
+            assert(box.guiHelp and box.guiHelp:getTooltip() ~= tr('Not available yet.'), entry[2] .. ' help')
+            box:setChecked(true)
+            eq(options.getOption(entry[2]), true, entry[2] .. ' checked')
+            box:setChecked(false)
+            eq(options.getOption(entry[2]), false, entry[2] .. ' unchecked')
+        end
+    end)
+    test('Stay Logged In for Session is the box of the login window', function()
+        local keep = g_settings.getBoolean('staylogged')
+        options.setOption('stayLoggedInByDefault', true)
+        eq(g_settings.getBoolean('staylogged'), true, 'setting on')
+        local box = EnterGame and rootWidget:recursiveGetChildById('stayLoggedBox')
+        if box then eq(box:isChecked(), true, 'login box on') end
+        options.setOption('stayLoggedInByDefault', false)
+        eq(g_settings.getBoolean('staylogged'), false, 'setting off')
+        if box then eq(box:isChecked(), false, 'login box off') end
+        g_settings.set('staylogged', keep)
+    end)
+    test('Show Seconds in Timestamps: hh:mm:ss only when checked', function()
+        local console = modules.game_console
+        local buffer = console.defaultTab.tabPanel:getChildById('consoleBuffer')
+        options.setOption('showTimestampsInConsole', true)
+        options.setOption('showTimestampsSeconds', false)
+        console.addTabText('wtest minutes', console.SpeakTypesSettings.say, console.defaultTab)
+        local last = buffer:getChildByIndex(buffer:getChildCount())
+        assert(last:getText():match('^%d%d:%d%d wtest minutes'), 'without seconds: ' .. last:getText())
+        options.setOption('showTimestampsSeconds', true)
+        console.addTabText('wtest seconds', console.SpeakTypesSettings.say, console.defaultTab)
+        last = buffer:getChildByIndex(buffer:getChildCount())
+        assert(last:getText():match('^%d%d:%d%d:%d%d wtest seconds'), 'with seconds: ' .. last:getText())
+    end)
+    test('Open New Tabs When Receiving Private Messages: tab of its own or Default', function()
+        local console = modules.game_console
+        options.setOption('showPrivateMessagesInConsole', true)
+        options.setOption('openNewPrivateMessagesInNewTab', false)
+        console.addPrivateText('hi', modules.game_console.SpeakTypesSettings.privatePlayerToPlayer, 'Wtest Alpha', false, 'Wtest Alpha')
+        eq(console.getTab('Wtest Alpha'), nil, 'unchecked: no tab')
+        options.setOption('openNewPrivateMessagesInNewTab', true)
+        console.addPrivateText('hi', modules.game_console.SpeakTypesSettings.privatePlayerToPlayer, 'Wtest Beta', false, 'Wtest Beta')
+        local tab = console.getTab('Wtest Beta')
+        assert(tab, 'checked: tab of its own')
+        console.removeTab(tab)
+    end)
+    test('Show Link Copy Warning: official dialog before a link, nothing for plain text', function()
+        local console = modules.game_console
+        local copied
+        local original = g_window.setClipboardText
+        g_window.setClipboardText = function(text) copied = text end
+        options.setOption('showLinkCopyWarning', true)
+        console.copyToClipboard('plain words')
+        eq(copied, 'plain words', 'plain text copied')
+        copied = nil
+        console.copyToClipboard('see https://www.tibia.com now')
+        eq(copied, nil, 'copied before the answer')
+        local box
+        for _, child in ipairs(rootWidget:getChildren()) do
+            if child.title and child.title:getText() == tr('Link Copy Warning') then box = child end
+        end
+        assert(box, 'warning dialog')
+        signalcall(box.onEnter, box)
+        eq(copied, 'see https://www.tibia.com now', 'copied after Yes')
+        copied = nil
+        options.setOption('showLinkCopyWarning', false)
+        console.copyToClipboard('www.tibia.com')
+        eq(copied, 'www.tibia.com', 'unchecked: copied without asking')
+        g_window.setClipboardText = original
+    end)
+end)
+-- the two dialogs drawn on screen (the capture is taken on the next frame)
+local shownDialogs = {}
+step(function()
+    options.setOption('showLinkCopyWarning', true)
+    shownDialogs.original = g_window.setClipboardText
+    g_window.setClipboardText = function() end
+    modules.game_console.copyToClipboard('see https://www.tibia.com now')
+    for _, child in ipairs(rootWidget:getChildren()) do
+        if child.title and child.title:getText() == tr('Link Copy Warning') then shownDialogs.link = child end
+    end
+end)
+step(function() g_app.doScreenshot('wtest_opt_linkwarning.png') end)
+step(function()
+    if shownDialogs.link then signalcall(shownDialogs.link.onEscape, shownDialogs.link) end
+    g_window.setClipboardText = shownDialogs.original
+    options.setOption('askBeforeStowContainerContent', true)
+    modules.game_containers.confirmStowContainer(function() end)
+end)
+step(function() g_app.doScreenshot('wtest_opt_stowconfirm.png') end)
+step(function()
+    for _, child in ipairs(rootWidget:getChildren()) do
+        if child:getStyleName() == 'NestedConfirmWindow' then child:getChildById('noButton').onClick() end
+    end
 end)
 
 -- hotkey dialogs

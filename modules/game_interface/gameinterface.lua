@@ -1083,8 +1083,10 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 -- a container only sends what it holds: the server refuses to stow it itself
                 if lookThing:isContainer() then
                     menu:addOption(tr('Stow container\'s content'), function()
-                        g_game.stashStowItem(lookThing:getPosition(), lookThing:getId(), 0,
-                            lookThing:getStackPos(), 1)
+                        modules.game_containers.confirmStowContainer(function()
+                            g_game.stashStowItem(lookThing:getPosition(), lookThing:getId(), 0,
+                                lookThing:getStackPos(), 1)
+                        end)
                     end)
                 else
                     menu:addOption(tr("Stow"), function()
