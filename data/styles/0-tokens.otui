@@ -130,6 +130,9 @@
 // TibiaPanel2PixelUpFilledWithCaption: captionHeight + innerMargin em cima, innerMargin nos lados e embaixo
 &panel-caption-padding: 22 5 5 5
 &margin-label: 4
+// Formularios em duas colunas (lableTextWidth e textFieldWidth: criar conta e personagem)
+&form-label-width: 144
+&form-field-width: 180
 &paragraph-indentation: 17
 
 // Dialogo
@@ -266,6 +269,18 @@
 &container-slot-size: 34
 &container-slots-margin: 3
 &action-bar-slot-size: 34
+// action bar (ActionBarButton.qml): actionBarSlotMargin 2 between the slots; the button is a TibiaButton grey that fills
+// the slot (up and down images of button.otui). Overlay texts (hotkey, amount, parameters, typed text) are smallFont
+// with outline in styleType ActionButtonOverlay; the outlined bitmap fonts are already painted near white1, so the
+// colour passed is white. Cooldown: image action-bar-cooldown, black at 179 of alpha (0xB3).
+&action-bar-slot-margin: 2
+&action-button-font: verdana-8px-rounded
+&action-button-text-font: verdana-7px-rounded
+&action-button-overlay-text: #FFFFFF
+&action-button-cooldown: #000000B3
+// ASSUMED(15.40): the border of the cooldown sector is not in the QML (it is drawn by the image provider)
+&action-button-cooldown-border: #9FA0A0
+&action-button-cooldown-font: verdana-11px-rounded
 
 // Barras de progresso
 &progressbar-large-height: 20
@@ -284,6 +299,7 @@
 // altura = buttonHeightDefault; conteudo a marginNarrow + 1 px de borda
 &currency-view-width: 104
 &currency-view-width-narrow: 26
+&currency-view-width-short: 52
 &currency-view-height: 20
 &currency-view-content-margin: 3
 // Dialogo (TibiaDialog): moldura dialogFrameWidith 4, faixa do titulo dialogHeaderLineHeight 17, conteudo a

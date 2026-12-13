@@ -246,6 +246,11 @@ BalanceSources = {
     BountyPoints = function() return resource(ResourceTypes.BOUNTY_POINTS) end,
     SoulSeals = function() return resource(ResourceTypes.SOULSEALS) end,
     EliteBountyPoints = function() return resource(ResourceTypes.ELITE_BOUNTY_POINTS) end,
+    -- an item (53695, "lunar ascension orb"), not a resource: the amount comes from the inventory list of 0xF5
+    LunarAscensionOrbs = function()
+        local player = g_game.getLocalPlayer()
+        return player and player:getInventoryCount(53695, 0) or 0
+    end,
     -- not in the official list: the Cyclopedia shows "points / maximum"
     MonsterBonusPoints = function() return resource(ResourceTypes.CHARM), nil, resource(ResourceTypes.MAX_CHARM) end,
     MinorCharmEchoes = function()

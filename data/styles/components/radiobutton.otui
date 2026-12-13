@@ -28,3 +28,8 @@ TibiaRadioButton < UICheckBox
 
   $disabled:
     color: $text-disabled
+
+// na altura da linha da fonte, como a TibiaTextCheckBox (data/styles/components/checkbox.otui)
+TibiaTextRadioButton < TibiaRadioButton
+  height: 14
+  image-rect: 0 1 12 12

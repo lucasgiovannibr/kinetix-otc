@@ -38,6 +38,11 @@
 ---@field legs integer
 ---@field feet integer
 ---@field mount? integer
+---@field mountHead? integer
+---@field mountBody? integer
+---@field mountLegs? integer
+---@field mountFeet? integer
+---@field familiar? integer
 
 ---@alias OTMLNode table<string | integer, any>
 
@@ -878,7 +883,8 @@ function g_game.requestOutfit() end
 
 ---@param outfit Outfit
 ---@param randomMount? boolean the server picks one of the owned mounts (12.81+)
-function g_game.changeOutfit(outfit, randomMount) end
+---@param onFoot? boolean the mount of the outfit is only chosen, not ridden
+function g_game.changeOutfit(outfit, randomMount, onFoot) end
 
 ---@param name string
 function g_game.addVip(name) end
@@ -1400,6 +1406,12 @@ function ProtocolGame:setTestCapture(capture) end
 ---Offline tests only: the bytes kept since the last call (opcode included).
 ---@return string
 function ProtocolGame:takeTestSent() end
+
+---g_game.changeOutfit is the one to use; this one is for tests (setTestCapture).
+---@param outfit Outfit
+---@param randomMount boolean
+---@param onFoot boolean
+function ProtocolGame:sendChangeOutfit(outfit, randomMount, onFoot) end
 
 ---0x9D GETTEXTFORREPORT; use g_game.requestTextForReport in game code.
 ---@param position Position

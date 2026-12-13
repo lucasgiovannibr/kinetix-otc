@@ -1,0 +1,34 @@
+// Design system: balao fixo. Espelha o TooltipTemplate do client.exe 15.40, o balao que uma tela mostra embaixo de um
+// campo (e-mail invalido, Caps Lock, senhas diferentes, erro do nome). A dica comum do mouse continua no g_tooltip.
+// Guia: docs/referencia/design-system.md.
+//
+// Oficial: Rectangle tooltipBackgroundColor com borda preta de 1, texto tooltipFont/tooltipTextColor a tooltipBorderMargin
+// (4) das bordas, quebrado em clientWidth e largura do proprio texto. Filho direto da janela; no Lua:
+// `balao:showUnder(campo, texto, larguraMaxima)` e `balao:hide()`. Logica: modules/corelib/ui/uitooltiptemplate.lua.
+
+TibiaTooltipTemplate < UIWidget
+  __class: UITooltipTemplate
+  anchors.top: parent.top
+  anchors.left: parent.left
+  background-color: $tooltip-background
+  border: 1 black
+  font: $font-default-lines
+  color: $tooltip-text
+  text-align: topleft
+  // tooltipBorderMargin dos dois lados
+  text-offset: 4 4
+  text-wrap: true
+  phantom: true
+  focusable: false
+  visible: false
+
+// Balao com linhas proprias em vez de um texto (regras da senha): a pilha da a altura
+TibiaTooltipPanel < UIWidget
+  background-color: $tooltip-background
+  border: 1 black
+  padding: $tooltip-border-margin
+  anchors.top: parent.top
+  anchors.left: parent.left
+  phantom: true
+  focusable: false
+  visible: false

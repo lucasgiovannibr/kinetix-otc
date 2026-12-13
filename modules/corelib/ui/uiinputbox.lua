@@ -114,6 +114,7 @@ function UIInputBox:display(okButtonText, cancelButtonText)
     okButtonText = okButtonText or tr('Ok')
     cancelButtonText = cancelButtonText or tr('Cancel')
 
+    g_ui.createWidget('InputBoxSeparator', self)
     local buttonsWidget = g_ui.createWidget('InputBoxButtonsPanel', self)
     local okButton = g_ui.createWidget('InputBoxButton', buttonsWidget)
     okButton:setText(okButtonText)

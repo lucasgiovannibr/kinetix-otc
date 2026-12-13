@@ -80,8 +80,15 @@ TibiaTextFieldRevealButton < UICheckBox
 
 // Login e criacao de conta (QML: TibiaFrame1PixelDown de altura buttonHeightDefault com o TibiaTextField
 // e o botao dentro). Aqui o proprio campo e a moldura; o botao fica dentro, a direita.
+// Dicas do botao: `campo:setRevealTooltips('Show Password', 'Hide Password')`.
 TibiaRevealTextField < TibiaPasswordField
   height: $button-height-default
+  &setRevealTooltips: |
+    function(self, show, hide)
+      self.revealTooltips = { [false] = show, [true] = hide }
+      local button = self:getChildById('revealButton')
+      button:setTooltip(self.revealTooltips[button:isChecked()])
+    end
   // espaco do botao: 18 + 1 de borda, somado ao rightPadding do campo
   padding-right: 21
 
@@ -92,7 +99,9 @@ TibiaRevealTextField < TibiaPasswordField
     anchors.right: parent.right
     margin-right: -20
     @onCheckChange: |
-      self:getParent():setTextHidden(not self:isChecked())
+      local field = self:getParent()
+      field:setTextHidden(not self:isChecked())
+      if field.revealTooltips then field:setRevealTooltips(field.revealTooltips[false], field.revealTooltips[true]) end
 
 // TibiaTextArea do QML: TibiaScrollView com TibiaFrame1PixelDown de fundo (#363636), TextArea com quebra de linha
 // (TextEdit.Wrap), fonte e cores do campo, TibiaScrollBar vertical sempre visivel dentro da moldura e horizontal

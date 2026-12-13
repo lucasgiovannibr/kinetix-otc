@@ -1,0 +1,36 @@
+// Design system: previa do personagem. Espelha o OutfitPreviewPanel do client.exe 15.40 (janelas de outfit, "Try" da
+// Store, presets). Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial (QML): piso do objeto 429 atras, montaria e personagem no meio e o familiar dois pisos a direita (com ele, o
+// personagem anda um piso para a esquerda). `preview-scale: 2` (scaleFactor) e a janela; os presets usam 1.
+// Andando, o piso corre 32 px do jogo a cada 600 ms para o lado contrario ao que o personagem olha.
+// Uso: `TibiaOutfitPreviewPanel` com tamanho e ancoras; no Lua `setPreview(outfit, familiar)`, `setFloorVisible(bool)`,
+// `setMoving(bool)`, `rotate(passo)`. Logica: modules/corelib/ui/uioutfitpreviewpanel.lua.
+
+TibiaOutfitPreviewPanel < UIWidget
+  __class: UIOutfitPreviewPanel
+  clipping: true
+  phantom: true
+  focusable: false
+
+  UIWidget
+    id: floor
+    anchors.top: parent.top
+    anchors.left: parent.left
+    phantom: true
+    visible: false
+
+  UICreature
+    id: familiar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    creature-center: true
+    phantom: true
+    visible: false
+
+  UICreature
+    id: creature
+    anchors.top: parent.top
+    anchors.left: parent.left
+    creature-center: true
+    phantom: true

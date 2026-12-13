@@ -186,7 +186,7 @@ end
 function UIScrollBar:onSetup()
     self.setupDone = true
     local sliderButton = self:getChildById('sliderButton')
-    -- If the scrollbar is declared inside an OptionScaleScroll (or similar)
+    -- If the scrollbar is declared inside a TibiaMenuSlider (or similar)
     -- parent widgets may provide instance properties to configure the scrollbar.
     local parent = self:getParent()
     if parent then

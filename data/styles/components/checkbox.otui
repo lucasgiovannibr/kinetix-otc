@@ -29,3 +29,10 @@ TibiaCheckBox < UICheckBox
 
   $disabled:
     color: $text-disabled
+
+// A mesma caixa na altura da linha da fonte (14): na altura de 12 o motor corta a perna do "g", do "p" e do "y", porque
+// recorta o texto no retangulo do widget (o Qt nao recorta). O indicador fica 1 px abaixo do topo. Use em pilha de opcoes e
+// em linha com texto; centrada na vertical, a caixa cai no mesmo lugar da TibiaCheckBox.
+TibiaTextCheckBox < TibiaCheckBox
+  height: 14
+  image-rect: 0 1 12 12

@@ -1,28 +1,30 @@
-InputBoxLabel < Label
-  fixed-size: true
-  text-align: left
-InputBoxLineEdit < TextEdit
+// Window that asks for one or more values (corelib/ui/uiinputbox.lua: displayInputBox, displayTextInputBox...), as the
+// GenericEnterTextDialog.qml of the official client: description, field, separator, Ok and Cancel.
+InputBoxLabel < TibiaText
+  height: 14
+InputBoxLineEdit < TibiaTextField
 InputBoxTextEdit < MultilineTextEdit
   text-wrap: true
 InputBoxSpinBox < SpinBox
-InputBoxCheckBox < CheckBox
+InputBoxCheckBox < TibiaCheckBox
 InputBoxComboBox < ComboBox
-InputBoxButton < Button
+InputBoxSeparator < TibiaHorizontalSeparator
+  margin-top: 5
+InputBoxButton < TibiaButton
   margin-left: 10
-  fixed-size: true
 
 InputBoxButtonsPanel < Panel
   height: 20
-  margin-top: 4
+  margin-top: 5
   focusable: false
   layout:
     type: horizontalBox
     align-right: true
 
-InputBoxWindow < MainWindow
+InputBoxWindow < TibiaMainDialog
   __class: UIInputBox
-  width: 260
+  width: 360
   layout:
     type: verticalBox
     fit-children: true
-    spacing: 2
+    spacing: 5

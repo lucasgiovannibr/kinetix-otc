@@ -1,0 +1,28 @@
+// Design system: pilha vertical. Faz o papel do ColumnLayout do QML numa janela ou moldura cuja altura segue o
+// conteudo. Guia: docs/referencia/design-system.md.
+//
+// Os filhos ocupam a largura toda, um embaixo do outro, com `spacing` entre eles (marginRelated por padrao); filho
+// escondido nao ocupa lugar, como no QML. Com `fit-parent: true` a altura do pai acompanha: recuos do pai mais
+// `fit-parent-extra` (2 na TibiaPanel2PixelUpFilledWithCaption, a borda de baixo). Nao use margem so de um lado num
+// filho: o motor centraliza a sobra e o filho anda metade; faca uma linha (UIWidget) com ancoras dentro.
+// Logica: modules/corelib/ui/uicolumnlayout.lua.
+
+TibiaColumnLayout < UIWidget
+  __class: UIColumnLayout
+  anchors.top: parent.top
+  anchors.left: parent.left
+  anchors.right: parent.right
+  phantom: true
+  fit-parent: true
+  layout:
+    type: verticalBox
+    fit-children: true
+    spacing: 5
+
+// a mesma pilha dentro de outra pilha (sem ancoras e sem mexer na altura do pai)
+TibiaColumnLayoutGroup < UIWidget
+  phantom: true
+  layout:
+    type: verticalBox
+    fit-children: true
+    spacing: 5

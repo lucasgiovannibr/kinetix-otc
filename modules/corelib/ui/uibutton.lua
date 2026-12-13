@@ -67,3 +67,24 @@ function UIButton:onHoverChange(hovered)
     -- The cursor is already set to default, so we don't need to change it
     UIWidget.onHoverChange(self, hovered)
 end
+
+-- Tooltip of a disabled button. The engine gives no hover to disabled widgets, so the official screens put a Tooltip over
+-- the button (enabled: !button.enabled); here it is a sibling area. A text disables the button and shows it; nil (or '')
+-- enables the button again. The button must be placed by anchors (a layout would place the area too).
+function UIButton:setDisabledReason(reason)
+    local blocked = reason ~= nil and reason ~= ''
+    self:setEnabled(not blocked)
+    local area = self.disabledReasonArea
+    if not area then
+        if not blocked then
+            return
+        end
+        area = g_ui.createWidget('UIWidget', self:getParent())
+        area:setId(self:getId() .. 'DisabledReason')
+        area:setFocusable(false)
+        area:fill(self:getId())
+        self.disabledReasonArea = area
+    end
+    area:setTooltip(reason or '')
+    area:setVisible(blocked)
+end
