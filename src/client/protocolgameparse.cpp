@@ -5745,7 +5745,7 @@ void ProtocolGame::parseOpenRewardWall(const InputMessagePtr& msg)
 
     // official 15.40 reader (client.exe FUN_14066c730): the message comes with any state other than 0 and
     // the streak state decides the rest: 1 = u16, 2 = u32 and u16, any other = nothing. The u16 is the
-    // number of jokers needed to keep the streak (ASSUMED(15.40)); the joker balance is the resource 0x15.
+    // number of jokers needed to keep the streak (FUN_140486930); the joker balance is the resource 0x15.
     if (wasDailyRewardTaken != 0) {
         errorMessage = msg->getString();
     }

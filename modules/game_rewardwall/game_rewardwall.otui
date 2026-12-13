@@ -1,39 +1,31 @@
-// Reward Wall (Daily Reward), rebuilt from the official client screenshots (832x329).
-// Window coordinates: x = margin-left + 4, y = margin-top + 17.
+// Reward Wall (Daily Reward). Mirrors RewardWallDialog.qml of client.exe 15.40: two captioned frames (Daily Rewards and
+// Reward Streak Bonus), the History table that takes their place, and the balances. Guide:
+// docs/funcionalidades/daily-reward/analise.md. The seven days are created by game_rewardwall.lua.
 
-RewardInfoIcon < TibiaGuiHelp
-
-// Reward card: scroll, icon and amount; the cover hides the days that are not the current one
-RewardDaySlot < SunkenBox
-  size: 66 66
-
-  UIWidget
-    id: scroll
-    anchors.top: parent.top
-    anchors.left: parent.left
-    size: 64 64
-    image-source: /game_rewardwall/images/reward-scroll-backdrop
-    phantom: true
+// Icon, amount and Premium banner of a day. The same content is drawn in the sunken frame and in the button.
+RewardDayContent < UIWidget
+  phantom: true
 
   UIWidget
     id: icon
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 13
-    margin-left: 13
+    anchors.centerIn: parent
+    margin-right: 5
+    margin-bottom: 5
     size: 30 30
     phantom: true
 
-  Label
+  // official colour of the amount, written on the scroll
+  TibiaText
     id: amount
-    anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 38
-    size: 64 14
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-bottom: 13
+    height: 14
     text-align: center
-    font: Verdana Bold-11px
     color: #35210d
-    phantom: true
+    $disabled:
+      color: #35210d
 
   UIWidget
     id: banner
@@ -46,488 +38,305 @@ RewardDaySlot < SunkenBox
     phantom: true
     visible: false
 
+// One day: the frame, or the button when the reward can be claimed. The overlay covers the days that are not the
+// current one.
+RewardDaySlot < UIWidget
+  size: 66 66
+  focusable: false
+
+  TibiaFrame1PixelDown
+    id: frame
+    anchors.fill: parent
+
+    // official: the scroll (64x64) is stretched over the 66 px of the frame
+    RewardDayContent
+      id: content
+      anchors.fill: parent
+      image-source: /game_rewardwall/images/reward-scroll-backdrop
+
+  TibiaButton
+    id: button
+    anchors.fill: parent
+    padding: 0
+    visible: false
+
+    // official: everything inside goes 1 px down and right
+    $pressed:
+      padding: 1 0 0 1
+
+    UIWidget
+      id: scroll
+      anchors.centerIn: parent
+      size: 64 64
+      image-source: /game_rewardwall/images/reward-scroll-backdrop
+      phantom: true
+
+    RewardDayContent
+      id: content
+      anchors.fill: parent
+
   TibiaDisabledOverlay
     id: dither
     anchors.fill: parent
     margin: 1
     visible: false
 
-  UIWidget
-    id: highlight
-    anchors.fill: parent
-    background-color: #ffffff22
-    phantom: true
-    visible: false
-
-// Button under a card (and the claim state of the streak panel): rows of rewardButton.png
-RewardStateBox < UIWidget
+// Bar under a day (timeUntillPickUp) and of the streak (timeLeftKeepRewardStreak): orange while a time runs, grey
+// otherwise, with the check mark or the lock over it
+RewardStateBar < TibiaProgressBar
   size: 66 20
-  image-source: /game_rewardwall/images/rewardButton
-  image-clip: 0 60 66 20
 
-  // remaining time of the cycle (official timeUntillPickUp / timeLeftKeepRewardStreak: TibiaProgressBar)
-  TibiaProgressBar
-    id: progress
-    anchors.fill: parent
+  UIWidget
+    id: icon
+    anchors.centerIn: parent
+    image-auto-resize: true
     phantom: true
-    visible: false
 
-  Label
-    id: text
+  TibiaTextWhite
+    id: time
     anchors.fill: parent
     text-align: center
     text-offset: 0 1
-    font: Verdana Bold-11px
-    color: #ffffff
-    phantom: true
 
-  // cost of claiming away from a reward shrine
-  Label
-    id: cost
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 3
-    size: 36 14
-    text-align: right
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    phantom: true
-    visible: false
-
-  UIWidget
-    id: costIcon
-    anchors.top: parent.top
-    anchors.left: cost.right
-    margin-top: 5
-    margin-left: 1
-    size: 11 11
-    image-source: /game_rewardwall/images/instant-reward-access-icon
-    phantom: true
-    visible: false
+RewardClaimButton < TibiaButton
+  size: 66 20
+  !text: tr('Claim')
+  visible: false
 
 RewardDayArrow < UIWidget
   size: 5 7
   image-source: /game_rewardwall/images/icon-rewardarrow-inactive
+  phantom: true
 
-// Balance of the footer: value and currency icon aligned to the right
-RewardBalance < DarkField
-  size: 52 20
-
-  UIWidget
-    id: icon
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-top: 4
-    margin-right: 4
-    size: 12 12
-    phantom: true
-
-  Label
-    id: value
-    anchors.top: parent.top
-    anchors.right: icon.left
-    margin-top: 3
-    margin-right: 1
-    size: 33 14
-    text-align: right
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    phantom: true
-
-RewardHistoryColumn < TibiaText
+RewardHistoryCell < TibiaTableCell
+  font: $font-default-lines
+  text-wrap: true
   text-align: topleft
-  text-offset: 3 -1
-  phantom: true
 
-// 2px separator: dark then light
-RewardHistoryLine < UIWidget
-  width: 2
-  border-width-left: 1
-  border-color-left: #272727
-  background-color: #757575
-  phantom: true
+  // entry changed by the customer support
+  $on !checked:
+    color: $text-positive
+  $on checked:
+    color: $text-positive
 
-RewardHistoryRow < UIWidget
-  height: 30
-  focusable: true
-  background-color: #414141
+RewardHistoryStreakCell < RewardHistoryCell
+  text-align: topright
+  text-offset: -5 0
 
-  RewardHistoryColumn
-    id: date
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    width: 149
-    text-offset: 1 -1
-
-  RewardHistoryLine
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: date.right
-
-  RewardHistoryColumn
-    id: streak
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: prev.right
-    width: 49
-    text-align: topright
-    text-offset: -5 -1
-
-  RewardHistoryLine
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: streak.right
-
-  RewardHistoryColumn
-    id: event
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: prev.right
-    anchors.right: parent.right
-
-  $focus:
-    background-color: #585858
-
-NewMainWindow
+// An anchor to the bottom or right of a sibling starts on its last pixel: the margins between siblings are the official
+// ones (marginNarrow 2, marginRelated 5, marginUnrelated 10) plus 1.
+TibiaMainDialog
   id: rewardWallWindow
   !text: tr('Reward Wall')
   size: 832 329
   @onEscape: modules.game_rewardwall.rewardWallController:onClickClose()
 
-  Panel
-    id: content
-    anchors.fill: parent
-
-    TitledBox
-      id: daily
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 12
-      margin-left: 12
-      size: 518 247
-
-      // slots, status boxes and arrows are created by the script
-      UIWidget
-        id: loop
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 113
-        margin-left: 42
-        size: 435 13
-        image-source: /game_rewardwall/images/icon-rewardarrow-loop-inactive
-
-      // official TibiaPremiumStateButton: "Get Premium" (blue) or "Premium" (grey, checked, disabled)
-      TibiaPremiumStateButton
-        id: premiumButton
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 136
-        margin-left: 22
-        @onClick: modules.game_rewardwall.rewardWallController:onClickPremium()
-
-      Label
-        id: premiumText
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 177
-        margin-left: 21
-        size: 140 66
-        text-wrap: true
-        text-align: topleft
-        font: Verdana Bold-11-px-lowspace
-        color: #c0c0c0
-
-      VerticalSeparator
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 136
-        margin-left: 166
-        height: 104
-
-      // description of the card under the mouse
-      Label
-        id: freeInfo
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 138
-        margin-left: 177
-        size: 160 100
-        text-wrap: true
-        text-align: topleft
-        font: Verdana Bold-11-px-lowspace
-        color: #c0c0c0
-
-      Label
-        id: premiumInfo
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 138
-        margin-left: 343
-        size: 164 100
-        text-wrap: true
-        text-align: topleft
-        font: Verdana Bold-11-px-lowspace
-        color: #c0c0c0
+  TibiaFrame2PixelUpFilledWithCaption
+    id: daily
+    !text: tr('Daily Rewards')
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 518 247
 
     UIWidget
-      id: arrow
+      id: loop
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 123
-      margin-left: 540
-      size: 14 25
-      image-source: /images/icons/icon-arrow-rightlarge
+      margin-top: 113
+      margin-left: 42
+      size: 435 13
+      image-source: /game_rewardwall/images/icon-rewardarrow-loop-inactive
+      phantom: true
 
-    TitledBox
-      id: bonus
+    TibiaPremiumStateButton
+      id: premiumButton
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 12
-      margin-left: 564
-      size: 248 247
+      margin-top: 136
+      margin-left: 22
+      @onClick: modules.game_rewardwall.rewardWallController:onClickPremium()
 
-      UIWidget
-        id: streak
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 43
-        margin-left: 47
-        size: 66 44
-        image-source: /game_rewardwall/images/icon-rewardstreak-default
-        font: Verdana Bold-11px
-        color: #c0c0c0
-        text-align: center
-        text-offset: 0 -2
+    TibiaTextWrap
+      id: premiumText
+      anchors.top: premiumButton.bottom
+      anchors.left: premiumButton.left
+      anchors.bottom: parent.bottom
+      margin-top: 5
+      margin-left: -1
+      // the width of the button
+      width: 129
 
-      RewardStateBox
-        id: claimState
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 43
-        margin-left: 118
+    TibiaVerticalSeparator
+      id: separator
+      anchors.top: premiumButton.top
+      anchors.left: parent.left
+      margin-left: 165
+      height: 104
 
-      DarkField
-        id: jokers
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 68
-        margin-left: 118
-        size: 66 20
+    // what the day, or the bar under it, with the mouse over it means
+    TibiaTextWrap
+      id: info
+      anchors.top: premiumButton.top
+      anchors.left: separator.right
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-left: 11
+      margin-right: $margin-unrelated
 
-        Label
-          id: value
-          anchors.top: parent.top
-          anchors.left: parent.left
-          margin-top: 3
-          size: 36 14
-          text-align: right
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          phantom: true
+  UIWidget
+    id: arrow
+    anchors.verticalCenter: daily.verticalCenter
+    anchors.left: daily.right
+    margin-left: 11
+    size: 14 25
+    image-source: /images/icons/icon-arrow-rightlarge
+    phantom: true
 
-        UIWidget
-          anchors.top: parent.top
-          anchors.left: value.right
-          margin-top: 5
-          size: 11 11
-          image-source: /game_rewardwall/images/icon-daily-reward-joker
-          phantom: true
+  TibiaFrame2PixelUpFilledWithCaption
+    id: bonus
+    !text: tr('Reward Streak Bonus')
+    anchors.top: parent.top
+    anchors.right: parent.right
+    size: 248 247
 
-      RewardInfoIcon
-        id: claimInfo
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 47
-        margin-left: 189
-
-      RewardInfoIcon
-        id: jokerInfo
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 72
-        margin-left: 189
-
-      HorizontalSeparator
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 113
-        margin-left: 10
-        width: 228
-
-      Label
-        id: bonusText
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 129
-        margin-left: 9
-        size: 214 90
-        text-wrap: true
-        text-align: topleft
-        font: Verdana Bold-11-px-lowspace
-        color: #c0c0c0
-
-      RewardInfoIcon
-        id: bonusInfo
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 144
-        margin-left: 226
-
-    TitledBox
-      id: history
+    TibiaText
+      id: streak
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 12
-      margin-left: 12
-      size: 800 247
-      visible: false
+      margin-top: 43
+      margin-left: 47
+      size: 66 44
+      image-source: /game_rewardwall/images/icon-rewardstreak-default
+      text-align: center
+      text-offset: 0 -2
 
-      TibiaSunkenRectangle
-        id: box
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 22
-        margin-left: 5
-        size: 790 219
+    RewardStateBar
+      id: claimState
+      anchors.top: streak.top
+      anchors.left: streak.right
+      margin-left: 6
 
-        UIWidget
-          id: header
-          anchors.top: parent.top
-          anchors.left: parent.left
-          anchors.right: parent.right
-          // up to the list's bar (12 px, 1 px from the edge)
-          margin-right: 13
-          margin-top: 1
-          margin-left: 1
-          height: 14
-          background-color: #363636
+    TibiaGuiHelp
+      id: claimInfo
+      anchors.verticalCenter: claimState.verticalCenter
+      anchors.left: claimState.right
+      margin-left: 6
 
-          RewardHistoryColumn
-            id: date
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            width: 149
-            text-offset: 1 -1
+    // jokers needed to keep the streak, red when there are not enough
+    TibiaCurrencyView
+      id: jokers
+      icon-id: DailyRewardJoker
+      anchors.top: claimState.bottom
+      anchors.left: claimState.left
+      margin-top: 6
+      width: 66
 
-          RewardHistoryLine
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: date.right
+    TibiaGuiHelp
+      id: jokerInfo
+      anchors.verticalCenter: jokers.verticalCenter
+      anchors.left: jokers.right
+      margin-left: 6
 
-          RewardHistoryColumn
-            id: streak
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: prev.right
-            width: 49
-            text-offset: 1 -1
-
-          RewardHistoryLine
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: streak.right
-
-          RewardHistoryColumn
-            id: event
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: prev.right
-            anchors.right: parent.right
-            text-offset: 3 -1
-
-        UIWidget
-          id: headerLine
-          anchors.top: header.bottom
-          anchors.left: header.left
-          anchors.right: header.right
-          height: 2
-          border-width-top: 1
-          border-color-top: #272727
-          background-color: #757575
-
-        UIScrollArea
-          id: list
-          anchors.top: headerLine.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          anchors.bottom: parent.bottom
-          margin-left: 1
-          margin-bottom: 1
-          vertical-scrollbar: scroll
-          auto-focus: first
-          layout:
-            type: verticalBox
-          margin-right: 1
-          scroll-bar: true
-          scroll-bar-step: 30
-          scroll-bar-margin: -14 0 0
-
-    HorizontalSeparator
-      anchors.top: parent.top
+    TibiaHorizontalSeparator
+      id: separator
+      anchors.top: streak.bottom
       anchors.left: parent.left
-      margin-top: 269
-      margin-left: 12
-      width: 800
+      anchors.right: parent.right
+      margin-top: 27
+      margin-left: $margin-unrelated
+      margin-right: $margin-unrelated
 
-    RewardBalance
-      id: cosmetics
-      anchors.top: parent.top
+    TibiaTextWrap
+      id: bonusText
+      anchors.top: separator.bottom
       anchors.left: parent.left
-      margin-top: 276
-      margin-left: 12
+      margin-top: 15
+      margin-left: 9
+      width: 214
+      text-auto-resize: true
 
-    RewardBalance
-      id: jokerBalance
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 276
-      margin-left: 69
+    TibiaGuiHelp
+      id: bonusInfo
+      anchors.verticalCenter: bonusText.verticalCenter
+      anchors.right: parent.right
+      margin-right: $margin-unrelated
+      !tooltip: tr('Claim your daily reward once between two regular server saves to keep your streak rising. Your streak grants a chance of up to 7%% to gain double weapon proficiency XP.')
 
-    RewardBalance
-      id: accessBalance
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 276
-      margin-left: 126
+  TibiaFrame2PixelUpFilledWithCaption
+    id: history
+    !text: tr('History')
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 247
+    visible: false
 
-    TibiaButtonBlue
-      id: storeButton
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 276
-      margin-left: 180
-      size: 26 20
-      !tooltip: tr('Go to the Store to get more Instant Reward Access!')
-      @onClick: modules.game_rewardwall.rewardWallController:onClickStore()
+    TibiaTableView
+      id: table
+      anchors.fill: parent
+      margin-top: $frame-caption-content-top
+      margin-left: $margin-related
+      margin-right: $margin-related
+      margin-bottom: $margin-related
+      row-height: 30
+      column-style: RewardHistoryCell
 
+  TibiaHorizontalSeparator
+    id: footerLine
+    anchors.top: daily.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 11
 
-      UIWidget
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: -4
-        margin-left: -5
-        size: 16 10
-        image-source: /images/icons/icon-store-16x10
-        phantom: true
+  TibiaCurrencyView
+    id: cosmetics
+    icon-id: CosmeticToken
+    right-aligned: true
+    anchors.top: footerLine.bottom
+    anchors.left: parent.left
+    margin-top: 6
+    width: 52
 
-    Button
-      id: historyButton
-      !text: tr('History')
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 276
-      margin-left: 721
-      size: 43 20
-      @onClick: modules.game_rewardwall.rewardWallController:onClickHistory()
+  TibiaCurrencyView
+    id: jokerBalance
+    icon-id: DailyRewardJoker
+    right-aligned: true
+    anchors.top: cosmetics.top
+    anchors.left: cosmetics.right
+    margin-left: 6
+    width: 52
 
-    Button
-      id: closeButton
-      !text: tr('Close')
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 276
-      margin-left: 769
-      size: 43 20
-      @onClick: modules.game_rewardwall.rewardWallController:onClickClose()
+  TibiaCurrencyView
+    id: accessBalance
+    icon-id: InstantRewardAccess
+    right-aligned: true
+    anchors.top: cosmetics.top
+    anchors.left: jokerBalance.right
+    margin-left: 6
+    width: 52
+
+  TibiaButtonBlue
+    id: storeButton
+    anchors.top: cosmetics.top
+    anchors.left: accessBalance.right
+    margin-left: 3
+    width: 26
+    padding: 0
+    icon-source: /images/icons/icon-store-16x10
+    !tooltip: tr('Go to the Store to get more Instant Reward Access!')
+    @onClick: modules.game_rewardwall.rewardWallController:onClickStore()
+
+  TibiaButton
+    id: closeButton
+    !text: tr('Close')
+    anchors.top: cosmetics.top
+    anchors.right: parent.right
+    @onClick: modules.game_rewardwall.rewardWallController:onClickClose()
+
+  TibiaButton
+    id: historyButton
+    !text: tr('History')
+    anchors.top: cosmetics.top
+    anchors.right: closeButton.left
+    margin-right: 6
+    @onClick: modules.game_rewardwall.rewardWallController:onClickHistory()

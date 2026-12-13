@@ -12,21 +12,34 @@ local IMAGES = '/game_rewardwall/images/'
 local BUNDLE = {
     ITEM = 1,
     PREY_WILDCARDS = 2,
-    XP_BOOST_LEGACY = 3,
-    COSMETIC_TOKENS = 4,
-    BOUNTY_REROLL = 5,
-    XP_BOOST = 6
+    XP_BOOST = 3,
+    COSMETIC_TOKENS = 4
 }
 
--- first row of rewardButton.png used by each state of the box under a card
-local BOX_CLIP = {
-    locked = '0 0 66 20',
-    claimed = '0 20 66 20',
-    collected = '0 40 66 20',
-    empty = '0 60 66 20'
+-- EDailyRewardState, byte after the day of 0xE2. What each one does to a claim: client.exe FUN_140486780
+local DAY_WARNING = 1
+local DAY_NOT_COLLECTABLE = 2
+
+-- EDailyRewardStreakState of 0xE2 (numbers from the texts of client.exe FUN_140486930)
+local STREAK = {
+    COLLECTED = 0,
+    EXPIRED = 1,
+    RUNNING = 2,
+    FROZEN = 3,
+    NEVER_COLLECTED = 4
 }
+
+-- official fillSource of the bars, and the images over them
+local BAR_ORANGE = '/images/bars/progressbar-orange-large'
+local BAR_GREY = '/images/bars/horizontal_health_progressbar_grey_large'
+local ICON_CHECK = IMAGES .. 'icon-checkmark'
+local ICON_LOCK = '/images/icons/icon-lock-red'
 
 local window, rewardButton, messageBox
+-- day (or bar under it) with the mouse over it: the text beside the Premium button
+local hoveredDay, hoveredState
+-- the current day was drawn as locked
+local drawnLocked
 local days = {}
 -- 15.40: Reward Streak Bonus table of 0xE4 (chance of double weapon proficiency XP by streak)
 local streakBonuses = {}
@@ -80,20 +93,12 @@ end
 
 -- ---------------------------------------------------------------- packets
 
--- 15.40 (official format): no redeem mode byte, always "click to redeem all"; wire types 1 item (u16 id, string, u8),
+-- 15.40 (official format): no redeem mode byte, always "click to redeem all"; types 1 item (u16 id, string, u8),
 -- 2 Prey Wildcards (u8), 3 XP Boost (u16 minutes, u16 percent) and 4 Cosmetic Tokens (u8)
-local OFFICIAL_BUNDLE = {
-    [1] = BUNDLE.ITEM,
-    [2] = BUNDLE.PREY_WILDCARDS,
-    [3] = BUNDLE.XP_BOOST,
-    [4] = BUNDLE.COSMETIC_TOKENS
-}
-
 local function readRewardDay(msg)
     local day = {}
     for _ = 1, msg:getU8() do
-        local wireType = msg:getU8()
-        local bundle = { type = OFFICIAL_BUNDLE[wireType] }
+        local bundle = { type = msg:getU8() }
         if bundle.type == BUNDLE.ITEM then
             bundle.itemId = msg:getU16()
             bundle.name = msg:getString()
@@ -101,11 +106,11 @@ local function readRewardDay(msg)
         elseif bundle.type == BUNDLE.XP_BOOST then
             bundle.minutes = msg:getU16()
             bundle.percent = msg:getU16()
-        elseif bundle.type then
+        elseif bundle.type == BUNDLE.PREY_WILDCARDS or bundle.type == BUNDLE.COSMETIC_TOKENS then
             bundle.count = msg:getU8()
         else
             -- a type that is not known has an unknown size: the rest of the packet cannot be read
-            g_logger.warning(string.format('[game_rewardwall] unknown reward type %d in 0xE4', wireType))
+            g_logger.warning(string.format('[game_rewardwall] unknown reward type %d in 0xE4', bundle.type))
             return day, false
         end
         table.insert(day, bundle)
@@ -143,14 +148,48 @@ end
 
 -- ---------------------------------------------------------------- texts
 
+-- short times of the bars (client.exe FUN_140621850) and long ones of the texts (FUN_140621750)
+local function formatTime(seconds, long)
+    local hours = math.floor(seconds / 3600)
+    local minutes = math.floor(seconds % 3600 / 60)
+    local unit = long and 'min' or 'm'
+    if hours == 0 then
+        return string.format('%d%s', minutes, unit)
+    end
+    return string.format('%dh %d%s', hours, minutes, unit)
+end
+
+-- text of a running bar: nothing once the time is over
+local function formatTimeLeft(seconds)
+    if seconds < 0 then
+        return ''
+    end
+    return seconds < 60 and '< 1 min' or formatTime(seconds)
+end
+
+local function secondsToReward()
+    return state.nextRewardTime - os.time()
+end
+
+local function secondsToKeepStreak()
+    return state.deadline - os.time()
+end
+
+-- official isDailyRewardLocked: only the time of the next reward counts (client.exe FUN_140488b70)
+local function isLocked()
+    return secondsToReward() > 0
+end
+
+local function jokerName(count)
+    return count == 1 and tr('Daily Reward Joker') or tr('Daily Reward Jokers')
+end
+
 local function describeBundle(bundle)
     -- official texts (client.en.qm, keys rewardwall_daily_*)
     if bundle.type == BUNDLE.COSMETIC_TOKENS then
         return tr('%d Cosmetic Tokens', bundle.count)
     elseif bundle.type == BUNDLE.PREY_WILDCARDS then
         return bundle.count == 1 and tr('%dx Prey Wildcard', bundle.count) or tr('%dx Prey Wildcards', bundle.count)
-    elseif bundle.type == BUNDLE.BOUNTY_REROLL then
-        return tr('%dx Bounty Reroll Token', bundle.count)
     elseif bundle.type == BUNDLE.ITEM then
         if bundle.itemId == TEMPLE_TELEPORT_SCROLL and bundle.count == 1 then
             return tr('1 Temple Teleport Scroll')
@@ -160,24 +199,83 @@ local function describeBundle(bundle)
     return tr('%d minutes XP Boost %d%%', bundle.minutes, bundle.percent)
 end
 
-local function describeRewards(title, bundles)
-    local lines = { title }
-    for _, bundle in ipairs(bundles) do
-        table.insert(lines, describeBundle(bundle))
+-- what a Premium account gets more of, or nil
+local function premiumTeaser(free, premium)
+    if not premium or free.type ~= premium.type then
+        return nil
+    end
+    if free.type == BUNDLE.XP_BOOST then
+        return free.percent < premium.percent and premium.percent .. '%' or nil
+    end
+    return free.type ~= BUNDLE.ITEM and free.count < premium.count and tostring(premium.count) or nil
+end
+
+-- client.exe FUN_140487b80 and FUN_140488c20: "You get:" and one line for each reward
+local function getRewardText(index)
+    local day = days[index]
+    if not day then
+        return ''
+    end
+    local premium = isPremium()
+    local lines = { tr('You get:') }
+    for position, bundle in ipairs(premium and day.premium or day.free) do
+        local line = describeBundle(bundle)
+        local teaser = not premium and premiumTeaser(bundle, day.premium[position])
+        if teaser then
+            line = line .. tr(' (with Premium: %s)', teaser)
+        end
+        table.insert(lines, '\149 ' .. line)
     end
     return table.concat(lines, '\n')
 end
 
--- ---------------------------------------------------------------- cards
-
-local function getMainBundle(bundles)
-    for _, bundle in ipairs(bundles) do
-        if bundle.type ~= BUNDLE.BOUNTY_REROLL then
-            return bundle
-        end
+-- client.exe FUN_140487da0: text of the bar or button under a day
+local function getDayStateText(index)
+    if index < state.current then
+        return tr('You have already collected this daily reward.\nThe daily rewards follow a specific cycle where each day you claim it, you get another reward. The cycle repeats after 7 claimed rewards. You will be able to claim this daily reward again as soon as you have reached this postion in the next cycle.')
+    elseif index > state.current then
+        return tr('This daily reward is still locked.\nFirst collect the previous daily rewards of this cycle.')
+    elseif isLocked() then
+        return tr('Come back in %s to claim your daily reward (after the next regular server save).',
+            formatTime(secondsToReward()))
     end
-    return nil
+    local lines = {
+        tr('The daily reward can be claimed now.'),
+        state.fromShrine and
+            tr("Lucky you! You are collecting your daily reward at a reward shrine. So it's absolutely free!") or
+            tr('If you claim this reward now, it will cost you one Instant Reward Access. Get your daily reward for free by visiting a reward shrine.')
+    }
+    local left = secondsToKeepStreak()
+    if left >= 0 then
+        table.insert(lines, tr('Hurry! Claim your daily reward at latest in %s (before the next regular server save) to raise your reward streak by one.',
+            formatTime(left, true)))
+    end
+    return table.concat(lines, '\n')
 end
+
+-- client.exe FUN_140486930: help of the streak bar
+local function getStreakStateText()
+    if state.streakState == STREAK.COLLECTED then
+        return tr('Congratulations! You claimed your daily reward in time. Come back after the next regular server save for more rewards.')
+    elseif state.streakState == STREAK.EXPIRED then
+        return tr('Oh no! You are too late! You did not claim your daily reward before server save. Your reward streak will be reset to 1 as you do not have at least %d %s to keep the streak going.',
+            state.jokersNeeded, jokerName(state.jokersNeeded))
+    elseif state.streakState == STREAK.FROZEN then
+        return tr('Your reward streak is currently paused. It will continue as soon as you claim your daily reward. Remember to claim your rewards on a daily basis.')
+    elseif state.streakState == STREAK.NEVER_COLLECTED then
+        return tr('Welcome to the Reward Wall! Here you can collect your daily reward every day after regular server save. Go on and collect your very first daily reward right now.')
+    end
+    local left = secondsToKeepStreak()
+    local text = tr('Hurry! Claim your daily reward at latest in %s (before the next regular server save) to raise your reward streak by one.',
+        left > 60 and formatTime(left, true) or tr('less than one minute'))
+    if state.jokersNeeded > 0 then
+        text = text .. '\n' .. tr('To prevent a reset of your reward streak, %d %s will be used.', state.jokersNeeded,
+            jokerName(state.jokersNeeded))
+    end
+    return text
+end
+
+-- ---------------------------------------------------------------- cards
 
 local function getCardArt(bundle)
     if bundle.type == BUNDLE.COSMETIC_TOKENS then
@@ -190,23 +288,10 @@ local function getCardArt(bundle)
     return 'icon-reward-xp-boost', bundle.percent .. '%'
 end
 
-local function clearCardInfo()
-    window.content.daily.freeInfo:setText('')
-    window.content.daily.premiumInfo:setText('')
-end
-
-local function showCardInfo(index)
-    local day = days[index]
-    if not day then
-        return
-    end
-
-    local daily = window.content.daily
-    local premium = isPremium()
-    daily.freeInfo:setText(describeRewards(tr('Free Account:'), day.free))
-    daily.premiumInfo:setText(describeRewards(tr('Premium Account:'), day.premium))
-    daily.freeInfo:setColor(premium and '#707070' or '#c0c0c0')
-    daily.premiumInfo:setColor(premium and '#c0c0c0' or '#707070')
+-- QML: the text of the bar wins over the one of the day
+local function updateInfo()
+    window.daily.info:setText(hoveredState and getDayStateText(hoveredState) or
+        hoveredDay and getRewardText(hoveredDay) or '')
 end
 
 local function claimReward()
@@ -224,11 +309,25 @@ local function claimReward()
     g_game.requestGetRewardDaily(state.fromShrine and 0 or 1, {})
 end
 
-local function onClickClaim()
-    if not state.canClaim or claimPending then
-        return
-    end
+local function showInfoBox(title, text)
+    destroyMessageBox()
+    messageBox = displayGeneralBox(title, text, { { text = tr('Ok'), callback = destroyMessageBox } },
+        destroyMessageBox, destroyMessageBox)
+end
 
+local function showConfirmBox(title, text, onConfirm)
+    destroyMessageBox()
+    messageBox = displayGeneralBox(title, text, {
+        { text = tr('Ok'), callback = function()
+            destroyMessageBox()
+            onConfirm()
+        end },
+        { text = tr('Cancel'), callback = destroyMessageBox }
+    }, nil, destroyMessageBox)
+end
+
+-- free at a shrine, one Instant Reward Access anywhere else (client.exe FUN_140488820 and FUN_1404895c0)
+local function confirmClaim()
     if state.fromShrine then
         claimReward()
         return
@@ -236,103 +335,116 @@ local function onClickClaim()
 
     -- official texts (client.en.qm, keys rewardwall_warning_* and rewardwall_confirm_instant_reward_access_*)
     local access = getBalance(ResourceTypes.DAILYREWARD_STREAK)
+    local reminder = tr('Remember! You can always collect your daily reward for free by visiting a reward shrine!') .. '\n\n'
     if access < 1 then
-        destroyMessageBox()
-        messageBox = displayGeneralBox(tr('Warning: No Sufficient Instant Reward Access'),
-            tr('You do not have an Instant Reward Access.\n\nVisit the Store to buy more!'),
-            { { text = tr('Ok'), callback = destroyMessageBox } }, destroyMessageBox, destroyMessageBox)
+        showInfoBox(tr('Warning: No Sufficient Instant Reward Access'),
+            reminder .. tr('You do not have an Instant Reward Access.\n\nVisit the Store to buy more!'))
+        return
+    end
+    showConfirmBox(tr('Confirmation of Using Instant Reward Access'), reminder .. (access == 1 and
+        tr('Do you really want to claim your daily reward now using your last Instant Reward Access?\n\nVisit the Store to buy more!') or
+        tr('You currently own %dx Instant Reward Access. Do you really want to use one to claim your daily reward now?', access)),
+        claimReward)
+end
+
+local function onClickClaim()
+    if isLocked() or claimPending then
         return
     end
 
-    destroyMessageBox()
-    messageBox = displayGeneralBox(tr('Confirmation of Using Instant Reward Access'),
-        access == 1 and
-        tr('Do you really want to claim your daily reward now using your last Instant Reward Access?\n\nVisit the Store to buy more!') or
-        tr('You currently own %dx Instant Reward Access. Do you really want to use one to claim your daily reward now?', access), {
-            { text = tr('Ok'), callback = function()
-                destroyMessageBox()
-                claimReward()
-            end },
-            { text = tr('Cancel'), callback = destroyMessageBox }
-        }, nil, destroyMessageBox)
+    -- client.exe FUN_140486780: the server may ask for a confirmation or refuse, with its own message
+    if state.dayState == DAY_NOT_COLLECTABLE then
+        showInfoBox(tr('Reward Not Collectable'), state.message)
+    elseif state.dayState == DAY_WARNING then
+        showConfirmBox(tr('Warning'), state.message, confirmClaim)
+    else
+        confirmClaim()
+    end
 end
 
 local function createSlots()
-    local daily = window.content.daily
+    local daily = window.daily
+    local function add(style, id, top, left)
+        local widget = g_ui.createWidget(style, daily)
+        widget:setId(id)
+        widget:addAnchor(AnchorTop, 'parent', AnchorTop)
+        widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        widget:setMarginTop(top)
+        widget:setMarginLeft(left)
+        return widget
+    end
+
     for index = 1, 7 do
         local left = 13 + (index - 1) * 71
+        local card = add('RewardDaySlot', 'day' .. index, 22, left)
+        local bar = add('RewardStateBar', 'state' .. index, 93, left)
+        local claim = add('RewardClaimButton', 'claim' .. index, 93, left)
+        local arrow = index < 7 and add('RewardDayArrow', 'arrow' .. index, 51, left + 66) or nil
 
-        local card = g_ui.createWidget('RewardDaySlot', daily)
-        card:setId('day' .. index)
-        card:addAnchor(AnchorTop, 'parent', AnchorTop)
-        card:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        card:setMarginTop(22)
-        card:setMarginLeft(left)
+        -- official: the amount is 1 px to the left in the button
+        card.button.content.amount:setMarginRight(2)
 
-        local box = g_ui.createWidget('RewardStateBox', daily)
-        box:setId('state' .. index)
-        box:addAnchor(AnchorTop, 'parent', AnchorTop)
-        box:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        box:setMarginTop(93)
-        box:setMarginLeft(left)
-
-        local arrow
-        if index < 7 then
-            arrow = g_ui.createWidget('RewardDayArrow', daily)
-            arrow:setId('arrow' .. index)
-            arrow:addAnchor(AnchorTop, 'parent', AnchorTop)
-            arrow:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-            arrow:setMarginTop(51)
-            arrow:setMarginLeft(left + 66)
-        end
-
-        card.onHoverChange = function(widget, hovered)
+        local function onHoverDay(_, hovered)
             if hovered then
-                showCardInfo(index)
-            else
-                clearCardInfo()
+                hoveredDay = index
+            elseif hoveredDay == index then
+                hoveredDay = nil
             end
-            widget.highlight:setVisible(hovered and state.canClaim and state.current == index)
+            updateInfo()
         end
-        card.onClick = function()
-            if state.current == index then
-                onClickClaim()
+        local function onHoverState(_, hovered)
+            if hovered then
+                hoveredState = index
+            elseif hoveredState == index then
+                hoveredState = nil
             end
+            updateInfo()
         end
+        card.frame.onHoverChange = onHoverDay
+        card.button.onHoverChange = onHoverDay
+        bar.onHoverChange = onHoverState
+        claim.onHoverChange = onHoverState
+        card.button.onClick = onClickClaim
+        claim.onClick = onClickClaim
 
-        slots[index] = { card = card, box = box, arrow = arrow }
+        slots[index] = { card = card, bar = bar, claim = claim, arrow = arrow }
     end
 end
 
--- ---------------------------------------------------------------- state boxes and countdown
+-- ---------------------------------------------------------------- bars and countdown
 
-local function formatTimeLeft(seconds)
-    if seconds < 60 then
-        return '< 1m'
-    end
-
-    local hours = math.floor(seconds / 3600)
-    local minutes = math.floor(seconds % 3600 / 60)
-    if hours == 0 then
-        return string.format('%dm', minutes)
-    end
-    return string.format('%dh %dm', hours, minutes)
+-- fraction of the day (0 to 1), image of the fill, icon and text over it
+local function setBar(bar, fraction, fill, icon, text)
+    bar:setFillSource(fill)
+    bar:setValue(math.max(0, math.min(fraction, 1)) * DAILY_REWARD_CYCLE, 0, DAILY_REWARD_CYCLE)
+    bar.icon:setImageSource(icon or '')
+    bar.time:setText(text or '')
 end
 
-local function setBox(box, clip)
-    box:setImageClip(torect(clip))
-    box.progress:setVisible(false)
-    box.text:setText('')
-    box.cost:setVisible(false)
-    box.costIcon:setVisible(false)
-    box:removeTooltip()
+local function drawDayBar(index)
+    local bar = slots[index].bar
+    if index < state.current then
+        setBar(bar, 0, BAR_GREY, ICON_CHECK)
+    elseif index > state.current then
+        setBar(bar, 1, BAR_GREY, ICON_LOCK)
+    else
+        local left = secondsToReward()
+        setBar(bar, left / DAILY_REWARD_CYCLE, BAR_ORANGE, nil, formatTimeLeft(left))
+    end
 end
 
-local function setBoxCountdown(box, deadline)
-    local remaining = math.max(0, deadline - os.time())
-    box.progress:setVisible(true)
-    box.progress:setValue(math.min(remaining, DAILY_REWARD_CYCLE), 0, DAILY_REWARD_CYCLE)
-    box.text:setText(formatTimeLeft(remaining))
+local function drawStreakBar()
+    local bar = window.bonus.claimState
+    local streakState = state.streakState
+    if streakState == STREAK.RUNNING then
+        local left = secondsToKeepStreak()
+        setBar(bar, left / DAILY_REWARD_CYCLE, BAR_ORANGE, nil, left < 60 and '< 1 min' or formatTimeLeft(left))
+    elseif streakState == STREAK.EXPIRED then
+        setBar(bar, 0, BAR_GREY, nil, tr('expired'))
+    else
+        setBar(bar, 1, BAR_GREY, streakState == STREAK.FROZEN and ICON_LOCK or ICON_CHECK)
+    end
+    window.bonus.claimInfo:setTooltip(getStreakStateText())
 end
 
 local function stopTimer()
@@ -342,84 +454,73 @@ local function stopTimer()
     end
 end
 
--- defined with the streak panel below
-local getClaimInfoText
+-- defined with the drawing functions below
+local drawCards
 
 local function updateCountdowns()
     if not window or not window:isVisible() then
         return
     end
 
-    -- claimed: time until the next reward; not claimed: time left to keep the streak
-    if state.nextRewardTime > 0 and slots[state.current] then
-        setBoxCountdown(slots[state.current].box, state.nextRewardTime)
-        -- once per time: the answer may carry the same time, already past for this clock
-        if state.nextRewardTime <= os.time() and requestedRewardTime ~= state.nextRewardTime then
-            requestedRewardTime = state.nextRewardTime
-            refreshRewardWall()
-        end
+    -- the reward was just unlocked: the button takes the place of the bar
+    if drawnLocked ~= isLocked() then
+        drawCards()
     end
+    if slots[state.current] then
+        drawDayBar(state.current)
+    end
+    drawStreakBar()
+    updateInfo()
 
-    if state.canClaim and state.deadline > 0 then
-        setBoxCountdown(window.content.bonus.claimState, state.deadline)
-        window.content.bonus.claimInfo:setTooltip(getClaimInfoText())
+    -- once per time: the answer may carry the same time, already past for this clock
+    if state.nextRewardTime > 0 and not isLocked() and requestedRewardTime ~= state.nextRewardTime then
+        requestedRewardTime = state.nextRewardTime
+        refreshRewardWall()
     end
 end
 
 -- ---------------------------------------------------------------- drawing
 
-local function drawCards()
+local function drawDayContent(content, bundle, premium)
+    if bundle then
+        local icon, amount = getCardArt(bundle)
+        content.icon:setImageSource(IMAGES .. icon)
+        content.amount:setText(amount)
+    else
+        content.icon:setImageSource('')
+        content.amount:setText('')
+    end
+    content.banner:setVisible(premium)
+end
+
+drawCards = function()
     local premium = isPremium()
+    drawnLocked = isLocked()
     for index, slot in ipairs(slots) do
-        local card = slot.card
         local day = days[index]
-        local bundle = day and getMainBundle(premium and day.premium or day.free)
+        local bundle = day and (premium and day.premium or day.free)[1]
         local isCurrent = state.current == index
+        local ready = isCurrent and not drawnLocked
 
-        if bundle then
-            local icon, amount = getCardArt(bundle)
-            card.icon:setImageSource(IMAGES .. icon)
-            card.amount:setText(amount)
-        else
-            card.icon:setImageSource('')
-            card.amount:setText('')
-        end
-
-        card.banner:setVisible(premium)
-        card.dither:setVisible(not isCurrent)
-
+        drawDayContent(slot.card.frame.content, bundle, premium)
+        drawDayContent(slot.card.button.content, bundle, premium)
+        slot.card.frame:setVisible(not ready)
+        slot.card.button:setVisible(ready)
+        slot.card.dither:setVisible(not isCurrent)
         if slot.arrow then
             slot.arrow:setImageSource(IMAGES .. 'icon-rewardarrow-' .. (index < state.current and 'active' or 'inactive'))
         end
-
-        local box = slot.box
-        if index < state.current then
-            setBox(box, BOX_CLIP.collected)
-            box:setTooltip(tr('You have already collected this daily reward.\nThe daily rewards follow a specific cycle where each day you claim it, you get another reward. The cycle repeats after 7 claimed rewards. You will be able to claim this daily reward again as soon as you have reached this postion in the next cycle.'))
-        elseif not isCurrent then
-            setBox(box, BOX_CLIP.locked)
-            box:setTooltip(tr('This daily reward is still locked.\nFirst collect the previous daily rewards of this cycle.'))
-        elseif state.canClaim then
-            setBox(box, BOX_CLIP.empty)
-            box.cost:setText('1')
-            box.cost:setFont(state.fromShrine and 'Verdana-11px-lowspace-strikeout' or 'Verdana Bold-11px')
-            box.cost:setColor(state.fromShrine and '#707070' or '#c0c0c0')
-            box.cost:setVisible(true)
-            box.costIcon:setVisible(true)
-            -- the two official sentences shown together: ASSUMED(15.40), the official dialog is QML
-            box:setTooltip(tr('The daily reward can be claimed now.') .. '\n' .. (state.fromShrine and
-                tr("Lucky you! You are collecting your daily reward at a reward shrine. So it's absolutely free!") or
-                tr('If you claim this reward now, it will cost you one Instant Reward Access. Get your daily reward for free by visiting a reward shrine.')))
-        else
-            setBox(box, BOX_CLIP.empty)
-            box:setTooltip(tr('Come back in %s to claim your daily reward (after the next regular server save).',
-                formatTimeLeft(math.max(0, state.nextRewardTime - os.time()))))
-        end
+        slot.bar:setVisible(not ready)
+        slot.claim:setVisible(ready)
+        drawDayBar(index)
     end
+    -- the cycle started again (not for the very first reward)
+    window.daily.loop:setImageSource(IMAGES .. 'icon-rewardarrow-loop-' ..
+        (state.streak ~= 0 and state.current == 1 and 'active' or 'inactive'))
 end
 
 local function drawPremium()
-    local daily = window.content.daily
+    local daily = window.daily
     local premium = isPremium()
     -- the official icon has "Get Premium"/"Premium" written in English in every language
     daily.premiumButton:setHasPremium(premium)
@@ -451,55 +552,23 @@ local function getStreakChance()
     return streakBonuses[math.min(state.streak, #streakBonuses)]
 end
 
-getClaimInfoText = function()
-    if not state.canClaim then
-        return tr('Congratulations! You claimed your daily reward in time. Come back after the next regular server save for more rewards.')
-    end
-    return tr('Hurry! Claim your daily reward at latest in %s (before the next regular server save) to raise your reward streak by one.',
-        formatTimeLeft(math.max(0, state.deadline - os.time())))
+local function drawBalances()
+    local jokers = getBalance(ResourceTypes.DAILYREWARD_JOKERS)
+    window.cosmetics:setText(getBalance(ResourceTypes.COSMETIC_TOKENS))
+    window.jokerBalance:setText(jokers)
+    window.accessBalance:setText(getBalance(ResourceTypes.DAILYREWARD_STREAK))
+    window.bonus.jokers:setText(state.jokersNeeded > MAX_JOKERS and '>' .. MAX_JOKERS or state.jokersNeeded)
+    window.bonus.jokers:setTooLowBalance(jokers < state.jokersNeeded)
 end
 
 local function drawStreak()
-    local bonus = window.content.bonus
+    local bonus = window.bonus
     local chance = getStreakChance()
-    -- official text (client.en.qm, key rewardwall_reward_streak)
-    local streakText = tr('Claim your daily reward once between two regular server saves to keep your streak rising. Your streak grants a chance of up to 7%% to gain double weapon proficiency XP.')
-
     bonus.streak:setImageSource(IMAGES .. getStreakIcon(state.streak))
     bonus.streak:setText(state.streak)
-    bonus.streak:setTooltip(streakText)
-    bonus.jokers.value:setText(state.jokersNeeded)
     bonus.bonusText:setText(chance > 0 and
         tr('Your reward streak currently grants you a %d%% chance to gain double weapon proficiency XP.', chance) or
         tr('You currently have no Reward Streak Bonus.'))
-
-    local claim = bonus.claimState
-    if state.canClaim then
-        setBox(claim, BOX_CLIP.empty)
-        if state.deadline > 0 then
-            setBoxCountdown(claim, state.deadline)
-        end
-    else
-        setBox(claim, BOX_CLIP.claimed)
-    end
-    bonus.claimInfo:setTooltip(getClaimInfoText())
-
-    -- official text (rewardwall_jokers_explanation); the limit of 3 is the one of the server
-    local jokerText = tr("%s help you to keep your reward streak. If there is a day on which you're unable to claim your daily reward, you can use a joker to continue your streak. The more jokers you have, the more days you can cover.\nEvery character will receive a %s on the first day of each month. Characters can have up to %d jokers.\nTo be on the safe side, remember to collect your reward on a daily basis.",
-        tr('Daily Reward Jokers'), tr('Daily Reward Joker'), MAX_JOKERS)
-    if state.jokersNeeded > 0 then
-        jokerText = tr('To prevent a reset of your reward streak, %d %s will be used.', state.jokersNeeded,
-            state.jokersNeeded == 1 and tr('Daily Reward Joker') or tr('Daily Reward Jokers')) .. '\n\n' .. jokerText
-    end
-    bonus.jokerInfo:setTooltip(jokerText)
-    bonus.bonusInfo:setTooltip(streakText)
-end
-
-local function drawBalances()
-    local content = window.content
-    content.cosmetics.value:setText(getBalance(ResourceTypes.COSMETIC_TOKENS))
-    content.jokerBalance.value:setText(getBalance(ResourceTypes.DAILYREWARD_JOKERS))
-    content.accessBalance.value:setText(getBalance(ResourceTypes.DAILYREWARD_STREAK))
 end
 
 local function draw()
@@ -507,7 +576,6 @@ local function draw()
     drawPremium()
     drawStreak()
     drawBalances()
-    clearCardInfo()
 
     stopTimer()
     updateCountdowns()
@@ -521,12 +589,13 @@ redrawOpenWall = function()
 end
 
 local function showHistory(visible)
-    local content = window.content
-    content.history:setVisible(visible)
-    content.daily:setVisible(not visible)
-    content.bonus:setVisible(not visible)
-    content.arrow:setVisible(not visible)
-    content.historyButton:setText(visible and tr('Back') or tr('History'))
+    window.history:setVisible(visible)
+    window.daily:setVisible(not visible)
+    window.bonus:setVisible(not visible)
+    window.arrow:setVisible(not visible)
+    window.historyButton:setText(visible and tr('Back') or tr('History'))
+    -- official 43 px; a longer translation widens it
+    window.historyButton:setWidth(math.max(43, window.historyButton:getTextSize().width + 6))
 end
 
 -- ---------------------------------------------------------------- window
@@ -541,9 +610,7 @@ local function onServerError(_, message)
         removeEvent(claimTimeoutEvent)
         claimTimeoutEvent = nil
     end
-    destroyMessageBox()
-    messageBox = displayGeneralBox(tr('Reward Wall'), message, { { text = tr('Ok'), callback = destroyMessageBox } },
-        destroyMessageBox, destroyMessageBox)
+    showInfoBox(tr('Reward Wall'), message)
 end
 
 local function setServerErrorConnected(connected)
@@ -572,6 +639,7 @@ end
 local function hideWindow()
     stopTimer()
     showHistory(false)
+    hoveredDay, hoveredState = nil, nil
     window:hide()
     if rewardButton then
         rewardButton:setOn(false)
@@ -587,18 +655,19 @@ end
 local function resetState()
     state = {
         current = 1,
-        canClaim = false,
+        dayState = 0,
+        message = '',
+        streakState = STREAK.COLLECTED,
         fromShrine = false,
         nextRewardTime = 0,
         deadline = 0,
-        jokers = 0,
         jokersNeeded = 0,
         streak = 0
     }
 end
 
-local function onOpenRewardWall(bonusShrine, nextRewardTime, dayStreakDay, wasDailyRewardTaken, _, tokens, timeLeft,
-    dayStreakLevel, canGetReward)
+local function onOpenRewardWall(bonusShrine, nextRewardTime, dayStreakDay, dayState, message, jokersNeeded, timeLeft,
+    dayStreakLevel, streakState)
     -- a refresh asked by the client must not reopen a closed wall
     local quiet = refreshUntil > g_clock.millis()
     refreshUntil = 0
@@ -612,18 +681,20 @@ local function onOpenRewardWall(bonusShrine, nextRewardTime, dayStreakDay, wasDa
         claimTimeoutEvent = nil
     end
 
-    local taken = (wasDailyRewardTaken or 0) ~= 0
     state.current = math.max(0, math.min(dayStreakDay or 0, 6)) + 1
-    state.canClaim = not taken and (canGetReward == nil or canGetReward == 2)
+    state.dayState = dayState or 0
+    state.message = message or ''
     state.fromShrine = bonusShrine == 1
     state.nextRewardTime = nextRewardTime or 0
     state.deadline = timeLeft or 0
-    -- 15.40 (client.exe): this u16 is the number of jokers needed to keep the streak and the balance is the
-    -- resource 0x15; before it was the balance. ASSUMED(15.40): field identified by the dialog property names
-    local jokers = (tokens and tokens <= 999999) and tokens or 0
-    state.jokers = 0
-    state.jokersNeeded = jokers
+    -- jokers needed to keep the streak (client.exe FUN_140486930); the balance is the resource 0x15
+    state.jokersNeeded = jokersNeeded or 0
     state.streak = dayStreakLevel or 0
+    state.streakState = streakState or STREAK.COLLECTED
+    -- the Canary sends "expired" after the reward was collected, where the official number is 0
+    if state.streakState == STREAK.EXPIRED and isLocked() then
+        state.streakState = STREAK.COLLECTED
+    end
 
     if not quiet then
         destroyMessageBox()
@@ -638,28 +709,26 @@ local function onRewardHistory(history)
         return
     end
 
-    local list = window.content.history.box.list
-    list:destroyChildren()
-    for index, entry in ipairs(history) do
-        local row = g_ui.createWidget('RewardHistoryRow', list)
-        row.date:setText(os.date('%Y-%m-%d, %H:%M:%S', entry[1]))
-        row.streak:setText(entry[4])
-        row.event:setText(entry[3])
-        row.onFocusChange = function(widget, focused)
-            local color = focused and '#f4f4f4' or '#c0c0c0'
-            widget.date:setColor(color)
-            widget.streak:setColor(color)
-            widget.event:setColor(color)
+    local view = window.history.table
+    view:clearData()
+    for _, entry in ipairs(history) do
+        -- time, changed by the customer support, text, streak
+        local row = view:addRow({ os.date('%Y-%m-%d, %H:%M:%S', entry[1]),
+            { text = tostring(entry[4]), style = 'RewardHistoryStreakCell' }, entry[3] })
+        local streak, event = row:getChildByIndex(2), row:getChildByIndex(3)
+        streak:setOn(entry[2] == true)
+        event:setOn(entry[2] == true)
+        if entry[2] == true then
+            streak:setPhantom(false)
+            streak:setTooltip(tr('Reward streak adjusted by Tibia customer support'))
         end
-        if index % 2 == 0 then
-            row:setBackgroundColor('#484848')
+        -- more than the two lines of the row
+        if event:getTextSize().height > row:getHeight() then
+            event:setPhantom(false)
+            event:setTooltip(entry[3])
         end
     end
-
-    local first = list:getFirstChild()
-    if first then
-        list:focusChild(first, ActiveFocusReason)
-    end
+    view:selectFirstRow()
 end
 
 local function onStorePurchaseComplete()
@@ -760,9 +829,9 @@ function rewardWallController:onClickClose()
 end
 
 function rewardWallController:onClickHistory()
-    local visible = not window.content.history:isVisible()
+    local visible = not window.history:isVisible()
     if visible then
-        window.content.history.box.list:destroyChildren()
+        window.history.table:clearData()
         g_game.requestOpenRewardHistory()
     end
     showHistory(visible)
@@ -795,21 +864,15 @@ function rewardWallController:onInit()
     end
     window:hide()
 
-    local content = window.content
-    content.daily.title:setText(tr('Daily Rewards'))
-    content.bonus.title:setText(tr('Reward Streak Bonus'))
-    content.history.title:setText(tr('History'))
-    content.history.box.header.date:setText(tr('Date'))
-    content.history.box.header.streak:setText(tr('Streak'))
-    content.history.box.header.event:setText(tr('Event'))
-    content.cosmetics.icon:setImageSource('/images/icons/icon-cosmetic-token')
-    content.cosmetics:setTooltip(tr('Cosmetic Tokens: bound to this character, for cosmetic items of the Store.'))
-    content.jokerBalance.icon:setImageSource(IMAGES .. 'icon-daily-reward-joker')
-    content.jokerBalance.icon:setSize({ width = 11, height = 11 })
-    content.jokerBalance:setTooltip(tr('Daily Reward Jokers'))
-    content.accessBalance.icon:setImageSource(IMAGES .. 'instant-reward-access-icon')
-    content.accessBalance.icon:setSize({ width = 11, height = 11 })
-    content.accessBalance:setTooltip(tr('Instant Reward Access'))
+    -- official 150: the first pixel of the official table is the left border
+    window.history.table:setColumns({
+        { text = tr('Date'), width = 149 },
+        { text = tr('Streak'), width = 50 },
+        { text = tr('Event') }
+    })
+    -- official text (rewardwall_jokers_explanation)
+    window.bonus.jokerInfo:setTooltip(tr("%s help you to keep your reward streak. If there is a day on which you're unable to claim your daily reward, you can use a joker to continue your streak. The more jokers you have, the more days you can cover.\nEvery character will receive a %s on the first day of each month. Characters can have up to %d jokers.\nTo be on the safe side, remember to collect your reward on a daily basis.",
+        tr('Daily Reward Jokers'), tr('Daily Reward Joker'), MAX_JOKERS))
     createSlots()
 
     ProtocolGame.unregisterOpcode(OPCODE_DAILY_REWARD)
@@ -863,6 +926,6 @@ function rewardWallController:onGameEnd()
     days = {}
     streakBonuses = {}
     if window then
-        window.content.history.box.list:destroyChildren()
+        window.history.table:clearData()
     end
 end
