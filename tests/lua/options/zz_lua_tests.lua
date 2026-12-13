@@ -1,0 +1,297 @@
+-- Options window offline tests: every page is opened, measured and captured, plus the hotkey dialogs, no server.
+--   powershell -File tools\run_lua_tests.ps1 -Suite options
+-- Screenshots go to the client config folder as wtest_opt_<locale>_<page>.png.
+
+local passed, failed = 0, 0
+local function report(name, ok, detail)
+    if ok then passed = passed + 1; g_logger.info('LUATEST PASS ' .. name)
+    else failed = failed + 1; g_logger.info('LUATEST FAIL ' .. name .. ' ' .. tostring(detail or '')) end
+end
+local function test(name, fn) report(name, pcall(fn)) end
+local function eq(a, b, label)
+    if a ~= b then error((label or 'value') .. ': expected ' .. tostring(b) .. ', got ' .. tostring(a), 2) end
+end
+
+local options = modules.client_options
+local steps = {}
+local function step(fn) steps[#steps + 1] = fn end
+local function ui() return options.controller.ui end
+
+-- tab index, sub button index (0 = the category itself), name of the capture
+local PAGES = {
+    { 1, 0, 'controls' }, { 1, 1, 'hotkeys' }, { 1, 2, 'hotkeysbar' }, { 1, 3, 'hotkeyscustom' },
+    { 2, 0, 'interface' }, { 2, 1, 'hud' }, { 2, 2, 'console' }, { 2, 3, 'gamewindow' }, { 2, 4, 'actionbars' },
+    { 3, 0, 'graphics' }, { 3, 1, 'effects' },
+    { 4, 0, 'sound' }, { 4, 1, 'battlesounds' }, { 4, 2, 'uisounds' },
+    { 6, 0, 'misc' }, { 6, 1, 'gameplay' }, { 6, 2, 'help' },
+}
+local function openPage(page)
+    local tab = ui().optionsTabBar:getChildByIndex(page[1])
+    tab.Button:onClick()
+    if page[2] > 0 then tab:getChildById(tostring(page[2])).Button:onClick() end
+end
+
+local function page(name) return options.panels[name] end
+local function find(panel, id) return page(panel):recursiveGetChildById(id) end
+local function shot(name) g_app.doScreenshot('wtest_opt_' .. modules.client_locales.getCurrentLocale().name .. '_' .. name .. '.png') end
+
+local saved = {}
+-- the test writes real options: what it changes goes back at the end
+local TOUCHED = { 'keyboardDelay', 'useDefaultKeyDelay', 'soundMaster', 'soundMusic', 'soundUI', 'battleSoundOwnBattle',
+    'battleSoundOwnBattlesubChannelsSpells', 'backgroundFrameRate', 'confirmStorePurchases' }
+step(function()
+    for _, key in ipairs(TOUCHED) do saved[key] = options.getOption(key) end
+    if EnterGame and EnterGame.hide then EnterGame.hide() end
+    options.toggle()
+end)
+
+-- every page keeps its column above the buttons of the bottom
+for _, entry in ipairs(PAGES) do
+    step(function() openPage(entry) end)
+    step(function()
+        shot(entry[3])
+        test('page fits: ' .. entry[3], function()
+            local panel = ui().selectedOption
+            assert(panel and panel:isVisible(), 'page not visible')
+            local column = panel:getChildById('column')
+            if column then
+                local limit = panel:getY() + panel:getHeight() - 20
+                assert(column:getY() + column:getHeight() <= limit,
+                    'column ends at ' .. (column:getY() + column:getHeight()) .. ', limit ' .. limit)
+            end
+            -- a text wider than its widget is cut by the engine
+            local function check(widget)
+                if not widget:isVisible() then return end
+                local class = widget:getStyle().__class
+                if widget:getText() ~= '' and (class == 'UICheckBox' or class == 'UIMenuOptionCheckBox' or class == 'UIButton'
+                        or class == 'UIGuiHelpFrame') then
+                    local room = widget:getWidth() - (class == 'UIButton' and 0 or 15)
+                    assert(widget:getTextSize().width <= room, string.format('"%s" needs %d of %d', widget:getText(),
+                        widget:getTextSize().width, room))
+                elseif class == 'UIMenuSlider' then
+                    local right = widget:getX() + widget:getTextOffset().x + widget:getTextSize().width
+                    assert(right <= widget:getChildById('valueBar'):getX(), '"' .. widget:getText() .. '" under the slider')
+                end
+                for _, child in ipairs(widget:getChildren()) do check(child) end
+            end
+            check(panel)
+        end)
+    end)
+end
+
+test('window measures of the official dialog', function()
+    eq(ui():getWidth(), 685, 'width')
+    eq(ui().optionsTabBar:getWidth(), 129, 'menu')
+    eq(ui().optionsTabContent:getWidth(), 519, 'content')
+    eq(ui().optionsTabContent:getHeight(), 470, 'content height')
+end)
+
+step(function()
+    test('keyboard delay: colour and help by value', function()
+        local slider = find('generalPanel', 'keyboardDelay')
+        options.setOption('useDefaultKeyDelay', false, true)
+        for _, case in ipairs({ { 300, false, false, false }, { 200, true, false, true }, { 30, true, true, true } }) do
+            options.setOption('keyboardDelay', case[1], true)
+            eq(slider:getValue(), case[1], 'value')
+            eq(slider:isOn(), case[2], 'warning at ' .. case[1])
+            eq(slider:isChecked(), case[3], 'critical at ' .. case[1])
+            eq(slider.guiHelp:isExplicitlyVisible(), case[4], 'help at ' .. case[1])
+            eq(slider:getText(), tr('Keyboard Delay:') .. ' ' .. case[1] .. 'ms', 'text')
+        end
+        eq(slider:isEnabled(), true, 'enabled')
+        openPage(PAGES[1])
+    end)
+end)
+step(function() shot('delay_critical') end)
+step(function()
+    test('default keyboard delay turns the slider and the warning off', function()
+        options.setOption('useDefaultKeyDelay', true, true)
+        local slider = find('generalPanel', 'keyboardDelay')
+        eq(slider:isEnabled(), false, 'enabled')
+        eq(slider.guiHelp:isExplicitlyVisible(), false, 'help')
+    end)
+    test('master volume off: official warning and pages turned off', function()
+        options.setOption('soundMaster', 0, true)
+        eq(find('soundPanel', 'soundMaster'):getText(), tr('Master Volume:') .. ' ' .. tr('off'), 'text')
+        for _, name in ipairs({ 'battleSoundsPanel', 'iuSoundPanel' }) do
+            eq(find(name, 'info'):isExplicitlyVisible(), true, name .. ' warning')
+            eq(find(name, 'content'):isEnabled(), false, name .. ' content')
+        end
+        eq(find('soundPanel', 'soundChannels'):isEnabled(), false, 'channels')
+        openPage({ 4, 1 })
+    end)
+end)
+step(function() shot('battlesounds_off'); openPage({ 4, 2 }) end)
+step(function() shot('uisounds_off') end)
+step(function()
+    test('master volume back: warning hidden, pages on', function()
+        options.setOption('soundMaster', 25, true)
+        for _, name in ipairs({ 'battleSoundsPanel', 'iuSoundPanel' }) do
+            eq(find(name, 'info'):isExplicitlyVisible(), false, name .. ' warning')
+            eq(find(name, 'content'):isEnabled(), true, name .. ' content')
+        end
+    end)
+    test('a volume at zero turns its own boxes off', function()
+        options.setOption('soundMusic', 0, true)
+        eq(find('soundPanel', 'soundAnthem'):isEnabled(), false, 'anthem off')
+        options.setOption('soundMusic', 50, true)
+        eq(find('soundPanel', 'soundAnthem'):isEnabled(), true, 'anthem on')
+        options.setOption('soundUI', 0, true)
+        eq(find('iuSoundPanel', 'soundUIChannels'):isEnabled(), false, 'ui off')
+        options.setOption('soundUI', 50, true)
+        eq(find('iuSoundPanel', 'soundUIChannels'):isEnabled(), true, 'ui on')
+        options.setOption('battleSoundOwnBattle', 0, true)
+        eq(find('battleSoundsPanel', 'battleSoundOwnBattleChannels'):isEnabled(), false, 'own off')
+        options.setOption('battleSoundOwnBattle', 50, true)
+        eq(find('battleSoundsPanel', 'battleSoundOwnBattleChannels'):isEnabled(), true, 'own on')
+    end)
+    test('spells off turns attack, healing and support off', function()
+        options.setOption('battleSoundOwnBattlesubChannelsSpells', false, true)
+        eq(find('battleSoundsPanel', 'panelOwnBattleSubChannels'):isEnabled(), false, 'sub off')
+        eq(options.getOption('battleSoundOwnBattleSubChannelsAttack'), false, 'attack')
+        options.setOption('battleSoundOwnBattlesubChannelsSpells', true, true)
+        eq(find('battleSoundsPanel', 'panelOwnBattleSubChannels'):isEnabled(), true, 'sub on')
+    end)
+    test('frame rate: off without limit', function()
+        options.setOption('backgroundFrameRate', 501, true)
+        eq(find('graphicsPanel', 'backgroundFrameRate'):getText(), tr('Frame Rate Limit: %s', tr('off')), 'text')
+        eq(find('graphicsPanel', 'noFrameLimit'):isChecked(), true, 'box')
+        eq(find('graphicsPanel', 'backgroundFrameRate'):isEnabled(), false, 'slider')
+        find('graphicsPanel', 'noFrameLimit'):setChecked(false)
+        eq(options.getOption('backgroundFrameRate'), 200, 'limit')
+    end)
+    test('a box writes its option and Reset brings the default back', function()
+        options.resetOptions({ 'confirmStorePurchases' })
+        local box = find('misc', 'confirmStorePurchases')
+        eq(box:isChecked(), true, 'default')
+        box:setChecked(false)
+        eq(options.getOption('confirmStorePurchases'), false, 'written')
+        options.resetOptions({ 'confirmStorePurchases' })
+        eq(box:isChecked(), true, 'reset')
+    end)
+    test('an unavailable option does not react and keeps its help', function()
+        local count = 0
+        for _, child in ipairs(page('misc').column:getChildren()) do
+            if child:getStyle().__class == 'UIGuiHelpFrame' and child:getId() ~= 'profileGroup' then
+                count = count + 1
+                eq(child.guiHelp:getTooltip(), tr('Not available yet.'), 'help')
+                eq(child:isChecked(), false, 'checked')
+            end
+        end
+        eq(count, 7, 'unavailable lines')
+    end)
+    test('categories open by their English name in any language', function()
+        eq(options.openOptionsCategory('Interface', 'Console'), true, 'found')
+        eq(page('interfaceConsole'):isVisible(), true, 'page')
+        eq(options.openOptionsCategory('Nothing'), false, 'unknown')
+    end)
+    test('special conditions: chosen row and arrows', function()
+        openPage({ 2, 1 })
+        local list = find('interfaceHUD', 'conditionsList')
+        local first, second = list:getChildByIndex(1), list:getChildByIndex(2)
+        list:focusChild(second, MouseFocusReason)
+        eq(second:isChecked(), true, 'chosen')
+        eq(first:isChecked(), false, 'other')
+        eq(find('interfaceHUD', 'upButton'):isEnabled(), true, 'up')
+        list:focusChild(first, MouseFocusReason)
+        eq(find('interfaceHUD', 'upButton'):isEnabled(), false, 'up on the first')
+    end)
+end)
+
+-- hotkey dialogs
+step(function()
+    openPage({ 1, 1 })
+    options.addNewPreset()
+end)
+step(function()
+    shot('preset')
+    options.cancelPresetWindow()
+    options.removePreset()
+end)
+step(function()
+    shot('preset_remove')
+    options.cancelPresetWindow()
+end)
+step(function()
+    local table_ = find('keybindsPanel', 'keybinds')
+    local row
+    for _, child in ipairs(table_.dataSpace:getChildren()) do
+        if child.category and child.action then row = child break end
+    end
+    test('key dialog opens for the first action', function()
+        assert(row, 'no row')
+        table_:selectRow(row)
+        local cell = row:getChildByIndex(2)
+        eq(cell.edit:isVisible(), true, 'edit button of the chosen row')
+        options.editKeybindPrimary(cell.edit)
+    end)
+end)
+step(function()
+    shot('key_edit')
+    test('key dialog: used key and free key', function()
+        local window
+        for _, child in ipairs(rootWidget:getChildren()) do
+            if child.keyCombo and child.used then window = child end
+        end
+        assert(window, 'no window')
+        eq(window:getWidth(), 400, 'width')
+        eq(window.used:getOpacity(), 0, 'warning hidden')
+        options.editKeybindKeyDown(window, KeyO, KeyboardCtrlModifier)
+        saved.used = window.used:getOpacity()
+        eq(saved.used, 1, 'warning for a used key')
+        eq(window.buttons.ok:isEnabled(), false, 'ok')
+        saved.window = window
+    end)
+end)
+step(function()
+    shot('key_used')
+    test('key dialog: free key', function()
+        options.editKeybindKeyDown(saved.window, KeyF9, KeyboardCtrlShiftModifier)
+        eq(saved.window.used:getOpacity(), 0, 'warning')
+        eq(saved.window.buttons.ok:isEnabled(), true, 'ok')
+        saved.window.buttons.cancel:onClick()
+    end)
+end)
+
+-- pages of other modules, filled only in game
+local isOnline = g_game.isOnline
+step(function()
+    g_game.isOnline = function() return true end
+    pcall(modules.game_mainpanel.initControlButtons)
+    openPage({ 2, 5 })
+end)
+step(function()
+    shot('controlbuttons')
+    modules.game_notifications.screenshot_onGameStart()
+end)
+step(function()
+    test('screenshots page opens', function() eq(options.openOptionsCategory('Misc.', 'Screenshots'), true, 'found') end)
+end)
+step(function()
+    shot('screenshots')
+    test('screenshots: 17 events', function()
+        eq(#ui().selectedOption:recursiveGetChildById('allCheckBox'):getChildren(), 17, 'events')
+    end)
+    modules.game_notifications.destroyOptionsModule()
+    g_game.isOnline = isOnline
+end)
+step(function()
+    for _, key in ipairs(TOUCHED) do options.setOption(key, saved[key], true) end
+end)
+step(function()
+    g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+    g_app.exit()
+end)
+
+function init()
+    local i = 0
+    local function nextStep()
+        i = i + 1
+        if steps[i] then
+            local ok, err = pcall(steps[i])
+            if not ok then report('step ' .. i, false, err) end
+            scheduleEvent(nextStep, 400)
+        end
+    end
+    scheduleEvent(nextStep, 3000)
+end

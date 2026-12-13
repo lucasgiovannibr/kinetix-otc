@@ -1,111 +1,55 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  OptionColumn
-    id: messageGroup
-    anchors.top: parent.top
-    height: 130
+// Console (OptionsPageConsole.qml). Do projeto: as mensagens privadas, os canais separados, o sublinhado e o tamanho do historico
+OptionPage
+  OptionPageColumn
+    id: column
     OptionLine
-      anchors.top: parent.top
       id: showInfoMessagesInConsole
       !text: tr('Show Info Messages')
-      !gui-help: tr('Shows info messages in the console.')
+      !gui-help: tr('Whenever you examine characters or items you receive a green message that will be displayed both in the game window and in the console. By deselecting this option it is possible to deactivate info messages in the console.')
     OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       id: showEventMessagesInConsole
       !text: tr('Show Event Messages')
-      !gui-help: tr('Shows event messages in the console.')
+      !gui-help: tr('Game events such as skill or level advances are displayed in white writing. If this option is disabled, event messages will not be displayed in the console. However, they will be displayed in the game window normally unless you have turned messages off.')
     OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       id: showStatusMessagesInConsole
       !text: tr('Show Status Messages')
-      !gui-help: tr('Shows your status messages in the console.')
+      !gui-help: tr('Status messages include changes in your character\'s condition such as hit point loss or poisoning as well as a number of messages that relate to different topics. Although they are displayed at the bottom of the game window they are similar to event messages in that they are displayed in white writing. You can deactivate status messages in the console by removing the tick from this option.')
     OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       id: showOthersStatusMessagesInConsole
       !text: tr('Show Status Messages of Others')
-      !gui-help: tr('Shows status messages of other creatures in the console.')
+      !gui-help: tr('If this option is checked, you will see, among others, how many hit points monsters and characters around you lose in a fight or gain through healing.')
     OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       id: showPrivateMessagesInConsole
       !text: tr('Show Private Messages')
       !gui-help: tr('Shows private messages in the console.')
-
-  OptionColumn
-    id: channelGroup
-    anchors.top: prev.bottom
-    margin-top: 5
-    height: 103
     UnavailableOptionLine
-      anchors.top: parent.top
-      !text: tr('Use New NPC Dialog Window')
-      !gui-help: tr('Not available yet.')
-    UnavailableOptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      !text: tr('Show Spells in a Separate Channel')
-      !gui-help: tr('Not available yet.')
-    UnavailableOptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      !text: tr('Show Raids in a Separate Channel')
-      !gui-help: tr('Not available yet.')
-    UnavailableOptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      !text: tr('Open a Tab for New Private Messages')
-      !gui-help: tr('Not available yet.')
-
-  OptionGroup
-    id: lineGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 96
-    padding: 2
-    OptionPlainLine
-      anchors.top: parent.top
-      id: showLevelsInConsole
-      !text: tr('Show Levels')
-      !gui-help: tr('Shows the level of who is speaking.')
-    OptionPlainLine
-      anchors.top: prev.bottom
+      !text: tr('Open New Tabs When Receiving Private Messages')
+    OptionLine
       id: showTimestampsInConsole
       !text: tr('Show Timestamps')
-      !gui-help: tr('Shows the time of each message.')
-    UnavailablePlainLine
-      anchors.top: prev.bottom
+      !gui-help: tr('If this option is checked, a timestamp showing hours and minutes will be added to any message that is displayed in the game window. Note that the time that is set on your computer is displayed.')
+    UnavailableOptionLine
       !text: tr('Show Seconds in Timestamps')
-      !gui-help: tr('Not available yet.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showHighlightedUnderline
-      !text: tr('Show Highlighted Text Underline')
-      !gui-help: tr('Underlines highlighted words.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
+    OptionLine
+      id: showLevelsInConsole
+      !text: tr('Show Levels')
+      !gui-help: tr('If you check this option, the level of a character will be displayed in brackets behind the character\'s name whenever this character says something in the console.')
+    OptionGroup
+      id: lineGroup
+      UnavailableCheck
+        !text: tr('Use New NPC Dialog Window')
+      UnavailableCheck
+        !text: tr('Show Spells in a Separate Channel')
+      UnavailableCheck
+        !text: tr('Show Raids in a Separate Channel')
+      OptionCheck
+        id: showHighlightedUnderline
+        !text: tr('Show Highlighted Text Underline')
+        !gui-help: tr('Underlines highlighted words.')
+      OptionSlider
         id: consoleMaxLines
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Chat scrollback: 100 lines'
+        !label: tr('Chat Scrollback (Lines):')
         &minimumScrollValue: 50
         &maximumScrollValue: 10000
-        slider-width: 222
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-
-  QtButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
+  OptionResetButton
     @onClick: modules.client_options.resetOptions({ 'showInfoMessagesInConsole', 'showEventMessagesInConsole', 'showStatusMessagesInConsole', 'showOthersStatusMessagesInConsole', 'showLevelsInConsole', 'showTimestampsInConsole', 'showPrivateMessagesInConsole', 'showHighlightedUnderline', 'consoleMaxLines' })

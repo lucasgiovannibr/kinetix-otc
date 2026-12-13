@@ -794,14 +794,14 @@ function addToOptionsModule()
     opacityScrollbar = optionPanel:recursiveGetChildById('opacityScrollbar')
 
     -- ComboBox start values
-    chooseSkillComboBox:addOption('Magic Level', 'magic')
-    chooseSkillComboBox:addOption('Fist Fighting', 'fist')
-    chooseSkillComboBox:addOption('Club Fighting', 'club')
-    chooseSkillComboBox:addOption('Sword Fighting', 'sword')
-    chooseSkillComboBox:addOption('Axe Fighting', 'axe')
-    chooseSkillComboBox:addOption('Distance Fighting', 'distance')
-    chooseSkillComboBox:addOption('Shielding', 'shielding')
-    chooseSkillComboBox:addOption('Fishing', 'fishing')
+    chooseSkillComboBox:addOption(tr('Magic Level'), 'magic')
+    chooseSkillComboBox:addOption(tr('Fist Fighting'), 'fist')
+    chooseSkillComboBox:addOption(tr('Club Fighting'), 'club')
+    chooseSkillComboBox:addOption(tr('Sword Fighting'), 'sword')
+    chooseSkillComboBox:addOption(tr('Axe Fighting'), 'axe')
+    chooseSkillComboBox:addOption(tr('Distance Fighting'), 'distance')
+    chooseSkillComboBox:addOption(tr('Shielding'), 'shielding')
+    chooseSkillComboBox:addOption(tr('Fishing'), 'fishing')
 
     chooseStatsBarPlacement:addOption(tr('Top'), 'top')
     chooseStatsBarPlacement:addOption(tr('Bottom'), 'bottom')
@@ -835,9 +835,7 @@ function addToOptionsModule()
     -- Prevent skill overwritten before initialize
     skillsLoaded = true
 
-    distFromCenScrollbar:setText(tr('Distance') .. ': ' .. distanceFromCenter)
     distFromCenScrollbar:setValue(distanceFromCenter)
-    opacityScrollbar:setText(tr('Opacity') .. ': ' .. opacityCircle)
     opacityScrollbar:setValue(opacityCircle * 100)
 end
 

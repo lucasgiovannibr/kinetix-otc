@@ -1,134 +1,67 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-  Label
-    id: info
-    text: "The sound is currently deactivated. \nIncrease the master volume in the Options menu 'Sound'."
-    text-vertical-auto-resize: true
-    color: #FF9854
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: parent.top
-
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 20
-  
-    OptionScaleScroll
-      id: soundUI
-      anchors.left: parent.left
-      anchors.right: parent.right
-      &minimumScrollValue: 1
-      &maximumScrollValue: 100
-      &scrollSize: 21
-      margin-left: -15
-      @onSetup: |
-        local value = modules.client_options.getOption('soundUI')
-        self:setText(tr('UI Volume: %d %%', value))
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 22
-
-    OptionCheckBox
-      id: soundUIsubChannelsInteractions
-      !text: tr('UI interactions')
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 40
-
-    OptionCheckBox
-      id: soundUIsubChannelsJoinLeaveParty
-      !text: tr('Join/leave Party')
-
-    OptionCheckBox
-      id: soundUIsubChannelsVipLoginLogout
-      !text: tr('VIP login/logout')
-      anchors.top: prev.bottom
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 7
-    height: 205
-
-    OptionCheckBox
-      id: soundNotificationConsoleMessages
-      !text: tr('Console Messages')
-
-    UIWidget
-      id: soundNotification
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      anchors.bottom: parent.bottom
-      margin-left: 10
-      margin-right: 5
-      layout: verticalBox
-      QtCheckBox
-        id: soundNotificationsubChannelsParty
-        !text: tr('Party')
-        @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-      QtCheckBox
-        id: soundNotificationsubChannelsGuild
-        !text: tr('Guild')
-        @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-      QtCheckBox
-        id: soundNotificationsubChannelsLocalChat
-        !text: tr('Private Messages in Local Chat')
-        @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-      QtCheckBox
-        id: soundNotificationsubChannelsPrivateMessages
-        !text: tr('Private Messages')
-        !tooltip: tr('Check this box to hear a sound when receiving a private message')
-        @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-        TibiaGuiHelp
-          id: toolTipWidget
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 3
-      QtCheckBox
-        id: soundNotificationsubChannelsNPC
-        !text: tr('NPCs')
-        @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-      QtCheckBox
-        id: soundNotificationsubChannelsGlobal
-        !text: tr('Global')
-        !tooltip: tr('Check this box to hear a sound for global messages')
-        @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-        TibiaGuiHelp
-          id: toolTipWidget
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 3
-      QtCheckBox
-        id: soundNotificationsubChannelsTeamFinder
-        !text: tr('Team Finder')
-        @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-      QtCheckBox
-        id: soundNotificationsubChannelsRaidAnnouncements
-        !text: tr('Raid Announcements')
-        @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-      QtCheckBox
-        id: soundNotificationsubChannelsSystemAnnouncements
-        !text: tr('System Announcements')
-        !tooltip: tr('Check this box to hear a sound for system announcements')
-        @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-        TibiaGuiHelp
-          id: toolTipWidget
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          margin-right: 3
-
+// UI Sounds (OptionsPageUISounds.qml). O aviso aparece com o volume geral em "off", que tambem desativa o resto
+// (soundMaster em data_options.lua)
+OptionPage
+  OptionPageColumn
+    id: column
+    TibiaTextMessageWarning
+      id: info
+      text-vertical-auto-resize: true
+      !text: tr('The sound is currently deactivated.\nIncrease the master volume in the Options menu "%s".', tr('Sound'))
+      visible: false
+    TibiaColumnLayoutGroup
+      id: content
+      OptionFramedVolume
+        id: soundUI
+        !label: tr('UI Volume:')
+      TibiaColumnLayoutGroup
+        id: soundUIChannels
+        OptionLine
+          id: soundUIsubChannelsInteractions
+          !text: tr('UI interactions')
+        OptionGroup
+          id: statusGroup
+          OptionCheck
+            id: soundUIsubChannelsJoinLeaveParty
+            !text: tr('Join/leave Party')
+          OptionCheck
+            id: soundUIsubChannelsVipLoginLogout
+            !text: tr('VIP login/logout')
+        OptionGroup
+          id: chatGroup
+          OptionCheck
+            id: soundNotificationConsoleMessages
+            !text: tr('Console Messages')
+          TibiaColumnLayoutGroup
+            id: soundNotification
+            OptionSubCheck
+              id: soundNotificationsubChannelsParty
+              !text: tr('Party')
+            OptionSubCheck
+              id: soundNotificationsubChannelsGuild
+              !text: tr('Guild')
+            OptionSubCheck
+              id: soundNotificationsubChannelsLocalChat
+              !text: tr('Private Messages in Local Chat')
+            OptionSubCheck
+              id: soundNotificationsubChannelsPrivateMessages
+              !text: tr('Private Messages')
+              !gui-help: tr('Tick this box if you like to hear a sound when a new message appears in a private chat channel or in a private conversation with another player.')
+            OptionSubCheck
+              id: soundNotificationsubChannelsNPC
+              !text: tr('NPCs')
+            OptionSubCheck
+              id: soundNotificationsubChannelsGlobal
+              !text: tr('Global')
+              !gui-help: tr('Tick this box if you like to hear a sound when a new message appears on a public channel, e.g. Advertising, English Chat or World Chat Channel.')
+            OptionSubCheck
+              id: soundNotificationsubChannelsTeamFinder
+              !text: tr('Team Finder')
+            OptionSubCheck
+              id: soundNotificationsubChannelsRaidAnnouncements
+              !text: tr('Raid Announcements')
+            OptionSubCheck
+              id: soundNotificationsubChannelsSystemAnnouncements
+              !text: tr('System Announcements')
+              !gui-help: tr('Tick this box if you like to hear a sound when a new message for the whole game world appears, e.g. the game world is going down or a CipSoft member makes an important announcement.')
+  OptionResetButton
+    @onClick: modules.client_options.resetOptions({ 'soundUI', 'soundUIsubChannelsInteractions', 'soundUIsubChannelsJoinLeaveParty', 'soundUIsubChannelsVipLoginLogout', 'soundNotificationConsoleMessages', 'soundNotificationsubChannelsParty', 'soundNotificationsubChannelsGuild', 'soundNotificationsubChannelsLocalChat', 'soundNotificationsubChannelsPrivateMessages', 'soundNotificationsubChannelsNPC', 'soundNotificationsubChannelsGlobal', 'soundNotificationsubChannelsTeamFinder', 'soundNotificationsubChannelsRaidAnnouncements', 'soundNotificationsubChannelsSystemAnnouncements' })

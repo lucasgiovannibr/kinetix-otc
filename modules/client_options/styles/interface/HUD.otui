@@ -1,447 +1,258 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  OptionGroup
-    id: hudGroup
-    anchors.top: parent.top
-    height: 148
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 0
-      margin-left: 0
-      width: 251
-      UnavailableCheckBox
+// HUD (OptionsPageHud.qml). As opcoes dos arcos, das condicoes e das barras sao do game_healthcircle, que acha os controles
+// pelo id (game_healthcircle.lua e statusiconbar.lua)
+OptionPage
+  OptionPageColumn
+    id: column
+    TibiaFrame1PixelDown
+      id: hudGroup
+      height: 147
+      padding: 6 1 6 6
+      TibiaColumnLayoutGroup
+        id: ownHud
+        anchors.top: parent.top
         anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        width: 228
-        !text: tr('Show HUD for Own Character')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 18
-      margin-left: 0
-      width: 251
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 212
-        !text: tr('Show Bars')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 36
-      margin-left: 0
-      width: 251
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 212
-        !text: tr('Show Name')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 54
-      margin-left: 0
-      width: 251
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 212
-        !text: tr('Show Health')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 72
-      margin-left: 0
-      width: 251
-      OptionInlineCheckBox
-        id: displayMana
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 212
-        !text: tr('Show Mana')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 90
-      margin-left: 0
-      width: 251
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 212
-        !text: tr('Show Marks')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 108
-      margin-left: 0
-      width: 251
-      OptionInlineCheckBox
-        id: displayHarmony
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 212
-        !text: tr('Show Harmony')
-    VerticalSeparator
-      anchors.top: parent.top
-      anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      margin-left: 254
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 0
-      margin-left: 258
-      width: 250
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        width: 227
-        !text: tr('Show HUD for Other Creatures')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 18
-      margin-left: 258
-      width: 250
-      OptionInlineCheckBox
-        id: displayNames
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 211
-        !text: tr('Show Name')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 36
-      margin-left: 258
-      width: 250
-      OptionInlineCheckBox
-        id: displayHealth
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 211
-        !text: tr('Show Health')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 54
-      margin-left: 258
-      width: 250
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 211
-        !text: tr('Show Marks')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 72
-      margin-left: 258
-      width: 250
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 211
-        !text: tr('Show NPC Icons')
-    OptionRow
-      anchors.top: parent.top
-      anchors.right: none
-      margin-top: 90
-      margin-left: 258
-      width: 250
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 211
-        !text: tr('Show Division Icon')
-    UnavailableRadio
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 129
-      margin-left: 37
-      !text: tr('On Health Arc')
-    UnavailableRadio
-      anchors.top: prev.top
-      anchors.left: parent.left
-      margin-left: 153
-      !text: tr('On Mana Arc')
-
-  OptionGroup
-    id: arcGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 88
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 22
-
-      OptionInlineCheckBox
-        id: showArcsCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        width: 90
-        !text: tr('Show Arcs')
-        @onCheckChange: modules.game_healthcircle.setShowArcs(self:isChecked())
-
-      QtComboBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 98
-        width: 127
-        enabled: false
-        !tooltip: tr('Not available yet.')
-        @onSetup: self:addOption('Small Size')
-
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Circles drawn around your character.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 22
-
-      OptionInlineCheckBox
-        id: healthCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        width: 66
-        !text: tr('Health')
-        !tooltip: tr('Show health red circle.')
-        @onCheckChange: modules.game_healthcircle.setHealthCircle(self:isChecked())
-      OptionInlineCheckBox
-        id: manaCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 89
-        width: 60
-        !text: tr('Mana')
-        !tooltip: tr('Show mana blue circle.')
-        @onCheckChange: modules.game_healthcircle.setManaCircle(self:isChecked())
-      OptionInlineCheckBox
-        id: experienceCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 153
-        width: 104
-        !text: tr('Experience')
-        !tooltip: tr('Show experience yellow circle.')
-        @onCheckChange: modules.game_healthcircle.setExpCircle(self:isChecked())
-      OptionInlineCheckBox
-        id: skillCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 264
-        width: 50
-        !text: tr('Skill')
-        !tooltip: tr('Show skill purple circle.')
-        @onCheckChange: modules.game_healthcircle.setSkillCircle(self:isChecked())
-
-      QtComboBox
-        id: chooseSkillComboBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 316
-        width: 150
-        mouse-scroll: false
-        !tooltip: tr('Choose skill to show in skill circle.')
-        @onTextChange: modules.game_healthcircle.setSkillType(self:getCurrentOption().data)
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-
-      TibiaMenuSlider
+        anchors.right: parent.horizontalCenter
+        layout:
+          type: verticalBox
+          fit-children: true
+          spacing: 3
+        UnavailableCheck
+          !text: tr('Show HUD for Own Character')
+        UnavailableSubCheck
+          !text: tr('Show Bars')
+        UnavailableSubCheck
+          !text: tr('Show Name')
+        UnavailableSubCheck
+          !text: tr('Show Health')
+        OptionSubCheck
+          id: displayMana
+          !text: tr('Show Mana')
+        UnavailableSubCheck
+          !text: tr('Show Marks')
+        OptionSubCheck
+          id: displayHarmony
+          !text: tr('Show Harmony')
+        UIWidget
+          height: 14
+          phantom: true
+          UnavailableRadio
+            anchors.left: parent.left
+            anchors.top: parent.top
+            margin-left: 34
+            width: 104
+            !text: tr('On Health Arc')
+          UnavailableRadio
+            anchors.left: prev.right
+            anchors.top: parent.top
+            margin-left: 5
+            width: 94
+            !text: tr('On Mana Arc')
+      TibiaVerticalSeparator
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.left: parent.horizontalCenter
+      TibiaColumnLayoutGroup
+        id: otherHud
+        anchors.top: parent.top
+        anchors.left: parent.horizontalCenter
+        anchors.right: parent.right
+        margin-left: 6
+        layout:
+          type: verticalBox
+          fit-children: true
+          spacing: 3
+        UnavailableCheck
+          !text: tr('Show HUD for Other Creatures')
+        OptionSubCheck
+          id: displayNames
+          !text: tr('Show Name')
+        OptionSubCheck
+          id: displayHealth
+          !text: tr('Show Health')
+        UnavailableSubCheck
+          !text: tr('Show Marks')
+        UnavailableSubCheck
+          !text: tr('Show NPC Icons')
+        UnavailableSubCheck
+          !text: tr('Show Division Icon')
+    OptionGroup
+      id: arcGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionRow
+        OptionInlineCheckBox
+          id: showArcsCheckBox
+          !text: tr('Show Arcs')
+          margin-left: 0
+          width: 90
+          @onCheckChange: modules.game_healthcircle.setShowArcs(self:isChecked())
+        OptionComboBox
+          margin-left: 95
+          width: 128
+          enabled: false
+          @onSetup: self:addOption(tr('Small Size'))
+        OptionInfo
+          !tooltip: tr('Circles drawn around your character.')
+      OptionRow
+        OptionInlineCheckBox
+          id: healthCheckBox
+          !text: tr('Health')
+          margin-left: 17
+          width: 66
+          !tooltip: tr('Show health red circle.')
+          @onCheckChange: modules.game_healthcircle.setHealthCircle(self:isChecked())
+        OptionInlineCheckBox
+          id: manaCheckBox
+          !text: tr('Mana')
+          margin-left: 87
+          width: 60
+          !tooltip: tr('Show mana blue circle.')
+          @onCheckChange: modules.game_healthcircle.setManaCircle(self:isChecked())
+        OptionInlineCheckBox
+          id: experienceCheckBox
+          !text: tr('Experience')
+          margin-left: 151
+          width: 104
+          !tooltip: tr('Show experience yellow circle.')
+          @onCheckChange: modules.game_healthcircle.setExpCircle(self:isChecked())
+        OptionInlineCheckBox
+          id: skillCheckBox
+          !text: tr('Skill')
+          margin-left: 262
+          width: 60
+          !tooltip: tr('Show skill purple circle.')
+          @onCheckChange: modules.game_healthcircle.setSkillCircle(self:isChecked())
+        OptionComboBox
+          id: chooseSkillComboBox
+          margin-left: 326
+          !tooltip: tr('Choose skill to show in skill circle.')
+          @onTextChange: modules.game_healthcircle.setSkillType(self:getCurrentOption().data)
+      OptionSubSlider
         id: distFromCenScrollbar
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: tr('Distance:')
-        !tooltip: tr('Set distance from center.')
-        // read by UIScrollBar:onSetup of the child bar
+        !label: tr('Distance:')
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        slider-width: 300
-        slider-margin-right: 20
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-
-      TibiaMenuSlider
+      OptionSubSlider
         id: opacityScrollbar
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: tr('Opacity:')
-        !tooltip: tr('Set circle opacity.')
-        // read by UIScrollBar:onSetup of the child bar
+        !label: tr('Opacity:')
+        unit-symbol: %
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        slider-width: 300
-        slider-margin-right: 20
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-
-  OptionGroup
-    id: conditionGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 130
-    padding: 2
-    Label
-      id: specialConditionLabel
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 4
-      margin-left: 4
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      text-auto-resize: true
-      !text: tr('Special Conditions')
-
-    CheckBox
-      id: hudMasterCheckBox
-      anchors.top: specialConditionLabel.top
-      anchors.left: parent.left
-      margin-left: 316
-
-    Label
-      id: showInHudLabel
-      anchors.top: specialConditionLabel.top
-      anchors.right: hudMasterCheckBox.left
-      margin-right: 6
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      text-auto-resize: true
-      !text: tr('Show in HUD')
-
-    CheckBox
-      id: barMasterCheckBox
-      anchors.top: specialConditionLabel.top
-      anchors.left: parent.left
-      margin-left: 424
-
-    Label
-      id: showInBarLabel
-      anchors.top: specialConditionLabel.top
-      anchors.right: barMasterCheckBox.left
-      margin-right: 6
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      text-auto-resize: true
-      !text: tr('Show in Bar')
-
-    OptionInfo
-      anchors.top: specialConditionLabel.top
-
-    TextList
-      id: conditionsList
-      anchors.top: specialConditionLabel.bottom
-      anchors.left: parent.left
-      margin-top: 5
-      margin-left: 3
-      size: 470 100
-      vertical-scrollbar: conditionsListScrollBar
-      scroll-bar: true
-      scroll-bar-step: 16
-
-      $mobile:
-        size: 270 100
-
-    TibiaIconButton
-      id: upButton
-      size: 20 20
-      anchors.top: conditionsList.top
-      anchors.left: conditionsList.right
-      margin-left: 6
-      tooltip: Click to move the selected button up.
-      source: /images/ui/buttons/automap-button-moveup
-    TibiaIconButton
-      id: downButton
-      size: 20 20
-      anchors.top: prev.bottom
-      anchors.left: conditionsList.right
-      margin-left: 6
-      margin-top: 5
-      tooltip: Click to move the selected button down.
-      source: /images/ui/buttons/automap-button-movedown
-  OptionGroup
-    id: statusGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 64
-    padding: 2
-    OptionPlainLine
-      anchors.top: parent.top
-      id: showCustomStatusBarsCheckBox
-      !text: tr('Show Customisable Status Bars')
-      @onCheckChange: modules.game_healthcircle.setShowCustomStatusBars(self:isChecked())
-      !gui-help: tr('Health, mana and skill bars around the game window.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showStatusBarsCheckBox
-      !text: tr('Show Status Bars')
-      @onCheckChange: modules.game_healthinfo.setStatusBarsShown(self:isChecked())
-      !gui-help: tr('Health and mana bars below the minimap.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 24
-
+    TibiaFrame1PixelDown
+      id: conditionGroup
+      height: 113
       OptionText
+        id: specialConditionLabel
+        anchors.top: parent.top
         anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        !text: tr('Bar Style:')
-
-      QtComboBox
-        id: chooseStatsBarPlacement
+        margin-top: 6
+        margin-left: 6
+        !text: tr('Special Condition')
+      TibiaCheckBox
+        id: barMasterCheckBox
+        anchors.top: parent.top
+        anchors.right: conditionsList.right
+        margin-top: 7
+        margin-right: 18
+      OptionText
+        id: showInBarLabel
+        anchors.top: parent.top
+        anchors.right: barMasterCheckBox.left
+        margin-top: 6
+        margin-right: 6
+        !text: tr('Show in Bar')
+      TibiaCheckBox
+        id: hudMasterCheckBox
+        anchors.top: parent.top
+        anchors.right: barMasterCheckBox.left
+        margin-top: 7
+        margin-right: 98
+      OptionText
+        id: showInHudLabel
+        anchors.top: parent.top
+        anchors.right: hudMasterCheckBox.left
+        margin-top: 6
+        margin-right: 6
+        !text: tr('Show in HUD')
+      TibiaSunkenRectangle
+        id: conditionsList
+        __class: UIScrollArea
+        anchors.top: parent.top
         anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 98
-        width: 127
-        mouse-scroll: false
-        @onTextChange: modules.game_healthcircle.updateStatsBar()
-
-      QtComboBox
-        id: chooseStatsBarDimension
-        anchors.left: prev.right
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 5
-        width: 127
-        mouse-scroll: false
-        @onTextChange: modules.game_healthcircle.updateStatsBar()
-
-  QtButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
+        anchors.right: parent.right
+        margin-top: 25
+        margin-left: 6
+        margin-right: 31
+        height: 82
+        padding: 1
+        layout: verticalBox
+        auto-focus: none
+        scroll-bar: true
+        scroll-bar-step: 16
+      TibiaIconButton
+        id: upButton
+        size: 20 20
+        anchors.top: conditionsList.top
+        anchors.right: parent.right
+        margin-right: 6
+        !tooltip: tr('Click to move the selected special condition up the list.')
+        source: /images/ui/buttons/automap-button-moveup
+        TibiaDisabledOverlay
+          anchors.fill: parent
+          margin: 1
+          $!disabled:
+            visible: false
+          $disabled:
+            visible: true
+      TibiaIconButton
+        id: downButton
+        size: 20 20
+        anchors.top: prev.bottom
+        anchors.right: parent.right
+        margin-right: 6
+        margin-top: 6
+        !tooltip: tr('Click to move the selected special condition down the list.')
+        source: /images/ui/buttons/automap-button-movedown
+        TibiaDisabledOverlay
+          anchors.fill: parent
+          margin: 1
+          $!disabled:
+            visible: false
+          $disabled:
+            visible: true
+    OptionGroup
+      id: statusGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionCheck
+        id: showCustomStatusBarsCheckBox
+        !text: tr('Show Customisable Status Bars')
+        !gui-help: tr('Check this box to show the status bars for your characters\' most important attributes: their health and their mana.\nIf you have enabled this option and you right-click on the status bars field, a menu will open up which allows you to individualise your status bars even further:\n\n- You can switch your status bars to one of the four sides around your game window.\n- You can display your status bars in different styles.\n- Additionally, you can decide to show the progress bars for one, several or all of your skills or your experience level. If you place your mouse pointer on one of the bars, a tooltip  will open up which shows your progress to the next skill or level in percent.')
+        @onCheckChange: modules.game_healthcircle.setShowCustomStatusBars(self:isChecked())
+      OptionCheck
+        id: showStatusBarsCheckBox
+        !text: tr('Show Status Bars')
+        !gui-help: tr('Check this box to show your character\'s status bars for mana and health in the sidebar.')
+        @onCheckChange: modules.game_healthinfo.setStatusBarsShown(self:isChecked())
+      OptionRow
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 17
+          !text: tr('Bar Style:')
+        OptionComboBox
+          id: chooseStatsBarPlacement
+          margin-left: 95
+          width: 128
+          @onTextChange: modules.game_healthcircle.updateStatsBar()
+        OptionComboBox
+          id: chooseStatsBarDimension
+          margin-left: 228
+          width: 128
+          @onTextChange: modules.game_healthcircle.updateStatsBar()
+  OptionResetButton
     @onClick: modules.client_options.resetOptions({ 'displayMana', 'displayHarmony', 'displayNames', 'displayHealth' })

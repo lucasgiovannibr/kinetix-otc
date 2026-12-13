@@ -1,145 +1,53 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  OptionGroup
-    id: deviceGroup
-    anchors.top: parent.top
-    height: 26
-    padding: 2
+// Sound (OptionsPageSound.qml)
+OptionPage
+  OptionPageColumn
+    id: column
     OptionRow
-      anchors.top: parent.top
-      height: 22
       OptionText
-        id: soundDeviceLabel
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
         !text: tr('Sound Device')
-      QtComboBox
+        id: soundDeviceLabel
+        !tooltip: tr('If you are unsure what to select, please choose "(auto-select)"')
+        phantom: false
+      TibiaComboBox
         id: soundDevice
+        anchors.left: soundDeviceLabel.right
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        margin-right: 22
-        width: 280
+        margin-left: 16
         mouse-scroll: false
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Output device used by the client.')
-
-  OptionGroup
-    id: volumeGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 62
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 20
-      TibiaMenuSlider
-        id: soundMaster
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Master Volume: 25 %'
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Volume of every sound.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
-        id: soundMusic
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Music Volume: 100 %'
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Volume of the music.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: soundAnthem
-      !text: tr('Login Screen Music')
-      !gui-help: tr('Music of the login screen.')
-
-  OptionGroup
-    id: otherGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 100
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 20
-      TibiaMenuSlider
+        !tooltip: tr('If you are unsure what to select, please choose "(auto-select)"')
+    OptionFramedVolume
+      id: soundMaster
+      !label: tr('Master Volume:')
+    TibiaColumnLayoutGroup
+      id: soundChannels
+      OptionGroup
+        id: musicGroup
+        OptionVolume
+          id: soundMusic
+          !label: tr('Music Volume:')
+        OptionCheck
+          id: soundAnthem
+          !text: tr('Anthem')
+      OptionFramedVolume
         id: soundAmbience
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Ambience Volume: 100 %'
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Volume of ambience sounds.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
-        id: soundItems
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Item Volume: 100 %'
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: soundFoodAndBeverages
-      !text: tr('Food and Beverages')
-      !gui-help: tr('Sounds of eating and drinking.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: soundMoveItem
-      !text: tr('Move Item')
-      !gui-help: tr('Sound when moving items.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
+        !label: tr('Ambience Volume:')
+      OptionGroup
+        id: itemGroup
+        OptionVolume
+          id: soundItems
+          !label: tr('Item Volume:')
+        OptionCheck
+          id: soundFoodAndBeverages
+          !text: tr('Food and Beverages')
+        OptionCheck
+          id: soundMoveItem
+          !text: tr('Move Item')
+      OptionFramedVolume
         id: soundEventVolume
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Event Volume: 100 %'
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-
-  QtButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
+        !label: tr('Event Volume:')
+        !gui-help: tr('Use this setting to change the volume of sound played on special occasions such as level advancements or winning achievements')
+  OptionResetButton
     @onClick: modules.client_options.resetOptions({ 'soundMaster', 'soundMusic', 'soundAnthem', 'soundAmbience', 'soundItems', 'soundFoodAndBeverages', 'soundMoveItem', 'soundEventVolume' })

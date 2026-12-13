@@ -1,317 +1,172 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  OptionGroup
-    id: lightGroup
-    anchors.top: parent.top
-    height: 70
-    padding: 2
-    OptionPlainLine
-      anchors.top: parent.top
-      id: enableLights
-      !text: tr('Show Light Effects')
-      !gui-help: tr('Light effects of the game.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
+// Effects (OptionsPageEffects.qml). Do projeto: os grupos de aura, rastro e limite de efeitos, ainda sem efeito
+OptionPage
+  OptionPageColumn
+    id: column
+    OptionGroup
+      id: lightGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionCheck
+        id: enableLights
+        !text: tr('Show Light Effects')
+        !gui-help: tr('Not all graphics cards are capable of drawing light effects fast enough for Tibia to run smoothly. If your system is working with such a graphics card, it may be a good idea to deactivate the light effects in order to improve overall game performance. Note that this option will be disabled if your graphics card is not able to draw light effects at all.\nThe following options are only available if Show Light Effects are enabled:\n\n- Ambient Light: Here you can determine the brightness of your ambience. If you prefer to play in a mysterious and dark surrounding, you should set the ambient light slider as low as possible. Players that rather like to see everything in a bright light, should position the bar at 100%%.\n- Level Separator: By using this slider, you can determine how dark or bright lower levels will be displayed for your character.\n- Clouds & Indoor Effect: By using this slider, you can determine how dark or bright the inside of houses or shadows of clouds will be displayed for your character.')
+      OptionSubSlider
         id: ambientLight
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Ambient Light: 0 %'
+        !label: tr('Ambient Light:')
+        unit-symbol: %
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
+      OptionSubSlider
         id: shadowFloorIntensity
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Level Separator: 30 %'
+        !label: tr('Level Separator:')
+        unit-symbol: %
         &minimumScrollValue: 0
         &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Clouds & Indoor Effect: 95 %'
+      OptionSubSlider
+        !text: tr('Clouds & Indoor Effect: 95%%')
         enabled: false
-        slider-width: 160
-
-  OptionGroup
-    id: spellEffectGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 84
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 16
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        !text: tr('Opacity of Spell Effects')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Available when the server sends the effect source.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        @onSetup: self:setValue(95)
+    OptionGroup
+      id: spellEffectGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionRow
+        height: 14
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Opacity of Spell Effects')
+        OptionInfo
+          !tooltip: tr('Adjust the opacity of spell effects cast by yourself, other players, regular creatures and boss area creatures separately.\n\nNote that some effects, such as long-lasting map effects, spawn effects, and others, are not affected by these settings.')
+      OptionSubSlider
         id: setOwnSpellEffectAlphaScroll
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Own Spell Effects: 100%'
+        !label: tr('Own Spell Effects:')
+        unit-symbol: %
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
+      OptionSubSlider
         id: setOtherPlayerSpellEffectAlphaScroll
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Other Players\' Spell Effects: 100%'
+        !label: tr('Other Players\' Effects:')
+        unit-symbol: %
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
+      OptionSubSlider
         id: setCreatureSpellEffectAlphaScroll
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Creature Spell Effects: 100%'
+        !label: tr('Creature Spell Effects:')
+        unit-symbol: %
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
+      OptionSubSlider
         id: setBossAreaCreatureEffectAlphaScroll
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Boss Area Creature Spell Effects: 100%'
+        !label: tr('Boss Area Creature Spell Effects:')
+        unit-symbol: %
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-
-  OptionGroup
-    id: globalEffectGroup
-    // shown instead of spellEffectGroup when the server has no effect source (see onGameStart)
-    visible: false
-    anchors.top: spellEffectGroup.top
-    height: 52
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 16
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        !text: tr('Opacity of Effects')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Applies to every effect and missile.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
+    OptionGroup
+      id: globalEffectGroup
+      // escondido: os efeitos por origem estao sempre ligados (options.lua, onGameStart)
+      visible: false
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionRow
+        height: 14
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Opacity of Effects')
+        OptionInfo
+          !tooltip: tr('Applies to every effect and missile.')
+      OptionSubSlider
         id: setEffectAlphaScroll
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Effects: 100%'
+        !label: tr('Effects:')
+        unit-symbol: %
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
+      OptionSubSlider
         id: setMissileAlphaScroll
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Missiles: 100%'
+        !label: tr('Missiles:')
+        unit-symbol: %
         &minimumScrollValue: 10
         &maximumScrollValue: 100
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-
-  OptionGroup
-    id: auraGroup
-    anchors.top: spellEffectGroup.bottom
-    margin-top: 3
-    height: 52
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 16
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        !text: tr('Opacity of Aura Effects')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Own Aura Effects: 100%'
+    OptionGroup
+      id: auraGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionRow
+        height: 14
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Opacity of Aura Effects')
+        OptionInfo
+          !tooltip: tr('Not available yet.')
+      OptionSubSlider
+        !text: tr('Own Aura Effects: 100%%')
         enabled: false
-        slider-width: 160
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Other Players\' Aura Effects: 100%'
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        @onSetup: self:setValue(100)
+      OptionSubSlider
+        !text: tr('Other Players\' Aura Effects: 100%%')
         enabled: false
-        slider-width: 160
-
-  OptionGroup
-    id: trailGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 52
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 16
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        !text: tr('Opacity of Mount Trail Effects')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Own Mount Trail Effects: 100%'
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        @onSetup: self:setValue(100)
+    OptionGroup
+      id: trailGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionRow
+        height: 14
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Opacity of Mount Trail Effects')
+        OptionInfo
+          !tooltip: tr('Not available yet.')
+      OptionSubSlider
+        !text: tr('Own Mount Trail Effects: 100%%')
         enabled: false
-        slider-width: 160
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Other Players\' Mount Trail Effects: 100%'
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        @onSetup: self:setValue(100)
+      OptionSubSlider
+        !text: tr('Other Players\' Mount Trail Effects: 100%%')
         enabled: false
-        slider-width: 160
-
-  OptionGroup
-    id: specialGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 74
-    padding: 2
-    UnavailablePlainLine
-      anchors.top: parent.top
-      !text: tr('Ignore Opacity for Special Effects')
-      !gui-help: tr('Not available yet.')
-    UnavailablePlainLine
-      anchors.top: prev.bottom
-      !text: tr('Stack Effects')
-      !gui-help: tr('Not available yet.')
-    UnavailablePlainLine
-      anchors.top: prev.bottom
-      !text: tr('Unlimited Effects')
-      !gui-help: tr('Not available yet.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 16
-      TibiaMenuSlider
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Effect Limit: 400'
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        @onSetup: self:setValue(100)
+    OptionGroup
+      id: specialGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      UnavailableCheck
+        !text: tr('Ignore Opacity for Special Effects')
+      UnavailableCheck
+        !text: tr('Stack Effects')
+      UnavailableCheck
+        !text: tr('Unlimited Effects')
+      OptionSubSlider
+        !text: tr('Effect Limit: 400')
         enabled: false
-        slider-width: 160
-
-  OptionGroup
-    id: shaderGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 22
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        width: 200
-        !text: tr('Show Shader Effects')
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 262
-        width: 200
-        !text: tr('Login Screen Shader')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-
-  QtButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+        @onSetup: self:setValue(40)
+    UnavailableOptionLine
+      !text: tr('Show Shader Effects')
+  OptionResetButton
     @onClick: modules.client_options.resetOptions({ 'enableLights', 'ambientLight', 'shadowFloorIntensity', 'setOwnSpellEffectAlphaScroll', 'setOtherPlayerSpellEffectAlphaScroll', 'setCreatureSpellEffectAlphaScroll', 'setBossAreaCreatureEffectAlphaScroll', 'setEffectAlphaScroll', 'setMissileAlphaScroll' })

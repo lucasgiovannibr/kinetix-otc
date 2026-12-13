@@ -1,44 +1,158 @@
+// Janela de Opcoes (OptionsMenuDialog.qml, 15.40): 685 de largura, menu de 129 (115 + 2 x (borda 2 + marginRelated)),
+// conteudo de 470 a marginRelated do menu, separador e botoes. Guia: docs/referencia/design-system.md.
+// Fora do oficial, mantidos do projeto: idioma, exportar/importar, versao, Repair e as opcoes do OTClient.
 
-SpecialConditionLabelSettings < UIWidget
-  height: 20
+// ---------------------------------------------------------------- pecas das paginas
+// Uma pagina e um OptionPage com uma OptionPageColumn (ColumnLayout de marginRelated) de linhas com moldura (OptionLine,
+// UnavailableOptionLine) e de grupos (OptionGroup), e o OptionResetButton embaixo. A altura sai do conteudo.
+
+OptionPage < UIWidget
+  anchors.fill: parent
+  visible: false
+
+OptionPageColumn < TibiaColumnLayout
+  fit-parent: false
+
+// TibiaFrame1PixelDown com marginsToContent (6). A direita o recuo e 1, porque as linhas ja trazem os marginRelated do "i"
+OptionGroup < TibiaFrame1PixelDown
+  padding: 6 1 6 6
+  layout:
+    type: verticalBox
+    fit-children: true
+    spacing: 5
+
+OptionText < TibiaText
+  text-auto-resize: true
+
+OptionInfo < TibiaGuiHelp
+  anchors.right: parent.right
+  anchors.verticalCenter: parent.verticalCenter
+  margin-right: $margin-related
+
+// linha com rotulo, combo ou botoes ancorados dentro
+OptionRow < UIWidget
+  height: $combobox-height
+  phantom: true
+
+OptionComboBox < TibiaComboBox
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
+  width: 150
+  mouse-scroll: false
+
+OptionLine < TibiaMenuOptionCheckBox
+  @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
+
+// Opcao que o cliente ainda nao tem: desenhada como desativada, mas sem `enabled: false`, porque o motor nao mostra dica em
+// widget desativado e o "i" e quem diz que falta. A classe e a da moldura: o clique nao marca nada.
+UnavailableOptionLine < TibiaMenuOptionCheckBox
+  __class: UIGuiHelpFrame
+  color: $text-disabled
+  !gui-help: tr('Not available yet.')
+
+// TibiaCheckBox dentro de um OptionGroup, com o "i" na mesma linha
+OptionCheck < OptionLine
+  height: 14
+  image-source: none
+  icon-offset-x: 0
+  text-offset: 15 -1
+
+// recuada de paragraphIndentation (17)
+OptionSubCheck < OptionCheck
+  icon-offset-x: 17
+  text-offset: 32 -1
+
+UnavailableCheck < UnavailableOptionLine
+  height: 14
+  image-source: none
+  icon-offset-x: 0
+  text-offset: 15 -1
+
+UnavailableSubCheck < UnavailableCheck
+  icon-offset-x: 17
+  text-offset: 32 -1
+
+// varias caixas na mesma linha (barras de acao, arcos)
+OptionInlineCheckBox < TibiaTextCheckBox
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
+  @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
+
+UnavailableRadio < TibiaTextRadioButton
+  enabled: false
+
+OptionSlider < TibiaMenuSlider
+  @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
+
+// recuado de paragraphIndentation (17)
+OptionSubSlider < OptionSlider
+  text-offset: 17 0
+
+// TibiaMenuSlider com withFrame
+OptionFramedSlider < OptionSlider
+  with-frame: true
+  text-offset: 5 0
+
+// volume: 0 a 100 %, "off" no zero (offAtMinimum)
+OptionVolume < OptionSlider
+  unit-symbol: %
+  off-at-minimum: true
+  &minimumScrollValue: 0
+  &maximumScrollValue: 100
+
+OptionFramedVolume < OptionVolume
+  with-frame: true
+  text-offset: 5 0
+
+// "Reset" do TibiaOptionsPage
+OptionResetButton < TibiaButton
+  anchors.right: parent.right
+  anchors.bottom: parent.bottom
+  !text: tr('Reset')
+  !tooltip: tr('Reset all options in this section to the default value')
+
+// ---------------------------------------------------------------- linhas de condicoes especiais (game_healthcircle)
+SpecialConditionLabelSettings < TibiaListRow
 
   UIWidget
     id: icon
     size: 10 10
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 5
+    margin-left: $margin-related
 
-  Label
+  TibiaText
     id: label
     anchors.left: icon.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 10
-    color: #dfdfdf
+    margin-left: $margin-related
+    text-auto-resize: true
 
-  CheckBox
+  TibiaCheckBox
     id: showInHudCheckBox
     anchors.right: showInBarCheckBox.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 96
+    margin-right: 98
 
-  CheckBox
+  TibiaCheckBox
     id: showInBarCheckBox
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    margin-right: 22
+    margin-right: $margin-related
 
+// ---------------------------------------------------------------- menu (MenuWithSubMenu.qml)
 OptionsCategory < TibiaFrame1PixelDown
   size: 115 22
+
   TibiaButton
     id: Button
-    size: 115 20
+    size: 113 20
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 1
     margin-top: 1
-    // official TibiaButton checkable with imageAnchor left; padding 0 keeps the icon margins measured on the print
     padding: 0
+
     UIWidget
       id: Icon
       size: 13 13
@@ -46,86 +160,53 @@ OptionsCategory < TibiaFrame1PixelDown
       anchors.verticalCenter: parent.verticalCenter
       margin-left: 8
       phantom: true
+
       $checked:
         margin-left: 9
         margin-top: 1
       $!checked:
         margin-left: 8
         margin-top: 0
-    Label
+
+    // centrado no botao inteiro, como o texto do TibiaButton
+    UILabel
       id: Title
-      // centred on the whole button, not placed after the icon
       anchors.horizontalCenter: parent.horizontalCenter
-      anchors.verticalCenter: Icon.verticalCenter
+      anchors.verticalCenter: parent.verticalCenter
       margin-top: 1
       text-align: center
       text-auto-resize: true
-      !text: tr('General Stats')
-      // the cipsoftFont texture is already grey: white keeps its own tone
-      color: #ffffff
-      font: cipsoftFont
+      color: $button-text
+      font: $button-font
+      phantom: true
+
       $checked:
-        text-offset: 12 10
+        margin-left: 1
+        margin-top: 2
       $!checked:
-        text-offset: 0 0
+        margin-left: 0
+        margin-top: 1
+
     UIWidget
       id: Arrow
       size: 7 7
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      margin-right: 5
+      margin-right: 6
       phantom: true
       image-source: /images/ui/icon-arrow7x7-down
       visible: false
 
-OptionCheckBox < QtCheckBox
-  anchors.left: parent.left
-  anchors.right: parent.right
-  anchors.top: parent.top
-  @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
+// as entradas do submenu encostam uma na outra dentro da moldura da categoria
+OptionsSubCategory < OptionsCategory
+  image-source: none
 
-OptionCheckBoxMarked < OptionCheckBox
-  TibiaGuiHelp
-    id: toolTipWidget
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 3
-
-// linha de som: TibiaMenuSlider (data/styles/components/menuslider.otui) sem o espaco do "i"
-OptionScaleScroll < TibiaMenuSlider
-  anchors.left: parent.left
-  anchors.right: parent.right
-  anchors.top: parent.top
-  text-offset: 18 0
-  slider-width: 174
-  slider-margin-right: 3
-  @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-
-OptionLabelMarked < Label
-  anchors.left: parent.left
-  anchors.right: parent.right
-  anchors.top: parent.top
-  text-align: left
-  text-offset: 18 0
-  color: #c0c0c0ff
-
-  TibiaGuiHelp
-    id: toolTipWidget
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 3
-
-MainWindow
+// ---------------------------------------------------------------- janela
+TibiaMainDialog
   id: optionsWindow
-  size: 682 556
-  anchors.centerIn: parent
+  size: 685 556
   visible: false
-  draggable: true
   !text: tr('Options')
-  padding-top: 29
-  padding-left: 13
-  padding-right: 13
-  padding-bottom: 13
   @onEnter: |
     modules.client_options.saveOptions()
     modules.client_options.hide()
@@ -133,21 +214,20 @@ MainWindow
   $mobile:
     size: 500 380
 
-  HorizontalSeparator
+  TibiaHorizontalSeparator
     id: separator
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    height: 2
-    margin-bottom: 29
+    margin-bottom: 30
 
   TibiaFrame2PixelUpFilledDark
     id: optionsTabBar
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.bottom: separator.top
-    margin-bottom: 12
-    width: 128
+    margin-bottom: $margin-unrelated
+    width: 129
 
   TibiaFrame2PixelUpFilled
     id: optionsTabContent
@@ -155,15 +235,13 @@ MainWindow
     anchors.left: optionsTabBar.right
     anchors.right: parent.right
     anchors.bottom: optionsTabBar.bottom
-    margin-left: 4
-    padding: 4
+    margin-left: 6
+    padding: 7
 
-  QtButton
+  TibiaButton
     id: languageButton
     anchors.left: parent.left
     anchors.bottom: parent.bottom
-    margin-left: -2
-    size: 42 20
     !tooltip: tr('Change language')
     @onClick: modules.client_locales.createWindow()
 
@@ -171,90 +249,79 @@ MainWindow
       id: flag
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      margin-left: 6
       size: 18 18
       phantom: true
 
     UIWidget
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      margin-right: 4
       size: 7 7
       image-source: /images/ui/icon-arrow7x7-down
       phantom: true
 
-  QtButton
+  TibiaButton
     id: exportButton
     anchors.left: prev.right
     anchors.bottom: parent.bottom
-    margin-left: 8
-    size: 26 20
+    margin-left: 6
+    width: 26
+    padding: 0
     enabled: false
     icon: /images/options/icon-export
-    !tooltip: tr('Not available yet.')
 
-  QtButton
+  TibiaButton
     id: importButton
     anchors.left: prev.right
     anchors.bottom: parent.bottom
-    margin-left: 4
-    size: 26 20
+    margin-left: 6
+    width: 26
+    padding: 0
     enabled: false
     icon: /images/options/icon-import
-    !tooltip: tr('Not available yet.')
 
-  Label
+  TibiaText
     id: versionLabel
     anchors.left: prev.right
     anchors.verticalCenter: prev.verticalCenter
-    margin-left: 17
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    margin-left: 11
     text-auto-resize: true
 
-  QtButton
+  TibiaButton
     id: cancelButton
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin-right: 2
-    size: 54 20
     !text: tr('Cancel')
     @onClick: modules.client_options.hide()
 
-  QtButton
+  TibiaButton
     id: applyButton
     anchors.right: prev.left
     anchors.bottom: parent.bottom
-    margin-right: 5
-    size: 47 20
+    margin-right: 6
     !text: tr('Apply')
     @onClick: modules.client_options.saveOptions()
 
-  QtButton
+  TibiaButton
     id: okButton
     anchors.right: prev.left
     anchors.bottom: parent.bottom
-    margin-right: 5
-    size: 43 20
+    margin-right: 6
     !text: tr('Ok')
     @onClick: |
       modules.client_options.saveOptions()
       modules.client_options.hide()
 
-  VerticalSeparator
+  TibiaVerticalSeparator
     id: repairSeparator
     anchors.right: prev.left
     anchors.top: prev.top
     anchors.bottom: prev.bottom
-    margin-right: 8
+    margin-right: 11
 
-  QtButton
+  TibiaButton
     id: repairButton
     anchors.right: prev.left
     anchors.bottom: parent.bottom
-    margin-right: 8
-    size: 48 20
+    margin-right: 11
     enabled: false
-    color: #c05050
     !text: tr('Repair')
-    !tooltip: tr('Not available yet.')

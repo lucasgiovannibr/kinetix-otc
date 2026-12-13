@@ -1,64 +1,22 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  OptionColumn
-    id: walkGroup
-    anchors.top: parent.top
-    height: 76
+// Gameplay (OptionsPageGameplay.qml). Do projeto: Smart Walk, Dash Walk e Show Spell Preview Tooltips
+OptionPage
+  OptionPageColumn
+    id: column
+    UnavailableOptionLine
+      !text: tr('Allow All to Inspect Me')
     OptionLine
-      anchors.top: parent.top
+      id: autoChaseOverride
+      !text: tr('Auto Chase Off')
+      !gui-help: tr('This option will only work if you have selected the movement mode "Chase Opponent".\nIf "Auto Chase Off" is enabled, your character will stop chasing an opponent whenever you move manually, i.e. if you press a cursor key or click somewhere on the game window. Deselecting this option will cause your character to resume the chase as soon as you stop moving them manually.')
+    UnavailableOptionLine
+      !text: tr('Quick Loot Nearby Corpses')
+    OptionLine
       id: smartWalk
       !text: tr('Smart Walk')
       !gui-help: tr('Uses diagonal steps based on the keys you are pressing.')
     UnavailableOptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       !text: tr('Dash Walk')
-      !gui-help: tr('Not available yet.')
-    OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      id: autoChaseOverride
-      !text: tr('Stop Chasing When Moving')
-      !gui-help: tr('Stops chasing the target when you walk.')
-
-  OptionColumn
-    id: lootGroup
-    anchors.top: prev.bottom
-    margin-top: 5
-    height: 76
     UnavailableOptionLine
-      anchors.top: parent.top
-      !text: tr('Quick Loot All Corpses')
-      !gui-help: tr('Not available yet.')
-    UnavailableOptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      !text: tr('Allow All to Inspect Me')
-      !gui-help: tr('Not available yet.')
-    UnavailableOptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       !text: tr('Show Spell Preview Tooltips')
-      !gui-help: tr('Not available yet.')
-
-  OptionColumn
-    id: storeGroup
-    anchors.top: lootGroup.bottom
-    margin-top: 5
-    height: 22
-    OptionLine
-      anchors.top: parent.top
-      id: confirmStorePurchases
-      !text: tr('Confirm Store Purchases')
-      !gui-help: tr('Asks for confirmation before buying in the Store.')
-
-  QtButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
-    @onClick: modules.client_options.resetOptions({ 'smartWalk', 'autoChaseOverride', 'confirmStorePurchases' })
+  OptionResetButton
+    @onClick: modules.client_options.resetOptions({ 'smartWalk', 'autoChaseOverride' })

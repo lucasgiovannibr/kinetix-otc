@@ -1,149 +1,85 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  OptionGroup
-    id: mouseGroup
-    anchors.top: parent.top
-    height: 136
-    padding: 2
-    OptionPlainLine
-      anchors.top: parent.top
-      id: enableHighlightMouseTarget
-      !text: tr('Highlight Mouse Target')
-      !gui-help: tr('Highlights what is under the mouse cursor.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: nativeCursor
-      !text: tr('Use Native Mouse Cursor')
-      !gui-help: tr('Uses the cursor of your operating system.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showSpellGroupCooldowns
-      !text: tr('Show Cooldown Bar')
-      !gui-help: tr('Shows the spell group cooldowns (client 8.7 or higher).')
-    UnavailablePlainLine
-      anchors.top: prev.bottom
-      !text: tr('Show Link Copy Warning')
-      !gui-help: tr('Not available yet.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showAnimatedCursor
-      !text: tr('Show Animated Mouse Cursor')
-      !gui-help: tr('Animated cursors over the map.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showDragIcon
-      !text: tr('Show Item Icon While Dragging')
-      !gui-help: tr('Shows the item following the cursor.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 24
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 4
-        !text: tr('Crosshair:')
-      QtComboBox
-        id: crosshair
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 150
-        width: 150
-        mouse-scroll: false
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Cursor shown over the map tile.')
-
-  OptionGroup
-    id: panelGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 112
-    padding: 2
-    UnavailablePlainLine
-      anchors.top: parent.top
-      !text: tr('Show Right Horizontal Panel')
-      !gui-help: tr('Not available yet.')
-    UnavailablePlainLine
-      anchors.top: prev.bottom
-      !text: tr('Show Left Horizontal Panel')
-      !gui-help: tr('Not available yet.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showLeftPanel
-      !text: tr('Show Left Panel')
-      !gui-help: tr('Side panel on the left.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showRightExtraPanel
-      !text: tr('Show an Extra Right Panel')
-      !gui-help: tr('Second side panel on the right.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: openMaximized
-      !text: tr('Open Containers Maximized')
-      !gui-help: tr('New containers open with their full height.')
-    OptionRow
-      anchors.top: prev.bottom
-      $!mobile:
-        height: 0
-        visible: false
-      OptionInlineCheckBox
+// Interface (OptionsPageInterface.qml). Do projeto: o icone ao arrastar, a mira e os paineis laterais
+OptionPage
+  OptionPageColumn
+    id: column
+    OptionGroup
+      id: mouseGroup
+      OptionCheck
+        id: enableHighlightMouseTarget
+        !text: tr('Highlight Mouse Target')
+        !gui-help: tr('If this option is enabled, you can always see which tile, object or creature your mouse pointer is currently aiming at. Note, however, that only interactive objects are highlighted, e.g. objects which can be opened.')
+      OptionCheck
+        id: nativeCursor
+        !text: tr('Use Native Mouse Cursor')
+        !gui-help: tr('Enable this option if you prefer to use the mouse cursor design of your operating system instead of the Tibia design.')
+      OptionCheck
+        id: showAnimatedCursor
+        !text: tr('Show Animated Mouse Cursor')
+        !gui-help: tr('If this option is enabled, your mouse cursor will turn into: \n\n- legs: if you mouse over a field you can walk on\n- a hand: if you mouse over a field with an item you can use\n- an eye: if you mouse over a field with an item you can view\n- a box: if you mouse over a field with a container\n- a sword: if you mouse over a field with a creature you can attack\n- a mouth: if you mouse over an NPC\n- a bag: if you mouse over a creature or item you can quick loot')
+      OptionCheck
+        id: showSpellGroupCooldowns
+        !text: tr('Show Cooldown Bar')
+        !gui-help: tr('Whenever you cast a spell, this spell and the spell groups it belongs to have a certain cooldown which is displayed in the cooldown bar. If you prefer not to see the cooldown bar, simply uncheck this option here.')
+      UnavailableCheck
+        !text: tr('Show Link Copy Warning')
+      OptionCheck
+        id: showDragIcon
+        !text: tr('Show Item Icon While Dragging')
+        !gui-help: tr('Shows the item following the cursor.')
+      OptionRow
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Crosshair:')
+        OptionComboBox
+          id: crosshair
+          margin-left: 150
+        OptionInfo
+          !tooltip: tr('Cursor shown over the map tile.')
+    OptionGroup
+      id: panelGroup
+      UnavailableCheck
+        !text: tr('Show Right Horizontal Panel')
+      UnavailableCheck
+        !text: tr('Show Left Horizontal Panel')
+      OptionCheck
+        id: showLeftPanel
+        !text: tr('Show Left Panel')
+        !gui-help: tr('Side panel on the left.')
+      OptionCheck
+        id: showRightExtraPanel
+        !text: tr('Show an Extra Right Panel')
+        !gui-help: tr('Second side panel on the right.')
+      OptionCheck
+        id: openMaximized
+        !text: tr('Open Containers Maximized')
+        !gui-help: tr('New containers open with their full height.')
+      OptionCheck
         id: rightJoystick
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
         !text: tr('Joystick in Right Panel')
-
-  OptionGroup
-    id: lootGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 82
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 24
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 4
-        !text: tr('Colour Loot by Value:')
-      QtComboBox
-        id: frames
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 150
-        width: 150
-        mouse-scroll: false
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('If you select Frames or Corners, your loot will be marked with\ndifferent colours in loot messages, containers and the Bestiary.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showExpiryInInvetory
-      !text: tr('Show Expiry Time in Inventory')
-      !gui-help: tr('See how much time or how many charges are left on your equipped items.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showExpiryInContainers
-      !text: tr('Show Expiry Time in Containers')
-      !gui-help: tr('See how much time or how many charges the items in open containers have left.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showExpiryOnUnusedItems
-      enabled: false
-      !text: tr('Show Expiry Time on Unused Items')
-      !gui-help: tr('See the time or charges of items that have not been used yet.')
-
-  QtButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
+        $!mobile:
+          visible: false
+    OptionGroup
+      id: lootGroup
+      OptionRow
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Colourise Loot Value:')
+        OptionComboBox
+          id: frames
+          margin-left: 150
+        OptionInfo
+          !tooltip: tr('If you select Frames or Corners, your loot will be marked with different colours in loot messages, containers and the Bestiary.\n\nThe colour depends on the loot value, which can be determined in the Items Cyclopedia, either using the NPC Value, the Market Value or your own preferred value.')
+      OptionCheck
+        id: showExpiryInInvetory
+        !text: tr('Show Expiry in Inventory')
+        !gui-help: tr('Check this box to see how much time or how many charges are left on your equipped items.')
+      OptionCheck
+        id: showExpiryInContainers
+        !text: tr('Show Expiry in Containers')
+        !gui-help: tr('Check this box to see how much time or how many charges the items in your open containers have left.')
+      UnavailableCheck
+        !text: tr('Show Expiry On Unused Items')
+  OptionResetButton
     @onClick: modules.client_options.resetOptions({ 'enableHighlightMouseTarget', 'nativeCursor', 'showSpellGroupCooldowns', 'framesRarity', 'showExpiryInInvetory', 'showExpiryInContainers', 'showAnimatedCursor', 'showDragIcon', 'crosshair', 'showLeftPanel', 'showRightExtraPanel', 'openMaximized' })

@@ -9,12 +9,6 @@ local controlButton1400 = nil
 local optionPanel = nil
 local buttonConfigs = {}
 local buttonOrder = {}
-local COLORS = {
-    BASE_1 = "#484848",
-    BASE_2 = "#414141",
-    FOCUS = "#585858"
-}
-
 -- names shown in Options > Interface > Control Buttons (button tooltips carry
 -- shortcuts and verbs like "Open ... dialog", so they are not used as is)
 local CONTROL_BUTTON_NAMES = {
@@ -605,7 +599,7 @@ local function updateList(listWidget, isVisibleList)
     end
 
     local currentChildren = {}
-    for i, buttonData in ipairs(displayButtons) do
+    for _, buttonData in ipairs(displayButtons) do
         local buttonId = buttonData.id
         local buttonConfig = buttonData.config
         local item = existingItems[buttonId]
@@ -615,12 +609,10 @@ local function updateList(listWidget, isVisibleList)
             item.buttonId = buttonId
             item:setText(controlButtonName(buttonId, buttonConfig.tooltip))
             item.onFocusChange = function(widget, focused)
-                widget:setBackgroundColor(focused and COLORS.FOCUS or widget.baseColor)
+                widget:setChecked(focused)
             end
         end
-        item.baseColor = (i % 2 == 0) and COLORS.BASE_1 or COLORS.BASE_2
-        item:setBackgroundColor(item:isFocused() and COLORS.FOCUS or item.baseColor)
-
+        item:setChecked(item:isFocused())
         table.insert(currentChildren, item)
     end
     listWidget:reorderChildren(currentChildren)

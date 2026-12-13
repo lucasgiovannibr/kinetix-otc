@@ -1,55 +1,39 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: parent.top
-    height: 60
-
-    QtButton
-      !text: tr('Wiki')
-      anchors.left: parent.left
-      anchors.top: parent.top
-      size: 130 20
-      margin-bottom: 10
-      margin-right: 10
-      @onClick: g_platform.openUrl("https://github.com/mehah/otclient/wiki")
-
-    QtButton
-      !text: tr('Info')
-      size: 130 20
-      margin-top: 5
-     
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-
-      @onClick: g_platform.openUrl("https://github.com/mehah/otclient/wiki")
-
-  SmallReversedQtPanel
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    height: 55
-    margin-top: 5
-
-    QtButton
-      !text: tr('Clear Cache')
-      size: 130 20
-      margin-bottom: 10
-      margin-right: 10
-      anchors.left: parent.left
-      anchors.top: parent.top
-      @onClick: |
-        g_settings.clear()
-        controller:scheduleEvent(function()
-          g_app.restart()
-        end, 1000)
-    QtButton
-      !text: tr('Change language')
-      size: 130 20
-      margin-top: 5
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      @onClick: |
-        modules.client_locales.createWindow()
+// Help (OptionsPageHelp.qml): botoes de buttonWidthExtraWide com o "i" na ponta da linha. Os botoes sao os do projeto
+OptionPage
+  OptionPageColumn
+    id: column
+    OptionGroup
+      id: linkGroup
+      OptionRow
+        TibiaButton
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          width: $button-width-extra-wide
+          !text: tr('Wiki')
+          @onClick: g_platform.openUrl("https://github.com/mehah/otclient/wiki")
+        OptionInfo
+          !tooltip: tr('Opens the wiki of the client in your browser.')
+    OptionGroup
+      id: clientGroup
+      OptionRow
+        TibiaButton
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          width: $button-width-extra-wide
+          !text: tr('Clear Cache')
+          @onClick: |
+            g_settings.clear()
+            modules.client_options.controller:scheduleEvent(function()
+              g_app.restart()
+            end, 1000)
+        OptionInfo
+          !tooltip: tr('Deletes every saved setting and restarts the client.')
+      OptionRow
+        TibiaButton
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          width: $button-width-extra-wide
+          !text: tr('Change language')
+          @onClick: modules.client_locales.createWindow()
+        OptionInfo
+          !tooltip: tr('Opens the window to choose the language of the client.')

@@ -20,9 +20,6 @@ local config = {
 
 local SETTINGS_FILE = '/settings_conditions_hud.json'
 local DECORATIVE_CHILD_COUNT = 2
-local SELECTED_COLOR = '#585858'
-local ROW_COLOR_ODD = '#484848'
-local ROW_COLOR_EVEN = '#414141'
 
 local function safeCall(obj, method, ...)
     if obj and type(obj[method]) == 'function' then
@@ -210,11 +207,7 @@ function ConditionsHUD.refreshRowStyles()
     for i = 1, childCount do
         local child = ConditionsHUD.listWidget:getChildByIndex(i)
         if child then
-            if child == selected then
-                child:setBackgroundColor(SELECTED_COLOR)
-            else
-                child:setBackgroundColor((i % 2 == 0) and ROW_COLOR_EVEN or ROW_COLOR_ODD)
-            end
+            child:setChecked(child == selected)
         end
     end
 end

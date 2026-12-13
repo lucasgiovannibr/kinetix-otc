@@ -1,356 +1,149 @@
-OptionGroup < TibiaFrame1PixelDown
-  anchors.left: parent.left
-  anchors.right: parent.right
-
-OptionGroupTitle < Label
-  anchors.top: parent.top
-  anchors.left: parent.left
-  margin-top: 5
-  margin-left: 7
-  font: Verdana Bold-11px
-  color: #dfdfdf
-  text-auto-resize: true
-
-OptionText < TibiaText
-  text-auto-resize: true
-
-OptionInfo < TibiaGuiHelp
-  anchors.right: parent.right
-  margin-right: 6
-
-OptionRow < UIWidget
-  height: 18
-  anchors.left: parent.left
-  anchors.right: parent.right
-
-// official option page: a column of TibiaMenuOptionCheckBox lines, each with its own frame, marginRelated apart
-OptionColumn < UIWidget
-  anchors.left: parent.left
-  anchors.right: parent.right
-
-OptionLine < TibiaMenuOptionCheckBox
-  anchors.left: parent.left
-  anchors.right: parent.right
-  @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-
-UnavailableOptionLine < TibiaMenuOptionCheckBox
-  anchors.left: parent.left
-  anchors.right: parent.right
-  enabled: false
-
-// a check line inside a framed OptionGroup (a group mixing a check box with sliders or combos): no frame of its
-// own, 18 high, box at 3 px as the other rows of the group
-OptionPlainLine < OptionLine
-  height: 18
-  image-source: none
-  icon-offset-x: 3
-  text-offset: 18 -1
-  // the "i" ends 6 px from the row, as OptionInfo
-  margin-right: 1
-
-UnavailablePlainLine < OptionPlainLine
-  enabled: false
-
-UnavailableCheckBox < QtCheckBox
-  color: #707070
-  enabled: false
-
-UnavailableRadio < CheckBoxCircle
-  color: #707070
-  enabled: false
-  width: 112
-
-OptionInlineCheckBox < QtCheckBox
-  @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
-
+// Controls (OptionsPageControls.qml). Do projeto: a tabela do que cada preset faz, o chat e os atrasos de andar
 MouseHelpRow < UIWidget
   height: 14
-  anchors.left: parent.left
-  anchors.right: parent.right
-  anchors.top: prev.bottom
+  phantom: true
 
-  Label
+  TibiaTextCaption
     id: action
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 6
-    font: Verdana Bold-11px
-    color: #909090
     text-auto-resize: true
 
-  Label
+  TibiaText
     id: binding
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    margin-left: 133
-    font: Verdana Bold-11px
-    color: #dfdfdf
+    margin-left: 130
     text-auto-resize: true
 
-UIWidget
-  anchors.fill: parent
-  visible: false
+// o atraso baixo pinta o texto (styleType do QML): laranja abaixo de 250 ms, vermelho abaixo de 50. Ligado = aviso,
+// marcado = critico; quem liga e a acao de keyboardDelay (data_options.lua)
+KeyboardDelaySlider < OptionSubSlider
+  $on !disabled:
+    color: $text-message-warning
 
-  OptionGroup
-    id: mouseGroup
-    anchors.top: parent.top
-    height: 148
+  $checked !disabled:
+    color: $text-message-critical
 
-    OptionGroupTitle
-      !text: tr('Mouse')
+  $disabled:
+    color: $text-disabled
 
-    OptionText
-      id: presetLabel
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 27
-      margin-left: 6
-      !text: tr('Preset:')
-
-    QtComboBox
-      id: mouseControlMode
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 23
-      margin-left: 60
-      width: 170
-      mouse-scroll: false
-
-    QtComboBox
-      id: lootControlMode
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 5
-      width: 170
-      mouse-scroll: false
-      visible: false
-
-    TibiaFrame1PixelDown
-      id: mouseHelp
-      anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 47
-      margin-left: 5
-      margin-right: 5
-      height: 74
-
+OptionPage
+  OptionPageColumn
+    id: column
+    OptionGroup
+      id: mouseGroup
+      OptionRow
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Mouse Preset:')
+        OptionComboBox
+          id: mouseControlMode
+          margin-left: 105
+        OptionComboBox
+          id: lootControlMode
+          margin-left: 260
+          visible: false
+        OptionInfo
+          !tooltip: tr('Here you can select one of three preset mouse controls:\n\n- Classic Controls:\nwalk: left-click on field\nlook at objects: click left and right mouse button simultaneously\nuse/attack target: right-click on target\nopen context menu: Ctrl + click on target with any mouse button\nquick looting:  use "Loot" dropdown menu to select which mouse button is used to loot corpses\n\n- Regular Controls:\nwalk: left-click on field\nlook at objects: Shift + click on target with any mouse button\nuse/attack target: Ctrl + click on target with any mouse button\nopen context menu: right-click on object/character\nquick looting: Shift + right-click on corpse\n\n- Left Smart-Click:\nwalk: left-click on field\nlook at objects: left-click on object/character\nuse/attack target or say "Hi" to an NPC: left-click on target\nopen context menu: right-click on object/character\nquick looting: Alt + left-click on corpse')
       UIWidget
-        id: top
-        anchors.top: parent.top
-        anchors.left: parent.left
-        height: 2
-        width: 1
-
-      MouseHelpRow
-        id: walk
-      MouseHelpRow
-        id: look
-      MouseHelpRow
-        id: use
-      MouseHelpRow
-        id: menu
-      MouseHelpRow
-        id: loot
-
-    OptionInlineCheckBox
+        id: mouseHelp
+        phantom: true
+        layout:
+          type: verticalBox
+          fit-children: true
+        MouseHelpRow
+          id: walk
+        MouseHelpRow
+          id: look
+        MouseHelpRow
+          id: use
+        MouseHelpRow
+          id: menu
+        MouseHelpRow
+          id: loot
+    OptionGroup
+      id: keyboardGroup
+      OptionCheck
+        id: useDefaultKeyDelay
+        !text: tr('Use Default Keyboard Delay (200 ms)')
+        !gui-help: tr('Use the slider to increase or to lower your keyboard delay. A higher keyboard delay might be helpful for players experiencing movement problems when using very fast characters.')
+      KeyboardDelaySlider
+        id: keyboardDelay
+        !label: tr('Keyboard Delay:')
+        unit-symbol: ms
+        &minimumScrollValue: 0
+        &maximumScrollValue: 1000
+    OptionGroup
+      id: movementGroup
+      OptionRow
+        height: 14
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('To Rotate Your Character Hold:')
+        OptionInlineCheckBox
+          id: rotateWithCtrl
+          !text: tr('Ctrl')
+          margin-left: 220
+          width: 46
+        OptionInlineCheckBox
+          id: rotateWithShift
+          !text: tr('Shift')
+          margin-left: 276
+          width: 52
+        OptionInlineCheckBox
+          id: rotateWithAlt
+          !text: tr('Alt')
+          margin-left: 338
+          width: 44
+        OptionInfo
+          !tooltip: tr('Select here whether you like to hold Ctrl, Shift or Alt to let your character rotate when using the keys selected for walking.')
+      UnavailableCheck
+        !text: tr('Always turn towards the direction of movement')
+    OptionLine
       id: holdCtrlStack
-      anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      margin-bottom: 8
-      margin-left: 5
-      width: 250
-      !text: tr('Hold Ctrl to Drag Whole Stacks')
+      !text: tr('Press CTRL to Drag Complete Stacks')
+      !gui-help: tr('If this option is enabled, you will also drag the complete stack if you press CTRL while moving several of the same item.')
       @onCheckChange: modules.client_options.setOption('moveStack', not self:isChecked())
-
-    OptionInfo
-      anchors.verticalCenter: holdCtrlStack.verticalCenter
-      !tooltip: tr('Checked: hold Ctrl while dragging to move the whole stack.\nUnchecked: the whole stack moves, hold Ctrl to choose the amount.\nShift always moves a single item.')
-
-  OptionGroup
-    id: keyboardGroup
-    anchors.top: mouseGroup.bottom
-    margin-top: 3
-    height: 65
-
-    OptionGroupTitle
-      !text: tr('Keyboard')
-
-    OptionInlineCheckBox
-      id: useDefaultKeyDelay
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 22
-      margin-left: 5
-      width: 300
-      !text: tr('Use Default Keyboard Delay (200 ms)')
-
-    OptionInfo
-      anchors.verticalCenter: useDefaultKeyDelay.verticalCenter
-      !tooltip: tr('How long a walk or turn key must be held before it starts repeating.')
-
-    TibiaMenuSlider
-      id: keyboardDelay
-      anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 43
-      text-offset: 23 0
-      !text: tr('Keyboard Delay: %d ms', 200)
-      // orange while a custom delay is in use, grey while the default is on
-      color: #ff9854
-      // read by UIScrollBar:onSetup of the child bar (do not override onSetup there)
-      &minimumScrollValue: 50
-      &maximumScrollValue: 500
-      slider-width: 222
-      slider-margin-right: 23
-      @onValueChange: modules.client_options.setOption('keyboardDelay', self:getValue())
-
-  OptionGroup
-    id: movementGroup
-    anchors.top: keyboardGroup.bottom
-    margin-top: 3
-    height: 60
-
-    OptionGroupTitle
-      !text: tr('Movement')
-
-    OptionText
-      id: rotateLabel
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 24
-      margin-left: 6
-      !text: tr('Hold to Rotate:')
-
-    OptionInlineCheckBox
-      id: rotateWithCtrl
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 23
-      margin-left: 112
-      width: 48
-      !text: tr('Ctrl')
-
-    OptionInlineCheckBox
-      id: rotateWithShift
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 6
-      width: 52
-      !text: tr('Shift')
-
-    OptionInlineCheckBox
-      id: rotateWithAlt
-      anchors.top: prev.top
-      anchors.left: prev.right
-      margin-left: 6
-      width: 44
-      !text: tr('Alt')
-
-    OptionInfo
-      anchors.verticalCenter: rotateWithCtrl.verticalCenter
-      !tooltip: tr('Keys that, held together with the arrow keys, turn your character without walking.')
-
-    QtCheckBox
-      id: turnToMovement
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 42
-      margin-left: 5
-      width: 340
-      enabled: false
-      color: #707070
-      !text: tr('Always turn towards the direction of movement')
-
-    OptionInfo
-      anchors.verticalCenter: turnToMovement.verticalCenter
-      !tooltip: tr('Not available yet.')
-
-  OptionGroup
-    id: delayGroup
-    anchors.top: movementGroup.bottom
-    margin-top: 3
-    height: 102
-    padding: 2
-    OptionPlainLine
-      anchors.top: parent.top
-      id: returnDisablesChat
-      !text: tr('Enter to Disable Chat')
-      !gui-help: tr('Pressing Enter disables the chat and enables WASD.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
+    OptionGroup
+      id: delayGroup
+      OptionCheck
+        id: returnDisablesChat
+        !text: tr('Enter to Disable Chat')
+        !gui-help: tr('Pressing Enter disables the chat and enables WASD.')
+      OptionSlider
         id: hotkeyDelay
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Hotkey Delay: 70 ms'
+        !label: tr('Hotkey Delay:')
+        unit-symbol: ms
         &minimumScrollValue: 30
         &maximumScrollValue: 250
-        slider-width: 222
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
+      OptionSlider
         id: walkTurnDelay
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Walk delay after turn: 100 ms'
+        !label: tr('Walk Delay after Turn:')
+        unit-symbol: ms
         &minimumScrollValue: 10
         &maximumScrollValue: 500
-        slider-width: 222
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
+      OptionSlider
         id: walkTeleportDelay
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Walk delay after teleport: 50 ms'
+        !label: tr('Walk Delay after Teleport:')
+        unit-symbol: ms
         &minimumScrollValue: 50
         &maximumScrollValue: 500
-        slider-width: 222
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
+      OptionSlider
         id: walkStairsDelay
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Walk delay after floor change: 50 ms'
+        !label: tr('Walk Delay after Floor Change:')
+        unit-symbol: ms
         &minimumScrollValue: 50
         &maximumScrollValue: 500
-        slider-width: 222
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-
-  QtButton
+  TibiaButton
     id: hotkeysButton
     anchors.left: parent.left
     anchors.bottom: parent.bottom
-    margin-left: 8
-    margin-bottom: 2
-    size: 110 20
+    width: $button-width-wider
     !text: tr('Hotkeys Manager')
     @onClick: modules.game_hotkeys.show()
-
-  QtButton
+  OptionResetButton
     id: resetButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 68 20
-    !text: tr('Reset')
     @onClick: modules.client_options.resetControls()

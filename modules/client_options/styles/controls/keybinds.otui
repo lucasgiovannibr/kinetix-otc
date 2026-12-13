@@ -1,17 +1,22 @@
-// Celulas da tabela de atalhos (TibiaTableView): texto, o botao de editar aparece na linha escolhida
+// General Hotkeys, Action Bar Hotkeys e Custom Hotkeys (OptionsPageHotkeys.qml): a mesma pagina, o conteudo vem de keybins.lua, que acha os controles pelo id
+// Celulas da tabela de atalhos (TibiaTableView): texto, e o botao de editar na linha escolhida
 KeybindsTableColumn < TibiaTableCell
+
+// TibiaButton com icon-edit da altura do texto
+KeybindsEditButton < TibiaButton
+  anchors.verticalCenter: parent.verticalCenter
+  anchors.right: parent.right
+  size: 14 14
+  margin-right: 4
+  padding: 0
+  icon: /images/icons/icon-edit
+  visible: false
 
 EditableKeybindsTableColumn < TibiaTableCell
   @onCheckChange: self.edit:setVisible(self:isChecked())
 
-  Button
+  KeybindsEditButton
     id: edit
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.right: parent.right
-    size: 13 13
-    margin-right: 2
-    icon: /images/icons/icon-edit
-    visible: false
 
 EditableHotkeysTableColumn < TibiaTableCell
   text-offset: 18 0
@@ -25,205 +30,137 @@ EditableHotkeysTableColumn < TibiaTableCell
     virtual: true
     phantom: true
 
-  Button
+  KeybindsEditButton
     id: edit
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.right: parent.right
-    size: 13 13
-    margin-right: 2
-    icon: /images/icons/icon-edit
-    visible: false
 
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  // background frames; the controls below stay direct children, keybins.lua finds them by id
-  OptionGroup
-    id: presetGroup
-    anchors.top: parent.top
-    height: 68
-
-    OptionGroupTitle
-      !text: tr('Hotkey Preset')
-
-  OptionGroup
-    id: hotkeyGroup
-    anchors.top: presetGroup.bottom
-    anchors.bottom: parent.bottom
-    margin-top: 3
-    margin-bottom: 26
-
-    OptionGroupTitle
-      margin-top: 6
-      !text: tr('Hotkeys')
-
+OptionPage
   UIWidget
     id: presets
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 23
-    margin-left: 4
-    margin-right: 5
-    height: 20
-
-    QtComboBox
+    height: $button-height-default
+    TibiaComboBox
       id: list
       anchors.top: parent.top
       anchors.left: parent.left
-      width: 272
-
-    QtButton
+      anchors.right: next.left
+      margin-right: 6
+    TibiaButton
       id: add
       anchors.top: parent.top
-      anchors.left: prev.right
-      margin-left: 4
-      size: 57 20
+      anchors.right: next.left
+      margin-right: 6
+      width: 50
       !text: tr('Add')
-
-    QtButton
+      !tooltip: tr('Add a new hotkey preset')
+    TibiaButton
       id: copy
       anchors.top: parent.top
-      anchors.left: prev.right
-      margin-left: 4
-      size: 43 20
+      anchors.right: next.left
+      margin-right: 6
+      width: 40
       !text: tr('Copy')
-
-    QtButton
+      !tooltip: tr('Copy the selected hotkey preset')
+    TibiaButton
       id: rename
       anchors.top: parent.top
-      anchors.left: prev.right
-      margin-left: 4
-      size: 62 20
+      anchors.right: next.left
+      margin-right: 6
+      width: 54
       !text: tr('Rename')
-
-    QtButton
+      !tooltip: tr('Rename the selected hotkey preset')
+    TibiaButton
       id: remove
       anchors.top: parent.top
-      anchors.left: prev.right
-      margin-left: 4
-      size: 53 20
+      anchors.right: parent.right
+      width: 48
       !text: tr('Remove')
-
-  OptionInlineCheckBox
+      !tooltip: tr('Remove the selected hotkey preset (Note: Last preset cannot be removed!)')
+  OptionLine
     id: autoSwitchPreset
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 48
-    margin-left: 4
-    width: 198
     !text: tr('Auto-Switch Hotkey Preset')
-
-  TibiaGuiHelp
-    id: autoSwitchInfo
-    anchors.verticalCenter: autoSwitchPreset.verticalCenter
-    anchors.left: autoSwitchPreset.right
-    margin-left: 5
-    !tooltip: tr('If you have named your hotkey presets the same like your\ncharacters and have checked this option, the preset with the same\nname as the corresponding character will be activated upon login\nautomatically.')
-
-  UIWidget
-    id: panel
-    anchors.top: parent.top
+    !gui-help: tr('If you have named your hotkey presets the same like your characters and have checked this option, the preset with the same name as the corresponding character will be activated upon login automatically.')
+    anchors.top: presets.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 48
-    height: 12
-
+    margin-top: 6
+  TibiaFrame1PixelDownWithGuiHelp
+    id: panel
+    anchors.top: autoSwitchPreset.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 26
+    !gui-help: tr('There are two chat modes for each hotkey preset: Chat On and Chat Off. You can find a small button that tells you which chat mode is currently active on the right side of the entry line of the chat console. Press this button to switch between the two chat modes. Of course, you can also set a hotkey to toggle between Chat On an Off.\n\n- Chat On\nIn this mode, you will be able to write text in the entry line of the chat console. However, if you have assigned an action to a letter key, the action will be triggered.\n- Chat On*\nThis is the temporary Chat On mode. In the default hotkey preset, the Return key switches between Chat Off and this mode. If the chat mode is off and you press this hotkey, it temporarily activates the chat mode so that you can write one message in the console. As soon as you press Return to send the message, your chat mode will be set to Chat Off again so that you can continue walking with WASD, for example.\n- Chat Off\nIn this mode, you will not be able to write any text in the entry line of the console, but you can use your predefined hotkeys to walk or cast spells, for example. You can assign functions to all keys of your keyboard, e.g. walk with WASD.')
     UIWidget
       id: chatMode
       anchors.fill: parent
-
-      CheckBoxCircle
+      margin: 6
+      margin-right: 24
+      phantom: true
+      TibiaTextRadioButton
         id: on
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-left: 258
-        width: 112
+        width: 130
         !text: tr('Chat Mode On')
-
-      CheckBoxCircle
+      TibiaTextRadioButton
         id: off
         anchors.top: parent.top
-        anchors.left: parent.left
-        margin-left: 378
-        width: 112
+        anchors.left: parent.horizontalCenter
+        width: 130
         !text: tr('Chat Mode Off')
-
-    OptionInfo
-      anchors.verticalCenter: parent.verticalCenter
-      !tooltip: tr('There are two chat modes for each hotkey preset: Chat On and Chat \nOff. You can find a small button that tells you which chat mode is \ncurrently active on the right side of the entry line of the chat \nconsole. Press this button to switch between the two chat modes. Of \ncourse, you can also set a hotkey to toggle between Chat On and Off.\n\tChat On\n\t\tIn this mode, you will be able to write text in the entry line of\n the chat console. However, if you have assigned an action to \na letter key, the action will be \t\ttriggered.\n\n\n\tChat On\n\t\tThis is the temporary Chat On mode. In the default hotkey \npreset, the Return key switches between Chat Off and this\n mode. If the chat mode is off and you press \t\tthis hotkey, it \ntemporarily activates the chat mode so that you can write \none message in the console. As soon as you press Return to \nsend the message, your chat \t\tmode will be set to \nChat Off again so that you can continue walking with WASD, for\n example.\n\n\tChat Off\n\t\tIn this mode, you will not be able to write any text in the entry line of the\n console, but you can use your predefined\n hotkeys to walk or cast spells, for \t\texample. You can assign\n functions to all keys of your keyboard, e.g. walk with WASD')
-
   UIWidget
     id: search
-    anchors.top: hotkeyGroup.top
+    anchors.top: panel.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 21
-    margin-left: 4
-    margin-right: 4
-    height: 20
-
+    margin-top: 6
+    height: $button-height-default
     OptionText
       id: label
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      margin-left: 3
-      !text: tr('Search:')
-
-    TibiaIconButton
+      !text: tr('Type to search for a hotkey:')
+    TibiaClearButton
       id: clear
       anchors.right: parent.right
       anchors.top: parent.top
       size: 20 20
-      source: /images/ui/buttons/button-clear-20x20
-      image-clip: 0 0 20 20
-
-    TextEdit
+      !tooltip: tr('Clear all text from the search field.')
+    TibiaTextField
       id: field
       anchors.left: label.right
       anchors.right: clear.left
       anchors.verticalCenter: parent.verticalCenter
       margin-left: 6
-      margin-right: 4
-
+      margin-right: 6
   UIWidget
     id: tablePanel
     anchors.top: search.bottom
-    anchors.bottom: hotkeyGroup.bottom
+    anchors.bottom: buttons.top
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 6
-    margin-bottom: 4
-    margin-left: 4
-    margin-right: 4
-
-    // colunas em keybins.lua (setColumns): Action 287, First Key 96, Second Key o resto
+    margin-bottom: 6
+    // colunas em keybins.lua (setColumns): Action 290, First Key 100, Second Key o resto
     TibiaTableView
       id: keybinds
       anchors.fill: parent
-
   UIWidget
     id: buttons
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-bottom: 2
-    height: 20
-
-    QtButton
+    height: $button-height-default
+    TibiaButton
       id: newAction
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-left: 4
-      size: 85 20
+      width: $button-width-wide
       !text: tr('New Action')
+      !tooltip: tr('Add a new action or text to which you like to assign a hotkey')
       visible: false
-
-    QtButton
+    OptionResetButton
       id: reset
-      anchors.top: parent.top
-      anchors.right: parent.right
-      margin-right: 4
-      size: 67 20
-      !text: tr('Reset')

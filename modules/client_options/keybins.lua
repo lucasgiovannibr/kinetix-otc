@@ -8,6 +8,9 @@ local keyEditWindow = nil
 local chatModeGroup
 -- which of the three hotkey pages is showing: 'general', 'actionbar' or 'custom'
 local hotkeyPage = 'general'
+-- text of the action cells: $text-white-caption for the category, $text-textfield for the action
+local CATEGORY_COLOR = '#f7f7f7'
+local ACTION_COLOR = '#c0c0c0'
 local actionBarNames = { 'Bottom', 'Bottom', 'Bottom', 'Left', 'Left', 'Left', 'Right', 'Right', 'Right' }
 
 local function getChatModeName()
@@ -29,13 +32,11 @@ end
 function addNewPreset()
     presetWindow:setText(tr('Add hotkey preset'))
 
-    presetWindow.info:setText(tr('Enter a name for the new preset:'))
+    presetWindow.info:setText(tr('Enter a new name for the preset:'))
 
     presetWindow.field:clearText()
     presetWindow.field:show()
     presetWindow.field:focus()
-
-    presetWindow:setWidth(360)
 
     presetWindow.action = 'add'
 
@@ -49,15 +50,13 @@ end
 function copyPreset()
     presetWindow:setText(tr('Copy hotkey preset'))
 
-    presetWindow.info:setText(tr('Enter a name for the new preset:'))
+    presetWindow.info:setText(tr('Enter a new name for the preset:'))
 
     presetWindow.field:clearText()
     presetWindow.field:show()
     presetWindow.field:focus()
 
     presetWindow.action = 'copy'
-
-    presetWindow:setWidth(360)
     presetWindow:show()
     presetWindow:raise()
     presetWindow:focus()
@@ -68,7 +67,7 @@ end
 function renamePreset()
     presetWindow:setText(tr('Rename hotkey preset'))
 
-    presetWindow.info:setText(tr('Enter a name for the preset:'))
+    presetWindow.info:setText(tr('Enter a new name for the preset:'))
 
     presetWindow.field:setText(panels.keybindsPanel.presets.list:getCurrentOption().text)
     presetWindow.field:setCursorPos(1000)
@@ -76,8 +75,6 @@ function renamePreset()
     presetWindow.field:focus()
 
     presetWindow.action = 'rename'
-
-    presetWindow:setWidth(360)
     presetWindow:show()
     presetWindow:raise()
     presetWindow:focus()
@@ -88,13 +85,10 @@ end
 function removePreset()
     presetWindow:setText(tr('Warning'))
 
-    presetWindow.info:setText(tr('Do you really want to delete the hotkey preset %s?',
+    presetWindow.info:setText(tr('Do you really want to delete the hotkey preset \'%s\'?',
         panels.keybindsPanel.presets.list:getCurrentOption().text))
     presetWindow.field:hide()
     presetWindow.action = 'remove'
-
-    presetWindow:setWidth(presetWindow.info:getTextSize().width + presetWindow:getPaddingLeft() +
-        presetWindow:getPaddingRight())
     presetWindow:show()
     presetWindow:raise()
     presetWindow:focus()
@@ -154,8 +148,21 @@ function cancelPresetWindow()
     show()
 end
 
+-- caption and text of the official RecordKeyboardShortcutDialog
+local function setKeyEditName(name)
+    keyEditWindow:setText(tr('Edit Hotkey for "%s"', name))
+    keyEditWindow.info:setText(
+        tr('Click "Ok" to assign the hotkey. Click "Clear" to remove\nthe hotkey from "%s".', name))
+end
+
+-- the red text keeps its place while hidden, as in the official dialog
+local function setKeyEditUsed(used)
+    keyEditWindow.buttons.ok:setEnabled(not used)
+    keyEditWindow.used:setOpacity(used and 1 or 0)
+end
+
 function getChatModeLabel()
-    return tr('Mode: "%s"', getChatMode() == CHAT_MODE.ON and 'Chat On' or 'Chat Off')
+    return tr('Mode: "%s"', getChatMode() == CHAT_MODE.ON and tr('Chat Mode On') or tr('Chat Mode Off'))
 end
 
 function editKeybindKeyDown(widget, keyCode, keyboardModifiers)
@@ -181,8 +188,7 @@ function editKeybindKeyDown(widget, keyCode, keyboardModifiers)
         end
     end
 
-    keyEditWindow.buttons.ok:setEnabled(not keyUsed)
-    keyEditWindow.used:setVisible(keyUsed)
+    setKeyEditUsed(keyUsed)
 end
 
 function editKeybind(keybind)
@@ -196,7 +202,7 @@ function editKeybind(keybind)
     end
 
     keyEditWindow.mode:setText(getChatModeLabel())
-    keyEditWindow.info:setText(tr('Press the keys, then click "Ok" to assign them. "Clear" removes the hotkey.'))
+    setKeyEditUsed(false)
     keyEditWindow.alone:setVisible(keybind.alone)
 
     connect(keyEditWindow, {
@@ -222,7 +228,7 @@ function editKeybindPrimary(button)
         action = row.action
     }
 
-    keyEditWindow:setText(tr('Edit Primary Key for \'%s\'', string.format('%s: %s', keybind.category, keybind.action)))
+    setKeyEditName(string.format('%s: %s', keybind.category, keybind.action))
     keyEditWindow.keyCombo:setText(Keybind.getKeybindKeys(row.category, row.action, getChatMode(), preset).primary)
 
     editKeybind(keybind)
@@ -290,7 +296,7 @@ function editKeybindSecondary(button)
         action = row.action
     }
 
-    keyEditWindow:setText(tr('Edit Secondary Key for \'%s\'', string.format('%s: %s', keybind.category, keybind.action)))
+    setKeyEditName(string.format('%s: %s', keybind.category, keybind.action))
     keyEditWindow.keyCombo:setText(Keybind.getKeybindKeys(row.category, row.action, getChatMode(), preset).secondary)
 
     editKeybind(keybind)
@@ -428,7 +434,7 @@ local function editActionBarKey(button)
         row.buttonId)
 
     keyEditWindow.keybind = nil
-    keyEditWindow:setText(tr('Edit Primary Key for \'%s\'', name))
+    setKeyEditName(name)
     keyEditWindow.keyCombo:setText(column:getText())
     editHotkeyKey(name)
 
@@ -468,14 +474,14 @@ local function updateActionBarKeybinds()
             local prefix = string.format('%s Action Bar:', actionBarNames[barId])
             local row = table_:addRow({ {
                 coloredText = {
-                    text = string.format('[color=#ffffff]%s[/color] Action Button %d.%02d', prefix, barId, buttonId),
-                    color = '#c0c0c0'
+                    text = string.format('[color=%s]%s[/color] %s %d.%02d', CATEGORY_COLOR, prefix, tr('Action Button'), barId, buttonId),
+                    color = ACTION_COLOR
                 },
-                width = 287
+                width = 290
             }, {
                 style = 'EditableKeybindsTableColumn',
                 text = keys[string.format('%d.%d', barId, buttonId)] or '',
-                width = 96
+                width = 100
             }, {
                 style = 'KeybindsTableColumn',
                 text = ''
@@ -636,7 +642,7 @@ local function editCustomKey(button, which)
     local name = getCustomText(hotkey)
 
     keyEditWindow.keybind = nil
-    keyEditWindow:setText(tr('Edit Hotkey for: "%s"', name))
+    setKeyEditName(name)
     keyEditWindow.keyCombo:setText(tostring(keys[which] or ''))
     editHotkeyKey(name)
 
@@ -675,11 +681,11 @@ local function updateCustomHotkeys()
         local row = table_:addRow({ {
             style = 'EditableHotkeysTableColumn',
             text = getCustomText(hotkey),
-            width = 287
+            width = 290
         }, {
             style = 'EditableKeybindsTableColumn',
             text = tostring(keys.primary or ''),
-            width = 96
+            width = 100
         }, {
             style = 'EditableKeybindsTableColumn',
             text = tostring(keys.secondary or '')
@@ -694,7 +700,6 @@ local function updateCustomHotkeys()
             action.item:setVisible(false)
             action:setTextOffset('2 0')
         end
-        action.edit:setIcon('/images/icons/icon-edit')
         action.edit.onClick = showCustomActionMenu
         row:getChildByIndex(2).edit.onClick = function(button) editCustomKey(button, 'primary') end
         row:getChildByIndex(3).edit.onClick = function(button) editCustomKey(button, 'secondary') end
@@ -772,7 +777,7 @@ end
 
 function addKeybind(category, action, primary, secondary)
     local rawText = string.format('%s: %s', category, action)
-    local text = string.format('[color=#ffffff]%s:[/color] %s', category, action)
+    local text = string.format('[color=%s]%s:[/color] %s', CATEGORY_COLOR, category, action)
     local tooltip = nil
 
     if rawText:len() > actionNameLimit then
@@ -784,13 +789,13 @@ function addKeybind(category, action, primary, secondary)
     local row = panels.keybindsPanel.tablePanel.keybinds:addRow({ {
         coloredText = {
             text = text,
-            color = '#c0c0c0'
+            color = ACTION_COLOR
         },
-        width = 287
+        width = 290
     }, {
         style = 'EditableKeybindsTableColumn',
         text = primary,
-        width = 96
+        width = 100
     }, {
         style = 'EditableKeybindsTableColumn',
         text = secondary
@@ -826,7 +831,7 @@ function editHotkeyKey(text)
     end
 
     keyEditWindow.mode:setText(getChatModeLabel())
-    keyEditWindow.info:setText(tr('Press the keys, then click "Ok" to assign them. "Clear" removes the hotkey.'))
+    setKeyEditUsed(false)
     keyEditWindow.alone:setVisible(false)
 
     connect(keyEditWindow, {
@@ -847,7 +852,7 @@ function editHotkeyPrimary(button)
     local hotkeyId = row.hotkeyId
     local preset = panels.keybindsPanel.presets.list:getCurrentOption().text
 
-    keyEditWindow:setText(tr('Edit Primary Key for \'%s\'', text))
+    setKeyEditName(text)
     keyEditWindow.keyCombo:setText(Keybind.getHotkeyKeys(hotkeyId, preset, getChatMode()).primary)
 
     editHotkeyKey(text)
@@ -915,7 +920,7 @@ function editHotkeySecondary(button)
     local hotkeyId = row.hotkeyId
     local preset = panels.keybindsPanel.presets.list:getCurrentOption().text
 
-    keyEditWindow:setText(tr('Edit Secondary Key for \'%s\'', text))
+    setKeyEditName(text)
     keyEditWindow.keyCombo:setText(Keybind.getHotkeyKeys(hotkeyId, preset, getChatMode()).secondary)
 
     editHotkeyKey(text)
@@ -1081,8 +1086,14 @@ function init_binds()
     chatModeGroup:selectWidget(panels.keybindsPanel.panel.chatMode.on)
 
     keyEditWindow = g_ui.displayUI("styles/controls/key_edit")
+    for _, id in ipairs({ 'mode', 'keyCombo', 'info', 'alone', 'used', 'buttons' }) do
+        keyEditWindow[id] = keyEditWindow.content[id]
+    end
     keyEditWindow:hide()
     presetWindow = g_ui.displayUI("styles/controls/preset")
+    presetWindow.info = presetWindow.content.entry.info
+    presetWindow.field = presetWindow.content.entry.field
+    presetWindow.buttons = presetWindow.content.buttons
     presetWindow:hide()
     panels.keybindsPanel.presets.add.onClick = addNewPreset
     panels.keybindsPanel.presets.copy.onClick = copyPreset
@@ -1093,8 +1104,8 @@ function init_binds()
     panels.keybindsPanel.search.field.onTextChange = searchActions
     panels.keybindsPanel.search.clear.onClick = function() panels.keybindsPanel.search.field:clearText() end
     panels.keybindsPanel.tablePanel.keybinds:setColumns({
-        { text = tr('Action'), width = 287 },
-        { text = tr('First Key'), width = 96 },
+        { text = tr('Action'), width = 290 },
+        { text = tr('First Key'), width = 100 },
         { text = tr('Second Key') }
     })
     presetWindow.onEnter = okPresetWindow

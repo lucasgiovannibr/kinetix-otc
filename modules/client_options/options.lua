@@ -205,16 +205,16 @@ end
 -- Toggles mute without discarding the user's previously saved master volume
 local function toggleMute()
     local current = getOption('soundMaster')
-    if current <= 1 then
+    if current <= 0 then
         local restoreVolume = options.soundMaster.lastVolume or g_settings.getNumber('soundMasterLastVolume', 25)
-        if not restoreVolume or restoreVolume <= 1 then
+        if not restoreVolume or restoreVolume <= 0 then
             restoreVolume = 25
         end
         setOption('soundMaster', restoreVolume)
     else
         options.soundMaster.lastVolume = current
         g_settings.set('soundMasterLastVolume', current)
-        setOption('soundMaster', 1)
+        setOption('soundMaster', 0)
     end
 end
 
@@ -229,20 +229,20 @@ local function setupComboBox()
     local lootControlModeCombobox = panels.generalPanel:recursiveGetChildById('lootControlMode')
 
     for k, v in pairs({ { 'Disabled', 'disabled' }, { 'Default', 'default' }, { 'Full', 'full' }, { 'Animation', 'animation' } }) do
-        crosshairCombo:addOption(v[1], v[2])
+        crosshairCombo:addOption(tr(v[1]), v[2])
     end
 
     crosshairCombo.onOptionChange = function(comboBox, option)
         setOption('crosshair', comboBox:getCurrentOption().data)
     end
 
-    mouseControlModeCombobox:addOption('Regular Controls', 0)
-    mouseControlModeCombobox:addOption('Classic Controls', 1)
-    mouseControlModeCombobox:addOption('Left Smart-Click', 2)
+    mouseControlModeCombobox:addOption(tr('Regular Controls'), 0)
+    mouseControlModeCombobox:addOption(tr('Classic Controls'), 1)
+    mouseControlModeCombobox:addOption(tr('Left Smart-Click'), 2)
 
-    lootControlModeCombobox:addOption('Loot: Right', 0)
-    lootControlModeCombobox:addOption('Loot: SHIFT+Right', 1)
-    lootControlModeCombobox:addOption('Loot: Left', 2)
+    lootControlModeCombobox:addOption(tr('Loot: Right'), 0)
+    lootControlModeCombobox:addOption(tr('Loot: SHIFT+Right'), 1)
+    lootControlModeCombobox:addOption(tr('Loot: Left'), 2)
     
     lootControlModeCombobox.onOptionChange = function(comboBox, option)
         setOption('lootControlMode', comboBox:getCurrentOption().data)
@@ -257,7 +257,7 @@ local function setupComboBox()
     end
 
     for k, t in pairs({ 'None', 'Antialiasing', 'Smooth Retro' }) do
-        antialiasingModeCombobox:addOption(t, k - 1)
+        antialiasingModeCombobox:addOption(tr(t), k - 1)
     end
 
     antialiasingModeCombobox.onOptionChange = function(comboBox, option)
@@ -266,7 +266,7 @@ local function setupComboBox()
 
 
     for k, t in pairs({ 'Normal', 'Fade', 'Locked', 'Always', 'Always with transparency' }) do
-        floorViewModeCombobox:addOption(t, k - 1)
+        floorViewModeCombobox:addOption(tr(t), k - 1)
     end
 
     floorViewModeCombobox.onOptionChange = function(comboBox, option)
@@ -274,7 +274,7 @@ local function setupComboBox()
     end
 
     for k, v in pairs({ { 'None', 'none' }, { 'Frames', 'frames' }, { 'Corners', 'corners' } }) do
-        framesRarityCombobox:addOption(v[1], v[2])
+        framesRarityCombobox:addOption(tr(v[1]), v[2])
     end
 
     framesRarityCombobox.onOptionChange = function(comboBox, option)
@@ -348,6 +348,10 @@ local function setup()
             setOption(k, value, true)
         elseif type(v) == 'number' then
             local value = g_settings.getNumber(k, v)
+            -- muting used to save 1; since "off" is 0, a saved 1 is still muted
+            if k == 'soundMaster' and value == 1 then
+                value = 0
+            end
             setOption(k, value, true)
         elseif type(v) == 'string' then
             local value = g_settings.getString(k, v)
@@ -725,8 +729,8 @@ function updateMouseHelp()
         end
 
         local widget = help:getChildById(row[1])
-        widget.action:setText(row[2])
-        widget.binding:setText(text or '-')
+        widget.action:setText(tr(row[2]))
+        widget.binding:setText(text and tr(text) or '-')
     end
 end
 
@@ -792,10 +796,11 @@ function selectCharacterPage()
 end
 
 local function createSubWidget(parent, subId, subButton)
-    local subWidget = g_ui.createWidget("OptionsCategory", parent)
+    local subWidget = g_ui.createWidget("OptionsSubCategory", parent)
     subWidget:setId(subId)
     subWidget.Button.Icon:setIcon(subButton.icon)
-    subWidget.Button.Title:setText(subButton.text)
+    subWidget.text = subButton.text
+    subWidget.Button.Title:setText(tr(subButton.text))
     subWidget:setVisible(false)
     if subButton.disabled then
         subWidget.Button:setEnabled(false)
@@ -850,7 +855,8 @@ function configureCharacterCategories()
         local widget = g_ui.createWidget("OptionsCategory", controller.ui.optionsTabBar)
         widget:setId(id)
         widget.Button.Icon:setIcon(button.icon)
-        widget.Button.Title:setText(button.text)
+        widget.text = button.text
+        widget.Button.Title:setText(tr(button.text))
         widget.open = button.open
         if button.disabled then
             widget.Button:setEnabled(false)
@@ -871,10 +877,11 @@ function configureCharacterCategories()
         widget:addAnchor(AnchorHorizontalCenter, "parent", AnchorHorizontalCenter)
         if id == 1 then
             widget:addAnchor(AnchorTop, "parent", AnchorTop)
-            widget:setMarginTop(5)
+            widget:setMarginTop(7)
         else
             widget:addAnchor(AnchorTop, "prev", AnchorBottom)
-            widget:setMarginTop(10)
+            -- marginUnrelated; the anchor to the bottom of a sibling starts on its last pixel
+            widget:setMarginTop(11)
         end
 
         function widget.Button.onClick()
@@ -1041,12 +1048,12 @@ function openOptionsCategory(category, subcategory)
     end
     for i = 1, controller.ui.optionsTabBar:getChildCount() do
         local widget = controller.ui.optionsTabBar:getChildByIndex(i)
-        if widget and widget.Button.Title:getText() == category then
+        if widget and (widget.text == category or tr(widget.text) == category) then
             widget.Button:onClick()
             if subcategory and widget.subCategories then
                 for subId, _ in ipairs(widget.subCategories) do
                     local subWidget = widget:getChildById(subId)
-                    if subWidget and subWidget.Button.Title:getText() == subcategory then
+                    if subWidget and (subWidget.text == subcategory or tr(subWidget.text) == subcategory) then
                         subWidget.Button:onClick()
                         return true
                     end

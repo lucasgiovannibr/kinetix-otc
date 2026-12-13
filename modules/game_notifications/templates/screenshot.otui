@@ -1,111 +1,57 @@
-// OptionGroup, OptionRow, OptionText and OptionInfo come from client_options
-ScreenshotCheckBox < QtCheckBox
-  anchors.left: parent.left
-  anchors.verticalCenter: parent.verticalCenter
-  margin-left: 3
-  width: 300
-
-// one event of the list; the Lua code fills it and places it in its column
+// Screenshots (OptionsPageScreenshots.qml), pagina da janela de Opcoes. OptionPage, OptionPageColumn, OptionText e
+// OptionResetButton vem do client_options
+// um evento da lista; o Lua preenche e poe na coluna (controllers/screenshot.lua)
 ScreenshotType < UIWidget
-  size: 230 18
+  size: 230 14
+  phantom: true
 
-  QtCheckBox
+  TibiaTextCheckBox
     id: enabled
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
+    anchors.fill: parent
     @onCheckChange: modules.game_notifications.onUICheckBox(self, self:isChecked())
 
-  Label
-    id: text
-    anchors.left: prev.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 6
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-auto-resize: true
-
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  OptionGroup
-    id: captureGroup
-    anchors.top: parent.top
-    height: 40
-    padding: 2
-
-    OptionRow
-      anchors.top: parent.top
-
-      ScreenshotCheckBox
-        id: onlyCaptureGameWindow
-        !text: tr('Only Capture Game Window')
-
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Screenshots are taken only from the game window instead of the\ncomplete client interface.')
-
-    OptionRow
-      anchors.top: prev.bottom
-
-      ScreenshotCheckBox
-        id: keepBlacklog
-        enabled: false
-        !text: tr('Also Save the Previous 5 Seconds')
-
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-
-  OptionGroup
-    id: autoGroup
-    anchors.top: captureGroup.bottom
-    margin-top: 3
-    height: 208
-    padding: 2
-
-    OptionRow
-      anchors.top: parent.top
-
-      ScreenshotCheckBox
+OptionPage
+  OptionPageColumn
+    id: column
+    TibiaMenuOptionCheckBox
+      id: onlyCaptureGameWindow
+      !text: tr('Only Capture Game Window')
+      !gui-help: tr('If you check this option, the screenshots will only be taken from the game window instead of the complete client interface. This might improve your game performance, particularly if you have ticked the Screenshot Backlog option.')
+    UnavailableOptionLine
+      id: keepBlacklog
+      !text: tr('Keep Backlog of the Screenshots of the Last 5 Seconds')
+    TibiaFrame1PixelDownWithGuiHelp
+      id: autoGroup
+      padding: 6 1 6 6
+      !gui-help: tr('Enable this option to save screenshots of the most important moments of your Tibia career! Whenever one of the events you have selected takes place, a screenshot will be taken automatically.\n\nThe following events can be selected to trigger an auto screenshot:\n\n- Level Up: Your character has reached the next level\n- Skill Up: You advanced in one of your skills (e.g. Magic Level or Sword Fighting)\n- Achievement: You earned an achievement, either while playing or upon login\n- Bestiary Entry Unlocked: You unlocked new information about a creature in the Bestiary\n- Bestiary Entry Completed: You unlocked all information about a creature in the Bestiary\n- Treasure Found: You received some reward from a container for solving a quest or a riddle\n- Valuable Loot: You just found some loot which you have marked in the Drop Tracker\n- Boss Defeated: You defeated a boss monster, either alone or together with other players, and are entitled to loot it\n- Death PvE: You were just killed by some creature (PvE)\n- Death PvP: You were just killed by another player (PvP)\n- Player Kill: You defeated another player\n- Player Killer Assist: You assisted the killing of another player\n- Player Attacking: Another player just started to attack you\n- Highest Damage Dealt: You dealt a new all-time high damage on a foe. To see or reset your current all-time high, check the Impact Analyser\n- Highest Healing Done: You healed someone with a new all- time high healing value. To see or reset your current all-time high, check the Impact Analyser\n- Low Health: You have reached a threshold of deep red health')
+      height: 220
+      TibiaTextCheckBox
         id: enableScreenshots
-        !text: tr('Enable Auto Screenshots')
-
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Enable this option to save screenshots of the most important\nmoments of your Tibia career! Whenever one of the events you\nhave selected takes place, a screenshot will be taken\nautomatically.\n\nThe following events can be selected to trigger an auto screenshot:\n\n- Level Up: Your character has reached the next level\n- Skill Up: You advanced in one of your skills (e.g. Magic Level\nor Sword Fighting)\n- Achievement: You earned an achievement, either while\nplaying or upon login\n- Bestiary Entry Unlocked: You unlocked new information\nabout a creature in the Bestiary\n- Bestiary Entry Completed: You unlocked all information about\na creature in the Bestiary\n- Treasure Found: You received some reward from a container\nfor solving a quest or a riddle\n- Valuable Loot: You just found some loot which you have\nmarked in the Drop Tracker\n- Boss Defeated: You defeated a boss monster, either alone or\ntogether with other players, and are entitled to loot it\n- Death PvE: You were just killed by some creature (PvE)\n- Death PvP: You were just killed by another player (PvP)\n- Player Kill: You defeated another player\n- Player Killer Assist: You assisted the killing of another player\n- Player Attacking: Another player just started to attack you\n- Highest Damage Dealt: You dealt a new all-time high damage\non a foe. To see or reset your current all-time high, check\nthe Impact Analyser\n- Highest Healing Done: You healed someone with a new all-\ntime high healing value. To see or reset your current all-time\nhigh, check the Impact Analyser\n- Low Health: You have reached a threshold of deep red\nhealth')
-
-    OptionRow
-      anchors.top: prev.bottom
-      height: 22
-
-      OptionText
+        anchors.top: parent.top
         anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        !text: tr('Events that trigger auto screenshots:')
-
-    UIWidget
-      id: allCheckBox
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      height: 162
-
-  QtButton
+        width: 400
+        !text: tr('Enable Auto Screenshots')
+      OptionText
+        id: eventsLabel
+        anchors.top: prev.bottom
+        anchors.left: parent.left
+        margin-top: 6
+        margin-left: $paragraph-indentation
+        !text: tr('Select all events that should trigger auto screenshots:')
+      UIWidget
+        id: allCheckBox
+        anchors.top: prev.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-top: 6
+        margin-left: $paragraph-indentation
+        phantom: true
+  TibiaButton
     anchors.left: parent.left
     anchors.bottom: parent.bottom
-    margin-left: 8
-    margin-bottom: 2
-    size: 128 20
+    width: $button-width-extra-wide
     !text: tr('Open Screenshot Folder')
     @onClick: modules.game_notifications.OpenFolder()
-
-  QtButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
+  OptionResetButton
     @onClick: modules.game_notifications.resetValues()

@@ -1,207 +1,143 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  OptionGroup
-    id: engineGroup
-    anchors.top: parent.top
-    height: 52
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 24
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 4
-        !text: tr('Graphics Engine:')
-      QtComboBox
-        id: graphicsEngine
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 135
-        width: 150
-        mouse-scroll: false
-        enabled: false
-        @onSetup: self:addOption('OpenGL')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 24
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 4
-        !text: tr('Smoothing:')
-      QtComboBox
-        id: antialiasingMode
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 135
-        width: 150
-        mouse-scroll: false
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Antialiasing of the game window.')
-      UnavailableCheckBox
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 296
-        width: 90
-        !text: tr('HD Mode')
-
-  OptionColumn
-    id: screenGroup
-    anchors.top: prev.bottom
-    margin-top: 5
-    height: 103
-    OptionLine
-      anchors.top: parent.top
-      id: fullscreen
-      !text: tr('Full Screen Mode')
-      !gui-help: tr('Ctrl+Shift+F')
-    UnavailableOptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      !text: tr('Scale Only by Whole Multiples')
-      !gui-help: tr('Not available yet.')
-    OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      id: dontStretchShrink
-      !text: tr('Don\'t Stretch/Shrink Game Window')
-      !gui-help: tr('Keeps the game window size.')
-    OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      id: limitVisibleDimension
-      !text: tr('Limit Visible Dimension')
-      !gui-help: tr('The limit is based on your maximum range.')
-
-  OptionGroup
-    id: rateGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 134
-    padding: 2
-    OptionPlainLine
-      anchors.top: parent.top
-      id: vsync
-      !text: tr('V-Sync')
-      !gui-help: tr('Limits the frame rate to the monitor refresh rate.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: noFrameLimit
-      !text: tr('No Frame Rate Limit')
-      @onCheckChange: modules.client_options.setNoFrameLimit(self:isChecked())
-      !gui-help: tr('Draws as many frames as possible.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 22
-      TibiaMenuSlider
+// Graphics (OptionsPageGraphics.qml). Do projeto: HD Mode, esticar e limitar a tela, FPS e ping na tela, andares e efeitos
+OptionPage
+  OptionPageColumn
+    id: column
+    OptionGroup
+      id: engineGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionRow
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Graphics Engine:')
+        OptionComboBox
+          id: graphicsEngine
+          margin-left: 135
+          width: 200
+          enabled: false
+          @onSetup: self:addOption('OpenGL')
+        OptionInfo
+          !tooltip: tr('Not available yet.')
+      OptionRow
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Antialiasing Mode:')
+        OptionComboBox
+          id: antialiasingMode
+          margin-left: 135
+          width: 200
+        TibiaTextCheckBox
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 350
+          width: 90
+          enabled: false
+          !text: tr('HD Mode')
+        OptionInfo
+          !tooltip: tr('If you select "Antialiasing", the Tibia graphics will appear in a smoother look. However, if you are a fan of retro games, you should choose "None" to enjoy a pixelated old-school look.\n"Smooth Retro" combines the other two modes - it is offering a smooth pixelated look.')
+    OptionGroup
+      id: screenGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionCheck
+        id: fullscreen
+        !text: tr('Full Screen Mode')
+        !gui-help: tr('You can play Tibia both in a full screen mode and in a windowed mode. In full screen mode, Tibia will take up the whole screen, while it is possible to modify the client\'s size if the windowed mode is activated. You can toggle between the two modes by using this option. Alternatively, pressing the shortcut Ctrl+Shift+F will have the same effect.')
+      UnavailableCheck
+        !text: tr('Scale Using Only Integral Multiples')
+      OptionCheck
+        id: dontStretchShrink
+        !text: tr('Don\'t Stretch/Shrink Game Window')
+        !gui-help: tr('Keeps the game window size.')
+      OptionCheck
+        id: limitVisibleDimension
+        !text: tr('Limit Visible Dimension')
+        !gui-help: tr('The limit is based on your maximum range.')
+    OptionGroup
+      id: rateGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionCheck
+        id: vsync
+        !text: tr('V-Sync')
+        !gui-help: tr('It might help to uncheck this option if your frame rate is low. However, disabling V-Sync can lead to screen tearing.')
+      OptionCheck
+        id: noFrameLimit
+        !text: tr('No Frame Rate Limit')
+        !gui-help: tr('If you check this option, the client will try to produce as many frames as possible. If you find your computer\'s performance is bad when running Tibia, you should rather try to set a frame rate limit.')
+        @onCheckChange: modules.client_options.setNoFrameLimit(self:isChecked())
+      OptionSubSlider
         id: backgroundFrameRate
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 19 0
-        !text: 'Frame Rate Limit: 200'
         &minimumScrollValue: 10
         &maximumScrollValue: 501
-        slider-width: 254
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      OptionText
-        id: currentFrameRate
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 19
-        !text: 'Current Frame Rate:'
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Frames drawn in the last second.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showFps
-      !text: tr('Show Frame Rate')
-      !gui-help: tr('Shows the frame rate on the screen.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: optimizeFps
-      !text: tr('Optimize FPS')
-      !gui-help: tr('Tries to optimize when below 60 fps. Visual problems may occur.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showPing
-      !text: tr('Show Connection Ping')
-      !gui-help: tr('Latency to the server, in milliseconds.')
-
-  OptionGroup
-    id: drawingGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 120
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 24
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 4
-        !text: tr('Floor View Mode:')
-      QtComboBox
-        id: floorViewMode
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 135
-        width: 150
-        mouse-scroll: false
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('How the floors above are shown.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
+      OptionRow
+        height: 14
+        OptionText
+          id: currentFrameRate
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 17
+          !text: tr('Current Frame Rate: %d fps', 0)
+        OptionInfo
+          !tooltip: tr('Frames drawn in the last second.')
+      OptionCheck
+        id: showFps
+        !text: tr('Show Frame Rate')
+        !gui-help: tr('Shows the frame rate on the screen.')
+      OptionCheck
+        id: optimizeFps
+        !text: tr('Optimize FPS')
+        !gui-help: tr('Tries to optimize when below 60 fps. Visual problems may occur.')
+      OptionCheck
+        id: showPing
+        !text: tr('Show Connection Ping')
+        !gui-help: tr('Latency to the server, in milliseconds.')
+    OptionGroup
+      id: drawingGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionRow
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Floor View Mode:')
+        OptionComboBox
+          id: floorViewMode
+          margin-left: 135
+          width: 200
+        OptionInfo
+          !tooltip: tr('How the floors above are shown.')
+      OptionSlider
         id: floorFading
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Floor Fading: 500 ms'
+        !label: tr('Floor Fading:')
+        unit-symbol: ms
         &minimumScrollValue: 0
         &maximumScrollValue: 1000
-        slider-width: 160
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: drawEffectOnTop
-      !text: tr('Draw Effect On Top')
-      !gui-help: tr('Draws effects after the entire floor.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: floatingEffect
-      !text: tr('Draw Floating Effects')
-      !gui-help: tr('Draws floating effects.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: forceEffectOptimization
-      !text: tr('Force Effect Optimization')
-      !gui-help: tr('Avoids drawing effects on certain occasions.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: asyncTxtLoading
-      !text: tr('Async Texture Loading')
-      !gui-help: tr('Loads textures asynchronously and uses less memory.')
-
-  QtButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
+      OptionCheck
+        id: drawEffectOnTop
+        !text: tr('Draw Effect On Top')
+        !gui-help: tr('Draws effects after the entire floor.')
+      OptionCheck
+        id: floatingEffect
+        !text: tr('Draw Floating Effects')
+        !gui-help: tr('Draws floating effects.')
+      OptionCheck
+        id: forceEffectOptimization
+        !text: tr('Force Effect Optimization')
+        !gui-help: tr('Avoids drawing effects on certain occasions.')
+      OptionCheck
+        id: asyncTxtLoading
+        !text: tr('Async Texture Loading')
+        !gui-help: tr('Loads textures asynchronously and uses less memory.')
+  OptionResetButton
     @onClick: modules.client_options.resetOptions({ 'antialiasingMode', 'fullscreen', 'dontStretchShrink', 'limitVisibleDimension', 'vsync', 'backgroundFrameRate', 'showFps', 'optimizeFps', 'floorViewMode', 'floorFading', 'drawEffectOnTop', 'floatingEffect', 'forceEffectOptimization', 'asyncTxtLoading', 'showPing' })

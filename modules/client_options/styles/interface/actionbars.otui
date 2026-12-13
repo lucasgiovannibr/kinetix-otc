@@ -1,291 +1,203 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  OptionGroup
-    id: showGroup
-    anchors.top: parent.top
-    height: 64
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 20
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        !text: tr('Show Bottom Action Bars:')
-      OptionInlineCheckBox
-        id: allActionBar13
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 198
-        width: 58
-        !text: tr('All')
-      OptionInlineCheckBox
-        id: actionBarShowBottom1
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 260
-        width: 58
-        !text: tr('Bar 1')
-      OptionInlineCheckBox
-        id: actionBarShowBottom2
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 332
-        width: 58
-        !text: tr('Bar 2')
-      OptionInlineCheckBox
-        id: actionBarShowBottom3
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 404
-        width: 58
-        !text: tr('Bar 3')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Action bars shown around the game window.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        !text: tr('Show Left Action Bars:')
-      OptionInlineCheckBox
-        id: allActionBar46
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 198
-        width: 58
-        !text: tr('All')
-      OptionInlineCheckBox
-        id: actionBarShowLeft1
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 260
-        width: 58
-        !text: tr('Bar 1')
-      OptionInlineCheckBox
-        id: actionBarShowLeft2
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 332
-        width: 58
-        !text: tr('Bar 2')
-      OptionInlineCheckBox
-        id: actionBarShowLeft3
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 404
-        width: 58
-        !text: tr('Bar 3')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        !text: tr('Show Right Action Bars:')
-      OptionInlineCheckBox
-        id: allActionBar79
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 198
-        width: 58
-        !text: tr('All')
-      OptionInlineCheckBox
-        id: actionBarShowRight1
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 260
-        width: 58
-        !text: tr('Bar 1')
-      OptionInlineCheckBox
-        id: actionBarShowRight2
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 332
-        width: 58
-        !text: tr('Bar 2')
-      OptionInlineCheckBox
-        id: actionBarShowRight3
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 404
-        width: 58
-        !text: tr('Bar 3')
-
-  OptionColumn
-    id: toggleGroup
-    anchors.top: prev.bottom
-    margin-top: 5
-    height: 184
+// Action Bars (OptionsPageActionBars.qml e OptionsPageActionBarsShowHideSection.qml). Do projeto: "Clear All Bars"
+OptionPage
+  OptionPageColumn
+    id: column
+    OptionGroup
+      id: showGroup
+      OptionRow
+        height: 14
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Show Bottom Action Bars:')
+        OptionInlineCheckBox
+          id: allActionBar13
+          !text: tr('All')
+          margin-left: 190
+          width: 62
+        OptionInlineCheckBox
+          id: actionBarShowBottom1
+          !text: tr('Bar 1')
+          margin-left: 258
+          width: 66
+        OptionInlineCheckBox
+          id: actionBarShowBottom2
+          !text: tr('Bar 2')
+          margin-left: 328
+          width: 66
+        OptionInlineCheckBox
+          id: actionBarShowBottom3
+          !text: tr('Bar 3')
+          margin-left: 398
+          width: 66
+        OptionInfo
+          !tooltip: tr('Tick the action bar(s) you like to have displayed in your interface. There will be no action bars displayed if you decide not to tick any.')
+      OptionRow
+        height: 14
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Show Left Action Bars:')
+        OptionInlineCheckBox
+          id: allActionBar46
+          !text: tr('All')
+          margin-left: 190
+          width: 62
+        OptionInlineCheckBox
+          id: actionBarShowLeft1
+          !text: tr('Bar 1')
+          margin-left: 258
+          width: 66
+        OptionInlineCheckBox
+          id: actionBarShowLeft2
+          !text: tr('Bar 2')
+          margin-left: 328
+          width: 66
+        OptionInlineCheckBox
+          id: actionBarShowLeft3
+          !text: tr('Bar 3')
+          margin-left: 398
+          width: 66
+      OptionRow
+        height: 14
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Show Right Action Bars:')
+        OptionInlineCheckBox
+          id: allActionBar79
+          !text: tr('All')
+          margin-left: 190
+          width: 62
+        OptionInlineCheckBox
+          id: actionBarShowRight1
+          !text: tr('Bar 1')
+          margin-left: 258
+          width: 66
+        OptionInlineCheckBox
+          id: actionBarShowRight2
+          !text: tr('Bar 2')
+          margin-left: 328
+          width: 66
+        OptionInlineCheckBox
+          id: actionBarShowRight3
+          !text: tr('Bar 3')
+          margin-left: 398
+          width: 66
     OptionLine
-      anchors.top: parent.top
       id: showAssignedHKButton
-      !text: tr('Show Hotkey on Action Buttons')
-      !gui-help: tr('Shows the assigned hotkey on each button.')
+      !text: tr('Show Assigned Hotkey for Action Button')
+      !gui-help: tr('If you have assigned a hotkey to an action button, tick this box to display the selected key or key combination in the action bar.')
     OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       id: showHKObjectsBars
-      !text: tr('Show Object Amount')
-      !gui-help: tr('Shows how many objects you have.')
+      !text: tr('Show Amount of Assigned Objects')
+      !gui-help: tr('Check this box if you like to see the amount of an object assigned to an action button. It is always wise to know if you have a sufficient amount of attack runes and healing potions left before you challenge your next enemy.')
     OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       id: showSpellParameters
       !text: tr('Show Spell Parameters')
-      !gui-help: tr('Shows the parameters of spells.')
+      !gui-help: tr('Some spells require a certain parameter such as "up" or "down" or a character, creature or item name. If you tick this box, you can see the added parameter right on the action button to which the spell is assigned.')
     OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       id: graphicalCooldown
       !text: tr('Show Graphical Cooldown')
-      !gui-help: tr('Cooldown drawn over the button.')
+      !gui-help: tr('All spells have a certain cooldown before they can be used again. If you have assigned a spell to an action button and tick this box, the cooldown will be displayed in a graphical manner, resembling a clock running a full round.')
     OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       id: cooldownSecond
       !text: tr('Show Cooldown in Seconds')
-      !gui-help: tr('Remaining cooldown as a number.')
+      !gui-help: tr('All spells have a certain cooldown before they can be used again. If you have assigned a spell to an action button and tick this box, the cooldown will be displayed in numbers counting down.')
     OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       id: actionTooltip
       !text: tr('Show Action Button Tooltip')
-      !gui-help: tr('Tooltip when hovering a button.')
+      !gui-help: tr('If you hover your mouse pointer over an action button, a tooltip will appear telling you which action and which hotkey is assigned to this action button as well as other useful information concerning the action. Uncheck this box if you prefer not to see these tooltips.')
     UnavailableOptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
       !text: tr('Auto-Insert New Spells')
-      !gui-help: tr('Not available yet.')
-
-  OptionGroup
-    id: clearGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 76
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 24
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        !text: tr('Clear Bottom Action Bars:')
-      QtButton
-        id: clearBottomBar1
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 260
-        size: 45 20
-        !text: tr('Bar 1')
-        @onClick: modules.game_actionbar.resetAction(1)
-      QtButton
-        id: clearBottomBar2
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 332
-        size: 45 20
-        !text: tr('Bar 2')
-        @onClick: modules.game_actionbar.resetAction(2)
-      QtButton
-        id: clearBottomBar3
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 404
-        size: 45 20
-        !text: tr('Bar 3')
-        @onClick: modules.game_actionbar.resetAction(3)
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Removes every action from the bar.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 24
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        !text: tr('Clear Left Action Bars:')
-      QtButton
-        id: clearLeftBar1
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 260
-        size: 45 20
-        !text: tr('Bar 1')
-        @onClick: modules.game_actionbar.resetAction(4)
-      QtButton
-        id: clearLeftBar2
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 332
-        size: 45 20
-        !text: tr('Bar 2')
-        @onClick: modules.game_actionbar.resetAction(5)
-      QtButton
-        id: clearLeftBar3
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 404
-        size: 45 20
-        !text: tr('Bar 3')
-        @onClick: modules.game_actionbar.resetAction(6)
-    OptionRow
-      anchors.top: prev.bottom
-      height: 24
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        !text: tr('Clear Right Action Bars:')
-      QtButton
-        id: clearRightBar1
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 260
-        size: 45 20
-        !text: tr('Bar 1')
-        @onClick: modules.game_actionbar.resetAction(7)
-      QtButton
-        id: clearRightBar2
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 332
-        size: 45 20
-        !text: tr('Bar 2')
-        @onClick: modules.game_actionbar.resetAction(8)
-      QtButton
-        id: clearRightBar3
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 404
-        size: 45 20
-        !text: tr('Bar 3')
-        @onClick: modules.game_actionbar.resetAction(9)
-
-  QtButton
+    OptionGroup
+      id: clearGroup
+      OptionRow
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Clear Bottom Action Bars:')
+        TibiaButton
+          id: clearBottomBar1
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 258
+          !text: tr('Bar 1')
+          @onClick: modules.game_actionbar.resetAction(1)
+        TibiaButton
+          id: clearBottomBar2
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 328
+          !text: tr('Bar 2')
+          @onClick: modules.game_actionbar.resetAction(2)
+        TibiaButton
+          id: clearBottomBar3
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 398
+          !text: tr('Bar 3')
+          @onClick: modules.game_actionbar.resetAction(3)
+        OptionInfo
+          !tooltip: tr('Removes every action from the bar. Hotkeys stay bound to the action buttons.')
+      OptionRow
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Clear Left Action Bars:')
+        TibiaButton
+          id: clearLeftBar1
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 258
+          !text: tr('Bar 1')
+          @onClick: modules.game_actionbar.resetAction(4)
+        TibiaButton
+          id: clearLeftBar2
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 328
+          !text: tr('Bar 2')
+          @onClick: modules.game_actionbar.resetAction(5)
+        TibiaButton
+          id: clearLeftBar3
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 398
+          !text: tr('Bar 3')
+          @onClick: modules.game_actionbar.resetAction(6)
+      OptionRow
+        OptionText
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          !text: tr('Clear Right Action Bars:')
+        TibiaButton
+          id: clearRightBar1
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 258
+          !text: tr('Bar 1')
+          @onClick: modules.game_actionbar.resetAction(7)
+        TibiaButton
+          id: clearRightBar2
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 328
+          !text: tr('Bar 2')
+          @onClick: modules.game_actionbar.resetAction(8)
+        TibiaButton
+          id: clearRightBar3
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 398
+          !text: tr('Bar 3')
+          @onClick: modules.game_actionbar.resetAction(9)
+  TibiaButton
     id: resetAllActionBars
     anchors.left: parent.left
     anchors.bottom: parent.bottom
-    margin-left: 8
-    margin-bottom: 2
-    size: 92 20
+    width: $button-width-wider
     !text: tr('Clear All Bars')
     @onClick: modules.game_actionbar.resetActionBars()
-
-  QtButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
+  OptionResetButton
     @onClick: modules.client_options.resetOptions({ 'allActionBar13', 'allActionBar46', 'allActionBar79', 'actionBarShowBottom1', 'actionBarShowBottom2', 'actionBarShowBottom3', 'actionBarShowLeft1', 'actionBarShowLeft2', 'actionBarShowLeft3', 'actionBarShowRight1', 'actionBarShowRight2', 'actionBarShowRight3', 'showAssignedHKButton', 'showHKObjectsBars', 'showSpellParameters', 'graphicalCooldown', 'cooldownSecond', 'actionTooltip' })

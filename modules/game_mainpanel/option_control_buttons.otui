@@ -1,125 +1,105 @@
-ControlButtonsTitle < Label
-  anchors.top: parent.top
-  anchors.left: parent.left
-  margin-top: 4
-  font: Verdana Bold-11px
-  color: #909090
-  text-auto-resize: true
-
-ControlButtonItem < TibiaText
-  height: 16
-  background-color: alpha
-  text-align: left
-  text-offset: 3 0
+// Atalhos da barra de botoes (OptionsPageButtonBar.qml), pagina da janela de Opcoes. Diferenca: no oficial as duas listas
+// ficam uma embaixo da outra; aqui ficam lado a lado, como nas referencias do projeto. OptionPage e OptionResetButton vem
+// do client_options
+// linha da lista (delegate do TibiaTableView); o Lua marca a escolhida com setChecked
+ControlButtonItem < TibiaListRow
   focusable: true
-  phantom: false
 
-ControlButtonsList < TextList
+ControlButtonsList < TibiaSunkenRectangle
+  __class: UIScrollArea
   anchors.top: parent.top
   anchors.bottom: parent.bottom
-  anchors.left: parent.left
-  margin-top: 22
-  width: 232
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 1
-  background-color: #404040
+  margin-top: 19
+  width: 225
   padding: 1
+  layout: verticalBox
+  auto-focus: none
+  scroll-bar: true
+  scroll-bar-step: 16
 
-UIWidget
-  anchors.fill: parent
-  visible: false
+ControlButtonsAction < TibiaIconButton
+  anchors.left: parent.left
+  anchors.top: parent.top
+  size: 20 20
 
-  // same ids and nesting as before, mainpanel.lua walks this tree
+  TibiaDisabledOverlay
+    anchors.fill: parent
+    margin: 1
+    $!disabled:
+      visible: false
+    $disabled:
+      visible: true
+
+OptionPage
+  // mainpanel.lua acha as listas por este caminho
   UIWidget
     id: optionControlButtonsScrollArea
     anchors.fill: parent
-    margin-bottom: 28
-
-    Panel
+    margin-bottom: 26
+    UIWidget
       id: panelDisplayedButtons
       anchors.top: parent.top
       anchors.bottom: parent.bottom
       anchors.left: parent.left
-      margin-left: 6
-      width: 262
-
-      ControlButtonsTitle
+      width: 250
+      TibiaTextCaption
         id: displayedButtonsLabel
-        !text: tr('Displayed Buttons')
-
+        anchors.top: parent.top
+        anchors.left: parent.left
+        text-auto-resize: true
+        !text: tr('Displayed Shortcuts')
       ControlButtonsList
         id: displayedButtonsList
-        vertical-scrollbar: displayedButtonsScrollBar
-        scroll-bar: true
-        scroll-bar-step: 16
-
-      TibiaIconButton
+        anchors.left: parent.left
+      ControlButtonsAction
         id: moveToDisplayedAvailableButtonsList
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 52
-        margin-left: 240
-        size: 20 20
+        margin-top: 19
+        margin-left: 230
+        !tooltip: tr('Click to hide the selected shortcut.')
         source: /images/ui/buttons/button-clear-20x20
-        image-clip: 0 0 20 20
         @onClick: moveToAvailable()
-      TibiaIconButton
+      ControlButtonsAction
         id: reordenUp
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 120
-        margin-left: 240
-        size: 20 20
+        margin-top: 44
+        margin-left: 230
+        !tooltip: tr('Click to move the selected shortcut up.')
         source: /images/ui/buttons/automap-button-moveup
         @onClick: moveButtonUp()
-      TibiaIconButton
+      ControlButtonsAction
         id: reordenDown
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 145
-        margin-left: 240
-        size: 20 20
+        margin-top: 69
+        margin-left: 230
+        !tooltip: tr('Click to move the selected shortcut down.')
         source: /images/ui/buttons/automap-button-movedown
         @onClick: moveButtonDown()
-    Panel
+    UIWidget
       id: panelAvailableButtons
       anchors.top: parent.top
       anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      margin-left: 246
-      width: 264
-
-      ControlButtonsTitle
+      anchors.right: parent.right
+      width: 250
+      TibiaTextCaption
         id: availableButtonsLabel
-        margin-left: 28
-        !text: tr('Available Buttons')
-
+        anchors.top: parent.top
+        anchors.left: displayedAvailableButtonsList.left
+        text-auto-resize: true
+        !text: tr('Available Shortcuts')
       ControlButtonsList
         id: displayedAvailableButtonsList
-        margin-left: 28
-        vertical-scrollbar: displayedButtonsScrollBar
-        scroll-bar: true
-        scroll-bar-step: 16
-
+        anchors.right: parent.right
       UIButton
         id: moveToDisplayedButtonsList
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 77
+        margin-top: 19
         size: 20 20
+        !tooltip: tr('Click to display the selected shortcut.')
         image-source: /images/options/button_control
         image-clip: 0 0 20 20
         image-border: 3
         @onClick: moveToDisplayed()
         $pressed:
           image-clip: 20 0 20 20
-
-  QtButton
+  OptionResetButton
     id: reset
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
     @onClick: reset()

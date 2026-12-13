@@ -1,273 +1,105 @@
-UIWidget
-  anchors.fill: parent
-  visible: false
-
-  OptionGroup
-    id: messagesGroup
-    anchors.top: parent.top
-    height: 184
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      OptionInlineCheckBox
+// Game Window (OptionsPageGameWindow.qml). Do projeto: as escalas. No oficial cada opcao tem a propria moldura; aqui ficam em
+// grupos, porque as escalas ocupam o resto da altura
+OptionPage
+  OptionPageColumn
+    id: column
+    OptionGroup
+      id: messagesGroup
+      OptionCheck
         id: displayText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 3
-        anchors.right: parent.right
-        margin-right: 24
         !text: tr('Show Messages')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Shows texts and messages over the game window.')
-    UIWidget
-      id: messageChildren
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      height: 162
-      OptionRow
-        anchors.top: parent.top
-        OptionInlineCheckBox
+        !gui-help: tr('By deselecting this option it is possible to deactivate all kind of messages in the game window. You can still see these messages in the console unless you have turned them off.')
+      TibiaColumnLayoutGroup
+        id: messageChildren
+        layout:
+          type: verticalBox
+          fit-children: true
+          spacing: 4
+        OptionSubCheck
           id: showPrivateMessagesOnScreen
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 19
-          anchors.right: parent.right
-          margin-right: 24
           !text: tr('Show Private Messages')
-        OptionInfo
-          anchors.verticalCenter: parent.verticalCenter
-          !tooltip: tr('Shows private messages over the game window.')
-      OptionRow
-        anchors.top: prev.bottom
-        UnavailableCheckBox
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 19
-          anchors.right: parent.right
-          margin-right: 24
+          !gui-help: tr('By default, private messages will be displayed in blue font in the game window and in the console. If this option is disabled, you will see no private messages in the game window. However, they will be displayed in the console normally.')
+        UnavailableSubCheck
           !text: tr('Show Potion Sound Effects')
-        OptionInfo
-          anchors.verticalCenter: parent.verticalCenter
-          !tooltip: tr('Not available yet.')
-      OptionRow
-        anchors.top: prev.bottom
-        UnavailableCheckBox
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 19
-          anchors.right: parent.right
-          margin-right: 24
+        UnavailableSubCheck
           !text: tr('Show Spells')
-        OptionInfo
-          anchors.verticalCenter: parent.verticalCenter
-          !tooltip: tr('Not available yet.')
-      OptionRow
-        anchors.top: prev.bottom
-        UnavailableCheckBox
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 19
-          anchors.right: parent.right
-          margin-right: 24
+        UnavailableSubCheck
           !text: tr('Show Spells of Others')
-        OptionInfo
-          anchors.verticalCenter: parent.verticalCenter
-          !tooltip: tr('Not available yet.')
-      OptionRow
-        anchors.top: prev.bottom
-        UnavailableCheckBox
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 19
-          anchors.right: parent.right
-          margin-right: 24
+        UnavailableSubCheck
           !text: tr('Show Hotkey Usage Notifications')
-        OptionInfo
-          anchors.verticalCenter: parent.verticalCenter
-          !tooltip: tr('Not available yet.')
-      OptionRow
-        anchors.top: prev.bottom
-        OptionInlineCheckBox
+        OptionSubCheck
           id: showLootMessagesOnScreen
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 19
-          anchors.right: parent.right
-          margin-right: 24
           !text: tr('Show Loot Messages')
-        OptionInfo
-          anchors.verticalCenter: parent.verticalCenter
-          !tooltip: tr('Shows loot messages over the game window.')
-      OptionRow
-        anchors.top: prev.bottom
-        UnavailableCheckBox
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 19
-          anchors.right: parent.right
-          margin-right: 24
+          !gui-help: tr('Whenever you kill a creature or loot its items, you get a message in the game window that informs you about the loot. You can deactivate the display of these messages in the game window by removing the tick in this option.')
+        UnavailableSubCheck
           !text: tr('Show Boosted Creature')
-        OptionInfo
-          anchors.verticalCenter: parent.verticalCenter
-          !tooltip: tr('Not available yet.')
-      OptionRow
-        anchors.top: prev.bottom
-        UnavailableCheckBox
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 19
-          anchors.right: parent.right
-          margin-right: 24
+        UnavailableSubCheck
           !text: tr('Show Offline Training Progress')
-        OptionInfo
-          anchors.verticalCenter: parent.verticalCenter
-          !tooltip: tr('Not available yet.')
+        UnavailableSubCheck
+          !text: tr('Show Store Notifications in Combat')
+    OptionGroup
+      id: effectGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      UnavailableCheck
+        !text: tr('Show Textual Effects')
+      UnavailableCheck
+        !text: tr('Show Loot Highlighting')
+      OptionCheck
+        id: showAttackAnimation
+        !text: tr('Show Melee Attack Animation')
+        !gui-help: tr('Tick this box to enable animations for melee attacks against creatures.')
+      OptionCheck
+        id: showInfoBanner
+        !text: tr('Show Info Banner')
+        !gui-help: tr('Tick this box to display an info banner for certain ingame events.')
+    OptionGroup
+      id: frameGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      UnavailableCheck
+        !text: tr('Show Combat Frames')
+      OptionCheck
+        id: showPvpFrames
+        !text: tr('Show PvP Frames')
+        !gui-help: tr('Frames of different colours are indicators for various PvP situations. Deselect this option if you do not want to see these PvP frames around characters and creatures.')
       OptionRow
-        anchors.top: prev.bottom
-        UnavailableCheckBox
+        OptionText
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
-          margin-left: 19
-          anchors.right: parent.right
-          margin-right: 24
-          !text: tr('Show Store Notifications in Combat')
+          !text: tr('Mark Target Visually:')
+        OptionComboBox
+          id: markTarget
+          margin-left: 150
+          enabled: false
+          @onSetup: self:addOption(tr('Frame & Highlight'))
         OptionInfo
-          anchors.verticalCenter: parent.verticalCenter
           !tooltip: tr('Not available yet.')
-
-  OptionColumn
-    id: effectGroup
-    anchors.top: prev.bottom
-    margin-top: 5
-    height: 103
-    UnavailableOptionLine
-      anchors.top: parent.top
-      !text: tr('Show Textual Effects')
-      !gui-help: tr('Not available yet.')
-    UnavailableOptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      !text: tr('Highlight Corpses with Loot')
-      !gui-help: tr('Not available yet.')
-    OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      id: showAttackAnimation
-      !text: tr('Show Melee Attack Animation')
-      !gui-help: tr('Tick this box to enable animations for melee attacks against creatures.')
-    OptionLine
-      anchors.top: prev.bottom
-      margin-top: 5
-      id: showInfoBanner
-      !text: tr('Show Info Banner')
-      !gui-help: tr('Displays an info banner for certain in-game events.')
-
-  OptionGroup
-    id: frameGroup
-    anchors.top: prev.bottom
-    margin-top: 3
-    height: 64
-    padding: 2
-    UnavailablePlainLine
-      anchors.top: parent.top
-      !text: tr('Show Combat Frames')
-      !gui-help: tr('Not available yet.')
-    OptionPlainLine
-      anchors.top: prev.bottom
-      id: showPvpFrames
-      !text: tr('Show PvP Frames')
-      !gui-help: tr('Frames of different colours are indicators for various PvP situations. Deselect this option if you do not want to see these PvP frames around characters and creatures.')
-    OptionRow
-      anchors.top: prev.bottom
-      height: 24
-      OptionText
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 4
-        !text: tr('Mark Target:')
-      QtComboBox
-        id: markTarget
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        margin-left: 98
-        width: 150
-        mouse-scroll: false
-        enabled: false
-        @onSetup: self:addOption('Frame & Highlight')
-      OptionInfo
-        anchors.verticalCenter: parent.verticalCenter
-        !tooltip: tr('Not available yet.')
-
-  OptionGroup
-    id: scaleGroup
-    anchors.top: frameGroup.bottom
-    margin-top: 3
-    height: 84
-    padding: 2
-    OptionRow
-      anchors.top: parent.top
-      height: 20
-      TibiaMenuSlider
+    OptionGroup
+      id: scaleGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionSlider
         id: hudScale
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'HUD Scale: 1x'
         &minimumScrollValue: 1
         &maximumScrollValue: 5
-        slider-width: 222
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
+      OptionSlider
         id: creatureInformationScale
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Creature Information Scale: 1x'
         &minimumScrollValue: 1
         &maximumScrollValue: 9
-        slider-width: 222
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
+      OptionSlider
         id: staticTextScale
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Message Scale: 1x'
         &minimumScrollValue: 1
         &maximumScrollValue: 9
-        slider-width: 222
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-    OptionRow
-      anchors.top: prev.bottom
-      height: 20
-      TibiaMenuSlider
+      OptionSlider
         id: animatedTextScale
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text-offset: 3 0
-        !text: 'Animated Message Scale: 1x'
         &minimumScrollValue: 1
         &maximumScrollValue: 9
-        slider-width: 222
-        @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
-
-  QtButton
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-right: 8
-    margin-bottom: 2
-    size: 67 20
-    !text: tr('Reset')
-    @onClick: modules.client_options.resetOptions({ 'displayText', 'showPrivateMessagesOnScreen', 'showLootMessagesOnScreen', 'showInfoBanner', 'hudScale', 'creatureInformationScale', 'staticTextScale', 'animatedTextScale' })
+  OptionResetButton
+    @onClick: modules.client_options.resetOptions({ 'displayText', 'showPrivateMessagesOnScreen', 'showLootMessagesOnScreen', 'showInfoBanner', 'showAttackAnimation', 'showPvpFrames', 'hudScale', 'creatureInformationScale', 'staticTextScale', 'animatedTextScale' })

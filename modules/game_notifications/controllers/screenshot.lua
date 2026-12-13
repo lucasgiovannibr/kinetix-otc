@@ -73,8 +73,9 @@ function screenshot_onGameStart()
         local row = index - 1 - column * rowsInFirstColumn
         label:addAnchor(AnchorTop, "parent", AnchorTop)
         label:addAnchor(AnchorLeft, "parent", AnchorLeft)
-        label:setMarginTop(row * 18)
-        label:setMarginLeft(19 + column * 242)
+        -- line of 14 px and marginRelated between them, half of the width for each column
+        label:setMarginTop(row * 19)
+        label:setMarginLeft(column * 232)
 
         local settingKey = screenshotEvent.label:gsub("%s+", "")
         -- "stored or default" would turn an unchecked default-on event back on
@@ -82,7 +83,7 @@ function screenshot_onGameStart()
         if g_settings.exists(settingKey) then
             settings = g_settings.getBoolean(settingKey)
         end
-        label.text:setText(screenshotEvent.label)
+        label.enabled:setText(tr(screenshotEvent.label))
         label.enabled:setChecked(settings)
         label.enabled.eventId = screenshotEvent.id
         screenshotEvent.currentBoolean = settings
@@ -98,8 +99,6 @@ function screenshot_onGameStart()
     notificationsController:registerEvents(LocalPlayer, {
         onTakeScreenshot = onScreenShot
     })
-    optionPanel:recursiveGetChildById("keepBlacklog"):disable() -- no compatibility 11/07/24
-   
     modules.client_options.addButton("Misc.", "Screenshots", optionPanel)
 end
 

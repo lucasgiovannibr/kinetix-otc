@@ -2,6 +2,23 @@ local ownBattleSubChannelsSaved = nil
 local otherPlayersSubChannelsSaved = nil
 local consoleMessagesSubChannelsSaved = nil
 
+-- OptionsPageControls.qml: below 250 ms the slider text and the "i" are orange, below 50 ms red; nothing while the
+-- default delay is used. The colours are states of KeyboardDelaySlider (styles/controls/general.otui)
+local function updateKeyboardDelayWarning(options, panels)
+    local slider = panels.generalPanel:recursiveGetChildById('keyboardDelay')
+    local delay = options.keyboardDelay.value
+    local critical = delay < 50
+    slider:setOn(delay < 250)
+    slider:setChecked(critical)
+    if options.useDefaultKeyDelay.value or delay >= 250 then
+        slider:setGuiHelp(nil)
+        return
+    end
+    slider:setGuiHelp(critical and tr('The selected keyboard delay is very low. It is very likely that you will experience problems moving your character.') or tr('The selected keyboard delay is quite low. It is possible that you experience problems moving your character.'))
+    slider.guiHelp:setImageSource(critical and '/images/icons/show-gui-help-red' or
+        '/images/icons/show-gui-help-orange')
+end
+
 return {
     vsync                             = {
         value = true,
@@ -178,6 +195,7 @@ return {
             local widget = panels.generalPanel:recursiveGetChildById('useDefaultKeyDelay')
             widget:setChecked(value)
             panels.generalPanel:recursiveGetChildById('keyboardDelay'):setEnabled(not value)
+            updateKeyboardDelayWarning(options, panels)
             if modules.game_walk then
                 addEvent(function() modules.game_walk.applyKeyboardSettings() end)
             end
@@ -186,9 +204,7 @@ return {
     keyboardDelay                     = {
         value = 200,
         action = function(value, options, controller, panels, extraWidgets)
-            local widget = panels.generalPanel:recursiveGetChildById('keyboardDelay')
-            widget:setText(tr('Keyboard Delay: %d ms', value))
-            widget.valueBar:setValue(value)
+            updateKeyboardDelayWarning(options, panels)
             if modules.game_walk then
                 addEvent(function() modules.game_walk.applyKeyboardSettings() end)
             end
@@ -244,8 +260,6 @@ return {
     consoleMaxLines                   = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.interfaceConsole:recursiveGetChildById('consoleMaxLines'):setText(tr('Chat scrollback: %d lines',
-                value))
             if modules and modules.game_console and modules.game_console.setMaxLines then
                 modules.game_console.setMaxLines(value)
             end
@@ -261,14 +275,13 @@ return {
     backgroundFrameRate               = {
         value = 501,
         action = function(value, options, controller, panels, extraWidgets)
-            local text, v = value, value
+            local v = value
             if value <= 0 or value >= 501 then
-                text = 'max'
                 v = 0
             end
 
             local widget = panels.graphicsPanel:recursiveGetChildById('backgroundFrameRate')
-            widget:setText(tr('Frame Rate Limit: %s', text))
+            widget:setText(tr('Frame Rate Limit: %s', value >= 501 and tr('off') or value .. 'fps'))
             widget:setEnabled(v ~= 0)
             panels.graphicsPanel:recursiveGetChildById('noFrameLimit'):setChecked(v == 0)
             g_app.setMaxFps(v)
@@ -299,8 +312,6 @@ return {
     ambientLight                      = {
         value = 0,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('ambientLight'):setText(string.format(
-                'Ambient Light: %s %%', value))
             panels.gameMapPanel:setMinimumAmbientLight(value / 100)
             panels.gameMapPanel:setDrawLights(options.enableLights.value)
         end
@@ -351,31 +362,21 @@ return {
     walkTurnDelay                     = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.generalPanel:recursiveGetChildById('walkTurnDelay'):setText(string.format(
-                'Walk delay after turn: %sms',
-                value))
         end
     },
     walkTeleportDelay                 = {
         value = 50,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.generalPanel:recursiveGetChildById('walkTeleportDelay'):setText(string.format(
-                'Walk delay after teleport: %sms',
-                value))
         end
     },
     walkStairsDelay                   = {
         value = 50,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.generalPanel:recursiveGetChildById('walkStairsDelay'):setText(string.format(
-                'Walk delay after floor change: %sms',
-                value))
         end
     },
     hotkeyDelay                       = {
         value = 70,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.generalPanel:recursiveGetChildById('hotkeyDelay'):setText(string.format('Hotkey delay: %sms', value))
         end
     },
     crosshair                         = {
@@ -456,8 +457,6 @@ return {
     shadowFloorIntensity              = {
         value = 30,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('shadowFloorIntensity'):setText(string.format(
-                'Level Separator: %s %%', value))
             panels.gameMapPanel:setShadowFloorIntensity(1 - (value / 100))
         end
     },
@@ -492,8 +491,6 @@ return {
     floorFading                       = {
         value = 500,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsPanel:recursiveGetChildById('floorFading'):setText(string.format('Floor Fading: %s ms',
-                value))
             panels.gameMapPanel:setFloorFading(tonumber(value))
         end
     },
@@ -528,7 +525,7 @@ return {
             end, 250)
 
             local hudWidget = panels.gameWindow:recursiveGetChildById('hudScale')
-            hudWidget:setText(string.format('HUD Scale: %sx', math.max(value + 0.5, 1)))
+            hudWidget:setText(tr('HUD Scale: %sx', math.max(value + 0.5, 1)))
         end
     },
     creatureInformationScale          = {
@@ -540,7 +537,7 @@ return {
                 value = value / 2
             end
             g_app.setCreatureInformationScale(math.max(value + 0.5, 1))
-            panels.gameWindow:recursiveGetChildById('creatureInformationScale'):setText(string.format(
+            panels.gameWindow:recursiveGetChildById('creatureInformationScale'):setText(tr(
                 'Creature Information Scale: %sx', math.max(value + 0.5, 1)))
         end
     },
@@ -553,7 +550,7 @@ return {
                 value = value / 2
             end
             g_app.setStaticTextScale(math.max(value + 0.5, 1))
-            panels.gameWindow:recursiveGetChildById('staticTextScale'):setText(string.format('Message Scale: %sx',
+            panels.gameWindow:recursiveGetChildById('staticTextScale'):setText(tr('Message Scale: %sx',
                 math.max(value + 0.5, 1)))
         end
     },
@@ -618,16 +615,12 @@ return {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
             g_client.setEffectAlpha(value / 100)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setEffectAlphaScroll'):setText(tr('Effects: %s%%',
-                value))
         end
     },
     setMissileAlphaScroll             = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
             g_client.setMissileAlpha(value / 100)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setMissileAlphaScroll'):setText(tr(
-                'Missiles: %s%%', value))
         end
     },
     distFromCenScrollbar              = {
@@ -635,7 +628,6 @@ return {
         action = function(value, options, controller, panels, extraWidgets)
             local bar = modules.game_healthcircle.optionPanel:recursiveGetChildById('distFromCenScrollbar')
             if bar then
-                bar:setText(tr('Distance: %s', bar:recursiveGetChildById('valueBar'):getValue()))
                 modules.game_healthcircle.setDistanceFromCenter(bar:recursiveGetChildById('valueBar'):getValue())
             end
         end
@@ -645,7 +637,6 @@ return {
         action = function(value, options, controller, panels, extraWidgets)
             local bar = modules.game_healthcircle.optionPanel:recursiveGetChildById('opacityScrollbar')
             if bar then
-                bar:setText(tr('Opacity: %s', bar:recursiveGetChildById('valueBar'):getValue() / 100))
                 modules.game_healthcircle.setCircleOpacity(bar:recursiveGetChildById('valueBar'):getValue() / 100)
             end
         end
@@ -876,27 +867,25 @@ return {
     battleSoundOwnBattle = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.battleSoundsPanel:recursiveGetChildById('battleSoundOwnBattle'):setText(tr(
-                'Own Battle Sounds: %d %%', value))
+            panels.battleSoundsPanel:recursiveGetChildById('battleSoundOwnBattleChannels'):setEnabled(value > 0)
         end
     },
     battleSoundOtherPlayers = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.battleSoundsPanel:recursiveGetChildById('battleSoundOtherPlayers'):setText(tr(
-                'Others Players: %d %%', value))
+            panels.battleSoundsPanel:recursiveGetChildById('battleSoundOtherPlayersChannels'):setEnabled(value > 0)
         end
     },
     battleSoundCreature = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.battleSoundsPanel:recursiveGetChildById('battleSoundCreature'):setText(tr('Creature: %d %%', value))
+            panels.battleSoundsPanel:recursiveGetChildById('battleSoundCreatureChannels'):setEnabled(value > 0)
         end
     },
     soundUI = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.iuSoundPanel:recursiveGetChildById('soundUI'):setText(tr('UI Volume: %d %%', value))
+            panels.iuSoundPanel:recursiveGetChildById('soundUIChannels'):setEnabled(value > 0)
             if not g_sounds then
                 return
             end
@@ -925,14 +914,11 @@ return {
     },
     soundMaster = {
         value = 25,
-        aux = true,
         lastVolume = 25,
         action = function(value, options, controller, panels, extraWidgets)
             if not g_sounds then
                 return
             end
-            local soundMasterWidget = panels.soundPanel:recursiveGetChildById('soundMaster')
-            soundMasterWidget:setText(string.format('Master Volume: %d %%', value))
             local channelVolumes = {
                 Music = options.soundMusic.value,
                 Ambient = options.soundAmbience.value,
@@ -947,9 +933,8 @@ return {
                     channel:setGain(channelVolume / 100 * value / 100)
                 end
             end
-            local shouldDisable = value <= 1
-            local hasChanged = shouldDisable ~= (options.soundMaster.aux or false)
-            if not hasChanged then
+            local shouldDisable = value <= 0
+            if shouldDisable == options.soundMaster.aux then
                 return
             end
             options.soundMaster.aux = shouldDisable
@@ -960,22 +945,12 @@ return {
                 g_sounds.setAudioEnabled(true)
                 extraWidgets.audioButton:setIcon('/images/topbuttons/button_mute_up')
             end
-            local function togglePanel(panel)
-                if not panel then
-                    return
-                end
-                local infoPanel = panel:recursiveGetChildById('info')
-                local children = panel:getChildren()
-                for _, widget in ipairs(children) do
-                    if widget:getStyle().__class ~= "UILabel" then
-                        widget:setEnabled(not shouldDisable)
-                    end
-                end
-                infoPanel:setVisible(shouldDisable)
-                infoPanel:setHeight(shouldDisable and 30 or 0)
+            -- the pages show the official warning and turn everything below it off
+            panels.soundPanel:recursiveGetChildById('soundChannels'):setEnabled(not shouldDisable)
+            for _, panel in ipairs({ panels.battleSoundsPanel, panels.iuSoundPanel }) do
+                panel:recursiveGetChildById('content'):setEnabled(not shouldDisable)
+                panel:recursiveGetChildById('info'):setVisible(shouldDisable)
             end
-            togglePanel(panels.battleSoundsPanel)
-            togglePanel(panels.iuSoundPanel)
         end
         },
     soundMusic = {
@@ -983,7 +958,7 @@ return {
         aux = true,
         event = nil,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.soundPanel:recursiveGetChildById('soundMusic'):setText(tr('Music Volume: %d %%', value))
+            panels.soundPanel:recursiveGetChildById('soundAnthem'):setEnabled(value > 0)
             if not g_sounds then
                 return
             end
@@ -992,7 +967,7 @@ return {
                 local masterVolume = (options.soundMaster.value or 100) / 100
                 musicChannel:setGain(value / 100 * masterVolume)
             end
-            local shouldBeDisabled = value <= 1
+            local shouldBeDisabled = value <= 0
             if shouldBeDisabled ~= (not options.soundMusic.aux) then
                 options.soundMusic.aux = not shouldBeDisabled
                 if options.soundMusic.event ~= nil then
@@ -1017,7 +992,6 @@ return {
     soundAmbience = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.soundPanel:recursiveGetChildById('soundAmbience'):setText(tr('Ambience Volume: %d %%', value))
             if g_sounds then
                 local channel = g_sounds.getChannel(SoundChannels.Ambient)
                 if channel then
@@ -1030,7 +1004,8 @@ return {
     soundItems = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.soundPanel:recursiveGetChildById('soundItems'):setText(tr('Item Volume: %d %%', value))
+            panels.soundPanel:recursiveGetChildById('soundFoodAndBeverages'):setEnabled(value > 0)
+            panels.soundPanel:recursiveGetChildById('soundMoveItem'):setEnabled(value > 0)
             if g_sounds then
                 local channel = g_sounds.getChannel(SoundChannels.Item)
                 if channel then
@@ -1043,7 +1018,6 @@ return {
     soundEventVolume = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.soundPanel:recursiveGetChildById('soundEventVolume'):setText(tr('Event Volume: %d %%', value))
             if g_sounds then
                 local channel = g_sounds.getChannel(SoundChannels.Event)
                 if channel then
@@ -1204,32 +1178,24 @@ return {
     setOwnSpellEffectAlphaScroll = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setOwnSpellEffectAlphaScroll'):setText(string.format('Own Spell Effects: %s%%',
-                value))
             g_client.setOwnSpellEffectAlpha(value / 100)
         end
     },
     setOtherPlayerSpellEffectAlphaScroll = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setOtherPlayerSpellEffectAlphaScroll'):setText(string.format('Other Players\' Spell Effects: %s%%',
-                value))
            g_client.setOtherPlayerSpellEffectAlpha(value / 100)
         end
     },
     setCreatureSpellEffectAlphaScroll = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setCreatureSpellEffectAlphaScroll'):setText(string.format('Creature Spell Effects: %s%%',
-                value))
             g_client.setCreatureSpellEffectAlpha(value / 100)
         end
     },
     setBossAreaCreatureEffectAlphaScroll = {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.graphicsEffectsPanel:recursiveGetChildById('setBossAreaCreatureEffectAlphaScroll'):setText(string.format('Boss Area Creature Spell Effects: %s%%',
-                value))
            g_client.setBossAreaCreatureEffectAlpha(value / 100)
         end
     },
