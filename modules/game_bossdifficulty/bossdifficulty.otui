@@ -1,347 +1,337 @@
-// Boss Difficulty Selection window (Summer Update 2026). The layout follows a print of the official window (841x559) and the
-// official images of graphics_resources.rcc (bossdifficultysel/, boostedbosspodestal, animation-fire-bowl).
-// Every margin below is the print coordinate minus the window padding (4, 17).
+// Boss Difficulty Selection: BossDifficultySelectionDialog.qml of the 15.40 client (840 wide), checked against the two
+// official prints. Frames, texts, buttons and lists are components of the design system
+// (docs/referencia/design-system.md); the margins start at the content area of the window (16, 29).
 
-// One line of the modifier lists: icon (red minus or green plus) and text, 18px high as in the print
+// One line of the modifier lists: icon (red minus or green plus) at the top and a text that wraps
 BossDifficultyLine < UIWidget
-  height: 18
   phantom: true
 
   UIWidget
     id: icon
+    anchors.top: parent.top
     anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
     size: 12 12
     phantom: true
 
-  Label
+  TibiaTextWrap
     id: text
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 17
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-auto-resize: true
-    phantom: true
-
-// The framed "Start Fight" button
-BossDifficultyStartButton < UIButton
-  size: 206 87
-  image-source: /game_bossdifficulty/images/bds_start_fight_button_frame
-
-  UIWidget
-    id: icon
     anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 17
-    size: 32 32
-    image-source: /game_bossdifficulty/images/bds_start_fight_icon_enabled
-    phantom: true
-
-  Label
-    id: label
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 55
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    anchors.left: icon.right
+    anchors.right: parent.right
+    margin-top: -1
+    margin-left: $margin-related
     text-auto-resize: true
-    phantom: true
 
-NewMainWindow
+BossDifficultyList < TibiaScrollView
+  scroll-bar-as-needed: true
+  height: 127
+  layout:
+    type: verticalBox
+    spacing: 5
+
+// labels of the three values; the Lua puts the values 30 px after the widest one (GridLayout columnSpacing)
+BossDifficultyInfoLabel < TibiaText
+  anchors.left: parent.left
+  margin-left: 12
+  text-auto-resize: true
+
+BossDifficultyInfoValue < TibiaText
+  anchors.left: parent.left
+  text-auto-resize: true
+
+// name of a player. Disabled with a red line = that player must still wait before facing the boss (extended opcode of our
+// server, not in the official client)
+BossDifficultyPlate < TibiaSunkenPillLabel
+  border-width: 0
+  border-color: $text-negative
+
+  $disabled:
+    border-width: 1
+
+// two flames of 32x48 at twice the size, 100 ms each frame (played by the Lua)
+BossDifficultyFlame < TibiaSpriteAnimation
+  size: 64 96
+  image-source: /game_bossdifficulty/images/animation-fire-bowl
+  image-clip: 0 0 32 48
+
+TibiaMainDialog
   id: bossDifficultyWindow
   !text: tr('Boss Difficulty Selection')
-  size: 841 559
+  size: 840 558
+  margin-top: 34
+  @onEnter: modules.game_bossdifficulty.bossDifficultyController:start()
   @onEscape: modules.game_bossdifficulty.bossDifficultyController:requestClose()
 
-  Panel
+  TibiaDialogHeaderDragon
+    id: dragon
+
+  UIWidget
     id: content
     anchors.fill: parent
 
-    // ---- frames
-    TitledBox
+    TibiaFrame2PixelUpFilledWithCaption
       id: bossBox
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 11
-      margin-left: 13
       size: 302 316
 
-    TitledBox
+    TibiaFrame2PixelUpFilledWithCaption
       id: modBox
+      !caption: tr('Difficulty Modifiers')
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 11
-      margin-left: 320
-      size: 501 316
+      anchors.left: bossBox.right
+      anchors.right: parent.right
+      margin-left: $margin-related
+      height: 316
 
-    RaisedBox
+    TibiaFrame2PixelUpFilled
       id: fightBox
-      anchors.top: parent.top
+      anchors.top: bossBox.bottom
       anchors.left: parent.left
-      margin-top: 332
-      margin-left: 13
-      size: 808 150
+      anchors.right: parent.right
+      margin-top: $margin-related
+      height: 150
 
-    // ---- left panel: the podium with the two fire bowls and the boss on it. Drawing order: the left bowl and its flame are
-    // behind the podium and the boss, the right bowl is in front of the podium.
+    // ---- left panel: the podium with the two fire bowls and the boss on it, all at twice the size. Drawing order: the left
+    // bowl and its flame are behind the podium and the boss, the right bowl is in front of them.
     UIWidget
       id: fireBaseLeft
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 70
-      margin-left: 29
+      anchors.top: podium.top
+      anchors.left: podium.left
+      margin-top: 20
+      margin-left: -72
       size: 82 82
       image-source: /game_bossdifficulty/images/bds_fire_column_base
       phantom: true
 
-    UIWidget
+    BossDifficultyFlame
       id: flameLeft
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 24
-      margin-left: 23
-      size: 64 96
-      image-source: /game_bossdifficulty/images/animation-fire-bowl
-      image-clip: 0 0 32 48
-      phantom: true
+      anchors.top: fireBaseLeft.top
+      anchors.left: fireBaseLeft.left
+      margin-top: -40
+      margin-left: -6
 
     UIWidget
       id: podium
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 51
-      margin-left: 102
+      margin-top: 40
+      margin-left: 90
       size: 138 144
       image-source: /game_bossdifficulty/images/boostedbosspodestal
       phantom: true
 
     UICreature
       id: creature
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 13
-      margin-left: 62
+      anchors.right: podium.right
+      anchors.bottom: podium.bottom
+      margin-right: 32
+      margin-bottom: 38
       size: 128 128
       phantom: true
 
     UIWidget
       id: fireBaseRight
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 70
-      margin-left: 209
+      anchors.top: podium.top
+      anchors.left: podium.left
+      margin-top: 20
+      margin-left: 112
       size: 82 82
       image-source: /game_bossdifficulty/images/bds_fire_column_base
       phantom: true
 
-    UIWidget
+    BossDifficultyFlame
       id: flameRight
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 24
-      margin-left: 208
-      size: 64 96
-      image-source: /game_bossdifficulty/images/animation-fire-bowl
-      image-clip: 0 0 32 48
-      phantom: true
-    Label
+      anchors.top: fireBaseRight.top
+      anchors.left: fireBaseRight.left
+      margin-top: -40
+      margin-left: -6
+
+    TibiaText
       id: selectLabel
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 206
-      margin-left: 13
-      width: 300
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      text-align: center
-      !text: tr('Select Difficulty:')
+      anchors.horizontalCenter: bossBox.horizontalCenter
+      margin-top: 193
+      text-auto-resize: true
 
-    // official TibiaSpinBox: [lowest][-][value][+][highest], 130 wide (first button at 97 as before)
+    // the leader gets the spin box, the other players only the number
     TibiaSpinBox
       id: level
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 223
-      margin-left: 97
+      anchors.horizontalCenter: bossBox.horizontalCenter
+      margin-top: 212
       max-length: 2
 
-    HorizontalSeparator
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 256
-      margin-left: 24
-      width: 278
+    TibiaText
+      id: levelText
+      anchors.verticalCenter: level.verticalCenter
+      anchors.horizontalCenter: bossBox.horizontalCenter
+      text-auto-resize: true
+      visible: false
 
-    Label
+    TibiaHorizontalSeparator
+      anchors.top: parent.top
+      anchors.left: bossBox.left
+      anchors.right: bossBox.right
+      margin-top: 245
+      margin-left: 12
+      margin-right: 12
+
+    BossDifficultyInfoLabel
       id: groupLabel
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 264
-      margin-left: 24
-      font: Verdana Bold-11px
-      color: #c0c0c0
+      margin-top: 253
       !text: tr('Highest Difficulty in Group:')
 
-    Label
+    BossDifficultyInfoValue
       id: groupValue
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 264
-      margin-left: 223
-      width: 40
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      text-align: right
+      anchors.top: groupLabel.top
 
-    Label
+    BossDifficultyInfoLabel
       id: personalLabel
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 282
-      margin-left: 24
-      font: Verdana Bold-11px
-      color: #c0c0c0
+      margin-top: 271
       !text: tr('Personal Highest Difficulty:')
 
-    Label
+    BossDifficultyInfoValue
       id: personalValue
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 282
-      margin-left: 223
-      width: 40
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      text-align: right
+      anchors.top: personalLabel.top
 
-    Label
+    BossDifficultyInfoLabel
       id: bonusLabel
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 300
-      margin-left: 24
-      font: Verdana Bold-11px
-      color: #c0c0c0
+      margin-top: 289
       !text: tr('Current Bad Luck Drop Bonus:')
 
-    Label
+    BossDifficultyInfoValue
       id: bonusValue
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 300
-      margin-left: 223
-      width: 54
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      text-align: right
+      anchors.top: bonusLabel.top
 
     // ---- right panel: what the difficulty changes (red minus) and what it gives (green plus)
-    Panel
+    BossDifficultyList
       id: effectsList
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 36
-      margin-left: 331
-      size: 480 138
-      layout:
-        type: verticalBox
+      anchors.left: modBox.left
+      anchors.right: modBox.right
+      margin-top: 27
+      margin-left: 12
+      margin-right: 12
 
-    HorizontalSeparator
+    TibiaHorizontalSeparator
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 176
-      margin-left: 331
-      width: 479
+      anchors.left: effectsList.left
+      anchors.right: modBox.right
+      margin-top: 165
+      margin-right: 12
 
-    Panel
+    BossDifficultyList
       id: rewardsList
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 186
-      margin-left: 331
-      size: 480 138
-      layout:
-        type: verticalBox
+      anchors.left: modBox.left
+      anchors.right: modBox.right
+      margin-top: 177
+      margin-left: 12
+      margin-right: 12
 
     // ---- bottom panel: the banners, the five players and the Start Fight button. As in the QML, everything is placed from
-    // the button: flags 4 px under its sides, upper plates 25 px away, lower plates 5 px away, the centre plate below it
-    BossDifficultyStartButton
+    // the frame of the button: flags 4 px under its sides, upper plates 25 px away, lower plates 5 px away, the centre below
+    UIWidget
+      id: startFrame
+      anchors.top: fightBox.top
+      anchors.horizontalCenter: fightBox.horizontalCenter
+      margin-top: 16
+      size: 206 87
+      image-source: /game_bossdifficulty/images/bds_start_fight_button_frame
+      phantom: true
+
+    // official: textFont defaultTextFont at the bottom (textBottomPadding 10), image 10 px above the centre
+    TibiaButton
       id: startButton
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 348
-      margin-left: 314
+      anchors.fill: startFrame
+      margin: 8
+      padding: 0
+      font: $font-default
+      color: $text-dialog
+      text-align: bottom
+      text-offset: 0 -10
+      icon: /game_bossdifficulty/images/bds_start_fight_icon_enabled
+      icon-align: top
+      icon-offset: 0 9
+      !text: tr('Start Fight')
+
+      $pressed:
+        text-offset: 1 -9
+        icon-offset: 1 10
+
+      $disabled:
+        color: $text-disabled
+        icon: /game_bossdifficulty/images/bds_start_fight_icon_disabled
 
     UIWidget
       id: flagLeft
-      anchors.top: startButton.top
-      anchors.left: startButton.left
-      margin-left: -139
+      anchors.top: startFrame.top
+      anchors.right: startFrame.left
+      margin-right: -4
       size: 143 37
       image-source: /game_bossdifficulty/images/bds_stone_flag_left
       phantom: true
 
     UIWidget
       id: flagRight
-      anchors.top: startButton.top
-      anchors.left: startButton.left
-      margin-left: 202
+      anchors.top: startFrame.top
+      anchors.left: startFrame.right
+      margin-left: -4
       size: 144 37
       image-source: /game_bossdifficulty/images/bds_stone_flag_right
       phantom: true
 
     // controller.playerNames[1]
-    TibiaSunkenPillLabel
+    BossDifficultyPlate
       id: player1
-      anchors.top: startButton.top
-      anchors.left: startButton.left
-      margin-top: 46
-      margin-left: -177
+      anchors.top: fightBox.top
+      anchors.right: startFrame.left
+      margin-top: 62
+      margin-right: 25
 
     // controller.playerNames[3]
-    TibiaSunkenPillLabel
+    BossDifficultyPlate
       id: player2
-      anchors.top: startButton.top
-      anchors.left: startButton.left
-      margin-top: 86
-      margin-left: -157
+      anchors.top: fightBox.top
+      anchors.right: startFrame.left
+      margin-top: 102
+      margin-right: 5
 
     // controller.playerNames[0]
-    TibiaSunkenPillLabel
+    BossDifficultyPlate
       id: player3
-      anchors.top: startButton.top
-      anchors.horizontalCenter: startButton.horizontalCenter
-      margin-top: 96
+      anchors.top: fightBox.top
+      anchors.horizontalCenter: fightBox.horizontalCenter
+      margin-top: 112
 
     // controller.playerNames[4]
-    TibiaSunkenPillLabel
+    BossDifficultyPlate
       id: player4
-      anchors.top: startButton.top
-      anchors.left: startButton.left
-      margin-top: 86
-      margin-left: 211
+      anchors.top: fightBox.top
+      anchors.left: startFrame.right
+      margin-top: 102
+      margin-left: 5
 
     // controller.playerNames[2]
-    TibiaSunkenPillLabel
+    BossDifficultyPlate
       id: player5
-      anchors.top: startButton.top
-      anchors.left: startButton.left
-      margin-top: 46
-      margin-left: 231
+      anchors.top: fightBox.top
+      anchors.left: startFrame.right
+      margin-top: 62
+      margin-left: 25
 
-    HorizontalSeparator
-      anchors.top: parent.top
+    TibiaHorizontalSeparator
+      anchors.top: fightBox.bottom
       anchors.left: parent.left
-      margin-top: 492
-      margin-left: 13
-      width: 808
+      anchors.right: parent.right
+      margin-top: 10
 
-    Button
+    TibiaButton
       id: cancelButton
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 504
-      margin-left: 779
-      size: 42 20
+      anchors.bottom: parent.bottom
+      anchors.right: parent.right
       !text: tr('Cancel')

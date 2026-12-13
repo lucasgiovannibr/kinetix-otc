@@ -27,22 +27,23 @@ local PITY_SCALE = 1000 -- the official client divides the u32 by 1000.0
 -- plate (player1..player5, left to right) that shows each string of the packet, from BossDifficultySelectionDialog.qml:
 -- playerNames[0] bottom centre, [1] upper left, [2] upper right, [3] lower left, [4] lower right.
 local PLATE_OF_STRING = { 3, 1, 5, 2, 4 }
-local COLOR_COOLDOWN_BORDER = '#d33c3c'
 
-local FLAME_FRAMES = 9 -- animation-fire-bowl.png (288x48): 9 frames of 32x48 (measured on the opaque columns)
-local FLAME_WIDTH = 32
-local FLAME_INTERVAL = 110
+-- GridLayout columnSpacing between the labels and the values of the left panel
+local VALUE_SPACING = 30
+
+-- the bitmap font makes the text 2 px higher than its lines of 13 px
+local TEXT_EXTRA_HEIGHT = 2
+
+local FLAME_FRAMES = 9 -- animation-fire-bowl.png (288x48): 9 frames of 32x48
+local FLAME_INTERVAL = 100
+local FLAME_RIGHT_START = 6 -- the right bowl starts at this frame, so the two flames do not move together
 
 local ICON_CON = '/game_bossdifficulty/images/bds_con_icon'
 local ICON_PRO = '/game_bossdifficulty/images/bds_pro_icon'
-local ICON_START_ON = '/game_bossdifficulty/images/bds_start_fight_icon_enabled'
-local ICON_START_OFF = '/game_bossdifficulty/images/bds_start_fight_icon_disabled'
 
 local window
 local state -- { selectionId, bossId, leader, minLevel, groupCap, personalCap, pity, players, bossName, level, effects, rewards }
 local updating = false
-local flameEvent
-local flameFrame = 0
 
 -- ---------------------------------------------------------------- sending
 
@@ -69,6 +70,7 @@ local function fillList(list, lines, icon)
         local widget = g_ui.createWidget('BossDifficultyLine', list)
         widget.icon:setImageSource(icon)
         widget.text:setText(line)
+        widget:setHeight(widget.text:getHeight() - TEXT_EXTRA_HEIGHT)
     end
 end
 
@@ -83,23 +85,35 @@ local function setLevelText(value)
     updating = false
 end
 
-local function stopFlames()
-    if flameEvent then
-        removeEvent(flameEvent)
-        flameEvent = nil
+local function flameSteps(first)
+    local steps = {}
+    for i = 0, FLAME_FRAMES - 1 do
+        steps[#steps + 1] = { (first + i) % FLAME_FRAMES, FLAME_INTERVAL }
     end
+    return steps
 end
 
-local function startFlames()
-    stopFlames()
-    local content = window.content
-    flameEvent = cycleEvent(function()
-        flameFrame = (flameFrame + 1) % FLAME_FRAMES
-        local clip = torect(string.format('%d 0 %d 48', flameFrame * FLAME_WIDTH, FLAME_WIDTH))
-        content.flameLeft:setImageClip(clip)
-        -- the right bowl runs half a cycle ahead so that the two flames do not move together
-        content.flameRight:setImageClip(torect(string.format('%d 0 %d 48', ((flameFrame + 4) % FLAME_FRAMES) * FLAME_WIDTH, FLAME_WIDTH)))
-    end, FLAME_INTERVAL)
+local function stopAnimations()
+    window.content.flameLeft:stop()
+    window.content.flameRight:stop()
+    window.dragon:stop()
+end
+
+local function startAnimations()
+    window.content.flameLeft:play(flameSteps(0), { loop = true })
+    window.content.flameRight:play(flameSteps(FLAME_RIGHT_START), { loop = true })
+    window.dragon:play(DialogDragonSteps, { loop = true })
+end
+
+-- second column of the values: after the widest label
+local function placeValues(content)
+    local width = 0
+    for _, id in ipairs({ 'groupLabel', 'personalLabel', 'bonusLabel' }) do
+        width = math.max(width, content[id]:getMarginLeft() + content[id]:getWidth())
+    end
+    for _, id in ipairs({ 'groupValue', 'personalValue', 'bonusValue' }) do
+        content[id]:setMarginLeft(width + VALUE_SPACING)
+    end
 end
 
 local function drawBoss(content)
@@ -116,7 +130,7 @@ local function drawBoss(content)
         end
     end
     state.bossName = name
-    content.bossBox.title:setText(name)
+    content.bossBox:setText(name)
 end
 
 local function draw()
@@ -125,20 +139,19 @@ local function draw()
     end
     local content = window.content
     drawBoss(content)
-    content.modBox.title:setText(tr('Difficulty Modifiers'))
     content.groupValue:setText(tostring(state.groupCap))
     content.personalValue:setText(tostring(state.personalCap))
-    content.bonusValue:setText(string.format('%g%%', state.pity / PITY_SCALE))
+    content.bonusValue:setText(string.format('%g%%', math.floor(state.pity / PITY_SCALE * 100 + 0.5) / 100)) -- two decimals at most
+    placeValues(content)
     setLevelText(state.level)
 
     local editable = state.leader
     -- the official client shows "Selected Difficulty:" to the four players who are not the leader
     -- (boss_difficulty_selection_difficulty_selection_passive in client.en.qm 15.40)
     content.selectLabel:setText(editable and tr('Select Difficulty:') or tr('Selected Difficulty:'))
-    content.level:setEnabled(editable) -- disabled, the buttons of the spin box are disabled too
-
-    local start = content.startButton
-    start.label:setText(tr('Start Fight'))
+    content.level:setVisible(editable)
+    content.levelText:setVisible(not editable)
+    content.levelText:setText(tostring(state.level))
 
     local cooldownNames = {}
     for i = 1, 5 do
@@ -150,13 +163,10 @@ local function draw()
         end
         plate:setText(name)
         plate:setEnabled(not cooldown)
-        plate:setBorderWidth(cooldown and 1 or 0)
-        plate:setBorderColor(COLOR_COOLDOWN_BORDER)
     end
     state.blocked = #cooldownNames > 0
+    local start = content.startButton
     start:setEnabled(editable and not state.blocked)
-    start.icon:setImageSource((editable and not state.blocked) and ICON_START_ON or ICON_START_OFF)
-    start.label:setColor((editable and not state.blocked) and '#c0c0c0' or '#707070')
     if state.blocked then
         start:setTooltip(tr('The fight cannot start: %s must wait before facing this boss again.', table.concat(cooldownNames, ', ')))
     else
@@ -171,12 +181,12 @@ local function showWindow()
     window:show()
     window:raise()
     window:focus()
-    startFlames()
+    startAnimations()
 end
 
 local function hideWindow()
-    stopFlames()
     if window then
+        stopAnimations()
         window:hide()
     end
 end
@@ -298,6 +308,8 @@ function bossDifficultyController:onInit()
     end
     window:hide()
     local content = window.content
+    stopAnimations() -- they only run while the window is open
+    content.creature:setSharpScaling(true) -- smoothTextureFiltering: false
     content.level.onValueChange = onLevelValueChange
     content.startButton.onClick = function() bossDifficultyController:start() end
     content.cancelButton.onClick = function() bossDifficultyController:requestClose() end
@@ -313,7 +325,6 @@ function bossDifficultyController:onGameEnd()
 end
 
 function bossDifficultyController:onTerminate()
-    stopFlames()
     ProtocolGame.unregisterOpcode(OPCODE_WINDOW)
     pcall(ProtocolGame.unregisterExtendedOpcode, OPCODE_COOLDOWN)
     window = nil
