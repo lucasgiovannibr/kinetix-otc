@@ -167,9 +167,12 @@ aqui ficam só as etapas de caveira. Etapas marcadas "rápida" não dependem des
 - [x] (2026-12-08) `game_unjustifiedpoints/unjustifiedpoints.lua`: largura da barra pelo byte de progresso (0 a 100) de 0xB7, sem
       limites fixos no cliente.
 - [x] (2026-12-08) Cor da barra pelo número de kills restantes: mais de 2 verde, 2 amarela, 1 ou menos vermelha
-      (`ASSUMED(15.40)` no limite exato). As imagens `skin/classic/unjustified-points-*` do rcc são iguais às nossas.
+      (limite confirmado no QML em 2026-12-12). As imagens `skin/classic/unjustified-points-*` do rcc são iguais às nossas.
 - [x] (2026-12-08) Textos oficiais: "UPs gained in 24h. %1 full kill left." (e plural, 7 e 30 dias), "%1 day" / "%1 days",
       "Remaining skull time.", "You currently have no red or black skull.", tooltip "Open PvP situations.".
+- [x] (2026-12-12) Janela pelo QML `unjustifiedpointswidget`: `TibiaUnjustifiedPointsProgressBar` e `TibiaUnjustifiedPointsSkull`;
+      limites de cor confirmados no QML (mais de 2, mais de 1); tempo da caveira só aparece com caveira; dica "This is your
+      current skull.".
 - [x] (2026-12-08) Corrigir `hasRedBlackSkull` (precedência de `and`/`or`, jogador nulo); com o byte de progresso ele deixa de ser
       necessário.
 

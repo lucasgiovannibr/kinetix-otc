@@ -179,8 +179,9 @@ A textura é `data/images/ui/backdrop-dark-grey.png` (a cópia da Prey foi remov
 | `verdana-11px-antialised` | 20 | `Label`/`Window` padrão do motor |
 | `Verdana Bold-11-px-lowspace` | 14 | parágrafos com linhas de 13px (Blessings, menus) |
 | `Verdana Bold-11px-13line` | 6 | chat e lista do Assign Spell (13px por linha) |
+| `Verdana Bold-11px-wheel` / `-wheel-13line` | - | Roda: a mesma letra com ícones (augment I e II, fragmentos); a segunda com 13px por linha |
 | `Verdana Bold-11px-new` | 3 | tooltip global |
-| `store-description` / `-italic` | 4 | descrição da Store |
+| `$font-default-lines-italic` (`store-description-italic`) | 4 | itálico da descrição da Store; o texto normal usa `$font-default-lines` |
 | `cipsoftFont-alpha` | 1 | botão desativado (`AssignButton`) |
 | `verdana-7px-rounded` | 1 | texto escrito nos botões da action bar |
 
@@ -250,11 +251,11 @@ Moldura e figura de produto não esticam: imagem pequena usa `icon` com `icon-al
 | Linha "rótulo: valor" | `TibiaKeyValueRowLayout` com `key`, `key-width` e `value` | 15 de altura, `spacing: 0` | ver `docs/referencia/design-system.md` |
 | Escolha de data | `TibiaDatePicker` | aviso com `TibiaGuiHelpRed` a 5 px | ver `docs/referencia/design-system.md` |
 | Saldo do jogador (ouro, coins, fragmentos, dust...) | `TibiaCurrentBalanceView` com `balance-type`; não escrever no Lua: a caixa se atualiza sozinha | 104x20 | ver `docs/referencia/design-system.md` |
-| Botão só de imagem (limpar, setas, zoom, fechar) | `TibiaIconButton` com `source:` (`-up`/`-down`); `TibiaClearButton` para limpar busca | o da imagem | ver `docs/referencia/design-system.md` |
+| Botão só de imagem (limpar, setas, zoom, fechar) | `TibiaIconButton` com `source:` (`-up`/`-down`); campo de busca é `TibiaTextSearchField`, que já tem o botão de limpar | o da imagem | ver `docs/referencia/design-system.md` |
 | Botão que repete segurando (-1/+1, setas) | `TibiaAutorepeatIconButton` com `onTrigger` (só imagem) ou `g_mouse.bindAutoRepeat` num `TibiaButton` | o da imagem | ver `docs/referencia/design-system.md` |
 | Ícone de ajuda ("i") | `TibiaGuiHelp` (cinza), `TibiaGuiHelpOrange`, `TibiaGuiHelpRed`; texto em `!tooltip` | 12x12 | ver `docs/referencia/design-system.md` |
 | Texto | `TibiaText` (`Dialog`, `#C0C0C0`) e variantes `TibiaTextCaption`, `-White`, `-Error`, `-Warning`, `-Positive`, `-Negative`; ver `docs/referencia/design-system.md` | Verdana Bold 11 | desativado `#707070` |
-| Barra de progresso | `TibiaProgressBar`, `TibiaProgressBarSmall`, `TibiaSlimProgressBar` (fina, cor sólida); ver `docs/referencia/design-system.md` | 20 ou 14 de altura | cor por `fill-source`; texto em `bar.label` |
+| Barra de progresso | `TibiaProgressBar`, `TibiaProgressBarSmall`, `TibiaProgressBarOrangeToGreen` (verde só quando completa), `TibiaSlimProgressBar` (fina, cor sólida); ver `docs/referencia/design-system.md` | 20 ou 14 de altura | cor por `fill-source`; texto em `bar.label` |
 | Controle deslizante | `TibiaSlider` (nomes antigos `HorizontalScrollBar`, `HorizontalQtScrollBar`); ver `docs/referencia/design-system.md` | 12px, alça de 12 | sem faixa, alça some |
 | Menu | `GameMenu` (linhas de 20px), `StatusBarMenu` (19px) | `3pixel-frame-borderimage` | hover `#ffffff36` |
 | Tooltip | global | | não criar próprio |
@@ -492,9 +493,8 @@ continuam lá. Ficaram em `skin/` as variações coloridas do ícone de ajuda (`
 | `icons/icon-star-dark` (movida da Proficiency) | Cyclopedia `boss/icon_star_dark` | 1 + 1 montada |
 | `icons/icon-star-inactive` (era `game/prey/prey_nostar`) | Cyclopedia `boss/icon_star_inactive`, `bestiary/difficulty_disabled` (sem uso) | 1 |
 
-Caminhos montados trocados à mão: `bestiary.lua` (`"/images/bars/progressbar-" .. cor .. tamanho`),
-`game_imbuing/new_design/main.lua` (barra verde) e `proficiency.lua` (`'/images/icons/icon-star-' .. tipo` e a
-estrela escura, antes por `proficiencyImage`).
+Caminhos montados trocados à mão: `bestiary.lua` (`"/images/bars/progressbar-" .. cor .. tamanho`) e
+`proficiency.lua` (`'/images/icons/icon-star-' .. tipo` e a estrela escura, antes por `proficiencyImage`).
 
 Mantidos de propósito: `game_cyclopedia/images/boss/stars_<cor>_<n>` (família montada por
 `string.format` no Bosstiary; `stars_dark_1` tem os mesmos pixels de `icon-star-dark`, mas faz parte da família) e
@@ -766,7 +766,6 @@ captura de cada uma.
   cursores e fontes também; restam só 2 grupos, mantidos de propósito.
 - `gamelib/player.lua` aponta para três ícones de estado inexistentes (`states/28`, `39`, `cursev`).
 - Seta direita de 7x7 ao lado da esquerda de 6x9 no Bestiary e no Bosstiary.
-- `LootItem` declarado duas vezes (`game_analyser/styles/loot.otui` e `supply.otui`): o último carregado vence.
 
 ## Colourised Loot Value (cor das bordas de itens e do loot)
 

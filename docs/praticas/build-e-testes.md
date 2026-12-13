@@ -84,7 +84,7 @@ powershell -File toolsun_lua_tests.ps1
 ```
 
 O script copia o módulo de teste para `mods/zz_lua_tests`, abre e fecha o `otclient.exe`, lê as linhas `LUATEST PASS|FAIL`
-no `otclient.log`, apaga o módulo e devolve código 0 (tudo passou) ou 1. 21 casos: custos de Shape e Refine, as 184
+no `otclient.log`, apaga o módulo e devolve código 0 (tudo passou) ou 1. 26 casos: a barra de etapas e as colunas da janela, custos de Shape e Refine, as 184
 opções válidas, o mapa do X (augment, bestiary, gerais), valores lineares do rank 0 ao 10, nome, texto e ícone de cada
 opção, selo de augment (helper, cartão do Shape e linha do Options) e a imagem oficial do destaque. Novo caso: uma
 função `test('nome', function() ... end)` no arquivo. Ele já achou o Terra Burst (id 262) sem nome.
@@ -106,11 +106,44 @@ ou a menos. Para testar um executável ainda não instalado: `-Exe "..\otclient-
 Suíte `targetselection` (`-Suite targetselection`, 15 casos): a mira que espera o clique (`TargetSelection`): botão que
 escolhe, cancelar, Esc, sair do jogo, o que cada posição escolhe e cada tela que pede um alvo.
 
+Suíte `analyser` (`-Suite analyser`, 7 casos): textos e cores das janelas do `game_analyser` (líder, fora da party,
+saldo positivo e negativo, cooldown de boss, títulos, item rastreado, barra de XP).
+
+Suíte `market` (`-Suite market`, 9 casos): categorias (ordem, escolhida, busca, reabertura), lista de itens (sem item no
+Locker a 50%, escolhida que acompanha a rolagem, fundo da lista) e os textos de Details e Statistics. Sem jogador
+simulado os filtros recusam todos os itens: a suíte troca `checkSortMarketOptions`.
+
+Suíte `wheel` (`-Suite wheel`, 12 casos): textos da Roda acesos e apagados, magia com augment e suas dicas, presets (abrir a
+aba não perde mudanças, escolher, apagar, barra de rolagem), custos do Gem Atelier e grau aceso no Fragment Workshop. O
+jogador é simulado na própria suíte.
+
+Suíte `cyclopediaui` (`-Suite cyclopediaui`, 17 casos): telas da Cyclopedia (linha escolhida, preço sem saldo, casa em
+leilão, cores de Character Stats, Defence, PvP Kills, Achievements, Item Summary e Titles, Boss Slots) e as peças comuns:
+botão de limpar a busca, `TibiaListRow`, corte do título de um bloco e `TibiaCurrencyView` em janela escondida. O
+`onGameStart` de um Controller só termina num evento seguinte: a suíte espera 600 ms antes de abrir a janela.
+
+Suíte `bossdifficulty` (`-Suite bossdifficulty`, 26 casos): pacotes 0x2F e 0xC2 simulados, número fixo para quem não é líder,
+Enter, colunas dos valores, animações só com a janela aberta e a barra de rolagem que só aparece quando precisa.
+
+Suíte `rewardwall` (`-Suite rewardwall`, 18 casos): pacotes `0xE4` e `0xE2` simulados, dia como barra ou botão, textos de cada
+estado, os cinco estados da sequência, jokers insuficientes, caixas de confirmação (trocadas por uma falsa), tabela do
+History e os leitores C++ com bytes reais.
+
+Suíte `storeui` (`-Suite storeui`, 17 casos): Store fora da lista e da confirmação (que têm `storelist` e `storeconfirm`):
+menu, busca a partir de 3 letras, saldo de tokens, History (valores, cores, moedas, páginas, corte do texto), textos da
+descrição, sexo do hireling, janelas de presente e de nomes, baú da compra concluída e prova de outfit.
+
 Suíte `graph` (`-Suite graph`, 20 casos): o gráfico `TibiaGraph` (números, medidas, escala, linha, séries) e os cinco
 analisadores que o usam (nomes, reset, valores da sessão, menu, DPS no mesmo instante do golpe).
 
 Suíte `gauge` (`-Suite gauge`, 17 casos): o medidor `TibiaGauge` (conta do desvio, posição do ponteiro, linha do alvo,
 espelho, dica) e os quatro analisadores que o usam.
+
+Suíte `colorgrid` (`-Suite colorgrid`, 7 casos): `TibiaColorSelectionGrid` (medida, cor escolhida, limites, apertar e arrastar,
+linha incompleta) e as janelas Outfit e Try Hireling Dress, sem gravar o `outfit.json` do usuário.
+
+Suíte `progressbar` (`-Suite progressbar`, 10 casos): o `TibiaProgressBarSegmented`, o arredondamento do preenchimento, `TibiaProgressBarOrangeToGreen` (medida, cor por valor, vazia), a cor fixa
+das outras barras, os dois painéis da Roda e a barra de tempo do Imbuing.
 
 Suíte `calendarday` (`-Suite calendarday`, 19 casos): `TibiaCalendarDay` e `TibiaCalendar` (cores, estados, eventos que
 cabem, marcadores, grade do mês) e o Event Schedule (ordem, dicas, setas, colunas do login antes e depois do server save).

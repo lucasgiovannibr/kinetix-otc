@@ -127,7 +127,7 @@ ao lado dos novos de proficiência. A nossa regra (Premium tudo, Free HP e mana)
 ### 2.7 Pontos menores já conhecidos
 
 - Quem **ganha** Premium com o jogo aberto só passa a regenerar stamina e soul depois de relogar ou resgatar.
-- A seta de volta do dia 7 usa só `icon-rewardarrow-loop-inactive`; a versão `active` não está no módulo.
+- A seta de volta do dia 7 usava só `icon-rewardarrow-loop-inactive` (corrigido em 2026-12-12, seção 5).
 - O teste em jogo de 2026-12-03 não tem resultado caso a caso (roteiro 22).
 
 ## 3. Roteiro de correção
@@ -174,6 +174,42 @@ que foi corrigido no teste).
 ## 4. Continua suposição depois disso
 
 - Valores da tabela do streak por nível (só o teto de 7% é oficial).
-- Números de `EDailyRewardState` e `EDailyRewardStreakState` (quais textos correspondem a cada valor).
-- `0x59` = Cosmetic Tokens e `+0xb8` = jokers necessários (inferidos pelos nomes e pelo uso).
+- `0x59` = Cosmetic Tokens (inferido pelos nomes e pelo uso).
 - Valor do `bool` do `0xDE` que significa "recompensa esperando".
+
+## 5. Janela pelo QML oficial (2026-12-12)
+
+Fontes: `RewardWallDialog.qml`, as funções do `TRewardWallDialogController` no `client.exe` 15.40 e os dois prints oficiais
+do usuário (parede e History). Testado offline (suíte `rewardwall`, 18 casos, e capturas comparadas com os prints); **falta em
+jogo** (casos 28 a 33 do roteiro de teste).
+
+### Estados, agora confirmados
+
+| Valor | Estado da sequência (`FUN_140486930`, `FUN_140486220`) | Barra |
+|---|---|---|
+| 0 | já coletado | cinza, visto |
+| 1 (`u16`) | expirado: o `u16` é quantos jokers faltaram | vazia, "expired" |
+| 2 (`u32`, `u16`) | correndo: prazo e jokers que serão usados | laranja, tempo |
+| 3 | pausado | cinza, cadeado |
+| 4 | nunca coletou | cinza, visto |
+
+Estado do dia (`FUN_140486780`, ao clicar): 0 resgata; 1 abre "Warning" com a mensagem do servidor, Ok e Cancel; 2 abre
+"Reward Not Collectable" só com Ok. `ASSUMED(15.40)`: o Ok do estado 1 segue para o resgate normal. O dia fica bloqueado só
+pelo horário da próxima recompensa (`FUN_140488b70`), não pelo estado.
+
+### O que mudou na janela
+
+- Botão "Claim" embaixo do dia liberado, e o próprio dia vira botão; antes uma caixa própria mostrava o custo "1".
+- Texto do mouse oficial: "You get:" com marcadores e "(with Premium: N)"; antes "Free Account:" e "Premium Account:", que
+  não existem no cliente oficial. O texto do estado aparece no mesmo lugar, sem dica flutuante.
+- Estados expirado, pausado e nunca coletou; antes tudo que não fosse "correndo" virava visto.
+- "To prevent a reset..." passou da ajuda dos jokers para a da sequência; jokers insuficientes em vermelho, ">3" no teto.
+- Confirmações começam com "Remember! You can always collect your daily reward for free by visiting a reward shrine!".
+- Seta do ciclo acesa no dia 1 (menos na primeira recompensa da vida); entradas do History feitas pelo suporte em verde.
+- O ícone do botão da Store, que estava cortado no canto, voltou ao centro.
+
+### Pendente no servidor
+
+`Player.sendOpenRewardWall` (`data/modules/scripts/daily_reward/daily_reward.lua`) manda o estado de sequência **1** (expirado)
+depois do resgate; o oficial é **0**, sem o `u16`. O nosso cliente trata "expirado com o dia bloqueado" como coletado, então
+nada muda na tela; um cliente oficial mostraria "expired".

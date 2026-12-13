@@ -240,7 +240,7 @@ Ordem sugerida: S1–S3 → C1 → C2 → C3 → C4/C5 → S4 → C7 → C6 → 
   | Serviço web sem resposta (`HTTP …`, sem JSON, sem conexão) | Login Error + texto técnico | Sorry / Login failed. Tibia might currently be down for maintenance. Please try again later. (o motivo técnico vai para o log) |
   | Falha ao conectar no jogo | Connection Error + texto do OTClient | Connection failed / Cannot connect to the game server. Error: %s. The game server is offline. |
   | Conexão caiu | Connection Error | Connection lost / The connection to the game server was lost. Error: %s. Please try again later. |
-  | Fila `0x16` | Waiting List / Trying to reconnect in %s seconds. | Please wait / Trying to reconnect in %s. |
+  | Fila `0x16` | Waiting List / Trying to reconnect in %s seconds. | Please wait / Trying to reconnect in %s. (até 60 s em segundos, depois em minutos; botão Abort; janela pelo `WaitDialog.qml` desde 2026-12-12) |
   | Aviso `0x15` | For Your Information | igual (já era oficial) |
 
   Diferença que fica: o texto oficial de "Connection failed" termina mandando ver www.tibia.com e o FAQ; essas linhas

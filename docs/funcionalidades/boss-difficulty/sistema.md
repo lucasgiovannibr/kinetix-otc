@@ -164,19 +164,22 @@ Extensão só nossa (não existe no oficial):
 ## 4. O que existe hoje
 
 ### 4.1 Cliente (`modules/game_bossdifficulty/`)
-- Janela 841x559 refeita pelo print, imagens oficiais (`bossdifficultysel/`, pódio, `animation-fire-bowl` com 9 quadros
-  de 32x48), chamas animadas, nome e roupa do boss pelo `g_things.getRaceData(raceId)`.
+- Janela de 840x558 refeita pelo `BossDifficultySelectionDialog.qml` da 15.40 em 2026-12-12 e conferida contra os dois prints
+  oficiais: componentes `Tibia*`, dragão animado em cima, imagens oficiais (`bossdifficultysel/`, pódio,
+  `animation-fire-bowl` com 9 quadros de 32x48, 100 ms cada, a chama direita 6 quadros à frente), nome e roupa do boss pelo `g_things.getRaceData(raceId)`.
 - Lê 0x2F tipos 0, 1 e 2; envia 0xC2 (ações 0 Start, 1 Cancel, 2 mudança de nível; Fase 6). Só o líder edita; valor acima do teto volta ao máximo.
 - 5 casas sempre visíveis (`TibiaSunkenPillLabel`), na ordem do QML oficial (`BossDifficultySelectionDialog.qml`): 1ª
   string na casa de baixo, no centro; 2ª à esquerda em cima; 3ª à direita em cima; 4ª à esquerda embaixo; 5ª à direita
   embaixo (`PLATE_OF_STRING = {3,1,5,2,4}`). Nome longo cortado com "..." e inteiro na dica.
 - Cooldown (opcode 229): casa desativada com borda vermelha de 1px; Start Fight desativado com tooltip.
-- Textos em `data/locales/pt.lua`; testes em `tests/lua/bossdifficulty` (21/21, cliente real, pacotes simulados).
+- Textos em `data/locales/pt.lua`; testes em `tests/lua/bossdifficulty` (26/26, cliente real, pacotes simulados).
 - Rótulo "Select Difficulty:" para o líder e "Selected Difficulty:" para os outros (texto do cliente oficial).
 - Seleção do nível: `TibiaSpinBox` do design system (2026-12-10), como no QML oficial (`spinBoxComponent`): ir ao
   mínimo, menos, campo, mais, ir ao máximo, com os ícones `icon-arrowskiptoend`/`icon-arrow` (os da direita
-  espelhados). Os limites do campo são `minLevel` e o teto do grupo; para quem não é líder o campo e os botões ficam
-  desativados.
+  espelhados). Os limites do campo são `minLevel` e o teto do grupo; quem não é líder vê só o
+  número (`labelComponent` do QML), sem campo nem botões.
+- As duas listas quebram o texto e ganham barra de rolagem só quando não cabem. Enter começa a luta, só com o Start ativo. O
+  bônus de azar mostra no máximo duas casas decimais.
 
 ### 4.2 Servidor (Canary local; Lua, mais o C++ da Fase 5)
 
@@ -230,7 +233,7 @@ Fases 1 a 6) foi rodado em jogo: o usuário relatou que os testes passaram (sem 
 | A4 | Ação 2 do 0xC2 | **resolvido em 2026-12-04**: é a mudança de nível do líder (não pré-visualização); o servidor manda o tipo 2 a todos. Cancel de quem não é líder fecha para todos: `ASSUMED(15.40)` |
 | A5 | Nível escolhido lembrado por líder e boss (em memória) | sem fonte |
 | A6 | Mensagem "You unlocked difficulty N against X." | inventada; o oficial pode não ter. Em `BD.MSG_UNLOCKED` (`nil` desliga) |
-| A7 | Criatura sobre o pódio, tamanho do Cancel (42x20) | conferir com print maior |
+| A7 | Criatura sobre o pódio, tamanho do Cancel | **resolvido em 2026-12-12** pelo QML: criatura a 32 px da direita e 38 px de baixo do pódio, ampliada 2x sem suavizar (confere com o print em 1 a 3 px); Cancel 43x20 |
 
 ## 7. Falta implementar
 

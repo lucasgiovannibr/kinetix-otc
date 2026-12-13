@@ -9,6 +9,23 @@ versao: "15.40"
 
 Seções extraídas de `projeto/ambiente-local.md` na reorganização de 2026-12-06 (texto original, sem alteração; cada seção mantém a data em que foi escrita).
 
+## Design system (2026-12-12)
+
+Textos, cores, molduras e botões da Store usam os componentes `Tibia*` e os tokens, conferidos nos QMLs da 15.40. Testado
+offline (suítes `storeui`, `storelist`, `storeconfirm` e capturas); **falta ver em jogo**. O que mudou de comportamento:
+
+- **History, coluna Balance** (regra lida no client.exe, `FUN_1401cf100`): modo 1 mostra "Gift" e modo 2 "Refund", em azul
+  (`$text-store-timed`) e sem moeda; valor 0 mostra "Free", sem moeda; os demais levam sinal, moeda e verde ou vermelho. A
+  linha escolhida clareia data e descrição, o valor mantém a cor. Botões "Previous Page" e "Next Page".
+- **Busca** só com 3 letras ou mais, no botão e no Enter.
+- **Compra concluída** (`style/purchasesuccess.otui`, `StorePurchaseSuccessDialog.qml`): dragão sobre a janela, baú que balança
+  até o clique ou Enter, abre e fecha a janela; Esc fecha direto.
+- **Nomes** (personagem e hireling): Enter confirma e nome vazio não compra.
+- O menu continua bloqueado enquanto uma página não chega, mas os textos não mudam mais de cor nesse intervalo.
+- O ícone de presentear coins agora é o oficial (`skin/classic/icon-transfercoins.png`).
+
+A loja antiga `modules/game_shop` é outro módulo e não foi alterada.
+
 ## Casks e revalidação da compra (2026-12-03)
 
 - Servidor (Lua, vale ao reiniciar; originais em `D:/OT SERVER/backup/store-casks-2026-12-03/`):

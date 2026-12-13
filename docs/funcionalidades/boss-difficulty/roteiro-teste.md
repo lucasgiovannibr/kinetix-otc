@@ -10,7 +10,7 @@ versao: "15.40"
 **Resultado (2026-12-05):** o usuário relatou que os testes passaram (sem resultado por caso). O boss de teste foi desfeito em seguida (F14).
 
 Criado em 2026-12-04, na Fase 8 do roadmap de `docs/funcionalidades/boss-difficulty/sistema.md`. Até aqui as Fases 1 a 6 foram testadas só
-offline: o cliente com pacotes simulados (suíte `tests/lua/bossdifficulty`, 21/21) e o servidor com regras e janela
+offline: o cliente com pacotes simulados (suíte `tests/lua/bossdifficulty`, 26/26) e o servidor com regras e janela
 simulados em LuaJIT. O C++ da Fase 5 foi compilado e instalado, mas o servidor ainda não subiu com ele. Este roteiro
 cobre o que só o servidor real prova. Regras, protocolo e o que é suposição: `docs/funcionalidades/boss-difficulty/sistema.md`.
 
@@ -58,7 +58,7 @@ Regras de desbloqueio usadas nos casos: sem vitória o teto pessoal é 1; vencer
 | 6 | B clica Cancel | Janela fecha para os dois (`ASSUMED(15.40)`) | |
 | 7 | Abrir de novo; B sai do jogo (logout) | Janela de A fecha (F4) | |
 | 8 | Abrir de novo; B sai da casa | Janela fecha para os dois | |
-| 8b | Em A, usar os 4 botões do campo de nível, a rodinha do mouse e digitar | Ir ao mínimo/máximo, menos e mais (segurando repete) mudam o nível na janela de B; no teto, mais e ir ao máximo ficam apagados; em B os 4 botões ficam apagados | |
+| 8b | Em A, usar os 4 botões do campo de nível, a rodinha do mouse e digitar | Ir ao mínimo/máximo, menos e mais (segurando repete) mudam o nível na janela de B; no teto, mais e ir ao máximo ficam apagados; em B aparece só o número, sem campo nem botões | |
 | 9 | A escolhe 4 e clica Start | Luta começa no nível 4; mensagem no Server Log "...difficulty 4..." (texto e tipo `ASSUMED(15.30)`, P5) | |
 
 ### Textos da janela (Fase 3)

@@ -40,7 +40,7 @@ Medição de 2026-12-05, antes da limpeza:
 | Checagens de `g_game.getFeature` no Lua | 113 em 39 arquivos |
 | Blocos `if version >=` em `game_features/features.lua` | 57 |
 | `minClientVersion` em `.otmod` | 6 (`game_anniversary`, `game_bossdifficulty`, `game_inspect`, `game_proficiency`, `game_taskboard`, `game_tutorial`) |
-| Arquivos duplicados por versão | `game_cyclopedia/tab/character/character.lua` × `character1410.*`, `charms1410.otui`, `game_npctrade` (`npc_legacy_ui.lua`, `npctrade_legacy.otui`), `game_skills/offlinetraining1524.*` |
+| Arquivos duplicados por versão | `charms1410.otui`, `game_npctrade` (`npc_legacy_ui.lua`, `npctrade_legacy.otui`), `game_skills/offlinetraining1524.*` |
 
 | Fase | O que é | Estado |
 |---|---|---|
@@ -270,7 +270,7 @@ Código morto listado nas três tabelas acima, removido de uma vez.
 | `game_inventory/inventory.lua` | variável `hasFightModes`; os valores ficaram fixos (os widgets do OTUI ficam, ver Sobras da Fase 3) |
 | `game_skills` | grupos `GameAdditionalSkills`/`GameForgeSkillStats*`, widgets `skillId7` a `skillId16`, `hideMenuOptionsForOldClients`, `isSkillInGroups`, `toggleSkill`; `onSkillChange` ignora ids acima de `Skill.Fishing` |
 | `game_taskboard` | `usesOfficialElite()`, extended opcode 227 (`ELITE_OPCODE`, `parseEliteState`, `onEliteData`) |
-| `game_cyclopedia/tab/character` | funções da tela antiga em `character.lua` (1816 → 483 linhas) e o arquivo `character.otui` |
+| `game_cyclopedia/tab/character` | funções da tela antiga em `character.lua` (1816 → 483 linhas) e o arquivo `character.otui`; o resto de `character.lua` foi apagado em 2026-12-12 |
 | `game_cyclopedia/tab/charms/charms.lua` | funções da tela antiga (`CreateCharmItem`, `selectCharm`, `selectCreatureCharm`, `searchCharmMonster`, `actionCharmButton`; 1155 → 829 linhas) e os estilos `CharmItem`/`CharmCreatureName` |
 | `protocolgameparse.cpp` (Market) | parâmetro `clientVersion` de `readMarketItemTier`/`readMarketDescriptions`/`readMarketStatsList`; `getMarketLastAttribute`, `shouldSkipMarketAttribute` |
 | `protocolgame*.cpp/.h` | 11 métodos sem chamada: `parseAnimatedText`, `parseCreatureMark`, `parseDistanceMissile`, `parseMarketEnterOld`, `parsePlayerHelpers`, `parsePreyFreeRerolls`, `parseRuleViolationLock`, `parseRuleViolationRemove`, `parseTaskHuntingData`, `parseTrappers`, `sendNewNewRuleViolation` |

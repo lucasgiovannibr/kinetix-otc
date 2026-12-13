@@ -35,10 +35,10 @@ servidor só por sintaxe. O `0xA9` (descanso) só com `bool` foi instalado em 20
 | # | Passo | Esperado | Resultado |
 |---|---|---|---|
 | 1 | Abrir a Reward Wall pelo botão do painel | Janela com 7 cartões, dia atual destacado, saldo de tokens, jokers e Instant Reward Access | |
-| 2 | Passar o mouse nos cartões | Texto Free e Premium; o da sua conta em cor clara | |
+| 2 | Passar o mouse nos cartões | "You get:" com a recompensa da sua conta; Free vê também "(with Premium: N)" | |
 | 3 | Resgatar pelo painel sem Instant Reward Access | Mensagem "No Instant Reward Access", nada resgatado | |
 | 4 | Resgatar pelo painel com 1 acesso | Confirmação; ao aceitar, recompensa entregue e acesso cai para 0 | |
-| 5 | Voltar ao dia 1 (caso 2 do preparo) e abrir a parede **no shrine** | Custo "1" riscado; resgate grátis, acesso não é gasto | |
+| 5 | Voltar ao dia 1 (caso 2 do preparo) e abrir a parede **no shrine** | Texto "it's absolutely free" no botão Claim; resgate grátis, acesso não é gasto | |
 | 6 | No shrine, afastar-se mais de 2 sqm e resgatar | Resgate cobrado como painel (gasta acesso) ou erro sem acesso | |
 | 7 | Dia 1 e dia 5: tokens | Free 2 e 3, Premium 4 e 6; saldo muda sem reabrir a Store | |
 | 8 | Dia 2 e 6: Prey Wildcards | Free 1, Premium 2 (conferir em Prey) | |
@@ -72,6 +72,17 @@ apareceu de diferente; se a janela não abrir, mande o `otclient.log`.
 
 | 26 | (Fase 2, `otclient.exe` de 2026-12-05) Abrir a Store e a Reward Wall com tokens; resgatar o dia 1 ou 5 | Saldo de Cosmetic Tokens certo nas duas janelas e sobe na hora; nenhum erro de pacote no log do cliente | |
 | 27 | Abrir a parede antes e depois de resgatar, no painel e no shrine | Janela abre nos dois estados, contagens e streak certos (leitor novo do `0xE2`) | |
+
+## Casos da janela refeita pelo QML (2026-12-12, só Lua: reiniciar o cliente)
+
+| # | Passo | Esperado | Resultado |
+|---|---|---|---|
+| 28 | Abrir a parede com a recompensa liberada | O dia atual é um botão, com "Claim" embaixo; os dois resgatam e afundam ao clicar | |
+| 29 | Resgatar e olhar de novo | O dia seguinte mostra a contagem; a sequência mostra o visto (não "expired") | |
+| 30 | Passar o mouse nos dias e nas barras | Texto no bloco da direita do Premium, sem dica flutuante; some ao tirar o mouse | |
+| 31 | Esperar a contagem chegar a zero com a janela aberta | A barra vira o botão Claim sozinha | |
+| 32 | Resgatar fora do shrine | A confirmação começa com "Remember! You can always collect..." | |
+| 33 | History com mais de 7 entradas | Linhas de duas linhas, primeira escolhida, barra de rolagem | |
 
 ## Correção do caso 19 (2026-12-03, vale ao reiniciar o servidor)
 

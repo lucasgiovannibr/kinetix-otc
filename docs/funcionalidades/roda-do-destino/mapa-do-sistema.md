@@ -240,6 +240,20 @@ Fragment Workshop e o diálogo Reshape). Teste **offline** (jogador e pacotes si
 - Custos do Reshape no painel Modify Gem usam "1 kk"/"5 kk"; não há print oficial desse painel com gema selecionada.
 - A cor exata das fatias cheias não foi medida em print oficial com fatia completa (só a transparência foi ajustada).
 
+## Textos e cores pelo design system (2026-12-12)
+
+Testado offline (suíte `wheel` e capturas), não em jogo. Fontes: QMLs `SkillWheel*` da 15.40 e os prints das três abas.
+
+- Textos, custos e botões usam os componentes `Tibia*`; o Lua só liga o estado (`setOn`/`setEnabled`), não escreve a cor.
+- Magia com augment (Conviction Perk) aparecia vazia: `setColoredText` recebia tabela. `coloredPerkText` e `setPerkTooltip`
+  (`classes/perks.lua`) convertem, e o texto mostra os ícones oficiais I e II.
+- Dica de "More details" dos Revelation Perks vinha vazia: `bonus.lua` usava o `setStringColor` global de `gamelib/util.lua`, que
+  não faz nada; agora tem o seu.
+- Revelation Perk aceso desde o estágio 1 (250 pontos). No Fragment Workshop só o grau atual fica aceso.
+- Presets: abrir a aba não recarrega mais a Roda (perdia mudanças não salvas); presets com os mesmos pontos podem ser escolhidos.
+- Falta: passar o mouse num perk grande não mostra os dados dele em Information, como no oficial; o "Yes" da pergunta de salvar
+  grava, mas não ativa o preset clicado.
+
 ## Parte 7: diálogo Reshape em dois passos (2026-12-05)
 
 Fonte: print oficial do diálogo (15.40) e nomes do `client.exe` (`attemptReshapeGem`, `reshapeGem(GemId, ModIdx)`,

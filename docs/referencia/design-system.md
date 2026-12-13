@@ -111,10 +111,17 @@ Fontes: o oficial usa Verdana do sistema e o projeto usa fontes bitmap. Só entr
 | `TibiaSidebarPanel` (nome antigo `PhantomMiniWindow`) | `components/sidebarpanel.otui` + `corelib/ui/uisidebarpanel.lua` | `TibiaSidebarPanel` (QML `0x1c727f0`) | encaixado, arrastando (com fundo), solto na visão estendida |
 | `TibiaSidebarWidget`, `TibiaSidebarWidgetContents` (nomes antigos `MiniWindow`, `MiniWindowContents`) | `components/sidebarwidget.otui` + `corelib/ui/uiminiwindow.lua` | `TibiaSidebarWidget` (`caption`, `picSource`) | aberta, minimizada (19 px), título por `caption` e pelo `text:` antigo, ícone 12×12 e 11×11, título trocado pelo Lua |
 | `TibiaPanel2PixelUpFilledWithCaption` | `components/frame.otui` + `corelib/ui/uicaptionframe.lua` | `TibiaPanel2PixelUpFilledWithCaption` (`caption`, `innerMargin`) | título por `caption`, `text:` e `setText`; filhos ancorados dentro do recuo 22/5/5/5 |
+| `TibiaDialogHeaderDragon` | `components/dialog.otui` | `DialogHeaderDragon` | dragão animado sobre o título da janela (compra concluída, dificuldade de boss, resultado da Forge, ShowImageDialog); a janela leva `margin-top: 34` |
+| `TibiaSpriteAnimation` | `components/dialog.otui`, `corelib/ui/uispriteanimation.lua` | `SequentialAnimation` sobre `image://<animação>/<quadro>` | tira de quadros numa imagem (o widget pode ter o dobro do tamanho do quadro): `widget:play({ {quadro, ms}, ... }, { loop = true, onEnd = f })` |
 | `TibiaDialog`, `TibiaMainDialog`, `TibiaStaticDialog`, `TibiaStaticMainDialog` | `components/dialog.otui` | `TibiaDialog` (`caption`, `movable`, `onReturnPressedFunction`, `onCancelPressedFunction`) | janela de diálogo com título |
 | `TibiaMenuOptionCheckBox` | `components/menuoptioncheckbox.otui` + `corelib/ui/uimenuoptioncheckbox.lua` | `TibiaMenuOptionCheckBox` (`text`, `guiHelpText`, `shouldBeChecked`) | linha de opção de 22 px com moldura, caixa e "i" |
 | `TibiaFrame1PixelDownWithGuiHelp`, `-Centered` | `components/frame.otui` | `TibiaFrame1PixelDownWithGuiHelp` (`guiHelpText`, `guiHelpAlignVerticalCenter`) | moldura com o "i" no canto |
 | `TibiaProgressBarDoubleBars` | `components/progressbar.otui` + `corelib/ui/uiprogressbardoublebars.lua` | `TibiaProgressBarDoubleBars` (QML `0x1c62340`) | horizontal da esquerda e da direita, vertical, parte vazia, cheia |
+| `TibiaProgressBarOrangeToGreen` | `components/progressbar.otui` | `TibiaProgressBarOrangeToGreen` (QML) | vazia, parcial (laranja), cheia (verde), de volta ao laranja |
+| `TibiaUnjustifiedPointsProgressBar`, `TibiaUnjustifiedPointsSkull` | `components/unjustifiedpoints.otui` + `corelib/ui/uitibiaunjustifiedpoints.lua` | mesmos nomes (QML) | barra vazia, 1%, parcial e cheia em verde, amarelo e vermelho; encaixe vazio e com caveira |
+| `TibiaProgressBarClassicRed` | `components/progressbar.otui` | `TibiaProgressBarClassicRed` (QML lido direto do `client.exe`) | vazia, 1 px a 7 px, parcial, quase cheia |
+| `TibiaProgressBarSegmented` | `components/progressbar.otui` + `corelib/ui/uiprogressbarsegmented.lua` | `TibiaProgressBarSegmented` (QML) | etapa vazia, parcial, completa, tudo completo, com e sem espaço vazio no fim |
+| `TibiaColorSelectionGrid`, `TibiaColorButton` | `components/colorselectiongrid.otui` + `corelib/ui/uitibiacolorselectiongrid.lua` | `TibiaColorSelectionGrid`, `TibiaColorButton` (QML) | cor normal, cor escolhida (afundada, quadrado branco), grade desligada |
 | `TibiaProgressBar`, `TibiaProgressBarSmall`, `TibiaSlimProgressBar` | `components/progressbar.otui` | `TibiaProgressBar` (`frameSource`, `backgroundSource`, `fillSource`, `fillPercentage`); `SlimProgressbar` | vazia, parcial, cheia, cores, pequena, fina, fundo cinza, texto por cima |
 | `TibiaSlider` | `components/slider.otui` | `TibiaSliderWithButtons` (`TibiaStyledSlider` no meio) | no mínimo, no meio, no máximo, sem faixa, nomes antigos, dica das setas |
 | `TibiaSpinBox` | `components/spinbox.otui` | `TibiaSpinBox` (`initialValue`, `minValue`, `maxValue`) | no mínimo, no meio, no máximo, desativado, ir ao mínimo/máximo, nome antigo |
@@ -209,6 +216,8 @@ vertical fica sempre à mostra (`AlwaysOn`): sem o que rolar, a alça ocupa o tr
   horizontal).
 - `VerticalScrollBar` e `VerticalQtScrollBar` são o `TibiaVerticalScrollBar`; o `Qt` mantém o recuo de 1 px para a
   borda da moldura aparecer. A tira `scrollbar` e a `scrollbar_new_vertical` (não oficiais) saíram das barras verticais.
+- `scroll-bar-as-needed: true` na `TibiaScrollView` (`ScrollBar.AsNeeded`, 14 telas do oficial): a barra, e o espaço dela,
+  só enquanto o conteúdo não cabe.
 - Área com rolagem (QML `TibiaScrollView`, 69 usos em 57 telas): no oficial a área traz a própria barra vertical,
   sempre à mostra, na borda direita de dentro, e o conteúdo recua `scrollBarWidth` (12). Aqui é o `TibiaScrollView`
   ou a chave `scroll-bar: true` numa `UIScrollArea` com outra aparência (`TextList`, `ScrollablePanel`, `StoreList`
@@ -245,6 +254,8 @@ vertical fica sempre à mostra (`AlwaysOn`): sem o que rolar, a alça ocupa o tr
     dos dados fica com a tela (ou `t:sort()`, que ordena por `sortvalue`);
   - chaves: `header-visible: false`, `alternating-row-colors: false`, `row-height: 30` (oficial
     `tableViewRowHeight2Lines`), `row-style`/`column-style` para linha e célula próprias;
+  - `scroll-bar-as-needed: true`: a barra, e o espaço dela, só quando as linhas não cabem (QML `Qt.ScrollBarAsNeeded`, presets
+    da Roda);
   - `t:setRowDimmed(row, true)` apaga a linha (`#808080`, a escolhida continua clara); setas para cima e para baixo
     andam a linha escolhida (`t:moveSelection(±1)`, pula linhas escondidas por filtro); `t:selectFirstRow()`;
     coluna com `shortText` troca o título por ele quando o texto não cabe (tradução longa);
@@ -252,6 +263,9 @@ vertical fica sempre à mostra (`AlwaysOn`): sem o que rolar, a alça ocupa o tr
     padding no texto) e `tooltip = '...'` na célula;
   - célula própria herda `TibiaTableCell` (separador e cor do texto escolhido já vêm); a linha escolhida passa o
     estado `checked` às células (`UITableRow:onCheckChange`), o que mostra botões como o de editar dos atalhos.
+- Linha de lista simples (`TibiaListRow`, em `components/tableview.otui`): mesmas cores e altura da linha da tabela, para
+  listas que são um texto só ou têm conteúdo próprio (categorias e itens da Cyclopedia, criaturas dos Charms). As cores
+  alternam sozinhas pela posição (`$alternate`); `setChecked(true)` é a linha escolhida e `setEnabled(false)` apaga o texto.
 - Cobertura de desativado (QML `TibiaDisabledOverlay`, 23 telas): `BorderImage` de `/images/ditherpattern.png`
   (40x40, xadrez de 1 px `#363636` e `#727272` a 60%) repetida nas duas direções, sem âncora própria: a tela põe
   `anchors.fill: parent` (ou a posição) e liga `visible` ao estado desativado. Aqui: `TibiaDisabledOverlay`, que
@@ -541,6 +555,8 @@ Tokens `$currency-view-*`.
   dele (`TibiaStrikeoutText`, em `text.otui`); `setBasePrice(nil)` tira. Sem espaço, o antigo é cortado com "...".
 - Uso: `TibiaCurrencyView` com `icon-id:` e `right-aligned: true`; no Lua o valor é o texto da caixa
   (`caixa:setText(...)`), `setTooLowBalance(bool)` pinta de vermelho (estado `$on`) e `setIconId` troca a moeda.
+- A posição é calculada com `isExplicitlyVisible()`: com `isVisible()`, o valor escrito com a janela escondida ficava embaixo da
+  moeda até mudar.
 - O fundo é a imagem do próprio widget e a moldura oficial (vazada no meio) é um filho por cima: um filho de
   fundo cobriria o texto do widget, que é desenhado antes dos filhos.
 
@@ -589,7 +605,8 @@ Horário do servidor: `ServerTime` (`corelib/servertime.lua`). O server save é 
 `formatShort` ("Dec 13, 10:00 CET"). Usar em vez de somar horas à mão.
 
 Corte de texto: `widget:setElidedText(texto, largura)` (`corelib/ui/uiwidget.lua`) é o `elide ElideRight` do oficial e devolve
-`true` quando cortou. Usar em vez de escrever outro laço.
+`true` quando cortou. Usar em vez de escrever outro laço. Num bloco com título o mesmo método corta o título; sem largura, usa
+a do bloco menos 6.
 
 Saldo atual do jogador (QML `TibiaCurrentBalanceView`, 11 telas: Cyclopedia, Forge, Imbuing, Market, Roda, Store,
 Proficiência, Character Trade, Prey): uma `TibiaCurrencyView` encostada à direita cujo valor, ícone e tooltip saem
@@ -737,8 +754,18 @@ para usar com `color:`.
   `StoreDetailsLabel`, `WorldInfoLabel`); os que usam a variante `Verdana Bold-11-px-lowspace` (`BlessText`,
   `CharacterTradeText`) mantêm só a fonte. O estado desativado passou do `#DFDFDF88` do `Label` antigo para o
   `#707070` oficial.
+- `TibiaTextModifier` (`ModifierPositive` #44AD25 / `ModifierNegative` #FF9854): valor que pode ficar negativo; zero é
+  positivo. O Lua só liga o estado, `widget:setOn(valor < 0)`, e nunca escreve a cor. Usos: saldos do Hunting Analyser e
+  da Party Hunt.
+- Cor por estado: o bloco é `$on !disabled:` (só com `$on:`, o ligado vence o `$disabled`). Widget desativado não recebe
+  hover: um tooltip que precisa continuar vai num `UIWidget` por cima (`balanceTooltip` em `partyhunt.otui`).
 - O `Label` base continua o antigo do OTClient (Verdana suavizada, `#DFDFDF`): trocá-lo mudaria centenas de
   telas. Texto novo usa `TibiaText`; ao editar uma tela, trocar `Label` com `font`/`color` à mão pelo componente.
+- `TibiaTextWrap`: parágrafo (`wrapMode: Text.Wrap`), com linhas de 13 px do oficial (`$font-default-lines`) e começando em
+  cima à esquerda. `TibiaTextMessageWarning`: o mesmo em `MessageWarning` (#FF9854), como o aviso de Premium da Roda.
+- Botão de 26 de altura com a letra comum (Keep e Replace do Reshape): `TibiaButtonHigh` (`$button-height-high`).
+- Texto com trechos coloridos: `setColoredText` recebe uma string `{texto, cor}{texto, cor}`, não uma tabela (a tabela deixa
+  o texto vazio, sem erro). Na dica o formato é `[color=#rrggbb]texto[/color]`, por `parseColoreDisplayToolTip`.
 
 Barra de progresso (`TibiaProgressBar`, item C++ do cliente oficial; propriedades lidas nos usos do QML): moldura
 `1pixel-down-frame` (borda 1), fundo `backdrop-dark-grey` repetido, preenchimento `progressbar-<cor>-large` (1x18,
@@ -747,16 +774,34 @@ esticada) ou `-small` (1x12), 1 px para dentro (`fillOffset`). Alturas `progress
 
 - Uso: `bar:setValue(valor, mínimo, máximo)` ou `bar:setPercent(p)`; a cor por `fill-source` (ou
   `bar:setFillSource`), com as imagens de `data/images/bars/`; o texto por cima em `bar.label` (o texto do próprio
-  widget ficaria embaixo do preenchimento). O `UIProgressBar` dimensiona o filho `fill` (largura arredondada para
-  baixo, some sem progresso); sem filho `fill` continua a barra antiga de cor sólida.
+  widget ficaria embaixo do preenchimento). O `UIProgressBar` dimensiona o filho `fill` (largura arredondada,
+  some sem progresso); sem filho `fill` continua a barra antiga de cor sólida.
 - Fundo trocável por `backdrop-source` (o `splittedBar` do aniversário usa `progressbar-grey-18px`).
 - Barras de 3 segmentos (Bestiary, Bosstiary, Boss Slots; o oficial `CreatureUnlockProgress` é item C++): três
   `TibiaProgressBar` lado a lado, preenchidos por `Cyclopedia.SetBestiaryProgress(bar1, bar2, bar3, mortes, metas)`;
   imagem `-large` acima de 14 de altura, `-small` abaixo; todas verdes quando a última meta é alcançada.
 - `TibiaSlimProgressBar` (QML `SlimProgressbar`): retângulo preto, borda 1, preenchimento de cor sólida 1 px para
   dentro, largura arredondada, altura `progressBarSlimHeight` 5; cor por `fill-color` ou `bar:setFillColor`.
-  Usada no rastreador de mortes do Task Board.
+  Usada no rastreador de mortes do Task Board e no XP Analyser (verde `#008000`, fundo transparente).
 - `right-to-left: true` enche da direita para a esquerda (oficial `rightToLeft`).
+- `TibiaProgressBarOrangeToGreen`: laranja enquanto enche, verde só quando completa; 150x14, com as imagens `-large` mesmo
+  na altura pequena. `fill-source-full` é a imagem da barra completa e vale em qualquer `TibiaProgressBar`. Usos: os dois
+  painéis da Roda (`setSliceProgress`, `setHoverProgress`). A barra de tempo do Imbuing é sempre laranja, também cheia
+  (`ImbuingDialog.qml`). Teste: suíte `progressbar`.
+- `TibiaUnjustifiedPointsProgressBar` (71x5) e `TibiaUnjustifiedPointsSkull` (encaixe `unjustified-points-skull-dent` de
+  15x15, caveira de 11x11 no meio), só na janela Unjustified Points. `bar:setProgress(porcentagem, mortes)`: mais de 2
+  mortes para a próxima caveira verde, 2 amarela, 1 ou 0 vermelha. A largura é `floor(porcentagem * 71)`, como no QML: cheia,
+  passa 1 px da moldura. `skull:setSkull(imagem)`; vazio deixa só o encaixe. Teste: suíte `pvp`.
+- `TibiaProgressBarClassicRed`: cápsula vermelha de 11 px (`progress-bar-empty`/`-full`, bordas 4), só na fila de espera do
+  login. O oficial repete o meio da moldura e **estica** o do preenchimento; como `image-border` sempre repete, o
+  preenchimento tem três partes com `image-clip`. Não tem `label`. Teste: suíte `charlist`.
+- `TibiaProgressBarSegmented`: um `TibiaProgressBar` por etapa, só na Weapon Proficiency. `bar:setModel({limites}, máximo)`,
+  `bar:setTotalProgress(valor)`; com menos etapas que o máximo, uma barra vazia ocupa a sobra. `onSegmentUpdate(bar, etapa,
+  info)` põe a dica e a estrela; `segment-style` escolhe o estilo da etapa; `getSegmentGeometry(i)` dá `x` e largura para
+  alinhar colunas embaixo. Testes: suítes `progressbar` e `proficiency`.
+- A largura do preenchimento é arredondada (no oficial é fração e a tela arredonda: no print, 3,9 px aparecem como 4).
+- O texto de `bar.label` é `TibiaText` comum (`$text-dialog`, `#C0C0C0`), não branco. O preenchimento se repete na vertical
+  (`verticalTileMode: Repeat`): numa barra mais baixa que a imagem, corta embaixo em vez de espremer.
 - `TibiaProgressBarDoubleBars`: duas barras na mesma moldura, usada só na barra de status (mana em cima, escudo de mana
   embaixo). `bar:setPercents(cima, baixo)` de 0 a 100 e `bar:setFillSources(cima, baixo)`; cada preenchimento tem a
   grossura da própria imagem `-tiny` (6 e 5 px). `vertical: true` enche de baixo para cima, com "cima" na coluna da
@@ -809,6 +854,10 @@ pode agir (no mínimo ou no máximo) fica desativado.
 Botão dentro do campo: as âncoras do filho contam a partir da área interna (descontado o `padding`). Por isso o
 olho do `TibiaRevealTextField` usa `margin-right: -20` (1 de borda menos os 21 de `padding-right`).
 
+O `TibiaTextSearchField` já traz o botão oficial de limpar (`clearButton`, 18x18, ícone `icon-erase-small`, dica "Clear all
+text from the search field."): ele esvazia o texto, o que chama o `onTextChange` da tela com `""`, e desativa junto com o
+campo. Altura 20. A tela não desenha outro botão de limpar.
+
 Como usar numa tela:
 
 ```otui
@@ -821,6 +870,23 @@ TibiaTextSearchField
 // ou com um nome da tela, mudando só o que a tela precisa
 CharSearch < TibiaTextSearchField
 ```
+
+### Grade de cores
+
+`TibiaColorSelectionGrid` mostra cores em quadradinhos de 13 px colados, 19 por linha, e sempre tem uma escolhida. Só a
+janela de outfit do oficial usa; aqui também a "Try Hireling Dress" e as outras de provar roupa da Store.
+
+```lua
+grid:setColors(colors)              -- textos ou tabelas de cor; escolhe a primeira e acerta o tamanho
+grid:setSelectedColorIndex(index)   -- a partir de 0, limitado à lista
+grid.onSelectedColorIndexChange = function(grid, index) end -- só quando muda de verdade
+```
+
+- O mouse é da grade, não dos quadradinhos (`phantom`): apertar e arrastar vai trocando a cor, e fora da grade vale a mais
+  próxima. Por isso o retorno pode vir muitas vezes seguidas: nele só se repinta, não se recria lista.
+- `setSelectedColorIndex` pelo Lua também avisa, como no QML. A tela que só está mostrando a cor guardada usa uma trava
+  (`updating` no Outfit).
+- As 133 cores vêm de `getOutfitColor(0..132)`. Teste: suíte `colorgrid`.
 
 ### Como criar um componente
 
@@ -894,10 +960,15 @@ Levantamento de 2026-12-10, nos `.otui` de `modules/`:
 | Barras de abas no topo das janelas (Forge com imagens de texto pronto, Cyclopedia `CyclopediaTab`, Social `SocialTab`/`SocialTabActive`, Task Board `TaskBoardTab`, Roda `WheelTabButton`) | feito em 2026-12-11: todas são `TibiaDialogTabBar` (Cyclopedia e Social compactas, com 200 e 150); o Forge usa os ícones oficiais `icon-fusion/-transfer/-conversion/-history` e o texto traduzível |
 | Abas do console (`ConsoleTabBarButton`, botão de só leitura) | feito em 2026-12-10: imagens oficiais `console-tab-passive`/`-active`; a tira `console_button` saiu |
 | Mana com escudo na barra de status (duas barras empilhadas e 4 ramos por estilo no `statsbar.lua`) | feito em 2026-12-11, testado offline: `TibiaProgressBarDoubleBars`; mana da direita para a esquerda como no QML; escudo também nas barras laterais; corrigido preenchimento baixo que sumia nas laterais |
+| Barras e caveiras da janela Unjustified Points (3 estilos próprios, encaixe de 13x13 esticado) | feito em 2026-12-12, testado offline, sem print oficial: medidas do QML (janela de 74, linhas a 17, barra 71x5). Corrigidos: "Open: 12" e "30 days" cortados, barra de 1% desenhada cheia, "0 days" sem caveira (o oficial não mostra), dica da caveira atual, rolagem sem função. O título fica em inglês: traduzido não cabe |
+| Barras e colunas da Weapon Proficiency (`ProgressBarSD` sobre imagens prontas de 106, 108 e 756 px) | feito em 2026-12-12, testado offline e comparado com print oficial no mesmo valor (snakebite rod, 10.341): `TibiaProgressBarSegmented` nas etapas, `TibiaProgressBarSmall` no total, colunas com `TibiaFrame1PixelDown`. A conta não corta mais para 1% inteiro, a barra total ganhou a dica e os espaços ficaram iguais ao print |
+| Grade de cores (`ColorBox`, repetida no Outfit e no `tryhireling`) | feito em 2026-12-12, testado offline: `TibiaColorSelectionGrid`. Arrastar o mouse troca a cor; trocar de cor no Outfit não refaz mais a lista (a busca e a rolagem ficam). Em repouso, igual ao de antes. Estilo `ColorBox` apagado |
+| Fila de espera do login (`waitinglist.otui`, barra azul antiga) | feito em 2026-12-12, testado offline, sem print oficial: `WaitDialog.qml` (largura 250, altura pelos textos, botão Abort) e `TibiaProgressBarClassicRed`. Tempo acima de 60 s em minutos, como no `client.exe`; antes "200 segundos." saía cortado |
+| Barras da Roda do Destino (`ProgressBarSD` sobre `game/wheel/progressBg`, uma sempre verde e a outra sempre laranja) | feito em 2026-12-12, testado offline e comparado com print oficial (0 / 50): `TibiaProgressBarOrangeToGreen`. Corrigidos junto: título 1 px acima, texto da barra do Boss Slots em `#C0C0C0` e barra do Imbuing, que ficava verde quando cheia |
 | Barras de progresso montadas à mão: Boss Slots (Cyclopedia) e barra semanal do Task Board | feito em 2026-12-10: usam o `TibiaProgressBar`; testes `taskboard` 53/53 e `cyclopedia` 5/5 |
 | Barras de progresso montadas à mão: Bestiary, Bosstiary e Boss Slots (segmentos), Prey, Imbuing, Reward Wall, Aniversário, rastreador do Task Board | feito em 2026-12-10: usam `TibiaProgressBar`/`TibiaSlimProgressBar`; saíram `BestiarySegment`, as imagens `imbui-progress`/`imbui-timer-bg` e as faixas do aniversário desenhadas linha a linha; testes `cyclopedia` 5/5, `taskboard` 53/53, `rewardwall` 11/11, `anniversary` 8/8 |
 | Estilos de texto das telas com o texto `Dialog` copiado (40) | feito em 2026-12-10: herdam `TibiaText` |
-| `Label` antigo e cores `#C0C0C0` escritas em instâncias (cerca de 570) | a fazer: trocar por `TibiaText` ao editar cada módulo |
+| `Label` antigo e cores `#C0C0C0` escritas em instâncias (cerca de 570; 405 `Label` de instância em 2026-12-12) | em andamento, módulo por módulo. Analyser feito em 2026-12-12, testado offline, sem print oficial: 105 textos usam `TibiaText` e variantes pelos QMLs; corrigidas cores do saldo, líder, fora da party (byte do 0x2B), títulos e nome do item rastreado. **Market** feito em 2026-12-12, testado offline (suíte `market`), sem print oficial: 27 blocos de texto em `TibiaText`, 11 cores repetidas fora dos botões, categorias em `TibiaTableView` sem cabeçalho, lista de itens em `TibiaSunkenRectangle`, Details e Statistics em `TibiaReadOnlyTextArea`; nenhuma cor sobrou no OTUI nem no Lua do módulo. **Roda do Destino** feita em 2026-12-12, testada offline (suíte `wheel`): textos, custos e botões das três abas pelos QMLs, presets em `TibiaTableView`; ficam no Lua as cores de domínio e as dos trechos das dicas. **Cyclopedia** feita em 2026-12-12, testada offline (suíte `cyclopediaui`): as nove abas usam `TibiaText`, `TibiaListRow`, `TibiaCurrencyView` e `TibiaTextSearchField`; Deaths, PvP Kills, Item Summary e Titles em `TibiaTableView`; corrigidas pelo QML as cores de premium, offline, velocidade e skills abaixo do normal, redução de dano zero, status das mortes em PvP e título atual. Ficam no Lua as cores de domínio: barras de resistência, regiões do mapa, barras de level, stamina e treino. `ASSUMED(15.40)`: o verde de "auctioned" nas casas. **Store** feita em 2026-12-12, testada offline (suíte `storeui`): janela, History em `TibiaTableView` com a regra da coluna Balance do client.exe, e as janelas de presente, hireling, novo nome, detalhes, compra concluída e prova de outfit; ver `docs/funcionalidades/store/implementacao.md`. **Dificuldade de boss** feita em 2026-12-12, testada offline (suíte `bossdifficulty`) e medida contra os dois prints oficiais. **Reward Wall** feita em 2026-12-12, testada offline (suíte `rewardwall`) e medida contra os dois prints oficiais: History em `TibiaTableView`, saldos em `TibiaCurrencyView`, barras em `TibiaProgressBar`, botão Claim e os textos de cada estado do `client.exe`; ver `docs/funcionalidades/daily-reward/analise.md` (seção 5). Faltam os demais (janela de Outfit...) |
 | Campo `<input>` das telas HTML com 4 px a mais de altura (o motor HTML soma o `padding` ao tamanho; o `TextEdit` passou a ter 2 px em cima e embaixo) | feito em 2026-12-10: o motor aceita `box-sizing: border-box` e o `html.css` o usa em `input`; saíram os descontos de 4 px da janela do NPC; `npcdialog` 86/86. janela de magias (action bar): busca 343x21 e Parameter 265x16 escritos como totais, a conferir em jogo |
 | Teste `charactertradewindow` procurava a lista pelo estilo antigo `QtComboBoxPopupScrollMenu` | feito em 2026-12-10: procura pelo id `<combo>PopupMenu`; 24/24 |
 | Caixas de valor com moeda montadas à mão | feito em 2026-12-10: 16 viraram `TibiaCurrencyView` (rodapé da Cyclopedia: ouro, charm points, minor charm echoes; Market: ouro e coins nas três abas; Roda: ouro e fragmentos do rodapé, custo de ouro e de fragmentos do Fragment Workshop, custo de revelar gema; saldo do Character Trade); o Lua escreve na caixa e usa `setTooLowBalance` em vez de cor fixa (em 2026-12-11 os saldos do jogador passaram a `TibiaCurrentBalanceView` e o Lua deixou de escrevê-los: Market, Roda, rodapé da Cyclopedia, Character Trade, Prey (ouro e wildcards), Imbuing, Proficiência (dust nas duas janelas), rodapé do Forge e, como `TibiaCoinBalanceLongView`, as coins da Store; ficou à mão o saldo de orbes da Proficiência, que é contagem de item e não saldo do servidor); ficaram as medidas em print com recuo próprio (Reward Wall, Proficiência) e as que carregam mais coisa (preço do charm, itens e casas da Cyclopedia, mapa) |
