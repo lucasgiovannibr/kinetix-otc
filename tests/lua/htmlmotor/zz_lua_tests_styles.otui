@@ -1,0 +1,10 @@
+// a component whose OTUI style has its own anchored child, as TibiaFrame2PixelUpFilledWithCaption has its caption,
+// but without "position: absolute": the HTML flow must leave it alone
+ProbeCaption < UIWidget
+  UIWidget
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 22
+    phantom: true

@@ -139,6 +139,45 @@ namespace {
         return tag.size() == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6';
     }
 
+    // Elements of plain HTML (and the window of a page): the universal (*) reset of html.css applies to them in full.
+    bool isPlainHtmlTag(std::string_view tag) noexcept {
+        static const std::unordered_set<std::string_view> kTags{
+            "html", "head", "body", "div", "span", "p", "a", "img", "button", "input", "select", "option",
+            "textarea", "label", "hr", "br", "table", "tr", "td", "th", "thead", "tbody", "tfoot", "ul", "ol", "li",
+            "h1", "h2", "h3", "h4", "h5", "h6", "b", "i", "u", "strong", "em", "small", "center", "section",
+            "header", "footer", "nav", "main", "article", "aside", "window"
+        };
+        return kTags.contains(tag);
+    }
+
+    // Does the OTUI style of a component set this property? CSS "width"/"height" are also set by OTUI "size", and
+    // "padding"/"margin" by any of their sides.
+    bool styleSetsProperty(const OTMLNodePtr& style, std::string_view prop) {
+        if (prop.starts_with("--"))
+            prop.remove_prefix(2);
+        const auto has = [&](const std::string_view tag) { return style->get(std::string(tag)) != nullptr; };
+        if (prop == "width" || prop == "height")
+            return has(prop) || has("size");
+        if (prop == "padding" || prop == "margin") {
+            const std::string base{ prop };
+            return has(base) || has(base + "-top") || has(base + "-right") || has(base + "-bottom") || has(base + "-left");
+        }
+        return has(prop);
+    }
+
+    // The width or height the OTUI style of a component gives ("width: 12", or "size: 12 12"); empty when it gives none.
+    std::string styleSize(const OTMLNodePtr& style, const std::string_view prop) {
+        const std::string name{ prop };
+        if (const auto& node = style->get(name))
+            return node->value();
+        if (const auto& node = style->get("size")) {
+            const auto parts = stdext::split(node->value(), " ");
+            if (parts.size() == 2)
+                return prop == "width" ? parts[0] : parts[1];
+        }
+        return {};
+    }
+
     // Legacy presentational attributes (align, valign, width, cellpadding...) are mapped to
     // styles with the lowest author precedence: CSS rules and inline styles always win.
     // Returns the attributes consumed, which must not be forwarded to Lua setters.
@@ -461,6 +500,15 @@ void applyAttributesAndStyles(UIWidget* widget, HtmlNode* node, std::unordered_m
 
     std::map<std::string, StyleValue> stylesMerge;
 
+    // A design-system component used as a tag (<TibiaTableView>, <TibiaGuiHelp>...) keeps what its own OTUI style
+    // sets: the universal (*) reset of html.css is the weakest rule and used to wipe the component's padding (its
+    // frame) and size. Any other CSS rule, inline style or inherited value still wins.
+    const auto componentStyle = node->getType() == NodeType::Element && !isPlainHtmlTag(node->getTag())
+        ? g_ui.getStyle(widget->getStyleName()) : nullptr;
+    const auto keptByComponent = [&](const std::string& prop, const StyleValue& value) {
+        return componentStyle && value.universal && !value.important && styleSetsProperty(componentStyle, prop);
+    };
+
     for (const auto& [key, stylesMap] : node->getStyles()) {
         if (key != "styles") {
             auto meta = std::make_shared<OTMLNode>();
@@ -474,6 +522,14 @@ void applyAttributesAndStyles(UIWidget* widget, HtmlNode* node, std::unordered_m
                 meta->addChild(nodeAttr);
             }
         } else for (const auto& [prop, value] : stylesMap) {
+            if (keptByComponent(prop, value)) {
+                // the HTML layout sizes an element by its CSS width/height, not by the OTUI size: hand it over
+                if (prop == "width" || prop == "height") {
+                    if (const auto size = styleSize(componentStyle, prop); !size.empty())
+                        stylesMerge[prop] = { size, "", false, false };
+                }
+                continue;
+            }
             stylesMerge[prop] = value;
         }
     }
@@ -481,6 +537,19 @@ void applyAttributesAndStyles(UIWidget* widget, HtmlNode* node, std::unordered_m
     for (const auto& [prop, value] : node->getAttrStyles()) {
         stylesMerge[prop] = { value , "", false };
     }
+
+    // A component is a box with its own size, as an image or a button is: it lays out as inline-block, not as inline
+    // text, so its vertical margins count (a browser ignores them on inline boxes). Any page rule still wins.
+    if (componentStyle) {
+        if (const auto it = stylesMerge.find("display"); it != stylesMerge.end() && it->second.universal && it->second.value == "inline")
+            it->second = { "inline-block", "", false, false };
+    }
+
+    // In OTUI the padding of a component is inside its size; in HTML it is added to the CSS width/height. When the
+    // padding is the component's own (kept from its OTUI style above), its size keeps the OTUI meaning.
+    const bool pagePadding = std::ranges::any_of(stylesMerge, [](const auto& entry) { return entry.first.starts_with("padding"); });
+    if (componentStyle && !pagePadding && !stylesMerge.contains("box-sizing") && styleSetsProperty(componentStyle, "padding"))
+        stylesMerge["box-sizing"] = { "border-box", "", false, false };
 
     for (const auto& [prop, value] : stylesMerge) {
         auto nodeAttr = std::make_shared<OTMLNode>();

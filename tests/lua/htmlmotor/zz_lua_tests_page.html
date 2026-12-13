@@ -1,0 +1,64 @@
+<html>
+  <div id="probe" style="position: absolute; left: 10px; top: 10px; width: 700px; height: 600px">
+    <!-- item 4: vertical margins between block siblings -->
+    <div id="a" style="display: block; width: 100px">
+      <div id="a1" style="display: block; height: 20px; margin-bottom: 5px"></div>
+      <div id="a2" style="display: block; height: 20px"></div>
+    </div>
+    <div id="b" style="display: block; width: 100px">
+      <div id="b1" style="display: block; height: 20px"></div>
+      <div id="b2" style="display: block; height: 20px; margin-top: 5px"></div>
+    </div>
+    <div id="c" style="display: block; width: 100px">
+      <div id="c1" style="display: block; height: 20px; margin-bottom: 5px"></div>
+      <div id="c2" style="display: block; height: 20px; margin-top: 3px"></div>
+    </div>
+    <div id="d" style="display: block; width: 100px">
+      <TibiaFrame1PixelDownBackdrop id="d1" style="display: block; width: 66px; height: 66px; margin-bottom: 2px"></TibiaFrame1PixelDownBackdrop>
+      <TibiaCurrencyView id="d2" style="width: 66px; height: 20px"></TibiaCurrencyView>
+    </div>
+    <div id="e" style="display: block; width: 100px">
+      <TibiaFrame1PixelDownBackdrop id="e1" style="display: block; width: 66px; height: 66px"></TibiaFrame1PixelDownBackdrop>
+      <TibiaCurrencyView id="e2" style="width: 66px; height: 20px; margin-top: 2px"></TibiaCurrencyView>
+    </div>
+    <div id="f" style="display: flex; flex-direction: row; width: 300px">
+      <div id="f0" style="width: 66px; height: 90px">
+        <TibiaFrame1PixelDownBackdrop id="f1" style="display: block; width: 66px; height: 66px"></TibiaFrame1PixelDownBackdrop>
+        <TibiaCurrencyView id="f2" style="width: 66px; height: 20px; margin-top: 2px"></TibiaCurrencyView>
+      </div>
+    </div>
+    <div id="g" style="display: block; width: 100px">
+      <div id="g1" style="display: inline-block; width: 30px; height: 20px"></div>
+      <div id="g2" style="display: block; height: 20px; margin-top: 4px"></div>
+    </div>
+    <!-- item 5: absolute boxes -->
+    <div id="p5" style="display: block; position: relative; width: 200px; height: 60px; padding: 10px">
+      <div id="p5in" style="display: block; padding: 20px">
+        <div id="abs5" style="position: absolute; left: 5px; top: 5px; width: 10px; height: 10px"></div>
+      </div>
+    </div>
+    <div id="q5" style="display: block; width: 200px; height: 60px; padding: 10px">
+      <div id="q5in" style="display: block; position: relative; padding: 20px; height: 30px">
+        <div id="abs5b" style="position: absolute; left: 5px; top: 5px; width: 10px; height: 10px"></div>
+      </div>
+    </div>
+    <div id="r5" style="display: block; position: relative; width: 200px">
+      <div id="r5a" style="display: block; height: 10px"></div>
+      <div id="r5abs" style="position: absolute; left: 0px; top: 0px; width: 50px; height: 50px"></div>
+      <div id="r5b" style="display: block; height: 10px"></div>
+    </div>
+    <div id="t5" style="display: block; position: relative; width: 128px; height: 66px">
+      <TibiaDisabledOverlay id="t5abs" style="position: absolute; left: 2px; top: 2px; width: 124px; height: 62px"></TibiaDisabledOverlay>
+    </div>
+    <TibiaButton id="u5" style="display: block; position: relative; width: 128px; height: 66px">
+      <div id="u5abs" style="position: absolute; left: 2px; top: 2px; width: 124px; height: 62px"></div>
+    </TibiaButton>
+    <TibiaButton id="v5" style="display: block; position: relative; width: 128px; height: 66px">
+      <TibiaDisabledOverlay id="v5abs" style="position: absolute; left: 1px; top: 1px; width: 126px; height: 64px"></TibiaDisabledOverlay>
+    </TibiaButton>
+    <!-- item 6: the component's own anchored child stays out of the flow -->
+    <ProbeCaption id="c6" style="display: block; width: 100px; height: 80px">
+      <div id="c6in" style="display: block; height: 10px"></div>
+    </ProbeCaption>
+  </div>
+</html>

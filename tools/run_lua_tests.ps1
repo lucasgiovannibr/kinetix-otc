@@ -4,6 +4,9 @@
 param([string]$Exe = "otclient.exe", [string]$Suite = "proficiency")
 $root = Split-Path -Parent $PSScriptRoot
 $mod = Join-Path $root "mods\zz_lua_tests"
+# HTML pages of a suite (zz_lua_tests*.html) are loaded by g_html.load, which only reads /modules/<name>/: they go to
+# modules/zz_lua_tests for the run (a folder without .otmod, so it is not a module) and are removed afterwards
+$pages = Join-Path $root "modules\zz_lua_tests"
 $cfgDir = Join-Path $env:APPDATA "otcr\otclient\otclient"
 $logFile = Join-Path $cfgDir "otclient.log"
 if (-not (Test-Path $logFile)) { $logFile = Join-Path $root "otclient.log" }
@@ -12,6 +15,12 @@ Remove-Item $mod -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $mod | Out-Null
 Get-ChildItem (Join-Path $root "tests\lua\$Suite") -Recurse -File | Where-Object { $_.Name -like "zz_lua_tests*" } |
     ForEach-Object { Copy-Item $_.FullName $mod -Force }
+Remove-Item $pages -Recurse -Force -ErrorAction SilentlyContinue
+$html = Get-ChildItem (Join-Path $root "tests\lua\$Suite") -Recurse -File | Where-Object { $_.Name -like "zz_lua_tests*.html" }
+if ($html) {
+    New-Item -ItemType Directory $pages | Out-Null
+    $html | ForEach-Object { Copy-Item $_.FullName $pages -Force }
+}
 
 # keep the user's files untouched: a suite that fires g_game.onGameEnd makes game_minimap save an empty
 # minimap.otmm over the map the user explored
@@ -29,6 +38,7 @@ try {
     if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host "TIMEOUT"; $timeout = $true }
 } finally {
     Remove-Item $mod -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item $pages -Recurse -Force -ErrorAction SilentlyContinue
     foreach ($path in $backups.Keys) { Copy-Item $backups[$path] $path -Force }
 }
 

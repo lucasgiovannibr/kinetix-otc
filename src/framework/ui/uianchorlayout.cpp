@@ -411,10 +411,15 @@ bool UIAnchorLayout::updateWidget(const UIWidgetPtr& widget, const UIAnchorGroup
                     if (parentWidget != hookedWidget) {
                         if (isInlineish(widget.get())) {
                             margin = realMarginTop;
+                            // A line that starts under a block starts below the block's margin-bottom (the margins of
+                            // inline boxes never collapse with it, so they add up).
+                            if (hookedWidget->getDisplay() == DisplayType::Block && anchor->getHookedEdge() == Fw::AnchorBottom)
+                                margin += std::max<int>(0, hookedWidget->getMarginBottom());
                         } else if (widget->getFloat() != FloatType::None) {
                             margin -= hookedWidget->getMarginTop();
                         } else  if (hookedWidget->getDisplay() == DisplayType::Block) {
-                            if (widget->getMarginBottom() > 0 && hookedWidget->getMarginBottom() > 0)
+                            // Touching vertical margins of two blocks collapse to the larger one.
+                            if (widget->getMarginTop() > 0 && hookedWidget->getMarginBottom() > 0)
                                 margin = std::max<int>(margin, hookedWidget->getMarginBottom());
                             else
                                 margin += hookedWidget->getMarginBottom();

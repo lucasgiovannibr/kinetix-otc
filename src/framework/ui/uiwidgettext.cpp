@@ -438,6 +438,16 @@ void UIWidget::setText(const std::string_view text, const bool dontFireLuaCall)
 
     if (isOnHtml() && !isTextEdit()) {
         applyWhiteSpace();
+        // The layout of an HTML page is deferred, and so was the measure of the new text: getTextSize() kept
+        // answering the size of the previous text until the next frame, and whoever places something beside the
+        // text (TibiaCurrencyView) used the stale width. HTML text wraps by default: it is measured as it would be
+        // wrapped at the current width, the same account updateText() does when the deferred layout runs.
+        if (m_font) {
+            if (isTextWrap() && m_rect.isValid())
+                m_textSize = m_font->calculateTextRectSize(m_font->wrapText(m_text, getWidth() - m_textOffset.x, getTextWrapOptions()));
+            else
+                m_textSize = m_font->calculateTextRectSize(m_text);
+        }
         scheduleHtmlTask(PropUpdateSize);
         refreshHtml(true);
     } else {

@@ -150,8 +150,11 @@ namespace {
         return (by > ay) ? b : a;
     }
 
+    // A child that is not an element of the page (the caption or frame a component's OTUI style creates, or a widget
+    // added from Lua) is placed by its own anchors and takes no room in the flow of the page.
     inline bool skipInFlow(UIWidget* c) noexcept {
-        return c->getDisplay() == DisplayType::None
+        return !c->isOnHtml()
+            || c->getDisplay() == DisplayType::None
             || !c->isAnchorable()
             || c->getPositionType() == PositionType::Absolute;
     }
@@ -2134,28 +2137,9 @@ void UIWidget::updateSize() {
             }
         }
 
-        setMarginLeft(0);
-        setMarginRight(0);
-        setMarginTop(0);
-        setMarginBottom(0);
-
-        if (hasL && hasR) {
-            setMarginLeft(std::max(0, left));
-            setMarginRight(std::max(0, right));
-        } else if (hasL) {
-            setMarginLeft(std::max(0, (left == INT_MIN ? 0 : left)));
-        } else if (hasR) {
-            setMarginRight(std::max(0, (right == INT_MIN ? 0 : right)));
-        }
-
-        if (hasT && hasB) {
-            setMarginTop(std::max(0, top));
-            setMarginBottom(std::max(0, bottom));
-        } else if (hasT) {
-            setMarginTop(std::max(0, (top == INT_MIN ? 0 : top)));
-        } else if (hasB) {
-            setMarginBottom(std::max(0, (bottom == INT_MIN ? 0 : bottom)));
-        }
+        // left/top/right/bottom are applied by UIAnchorLayout (it adds them to the anchor of the box). They used to be
+        // copied into the margins here as well, so a box measured again (a text change, an element shown by *if) moved
+        // by its offset twice; the margins keep the CSS value.
     }
 
     if (m_children.empty() && m_text.empty()) {
