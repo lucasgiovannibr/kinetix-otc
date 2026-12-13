@@ -1,0 +1,48 @@
+---
+# Publishes the documentation pages (docs/catalogo/) to GitHub Pages.
+# The pages are generated locally (tools/gen_catalogo.py) and committed; this workflow only assembles and deploys them.
+name: Docs Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/catalogo/**"
+      - "docs/funcionalidades/**/*.png"
+      - "tools/publicar_catalogo.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy docs
+    # only in the fork that owns the pages, never in upstream or other forks
+    if: github.repository == 'lucasgiovannibr/otclient'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Assemble site
+        run: python3 tools/publicar_catalogo.py _site
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

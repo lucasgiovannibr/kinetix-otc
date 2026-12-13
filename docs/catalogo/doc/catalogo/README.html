@@ -13,7 +13,7 @@
   <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
 </header>
 <div class="migalha">Sobre a documentação › Páginas da documentação</div>
-<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Sobre a documentação</h2><ul><li><a href="../README.html">Documentação do OTClient Redemption</a></li><li><a href="../COMO-MANTER.html">Como manter a documentação</a></li><li><a href="README.html" aria-current="page">Páginas da documentação</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#pastas">Pastas</a></li><li><a href="#comandos">Comandos</a></li><li><a href="#capturas-sempre-as-do-último-teste">Capturas: sempre as do último teste</a></li><li><a href="#campos-da-ficha">Campos da ficha</a></li><li><a href="#pacotes-bytes-do-oficial-nos-dois-sentidos">Pacotes: bytes do oficial, nos dois sentidos</a></li><li><a href="#regras">Regras</a></li><li><a href="#áreas-feitas">Áreas feitas</a></li></ul></nav><main class="pagina"><div class="selos"></div><article class="texto"><h1 id="páginas-da-documentação">Páginas da documentação</h1>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Sobre a documentação</h2><ul><li><a href="../README.html">Documentação do OTClient Redemption</a></li><li><a href="../COMO-MANTER.html">Como manter a documentação</a></li><li><a href="README.html" aria-current="page">Páginas da documentação</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#pastas">Pastas</a></li><li><a href="#comandos">Comandos</a></li><li><a href="#publicação-no-github-pages">Publicação no GitHub Pages</a></li><li><a href="#capturas-sempre-as-do-último-teste">Capturas: sempre as do último teste</a></li><li><a href="#campos-da-ficha">Campos da ficha</a></li><li><a href="#pacotes-bytes-do-oficial-nos-dois-sentidos">Pacotes: bytes do oficial, nos dois sentidos</a></li><li><a href="#regras">Regras</a></li><li><a href="#áreas-feitas">Áreas feitas</a></li></ul></nav><main class="pagina"><div class="selos"></div><article class="texto"><h1 id="páginas-da-documentação">Páginas da documentação</h1>
 <p>A documentação é lida em páginas HTML. Abra <a href="../../index.html">index.html</a> no navegador: ali estão as <strong>fichas de tela</strong> e
 todos os <strong>documentos</strong> (funcionalidades, referência, práticas, projeto e skills), com busca e menu.</p>
 <p>As páginas são <strong>geradas</strong>. Ninguém edita <code>.html</code> à mão: muda-se a fonte e roda-se o gerador.</p>
@@ -68,6 +68,19 @@ python tools/capturas_catalogo.py     # atualiza as capturas com os prints do ú
 <p>Precisam dos pacotes Python <code>markdown</code> e <code>Pillow</code> (<code>python -m pip install markdown Pillow</code>).</p>
 <p>O gerador recusa ficha com arquivo, módulo, captura ou documento que não existe, e apaga a página de um documento que
 deixou de existir. O início lista também os módulos de <code>modules/</code> e <code>mods/</code> que ainda não têm ficha.</p>
+<h2 id="publicação-no-github-pages">Publicação no GitHub Pages</h2>
+<p>O GitHub mostra <code>.html</code> como código, então as páginas também são publicadas em
+<a href="https://lucasgiovannibr.github.io/otclient/">https://lucasgiovannibr.github.io/otclient/</a>. O workflow <code>.github/workflows/pages.yml</code> roda a cada push no <code>main</code>
+que mexe em <code>docs/catalogo/</code> (ou à mão, em Actions → Docs Pages → Run workflow) e só existe para o fork
+<code>lucasgiovannibr/otclient</code>.</p>
+<p>O workflow <strong>não gera</strong> as páginas: publica as que estão commitadas. Por isso o gerador continua sendo rodado aqui
+antes do commit. Ele chama <code>tools/publicar_catalogo.py</code>, que copia <code>docs/catalogo/</code> (sem <code>dados/</code>) e troca os links
+que saem do catálogo: arquivo do repositório (<code>modules/...</code>, <code>src/...</code>) vira link para o GitHub, e imagem de fora é
+copiada para <code>_fora/</code>. Para ver o site como ficará publicado:</p>
+<pre><code class="language-powershell">python tools/publicar_catalogo.py _site
+</code></pre>
+<p>A pasta <code>_site/</code> é só de conferência e não é versionada. No repositório, o Pages precisa estar com a origem
+<strong>GitHub Actions</strong> (Settings → Pages → Source).</p>
 <h2 id="capturas-sempre-as-do-último-teste">Capturas: sempre as do último teste</h2>
 <p>As capturas são do <strong>nosso</strong> cliente, nunca do oficial nem de print enviado. Cada uma diz de onde vem:</p>
 <pre><code class="language-json">{ &quot;arquivo&quot;: &quot;capturas/login/select-character.png&quot;,

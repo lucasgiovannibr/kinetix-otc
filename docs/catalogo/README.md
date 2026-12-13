@@ -41,6 +41,25 @@ Precisam dos pacotes Python `markdown` e `Pillow` (`python -m pip install markdo
 O gerador recusa ficha com arquivo, módulo, captura ou documento que não existe, e apaga a página de um documento que
 deixou de existir. O início lista também os módulos de `modules/` e `mods/` que ainda não têm ficha.
 
+## Publicação no GitHub Pages
+
+O GitHub mostra `.html` como código, então as páginas também são publicadas em
+<https://lucasgiovannibr.github.io/otclient/>. O workflow `.github/workflows/pages.yml` roda a cada push no `main`
+que mexe em `docs/catalogo/` (ou à mão, em Actions → Docs Pages → Run workflow) e só existe para o fork
+`lucasgiovannibr/otclient`.
+
+O workflow **não gera** as páginas: publica as que estão commitadas. Por isso o gerador continua sendo rodado aqui
+antes do commit. Ele chama `tools/publicar_catalogo.py`, que copia `docs/catalogo/` (sem `dados/`) e troca os links
+que saem do catálogo: arquivo do repositório (`modules/...`, `src/...`) vira link para o GitHub, e imagem de fora é
+copiada para `_fora/`. Para ver o site como ficará publicado:
+
+```powershell
+python tools/publicar_catalogo.py _site
+```
+
+A pasta `_site/` é só de conferência e não é versionada. No repositório, o Pages precisa estar com a origem
+**GitHub Actions** (Settings → Pages → Source).
+
 ## Capturas: sempre as do último teste
 
 As capturas são do **nosso** cliente, nunca do oficial nem de print enviado. Cada uma diz de onde vem:

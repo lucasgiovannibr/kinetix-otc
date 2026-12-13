@@ -210,6 +210,8 @@ campos e textos de resultado). A leitura dos pacotes 195 e 199 não é testada.
 - Build para Windows, Linux, macOS, Android, Web e Docker
 - Sintaxe Lua: `luajit -b` em todos os `.lua` de `data/`, `modules/`, `mods/`
 - reviewdog: cppcheck, luacheck, xmllint (`.reviewdog.yml`)
+- `pages.yml` (só no fork `lucasgiovannibr/otclient`): publica `docs/catalogo/` no GitHub Pages; ver
+  `docs/catalogo/README.md`
 
 ## Estilo
 

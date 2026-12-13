@@ -335,3 +335,6 @@ android/build/
 luajit-src/
 CMakeUserPresets.json
 **/.canary-shared-cache/
+
+# GitHub Pages preview (tools/publicar_catalogo.py)
+/_site/
