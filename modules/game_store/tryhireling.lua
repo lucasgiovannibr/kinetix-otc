@@ -37,12 +37,12 @@ local function createTryWindow(config)
     window:getChildById('filterPanel'):setText(config.listTitle)
     window:getChildById('outfitLabel'):setText(config.label)
     local view = window:getChildById('view')
-    local creature = view:getChildById('creature')
+    local preview = view:getChildById('preview')
     local list = window:getChildById('list')
     local search = window:getChildById('search')
 
     local current = { dress = config.items[1], sex = config.sex or SEX_MALE, addons = { true, true },
-                      direction = 2, mode = "head" }
+                      mode = "head" }
     for _, item in ipairs(config.items) do
         if item.name == config.selected then
             current.dress = item
@@ -64,8 +64,7 @@ local function createTryWindow(config)
     local updating = false
 
     local function update()
-        creature:setOutfit(outfitOf(current.dress))
-        creature:getCreature():setDirection(current.direction)
+        preview:setPreview(outfitOf(current.dress))
         local outfitName = window:getChildById('outfitName')
         outfitName:setText(current.dress.name)
         -- the store icon stays right before the name, whatever its length
@@ -177,25 +176,18 @@ local function createTryWindow(config)
     search.onTextChange = filter -- the field has its own button that clears it
     window:getChildById('onlyMine'):setTooltip(config.ownedTip)
 
-    local floor = view:getChildById('floor')
-    -- 6x4 tiles; the picture holds four different ones, mixed so that the floor does not look repeated
-    local pattern = { 1, 0, 2, 1, 3, 0, 2, 1, 0, 3, 1, 2, 0, 3, 1, 2, 0, 1, 3, 2, 0, 1, 2, 3 }
-    for _, variant in ipairs(pattern) do
-        local tile = g_ui.createWidget('TryHirelingFloorTile', floor)
-        tile:setImageClip({ x = variant * 64, y = 0, width = 64, height = 64 })
-    end
+    preview:setFloorVisible(true)
     local showFloor = window:getChildById('showFloor')
     showFloor.onClick = function()
         showFloor:setChecked(not showFloor:isChecked())
     end
     showFloor.onCheckChange = function(_, checked)
-        floor:setVisible(checked)
+        preview:setFloorVisible(checked)
     end
 
     for id, step in pairs({ rotateLeft = 1, rotateRight = -1 }) do
         view:getChildById(id).onClick = function()
-            current.direction = (current.direction + step) % 4
-            creature:getCreature():setDirection(current.direction)
+            preview:rotate(step)
         end
     end
 
@@ -229,7 +221,6 @@ local function createTryWindow(config)
     window.onEscape = close
     window.onEnter = close
 
-    creature:setCenter(true)
     selectMode("head")
     return window
 end

@@ -1,11 +1,5 @@
 // "Try Hireling Dress" (752x466), measured from the reference: only a preview, nothing is changed or
 // bought here
-TryHirelingFloorTile < UIWidget
-  image-source: /game_store/images/tryhireling-floor
-  image-clip: 0 0 64 64
-  size: 64 64
-  phantom: true
-
 TryHirelingPanel < TibiaFrame2PixelUpFilledWithCaption
   anchors.top: parent.top
   anchors.left: parent.left
@@ -141,25 +135,10 @@ TibiaMainDialog
     padding: 1
     clipping: true
 
-    Panel
-      id: floor
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: -33
-      margin-left: -33
-      size: 384 256
-      layout:
-        type: grid
-        cell-size: 64 64
-        flow: true
-
-    UICreature
-      id: creature
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 43
-      margin-left: 108
-      size: 128 128
+    TibiaOutfitPreviewPanel
+      id: preview
+      anchors.fill: parent
+      preview-scale: 2
 
     TryHirelingRotate
       id: rotateLeft
