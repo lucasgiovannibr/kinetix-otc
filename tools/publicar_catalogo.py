@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CAT = ROOT / "docs" / "catalogo"
-REPO = os.environ.get("GITHUB_REPOSITORY", "lucasgiovannibr/otclient")
+REPO = os.environ.get("GITHUB_REPOSITORY", "lucasgiovannibr/kinetix-otc")
 REF = os.environ.get("GITHUB_REF_NAME", "main")
 FORA = "_fora"
 

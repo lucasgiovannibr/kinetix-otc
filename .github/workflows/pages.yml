@@ -26,7 +26,7 @@ jobs:
   deploy:
     name: Deploy docs
     # only in the fork that owns the pages, never in upstream or other forks
-    if: github.repository == 'lucasgiovannibr/otclient'
+    if: github.repository == 'lucasgiovannibr/kinetix-otc'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

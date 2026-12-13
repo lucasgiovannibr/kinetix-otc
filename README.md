@@ -37,7 +37,7 @@ Capturas do próprio cliente, tiradas pela suíte de testes offline.
 
 A documentação é lida em **páginas HTML**, com menu e busca:
 
-**[lucasgiovannibr.github.io/otclient](https://lucasgiovannibr.github.io/otclient/)**
+**[lucasgiovannibr.github.io/kinetix-otc](https://lucasgiovannibr.github.io/kinetix-otc/)**
 
 As mesmas páginas estão no repositório, para ler sem internet a partir do clone:
 
@@ -132,7 +132,7 @@ O estado de cada módulo, inclusive o que ainda não funciona, está no [catálo
 1. Clone o repositório:
 
    ```powershell
-   git clone https://github.com/lucasgiovannibr/otclient.git
+   git clone https://github.com/lucasgiovannibr/kinetix-otc.git
    ```
 
 2. [Compile o cliente](#compilação). O repositório não inclui executável.

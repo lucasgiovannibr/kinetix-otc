@@ -44,9 +44,9 @@ deixou de existir. O início lista também os módulos de `modules/` e `mods/` q
 ## Publicação no GitHub Pages
 
 O GitHub mostra `.html` como código, então as páginas também são publicadas em
-<https://lucasgiovannibr.github.io/otclient/>. O workflow `.github/workflows/pages.yml` roda a cada push no `main`
+<https://lucasgiovannibr.github.io/kinetix-otc/>. O workflow `.github/workflows/pages.yml` roda a cada push no `main`
 que mexe em `docs/catalogo/` (ou à mão, em Actions → Docs Pages → Run workflow) e só existe para o fork
-`lucasgiovannibr/otclient`.
+`lucasgiovannibr/kinetix-otc`.
 
 O workflow **não gera** as páginas: publica as que estão commitadas. Por isso o gerador continua sendo rodado aqui
 antes do commit. Ele chama `tools/publicar_catalogo.py`, que copia `docs/catalogo/` (sem `dados/`) e troca os links

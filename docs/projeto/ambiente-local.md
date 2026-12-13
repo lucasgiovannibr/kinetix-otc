@@ -13,7 +13,7 @@ Notas de implementação de cada sistema ficam em `docs/funcionalidades/<sistema
 
 ## Estado atual (2026-12-08)
 
-- Cliente: `D:\OT SERVER\CLIENTES\otclient`, branch `main`; `origin` é o fork do usuário (`lucasgiovannibr/otclient`) e `upstream` o oficial. Commits e push só quando o usuário pede. `graphics_resources.rcc/` fica só local.
+- Cliente: `D:\OT SERVER\CLIENTES\otclient`, branch `main`; `origin` é o fork do usuário (`lucasgiovannibr/kinetix-otc`) e `upstream` o oficial. Commits e push só quando o usuário pede. `graphics_resources.rcc/` fica só local.
 - Versão: o cliente fala **só 15.40**, fixada em `modules/gamelib/game.lua` (ver `docs/referencia/versao-unica.md`). Não há seletor de versão; um campo `protocol` em `Servers_init` é ignorado.
 - Servidor: Canary em `D:\OT SERVER\meu-server\canary\canary-main` (a pasta antiga `D:\OT SERVER\CANARY SERVER\canary-main` não existe mais; docs com data anterior a 2026-12-08 ainda citam a antiga), `CLIENT_VERSION = 1540` (`src/core.hpp`), compilado **neste computador** (seção "Compilar o servidor Canary"). Login por `http://127.0.0.1:8000/api/login` (site em `D:\OT SERVER\WEBSITE`), porta do jogo 7175 (`init.lua`). Entrar com **1540**.
 - Assets: `data/things/` tem `1525` e `1540`; `data/sounds/` tem `1525` e `1540`.

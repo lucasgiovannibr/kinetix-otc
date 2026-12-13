@@ -70,9 +70,9 @@ python tools/capturas_catalogo.py     # atualiza as capturas com os prints do ú
 deixou de existir. O início lista também os módulos de <code>modules/</code> e <code>mods/</code> que ainda não têm ficha.</p>
 <h2 id="publicação-no-github-pages">Publicação no GitHub Pages</h2>
 <p>O GitHub mostra <code>.html</code> como código, então as páginas também são publicadas em
-<a href="https://lucasgiovannibr.github.io/otclient/">https://lucasgiovannibr.github.io/otclient/</a>. O workflow <code>.github/workflows/pages.yml</code> roda a cada push no <code>main</code>
+<a href="https://lucasgiovannibr.github.io/kinetix-otc/">https://lucasgiovannibr.github.io/kinetix-otc/</a>. O workflow <code>.github/workflows/pages.yml</code> roda a cada push no <code>main</code>
 que mexe em <code>docs/catalogo/</code> (ou à mão, em Actions → Docs Pages → Run workflow) e só existe para o fork
-<code>lucasgiovannibr/otclient</code>.</p>
+<code>lucasgiovannibr/kinetix-otc</code>.</p>
 <p>O workflow <strong>não gera</strong> as páginas: publica as que estão commitadas. Por isso o gerador continua sendo rodado aqui
 antes do commit. Ele chama <code>tools/publicar_catalogo.py</code>, que copia <code>docs/catalogo/</code> (sem <code>dados/</code>) e troca os links
 que saem do catálogo: arquivo do repositório (<code>modules/...</code>, <code>src/...</code>) vira link para o GitHub, e imagem de fora é
