@@ -292,10 +292,15 @@ local function sendClaim(dayIndex)
     protocol:send(msg)
 end
 
-local function closeConfirm()
-    if confirmBox then
-        confirmBox:destroy()
-        confirmBox = nil
+-- Windows never overlap: the calendar leaves the screen while the question is open and comes back when it closes.
+local function closeConfirm(keepHidden)
+    if not confirmBox then
+        return
+    end
+    confirmBox:destroy()
+    confirmBox = nil
+    if not keepHidden and window and data and g_game.isOnline() then
+        showWindow()
     end
 end
 
@@ -306,14 +311,18 @@ function anniversaryController:claim(dayIndex)
     end
     -- the first bool of the day: the official client asks before claiming (a new temporary bonus replaces the one
     -- that is running). ASSUMED(15.40): the wording of the official dialog.
-    closeConfirm()
+    closeConfirm(true)
+    local function no()
+        closeConfirm()
+    end
     local function yes()
         closeConfirm()
         sendClaim(dayIndex)
     end
+    anniversaryController:close()
     confirmBox = displayGeneralBox(tr('Overwrite Bonus'),
         tr('You still have an active bonus from the calendar. If you claim this reward now, the new bonus will replace it and the remaining time will be lost.\n\nDo you want to claim it anyway?'),
-        { { text = tr('Yes'), callback = yes }, { text = tr('No'), callback = closeConfirm } }, yes, closeConfirm)
+        { { text = tr('Yes'), callback = yes }, { text = tr('No'), callback = no } }, yes, no)
 end
 
 -- ---------------------------------------------------------------- packet
@@ -348,6 +357,10 @@ local function onCalendarPacket(_, msg)
     drawProgress()
     buildTicks()
     createCards()
+    if confirmBox then
+        -- the question is on screen: the calendar comes back when it closes
+        return true
+    end
     if data.open and not window:isVisible() then
         showWindow()
     elseif window:isVisible() then
@@ -371,7 +384,7 @@ function anniversaryController:onInit()
 end
 
 function anniversaryController:onGameEnd()
-    closeConfirm()
+    closeConfirm(true)
     data = nil
     cards = {}
     if window then

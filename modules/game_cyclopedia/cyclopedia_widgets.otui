@@ -234,11 +234,10 @@ ItemCategory < TibiaListRow
   text-offset: 3 0
   @onCheckChange: modules.game_cyclopedia.Cyclopedia.onCategoryChange(self)
 // $checked = the chosen item; its name is orange ($on) while the drops of the item are tracked
-ItemsListBaseItem < UIWidget
+// row of the design system: it has a colour for every state, so the selection goes away when the row is unchecked
+// (a widget with only "$checked: background-color" keeps the colour after setChecked(false))
+ItemsListBaseItem < TibiaListRow
   height: 36
-
-  $checked:
-    background-color: $tableview-selection
 
   UIWidget
     size: 34 34
