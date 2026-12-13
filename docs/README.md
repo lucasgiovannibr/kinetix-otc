@@ -97,6 +97,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 | [historico-canary](projeto/historico-canary.md) | Alterações datadas do Canary local | ponto-no-tempo |
 | [analise-update-1540](projeto/analise-update-1540.md) | Levantamento do update 15.40 | ponto-no-tempo |
 | [auditoria-1540](projeto/auditoria-1540.md) | Auditoria de 2026-12-01 e 2026-12-02 | ponto-no-tempo |
+| [auditoria-design-system-2026-12-12](projeto/auditoria-design-system-2026-12-12.md) | Migrações para o design system: o que mudou, diferenças do oficial, o que conferir em jogo | ponto-no-tempo |
 
 ## Herdado do upstream (não mover)
 
