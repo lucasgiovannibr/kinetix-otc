@@ -12,6 +12,9 @@ function showBossSlot()
     Cyclopedia.BossSlots.UnlockBosses = {}
 end
 
+-- cell-size of the list of SlotBossSlots
+local BOSS_CARD_WIDTH = 88
+
 local CATEGORY = {
     BANE = 0,
     NEMESIS = 2,
@@ -141,20 +144,12 @@ function Cyclopedia.setLockedSlot(widget, slot, unlockedBosses)
     widget:setText(string.format("Slot %d: Select Boss", slot))
     widget.SelectBoss.ListBase.List:destroyChildren()
 
-    local function format(string)
-        if #string > 12 then
-            return string:sub(1, 9) .. "..."
-        else
-            return string
-        end
-    end
-
     for _, internalData in ipairs(Cyclopedia.BossSlots.UnlockBosses) do
         local raceData = g_things.getRaceData(internalData.bossId)
         local internalWidget = g_ui.createWidget("SelectBossBossSlots", widget.SelectBoss.ListBase.List)
         internalWidget:setId(internalData.bossId)
         internalWidget.Sprite:setOutfit(raceData.outfit)
-        internalWidget:setText(format(raceData.name))
+        internalWidget:setElidedText(raceData.name, BOSS_CARD_WIDTH - 6)
         internalWidget.Sprite:getCreature():setStaticWalking(1000)
         internalWidget.TypeIcon:setImageSource(ICONS[internalData.category])
 
@@ -182,7 +177,7 @@ local function updateRemovePrice(slotWidget)
         return
     end
     local affordable = player:getTotalMoney() >= active.removePrice
-    active.Value:setColor(affordable and "#C0C0C0" or "#D33C3C")
+    active.Value:setTooLowBalance(not affordable)
     active.RemoveButton:setEnabled(affordable)
 end
 
@@ -266,14 +261,6 @@ function Cyclopedia.readjustSelectBoss(selectBoss, text)
         [CATEGORY.NEMESIS] = "/game_cyclopedia/images/boss/icon_nemesis"
     }
 
-    local function format(string)
-        if #string > 12 then
-            return string:sub(1, 9) .. "..."
-        else
-            return string
-        end
-    end
-
     if not selectBoss then
         return
     end
@@ -287,7 +274,7 @@ function Cyclopedia.readjustSelectBoss(selectBoss, text)
             local internalWidget = g_ui.createWidget("SelectBossBossSlots", selectBoss.ListBase.List)
             internalWidget:setId(internalData.bossId)
             internalWidget.Sprite:setOutfit(raceData.outfit)
-            internalWidget:setText(format(raceData.name))
+            internalWidget:setElidedText(raceData.name, BOSS_CARD_WIDTH - 6)
             internalWidget.Sprite:getCreature():setStaticWalking(1000)
             internalWidget.TypeIcon:setImageSource(icons[internalData.category])
 
@@ -301,17 +288,6 @@ function Cyclopedia.readjustSelectBoss(selectBoss, text)
     selectBoss.selected = nil
 end
 
-function Cyclopedia.SelectBossSearchText(text, clear, widget)
-    local selectBoss = nil
-
-    if widget then
-        selectBoss = widget:getId() == "SelectBoss" and widget or widget:getParent()
-    end
-
-    if clear and selectBoss then
-        selectBoss.SearchEdit:setText("")
-        text = ""
-    end
-
-    Cyclopedia.readjustSelectBoss(selectBoss, text)
+function Cyclopedia.SelectBossSearchText(text, widget)
+    Cyclopedia.readjustSelectBoss(widget:getParent(), text)
 end

@@ -1,141 +1,79 @@
-SkullProgressBar < ProgressBar
-  height: 5
-  margin: 13 23 0 10
-  anchors.top: prev.bottom
-  anchors.left: parent.left
-  anchors.right: parent.right
-  background-image: /images/ui/unjustified-points-bar-background
-  image-source: /images/ui/unjustified-points-bar-background
-  image-border: 1
-  image-border-top: 1
-  image-border-bottom: 1
+// QML unjustifiedpointswidget: conteudo fixo de 55, margem 3; barra e caveira a 2 (skullBarSpacing); linhas a 2.
+// A dica vale para a linha toda.
+UnjustifiedPointsRow < UIWidget
+  size: 88 15
 
-SkullProgressBarBackground < UIWidget
-  height: 4
-  margin: 13 23 0 10
-  anchors.top: prev.bottom
-  anchors.left: parent.left
-  anchors.right: parent.right
-  image-source: /images/ui/unjustified-points-bar-background
-  image-border: 1
-  image-border-top: 1
-  image-border-bottom: 1
+  TibiaUnjustifiedPointsProgressBar
+    id: bar
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
 
-SkullProgressBarForeground < ProgressBar
-  height: 4
-  anchors.top: parent.top
-  anchors.left: parent.left
-  anchors.right: parent.right
-  image-border: 1
-  image-border-top: 1
-  image-border-bottom: 1
-
-SkullWidget < UIWidget
-  size: 15 15
-  anchors.left: parent.left
-  image-source: /images/game/skull_socket
-
-SkullWidgetInLine < UIWidget
-  size: 15 15
-  anchors.right: parent.right
-  image-source: /images/game/skull_socket
-  margin-right: 5
+  TibiaUnjustifiedPointsSkull
+    id: skull
+    anchors.right: parent.right
+    anchors.top: parent.top
+    phantom: true
 
 MiniWindow
   id: unjustifiedPointsWindow
-  height: 80
+  height: 74
+  // nome do oficial, sem tr: a traducao nao cabe no cabecalho
+  caption: Unjustified Points
+  caption-icon: /images/icons/icon-unjustified-points-widget
+  caption-margin-right: 39
   @onOpen: modules.game_unjustifiedpoints.onMiniWindowOpen()
   @onClose: modules.game_unjustifiedpoints.onMiniWindowClose()
   &save: true
 
-  MiniWindowContents
+  // sem MiniWindowContents: a altura e fixa e nada rola
+  UIWidget
     id: contentsPanel
-    anchors.top: miniwindowTopBar.bottom
+    anchors.top: miniwindowHeader.bottom
     anchors.left: parent.left
-    anchors.right: miniwindowScrollBar.left
+    anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin-left: 3
-    margin-bottom: 3
-    margin-top: -2
-    margin-right: 1
-    vertical-scrollbar: miniwindowScrollBar
+    margin: 1 4 4 4
+    padding: 3
+    phantom: true
 
-    Label
+    TibiaText
       id: openPvpSituationsLabel
       anchors.top: parent.top
       anchors.left: parent.left
-      font: verdana-11px-monochrome
-      margin-top: 5
-      margin-left: 5
+      size: 74 14
+      text-align: left
       phantom: false
       !tooltip: tr('Open PvP situations.')
-      color: #b9b7b7ff
 
-    SkullWidget
+    TibiaUnjustifiedPointsSkull
       id: currentSkullWidget
-      anchors.top: prev.bottom
-      anchors.horizontalCenter: prev.horizontalCenter
-      margin-top: 5
-
-    Label
-      id: skullTimeLabel
-      anchors.top: prev.bottom
-      anchors.left: openPvpSituationsLabel.left
-      font: verdana-11px-monochrome
-      phantom: false
-      color: #b9b7b7ff
-      margin-top: 5
-
-    SkullProgressBarBackground
-      id: dayProgressBarBackground
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 10
-      margin-left: 70
+      margin-top: 17
+      margin-left: 29
 
-    SkullProgressBarForeground
-      id: dayProgressBar
-      anchors.top: prev.top
-      anchors.left: prev.left
-      anchors.right: prev.right
-
-    SkullWidgetInLine
-      id: daySkullWidget
-      anchors.top: dayProgressBarBackground.top
-      margin-top: -5
-
-    SkullProgressBarBackground
-      id: weekProgressBarBackground
-      anchors.top: dayProgressBarBackground.bottom
+    TibiaText
+      id: skullTimeLabel
+      anchors.bottom: parent.bottom
       anchors.left: parent.left
-      margin-top: 15
-      margin-left: 70
+      size: 74 14
+      text-align: left
+      phantom: false
+      !tooltip: tr('Remaining skull time.')
 
-    SkullProgressBarForeground
-      id: weekProgressBar
-      anchors.top: prev.top
-      anchors.left: prev.left
-      anchors.right: prev.right
+    UnjustifiedPointsRow
+      id: dayRow
+      anchors.top: parent.top
+      anchors.right: parent.right
 
-    SkullWidgetInLine
-      id: weekSkullWidget
-      anchors.top: weekProgressBarBackground.top
-      margin-top: -5
+    UnjustifiedPointsRow
+      id: weekRow
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 17
 
-    SkullProgressBarBackground
-      id: monthProgressBarBackground
-      anchors.top: weekProgressBarBackground.bottom
-      anchors.left: parent.left
-      margin-top: 15
-      margin-left: 70
-
-    SkullProgressBarForeground
-      id: monthProgressBar
-      anchors.top: prev.top
-      anchors.left: prev.left
-      anchors.right: prev.right
-
-    SkullWidgetInLine
-      id: monthSkullWidget
-      anchors.top: monthProgressBarBackground.top
-      margin-top: -5
+    UnjustifiedPointsRow
+      id: monthRow
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 34

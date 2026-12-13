@@ -274,12 +274,14 @@ function WheelOfDestiny.onWheelClick(position)
 
   local bonus = WheelBonus[index - 1]
   wheelOfDestinyWindow.selection.tabContent.information1:setTooltip(ConvictionTooltip)
+  wheelOfDestinyWindow.selection.tabContent.information1:parseColoreDisplayToolTip(nil)
 
   WheelOfDestiny.setSliceProgress(pointInvested, bonus.maxPoints)
 
-  wheelOfDestinyWindow.selection.tabContent.dedicationTitle:setText("Dedication Perk")
-  wheelOfDestinyWindow.selection.tabContent.convictionTitle:setText("Conviction Perk")
+  wheelOfDestinyWindow.selection.tabContent.dedicationTitle:setText(tr("Dedication Perk"))
+  wheelOfDestinyWindow.selection.tabContent.convictionTitle:setText(tr("Conviction Perk"))
   wheelOfDestinyWindow.selection.tabContent.convictionTitle:setTextAlign(AlignCenter)
+  wheelOfDestinyWindow.selection.tabContent.information1:setMarginRight(0)
 
   WheelOfDestiny.configureDedication(index)
   WheelOfDestiny.configureConviction(index)
@@ -378,32 +380,20 @@ function WheelOfDestiny.onMouseMove(widget, position, offset)
   WheelOfDestiny.mouseIndex = index
   showInformationIdle(false)
 
-  local bar = wheelOfDestinyWindow.info.tabContent.information.tabContent.dedicationPB2
-
-  bar:setValue(pointInvested, 0, bonus.maxPoints)
-  bar:setText(pointInvested.." / ".. bonus.maxPoints)
-  -- no 1 px stub while the slice is empty (see WheelOfDestiny.setSliceProgress)
-  bar:setImageSource(pointInvested > 0 and "/game_cyclopedia/images/ui/mosnter-bar" or "")
-  bar:setPercent((pointInvested * 100 / bonus.maxPoints))
+  WheelOfDestiny.setHoverProgress(pointInvested, bonus.maxPoints)
 
   wheelOfDestinyWindow.info.tabContent.information.tabContent.dedication2:setText(getDedicationBonus(index))
-  if WheelOfDestiny.pointInvested[index] > 0 then
-    wheelOfDestinyWindow.info.tabContent.information.tabContent.dedication2:setColor("#c0c0c0")
-  else
-    wheelOfDestinyWindow.info.tabContent.information.tabContent.dedication2:setColor("#707070")
-  end
+  wheelOfDestinyWindow.info.tabContent.information.tabContent.dedication2:setOn(WheelOfDestiny.pointInvested[index] > 0)
 
   local conviction = convictionParagraph(getConvictionBonus(index, true))
   if type(conviction) == "string" then
     wheelOfDestinyWindow.info.tabContent.information.tabContent.conviction2:setText(conviction)
-    if WheelOfDestiny.pointInvested[index] >= bonus.maxPoints then
-      wheelOfDestinyWindow.info.tabContent.information.tabContent.conviction2:setColor("#c0c0c0")
-    else
-      wheelOfDestinyWindow.info.tabContent.information.tabContent.conviction2:setColor("#707070")
-    end
+    wheelOfDestinyWindow.info.tabContent.information.tabContent.conviction2:setOn(WheelOfDestiny.pointInvested[index] >= bonus.maxPoints)
   elseif type(conviction) == "table" then
-    wheelOfDestinyWindow.info.tabContent.information.tabContent.conviction2:setColoredText(conviction)
+    wheelOfDestinyWindow.info.tabContent.information.tabContent.conviction2:setColoredText(coloredPerkText(conviction))
   end
+  wheelOfDestinyWindow.info.tabContent.information.tabContent.hint:setText(WheelOfDestiny.canRemovePoints(index) and
+    tr("Fill or empty a slice with a right-click.") or tr("Fill a slice with a right-click."))
 
   wheelPanel.focusSelectedWheel:setVisible(true)
   wheelPanel.focusSelectedWheel:setOpacity(1) -- the alpha is in WHEEL_HOVER_COLOR
@@ -833,15 +823,10 @@ function resetWheel(ignoreprotocol)
 end
 
 function WheelOfDestiny.configureDedication(index)
-  wheelOfDestinyWindow.selection.tabContent.dedication:setWidth("185")
   wheelOfDestinyWindow.selection.tabContent.dedication:setHeight(26)
   wheelOfDestinyWindow.selection.tabContent.dedication:setText(getDedicationBonus(index))
   wheelOfDestinyWindow.selection.tabContent.information:setTooltip(getDedicationTooltip(index))
-  if WheelOfDestiny.pointInvested[index] > 0 then
-    wheelOfDestinyWindow.selection.tabContent.dedication:setColor("#c0c0c0")
-  else
-    wheelOfDestinyWindow.selection.tabContent.dedication:setColor("#707070")
-  end
+  wheelOfDestinyWindow.selection.tabContent.dedication:setOn(WheelOfDestiny.pointInvested[index] > 0)
 end
 
 -- Conviction text of the Selection and Information panels: the first line is the title, the rest becomes one
@@ -857,13 +842,18 @@ function convictionParagraph(text)
   return title .. "\n" .. rest:gsub("%s*\n%s*", " ")
 end
 
--- progress bar of the selected slice; UIProgressBarSD always draws at least 1 px, so the bar image is
--- removed while the slice has no points
-function WheelOfDestiny.setSliceProgress(points, maxPoints)
-  local bar = wheelOfDestinyWindow.selection.tabContent.dedicationPb
+-- TibiaProgressBarOrangeToGreen with "points / total" over it (selected slice, large perk and slice under the mouse)
+local function setPointsBar(bar, points, maxPoints)
   bar:setValue(points, 0, maxPoints)
-  bar:setText(points .. " / " .. maxPoints)
-  bar:setImageSource(points > 0 and "/images/game/wheel/progressBar" or "")
+  bar.label:setText(points .. " / " .. maxPoints)
+end
+
+function WheelOfDestiny.setSliceProgress(points, maxPoints)
+  setPointsBar(wheelOfDestinyWindow.selection.tabContent.dedicationPb, points, maxPoints)
+end
+
+function WheelOfDestiny.setHoverProgress(points, maxPoints)
+  setPointsBar(wheelOfDestinyWindow.info.tabContent.information.tabContent.dedicationPB2, points, maxPoints)
 end
 
 function WheelOfDestiny.configureConviction(index)
@@ -873,17 +863,12 @@ function WheelOfDestiny.configureConviction(index)
 
   local tooltip = getConvictionBonusTooltip(index)
   if type(conviction) == "string" then
-    wheelOfDestinyWindow.selection.tabContent.conviction:setTooltip(tooltip)
+    setPerkTooltip(wheelOfDestinyWindow.selection.tabContent.conviction, tooltip)
     wheelOfDestinyWindow.selection.tabContent.conviction:setText(conviction)
-
-    if WheelOfDestiny.pointInvested[index] >= bonus.maxPoints then
-      wheelOfDestinyWindow.selection.tabContent.conviction:setColor("#c0c0c0")
-    else
-      wheelOfDestinyWindow.selection.tabContent.conviction:setColor("#707070")
-    end
+    wheelOfDestinyWindow.selection.tabContent.conviction:setOn(WheelOfDestiny.pointInvested[index] >= bonus.maxPoints)
   elseif type(conviction) == "table" then
-    wheelOfDestinyWindow.selection.tabContent.conviction:setTooltip(tooltip)
-    wheelOfDestinyWindow.selection.tabContent.conviction:setColoredText(conviction)
+    setPerkTooltip(wheelOfDestinyWindow.selection.tabContent.conviction, tooltip)
+    wheelOfDestinyWindow.selection.tabContent.conviction:setColoredText(coloredPerkText(conviction))
   end
 
 end
@@ -928,15 +913,17 @@ function WheelOfDestiny.configureDedicationPerk()
   wheelOfDestinyWindow.dedicationPerks.tabContent.mitigationPoints.value:setText(mitigation == 0 and "0%" or string.format("%.2f%%", mitigation))
 end
 
+-- bar of a perk list, only when the rows do not fit; ownScrollBarHidden keeps it hidden when the window is shown again
+local function showListBar(list, visible)
+  list.ownScrollBarHidden = not visible
+  list.ownScrollBarWidget:setVisible(visible)
+end
+
 function WheelOfDestiny.configureConvictionPerk()
   wheelOfDestinyWindow.convictionPerks.tabContent:destroyChildren()
-  wheelOfDestinyWindow.convictionPerks.tabContentScroll:setVisible(false)
 
   local convictions = getConvictionPerks()
-
-  if #convictions > 8 then
-    wheelOfDestinyWindow.convictionPerks.tabContentScroll:setVisible(true)
-  end
+  showListBar(wheelOfDestinyWindow.convictionPerks.tabContent, #convictions > 8)
 
   for _, i in pairs(convictions) do
     local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.convictionPerks.tabContent)
@@ -947,7 +934,7 @@ function WheelOfDestiny.configureConvictionPerk()
       widget.value:setVisible(false)
     end
     if i.tooltip then
-      widget.info:setTooltip(i.tooltip)
+      setPerkTooltip(widget.info, i.tooltip)
     else
       widget.info:setVisible(false)
     end
@@ -976,7 +963,6 @@ function WheelOfDestiny.configureVessels()
   local scrollBar = wheelOfDestinyWindow.vessels.tabContentScroll
 
   container:destroyChildren()
-  scrollBar:setVisible(false)
 
   local bonus = getVesselBonus()
   for i, data in ipairs(bonus) do
@@ -1005,13 +991,11 @@ function WheelOfDestiny.configureVessels()
 
     if data.tooltip then
       widget.info:setVisible(true)
-      widget.info:setTooltip(data.tooltip)
+      setPerkTooltip(widget.info, data.tooltip)
     end
   end
 
-  if scrollBar:getMaximum() > 0 then
-    scrollBar:setVisible(true)
-  end
+  showListBar(container, scrollBar:getMaximum() > 0)
 end
 
 
@@ -1193,7 +1177,7 @@ function WheelOfDestiny.configureSummary()
       widget.value:setVisible(false)
     end
     widget.info:setVisible(true)
-    widget.info:setTooltip(c.tooltip)
+    setPerkTooltip(widget.info, c.tooltip)
     hasCreated = true
     until true
   end
@@ -1223,7 +1207,7 @@ function WheelOfDestiny.configureSummary()
 
     widget.perk:setText(c.perk)
     widget.value:setText(c.stringPoint)
-    widget.info:setTooltip(c.tooltip)
+    setPerkTooltip(widget.info, c.tooltip)
     widget.info:setVisible(true)
     hasCreated = true
     until true
@@ -1244,7 +1228,7 @@ function WheelOfDestiny.configureSummary()
 
     if data.tooltip then
       widget.info:setVisible(true)
-      widget.info:setTooltip(data.tooltip)
+      setPerkTooltip(widget.info, data.tooltip)
     end
 
     local value = tostring(data.value)
@@ -1309,32 +1293,32 @@ function WheelOfDestiny.configureSummary()
   local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
   widget.perk:setText(avatarName)
   if passive >= 1000 then
-    widget.value:setText("Stage 3")
+    widget.value:setText(tr("Stage 3"))
   elseif passive >= 500 then
-    widget.value:setText("Stage 2")
+    widget.value:setText(tr("Stage 2"))
   elseif passive >= 250 then
-    widget.value:setText("Stage 1")
+    widget.value:setText(tr("Stage 1"))
   else
-    widget.value:setText("Locked")
+    widget.value:setText(tr("Locked"))
   end
-  widget.info:setTooltip(m2)
+  setPerkTooltip(widget.info, m2)
 
   local m1, m2 = getPassiveInfo(2)
   local passive = WheelOfDestiny.passivePoints[2]
 
   local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
   widget.perk:setText(spell1)
-  widget.perk:setTooltip(tooltip1)
+  setPerkTooltip(widget.perk, tooltip1)
   if passive >= 1000 then
-    widget.value:setText("Stage 3")
+    widget.value:setText(tr("Stage 3"))
   elseif passive >= 500 then
-    widget.value:setText("Stage 2")
+    widget.value:setText(tr("Stage 2"))
   elseif passive >= 250 then
-    widget.value:setText("Stage 1")
+    widget.value:setText(tr("Stage 1"))
   else
-    widget.value:setText("Locked")
+    widget.value:setText(tr("Locked"))
   end
-  widget.info:setTooltip(m2)
+  setPerkTooltip(widget.info, m2)
   ------------------
   local m1, m2 = getPassiveInfo(1)
   local passive = WheelOfDestiny.passivePoints[1]
@@ -1342,32 +1326,32 @@ function WheelOfDestiny.configureSummary()
   local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
   widget.perk:setText("Gift of Life")
   if passive >= 1000 then
-    widget.value:setText("Stage 3")
+    widget.value:setText(tr("Stage 3"))
   elseif passive >= 500 then
-    widget.value:setText("Stage 2")
+    widget.value:setText(tr("Stage 2"))
   elseif passive >= 250 then
-    widget.value:setText("Stage 1")
+    widget.value:setText(tr("Stage 1"))
   else
-    widget.value:setText("Locked")
+    widget.value:setText(tr("Locked"))
   end
-  widget.info:setTooltip(m2)
+  setPerkTooltip(widget.info, m2)
   ------------------
   local m1, m2 = getPassiveInfo(3)
   local passive = WheelOfDestiny.passivePoints[3]
 
   local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
   widget.perk:setText(spell2)
-  widget.perk:setTooltip(tooltip2)
+  setPerkTooltip(widget.perk, tooltip2)
   if passive >= 1000 then
-    widget.value:setText("Stage 3")
+    widget.value:setText(tr("Stage 3"))
   elseif passive >= 500 then
-    widget.value:setText("Stage 2")
+    widget.value:setText(tr("Stage 2"))
   elseif passive >= 250 then
-    widget.value:setText("Stage 1")
+    widget.value:setText(tr("Stage 1"))
   else
-    widget.value:setText("Locked")
+    widget.value:setText(tr("Locked"))
   end
-  widget.info:setTooltip(m2)
+  setPerkTooltip(widget.info, m2)
 
   local bonus = getVesselBonus()
   for _, data in pairs(bonus) do
@@ -1384,7 +1368,7 @@ function WheelOfDestiny.configureSummary()
 
     if data.tooltip then
       widget.info:setVisible(true)
-      widget.info:setTooltip(data.tooltip)
+      setPerkTooltip(widget.info, data.tooltip)
     end
 
     local value = tostring(data.value)
@@ -1420,7 +1404,7 @@ function WheelOfDestiny.configureSummary()
 
     if data.tooltip then
       widget.info:setVisible(true)
-      widget.info:setTooltip(data.tooltip)
+      setPerkTooltip(widget.info, data.tooltip)
     end
 
     local value = tostring(data.value)
@@ -1458,7 +1442,7 @@ function WheelOfDestiny.configureSummary()
     end
     widget.perk:setText(c.perk)
     widget.value:setText(c.stringPoint)
-    widget.info:setTooltip(c.tooltip)
+    setPerkTooltip(widget.info, c.tooltip)
     widget.info:setVisible(true)
     hasCreated = true
     until true
@@ -1683,9 +1667,13 @@ function WheelOfDestiny.onWheelPassiveClick(domain)
   WheelOfDestiny.resetPassiveFocus()
   wheelPanel:recursiveGetChildById("selectPassive"..domain):setVisible(true)
 
-  wheelOfDestinyWindow.selection.tabContent.dedicationTitle:setText("Revelation Perk")
-  wheelOfDestinyWindow.selection.tabContent.convictionTitle:setText("More details: ")
-  wheelOfDestinyWindow.selection.tabContent.convictionTitle:setTextAlign(AlignLeft)
+  wheelOfDestinyWindow.selection.tabContent.dedicationTitle:setText(tr("Revelation Perk"))
+  local details = wheelOfDestinyWindow.selection.tabContent.convictionTitle
+  details:setText(tr("More details:"))
+  details:setTextAlign(AlignLeft)
+  -- the icon follows the text ("More details: (i)")
+  wheelOfDestinyWindow.selection.tabContent.information1:setMarginRight(details:getWidth() - details:getTextSize().width - 5 -
+    wheelOfDestinyWindow.selection.tabContent.information1:getWidth())
   wheelOfDestinyWindow.selection.tabContent.information:setTooltip("To unlock a Revelation Perk, you need to distribute promotion \npoints in the corresponding domain.\nTo unlock stage 1 of a Revelation Perk, you need 250 promotion \npoints. Stage 2 requires 500 promotion points. As soon as you have \ndistributed 1000 promotion points, stage 3 is unlocked.\nRevelation Mastery, which can be found on some gems, provides \nadditional points to unlock Revelation Perks.\n\nUnlocked Revelation Perks grant a bonus to all damage and \nhealing:\n* Stage 1 grants a bonus of +4 damage and healing\n* Stage 2 increases this bonus to +9\n* Stage 3 increases this bonus to +20")
 
   local passive = WheelOfDestiny.passivePoints[domain]
@@ -1706,8 +1694,7 @@ function WheelOfDestiny.onWheelPassiveClick(domain)
     passive = 0
   end
 
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setValue(passive, 0, maximum)
-  wheelOfDestinyWindow.selection.tabContent.dedicationPb:setText(passive.." / ".. maximum)
+  WheelOfDestiny.setSliceProgress(passive, maximum)
   wheelPanel.borderSelectedWheel:setVisible(false)
 
   wheelOfDestinyWindow:recursiveGetChildById('addArea'):setVisible(false)
@@ -1715,29 +1702,18 @@ function WheelOfDestiny.onWheelPassiveClick(domain)
 
   local m1, m2 = getPassiveInfo(domain)
 
-  local panelHeight = WheelDedicationHeight[WheelOfDestiny.vocationId] or {}
-  local height = panelHeight[domain] or 0
+  -- SkillWheelLargePerkInformation.qml: name and text as tall as they need, lit from stage 1 on (currentLevel > 0)
+  local perkText = wheelOfDestinyWindow.selection.tabContent.dedication
+  perkText:setText(m1)
+  perkText:setHeight(perkText:getTextSize().height)
+  perkText:setOn(passive >= 250)
+  setPerkTooltip(wheelOfDestinyWindow.selection.tabContent.information1, m2)
 
-  wheelOfDestinyWindow.selection.tabContent.dedication:setHeight(height)
-  wheelOfDestinyWindow.selection.tabContent.dedication:setText(m1)
-  wheelOfDestinyWindow.selection.tabContent.information1:setTooltip(m2)
-
-  if passive == 1000 then
-    wheelOfDestinyWindow.selection.tabContent.dedication:setColor("#c0c0c0")
-  else
-    wheelOfDestinyWindow.selection.tabContent.dedication:setColor("#707070")
-  end
-
-  wheelOfDestinyWindow.selection.tabContent.conviction:setText("Locked")
-  wheelOfDestinyWindow.selection.tabContent.conviction:setColor("#c0c0c0")
-
-  if passive >= 1000 then
-    wheelOfDestinyWindow.selection.tabContent.conviction:setText("Stage 3")
-  elseif passive >= 500 then
-    wheelOfDestinyWindow.selection.tabContent.conviction:setText("Stage 2")
-  elseif passive >= 250 then
-    wheelOfDestinyWindow.selection.tabContent.conviction:setText("Stage 1")
-  end
+  local stage = passive >= 1000 and "Stage 3" or passive >= 500 and "Stage 2" or passive >= 250 and "Stage 1" or "Locked"
+  wheelOfDestinyWindow.selection.tabContent.conviction:setText(tr(stage))
+  wheelOfDestinyWindow.selection.tabContent.conviction:setTooltip("")
+  wheelOfDestinyWindow.selection.tabContent.conviction:parseColoreDisplayToolTip(nil)
+  wheelOfDestinyWindow.selection.tabContent.conviction:setOn(true)
 end
 
 function WheelOfDestiny.configureRevelationPerks()
@@ -1784,7 +1760,7 @@ function WheelOfDestiny.configureRevelationPerks()
     row.value:setText(stageTexts[stage])
     -- the name gives way to the value (a translated stage can be wider than "Locked")
     local nameWidth = math.min(REVELATION_NAME_WIDTH, 200 - 18 - row.value:getTextSize().width - 5)
-    WheelOfDestiny.setShortText(row.name, perk.name, nameWidth)
+    WheelOfDestiny.setShortText(row, perk.name, nameWidth)
     row.info:setTooltip((getPassiveInfo(perk.domain)))
   end
 end

@@ -20,15 +20,13 @@ UIWidget
       size: 9 10
       image-source: /game_cyclopedia/images/boss/stars_bronze_1
 
-    Label
+    TibiaText
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 7
       margin-left: 57
       text-auto-resize: true
       !text: tr('Prowess')
-      font: Verdana Bold-11px
-      color: #c0c0c0
 
     TibiaGuiHelp
       id: Info1
@@ -45,15 +43,13 @@ UIWidget
       size: 20 10
       image-source: /game_cyclopedia/images/boss/stars_silver_2
 
-    Label
+    TibiaText
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 26
       margin-left: 57
       text-auto-resize: true
       !text: tr('Expertise')
-      font: Verdana Bold-11px
-      color: #c0c0c0
 
     TibiaGuiHelp
       id: Info2
@@ -70,15 +66,13 @@ UIWidget
       size: 31 10
       image-source: /game_cyclopedia/images/boss/stars_gold_3
 
-    Label
+    TibiaText
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 45
       margin-left: 57
       text-auto-resize: true
       !text: tr('Mastery')
-      font: Verdana Bold-11px
-      color: #c0c0c0
 
     TibiaGuiHelp
       id: Info3
@@ -97,7 +91,7 @@ UIWidget
     height: 68
     !text: tr('Filter')
 
-    CheckBox
+    TibiaCheckBox
       id: BaneCheck
       anchors.top: parent.top
       anchors.left: parent.left
@@ -118,7 +112,7 @@ UIWidget
       size: 13 13
       image-source: /game_cyclopedia/images/boss/icon_bane
 
-    CheckBox
+    TibiaCheckBox
       id: ArchfoeCheck
       anchors.top: parent.top
       anchors.left: parent.left
@@ -139,7 +133,7 @@ UIWidget
       size: 13 13
       image-source: /game_cyclopedia/images/boss/icon_archfoe
 
-    CheckBox
+    TibiaCheckBox
       id: NemesisCheck
       anchors.top: parent.top
       anchors.left: parent.left
@@ -160,7 +154,7 @@ UIWidget
       size: 13 13
       image-source: /game_cyclopedia/images/boss/icon_nemesis
 
-    CheckBox
+    TibiaCheckBox
       id: NoKillsCheck
       anchors.top: parent.top
       anchors.left: parent.left
@@ -171,7 +165,7 @@ UIWidget
       checked: true
       @onClick: modules.game_cyclopedia.Cyclopedia.changeBosstiaryFilter(self, self:isChecked())
 
-    CheckBox
+    TibiaCheckBox
       id: FewKillsCheck
       anchors.top: parent.top
       anchors.left: parent.left
@@ -182,7 +176,7 @@ UIWidget
       checked: true
       @onClick: modules.game_cyclopedia.Cyclopedia.changeBosstiaryFilter(self, self:isChecked())
 
-    CheckBox
+    TibiaCheckBox
       id: ProwessCheck
       anchors.top: parent.top
       anchors.left: parent.left
@@ -193,7 +187,7 @@ UIWidget
       checked: true
       @onClick: modules.game_cyclopedia.Cyclopedia.changeBosstiaryFilter(self, self:isChecked())
 
-    CheckBox
+    TibiaCheckBox
       id: ExpertiseCheck
       anchors.top: parent.top
       anchors.left: parent.left
@@ -204,7 +198,7 @@ UIWidget
       checked: true
       @onClick: modules.game_cyclopedia.Cyclopedia.changeBosstiaryFilter(self, self:isChecked())
 
-    CheckBox
+    TibiaCheckBox
       id: MasteryCheck
       anchors.top: parent.top
       anchors.left: parent.left
@@ -233,48 +227,24 @@ UIWidget
         cell-spacing: 5
         flow: true
 
-  TextEdit
+  TibiaTextSearchField
     id: SearchEdit
     anchors.top: parent.top
     anchors.right: parent.right
     margin-top: 395
     size: 150 20
-    padding: 2 20 0 4
-    placeholder: Type to search
-    placeholder-font: Verdana Bold-11px
-    placeholder-color: #6e706f
-    @onTextChange: modules.game_cyclopedia.Cyclopedia.BosstiarySearchText(self:getText())
+    @onTextChange: modules.game_cyclopedia.Cyclopedia.BosstiarySearchText()
 
-  UIButton
-    id: SearchClearButton
-    anchors.right: SearchEdit.right
-    anchors.top: SearchEdit.top
-    margin-top: 1
-    margin-right: 1
-    size: 18 18
-    image-source: /images/ui/1pixel-up-frame
-    image-border: 1
-    @onClick: modules.game_cyclopedia.Cyclopedia.BosstiarySearchText("", true)
-
-    UIWidget
-      anchors.centerIn: parent
-      size: 12 12
-      image-source: /images/ui/buttons/button-clear-20x20-up
-      image-clip: 4 4 12 12
-      phantom: true
-
-  UIWidget
+  TibiaText
     id: PageValue
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.top: parent.top
     margin-top: 396
     size: 60 19
-    font: Verdana Bold-11px
     text-align: center
     !text: tr('1 / 1')
-    color: #c0c0c0
 
-  Button
+  TibiaButton
     id: NextPageButton
     anchors.left: PageValue.right
     anchors.top: PageValue.top
@@ -286,7 +256,7 @@ UIWidget
     $disabled:
       icon-source: /images/icons/icon-arrow-right-disabled
 
-  Button
+  TibiaButton
     id: PrevPageButton
     anchors.right: PageValue.left
     anchors.top: PageValue.top

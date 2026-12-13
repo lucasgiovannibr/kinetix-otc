@@ -7,7 +7,7 @@ local SPECIAL_TIPS = {
     [ROYAL] = "Royal Costume: a special outfit, shown with what your character has unlocked."
 }
 local COLOR_PARTS = { "head", "body", "legs", "feet" }
-local COLOR_COLUMNS, COLOR_LINES = 19, 7
+local COLOR_COUNT = 133
 local FLOOR_BASE = -291 -- the floor picture starts 33px (plus one period of 256px) before the view
 local FLOOR_PERIOD = 256
 
@@ -36,7 +36,6 @@ local tempOutfit = {}
 local ServerData = {}
 local checks = {}
 local rows = {}
-local colorBoxes = {}
 local selected = "outfit"
 local colorMode = "head"
 local pickedPreset = nil -- preset marked in the list: the one Rename, Save and Delete act on
@@ -301,11 +300,8 @@ local function updateColors()
     get("paletteDither"):setVisible(closed)
     get("copyColors"):setEnabled(not closed)
     get("copyColorsDither"):setVisible(closed)
-    for colorId, box in pairs(colorBoxes) do
-        local on = colorId == tempOutfit[colorMode]
-        box:setChecked(on)
-        box:setBorderWidth(on and 1 or 0) -- white square around the colour in use
-    end
+    get("colors"):setEnabled(not closed)
+    get("colors"):setSelectedColorIndex(tempOutfit[colorMode])
     updating = false
     local canPaste = not closed and clipboard ~= nil
     get("paste"):setEnabled(canPaste)
@@ -362,6 +358,15 @@ local function paintOutfit(cell, entry)
     cell.outfit:setOutfit(outfit)
 end
 
+-- new colours: the cells stay, so the search and the scroll of the list are kept while the mouse is dragged
+local function repaintOutfits()
+    for _, cell in ipairs(get("list"):getChildren()) do
+        if cell.entry then
+            paintOutfit(cell, cell.entry)
+        end
+    end
+end
+
 local function chooseEntry(category, value)
     local id = category.id
     if id == "outfit" then
@@ -404,6 +409,7 @@ local function showEntries(category)
         local cell
         if id == "outfit" then
             cell = createCell(list, entry[1], entry[2], stateOf("outfits", entry))
+            cell.entry = entry
             paintOutfit(cell, entry)
         elseif id == "mount" or id == "familiar" then
             cell = createCell(list, entry[1], entry[2], stateOf(category.data, entry))
@@ -742,22 +748,22 @@ local function createChecks()
 end
 
 local function createColors()
+    local colors = {}
+    for i = 0, COLOR_COUNT - 1 do
+        colors[i + 1] = getOutfitColor(i)
+    end
     local palette = get("colors")
-    for i = 0, COLOR_COLUMNS * COLOR_LINES - 1 do
-        local box = g_ui.createWidget("ColorBox", palette)
-        box:setBackgroundColor(getOutfitColor(i))
-        box:setBorderColor("white")
-        box.onClick = function()
-            if not updating and selected ~= "preset" then
-                tempOutfit[colorMode] = i
-                deselectPreset()
-                if selected == "outfit" then
-                    showCategory(selected)
-                end
-                refresh()
-            end
+    palette:setColors(colors)
+    palette.onSelectedColorIndexChange = function(_, index)
+        if updating or selected == "preset" then
+            return
         end
-        colorBoxes[i] = box
+        tempOutfit[colorMode] = index
+        deselectPreset()
+        if selected == "outfit" then
+            repaintOutfits()
+        end
+        refresh()
     end
 
     for _, part in ipairs(COLOR_PARTS) do
@@ -870,7 +876,7 @@ function destroy()
     settings = {}
     window:destroy()
     window = nil
-    checks, rows, colorBoxes = {}, {}, {}
+    checks, rows = {}, {}
     ServerData = {}
     mountState = {}
 end

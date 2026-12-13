@@ -310,9 +310,6 @@ local modern = {
     slots = 0          -- charms that can still be assigned
 }
 
-local COLOR_TEXT = "#c0c0c0"
-local COLOR_MISSING = "#d33c3c"
-
 local function selectedCategory()
     local widget = TypeCharmRadioGroup and TypeCharmRadioGroup:getSelectedWidget()
     return widget and widget:getId() == "MinorCharms" and charmCategory_t.CHARM_MINOR or charmCategory_t.CHARM_MAJOR
@@ -344,26 +341,15 @@ local function showCharmIcon(box, id, tier)
     end
 end
 
-local function showPrice(box, amount, icon, affordable)
-    local isGold = icon == "/images/icons/icon-goldcoin"
-    local size = isGold and 9 or 12
-    box.Icon:setImageSource(icon)
-    box.Icon:setSize({ width = size, height = size })
-    box.Value:setText(comma_value(amount))
-    box.Value:setColor(affordable and COLOR_TEXT or COLOR_MISSING)
-    -- keeps "value + icon" centred
-    box.Value:setMarginRight(size + 1)
-end
-
-local function setSearchEnabled(info, enabled)
-    info.SearchEdit:setEnabled(enabled)
-    info.SearchClear:setEnabled(enabled)
-    info.SearchClear.Icon:setVisible(enabled)
+-- box: TibiaCurrencyView
+local function showPrice(box, amount, affordable)
+    box:setText(comma_value(amount))
+    box:setTooLowBalance(not affordable)
 end
 
 local function selectCreatureEntry(info, entry)
     for _, child in ipairs(info.CreaturesBase.CreatureList:getChildren()) do
-        child:setBackgroundColor(child == entry and "#585858" or child.zebra)
+        child:setChecked(child == entry)
     end
     modern.creature = entry.raceId
     showCreature(info.CreatureBox, entry.raceId)
@@ -373,12 +359,10 @@ end
 local function fillCreatureList(info, raceIds, enabled)
     local list = info.CreaturesBase.CreatureList
     list:destroyChildren()
-    for index, raceId in ipairs(raceIds) do
+    for _, raceId in ipairs(raceIds) do
         local entry = g_ui.createWidget("CharmCreatureEntry", list)
         entry:setText(raceName(raceId))
         entry.raceId = raceId
-        entry.zebra = index % 2 == 1 and "#484848" or "#404040"
-        entry:setBackgroundColor(entry.zebra)
         entry:setEnabled(enabled)
         if enabled then
             entry.onClick = function()
@@ -435,8 +419,6 @@ local function selectModernCharm(card)
     -- unlock / upgrade
     local major = entry.category == charmCategory_t.CHARM_MAJOR
     local cost = entry.points[tier + 1]
-    local pointsIcon = major and "/game_cyclopedia/images/charms/charm-points" or
-                           "/game_cyclopedia/images/minor-charm-echoes"
     local balance = player:getResourceBalance(major and ResourceTypes.CHARM or ResourceTypes.MINOR_CHARM)
     if not cost then
         info.UpgradeButton:setText("Fully Unlocked")
@@ -446,19 +428,20 @@ local function selectModernCharm(card)
         info.UpgradeButton:setText(string.format("Upgrade to %s%%", entry.chance[tier + 1]))
     end
     info.UpgradeButton:setEnabled(cost ~= nil and cost <= balance)
-    showPrice(info.PointsPrice, cost or 0, pointsIcon, not cost or cost <= balance)
+    info.PointsPrice:setIconId(major and "MonsterBonusPoints" or "MinorCharmEchoes")
+    showPrice(info.PointsPrice, cost or 0, not cost or cost <= balance)
 
     -- removal
     local removeCost = assigned and data.removeRuneCost or 0
     local canRemove = removeCost <= player:getTotalMoney()
     info.ClearButton:setEnabled(assigned and canRemove)
-    showPrice(info.GoldPrice, removeCost, "/images/icons/icon-goldcoin", canRemove)
+    showPrice(info.GoldPrice, removeCost, canRemove)
 
     -- creature
     -- 255 means no limit (Charm Expansion)
     local canAssign = tier > 0 and not assigned and modern.slots > 0
     info.SearchEdit:setText("")
-    setSearchEnabled(info, canAssign)
+    info.SearchEdit:setEnabled(canAssign)
     info.SelectButton:setEnabled(false)
     showCreature(info.CreatureBox, assigned and data.raceId or nil)
     if assigned then
@@ -516,7 +499,7 @@ local function loadModernCharms(charmsData, formattedData)
     local panel = UI.anotherPanel
     panel.AssignLabel:setText(string.format("You can assign\n%d more Charms", modern.slots))
     local canReset = charmsData.resetAllCharmsCost <= player:getTotalMoney()
-    showPrice(panel.ResetPrice, charmsData.resetAllCharmsCost, "/images/icons/icon-goldcoin", canReset)
+    showPrice(panel.ResetPrice, charmsData.resetAllCharmsCost, canReset)
     panel.resetAllButton:setEnabled(canReset)
 
     table.sort(formattedData, function(a, b)

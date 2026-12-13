@@ -780,14 +780,6 @@ function ProficiencyData:getLevelPercent(currentExperience, level, displayItem, 
     return percent
 end
 
--- Get total progress percent
-function ProficiencyData:getTotalPercent(currentExperience, perkCount, displayItem, thingType, marketData)
-    local vocation = self:getWeaponProfessionType(displayItem, thingType, marketData)
-    local maxExperience = (ExperienceTable[perkCount + 2] and ExperienceTable[perkCount + 2][vocation]) or 1
-    local progress = math.max(0, math.min(1, currentExperience / maxExperience))
-    return math.floor(progress * 100)
-end
-
 -- Get max experience by level
 function ProficiencyData:getMaxExperienceByLevel(level, displayItem, thingType, marketData)
     local vocation = self:getWeaponProfessionType(displayItem, thingType, marketData)

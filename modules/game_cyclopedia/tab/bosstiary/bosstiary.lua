@@ -579,12 +579,7 @@ function Cyclopedia.applyBosstiaryFilters()
     Cyclopedia.ReadjustPages()
 end
 
-function Cyclopedia.BosstiarySearchText(text, clear)
-    if clear and UI.SearchEdit:getText() ~= "" then
-        -- the text change calls this function again
-        UI.SearchEdit:setText("")
-        return
-    end
+function Cyclopedia.BosstiarySearchText()
     Cyclopedia.applyBosstiaryFilters()
 end
 

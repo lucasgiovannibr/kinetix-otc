@@ -9,7 +9,7 @@ if not WeaponProficiency then
     WeaponProficiency.displayItemPanel = nil
     WeaponProficiency.perkPanel = nil
     WeaponProficiency.bonusDetailPanel = nil
-    WeaponProficiency.starProgressPanel = nil
+    WeaponProficiency.levelProgress = nil
     WeaponProficiency.optionFilter = nil
     WeaponProficiency.vocationWarning = nil
     WeaponProficiency.warningWindow = nil
@@ -200,10 +200,19 @@ local function getVocationWarningDecision(marketData, thingType)
     }
 end
 
--- ProgressBarSD always draws at least 1px: an empty bar has to be hidden
-local function setBarPercent(bar, percent)
-    bar:setPercent(percent)
-    bar:setVisible(percent > 0)
+local MAX_LEVELS = 7 -- steps of the widest weapon (official maxProficiencyLevels)
+
+-- fill of a perk column: same share as the step above it
+local function setColumnFill(column, share)
+    local width = math.floor((column:getWidth() - 2) * share + 0.5)
+    column.fill:setWidth(width)
+    column.fill:setVisible(width > 0)
+end
+
+local function setDetail(panel, text)
+    panel.bonusName:setText(text or '')
+    panel.bonusName:setTooltip(text or '')
+    panel.lock:setVisible(not text)
 end
 
 -- Dust limit of the character: the server sends it in the forge packets (0x86 at login and after each limit upgrade, and
@@ -1131,7 +1140,7 @@ function createWindow()
     WeaponProficiency.perkPanel = WeaponProficiency.window:recursiveGetChildById("bonusProgressBackground")
     WeaponProficiency.bonusDetailPanel = WeaponProficiency.window:recursiveGetChildById("bonusDetailBackground")
     WeaponProficiency.optionFilter = WeaponProficiency.window:recursiveGetChildById("classFilter")
-    WeaponProficiency.starProgressPanel = WeaponProficiency.window:recursiveGetChildById("starsPanelBackground")
+    WeaponProficiency.levelProgress = WeaponProficiency.window:recursiveGetChildById("levelProgress")
     WeaponProficiency.window:recursiveGetChildById('itemList').onItemClick = function(_, entry)
         WeaponProficiency:selectItem(entry.id, entry.marketItem)
     end
@@ -1429,8 +1438,8 @@ function WeaponProficiency:updateExperienceProgress(currentExp, displayItem)
     end
 
     if totalProgressWidget then
-        setBarPercent(totalProgressWidget, ProficiencyData:getTotalPercent(currentExp, perkCount, displayItem, thingType,
-            marketData))
+        totalProgressWidget:setValue(currentExp, 0, math.max(maxExperience, 1))
+        totalProgressWidget:setTooltip(string.format("%s / %s", comma_value(currentExp), comma_value(maxExperience)))
     end
 end
 
@@ -1627,16 +1636,7 @@ function WeaponProficiency:selectItem(itemId, marketItem)
         itemIconWidget:setItem(displayItem)
     end
 
-    -- Destroy and recreate perk panels for fresh display
-    if self.perkPanel then
-        self.perkPanel:destroyChildren()
-    end
-    if self.bonusDetailPanel then
-        self.bonusDetailPanel:destroyChildren()
-    end
-    if self.starProgressPanel then
-        self.starProgressPanel:destroyChildren()
-    end
+    self:createColumns({})
 
     -- Initialize cache entry if not exists
     if not self.cacheList[cacheId] then
@@ -1663,30 +1663,11 @@ function WeaponProficiency:selectItem(itemId, marketItem)
         -- Update experience display
         self:updateExperienceProgress(currentData.exp, displayItem)
 
-        -- Create star widgets
+        local thresholds = {}
         for i = 1, #profEntry.Levels do
-            local starWidget = g_ui.createWidget('StarWidget', self.starProgressPanel)
-            if starWidget then
-                starWidget:setId('starWidget' .. i)
-            end
+            thresholds[i] = ProficiencyData:getMaxExperienceByLevel(i, displayItem, thingType, marketData)
         end
-
-        -- Create perk column panels
-        for i, levelData in ipairs(profEntry.Levels) do
-            local perkColumn = g_ui.createWidget('BonusSelectPanel', self.perkPanel)
-            if perkColumn then
-                perkColumn:setId('perkColumn_' .. i)
-                local progress = perkColumn:getChildById('bonusSelectProgress')
-                if progress then
-                    setBarPercent(progress, 0)
-                end
-            end
-
-            local bonusDetail = g_ui.createWidget('BonusDetailPanel', self.bonusDetailPanel)
-            if bonusDetail then
-                bonusDetail:setId('bonusDetail_' .. i)
-            end
-        end
+        self:createColumns(thresholds)
 
         -- Load saved perks into pendingSelections for UI display
         self.pendingSelections = {}
@@ -1744,20 +1725,17 @@ function WeaponProficiency:displayProficiencyData(itemId, experience, perks)
     local maxExperience = ProficiencyData:getMaxExperience(#levels, displayItem, thingType, marketData)
     local masteryAchieved = experience >= maxExperience
 
+    self:updateLevelProgress(experience, masteryAchieved)
+
     -- Update perk columns for each level
     for i, levelData in ipairs(levels) do
         local perkColumn = self.perkPanel:getChildById('perkColumn_' .. i)
-        local starWidget = self.starProgressPanel:getChildById('starWidget' .. i)
 
         if perkColumn then
             self:updatePerkColumn(perkColumn, levelData, i, currentLevel, perks, experience, displayItem,
                 masteryAchieved, thingType, marketData)
         end
 
-        if starWidget then
-            self:updateStarWidget(starWidget, i, currentLevel, experience, displayItem, masteryAchieved, thingType,
-                marketData)
-        end
     end
 
     -- Update bonus detail panels
@@ -1800,21 +1778,17 @@ function WeaponProficiency:displayPerks(itemId, perks, displayItem)
     local maxExperience = ProficiencyData:getMaxExperience(#levels, displayItem, thingType, marketData)
     local masteryAchieved = experience >= maxExperience
 
+    self:updateLevelProgress(experience, masteryAchieved)
+
     -- Update perk columns for each level
     for i, levelData in ipairs(levels) do
         local perkColumn = self.perkPanel:getChildById('perkColumn_' .. i)
-        local starWidget = self.starProgressPanel:getChildById('starWidget' .. i)
 
         if perkColumn and levelData then
             self:updatePerkColumn(perkColumn, levelData, i, currentLevel, perks, experience, displayItem,
                 masteryAchieved, thingType, marketData)
         end
 
-        -- Update star widget
-        if starWidget then
-            self:updateStarWidget(starWidget, i, currentLevel, experience, displayItem, masteryAchieved, thingType,
-                marketData)
-        end
     end
 
     -- Update bonus detail panels
@@ -1824,38 +1798,38 @@ function WeaponProficiency:displayPerks(itemId, perks, displayItem)
     self:updateItemAddons(experience, displayItem, masteryAchieved, thingType, marketData)
 end
 
--- Update a single star widget - matching RTC implementation
-function WeaponProficiency:updateStarWidget(starWidget, levelIndex, currentLevel, experience, displayItem,
-    masteryAchieved, thingType, marketData)
-    if not starWidget then
-        return
-    end
+-- Level bar with one step per threshold; perks and descriptions below it in columns of the same width. With less than
+-- MAX_LEVELS steps, one empty column takes the place that is left.
+function WeaponProficiency:createColumns(thresholds)
+    local bar, count = self.levelProgress, #thresholds
+    bar.onSegmentUpdate = nil
+    bar:setModel(thresholds, MAX_LEVELS)
+    self.perkPanel:destroyChildren()
+    self.bonusDetailPanel:destroyChildren()
 
-    local starProgress = starWidget:getChildById('starProgress')
-    local starIcon = starWidget:getChildById('star')
-
-    if starProgress then
-        -- Calculate percent for this level (same as perk column)
-        local percent = ProficiencyData:getLevelPercent(experience or 0, levelIndex, displayItem, thingType, marketData)
-        setBarPercent(starProgress, percent)
-
-        -- Set tooltip with experience info
-        local maxLevelExp = ProficiencyData:getMaxExperienceByLevel(levelIndex, displayItem, thingType, marketData)
-        starProgress:setTooltip(string.format("%s / %s", comma_value(experience or 0), comma_value(maxLevelExp or 0)))
-    end
-
-    -- Update star icon color based on completion (100% = complete)
-    if starIcon then
-        local percent = ProficiencyData:getLevelPercent(experience or 0, levelIndex, displayItem, thingType, marketData)
-        if percent >= 100 then
-            -- Level complete - show gold or silver star
-            local iconType = masteryAchieved and "gold" or "silver"
-            starIcon:setImageSource('/images/icons/icon-star-' .. iconType)
-        else
-            -- Level not complete - show dark star
-            starIcon:setImageSource('/images/icons/icon-star-dark')
+    for i = 1, count + (bar:hasFiller() and 1 or 0) do
+        local filler = i > count
+        local x, width = bar:getSegmentGeometry(i)
+        local column = g_ui.createWidget(filler and 'ProficiencyColumn' or 'BonusSelectPanel', self.perkPanel)
+        local detail = g_ui.createWidget(filler and 'ProficiencyDetailFrame' or 'BonusDetailPanel', self.bonusDetailPanel)
+        column:setId(filler and 'perkFiller' or 'perkColumn_' .. i)
+        detail:setId(filler and 'bonusDetailFiller' or 'bonusDetail_' .. i)
+        for _, widget in ipairs({ column, detail }) do
+            widget:setMarginLeft(x)
+            widget:setWidth(width)
         end
     end
+end
+
+-- Level bar: fill, star and tooltip of each step
+function WeaponProficiency:updateLevelProgress(experience, masteryAchieved)
+    local bar = self.levelProgress
+    bar.onSegmentUpdate = function(_, segment, info)
+        local star = info.unlocked and (masteryAchieved and 'gold' or 'silver') or 'dark'
+        segment.star:setImageSource('/images/icons/icon-star-' .. star)
+        segment:setTooltip(string.format("%s / %s", comma_value(info.totalProgress), comma_value(info.max)))
+    end
+    bar:setTotalProgress(experience)
 end
 
 -- Update item frame/addons based on weapon level
@@ -1931,12 +1905,8 @@ function WeaponProficiency:updatePerkColumn(perkColumn, levelData, levelIndex, c
     -- Level is unlocked if we have enough experience
     local isLevelUnlocked = levelIndex <= currentLevel
 
-    -- Update progress bar for this column.
-    local progressBar = perkColumn:getChildById('bonusSelectProgress')
-    if progressBar then
-        local percent = ProficiencyData:getLevelPercent(experience or 0, levelIndex, displayItem, thingType, marketData)
-        setBarPercent(progressBar, percent)
-    end
+    -- same share as the step of the level bar
+    setColumnFill(perkColumn, self.levelProgress:getSegmentInfo(levelIndex).fillPercentage)
 
     -- Update each perk icon
     for perkIndex, perkData in ipairs(perksData) do
@@ -2099,11 +2069,6 @@ function WeaponProficiency:updateBonusDetailForLevel(levelIndex)
         return
     end
 
-    local bonusNameWidget = detailPanel:getChildById('bonusName')
-    if not bonusNameWidget then
-        return
-    end
-
     local selectedPerkIndex = self.pendingSelections and self.pendingSelections[levelIndex]
 
     if selectedPerkIndex then
@@ -2113,17 +2078,14 @@ function WeaponProficiency:updateBonusDetailForLevel(levelIndex)
             local bonusIcon = perkColumn.currentPerkPanel:getChildById('bonusIcon' .. (selectedPerkIndex - 1))
             if bonusIcon and bonusIcon.perkData then
                 local _, tooltip = ProficiencyData:getBonusNameAndTooltip(bonusIcon.perkData)
-                bonusNameWidget:setText(tooltip)
-                bonusNameWidget:setTooltip(tooltip)
-                bonusNameWidget:setImageSource("")
+                setDetail(detailPanel, tooltip)
                 return
             end
         end
     end
 
     -- No selection - show lock icon
-    bonusNameWidget:setText("")
-    bonusNameWidget:setImageSource("/images/ui/icon-lock-grey")
+    setDetail(detailPanel)
 end
 
 -- Update bonus detail panels at the bottom
@@ -2138,10 +2100,9 @@ function WeaponProficiency:updateBonusDetails(proficiencyContent, selectedPerks)
     for i = 1, #levels do
         local detailPanel = bonusDetailPanel:getChildById('bonusDetail_' .. i)
         if detailPanel then
-            local bonusNameWidget = detailPanel:getChildById('bonusName')
             local levelData = levels[i]
 
-            if bonusNameWidget and levelData then
+            if levelData then
                 -- Find selected perk for this level
                 local selectedPerkIndex = nil
                 if selectedPerks and type(selectedPerks) == "table" then
@@ -2169,26 +2130,13 @@ function WeaponProficiency:updateBonusDetails(proficiencyContent, selectedPerks)
                     end
                 end
 
-                if selectedPerkIndex then
-                    local perksData = levelData.Perks or {}
-                    local perkData = perksData[selectedPerkIndex]
-                    if perkData then
-                        perkData = self:resolvePerk(i, selectedPerkIndex, perkData)
-                        local _, tooltip = ProficiencyData:getBonusNameAndTooltip(perkData)
-                        bonusNameWidget:setText(tooltip)
-                        bonusNameWidget:setTooltip(tooltip)
-                        bonusNameWidget:setImageSource("") -- Hide lock icon
-                    else
-                        bonusNameWidget:setText("")
-                        bonusNameWidget:setImageSource("/images/ui/icon-lock-grey")
-                    end
-                else
-                    bonusNameWidget:setText("")
-                    bonusNameWidget:setImageSource("/images/ui/icon-lock-grey")
+                local perkData = selectedPerkIndex and (levelData.Perks or {})[selectedPerkIndex]
+                local _, tooltip
+                if perkData then
+                    perkData = self:resolvePerk(i, selectedPerkIndex, perkData)
+                    _, tooltip = ProficiencyData:getBonusNameAndTooltip(perkData)
                 end
-            elseif bonusNameWidget then
-                bonusNameWidget:setText("")
-                bonusNameWidget:setImageSource("/images/ui/icon-lock-grey")
+                setDetail(detailPanel, tooltip)
             end
         end
     end

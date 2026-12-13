@@ -1,5 +1,4 @@
-// Character tab for 1410+; positions measured on the reference, relative to the Cyclopedia
-// contentContainer. Older clients keep character.otui
+// Character tab; positions measured on the reference, relative to the Cyclopedia contentContainer
 
 // ---- shared pieces ---------------------------------------------------------------------------------
 CharLabel < TibiaText
@@ -12,54 +11,36 @@ CharBox < TibiaFrame1PixelDown
 
 CharTitledBox < TibiaFrame2PixelUpFilledWithCaption
 
-// flat two tone lines (dark, then light)
-CharSeparator < UIWidget
-  height: 2
-  background-color: #272727
+CharSeparator < TibiaHorizontalSeparator
   phantom: true
 
-  UIWidget
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    height: 1
-    background-color: #737373
-    phantom: true
-
-CharColumnLine < UIWidget
-  width: 2
-  background-color: #272727
+CharColumnLine < TibiaVerticalSeparator
   phantom: true
 
-  UIWidget
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    width: 1
-    background-color: #737373
-    phantom: true
+// value that follows a modifier (styleType of SkillWidgetEntry.qml): $on = above the base, $checked = below it
+CharValue < CharLabel
+  $on !disabled:
+    color: $text-modifier-positive
 
-// thin black outline with a flat fill
-CharBar < UIProgressBar
-  height: 5
-  background-color: #c00000
-  background-border: 1
+  $checked !disabled:
+    color: $text-modifier-negative
+
+// SlimProgressbar over the window texture (progressbarBackgroundColor transparent); the fill colour is data (setFillColor)
+CharBar < TibiaSlimProgressBar
+  background-color: alpha
   border-width: 1
-  border-color: #000000
+  border-color: $color-black2
   phantom: false
 
 // raised frame of the filter boxes
 CharRaised < TibiaFrame2PixelUpFilled
 
-// dark textured box, as the balances of the footer
-CharBackdrop < UIWidget
-  image-source: /images/ui/backdrop-dark-grey
-  image-repeated: true
-  border-width: 1
-  border-color-top: #161616
-  border-color-left: #161616
-  border-color-right: #747474
-  border-color-bottom: #747474
+// unlocked achievements of a kind
+CharCount < TibiaProgressBar
+  TibiaText
+    id: label
+    anchors.centerIn: parent
+    text-auto-resize: true
 
 // scrollable list with the bar inside its frame
 CharScroll < TibiaFrame1PixelDown
@@ -75,43 +56,7 @@ CharScroll < TibiaFrame1PixelDown
     scroll-bar: true
     scroll-bar-step: 36
 
-CharTable < TibiaSunkenRectangle
-
-  UIWidget
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin: 1 13 0 1
-    height: 15
-    background-color: #363636
-    phantom: true
-
-  CharSeparator
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin: 15 13 0 1
-
-  UIWidget
-    id: Header
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-right: 13
-    height: 17
-    phantom: true
-
-  ScrollablePanel
-    id: list
-    anchors.fill: parent
-    margin: 17 13 1 1
-    vertical-scrollbar: bar
-    layout:
-      type: verticalBox
-    margin-right: 1
-    scroll-bar: true
-    scroll-bar-step: 36
-    scroll-bar-margin: -16 0 0
+CharTable < TibiaTableView
 
 // stat column of Offence, Defence and Misc., without a frame of its own
 CharColumn < UIWidget
@@ -125,10 +70,10 @@ CharColumn < UIWidget
     layout:
       type: verticalBox
 
-CharRadio < CheckBoxCircle
+CharRadio < TibiaRadioButton
   text-auto-resize: true
 
-CharCheck < CheckBox
+CharCheck < TibiaCheckBox
   text-auto-resize: true
 
 // campo de busca do design system (data/styles/components/textfield.otui)
@@ -147,8 +92,8 @@ CharMenuButton < TibiaIconButton
   height: 20
   source: /game_cyclopedia/images/character/menu-button
   image-border: 1
-  font: cipsoftFont
-  color: #ffffff
+  font: $font-small
+  color: $font-small-dialog
   text-align: left
   text-offset: 23 1
 
@@ -185,7 +130,7 @@ CharStatRow < UIWidget
     margin-left: 4
     margin-top: 2
 
-  CharLabel
+  CharValue
     id: Value
     anchors.right: parent.right
     anchors.top: parent.top
@@ -235,7 +180,7 @@ CharMainRow < UIWidget
     anchors.left: parent.left
     anchors.top: parent.top
 
-  CharLabel
+  CharValue
     id: Value
     anchors.right: parent.right
     anchors.top: parent.top
@@ -249,6 +194,21 @@ CharMainRow < UIWidget
     margin-top: 14
     visible: false
 
+// the account is online: styleType "VipOnline" ($on)
+CharOnlineRow < UIWidget
+  CharLabel
+    id: Name
+    anchors.left: parent.left
+    anchors.top: parent.top
+
+  CharLabel
+    id: Value
+    anchors.right: parent.right
+    anchors.top: parent.top
+
+    $on !disabled:
+      color: $text-vip-online
+
 CharSkillRow < UIWidget
   height: 29
 
@@ -259,7 +219,7 @@ CharSkillRow < UIWidget
     margin-left: 4
     margin-top: 1
 
-  CharLabel
+  CharValue
     id: Value
     anchors.right: parent.right
     anchors.top: parent.top
@@ -283,20 +243,18 @@ CharSkillRow < UIWidget
     margin-left: 19
     margin-right: 5
     margin-top: 17
-    background-color: #00c000
+    fill-color: #00c000
 
 // "key: value" of the inspection
 CharDetailRow < UIWidget
   height: 20
 
-  UILabel
+  TibiaText
     id: Title
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 4
     size: 151 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: right
 
   CharLabel
@@ -311,25 +269,28 @@ CharDetailRow < UIWidget
     text-align: topLeft
 
 // ---- list entries -----------------------------------------------------------------------------------
-CharTableRow < UIWidget
-  height: 16
-  focusable: false
+// status of a PvP kill: justified, unjustified and guild war keep their colour in the chosen row too
+CharKillJustified < TibiaTableCell
+  color: $text-positive
 
-CharCell < TibiaText
-  height: 16
-  text-offset: 3 0
-  text-align: left
-  phantom: true
+  $checked:
+    color: $text-positive
 
-CharItemRow < UIWidget
-  height: 36
-  background-color: #404040
+CharKillUnjustified < TibiaTableCell
+  color: $text-negative
 
-  CharColumnLine
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    margin-left: 349
+  $checked:
+    color: $text-negative
+
+CharKillGuildWar < TibiaTableCell
+  color: $color-orange1
+
+  $checked:
+    color: $color-orange1
+
+// name of the Item Summary with the slot of the item before it
+CharItemName < TibiaTableCell
+  text-offset: 41 0
 
   UIWidget
     anchors.left: parent.left
@@ -338,6 +299,7 @@ CharItemRow < UIWidget
     margin-top: 1
     size: 34 34
     image-source: /images/ui/item
+    phantom: true
 
   UIItem
     id: Item
@@ -349,25 +311,45 @@ CharItemRow < UIWidget
     virtual: true
     phantom: true
 
-  CharCell
-    id: Name
-    anchors.left: parent.left
-    anchors.top: parent.top
-    margin-left: 38
-    margin-top: 11
-    width: 300
+// the active title is orange (styleType "tableViewHighlight")
+CharTitleCurrent < TibiaTableCell
+  color: $text-table-view-highlight
 
-  CharCell
-    id: Amount
-    anchors.left: parent.left
-    anchors.top: parent.top
-    margin-left: 348
-    margin-top: 11
-    width: 100
+  $checked:
+    color: $text-table-view-highlight
 
+// yes ($on) or no
+CharMark < UIWidget
+  size: 12 9
+  image-source: /images/icons/icon-no
+  phantom: true
+
+  $on:
+    image-source: /images/icons/icon-yes
+
+CharTitleMark < TibiaTableCell
+  CharMark
+    id: mark
+    anchors.centerIn: parent
+
+// the last column also has the description of the chosen title
+CharTitleUnlocked < CharTitleMark
+  TibiaGuiHelp
+    id: help
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 2
+    visible: false
+
+// slot with an item; $on = chosen (1px white outline)
 CharItemCell < UIWidget
   size: 36 36
   image-source: /images/ui/item
+  border-width: 0
+  border-color: $color-white4
+
+  $on:
+    border-width: 1
 
   UIItem
     id: Item
@@ -430,19 +412,49 @@ CharAchievement < CharTitledBox
     anchors.right: parent.right
     margin-top: 1
     margin-right: 6
-    color: #909090
+    color: $text-caption
 
   CharLabel
     id: Description
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 21
-    font: Verdana Bold-11-px-lowspace
+    font: $font-default-lines
     margin-left: 9
     width: 455
     text-auto-resize: false
     text-wrap: true
     text-align: topLeft
+
+// title of an achievement; the secret ones have a red mark after the name (#F75F5F in the official text)
+CharAchievementName < TibiaTextCaption
+  height: 14
+  text-auto-resize: true
+
+CharAchievementSecret < TibiaTextWarning
+  height: 14
+  margin-left: 10
+  text-auto-resize: true
+  text: Secret
+
+CharBoostButton < TibiaButtonBlue
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  margin-top: 67
+  size: 77 14
+  padding: 0
+  font: $font-default
+  color: $text-dialog
+  text-offset: 8 0
+  text: XP Boost
+
+  UIWidget
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    size: 16 10
+    image-source: /images/icons/icon-store-16x10
+    phantom: true
 
 CharBadge < UIWidget
   size: 64 64
@@ -487,7 +499,7 @@ UIWidget
       text-auto-resize: false
       text-align: top
       text-wrap: true
-      font: Verdana Bold-11-px-lowspace
+      font: $font-default-lines
 
     UICreature
       id: Outfit
@@ -506,7 +518,7 @@ UIWidget
       height: 27
       text-auto-resize: false
       text-align: top
-      font: Verdana Bold-11-px-lowspace
+      font: $font-default-lines
 
   TibiaFrame2PixelUpFilledDark
     id: Menu
@@ -604,7 +616,7 @@ UIWidget
       margin-top: 170
       margin-left: 5
       size: 484 240
-      background-color: #404040
+      background-color: $tableview-background
 
   // ---- Character Stats -------------------------------------------------------------------------------
   UIWidget
@@ -727,7 +739,7 @@ UIWidget
       anchors.left: parent.left
       size: 494 381
 
-    QtButton
+    TibiaButton
       id: Previous
       anchors.top: parent.top
       anchors.left: parent.left
@@ -741,7 +753,7 @@ UIWidget
       anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 388
 
-    QtButton
+    TibiaButton
       id: Next
       anchors.top: parent.top
       anchors.right: parent.right
@@ -829,7 +841,7 @@ UIWidget
       margin-left: 293
       text: Regular
 
-    CharBackdrop
+    CharCount
       id: Regular
       anchors.top: parent.top
       anchors.left: parent.left
@@ -844,7 +856,7 @@ UIWidget
       margin-left: 299
       text: Secret
 
-    CharBackdrop
+    CharCount
       id: Secret
       anchors.top: parent.top
       anchors.left: parent.left
@@ -952,32 +964,7 @@ UIWidget
       anchors.left: parent.left
       margin-top: 75
       size: 494 340
-
-      UIWidget
-        anchors.top: parent.top
-        anchors.left: parent.left
-        size: 481 17
-        phantom: true
-
-        CharCell
-          anchors.top: parent.top
-          anchors.left: parent.left
-          margin-left: -1
-          width: 100
-          text: Name
-
-        CharColumnLine
-          anchors.top: parent.top
-          anchors.bottom: parent.bottom
-          anchors.left: parent.left
-          margin-left: 350
-
-        CharCell
-          anchors.top: parent.top
-          anchors.left: parent.left
-          margin-left: 349
-          width: 100
-          text: Amount
+      row-height: 36
 
     CharBox
       id: GridBase
@@ -1104,7 +1091,11 @@ UIWidget
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         margin-top: 24
-        color: #f7f7f7
+        color: $text-default
+
+        // no active title
+        $on !disabled:
+          color: $text-caption
 
       // the reference shows it disabled; there is no request to remove a title
       UIWidget
@@ -1175,28 +1166,9 @@ UIWidget
         id: Search
         anchors.top: parent.top
         anchors.left: parent.left
-        margin-top: 30
+        margin-top: 28
         margin-left: 234
-        size: 253 16
-        // espaco do icone de busca a direita
-        padding-right: 18
-
-      UIButton
-        id: SearchClear
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 31
-        margin-left: 472
-        size: 14 15
-        image-source: /images/ui/1pixel-up-frame
-        image-border: 1
-
-        UIWidget
-          anchors.centerIn: parent
-          size: 12 12
-          image-source: /images/ui/buttons/button-clear-20x20-up
-          image-clip: 4 4 12 12
-          phantom: true
+        size: 253 20
 
       CharTable
         id: List
@@ -1205,42 +1177,3 @@ UIWidget
         margin-top: 58
         margin-left: 7
         size: 480 296
-
-        UIWidget
-          anchors.top: parent.top
-          anchors.left: parent.left
-          size: 467 17
-          phantom: true
-
-          CharCell
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-left: 0
-            width: 100
-            text: Name
-
-          CharColumnLine
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            margin-left: 305
-
-          CharCell
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-left: 305
-            width: 80
-            text: Permanent
-
-          CharColumnLine
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            margin-left: 385
-
-          CharCell
-            anchors.top: parent.top
-            anchors.left: parent.left
-            margin-left: 385
-            width: 80
-            text: Unlocked

@@ -34,7 +34,7 @@ HouseCard < UIWidget
       anchors.left: parent.left
       margin-top: 19
       margin-left: 7
-      color: #909090
+      color: $text-caption
       !text: tr('Size:')
 
     HouseCardLabel
@@ -53,7 +53,7 @@ HouseCard < UIWidget
       anchors.left: Size.right
       margin-top: 19
       margin-left: 7
-      color: #909090
+      color: $text-caption
       !text: tr('Max. Beds:')
 
     HouseCardLabel
@@ -71,7 +71,7 @@ HouseCard < UIWidget
       anchors.left: Beds.right
       margin-top: 19
       margin-left: 7
-      color: #909090
+      color: $text-caption
       !text: tr('Rent:')
 
     HouseCardLabel
@@ -99,7 +99,7 @@ HouseCard < UIWidget
       anchors.left: parent.left
       margin-top: 37
       margin-left: 7
-      color: #909090
+      color: $text-caption
       !text: tr('Status:')
 
     // the status is built from pieces: text, coin, text
@@ -129,7 +129,7 @@ HouseCard < UIWidget
     id: Selection
     anchors.fill: parent
     border-width: 2
-    border-color: #ffffff
+    border-color: $color-white4
     phantom: true
     visible: false
 
@@ -137,6 +137,11 @@ HouseCardLabel < TibiaText
   height: 14
   text-auto-resize: true
   phantom: true
+
+// "auctioned" of the status. ASSUMED(15.40): the QML shows the text ready from the executable (shortStatusString),
+// without its colour; this green is the one of the reference of the tab
+HouseCardAuctioned < HouseCardLabel
+  color: #00F000
 
 // one "key: value" line of the details and of the action screens (propertyInformationKeyWidth)
 HouseRow < TibiaKeyValueRowLayout
@@ -169,6 +174,11 @@ HouseBidField < HouseGoldField
 
 HousePriceField < HouseGoldField
   !placeholder: tr('Price')
+
+// footer of the window while the Houses tab is open
+HouseBankBalance < TibiaCurrentBalanceView
+  width: 130
+  balance-type: BankGoldCoin
 
 HouseOwnerField < TibiaTextField
   !placeholder: tr('Name of new owner')
@@ -243,7 +253,7 @@ UIWidget
       margin-left: 446
       width: 215
 
-    CheckBoxCircle
+    TibiaRadioButton
       id: HousesCheck
       anchors.top: parent.top
       anchors.left: parent.left
@@ -251,11 +261,8 @@ UIWidget
       margin-left: 228
       text-auto-resize: true
       !text: tr('Houses and Flats')
-      $disabled:
-        color: #707070
-        opacity: 0.6
 
-    CheckBoxCircle
+    TibiaRadioButton
       id: GuildhallsCheck
       anchors.top: parent.top
       anchors.left: parent.left
@@ -263,9 +270,6 @@ UIWidget
       margin-left: 360
       text-auto-resize: true
       !text: tr('Guildhalls')
-      $disabled:
-        color: #707070
-        opacity: 0.6
 
   TibiaFrame2PixelUpFilled
     id: LateralBase
@@ -294,12 +298,11 @@ UIWidget
         min-zoom: 2
         max-zoom: 5
 
-      UIWidget
+      TibiaText
         id: noHouse
         anchors.fill: parent
+        text-align: center
         background-color: black
-        font: Verdana Bold-11px
-        color: #c0c0c0
         !text: tr('No house selected')
 
     TibiaMinimapRose
@@ -348,15 +351,13 @@ UIWidget
       margin-left: 225
       !tooltip: tr('Change layer')
 
-    UILabel
+    TibiaTextWhiteCaption
       id: DetailTitle
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 224
       margin-left: 7
       height: 14
-      font: Verdana Bold-11px
-      color: #f7f7f7
       text-auto-resize: true
 
     UIWidget
@@ -416,11 +417,9 @@ UIWidget
       scroll-bar-step: 61
       scroll-bar-margin: -2 0 0
 
-    UILabel
+    TibiaText
       id: Empty
       anchors.centerIn: parent
-      font: Verdana Bold-11px
-      color: #c0c0c0
       text-auto-resize: true
 
   // bid, move out and transfer screens take the place of the list

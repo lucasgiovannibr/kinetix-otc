@@ -57,11 +57,8 @@ end
 
 local function selectSaleRow(list, row)
     for _, child in ipairs(list:getChildren()) do
-        child:setBackgroundColor(child.BaseColor)
-        child:setColor('#c0c0c0')
+        child:setChecked(child == row)
     end
-    row:setBackgroundColor('#585858')
-    row:setColor('#f4f4f4')
 end
 
 local function updateOwnValueHint()
@@ -81,8 +78,6 @@ local function updatePremiumPrice()
     local premium = player:isPremium() == true
     info.storeButton:setVisible(not premium)
     info.OwnValueEdit:setEnabled(premium)
-    -- barely visible while locked, as in the reference
-    info.OwnValueEdit:getChildById('hint'):setColor(premium and "#707070" or "#4a4a4a")
 end
 
 focusCategoryList = nil
@@ -255,7 +250,6 @@ end
 function Cyclopedia.ResetItemCategorySelection(list)
     for i, child in pairs(list:getChildren()) do
         child:setChecked(false)
-        child:setBackgroundColor(child.BaseColor)
     end
 end
 
@@ -334,10 +328,10 @@ function Cyclopedia.Items.showItemPrice(obj)
 		avgMarket = Cyclopedia.Items.getMarketOfferAverages(itemId)
 	end
 	
-	if UI.InfoBase.MarketGoldPriceBase and UI.InfoBase.MarketGoldPriceBase.Value then
+	if UI.InfoBase.MarketGoldPriceBase then
         -- Calculate market offer averages: (sell offers average + buy offers average) / 2
         local marketOfferAverages = Cyclopedia.Items.getMarketOfferAverages(itemId)        
-		UI.InfoBase.MarketGoldPriceBase.Value:setText(comma_value(marketOfferAverages))
+		UI.InfoBase.MarketGoldPriceBase:setText(comma_value(marketOfferAverages))
 	end
 
 	local isMarketPrice = false
@@ -373,7 +367,7 @@ function Cyclopedia.Items.showItemPrice(obj)
 
 	updateOwnValueHint()
 
-	-- Update ResultGoldBase.Value using the new calculation logic
+	-- Update ResultGoldBase using the new calculation logic
 	Cyclopedia.Items.updateResultGoldValue(itemId, resulting, avgMarket, npcValue)
 
 	-- Update loot value source checkboxes
@@ -458,16 +452,16 @@ function Cyclopedia.Items.updateItemFrames(itemId)
 	end
 end
 
--- Function to update ResultGoldBase.Value based on conditions
+-- Function to update ResultGoldBase based on conditions
 -- Priority logic:
 -- 1. If OwnValueEdit has content: Use custom value
 -- 2. If OwnValueEdit is empty and "NPC Buy Value" selected: Use getNpcValue (buyPrice)
 -- 3. If OwnValueEdit is empty and "Market Average Value" selected:
---    a. If MarketGoldPriceBase.Value > 0: Use market value
---    b. If MarketGoldPriceBase.Value = 0: Fallback to getNpcValue (buyPrice)
+--    a. If MarketGoldPriceBase > 0: Use market value
+--    b. If MarketGoldPriceBase = 0: Fallback to getNpcValue (buyPrice)
 -- 4. If none of the above applies or all values are 0/nil: Set to 0
 function Cyclopedia.Items.updateResultGoldValue(itemId, customValue, avgMarket, npcValue)
-	if not UI.InfoBase.ResultGoldBase or not UI.InfoBase.ResultGoldBase.Value then
+	if not UI.InfoBase.ResultGoldBase then
 		return
 	end
 	
@@ -489,10 +483,10 @@ function Cyclopedia.Items.updateResultGoldValue(itemId, customValue, avgMarket, 
 		end
 		
 		if isMarketPrice then
-			-- Use Market Average Value (MarketGoldPriceBase.Value)
+			-- Use Market Average Value (MarketGoldPriceBase)
 			local marketValue = 0
-			if UI.InfoBase.MarketGoldPriceBase and UI.InfoBase.MarketGoldPriceBase.Value then
-				local marketValueText = UI.InfoBase.MarketGoldPriceBase.Value:getText() or "0"
+			if UI.InfoBase.MarketGoldPriceBase then
+				local marketValueText = UI.InfoBase.MarketGoldPriceBase:getText() or "0"
 				marketValueText = marketValueText:gsub(",", "") -- Remove commas
 				marketValue = tonumber(marketValueText) or 0
 			end
@@ -510,7 +504,7 @@ function Cyclopedia.Items.updateResultGoldValue(itemId, customValue, avgMarket, 
 		end
 	end
 	
-	-- Update the ResultGoldBase.Value display
+	-- Update the ResultGoldBase display
 	UI.InfoBase.ResultGoldBase.Value:setText(comma_value(finalValue))
 	
 	-- frames of the list row, the selected item and the result follow the new value
@@ -521,7 +515,7 @@ end
 
 -- External accessor function to get ResultGoldBase value directly
 function Cyclopedia.Items.getResultGoldValue()
-	if not UI.InfoBase.ResultGoldBase or not UI.InfoBase.ResultGoldBase.Value then
+	if not UI.InfoBase.ResultGoldBase then
 		return 0
 	end
 	
@@ -576,8 +570,8 @@ function Cyclopedia.Items.onSourceValueChange(checked, npcSource)
 		end
 	end
 
-	-- Get the actual value displayed in ResultGoldBase.Value (same logic as updateResultGoldValue)
-	if UI.InfoBase.ResultGoldBase and UI.InfoBase.ResultGoldBase.Value then
+	-- Get the actual value displayed in ResultGoldBase (same logic as updateResultGoldValue)
+	if UI.InfoBase.ResultGoldBase then
 		local valueText = UI.InfoBase.ResultGoldBase.Value:getText() or "0"
 		valueText = valueText:gsub(",", "") -- Remove commas
 		currentPrice = tonumber(valueText) or 0
@@ -597,7 +591,7 @@ function Cyclopedia.Items.onSourceValueChange(checked, npcSource)
 			local npcValue = 0
 			local marketOfferAverages = 0
 			
-			-- Get market offer averages (same as MarketGoldPriceBase.Value)
+			-- Get market offer averages (same as MarketGoldPriceBase)
 			marketOfferAverages = Cyclopedia.Items.getMarketOfferAverages(itemId)
 			avgMarket = marketOfferAverages  -- Use the same value for consistency
 			
@@ -770,26 +764,20 @@ function showItems()
     controllerCyclopedia.ui.GoldBase:setVisible(false)
     controllerCyclopedia.ui.BestiaryTrackerButton:setVisible(false)
     controllerCyclopedia.ui.CharmsBase1410:setVisible(false)
-    local CategoryColor = "#484848"
 
     for _, data in ipairs(Cyclopedia.CategoryItems) do
         local ItemCat = g_ui.createWidget("ItemCategory", UI.CategoryFrame.List)
 
         ItemCat:setId(data.id)
         ItemCat:setText(data.name)
-        ItemCat:setBackgroundColor(CategoryColor)
         ItemCat:setFocusable(true)
         ItemCat:setPhantom(false)
-        ItemCat.BaseColor = CategoryColor
 
         function ItemCat:onClick()
             Cyclopedia.ResetItemCategorySelection(UI.CategoryFrame.List)
             self:setChecked(true)
-            self:setBackgroundColor("#585858")
             Cyclopedia.onCategoryChange(self)
         end
-
-        CategoryColor = CategoryColor == "#484848" and "#414141" or "#484848"
     end
 
     Cyclopedia.ItemList = {}
@@ -964,12 +952,8 @@ function Cyclopedia.internalCreateItem(data)
     item.Vocation = marketData.restrictVocation
     ItemsDatabase.setRarityItem(item.Rarity, item.Sprite:getItem())
     
-    -- Add visual feedback for tracked items
-    if Cyclopedia.Items.isInDropTracker(data:getId()) then
-        item.Name:setColor("#FF9854")  -- Orange color for tracked items
-    else
-        item.Name:setColor("#c0c0c0")  -- Default color
-    end
+    -- the name of a tracked item is orange
+    item.Name:setOn(Cyclopedia.Items.isInDropTracker(data:getId()) == true)
 
     function item.onClick(widget)
         UI.InfoBase.SellBase.List:destroyChildren()
@@ -981,7 +965,7 @@ function Cyclopedia.internalCreateItem(data)
         local internalData = g_things.getThingType(itemId, ThingCategoryItem)
 
         if oldSelected then
-            oldSelected:setBackgroundColor("#00000000")
+            oldSelected:setChecked(false)
         end
 
         Cyclopedia.Items.currentItemId = itemId
@@ -1014,7 +998,7 @@ function Cyclopedia.internalCreateItem(data)
             UI.InfoBase.ResultGoldBase.Rarity:setImageSource("")
             UI.SelectedItem.Rarity:setImageSource("")
         end
-        widget:setBackgroundColor("#585858")
+        widget:setChecked(true)
        
         if modules.game_quickloot.QuickLoot.data.filter == 2 then
             UI.InfoBase.quickLootCheck:setText("Loot when Quick Looting")
@@ -1063,16 +1047,12 @@ function Cyclopedia.internalCreateItem(data)
         end
 
         local buy, sell = Cyclopedia.formatSaleData(internalData:getNpcSaleData())
-        local sellColor = "#484848"
 
         for index, value in ipairs(sell) do
             local t_widget = g_ui.createWidget("ItemsSaleRow", UI.InfoBase.SellBase.List)
 
             t_widget:setId(index)
             t_widget:setText(value)
-            t_widget:setBackgroundColor(sellColor)
-
-            t_widget.BaseColor = sellColor
 
             function t_widget:onClick()
                 selectSaleRow(UI.InfoBase.SellBase.List, self)
@@ -1080,20 +1060,13 @@ function Cyclopedia.internalCreateItem(data)
             if index == 1 then
                 selectSaleRow(UI.InfoBase.SellBase.List, t_widget)
             end
-
-            sellColor = sellColor == "#484848" and "#414141" or "#484848"
         end
-
-        local buyColor = "#484848"
 
         for index, value in ipairs(buy) do
             local t_widget = g_ui.createWidget("ItemsSaleRow", UI.InfoBase.BuyBase.List)
 
             t_widget:setId(index)
             t_widget:setText(value)
-            t_widget:setBackgroundColor(buyColor)
-
-            t_widget.BaseColor = buyColor
 
             function t_widget:onClick()
                 selectSaleRow(UI.InfoBase.BuyBase.List, self)
@@ -1101,8 +1074,6 @@ function Cyclopedia.internalCreateItem(data)
             if index == 1 then
                 selectSaleRow(UI.InfoBase.BuyBase.List, t_widget)
             end
-
-            buyColor = buyColor == "#484848" and "#414141" or "#484848"
         end 
 
         UI.selectItem = widget
@@ -1121,7 +1092,6 @@ function Cyclopedia.ItemSearch(text, clearTextEdit)
 
         local oldSelected = UI.selectedCategory
         if oldSelected then
-            oldSelected:setBackgroundColor(oldSelected.BaseColor)
             oldSelected:setChecked(false)
         end
 
@@ -1404,11 +1374,7 @@ function Cyclopedia.Items.updateItemVisualFeedback(itemId, isTracked)
     if UI and UI.ItemListBase and UI.ItemListBase.List then
         for _, widget in pairs(UI.ItemListBase.List:getChildren()) do
             if widget:getId() == tostring(itemId) and widget.Name then
-                if isTracked then
-                    widget.Name:setColor("#FF9854")  -- Orange color for tracked items
-                else
-                    widget.Name:setColor("#c0c0c0")  -- Default color
-                end
+                widget.Name:setOn(isTracked == true)
             end
         end
     end
@@ -1471,7 +1437,7 @@ function Cyclopedia.Items.removeAllFromDropTrackerDirectly()
     if UI and UI.ItemListBase and UI.ItemListBase.List then
         for _, widget in pairs(UI.ItemListBase.List:getChildren()) do
             if widget.Name then
-                widget.Name:setColor("#c0c0c0")  -- Reset to default color
+                widget.Name:setOn(false)
             end
         end
     end

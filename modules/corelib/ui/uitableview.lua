@@ -37,6 +37,8 @@ function UITableView:onStyleApply(styleName, styleNode)
             self.alternatingRowColors = value
         elseif name == 'row-height' then
             self.rowHeight = tonumber(value)
+        elseif name == 'scroll-bar-as-needed' then
+            self.scrollBarAsNeeded = value
         end
     end
 end
@@ -141,7 +143,29 @@ function UITableView:updateColumnWidths()
     end
 end
 
+-- verticalScrollBarPolicy ScrollBarAsNeeded: the bar, and the room it takes, only while the rows do not fit
+function UITableView:updateScrollBar()
+    local data = self:getChildById('data')
+    local bar = data and data.ownScrollBarWidget
+    if not self.scrollBarAsNeeded or not bar then
+        return
+    end
+    local height = 0
+    for _, row in ipairs(self.rows) do
+        height = height + row:getHeight()
+    end
+    local hidden = height <= data:getHeight()
+    if hidden == (data.ownScrollBarHidden == true) then
+        return
+    end
+    data.ownScrollBarHidden = hidden
+    data:setPaddingRight(data:getPaddingRight() + (hidden and -bar:getWidth() or bar:getWidth()))
+    bar:setVisible(not hidden and data:isExplicitlyVisible())
+    self:updateColumnWidths()
+end
+
 function UITableView:onGeometryChange()
+    self:updateScrollBar()
     if self.headerColumns and #self.headerColumns > 0 then
         self:updateColumnWidths()
     end
@@ -178,6 +202,7 @@ function UITableView:addRow(data, height)
     row.onClick = function(widget)
         self:selectRow(widget)
     end
+    self:updateScrollBar()
     return row
 end
 
@@ -187,6 +212,7 @@ end
 
 function UITableView:clearData()
     UITable.clearData(self)
+    self:updateScrollBar()
 end
 
 function UITableView:getSelectedRow()
@@ -246,7 +272,7 @@ function UITableView:moveSelection(step)
     end
     local i = index + step
     while rows[i] do
-        if rows[i]:isVisible() then
+        if rows[i]:isExplicitlyVisible() then
             rows[i]:focus()
             return true
         end
@@ -257,7 +283,7 @@ end
 
 function UITableView:selectFirstRow()
     for _, row in ipairs(self.rows) do
-        if row:isVisible() then
+        if row:isExplicitlyVisible() then -- isVisible() is false while the table is hidden
             self:selectRow(row)
             return row
         end

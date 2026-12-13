@@ -68,14 +68,16 @@ end
 -- the width of the progress inside the frame; with no progress it is hidden
 function UIProgressBar:updateFill(fill)
     local inner = self:getWidth() - 2 * self.fillOffset
-    local exact = inner * self:getProgress()
-    -- the slim bar rounds (official SlimProgressbar: Math.round), the image bar cuts down
-    local width = math.max(0, self.fillRound and math.floor(exact + 0.5) or math.floor(exact))
+    -- the official width is a fraction (QML real) and the screen rounds it: 3.9 px shows 4 in the official print
+    local width = math.max(0, math.floor(inner * self:getProgress() + 0.5))
     if (self.rightToLeft or false) ~= (self.fillsFromRight or false) then
         self.fillsFromRight = self.rightToLeft
         fill:removeAnchor(self.rightToLeft and AnchorLeft or AnchorRight)
         local side = self.rightToLeft and AnchorRight or AnchorLeft
         fill:addAnchor(side, 'parent', side)
+    end
+    if self.fillSourceFull then
+        fill:setImageSource(self:getProgress() >= 1 and self.fillSourceFull or self.fillSource)
     end
     fill:setWidth(width)
     fill:setVisible(width > 0)
@@ -106,6 +108,9 @@ function UIProgressBar:onSetup()
     if fill and self.fillSource then
         fill:setImageSource(self.fillSource)
     end
+    if fill and self.fillColor then
+        fill:setBackgroundColor(self.fillColor)
+    end
     local backdrop = self:getChildById('backdrop')
     if backdrop and self.backdropSource then
         backdrop:setImageSource(self.backdropSource)
@@ -115,6 +120,7 @@ end
 
 -- solid colour of the fill (TibiaSlimProgressBar)
 function UIProgressBar:setFillColor(color)
+    self.fillColor = color
     local fill = self:getChildById('fill')
     if fill then
         fill:setBackgroundColor(color)
@@ -127,6 +133,7 @@ function UIProgressBar:setFillSource(source)
     local fill = self:getChildById('fill')
     if fill then
         fill:setImageSource(source)
+        self:updateFill(fill)
     end
 end
 
@@ -144,6 +151,12 @@ function UIProgressBar:onStyleApply(name, node)
             self.bgBorderBottom = tonumber(value)
         elseif name == 'fill-source' then
             self:setFillSource(value)
+        elseif name == 'fill-color' then
+            -- the child "fill" does not exist yet when the style is applied: onSetup paints it
+            self:setFillColor(value)
+        elseif name == 'fill-source-full' then
+            -- image of the complete bar; without it the colour never changes
+            self.fillSourceFull = value
         elseif name == 'backdrop-source' then
             -- background under the fill: backdrop-dark-grey (default) or a bar image such as progressbar-grey-18px
             self.backdropSource = value
@@ -151,8 +164,6 @@ function UIProgressBar:onStyleApply(name, node)
             if backdrop then
                 backdrop:setImageSource(value)
             end
-        elseif name == 'fill-round' then
-            self.fillRound = toboolean(value)
         elseif name == 'right-to-left' then
             self.rightToLeft = toboolean(value)
         elseif name == 'fill-offset' then

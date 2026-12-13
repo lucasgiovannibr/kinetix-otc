@@ -473,17 +473,15 @@ local function drawModEntry(list, gem, slot, mod)
     local gold = playerGold()
     local fragments = g_game.getLocalPlayer():getResourceBalance(cost.greater and ResourceTypes.GREATER_FRAGMENT or
         ResourceTypes.LESSER_FRAGMENT)
-    local goldValue = entry:getChildById('gold'):getChildById('value')
-    goldValue:setText(shortGold(cost.gold))
-    goldValue:setColor(gold >= cost.gold and '#c0c0c0' or '#d33c3c')
-    entry:getChildById('gold'):setTooltip(comma_value(cost.gold))
+    local goldCost = entry:getChildById('gold')
+    goldCost:setText(shortGold(cost.gold))
+    goldCost:setTooLowBalance(gold < cost.gold)
+    goldCost:setTooltip(comma_value(cost.gold))
 
-    local fragment = entry:getChildById('fragment')
-    fragment:getChildById('icon'):setImageSource('/images/game/wheel/icon-fragments-' ..
-        (cost.greater and 'greater' or 'lesser'))
-    local fragmentValue = fragment:getChildById('value')
-    fragmentValue:setText(cost.fragments)
-    fragmentValue:setColor(fragments >= cost.fragments and '#c0c0c0' or '#d33c3c')
+    local fragmentCost = entry:getChildById('fragment')
+    fragmentCost:setIconId(cost.greater and 'GreaterFragments' or 'LesserFragments')
+    fragmentCost:setText(tostring(cost.fragments))
+    fragmentCost:setTooLowBalance(fragments < cost.fragments)
 
     local reasons = {}
     if gold < cost.gold then

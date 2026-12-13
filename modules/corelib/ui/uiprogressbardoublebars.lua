@@ -36,12 +36,12 @@ local function place(self, fill, source, percent, first)
     fill:breakAnchors()
     local length
     if self.vertical then
-        length = math.floor((self:getHeight() - 2 * FRAME) * percent / 100)
+        length = math.floor((self:getHeight() - 2 * FRAME) * percent / 100 + 0.5)
         fill:addAnchor(AnchorBottom, 'parent', AnchorBottom)
         fill:addAnchor(first and AnchorLeft or AnchorRight, 'parent', first and AnchorLeft or AnchorRight)
         fill:setSize({ width = fill:getImageTextureWidth(), height = math.max(0, length) })
     else
-        length = math.floor((self:getWidth() - 2 * FRAME) * percent / 100)
+        length = math.floor((self:getWidth() - 2 * FRAME) * percent / 100 + 0.5)
         local side = self.rightToLeft and AnchorRight or AnchorLeft
         fill:addAnchor(side, 'parent', side)
         fill:addAnchor(first and AnchorTop or AnchorBottom, 'parent', first and AnchorTop or AnchorBottom)

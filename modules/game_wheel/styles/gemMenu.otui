@@ -1,7 +1,7 @@
 // Gem Atelier, measured from the official window (main panel 968x522)
 
 // Reshape dialog (official 15.40 layout: 580x234, two 260x138 cards, Keep / Replace)
-ReshapeModCard < TitledBox
+ReshapeModCard < TibiaFrame2PixelUpFilledWithCaption
   size: 260 138
 
   Panel
@@ -11,7 +11,7 @@ ReshapeModCard < TitledBox
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 32
 
-  Label
+  TibiaText
     id: text
     height: 28
     anchors.top: parent.top
@@ -21,8 +21,6 @@ ReshapeModCard < TitledBox
     margin-left: 6
     margin-right: 6
     text-align: center
-    font: Verdana Bold-11px
-    color: #c0c0c0
 
 ReshapeDialog < NewMainWindow
   size: 574 236
@@ -50,33 +48,21 @@ ReshapeDialog < NewMainWindow
     margin-top: 15
     margin-right: 12
 
-  Button
+  TibiaButtonHigh
     id: keep
-    size: 150 26
+    width: 150
     anchors.top: current.bottom
     anchors.horizontalCenter: current.horizontalCenter
     margin-top: 12
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-offset: 0 1
     !text: tr('Keep')
 
-    $pressed:
-      text-offset: 1 2
-
-  Button
+  TibiaButtonHigh
     id: replace
-    size: 150 26
+    width: 150
     anchors.top: new.bottom
     anchors.horizontalCenter: new.horizontalCenter
     margin-top: 12
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-offset: 0 1
     !text: tr('Replace')
-
-    $pressed:
-      text-offset: 1 2
 
     TibiaRectangleHighlight
 
@@ -151,8 +137,9 @@ AtelierVessel < UIButton
   UIWidget
     id: selection
     anchors.fill: parent
-    border-width: 1
-    border-color: #ffffff
+    margin: -3
+    border-width: 2
+    border-color: $color-white4
     phantom: true
     visible: false
 
@@ -200,38 +187,14 @@ AtelierCard < UIButton
     id: selection
     anchors.fill: parent
     border-width: 2
-    border-color: #ffffff
+    border-color: $color-white4
     phantom: true
     visible: false
-
-AtelierCost < Panel
-  height: 19
-  image-source: /images/ui/progress
-  image-border: 7
-
-  UIWidget
-    id: icon
-    size: 11 11
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-top: 4
-    margin-right: 3
-    phantom: true
-
-  Label
-    id: value
-    anchors.top: parent.top
-    anchors.right: icon.left
-    margin-top: 3
-    margin-right: 1
-    text-auto-resize: true
-    font: Verdana Bold-11px
-    phantom: true
 
 AtelierModEntry < UIWidget
   height: 95
 
-  Label
+  TibiaTextWrap
     id: text
     height: 29
     anchors.top: parent.top
@@ -240,9 +203,6 @@ AtelierModEntry < UIWidget
     margin-left: -3
     margin-right: -3
     text-align: center
-    text-wrap: true
-    font: Verdana Bold-11px-13line
-    color: #c0c0c0
 
   Panel
     id: holder
@@ -261,15 +221,19 @@ AtelierModEntry < UIWidget
     margin-left: 58
     !text: tr('Reshape')
 
-  AtelierCost
+  TibiaCurrencyView
     id: gold
+    icon-id: GoldCoin
+    right-aligned: true
     width: 47
     anchors.top: parent.top
     anchors.left: reshape.left
     margin-top: 58
 
-  AtelierCost
+  TibiaCurrencyView
     id: fragment
+    icon-id: LesserFragments
+    right-aligned: true
     width: 26
     anchors.top: gold.top
     anchors.left: gold.right
@@ -277,14 +241,6 @@ AtelierModEntry < UIWidget
 
 AtelierPanel < TibiaFrame2PixelUpFilledWithCaption
   size: 146 372
-
-AtelierTitle < Label
-  anchors.top: parent.top
-  anchors.horizontalCenter: parent.horizontalCenter
-  margin-top: 1
-  text-auto-resize: true
-  font: Verdana Bold-11px
-  color: #909090
 
 AtelierHelp < TibiaGuiHelp
   anchors.top: parent.top
@@ -307,7 +263,7 @@ AtelierReveal < Panel
     margin-top: 15
     virtual: true
 
-  Label
+  TibiaTextWrap
     id: name
     height: 28
     anchors.bottom: button.top
@@ -317,8 +273,6 @@ AtelierReveal < Panel
     margin-left: -3
     margin-right: -3
     text-align: bottom
-    font: Verdana Bold-11px-13line
-    color: #c0c0c0
 
   Button
     id: button
@@ -339,13 +293,11 @@ AtelierReveal < Panel
 Panel
   anchors.fill: parent
 
-  Label
+  TibiaText
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 0
     text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #c0c0c0
     !text: tr('Select a Vessel to Modify Gems')
 
   Panel
@@ -357,14 +309,12 @@ Panel
     margin-top: 26
 
   AtelierPanel
+    !text: tr('Modify Gem')
     id: modify
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 150
     margin-left: 1
-
-    AtelierTitle
-      !text: tr('Modify Gem')
 
     AtelierHelp
       !tooltip: tr('Select a gem and place it in a vessel of the same quality.\nA vessel is unlocked by filling a Gem Vessel perk.')
@@ -403,7 +353,6 @@ Panel
     margin-top: 151
     margin-left: 152
     !placeholder: tr('Type to search')
-    placeholder-color: #707070
     box-text-padding: 27
 
     TibiaIconButton
@@ -445,7 +394,7 @@ Panel
     $disabled:
       image-clip: 0 0 20 20
 
-  Label
+  TibiaText
     id: pagesLabel
     width: 190
     anchors.top: searchText.top
@@ -453,8 +402,6 @@ Panel
     margin-top: 3
     margin-left: 3
     text-align: center
-    font: Verdana Bold-11px
-    color: #c0c0c0
 
   UIButton
     id: rightArrow
@@ -489,13 +436,11 @@ Panel
         num-lines: 3
 
   AtelierPanel
+    !text: tr('Gem Revelation')
     id: revelation
     anchors.top: modify.top
     anchors.left: parent.left
     margin-left: 822
-
-    AtelierTitle
-      !text: tr('Gem Revelation')
 
     AtelierHelp
       !tooltip: tr('Revealing a gem gives you a gem of matching quality and\nrandom mods based on the quality:\n\n* Lesser gems will have one random basic mod.\n* Regular gems will have two random basic mods.\n* Greater gems will have two random basic mods and\none supreme mod.')

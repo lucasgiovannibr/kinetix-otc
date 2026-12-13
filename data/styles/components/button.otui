@@ -42,6 +42,15 @@ TibiaButton < UIButton
   $disabled:
     color: $font-small-disabled
 
+// TibiaButton com height buttonHeightHigh (26) e textFont defaultTextFont (Keep / Replace do Reshape)
+TibiaButtonHigh < TibiaButton
+  height: $button-height-high
+  font: $font-default
+  color: $text-dialog
+
+  $disabled:
+    color: $text-disabled
+
 TibiaButtonBlue < TibiaButton
   image-source: /images/ui/buttons/button-blue-up
   $pressed:

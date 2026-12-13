@@ -1,37 +1,41 @@
-StarWidget < UIWidget
-  id: starWidget
-  size: 108 20
-  image-source: /modules/game_proficiency/images/star-progress-bg
+// a step of the level bar, with its star
+ProficiencyLevelSegment < TibiaProgressBar
   tooltip-delayed: true
-
-  ProgressBarSD
-    id: starProgress
-    anchors.fill: parent
-    image-source: /modules/game_proficiency/images/star-progress
-    margin: 1 1 1 1
-    percent: 0
-    visible: false
 
   UIWidget
     id: star
     size: 9 10
     phantom: true
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.verticalCenter: parent.verticalCenter
+    anchors.centerIn: parent
     image-source: /images/icons/icon-star-dark
 
-BonusSelectPanel < UIWidget
-  id: bonusSelectPanel
-  size: 108 354
-  image-source: /modules/game_proficiency/images/bonus-select-bg
+// column under a step: dark background, filled as the step (teal1, half transparent)
+ProficiencyColumn < TibiaFrame1PixelDown
+  anchors.top: parent.top
+  anchors.bottom: parent.bottom
+  anchors.left: parent.left
 
-  ProgressBarSD
-    id: bonusSelectProgress
+  UIWidget
+    id: backdrop
     anchors.fill: parent
-    image-source: /modules/game_proficiency/images/bonus-select-bg-progress
-    margin: 1 1 1 1
-    percent: 0
+    margin: 1
+    image-source: /images/ui/background-dark
+    image-repeated: true
+    phantom: true
+
+  UIWidget
+    id: fill
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin: 1
+    width: 0
+    background-color: $color-teal1
+    opacity: 0.5
+    phantom: true
     visible: false
+
+BonusSelectPanel < ProficiencyColumn
 
   // each perk is centred in an equal share of the column, as the ListView of the official client
   Panel
@@ -85,25 +89,30 @@ BonusSelectPanel < UIWidget
       anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 246
 
-BonusDetailPanel < UIWidget
-  id: bonusDetailPanel
-  size: 108 77
-  background-color: #363636
-  border-width: 1
-  border-color: #606060
+// description of the chosen perk, or a padlock (TibiaFrame1PixelDown over textFieldBackgroundColor)
+ProficiencyDetailFrame < TibiaFrame1PixelDown
+  anchors.top: parent.top
+  anchors.bottom: parent.bottom
+  anchors.left: parent.left
+  background-color: $textfield-background
 
+BonusDetailPanel < ProficiencyDetailFrame
   UIWidget
     id: bonusName
     anchors.fill: parent
-    margin: 4 4 4 4
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    margin: $frame-1pixel-content-margin
+    font: Verdana Bold-11px-13line
+    color: $text-dialog
     text-align: topleft
     text-wrap: true
     tooltip-delayed: true
+
+  UIWidget
+    id: lock
+    anchors.centerIn: parent
+    size: 9 14
     image-source: /images/ui/icon-lock-grey
-    image-rect: 0 0 9 14
-    image-offset: 45 30
+    phantom: true
 
 ProficiencyButton < QtButton
   color: #dfdfdf
@@ -396,48 +405,34 @@ MainWindow
         margin-left: 15
         size: 202 220
 
-      Panel
-        id: starsPanelBackground
-        size: 756 20
+      TibiaProgressBarSegmented
+        id: levelProgress
+        width: 756
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 29
         margin-left: 227
-        image-source: /modules/game_proficiency/images/star-progress-bg
-        image-border: 1
-        layout:
-          type: grid
-          cell-size: 108 20
-          num-columns: 7
-          padding-left: 1
+        segment-style: ProficiencyLevelSegment
+        backdrop-source: /images/bars/progressbar-grey-18px
+        fill-source: /images/bars/progressbar-teal-18px
+        fill-source-full: /images/bars/progressbar-teal-18px
 
-      Panel
-        id: progressBackground
-        size: 756 14
+      TibiaProgressBarSmall
+        id: proficiencyProgress
+        width: 756
         anchors.top: prev.bottom
         anchors.left: prev.left
-        margin-top: 5
-        image-source: /modules/game_proficiency/images/progress-bg
-
-        ProgressBarSD
-          id: proficiencyProgress
-          anchors.fill: parent
-          image-source: /modules/game_proficiency/images/proficiency-progress
-          margin: 1 1 1 1
-          percent: 0
-          visible: false
+        margin-top: 6
+        backdrop-source: /images/bars/progressbar-grey-12px
+        fill-source: /images/bars/progressbar-lightgreen-12px
+        tooltip-delayed: true
 
       Panel
         id: bonusProgressBackground
         size: 756 354
         anchors.top: prev.bottom
         anchors.left: prev.left
-        margin-top: 9
-        image-source: /modules/game_proficiency/images/full-bonus-select-bg
-        layout:
-          type: grid
-          cell-size: 108 354
-          num-columns: 7
+        margin-top: 11
 
       UIWidget
         id: vocationWarning
@@ -459,14 +454,7 @@ MainWindow
         size: 756 77
         anchors.top: bonusProgressBackground.bottom
         anchors.left: bonusProgressBackground.left
-        margin-top: 10
-        background-color: #363636
-        border-width: 1
-        border-color: #606060
-        layout:
-          type: grid
-          cell-size: 108 77
-          num-columns: 7
+        margin-top: 11
 
   HorizontalSeparator
     id: bottomSep

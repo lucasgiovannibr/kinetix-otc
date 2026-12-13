@@ -404,7 +404,7 @@ function HuntingAnalyser:updateWindow(ignoreVisible)
 	end
 
 
-	contentsPanel.balance:setColor(HuntingAnalyser.balance >= 0 and '#00EB00' or '#f36500')
+	contentsPanel.balance:setOn(HuntingAnalyser.balance < 0)
 
 	if not contentsPanel.damage.lastValue or contentsPanel.damage.lastValue ~= HuntingAnalyser.damage then
 		if HuntingAnalyser.damage > 1000000 then

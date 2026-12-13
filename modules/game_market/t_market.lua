@@ -6,7 +6,6 @@ local depotLockerItems = {}
 local buyOffers = {}
 local sellOffers = {}
 
-local lastSelectedCategory = nil
 local lastSelectedItem = {}
 
 
@@ -57,6 +56,42 @@ local enableCategories = {17, 18, 19, 20, 21, 27, 32, MarketCategoryWeaponsAxes,
 local enableClassification = {1, 3, 7, 8, 13, 15, 17, 18, 19, 20, 21, 24, 25, 27, 31, 32, MarketCategoryWeaponsAxes,
                               MarketCategoryWeaponsClubs, MarketCategoryWeaponsDistance, MarketCategoryWeaponsSwords,
                               MarketCategoryWeaponsWands, MarketCategoryWeaponsAll}
+
+-- categoryId of the chosen category (the category list is a TibiaTableView), nil while the search is in use
+local function getSelectedCategoryId()
+    local row = marketWindow.contentPanel.category:getSelectedRow()
+    return row and row.categoryId or nil
+end
+
+-- official delegate of the item list: with none of the item in the Locker the slot is at 50% and the name in the
+-- disabled colour (states of MarketItemList)
+local function setItemRowCount(row, count)
+    row.item:getItem():setCount(count)
+    row.item:setOn(count == 0)
+    row.itemBackground:setEnabled(count > 0)
+    row.name:setEnabled(count > 0)
+end
+
+local function setItemRowTooltip(row, name, count)
+    row.item:setTooltip(tr("%s%s%s%s", comma_value(count), "x", (count > 65000 and "+ " or " "), name))
+end
+
+-- one row of the item list; index is the place in cache.SCROLL_MARKET_ITEMS.listData
+local function updateItemRow(row, itemInfo, index)
+    local itemId = itemInfo.thingType:getId()
+    local tier = itemInfo.tier or sortButtons["tierFilter"] or 0
+    local count = getDepotItemCount(itemId, tier)
+
+    row.item:setItemId(itemId)
+    row.item.itemIndex = index
+    row.item:getItem():setTier(tier)
+    ItemsDatabase.setTier(row.item, tier, true)
+    ItemsDatabase.setRarityItem(row.itemBackground, row.item:getItem())
+    row.name:setText(itemInfo.marketData.name)
+    setItemRowCount(row, count)
+    setItemRowTooltip(row, itemInfo.marketData.name, count)
+    row:setOn(lastSelectedItem.itemId == itemId and (lastSelectedItem.tier or 0) == tier)
+end
 
 function onMarketErrorMessage(messageMode, message)
     displayInfoBox("Error", message)
@@ -558,28 +593,29 @@ function onMarketEnter(items, offerCount, balance, vocation)
         return
     end
 
-    marketWindow.contentPanel.category:destroyChildren()
-
-    for _, pair in pairs(categoryList) do
-        local widget = g_ui.createWidget('CategoryItemListLabel', marketWindow.contentPanel.category)
-        widget.categoryId = pair[1]
-        widget:setId(pair[2])
-        widget:setText(pair[2])
+    -- official order: "Armors" before "Amulets", and "Weapons: All" is the last one
+    local category = marketWindow.contentPanel.category
+    local categories = table.copy(categoryList)
+    if #categories > 1 then
+        categories[1], categories[2] = categories[2], categories[1]
+    end
+    for i, pair in ipairs(categories) do
+        if pair[2] == 'Weapons: All' then
+            table.insert(categories, table.remove(categories, i))
+            break
+        end
     end
 
-    local firstWidget = marketWindow.contentPanel.category:getFirstChild()
-    marketWindow.contentPanel.category:moveChildToIndex(firstWidget, 2)
-
-    local lastWidget = marketWindow.contentPanel.category:getChildById('Weapons: All')
-    marketWindow.contentPanel.category:moveChildToIndex(lastWidget, marketWindow.contentPanel.category:getChildCount())
-
-    local colorCount = 0
-    for _, widget in pairs(marketWindow.contentPanel.category:getChildren()) do
-        local color = colorCount % 2 == 0 and '#484848' or '#414141'
-        widget.color = color
-        widget:setBackgroundColor(color)
-        colorCount = colorCount + 1
+    category.onSelectionChange = nil
+    category:setColumns({ { text = '' } })
+    category:clearData()
+    for _, pair in ipairs(categories) do
+        local row = category:addRow({ pair[2] })
+        row.categoryId = pair[1]
     end
+    -- official: no category chosen when the window opens
+    category:selectRow(nil)
+    category:scrollToTop()
 
     marketWindow.contentPanel.classFilter:clearOptions()
     marketWindow.contentPanel.tierFilter:clearOptions()
@@ -601,8 +637,10 @@ function onMarketEnter(items, offerCount, balance, vocation)
     show()
     marketWindow:focus()
     onResourcesBalanceChange(0, 0, 0)
-    marketWindow.contentPanel.category.onChildFocusChange = function(self, selected)
-        onSelectChildCategory(self, selected)
+    category.onSelectionChange = function(_, row)
+        if row then
+            onSelectChildCategory()
+        end
     end
 end
 
@@ -730,46 +768,7 @@ function onItemListValueChange(scroll, value, delta)
         local data = cache.SCROLL_MARKET_ITEMS.listData[index]
         if data and widget.item then
 
-            local isSelected = lastSelectedItem.itemId == data.thingType:getId()
-            if data.tier then
-                isSelected = lastSelectedItem.itemId == data.thingType:getId() and data.tier == (lastSelectedItem.tier or 0)
-            end
-
-            local backgroundColor = isSelected and '#585858' or '#363636'
-            widget:setBackgroundColor(backgroundColor)
-            if isSelected then
-                lastSelectedItem.lastWidget = widget
-            end
-
-            local tier = sortButtons["tierFilter"] or 0
-            local count = getDepotItemCount(data.thingType:getId(), tier)
-            widget.item:setItemId(data.thingType:getId())
-
-            widget.name:setTooltip('')
-            widget.name:setText(data.marketData.name)
-            if widget.name:getText():len() > 15 then
-                widget.name:setText(short_text(data.marketData.name, 15))
-                widget.name:setTooltip(data.marketData.name)
-            end
-
-            widget.item:getItem():setCount(count)
-            widget.item.itemIndex = index -- Store the actual data index, not pool index
-            widget.item:setTooltip(tr("%s%s%s%s", comma_value(count), "x", (count > 65000 and "+ " or " "),
-                data.marketData.name))
-
-            local itemTier = data.tier and data.tier or tier
-            widget.item:getItem():setTier(itemTier)
-            ItemsDatabase.setTier(widget.item, itemTier, true)
-
-            -- Apply rarity frame
-            ItemsDatabase.setRarityItem(widget.itemBackground, widget.item:getItem())
-
-            if widget.name:getText():len() <= 15 then
-                widget.name:setMarginTop(1)
-            end
-
-            -- Update opacity based on depot availability
-            widget.grayHover:setOpacity(count > 0 and '0.0' or '0.5')
+            updateItemRow(widget, data, index)
         end
     end
 
@@ -780,24 +779,21 @@ function onItemListValueChange(scroll, value, delta)
     end
 end
 
-function onSelectChildCategory(widget, selected, keepFilter)
+-- fills the item list with the chosen category; keepFilter: the Class and Tier filters stay as they are
+function onSelectChildCategory(keepFilter)
     if isRebuildingCategory then
         return true
     end
 
-    if lastSelectedCategory then
-        lastSelectedCategory:setBackgroundColor(lastSelectedCategory.color)
-        lastSelectedCategory:setColor('#c0c0c0')
+    local categoryId = getSelectedCategoryId()
+    if not categoryId then
+        return true
     end
 
     local itemList = marketWindow:recursiveGetChildById("itemList")
     if not itemList then
         return true
     end
-
-    lastSelectedCategory = selected
-    selected:setBackgroundColor('#585858')
-    selected:setColor('#f4f4f4')
 
     isRebuildingCategory = true
 
@@ -815,7 +811,7 @@ function onSelectChildCategory(widget, selected, keepFilter)
         child:destroy()
     end
 
-    local clearHands = not lastSelectedCategory or not table.contains(enableCategories, lastSelectedCategory.categoryId)
+    local clearHands = not table.contains(enableCategories, categoryId)
 
     lastSelectedItem = {}
     onClearSearch(clearHands)
@@ -823,7 +819,7 @@ function onSelectChildCategory(widget, selected, keepFilter)
 
     marketWindow.contentPanel.mainMarket.getPotionsButton:setVisible(false)
 
-    if table.contains(enableCategories, selected.categoryId) then
+    if table.contains(enableCategories, categoryId) then
         marketWindow.contentPanel.oneButton:setEnabled(true)
         marketWindow.contentPanel.twoButton:setEnabled(true)
     else
@@ -834,7 +830,7 @@ function onSelectChildCategory(widget, selected, keepFilter)
         sortButtons["classFilter"] = -1
         sortButtons["tierFilter"] = 0
 
-        if table.contains(enableClassification, selected.categoryId) then
+        if table.contains(enableClassification, categoryId) then
             marketWindow.contentPanel.classFilter:clearOptions()
             marketWindow.contentPanel.classFilter:addOption("All", nil, true)
             marketWindow.contentPanel.classFilter:addOption("None", nil, true)
@@ -859,7 +855,7 @@ function onSelectChildCategory(widget, selected, keepFilter)
 
     local tier = sortButtons["tierFilter"] or 0
 
-    for i, itemInfo in ipairs(marketItems[selected.categoryId]) do
+    for i, itemInfo in ipairs(marketItems[categoryId]) do
         if checkSortMarketOptions(itemInfo) and
             not (showLockerOnly and getDepotItemCount(itemInfo.thingType:getId(), tier) == 0) then
             table.insert(cache.SCROLL_MARKET_ITEMS.listData, itemInfo)
@@ -871,37 +867,8 @@ function onSelectChildCategory(widget, selected, keepFilter)
             break
         end
 
-        local count = getDepotItemCount(itemInfo.thingType:getId(), tier)
-
         local widget = g_ui.createWidget('MarketItemList', itemList)
-
-        widget.item:setItemId(itemInfo.thingType:getId())
-
-        widget.name:setText(itemInfo.marketData.name)
-        if widget.name:getText():len() > 15 then
-            widget.name:setText(short_text(itemInfo.marketData.name, 15))
-            widget.name:setTooltip(itemInfo.marketData.name)
-        end
-
-        widget:setBackgroundColor('#363636')
-        widget.item:getItem():setCount(count)
-        widget.item.itemIndex = i
-        widget.item:setTooltip(tr("%s%s%s%s", comma_value(count), "x", (count > 65000 and "+ " or " "),
-            itemInfo.marketData.name))
-
-        if tier ~= 0 then
-            widget.item:getItem():setTier(tier)
-            ItemsDatabase.setTier(widget.item, tier, true)
-        end
-
-        -- Apply rarity frame
-        ItemsDatabase.setRarityItem(widget.itemBackground, widget.item:getItem())
-
-        if widget.name:getText():len() <= 15 then
-            widget.name:setMarginTop(1)
-        end
-
-        widget.grayHover:setOpacity(count > 0 and '0.0' or '0.5')
+        updateItemRow(widget, itemInfo, i)
 
         table.insert(cache.SCROLL_MARKET_ITEMS.listPool, widget)
     end
@@ -923,7 +890,7 @@ function onSelectChildCategory(widget, selected, keepFilter)
         y = 0
     })
 
-    if selected.categoryId == 10 then
+    if categoryId == 10 then
         marketWindow.contentPanel.mainMarket.getPotionsButton:setVisible(true)
     end
 
@@ -946,15 +913,11 @@ function onUpdateChildItem(itemID, tier)
         if widget.item:getItem():getId() == itemID and widget.item:getItem():getTier() == tier then
             local count = itemID == 22118 and getTransferableTibiaCoins() or getDepotItemCount(itemID, tier)
 
-            if lastSelectedCategory then
-                local itemInfo = marketItems[lastSelectedCategory.categoryId][widget.item.itemIndex]
-                widget.item:setTooltip(tr("%s%s%s%s", comma_value(count), "x", (count > 65000 and "+ " or " "),
-                    itemInfo.marketData.name))
+            local itemInfo = cache.SCROLL_MARKET_ITEMS.listData[widget.item.itemIndex]
+            if itemInfo then
+                setItemRowTooltip(widget, itemInfo.marketData.name, count)
             end
-
-            widget.item:getItem():setCount(count)
-
-            widget.grayHover:setOpacity(count > 0 and '0.0' or '0.5')
+            setItemRowCount(widget, count)
             break
         end
     end
@@ -968,15 +931,10 @@ function onSelectChildItem(widget, selected, oldFocus)
         return
     end
 
-    if oldFocus then
-        oldFocus:setBackgroundColor('#363636')
+    for _, row in ipairs(cache.SCROLL_MARKET_ITEMS.listPool) do
+        row:setOn(row == selected)
     end
 
-    if lastSelectedItem.lastWidget then
-        lastSelectedItem.lastWidget:setBackgroundColor('#363636')
-    end
-
-    selected:setBackgroundColor('#585858')
     local itemID = selected.item:getItemId()
     local itemTier = selected.item:getItem():getTier()
 
@@ -989,8 +947,7 @@ function onSelectChildItem(widget, selected, oldFocus)
 
     lastSelectedItem = {
         itemId = itemID,
-        tier = itemTier,
-        lastWidget = widget
+        tier = itemTier
     }
 
     if itemID == 22118 then
@@ -1022,8 +979,8 @@ function onClearMainMarket(cleanList)
     mainMarket.amountBuyScrollBar:setRange(0, 0)
     mainMarket.piecePriceCreate:clearText()
 
-    marketWindow.contentPanel.detailsMarket.detailsList:destroyChildren()
-    marketWindow.contentPanel.detailsMarket.statisticsList:destroyChildren()
+    marketWindow.contentPanel.detailsMarket.detailsList:clearText()
+    marketWindow.contentPanel.detailsMarket.statisticsList:clearText()
 
     if cleanList then
         updateSellCount(nil, 0)
@@ -1044,14 +1001,14 @@ end
 
 function toggleShowLockerOnly(widget, checked)
     showLockerOnly = checked
-    if not lastSelectedCategory then
+    if not getSelectedCategoryId() then
         if #marketWindow.contentPanel.searchText:getText() > 0 then
             onSearchItem(marketWindow.contentPanel.searchText)
         end
         return true
     end
 
-    onSelectChildCategory(nil, lastSelectedCategory, true)
+    onSelectChildCategory(true)
 end
 
 function onSelectSellOffer(selected)
@@ -1515,18 +1472,7 @@ function onSearchItem(textField)
         return
     end
 
-    if lastSelectedCategory then
-        local colourCount = 0
-        for i, pair in ipairs(categoryList) do
-            local colour = colourCount % 2 == 0 and '#484848' or '#414141'
-            if pair[2] == lastSelectedCategory:getText() then
-                lastSelectedCategory:setBackgroundColor(colour)
-                lastSelectedCategory:setColor('#c0c0c0')
-            end
-            colourCount = colourCount + 1
-        end
-        lastSelectedCategory = nil
-    end
+    marketWindow.contentPanel.category:selectRow(nil)
 
     local itemList = marketWindow:recursiveGetChildById("itemList")
     if not itemList then
@@ -1596,38 +1542,8 @@ function onSearchItem(textField)
             break
         end
 
-        local count = getDepotItemCount(itemInfo.thingType:getId(), tier)
-
         local widget = g_ui.createWidget('MarketItemList', itemList)
-
-        widget.item:setItemId(itemInfo.thingType:getId())
-
-        widget.name:setText(itemInfo.marketData.name)
-        if widget.name:getText():len() > 15 then
-            widget.name:setText(short_text(itemInfo.marketData.name, 15))
-            widget.name:setTooltip(itemInfo.marketData.name)
-        end
-
-        widget:setBackgroundColor('#363636')
-        widget.item:getItem():setCount(count)
-        widget.item.itemIndex = i -- Store item index as property
-        widget.item:setTooltip(tr("%s%s%s%s", comma_value(count), "x", (count > 65000 and "+ " or " "),
-            itemInfo.marketData.name))
-
-        if tier ~= 0 then
-            widget.item:getItem():setTier(tier)
-            ItemsDatabase.setTier(widget.item, tier, true)
-        end
-
-        -- Apply rarity frame
-        ItemsDatabase.setRarityItem(widget.itemBackground, widget.item:getItem())
-
-        if widget.name:getText():len() <= 15 then
-            widget.name:setMarginTop(1)
-        end
-
-        -- Update opacity based on depot availability
-        widget.grayHover:setOpacity(count > 0 and '0.0' or '0.5')
+        updateItemRow(widget, itemInfo, i)
 
         table.insert(cache.SCROLL_MARKET_ITEMS.listPool, widget)
     end
@@ -1655,18 +1571,7 @@ end
 function onShowRedirect(item)
     lastSelectedItem = {}
 
-    if lastSelectedCategory then
-        local colourCount = 0
-        for i, pair in ipairs(categoryList) do
-            local colour = colourCount % 2 == 0 and '#484848' or '#414141'
-            if pair[2] == lastSelectedCategory:getText() then
-                lastSelectedCategory:setBackgroundColor(colour)
-                lastSelectedCategory:setColor('#c0c0c0')
-            end
-            colourCount = colourCount + 1
-        end
-        lastSelectedCategory = nil
-    end
+    marketWindow.contentPanel.category:selectRow(nil)
 
     local itemList = marketWindow:recursiveGetChildById("itemList")
     if not itemList then
@@ -1741,36 +1646,8 @@ function onShowRedirect(item)
             break
         end
 
-        local count = getDepotItemCount(itemInfo.thingType:getId(), tier)
-
         local widget = g_ui.createWidget('MarketItemList', itemList)
-
-        widget.item:setItemId(itemInfo.thingType:getId())
-
-        widget.name:setText(itemInfo.marketData.name)
-        if widget.name:getText():len() > 15 then
-            widget.name:setText(short_text(itemInfo.marketData.name, 15))
-            widget.name:setTooltip(itemInfo.marketData.name)
-        end
-
-        widget:setBackgroundColor('#363636')
-        widget.item:getItem():setCount(count)
-        widget.item.itemIndex = i
-        widget.item:setTooltip(tr("%s%s%s%s", comma_value(count), "x", (count > 65000 and "+ " or " "),
-            itemInfo.marketData.name))
-
-        local itemTier = itemInfo.tier or 0
-        widget.item:getItem():setTier(itemTier)
-        ItemsDatabase.setTier(widget.item, itemTier, true)
-
-        -- Apply rarity frame
-        ItemsDatabase.setRarityItem(widget.itemBackground, widget.item:getItem())
-
-        if widget.name:getText():len() <= 15 then
-            widget.name:setMarginTop(1)
-        end
-
-        widget.grayHover:setOpacity(count > 0 and '0.0' or '0.5')
+        updateItemRow(widget, itemInfo, i)
 
         table.insert(cache.SCROLL_MARKET_ITEMS.listPool, widget)
     end
@@ -1886,7 +1763,7 @@ function onSortMarketFields(widget, checked)
         sortButtons[widget:getId()] = not checked
     end
 
-    if not lastSelectedCategory then
+    if not getSelectedCategoryId() then
         if #marketWindow.contentPanel.searchText:getText() > 0 then
             onSearchItem(marketWindow.contentPanel.searchText)
         end
@@ -1898,7 +1775,7 @@ function onSortMarketFields(widget, checked)
 
     lastSelectedItem = {}
     onClearMainMarket(true)
-    onSelectChildCategory(nil, lastSelectedCategory, true)
+    onSelectChildCategory(true)
 
     if preservedItemId then
         scheduleEvent(function()
@@ -1916,60 +1793,34 @@ function onSortMarketFields(widget, checked)
     end
 end
 
+-- official Statistics text: the caption of the offers and four lines two spaces in
+local function getStatisticsLines(caption, stats)
+    local transactions = stats and stats[3] or 0
+    local average = transactions > 0 and math.floor(stats[4] / transactions) or 0
+    return {
+        caption,
+        '  ' .. tr('Number of Transactions: %s', transactions),
+        '  ' .. tr('Highest Price: %s gold', comma_value(stats and stats[5] or 0)),
+        '  ' .. tr('Average Price: %s gold', comma_value(average)),
+        '  ' .. tr('Lowest Price: %s gold', comma_value(stats and stats[6] or 0))
+    }
+end
+
+-- details: field number (0xF8) -> text; the table has holes, so the fields are read in the order of the packet
 function onMarketDetail(itemID, details, purchase, sale, tier)
-    marketWindow.contentPanel.detailsMarket.detailsList:destroyChildren()
-    for i, str in pairs(details) do
-        if #str > 0 then
-            local widget = g_ui.createWidget('DatailsLabel', marketWindow.contentPanel.detailsMarket.detailsList)
-            widget:setText((MarketDetailNames[i] or ("Detail " .. i .. ": ")) .. str)
+    local lines = {}
+    for i, name in ipairs(MarketDetailNames) do
+        if details[i] and #details[i] > 0 then
+            table.insert(lines, name .. details[i])
         end
     end
 
-    marketWindow.contentPanel.detailsMarket.statisticsList:destroyChildren()
-    local purchaseWidget = g_ui.createWidget('StatisticWidget', marketWindow.contentPanel.detailsMarket.statisticsList)
-    purchaseWidget.header:setText("Buy Offers:")
-    if #purchase > 0 then
-        local stats = purchase[1]
-        local numTransactions = stats[3]
-        local totalPrice = stats[4]
-        local highestPrice = stats[5]
-        local lowestPrice = stats[6]
+    local detailsMarket = marketWindow.contentPanel.detailsMarket
+    detailsMarket.detailsList:setText(table.concat(lines, '\n'))
 
-        local transactionsText = purchaseWidget.transactions:getText():gsub("0", numTransactions)
-        purchaseWidget.transactions:setText(transactionsText)
-
-        local highestText = purchaseWidget.highestPrice:getText():gsub("0", comma_value(highestPrice))
-        purchaseWidget.highestPrice:setText(highestText)
-
-        local avgText = purchaseWidget.avgPrice:getText():gsub("0",
-            comma_value(math.floor(totalPrice / numTransactions)))
-        purchaseWidget.avgPrice:setText(avgText)
-
-        local lowText = purchaseWidget.lowPrice:getText():gsub("0", comma_value(lowestPrice))
-        purchaseWidget.lowPrice:setText(lowText)
-    end
-
-    local saleWidget = g_ui.createWidget('StatisticWidget', marketWindow.contentPanel.detailsMarket.statisticsList)
-    saleWidget.header:setText("Sell Offers:")
-    if #sale > 0 then
-        local stats = sale[1]
-        local numTransactions = stats[3]
-        local totalPrice = stats[4]
-        local highestPrice = stats[5]
-        local lowestPrice = stats[6]
-
-        local transactionsText = saleWidget.transactions:getText():gsub("0", numTransactions)
-        saleWidget.transactions:setText(transactionsText)
-
-        local highestText = saleWidget.highestPrice:getText():gsub("0", comma_value(highestPrice))
-        saleWidget.highestPrice:setText(highestText)
-
-        local avgText = saleWidget.avgPrice:getText():gsub("0", comma_value(math.floor(totalPrice / numTransactions)))
-        saleWidget.avgPrice:setText(avgText)
-
-        local lowText = saleWidget.lowPrice:getText():gsub("0", comma_value(lowestPrice))
-        saleWidget.lowPrice:setText(lowText)
-    end
+    local statistics = getStatisticsLines(tr('Buy Offers:'), purchase[1])
+    table.insertall(statistics, getStatisticsLines(tr('Sell Offers:'), sale[1]))
+    detailsMarket.statisticsList:setText(table.concat(statistics, '\n'))
 end
 
 function getItemNameById(itemId)

@@ -1,0 +1,36 @@
+// Design system: barra e caveira da janela Unjustified Points. Espelham TibiaUnjustifiedPointsProgressBar e
+// TibiaUnjustifiedPointsSkull do client.exe 15.40. Guia: docs/referencia/design-system.md.
+// Lua em modules/corelib/ui/uitibiaunjustifiedpoints.lua.
+
+// 71x5, o tamanho da imagem. Cor por mortes que faltam para a caveira: mais de 2 verde, 2 amarela, 1 ou 0 vermelha.
+// Uso: bar:setProgress(porcentagem, mortesQueFaltam)
+TibiaUnjustifiedPointsProgressBar < UIWidget
+  __class: UITibiaUnjustifiedPointsProgressBar
+  size: 71 5
+  image-source: /images/ui/unjustified-points-bar-background
+  image-border: 1
+  phantom: true
+
+  UIWidget
+    id: fill
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin: 1
+    width: 0
+    image-repeated: true
+    phantom: true
+    visible: false
+
+// Encaixe de 15x15 com a caveira (11x11) no meio. Uso: skull:setSkull(getSkullImagePath(id)); vazio sem caveira.
+TibiaUnjustifiedPointsSkull < UIWidget
+  __class: UITibiaUnjustifiedPointsSkull
+  size: 15 15
+  image-source: /images/ui/unjustified-points-skull-dent
+
+  UIWidget
+    id: image
+    anchors.centerIn: parent
+    size: 11 11
+    phantom: true
+    visible: false

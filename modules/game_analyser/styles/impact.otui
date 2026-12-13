@@ -8,20 +8,18 @@ DamagePanel < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     anchors.left: parent.left
     margin-left: 2
-  Label
+  TibiaText
     id: desc
     text-align: right
     anchors.verticalCenter: parent.verticalCenter
     anchors.right: parent.right
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
     margin-right: 2
 
 NoDataLabel < TibiaText
   id: type
   height: 15
-  !text: tr('No Data')
+  !text: tr('No data')
   text-auto-resize: true
 
 MiniWindow
@@ -44,69 +42,55 @@ MiniWindow
     scroll-bar-anchor: parent
     scroll-bar-margin: 16 3 3
     scroll-bar-step: 14
-    Label
+    TibiaTextWhiteCaption
       !text: tr('Damage')
       anchors.top: parent.top
       anchors.left: parent.left
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
-    Label
+    TibiaText
       id: dmgLabel
       !text: tr('Total:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: dmg
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: maxDpsLabel
       !text: tr('Max-DPS:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: maxDps
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: highLabel
       !text: tr('All-Time High:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: allTimeHigh
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     HorizontalSeparator
       id: separatorAllTimeHigh
@@ -115,24 +99,20 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 5
 
-    Label
+    TibiaText
       id: targetDpsLabel
       !text: tr('Target-DPS:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: targetDps
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     TibiaGauge
       id: dpsGauge
@@ -141,24 +121,20 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 5
 
-    Label
+    TibiaText
       id: dpsLabel
       !text: tr('DPS:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: dps
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     HorizontalSeparator
       id: separatorDps
@@ -185,15 +161,13 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 7
 
-    Label
+    TibiaTextWhiteCaption
       id: damageTypeLabel
       !text: tr('Damage Types')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     ScrollablePanel
       id: dmgTypes
@@ -212,72 +186,58 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 7
 
-    Label
+    TibiaTextWhiteCaption
       id: healingLabel
       !text: tr('Healing')
       anchors.top: separatorDmgType.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: hpsLabel
       !text: tr('Total:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: hpsTotal
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: maxHpsLabel
       !text: tr('Max-HPS:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: maxHps
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: highLabel
       !text: tr('All-Time High:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: allTimeHighHealing
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     HorizontalSeparator
       id: separatorAllTimeHighHealing
@@ -286,24 +246,20 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 5
 
-    Label
+    TibiaText
       id: targetHpsLabel
       !text: tr('Target-HPS:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: targetHps
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     TibiaGauge
       id: hpsGauge
@@ -312,24 +268,20 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 5
 
-    Label
+    TibiaText
       id: hpsLabelGauge
       !text: tr('HPS:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: hps
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     HorizontalSeparator
       id: separatorHps

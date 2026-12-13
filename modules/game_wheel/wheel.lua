@@ -67,6 +67,11 @@ function init()
   wheelOfDestinyWindow = g_ui.loadUI('styles/wheelMenu', mainPanel)
   wheelOfDestinyWindow:hide()
   setupSliceColors()
+  -- SkillWheelPage.qml: Name and Points (48, to the right)
+  wheelOfDestinyWindow:recursiveGetChildById('presetList'):setColumns({
+    { text = tr('Name') },
+    { text = tr('Points'), width = 48, align = AlignRight },
+  })
 
   gemAtelierWindow = g_ui.loadUI('styles/gemMenu', mainPanel)
   gemAtelierWindow:hide()

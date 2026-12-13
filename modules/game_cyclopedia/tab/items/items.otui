@@ -29,7 +29,7 @@ UIWidget
       scroll-bar: true
       scroll-bar-step: 16
 
-  VerticalSeparator
+  TibiaVerticalSeparator
     id: MidSep
     anchors.top: parent.top
     anchors.left: parent.left
@@ -164,29 +164,14 @@ UIWidget
     margin-left: 39
     text: Search:
 
-  TextEdit
+  TibiaTextSearchField
     id: SearchEdit
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 332
+    margin-top: 329
     margin-left: 39
-    size: 161 17
-    focusable: true
-    placeholder: Type to search
-    placeholder-color: #707070
-    placeholder-font: Verdana Bold-11px
+    size: 161 20
     @onTextChange: modules.game_cyclopedia.Cyclopedia.ItemSearch(self:getText())
-
-  TibiaIconButton
-    id: SearchClearButton
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 332
-    margin-left: 183
-    size: 17 17
-    source: /images/ui/buttons/button-clear-20x20
-    tooltip: Clear all text from the search field.
-    @onClick: modules.game_cyclopedia.Cyclopedia.ItemSearch("", true)
 
   UIWidget
     id: LootValue
@@ -257,8 +242,7 @@ UIWidget
       margin-top: 17
       margin-left: 0
       size: 446 151
-
-      background-color: #363636
+      background-color: $textfield-background
 
       UIScrollArea
         id: List
@@ -344,8 +328,11 @@ UIWidget
       margin-left: 0
       text: Resulting Value:
 
-    ItemsGoldField
+    TibiaCurrencyView
       id: MarketGoldPriceBase
+      right-aligned: true
+      icon-id: GoldCoin
+      text: 0
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 315
@@ -362,7 +349,7 @@ UIWidget
       image-source: /images/game/prey/prey_smallstore
       @onClick: modules.game_mainpanel.toggleStore()
 
-    TextEdit
+    TibiaTextField
       id: OwnValueEdit
       anchors.top: parent.top
       anchors.left: parent.left
@@ -374,10 +361,9 @@ UIWidget
       padding-right: 5
 
       // a placeholder of its own: the one of TextEdit does not follow a right aligned text
-      ItemsText
+      ItemsHint
         id: hint
         anchors.centerIn: parent
-        color: #707070
         text: Type to set
         phantom: true
 
@@ -430,7 +416,7 @@ UIWidget
           self:setText('Skip when Quick Looting')
         end
 
-  QtButton
+  TibiaButton
     id: ManageButton
     anchors.left: parent.left
     anchors.bottom: parent.bottom

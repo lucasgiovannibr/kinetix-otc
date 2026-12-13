@@ -3,14 +3,12 @@ WheelPointTooltip = "From level 51 onwards, you receive one promotion point with
 
 ConvictionTooltip = "The Conviction Perk is unlocked when the maximum number of\npromotion points for this slice has been assigned.\n\nMost Conviction Perks can be found more than once within the\nWheel of Destiny. When they are unlocked, their effect adds up."
 
-WheelDedicationHeight = {
-	-- [VocationId][index]
-	[1] = {[1] = 45, [2] = 60, [3] = 60, [4] = 74},
-	[2] = {[1] = 45, [2] = 45, [3] = 60, [4] = 74},
-	[3] = {[1] = 45, [2] = 60, [3] = 60, [4] = 74},
-	[4] = {[1] = 45, [2] = 60, [3] = 74, [4] = 74},
-	[5] = {[1] = 45, [2] = 60, [3] = 60, [4] = 74}
-}
+-- colored text as { text, color, text, color, ... }: coloredPerkText and setPerkTooltip (perks.lua) draw it. Local,
+-- because the global of this name (gamelib/util.lua) does nothing and left these texts empty
+local function setStringColor(t, text, color)
+	table.insert(t, text)
+	table.insert(t, color)
+end
 
 WheelConsts = {
 	["lifemana"] = {

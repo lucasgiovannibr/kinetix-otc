@@ -401,10 +401,6 @@ local function createFilters(panel)
         filters.search = text
         applyFilters()
     end
-    local clear = create('SocialClearButton', box, 695, 108)
-    clear.onClick = function()
-        ui.search:setText('')
-    end
 end
 
 local function resetFilters()

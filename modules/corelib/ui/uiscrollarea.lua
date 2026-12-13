@@ -59,6 +59,7 @@ end
 --   scroll-bar-anchor: parent     anchored to the parent's edges instead (with scroll-bar-margin) and no padding:
 --                                 the mini window frame, where the bar runs from the title bar down and the
 --                                 modules move it by its margins
+--   scroll-bar-as-needed: true    the bar, and its room, only while the content does not fit (ScrollBar.AsNeeded)
 --   scroll-bar-hidden: true       made hidden and left so (the wheel still scrolls), no padding
 OwnScrollBar = {}
 
@@ -97,6 +98,12 @@ function OwnScrollBar.readStyle(self, styleNode)
     if styleNode['scroll-bar-hidden'] ~= nil then
         self.ownScrollBarHidden = styleNode['scroll-bar-hidden']
     end
+    if styleNode['scroll-bar-as-needed'] ~= nil then
+        self.ownScrollBarAsNeeded = styleNode['scroll-bar-as-needed']
+        if not self.ownScrollBarWidget then
+            self.ownScrollBarHidden = self.ownScrollBarAsNeeded
+        end
+    end
     return true
 end
 
@@ -132,6 +139,21 @@ function OwnScrollBar.create(self)
     self.ownScrollBarWidget = bar
     bar:setVisible(not self.ownScrollBarHidden and self:isExplicitlyVisible())
     self:setVerticalScrollBar(bar)
+end
+
+-- as needed: shown when the content is higher than the area, hidden again when it fits beside the bar
+function OwnScrollBar.updateNeeded(self, scrollHeight)
+    local bar = self.ownScrollBarWidget
+    if not self.ownScrollBarAsNeeded or not bar or bar:isDestroyed() then
+        return
+    end
+    local hidden = scrollHeight <= 0
+    if hidden == (self.ownScrollBarHidden == true) then
+        return
+    end
+    self.ownScrollBarHidden = hidden
+    self:setPaddingRight(self:getPaddingRight() + (hidden and -bar:getWidth() or bar:getWidth()))
+    bar:setVisible(not hidden and self:isExplicitlyVisible())
 end
 
 function OwnScrollBar.onVisibilityChange(self, visible)
@@ -190,6 +212,7 @@ function UIScrollArea:updateScrollBars()
 
     self.lastScrollWidth = scrollWidth
     self.lastScrollHeight = scrollHeight
+    OwnScrollBar.updateNeeded(self, scrollHeight)
 end
 
 function UIScrollArea:setVerticalScrollBar(scrollbar)

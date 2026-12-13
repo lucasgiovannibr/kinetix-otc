@@ -1,46 +1,45 @@
-MainWindow
+// QML WaitDialog: largura 250, blocos separados por marginUnrelated (10); a altura segue os textos
+// (fitWaitingWindow em characterlist.lua). A borda de baixo de um irmao conta 1 px: margem 11 da os 10
+TibiaStaticMainDialog
   id: waitingWindow
   // official caption of the waiting list (0x16, login_wait_please_wait, 15.40)
   !text: tr('Please wait')
-  size: 260 173
-  draggable: false
+  size: 250 170
   @onEscape: CharacterList.cancelWait()
 
-  Label
+  TibiaText
     id: infoLabel
     anchors.top: parent.top
-    anchors.bottom: progressBar.top
     anchors.left: parent.left
     anchors.right: parent.right
     text-wrap: true
 
-  ProgressBar
+  TibiaProgressBarClassicRed
     id: progressBar
-    height: 15
-    background-color: #4444ff
-    anchors.bottom: timeLabel.top
+    anchors.top: prev.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-bottom: 10
+    margin-top: 11
 
-  Label
+  TibiaText
     id: timeLabel
-    anchors.bottom: separator.bottom
+    anchors.top: prev.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-bottom: 10
+    margin-top: 11
+    text-wrap: true
 
-  HorizontalSeparator
+  TibiaHorizontalSeparator
     id: separator
+    anchors.top: prev.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: next.top
-    margin-bottom: 10
+    margin-top: 11
 
-  Button
-    id: buttonCancel
-    !text: tr('Cancel')
-    width: 64
+  TibiaButton
+    id: buttonAbort
+    !text: tr('Abort')
+    anchors.top: prev.bottom
     anchors.right: parent.right
-    anchors.bottom: parent.bottom
+    margin-top: 11
     @onClick: CharacterList.cancelWait()

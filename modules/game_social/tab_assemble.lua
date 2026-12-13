@@ -332,10 +332,6 @@ local function createSettings(panel)
         search = text
         filterActivities()
     end
-    local clear = create('SocialClearButton', box, 332, 220)
-    clear.onClick = function()
-        ui.search:setText('')
-    end
 
     local frame = create('SocialTable', box, 6, 242, 343, 111)
     ui.activities = VirtualList.new(frame, {

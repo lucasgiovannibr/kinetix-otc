@@ -38,23 +38,3 @@ ManaBar < ProgressBar
   image-source: /images/ui/progressbarhpmana
   image-border: 4
   background-color: #4444ff
-
-ProgressBarSD < UIProgressBarSD
-  height: 22
-  tooltip-delayed: true
-
-HealthBarSD < ProgressBarSD
-
-ProgressBarSDInv < UIProgressBarSDInverted
-
-InvManaBar < UIProgressBarSDInverted
-  size: 10 30
-  image-border: 1
-  
-InvVerticalBar < UIVerticalProgressBarSDInverted 
-  size: 10 30
-  image-border: 1
-
-VerticalBar < UIVerticalProgressBarSD 
-  size: 10 30
-  image-border: 1

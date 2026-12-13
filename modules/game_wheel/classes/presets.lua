@@ -12,6 +12,24 @@ local function checkValidName(text)
   return #text > 1
 end
 
+-- "Current Preset:" and the name (two TibiaText side by side in SkillWheelDialog.qml)
+local function updatePresetLabel(presetName)
+  wheelWindow:getChildById("presetLabel"):setText(tr("Current Preset:") .. " " .. presetName)
+end
+
+-- buttons of the Manage Presets tab; dirty: the wheel has changes that are not in the current preset
+local function setPresetButtons(dirty)
+  local manage = wheelWindow:recursiveGetChildById("manage")
+  local function set(id, enabled, reason)
+    local button = manage:recursiveGetChildById(id)
+    button:setEnabled(enabled)
+    button:getParent():setTooltip(enabled and "" or reason)
+  end
+  set("applyPresetChanges", dirty, tr("You haven't made any changes in the Wheel of Destiny."))
+  set("renamePreset", not dirty, "")
+  set("deletePreset", #WheelOfDestiny.internalPreset > 1, tr("You cannot delete the last preset."))
+end
+
 function WheelOfDestiny.showNewPreset(createPreset)
   wheelWindow:hide()
   newPresetWindow:show()
@@ -450,10 +468,7 @@ function WheelOfDestiny.onConfirmCreatePreset()
   end
   
   -- Update preset label
-  local presetLabel = wheelWindow:recursiveGetChildById("presetLabel")
-  if presetLabel then
-    presetLabel:setText(string.format("Current Preset: %s", presetName))
-  end
+  updatePresetLabel(presetName)
   
   local presetHotCopy = wheelWindow:recursiveGetChildById("hotCopy")
   if presetHotCopy then
@@ -462,28 +477,14 @@ function WheelOfDestiny.onConfirmCreatePreset()
     end
   end
   
-  local managePanel = wheelWindow:recursiveGetChildById("manage")
-  if managePanel then
-    managePanel.applyPresetChanges:setEnabled(false)
-    managePanel.renamePreset:setEnabled(true)
-  end
+  setPresetButtons(false)
   
   -- Switch to manage presets tab to show the new preset in the list
   toggleTabBarButtons('managePresetsButton')
   
-  -- Rebuild preset list and focus the new preset
+  -- Rebuild preset list; the new preset is the current one
   scheduleEvent(function()
     WheelOfDestiny.configurePresets()
-    
-    local presetPanel = wheelWindow:recursiveGetChildById("presetList")
-    if presetPanel then
-      for _, widget in ipairs(presetPanel:getChildren()) do
-        if widget.presetData and widget.presetData.presetName == presetName then
-          presetPanel:focusChild(widget)
-          break
-        end
-      end
-    end
   end, 100)
 
 end
@@ -558,6 +559,9 @@ function WheelOfDestiny.onDeletePreset()
     deletePresetWindow:destroy()
     deletePresetWindow = nil
     WheelOfDestiny.configurePresets()
+    -- the wheel shows the preset that took the place of the deleted one
+    local presetPanel = wheelWindow:recursiveGetChildById("presetList")
+    WheelOfDestiny.onPresetClick(presetPanel, presetPanel:getSelectedRow())
     WheelOfDestiny.saveWheelPresets()
   end
 
@@ -582,6 +586,15 @@ end
 
 local configuringPresets = false
 
+-- points spent by a preset: sum of what it invested in every slice
+local function getSpentPoints(pointInvested)
+	local spent = 0
+	for _, value in pairs(pointInvested or {}) do
+		spent = spent + (tonumber(value) or 0)
+	end
+	return spent
+end
+
 function WheelOfDestiny.configurePresets()
 	if configuringPresets then
 		return
@@ -605,68 +618,32 @@ function WheelOfDestiny.configurePresets()
 			WheelOfDestiny.loadWheelPresets()
 		end
 
-		presetPanel:destroyChildren()
-		
-		presetPanel.onChildFocusChange = function(self, selection, oldSelection) 
-			WheelOfDestiny.onPreparePresetClick(self, selection, oldSelection) 
-		end
-
-		if table.empty(WheelOfDestiny.internalPreset) then
-			configuringPresets = false
-			return
-		end
+		presetPanel.onSelectionChange = nil
+		presetPanel:clearData()
 
 		table.sort(WheelOfDestiny.internalPreset, function(a, b)
 			if not a or not a.presetName then return false end
 			if not b or not b.presetName then return true end
 			return a.presetName:lower() < b.presetName:lower()
 		end)
-		
-		for i, data in pairs(WheelOfDestiny.internalPreset) do
-			local widgetStatus, widgetErr = pcall(function()
-				local widget = g_ui.createWidget('PresetLabel', presetPanel)
-				if not widget then
-					return
-				end
-				
-				local nameLabel = widget:getChildById('name')
-				local pointsLabel = widget:getChildById('points')
-				
-				if nameLabel then
-					nameLabel:setText(data.presetName or "Unknown")
-				end
-				
-				if pointsLabel then
-					-- points spent by this preset: sum of what it invested in every slice
-					local spent = 0
-					for _, value in pairs(data.pointInvested or {}) do
-						spent = spent + (tonumber(value) or 0)
-					end
-					local pointsText = tostring(spent)
-					pointsLabel:setText(pointsText)
-				end
-				
-				widget:setBackgroundColor(i % 2 == 0 and "#484848" or "#414141")
-				widget.presetData = data
 
-				if WheelOfDestiny.currentPreset and WheelOfDestiny.currentPreset.presetName == data.presetName then
-					presetPanel:focusChild(widget)
-				end
-			end)
-			
-			if not widgetStatus then
+		local current = WheelOfDestiny.currentPreset
+		for _, data in ipairs(WheelOfDestiny.internalPreset) do
+			local row = presetPanel:addRow({ data.presetName or "Unknown", tostring(getSpentPoints(data.pointInvested)) })
+			row.presetData = data
+			if current and current.presetName == data.presetName then
+				presetPanel:selectRow(row)
 			end
 		end
 
-		local deletePreset = wheelWindow:recursiveGetChildById("deletePreset")
-		if deletePreset then
-			deletePreset:setEnabled(#WheelOfDestiny.internalPreset > 1)
-		end
+		-- only a choice of the player loads a preset; selecting the current one above does not
+		presetPanel.onSelectionChange = WheelOfDestiny.onPreparePresetClick
 	end)
 	
 	configuringPresets = false
 	
 	if not status then
+		g_logger.error("[WheelOfDestiny] preset list: " .. tostring(err))
 	end
 end
 
@@ -738,16 +715,9 @@ function WheelOfDestiny.onPresetClick(list, selection, oldSelection)
 		return
 	end
 	
-	-- Cache presetData locally because configurePresets() will destroy this widget
+	-- create() below rebuilds the list: keep the data of the row
 	local presetData = selection.presetData
 	
-	if oldSelection then
-		local widgetIndex = list:getChildIndex(oldSelection)
-		oldSelection:setBackgroundColor(widgetIndex % 2 == 0 and "#484848" or "#414141")
-		oldSelection.name:setColor("#c0c0c0")
-		oldSelection.points:setColor("#c0c0c0")
-	end
-
   local player = g_game.getLocalPlayer()
   if player and not player:hasState(PlayerStates.Pz) then
     local managePresetsButton = wheelWindow.mainPanel.wheelMenu.info.presetTabBar:getChildById('managePresetsButton')
@@ -756,25 +726,16 @@ function WheelOfDestiny.onPresetClick(list, selection, oldSelection)
     return
   end
 
-	selection.name:setColor("#f4f4f4")
-	selection.points:setColor("#f4f4f4")
-
   WheelOfDestiny.currentPreset = presetData
 
-  local presetLabel = wheelWindow:recursiveGetChildById("presetLabel")
-  presetLabel:setText(string.format("Current Preset: %s", presetData.presetName))
+  updatePresetLabel(presetData.presetName)
 
   local presetHotCopy = wheelWindow:recursiveGetChildById("hotCopy")
   presetHotCopy.onClick = function() 
     WheelOfDestiny.onExportConfig()
   end
 
-  local managePanel = wheelWindow:recursiveGetChildById("manage")
-  managePanel.applyPresetChanges:setEnabled(false)
-  managePanel.renamePreset:setEnabled(true)
-
-  local deletePreset = wheelWindow:recursiveGetChildById("deletePreset")
-  deletePreset:setEnabled(#WheelOfDestiny.internalPreset > 1)
+  setPresetButtons(false)
 
   local oldPoints = table.copy(WheelOfDestiny.currentPreset.pointInvested)
   local oldGems = table.copy(WheelOfDestiny.currentPreset.equipedGems)
@@ -796,14 +757,18 @@ end
 function WheelOfDestiny.determinateCurrentPreset()
 	local localGems = normalizeEquipedGems(WheelOfDestiny.equipedGems)
 
-	for i, data in pairs(WheelOfDestiny.internalPreset) do
+	-- the preset in use comes first: two presets can hold the same points (a copy of the current one)
+	local candidates = {}
+	for _, data in ipairs(WheelOfDestiny.internalPreset) do
+		table.insert(candidates, data == WheelOfDestiny.currentPreset and 1 or #candidates + 1, data)
+	end
+	for _, data in ipairs(candidates) do
 		local pointsArray = data.pointInvested
 		local gemsArray = data.equipedGems
 
 		if table.compare(pointsArray, WheelOfDestiny.pointInvested) and table.compare(gemsArray, localGems) then
 			WheelOfDestiny.currentPreset = data
-			local presetLabel = wheelWindow:recursiveGetChildById("presetLabel")
-			presetLabel:setText(string.format("Current Preset: %s", data.presetName))
+			updatePresetLabel(data.presetName)
 
 			local presetHotCopy = wheelWindow:recursiveGetChildById("hotCopy")
 			presetHotCopy.onClick = function() 
@@ -818,10 +783,7 @@ function WheelOfDestiny.determinateCurrentPreset()
 	if not WheelOfDestiny.currentPreset or table.empty(WheelOfDestiny.currentPreset) then
 		if not table.empty(WheelOfDestiny.internalPreset) then
 			WheelOfDestiny.currentPreset = WheelOfDestiny.internalPreset[1]
-			local presetLabel = wheelWindow:recursiveGetChildById("presetLabel")
-			if presetLabel then
-				presetLabel:setText(string.format("Current Preset: %s", WheelOfDestiny.currentPreset.presetName))
-			end
+			updatePresetLabel(WheelOfDestiny.currentPreset.presetName)
 		end
 	end
 end
@@ -869,19 +831,9 @@ function WheelOfDestiny.refreshActivePresetPoints()
 		return
 	end
 
-	local spent = 0
-	for _, value in pairs(WheelOfDestiny.pointInvested or {}) do
-		spent = spent + (tonumber(value) or 0)
-	end
-
-	for _, widget in ipairs(presetPanel:getChildren()) do
-		if widget.presetData and widget.presetData.presetName == current.presetName then
-			local pointsLabel = widget:getChildById('points')
-			if pointsLabel then
-				pointsLabel:setText(tostring(spent))
-			end
-			break
-		end
+	local row = presetPanel:getSelectedRow()
+	if row and row.presetData and row.presetData.presetName == current.presetName then
+		row:getChildByIndex(2):setText(tostring(getSpentPoints(WheelOfDestiny.pointInvested)))
 	end
 end
 
@@ -891,9 +843,7 @@ function WheelOfDestiny.checkApplyButton()
 	local hasChanges = table.compare(pointsArray, WheelOfDestiny.pointInvested)
 
 	-- Preset buttons
-	local managePanel = wheelWindow:recursiveGetChildById("manage")
-	managePanel.applyPresetChanges:setEnabled(not hasChanges)
-	managePanel.renamePreset:setEnabled(hasChanges)
+	setPresetButtons(not hasChanges)
 
 	-- Footer buttons
 	WheelOfDestiny.updateFooterButtons()

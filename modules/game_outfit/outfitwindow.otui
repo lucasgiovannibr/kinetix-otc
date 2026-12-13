@@ -411,18 +411,12 @@ MainWindow
     width: 62
     text: Detail
 
-  Panel
+  TibiaColorSelectionGrid
     id: colors
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 387
     margin-left: 178
-    size: 247 91
-    layout:
-      type: grid
-      cell-size: 13 13
-      num-columns: 19
-      num-lines: 7
 
   // "Preset" chosen: the colours are closed
   OutfitDither

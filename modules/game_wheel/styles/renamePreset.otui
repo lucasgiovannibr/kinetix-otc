@@ -10,14 +10,12 @@ NewMainWindow
     anchors.fill: parent
     margin: 12 12 12 12
 
-    Label
+    TibiaText
       id: presetNameLabel
       !text: tr('Preset Name:')
       anchors.top: parent.top
       anchors.left: parent.left
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     TibiaGuiHelpOrange
       id: presetNameTooltip

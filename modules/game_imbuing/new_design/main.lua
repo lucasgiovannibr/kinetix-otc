@@ -438,11 +438,9 @@ local function layoutClearPanel(active)
     hint:setText('')
     child(panel, 'title'):setText(tr('Clear Imbuement "%s"', imbuement.name))
 
-    -- TibiaProgressBar: green while untouched (100%), golden once the time starts to run out
+    -- always orange, also while untouched (ImbuingDialog.qml timeLeftProgressBar)
     local timeBar = child(panel, 'timeBar')
     local duration = math.max(1, imbuement.duration or 0)
-    timeBar:setFillSource(remaining >= duration and '/images/bars/progressbar-green-large'
-        or '/images/bars/progressbar-orange-large')
     timeBar:setValue(math.max(0, math.min(remaining, duration)), 0, duration)
     child(timeBar, 'timeText'):setText(formatDuration(remaining))
     setHint(timeBar, hint, tr('Show the time the imbuement is still active for.'))

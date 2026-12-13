@@ -7,7 +7,8 @@
 // modules/corelib/ui/uiscrollarea.lua): a tela nao declara mais a barra irma nem as ancoras dela.
 // Uso: `TibiaScrollView` com `id`, ancoras e `layout`; `vertical-scrollbar: <id>` da o id da barra (padrao
 // <id>ScrollBar) e `scroll-bar-step: N` o passo. Numa lista com outra aparencia (TextList etc.), basta a chave
-// `scroll-bar: true` na instancia.
+// `scroll-bar: true` na instancia. `scroll-bar-as-needed: true` (ScrollBar.AsNeeded, 14 telas do oficial): a barra, e o
+// espaco dela, so enquanto o conteudo nao cabe.
 
 TibiaScrollView < UIScrollArea
   scroll-bar: true

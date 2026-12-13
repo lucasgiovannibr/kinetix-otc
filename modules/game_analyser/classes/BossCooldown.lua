@@ -179,7 +179,7 @@ function BossCooldown:checkTicks()
 		if bossCooldownLabel then
 			if widget.tick <= 0 then
 				bossCooldownLabel:setText("No Cooldown")
-				bossCooldownLabel:setColor("#c0c0c0")
+				bossCooldownLabel:setOn(false)
 				if widget.type ~= "nocd" then
 					needUpdate = true
 					widget.cooldown = os.time() + 60 * 365 * 60 * 24
@@ -187,7 +187,7 @@ function BossCooldown:checkTicks()
 				widget.type = "nocd"
 			elseif widget.tick <= 60 then
 				bossCooldownLabel:setText(widget.tick .. "s")
-				bossCooldownLabel:setColor("#ff9854")
+				bossCooldownLabel:setOn(true)
 				if widget.type ~= "second" then
 					needUpdate = true
 				end
@@ -202,7 +202,7 @@ function BossCooldown:checkTicks()
 				else
 					bossCooldownLabel:setText(string.format("%02dh %02dmin", hours, minutes))
 				end
-				bossCooldownLabel:setColor("#ff9854")
+				bossCooldownLabel:setOn(true)
 				if widget.type ~= "timed" then
 					needUpdate = true
 				end
@@ -298,11 +298,11 @@ function BossCooldown:updateWindow()
 		if bossCooldownLabel then
 			if resttime <= 0 then
 				bossCooldownLabel:setText("No Cooldown")
-				bossCooldownLabel:setColor("#c0c0c0")
+				bossCooldownLabel:setOn(false)
 				widget.type = "nocd"
 			elseif resttime <= 60 then
 				bossCooldownLabel:setText(resttime .. "s")
-				bossCooldownLabel:setColor("#ff9854")
+				bossCooldownLabel:setOn(true)
 				widget.type = "second"
 			else
 				local duration = math.max(1, resttime)
@@ -314,7 +314,7 @@ function BossCooldown:updateWindow()
 				else
 					bossCooldownLabel:setText(string.format("%02dh %02dmin", hours, minutes))
 				end
-				bossCooldownLabel:setColor("#ff9854")
+				bossCooldownLabel:setOn(true)
 				widget.type = "timed"
 			end
 		end

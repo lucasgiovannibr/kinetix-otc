@@ -1,0 +1,35 @@
+// Grade de cores da janela de outfit (QML TibiaColorSelectionGrid e TibiaColorButton). Lua em
+// corelib/ui/uitibiacolorselectiongrid.lua: setColors({cores}), setSelectedColorIndex(i), onSelectedColorIndexChange.
+
+// Um quadradinho de 13 px: moldura 2 pixel para cima, afundada quando marcado, cor a 2 px da borda e quadrado branco
+// de 1 px em volta do marcado. A imagem e a do TibiaFrame2PixelUpFilled, que so carrega depois deste arquivo.
+TibiaColorButton < UIWidget
+  size: 13 13
+  image-border: 2
+  phantom: true
+  border-color: $color-white4
+
+  $on:
+    image-source: /images/ui/2pixel-up-frame-borderimage-upside-down
+    border-width: 1
+
+  $!on:
+    image-source: /images/ui/2pixel-up-frame-borderimage
+    border-width: 0
+
+  UIWidget
+    id: swatch
+    anchors.fill: parent
+    margin: 2
+    phantom: true
+
+// 19 cores por linha, coladas. O tamanho sai da quantidade de cores. O mouse e da grade, nao dos quadradinhos:
+// apertar e arrastar vai trocando a cor, e fora da grade vale a cor mais proxima.
+TibiaColorSelectionGrid < UIWidget
+  __class: UITibiaColorSelectionGrid
+  size: 247 91
+  layout:
+    type: grid
+    cell-size: 13 13
+    cell-spacing: 0
+    num-columns: 19

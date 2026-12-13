@@ -24,104 +24,87 @@ MiniWindow
       anchors.top: parent.top
       anchors.left: parent.left
 
-    Label
+    TibiaText
       id: rawXpLabel
       !text: tr('Raw XP Gain:')
       anchors.top: topParent.bottom
       anchors.left: parent.left
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: rawXpGain
       !text: tr('0')
       anchors.top: topParent.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: xpLabel
       !text: tr('XP Gain:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: xpGain
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: rawXpHourLabel
       !text: tr('Raw XP/h:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: rawXpHour
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: xpHourLabel
       !text: tr('XP/h:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: xpHour
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: nextLevelLabel
       !text: tr('Next Level:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: nextLevel
       !text: tr('-')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    ProgressBar
+    // SlimProgressbar do ProgressWidget.qml: progressbarColor "green" (verde do Qt, #008000), fundo transparente
+    TibiaSlimProgressBar
       id: percent
-      background-color: #008000
-      height: 5
+      fill-color: #008000
+      background-color: alpha
+      border-width: 1
+      border-color: black
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.top: prev.bottom

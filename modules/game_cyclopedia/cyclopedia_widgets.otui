@@ -1,331 +1,6 @@
-HouseIcon < UIWidget
-  //image-source: /game_cyclopedia/images/house-owner-icon
-  margin-left: 1
-HouseBidArea < UIWidget
-  height: 100
-  margin-top: 2
-  Label
-    !text: tr('Set bid limit:')
-    color: #909090
-    text-align: right
-    size: 90 15
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 2
-  TextEdit
-    id: textEdit
-    size: 100 16
-    text-align: right
-    anchors.top: parent.top
-    anchors.left: prev.right
-    padding-top: 1
-    margin-top: 1
-    margin-left: 5
-  UIWidget
-    image-source: /images/icons/icon-goldcoin
-    anchors.top: prev.top
-    anchors.left: prev.right
-    margin-top: 3
-    margin-left: 5
-  TibiaGuiHelp
-    anchors.right: parent.right
-    anchors.top: prev.top
-  Label
-    id: information
-    color: #C0C0C0
-    text-auto-resize: true
-    text-wrap: true
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 25
-House < UICheckBox
-  text-align: top
-  text-offset: 0 1
-  color: #909090
-  image-source: /images/ui/widget-borderimage
-  image-border: 5
-  padding: 5
-  padding-top: 18
-  $checked:
-    border: 2 white
-  $!checked:
-    border: 0 white
-  Label
-    id: size
-    size: 100 15
-    !text: tr('Size: 17sqm')
-    color: #909090
-    anchors.top: parent.top
-    anchors.left: parent.left
-  Label
-    id: status
-    !text: tr('Status: auctioned (no bid yet)')
-    text-auto-resize: true
-    color: #909090
-    anchors.top: size.bottom
-    anchors.left: parent.left
-    margin-top: 2
-  Label
-    id: beds
-    size: 95 15
-    !text: tr('Max. Beds: 1')
-    color: #909090
-    anchors.top: size.top
-    anchors.left: size.right
-  Label
-    text-auto-resize: true
-    !text: tr('Rent:   ')
-    color: #909090
-    anchors.top: beds.top
-    anchors.left: beds.right
-  Label
-    id: rent
-    text-auto-resize: true
-    color: #C0C0C0
-    anchors.top: prev.top
-    anchors.left: prev.right
-  UIWidget
-    anchors.left: rent.right
-    anchors.verticalCenter: rent.verticalCenter
-    margin-left: 3
-    image-source: /images/icons/icon-goldcoin
-  Panel
-    id: icons
-    height: 12
-    anchors.verticalCenter: prev.verticalCenter
-    anchors.left: prev.right
-    anchors.right: parent.right
-    layout:
-      type: horizontalBox
-      align-right: true
-      flow: true
-  UIWidget
-    id: description
-    //image-source: /game_cyclopedia/images/house-description
-    anchors.top: sold.top
-    anchors.left: sold.left
-    visible: false
-    
-CharacterBadge < UIWidget
-  image-source: /game_cyclopedia/images/character_icons/friend-badge-icons
-
-CharacterGridItem < UIWidget
-  UIWidget
-    size: 32 32
-    id: ItemBackground
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    image-source: /images/ui/item
-  Item
-    id: item
-    anchors.fill: ItemBackground
-  Label
-    id: amount
-    !text: tr('0')
-    color: #C0C0C0
-    font: verdana-11px-rounded
-    text-auto-resize: true
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    margin-right: 2
-CharacterListItem < UIWidget
-  size: 480 36
-  UIWidget
-    size: 32 32
-    id: ItemBackground
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    image-source: /images/ui/item
-    margin-left: 2
-  UIWidget
-    id: rarity
-    margin: 1
-    anchors.fill: ItemBackground
-  Item
-    id: item
-    anchors.fill: ItemBackground
-  Label
-    id: name
-    !text: tr('Boots')
-    color: #C0C0C0
-    text-auto-resize: true
-    anchors.verticalCenter: item.verticalCenter
-    anchors.left: item.right
-    margin-left: 5
-  VerticalSeparator
-    id: separator
-    anchors.top: parent.top
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-top: -1
-    margin-bottom: -1
-    margin-right: 135
-  Label
-    id: amount
-    !text: tr('1')
-    color: #C0C0C0
-    text-auto-resize: true
-    anchors.verticalCenter: item.verticalCenter
-    anchors.left: separator.left
-    margin-left: 5
-Achievement < UICheckBox
-  image-source: /images/ui/outfits/minipanel
-  image-border: 5
-  color: #C0C0C0
-  text-auto-resize: true
-  text-wrap: true
-  text-offset: 10 25
-  padding-bottom: 5
-  margin: 5
-  margin-bottom: 1
-  UIWidget
-    id: title
-    text-auto-resize: true
-    color: #909090
-    anchors.top: parent.top
-    margin-top: 2
-    anchors.horizontalCenter: parent.horizontalCenter
-  UIWidget
-    id: icon
-    image-source: /game_cyclopedia/images/character/icon-achievement
-    image-repeated: true
-    width: 22
-    anchors.top: title.top
-    anchors.left: parent.left
-    margin-left: 2
-    margin-top: 2
-CharacterDeath < UICheckBox
-  size: 450 17
-  Label
-    id: date
-    text-auto-resize: true
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left: 2
-    $on:
-      color: #F4F4F4
-    $!on:
-      color: #C0C0C0
-  VerticalSeparator
-    id: separator
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    margin-top: -1
-    margin-bottom: -1
-    margin-left: 155
-  Label
-    id: cause
-    text-auto-resize: true
-    anchors.top: parent.top
-    anchors.left: separator.left
-    margin-left: 5
-    $on:
-      color: #F4F4F4
-    $!on:
-      color: #C0C0C0
-CharacterKill < UICheckBox
-  size: 450 17
-  Label
-    id: date
-    text-auto-resize: true
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left: 2
-    $on:
-      color: #F4F4F4
-    $!on:
-      color: #C0C0C0
-  VerticalSeparator
-    id: separator
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    margin-top: -1
-    margin-bottom: -1
-    margin-left: 155
-  Label
-    id: description
-    text-auto-resize: true
-    anchors.top: parent.top
-    anchors.left: separator.left
-    margin-left: 5
-    $on:
-      color: #F4F4F4
-    $!on:
-      color: #C0C0C0
-  VerticalSeparator
-    id: separatorTwo
-    anchors.top: parent.top
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-top: -1
-    margin-bottom: -1
-    margin-right: 84
-  Label
-    id: status
-    text-auto-resize: true
-    anchors.top: parent.top
-    anchors.left: separatorTwo.left
-    margin-left: 5
-    $on:
-      color: #F4F4F4
-    $!on:
-      color: #C0C0C0
-CharacterElementReduction < UIWidget
-  height: 20
-  Label
-    id: name
-    !text: tr('Physical')
-    text-auto-resize: true
-    anchors.top: parent.top
-    anchors.left: parent.left
-    color: #C0C0C0
-  Label
-    id: value
-    !text: ('+5%')
-    color: #44AD25
-    text-auto-resize: true
-    anchors.top: parent.top
-    anchors.right: parent.right
-    margin-right: 20
-  UIWidget
-    id: icon
-    size: 9 9
-    image-source: /images/icons/icons-skills
-
-    anchors.top: parent.top
-    anchors.left: value.right
-    margin-left: 5
-    margin-top: 2
-SkillCharacterIcon < UIWidget
-  id: icon
-  size: 9 9
-  anchors.top: parent.top
-  margin-top: 13
-  image-source: /images/icons/icons-skills
-CharacterSkillBase < UIWidget
-  height: 20
-  margin-left: 5
-  margin-right: 5
-  margin-top: 5
-SkillCharacterPercentPanel < ProgressBar
-  id: percent
-  background-color: green
-  height: 5
-  margin-top: 13
-  anchors.left: parent.left
-  anchors.right: parent.right
-  anchors.top: parent.top
-  phantom: false
-SelectBossBossSlots < UICheckBox
-  image-source: /images/ui/outfits/minipanel
-  image-border: 5
-  font: Verdana Bold-11px
-  text-offset: 0 2
-  text-align: top
+// a boss of the choice (SelectBossView): framed card, 1px white outline when chosen
+SelectBossBossSlots < TibiaFrame2PixelUpFilledWithCaption
   !text: tr('?')
-  color: #909090
   @onClick: modules.game_cyclopedia.Cyclopedia.bossSlotSelectBoss(self)
 
   UICreature
@@ -346,7 +21,7 @@ SelectBossBossSlots < UICheckBox
     size: 13 13
     image-source: images/boss/icon_bane
 
-  // white outline of the chosen boss; four lines inside the card, so no side is ever cut
+  // four lines inside the card, so no side is ever cut
   UIWidget
     id: Selection
     anchors.fill: parent
@@ -358,7 +33,7 @@ SelectBossBossSlots < UICheckBox
       anchors.left: parent.left
       anchors.right: parent.right
       height: 1
-      background-color: #ffffff
+      background-color: $color-white4
       phantom: true
 
     UIWidget
@@ -366,7 +41,7 @@ SelectBossBossSlots < UICheckBox
       anchors.left: parent.left
       anchors.right: parent.right
       height: 1
-      background-color: #ffffff
+      background-color: $color-white4
       phantom: true
 
     UIWidget
@@ -374,7 +49,7 @@ SelectBossBossSlots < UICheckBox
       anchors.top: parent.top
       anchors.bottom: parent.bottom
       width: 1
-      background-color: #ffffff
+      background-color: $color-white4
       phantom: true
 
     UIWidget
@@ -382,24 +57,17 @@ SelectBossBossSlots < UICheckBox
       anchors.top: parent.top
       anchors.bottom: parent.bottom
       width: 1
-      background-color: #ffffff
+      background-color: $color-white4
       phantom: true
 
-SlotBossSlots < UIWidget
+// one of the two boss slots: locked, choosing a boss or with a boss
+SlotBossSlots < TibiaFrame2PixelUpFilledWithCaption
   size: 222 360
-  image-source: /images/ui/outfits/minipanel
-  image-border: 20
-  font: Verdana Bold-11px
-  color: #909090
-  text-offset: 0 3
-  text-align: top
-  Label
+  TibiaText
     id: LockLabel
     anchors.centerIn: parent
     margin-top: -10
     text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #c0c0c0
     !text: tr('Unlocks if you reach the\nProwess level for any boss')
     text-align: center
     visible: true
@@ -412,7 +80,7 @@ SlotBossSlots < UIWidget
     margin: 3
     margin-top: 20
     visible: false
-    BorderBox
+    TibiaFrame1PixelDown
       id: ListBase
       size: 213 281
       anchors.top: parent.top
@@ -433,45 +101,19 @@ SlotBossSlots < UIWidget
           cell-size: 88 103
           cell-spacing: 4
           flow: true
-    TextEdit
+    TibiaTextSearchField
       id: SearchEdit
-      height: 19
       anchors.top: ListBase.bottom
       anchors.right: ListBase.right
       anchors.left: ListBase.left
       margin-top: 7
-      margin-right: 20
-      padding: 1 3 0 4
-      placeholder: Type to search
-      placeholder-font: Verdana Bold-11px
-      placeholder-color: #6e706f
-      @onTextChange: modules.game_cyclopedia.Cyclopedia.SelectBossSearchText(self:getText(), false, self)
-    UIButton
-      id: SearchClearButton
-      anchors.right: ListBase.right
-      anchors.top: SearchEdit.top
-      margin-top: 1
-      margin-right: 1
-      size: 18 18
-      image-source: /images/ui/1pixel-up-frame
-      image-border: 1
-      @onClick: modules.game_cyclopedia.Cyclopedia.SelectBossSearchText("", true, self)
-
-      UIWidget
-        anchors.centerIn: parent
-        size: 12 12
-        image-source: /images/ui/buttons/button-clear-20x20-up
-        image-clip: 4 4 12 12
-        phantom: true
-    Button
+      @onTextChange: modules.game_cyclopedia.Cyclopedia.SelectBossSearchText(self:getText(), self)
+    TibiaButton
       id: SelectButton
       size: 43 20
       anchors.bottom: parent.bottom
       anchors.right: parent.right
       text: Select
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 2
-      color: #f4f4f4
       enabled: false
       margin-bottom: 2
       margin-right: 2
@@ -500,52 +142,35 @@ SlotBossSlots < UIWidget
       anchors.top: Sprite.bottom
       anchors.horizontalCenter: Sprite.horizontalCenter
       margin-top: 34
-    Label
+    TibiaText
       anchors.horizontalCenter: Progress.horizontalCenter
       anchors.bottom: Progress.top
       margin-bottom: 3
       text-auto-resize: true
       !text: tr('Total Kills')
-      color: #BEBEBE
-    Label
+    TibiaText
       id: EquipmentLabel
       anchors.horizontalCenter: Progress.horizontalCenter
       anchors.top: Progress.bottom
       text-auto-resize: true
       !text: ('Equipment loot bonus: 118%')
       text-align: center
-      font: Verdana Bold-11px
-      color: #c0c0c0
       margin-top: 18
-    ProgressBackground
-      id: ValueBackground
+    TibiaCurrencyView
+      id: Value
       size: 128 20
+      icon-id: GoldCoin
       anchors.bottom: parent.bottom
       anchors.horizontalCenter: parent.horizontalCenter
       margin-bottom: 5
-    Label
-      id: Value
-      anchors.centerIn: prev
-      text-auto-resize: true
-      !text: ('0')
-      text-align: center
-    UIWidget
-      image-source: /images/icons/icon-goldcoin
-      anchors.left: Value.right
-      anchors.verticalCenter: Value.verticalCenter
-      margin-left: 2
-      margin-top: 1
-    Button
+    TibiaButton
       id: RemoveButton
       height: 20
-      anchors.bottom: ValueBackground.bottom
-      anchors.right: ValueBackground.right
-      anchors.left: ValueBackground.left
+      anchors.bottom: Value.bottom
+      anchors.right: Value.right
+      anchors.left: Value.left
       margin-bottom: 25
       text: Remove
-      //font: verdana-bold-8px-antialiased
-      text-offset: 0 -1
-      color: #f4f4f4
 BossSlotProgress < UIWidget
   size: 128 35
 
@@ -573,13 +198,11 @@ BossSlotProgress < UIWidget
     margin-top: 1
     size: 42 14
 
-  Label
+  TibiaText
     id: ProgressValue
     anchors.horizontalCenter: ProgressBorder2.horizontalCenter
     anchors.verticalCenter: ProgressBorder2.verticalCenter
     text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #c0c0c0
     phantom: true
     !text: tr('0')
 
@@ -606,43 +229,17 @@ BossSlotProgress < UIWidget
     margin-top: 3
     size: 31 10
     image-source: /game_cyclopedia/images/boss/stars_dark_3
-ProgressBackground < UIWidget
-  image-source: /images/ui/1pixel-down-frame
-  image-border: 5
-  padding: 1
-  UIWidget
-    image-source: /images/ui/backdrop-dark-grey
-    image-border: 5
-    anchors.fill: parent
-    phantom: true
 
-BorderBox < UIWidget
-  border-width-top: 1
-  border-color-top: black
-  border-width-left: 1
-  border-color-left: black
-  border-width-bottom: 1
-  border-color-bottom: #747474
-  border-width-right: 1
-  border-color-right: #747474
-SubPanel < UIWidget
-  image-source: /images/ui/outfits/minipanel
-  image-border: 3
-  image-border-top: 22
-  color: #929292
-  text-offset: 0 3
-  text-align: top
-ItemCategory < UIWidget
-  height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-align: left
+ItemCategory < TibiaListRow
   text-offset: 3 0
   @onCheckChange: modules.game_cyclopedia.Cyclopedia.onCategoryChange(self)
-  $checked:
-    color: #f4f4f4
+// $checked = the chosen item; its name is orange ($on) while the drops of the item are tracked
 ItemsListBaseItem < UIWidget
   height: 36
+
+  $checked:
+    background-color: $tableview-selection
+
   UIWidget
     size: 34 34
     id: ItemBackground
@@ -661,7 +258,7 @@ ItemsListBaseItem < UIWidget
     phantom: true
     anchors.centerIn: ItemBackground
     size: 32 32
-  Label
+  TibiaText
     id: Name
     phantom: true
     anchors.left: ItemBackground.right
@@ -669,102 +266,40 @@ ItemsListBaseItem < UIWidget
     anchors.verticalCenter: ItemBackground.verticalCenter
     margin-left: 4
     height: 15
-    font: Verdana Bold-11px
     !text: tr('Item Name')
-    color: #c0c0c0
-ItemBasicDetail < UIWidget
-  UIWidget
-    id: background
-    anchors.fill: parent
-    UIWidget
-      id: separator
-      anchors.centerIn: parent
-      margin-right: 40
-      text: :
-      text-auto-resize: true
-      color: #BDBDBD
-    Label
-      id: name
-      anchors.right: separator.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 3
-      !text: tr('Name')
-      text-auto-resize: true
-      color: #BDBDBD
-    Label
-      id: value
-      anchors.left: separator.right
-      anchors.verticalCenter: parent.verticalCenter
-      margin-left: 10
-      !text: tr('0')
-      text-auto-resize: true
-      color: #BDBDBD
-CharacterCategoryItem < TibiaFrame1PixelDown
-  size: 150 22
-  TibiaButton
-    id: Button
-    size: 148 20
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left: 1
-    margin-top: 1
-    // official TibiaButton checkable with imageAnchor left; padding 0 keeps the icon margins measured on the print
-    padding: 0
-    UIWidget
-      id: Icon
-      size: 13 13
-      anchors.left: parent.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-left: 10
-      phantom: true
-      $checked:
-        margin-left: 11
-        margin-top: 1
-      $!checked:
-        margin-left: 10
-        margin-top: 0
-    Label
-      id: Title
-      anchors.left: Icon.right
-      anchors.verticalCenter: Icon.verticalCenter
-      margin-left: 10
-      text-auto-resize: true
-      !text: tr('General Stats')
-      //font: verdana-bold-8px-antialiased
-      color: #C0C0C0
-      $checked:
-        text-offset 10 10
-      $!checked:
-        text-offset 0 0
-    UIWidget
-      id: Arrow
-      size: 7 7
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      margin-right: 5
-      phantom: true
-      image-source: /images/ui/icon-arrow7x7-down
-      visible: false
+
+    $on !disabled:
+      color: $text-table-view-highlight
 BestiaryText < TibiaText
 
-BestiaryCheck < QtCheckBox
-  text-auto-resize: true
+// damage sensitivity; the colour of the filling (TibiaStyle.sensitivity*) comes from Cyclopedia.calculateCombatValues
+BestiaryResistProgress < UIWidget
+  image-source: /game_cyclopedia/images/bestiary/barra
+  UIWidget
+    id: Fill
+    anchors.fill: parent
+    background-color: red
+    margin-left: 1
+    margin-bottom: 2
+    margin-top: 2
+    margin-right: 1
+    phantom: true
+  UIWidget
+    id: Border
+    anchors.fill: parent
+    image-source: /game_cyclopedia/images/bestiary/barra
+    phantom: true
 
 // one segment of the kill progress
+// charm slot of a creature; $on = chosen (1px white border, as in the QML)
 BestiaryCharmSlot < UIButton
   image-source: /images/ui/backdrop-dark-grey
   image-repeated: true
-  border-width: 1
-  border-color-top: #121212
-  border-color-left: #121212
-  border-color-right: #747474
-  border-color-bottom: #747474
 
-  $on:
-    border-color-top: #ffffff
-    border-color-left: #ffffff
-    border-color-right: #ffffff
-    border-color-bottom: #ffffff
+  TibiaFrame1PixelDown
+    id: Frame
+    anchors.fill: parent
+    phantom: true
 
   UIWidget
     id: Grade
@@ -779,6 +314,10 @@ BestiaryCharmSlot < UIButton
     image-source: /game_cyclopedia/images/charms/monster-bonus-effects
     phantom: true
     visible: false
+
+  $on:
+    border-width: 1
+    border-color: $color-white4
 
 BestiaryCategory < TibiaFrame2PixelUpFilledWithCaption
   size: 126 118
@@ -830,15 +369,13 @@ BosstiaryItem < TibiaFrame2PixelUpFilledWithCaption
     margin-top: 26
     size: 64 64
 
-  Label
+  TibiaText
     id: KillsLabel
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 101
     !text: tr('Total Kills')
     text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #c0c0c0
 
   TibiaProgressBar
     id: ProgressBorder1
@@ -864,13 +401,11 @@ BosstiaryItem < TibiaFrame2PixelUpFilledWithCaption
     margin-top: 118
     size: 48 14
 
-  Label
+  TibiaText
     id: ProgressValue
     anchors.horizontalCenter: ProgressBorder2.horizontalCenter
     anchors.verticalCenter: ProgressBorder2.verticalCenter
     text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #c0c0c0
     phantom: true
     !text: tr('0')
 
@@ -898,23 +433,8 @@ BosstiaryItem < TibiaFrame2PixelUpFilledWithCaption
     size: 31 10
     image-source: /game_cyclopedia/images/boss/stars_dark_3
 
-BestiaryCreature < UIWidget
+BestiaryCreature < TibiaFrame2PixelUpFilledWithCaption
   size: 125 118
-  image-source: /images/ui/widget-borderimage
-  image-border: 4
-  image-border-top: 15
-  font: Verdana Bold-11px
-  text-align: top
-  text-offset: 0 2
-  color: #909090
-  BestiaryText
-    id: Name
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 3
-    color: #909090
-    text-align: center
   UIWidget
     id: ClassBase
     anchors.top: parent.top
@@ -955,22 +475,6 @@ BestiaryCreature < UIWidget
     margin-bottom: 15
     image-source: /images/icons/icon-yes
     visible: false
-BestiaryResistProgress < UIWidget
-  image-source: /game_cyclopedia/images/bestiary/barra
-  UIWidget
-    id: Fill
-    anchors.fill: parent
-    background-color: red
-    margin-left: 1
-    margin-bottom: 2
-    margin-top: 2
-    margin-right: 1
-    phantom: true
-  UIWidget
-    id: Border
-    anchors.fill: parent
-    image-source: /game_cyclopedia/images/bestiary/barra
-    phantom: true
 BestiaryItem < UIItem
   image-source: /images/ui/1pixel-up-frame
   image-border: 1
@@ -989,13 +493,12 @@ BestiaryItem < UIItem
     // covers the whole slot (the parent has 1px of padding), so only one frame shows
     margin: -1
     visible: false
-  Label
+  TibiaText
     id: Stackable
     text-auto-resize: true
-    font: Verdana Bold-11px-outline
+    font: $font-outline
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    color: #c0c0c0
     margin-bottom: 1
     margin-right: 2
   UIWidget
@@ -1009,96 +512,14 @@ BestiaryItemGroup < UIWidget
     id: Items
     anchors.fill: parent
     margin-left: 105
-  Label
-    font: Verdana Bold-11px
-    color: #c0c0c0
+  TibiaText
     id: Title
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 5
     !text: tr('Common') .. ':'
     text-auto-resize: true
-InventoryItemCyclopedia < Item
-HeadSlot < InventoryItemCyclopedia
-  id: slot1
 
-  &position: {x=65535, y=1, z=0}
-
-BodySlot < InventoryItemCyclopedia
-  id: slot4
-
-  &position: {x=65535, y=4, z=0}
-
-LegSlot < InventoryItemCyclopedia
-  id: slot7
-
-  &position: {x=65535, y=7, z=0}
-
-FeetSlot < InventoryItemCyclopedia
-  id: slot8
-
-  &position: {x=65535, y=8, z=0}
-
-NeckSlot < InventoryItemCyclopedia
-  id: slot2
-
-  &position: {x=65535, y=2, z=0}
-
-LeftSlot < InventoryItemCyclopedia
-  id: slot6
-
-  &position: {x=65535, y=6, z=0}
-
-FingerSlot < InventoryItemCyclopedia
-  id: slot9
-
-  &position: {x=65535, y=9, z=0}
-
-BackSlot < InventoryItemCyclopedia
-  id: slot3
-
-  &position: {x=65535, y=3, z=0}
-
-RightSlot < InventoryItemCyclopedia
-  id: slot5
-
-  &position: {x=65535, y=5, z=0}
-
-AmmoSlot < InventoryItemCyclopedia
-  id: slot10
-
-  &position: {x=65535, y=10, z=0}
-
-BackSlot2 < InventoryItemCyclopedia
-  id: slot12
-  image-source: /images/ui/character/secondary_backpack
-  &position: {x=65535, y=12, z=0}
-
-BackSlot3 < InventoryItemCyclopedia
-  id: slot13
-  image-source: /images/ui/character/secondary_backpack
-  &position: {x=65535, y=13, z=0}
-
-BackSlot4 < InventoryItemCyclopedia
-  id: slot14
-
-  &position: {x=65535, y=14, z=0}
-
-BackSlot5 < InventoryItemCyclopedia
-  id: slot15
-
-  &position: {x=65535, y=15, z=0}
-
-ArtifactSlot < InventoryItemCyclopedia
-  id: slot16
-
-  &position: {x=65535, y=16, z=0}
-
-RuneSlot < InventoryItemCyclopedia
-  id: slot18
-
-  &position: {x=65535, y=18, z=0}
-  
 TrackerButton < Panel
   height: 32
   margin-bottom: 5
@@ -1123,16 +544,14 @@ TrackerButton < Panel
     anchors.top: parent.top
     phantom: false
 
-  Label
+  TibiaText
     id: label
     phantom: false
     anchors.left: parent.left
     anchors.top: parent.top
     margin-left: 22
     margin-top: 1
-    font: Verdana Bold-11px
     text-auto-resize: true
-    color: #c0c0c0
 
   TibiaProgressBar
     id: ProgressBorder1
@@ -1161,24 +580,13 @@ TrackerButton < Panel
     size: 51 13
     phantom: true
 
-  Label
+  TibiaText
     id: kills
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 18
     size: 155 13
-    font: Verdana Bold-11px
     text-align: center
-    color: #c0c0c0
-
-  // kept for the code that still sets it
-  LifeProgressBar
-    id: killsBar
-    anchors.left: parent.left
-    anchors.top: parent.top
-    size: 1 1
-    visible: false
-    phantom: true
 
 BestiaryTracker < MiniWindow
   caption-icon: /images/icons/icon-bestiarytracker-widget
@@ -1219,7 +627,7 @@ bestiaryTrackerMenu < PopupMenu
     text: Sort by remaining kills
     height: 19
 
-  HorizontalSeparator
+  TibiaHorizontalSeparator
     margin-top: 3
     margin-bottom: 3
 
@@ -1233,112 +641,7 @@ bestiaryTrackerMenu < PopupMenu
     text: Sort descending
     height: 19
 
-StoreFlatPanel < UIWidget
-  phantom: true
-  auto-focus: first
-  image-source: /game_store/images/panel
-  image-border: 3
-Box < UIWidget
-  border-width-top: 1
-  border-color-top: black
-  border-width-left: 1
-  border-color-left: black
-  border-width-bottom: 1
-  border-color-bottom: gray
-  border-width-right: 1
-  border-color-right: gray
-  image-smooth: true
-  image-fixed-ratio: false
-RowStore2 < UIWidget
-  height: 78
-  margin: 2
-  border: 0 white
-
-  $focus:
-    border: 2 white
-
-  Box
-    id: image
-    size: 64 64
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin: 5 0 0 5
-
-  Label
-    id: lblName
-    anchors.top: parent.top
-    anchors.left: prev.right
-    anchors.right: parent.right
-    margin: 8 0 0 8
-    text-auto-resize: true
-    text-wrap: true
-  Label
-    id: count
-    anchors.bottom: parent.bottom
-    anchors.left: image.right
-    margin: 0 5 5 0
-    margin-left:22
-    text-align: center
-
-  StoreFlatPanel
-    id: lblPrice
-    size: 104 20
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    margin: 0 5 5 0
-    text-align: center
-    text-offset: 15 0
-    image-color: #1111118c
-    icon: /images/icons/icon-tibiacoin
-    icon-align: right
-    icon-offset: -2 0
-
-BlessCreate < UIWidget
-  background-color: alpha
-  text-offset: 35 1
-  focusable: true
-  font: verdana-11px-rounded
-  text-align: left
-
-  Label
-    id: text2
-    anchors.left: parent.left
-    anchors.verticalCenter: parent.verticalCenter
-    width: 15
-    height: 15
-    margin-top: 2
-    margin-left: 3
-
-  Label
-    id: text1
-    margin-left: 8
-    anchors.left: prev.right
-    anchors.verticalCenter: parent.verticalCenter
-    focusable: false
-
-// Charms tab (1410+)
-CharmPriceBox < UIWidget
-  image-source: /images/ui/backdrop-dark-grey
-  image-repeated: true
-  border-width: 1
-  border-color-top: #161616
-  border-color-left: #161616
-  border-color-right: #747474
-  border-color-bottom: #747474
-
-  Label
-    id: Value
-    anchors.centerIn: parent
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-auto-resize: true
-
-  UIWidget
-    id: Icon
-    anchors.left: Value.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 1
-    phantom: true
+// Charms tab
 
 // 46px box: grade backdrop when unlocked, sunken dithered slot while locked
 CharmIconBox < UIWidget
@@ -1378,7 +681,8 @@ CharmCreatureBox < TibiaSunkenRectangle
     visible: false
 
 CharmTypeButton < TibiaButton
-  font: Verdana Bold-11px
+  font: $font-default
+  color: $text-dialog
   text-offset: 8 0
 
   // pressedPadding: the text goes 1 px right and down (the TibiaButton offset is for centred text)
@@ -1424,16 +728,8 @@ CharmCard < UIWidget
     anchors.left: parent.left
     size: 153 99
     border-width: 2
-    border-color: #ffffff
+    border-color: $color-white4
     phantom: true
     visible: false
 
-CharmCreatureEntry < UIWidget
-  height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-align: left
-  text-offset: 2 0
-
-  $disabled:
-    color: #707070
+CharmCreatureEntry < TibiaListRow

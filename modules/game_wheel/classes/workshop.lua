@@ -295,9 +295,7 @@ function Workshop.onSelectChild(list, selected)
     local maxTier = isSupreme and supremeTier or basicTier
     local modID = selected.cache.modID
     local imageClipSize = isSupreme and 35 or 30
-    local activeColor = "#c0c0c0"
-    local inactiveColor = "#707070"
-	local modDesc = fragmentWindow:recursiveGetChildById("modDesc")
+    fragmentWindow:recursiveGetChildById("modDesc"):setText(selected.cache.desc or "")
 
     for i = 0, 3 do
 		local basicWidget = fragmentWindow:recursiveGetChildById("basicMod" .. i)
@@ -323,8 +321,9 @@ function Workshop.onSelectChild(list, selected)
 		end
 
         backDrop:setShader(isActive and '' or WHEEL_GREY_SHADER)
-        gradeWidget:setColor(isActive and activeColor or inactiveColor)
-        bonusWidget:setColor(isActive and activeColor or inactiveColor)
+        -- official: only the current grade is lit (styleType "Dialog" when selectedMod.grade == N)
+        gradeWidget:setEnabled(maxTier == i)
+        bonusWidget:setEnabled(maxTier == i)
         backMidle:setVisible(isActive)
         if backLine then
             backLine:setVisible(isActive)
@@ -342,6 +341,7 @@ function Workshop.onSelectChild(list, selected)
         fragmentWidget:setVisible(false)
         goldWidget:setVisible(false)
         enhanceButton:setVisible(false)
+        enhanceButton:getParent():setTooltip('')
         return true
     end
 
@@ -381,9 +381,8 @@ function Workshop.onSelectChild(list, selected)
     end
 
     local blockedTooltip = table.concat(reasons, "\n")
-    enhanceButton:setTooltip(blockedTooltip)
-	enhanceButton:setOn(string.empty(blockedTooltip))
-	modDesc:setText(selected.cache.desc or "")
+    enhanceButton:getParent():setTooltip(blockedTooltip)
+    enhanceButton:setEnabled(string.empty(blockedTooltip))
 end
 
 
@@ -404,7 +403,7 @@ end
 
 function Workshop.onUpgradeModification(button)
     local selected = fragmentWindow:recursiveGetChildById('fragmentContent')
-    if not selected or not button:isOn() then
+    if not selected or not button:isEnabled() then
         g_logger.debug('[Workshop] No fragment selected or button not active.')
         return true
     end

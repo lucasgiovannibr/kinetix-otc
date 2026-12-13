@@ -5,87 +5,69 @@ ItemsText < TibiaText
 // official filter buttons (Level, Voc., 1H, 2H): TibiaButton checkable, the click toggles it
 ItemsFilterButton < CheckBoxButton
 
-// dark field of a gold value
+// gold value with the rarity frame of the item
+// the glow goes between the backdrop and the value, so the box has the backdrop and the currency view none
 ItemsGoldField < UIWidget
-  size: 104 20
+  width: $currency-view-width
+  height: $currency-view-height
   image-source: /images/ui/backdrop-dark-grey
   image-repeated: true
-  border-width: 1
-  border-color-top: #161616
-  border-color-left: #161616
-  border-color-right: #747474
-  border-color-bottom: #747474
 
   // 9-slice: the glow of the rarity keeps its thickness around the wide field
   UIWidget
     id: Rarity
     anchors.fill: parent
-    margin: 0
     image-border: 8
     phantom: true
 
-  UIWidget
-    id: Icon
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 3
-    size: 9 9
-    image-source: /images/icons/icon-goldcoin
-    // only the coin explains itself, not the whole field
-    !tooltip: tr('Gold Coins')
-
-  Label
+  TibiaCurrencyView
     id: Value
-    anchors.right: Icon.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 1
-    phantom: true
-    font: Verdana Bold-11px
+    anchors.fill: parent
+    image-source:
+    right-aligned: true
+    icon-id: GoldCoin
     text: 0
-    text-auto-resize: true
-    color: #c0c0c0
 
-ItemsCheck < QtCheckBox
+// placeholder of the own value field (the same colours as the one of TibiaTextField)
+ItemsHint < ItemsText
+  color: $text-disabled
+
+  $disabled:
+    color: $text-dark
+
+ItemsCheck < TibiaCheckBox
   text-auto-resize: true
 
-ItemsRadio < CheckBoxCircle
+ItemsRadio < TibiaRadioButton
   height: 12
 
 // "key: value" line of the details, the colon column is fixed
 ItemsDetailRow < UIWidget
   height: 20
 
-  Label
+  TibiaText
     id: key
     anchors.left: parent.left
     anchors.top: parent.top
     margin-top: 3
     width: 153
     height: 15
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: right
 
   // long values wrap and the row grows with them (see addRow)
-  Label
+  TibiaText
     id: value
     anchors.left: key.right
     anchors.top: parent.top
     margin-top: 3
     margin-left: 8
     size: 266 15
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-wrap: true
     text-align: topLeft
 
 // one NPC of "Sell To" and "Buy From"
-ItemsSaleRow < UIWidget
+ItemsSaleRow < TibiaListRow
   height: 28
-  font: Verdana Bold-11-px-lowspace
-  color: #c0c0c0
-  text-align: left
+  font: $font-default-lines
   text-offset: 3 0
-  background-color: alpha
-  focusable: true
 

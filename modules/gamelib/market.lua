@@ -119,7 +119,7 @@ MarketCategoryStrings = {
     [24] = 'Creature Products',
     [25] = 'Quivers',
     [26] = 'Soul Cores',
-    [27] = 'Fist Weapons',
+    [27] = 'Weapons: Fist',
     [255] = 'Weapons'
 }
 

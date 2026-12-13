@@ -1,177 +1,100 @@
-LeaderInfo < UIWidget
-  size: 151 63
-  margin-top: 5
+// Membro da party (delegate do PartyHuntWidget.qml): nome e, 5 px abaixo, saldo, dano e cura.
+// Lider: name:setOn(true) e leaderIcon visivel. Fora da party (byte do 0x2B): os quatro textos desativados.
+PartyHuntMember < UIWidget
+  height: 71
+
   UIWidget
-    id: leaderPt
+    id: leaderIcon
     size: 11 11
     image-source: /images/game/shields/shields
     image-clip: 0 0 11 11
-    anchors.top: parent.top
+    anchors.verticalCenter: name.verticalCenter
     anchors.left: parent.left
-  Label
-    id: name
-    !text: tr('Name')
-    anchors.top: prev.top
-    anchors.left: prev.right
-    text-auto-resize: true
-    color: #ffda34
-    font: Verdana Bold-11px
-    margin-left: 3
-    margin-top: -3
-  UIWidget
-    id: balanceIcon
-    size: 11 11
-    image-auto-resize: true
-    image-source: /images/icons/icon-balance
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    margin-top: 5
-    margin-left: 7
-    !tooltip: tr('Balance')
-  UIWidget
-    id: damageIcon
-    size: 11 11
-    image-auto-resize: true
-    image-source: /images/icons/icon-damage
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    margin-top: 8
-    margin-left: 7
-    !tooltip: tr('Damage')
-  UIWidget
-    id: healingIcon
-    size: 11 11
-    image-auto-resize: true
-    image-source: /images/icons/icon-healing
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    margin-top: 8
-    margin-left: 7
-    !tooltip: tr('Healing')
-  UIWidget
-    id: gold
-    size: 9 9
-    image-auto-resize: true
-    image-source: /images/icons/icon-goldcoin
-    anchors.top: balanceIcon.top
-    anchors.right: parent.right
-    margin-top: 2
-    margin-right: 3
-  UIWidget
-    id: balance
-    !text: tr('0')
-    anchors.top: balanceIcon.top
-    anchors.right: prev.left
-    margin-top: -2
-    margin-right: 4
-    text-auto-resize: true
-    color: #44ad25
-    font: Verdana Bold-11px
-    tooltip-font: Verdana Bold-11px-wheel
-    tooltip-delayed: true
-  Label
-    id: damage
-    !text: tr('0')
-    anchors.top: damageIcon.top
-    anchors.right: parent.right
-    margin-top: -2
-    margin-right: 2
-    text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
-  Label
-    id: healing
-    !text: tr('0')
-    anchors.top: healingIcon.top
-    anchors.right: parent.right
-    margin-top: -2
-    margin-right: 2
-    text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
+    visible: false
 
-Info < UIWidget
-  size: 151 63
-  margin-top: 2
-  Label
+  TibiaText
     id: name
-    !text: tr('Name')
     anchors.top: parent.top
     anchors.left: parent.left
+    margin-left: 0
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
+
+    $on:
+      margin-left: 14
+
+    $on !disabled:
+      color: $text-party-leader
+
+    $disabled:
+      color: $text-disabled
+
   UIWidget
     id: balanceIcon
     size: 11 11
-    image-auto-resize: true
     image-source: /images/icons/icon-balance
-    anchors.top: prev.bottom
+    anchors.verticalCenter: balance.verticalCenter
     anchors.left: parent.left
-    margin-top: 5
     margin-left: 7
     !tooltip: tr('Balance')
-  UIWidget
-    id: damageIcon
-    size: 11 11
-    image-auto-resize: true
-    image-source: /images/icons/icon-damage
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    margin-top: 8
-    margin-left: 7
-    !tooltip: tr('Damage')
-  UIWidget
-    id: healingIcon
-    size: 11 11
-    image-auto-resize: true
-    image-source: /images/icons/icon-healing
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    margin-top: 8
-    margin-left: 7
-    !tooltip: tr('Healing')
+
   UIWidget
     id: gold
     size: 9 9
-    image-auto-resize: true
     image-source: /images/icons/icon-goldcoin
-    anchors.top: balanceIcon.top
+    anchors.top: name.bottom
     anchors.right: parent.right
-    margin-top: 2
-    margin-right: 3
-  UIWidget
+    margin-top: 8
+
+  TibiaTextModifier
     id: balance
-    !text: tr('0')
-    anchors.top: balanceIcon.top
-    anchors.right: prev.left
-    margin-top: -2
+    text: 0
+    anchors.top: name.bottom
+    anchors.right: gold.left
+    margin-top: 5
     margin-right: 4
     text-auto-resize: true
-    color: #44ad25
-    font: Verdana Bold-11px
-    tooltip-font: Verdana Bold-11px-wheel
+
+  // tooltip do saldo numa area propria: widget desativado (fora da party) nao recebe hover
+  UIWidget
+    id: balanceTooltip
+    anchors.fill: balance
     tooltip-delayed: true
-  Label
+
+  UIWidget
+    id: damageIcon
+    size: 11 11
+    image-source: /images/icons/icon-damage
+    anchors.verticalCenter: damage.verticalCenter
+    anchors.left: parent.left
+    margin-left: 7
+    !tooltip: tr('Damage')
+
+  TibiaText
     id: damage
-    !text: tr('0')
-    anchors.top: damageIcon.top
+    text: 0
+    anchors.top: balance.bottom
     anchors.right: parent.right
-    margin-top: -2
-    margin-right: 2
+    margin-top: 5
+    margin-right: 0
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
-  Label
+
+  UIWidget
+    id: healingIcon
+    size: 11 11
+    image-source: /images/icons/icon-healing
+    anchors.verticalCenter: healing.verticalCenter
+    anchors.left: parent.left
+    margin-left: 7
+    !tooltip: tr('Healing')
+
+  TibiaText
     id: healing
-    !text: tr('0')
-    anchors.top: healingIcon.top
+    text: 0
+    anchors.top: damage.bottom
     anchors.right: parent.right
-    margin-top: -2
-    margin-right: 2
+    margin-top: 5
+    margin-right: 0
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
 
 MiniWindow
   caption-icon: /images/icons/icon-partyhunt-widget
@@ -194,55 +117,45 @@ MiniWindow
     scroll-bar-margin: 16 3 3
     scroll-bar-step: 14
 
-    Label
+    TibiaText
       id: sessionLabel
       !text: tr('Session:')
       anchors.top: parent.top
       anchors.left: parent.left
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: session
       !text: tr('00:00h')
       anchors.top: parent.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: lootTypeLabel
       !text: tr('Loot Type:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
       visible: true
 
-    Label
+    TibiaText
       id: lootType
       !text: tr('Leader')
       anchors.top: session.bottom
       anchors.right: parent.right
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
       visible: true
 
-    Label
+    TibiaText
       id: lootLabel
       !text: tr('Loot:')
       anchors.top: lootType.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     UIWidget
       size: 9 9
@@ -252,7 +165,7 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 8
 
-    Label
+    TibiaText
       id: loot
       !text: tr('0')
       anchors.top: lootType.bottom
@@ -260,18 +173,14 @@ MiniWindow
       margin-top: 5
       margin-right: 4
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: suppliesLabel
       !text: tr('Supplies:')
       anchors.top: lootLabel.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     UIWidget
       size: 9 9
@@ -281,7 +190,7 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 8
 
-    Label
+    TibiaText
       id: supplies
       !text: tr('0')
       anchors.top: lootLabel.bottom
@@ -289,18 +198,14 @@ MiniWindow
       margin-top: 5
       margin-right: 4
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: balanceLabel
       !text: tr('Balance:')
       anchors.top: suppliesLabel.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     UIWidget
       size: 9 9
@@ -310,7 +215,7 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 8
 
-    Label
+    TibiaTextModifier
       id: balance
       !text: tr('0')
       anchors.top: suppliesLabel.bottom
@@ -318,8 +223,6 @@ MiniWindow
       margin-top: 5
       margin-right: 4
       text-auto-resize: true
-      color: #44ad25
-      font: Verdana Bold-11px
 
     HorizontalSeparator
       id: separator
@@ -337,6 +240,7 @@ MiniWindow
       margin-top: 5
       layout:
         type: verticalBox
+        fit-children: true
 
   UIWidget
     id: miniborder

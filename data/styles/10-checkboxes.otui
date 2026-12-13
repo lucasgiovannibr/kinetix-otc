@@ -5,17 +5,6 @@ CheckBox < TibiaCheckBox
 // Nome antigo do botao de opcao: e o TibiaRadioButton (data/styles/components/radiobutton.otui).
 CheckBoxCircle < TibiaRadioButton
 
-ColorBox < UICheckBox
-  size: 13 13
-  image-color: #dfdfdfff
-  image-source: /images/ui/colorbox-border-13
-
-  $checked:
-    image-clip: 0 13 13 13
-
-  $!checked:
-    image-clip: 0 0 13 13
-
 QtCheckBox < TibiaCheckBox
 
 // official TibiaButton checkable: a click toggles it (UICheckBox), the down image marks it

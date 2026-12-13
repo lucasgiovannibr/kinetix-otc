@@ -112,16 +112,13 @@ NewMainWindow
       image-clip: 0 0 20 20
     @onClick: print("toDo Preset")
 
-  Label
+  TibiaText
     id: presetLabel
     anchors.bottom: parent.bottom
     anchors.left: prev.right
     margin-bottom: 14
     margin-left: 6
-    !text: tr('Current Preset: Default-Preset')
     text-auto-resize: true
-    font: verdana-11px-antialised
-    color: #dfdfdf
 
   Button
     id: close

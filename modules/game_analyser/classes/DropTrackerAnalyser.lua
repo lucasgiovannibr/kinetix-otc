@@ -31,33 +31,6 @@ local function getItemServerName(itemId)
     return "Unknown Item"
 end
 
--- Helper function to get item color based on value
-local function getItemColor(itemId)
-    local thingType = g_things.getThingType(itemId, ThingCategoryItem)
-    if thingType then
-        local price = ItemsDatabase.getLootValue(itemId)
-        if price >= 1000000 then
-            return "#ffff00"  -- yellow
-        elseif price >= 100000 then
-            return "#ff00ff"  -- purple/magenta
-        elseif price >= 10000 then
-            return "#0080ff"  -- blue
-        elseif price >= 1000 then
-            return "#00ff00"  -- green
-        elseif price >= 1 then
-            return "#808080"  -- grey
-        else
-            return "#ffffff"  -- white
-        end
-    end
-    return "#ffffff"  -- default white
-end
-
--- Helper function to append colored text to a table
-local function setStringColor(textTable, text, color)
-    table.insert(textTable, "{" .. text .. ", " .. color .. "}")
-end
-
 if not DropTrackerAnalyser then
 	DropTrackerAnalyser = {
 		launchTime = 0,

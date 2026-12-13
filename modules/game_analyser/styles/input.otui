@@ -2,20 +2,16 @@ DamageSourcePanel < UIWidget
   id: damagePanel
   size: 151 11
   cursor: pointer
-  Label
+  TibiaText
     id: name
     anchors.top: parent.top
     anchors.left: parent.left
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
-  Label
+  TibiaText
     id: desc
     anchors.top: parent.top
     anchors.right: parent.right
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
 
 MiniWindow
   caption-icon: /images/icons/icon-defensiveanalyser-widget
@@ -37,52 +33,42 @@ MiniWindow
     scroll-bar-anchor: parent
     scroll-bar-margin: 16 3 3
     scroll-bar-step: 14
-    Label
+    TibiaTextWhiteCaption
       id: dmgTakenLabel
       !text: tr('Received Damage')
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
-    Label
+    TibiaText
       id: rcvDmgLabel
       !text: tr('Total:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: rcvDmg
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: maxDpsLabel
       !text: tr('Max-DPS:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: maxDps
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     HorizontalSeparator
       id: separatorMaxDps
@@ -109,15 +95,13 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 7
 
-    Label
+    TibiaTextWhiteCaption
       id: damageTypeLabel
       !text: tr('Damage Types')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     Panel
       id: dmgTypes
@@ -135,15 +119,13 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 7
 
-    Label
+    TibiaTextWhiteCaption
       id: damageSource
       !text: tr('Damage Sources')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     Panel
       id: dmgSrc
@@ -161,15 +143,13 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 7
       visible: true
-    Label
+    TibiaTextWhiteCaption
       id: damageSourceName
       !text: tr('Damage Types')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
       visible: true
 
     ScrollablePanel

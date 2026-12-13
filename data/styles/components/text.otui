@@ -12,6 +12,16 @@ TibiaText < UILabel
   $disabled:
     color: $text-disabled
 
+// TibiaText com wrapMode Text.Wrap: texto que quebra na largura, com as linhas a 13 px (defaultTextLineHeight)
+TibiaTextWrap < TibiaText
+  font: $font-default-lines
+  text-wrap: true
+  text-align: topleft
+
+// styleType "MessageWarning" (#FF9854): avisos em paragrafo (conta sem Premium na Roda)
+TibiaTextMessageWarning < TibiaTextWrap
+  color: $text-message-warning
+
 // styleType "Default" (#F4F4F4): valores e textos de destaque claro
 TibiaTextDefault < TibiaText
   color: $text-default
@@ -42,6 +52,17 @@ TibiaTextPositive < TibiaText
 
 TibiaTextNegative < TibiaText
   color: $text-negative
+
+// styleType "ModifierPositive" (#44AD25) e "ModifierNegative" (#FF9854): valores que podem ficar negativos, como o saldo
+// dos analisadores (zero e positivo). Negativo = ligado: widget:setOn(valor < 0). A cor nunca vai no Lua
+TibiaTextModifier < TibiaText
+  color: $text-modifier-positive
+
+  $on !disabled:
+    color: $text-modifier-negative
+
+  $disabled:
+    color: $text-disabled
 
 // styleType "Dark" (#3F3F3F): texto sobre fundo claro
 TibiaTextDark < TibiaText

@@ -6,17 +6,8 @@ openPvpSituationsLabel = nil
 currentSkullWidget = nil
 skullTimeLabel = nil
 
-dayProgressBar = nil
-weekProgressBar = nil
-monthProgressBar = nil
-
-dayProgressBarBackground = nil
-weekProgressBarBackground = nil
-monthProgressBarBackground = nil
-
-daySkullWidget = nil
-weekSkullWidget = nil
-monthSkullWidget = nil
+-- period -> row of the window (bar and skull that comes next)
+rows = {}
 
 function init()
     connect(g_game, {
@@ -35,35 +26,13 @@ function init()
 
     contentsPanel = unjustifiedPointsWindow:getChildById('contentsPanel')
 
-    -- Set the title and icon in the header elements
-    local titleWidget = unjustifiedPointsWindow:getChildById('miniwindowTitle')
-    if titleWidget then
-        titleWidget:setText('Unjustified Points')
-    else
-        -- Fallback to old method if miniwindowTitle doesn't exist
-        unjustifiedPointsWindow:setText('Unjustified Points')
-    end
-
-    local iconWidget = unjustifiedPointsWindow:getChildById('miniwindowIcon')
-    if iconWidget then
-        iconWidget:setImageSource('/images/icons/icon-unjustified-points-widget')
-    end
-
     openPvpSituationsLabel = contentsPanel:getChildById('openPvpSituationsLabel')
     currentSkullWidget = contentsPanel:getChildById('currentSkullWidget')
     skullTimeLabel = contentsPanel:getChildById('skullTimeLabel')
 
-    dayProgressBar = contentsPanel:getChildById('dayProgressBar')
-    weekProgressBar = contentsPanel:getChildById('weekProgressBar')
-    monthProgressBar = contentsPanel:getChildById('monthProgressBar')
-    
-    dayProgressBarBackground = contentsPanel:getChildById('dayProgressBarBackground')
-    weekProgressBarBackground = contentsPanel:getChildById('weekProgressBarBackground')
-    monthProgressBarBackground = contentsPanel:getChildById('monthProgressBarBackground')
-    
-    daySkullWidget = contentsPanel:getChildById('daySkullWidget')
-    weekSkullWidget = contentsPanel:getChildById('weekSkullWidget')
-    monthSkullWidget = contentsPanel:getChildById('monthSkullWidget')
+    for _, period in ipairs({ 'day', 'week', 'month' }) do
+        rows[period] = contentsPanel:getChildById(period .. 'Row')
+    end
 
     -- Hide buttons as requested
     local toggleFilterButton = unjustifiedPointsWindow:recursiveGetChildById('toggleFilterButton')
@@ -89,7 +58,7 @@ function init()
         lockButton:breakAnchors()
         lockButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
         lockButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-        lockButton:setMarginRight(7)  -- Same margin as toggleFilterButton had
+        lockButton:setMarginRight(1) -- touching, as the official buttons: the whole caption fits
         lockButton:setMarginTop(0)
     end
 
@@ -180,94 +149,51 @@ function onSkullChange(localPlayer, skull)
         return
     end
 
+    -- official texts: current_skull_tooltip, no_skull_tooltip
     if skull == SkullRed or skull == SkullBlack then
-        currentSkullWidget:setIcon(getSkullImagePath(skull))
-        currentSkullWidget:setTooltip(tr('Remaining skull time.'))
+        currentSkullWidget:setSkull(getSkullImagePath(skull))
+        currentSkullWidget:setTooltip(tr('This is your current skull.'))
     else
-        currentSkullWidget:setIcon('')
+        currentSkullWidget:setSkull(nil)
         currentSkullWidget:setTooltip(tr('You currently have no red or black skull.'))
     end
 
-    daySkullWidget:setIcon(getSkullImagePath(getNextSkullId(skull)))
-    weekSkullWidget:setIcon(getSkullImagePath(getNextSkullId(skull)))
-    monthSkullWidget:setIcon(getSkullImagePath(getNextSkullId(skull)))
+    local nextSkull = getSkullImagePath(getNextSkullId(skull))
+    for _, row in pairs(rows) do
+        row.skull:setSkull(nextSkull)
+    end
 end
 
 function onOpenPvpSituationsChange(amount)
     -- This shows the actual open PvP situations count
     local validAmount = tonumber(amount) or 0
-    openPvpSituationsLabel:setText('Open: ' .. validAmount)
-end
-
--- Official 15.40 (client.en.qm, unjustified_lenshelp): the bar colour depends on how many full unjustified kills are
--- left before the next skull. Green: at least 2 kills can still be made; yellow: 2 to 1 left; red: 1 or less.
--- ASSUMED(15.40): with whole numbers from 0xB7 the limits are read as >2 green, 2 yellow, <=1 red.
-local function getBarImageByKillsLeft(killsLeft)
-    if killsLeft <= 1 then
-        return '/images/ui/unjustified-points-bar-texture-red'
-    elseif killsLeft <= 2 then
-        return '/images/ui/unjustified-points-bar-texture-yellow'
-    end
-    return '/images/ui/unjustified-points-bar-texture-green'
-end
-
--- progress: 0 to 100, as sent by the server in 0xB7 (percentage of the bar).
-local function setProgressBar(progressBar, progressBarBackground, progress, killsLeft, tooltip)
-    progressBar:setTooltip(tooltip)
-    progressBarBackground:setTooltip(tooltip)
-
-    progress = math.max(0, math.min(100, tonumber(progress) or 0))
-    if progress == 0 then
-        progressBar:setImageSource('')
-        progressBar:setVisible(false)
-        return
-    end
-
-    progressBar:setVisible(true)
-    progressBar:breakAnchors()
-    progressBar:addAnchor(AnchorTop, progressBarBackground:getId(), AnchorTop)
-    progressBar:addAnchor(AnchorLeft, progressBarBackground:getId(), AnchorLeft)
-    progressBar:setWidth(math.floor(progressBarBackground:getWidth() * progress / 100))
-    progressBar:setHeight(progressBarBackground:getHeight())
-
-    progressBar:setImageSource(getBarImageByKillsLeft(killsLeft))
-    progressBar:setImageBorder(1)
-    progressBar:setImageBorderTop(1)
-    progressBar:setImageBorderBottom(1)
+    openPvpSituationsLabel:setText(tr('Open: %d', validAmount))
 end
 
 -- Official texts: unjustified_point_24h_tooltip, unjustified_point_7days_tooltip, unjustified_point_30days_tooltip.
-local function killsLeftTooltip(period, killsLeft)
-    if killsLeft == 1 then
-        return tr('UPs gained in %s. %d full kill left.', period, killsLeft)
-    end
-    return tr('UPs gained in %s. %d full kills left.', period, killsLeft)
+local TOOLTIPS = {
+    day = { 'UPs gained in 24h. %d full kill left.', 'UPs gained in 24h. %d full kills left.' },
+    week = { 'UPs gained in 7 days. %d full kill left.', 'UPs gained in 7 days. %d full kills left.' },
+    month = { 'UPs gained in 30 days. %d full kill left.', 'UPs gained in 30 days. %d full kills left.' }
+}
+
+-- progress: 0 to 100, as sent by the server in 0xB7 (percentage of the bar).
+local function setRow(period, progress, killsLeft)
+    local row = rows[period]
+    killsLeft = tonumber(killsLeft) or 0
+    row.bar:setProgress(progress, killsLeft)
+    row:setTooltip(tr(TOOLTIPS[period][killsLeft == 1 and 1 or 2], killsLeft))
 end
 
 function onUnjustifiedPointsChange(unjustifiedPoints)
     unjustifiedPoints = unjustifiedPoints or {}
 
-    -- Official texts: skull_time_left ("%1 day"), skull_time_left_plural ("%1 days"), skull_time_left_tooltip.
+    -- official texts: skull_time_left, skull_time_left_plural; without a skull the line is not drawn
     local skullTime = tonumber(unjustifiedPoints.skullTime) or 0
-    if skullTime == 1 then
-        skullTimeLabel:setText(tr('%d day', skullTime))
-    else
-        skullTimeLabel:setText(tr('%d days', skullTime))
-    end
-    if skullTime == 0 then
-        skullTimeLabel:setTooltip(tr('You currently have no red or black skull.'))
-    else
-        skullTimeLabel:setTooltip(tr('Remaining skull time.'))
-    end
+    skullTimeLabel:setText(tr(skullTime > 1 and '%d days' or '%d day', skullTime))
+    skullTimeLabel:setVisible(skullTime > 0)
 
-    local dayLeft = tonumber(unjustifiedPoints.killsDayRemaining) or 0
-    local weekLeft = tonumber(unjustifiedPoints.killsWeekRemaining) or 0
-    local monthLeft = tonumber(unjustifiedPoints.killsMonthRemaining) or 0
-
-    setProgressBar(dayProgressBar, dayProgressBarBackground, unjustifiedPoints.killsDay, dayLeft,
-                   killsLeftTooltip('24h', dayLeft))
-    setProgressBar(weekProgressBar, weekProgressBarBackground, unjustifiedPoints.killsWeek, weekLeft,
-                   killsLeftTooltip('7 days', weekLeft))
-    setProgressBar(monthProgressBar, monthProgressBarBackground, unjustifiedPoints.killsMonth, monthLeft,
-                   killsLeftTooltip('30 days', monthLeft))
+    setRow('day', unjustifiedPoints.killsDay, unjustifiedPoints.killsDayRemaining)
+    setRow('week', unjustifiedPoints.killsWeek, unjustifiedPoints.killsWeekRemaining)
+    setRow('month', unjustifiedPoints.killsMonth, unjustifiedPoints.killsMonthRemaining)
 end

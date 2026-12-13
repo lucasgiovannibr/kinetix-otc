@@ -21,7 +21,7 @@ ItemPanel < Panel
     phantom: true
     virtual: true
 
-  Label
+  TibiaTextDefault
     id: itemName
     !text: tr('Item Name')
     anchors.top: parent.top
@@ -29,28 +29,22 @@ ItemPanel < Panel
     margin-top: 5
     margin-left: 5
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
 
-  Label
+  TibiaText
     id: dropLabel
     !text: tr('Loot Drops:')
     anchors.top: prev.bottom
     anchors.left: itemSlot.right
     margin-left: 5
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
 
-  Label
+  TibiaText
     id: drops
     !text: tr('0')
     anchors.top: prev.top
     anchors.left: prev.right
     margin-left: 5
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
 
   Panel
     id: dropMonster
@@ -80,24 +74,20 @@ MonsterPanel < Panel
     margin-top: 1
     margin-left: 2
     phantom: true
-  Label
+  TibiaText
     id: name
     !text: tr('Name')
     anchors.top: prev.top
     anchors.left: monster.right
     margin-left: 5
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
-  Label
+  TibiaText
     id: drops
     !text: tr('(0)')
     anchors.top: prev.top
     anchors.left: prev.right
     margin-left: 5
     text-auto-resize: true
-    color: #c0c0c0
-    font: Verdana Bold-11px
 
 MiniWindow
   caption-icon: /images/icons/icon-loottracker-widget

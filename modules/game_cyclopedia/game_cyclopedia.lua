@@ -498,9 +498,6 @@ function Cyclopedia.onResourcesBalanceChange()
     end
 
     -- GoldBase and the charm boxes are TibiaCurrentBalanceView: they read the balances by themselves
-    if Cyclopedia.updateHouseBalance then
-        Cyclopedia.updateHouseBalance()
-    end
     if Cyclopedia.updateBossSlotPrices then
         Cyclopedia.updateBossSlotPrices()
     end

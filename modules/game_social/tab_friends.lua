@@ -180,7 +180,7 @@ Tabs.search = {
     create = function(panel)
         local box = create('SocialRaised', panel, 15, 0, 720, 41)
         label(box, 190, 15, tr('Search Character:'), 128, 'SocialRightText')
-        searchUi.field = create('SocialSearchEdit', box, 324, 10, 179, 22)
+        searchUi.field = create('SocialNameEdit', box, 324, 10, 179, 22)
         searchUi.field:setMaxLength(30)
         searchUi.button = create('SocialButton', box, 503, 10, 21, 22)
         searchUi.button:setIcon('/images/icons/icon-search')

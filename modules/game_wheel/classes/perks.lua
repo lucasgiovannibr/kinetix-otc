@@ -80,6 +80,34 @@ local function addColored(t, text, color)
     table.insert(t, color)
 end
 
+-- { text, color, ... } as the "{text, color}" string of UIWidget:setColoredText
+function coloredPerkText(parts)
+    local out = {}
+    for i = 1, #parts, 2 do
+        table.insert(out, '{' .. parts[i] .. ', ' .. parts[i + 1] .. '}')
+    end
+    return table.concat(out)
+end
+
+-- tooltip of a perk: plain text or colored parts (g_tooltip.parseColoreDisplay reads "[color=#rrggbb]text[/color]")
+function setPerkTooltip(widget, tooltip)
+    if type(tooltip) ~= 'table' then
+        widget:parseColoreDisplayToolTip(nil)
+        widget:setTooltip(tooltip)
+        return
+    end
+    local out = {}
+    for i = 1, #tooltip, 2 do
+        local color = tooltip[i + 1] == 'white' and '#ffffff' or tooltip[i + 1]
+        table.insert(out, '[color=' .. color .. ']' .. tooltip[i] .. '[/color]')
+    end
+    widget:setTooltip(nil)
+    widget:parseColoreDisplayToolTip(table.concat(out))
+end
+
+-- icon-augmentation1/2 (active and inactive) of the official client: glyphs of the "Verdana Bold-11px-wheel" fonts
+local AUGMENT_ICONS = { { on = '\185', off = '\178' }, { on = '\186', off = '\179' } }
+
 local function wrap(text, width)
     local lines, line = {}, ''
     for word in text:gmatch('%S+') do
@@ -122,8 +150,12 @@ local function spellText(index, forTooltip)
     for stage = 1, 2 do
         local on = unlocked(attribute, stage == 2)
         local color = forTooltip and (on and 'white' or TOOLTIP) or (on and ACTIVE or INACTIVE)
-        addColored(t, (stage == 1 and 'I: ' or 'II: ') .. wrap(spell[stage + 1], 30):gsub('\n', '\n    ') ..
-            (stage == 1 and '\n' or ''), color)
+        if forTooltip then -- the tooltip font has no such glyphs
+            addColored(t, stage == 1 and 'I' or 'II', color)
+        else -- white: the icon keeps its own colours
+            addColored(t, AUGMENT_ICONS[stage][on and 'on' or 'off'], '#ffffff')
+        end
+        addColored(t, ': ' .. (forTooltip and wrap(spell[stage + 1], 60) or spell[stage + 1]) .. (stage == 1 and '\n' or ''), color)
     end
     return t
 end

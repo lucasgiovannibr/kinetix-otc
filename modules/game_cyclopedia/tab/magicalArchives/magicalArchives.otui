@@ -135,7 +135,7 @@ UIWidget
         scroll-bar-step: 22
         scroll-bar-margin: 0 0 0
 
-    TextEdit
+    TibiaTextSearchField
       id: search
       anchors.top: parent.top
       anchors.left: parent.left
@@ -143,17 +143,6 @@ UIWidget
       margin-left: 5
       width: 160
       height: 20
-      placeholder: Type to search
-      placeholder-color: #707070
-      placeholder-font: Verdana Bold-11px
-
-      TibiaIconButton
-        id: searchClear
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        margin-right: 1
-        size: 18 18
-        source: /images/ui/buttons/button-clear-20x20
   ArchivePanel
     id: information
     anchors.top: parent.top
@@ -189,7 +178,6 @@ UIWidget
         margin-top: 9
         margin-left: 43
         width: 320
-        color: #c0c0c0
 
       ArchiveText
         id: words
@@ -422,7 +410,7 @@ UIWidget
           margin-left: 5
           size: 100 9
 
-  QtButton
+  TibiaButton
     id: assignButton
     anchors.left: parent.left
     anchors.bottom: parent.bottom

@@ -47,6 +47,18 @@ function UICaptionFrame:setText(text)
     end
 end
 
+-- official elide ElideRight of the caption; maxWidth by default is the frame without the 3 px of each side
+function UICaptionFrame:setElidedText(text, maxWidth)
+    local title = self:getChildById('title')
+    if not title then
+        self:setText(text)
+        return false
+    end
+    local cut = title:setElidedText(text, maxWidth or self:getWidth() - 6)
+    self.captionText = title:getText()
+    return cut
+end
+
 function UICaptionFrame:getText()
     local title = self:getChildById('title')
     if title then

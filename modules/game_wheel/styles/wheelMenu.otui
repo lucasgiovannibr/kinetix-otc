@@ -1,24 +1,19 @@
+// Linha "nome ... valor (i)" das listas da direita. A fonte -wheel traz os icones I e II dos Augmentations
 PerksPanel < Panel
   size: 200 16
-  Label
+  TibiaText
     id: perk
-    !text: tr('Healing Link')
     width: 102
     anchors.top: parent.top
     anchors.left: parent.left
-    text-align: topleft
-    font: Verdana Bold-11px-wheel
-    color: #c0c0c0
+    font: $var-cip-font-wheel
     text-auto-resize: true
-  Label
+  TibiaText
     id: value
-    !text: tr('0%%')
     width: 88
     anchors.top: parent.top
     anchors.right: parent.right
     text-align: topright
-    font: Verdana Bold-11px
-    color: #c0c0c0
     margin-right: 15
   TibiaGuiHelp
     id: info
@@ -29,40 +24,37 @@ PerksPanel < Panel
     tooltip-font: Verdana Bold-11px-wheel
     visible: false
 
-PresetLabel < Panel
-  size: 207 16
-  background-color: #484848
-
-  $focus:
-    background-color: #585858
-
-  Label
-    id: name
-    size: 157 16
+// Linha fixa (Dedication e Revelation Perks): o nome e o texto da propria linha
+WheelStatRow < TibiaText
+  anchors.left: parent.left
+  size: 200 16
+  text-align: topleft
+  TibiaText
+    id: value
     anchors.top: parent.top
-    anchors.left: parent.left
-    text-align: left
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-offset: 1 0
-  
-  VerticalSeparator
-    id: sep
-    anchors.top: parent.top
-    anchors.left: prev.right
-    height: 16
-    margin-left: 1
-
-  Label
-    id: points
-    size: 48 16
-    anchors.top: parent.top
-    anchors.left: prev.right
     anchors.right: parent.right
-    text-align: right
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    margin-right: 6
+    margin-right: 18
+    text-auto-resize: true
+
+WheelStatHelp < TibiaGuiHelp
+  id: info
+  anchors.top: parent.top
+  anchors.right: parent.right
+  margin-top: 2
+  tooltip-font: Verdana Bold-11px-wheel
+
+// Texto de um perk (SkillWheelTileInformation e SkillWheelLargePerkInformation.qml): apagado ate o perk valer e, ligado
+// (setOn), na cor normal. Nao usa setEnabled porque um widget desativado nao mostra a dica
+WheelPerkText < TibiaTextWrap
+  phantom: false
+  color: $text-disabled
+
+  $on:
+    color: $text-dialog
+
+// Botao da aba Manage Presets: a dica fica no painel de tras, que continua ativo quando o botao esta desativado
+WheelPresetButton < TibiaButton
+  anchors.fill: parent
 
 // -1 e +1: imagem propria no oficial (change-skillpoints-button, 34x20) com o texto do TibiaButton
 WheelPointButton < TibiaAutorepeatIconButton
@@ -83,17 +75,12 @@ Panel
   id: wheelMenu
   anchors.fill: parent
   TibiaFrame2PixelUpFilledWithCaption
+    !text: tr('Selection')
     phantom: true
     id: selection
     size: 213 250
     anchors.left: parent.left
     anchors.top: parent.top
-    Label
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: parent.top
-      !text: tr('Selection')
-      color: #909090
-      margin-top: 2
 
     Panel
       id: tabContent
@@ -106,61 +93,43 @@ Panel
       margin-right: 6
       margin-bottom: 2
 
-      UIWidget
-        image-source: /images/game/wheel/progressBg
+      TibiaProgressBarOrangeToGreen
+        id: dedicationPb
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
 
-      ProgressBarSD
-        id: dedicationPb
-        size: 200 15
-        !text: tr('0 / 0')
-        font: Verdana Bold-11px
-        color: #c0c0c0
-        image-source: /images/game/wheel/progressBar
-        anchors.top: prev.top
-        anchors.left: prev.left
-        anchors.right: prev.right
-        anchors.bottom: prev.bottom
-        margin: 1 1 1 1
-
-      Label
+      TibiaText
         id: dedicationTitle
-        size: 200 13
+        height: 13
         !text: tr('Dedication Perk')
-        font: Verdana Bold-11px
-        color: #c0c0c0
+        text-align: center
         anchors.top: prev.bottom
-        anchors.left: prev.left
-        margin-top: 6
-        margin-left: 54
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 5
       TibiaGuiHelp
         id: information
         anchors.top: prev.top
         anchors.right: parent.right
         margin-top: 1
-        !tooltip: tr('toDo')
         tooltip-font: Verdana Bold-11px-wheel
-      Label
+      WheelPerkText
         id: dedication
-        size: 185 26
-        text-align: topleft
-        font: Verdana Bold-11px
-        color: #c0c0c0
+        height: 26
+        anchors.top: dedicationTitle.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 2
+
+      TibiaText
+        id: convictionTitle
+        height: 13
+        !text: tr('Conviction Perk')
+        text-align: center
         anchors.top: prev.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        margin-top: 3
-
-      Label
-        id: convictionTitle
-        size: 200 13
-        !text: tr('Conviction Perk')
-        font: Verdana Bold-11px
-        color: #c0c0c0
-        anchors.top: prev.bottom
-        anchors.left: prev.left
         margin-top: 5
       TibiaGuiHelp
         id: information1
@@ -168,19 +137,16 @@ Panel
         anchors.right: parent.right
         margin-top: 1
         tooltip-font: Verdana Bold-11px-wheel
-      UIWidget
+      WheelPerkText
         id: conviction
-        size: 185 80
-        text-align: topleft
-        text-wrap: true
-        font: Verdana Bold-11px-wheel
-        color: #c0c0c0
-        anchors.top: prev.bottom
+        height: 80
+        font: Verdana Bold-11px-wheel-13line
+        anchors.top: convictionTitle.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         tooltip-delayed: true
         tooltip-font: Verdana Bold-11px-wheel
-        margin-top: 3
+        margin-top: 2
 
       // SkillWheelTileInformation.qml: "Open Gem Atelier" na largura toda, encostado na linha dos quatro botoes de 34
       // (2 px entre eles). A dica de por que o botao esta desativado fica no painel de tras
@@ -245,7 +211,8 @@ Panel
       margin-left: 7
       margin-right: 7
 
-    UIWidget
+    TibiaText
+      phantom: false
       id: pointsDesc
       anchors.top: prev.bottom
       anchors.horizontalCenter: parent.horizontalCenter
@@ -254,11 +221,10 @@ Panel
       margin-right: 20
       !text: tr('Available Promotion Points')
       text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
       tooltip-delayed: true
 
-    UIWidget
+    TibiaText
+      phantom: false
       id: points
       anchors.top: prev.bottom
       anchors.horizontalCenter: parent.horizontalCenter
@@ -266,8 +232,6 @@ Panel
       margin-right: 20
       !text: tr('0 / 0')
       text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
       tooltip-delayed: true
 
 
@@ -355,7 +319,7 @@ Panel
       Panel
         id: information
         anchors.fill: parent
-        Label
+        TibiaTextWrap
           id: help
           anchors.top: parent.top
           anchors.left: parent.left
@@ -363,15 +327,12 @@ Panel
           margin-top: 1
           margin-left: 6
           margin-right: 6
-          text-wrap: true
           text-auto-resize: true
-          text-align: topleft
-          font: Verdana Bold-11px-13line
-          color: #c0c0c0
           visible: false
           !text: tr('Fill or empty a slice with a right-click.') .. '\n\n' .. tr('Hold Alt, Shift, Ctrl, or Ctrl+Shift to modify the step size.')
 
-        Label
+        // SkillWheelPage.qml: styleType MessageWarning
+        TibiaTextMessageWarning
           id: premiumNotice
           anchors.top: parent.top
           anchors.left: parent.left
@@ -379,11 +340,7 @@ Panel
           margin-top: 1
           margin-left: 6
           margin-right: 6
-          text-wrap: true
           text-auto-resize: true
-          text-align: topleft
-          font: Verdana Bold-11px-13line
-          color: #d7a37f
           visible: false
           !text: tr('Only Premium players benefit from the perks and gems in the Wheel of Destiny. As a free player, you can still see any possible selected perks and gems at the Wheel of Destiny, but they have no effect.') .. '\n\n' .. tr('Get Premium to benefit from the numerous advantages of the Wheel of Destiny.')
 
@@ -397,217 +354,141 @@ Panel
           margin-right: 6
           margin-bottom: 2
 
-          UIWidget
-            image-source: /images/game/wheel/progressBg
+          TibiaProgressBarOrangeToGreen
+            id: dedicationPB2
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
 
-          ProgressBarSD
-            id: dedicationPB2
-            size: 200 15
-            !text: tr('0 / 0')
-            font: Verdana Bold-11px
-            color: #c0c0c0
-            image-source: /images/game/wheel/progressBar
-            anchors.top: prev.top
-            anchors.left: prev.left
-            anchors.right: prev.right
-            anchors.bottom: prev.bottom
-            margin: 1 1 1 1
-
-          Label
+          TibiaText
             id: dedicationTitle2
-            size: 200 20
+            height: 13
             !text: tr('Dedication Perk')
-            font: Verdana Bold-11px
-            color: #c0c0c0
+            text-align: center
             anchors.top: prev.bottom
-            anchors.left: prev.left
-            margin-top: 7
-            margin-left: 46
-          Label
+            anchors.left: parent.left
+            anchors.right: parent.right
+            margin-top: 5
+          WheelPerkText
             id: dedication2
-            size: 185 29
-            text-align: topleft
-            font: Verdana Bold-11px
-            color: #c0c0c0
+            height: 26
             anchors.top: prev.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            margin-top: -4
-            margin-left: -1
+            margin-top: 2
 
-          Label
+          TibiaText
             id: convictionTitle2
-            size: 200 20
+            height: 13
             !text: tr('Conviction Perk')
-            font: Verdana Bold-11px
-            color: #c0c0c0
-            anchors.top: prev.bottom
-            anchors.left: prev.left
-            margin-top: 3
-            margin-left: 48
-          Label
-            id: conviction2
-            size: 185 105
-            text-align: topleft
-            text-wrap: true
-            font: Verdana Bold-11px-wheel
-            color: #c0c0c0
+            text-align: center
             anchors.top: prev.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            margin-top: -4
-            margin-left: -1
+            margin-top: 5
+          WheelPerkText
+            id: conviction2
+            height: 105
+            font: Verdana Bold-11px-wheel-13line
+            anchors.top: prev.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            margin-top: 2
 
-          Label
+          // "Fill or empty..." ou so "Fill...", conforme a fatia (WheelOfDestiny.onMouseMove)
+          TibiaTextWrap
+            id: hint
             anchors.bottom: parent.bottom
             anchors.left: parent.left
-            margin-left: -1
-            margin-top: -1
+            anchors.right: parent.right
+            margin-bottom: 2
             text-auto-resize: true
-            font: Verdana Bold-11px
-            color: #c0c0c0
-            !text: tr('Fill or empty a slice with a\nright-click.')
 
+      // SkillWheelPage.qml, managePresetsComponent: seis TibiaButton em tres colunas e a tabela
       Panel
         id: manage
         anchors.fill: parent
         visible: false
-        UIWidget
-          id: new
+        Panel
+          id: newArea
           size: 65 20
           anchors.top: parent.top
           anchors.left: parent.left
           margin-top: 2
           margin-left: 6
-          image-source: /images/game/wheel/new_button
-          image-clip: 0 0 65 20
-          $pressed:
-            image-clip: 0 20 65 20
-          @onClick: modules.game_wheel.WheelOfDestiny.showNewPreset(true)
-        UIWidget
-          id: renamePreset
+          WheelPresetButton
+            id: new
+            !text: tr('New')
+            @onClick: modules.game_wheel.WheelOfDestiny.showNewPreset(true)
+        Panel
+          id: renameArea
           size: 65 20
           anchors.top: parent.top
           anchors.left: prev.right
           margin-top: 2
           margin-left: 3
-          image-source: /images/game/wheel/rename_button
-          image-clip: 0 0 65 20
-          $pressed:
-            image-clip: 0 20 65 20
-          $disabled:
-            image-clip: 0 40 65 20
-          @onClick: modules.game_wheel.WheelOfDestiny.onRenamePreset()
-        UIWidget
-          id: deletePreset
+          WheelPresetButton
+            id: renamePreset
+            !text: tr('Rename')
+            @onClick: modules.game_wheel.WheelOfDestiny.onRenamePreset()
+        Panel
+          id: deleteArea
           size: 65 20
           anchors.top: parent.top
           anchors.left: prev.right
           margin-top: 2
           margin-left: 3
-          image-source: /images/game/wheel/delete_button
-          image-clip: 0 0 65 20
-          $pressed:
-            image-clip: 0 20 65 20
-          $disabled:
-            image-clip: 0 40 65 20
-          @onClick: modules.game_wheel.WheelOfDestiny.onDeletePreset()
-        UIWidget
-          id: applyPresetChanges
+          WheelPresetButton
+            id: deletePreset
+            !text: tr('Delete')
+            @onClick: modules.game_wheel.WheelOfDestiny.onDeletePreset()
+        Panel
+          id: applyArea
           size: 65 20
-          anchors.top: new.bottom
+          anchors.top: newArea.bottom
           anchors.left: parent.left
           margin-top: 3
           margin-left: 6
-          image-source: /images/game/wheel/apply_button
-          image-clip: 0 0 65 20
-          enabled: false
-          $pressed:
-            image-clip: 0 20 65 20
-          $disabled:
-            image-clip: 0 40 65 20
-          @onClick: modules.game_wheel.onWheelOfDestinyApply(false)
-        UIWidget
-          id: import
+          WheelPresetButton
+            id: applyPresetChanges
+            !text: tr('Apply')
+            enabled: false
+            !tooltip: tr('Any changes made to the current preset will be saved and the changed preset will be activated.')
+            @onClick: modules.game_wheel.onWheelOfDestinyApply(false)
+        Panel
+          id: importArea
           size: 65 20
-          anchors.top: new.bottom
+          anchors.top: newArea.bottom
           anchors.left: prev.right
           margin-top: 3
           margin-left: 3
-          image-source: /images/game/wheel/import_button
-          image-clip: 0 0 65 20
-          $pressed:
-            image-clip: 0 20 65 20
-          @onClick: modules.game_wheel.WheelOfDestiny.onImportPreset()
-        UIWidget
-          id: export
+          WheelPresetButton
+            id: import
+            !text: tr('Import')
+            @onClick: modules.game_wheel.WheelOfDestiny.onImportPreset()
+        Panel
+          id: exportArea
           size: 65 20
-          anchors.top: new.bottom
+          anchors.top: newArea.bottom
           anchors.left: prev.right
           margin-top: 3
           margin-left: 3
-          image-source: /images/game/wheel/export_button
-          image-clip: 0 0 65 20
-          $pressed:
-            image-clip: 0 20 65 20
-          @onClick: modules.game_wheel.WheelOfDestiny.onExportPreset()
-        UIWidget
-          anchors.top: applyPresetChanges.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 4
-          margin-left: 1
-          margin-right: 1
-          height: 16
-          background-color: #363636
-          border-color-top: #141414
-          border-color-left: #141414
-          border-color-right: #747474
-          border-color-bottom: #141414
-          border-width: 1
-          UIWidget
-            size: 157 14
-            anchors.top: parent.top
-            anchors.left: parent.left
-            !text: tr("Name")
-            text-align: left
-            text-offset: 2 0
-            font: Verdana Bold-11px
-            color: #c0c0c0
-          VerticalSeparator
-            anchors.top: parent.top
-            anchors.left: prev.right
-            margin-left: 2
-            margin-top: 1
-            margin-bottom: 1
-          UIWidget
-            id: points
-            size: 48 14
-            anchors.top: parent.top
-            anchors.left: prev.right
-            !text: tr("Points")
-            font: Verdana Bold-11px
-            text-align: left
-            text-offset: 4 1
-            color: #c0c0c0
+          WheelPresetButton
+            id: export
+            !text: tr('Export')
+            @onClick: modules.game_wheel.WheelOfDestiny.onExportPreset()
 
-        TextList
+        TibiaTableView
           id: presetList
-          size: 209 163
-          anchors.top: prev.bottom
+          anchors.top: applyArea.bottom
           anchors.left: parent.left
           anchors.right: parent.right
           anchors.bottom: parent.bottom
-          margin-left: 1
-          margin-right: 1
-          margin-bottom: 1
-          layout:
-            type: verticalBox
+          margin: 4 1 1 1
+          scroll-bar-as-needed: true
 
   TibiaFrame2PixelUpFilledWithCaption
+    !text: tr('Summary')
     phantom: true
     id: summary
     size: 213 522
@@ -630,12 +511,6 @@ Panel
       $hover:
         image-clip: 0 14 14 14
       @onClick: toggleSummary()
-    Label
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: parent.top
-      !text: tr('Summary')
-      color: #909090
-      margin-top: 2
     ScrollablePanel
       id: tabContent
       anchors.top: parent.top
@@ -656,6 +531,7 @@ Panel
       scroll-bar-margin: -4 0 -2
 
   TibiaFrame2PixelUpFilledWithCaption
+    !text: tr('Dedication Perks')
     phantom: true
     id: dedicationPerks
     size: 213 87
@@ -676,12 +552,6 @@ Panel
       $hover:
         image-clip: 0 0 14 14
       @onClick: toggleSummary()
-    Label
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: parent.top
-      !text: tr('Dedication Perks')
-      color: #909090
-      margin-top: 2
     Panel
       id: tabContent
       anchors.top: parent.top
@@ -692,123 +562,33 @@ Panel
       margin-left: 6
       margin-right: 6
       margin-bottom: 4
-      Panel
+      WheelStatRow
         id: hitPoints
         anchors.top: parent.top
-        anchors.left: parent.left
-        size: 200 16
-        Label
-          id: perk
-          !text: tr('Hit Points')
-          width: 100
-          anchors.top: parent.top
-          anchors.left: parent.left
-          text-align: topleft
-          font: Verdana Bold-11px
-          color: #c0c0c0
-        Label
-          id: value
-          !text: tr('0')
-          width: 88
-          anchors.top: parent.top
-          anchors.right: parent.right
-          text-align: topright
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          margin-right: 18
-      Panel
+        !text: tr('Hit Points')
+      WheelStatRow
         id: manaPoints
         anchors.top: prev.bottom
-        anchors.left: parent.left
-        size: 200 16
-        Label
-          id: perk
-          !text: tr('Mana')
-          width: 100
-          anchors.top: parent.top
-          anchors.left: parent.left
-          text-align: topleft
-          font: Verdana Bold-11px
-          color: #c0c0c0
-        Label
-          id: value
-          !text: tr('0')
-          width: 88
-          anchors.top: parent.top
-          anchors.right: parent.right
-          text-align: topright
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          margin-right: 18
-      Panel
+        !text: tr('Mana')
+      WheelStatRow
         id: capPoints
         anchors.top: prev.bottom
-        anchors.left: parent.left
-        size: 200 16
-        Label
-          id: perk
-          !text: tr('Capacity')
-          width: 100
-          anchors.top: parent.top
-          anchors.left: parent.left
-          text-align: topleft
-          font: Verdana Bold-11px
-          color: #c0c0c0
-        Label
-          id: value
-          !text: tr('0')
-          width: 88
-          anchors.top: parent.top
-          anchors.right: parent.right
-          text-align: topright
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          margin-right: 18
-      Panel
+        !text: tr('Capacity')
+      WheelStatRow
         id: mitigationPoints
         anchors.top: prev.bottom
-        anchors.left: parent.left
-        size: 200 16
-        Label
-          id: perk
-          !text: tr('Mitigation Mult.')
-          width: 102
-          anchors.top: parent.top
-          anchors.left: parent.left
-          text-align: topleft
-          font: Verdana Bold-11px
-          color: #c0c0c0
-        Label
-          id: value
-          !text: tr('0%%')
-          width: 88
-          anchors.top: parent.top
-          anchors.right: parent.right
-          text-align: topright
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          margin-right: 18
-        TibiaGuiHelp
-          id: info
-          anchors.top: prev.top
-          anchors.right: parent.right
-          margin-top: 2
+        !text: tr('Mitigation Mult.')
+        WheelStatHelp
           !tooltip: tr('Increase your mitigation multiplicatively.')
-          tooltip-font: Verdana Bold-11px-wheel
 
   TibiaFrame2PixelUpFilledWithCaption
+    !text: tr('Conviction Perks')
     phantom: true
     id: convictionPerks
     size: 213 159
     anchors.top: prev.bottom
     anchors.right: parent.right
     margin-top: 6
-    Label
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: parent.top
-      !text: tr('Conviction Perks')
-      color: #909090
-      margin-top: 2
     TibiaGuiHelp
       id: headerInfo
       anchors.top: parent.top
@@ -837,6 +617,7 @@ Panel
       scroll-bar-margin: -4 0 -2
 
   TibiaFrame2PixelUpFilledWithCaption
+    !text: tr('Vessels')
     phantom: true
     id: vessels
     size: 213 159
@@ -844,12 +625,6 @@ Panel
     anchors.right: parent.right
     margin-top: 6
 
-    Label
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: parent.top
-      !text: tr('Vessels')
-      color: #909090
-      margin-top: 2
     TibiaGuiHelp
       id: headerInfo
       anchors.top: parent.top
@@ -879,18 +654,13 @@ Panel
       scroll-bar-step: 16
 
   TibiaFrame2PixelUpFilledWithCaption
+    !text: tr('Revelation Perks')
     phantom: true
     id: revelationPerks
     size: 213 102
     anchors.top: prev.bottom
     anchors.right: parent.right
     margin-top: 6
-    Label
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: parent.top
-      !text: tr('Revelation Perks')
-      color: #909090
-      margin-top: 2
     Panel
       id: tabContent
       anchors.top: parent.top
@@ -902,174 +672,33 @@ Panel
       margin-right: 6
       margin-bottom: 4
 
-      Panel
+      WheelStatRow
         id: damage
         anchors.top: parent.top
-        anchors.left: parent.left
-        size: 200 16
-        Label
-          id: dmgHealing
-          !text: tr('Damage and Healing')
-          width: 140
-          height: 16
-          anchors.top: parent.top
-          anchors.left: parent.left
-          text-align: topleft
-          font: Verdana Bold-11px
-          color: #c0c0c0
-        Label
-          id: value
-          !text: tr('+0')
-          width: 88
-          anchors.top: parent.top
-          anchors.right: parent.right
-          text-align: topright
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          margin-right: 18
-      TibiaGuiHelp
-        id: infoDamage
-        anchors.top: prev.top
-        anchors.right: parent.right
-        margin-top: 2
-        margin-right: 1
-        !tooltip: tr('Unlocked Revelation Perks grant a bonus to all damage and \nhealing:\n* Stage 1 grants a bonus of +4 damage and healing\n* Stage 2 increases this bonus to +9\n* Stage 3 increases this bonus to +20')
-        tooltip-font: Verdana Bold-11px-wheel
-      Panel
+        !text: tr('Damage and Healing')
+        WheelStatHelp
+          margin-right: 1
+          !tooltip: tr('Unlocked Revelation Perks grant a bonus to all damage and \nhealing:\n* Stage 1 grants a bonus of +4 damage and healing\n* Stage 2 increases this bonus to +9\n* Stage 3 increases this bonus to +20')
+      WheelStatRow
         id: perk1
         anchors.top: prev.bottom
-        anchors.left: parent.left
-        margin-top: 2
-        size: 200 16
-        Label
-          id: name
-          width: 135
-          height: 16
-          anchors.top: parent.top
-          anchors.left: parent.left
-          text-align: topleft
-          font: Verdana Bold-11px
-          color: #c0c0c0
-        Label
-          id: value
-          !text: tr('Locked')
-          width: 60
-          height: 16
-          anchors.top: parent.top
-          anchors.right: parent.right
-          text-align: topright
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          margin-right: 18
-        TibiaGuiHelp
-          id: info
-          anchors.top: parent.top
-          anchors.right: parent.right
-          margin-top: 2
+        WheelStatHelp
           margin-right: 1
-          tooltip-font: Verdana Bold-11px-wheel
-
-      Panel
+      WheelStatRow
         id: perk2
         anchors.top: prev.bottom
-        anchors.left: parent.left
-        margin-top: 0
-        size: 200 16
-        Label
-          id: name
-          width: 135
-          height: 16
-          anchors.top: parent.top
-          anchors.left: parent.left
-          text-align: topleft
-          font: Verdana Bold-11px
-          color: #c0c0c0
-        Label
-          id: value
-          !text: tr('Locked')
-          width: 60
-          height: 16
-          anchors.top: parent.top
-          anchors.right: parent.right
-          text-align: topright
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          margin-right: 18
-        TibiaGuiHelp
-          id: info
-          anchors.top: parent.top
-          anchors.right: parent.right
-          margin-top: 2
+        WheelStatHelp
           margin-right: 1
-          tooltip-font: Verdana Bold-11px-wheel
-
-      Panel
+      WheelStatRow
         id: perk3
         anchors.top: prev.bottom
-        anchors.left: parent.left
-        margin-top: 0
-        size: 200 16
-        Label
-          id: name
-          width: 135
-          height: 16
-          anchors.top: parent.top
-          anchors.left: parent.left
-          text-align: topleft
-          font: Verdana Bold-11px
-          color: #c0c0c0
-        Label
-          id: value
-          !text: tr('Locked')
-          width: 60
-          height: 16
-          anchors.top: parent.top
-          anchors.right: parent.right
-          text-align: topright
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          margin-right: 18
-        TibiaGuiHelp
-          id: info
-          anchors.top: parent.top
-          anchors.right: parent.right
-          margin-top: 2
+        WheelStatHelp
           margin-right: 1
-          tooltip-font: Verdana Bold-11px-wheel
-
-      Panel
+      WheelStatRow
         id: perk4
         anchors.top: prev.bottom
-        anchors.left: parent.left
-        margin-top: 0
-        size: 200 16
-        Label
-          id: name
-          width: 135
-          height: 16
-          anchors.top: parent.top
-          anchors.left: parent.left
-          text-align: topleft
-          font: Verdana Bold-11px
-          color: #c0c0c0
-        Label
-          id: value
-          !text: tr('Locked')
-          width: 60
-          height: 16
-          anchors.top: parent.top
-          anchors.right: parent.right
-          text-align: topright
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          margin-right: 18
-        TibiaGuiHelp
-          id: info
-          anchors.top: parent.top
-          anchors.right: parent.right
-          margin-top: 2
+        WheelStatHelp
           margin-right: 1
-          tooltip-font: Verdana Bold-11px-wheel
 
   UIWidget
     id: wheelPanel

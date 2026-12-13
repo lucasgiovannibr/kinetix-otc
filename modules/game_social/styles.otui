@@ -57,14 +57,15 @@ SocialRadio < CheckBoxCircle
 SocialEdit < TibiaTextField
   width: 50
 
-// search fields
+// search fields, with the clear button of the component
 SocialSearchEdit < TibiaTextSearchField
   width: 50
 
-SocialClearButton < TibiaIconButton
-  size: 16 16
-  source: /images/ui/buttons/button-clear-20x20
-  tooltip: Clear all text from the search field.
+// the name of the friend search: its button at the right is the search, not the clear one
+SocialNameEdit < TibiaTextField
+  width: 50
+  placeholder: Type to search
+
 SocialInfo < TibiaGuiHelp
 
 SocialIcon < UIWidget

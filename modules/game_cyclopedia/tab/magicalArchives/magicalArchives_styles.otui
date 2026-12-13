@@ -2,21 +2,14 @@
 ArchiveText < TibiaText
   height: 13
 
-ArchivePanel < UIWidget
-  image-source: /images/ui/widget-borderimage
-  image-border: 4
-  image-border-top: 15
-  font: Verdana Bold-11px
-  color: #909090
-  text-align: top
-  text-offset: 0 2
+ArchivePanel < TibiaFrame2PixelUpFilledWithCaption
 
 ArchiveFrame < TibiaFrame1PixelDown
 
 ArchiveRaisedFrame < TibiaFrame2PixelUpFilled
 
 ArchiveDarkFrame < ArchiveFrame
-  background-color: #363636
+  background-color: $textfield-background
 
 ArchiveSpellRow < UIWidget
   height: 22
@@ -24,7 +17,7 @@ ArchiveSpellRow < UIWidget
   background-color: alpha
 
   $focus:
-    background-color: #585858
+    background-color: $tableview-selection
 
   UIWidget
     id: icon
@@ -49,11 +42,13 @@ ArchiveSpellRow < UIWidget
     margin-left: 3
     phantom: true
 
-ArchiveTab < QtButton
+    // name of the chosen row
+    $on:
+      color: $text-textfield-selected
+
+ArchiveTab < TibiaButton
   size: 159 36
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-offset: 9 1
+  font: $font-default
   padding: 0
 
   // the base button swaps the offset while pressed or selected, which made the name jump to the left
@@ -82,5 +77,5 @@ ArchiveColumn < ArchiveFrame
     margin-right: 3
     text-align: topleft
     // 13px between lines, as in the reference
-    font: Verdana Bold-11-px-lowspace
+    font: $font-default-lines
 

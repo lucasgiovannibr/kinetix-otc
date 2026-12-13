@@ -5,6 +5,7 @@
 // progressbar-<cor>-large (1x18, esticada) ou -small (1x12), fillOffset 1, fillPercentage. Alturas
 // progressBarLargeHeight 20 e progressBarSmallHeight 14.
 // Uso: bar:setValue(valor, minimo, maximo) ou bar:setPercent(p); cor por "fill-source" (ou bar:setFillSource);
+// "fill-source-full" e a imagem da barra completa (TibiaProgressBarOrangeToGreen);
 // "right-to-left: true" enche da direita para a esquerda (oficial rightToLeft);
 // texto por cima em bar.label (o texto do proprio widget ficaria por baixo do preenchimento).
 
@@ -31,6 +32,8 @@ TibiaProgressBar < UIProgressBar
     margin: 1
     width: 0
     image-source: /images/bars/progressbar-orange-large
+    // verticalTileMode Repeat do oficial: numa barra mais baixa que a imagem corta embaixo, nao espreme
+    image-repeated: true
     phantom: true
     visible: false
 
@@ -39,7 +42,7 @@ TibiaProgressBar < UIProgressBar
     anchors.centerIn: parent
     text-auto-resize: true
     font: $font-default
-    color: $progressbar-text
+    color: $text-dialog
     phantom: true
 
 // Duas barras na mesma moldura (QML 0x1c62340): mana por cima, escudo de mana por baixo. O oficial so usa na barra de
@@ -78,13 +81,19 @@ TibiaProgressBarSmall < TibiaProgressBar
   height: $progressbar-small-height
   fill-source: /images/bars/progressbar-orange-small
 
+// Laranja enquanto enche, verde so quando completa (paineis da Roda do Destino). No oficial usa as imagens -large na
+// altura pequena. "fill-source-full" vale em qualquer TibiaProgressBar.
+TibiaProgressBarOrangeToGreen < TibiaProgressBar
+  width: 150
+  height: $progressbar-small-height
+  fill-source-full: /images/bars/progressbar-green-large
+
 // Barra fina (QML SlimProgressbar: Rectangle preto, borda 1 preta, preenchimento progressbarColor 1 px para dentro,
 // largura arredondada). Altura progressBarSlimHeight 5. Cor por "fill-color" (ou bar:setFillColor).
 TibiaSlimProgressBar < UIProgressBar
   height: $progressbar-slim-height
   background-color: $progressbar-slim-background
   fill-offset: $progressbar-fill-offset
-  fill-round: true
 
   UIWidget
     id: fill
@@ -96,3 +105,67 @@ TibiaSlimProgressBar < UIProgressBar
     background-color: $progressbar-slim-fill
     phantom: true
     visible: false
+
+// Barra vermelha em forma de capsula (QML TibiaProgressBarClassicRed, so na fila de espera do login): moldura
+// progress-bar-empty e preenchimento progress-bar-full, bordas 4 dos lados, sem recuo; altura da imagem, 11.
+// O oficial repete o meio da moldura e estica o do preenchimento: por isso o preenchimento tem tres partes (uma imagem
+// com image-border sempre repete o meio e mostraria a emenda).
+TibiaProgressBarClassicRed < UIProgressBar
+  height: 11
+  image-source: /images/bars/progress-bar-empty
+  image-border-left: 4
+  image-border-right: 4
+  phantom: true
+
+  UIWidget
+    id: fill
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    width: 0
+    clipping: true
+    phantom: true
+    visible: false
+
+    UIWidget
+      id: left
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 4 11
+      image-source: /images/bars/progress-bar-full
+      image-clip: 0 0 4 11
+      phantom: true
+
+    UIWidget
+      id: middle
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-left: 4
+      margin-right: 4
+      height: 11
+      image-source: /images/bars/progress-bar-full
+      image-clip: 4 0 86 11
+      image-smooth: false
+      phantom: true
+
+    UIWidget
+      id: right
+      anchors.top: parent.top
+      anchors.right: parent.right
+      size: 4 11
+      image-source: /images/bars/progress-bar-full
+      image-clip: 90 0 4 11
+      phantom: true
+
+// Barra dividida em etapas (QML TibiaProgressBarSegmented, so na Weapon Proficiency): um TibiaProgressBar por etapa, do
+// mesmo tamanho, e um vazio no espaco que sobra quando ha menos etapas que o maximo. Lua em
+// corelib/ui/uiprogressbarsegmented.lua: setModel({limites}, maximo), setTotalProgress(valor), onSegmentUpdate.
+// Chaves: fill-source (andamento), fill-source-full (tudo completo), backdrop-source, segment-style (estilo da etapa).
+TibiaProgressBarSegmented < UIWidget
+  __class: UIProgressBarSegmented
+  height: $progressbar-large-height
+  fill-source: /images/bars/progressbar-orange-large
+  fill-source-full: /images/bars/progressbar-green-large
+  backdrop-source: /images/ui/backdrop-dark-grey
+  segment-style: TibiaProgressBar

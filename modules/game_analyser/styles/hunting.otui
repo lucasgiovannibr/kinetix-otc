@@ -18,115 +18,93 @@ MiniWindow
     scroll-bar-anchor: parent
     scroll-bar-margin: 16 3 3
     scroll-bar-step: 14
-    Label
+    TibiaText
       id: sessionLabel
       !text: tr('Session:')
       anchors.top: parent.top
       anchors.left: parent.left
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: session
       !text: tr('00:00h')
       anchors.top: parent.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: rawXpLabel
       !text: tr('Raw XP Gain:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
       visible: false
 
-    Label
+    TibiaText
       id: rawXpGain
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
       visible: false
 
-    Label
+    TibiaText
       id: xpLabel
       !text: tr('XP Gain:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: xpGain
       !text: tr('0')
       anchors.top: rawXpGain.bottom
       anchors.right: parent.right
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: rawXpHourLabel
       !text: tr('Raw XP/h:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
       visible: false
 
-    Label
+    TibiaText
       id: rawXpHour
       !text: tr('0')
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
       visible: false
 
-    Label
+    TibiaText
       id: xpHourLabel
-      !text: tr('XP /h:')
+      !text: tr('XP/h:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: xpHour
       !text: tr('0')
       margin-top: 5
       anchors.top: prev.top
       anchors.right: parent.right
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: lootLabel
       !text: tr('Loot:')
       anchors.top: xpHourLabel.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     UIWidget
       size: 9 9
@@ -136,7 +114,7 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 8
 
-    Label
+    TibiaText
       id: loot
       !text: tr('0')
       anchors.top: xpHourLabel.bottom
@@ -144,18 +122,14 @@ MiniWindow
       margin-top: 5
       margin-right: 4
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: suppliesLabel
       !text: tr('Supplies:')
       anchors.top: lootLabel.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     UIWidget
       size: 9 9
@@ -165,7 +139,7 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 8
 
-    Label
+    TibiaText
       id: supplies
       !text: tr('0')
       anchors.top: lootLabel.bottom
@@ -173,18 +147,14 @@ MiniWindow
       margin-top: 5
       margin-right: 4
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: balanceLabel
       !text: tr('Balance:')
       anchors.top: suppliesLabel.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     UIWidget
       size: 9 9
@@ -194,7 +164,7 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 8
 
-    Label
+    TibiaTextModifier
       id: balance
       !text: tr('0')
       anchors.top: suppliesLabel.bottom
@@ -202,98 +172,78 @@ MiniWindow
       margin-top: 5
       margin-right: 4
       text-auto-resize: true
-      color: #44ad25
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: damageLabel
       !text: tr('Damage:')
       anchors.top: balanceLabel.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: damage
       !text: tr('0')
       anchors.top: balanceLabel.bottom
       anchors.right: parent.right
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: damageHourLabel
       !text: tr('Damage/h:')
       anchors.top: damageLabel.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: damageHour
       !text: tr('0')
       anchors.top: damageLabel.bottom
       anchors.right: parent.right
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: healLabel
       !text: tr('Healing:')
       anchors.top: damageHourLabel.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: healing
       !text: tr('0')
       anchors.top: damageHourLabel.bottom
       anchors.right: parent.right
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: healHourLabel
       !text: tr('Healing/h:')
       anchors.top: healLabel.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: healHour
       !text: tr('0')
       anchors.top: healLabel.bottom
       anchors.right: parent.right
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: killedMonstersLabel
       !text: tr('Killed Monsters:')
       anchors.top: healHourLabel.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     Panel
       size: 145 15
@@ -303,24 +253,20 @@ MiniWindow
       margin-top: 5
       margin-left: 7
 
-      Label
+      TibiaText
         id: monster
         !text: tr('None')
         anchors.top: parent.top
         anchors.left: parent.left
         text-auto-resize: true
-        color: #c0c0c0
-        font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: lootedItemsLabel
       !text: tr('Looted Items:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     Panel
       size: 145 15
@@ -330,14 +276,12 @@ MiniWindow
       margin-top: 5
       margin-left: 7
 
-      Label
+      TibiaText
         id: loot
         !text: tr('None')
         anchors.top: parent.top
         anchors.left: parent.left
         text-auto-resize: true
-        color: #c0c0c0
-        font: Verdana Bold-11px
 
   UIWidget
     id: miniborder

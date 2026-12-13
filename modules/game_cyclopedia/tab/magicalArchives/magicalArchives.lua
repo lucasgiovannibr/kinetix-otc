@@ -253,7 +253,7 @@ local function rebuildList()
             icon:getChildById('gray'):setVisible(not learnt)
             Spells.fitText(row:getChildById('name'), name, 118)
             row.onFocusChange = function(_, focused)
-                row:getChildById('name'):setColor(focused and '#f4f4f4' or '#c0c0c0')
+                row:getChildById('name'):setOn(focused)
                 if focused then
                     selectSpell(name)
                 end
@@ -377,9 +377,6 @@ function showMagicalArchives()
     search.onTextChange = function(_, text)
         filter.search = text
         rebuildList()
-    end
-    search:getChildById('searchClear').onClick = function()
-        search:clearText()
     end
 
     for tab, image in pairs({ combat = 'combatstats', additional = 'additionalinfo', rune = 'runeinfo' }) do

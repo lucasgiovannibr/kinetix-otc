@@ -35,8 +35,33 @@ TibiaTextField < UITextEdit
 TibiaPasswordField < TibiaTextField
   text-hidden: true
 
+// TibiaTextSearchField do QML: campo com o TibiaButton de limpar (icon-erase-small) dentro da moldura, a direita. Apagar
+// chama o onTextChange com "". Desativar o campo desativa o botao. Na tela, nunca por outro botao de limpar.
 TibiaTextSearchField < TibiaTextField
+  height: $button-height-default
   placeholder: Type to search
+  // espaco do botao: 18 + 1 de borda, somado ao rightPadding do campo
+  padding-right: 21
+
+  // ancora conta a partir da area interna (descontado o padding), como no botao de mostrar a senha
+  TibiaButton
+    id: clearButton
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.right: parent.right
+    margin-right: -20
+    size: 18 18
+    !tooltip: tr('Clear all text from the search field.')
+    @onClick: self:getParent():setText('')
+
+    UIWidget
+      id: icon
+      anchors.centerIn: parent
+      size: 10 10
+      image-source: /images/icons/icon-erase-small
+      phantom: true
+
+      $disabled:
+        image-source: /images/icons/icon-erase-small-disabled
 
 // Botao quadrado de mostrar/esconder o texto. No oficial e um TibiaButton marcavel (checkable) com o icone
 // icon-viewers.png, width = height, preso dentro da moldura (margens = borderWidth). Marcado = texto visivel.

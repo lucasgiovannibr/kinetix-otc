@@ -119,7 +119,8 @@ function UICurrencyView:updateLayout()
         return
     end
     local margin = 3
-    local iconWidth = icon:isVisible() and icon:getImageTextureWidth() or 0
+    -- isVisible() is false while the window is hidden, and the text would stay under the icon
+    local iconWidth = icon:isExplicitlyVisible() and icon:getImageTextureWidth() or 0
     local iconBlock = iconWidth > 0 and iconWidth + TEXT_TO_ICON or 0
     local textWidth = self:getTextSize().width
     local baseWidth = layoutBasePrice(self, self:getWidth() - 2 * margin - iconBlock - textWidth - BASE_TO_PRICE)
@@ -281,7 +282,7 @@ function UICurrentBalanceView:fitBalanceText(value, maximum, separator)
         return maximum and (v .. (separator or ' / ') .. groupThousands(maximum)) or v
     end
     local icon = self:getChildById('icon')
-    local room = self:getWidth() - 6 - (icon and icon:isVisible() and icon:getImageTextureWidth() + TEXT_TO_ICON or 0)
+    local room = self:getWidth() - 6 - (icon and icon:isExplicitlyVisible() and icon:getImageTextureWidth() + TEXT_TO_ICON or 0)
     local candidates = { groupThousands(value) }
     if not maximum and math.abs(value) >= 10000 then
         candidates[#candidates + 1] = groupThousands(value / 1000) .. 'k'

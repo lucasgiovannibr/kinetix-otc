@@ -10,7 +10,8 @@
 // modules/corelib/ui/uitableview.lua (colunas por setColumns, linhas por addRow).
 // texto alinhado a direita: text-offset -5 0 (marginRelated), posto pelo Lua.
 // text-offset 2 0 = marginNarrow (o motor nao aceita token dentro de um par).
-// Chaves: `header-visible: false` tira o cabecalho; `alternating-row-colors: false` deixa as linhas lisas;
+// Chaves: `header-visible: false` tira o cabecalho; `scroll-bar-as-needed: true` mostra a barra so quando as linhas
+// nao cabem (ScrollBarAsNeeded: presets da Roda); `alternating-row-colors: false` deixa as linhas lisas;
 // `row-height: N` (oficial tableViewRowHeight2Lines: 30); `row-style`/`column-style` trocam a linha e a celula.
 
 TibiaTableHeaderCell < UITableHeaderColumn
@@ -80,6 +81,27 @@ TibiaTableRow < UITableRow
 
   $checked:
     background-color: $tableview-selection
+
+// Linha de uma lista de uma coluna (TibiaTableView sem cabecalho do QML) feita num UIScrollArea: a cor alternada vem da
+// posicao da linha e a escolhida e `setChecked(true)`. A cor nunca vai no Lua. Com mais de uma coluna, use TibiaTableView.
+TibiaListRow < UIWidget
+  height: $tableview-row-height
+  font: $font-default
+  color: $text-textfield
+  text-align: left
+  text-offset: 2 0
+  background-color: $tableview-alternate-background
+
+  // a primeira linha e "alternate" no motor (conta a partir de 1)
+  $alternate:
+    background-color: $tableview-item-background
+
+  $disabled:
+    color: $text-disabled
+
+  $checked:
+    background-color: $tableview-selection
+    color: $text-textfield-selected
 
 TibiaTableView < UITable
   __class: UITableView

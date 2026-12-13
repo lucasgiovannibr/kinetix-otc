@@ -174,7 +174,6 @@ function PartyHuntAnalyser:updateWindow(updateMembers, ignoreVisible)
 	local lootTotal = 0
 	local supplyTotal = 0
 
-	local c = 0
 	for id, data in pairs(PartyHuntAnalyser.membersData) do
 		local widget = contentsPanel.party:getChildById(id)
 		
@@ -211,45 +210,27 @@ function PartyHuntAnalyser:updateWindow(updateMembers, ignoreVisible)
 			end
 		end
 		
-		-- Check if widget exists and is the correct type
 		if not widget then
-			-- Create new widget
-			if isLeader then
-				widget = g_ui.createWidget('LeaderInfo', contentsPanel.party)
-			else
-				widget = g_ui.createWidget('Info', contentsPanel.party)
-			end
-		else
-			-- Widget exists - check if we need to change the type
-			local widgetType = widget:getStyleName()
-			local expectedType = isLeader and 'LeaderInfo' or 'Info'
-			
-			if widgetType ~= expectedType then
-				-- Wrong widget type - destroy and recreate
-				widget:destroy()
-				if isLeader then
-					widget = g_ui.createWidget('LeaderInfo', contentsPanel.party)
-				else
-					widget = g_ui.createWidget('Info', contentsPanel.party)
-				end
-			end
+			widget = g_ui.createWidget('PartyHuntMember', contentsPanel.party)
+			widget:setId(id)
 		end
-
-		c = c + 1
 
 		lootTotal = lootTotal + data[3]
 		supplyTotal = supplyTotal + data[4]
 		local playerBalance = data[3] - data[4]  -- loot - supplies
 		local playerName = PartyHuntAnalyser.membersName[id] or "Unknown"
 		widget.name:setText(playerName)
-		if not data[5] then
-			widget.name:setColor("#707070")
+		widget.leaderIcon:setVisible(isLeader)
+		widget.name:setOn(isLeader)
+		-- byte of the 0x2B that tells whether the member is still in the party
+		local inParty = data[2] ~= 0
+		for _, label in ipairs({ widget.name, widget.balance, widget.damage, widget.healing }) do
+			label:setEnabled(inParty)
 		end
 		widget.balance:setText(comma_value(playerBalance))
-		widget.balance:setColor(playerBalance >= 0 and "#44ad25" or "#ff9854")
+		widget.balance:setOn(playerBalance < 0)
 		widget.damage:setText(comma_value(data[5]))
 		widget.healing:setText(comma_value(data[6]))
-		widget:setId(id)
 
 		local tooltipMessage = ""
 		tooltipMessage = setStringColor(tooltipMessage, tr("Loot: %s ", comma_value(data[3])), "#3f3f3f")
@@ -258,10 +239,8 @@ function PartyHuntAnalyser:updateWindow(updateMembers, ignoreVisible)
 		tooltipMessage = setStringColor(tooltipMessage, "$\n", "yellow")
 		tooltipMessage = setStringColor(tooltipMessage, tr("Balance: %s ", comma_value(playerBalance)), "#3f3f3f")
 		tooltipMessage = setStringColor(tooltipMessage, "$", "yellow")
-		widget.balance.parseColoreDisplay = tooltipMessage
+		widget.balanceTooltip.parseColoreDisplay = tooltipMessage
 	end
-
-	contentsPanel.party:setHeight(40 + (c * 61))
 
 	local balance = lootTotal - supplyTotal
 
@@ -272,7 +251,7 @@ function PartyHuntAnalyser:updateWindow(updateMembers, ignoreVisible)
 	contentsPanel.loot:setText(formatMoney(lootTotal, ","))
 	contentsPanel.supplies:setText(formatMoney(supplyTotal, ","))
 	contentsPanel.balance:setText(comma_value(balance))
-	contentsPanel.balance:setColor(balance >= 0 and '#00EB00' or '#f36500')
+	contentsPanel.balance:setOn(balance < 0)
 
 end
 

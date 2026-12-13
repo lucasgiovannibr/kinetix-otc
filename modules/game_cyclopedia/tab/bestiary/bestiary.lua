@@ -722,12 +722,7 @@ function Cyclopedia.CreateBestiaryCreaturesItem(data)
     local formattedName = raceData.name:capitalizeWords()
 
     -- cut by width, as the card only has room for about 119px of title
-    widget.Name:setText(formattedName)
-    local length = #formattedName
-    while widget.Name:getTextSize().width > 119 and length > 1 do
-        length = length - 1
-        widget.Name:setText(formattedName:sub(1, length) .. "...")
-    end
+    widget:setElidedText(formattedName, 119)
     widget.Sprite:setOutfit(raceData.outfit)
     widget.Sprite:getCreature():setStaticWalking(1000)
 
@@ -749,7 +744,7 @@ function Cyclopedia.CreateBestiaryCreaturesItem(data)
         if data.currentLevel < 1 then
             widget.KillsLabel:setText("?")
             widget.Sprite:getCreature():setShader("Outfit - cyclopedia-black")
-            widget.Name:setText("Unknown")
+            widget:setText("Unknown")
             widget.AnimusMastery:setVisible(false)
         else
             widget.KillsLabel:setText(string.format("%d / 3", data.currentLevel - 1))
@@ -1082,24 +1077,6 @@ function Cyclopedia.toggleBosstiaryTracker()
 end
 
 function Cyclopedia.onTrackerClose(temp)
-end
-
-function Cyclopedia.setBarPercent(widget, percent)
-    if percent > 92 then
-        widget.killsBar:setBackgroundColor("#00BC00")
-    elseif percent > 60 then
-        widget.killsBar:setBackgroundColor("#50A150")
-    elseif percent > 30 then
-        widget.killsBar:setBackgroundColor("#A1A100")
-    elseif percent > 8 then
-        widget.killsBar:setBackgroundColor("#BF0A0A")
-    elseif percent > 3 then
-        widget.killsBar:setBackgroundColor("#910F0F")
-    else
-        widget.killsBar:setBackgroundColor("#850C0C")
-    end
-
-    widget.killsBar:setPercent(percent)
 end
 
 -- visible size of each tracked outfit, measured once

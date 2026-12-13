@@ -447,32 +447,51 @@ local function tryLogin(charInfo, tries)
     removeAutoReconnectEvent()
 end
 
-local function updateWait(timeStart, timeEnd)
-    if waitingWindow then
-        local time = g_clock.seconds()
-        if time <= timeEnd then
-            local percent = ((time - timeStart) / (timeEnd - timeStart)) * 100
-            local timeStr = string.format('%.0f', timeEnd - time)
+-- official time text (client.exe FUN_1406221f0): whole seconds up to 60, then whole minutes, both rounded up
+function CharacterList.getWaitTimeText(remainingMs)
+    local seconds = math.ceil(remainingMs / 1000)
+    if seconds == 1 then
+        return tr('%d second', seconds)
+    elseif seconds <= 60 then
+        return tr('%d seconds', seconds)
+    end
+    return tr('%d minutes', math.ceil(seconds / 60))
+end
 
-            local progressBar = waitingWindow:getChildById('progressBar')
-            progressBar:setPercent(percent)
-
-            local label = waitingWindow:getChildById('timeLabel')
-            -- official login_wait_delay "Trying to reconnect in %1." (15.40)
-            local seconds = tonumber(timeStr) or 0
-            label:setText(tr('Trying to reconnect in %s.',
-                seconds == 1 and tr('%d second', seconds) or tr('%d seconds', seconds)))
-
-            updateWaitEvent = scheduleEvent(function()
-                updateWait(timeStart, timeEnd)
-            end, 1000 * progressBar:getPercentPixels() / 100 * (timeEnd - timeStart))
-            return true
+-- the height follows the texts, as in WaitDialog.qml
+local function fitWaitingWindow()
+    local height = waitingWindow:getPaddingTop() + waitingWindow:getPaddingBottom()
+    for _, id in ipairs({ 'infoLabel', 'progressBar', 'timeLabel', 'separator', 'buttonAbort' }) do
+        local child = waitingWindow:getChildById(id)
+        if id == 'infoLabel' or id == 'timeLabel' then
+            child:setHeight(child:getTextSize().height)
         end
+        -- a sibling anchor starts on the last pixel of the one above
+        height = height + child:getMarginTop() + child:getHeight() - (id == 'infoLabel' and 0 or 1)
+    end
+    waitingWindow:setHeight(height)
+end
+
+local WAIT_TICK = 100
+
+local function updateWait(timeStart, duration)
+    updateWaitEvent = nil
+    if not waitingWindow then
+        return
     end
 
-    if updateWaitEvent then
-        updateWaitEvent:cancel()
-        updateWaitEvent = nil
+    local elapsed = math.min(g_clock.millis() - timeStart, duration)
+    waitingWindow:getChildById('progressBar'):setValue(elapsed, 0, duration)
+
+    -- official login_wait_delay "Trying to reconnect in %1." (15.40)
+    waitingWindow:getChildById('timeLabel'):setText(tr('Trying to reconnect in %s.',
+        CharacterList.getWaitTimeText(duration - elapsed)))
+    fitWaitingWindow()
+
+    if elapsed < duration then
+        updateWaitEvent = scheduleEvent(function()
+            updateWait(timeStart, duration)
+        end, WAIT_TICK)
     end
 end
 
@@ -520,9 +539,7 @@ local function onLoginWait(message, time)
     local label = waitingWindow:getChildById('infoLabel')
     label:setText(message)
 
-    updateWaitEvent = scheduleEvent(function()
-        updateWait(g_clock.seconds(), g_clock.seconds() + time)
-    end, 0)
+    updateWait(g_clock.millis(), time * 1000)
     resendWaitEvent = scheduleEvent(resendWait, time * 1000)
 end
 

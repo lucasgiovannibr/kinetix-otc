@@ -1,11 +1,3 @@
-LootItem < UIItem
-  size: 32 32
-  virtual: true
-  show-count: false
-  virtual-count: true
-  font: verdana-11px-rounded
-  tooltip-delayed: true
-
 MiniWindow
   caption-icon: /images/icons/icon-wasteanalyser-widget
   !caption: tr('Supply Analyser')
@@ -26,14 +18,12 @@ MiniWindow
     scroll-bar-anchor: parent
     scroll-bar-margin: 16 3 3
     scroll-bar-step: 14
-    Label
+    TibiaText
       id: goldLabel
       !text: tr('Gold Value:')
       anchors.top: parent.top
       anchors.left: parent.left
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     UIWidget
       size: 9 9
@@ -43,25 +33,21 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 3
 
-    Label
+    TibiaText
       id: gold
       !text: tr('0')
       anchors.top: parent.top
       anchors.right: prev.left
       margin-right: 4
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
-    Label
+    TibiaText
       id: perHourLabel
       !text: tr('Per Hour:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     UIWidget
       size: 9 9
@@ -71,15 +57,13 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 3
 
-    Label
+    TibiaText
       id: goldHour
       !text: tr('0')
       anchors.top: perHourLabel.top
       anchors.right: prev.left
       margin-right: 4
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     HorizontalSeparator
       id: separator
@@ -109,15 +93,13 @@ MiniWindow
       margin-top: 5
       visible: false
 
-    Label
+    TibiaText
       id: targetLabel
       !text: tr('Target:')
       anchors.top: prev.bottom
       anchors.left: parent.left
       margin-top: 5
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     UIWidget
       id: goldLabelIcon
@@ -128,15 +110,13 @@ MiniWindow
       anchors.right: parent.right
       margin-top: 3
 
-    Label
+    TibiaText
       id: goldTarget
       !text: tr('0')
       anchors.top: targetLabel.top
       anchors.right: prev.left
       margin-right: 4
       text-auto-resize: true
-      color: #c0c0c0
-      font: Verdana Bold-11px
 
     TibiaGauge
       id: gauge

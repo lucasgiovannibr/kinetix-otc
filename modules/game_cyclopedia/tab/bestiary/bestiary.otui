@@ -86,8 +86,9 @@ UIWidget
           margin-left: 4
           size: 128 128
 
-        BestiaryCheck
+        TibiaCheckBox
           id: TrackCheck
+          text-auto-resize: true
           anchors.top: parent.top
           anchors.left: parent.left
           margin-top: 163
@@ -215,7 +216,7 @@ UIWidget
         size: 60 13
         text: ?
 
-      VerticalSeparator
+      TibiaVerticalSeparator
         id: IconsSep
         anchors.top: parent.top
         anchors.left: parent.left
@@ -329,7 +330,7 @@ UIWidget
         margin-left: 194
         size: 46 46
 
-      QtButton
+      TibiaButton
         id: AssignCharm
         anchors.top: parent.top
         anchors.left: parent.left
@@ -500,7 +501,7 @@ UIWidget
         margin-top: 91
         margin-left: 343
         size: 320 106
-        background-color: #363636
+        background-color: $textfield-background
 
         ScrollablePanel
           id: Textlist
@@ -513,15 +514,12 @@ UIWidget
           scroll-bar: true
           scroll-bar-step: 13
 
-          UIWidget
+          TibiaTextWrap
             id: Text
-            font: Verdana Bold-11-px-lowspace
             text-auto-resize: true
             text-align: left
-            text-wrap: true
             padding-bottom: 3
             text: ?
-            color: #c0c0c0
 
       TibiaFrame1PixelDown
         id: ItemsBase
@@ -556,7 +554,7 @@ UIWidget
     $disabled:
       image-source: /game_cyclopedia/images/button_back_disabled
 
-  QtButton
+  TibiaButton
     id: PrevPageButton
     anchors.top: parent.top
     anchors.left: parent.left
@@ -569,7 +567,7 @@ UIWidget
     $disabled:
       icon-source: /images/icons/icon-arrow-disabled
 
-  QtButton
+  TibiaButton
     id: NextPageButton
     anchors.top: parent.top
     anchors.left: parent.left
@@ -592,20 +590,16 @@ UIWidget
     text: 1 / 1
     text-align: center
 
-  TextEdit
+  TibiaTextSearchField
     id: SearchEdit
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 396
+    margin-top: 395
     margin-left: 470
-    size: 150 17
-    padding-left: 4
-    placeholder: Type to search
-    placeholder-color: #707070
-    placeholder-font: Verdana Bold-11px
+    size: 150 20
     @onTextChange: modules.game_cyclopedia.Cyclopedia.BestiarySearchText(self:getText())
 
-  QtButton
+  TibiaButton
     id: SearchButton
     anchors.top: parent.top
     anchors.left: parent.left

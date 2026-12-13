@@ -11,7 +11,7 @@ FragmentPanel < UIWidget
     anchors.fill: parent
     margin: -3
     border-width: 2
-    border-color: #ffffff
+    border-color: $color-white4
     phantom: true
     visible: false
 
@@ -27,7 +27,9 @@ FragmentPanel < UIWidget
     tooltip-delayed: true
     tooltip: This mod is found on a gem socketed in a vessel.
 
-  UIWidget
+  TibiaText
+    phantom: false
+    text-align: center
     id: amountLabel
     size: 26 26
     anchors.top: parent.top
@@ -35,8 +37,6 @@ FragmentPanel < UIWidget
     margin-top: 9
     margin-right: 9
     !text: tr('x 1')
-    font: Verdana Bold-11px
-    color: #c0c0c0
     tooltip-delayed: true
     tooltip: This mod can be found %s time(s) on gems in your inventory.
 
@@ -71,81 +71,61 @@ FragmentPanel < UIWidget
 Panel
   anchors.fill: parent
   TibiaFrame2PixelUpFilledWithCaption
+    !text: tr('Bonus Summary')
     phantom: true
     id: bonusSummary
     size: 352 60
     anchors.left: parent.left
     anchors.top: parent.top
-    Label
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: parent.top
-      !text: tr('Bonus Summary')
-      color: #909090
-      margin-top: 2
-      text-auto-resize: true
     TibiaGuiHelp
       anchors.top: parent.top
       anchors.right: parent.right
       margin-top: 3
       margin-right: 5
       !tooltip: tr('You gain one promotion point for each fully enhanced mod. You also\ngain +5 Health, Mana and Capacity for each mod grade unlocked.')
-    Label
+    TibiaText
       id: summaryPoints
       anchors.left: parent.left
       anchors.top: parent.top
       margin-left: 12
       margin-top: 22
       text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
-    Label
+    TibiaText
       id: summaryMana
       anchors.left: parent.left
       anchors.top: parent.top
       margin-left: 12
       margin-top: 35
       text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
-    Label
+    TibiaText
       id: summaryHealth
       anchors.left: parent.left
       anchors.top: parent.top
       margin-left: 256
       margin-top: 22
       text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
-    Label
+    TibiaText
       id: summaryCapacity
       anchors.left: parent.left
       anchors.top: parent.top
       margin-left: 256
       margin-top: 35
       text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
   TibiaFrame2PixelUpFilledWithCaption
+    !text: tr('Enhance Mod Grade')
     phantom: true
     id: noModGrade
     size: 352 454
     anchors.left: parent.left
     anchors.top: parent.top
     margin-top: 67
-    Label
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: parent.top
-      !text: tr('Enhance Mod Grade')
-      color: #909090
-      margin-top: 2
-    Label
+    TibiaText
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.verticalCenter: parent.verticalCenter
       !text: tr('There is no mod that matches your filters.')
-      font:  Verdana Bold-11px
-      color: #c0c0c0
       margin-top: 2
   TibiaFrame2PixelUpFilledWithCaption
+    !text: tr('Enhance Mod Grade')
     phantom: true
     id: modGrade
     size: 352 454
@@ -153,34 +133,21 @@ Panel
     anchors.top: parent.top
     margin-top: 67
     visible: false
-    Label
-      anchors.horizontalCenter: parent.horizontalCenter
-      anchors.top: parent.top
-      !text: tr('Enhance Mod Grade')
-      color: #909090
-      margin-top: 2
 
-    UIButton
-      id: enhanceButton
+    // a dica de por que o botao esta desativado fica no painel de tras, que continua ativo
+    Panel
+      id: enhanceArea
       anchors.bottom: parent.bottom
       anchors.left: parent.left
       size: 63 20
       margin-bottom: 3
       margin-left: 6
-      @onClick: modules.game_wheel.Workshop.onUpgradeModification(self)
-      image-source: /images/game/wheel/enhance-button
-      image-clip: 0 0 64 20
-      image-border: 1
-      padding: 1 1 1 1
 
-      $pressed:
-        image-clip: 0 20 64 20
-
-      $!on:
-        image-clip: 0 40 64 20
-
-      $hover !on:
-        image-clip: 0 40 64 20
+      TibiaButton
+        id: enhanceButton
+        anchors.fill: parent
+        !text: tr('Enhance')
+        @onClick: modules.game_wheel.Workshop.onUpgradeModification(self)
 
     TibiaCurrencyView
       id: enhanceGoldCost
@@ -211,16 +178,13 @@ Panel
       margin-right: 28
       margin-left: 26
 
-      UIWidget
+      TibiaText
+        text-align: center
         id: modDesc
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
         margin-top: 4
-        font: Verdana Bold-11px
-        color: #c0c0c0
-        text: Dodge
-        text-allign: center
 
       UIWidget
         id: modBg3
@@ -436,86 +400,80 @@ Panel
             phantom: true
 
       // Grade IV: two lines centered on the circle
-      Label
+      TibiaText
         id: grade3
         anchors.bottom: modBg3.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
         margin-left: 41
         margin-bottom: -1
         !text: tr('Grade IV')
-        font: Verdana Bold-11px
-        color: #707070
+        enabled: false
         text-auto-resize: true
-      Label
+      TibiaText
         id: bonus3
+        font: $font-default-lines
         anchors.top: modBg3.verticalCenter
         anchors.horizontalCenter: grade3.horizontalCenter
         margin-top: 0
-        font: Verdana Bold-11px-13line
-        color: #707070
+        enabled: false
         text-auto-resize: true
         text-align: center
 
       // Grade III: two lines centered on the circle
-      Label
+      TibiaText
         id: grade2
         anchors.bottom: modBg2.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
         margin-left: 41
         margin-bottom: -1
         !text: tr('Grade III')
-        font: Verdana Bold-11px
-        color: #707070
+        enabled: false
         text-auto-resize: true
-      Label
+      TibiaText
         id: bonus2
+        font: $font-default-lines
         anchors.top: modBg2.verticalCenter
         anchors.horizontalCenter: grade2.horizontalCenter
         margin-top: 0
-        font: Verdana Bold-11px-13line
-        color: #707070
+        enabled: false
         text-auto-resize: true
         text-align: center
 
       // Grade II: two lines centered on the circle
-      Label
+      TibiaText
         id: grade1
         anchors.bottom: modBg1.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
         margin-left: 41
         margin-bottom: -1
         !text: tr('Grade II')
-        font: Verdana Bold-11px
-        color: #707070
+        enabled: false
         text-auto-resize: true
-      Label
+      TibiaText
         id: bonus1
+        font: $font-default-lines
         anchors.top: modBg1.verticalCenter
         anchors.horizontalCenter: grade1.horizontalCenter
         margin-top: 0
-        font: Verdana Bold-11px-13line
-        color: #707070
+        enabled: false
         text-auto-resize: true
         text-align: center
 
       // Grade I: two lines centered on the circle
-      Label
+      TibiaText
         id: grade0
         anchors.bottom: modBg0.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
         margin-left: 41
         margin-bottom: -1
         !text: tr('Grade I')
-        font: Verdana Bold-11px
-        color: #c0c0c0
         text-auto-resize: true
-      Label
+      TibiaText
         id: bonus0
+        font: $font-default-lines
         anchors.top: modBg0.verticalCenter
         anchors.horizontalCenter: grade0.horizontalCenter
         margin-top: 0
-        font: Verdana Bold-11px-13line
-        color: #c0c0c0
         text-auto-resize: true
         text-align: center
 
@@ -533,7 +491,6 @@ Panel
       anchors.left: parent.left
       margin-left: 1
       !placeholder: tr('Type to search')
-      placeholder-color: #707070
       box-text-padding: 27
       @onTextChange: modules.game_wheel.Workshop.onSearchChange(self)
       TibiaIconButton
@@ -580,15 +537,13 @@ Panel
           image-clip: 0 0 20 20
         $pressed:
           image-clip: 0 40 20 20
-      Label
+      TibiaText
         id: pagesLabel
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         margin-top: 3
         !text: tr('Page 0 / 0 (0 Mods)')
         text-auto-resize: true
-        font: Verdana Bold-11px
-        color: #c0c0c0
       UIButton
         id: rightArrow
         size: 20 20

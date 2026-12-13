@@ -80,29 +80,23 @@ MainWindow
     margin-top: 5
 
 
-  Button
+  TibiaButton
     id: CloseButton
     size: 43 20
     anchors.bottom: parent.bottom
     anchors.right: parent.right
     text: Close
-    //font: verdana-bold-8px-antialiased
-    text-offset: 0 2
-    color: #f4f4f4
     @onClick: toggle()
-  Button
+  TibiaButton
     id: BackButton
     size: 43 20
     anchors.bottom: parent.bottom
     anchors.right: CloseButton.left
     margin-right: 5
     !text: tr('Back')
-    //font: verdana-bold-8px-antialiased
-    text-offset: 0 2
-    color: #f4f4f4
     enabled: false
     @onClick: toggleBack()
-  HorizontalSeparator
+  TibiaHorizontalSeparator
     id: BottomSep
     anchors.bottom: CloseButton.top
     anchors.left: parent.left
@@ -131,7 +125,7 @@ MainWindow
     width: 130
     balance-type: MinorCharmEchoes
     !tooltip: tr("Minor Charm echoes\nEarned by unlocking or upgrading major charm and promotion your character")
-  QtButton
+  TibiaButton
     id: BestiaryTrackerButton
     size: 86 20
     anchors.bottom: parent.bottom

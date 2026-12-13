@@ -12,7 +12,7 @@ BossInfo < UIWidget
     phantom: true
     animate: true
 
-  Label
+  TibiaTextDefault
     id: bossName
     anchors.left: parent.left
     anchors.top: parent.top
@@ -20,12 +20,9 @@ BossInfo < UIWidget
     margin-top: 1
     margin-left: 39
     !text: tr('Test Boss Name')
-    font: Verdana Bold-11px
-    color: #f4f4f4
-    text-auto-resize: true
     phantom: true
 
-  Label
+  TibiaText
     id: bossNCooldown
     anchors.top: prev.bottom
     anchors.left: parent.left
@@ -33,9 +30,8 @@ BossInfo < UIWidget
     margin-top: 1
     margin-left: 39
     !text: tr('No Cooldown')
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-auto-resize: true
+    $on:
+      color: $text-modifier-negative
     phantom: true
 
 ClickableBossPanel < UIButton

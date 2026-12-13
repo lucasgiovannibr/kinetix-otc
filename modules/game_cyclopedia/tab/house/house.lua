@@ -469,19 +469,15 @@ local function addIcons(parent, entry)
     end
 end
 
-local function statusPiece(parent, text, color)
-    local label = g_ui.createWidget("HouseCardLabel", parent)
-    label:setText(text)
-    if color then
-        label:setColor(color)
-    end
+local function statusPiece(parent, text, style)
+    g_ui.createWidget(style or "HouseCardLabel", parent):setText(text)
 end
 
 local function fillStatus(parent, entry)
     if entry.rentable == false then
         statusPiece(parent, tr("scheduled for renovation"))
     elseif entry.state == STATE_AVAILABLE then
-        statusPiece(parent, tr("auctioned"), "#00f000")
+        statusPiece(parent, tr("auctioned"), "HouseCardAuctioned")
         if entry.bidder == "" then
             statusPiece(parent, " " .. tr("(no bid yet)"))
         else
@@ -501,13 +497,10 @@ end
 
 local ICON_GOLD = "/images/icons/icon-goldcoin"
 
-local function addRow(parent, title, value, color)
+local function addRow(parent, title, value)
     local row = g_ui.createWidget("HouseRow", parent)
     row:setKey(title)
     row:setValue(value)
-    if color then
-        row.valueLabel:setColor(color)
-    end
     return row
 end
 
@@ -1106,35 +1099,16 @@ local function removeFooter()
     end
 end
 
-function Cyclopedia.updateHouseBalance()
-    local balance = footer[1]
-    if balance and not balance:isDestroyed() then
-        local player = g_game.getLocalPlayer()
-        balance.Value:setText(comma_value(player and player:getResourceBalance(ResourceTypes.BANK_BALANCE) or 0))
-    end
-end
-
 -- the Houses tab shows the bank balance and a Refresh button in the window footer
 local function createFooter()
     removeFooter()
     local window = controllerCyclopedia.ui
     window.GoldBase:setVisible(false)
 
-    local balance = g_ui.createWidget("CharmPriceBox", window)
+    -- follows the bank balance by itself
+    local balance = g_ui.createWidget("HouseBankBalance", window)
     balance:addAnchor(AnchorBottom, "parent", AnchorBottom)
     balance:addAnchor(AnchorLeft, "parent", AnchorLeft)
-    balance:setSize({ width = 130, height = 20 })
-    -- both are released before being anchored the other way round
-    balance.Value:breakAnchors()
-    balance.Icon:breakAnchors()
-    balance.Icon:addAnchor(AnchorVerticalCenter, "parent", AnchorVerticalCenter)
-    balance.Icon:addAnchor(AnchorRight, "parent", AnchorRight)
-    balance.Value:addAnchor(AnchorVerticalCenter, "parent", AnchorVerticalCenter)
-    balance.Value:addAnchor(AnchorRight, "next", AnchorLeft)
-    balance.Value:setMarginRight(2)
-    balance.Icon:setMarginRight(4)
-    balance.Icon:setSize({ width = 12, height = 12 })
-    balance.Icon:setImageSource(ICONS .. "icon-bankaccount")
 
     local refresh = g_ui.createWidget("TibiaButton", window)
     refresh:addAnchor(AnchorBottom, "BackButton", AnchorBottom)
@@ -1145,7 +1119,6 @@ local function createFooter()
     refresh.onClick = Cyclopedia.houseRefresh
 
     footer = { balance, refresh }
-    Cyclopedia.updateHouseBalance()
 end
 
 local function setupFilters()

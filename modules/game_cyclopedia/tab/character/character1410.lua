@@ -154,10 +154,18 @@ local SLOTS = {
 
 local renderInspection
 
+-- image of an empty slot
+local EMPTY_SLOTS = {
+    [InventorySlotHead] = "head", [InventorySlotNeck] = "neck", [InventorySlotBack] = "back",
+    [InventorySlotBody] = "torso", [InventorySlotRight] = "right-hand", [InventorySlotLeft] = "left-hand",
+    [InventorySlotLeg] = "legs", [InventorySlotFeet] = "feet", [InventorySlotFinger] = "finger",
+    [InventorySlotAmmo] = "hip"
+}
+
 local function selectEquipment(slot)
     state.inspectionSlot = slot
     for _, cell in ipairs(UI.Inspect.Equipment:getChildren()) do
-        cell:setBorderWidth(cell.slot == slot and 1 or 0)
+        cell:setOn(cell.slot == slot)
     end
     renderInspection()
 end
@@ -176,8 +184,6 @@ local function buildEquipment()
         widget:setMarginLeft(x)
         widget.Amount:setText("")
         widget.slot = id
-        widget:setBorderColor("#ffffff")
-        widget:setBorderWidth(0)
         widget.Item:setPhantom(true)
         widget.onClick = function()
             -- the descriptions come with the answer of the inspection request
@@ -189,14 +195,14 @@ local function buildEquipment()
         if item then
             widget.Item:setItem(item)
         else
-            local style = Cyclopedia.InventorySlotStyles[id]
+            local image = EMPTY_SLOTS[id]
             widget.Item:setVisible(false)
-            if style then
+            if image then
                 local icon = g_ui.createWidget("UIWidget", widget)
                 icon:addAnchor(AnchorHorizontalCenter, "parent", AnchorHorizontalCenter)
                 icon:addAnchor(AnchorVerticalCenter, "parent", AnchorVerticalCenter)
                 icon:setSize({ width = 32, height = 32 })
-                icon:setImageSource(style.icon)
+                icon:setImageSource("/images/inventory/inventory-" .. image)
                 icon:setPhantom(true)
             end
         end
@@ -254,13 +260,13 @@ local function showEquipment(equipment)
 end
 
 -- character stats ------------------------------------------------------------------------------------
--- id, label, y of the label, has a bar
+-- id, label, y of the label, has a bar, style
 local MAIN_ROWS = {
     { "level", "Level", 4, true }, { "experience", "Experience", 29 }, { "xprate", "XP Gain Rate", 47 },
     { "health", "Hit Points", 86 }, { "mana", "Mana", 104 }, { "soul", "Soul Points", 122 },
     { "capacity", "Capacity", 140 }, { "speed", "Speed", 158 }, { "food", "Food", 176 },
     { "stamina", "Stamina", 194, true }, { "trainer", "Offline Training", 219, true },
-    { "accountStatus", "Account Status:", 261 }, { "accountOnline", "Account Online:", 279 },
+    { "accountStatus", "Account Status:", 261 }, { "accountOnline", "Account Online:", 279, false, "CharOnlineRow" },
     { "loyalty", "Loyalty Title:", 297 }
 }
 -- label, client skill id (nil = magic level), icon in icons-skills
@@ -274,7 +280,7 @@ local function buildStats()
     local rows = UI.Stats.Left.Rows
     rows:destroyChildren()
     for _, spec in ipairs(MAIN_ROWS) do
-        local row = g_ui.createWidget("CharMainRow", rows)
+        local row = g_ui.createWidget(spec[5] or "CharMainRow", rows)
         row:setId(spec[1])
         row:addAnchor(AnchorTop, "parent", AnchorTop)
         row:addAnchor(AnchorLeft, "parent", AnchorLeft)
@@ -283,7 +289,9 @@ local function buildStats()
         row:setHeight(spec[4] and 20 or 14)
         row.Name:setText(spec[2])
         row.Value:setText("-")
-        row.Bar:setVisible(spec[4] == true)
+        if row.Bar then
+            row.Bar:setVisible(spec[4] == true)
+        end
     end
 
     for _, y in ipairs({ 73, 250 }) do
@@ -295,24 +303,7 @@ local function buildStats()
         line:setMarginLeft(1)
     end
 
-    local boost = g_ui.createWidget("UIButton", rows)
-    boost:addAnchor(AnchorTop, "parent", AnchorTop)
-    boost:addAnchor(AnchorHorizontalCenter, "parent", AnchorHorizontalCenter)
-    boost:setMarginTop(67)
-    boost:setSize({ width = 77, height = 14 })
-    boost:setImageSource("/images/ui/buttons/button-blue-up")
-    boost:setImageBorder(3)
-    boost:setFont("Verdana Bold-11px")
-    boost:setColor("#c0c0c0")
-    boost:setText("XP Boost")
-    boost:setTextOffset({ x = 8, y = 0 })
-    local icon = g_ui.createWidget("UIWidget", boost)
-    icon:addAnchor(AnchorLeft, "parent", AnchorLeft)
-    icon:addAnchor(AnchorVerticalCenter, "parent", AnchorVerticalCenter)
-    icon:setMarginLeft(3)
-    icon:setSize({ width = 16, height = 10 })
-    icon:setImageSource("/images/icons/icon-store-16x10")
-    icon:setPhantom(true)
+    local boost = g_ui.createWidget("CharBoostButton", rows)
     boost.onClick = function()
         modules.game_mainpanel.toggleStore()
     end
@@ -329,34 +320,38 @@ local function buildStats()
     end
 end
 
-local function setRow(id, value, color, percent, barColor, tooltip)
+-- above (positive) or below (negative) the base value; nothing to compare with keeps the plain text
+local function setModifier(label, value, base)
+    local known = base ~= nil and base > 0
+    label:setOn(known and value > base)
+    label:setChecked(known and value < base)
+end
+
+local function setRow(id, value, percent, barColor, tooltip)
     local row = UI.Stats.Left.Rows:getChildById(id)
     if not row then
-        return
+        return nil
     end
     row.Value:setText(value)
-    row.Value:setColor(color or "#c0c0c0")
     if percent then
         row.Bar:setPercent(math.floor(math.max(0, math.min(100, percent))))
         if barColor then
-            row.Bar:setBackgroundColor(barColor)
+            row.Bar:setFillColor(barColor)
         end
         row.Bar:setTooltip(tooltip or string.format("%d%%", percent))
     end
+    return row
 end
 
 local function setSkill(index, level, base, percent)
     local row = UI.Stats.Right.Skills:getChildById("skill" .. index)
     row.Value:setText(tostring(level))
-    local color = "#c0c0c0"
-    if base and base > 0 and level > base then
-        color = "#44ad25"
-        row:setTooltip(base .. " +" .. level - base)
-    elseif base and base > 0 and level < base then
-        color = "#b22222"
-        row:setTooltip(base .. " " .. level - base)
+    setModifier(row.Value, level, base)
+    if base and base > 0 and level ~= base then
+        row:setTooltip(base .. (level > base and " +" or " ") .. level - base)
+    else
+        row:removeTooltip()
     end
-    row.Value:setColor(color)
     row.Bar:setPercent(math.floor(percent))
     row.Bar:setTooltip(string.format("You have %s percent to go", 100 - percent))
 end
@@ -366,7 +361,7 @@ local function loadStats(data, skills)
     if not alive() or not player then
         return
     end
-    setRow("level", comma_value(data.level), nil, data.levelPercent, "#c00000",
+    setRow("level", comma_value(data.level), data.levelPercent, "#c00000",
         string.format("You have %s percent to go", 100 - data.levelPercent))
     setRow("experience", comma_value(player:getExperience()))
     local rate = data.baseExpGain + data.XpBoostPercent
@@ -378,13 +373,13 @@ local function loadStats(data, skills)
     setRow("mana", comma_value(data.mana))
     setRow("soul", tostring(data.soul))
     setRow("capacity", comma_value(math.floor(player:getFreeCapacity())))
-    setRow("speed", comma_value(math.floor(data.speed)), data.speed > data.baseSpeed and "#44ad25" or nil)
+    setModifier(setRow("speed", comma_value(math.floor(data.speed))).Value, data.speed, data.baseSpeed)
     setRow("food", string.format("%02d:%02d", math.floor(data.regenerationCondition / 3600),
         math.floor(data.regenerationCondition % 3600 / 60)))
-    setRow("stamina", clock(data.staminaMinutes), nil, 100 * data.staminaMinutes / 2520,
+    setRow("stamina", clock(data.staminaMinutes), 100 * data.staminaMinutes / 2520,
         data.staminaMinutes > 2400 and "#00ff00" or (data.staminaMinutes > 840 and "#ffa500" or "#c00000"),
         "You have " .. clock(data.staminaMinutes) .. " left")
-    setRow("trainer", clock(data.offlineTrainingTime), nil, 100 * data.offlineTrainingTime / 720, "#c00000")
+    setRow("trainer", clock(data.offlineTrainingTime), 100 * data.offlineTrainingTime / 720, "#c00000")
 
     setSkill(1, data.magicLevel, data.baseMagicLevel, data.magicLevelPercent / 100)
     for index = 2, #SKILLS do
@@ -400,8 +395,8 @@ local function loadBadges(showAccountInformation, online, premium, loyaltyTitle,
         return
     end
     state.loyaltyTitle = loyaltyTitle ~= "" and loyaltyTitle or "None"
-    setRow("accountStatus", premium == 1 and "premium" or "free")
-    setRow("accountOnline", online == 1 and "online" or "offline", online == 1 and "#60f060" or "#d33c3c")
+    setRow("accountStatus", premium == 1 and "premium" or "free").Value:setOn(premium == 1)
+    setRow("accountOnline", online == 1 and "online" or "offline").Value:setOn(online == 1)
     setRow("loyalty", state.loyaltyTitle)
 
     local list = UI.Stats.Right.Badges.list
@@ -434,13 +429,10 @@ local function line(side)
     end
 end
 
-local function stat(side, name, value, color, element)
+local function stat(side, name, value, element)
     local row = g_ui.createWidget("CharStatRow", column(side))
     row.Name:setText(name)
     row.Value:setText(value or "")
-    if color then
-        row.Value:setColor(color)
-    end
     if element and Cyclopedia.clientCombat[element] then
         row.Icon:setImageSource(Cyclopedia.clientCombat[element].path)
         -- the value stays left of the icon
@@ -449,8 +441,8 @@ local function stat(side, name, value, color, element)
     return row
 end
 
-local function indented(side, name, value, color, element)
-    local row = stat(side, name, value, color, element)
+local function indented(side, name, value, element)
+    local row = stat(side, name, value, element)
     row.Name:setMarginLeft(14)
     return row
 end
@@ -509,7 +501,7 @@ local function loadOffence(data)
     resetColumns()
     stat("Left", "Flat Damage and Healing", comma_value(data.flatDamage or 0))
     line("Left")
-    local attack = stat("Left", "Attack Value", comma_value(data.weaponAttack or 0), nil, data.weaponElement)
+    local attack = stat("Left", "Attack Value", comma_value(data.weaponAttack or 0), data.weaponElement)
     attack.Name:setText("Attack Value")
     from("Left", data.weaponFlatModifier, "from Flat Bonus")
     from("Left", data.weaponDamage, "from Equipment")
@@ -539,7 +531,7 @@ local function loadOffence(data)
         line("Right")
         stat("Right", "Elemental Pierce:")
         for _, entry in ipairs(data.elementalPierce) do
-            indented("Right", ELEMENTS[entry.element] or "?", percentText(entry.value, true), nil, entry.element)
+            indented("Right", ELEMENTS[entry.element] or "?", percentText(entry.value, true), entry.element)
         end
     end
     if data.weaponAccuracy and #data.weaponAccuracy > 0 then
@@ -581,8 +573,10 @@ local function loadDefence(data)
 
     stat("Right", "Damage Reduction:")
     for _, entry in ipairs(data.resistances or {}) do
-        local color = entry.value > 0 and "#44ad25" or (entry.value < 0 and "#ff9940" or "#c0c0c0")
-        indented("Right", ELEMENTS[entry.element] or "?", percentText(entry.value, true), color, entry.element)
+        local row = indented("Right", ELEMENTS[entry.element] or "?", percentText(entry.value, true), entry.element)
+        -- official: negative orange, anything else green
+        row.Value:setOn(entry.value >= 0)
+        row.Value:setChecked(entry.value < 0)
     end
 end
 
@@ -639,37 +633,22 @@ end
 
 -- deaths and kills ------------------------------------------------------------------------------------
 local HISTORY = {
-    deaths = { type = 3, columns = { { "Date and Time", 0, 155 }, { "Cause of Death", 155, 325 } } },
-    kills = { type = 4, columns = { { "Date and Time", 0, 155 }, { "Description", 155, 245 },
-        { "Status", 400, 80 } } }
+    deaths = { type = 3, columns = { { text = "Date and Time", width = 155 }, { text = "Cause of Death" } } },
+    kills = { type = 4, columns = { { text = "Date and Time", width = 155 }, { text = "Description", width = 245 },
+        { text = "Status" } } }
 }
-local PVP_STATUS = { [0] = "Justified", [1] = "Unjustified", [2] = "Guild War", [3] = "Unjustified" }
-
-local function verticalLine(parent, x)
-    local separator = g_ui.createWidget("CharColumnLine", parent)
-    separator:addAnchor(AnchorTop, "parent", AnchorTop)
-    separator:addAnchor(AnchorBottom, "parent", AnchorBottom)
-    separator:addAnchor(AnchorLeft, "parent", AnchorLeft)
-    separator:setMarginLeft(x)
-end
+-- status of a kill: text and cell (official colours of codes 0, 1 and 2)
+local PVP_STATUS = {
+    [0] = { text = "Justified", style = "CharKillJustified" },
+    [1] = { text = "Unjustified", style = "CharKillUnjustified" },
+    [2] = { text = "Guild War", style = "CharKillGuildWar" },
+    [3] = { text = "Unjustified" }
+}
 
 local function buildHistory(kind)
-    local spec = HISTORY[kind]
-    local view = UI.History
-    local header = view.Table.Header
-    header:destroyChildren()
-    view.Table.list:destroyChildren()
-    for index, column_ in ipairs(spec.columns) do
-        local cell = g_ui.createWidget("CharCell", header)
-        cell:addAnchor(AnchorTop, "parent", AnchorTop)
-        cell:addAnchor(AnchorLeft, "parent", AnchorLeft)
-        cell:setMarginLeft(column_[2] - 1)
-        cell:setWidth(column_[3])
-        cell:setText(column_[1])
-        if index > 1 then
-            verticalLine(header, column_[2] - 1)
-        end
-    end
+    local history = UI.History.Table
+    history:clearData()
+    history:setColumns(HISTORY[kind].columns)
 end
 
 local function updatePaging()
@@ -689,25 +668,11 @@ local function loadHistory(kind, page, pages, entries)
         return
     end
     state.history.page, state.history.pages = math.max(1, page), math.max(1, pages)
-    local spec = HISTORY[kind]
-    local list = UI.History.Table.list
-    list:destroyChildren()
-    for index, entry in ipairs(entries) do
-        local row = g_ui.createWidget("CharTableRow", list)
-        row:setBackgroundColor(index % 2 == 1 and "#484848" or "#404040")
-        local values = { os.date("%Y-%m-%d, %H:%M:%S", entry.timestamp), entry.text, entry.status }
-        for i, column_ in ipairs(spec.columns) do
-            local cell = g_ui.createWidget("CharCell", row)
-            cell:addAnchor(AnchorTop, "parent", AnchorTop)
-            cell:addAnchor(AnchorLeft, "parent", AnchorLeft)
-            cell:setMarginLeft(column_[2])
-            cell:setWidth(column_[3])
-            cell:setText(values[i] or "")
-            if i > 1 then
-                verticalLine(row, column_[2] - 2)
-            end
-        end
-        row:setTooltip(entry.text)
+    local history = UI.History.Table
+    history:clearData()
+    for _, entry in ipairs(entries) do
+        local cells = { os.date("%Y-%m-%d, %H:%M:%S", entry.timestamp), entry.text, entry.status }
+        history:addRow(cells):setTooltip(entry.text)
     end
     updatePaging()
 end
@@ -735,19 +700,9 @@ local function achievementData(id)
     }
 end
 
-local function setCount(box, done, total)
-    box:destroyChildren()
-    local fill = g_ui.createWidget("UIWidget", box)
-    fill:addAnchor(AnchorTop, "parent", AnchorTop)
-    fill:addAnchor(AnchorBottom, "parent", AnchorBottom)
-    fill:addAnchor(AnchorLeft, "parent", AnchorLeft)
-    fill:setMargin(1)
-    fill:setWidth(total > 0 and math.max(done > 0 and 4 or 0, math.floor(142 * done / total)) or 0)
-    fill:setBackgroundColor("#7a5200")
-    local label = g_ui.createWidget("CharLabel", box)
-    label:addAnchor(AnchorHorizontalCenter, "parent", AnchorHorizontalCenter)
-    label:addAnchor(AnchorVerticalCenter, "parent", AnchorVerticalCenter)
-    label:setText(done .. "/" .. total)
+local function setCount(bar, done, total)
+    bar:setValue(math.min(done, total), 0, math.max(total, 1))
+    bar.label:setText(done .. "/" .. total)
 end
 
 local function renderAchievements()
@@ -827,14 +782,9 @@ local function renderAchievements()
     for _, entry in ipairs(entries) do
         local card = g_ui.createWidget("CharAchievement", list)
         addStars(card.Stars, entry.grade)
-        local name = g_ui.createWidget("CharLabel", card.Header)
-        name:setColor("#909090")
-        name:setText(entry.name)
+        g_ui.createWidget("CharAchievementName", card.Header):setText(entry.name)
         if entry.secret then
-            local mark = g_ui.createWidget("CharLabel", card.Header)
-            mark:setColor("#f75f5f")
-            mark:setMarginLeft(10)
-            mark:setText("Secret")
+            g_ui.createWidget("CharAchievementSecret", card.Header)
         end
         card.Date:setText(entry.timestamp and os.date("%Y-%m-%d", entry.timestamp) or "")
         card.Description:setText(entry.description)
@@ -878,23 +828,21 @@ local function renderItems()
         return a.name < b.name
     end)
 
-    local list, grid = view.List.list, view.GridBase.grid
-    list:destroyChildren()
+    local list, grid = view.List, view.GridBase.grid
+    list:clearData()
     grid:destroyChildren()
-    for index, entry in ipairs(entries) do
-        local row = g_ui.createWidget("CharItemRow", list)
-        row:setBackgroundColor(index % 2 == 1 and "#484848" or "#414141")
-        row.Item:setItemId(entry.itemId)
-        row.Name:setText(entry.name)
-        row.Amount:setText(tostring(entry.amount))
-        ItemsDatabase.setRarityItem(row.Item, row.Item:getItem())
+    for _, entry in ipairs(entries) do
+        local row = list:addRow({ { text = entry.name, style = "CharItemName" }, tostring(entry.amount) })
+        local slot = row:getChildByIndex(1).Item
+        slot:setItemId(entry.itemId)
+        ItemsDatabase.setRarityItem(slot, slot:getItem())
         local cell = g_ui.createWidget("CharItemCell", grid)
         cell.Item:setItemId(entry.itemId)
         cell.Amount:setText(tostring(entry.amount))
         cell:setTooltip(entry.name)
         ItemsDatabase.setRarityItem(cell.Item, cell.Item:getItem())
         if entry.tier > 0 then
-            ItemsDatabase.setTier(row.Item, entry.tier)
+            ItemsDatabase.setTier(slot, entry.tier)
             ItemsDatabase.setTier(cell.Item, entry.tier)
         end
     end
@@ -1013,77 +961,48 @@ local function loadStore(xpBoost, rewardXpBoost, blessings, preySlots, wildcards
 end
 
 -- titles -------------------------------------------------------------------------------------------------
-local renderTitles
-renderTitles = function()
+local function renderTitles()
     if not alive() then
         return
     end
     local view = UI.Titles
-    local current = "-"
+    local current
     for _, entry in ipairs(state.titles.list) do
         if entry.id == state.titles.current then
             current = entry.name
         end
     end
-    view.CurrentBox.Current:setText(current)
+    view.CurrentBox.Current:setText(current or "-")
+    view.CurrentBox.Current:setOn(current == nil)
 
     local search = state.titleSearch:lower()
-    local list = view.AvailableBox.List.list
-    list:destroyChildren()
-    local matches = {}
-    local selected = nil
+    local list = view.AvailableBox.List
+    list:clearData()
+    local selected
     for _, entry in ipairs(state.titles.list) do
         local filter = state.titleFilter
         if (filter == "all" or (filter == "permanent" and entry.permanent) or
                 (filter == "temporary" and not entry.permanent) or (filter == "unlocked" and entry.unlocked) or
                 (filter == "locked" and not entry.unlocked)) and
                 (search == "" or entry.name:lower():find(search, 1, true)) then
-            table.insert(matches, entry)
+            local row = list:addRow({
+                { text = entry.name, style = entry.id == state.titles.current and "CharTitleCurrent" or nil },
+                { text = "", style = "CharTitleMark" }, { text = "", style = "CharTitleUnlocked" }
+            })
+            row.titleId = entry.id
+            row:setTooltip(entry.description)
+            row:getChildByIndex(2).mark:setOn(entry.permanent)
+            row:getChildByIndex(3).mark:setOn(entry.unlocked)
+            row:getChildByIndex(3).help:setTooltip(entry.description)
             if entry.id == state.titleSelected then
-                selected = entry
+                selected = row
             end
         end
     end
-    selected = selected or matches[1]
-
-    for index, entry in ipairs(matches) do
-        local row = g_ui.createWidget("CharTableRow", list)
-        local isSelected = entry == selected
-        row:setBackgroundColor(isSelected and "#585858" or (index % 2 == 1 and "#484848" or "#414141"))
-        row:setTooltip(entry.description)
-        row.onClick = function()
-            state.titleSelected = entry.id
-            -- the row is destroyed by the redraw, so wait for the click to end
-            addEvent(renderTitles)
-        end
-        local name = g_ui.createWidget("CharCell", row)
-        name:addAnchor(AnchorTop, "parent", AnchorTop)
-        name:addAnchor(AnchorLeft, "parent", AnchorLeft)
-        name:setWidth(300)
-        name:setText(entry.name)
-        if isSelected then
-            name:setColor("#f7f7f7")
-            local details = g_ui.createWidget("UIWidget", row)
-            details:addAnchor(AnchorTop, "parent", AnchorTop)
-            details:addAnchor(AnchorLeft, "parent", AnchorLeft)
-            details:setMarginTop(2)
-            details:setMarginLeft(452)
-            details:setSize({ width = 12, height = 12 })
-            details:setImageSource("/images/icons/show-gui-help-grey")
-            details:setTooltip(entry.description)
-        end
-        verticalLine(row, 304)
-        verticalLine(row, 384)
-        for column_, value in pairs({ [340] = entry.permanent, [420] = entry.unlocked }) do
-            local mark = g_ui.createWidget("UIWidget", row)
-            mark:addAnchor(AnchorTop, "parent", AnchorTop)
-            mark:addAnchor(AnchorLeft, "parent", AnchorLeft)
-            mark:setMarginTop(3)
-            mark:setMarginLeft(column_)
-            mark:setSize({ width = 12, height = 9 })
-            mark:setImageSource(value and "/images/icons/icon-yes" or "/images/icons/icon-no")
-            mark:setPhantom(true)
-        end
+    if selected then
+        list:selectRow(selected)
+    else
+        list:selectFirstRow()
     end
 end
 
@@ -1141,7 +1060,7 @@ local function readCharacterInfo(protocol, msg)
             local entry = { timestamp = msg:getU32(), text = msg:getString() }
             if kind == 4 then
                 local status = msg:getU8()
-                entry.status = PVP_STATUS[status] or tostring(status)
+                entry.status = PVP_STATUS[status] or { text = tostring(status) }
             end
             table.insert(entries, entry)
         end
@@ -1240,6 +1159,7 @@ local function setupControls()
         end)
 
     local items = UI.Items
+    items.List:setColumns({ { text = "Name", width = 350 }, { text = "Amount" } })
     for _, id in ipairs({ "inventory", "depot", "inbox", "stash", "store" }) do
         local check = items.Filters[id]
         check:setChecked(state.itemFilters[id] == true)
@@ -1268,8 +1188,15 @@ local function setupControls()
         state.titleFilter = id
         renderTitles()
     end)
-    titles.SearchClear.onClick = function()
-        titles.Search:setText("")
+    titles.List:setColumns({ { text = "Name" }, { text = "Permanent", width = 80 }, { text = "Unlocked", width = 80 } })
+    titles.List.onSelectionChange = function(_, row, previous)
+        if previous and not previous:isDestroyed() then
+            previous:getChildByIndex(3).help:setVisible(false)
+        end
+        if row then
+            state.titleSelected = row.titleId
+            row:getChildByIndex(3).help:setVisible(true)
+        end
     end
     titles.Search.onTextChange = function(_, text)
         state.titleSearch = text

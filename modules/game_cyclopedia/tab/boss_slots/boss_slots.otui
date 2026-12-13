@@ -10,15 +10,13 @@ UIWidget
     margin-top: 1
     height: 48
     !text: tr('Progress')
-    Label
+    TibiaText
       id: PointsLabel
       anchors.left: parent.left
       anchors.top: parent.top
       margin-left: 10
       margin-top: 26
       !text: tr('Boss Points')
-      font: Verdana Bold-11px
-      color: #c0c0c0
       text-auto-resize: true
     TibiaProgressBar
       id: PointsBar
@@ -34,15 +32,13 @@ UIWidget
       margin-right: 10
       margin-top: 26
       !tooltip: ('Whenever you defat a creature, it drops a set of loot with a\ncertain chance. The equipment loot bonus shows your chance to\nget a second set of loot, but limited to equipment.')
-    Label
+    TibiaText
       id: InfoLabel
       anchors.right: InfoIcon.left
       anchors.top: parent.top
       margin-right: 12
       margin-top: 26
       text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
       !text: tr('')
   SlotBossSlots
     id: LeftBase
@@ -56,7 +52,7 @@ UIWidget
     anchors.top: TopBase.bottom
     margin-top: 8
     !text: tr('Slot 2: Locked')
-  Label
+  TibiaText
     id: MidTitle
     anchors.left: LeftBase.right
     anchors.right: RightBase.left
@@ -65,8 +61,6 @@ UIWidget
     margin-right: 2
     text-align: center
     !text: tr('Boosted Boss: The Source Of Co...')
-    font: Verdana Bold-11px
-    color: #c0c0c0
   UIWidget
     id: PedestalBase
     anchors.top: parent.top
@@ -91,15 +85,13 @@ UIWidget
     anchors.top: PedestalBase.bottom
     anchors.horizontalCenter: parent.horizontalCenter
     margin-top: 27
-  Label
+  TibiaText
     anchors.horizontalCenter: BoostedProgress.horizontalCenter
     anchors.bottom: BoostedProgress.top
     margin-bottom: 3
     text-auto-resize: true
     !text: tr('Total Kills')
-    font: Verdana Bold-11px
-    color: #c0c0c0
-  Label
+  TibiaText
     id: MainLabel
     anchors.centerIn: parent
     margin-top: 26
@@ -107,5 +99,3 @@ UIWidget
     text-auto-resize: true
     text-align: center
     !text: tr('')
-    font: Verdana Bold-11px
-    color: #c0c0c0

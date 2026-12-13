@@ -12,30 +12,34 @@ MarketBuyStatus = {
     [3] = "Accepted"
 }
 
+-- captions of the 26 texts of 0xF8, in the order of the packet (official texts market_stats_*)
 MarketDetailNames = {
     "Armor: ",
     "Attack: ",
-    "Container: ",
-    "Defense: ",
+    "Capacity: ",
+    "Defence: ",
     "Description: ",
-    "Use Time: ",
-    "Combat: ",
-    "Min Level: ",
-    "Min Magic Level: ",
-    "Vocation: ",
-    "Rune: ",
-    "Ability: ",
+    "Expires after: ",
+    "Protection: ",
+    "Minimum Required Level: ",
+    "Minimum Required Magic Level: ",
+    "Vocations: ",
+    "Spell: ",
+    "Skill Boost: ",
     "Charges: ",
     "Weapon Type: ",
     "Weight: ",
-    "Augment: ",
-    "Imbuing Slots: ",
-    "Magic Shield: ",
+    "Augments: ",
+    "Imbuement Slots: ",
+    "Magic Shield Capacity: ",
     "Cleave: ",
-    "Reflection: ",
-    "Perfect Show: ",
-    "Upgrade Classification: ",
-    "Tier: "
+    "Damage Reflection: ",
+    "Perfect Shot: ",
+    "Classification: ",
+    "Tier: ",
+    "Elemental Bond: ",
+    "Mantra: ",
+    "Imbuement Effect: "
 }
 
 -- Weapon subcategories for display

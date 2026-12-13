@@ -99,6 +99,9 @@
 // Fontes. O oficial usa Verdana do sistema; aqui, a fonte bitmap equivalente. Sem equivalente: ver o guia.
 // defaultTextFont = Verdana 11px bold
 &font-default: Verdana Bold-11px
+// a mesma fonte com as linhas a 13 px (defaultTextLineHeight), para textos de mais de uma linha (TibiaTextWrap)
+&font-default-lines: Verdana Bold-11px-13line
+&font-default-lines-italic: store-description-italic
 // TibiaCachedOutlineText: defaultTextFont com contorno (outline-default)
 &font-outline: Verdana Bold-11px-outline
 // smallFont (Verdana 8 px, negrito): fonte dos botoes (buttonFont)

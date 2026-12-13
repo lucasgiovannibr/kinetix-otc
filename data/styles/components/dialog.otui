@@ -36,3 +36,23 @@ TibiaStaticDialog < TibiaDialog
 
 TibiaStaticMainDialog < TibiaStaticDialog
   anchors.centerIn: parent
+
+// Tira de quadros lado a lado numa imagem so, cada um da largura do widget, tocada em passos por
+// widget:play(passos, { loop = true, onEnd = ... }) (modules/corelib/ui/uispriteanimation.lua). Equivale as
+// SequentialAnimation sobre "image://<animacao>/<quadro>" do QML; imagens em animations/ do graphics_resources.rcc.
+TibiaSpriteAnimation < UIWidget
+  __class: UISpriteAnimation
+
+// DialogHeaderDragon do QML (headerDelegate de 4 dialogos: compra concluida da Store, dificuldade de boss, resultado da
+// Forge, ShowImageDialog): dragao em cima da janela, 2 px sobre a moldura (dragonHeaderMarginToDialog), com os olhos
+// acendendo a cada 3 s. Filho direto do TibiaDialog; a janela desce metade da altura dele (margin-top: 34), como no
+// oficial, que centraliza o conjunto.
+TibiaDialogHeaderDragon < TibiaSpriteAnimation
+  size: 192 70
+  image-source: /images/ui/animation-dragonheader
+  image-clip: 0 0 192 70
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
+  // conta da area interna: -29 ($dialog-content-top) - 70 + 2
+  margin-top: -97
+  @onSetup: self:play(DialogDragonSteps, { loop = true })

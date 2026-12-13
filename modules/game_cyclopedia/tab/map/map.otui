@@ -1,15 +1,12 @@
 // positions measured on the reference, relative to the Cyclopedia contentContainer
 
-MapValueBox < UIWidget
-  image-source: /images/ui/backdrop-dark-grey
-  image-repeated: true
-  border-width: 1
-  border-color-top: #161616
-  border-color-left: #161616
-  border-color-right: #747474
-  border-color-bottom: #747474
-  font: Verdana Bold-11px
-  color: #c0c0c0
+// value written over a progress bar. The server sends no progress data, so the bars stay empty
+MapValueBar < TibiaProgressBar
+  TibiaText
+    id: label
+    anchors.centerIn: parent
+    text-auto-resize: true
+    text: -
 
 // shape of the selected subarea, blinking over the map
 MapSubareaHighlight < UIWidget
@@ -22,7 +19,7 @@ MapSubareaHighlight < UIWidget
 MapAreaLabel < UIWidget
   size: 180 14
   font: verdana-11px-rounded
-  color: #ffffff
+  color: $color-white4
   phantom: true
   focusable: false
 
@@ -66,15 +63,13 @@ UIWidget
           height: 337
           !text: tr('Display')
 
-          Label
+          TibiaText
             id: MarkLabel
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             margin-top: 21
             height: 15
-            font: Verdana Bold-11px
-            color: #c0c0c0
             text-align: top
             !text: tr('Filter Marks')
 
@@ -118,7 +113,7 @@ UIWidget
               !tooltip: tr('Show or hide houses')
               @onCheckChange: modules.game_cyclopedia.Cyclopedia.onMarkButtonChange(self)
 
-            CheckBox
+            TibiaCheckBox
               id: ShowAllBox
               anchors.top: parent.top
               anchors.left: parent.left
@@ -128,15 +123,13 @@ UIWidget
               !text: tr('Show All')
               @onCheckChange: modules.game_cyclopedia.Cyclopedia.onShowAllChange(self)
 
-          Label
+          TibiaText
             id: ViewBaseLabel
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             margin-top: 235
             height: 15
-            font: Verdana Bold-11px
-            color: #c0c0c0
             text-align: top
             !text: tr('Views')
 
@@ -148,7 +141,7 @@ UIWidget
             margin-left: 7
             size: 132 76
 
-            CheckBoxCircle
+            TibiaRadioButton
               id: SurfaceCheck
               anchors.top: parent.top
               anchors.left: parent.left
@@ -158,7 +151,7 @@ UIWidget
               text-auto-resize: true
 
 
-            CheckBoxCircle
+            TibiaRadioButton
               id: MapCheck
               anchors.top: parent.top
               anchors.left: parent.left
@@ -168,19 +161,15 @@ UIWidget
               text-auto-resize: true
 
 
-            Label
+            TibiaText
               id: SeparatorLabel
               anchors.top: parent.top
               anchors.left: parent.left
               margin-top: 40
               margin-left: 6
               !text: tr('Level Separator')
-              font: Verdana Bold-11px
-              color: #c0c0c0
               text-auto-resize: true
 
-              $disabled:
-                color: #707070
 
             HorizontalScrollBar
               id: SeparatorScroll
@@ -206,26 +195,22 @@ UIWidget
             margin-left: 7
             !tooltip: tr('Gain a speed bonus while travelling through fully discovered areas,\nincreasing with each one.\n\nYour current speed bonus from fully discovered areas amounts to\n0.')
 
-          Label
+          TibiaText
             id: AreaTitle
             anchors.top: parent.top
             anchors.left: parent.left
             margin-top: 21
             margin-left: 30
             !text: tr('Current area:')
-            font: Verdana Bold-11px
-            color: #c0c0c0
             text-auto-resize: true
 
-          Label
+          TibiaText
             id: CurrentArea
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             margin-top: 39
             height: 15
-            font: Verdana Bold-11px
-            color: #c0c0c0
             text-align: top
             text: -
 
@@ -271,70 +256,61 @@ UIWidget
           height: 236
           !text: tr('Subarea')
 
-          Label
+          TibiaText
             id: AreaName
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             margin-top: 21
             height: 15
-            font: Verdana Bold-11px
-            color: #c0c0c0
             text-align: top
             text: -
 
-          MapValueBox
+          MapValueBar
             id: AreaProgress
             anchors.top: parent.top
             anchors.left: parent.left
             margin-top: 40
             margin-left: 7
             size: 132 20
-            text: -
 
-          Label
+          TibiaText
             id: RespawnLabel
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             margin-top: 62
             height: 30
-            font: Verdana Bold-11-px-lowspace
-            color: #c0c0c0
+            font: $font-default-lines
             text-align: top
             !text: tr('Improved Respawn\nRate')
 
-          MapValueBox
+          MapValueBar
             id: RespawnBar
             anchors.top: parent.top
             anchors.left: parent.left
             margin-top: 96
             margin-left: 7
             size: 132 20
-            text: -
 
-          TibiaFrame1PixelDown
+          TibiaTextField
             id: Amount
             anchors.top: parent.top
             anchors.left: parent.left
             margin-top: 123
             margin-left: 7
             size: 68 16
-            background-color: #363636
-            font: Verdana Bold-11px
-            color: #707070
-            text-align: left
-            text-offset: 5 0
-            text: Amount
+            !placeholder: tr('Amount')
+            enabled: false
 
             UIWidget
               anchors.right: parent.right
               anchors.verticalCenter: parent.verticalCenter
-              margin-right: 2
               size: 9 9
               image-source: /images/icons/icon-goldcoin
+              phantom: true
 
-          QtButton
+          TibiaButton
             id: DonateButton
             anchors.top: parent.top
             anchors.left: parent.left
@@ -345,28 +321,25 @@ UIWidget
             !text: tr('Donate')
             enabled: false
 
-          Label
+          TibiaText
             id: SubareaName
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             margin-top: 144
             height: 15
-            font: Verdana Bold-11px
-            color: #c0c0c0
             text-align: top
             text: -
 
-          MapValueBox
+          MapValueBar
             id: PointsOfInterest
             anchors.top: parent.top
             anchors.left: parent.left
             margin-top: 164
             margin-left: 7
             size: 132 20
-            text: -
 
-          QtButton
+          TibiaButton
             id: ResetPointsButton
             anchors.top: parent.top
             anchors.left: parent.left

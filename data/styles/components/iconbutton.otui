@@ -26,7 +26,7 @@ TibiaIconButton < UIButton
   $disabled:
     opacity: 1.0
 
-// limpar o campo de busca (TibiaTextSearchField): button-clear-20x20, 18x18 dentro da borda do campo
+// X de remover uma linha (button-clear-20x20). Campo de busca: TibiaTextSearchField ja tem o botao dele
 TibiaClearButton < TibiaIconButton
   source: /images/ui/buttons/button-clear-20x20
 
