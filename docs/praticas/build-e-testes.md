@@ -129,6 +129,29 @@ Suíte `rewardwall` (`-Suite rewardwall`, 18 casos): pacotes `0xE4` e `0xE2` sim
 estado, os cinco estados da sequência, jokers insuficientes, caixas de confirmação (trocadas por uma falsa), tabela do
 History e os leitores C++ com bytes reais.
 
+Suíte `options` (`-Suite options`, 34 casos): as 17 páginas das Opções abertas e medidas (altura, texto cortado, texto sob o
+slider), atraso do teclado por faixa, volume em "off", Reset, condições especiais, janelas de preset e de tecla, Control
+Buttons e Screenshots com o jogo simulado. As capturas saem na língua configurada (`wtest_opt_<língua>_<página>.png`).
+
+Suíte `proficiencyui` (`-Suite proficiencyui`, 23 casos): as quatro janelas da Proficiência medidas contra o QML, motivos do
+Modify, Ok/Apply/Reset e Close/Cancel, Shape (hover, sem saldo, rank máximo, trava de 1 s), Reshape (Keep, Replace, duas
+ofertas) e a tabela de opções, com jogador e pacotes simulados. As regras dos perks ficam na suíte `proficiency`.
+
+Suíte `actionbar` (`-Suite actionbar`, 14 casos): botões das barras (um estilo, margem das laterais), dica do cadeado nos
+dois estados, os três painéis de multi-ação (tamanho, posição e ordem do QML) e as janelas de atribuição: largura e título
+oficiais, Ok/Apply só com algo escolhido, busca e filtro de magias aprendidas, Target Options gravadas, opções de um
+objeto, Edit Hotkey com tecla já usada, barra travada. Mapeamentos só na memória (`ApiJson.saveData` trocado): nada vai
+para o `clientoptions.json`. Capturas `wtest_ab_<língua>_<tela>.png`.
+
+Suíte `charlist` (`-Suite charlist`, 40 casos): telas antes do jogo com conta e serviço de contas falsos: Select Character
+(colunas, ordem, fixados, busca), Create a new Character, Start Your Journey (balões, regras da senha, pedidos oficiais),
+erros, fila de espera, login (alinhamento, Tab, servidor único) e token, com capturas em inglês e português. A
+`accountservice` (4 casos) repete as conferências contra o site local e precisa dele ligado; não cria conta.
+
+Suíte `outfitwindow` (`-Suite outfitwindow`, 18 casos): Customise Character aberta com listas simuladas: ordem da lista, Ok
+fechado para o que não é possuído, addons lembrados, Mount e Show Outfit, familiar, filtros, cores, presets, Copy e Paste com
+o texto do cliente oficial e a caminhada da prévia; cores da montaria e familiar, com os pacotes 0xC8 e 0xD3 em bytes reais no C++. Não grava o `outfit.json` nem mexe na área de transferência.
+
 Suíte `storeui` (`-Suite storeui`, 17 casos): Store fora da lista e da confirmação (que têm `storelist` e `storeconfirm`):
 menu, busca a partir de 3 letras, saldo de tokens, History (valores, cores, moedas, páginas, corte do texto), textos da
 descrição, sexo do hireling, janelas de presente e de nomes, baú da compra concluída e prova de outfit.

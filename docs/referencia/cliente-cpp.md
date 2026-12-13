@@ -82,7 +82,7 @@ Parâmetros e funções novos têm padrão que mantém o comportamento antigo.
 | `UICreature:setSharpScaling(true)` | criatura ampliada por fator inteiro sem suavização |
 | `LocalPlayer:getSkillLevelPercentExact` / `getMagicLevelPercentExact` | porcentagem com centésimos (1281+) |
 | `Creature:setManaPercent` | mana dos membros da party (pacote 0x8B) |
-| `g_game.changeOutfit(outfit, randomMount)` e `g_game.onOutfitWindowMountState` | montaria aleatória |
+| `g_game.changeOutfit(outfit, randomMount, onFoot)` e `g_game.onOutfitWindowMountState` | montaria aleatória; `onFoot`: montaria só escolhida. O outfit traz `mountHead/Body/Legs/Feet` e `familiar` |
 | `g_app.onFps(fps, exactFps)` | FPS médio com casas decimais |
 
 Também: envio e leitura do Search Locker (0x92-0x95; `g_game.onDepotSearchItems`, `onDepotSearchDetail`, `onDepotSearchClose`), preços de itens (0xCD, `g_game.onItemsPrice`) e o fim extra dos pedidos da Store (`addStoreRequestTail`).

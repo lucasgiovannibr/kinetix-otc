@@ -209,6 +209,8 @@ Resumo da primeira análise:
     "alvo" e "em si mesmo" (a "Cast on Self" do anúncio); `ASSUMED(15.40)`, falta captura.
   Também `ASSUMED(15.40)`: qual valor do botão corresponde a "facing direction" (0 ou 1) e o que são as flags A/B.
 
+- Customise Character: abrir a oferta da Store pelo nome azul; o Canary envia o id 0 (ver
+  `docs/funcionalidades/customise-character/implementacao.md`). Teste em jogo do familiar e das cores da montaria.
 - Janela de NPC (o guia da janela de NPC, seção 8): teste em jogo; largura mínima 186 da bandeira e corte de 110 px (medidos
   nos prints); exaustão (item 15).
 

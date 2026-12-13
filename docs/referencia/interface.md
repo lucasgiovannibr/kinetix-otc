@@ -78,20 +78,24 @@ Imagens oficiais em `graphics_resources.rcc/images/`; as usadas ficam em `data/i
 
 ## Janela de opções (`modules/client_options`)
 
-Layout igual ao cliente de referência do usuário (682x556): menu lateral, página em `optionsTabContent`, rodapé com idioma, exportar/importar, versão, Repair, Ok, Apply e Cancel.
+Moldura do `OptionsMenuDialog.qml`: 685 de largura, menu de 129, conteúdo de 519x470 com margem de 7, separador e botões. Páginas e opções próprias do projeto (idioma, exportar/importar, versão, Repair, Recordings, escalas, andares, auras) continuam; as iguais às do oficial têm o texto, a ajuda e a ordem do QML da página.
 
-- Controls: `styles/controls/general.otui` (grupos Mouse, Keyboard, Movement e Reset) com os atrasos e o botão Hotkeys Manager.
+- Peças comuns em `options.otui`: `OptionPage` > `OptionPageColumn` > linhas (`OptionLine`, `UnavailableOptionLine`, `OptionFramedSlider`, `OptionFramedVolume`) ou `OptionGroup` com `OptionCheck`, `OptionSubCheck`, `OptionSlider`, `OptionVolume` e `OptionRow`; embaixo, `OptionResetButton`. A altura sai do conteúdo: não ponha margem nem altura na mão. O id é o nome da opção e `!gui-help` é o texto do "i".
+- Slider com `!label` e `unit-symbol` escreve o próprio valor; `setText` em `data_options.lua` só onde o texto não é o valor (escalas e limite de quadros).
+- Controls: `styles/controls/general.otui`, com os atrasos e o botão Hotkeys Manager. `keyboardDelay` fica laranja abaixo de 250 ms e vermelho abaixo de 50, com o "i" da mesma cor (`updateKeyboardDelayWarning`).
+- Sons: o volume geral vai de "off" (0) a 100. Em "off", Battle Sounds e UI Sounds mostram o aviso oficial e o filho `content` fica desativado; cada volume em 0 desativa as suas caixas (`...Channels`). Mudo grava 0; um 1 salvo por versão antiga é lido como mudo.
+- Título do menu: a tabela `buttons` guarda o nome em inglês e a tela mostra `tr(...)`; `openOptionsCategory` aceita os dois.
 - O quadro de ações do mouse vem de `updateMouseHelp` (`options.lua`); ao mudar `processMouseAction` em `game_interface`, atualize os textos.
-- "Hold Ctrl to Drag Whole Stacks" é o inverso da opção `moveStack`.
+- "Press CTRL to Drag Complete Stacks" é o inverso da opção `moveStack`.
 - `useDefaultKeyDelay`, `keyboardDelay` e `rotateWith{Ctrl,Shift,Alt}` são aplicados por `applyKeyboardSettings` (`game_walk/walk.lua`).
-- Menu lateral: texto `cipsoftFont` branco (a textura já é cinza) centralizado no botão; categoria aberta tem `22 + 20 por subitem` de altura. Recordings usa o ícone de Misc. por falta de imagem.
+- Menu lateral (`MenuWithSubMenu.qml`): `OptionsCategory` e `OptionsSubCategory`, `TibiaButton` com ícone e texto centrado; categoria aberta tem `22 + 20 por subitem` de altura. Recordings usa o ícone de Misc. por falta de imagem.
 - Atalhos: General, Action Bar e Custom usam a mesma página (`styles/controls/keybinds.otui`); `setHotkeyPage` (`keybins.lua`) troca o conteúdo. Action Bar lê e grava por `getActionBarHotkeys`/`setActionBarHotkey` (`game_actionbar/logics/ActionHotkeys.lua`), só a First Key. Custom está vazio, com New Action e Reset desativados.
-- Interface: `styles/interface/{interface,HUD,console,gamewindow}.otui`. Caixas de opção são `OptionLine` (id = opção; `!gui-help` = texto do "i") ou `UnavailableOptionLine` (sem função) dentro de `OptionColumn`; num `OptionGroup` com sliders ou combos usam `OptionPlainLine`/`UnavailablePlainLine`. Outras linhas usam `OptionRow`. Não há abas Advanced: o que a referência não tem fica na aba do mesmo assunto.
+- Interface: `styles/interface/{interface,HUD,console,gamewindow,actionbars}.otui`. Não há abas Advanced: o que é próprio do projeto fica na página do mesmo assunto.
 - Cada id de opção deve existir em uma única página (`setOption` atualiza só a primeira que achar).
 - Reset de página: `resetOptions({ ... })`. "Show Messages" é `displayText` e desativa `messageChildren`.
 - HUD: "Show Name/Health" (coluna Other Creatures) são `displayNames/displayHealth` e valem para todas as criaturas. Os arcos e o estilo das barras de status ficam aqui; a aba HP/MP Circle foi removida e `game_healthcircle` usa os widgets dessa página (`optionPanel = panels.interfaceHUD`).
-- Graphics, Effects, Sound, Misc., Gameplay e Action Bars: `styles/{graphics,sound,misc,interface}/`.  "Stop Chasing When Moving" é `autoChaseOverride`.
-- Sliders por fonte de efeito (`spellEffectGroup`) só ativam com `GameEffectSource`; sem ela `globalEffectGroup` aparece no lugar.
+- Graphics, Effects, Sound, Misc., Gameplay e Action Bars: `styles/{graphics,sound,misc,interface}/`.  "Auto Chase Off" é `autoChaseOverride`; "Ask Before Buying Products" fica em Misc., como no oficial.
+- Os sliders por fonte de efeito (`spellEffectGroup`) são os usados; `globalEffectGroup` fica escondido.
 - Control Buttons (`game_mainpanel/option_control_buttons.otui`): `mainpanel.lua` percorre `optionControlButtonsScrollArea.panel...`; os botões só existem depois do login.
 - Reset (com confirmação, só no preset e modo de chat exibidos): em Custom Hotkeys apaga as ações; em Action Bar Hotkeys volta para F1–F12 nos 12 primeiros botões da barra de baixo e remove as demais (`resetActionBarHotkeys`).
 - Custom Hotkeys: são os hotkeys de `corelib/keybind.lua` (`Keybind.newHotkey` etc., salvos em `/controls/hotkeys/<preset>.otml`). New Action usa as janelas de `game_actionbar` (`assignCustomSpell/Text/Object`); `assignSpell` e `assignText` aceitam um terceiro argumento `custom`, e as janelas são as mesmas da action bar.
@@ -116,7 +120,9 @@ Comparados pixel a pixel em 2026-11-26; não precisam de troca de imagem:
 
 Antes de trocar um componente, compare os pixels: a diferença visual costuma estar no estilo (tamanho, cor do texto, layout), não na imagem.
 
-## Janelas Assign Spell / Assign Text (`game_actionbar/html`)
+## Janelas Assign Spell / Assign Text (`game_actionbar/otui/assign.otui`)
+
+Desde 2026-12-12 as janelas de atribuição da action bar são OTUI com os componentes `Tibia*` (ver `docs/referencia/catalogo-modulos.md`, "Janelas de atribuição"); o texto abaixo é o histórico das versões em HTML, mantido pelas medidas do print.
 
 Assign Spell tem o bloco **Target Options** (`#aimLabel` + `#aimOptions`, rádios `CheckBoxCircle` num `UIRadioGroup` criados em `showAimOptions`); a seleção na lista vai pelo `onClick` do item, e o campo Parameter mostra o placeholder `"name"` quando a magia aceita parâmetro (`mergeStyle({placeholder=...})`, aspas duplicadas no valor porque o OTML tira as de fora). Medidas de 2026-12-02, conferidas linha a linha contra o print 15.40 (que é a janela 375x646 mais 10 px de jogo em volta): janela 594 px de CSS (646 com a moldura), lista 340, separador do topo com margem 12, separador do Parameter com margem 24. Ver `game_spellaim`.
 
@@ -124,7 +130,7 @@ Medidas tiradas das referências (375x609 e 275x148), usadas pela action bar e p
 
 Assign Spell segue o print do cliente alvo de 2026-11-28: 13 px entre as linhas (`Verdana Bold-11px-13line`, na prévia e em `SpellPreview`), lista sem fundo próprio, com borda preta em cima; busca, lista, filtro e Parameter terminam na mesma coluna (x=359 na janela) e o X da busca recua 1px (`left: 340px`) para a borda do campo aparecer, ícones recuados 2 px e campo Parameter com fundo sólido mesmo desativado (`:disabled { opacity: 1 }`). Busca 343x21 e Parameter 265x16 (totais, desde o `border-box` de 2026-12-10); confira o `getRect`. `cipsoftFont` escurece a cor (`#ffffff` aparece como `#c0c0c0`).
 
-Assign Object (275x198) é montada em OTUI (`AssignObjectBody`, em `game_actionbar/otui/style.otui`) dentro da janela HTML: o código acha os controles por `recursiveGetChildById`.
+Assign Object foi a primeira a ter o conteúdo em OTUI dentro da moldura HTML; hoje é `AssignObjectDialog`.
 
 ## Listas com scrollbar
 
@@ -140,7 +146,7 @@ Desativado: terceiro quadro de `combobox_new.png` (moldura normal com seta apaga
 
 ## Página Screenshots
 
-`game_notifications/templates/screenshot.otui` + `controllers/screenshot.lua`. Misc. → Screenshots só é criada ao entrar no jogo (cliente 11.80+). Usa os estilos `OptionGroup`/`OptionRow` de `client_options`; os eventos são posicionados em duas colunas pelo Lua.
+`game_notifications/templates/screenshot.otui` + `controllers/screenshot.lua`. Misc. → Screenshots só é criada ao entrar no jogo (cliente 11.80+). Usa os estilos `OptionPage`, `OptionPageColumn` e `OptionResetButton` de `client_options`; os eventos são posicionados em duas colunas pelo Lua.
 
 ## HTML/CSS
 

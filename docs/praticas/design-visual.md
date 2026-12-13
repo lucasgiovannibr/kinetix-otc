@@ -96,8 +96,7 @@ window.summary.title:setText(tr('Summary'))
 
 O título fica no filho `title`, porque o cabeçalho é desenhado por cima do texto do próprio widget. Não
 redeclare `title` na instância: isso cria um segundo widget com o mesmo id. Variação permitida por tela:
-tamanho, posição, `background-color` da `SunkenBox` e `opacity` da `DitherCover` (o Customise Character usa
-0.65). Nova variação de moldura ou cor vai para `15-boxes.otui`, não para o módulo. `DitherCover` já traz
+tamanho, posição, `background-color` da `SunkenBox` e `opacity` da `DitherCover`. Nova variação de moldura ou cor vai para `15-boxes.otui`, não para o módulo. `DitherCover` já traz
 `anchors.fill: parent`, e a âncora `parent` usa a área interna (padding) do pai: dentro de um `Button`
 (padding 10) ela encolhe. Declare-a como irmã do controle com `anchors.fill: <id>`, depois dele, e nunca
 dentro de painel com `layout`.
@@ -118,10 +117,9 @@ Variante com o cabeçalho oficial separado, **padrão adotado** (Prey, `PreySlot
 um widget de 17px com `2pixel-up-header-smoother` (`image-border: 2`, `image-border-bottom: 1`), texto
 centralizado `text-offset: 0 1`.
 
-Variante de painel pequeno: `MiniPanel` (`40-outfitwindow.otui`, `outfits/minipanel.png`, topo 22). No
-Customise Character e no Try On da Store o `OutfitPanel` troca a imagem por
-`/game_store/images/tryhireling-panel` com `image-border-top: 19`, porque o título do `MiniPanel` fica 3px
-mais alto que o oficial.
+Variante de painel pequeno: `MiniPanel` (`40-outfitwindow.otui`, `outfits/minipanel.png`, topo 22), antiga: o título fica 3px
+mais alto que o oficial. Em tela nova ou refeita use `TibiaFrame2PixelUpFilledWithCaption`, como o Customise Character e a
+"Try" da Store.
 
 ### Bloco em relevo e caixa afundada
 
@@ -182,8 +180,9 @@ A textura é `data/images/ui/backdrop-dark-grey.png` (a cópia da Prey foi remov
 | `Verdana Bold-11px-wheel` / `-wheel-13line` | - | Roda: a mesma letra com ícones (augment I e II, fragmentos); a segunda com 13px por linha |
 | `Verdana Bold-11px-new` | 3 | tooltip global |
 | `$font-default-lines-italic` (`store-description-italic`) | 4 | itálico da descrição da Store; o texto normal usa `$font-default-lines` |
-| `cipsoftFont-alpha` | 1 | botão desativado (`AssignButton`) |
-| `verdana-7px-rounded` | 1 | texto escrito nos botões da action bar |
+| `cipsoftFont-alpha` | 1 | `game_taskboard` |
+| `verdana-7px-rounded` | 1 | texto escrito nos botões da action bar (`$action-button-text-font`) |
+| `verdana-8px-rounded` | 1 | atalho, quantidade e parâmetros dos botões da action bar (`$action-button-font`) |
 
 O nome é o `name:` de dentro do `.otfont`, não o nome do arquivo (`Verdana Bold-11px-low-space.otfont` →
 `Verdana Bold-11-px-lowspace`).
@@ -232,11 +231,11 @@ Moldura e figura de produto não esticam: imagem pequena usa `icon` com `icon-al
 | Componente | Estilo | Medida | Estados |
 |---|---|---|---|
 | Botão | `TibiaButton` (`Button`, `QtButton`), cores `TibiaButtonBlue` etc.; só imagem: `TibiaImageButton` | 43x20, `button-<cor>-up/down`, borda 1, texto em `0 1` | `$pressed`/`$on`/`$checked` imagem de baixo e texto `1 2`; `$disabled` texto `#707070` (cor `$font-small-disabled`) |
-| Botão desativado com texto nítido | `AssignButton` | | `cipsoftFont-alpha`, `#6f6f6f`, `opacity: 1` |
+| Botão desativado que explica o motivo | `button:setDisabledReason(texto)`; `nil` ativa de novo | o do botão | tooltip sobre o botão desativado; ver `docs/referencia/design-system.md` |
 | Botão de menu lateral | `button-grey-up/down` | | Opções, Store, Cyclopedia |
 | Botão quadrado de ícone | vários | 20x20 | |
-| Botão de opção | `TibiaRadioButton` (nome antigo `CheckBoxCircle`) | 12x12, tira `checkboxcircle` de 3 quadros, texto em `15 -1` | desmarcado, marcado, marcado desativado; grupo com `UIRadioGroup` |
-| Checkbox | `TibiaCheckBox` (nomes antigos `CheckBox`, `QtCheckBox`); ver `docs/referencia/design-system.md` | 12x12, tira de 3 quadros, texto em `15 -1` | desmarcado, marcado, marcado desativado; texto `#C0C0C0`/`#707070` |
+| Botão de opção | `TibiaTextRadioButton` com texto, `TibiaRadioButton` sem texto (nome antigo `CheckBoxCircle`) | 12x12, tira `checkboxcircle` de 3 quadros, texto em `15 -1` | desmarcado, marcado, marcado desativado; grupo com `UIRadioGroup` |
+| Checkbox | `TibiaTextCheckBox` com texto, `TibiaCheckBox` sem texto (nomes antigos `CheckBox`, `QtCheckBox`); ver `docs/referencia/design-system.md` | 12x12, tira de 3 quadros, texto em `15 -1` | desmarcado, marcado, marcado desativado; texto `#C0C0C0`/`#707070` |
 | Select | `TibiaComboBox` (nomes antigos `ComboBox`, `QtComboBox`); ver `docs/referencia/design-system.md` | 20 de altura, `button-9grid` + seta `button-dropdown-20x20`, `Verdana Bold-11px` `#c0c0c0` | aberta: imagens `-pressed`; desativada: texto `#707070` |
 | Número com setas | `TibiaSpinBox` (nome antigo `SpinBox`); ver `docs/referencia/design-system.md` | 130x20: botões de 20 e campo | no mínimo/máximo os botões daquele lado ficam desativados |
 | Campo de texto | `TibiaTextField` (nomes antigos `TextEdit`, `TextQtEdit`); ver `docs/referencia/design-system.md` | 16 de altura (20 em layout de diálogo), fundo `#363636` | moldura `1pixel-down-frame` |

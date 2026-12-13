@@ -17,7 +17,7 @@ qualquer módulo. Passo a passo: skill [otclient-modulo-janela](../skills/otclie
 |---|---|
 | A referência é o cliente oficial: layout medido em prints, imagens de `graphics_resources.rcc` | Store, Cyclopedia, Stash, Skills, Prey, inspect |
 | Janelas novas usam OTUI com posições medidas; o HTML ficou onde já havia e dá menos controle | Quest Log, Blessings, inspect e Reporting saíram do HTML ou nunca entraram |
-| Numa janela HTML que precisa de precisão, o HTML é só a moldura e o conteúdo é um estilo OTUI | `game_actionbar/html` + `Assign*Body` em `otui/style.otui` |
+| Janela que precisa de precisão é OTUI com os componentes `Tibia*`; o HTML só onde já havia e não precisa de medida exata | janelas de atribuição da action bar (`game_actionbar/otui/assign.otui`), que saíram do HTML em 2026-12-12 |
 | Mudança no C++ é a mais estreita possível, desligada por padrão, e o Lua funciona sem ela | `setSharpScaling`, `getSkillLevelPercentExact` |
 | Pacote que o motor lê e descarta (ou lê diferente) é lido em Lua, sem recompilar | casas, personagem, bestiary, Team Finder |
 | O servidor é a autoridade: a tela só marca o que ele confirmou e repete as regras dele para desativar botões | Prey, Store (`canAfford`), Charms |
