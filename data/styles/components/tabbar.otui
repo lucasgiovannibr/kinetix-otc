@@ -65,7 +65,7 @@ TibiaDialogTab < TibiaButton
   color: $text-dialog
   padding: 0
   text-align: center
-  // the horizontal shift is the left padding (buttonTextXOffset + pressedPadding, UIDialogTab:updateLook); the
+  // the horizontal shift (half of buttonTextXOffset + pressedPadding) is put by UIDialogTab:updateLook; the
   // states only move the text 1 px down
   text-offset: 0 1
   $pressed:

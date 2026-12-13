@@ -13,6 +13,8 @@ UIDialogTabBar = extends(UIWidget, 'UIDialogTabBar')
 -- centred inside leftPadding = textXOffset (+ pressedPadding 2 while checked)
 local ICON_MARGIN = 5
 local PRESSED_PADDING = 2
+-- space kept between the icon and a caption that had to be moved away from it
+local ICON_TEXT_GAP = 2
 
 function UIDialogTabBar.create()
     local bar = UIDialogTabBar.internalCreate()
@@ -22,8 +24,7 @@ function UIDialogTabBar.create()
     bar.fillWithCurrentTab = false
     bar.activeTabWidth = 150
     bar.imageXOffset = 0
-    -- ASSUMED(15.40): 15 is the only fitting number in the constants of the official bar; it matches the text of the
-    -- Task Board and Wheel tabs (7 px right of the centre) and the old Forge tab images
+    -- official TibiaDialogTabBar.qml: buttonTextXOffset 15, buttonImageXOffset 0
     bar.textXOffset = 15
     return bar
 end
@@ -195,7 +196,9 @@ function UIDialogTabBar:layoutTabs()
         else
             tab:addAnchor(AnchorLeft, 'parent', AnchorLeft)
         end
-        tab:setMarginLeft(0)
+        -- the engine hooks the inclusive right pixel of the previous tab (Rect::right), so margin 0 would draw this
+        -- tab 1 px over it: every tab would lose its right edge and the row would end short of the filler
+        tab:setMarginLeft(previous and 1 or 0)
         tab:setWidth(math.max(0, width))
         tab:updateLook()
         used = used + width
@@ -238,6 +241,8 @@ function UIDialogTab:onStyleApply(styleName, node)
         elseif name == 'tab-icon' then
             -- not 'icon': that key also turns on the engine's own centred icon
             self.iconSource = value
+        elseif name == 'text-offset' then
+            self:applyTextShift()
         end
     end
 end
@@ -276,10 +281,25 @@ function UIDialogTab:updateLook()
     local checked = self:isChecked()
     local showText = not bar.compactStyle or checked
     UIWidget.setText(self, showText and self.caption or '')
+    -- official TibiaButton: leftPadding = textXOffset + pressedPadding, and the caption is centred in what is left.
+    -- The engine draws the text over the whole widget, whatever the padding, so the same place is reached with half
+    -- of that padding as horizontal text offset.
     local padding = bar.textXOffset + (checked and PRESSED_PADDING or 0)
-    self:setPaddingLeft(math.max(0, padding))
+    local shift = math.floor(padding / 2)
     local icon = self:getChildById('icon')
-    if icon and icon:isVisible() then
+    local hasIcon = icon and icon:isVisible()
+    -- a caption longer than the official English one (a translation) would run under the icon: it then starts right
+    -- after the icon. A caption that fits stays where the official client draws it.
+    if hasIcon and showText and self.caption ~= '' and not bar.compactStyle then
+        local iconRight = ICON_MARGIN + bar.imageXOffset + (checked and 1 or 0) + icon:getWidth() + ICON_TEXT_GAP
+        local centred = math.floor((self:getWidth() - self:getTextSize().width) / 2)
+        if centred + shift < iconRight then
+            shift = iconRight - centred
+        end
+    end
+    self.textShift = math.max(0, shift)
+    self:applyTextShift()
+    if hasIcon then
         local left
         if bar.compactStyle and not checked then
             -- official tabButtonCompact: a plain TibiaButton, icon centred
@@ -287,9 +307,17 @@ function UIDialogTab:updateLook()
         else
             left = ICON_MARGIN + bar.imageXOffset + (checked and 1 or 0)
         end
-        -- the parent anchor is the padding area: take the padding back out
-        icon:setMarginLeft(left - self:getPaddingLeft())
+        icon:setMarginLeft(left)
         icon:setMarginTop(checked and 1 or 0)
+    end
+end
+
+-- the states of the style set "text-offset: 0 <y>": the horizontal part is put back after each of them
+function UIDialogTab:applyTextShift()
+    local offset = self:getTextOffset()
+    local shift = self.textShift or 0
+    if offset.x ~= shift then
+        self:setTextOffset({ x = shift, y = offset.y })
     end
 end
 

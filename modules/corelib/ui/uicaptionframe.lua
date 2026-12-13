@@ -66,3 +66,8 @@ function UICaptionFrame:getText()
     end
     return self.captionText or ''
 end
+
+-- an HTML page gives the frame its padding and size after it was set up: the header goes back to the edge then
+function UICaptionFrame:onGeometryChange()
+    UICaptionFrame.applyCaption(self)
+end

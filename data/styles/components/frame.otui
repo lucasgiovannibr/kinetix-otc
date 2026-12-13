@@ -11,6 +11,20 @@ TibiaFrame1PixelDown < UIWidget
   image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
+// Caixa afundada com o fundo escuro: TibiaFrame1PixelDown e, 1 px para dentro, backdrop-dark-grey repetido (QML:
+// a moldura de 66 x 66 dos itens do Exaltation Forge, a mesma montagem da TibiaCurrencyView). O fundo e a imagem do
+// widget e a moldura (transparente no meio) um filho por cima: o conteudo da tela fica entre os dois.
+TibiaFrame1PixelDownBackdrop < UIWidget
+  image-source: /images/ui/backdrop-dark-grey
+  image-repeated: true
+
+  // "position: absolute": in an HTML page this child stays out of the flow of the content the page puts inside
+  TibiaFrame1PixelDown
+    id: frame
+    anchors.fill: parent
+    position: absolute
+    phantom: true
+
 // Caixa afundada com o fundo das listas (QML TibiaSunkenRectangle: Rectangle tableViewBackgroundColor #404040 com um
 // TibiaFrame1PixelDown por cima). Conteudo a 1 px da borda. Lista com barra: `__class: UIScrollArea` na instancia.
 TibiaSunkenRectangle < TibiaFrame1PixelDown
@@ -64,6 +78,8 @@ TibiaFrame2PixelUpFilledWithCaption < TibiaFrame2PixelUpFilled
   __class: UICaptionFrame
   UIWidget
     id: title
+    // out of the flow of the content an HTML page puts inside the frame
+    position: absolute
     @onSetup: UICaptionFrame.applyCaption(self:getParent())
     anchors.top: parent.top
     anchors.left: parent.left

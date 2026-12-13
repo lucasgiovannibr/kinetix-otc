@@ -4,7 +4,8 @@
 -- tooLowBalance, the text+icon row at the right (rightAligned) or centred.
 -- setBasePrice(text) is the sale of the official one (price + discountPrice): the old price struck out before the
 -- widget text, which stays the price to pay; nil takes it away.
--- Style keys: "icon-id: GoldCoin", "right-aligned: true", "too-low-balance: true".
+-- Style keys: "icon-id: GoldCoin", "right-aligned: true", "too-low-balance: true", "flat: true" (no box),
+-- "fit-width: true" (as wide as its text and icon, for a value inside a line of text).
 UICurrencyView = extends(UIWidget, 'UICurrencyView')
 
 -- official CURRENCY_DETAILS (images from graphics_resources.rcc, tooltips from client.en.qm)
@@ -123,6 +124,17 @@ function UICurrencyView:updateLayout()
     local iconWidth = icon:isExplicitlyVisible() and icon:getImageTextureWidth() or 0
     local iconBlock = iconWidth > 0 and iconWidth + TEXT_TO_ICON or 0
     local textWidth = self:getTextSize().width
+    if self.fitWidth then
+        -- a value inside a line of text: the widget is as wide as the text and the icon, so the line can be centred
+        self:setTextAlign(AlignLeftCenter)
+        self:setTextOffset({ x = 0, y = TEXT_TOP })
+        icon:setMarginRight(0)
+        local width = textWidth + iconBlock
+        if width > 0 and width ~= self:getWidth() then
+            self:setWidth(width)
+        end
+        return
+    end
     local baseWidth = layoutBasePrice(self, self:getWidth() - 2 * margin - iconBlock - textWidth - BASE_TO_PRICE)
     local base = self:getChildById('basePrice')
     if self.rightAligned then
@@ -150,6 +162,9 @@ function UICurrencyView:onSetup()
     if self.iconId then
         self:setIconId(self.iconId)
     end
+    if self.flat then
+        self:setFlat(true)
+    end
     self:updateLayout()
 end
 
@@ -157,8 +172,35 @@ function UICurrencyView:onTextChange()
     self:updateLayout()
 end
 
+-- "*text" of an HTML page does not fire onTextChange: the text and the icon are placed again here. The engine
+-- measures the new text inside setText (UIWidget::setText), so its size is already the new one.
+function UICurrencyView:setText(text)
+    UIWidget.setText(self, text)
+    self:updateLayout()
+end
+
 function UICurrencyView:onResize()
     self:updateLayout()
+end
+
+-- a box that gets its size after it was set up (an HTML page sizes its elements later) is laid out again
+function UICurrencyView:onGeometryChange(oldRect, newRect)
+    if oldRect.width ~= newRect.width or oldRect.height ~= newRect.height then
+        self:updateLayout()
+    end
+end
+
+-- "flat: true": only the text and the icon, with no box (the official RichText with the currency icon in the line,
+-- as "Generate 3 [sliver]" of the Exaltation Forge)
+function UICurrencyView:setFlat(flat)
+    self.flat = flat
+    local frame = self:getChildById('frame')
+    if frame then
+        frame:setVisible(not flat)
+    end
+    if flat then
+        self:setImageSource('')
+    end
 end
 
 function UICurrencyView:onStyleApply(styleName, node)
@@ -174,6 +216,12 @@ function UICurrencyView:onStyleApply(styleName, node)
             self:updateLayout()
         elseif name == 'too-low-balance' then
             self:setTooLowBalance(toboolean(value))
+        elseif name == 'flat' then
+            self.flat = toboolean(value)
+            self:setFlat(self.flat)
+        elseif name == 'fit-width' then
+            self.fitWidth = toboolean(value)
+            self:updateLayout()
         end
     end
 end
