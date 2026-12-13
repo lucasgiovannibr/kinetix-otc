@@ -191,6 +191,6 @@ o "Estado da migração" do guia.
 
 - **Prey**: origem do `TitledBox` (`PreySlot`), da `SunkenBox` (`PreySunken`) e do `DarkField` (`PreyField`).
 - **Assign Spell / Assign Object**: botão desativado com `cipsoftFont-alpha`.
-- **Customise Character e Try On**: painéis `TibiaFrame2PixelUpFilledWithCaption` (o `MiniPanel` fica 3px alto) e prévia do
+- **Customise Character e Try On**: painéis `TibiaFrame2PixelUpFilledWithCaption` e prévia do
   personagem em `TibiaOutfitPreviewPanel`.
 - **Stash e Inspect**: `StashItem` (34 virtual) e `InspectSlot` (66), bases da proposta `ItemSlot`.

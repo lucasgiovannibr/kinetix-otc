@@ -216,8 +216,9 @@ como histórico).
 - **Reshape** (874x408): perk atual com **Keep** à esquerda; as ofertas com **Replace** à direita. Keep e Esc só fecham.
   `ASSUMED(15.40)`: o espaço embaixo dos botões (o QML termina num item de margem negativa).
 - **Perk Shaping Options** (600x567): `TibiaTableView` de 450 com linhas de 119, sem seleção; colunas 154, 200 e 200.
-- **Confirmações**: título é a ação com "?" ("Modify?", "Refine?", "Reshape?"). O texto escreve "dust" e "Lunar Ascension Orb"
-  no lugar do ícone do oficial, porque a caixa de mensagem comum não desenha imagem no meio do texto.
+- **Confirmações**: título é a ação com "?" ("Modify?", "Refine?", "Reshape?"). O texto leva o `<img src=...>` do oficial
+  (ícones `icon-currency-dust` e `icon_lunar_ascension_orb_currency`), que a caixa de mensagem desenha no meio da linha
+  (2026-12-13).
 - **Corrigido**: escolher uma arma com perks salvos os marcava como mudança pendente (fechar pedia "Save?" sem nada mudado), e
   voltar ao perk salvo trocava a descrição pelo cadeado.
 - O Canary não confere o nível 3 ("Level 3 has not been unlocked yet."): hoje só o cliente barra.

@@ -775,6 +775,15 @@ para usar com `color:`.
 - Botão de 26 de altura com a letra comum (Keep e Replace do Reshape): `TibiaButtonHigh` (`$button-height-high`).
 - Texto com trechos coloridos: `setColoredText` recebe uma string `{texto, cor}{texto, cor}`, não uma tabela (a tabela deixa
   o texto vazio, sem erro). Na dica o formato é `[color=#rrggbb]texto[/color]`, por `parseColoreDisplayToolTip`.
+- `TibiaLinkText` (2026-12-13): parágrafo com os links dos textos oficiais (`<a href='endereço'>rótulo</a>`). O texto
+  vai por `widget:setLinkedText(tr("..."))` (`modules/corelib/ui/uilinktext.lua`), não por `text:`. O rótulo sai na cor
+  `$text-link` (branco, o `style='color:white'` do oficial) e sublinhado (o `[text-event]` do motor), e o clique abre o
+  endereço no navegador (`g_platform.openUrl`). Numa linha que marca uma caixa pelo clique no texto, o `@onClick` chama
+  `self:consumeLinkClick()` antes, para o clique no link não marcar. A cor está no estilo `TibiaLinkTextLink`, porque um
+  campo `&` não aceita token. Usos: termos, anúncios e aviso do reCAPTCHA de Start Your Journey.
+- Caixa de mensagem (`displayGeneralBox` e afins, 2026-12-13): o texto aceita o `<img src='/images/...'>` dos textos
+  oficiais. A imagem é desenhada no meio da linha, com 2 px de folga; vale para linhas separadas por `\n` (não para a
+  quebra automática). Uso: ícones de dust e de Lunar Ascension Orb nas confirmações da Proficiência.
 
 Barra de progresso (`TibiaProgressBar`, item C++ do cliente oficial; propriedades lidas nos usos do QML): moldura
 `1pixel-down-frame` (borda 1), fundo `backdrop-dark-grey` repetido, preenchimento `progressbar-<cor>-large` (1x18,

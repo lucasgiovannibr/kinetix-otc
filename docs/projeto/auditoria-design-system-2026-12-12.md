@@ -80,6 +80,10 @@ Antes de trocar o exe: cliente fechado, backup em `backup-exe/`, conferir a vers
 - [ ] Clicar e segurar um espaço da multi-ação: o botão não afunda (corrigido em 2026-12-13); nas barras continua afundando.
 - [ ] Barra travada: aviso "A barra de ações está travada." e dica do cadeado nos dois estados.
 - [ ] Atalhos já gravados no `clientoptions.json` continuam funcionando depois da troca.
+- [ ] Smart mode: arrastar um anel (por exemplo, Might Ring) para um botão, marcar "Smart mode"; o botão equipa e, com o anel vestido, desequipa.
+- [ ] Start Your Journey: cada link abre o tibia.com (ou o Google) no navegador e não marca a caixa; o balão do Caps Lock aparece ao entrar na senha com a tecla ligada.
+- [ ] Customise Character: nome azul de uma roupa da Store abre a Store; familiar da Store aparece em azul.
+- [ ] Proficiência: confirmação de Modify/Refine com o ícone de dust no meio da frase.
 
 ## 4. Diferenças do oficial que ficaram (decidir se ficam assim)
 
@@ -87,25 +91,40 @@ Antes de trocar o exe: cliente fechado, backup em `backup-exe/`, conferir a vers
 |---|---|---|
 | Barra de ações | Janelas 1 px mais altas (Assign Spell com 4 opções: 649 contra 646) | Rótulo de uma linha tem 14 px; com 13 a fonte bitmap corta |
 | Barra de ações | "->" no lugar de "→" na dica da multi-ação | As fontes bitmap não têm a seta |
-| Barra de ações | Sem "Smart mode" no Assign Object | O cliente não grava a opção; falta conferir o pacote |
-| Barra de ações | Título da janela aberta de um espaço da multi-ação nomeia só o botão | Não identifiquei o texto oficial do espaço |
 | Barra de ações | "Assign Action" no fim do menu do botão | Opção nossa, não existe no oficial |
 | Barra de ações | Palavra maior que o botão sai cortada | Falta print do oficial |
-| Opções | Página de atalhos diz "Chat Mode On"; o oficial diz "Chat On" | Não mexido (mesmo texto usado pelo botão do console) |
 | Opções | 32 opções aparecem desativadas (`UnavailableOptionLine`/`UnavailableCheck`) | O cliente ainda não tem a função; lista na seção 6 |
 | Opções | Páginas e opções próprias (idioma, exportar/importar, versão, Repair, Recordings, escalas, andares, auras) | Do projeto; ficam nas páginas do mesmo assunto |
 | Opções | Recordings usa o ícone de Misc. | Não há imagem própria no rcc |
-| Login | Termos sem links e sem "(More info)" dos anúncios | Apontam para o tibia.com |
-| Login | Sem estado RecaptchaV2; Caps Lock deduzido da última letra | Motor não lê o estado da tecla |
+| Login | Sem a etapa RecaptchaV2 | O oficial abre o desafio do Google num navegador embutido (Qt WebEngine), que o cliente não tem |
+| Login | Caps Lock lido da tecla só no Windows; Linux, macOS e navegador ainda deduzem pela última letra | `g_platform.isCapsLockOn` só tem implementação Windows |
 | Login | Token sem "Trusted Device" e sem código por e-mail | O site local não tem 2FA |
 | Login | "Auto login", servidor/porta/HTTP e "Auto Reconnect" continuam | Uso de desenvolvimento; somem com um servidor só |
 | Login | Fixados no topo em todas as ordens, menos Level | Regra nossa antiga, não conferida no oficial |
 | Outfit | Asas, aura, efeitos e shader aparecem se o servidor mandar | Extras do servidor, não oficiais |
-| Outfit | Nome azul (oferta da Store) não abre a Store | O C++ descarta o id e o Canary envia 0 |
 | Outfit | Preset salvo antes desta versão não tem cores da montaria | Formato antigo |
-| Proficiência | Confirmações escrevem "dust" e "Lunar Ascension Orb" em texto | A caixa de mensagem não desenha ícone no meio do texto |
+| Outfit | Com o Canary, o nome azul abre a Store numa busca pelo nome | O Canary manda a oferta 0; com o id da oferta o cliente abre a oferta direto |
 | Proficiência | O Canary não barra o nível 3 não desbloqueado | Só o cliente barra |
-| Painéis antigos | `MiniPanel` tem título 3 px mais alto | Telas não migradas; as novas usam `TibiaFrame2PixelUpFilledWithCaption` |
+
+### Corrigido em 2026-12-13
+
+- **Smart mode** no Assign Object: caixa "Smart mode" (`hotkeys_equip_smart_mode`) recuada sob "Equip/unequip", só para
+  objetos que mudam ao vestir (flag `changedtoexpire` das appearances, lida pelo novo `getFormerObjectTypeId`) e ativa só
+  com Equip marcado; grava `useEquipSmartMode` no JSON da barra. Com ela, a mesma ação tira o anel vestido (o cliente manda
+  o id da versão vestida e o servidor desequipa). Não há pacote novo: é o mesmo pedido de equipar.
+- **Título do espaço da multi-ação**: igual ao oficial. A função do client.exe que monta "Action Button %1.%2" só usa a
+  barra e o botão, então o oficial também nomeia só o botão. Nada a mudar.
+- **"Chat On"/"Chat Off"** na página de atalhos, como o oficial.
+- **Links** em Start Your Journey: termos, "(More info)" dos anúncios e aviso do reCAPTCHA com os textos e endereços
+  oficiais, em branco e sublinhados, abrindo no navegador (componente novo `TibiaLinkText`). Clicar no link não marca a
+  caixa; clicar no resto do texto marca.
+- **Caps Lock** lido da tecla (Windows): o balão aparece ao entrar no campo de senha, antes de digitar.
+- **Nome azul** abre a Store na oferta (`openOffer`); o C++ deixou de descartar o id da oferta e o modo do familiar (antes,
+  familiar da Store aparecia como já comprado).
+- **Ícones de dust e de Lunar Ascension Orb** nas confirmações da Proficiência: a caixa de mensagem desenha o
+  `<img src=...>` do texto oficial no meio da linha.
+- **`MiniPanel` e `RotateButton`** (título 3 px mais alto que o oficial) apagados, com `outfits/minipanel.png` e
+  `outfits/rotate_button.png`: nenhuma tela os usava.
 
 ## 5. Suposições marcadas `ASSUMED(15.40)` neste trabalho
 

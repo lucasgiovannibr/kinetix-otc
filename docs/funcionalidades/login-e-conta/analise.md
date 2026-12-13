@@ -237,8 +237,12 @@ Fontes: `gamewindow.qml` (`loginMask`), `CharacterSelection.qml`, `CreateCharact
   oficial não pinta o texto do campo, e as cores antigas saíram. Os dois olhos da senha mudam juntos. A caixa opcional
   de anúncios existe e vai em `PersonalizedAdsAccepted`. O atraso da validação (500 ms, `textAsyncValidationDealy`)
   está confirmado no `TibiaStyle.qml`.
-- **Diferenças que ficam**: os textos dos termos não têm links e o "(More info)" dos anúncios saiu (apontam para o
-  tibia.com); o estado RecaptchaV2 não existe; o Caps Lock é deduzido da última letra.
+- **Links (2026-12-13)**: termos, "(More info)" dos anúncios e aviso do reCAPTCHA usam os textos oficiais com os
+  `<a href>` (componente `TibiaLinkText`): link em branco sublinhado, abre no navegador e não marca a caixa.
+- **Caps Lock (2026-12-13)**: no Windows o cliente lê a tecla (`g_platform.isCapsLockOn`) e o balão aparece ao entrar
+  no campo de senha; nas outras plataformas continua deduzido da última letra.
+- **Diferença que fica**: o estado RecaptchaV2 não existe (o oficial abre o desafio do Google num navegador embutido,
+  Qt WebEngine, que o cliente não tem).
 - **Foco e Tab**: com um campo por linha, `isFocused()` é sempre verdadeiro. Use `isActive()`, e de `entergame.lua`
   `focusField`, `watchFocus` e `bindTabOrder`.
 
@@ -250,8 +254,8 @@ Fontes: `gamewindow.qml` (`loginMask`), `CharacterSelection.qml`, `CreateCharact
 - C3: `createcharacter.otui/.lua` (508x390, print 5) e o painel compartilhado `worldselection.otui/.lua`.
   Play Tutorial fica em "No" e desativado: o tutorial oficial roda gravações dentro do cliente, que não temos.
 - C4: `createAccount.lua/.otui` com os pedidos oficiais, estado SelectWorld usando o mesmo `WorldSelectionPanel`
-  (Back, Reset, Ok), aviso "Capslock is active!" (deduzido da última letra digitada, porque o cliente não lê o estado
-  da tecla), "The two passwords do not match!", Start Playing desativado enquanto processa (o brilho de 10 quadros não
+  (Back, Reset, Ok), aviso "Capslock is active!" (lido da tecla no Windows desde 2026-12-13; nas outras
+  plataformas, deduzido da última letra), "The two passwords do not match!", Start Playing desativado enquanto processa (o brilho de 10 quadros não
   está no rcc: usa `button_startplaying_idle`), "Sorry" com o texto de serviço fechado, aviso do reCAPTCHA escondido
   quando `IsCaptchaDeactivated` não é `false`. (A caixa opcional de anúncios entrou em 2026-12-12.)
   O estado RecaptchaV2 não existe: se o site pedir, aparece o erro de serviço.

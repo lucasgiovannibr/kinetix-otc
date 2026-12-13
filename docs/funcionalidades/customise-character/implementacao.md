@@ -46,9 +46,10 @@ No motor (2026-12-12, testado offline com bytes reais; exige o executável dessa
 - Na linha "Mount", a paleta, o Copy e o Paste de cores agem na montaria, só quando ela tem camada de cor (ex.: 1282).
   Preset salvo antes desta versão não tem essas cores e não muda as atuais.
 
-Falta (depende do servidor):
-
-- O nome azul abre a oferta na Store no oficial. O id da oferta é jogado fora no C++, e o Canary envia 0.
+Nome azul (2026-12-13): o C++ guarda o id da oferta das três listas (roupas `{id, nome, addons, modo, oferta}`,
+montarias e familiares `{id, nome, modo, oferta}`) e o modo do familiar, que antes era descartado (familiar da Store
+aparecia como comprado). Clicar no nome azul chama `modules.game_store.openOffer(oferta, nome)`: abre a Store e pede a
+oferta pelo id; com id 0 (o que o Canary manda hoje) busca a oferta pelo nome.
 
 As seções abaixo são do histórico; onde divergirem, vale esta.
 

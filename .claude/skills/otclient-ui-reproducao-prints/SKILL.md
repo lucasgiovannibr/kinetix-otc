@@ -89,7 +89,7 @@ componentes e comparação lado a lado.
   padding 4, aplicado no cliente todo em `modules/corelib/ui/tooltip.lua`.
 - **Try Hireling Dress** (752x466): o print vinha ampliado 1,07x; reduzido para a escala nativa (768x482),
   achada pela repetição do piso (64px), as medidas passaram a bater pixel a pixel.
-- Painéis `MiniPanel` têm título 3px mais alto que o oficial: usar `TibiaFrame2PixelUpFilledWithCaption`. Abas de cor: bisel claro em cima e à esquerda, escuro à direita, 1px entre elas.
+- Painel pequeno com título: `TibiaFrame2PixelUpFilledWithCaption` (o antigo `MiniPanel` foi apagado). Abas de cor: bisel claro em cima e à esquerda, escuro à direita, 1px entre elas.
 - Piso da prévia do personagem: não está em `graphics_resources.rcc` porque é o objeto 429 do jogo. Desenhe com `UIItem` (o
   `TibiaOutfitPreviewPanel` já faz); o desenho de cada piso sai da posição (`item:setPosition`). Nunca recorte de print.
 - **Imagens do cache oficial**: ícones de categoria e figuras de produto da Store foram identificados

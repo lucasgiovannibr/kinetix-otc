@@ -117,9 +117,8 @@ Variante com o cabeçalho oficial separado, **padrão adotado** (Prey, `PreySlot
 um widget de 17px com `2pixel-up-header-smoother` (`image-border: 2`, `image-border-bottom: 1`), texto
 centralizado `text-offset: 0 1`.
 
-Variante de painel pequeno: `MiniPanel` (`40-outfitwindow.otui`, `outfits/minipanel.png`, topo 22), antiga: o título fica 3px
-mais alto que o oficial. Em tela nova ou refeita use `TibiaFrame2PixelUpFilledWithCaption`, como o Customise Character e a
-"Try" da Store.
+Painel pequeno com título: `TibiaFrame2PixelUpFilledWithCaption`, como o Customise Character e a "Try" da Store. (O antigo
+`MiniPanel`, com o título 3px mais alto que o oficial, foi apagado em 2026-12-13 junto com o `RotateButton`; não tinham uso.)
 
 ### Bloco em relevo e caixa afundada
 
