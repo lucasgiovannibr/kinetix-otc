@@ -277,8 +277,8 @@ local function run()
 
     test('Options row has the perk icon', function()
         local dialog = g_ui.loadUI('/modules/game_proficiency/proficiency_options.otui', rootWidget)
-        local row = g_ui.createWidget('ProficiencyOptionRow', dialog:recursiveGetChildById('list'))
-        assert(row:getChildById('perk'), 'row has no perk icon')
+        local cell = g_ui.createWidget('ProficiencyOptionPerkCell', dialog)
+        assert(cell:getChildById('perk'), 'cell has no perk icon')
         dialog:destroy()
     end)
 

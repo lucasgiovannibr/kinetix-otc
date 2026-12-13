@@ -193,6 +193,36 @@ bytes em `DAT_140f1ad50` e um `switch`. Valores fora dos intervalos abaixo são 
 - X 321 Alpha Strike, 322 Omega Strike, 323 Armor Penetration (tipos internos 28, 29, 30).
 - Conferência: 21 classes do Bestiary na wiki = 21 no cliente; 21 + 7 + 3 + 3 = 34 opções gerais, mais 150 de Spell Augment.
 
+## Janelas pelo QML (2026-12-12)
+
+As quatro janelas seguem o QML do `client.exe` 15.40 (`WeaponProficiencyDialog`, `WeaponProficiencyPerkCard`,
+`WeaponProficiencyShapeDialog`, `WeaponProficiencyReshapeDialog`, `WeaponProficiencyShapeOptionsDialog`) e substituem as
+medidas tiradas dos prints de teaser e de vídeo (seções "Referência visual" e "Refinamento visual dos diálogos", que ficam
+como histórico).
+
+- **Principal** (1000x572): esquerda de 202 (bloco da arma 149, Modify, filtros, categoria, busca, grade), direita de 490 de
+  altura. O nome da arma é o título do bloco; o (i) só aparece com uma arma escolhida.
+- **Modify/Shape**: perk já modificado troca o martelo por `icon_forge`, o texto por "Shape" e some com o preço (o botão ocupa
+  o lugar). Sem preço (2 perks já modificados) a caixa fica invisível, mas guarda o espaço.
+- **Motivos** (`getModifyState`, ordem de `FUN_140503390`): "Action not possible:" e uma linha por motivo: fora da zona de
+  proteção; sem arma; sem perk; só 2 perks; perk bloqueado; nível 3 não desbloqueado; sem maestria (segundo perk); sem dust.
+  Perk já modificado só depende da zona de proteção. O perk escolhido e ainda não salvo conta como "You need to select a
+  perk.", porque o servidor só modifica o salvo.
+- **Ok e Apply** só com mudança pendente; **Reset** só em zona de proteção e com algum perk escolhido; **Close** vira
+  **Cancel** com mudança pendente. Cada um explica o motivo quando desativado.
+- **Shape** (500x341): o texto do perk tem a altura das quatro ações; o mouse em Refine ou Maximise acrescenta "Effect at rank
+  N:". Sem dust ou sem orbe o botão fica desativado com o motivo (antes abria uma caixa de erro); no rank máximo o preço
+  some. Refine e Maximise ignoram cliques por 1 s depois de um clique.
+- **Reshape** (874x408): perk atual com **Keep** à esquerda; as ofertas com **Replace** à direita. Keep e Esc só fecham.
+  `ASSUMED(15.40)`: o espaço embaixo dos botões (o QML termina num item de margem negativa).
+- **Perk Shaping Options** (600x567): `TibiaTableView` de 450 com linhas de 119, sem seleção; colunas 154, 200 e 200.
+- **Confirmações**: título é a ação com "?" ("Modify?", "Refine?", "Reshape?"). O texto escreve "dust" e "Lunar Ascension Orb"
+  no lugar do ícone do oficial, porque a caixa de mensagem comum não desenha imagem no meio do texto.
+- **Corrigido**: escolher uma arma com perks salvos os marcava como mudança pendente (fechar pedia "Save?" sem nada mudado), e
+  voltar ao perk salvo trocava a descrição pelo cadeado.
+- O Canary não confere o nível 3 ("Level 3 has not been unlocked yet."): hoje só o cliente barra.
+- Testado offline em português (suítes `proficiencyui` e `proficiency`, capturas das quatro janelas). Não testado em jogo.
+
 ## Referência visual: janela Reshape (print do teaser SU26)
 
 Fonte: https://www.tibialife.com.br/su26-teaser-05-atualizacao-de-proficiencia-de-armas/ (só referência de
@@ -381,8 +411,9 @@ Arquivos alterados em `D:\OT SERVER\CANARY SERVER\canary-main\src` (originais em
 - **Lunar Ascension Orb** (wiki, print do usuário em 03/12/2026): é **item** (empilhável, 10,00 oz, negociável no Market,
   versão 15.30, "pode ser dropado por devoted radiants"); o id 53695 de `appearances.dat` está certo. O Canary ganhou a entrada em
   `items.xml` (`valuables`, peso 1000). Ainda não existe fonte no jogo: os monstros "devoted radiant" não estão nos dados do servidor
-  (só o GOD cria o item com `/i`). O cliente não bloqueia mais o Maximise pela contagem local (ela só enxerga itens equipados e em
-  containers abertos); o servidor decide.
+  (só o GOD cria o item com `/i`). Desde 2026-12-12 o cliente desativa
+  o Maximise sem orbe, como o oficial: a contagem vem da lista de inventário do `0xF5` (`m_inventoryCountCache`), que inclui
+  as mochilas fechadas.
 - **Opções por vocação** (03/12/2026): 343 das 667 armas não trazem `vocation` no `items.xml`, então só recebiam as 34 opções gerais.
   O servidor agora usa, em ordem: o `vocation` do item (as 33 armas de Monk trazem "Exalted Monk"), as magias de Spell Augment da
   própria proficiência da arma e, por último, o tipo da arma (`ASSUMED(15.40)`: espada/machado/clava Knight, distância Paladin, wand

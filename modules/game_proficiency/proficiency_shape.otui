@@ -1,173 +1,157 @@
-// Shape dialog, laid out from the official 15.40 video print (scaled to the native size, ~0.65): titled card with the
-// perk on the left, panel with Refine / Maximise / Reshape / Clear and their prices on the right, separator, dust and
-// orb balances and Close. Coordinates are relative to the window padding (4px sides, 17px title).
-ProficiencyShapeRow < TibiaGuiHelp
-  image-smooth: false
-  tooltip-delayed: true
+// Shape. Mirrors WeaponProficiencyShapeDialog.qml of client.exe 15.40: the perk on the left, the four actions with their
+// prices on the right, the balances under the separator. Uses the card of proficiency.otui. Margins between siblings are
+// the official ones plus 1 (the anchor starts on the last pixel).
+// button 92 + 5 + price 52 + 5 + help 12 = the 166 px inside the frame
+ProficiencyActionHelp < TibiaGuiHelp
+  anchors.right: parent.right
+  margin-right: $frame-2pixel-content-margin
 
-NewMainWindow
+ProficiencyActionCost < TibiaCurrencyView
+  width: $currency-view-width-short
+  height: $button-height-high
+  margin-left: 6
+
+ProficiencyActionButton < TibiaButtonHigh
+  anchors.left: parent.left
+  margin-left: $frame-2pixel-content-margin
+  width: 92
+
+TibiaMainDialog
   id: proficiencyShapeWindow
-  text: Shape
-  size: 500 363
+  !text: tr('Shape')
+  size: 500 341
   @onEscape: modules.game_proficiency.WeaponProficiency:closeShapeDialog()
 
+  // the text is as tall as the four actions (119)
   ProficiencyPerkCard
     id: card
-    size: 278 269
     anchors.top: parent.top
     anchors.left: parent.left
-    margin: 15 0 0 10
+    size: 278 254
 
-  RaisedBox
+  TibiaFrame2PixelUpFilled
     id: actions
-    size: 182 269
     anchors.top: card.top
-    anchors.left: card.right
-    margin-left: 11
-
-    ProficiencyButton
-      id: optionsButton
-      size: 30 30
-      anchors.top: parent.top
-      anchors.right: parent.right
-      margin: 8 9 0 0
-      tooltip: Show all perk shaping options
-      @onClick: modules.game_proficiency.WeaponProficiency:openOptionsDialog()
-
-      UIWidget
-        id: icon
-        size: 24 24
-        anchors.centerIn: parent
-        image-source: /images/icons/icon-info-list
-        image-smooth: false
-        phantom: true
+    anchors.right: parent.right
+    size: 180 254
 
     UIWidget
       id: anvil
       size: 40 40
       anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 49
+      margin-top: 42
       image-source: /modules/game_proficiency/images/icon_forge
       image-smooth: false
       phantom: true
 
-    ProficiencyButton
-      id: refineButton
-      size: 92 27
+    TibiaButton
+      id: optionsButton
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin: 136 0 0 8
-      text: Refine
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.REFINE)
+      anchors.right: parent.right
+      margin: 7
+      size: 30 30
+      padding: 0
+      !tooltip: tr('Show all perk shaping options')
+      @onClick: modules.game_proficiency.WeaponProficiency:openOptionsDialog()
 
-    ProficiencyField
-      id: refineCost
-      size: 50 27
-      anchors.top: refineButton.top
-      anchors.left: refineButton.right
-      margin-left: 5
+      $pressed:
+        padding: 2 0 0 2
 
-    ProficiencyShapeRow
+      UIWidget
+        anchors.centerIn: parent
+        image-source: /images/icons/icon-info-list
+        image-auto-resize: true
+        phantom: true
+
+    ProficiencyActionHelp
       id: refineHelp
       anchors.verticalCenter: refineButton.verticalCenter
-      anchors.left: refineCost.right
-      margin-left: 7
 
-    ProficiencyButton
-      id: maximiseButton
-      size: 92 27
-      anchors.top: refineButton.bottom
-      anchors.left: refineButton.left
-      margin-top: 6
-      text: Maximise
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.MAXIMISE)
+    ProficiencyActionCost
+      id: refineCost
+      anchors.top: refineButton.top
+      anchors.left: refineButton.right
+      icon-id: Dust
 
-    ProficiencyField
-      id: maximiseCost
-      size: 50 27
-      anchors.top: maximiseButton.top
-      anchors.left: maximiseButton.right
-      margin-left: 5
+    ProficiencyActionButton
+      id: refineButton
+      anchors.bottom: maximiseButton.top
+      margin-bottom: 6
+      !text: tr('Refine')
+      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.REFINE)
 
-    ProficiencyShapeRow
+    ProficiencyActionHelp
       id: maximiseHelp
       anchors.verticalCenter: maximiseButton.verticalCenter
-      anchors.left: maximiseCost.right
-      margin-left: 7
 
-    ProficiencyButton
-      id: reshapeButton
-      size: 92 27
-      anchors.top: maximiseButton.bottom
-      anchors.left: refineButton.left
-      margin-top: 6
-      text: Reshape
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.RESHAPE)
+    ProficiencyActionCost
+      id: maximiseCost
+      anchors.top: maximiseButton.top
+      anchors.left: maximiseButton.right
+      icon-id: LunarAscensionOrbs
 
-    ProficiencyField
-      id: reshapeCost
-      size: 50 27
-      anchors.top: reshapeButton.top
-      anchors.left: reshapeButton.right
-      margin-left: 5
+    ProficiencyActionButton
+      id: maximiseButton
+      anchors.bottom: reshapeButton.top
+      margin-bottom: 6
+      !text: tr('Maximise')
+      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.MAXIMISE)
 
-    ProficiencyShapeRow
+    ProficiencyActionHelp
       id: reshapeHelp
       anchors.verticalCenter: reshapeButton.verticalCenter
-      anchors.left: reshapeCost.right
-      margin-left: 7
 
-    ProficiencyButton
-      id: clearButton
-      size: 147 27
-      anchors.top: reshapeButton.bottom
-      anchors.left: refineButton.left
-      margin-top: 6
-      text: Clear
-      font: Verdana Bold-11px
-      color: #c0c0c0
-      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.CLEAR)
+    ProficiencyActionCost
+      id: reshapeCost
+      anchors.top: reshapeButton.top
+      anchors.left: reshapeButton.right
+      icon-id: Dust
 
-    ProficiencyShapeRow
+    ProficiencyActionButton
+      id: reshapeButton
+      anchors.bottom: clearButton.top
+      margin-bottom: 6
+      !text: tr('Reshape')
+      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.RESHAPE)
+
+    ProficiencyActionHelp
       id: clearHelp
       anchors.verticalCenter: clearButton.verticalCenter
-      anchors.left: clearButton.right
-      margin-left: 7
 
-  HorizontalSeparator
+    ProficiencyActionButton
+      id: clearButton
+      anchors.bottom: parent.bottom
+      width: 149
+      margin-bottom: $frame-2pixel-content-margin
+      !text: tr('Clear')
+      @onClick: modules.game_proficiency.WeaponProficiency:shapeAction(modules.game_proficiency.WeaponProficiency_Action.CLEAR)
+
+  TibiaHorizontalSeparator
     id: separator
     anchors.top: card.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin: 12 10 0 10
+    margin-top: 11
 
   TibiaCurrentBalanceView
     id: dustBalance
-    size: 103 22
-    balance-type: Dust
     anchors.top: separator.bottom
     anchors.left: parent.left
-    margin: 9 0 0 10
+    margin-top: 11
+    balance-type: Dust
 
-  ProficiencyField
+  TibiaCurrentBalanceView
     id: orbBalance
-    size: 51 22
     anchors.top: dustBalance.top
     anchors.left: dustBalance.right
-    margin-left: 12
+    margin-left: 11
+    width: $currency-view-width-short
+    balance-type: LunarAscensionOrbs
 
-  ProficiencyButton
+  TibiaButton
     id: closeButton
-    size: 43 22
     anchors.top: dustBalance.top
     anchors.right: parent.right
-    margin-right: 11
-    text: Close
+    !text: tr('Close')
     @onClick: modules.game_proficiency.WeaponProficiency:closeShapeDialog()

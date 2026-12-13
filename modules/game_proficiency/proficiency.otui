@@ -1,3 +1,8 @@
+// Weapon Proficiency. Mirrors WeaponProficiencyDialog.qml of client.exe 15.40. Guide:
+// docs/funcionalidades/proficiencia/reshape.md. The columns of the perks are created by proficiency.lua.
+// An anchor to the edge of a sibling starts on its border pixel: the margins between siblings are the official ones
+// (marginNarrow 2, marginRelated 5, marginUnrelated 10) plus 1.
+
 // a step of the level bar, with its star
 ProficiencyLevelSegment < TibiaProgressBar
   tooltip-delayed: true
@@ -35,58 +40,52 @@ ProficiencyColumn < TibiaFrame1PixelDown
     phantom: true
     visible: false
 
-BonusSelectPanel < ProficiencyColumn
+// each perk is centred in an equal share of the column, as the ListView of the official client
+ProficiencyPerkSlot < TibiaProficiencyPerk
+  anchors.top: parent.top
+  anchors.horizontalCenter: parent.horizontalCenter
 
-  // each perk is centred in an equal share of the column, as the ListView of the official client
-  Panel
+BonusSelectPanel < ProficiencyColumn
+  UIWidget
     id: oneBonusIconPanel
     anchors.fill: parent
+    phantom: true
     visible: false
 
-    TibiaProficiencyPerk
+    ProficiencyPerkSlot
       id: bonusIcon0
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 129
 
-  Panel
+  UIWidget
     id: twoBonusIconPanel
     anchors.fill: parent
+    phantom: true
     visible: false
 
-    TibiaProficiencyPerk
+    ProficiencyPerkSlot
       id: bonusIcon0
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 41
 
-    TibiaProficiencyPerk
+    ProficiencyPerkSlot
       id: bonusIcon1
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 217
 
-  Panel
+  UIWidget
     id: threeBonusIconPanel
     anchors.fill: parent
+    phantom: true
     visible: false
 
-    TibiaProficiencyPerk
+    ProficiencyPerkSlot
       id: bonusIcon0
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 12
 
-    TibiaProficiencyPerk
+    ProficiencyPerkSlot
       id: bonusIcon1
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 129
 
-    TibiaProficiencyPerk
+    ProficiencyPerkSlot
       id: bonusIcon2
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 246
 
 // description of the chosen perk, or a padlock (TibiaFrame1PixelDown over textFieldBackgroundColor)
@@ -97,14 +96,11 @@ ProficiencyDetailFrame < TibiaFrame1PixelDown
   background-color: $textfield-background
 
 BonusDetailPanel < ProficiencyDetailFrame
-  UIWidget
+  TibiaTextWrap
     id: bonusName
     anchors.fill: parent
     margin: $frame-1pixel-content-margin
-    font: Verdana Bold-11px-13line
-    color: $text-dialog
-    text-align: topleft
-    text-wrap: true
+    phantom: false
     tooltip-delayed: true
 
   UIWidget
@@ -114,404 +110,305 @@ BonusDetailPanel < ProficiencyDetailFrame
     image-source: /images/ui/icon-lock-grey
     phantom: true
 
-ProficiencyButton < QtButton
-  color: #dfdfdf
-  size: 43 20
-  padding: 0
-
-  $disabled:
-    color: #a0a0a0
-    opacity: 1
-
-ProficiencyFilter < ProficiencyButton
-  height: 20
+ProficiencyFilter < TibiaButton
+  width: 47
   tooltip-delayed: true
   @onClick: modules.game_proficiency.WeaponProficiency:toggleFilterOption(self)
 
-// dark field of the dust values
-ProficiencyField < UIWidget
-  image-source: /images/ui/backdrop-dark-grey
-  image-repeated: true
-  border-width: 1
-  border-color-top: #161616
-  border-color-left: #161616
-  border-color-right: #747474
-  border-color-bottom: #747474
-  font: Verdana Bold-11px
-  color: #c0c0c0
-
-  Label
-    id: value
-    anchors.right: icon.left
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 1
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-auto-resize: true
-
-  UIWidget
-    id: icon
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 6
-    size: 9 6
-    image-source: /images/icons/icon-currency-dust
-    phantom: true
-
-ProficiencyHelp < TibiaGuiHelp
-
-// Card of a shaped perk (Shape and Reshape dialogs), as the official 15.40 client (WeaponProficiencyPerkCard): titled
-// card, TibiaProficiencyPerk with its rank and the effect in a sunken dark box.
-// Measured on the official Reshape print: frame 33px under the card top; description 7px from the sides, 19px under it.
-ProficiencyPerkCard < TitledBox
-  size: 200 298
+// Card of a perk: WeaponProficiencyPerkCard.qml. The height of the text is what the card leaves.
+ProficiencyPerkCard < TibiaFrame2PixelUpFilledWithCaption
+  size: 200 300
 
   TibiaProficiencyPerk
     id: perk
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 23
+    margin-top: $frame-caption-content-top
 
-  SunkenBox
+  TibiaReadOnlyTextArea
     id: description
     anchors.top: perk.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin: 9 7 6 7
-    background-color: #363636
-    text-offset: 7 5
-    text-wrap: true
-    text-align: topLeft
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    margin: 11 7 7 7
+    font: $font-default-lines
+    scroll-bar: false
 
-MainWindow
+TibiaMainDialog
   id: weaponProficiencyWindow
-  text: Weapon Proficiency
-  size: 998 570
-  padding: 0
+  !text: tr('Weapon Proficiency')
+  size: 1000 572
   @onEscape: modules.game_proficiency.WeaponProficiency:onCloseWindow()
 
-  Panel
-    id: contentPanel
-    anchors.fill: parent
-
-    UIWidget
-      anchors.fill: parent
-      visible: true
-
-      TibiaFrame2PixelUpFilledWithCaption
-        phantom: true
-        id: itemPanel
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 28
-        margin-left: 15
-        size: 202 149
-        // 2px frame with the 17px title bar of the reference
-
-        ProficiencyHelp
-          id: itemHelp
-          anchors.top: parent.top
-          anchors.right: parent.right
-          margin-top: 25
-          margin-right: 10
-
-        Label
-          id: itemNameTitle
-          anchors.horizontalCenter: parent.horizontalCenter
-          anchors.top: parent.top
-          !text: tr('Unknown Item')
-          text-auto-resize: true
-          font: Verdana Bold-11px
-          color: #909090
-          margin-top: 1
-
-        UIWidget
-          id: iconMasteryLevel
-          size: 190 84
-          phantom: true
-          anchors.top: parent.top
-          anchors.horizontalCenter: parent.horizontalCenter
-          margin-top: 22
-          margin-left: 1
-          image-source: /modules/game_proficiency/images/icon-masterylevel-0
-
-        UIWidget
-          id: itemMasteryLevel
-          size: 190 84
-          anchors.top: parent.top
-          anchors.horizontalCenter: parent.horizontalCenter
-          margin-top: 22
-          margin-left: 1
-          image-source: /modules/game_proficiency/images/icon-masterylevel-1-silver
-          phantom: true
-          visible: false
-
-        Item
-          id: item
-          anchors.top: iconMasteryLevel.top
-          anchors.horizontalCenter: parent.horizontalCenter
-          margin-top: 22
-          margin-left: -2
-          image-source: 
-          virtual: true
-          priceable: false
-          show-count: false
-
-        Label
-          id: progressDescription
-          anchors.top: iconMasteryLevel.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 5
-          !text: tr('0 / 0')
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          text-auto-resize: true
-          text-wrap: true
-          text-align: center
-
-        Label
-          id: nextLevelDescription
-          anchors.top: prev.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 5
-          !text: tr('0 XP for next level')
-          font: Verdana Bold-11px
-          color: #c0c0c0
-          text-auto-resize: true
-          text-wrap: true
-          text-align: center
-
-      ProficiencyButton
-        id: modifyButton
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 187
-        margin-left: 15
-        size: 128 26
-        text: Modify
-        text-offset: 13 0
-        font: Verdana Bold-11px
-        enabled: false
-        @onClick: modules.game_proficiency.WeaponProficiency:onModifyClick()
-        // keeps the text beside the icon while pressed
-        $pressed:
-          text-offset: 13 0
-
-        UIWidget
-          id: icon
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 31
-          size: 20 20
-          image-source: /modules/game_proficiency/images/icon_manipulation_disabled
-          phantom: true
-
-      ProficiencyField
-        id: modifyCost
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 187
-        margin-left: 148
-        size: 52 26
-
-      ProficiencyHelp
-        id: modifyHelp
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 194
-        margin-left: 205
-
-      ProficiencyFilter
-        id: levelButton
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 224
-        margin-left: 15
-        size: 47 20
-        text: Level
-        tooltip: Restrict list to objects that match your level
-
-      ProficiencyFilter
-        id: vocButton
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 224
-        margin-left: 67
-        size: 47 20
-        text: Voc.
-        tooltip: Restrict list to objects that match your vocation
-
-      ProficiencyFilter
-        id: oneButton
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 224
-        margin-left: 119
-        size: 46 20
-        text: 1H
-        tooltip: Restrict list to one-handed weapons
-
-      ProficiencyFilter
-        id: twoButton
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 224
-        margin-left: 170
-        size: 47 20
-        text: 2H
-        tooltip: Restrict list to two-handed weapons
-
-      QtComboBox
-        id: classFilter
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 249
-        margin-left: 15
-        size: 202 20
-
-      TextEdit
-        id: searchText
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 274
-        margin-left: 15
-        size: 202 20
-        focusable: true
-        placeholder: Type to search
-        placeholder-color: #a0a0a0
-        placeholder-font: Verdana Bold-11px
-
-      TibiaIconButton
-        id: clearSearchButton
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 275
-        margin-left: 198
-        size: 18 18
-        source: /images/ui/buttons/button-clear-20x20
-        tooltip-delayed: true
-        tooltip: Clear all text from the search field.
-
-      TibiaItemSelectionGrid
-        id: itemList
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 299
-        margin-left: 15
-        size: 202 220
-
-      TibiaProgressBarSegmented
-        id: levelProgress
-        width: 756
-        anchors.top: parent.top
-        anchors.left: parent.left
-        margin-top: 29
-        margin-left: 227
-        segment-style: ProficiencyLevelSegment
-        backdrop-source: /images/bars/progressbar-grey-18px
-        fill-source: /images/bars/progressbar-teal-18px
-        fill-source-full: /images/bars/progressbar-teal-18px
-
-      TibiaProgressBarSmall
-        id: proficiencyProgress
-        width: 756
-        anchors.top: prev.bottom
-        anchors.left: prev.left
-        margin-top: 6
-        backdrop-source: /images/bars/progressbar-grey-12px
-        fill-source: /images/bars/progressbar-lightgreen-12px
-        tooltip-delayed: true
-
-      Panel
-        id: bonusProgressBackground
-        size: 756 354
-        anchors.top: prev.bottom
-        anchors.left: prev.left
-        margin-top: 11
-
-      UIWidget
-        id: vocationWarning
-        size: 754 17
-        anchors.top: prev.top
-        anchors.left: prev.left
-        margin-top: 1
-        margin-left: 1
-        background-color: #ff9854
-        font: Verdana Bold-11px-outline
-        color: #ffffff
-        text-align: center
-        text: Perks are inactive because you don't meet the requirements to use this weapon.
-        text-offset: 7 3
-        visible: false
-
-      Panel
-        id: bonusDetailBackground
-        size: 756 77
-        anchors.top: bonusProgressBackground.bottom
-        anchors.left: bonusProgressBackground.left
-        margin-top: 11
-
-  HorizontalSeparator
-    id: bottomSep
+  // left side: 202 px, the width of the grid with 5 columns
+  TibiaFrame2PixelUpFilledWithCaption
+    id: itemPanel
     anchors.top: parent.top
     anchors.left: parent.left
+    size: 202 149
+
+    UIWidget
+      id: iconMasteryLevel
+      size: 190 84
+      phantom: true
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: $frame-caption-content-top
+      margin-left: $frame-2pixel-content-margin
+      image-source: /modules/game_proficiency/images/icon-masterylevel-0
+
+    UIWidget
+      id: itemMasteryLevel
+      anchors.fill: iconMasteryLevel
+      phantom: true
+      visible: false
+
+    // official: x 76, y 23 of the decoration, for an item of 32 (the widget has 1 px around it)
+    Item
+      id: item
+      anchors.top: iconMasteryLevel.top
+      anchors.left: iconMasteryLevel.left
+      margin-top: 22
+      margin-left: 75
+      image-source:
+      virtual: true
+      priceable: false
+      show-count: false
+
+    TibiaGuiHelp
+      id: itemHelp
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 25
+      margin-right: 11
+      visible: false
+
+    TibiaText
+      id: progressDescription
+      anchors.top: iconMasteryLevel.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
+      height: 14
+      text-align: center
+
+    TibiaText
+      id: nextLevelDescription
+      anchors.top: progressDescription.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 5
+      height: 14
+      text-align: center
+
+  // the icon and the text are children: proficiency.lua centres the two together
+  TibiaButtonHigh
+    id: modifyButton
+    anchors.top: itemPanel.bottom
+    anchors.left: itemPanel.left
+    anchors.right: modifyCost.left
+    margin-top: 11
+    margin-right: 6
+    padding: 0
+    @onClick: modules.game_proficiency.WeaponProficiency:onModifyClick()
+
+    $pressed:
+      padding: 2 0 0 1
+
+    UIWidget
+      id: icon
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      size: 20 20
+      image-source: /modules/game_proficiency/images/icon_manipulation_disabled
+      phantom: true
+
+    TibiaText
+      id: label
+      anchors.left: icon.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-left: 5
+      margin-top: 1
+      text-auto-resize: true
+
+  // a modified perk has no price here: the button takes the place of the box
+  TibiaCurrencyView
+    id: modifyCost
+    anchors.top: itemPanel.bottom
+    margin-top: 11
+    anchors.right: modifyHelp.left
+    margin-right: 6
+    width: $currency-view-width-short
+    height: $button-height-high
+    icon-id: Dust
+
+  TibiaGuiHelp
+    id: modifyHelp
+    anchors.top: itemPanel.bottom
+    margin-top: 18
+    anchors.right: itemPanel.right
+
+  ProficiencyFilter
+    id: levelButton
+    anchors.top: modifyButton.bottom
+    anchors.left: itemPanel.left
+    margin-top: 11
+    !text: tr('Level')
+    !tooltip: tr('Restrict list to objects that match your level')
+
+  ProficiencyFilter
+    id: vocButton
+    anchors.top: levelButton.top
+    anchors.left: levelButton.right
+    margin-left: 6
+    !text: tr('Voc.')
+    !tooltip: tr('Restrict list to objects that match your vocation')
+
+  ProficiencyFilter
+    id: oneButton
+    anchors.top: levelButton.top
+    anchors.left: vocButton.right
+    margin-left: 6
+    width: 46
+    text: 1H
+    !tooltip: tr('Restrict list to one-handed weapons')
+
+  ProficiencyFilter
+    id: twoButton
+    anchors.top: levelButton.top
+    anchors.left: oneButton.right
+    margin-left: 6
+    text: 2H
+    !tooltip: tr('Restrict list to two-handed weapons')
+
+  TibiaComboBox
+    id: classFilter
+    anchors.top: levelButton.bottom
+    anchors.left: itemPanel.left
+    anchors.right: itemPanel.right
+    margin-top: 6
+
+  TibiaTextSearchField
+    id: searchText
+    anchors.top: classFilter.bottom
+    anchors.left: itemPanel.left
+    anchors.right: itemPanel.right
+    margin-top: 6
+    !placeholder: tr('Type to search')
+
+  TibiaItemSelectionGrid
+    id: itemList
+    anchors.top: searchText.bottom
+    anchors.left: itemPanel.left
+    anchors.right: itemPanel.right
+    anchors.bottom: bonusDetailBackground.bottom
+    margin-top: 6
+
+  // right side: 490 px of height
+  TibiaProgressBarSegmented
+    id: levelProgress
+    anchors.top: parent.top
+    anchors.left: itemPanel.right
     anchors.right: parent.right
-    margin-top: 526
-    margin-left: 15
-    margin-right: 15
+    margin-left: 11
+    segment-style: ProficiencyLevelSegment
+    backdrop-source: /images/bars/progressbar-grey-18px
+    fill-source: /images/bars/progressbar-teal-18px
+    fill-source-full: /images/bars/progressbar-teal-18px
+
+  TibiaProgressBarSmall
+    id: proficiencyProgress
+    anchors.top: levelProgress.bottom
+    anchors.left: levelProgress.left
+    anchors.right: parent.right
+    margin-top: 6
+    backdrop-source: /images/bars/progressbar-grey-12px
+    fill-source: /images/bars/progressbar-lightgreen-12px
+    tooltip-delayed: true
+
+  UIWidget
+    id: bonusProgressBackground
+    anchors.top: proficiencyProgress.bottom
+    anchors.left: levelProgress.left
+    anchors.right: parent.right
+    margin-top: 11
+    height: 354
+    phantom: true
+
+  UIWidget
+    id: vocationWarning
+    anchors.top: bonusProgressBackground.top
+    anchors.left: bonusProgressBackground.left
+    anchors.right: bonusProgressBackground.right
+    margin: 1
+    height: 17
+    background-color: $color-orange1
+    font: $font-outline
+    color: $text-default
+    text-align: center
+    // the glyphs of the outline font have 1 px around them
+    text-offset: 0 1
+    !text: tr("Perks are inactive because you don't meet the requirements to use this weapon.")
+    phantom: true
+    visible: false
+
+  UIWidget
+    id: bonusDetailBackground
+    anchors.top: bonusProgressBackground.bottom
+    anchors.left: levelProgress.left
+    anchors.right: parent.right
+    margin-top: 11
+    height: 77
+    phantom: true
+
+  TibiaHorizontalSeparator
+    id: bottomSep
+    anchors.top: bonusDetailBackground.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
 
   TibiaCurrentBalanceView
     id: dustBalance
-    anchors.top: parent.top
+    anchors.top: bottomSep.bottom
     anchors.left: parent.left
-    margin-top: 535
-    margin-left: 15
-    size: 104 20
+    margin-top: 11
     balance-type: Dust
 
-  ProficiencyButton
+  TibiaButton
     id: close
-    text: Close
-    anchors.top: parent.top
-    margin-top: 535
+    anchors.top: dustBalance.top
     anchors.right: parent.right
-    margin-right: 15
+    !text: tr('Close')
     @onClick: modules.game_proficiency.WeaponProficiency:onCloseWindow()
 
-  ProficiencyButton
+  TibiaButton
     id: reset
-    text: Reset
-    anchors.top: parent.top
-    margin-top: 535
+    anchors.top: dustBalance.top
     anchors.right: close.left
-    margin-right: 5
+    margin-right: 6
+    !text: tr('Reset')
+    !tooltip: tr('Reset your perks')
     tooltip-delayed: true
-    enabled: false
     @onClick: modules.game_proficiency.WeaponProficiency:onResetClick()
 
-  ProficiencyButton
+  TibiaButton
     id: apply
-    text: Apply
-    anchors.top: parent.top
-    margin-top: 535
+    anchors.top: dustBalance.top
     anchors.right: reset.left
-    margin-right: 5
+    margin-right: 6
+    !text: tr('Apply')
+    !tooltip: tr('Apply changes to your perks')
     tooltip-delayed: true
-    enabled: false
     @onClick: modules.game_proficiency.WeaponProficiency:onApplyClick()
 
-  ProficiencyButton
+  TibiaButton
     id: ok
-    text: Ok
-    anchors.top: parent.top
-    margin-top: 535
+    anchors.top: dustBalance.top
     anchors.right: apply.left
-    margin-right: 5
+    margin-right: 6
+    !text: tr('Ok')
+    !tooltip: tr('Apply changes to your perks')
     tooltip-delayed: true
-    enabled: false
     @onClick: modules.game_proficiency.WeaponProficiency:onOkClick()

@@ -7,6 +7,7 @@ ShapedPerks = {}
 
 ShapedPerks.MAX_RANK = 10
 ShapedPerks.MAX_SHAPED = 2          -- perks that can be modified per weapon
+ShapedPerks.MIN_LEVEL = 3           -- proficiency level of the weapon that allows the first one
 ShapedPerks.SHAPE_COST = {250, 1000}  -- first and second modification, in dust
 ShapedPerks.RESHAPE_COST = 250
 ShapedPerks.ORB_ITEM_ID = 53695      -- item "lunar ascension orb" (appearances.dat); the server takes it from the inventory

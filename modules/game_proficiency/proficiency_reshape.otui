@@ -1,96 +1,93 @@
-// Reshape dialog (0xBB offers), laid out from the official 15.40 print (653x476): info text, separator, three titled
-// cards of 200x298 with 10px between them, a Replace button of the card width under each, separator and Cancel.
-// Coordinates are relative to the window padding (4px sides, 17px title).
-NewMainWindow
+// Reshape (offers of 0xBB). Mirrors WeaponProficiencyReshapeDialog.qml of client.exe 15.40: the current perk with Keep on
+// the left, the offered perks with Replace on the right. Uses the card of proficiency.otui. Margins between siblings are
+// the official ones plus 1 (the anchor starts on the last pixel).
+ProficiencyReshapeCaption < TibiaFrame2PixelUpFilled
+  height: 27
+
+  TibiaText
+    id: text
+    anchors.fill: parent
+    text-align: center
+    text-offset: 0 1
+
+ProficiencyReshapeButton < TibiaButtonHigh
+  width: 100
+
+ProficiencyReplaceButton < ProficiencyReshapeButton
+  !text: tr('Replace')
+
+  TibiaRectangleHighlight
+
+// ASSUMED(15.40): the space under the buttons is the margin of the dialog (the official one ends with an item of
+// negative margin that only lets the highlight be seen)
+TibiaMainDialog
   id: proficiencyReshapeWindow
-  text: Reshape
-  size: 652 476
+  !text: tr('Reshape')
+  size: 874 408
   @onEscape: modules.game_proficiency.WeaponProficiency:closeReshapeDialog()
 
-  Label
-    id: info
+  ProficiencyReshapeCaption
+    id: currentCaption
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.right
-    margin: 12 12 0 12
-    height: 28
-    text-wrap: true
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    width: 200
 
-  HorizontalSeparator
-    id: separatorTop
-    anchors.top: parent.top
+  ProficiencyPerkCard
+    id: current
+    anchors.top: currentCaption.bottom
     anchors.left: parent.left
+    margin-top: 6
+
+  ProficiencyReshapeButton
+    id: keep
+    anchors.top: current.bottom
+    anchors.horizontalCenter: current.horizontalCenter
+    margin-top: 6
+    !text: tr('Keep')
+    @onClick: modules.game_proficiency.WeaponProficiency:closeReshapeDialog()
+
+  TibiaVerticalSeparator
+    id: separator
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: current.right
+    margin-left: 11
+
+  ProficiencyReshapeCaption
+    id: offersCaption
+    anchors.top: parent.top
+    anchors.left: separator.right
     anchors.right: parent.right
-    margin: 49 12 0 12
+    margin-left: 11
 
   ProficiencyPerkCard
     id: card1
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin: 61 0 0 12
+    anchors.top: current.top
+    anchors.left: offersCaption.left
 
   ProficiencyPerkCard
     id: card2
-    anchors.top: card1.top
+    anchors.top: current.top
     anchors.left: card1.right
-    margin-left: 10
+    margin-left: 11
 
   ProficiencyPerkCard
     id: card3
-    anchors.top: card1.top
+    anchors.top: current.top
     anchors.left: card2.right
-    margin-left: 10
+    margin-left: 11
 
-  ProficiencyButton
+  ProficiencyReplaceButton
     id: replace1
-    anchors.top: card1.bottom
-    anchors.left: card1.left
-    margin-top: 7
-    size: 200 33
-    text: Replace
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    anchors.top: keep.top
+    anchors.horizontalCenter: card1.horizontalCenter
 
-    TibiaRectangleHighlight
-
-  ProficiencyButton
+  ProficiencyReplaceButton
     id: replace2
-    anchors.top: card2.bottom
-    anchors.left: card2.left
-    margin-top: 7
-    size: 200 33
-    text: Replace
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    anchors.top: keep.top
+    anchors.horizontalCenter: card2.horizontalCenter
 
-    TibiaRectangleHighlight
-
-  ProficiencyButton
+  ProficiencyReplaceButton
     id: replace3
-    anchors.top: card3.bottom
-    anchors.left: card3.left
-    margin-top: 7
-    size: 200 33
-    text: Replace
-    font: Verdana Bold-11px
-    color: #c0c0c0
-
-    TibiaRectangleHighlight
-
-  HorizontalSeparator
-    id: separatorBottom
-    anchors.top: replace1.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin: 12 12 0 12
-
-  ProficiencyButton
-    id: cancel
-    anchors.top: separatorBottom.bottom
-    anchors.right: parent.right
-    margin: 11 12 0 0
-    size: 43 20
-    text: Cancel
-    @onClick: modules.game_proficiency.WeaponProficiency:closeReshapeDialog()
+    anchors.top: keep.top
+    anchors.horizontalCenter: card3.horizontalCenter
