@@ -1,78 +1,65 @@
-// "Customise Hireling" (347x194): name and sex of a new hireling, bought with "Buy Now"
-StoreHirelingLabel < TibiaText
-  anchors.top: parent.top
-  anchors.left: parent.left
-  margin-left: 15
-  size: 48 14
-  phantom: true
-
-MainWindow
+// "Customise Hireling": HirelingConfigurationDialog.qml of the 15.40 client (350 wide, blocks 10 px apart). Name and sex of a
+// new hireling, bought with "Buy Now".
+TibiaMainDialog
   id: customiseHirelingWindow
-  text: Customise Hireling
-  size: 347 194
-  padding: 0
+  !text: tr('Customise Hireling')
+  size: 350 195
 
-  Label
+  TibiaTextWrap
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 27
-    margin-left: 15
-    size: 320 52
-    font: store-description
-    color: #c0c0c0
-    text-align: topLeft
-    // a Lua string (not translated), so that the line breaks work
-    !text: 'Here you can customise your hireling. Make\nsure that the name does not violate the Tibia\nRules, or your hireling might get reported and\nreceive an automatically generated name.'
+    anchors.right: parent.right
+    height: 54
+    !text: tr('Here you can customise your hireling. Make sure that the name does not violate the Tibia Rules, or your hireling might get reported and receive an automatically generated name.')
 
-  StoreHirelingLabel
-    margin-top: 91
-    text: Name:
+  TibiaText
+    anchors.verticalCenter: hirelingName.verticalCenter
+    anchors.left: parent.left
+    text-auto-resize: true
+    !text: tr('Name:')
 
-  TextEdit
+  TibiaTextField
     id: hirelingName
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 90
-    margin-left: 65
-    size: 267 16
+    anchors.right: parent.right
+    margin-top: 62
+    margin-left: 50
     max-length: 29
 
-  StoreHirelingLabel
-    margin-top: 119
-    text: Sex:
+  TibiaText
+    anchors.verticalCenter: hirelingSex.verticalCenter
+    anchors.left: parent.left
+    text-auto-resize: true
+    !text: tr('Sex:')
 
-  ComboBox
+  TibiaComboBox
     id: hirelingSex
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 117
-    margin-left: 65
-    size: 267 20
+    anchors.right: parent.right
+    margin-top: 88
+    margin-left: 50
 
-  HorizontalSeparator
+  TibiaHorizontalSeparator
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 147
-    margin-left: 15
-    width: 317
+    anchors.right: parent.right
+    margin-top: 118
 
-  Button
-    id: buyButton
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 159
-    margin-left: 194
-    size: 64 20
-    text-offset: 0 1
-    enabled: false
-    text: Buy Now
-
-  Button
+  TibiaButton
     id: cancelButton
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 159
-    margin-left: 268
-    size: 64 20
-    text-offset: 0 1
-    text: Cancel
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    width: $button-width-broad
+    !text: tr('Cancel')
+
+  // blue while it can be clicked, grey otherwise
+  StoreBuyButton
+    id: buyButton
+    anchors.bottom: parent.bottom
+    anchors.right: cancelButton.left
+    margin-right: 11
+    width: $button-width-broad
+    enabled: false
+    !text: tr('Buy Now')

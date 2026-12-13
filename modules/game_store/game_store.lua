@@ -140,7 +140,7 @@ end
 local function showStoreMessage(title, message)
     local box = displayErrorBox(title, message)
     local content = box.content
-    content:setFont('Verdana Bold-11px')
+    content:setStyle('StoreMessageText')
     content:setTextAutoResize(false)
     content:setTextWrap(false)
     content:resizeToText()
@@ -154,12 +154,6 @@ local function showStoreMessage(title, message)
     content:setMarginTop(28) -- the text sits 4px higher than in the other message boxes
     box:setHeight(content:getHeight() + 84)
     return openOverStore(box)
-end
-
-local function getPageLabelHistory()
-    local text = controllerShop.ui.transferHistory.lblPage:getText()
-    local currentPage, pageCount = text:match("Page (%d+)/(%d+)")
-    return tonumber(currentPage), tonumber(pageCount)
 end
 
 -- the pictures of the products, categories and banners all come from the address that the server
@@ -331,11 +325,11 @@ local function addDescriptionLine(container, lineText, style)
     end
 
     if style.italic then
-        textWidget:setFont('store-description-italic')
+        textWidget:setStyle('StoreTextItalic')
         textWidget:setWidth(261)
     end
-    if style.color then
-        textWidget:setColor(style.color)
+    if style.unavailable then
+        textWidget:setStyle('StoreTextUnavailable')
     end
     textWidget:setText(lineText)
 
@@ -352,12 +346,12 @@ local function addDescriptionLine(container, lineText, style)
     end
 end
 
-local function addDescriptionText(container, text, color)
+local function addDescriptionText(container, text, unavailable)
     local italic = false
     text = text:gsub("<br%s*/?>", "\n"):gsub("&nbsp;", " "):gsub("&#8226;", "\149")
     for line in (text .. "\n"):gmatch("([^\n]*)\n") do
         line = line:gsub("\r", "")
-        local style = { color = color }
+        local style = { unavailable = unavailable }
         if line:find("<i>", 1, true) then
             italic = true
         end
@@ -378,11 +372,11 @@ local function renderDescription(panel, text, errorText)
     container:destroyChildren()
 
     if errorText then
-        addDescriptionText(container, errorText, "#d33c3c")
+        addDescriptionText(container, errorText, true)
     end
 
     if text and text ~= "" then
-        addDescriptionText(container, text, nil)
+        addDescriptionText(container, text, false)
     end
 end
 
@@ -560,13 +554,13 @@ local function createGenderButtons(imagePanel, product)
     local function update()
         for sex, button in pairs(buttons) do
             local selected = (product.chosenSex or product.sex or SEX_MALE) == sex
-            button:setImageSource(string.format("/game_store/images/button-gender%s-%s",
-                sex == SEX_FEMALE and "female" or "male", selected and "down" or "up"))
+            button:setChecked(selected)
         end
     end
     for _, sex in ipairs({ SEX_MALE, SEX_FEMALE }) do
         local button = g_ui.createWidget('StoreGenderButton', imagePanel)
         button:setId(sex == SEX_FEMALE and 'female' or 'male')
+        button:setSource('/game_store/images/button-gender' .. button:getId())
         button:addAnchor(sex == SEX_FEMALE and AnchorRight or AnchorLeft, 'parent',
             sex == SEX_FEMALE and AnchorRight or AnchorLeft)
         button:setMarginLeft(5)
@@ -1074,7 +1068,7 @@ local shownTokens = nil
 
 local function updateTokenBalance()
     local balance = getTokenBalance()
-    controllerShop.ui.lblTokens.value:setText(formatNumberWithCommas(balance))
+    controllerShop.ui.lblTokens:refreshBalance() -- it also follows the balances of the server by itself
     if shownTokens ~= balance then
         shownTokens = balance
         refreshAffordability()
@@ -1160,39 +1154,47 @@ local function reloadCurrentPage()
     end
 end
 
+-- steps of the chest (StorePurchaseSuccessDialog.qml): it rattles while it waits, then opens
+local CHEST_IDLE = { { 0, 150 }, { 1, 150 }, { 2, 150 }, { 3, 150 }, { 4, 150 }, { 5, 150 } }
+local CHEST_OPENING = { { 0, 150 }, { 1, 150 }, { 2, 150 }, { 3, 150 }, { 4, 150 }, { 5, 150 }, { 6, 100 }, { 7, 100 },
+                        { 8, 100 }, { 9, 100 }, { 10, 100 }, { 11, 100 }, { 12, 0 } }
+
+-- "Purchase completed successfully": closed by the chest (a click or Enter) or by Esc, back to the page of the product
+local function showPurchaseSuccess(message)
+    local window = g_ui.displayUI('style/purchasesuccess')
+    messageBox = window
+    window.message:setText(message)
+    local chest = window.confirm.chest
+    chest:play(CHEST_IDLE, { loop = true })
+
+    local function finish()
+        destroyWindow({messageBox})
+        controllerShop.ui:show()
+        fixServerNoSend0xF2()
+        reloadCurrentPage()
+    end
+    local opening = false
+    local function open()
+        if opening then
+            return
+        end
+        opening = true
+        chest:setImageSource('/game_store/images/purchase_animation')
+        chest:play(CHEST_OPENING, { onEnd = finish })
+    end
+    window.confirm.onClick = open
+    window.onEnter = open
+    window.onEscape = finish
+    window:raise()
+    window:focus()
+end
+
 function onParseStoreGetPurchaseStatus(purchaseStatus)
     local focused = controllerShop.ui.panelItem.listProduct:getFocusedChild()
     reselectProduct = currentPage.kind ~= "home" and focused and focused.product.name or nil
     destroyWindow({processingWindow, messageBox})
     controllerShop.ui:hide()
-    messageBox = g_ui.createWidget('confirmarSHOP', g_ui.getRootWidget())
-    messageBox.Box:setText(purchaseStatus)
-    messageBox.buttonAnimation.animation:setImageClip("0 0 108 108")
-    messageBox.buttonAnimation.onClick = function(widget)
-        messageBox.buttonAnimation:disable()
-        local phase = 0
-        local animationEvent = periodicalEvent(function()
-            if messageBox and messageBox.buttonAnimation and messageBox.buttonAnimation.animation then
-                messageBox.buttonAnimation.animation:setImageClip((phase % 13 * 108) .. " 0 108 108")
-                phase = phase + 1
-                if phase >= 12 then
-                    phase = 11
-                end
-            end
-        end, function()
-            return messageBox and messageBox.buttonAnimation and messageBox.buttonAnimation.animation
-        end, 120, 120)
-        controllerShop:scheduleEvent(function()
-            destroyWindow({messageBox})
-            controllerShop.ui:show()
-            if animationEvent then
-                removeEvent(animationEvent)
-                animationEvent = nil
-            end
-            fixServerNoSend0xF2()
-            reloadCurrentPage()
-        end, 2000)
-    end
+    showPurchaseSuccess(purchaseStatus)
 end
 
 local currentProducts = {}
@@ -1352,69 +1354,75 @@ end
 -- rows of one history page: as many as the table shows (the server pages by this number)
 local HISTORY_PAGE_SIZE = 26
 
--- cuts a text that is wider than its cell, ending it with "..."
-local function setElidedText(label, text)
-    label:setText(text)
-    local length = #text
-    while length > 0 and label:getTextSize().width > label:getWidth() do
-        length = length - 1
-        label:setText(text:sub(1, length):gsub("%s+$", "") .. "...")
+-- from the right of the Balance cell to the amount: the coin (12) between two margins (5)
+local HISTORY_COIN_ROOM = 22
+
+local historyPage, historyPageCount = 1, 1 -- page on screen, counted from 1
+
+-- mode of a transaction (0xFD)
+local HISTORY_GIFT, HISTORY_REFUND = 1, 2
+
+-- text and cell style of the Balance column, as in the 15.40 client (FUN_1401cf100): gifts and refunds are told by name,
+-- 0 is "Free"; only a price has a coin
+local function getHistoryBalance(mode, balance)
+    if mode == HISTORY_GIFT or mode == HISTORY_REFUND then
+        return tr(mode == HISTORY_GIFT and "Gift" or "Refund"), "StoreHistoryBalanceGift", false
     end
+    local style = balance < 0 and "StoreHistoryBalanceNegative" or "StoreHistoryBalancePositive"
+    if balance == 0 then
+        return tr("Free"), style, false
+    end
+    return (balance > 0 and "+" or "") .. formatNumberWithCommas(balance), style, true
 end
 
-local function selectHistoryRow(row)
-    for _, child in ipairs(row:getParent():getChildren()) do
-        if child.background then
-            local selected = child == row
-            child:setBackgroundColor(selected and "#585858" or child.background)
-            child.date:setColor(selected and "#f4f4f4" or "#c0c0c0")
-            child.Description:setColor(selected and "#f4f4f4" or "#c0c0c0")
-        end
+local function getHistoryCoin(coinType)
+    if coinType == COSMETIC_TOKEN_COIN_TYPE then
+        return COSMETIC_TOKEN_ICON
     end
+    return coinType == GameStore.CoinType.Transferable and "/images/icons/icon-tibiacointransferable" or
+        "/images/icons/icon-tibiacoin"
 end
 
 function onParseStoreGetHistory(currentPage, pageCount, historyData)
     local panel = controllerShop.ui.transferHistory
-    local list = panel.historyPanel
-    list:destroyChildren()
+    local historyTable = panel.historyTable
+    historyTable:clearData()
+    historyTable:setColumns({
+        { text = tr("Date"), width = 150 },
+        { text = tr("Balance"), width = 90, align = AlignRight },
+        { text = tr("Description") },
+        { width = 50 },
+    })
 
-    local header = g_ui.createWidget("StoreHistoryHeader", list)
-    header.date:setText("Date")
-    header.Balance:setText("Balance")
-    header.Description:setText("Description")
+    historyPage, historyPageCount = currentPage + 1, pageCount
+    panel.lblPage:setText(tr("Page %d/%d", historyPage, pageCount))
+    panel.btnPrevPage:setVisible(historyPage > 1)
+    panel.btnNextPage:setVisible(historyPage < pageCount)
 
-    local page = currentPage + 1
-    panel.lblPage:setText(string.format("Page %d/%d", page, pageCount))
-    panel.btnPrevPage:setVisible(page > 1)
-    panel.btnNextPage:setVisible(page < pageCount)
-
-    local first
-    for i, data in ipairs(historyData) do
-        local row = g_ui.createWidget("StoreHistoryRow", list)
-        row.background = i % 2 == 0 and "#414141" or "#484848"
-        row:setBackgroundColor(row.background)
-        row.date:setText(convert_timestamp(data[1]))
-        local balance = data[3]
-        row.Balance:setText((balance > 0 and "+" or "") .. formatNumberWithCommas(balance))
-        row.Balance:setColor(balance < 0 and "#d33c3c" or "#3cd33c")
-        local icon = data[4] == GameStore.CoinType.Transferable and "/images/icons/icon-tibiacointransferable" or
-            "/images/icons/icon-tibiacoin"
-        row.Balance:setIcon(data[4] == COSMETIC_TOKEN_COIN_TYPE and COSMETIC_TOKEN_ICON or icon)
-        setElidedText(row.Description, data[5])
-        local transactionId, hasDetails = data[6], data[7]
+    for _, data in ipairs(historyData) do
+        local time, mode, balance, coinType, description, transactionId, hasDetails = unpack(data, 1, 7)
+        local text, style, hasCoin = getHistoryBalance(mode, balance)
+        local row = historyTable:addRow({
+            convert_timestamp(time),
+            { text = text, style = style },
+            description,
+            { text = "", style = "StoreHistoryDetailsCell" },
+        })
+        local balanceCell, descriptionCell = row:getChildByIndex(2), row:getChildByIndex(3)
+        if hasCoin then
+            balanceCell.coin:setImageSource(getHistoryCoin(coinType))
+            balanceCell:setTextOffset({ x = -HISTORY_COIN_ROOM, y = 0 })
+        end
+        descriptionCell:setElidedText(description, descriptionCell:getWidth() - 7)
         if hasDetails and hasDetails ~= 0 then
-            local button = g_ui.createWidget("StoreHistoryDetailsButton", row)
-            button:setId("details")
+            local button = row:getChildByIndex(4).button
+            button:setVisible(true)
             button.onClick = function()
                 requestHistoryDetails(transactionId)
             end
         end
-        row.onClick = selectHistoryRow
-        first = first or row
     end
-    if first then
-        selectHistoryRow(first)
-    end
+    historyTable:selectFirstRow()
     showPanel("transferHistory")
 end
 
@@ -1612,11 +1620,10 @@ function toggleTransferHistory()
     end
 end
 
-function requestTransactionHistory(widget)
-    local currentPage, pageCount = getPageLabelHistory()
-    local newPage = currentPage + (widget:getId() == "btnNextPage" and 1 or -1)
-    
-    if newPage > 0 and newPage <= pageCount then
+-- step: 1 is the next page, -1 the previous one
+function requestTransactionHistory(step)
+    local newPage = historyPage + step
+    if newPage > 0 and newPage <= historyPageCount then
         g_game.requestTransactionHistory(newPage - 1, HISTORY_PAGE_SIZE)
     end
 end
@@ -2008,26 +2015,29 @@ function displayChangeName(offer, product)
     changeNameWindow = g_ui.displayUI('style/changename')
     changeNameWindow:show()
     openOverStore(changeNameWindow)
-    local newName = changeNameWindow:getChildById('transferPointsText')
-    newName:setText('')
+    local newName = changeNameWindow:getChildById('newName')
     -- the same window names a hireling: say so instead of talking about the character
     local productName = product and product.name or ""
     if productName:lower():find("hireling") then
-        changeNameWindow:getChildById('transferPointsLabel'):setText(tr('Enter Hireling Name'))
-        changeNameWindow:getChildById('descriptionText'):setText(tr('Please enter the new name for your hireling:'))
+        changeNameWindow:setText(tr('Enter Hireling Name'))
+        changeNameWindow:getChildById('description'):setText(tr('Please enter the new name for your hireling:'))
     end
     local function closeWindow()
         destroyWindow(changeNameWindow)
     end
-    changeNameWindow.closeButton.onClick = closeWindow
-    changeNameWindow.buttonOk.onClick = function()
+    changeNameWindow.cancelButton.onClick = closeWindow
+    local function confirm()
+        if newName:getText():trim() == "" then
+            return
+        end
         local offerType = GameStore.ClientOfferTypes.CLIENT_STORE_OFFER_NAMECHANGE
         g_game.buyStoreOffer(offer.id, offerType, newName:getText())
         closeWindow()
     end
-    changeNameWindow.onEscape = function()
-        destroyWindow(changeNameWindow)
-    end
+    changeNameWindow.okButton.onClick = confirm
+    changeNameWindow.onEnter = confirm
+    changeNameWindow.onEscape = closeWindow
+    newName:focus()
 end
 
 -- /*=============================================
@@ -2121,10 +2131,13 @@ end
 -- =            Search Button            =
 -- =============================================*/
 
+-- the official button only works from 3 letters on
+local SEARCH_MIN_LENGTH = 3
+
 function search()
     local field = controllerShop.ui.menuPanel.SearchEdit
     local text = field:getText()
-    if text == "" then
+    if #text < SEARCH_MIN_LENGTH then
         return
     end
     lastSearchText = text
@@ -2134,9 +2147,9 @@ end
 
 function onSearchTextChange(widget)
     local button = controllerShop.ui.menuPanel.SearchButton
-    local empty = widget:getText() == ""
-    button:setEnabled(not empty)
-    button.dither:setVisible(empty)
+    local ready = #widget:getText() >= SEARCH_MIN_LENGTH
+    button:setEnabled(ready)
+    button.dither:setVisible(not ready)
 end
 
 -- connected in onInit: the callbacks written in the OTUI only receive "self"

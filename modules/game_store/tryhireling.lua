@@ -17,7 +17,7 @@ HIRELING_DRESSES = {
 
 local SEX_MALE, SEX_FEMALE = 1, 2
 local PARTS = { "head", "body", "legs", "feet" }
-local COLUMNS, LINES = 19, 7
+local COLOR_COUNT = 133
 local DITHERS = 7 -- checkered covers of the colour controls (tryhireling.otui)
 
 -- colours (and outfit) kept by the "Copy" buttons while the client is open
@@ -60,7 +60,7 @@ local function createTryWindow(config)
         return outfit
     end
 
-    local colorBoxes = {}
+    local palette = window:getChildById('colors')
     local updating = false
 
     local function update()
@@ -92,27 +92,22 @@ local function createTryWindow(config)
         end
         window:getChildById('paste'):setEnabled(dyeable and clipboard ~= nil)
         updating = true
-        for colorId, box in pairs(colorBoxes) do
-            local selected = colorId == current[current.mode]
-            box:setChecked(selected)
-            box:setBorderWidth(selected and 1 or 0) -- white square around the colour in use
-        end
+        palette:setEnabled(dyeable)
+        palette:setSelectedColorIndex(current[current.mode])
         updating = false
     end
 
     -- the 133 colours of the outfit window
-    local palette = window:getChildById('colors')
-    for i = 0, COLUMNS * LINES - 1 do
-        local box = g_ui.createWidget("ColorBox", palette)
-        box:setBackgroundColor(getOutfitColor(i))
-        box:setBorderColor("white")
-        box.onClick = function()
-            if not updating and current.dress.colors then
-                current[current.mode] = i
-                update()
-            end
+    local colors = {}
+    for i = 0, COLOR_COUNT - 1 do
+        colors[i + 1] = getOutfitColor(i)
+    end
+    palette:setColors(colors)
+    palette.onSelectedColorIndexChange = function(_, index)
+        if not updating and current.dress.colors then
+            current[current.mode] = index
+            update()
         end
-        colorBoxes[i] = box
     end
 
     local function selectMode(mode)
@@ -179,10 +174,7 @@ local function createTryWindow(config)
             widget:setVisible(widget.dress.name:lower():find(text, 1, true) ~= nil)
         end
     end
-    search.onTextChange = filter
-    window:getChildById('clearSearch').onClick = function()
-        search:setText("")
-    end
+    search.onTextChange = filter -- the field has its own button that clears it
     window:getChildById('onlyMine'):setTooltip(config.ownedTip)
 
     local floor = view:getChildById('floor')

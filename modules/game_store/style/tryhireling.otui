@@ -6,14 +6,9 @@ TryHirelingFloorTile < UIWidget
   size: 64 64
   phantom: true
 
-TryHirelingPanel < MiniPanel
+TryHirelingPanel < TibiaFrame2PixelUpFilledWithCaption
   anchors.top: parent.top
   anchors.left: parent.left
-  image-source: /game_store/images/tryhireling-panel
-  image-border-top: 19
-  font: Verdana Bold-11px
-  color: #909090
-  text-offset: 0 0
 
 TryHirelingLabel < TibiaText
   anchors.top: parent.top
@@ -21,47 +16,15 @@ TryHirelingLabel < TibiaText
   height: 14
   phantom: true
 
-TryHirelingCheck < UICheckBox
+TryHirelingCheck < TibiaCheckBox
   anchors.top: parent.top
   anchors.left: parent.left
-  height: 12
-  image-source: /images/ui/checkbox-unchecked
-  image-rect: 0 0 12 12
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-align: left
-  text-offset: 16 0
 
-  $checked:
-    image-source: /images/ui/checkbox-checked
-
-// the four colour tabs, bevelled (light top and left, dark right): the selected one is open to the
-// colours below it
-TryHirelingColorMode < UIButton
+// the four colour tabs (TibiaTabBar of the outfit dialog): the selected one is open to the colours below it
+TryHirelingColorMode < TibiaTabButton
   anchors.top: parent.top
   anchors.left: parent.left
   margin-top: 300
-  height: 18
-  font: cipsoftFont
-  color: #f4f4f4
-  text-offset: 0 1
-  background-color: #373737
-  border-width: 1
-  border-color-top: #737373
-  border-color-left: #737373
-  border-color-right: #262626
-  border-color-bottom: #737373
-
-  $on:
-    background-color: alpha
-    border-width-bottom: 0
-
-  // a dress without colours: the four tabs are closed
-  // bright text: the checkered cover takes half of it away
-  $disabled:
-    background-color: alpha
-    color: #ffffff
-    opacity: 1
 
 TryHirelingDither < TibiaDisabledOverlay
   anchors.top: parent.top
@@ -69,7 +32,8 @@ TryHirelingDither < TibiaDisabledOverlay
   opacity: 0.65
   visible: false
 
-TryHirelingButton < Button
+// bright text while disabled: the checkered cover takes half of it away
+TryHirelingButton < TibiaButton
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 432
@@ -77,25 +41,20 @@ TryHirelingButton < Button
   padding: 0
 
   $disabled:
-    color: #ffffff
-    opacity: 1
+    color: $font-small-dialog
 
 // the two lines of the "Copy" buttons, 10px apart as in the reference
-TryHirelingButtonLine < Label
+TryHirelingButtonLine < UILabel
   anchors.left: parent.left
   anchors.right: parent.right
   anchors.top: parent.top
   height: 10
-  font: cipsoftFont
-  color: #ffffff
+  font: $font-small
+  color: $font-small-dialog
   text-align: center
   phantom: true
 
-  $disabled:
-    color: #ffffff
-    opacity: 1
-
-TryHirelingSex < Button
+TryHirelingSex < TibiaButton
   anchors.top: parent.top
   anchors.left: parent.left
   margin-top: 301
@@ -113,13 +72,12 @@ TryHirelingRotate < TibiaIconButton
   margin-bottom: 1
 
 // one dress of the list: figure and name
-TryHirelingOutfit < UIButton
+TryHirelingOutfit < TibiaButtonBlue
   size: 108 100
+  padding: 0
   focusable: true
-  image-source: /images/ui/buttons/button-blue-up
-  image-border: 3
   border-width: 0
-  border-color: #dfdfdf
+  border-color: $color-white1
 
   $focus:
     border-width: 1
@@ -133,7 +91,7 @@ TryHirelingOutfit < UIButton
     size: 64 64
     phantom: true
 
-  Label
+  TibiaTextWrap
     id: name
     anchors.left: parent.left
     anchors.right: parent.right
@@ -143,13 +101,9 @@ TryHirelingOutfit < UIButton
     margin-bottom: 5
     height: 28
     // long names take two lines; a short one stays on the bottom line
-    text-wrap: true
     text-align: bottom
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    phantom: true
 
-MainWindow
+TibiaMainDialog
   id: tryHirelingWindow
   !text: tr('Try Hireling Dress')
   size: 752 466
@@ -241,34 +195,28 @@ MainWindow
     size: 326 167
     text: Change Appearance
 
-  UIWidget
+  // the only way to dress the figure here: always chosen
+  TibiaRadioButton
+    id: outfitLabel
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 279
     margin-left: 176
-    size: 12 12
-    image-source: /game_store/images/radiobutton-checked
+    width: 76
     phantom: true
-
-  TryHirelingLabel
-    id: outfitLabel
-    margin-top: 278
-    margin-left: 190
-    width: 60
+    checked: true
     text: Outfit:
 
-  UIWidget
+  TibiaButtonBlue
     id: outfitName
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 275
     margin-left: 257
     size: 229 20
-    image-source: /images/ui/buttons/button-blue-up
-    image-border: 3
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-align: center
+    phantom: true
+    font: $font-default
+    color: $text-dialog
     text-offset: 11 0
     icon: /images/icons/icon-tibiastore
     icon-align: center
@@ -285,6 +233,14 @@ MainWindow
     border-color-left: #737373
     border-color-right: #262626
     border-color-bottom: #262626
+
+  // background of the tab bar: it closes the top of the frame under the tabs that are not chosen
+  TibiaTabBar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 300
+    margin-left: 174
+    width: 253
 
   TryHirelingColorMode
     id: head
@@ -310,18 +266,12 @@ MainWindow
     width: 62
     text: Detail
 
-  Panel
+  TibiaColorSelectionGrid
     id: colors
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 319
     margin-left: 178
-    size: 247 91
-    layout:
-      type: grid
-      cell-size: 13 13
-      num-columns: 19
-      num-lines: 7
 
   TryHirelingSex
     id: male
@@ -423,29 +373,14 @@ MainWindow
     width: 88
     text: Only mine
 
-  TextEdit
+  TibiaTextSearchField
     id: search
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 50
+    margin-top: 51
     margin-left: 596
-    size: 114 21
-    // same top and bottom: the placeholder is centred between the paddings
-    padding-top: 3
-    padding-bottom: 3
-    padding-left: 4
-    placeholder: Type to search
-    placeholder-color: #6e706f
-    placeholder-font: Verdana Bold-11px
-
-  TibiaIconButton
-    id: clearSearch
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 50
-    margin-left: 710
-    size: 21 21
-    source: /images/ui/buttons/button-clear-20x20
+    width: 135
+    !placeholder: tr('Type to search')
 
   TibiaFrame1PixelDown
     anchors.top: parent.top
@@ -472,18 +407,17 @@ MainWindow
     scroll-bar-step: 50
     scroll-bar-margin: -2 0 -2
 
-  HorizontalSeparator
+  TibiaHorizontalSeparator
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 427
     margin-left: 16
     width: 721
 
-  Button
+  TibiaButton
     id: closeButton
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 434
     margin-left: 695
-    size: 43 20
-    text: Close
+    !text: tr('Close')

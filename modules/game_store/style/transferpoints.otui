@@ -1,115 +1,95 @@
-// "Gift Tibia Coins" (280x238)
+// "Gift Tibia Coins" (280x238): TransferCreditsDialog.qml of the 15.40 client
 StoreGiftText < TibiaText
-  anchors.top: parent.top
   anchors.left: parent.left
-  height: 14
+  anchors.top: parent.top
   text-auto-resize: true
-  phantom: true
 
 StoreGiftCoin < UIWidget
   size: 12 12
   image-source: /images/icons/icon-tibiacointransferable
   phantom: true
 
-MainWindow
+TibiaMainDialog
   id: storeWindow
   !text: tr('Gift Tibia Coins')
   size: 280 238
-  padding: 0
 
-  Label
+  TibiaTextWrap
     id: descriptionText
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 28
-    margin-left: 16
-    size: 252 54
-    font: store-description
-    color: #c0c0c0
-    text-align: topLeft
-    !text: tr('Please select the amount of Tibia\nCoins you like to gift and enter the\nname of the character that should\nreceive the Tibia Coins.')
+    anchors.right: parent.right
+    height: 54
+    !text: tr('Please select the amount of Tibia Coins you like to gift and enter the name of the character that should receive the Tibia Coins.')
 
   StoreGiftText
-    margin-top: 92
-    margin-left: 16
+    margin-top: 63
     !text: tr('Recipient:')
 
-  TextEdit
+  TibiaTextField
     id: transferPointsText
     anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 91
-    margin-left: 114
-    size: 150 16
+    anchors.right: parent.right
+    margin-top: 62
+    width: 150
     max-length: 29
 
   StoreGiftText
     id: transferableText
-    margin-top: 116
-    margin-left: 16
+    margin-top: 87
     !text: tr('Transferable Tibia Coins:')
 
   StoreGiftText
     id: giftable
     anchors.left: transferableText.right
-    margin-top: 116
+    margin-top: 87
     margin-left: 4
 
   StoreGiftCoin
     anchors.verticalCenter: giftable.verticalCenter
     anchors.left: giftable.right
-    margin-left: 5
+    margin-left: $margin-related
 
   StoreGiftText
     id: amountText
-    margin-top: 139
-    margin-left: 16
+    margin-top: 110
     !text: tr('Amount to gift:')
 
   StoreGiftText
     id: amount
     anchors.left: amountText.right
-    margin-top: 139
+    margin-top: 110
     margin-left: 4
 
   StoreGiftCoin
     anchors.verticalCenter: amount.verticalCenter
     anchors.left: amount.right
-    margin-left: 5
+    margin-left: $margin-related
 
-  HorizontalScrollBar
+  TibiaSlider
     id: amountBar
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 163
-    margin-left: 16
-    size: 248 12
+    anchors.right: parent.right
+    margin-top: 134
     step: 25
 
-  HorizontalSeparator
+  TibiaHorizontalSeparator
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 190
-    margin-left: 16
-    width: 248
+    anchors.right: parent.right
+    margin-top: 161
 
-  Button
+  TibiaButton
+    id: closeButton
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    !text: tr('Cancel')
+
+  TibiaButton
     id: buttonOk
-    size: 43 20
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 202
-    margin-left: 168
-    text-offset: 0 1
+    anchors.bottom: parent.bottom
+    anchors.right: closeButton.left
+    margin-right: 11
     enabled: false
     !text: tr('Gift')
-
-  Button
-    id: closeButton
-    size: 43 20
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 202
-    margin-left: 221
-    text-offset: 0 1
-    text: Cancel

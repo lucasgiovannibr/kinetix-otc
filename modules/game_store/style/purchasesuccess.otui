@@ -1,0 +1,29 @@
+// "Purchase completed successfully" (350x153): StorePurchaseSuccessDialog.qml of the 15.40 client. The chest rattles until it
+// is clicked (or Enter), opens and closes the dialog (onParseStoreGetPurchaseStatus in game_store.lua).
+TibiaMainDialog
+  id: storePurchaseSuccessWindow
+  !text: tr('Purchase completed successfully')
+  size: 350 153
+  margin-top: 34
+
+  TibiaDialogHeaderDragon
+    id: dragon
+
+  TibiaReadOnlyTextArea
+    id: message
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 200 108
+
+  TibiaButtonBlue
+    id: confirm
+    anchors.top: parent.top
+    anchors.right: parent.right
+    size: 108 108
+    padding: 0
+
+    TibiaSpriteAnimation
+      id: chest
+      anchors.fill: parent
+      image-source: /game_store/images/animation-purchasecomplete-idle
+      image-clip: 0 0 108 108

@@ -1,4 +1,4 @@
-// "Transaction Details" of a Market sale (600x196)
+// "Transaction Details" of a Market sale (600x196): the single transaction of MarketCoinTransactionDetails.qml
 StoreDetailsLabel < TibiaText
   anchors.top: parent.top
   anchors.left: parent.left
@@ -20,15 +20,15 @@ StoreDetailsCoin < UIWidget
   size: 12 12
   phantom: true
 
-MainWindow
+TibiaMainDialog
   id: storeDetailsWindow
-  text: Transaction Details
+  !text: tr('Transaction Details')
   size: 600 196
   padding: 0
 
   StoreDetailsLabel
     margin-top: 26
-    text: Date:
+    !text: tr('Date:')
 
   StoreDetailsValue
     id: date
@@ -36,7 +36,7 @@ MainWindow
 
   StoreDetailsLabel
     margin-top: 44
-    text: Description:
+    !text: tr('Description:')
 
   StoreDetailsValue
     id: description
@@ -44,7 +44,7 @@ MainWindow
 
   StoreDetailsLabel
     margin-top: 62
-    text: Character:
+    !text: tr('Character:')
 
   StoreDetailsValue
     id: character
@@ -52,7 +52,7 @@ MainWindow
 
   StoreDetailsLabel
     margin-top: 80
-    text: Sold Tibia Coins:
+    !text: tr('Sold Tibia Coins:')
 
   StoreDetailsValue
     id: coins
@@ -63,7 +63,7 @@ MainWindow
 
   StoreDetailsLabel
     margin-top: 98
-    text: Piece Price:
+    !text: tr('Piece Price:')
 
   StoreDetailsValue
     id: piecePrice
@@ -76,7 +76,7 @@ MainWindow
 
   StoreDetailsLabel
     margin-top: 116
-    text: Received Gold:
+    !text: tr('Received Gold:')
 
   StoreDetailsValue
     id: totalPrice
@@ -87,19 +87,17 @@ MainWindow
     size: 9 9
     margin-top: 2
 
-  HorizontalSeparator
+  TibiaHorizontalSeparator
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 146
     margin-left: 15
     width: 570
 
-  Button
+  TibiaButton
     id: closeButton
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 162
-    margin-left: 542
-    size: 43 20
-    text-offset: 0 1
-    text: Close
+    margin-left: 541
+    !text: tr('Close')

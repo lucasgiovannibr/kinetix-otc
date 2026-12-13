@@ -1,73 +1,40 @@
-StoreWindow
+// "Enter New Character Name" (also names a hireling: displayChangeName in game_store.lua)
+TibiaMainDialog
   id: changeNameWindow
-  size: 359 121
-  padding: 3
-  visible: false
-  @onEscape: transferCancel()
+  !text: tr('Enter New Character Name')
+  size: 350 125
 
-  Label
-    id: transferPointsLabel
-    !text: tr('Enter New Character Name')
-    text-align: center
-    font: verdana-11px-antialised
+  TibiaText
+    id: description
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    height: 20
-  
-  Label
-    id: descriptionText
+    height: 15
     !text: tr('Please enter the new name for your character:')
-    text-wrap: true
-    text-auto-resize:true
-    anchors.top: transferPointsLabel.bottom
+
+  TibiaTextField
+    id: newName
+    anchors.top: description.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin: 7
+    margin-top: 6
+    max-length: 29
 
-  TextEdit
-    id: transferPointsText
-    size: 150 16
-    anchors.top: descriptionText.bottom
-    anchors.right: parent.right
+  TibiaHorizontalSeparator
+    anchors.top: newName.bottom
     anchors.left: parent.left
-    margin: 7
-    margin-right: 13
-    text-align: left
-    text-offset: -18 0
+    anchors.right: parent.right
+    margin-top: 11
 
-  Label
-    height: 38
+  TibiaButton
+    id: cancelButton
     anchors.bottom: parent.bottom
-    anchors.left: parent.left
     anchors.right: parent.right
+    !text: tr('Cancel')
 
-  HorizontalSeparator
-    anchors.left: parent.left
-    margin-left: 5
-    anchors.right: parent.right
-    margin-right: 12
-    anchors.top: closeButton.top
-    margin-top: -14
-
-  StoreButton
-    id: closeButton
-    anchors.right: parent.right
+  TibiaButton
+    id: okButton
     anchors.bottom: parent.bottom
-    margin-right: 12
-    margin-bottom: 7
-    text: Cancel
-    font: cipsoftFont
-    size: 43 20
-    color: #ffffff
-
-  StoreButton
-    id: buttonOk
-    anchors.right: closeButton.left
-    anchors.bottom: parent.bottom
-    margin-right: 10
-    margin-bottom: 7
+    anchors.right: cancelButton.left
+    margin-right: 11
     !text: tr('Ok')
-    font: cipsoftFont
-    size: 43 20
-    color: #ffffff
