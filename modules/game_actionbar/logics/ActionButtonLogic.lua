@@ -962,9 +962,6 @@ function configureButtonMouseRelease(button)
             menu:addOption(button.cache.hotkey and tr('Edit Hotkey') or tr('Assign Hotkey'), function()
                 assignHotkey(button)
             end)
-            menu:addOption(button.cache.specialAction and tr('Edit Action') or tr('Assign Action'), function()
-                assignSpecialAction(button, mousePos)
-            end)
 
             if button.cache.actionType > 0 or hasMultiActions then
                 menu:addSeparator()

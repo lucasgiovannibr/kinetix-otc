@@ -29,6 +29,7 @@
 #include <framework/graphics/image.h>
 #include <X11/Xresource.h>
 #include <X11/cursorfont.h>
+#include <X11/XKBlib.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -1456,6 +1457,18 @@ std::string X11Window::getPlatformType()
 #else
     return "X11-EGL";
 #endif
+}
+
+// Caps Lock state for Platform::isCapsLockOn (unixplatform.cpp): bit 0 of the keyboard indicators is Caps Lock
+bool platformIsCapsLockOn()
+{
+    static Display* display = XOpenDisplay(nullptr);
+    if (!display)
+        return false;
+    unsigned int state = 0;
+    if (XkbGetIndicatorState(display, XkbUseCoreKbd, &state) != Success)
+        return false;
+    return (state & 0x01) != 0;
 }
 
 #endif

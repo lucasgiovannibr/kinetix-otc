@@ -328,13 +328,12 @@ local function getCharacterWorldLabel(characterInfo)
     return string.format('%s\n(%s)', worldName, pvpTypeText)
 end
 
+-- official comparison (client.exe 15.40, TCharacterSelectionController): pinned characters first in every column and
+-- in both orders, then the column in the chosen order, and a tie by name, always ascending
 local function compareCharacters(a, b, sortColumn, sortAscending, pinnedLookup)
-    local prioritizePinned = sortColumn ~= SORT_COLUMN.Level
-    if prioritizePinned then
-        local aPinned = isCharacterPinned(a.name, a.worldName, pinnedLookup)
-        local bPinned = isCharacterPinned(b.name, b.worldName, pinnedLookup)
-        if aPinned ~= bPinned then return aPinned end
-    end
+    local aPinned = isCharacterPinned(a.name, a.worldName, pinnedLookup)
+    local bPinned = isCharacterPinned(b.name, b.worldName, pinnedLookup)
+    if aPinned ~= bPinned then return aPinned end
 
     local aValue, bValue
     if sortColumn == SORT_COLUMN.Character then
@@ -349,15 +348,14 @@ local function compareCharacters(a, b, sortColumn, sortAscending, pinnedLookup)
         aValue, bValue = toLowerText(a.worldName), toLowerText(b.worldName)
     end
 
-    if aValue == bValue then
-        aValue, bValue = toLowerText(a.name), toLowerText(b.name)
-        if aValue == bValue then
-            aValue, bValue = toLowerText(a.worldName), toLowerText(b.worldName)
-        end
+    if aValue ~= bValue then
+        if sortAscending then return aValue < bValue end
+        return aValue > bValue
     end
 
-    if sortAscending then return aValue < bValue end
-    return aValue > bValue
+    local aName, bName = toLowerText(a.name), toLowerText(b.name)
+    if aName ~= bName then return aName < bName end
+    return toLowerText(a.worldName) < toLowerText(b.worldName)
 end
 
 local function buildCharacters(pinnedLookup)

@@ -3510,7 +3510,7 @@ function g_platform.openUrl(url, now) end
 ---@return string
 function g_platform.getCPUName() end
 
----State of the Caps Lock key (Windows); false where the platform cannot read it.
+---State of the Caps Lock key (Windows, Linux X11, macOS); false where the platform cannot read it (Android, browser).
 ---@return boolean
 function g_platform.isCapsLockOn() end
 

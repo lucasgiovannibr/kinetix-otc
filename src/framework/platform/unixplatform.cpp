@@ -177,9 +177,17 @@ bool Platform::openDir(std::string path, bool now)
 	return true;
 }
 
+#ifndef ANDROID
+bool platformIsCapsLockOn(); // x11window.cpp (Linux) and cocoawindow.mm (macOS)
+#endif
+
 bool Platform::isCapsLockOn()
 {
-    return false; // not read on this platform: the login screens deduce it from the typed letters
+#ifdef ANDROID
+    return false; // not read on Android: the login screens deduce it from the typed letters
+#else
+    return platformIsCapsLockOn();
+#endif
 }
 
 std::string Platform::getCPUName()

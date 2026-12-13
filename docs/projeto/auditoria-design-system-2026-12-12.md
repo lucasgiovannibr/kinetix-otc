@@ -91,16 +91,14 @@ Antes de trocar o exe: cliente fechado, backup em `backup-exe/`, conferir a vers
 |---|---|---|
 | Barra de ações | Janelas 1 px mais altas (Assign Spell com 4 opções: 649 contra 646) | Rótulo de uma linha tem 14 px; com 13 a fonte bitmap corta |
 | Barra de ações | "->" no lugar de "→" na dica da multi-ação | As fontes bitmap não têm a seta |
-| Barra de ações | "Assign Action" no fim do menu do botão | Opção nossa, não existe no oficial |
 | Barra de ações | Palavra maior que o botão sai cortada | Falta print do oficial |
 | Opções | 32 opções aparecem desativadas (`UnavailableOptionLine`/`UnavailableCheck`) | O cliente ainda não tem a função; lista na seção 6 |
 | Opções | Páginas e opções próprias (idioma, exportar/importar, versão, Repair, Recordings, escalas, andares, auras) | Do projeto; ficam nas páginas do mesmo assunto |
 | Opções | Recordings usa o ícone de Misc. | Não há imagem própria no rcc |
 | Login | Sem a etapa RecaptchaV2 | O oficial abre o desafio do Google num navegador embutido (Qt WebEngine), que o cliente não tem |
-| Login | Caps Lock lido da tecla só no Windows; Linux, macOS e navegador ainda deduzem pela última letra | `g_platform.isCapsLockOn` só tem implementação Windows |
+| Login | Caps Lock deduzido da última letra no Android e no navegador | O motor não lê a tecla nessas plataformas |
 | Login | Token sem "Trusted Device" e sem código por e-mail | O site local não tem 2FA |
 | Login | "Auto login", servidor/porta/HTTP e "Auto Reconnect" continuam | Uso de desenvolvimento; somem com um servidor só |
-| Login | Fixados no topo em todas as ordens, menos Level | Regra nossa antiga, não conferida no oficial |
 | Outfit | Asas, aura, efeitos e shader aparecem se o servidor mandar | Extras do servidor, não oficiais |
 | Outfit | Preset salvo antes desta versão não tem cores da montaria | Formato antigo |
 | Outfit | Com o Canary, o nome azul abre a Store numa busca pelo nome | O Canary manda a oferta 0; com o id da oferta o cliente abre a oferta direto |
@@ -118,13 +116,19 @@ Antes de trocar o exe: cliente fechado, backup em `backup-exe/`, conferir a vers
 - **Links** em Start Your Journey: termos, "(More info)" dos anúncios e aviso do reCAPTCHA com os textos e endereços
   oficiais, em branco e sublinhados, abrindo no navegador (componente novo `TibiaLinkText`). Clicar no link não marca a
   caixa; clicar no resto do texto marca.
-- **Caps Lock** lido da tecla (Windows): o balão aparece ao entrar no campo de senha, antes de digitar.
+- **Caps Lock** lido da tecla (Windows; Linux e macOS desde a segunda rodada): o balão aparece ao entrar no campo de
+  senha, antes de digitar.
 - **Nome azul** abre a Store na oferta (`openOffer`); o C++ deixou de descartar o id da oferta e o modo do familiar (antes,
   familiar da Store aparecia como já comprado).
 - **Ícones de dust e de Lunar Ascension Orb** nas confirmações da Proficiência: a caixa de mensagem desenha o
   `<img src=...>` do texto oficial no meio da linha.
 - **`MiniPanel` e `RotateButton`** (título 3 px mais alto que o oficial) apagados, com `outfits/minipanel.png` e
   `outfits/rotate_button.png`: nenhuma tela os usava.
+- **Menu do botão da barra**: sem o "Assign Action" nosso; ficou só o que o client.exe monta (Spell, Object, Text,
+  Passive Ability, Multi-Action, Hotkey e Clear Action).
+- **Select Character**: os fixados ficam no topo em todas as colunas, Level inclusive, e empate vai pelo nome em ordem
+  crescente, como a comparação do client.exe (`TCharacterSelectionController`).
+- **Caps Lock no Linux e no macOS**: lido da tecla (Xkb e `NSEvent`). Não compilado nem testado nessas plataformas.
 
 ## 5. Suposições marcadas `ASSUMED(15.40)` neste trabalho
 

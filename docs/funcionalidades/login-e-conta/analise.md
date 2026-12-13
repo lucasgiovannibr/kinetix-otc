@@ -229,7 +229,8 @@ Fontes: `gamewindow.qml` (`loginMask`), `CharacterSelection.qml`, `CreateCharact
   site não tem 2FA.
 - **Select Character**: `TibiaTableView` com as colunas do QML (outfit 66, Status 55, Level 50, Vocation 115,
   World 200; linhas de 66 ou 29). Clicar no cabeçalho do outfit ordena por nome. Os fixados vêm primeiro em todas as
-  ordens, menos por Level (regra que já existia no nosso código; não conferida no oficial). Dica em cada estado da
+  colunas e nas duas ordens, Level inclusive, e empate vai pelo nome sempre em ordem crescente (comparação do client.exe,
+  `TCharacterSelectionController`, conferida em 2026-12-13). Dica em cada estado da
   recompensa diária; `dailyrewardstate` 2 = desativada é `ASSUMED(15.40)`. "Auto Reconnect" (não oficial) virou
   caixa de marcar. A busca por digitação zera em 250 ms (`searchDelay`; eram 1000).
 - **Create a new Character** e **Start Your Journey**: largura 510, linhas em `accountform.otui` (rótulo 144, campo
@@ -239,8 +240,9 @@ Fontes: `gamewindow.qml` (`loginMask`), `CharacterSelection.qml`, `CreateCharact
   está confirmado no `TibiaStyle.qml`.
 - **Links (2026-12-13)**: termos, "(More info)" dos anúncios e aviso do reCAPTCHA usam os textos oficiais com os
   `<a href>` (componente `TibiaLinkText`): link em branco sublinhado, abre no navegador e não marca a caixa.
-- **Caps Lock (2026-12-13)**: no Windows o cliente lê a tecla (`g_platform.isCapsLockOn`) e o balão aparece ao entrar
-  no campo de senha; nas outras plataformas continua deduzido da última letra.
+- **Caps Lock (2026-12-13)**: no Windows, no Linux (X11, `XkbGetIndicatorState`) e no macOS (`NSEvent`) o cliente lê
+  a tecla (`g_platform.isCapsLockOn`) e o balão aparece ao entrar no campo de senha; no Android e no navegador continua
+  deduzido da última letra. Linux e macOS não foram compilados nem testados (só há build Windows neste PC).
 - **Diferença que fica**: o estado RecaptchaV2 não existe (o oficial abre o desafio do Google num navegador embutido,
   Qt WebEngine, que o cliente não tem).
 - **Foco e Tab**: com um campo por linha, `isFocused()` é sempre verdadeiro. Use `isActive()`, e de `entergame.lua`
@@ -254,8 +256,8 @@ Fontes: `gamewindow.qml` (`loginMask`), `CharacterSelection.qml`, `CreateCharact
 - C3: `createcharacter.otui/.lua` (508x390, print 5) e o painel compartilhado `worldselection.otui/.lua`.
   Play Tutorial fica em "No" e desativado: o tutorial oficial roda gravações dentro do cliente, que não temos.
 - C4: `createAccount.lua/.otui` com os pedidos oficiais, estado SelectWorld usando o mesmo `WorldSelectionPanel`
-  (Back, Reset, Ok), aviso "Capslock is active!" (lido da tecla no Windows desde 2026-12-13; nas outras
-  plataformas, deduzido da última letra), "The two passwords do not match!", Start Playing desativado enquanto processa (o brilho de 10 quadros não
+  (Back, Reset, Ok), aviso "Capslock is active!" (lido da tecla no Windows, Linux e macOS desde
+  2026-12-13; no Android e no navegador, deduzido da última letra), "The two passwords do not match!", Start Playing desativado enquanto processa (o brilho de 10 quadros não
   está no rcc: usa `button_startplaying_idle`), "Sorry" com o texto de serviço fechado, aviso do reCAPTCHA escondido
   quando `IsCaptchaDeactivated` não é `false`. (A caixa opcional de anúncios entrou em 2026-12-12.)
   O estado RecaptchaV2 não existe: se o site pedir, aparece o erro de serviço.

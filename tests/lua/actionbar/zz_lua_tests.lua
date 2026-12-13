@@ -298,6 +298,26 @@ step(function()
         eq(sentEquip and sentEquip[1], SMART_RING, 'not worn: the ring of the action is equipped')
         g_game.equipItemId = realEquip
     end)
+    test('button menu: the official options, without "Assign Action"', function()
+        local ring = button(1, 14)
+        ring.onMouseRelease(ring, { x = 100, y = 100 }, MouseRightButton)
+        local menu
+        for _, widget in ipairs(rootWidget:getChildren()) do
+            if widget:getStyleName() == 'StatusBarMenu' then menu = widget end
+        end
+        assert(menu, 'no menu')
+        local texts = {}
+        for _, option in ipairs(menu:getChildren()) do
+            if option.getText and option:getText() ~= '' then texts[#texts + 1] = option:getText() end
+        end
+        menu:destroy()
+        local all = table.concat(texts, '|')
+        eq(all:find(tr('Assign Action'), 1, true), nil, 'Assign Action')
+        eq(all:find(tr('Edit Action'), 1, true), nil, 'Edit Action')
+        eq(texts[1], tr('Assign Spell')); eq(texts[2], tr('Edit Object'))
+        assert(all:find(tr('Assign Hotkey'), 1, true), 'hotkey: ' .. all)
+        assert(all:find(tr('Clear Action'), 1, true), 'clear: ' .. all)
+    end)
     mod.assignPassive(button(1, 10))
 end)
 step(function()

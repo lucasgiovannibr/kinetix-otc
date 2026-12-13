@@ -822,4 +822,10 @@ void CocoaWindow::handleTextInput(const std::string& text)
     }
 }
 
+// Caps Lock state for Platform::isCapsLockOn (unixplatform.cpp)
+bool platformIsCapsLockOn()
+{
+    return ([NSEvent modifierFlags] & NSEventModifierFlagCapsLock) != 0;
+}
+
 #endif

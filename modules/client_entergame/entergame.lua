@@ -72,10 +72,12 @@ function bindTabOrder(fields)
     end
 end
 
--- Caps Lock: on Windows the key itself is read (g_platform.isCapsLockOn), as the official controller.capsLock; where the
--- engine cannot read it, it is deduced from the last typed letter (isCapsLockTyped).
+-- Caps Lock: on Windows, Linux (X11) and macOS the key itself is read (g_platform.isCapsLockOn), as the official
+-- controller.capsLock; on mobile and in the browser the engine cannot read it, so it is deduced from the last typed
+-- letter (isCapsLockTyped).
+local CAPS_LOCK_READABLE = { windows = true, linux = true, mac = true }
 function canReadCapsLock()
-    return g_app.getOs() == 'windows' and g_platform.isCapsLockOn ~= nil
+    return CAPS_LOCK_READABLE[g_app.getOs()] == true and not g_platform.isMobile() and g_platform.isCapsLockOn ~= nil
 end
 
 -- calls callback(on) now and whenever the key changes, while the window exists (only where canReadCapsLock)
