@@ -1,0 +1,53 @@
+// Linhas dos formularios de conta (CreateAccountDialog.qml e CreateCharacterDialog.qml, 15.40): rotulo a direita em
+// lableTextWidth (144), campo de textFieldWidth (180), icone certo/errado e um botao ou texto na coluna da direita.
+// Colunas a partir da area de dentro do painel: rotulo 0, campo 149, icone 334, botao 355.
+
+AccountFormRow < UIWidget
+  height: $button-height-default
+  phantom: true
+
+AccountFormRadioRow < AccountFormRow
+  height: 14
+
+AccountFormLabel < TibiaText
+  width: $form-label-width
+  anchors.left: parent.left
+  anchors.top: parent.top
+  anchors.bottom: parent.bottom
+  text-align: right
+
+AccountFormField < TibiaTextField
+  size: 180 20
+  anchors.left: parent.left
+  anchors.top: parent.top
+  margin-left: 149
+
+AccountFormRevealField < TibiaRevealTextField
+  width: $form-field-width
+  anchors.left: parent.left
+  anchors.top: parent.top
+  margin-left: 149
+
+// getTibiaCheckIcon do QML: ligado = certo
+AccountFormCheckIcon < UIWidget
+  size: 12 9
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
+  margin-left: 334
+  image-source: /images/icons/icon-no
+
+  $on:
+    image-source: /images/icons/icon-yes
+
+AccountFormButton < TibiaButton
+  width: $button-width-wider
+  anchors.left: parent.left
+  anchors.top: parent.top
+  margin-left: 355
+
+// segundo botao de opcao: anda para a direita quando a traducao do primeiro e maior
+AccountFormRadio < TibiaRadioButton
+  text-horizontal-auto-resize: true
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
+  margin-left: 149

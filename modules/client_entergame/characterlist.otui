@@ -1,45 +1,22 @@
-// Select Character, as in the official 15.40 client (window 745x430, measured on the official prints).
-// Columns (from the table's left edge): Character 279, Status 54, Level 52, Vocation 114, World the rest.
+// Select Character (CharacterSelection.qml, 15.40): 745x430. A tabela e o TibiaTableView; colunas do QML: outfit 66 (so
+// com Show Outfits), Character (o resto), Status 55, Level 50, Vocation 115, World 200; linhas de 66 ou 29.
+// Logica: characterlist.lua.
 
-CharacterWidget < UIWidget
-  height: 14
-  background-color: alpha
-  &updateOnStates: |
-    function(self)
-      local focused = self:isFocused()
-      local children = self:getChildren()
-      for i=1,#children do
-        children[i]:setOn(focused)
-      end
-      if self.rowColor then
-        if focused then
-          self:setBackgroundColor("#696767")
-          self:setBorderWidth(1)
-          self:setBorderColor("#696767")
-        else
-          self:setBackgroundColor(self.rowColor)
-          self:setBorderWidth(0)
-          self:setBorderColor("alpha")
-        end
-      end
-      local pin = self:getChildById('pin')
-      if pin then
-        pin:setVisible(focused or pin:isChecked())
-      end
-    end
-  @onFocusChange: self:updateOnStates()
-  @onSetup: |
-    self:updateOnStates()
-    self:setHeight(64)
+// celulas com mais que um texto; o texto da propria celula fica claro na linha escolhida (TibiaTableCell $checked)
+CharacterCell < TibiaTableCell
+  font: $font-default-lines
+  text-align: topleft
+  phantom: true
 
+CharacterOutfitCell < CharacterCell
   UICreature
-    id: outfitCreatureBox
+    id: creature
     size: 64 64
     anchors.top: parent.top
     anchors.left: parent.left
-    padding-left: 10
-    padding-bottom: 5
     fixed-creature-size: true
+    phantom: true
+    visible: false
 
   UIWidget
     id: unknownOutfit
@@ -50,160 +27,58 @@ CharacterWidget < UIWidget
     visible: false
     !tooltip: tr('Outfit display not available. Log in with this character to see the outfit next time you start the client.')
 
-  Label
-    id: name
-    color: #bbbbbb
-    anchors.top: parent.top
-    anchors.left: parent.left
-    font: Verdana Bold-11px
-    text-auto-resize: true
-    background-color: alpha
-    text-offset: 2 0
-    @onSetup: |
-      self:setMarginLeft(65)
-
-    $on:
-      color: #ffffff
-
-  Label
+CharacterNameCell < CharacterCell
+  UIWidget
     id: mainCharacter
     size: 9 8
     anchors.top: parent.top
-    anchors.left: prev.right
-    margin-left: 1
-    margin-top: 4
+    anchors.left: parent.left
+    margin-top: 3
     image-source: /images/game/entergame/maincharacter
-    image-clip: 0 0 9 8
+    visible: false
     !tooltip: tr('Main Character')
 
-  CheckBoxButton
+  // TibiaButton marcavel de 12, com o icone do pino; visivel na linha escolhida ou com o personagem fixado
+  TibiaButton
     id: pin
-    size: 13 13
+    size: 12 12
+    padding: 0
     anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left: 263
-    margin-top: 2
+    anchors.right: parent.right
+    margin-top: 1
+    margin-right: 3
     visible: false
-    image-source:
-    background-color: #5a5a5a
-    border-width: 1
-    border-color-top: #8a8a8a
-    border-color-left: #8a8a8a
-    border-color-bottom: #1b1b1b
-    border-color-right: #1b1b1b
     icon-source: /images/game/entergame/icon-pin
-    icon-size: 5 8
-    icon-offset: 4 2
-    !tooltip: tr('Pin this character to have it always shown at the top of the list.')
-    @onCheckChange: onPinCharacter(self, self:isChecked())
-    $checked:
-      !tooltip: tr('Remove pin from this character.')
-      background-color: #3e3e3e
-      border-color-top: #1b1b1b
-      border-color-left: #1b1b1b
-      border-color-bottom: #8a8a8a
-      border-color-right: #8a8a8a
-      icon-offset: 5 3
+    icon-align: center
+    @onClick: onPinCharacter(self)
 
-  Label
-    id: statusDailyReward
+CharacterStatusCell < CharacterCell
+  UIWidget
+    id: dailyReward
     size: 11 19
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-left: 284
-    margin-top: 2
-    image-source: /images/game/entergame/icon-dailyrewarddone
-    image-clip: 0 0 11 19
+    margin-top: 1
+    margin-left: 2
 
-  Label
-    id: statusHidden
+  UIWidget
+    id: hiddenIcon
     size: 11 19
     anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left: 299
-    margin-top: 2
+    anchors.left: dailyReward.right
+    margin-top: 1
+    margin-left: 6
     image-source: /images/game/entergame/icon-status-hidden
-    image-clip: 0 0 11 19
+    visible: false
     !tooltip: tr('Hidden')
 
-  Label
-    id: level
-    color: #bbbbbb
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left: 335
-    font: Verdana Bold-11px
-    text-auto-resize: true
-    background-color: alpha
-    text-offset: 2 0
-
-    $on:
-      color: #ffffff
-
-  Label
-    id: vocation
-    color: #bbbbbb
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-left: 387
-    font: Verdana Bold-11px
-    text-auto-resize: true
-    background-color: alpha
-    text-offset: 2 0
-
-    $on:
-      color: #ffffff
-
-  Label
-    id: worldName
-    color: #bbbbbb
-    anchors.top: parent.top
-    font: Verdana Bold-11px
-    text-auto-resize: true
-    text-wrap: true
-    background-color: alpha
-    &baseText: '(%s)'
-    @onSetup: |
-      self:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-      self:setMarginLeft(501)
-      self:setWidth(196)
-      self:setHeight(26)
-      self.baseText = '%s'
-
-    $on:
-      color: #ffffff
-
-CharacterSortButton < UIButton
-  height: 14
-  anchors.top: parent.top
-  anchors.left: parent.left
-  margin-top: 2
-  text-align: left
-  text-offset: 3 0
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  image-source: /images/game/entergame/sort-button
-  image-clip: 0 0 7 4
-  image-size: 7 4
-  $pressed:
-    color: #9d9d9d
-    image-clip: 0 4 7 4
-  $checked:
-    image-clip: 0 4 7 4
-  $!on:
-    image-source:
-  $on:
-    image-source: /images/game/entergame/sort-button
-
-CharacterColumnSeparator < VerticalSeparator
-  anchors.left: parent.left
-  anchors.top: characters.top
-  anchors.bottom: characters.bottom
+AccountStatusText < TibiaText
+  $on !disabled:
+    color: $text-negative
 
 PremiumBenefit < UIWidget
-  size: 210 60
-  anchors.top: parent.top
-  margin-top: 21
+  width: 234
+  phantom: true
 
   UIWidget
     id: icon
@@ -211,31 +86,18 @@ PremiumBenefit < UIWidget
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
     image-source: /images/game/entergame/premium-icons-32x32
+    phantom: true
 
-  Label
+  TibiaTextWrap
     id: text
+    height: 26
     anchors.top: icon.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 7
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-wrap: true
-    text-align: top
-    text-vertical-auto-resize: true
+    margin-top: 6
+    text-align: topcenter
 
-CharacterListCheckBox < Panel
-  height: 22
-  border-width-top: 1
-  border-color-top: black
-  border-width-left: 1
-  border-color-left: black
-  border-width-bottom: 1
-  border-color-bottom: #747474
-  border-width-right: 1
-  border-color-right: #747474
-
-MainWindow
+TibiaMainDialog
   id: charactersWindow
   !text: tr('Select Character')
   size: 745 430
@@ -243,209 +105,129 @@ MainWindow
   @onEnter: CharacterList.doLogin()
   @onEscape: CharacterList.hide(true)
   @onSetup: |
-    g_keyboard.bindKeyPress('Up', function() self:getChildById('characters'):focusPreviousChild(KeyboardFocusReason) end, self)
-    g_keyboard.bindKeyPress('Down', function() self:getChildById('characters'):focusNextChild(KeyboardFocusReason) end, self)
+    g_keyboard.bindKeyPress('Up', function() self:getChildById('characters'):moveSelection(-1) end, self)
+    g_keyboard.bindKeyPress('Down', function() self:getChildById('characters'):moveSelection(1) end, self)
 
-  Button
+  TibiaButton
     id: manageAccountButton
     !text: tr('Manage Account')
-    size: 108 20
+    width: $button-width-wider
     anchors.top: parent.top
     anchors.right: parent.right
     @onClick: CharacterList.manageAccount()
 
-  Button
+  TibiaButton
     id: createCharacterButton
     !text: tr('Create Character')
-    size: 107 20
+    width: $button-width-wider
     anchors.top: parent.top
     anchors.right: manageAccountButton.left
-    margin-right: 7
+    margin-right: 6
     @onClick: CharacterList.openCreateCharacter()
 
-  TextList
+  // styleType MessageWarning, na linha dos botoes
+  TibiaText
+    id: recoveryWarning
+    !text: tr('You need to complete the recovery setup process!')
+    color: $text-message-warning
+    anchors.left: parent.left
+    anchors.right: createCharacterButton.left
+    anchors.top: createCharacterButton.top
+    anchors.bottom: createCharacterButton.bottom
+    margin-right: 5
+    text-align: left
+    visible: false
+
+  TibiaTableView
     id: characters
-    background-color: #404040
-    border-width-top: 1
-    border-color-top: black
-    border-width-left: 1
-    border-color-left: black
-    border-width-bottom: 1
-    border-color-bottom: #747474
-    border-width-right: 1
-    border-color-right: #747474
-    anchors.top: parent.top
+    anchors.top: createCharacterButton.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: accountStatusCaption.top
-    // below the Create Character / Manage Account buttons, which sit at the top of the content
-    margin-top: 30
-    margin-bottom: 5
-    padding: 1
-    focusable: false
-    vertical-scrollbar: characterListScrollBar
-    auto-focus: first
-    @onSetup: |
-      self:setBackgroundColor("#404040")
-      self:setPaddingTop(20)
-    margin-right: 0
-    scroll-bar: true
-    scroll-bar-step: 14
+    margin-top: 11
+    margin-bottom: 11
 
-  UIWidget
-    id: characterTable
-    anchors.left: parent.left
-    anchors.right: characterListScrollBar.left
-    anchors.top: characters.top
-    height: 19
-    border-width: 1
-    border-color-top: #1B1B1A
-    border-color-left: #1B1B1A
-    border-color-right: #6b6b6b
-    border-color-bottom: #6b6b6b
-    background-color: #363636
-
-    CharacterSortButton
-      id: characterSort
-      width: 279
-      !text: tr('Character')
-      image-offset: 270 5
-      @onClick: onSortButtonClick(self, 1)
-
-    CharacterSortButton
-      id: statusSort
-      width: 54
-      margin-left: 279
-      !text: tr('Status')
-      image-offset: 45 5
-      @onClick: onSortButtonClick(self, 2)
-
-    CharacterSortButton
-      id: levelSort
-      width: 52
-      margin-left: 333
-      !text: tr('Level')
-      image-offset: 43 5
-      @onClick: onSortButtonClick(self, 3)
-
-    CharacterSortButton
-      id: vocationSort
-      width: 114
-      margin-left: 385
-      !text: tr('Vocation')
-      image-offset: 105 5
-      @onClick: onSortButtonClick(self, 4)
-
-    CharacterSortButton
-      id: worldSort
-      width: 199
-      margin-left: 499
-      !text: tr('World')
-      image-offset: 190 5
-      @onClick: onSortButtonClick(self, 5)
-
-  CharacterColumnSeparator
-    margin-left: 278
-
-  CharacterColumnSeparator
-    margin-left: 332
-
-  CharacterColumnSeparator
-    margin-left: 384
-
-  CharacterColumnSeparator
-    margin-left: 498
-
-  Label
+  TibiaText
     id: accountStatusCaption
     !text: tr('Account Status:')
+    height: 14
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: accountStatusLabel.top
-    margin-bottom: 7
-    font: Verdana Bold-11px
+    anchors.bottom: accountStatusIcon.top
+    margin-bottom: 6
 
-  Label
+  UIWidget
     id: accountStatusIcon
-    size: 22 20
+    size: 22 19
     anchors.left: parent.left
-    anchors.verticalCenter: accountStatusLabel.verticalCenter
+    anchors.bottom: premiumBenefitsPanel.top
+    margin-bottom: 11
     image-source: /images/game/entergame/premium
-    image-clip: 0 0 22 20
+    phantom: true
 
-  Label
+  AccountStatusText
     id: accountStatusLabel
-    !text: tr('Free Account')
-    anchors.left: parent.left
-    anchors.bottom: separator.top
-    margin-bottom: 14
-    text-auto-resize: true
-    text-offset: 25 0
-    font: Verdana Bold-11px
+    anchors.left: accountStatusIcon.right
+    anchors.right: premiumButton.left
+    anchors.verticalCenter: accountStatusIcon.verticalCenter
+    margin-left: 6
+    margin-right: 5
+    height: 14
 
-    $on:
-      color: #d33c3c
-
-  Button
+  TibiaButtonGreen
     id: premiumButton
     !text: tr('Get Premium')
-    size: 86 19
+    width: $button-width-wide
     anchors.right: parent.right
-    anchors.verticalCenter: accountStatusLabel.verticalCenter
-    image-color: green
+    anchors.bottom: accountStatusIcon.bottom
     @onClick: onPremiumButtonClick(self)
 
-  Label
-    id: recoveryWarning
-    !text: tr('You need to complete the recovery setup process!')
-    anchors.left: accountStatusLabel.right
-    anchors.right: premiumButton.left
-    anchors.verticalCenter: accountStatusLabel.verticalCenter
-    margin-left: 20
-    margin-right: 10
-    color: #d33c3c
-    text-align: center
-    visible: false
-
-  HorizontalSeparator
-    id: separator
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: premiumBenefitsPanel.top
-    margin-bottom: 4
-
-  Panel
+  // so sem Premium; com Premium a altura vai a 0 (characterlist.lua)
+  UIWidget
     id: premiumBenefitsPanel
-    height: 115
+    height: 108
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: bottomSeparator.top
-    margin-bottom: 4
+    margin-bottom: 11
+    phantom: true
 
-    Label
+    TibiaHorizontalSeparator
+      id: separator
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+
+    TibiaText
       id: premiumBenefitsTitle
       !text: tr('Premium Benefits include:')
-      anchors.top: parent.top
-      anchors.horizontalCenter: parent.horizontalCenter
-      margin-top: 3
-      color: #c0c0c0
-      font: Verdana Bold-11px
-      text-auto-resize: true
+      height: 14
+      text-align: center
+      anchors.top: separator.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 6
 
     PremiumBenefit
       id: premiumBenefit1
+      anchors.top: premiumBenefitsTitle.bottom
+      anchors.bottom: premiumBenefitsFooter.top
       anchors.left: parent.left
-      margin-left: 12
+      margin-top: 6
 
     PremiumBenefit
       id: premiumBenefit2
+      anchors.top: premiumBenefitsTitle.bottom
+      anchors.bottom: premiumBenefitsFooter.top
       anchors.horizontalCenter: parent.horizontalCenter
-      margin-right: 8
+      margin-top: 6
 
     PremiumBenefit
       id: premiumBenefit3
+      anchors.top: premiumBenefitsTitle.bottom
+      anchors.bottom: premiumBenefitsFooter.top
       anchors.right: parent.right
-      margin-right: 20
+      margin-top: 6
 
     TibiaClickableLink
       id: premiumBenefitsFooter
@@ -454,73 +236,52 @@ MainWindow
       anchors.bottom: parent.bottom
       @onClick: onPremiumButtonClick(self)
 
-  HorizontalSeparator
+  TibiaHorizontalSeparator
     id: bottomSeparator
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: buttonHidden.top
-    margin-bottom: 9
+    anchors.bottom: checkBoxHidden.top
+    margin-bottom: 11
 
-  CharacterListCheckBox
-    id: buttonHidden
+  // larguras do print oficial (183 e 104); crescem com a traducao (characterlist.lua)
+  TibiaMenuOptionCheckBox
+    id: checkBoxHidden
     width: 183
+    !text: tr('Show Hidden Characters')
     anchors.left: parent.left
     anchors.bottom: parent.bottom
+    @onCheckChange: onShowHiddenCharacters(self, self:isChecked())
 
-    CheckBox
-      id: checkBoxHidden
-      anchors.left: parent.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-left: 4
-      checked: true
-      !text: tr('Show Hidden Characters')
-      text-auto-resize: true
-      @onCheckChange: onShowHiddenCharacters(self, self:isChecked())
-
-  CharacterListCheckBox
-    id: buttonOutfit
+  TibiaMenuOptionCheckBox
+    id: checkBoxOutfit
     width: 104
-    anchors.left: buttonHidden.right
+    !text: tr('Show Outfits')
+    anchors.left: checkBoxHidden.right
     anchors.bottom: parent.bottom
-    margin-left: 12
+    margin-left: 11
+    @onCheckChange: onShowOutfits(self, self:isChecked())
 
-    CheckBox
-      id: checkBoxOutfit
-      anchors.left: parent.left
-      anchors.verticalCenter: parent.verticalCenter
-      margin-left: 4
-      !text: tr('Show Outfits')
-      text-auto-resize: true
-      @onCheckChange: onShowOutfits(self, self:isChecked())
-
-  // Not in the official client: kept from OTClient, in the free space of the bottom row.
-  Button
+  // fora do oficial: mantido do OTClient, com o mesmo componente das outras opcoes
+  TibiaMenuOptionCheckBox
     id: autoReconnect
-    width: 140
-    anchors.right: buttonOk.left
+    width: 124
+    !text: tr('Auto Reconnect')
+    anchors.left: checkBoxOutfit.right
     anchors.bottom: parent.bottom
-    margin-right: 40
-    margin-bottom: 1
-    $!on:
-      image-color: red
-    $on:
-      image-color: green
+    margin-left: 11
+    @onCheckChange: onAutoReconnect(self, self:isChecked())
 
-  Button
+  TibiaButton
     id: buttonOk
     !text: tr('Ok')
-    width: 43
     anchors.right: buttonCancel.left
-    anchors.bottom: parent.bottom
-    margin-right: 9
-    margin-bottom: 1
+    anchors.verticalCenter: checkBoxHidden.verticalCenter
+    margin-right: 11
     @onClick: CharacterList.doLogin()
 
-  Button
+  TibiaButton
     id: buttonCancel
     !text: tr('Cancel')
-    width: 43
     anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin-bottom: 1
+    anchors.verticalCenter: checkBoxHidden.verticalCenter
     @onClick: CharacterList.hide(true)

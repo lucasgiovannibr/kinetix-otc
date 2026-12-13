@@ -1,69 +1,30 @@
 -- Start Your Journey (official CreateAccountDialog, 15.40): create an account and its first character.
--- Two stages (official accountCreationStage): FillForm (account + character) and SelectWorld (shared
--- WorldSelectionPanel of worldselection.otui). The third official stage, RecaptchaV2, is not supported.
+-- Two stages (official accountCreationStage): formPage (account + character) and worldPage (shared WorldSelectionPanel
+-- of worldselection.otui). The third official stage, RecaptchaV2, is not supported.
 -- Requests go to Services.createAccount with the official JSON bodies taken from client.exe
 -- (docs/funcionalidades/login-e-conta/analise.md, section 2.3).
 
-local MainWindowsCreateAccount = nil
-
-local UIwidgetImagen = {
-    AccountData = nil,
-    AllData = nil,
-    CharacterData = nil
-}
-
-local UITextEdit = {
-    email = nil,
-    password = nil,
-    repeatPassword = nil,
-    character = nil
-}
-
-local iconsCreateAccount = {
-    Password = nil,
-    Email = nil,
-    RepeatPassword = nil,
-    CheckBox = nil
-}
-local iconsCreateCharacter = {
-    Sex = nil,
-    RecommendedWorld = nil,
-    CharacterName = nil
-}
-
-local UIlabel = {
-    RecommendedWorld = nil
-}
-
-local globalInfo = {
-    email = "",
-    password = "",
-    characterName = "",
-    characterSex = "",
-    selectedWorld = ""
-}
-
-local toolstips = {
-    password = nil,
-    allExceptPassword = nil
-}
-
-local Worlds = {}
-local recommendedWorld = nil
+local window = nil
 local worldPanel = nil
 local sexModeGroup = nil
-local nameIsGenerated = false
+local Worlds = {}
+local recommendedWorld = nil
+local selectedWorld = ''
 local processing = false
 
-local SERVICE_CLOSED = 'This Service is currently not available. Please try again later or use the website.'
-local PASSWORD_BALLOON_HEIGHT = 100
-local CAPS_LOCK_ROW_HEIGHT = 16
+-- what the service (or the local rules) answered for each field: valid, and the reason when it is not
+local state = {}
+local pendingChecks = {}
 
--- /*=============================================
--- =            http post // receive             =
--- =============================================*/
-local lastRequestTime = {}
-local REQUEST_COOLDOWN = 500 -- official textAsyncValidationDealy (ASSUMED(15.40): value not read from the exe)
+local SERVICE_CLOSED = 'This Service is currently not available. Please try again later or use the website.'
+local PASSWORD_STRENGTH = { [0] = 'very weak', 'very weak', 'weak', 'medium', 'strong' }
+
+local function part(id)
+    return window:recursiveGetChildById(id)
+end
+
+-- HTTP requests
+local REQUEST_COOLDOWN = 500 -- official textAsyncValidationDealy (TibiaStyle.qml)
 
 local function reportRequestWarning(requestType, msg)
     g_logger.warning(("[CreateAccount - %s] %s"):format(requestType, tostring(msg)))
@@ -134,258 +95,192 @@ function buildCreateAccountRequest(info)
         CharacterSex = info.characterSex,
         SelectedWorld = info.selectedWorld,
         ClientType = "Client",
-        -- the official optional personalized ads box is not in this window
-        PersonalizedAdsAccepted = false,
+        PersonalizedAdsAccepted = info.personalizedAds == true,
         DistributionChannel = "Regular",
         OperatingSystem = getOperatingSystem()
     }
 end
 
--- /*=============================================
--- =            successfull Check               =
--- =============================================*/
-local function checkAllRequirements()
-    local function allWidgetsEnabled(widgets)
-        for _, widget in pairs(widgets) do
-            if not widget:isEnabled() then
-                return false
-            end
-        end
-        return true
-    end
-    local createAccountPassed = allWidgetsEnabled(iconsCreateAccount)
-    local createYourCharacterPassed = allWidgetsEnabled(iconsCreateCharacter)
-    UIwidgetImagen.AccountData:setEnabled(createAccountPassed)
-    UIwidgetImagen.AllData:setEnabled(createAccountPassed and createYourCharacterPassed)
-    UIwidgetImagen.CharacterData:setEnabled(createYourCharacterPassed)
-    return createAccountPassed and createYourCharacterPassed
+-- Form state ---------------------------------------------------------------------------------------------------------
+
+local CHECK_ICONS = {
+    email = 'emailCheck', password = 'passwordCheck', repeatPassword = 'repeatPasswordCheck',
+    terms = 'termsCheck', name = 'nameCheck', world = 'worldCheck'
+}
+
+local function isFormValid()
+    local account = state.email and state.password and state.repeatPassword and state.terms
+    local character = state.name and state.world
+    return (account and character) == true, account == true, character == true
 end
 
-local function updateStartPlayingButton()
-    if not MainWindowsCreateAccount then
+-- icons, banner and Start Playing follow the state (official controller.accountDataValid, allDataValid...)
+local function refresh()
+    if not window then
         return
     end
-    MainWindowsCreateAccount.createAccount.buttonStartPlaying:setEnabled(checkAllRequirements() and not processing)
+    for key, id in pairs(CHECK_ICONS) do
+        part(id):setOn(state[key] == true)
+    end
+    local all, account, character = isFormValid()
+    part('accountData'):setOn(account)
+    part('allData'):setOn(all)
+    part('characterData'):setOn(character)
+    part('startPlayingButton'):setEnabled(all and not processing)
 end
 
-local function setRequirementState(widget, enabled, widgetError, errorMessage)
-    widget:setEnabled(enabled)
-    updateStartPlayingButton()
-
-    if widgetError then
-        local errorWidget = toolstips.allExceptPassword:getChildById(widgetError:getId())
-        errorWidget:setVisible(not enabled)
-        if errorMessage then
-            errorWidget:setText(errorMessage)
-        else
-            errorWidget:setVisible(false)
+local function getFieldMessage()
+    local email, password, repeated, name = part('emailEdit'), part('passwordEdit'), part('repeatPasswordEdit'), part('nameEdit')
+    if email:isActive() and #email:getText() > 0 and not state.email then
+        return email, state.emailError
+    elseif password:isActive() and state.capsLock then
+        return password, tr('Capslock is active!')
+    elseif repeated:isActive() then
+        local messages = {}
+        if state.capsLock then
+            messages[#messages + 1] = tr('Capslock is active!')
         end
+        if #repeated:getText() > 0 and not state.repeatPassword then
+            messages[#messages + 1] = tr('The two passwords do not match!')
+        end
+        return repeated, table.concat(messages, '\n\n')
+    elseif name:isActive() and #name:getText() > 0 and not state.name then
+        return name, state.nameError, 200
     end
 end
 
-local function updatePasswordRequirements(response)
-    if not response or not response.PasswordRequirements then
+-- one balloon (official TooltipTemplate) under the focused field, and the password rules beside the window
+local function refreshBalloons()
+    if not window then
         return
     end
+    local field, message, width = getFieldMessage()
+    part('fieldTooltip'):showUnder(field or part('emailEdit'), message, width)
 
-    local allRequirementsPassed = true
-    for requirement, value in pairs(response.PasswordRequirements) do
-        local reqPanel = toolstips.password and toolstips.password:getChildById(requirement)
-        local icon = reqPanel and reqPanel:getChildById('icons')
-        if icon then
-            icon:setEnabled(value)
-        end
-        if not value then
-            allRequirementsPassed = false
-        end
-    end
-    setRequirementState(iconsCreateAccount.Password, allRequirementsPassed and response.PasswordValid ~= false)
+    local password = part('passwordEdit')
+    part('passwordHints'):setVisible(password:isActive() and #password:getText() > 0)
 end
 
-local function handleTextChange(widget, requestType, validationFunc)
-    local currentTime = g_clock.millis()
-    local lastTime = lastRequestTime[widget:getId()] or 0
-    local text = widget:getText()
+local function setState(key, valid, message)
+    state[key] = valid
+    state[key .. 'Error'] = message
+    refresh()
+    refreshBalloons()
+end
+
+-- official textAsyncValidationDealy: the request leaves when the typing stops
+local function scheduleCheck(key, field, request, onReply)
+    if pendingChecks[key] then
+        removeEvent(pendingChecks[key])
+        pendingChecks[key] = nil
+    end
+    local text = field:getText()
     if #text == 0 then
         return
     end
-    local processResponse = function(response, err)
-        if not MainWindowsCreateAccount or widget:getText() ~= text then
-            return
-        end
-        if err or not response then
-            widget:setColor("#EC644B")
-            return
-        end
-
-        local isValid
-        if requestType == "email" then
-            isValid = response.IsValid == true or (response.IsValid == nil and not response.errorCode)
-        elseif requestType == "character" then
-            isValid = response.IsAvailable == true
-        else
-            isValid = response.PasswordValid == true
-        end
-
-        widget:setColor(isValid and "#76EE00" or "#EC644B")
-
-        if requestType == "password" then
-            updatePasswordRequirements(response)
-        elseif requestType == "character" then
-            setRequirementState(iconsCreateCharacter.CharacterName, isValid, widget, response.errorMessage)
-        elseif requestType == "email" then
-            setRequirementState(iconsCreateAccount.Email, isValid, widget,
-                response.errorMessage or (not isValid and tr('You have not entered a valid email address.')) or nil)
-        end
-    end
-    if widget.pendingEvent then
-        removeEvent(widget.pendingEvent)
-        widget.pendingEvent = nil
-    end
-    if currentTime - lastTime < REQUEST_COOLDOWN then
-        widget.pendingEvent = scheduleEvent(function()
-            widget.pendingEvent = nil
-            lastRequestTime[widget:getId()] = g_clock.millis()
-            validationFunc(text, processResponse)
-        end, REQUEST_COOLDOWN)
-    else
-        lastRequestTime[widget:getId()] = currentTime
-        validationFunc(text, processResponse)
-    end
+    pendingChecks[key] = scheduleEvent(function()
+        pendingChecks[key] = nil
+        request(text, function(response)
+            if window and response and field:getText() == text then
+                onReply(response)
+            end
+        end)
+    end, REQUEST_COOLDOWN)
 end
 
--- Caps Lock: the client has no way to read the key state, so it is deduced from the last typed letter
--- (upper case without Shift, or lower case with Shift).
 local function updateCapsLock(text)
-    local balloon = toolstips.password
-    if not balloon then
-        return
-    end
-    local last = text:sub(-1)
-    if not last:match('%a') then
-        return
-    end
-    local shift = g_keyboard.isShiftPressed()
-    local capsOn = (last:match('%u') ~= nil) ~= shift
-    local warning = balloon:getChildById('capsLockWarning')
-    warning:setVisible(capsOn)
-    balloon:setHeight(PASSWORD_BALLOON_HEIGHT + (capsOn and CAPS_LOCK_ROW_HEIGHT or 0))
-end
-
--- /*=============================================
--- =                onXXXXChangeEvent            =
--- =============================================*/
-
-local function onFocusChange(focused, reason)
-    if #focused:getText() == 0 then
-        return
-    end
-    local focusedId = focused:getId()
-    if focusedId == "textEditPassword" then
-        toolstips.password:setVisible(reason)
-        return
-    end
-
-    local tooltip = toolstips.allExceptPassword:getChildById(focusedId)
-    if not tooltip then
-        return
-    end
-    local shouldHide = false
-    if focusedId == "textEditEmail" and iconsCreateAccount.Email:isEnabled() then
-        shouldHide = true
-    elseif focusedId == "textEditRepeatPassword" and iconsCreateAccount.RepeatPassword:isEnabled() then
-        shouldHide = true
-    elseif focusedId == "textEditCharacter" and iconsCreateCharacter.CharacterName:isEnabled() then
-        shouldHide = true
-    end
-    tooltip:setVisible(not shouldHide and reason)
-end
-
-local function behavioronFocusChange()
-    for _, field in pairs(UITextEdit) do
-        field.onFocusChange = onFocusChange
+    local typed = isCapsLockTyped(text)
+    if typed ~= nil or #text == 0 then
+        state.capsLock = typed
     end
 end
 
 local function checkPasswordsMatch()
-    local password = UITextEdit.password:getText()
-    local repeatPassword = UITextEdit.repeatPassword:getText()
-    if #repeatPassword == 0 then
-        setRequirementState(iconsCreateAccount.RepeatPassword, false)
-        toolstips.allExceptPassword:getChildById("textEditRepeatPassword"):setVisible(false)
-        UITextEdit.repeatPassword:setColor("#FFFFFF")
-        return
-    end
-    local matches = repeatPassword == password
-    UITextEdit.repeatPassword:setColor(matches and "#76EE00" or "#EC644B")
-    setRequirementState(iconsCreateAccount.RepeatPassword, matches, UITextEdit.repeatPassword,
-        tr('The two passwords do not match!'))
+    local repeated = part('repeatPasswordEdit'):getText()
+    setState('repeatPassword', #repeated > 0 and repeated == part('passwordEdit'):getText())
 end
 
-local function behavioronTextChange()
-    UITextEdit.email.onTextChange = function(widget, text)
-        widget:setColor("#FFFFFF")
-        setRequirementState(iconsCreateAccount.Email, false)
-        handleTextChange(widget, "email", checkEmail)
-        if #text == 0 then
-            setRequirementState(iconsCreateAccount.Email, false, widget, false)
+local function onPasswordReply(response)
+    local rulesMet = true
+    for rule, met in pairs(response.PasswordRequirements or {}) do
+        local row = part(rule)
+        if row then
+            row:getChildById('icon'):setOn(met == true)
         end
+        rulesMet = rulesMet and met == true
+    end
+    local strength = part('passwordStrength')
+    strength:setText(tr(PASSWORD_STRENGTH[tonumber(response.PasswordStrength)] or ''))
+    -- the colour comes from the service (official passwordStrengthColor)
+    local color = tostring(response.PasswordStrengthColor or '')
+    if color:match('^#%x%x%x%x%x%x$') then
+        strength:setColor(color)
+    end
+    setState('password', rulesMet and response.PasswordValid ~= false)
+end
+
+local function connectFields()
+    local email, password, repeated, name = part('emailEdit'), part('passwordEdit'), part('repeatPasswordEdit'), part('nameEdit')
+
+    email.onTextChange = function()
+        setState('email', false)
+        scheduleCheck('email', email, checkEmail, function(response)
+            local valid = response.IsValid == true or (response.IsValid == nil and not response.errorCode)
+            setState('email', valid, not valid and (response.errorMessage or tr('You have not entered a valid email address.')) or nil)
+        end)
     end
 
-    UITextEdit.password.onTextChange = function(widget, text)
-        widget:setColor("#FFFFFF")
-        setRequirementState(iconsCreateAccount.Password, false)
+    password.onTextChange = function(_, text)
         updateCapsLock(text)
-        handleTextChange(widget, "password", checkPassword)
-
         if #text == 0 then
-            for _, child in ipairs(toolstips.password:getChildren()) do
-                local icon = child:getChildById('icons')
-                if icon then
-                    icon:disable()
-                end
+            part('passwordStrength'):setText('')
+            for _, rule in ipairs({ 'PasswordLength', 'InvalidCharacters', 'HasLowerCase', 'HasUpperCase', 'HasNumber' }) do
+                part(rule):getChildById('icon'):setOn(false)
             end
         end
-        toolstips.password:setVisible(#text ~= 0)
+        setState('password', false)
+        checkPasswordsMatch()
+        scheduleCheck('password', password, checkPassword, onPasswordReply)
+    end
+
+    repeated.onTextChange = function(_, text)
+        updateCapsLock(text)
         checkPasswordsMatch()
     end
 
-    UITextEdit.repeatPassword.onTextChange = function(widget, text)
-        updateCapsLock(text)
-        checkPasswordsMatch()
+    name.onTextChange = function(_, text)
+        local filtered = text:gsub('[^a-zA-Z ]', '')
+        if filtered ~= text then
+            name:setText(filtered)
+            return
+        end
+        local valid, message = CreateCharacter.validateName(filtered)
+        setState('name', false, not valid and message or nil)
+        if valid then
+            scheduleCheck('name', name, checkCharacterName, function(response)
+                setState('name', response.IsAvailable == true, response.errorMessage)
+            end)
+        end
     end
 
-    UITextEdit.character.onTextChange = function(widget, text)
-        local filteredText = text:gsub("[^a-zA-Z ]", "")
-        if filteredText ~= text then
-            widget:setText(filteredText)
-            return
-        end
-        nameIsGenerated = false
-        widget:setColor("#FFFFFF")
-        setRequirementState(iconsCreateCharacter.CharacterName, false)
-        local valid, message = CreateCharacter.validateName(filteredText)
-        if not valid then
-            if #filteredText > 0 then
-                widget:setColor("#EC644B")
-            end
-            setRequirementState(iconsCreateCharacter.CharacterName, false, widget, #filteredText > 0 and message or false)
-            return
-        end
-        handleTextChange(widget, "character", checkCharacterName)
+    watchFocus(window, { email, password, repeated, name }, refreshBalloons)
+    -- official KeyNavigation.tab (the boxes between the passwords and the name do not take the focus here)
+    bindTabOrder({ email, password, repeated, name })
+
+    -- both eyes share one state (official passwordVisible)
+    local eyes = { password.revealButton, repeated.revealButton }
+    password:setRevealTooltips(tr('Show Password'), tr('Hide Password'))
+    repeated:setRevealTooltips(tr('Show Password'), tr('Hide Password'))
+    for index, eye in ipairs(eyes) do
+        connect(eye, { onCheckChange = function(_, checked) eyes[3 - index]:setChecked(checked) end })
+    end
+
+    part('termsCheckBox').onCheckChange = function(_, checked)
+        setState('terms', checked == true)
     end
 end
 
-local function behavioronCheckChange()
-    MainWindowsCreateAccount.createAccount.createYourAccount.panelCheckBox.checkboxPrivacy.onCheckChange =
-        function(a, b)
-            setRequirementState(a:getParent():getChildById('icons'), b)
-        end
-end
-
--- /*=============================================
--- =            onClick - Create Your Account    =
--- =============================================*/
+-- Buttons of the form ------------------------------------------------------------------------------------------------
 
 function toggleCreateAccount(bool)
     if bool then
@@ -397,33 +292,40 @@ function toggleCreateAccount(bool)
     end
 end
 
+-- official cancel(): Escape on the world page goes back to the form
+function onCreateAccountCancel()
+    if part('worldPage'):isExplicitlyVisible() then
+        onClickBackFromWorldSelect()
+    else
+        toggleCreateAccount(true)
+    end
+end
+
 local function setProcessing(value)
     processing = value
-    for _, element in pairs(UITextEdit) do
-        element:setEnabled(not value)
+    for _, id in ipairs({ 'emailEdit', 'passwordEdit', 'repeatPasswordEdit', 'nameEdit', 'termsCheckBox', 'adsCheckBox', 'male', 'female' }) do
+        part(id):setEnabled(not value)
     end
-    local button = MainWindowsCreateAccount.createAccount.buttonStartPlaying
-    -- ASSUMED(15.40): the official 10-frame glow is not in graphics_resources.rcc; the idle image marks it
-    button:setImageSource(value and '/images/ui/createaccount/button_startplaying_idle' or
-                              '/images/ui/createaccount/button_startplaying')
-    updateStartPlayingButton()
+    refresh()
 end
 
 function onClickStartPlaying()
-    if processing or not checkAllRequirements() then
+    if processing or not isFormValid() then
         return
     end
 
-    globalInfo.email = UITextEdit.email:getText()
-    globalInfo.password = UITextEdit.password:getText()
-    globalInfo.characterName = UITextEdit.character:getText()
-    globalInfo.characterSex = sexModeGroup:getSelectedWidget() ==
-                                  MainWindowsCreateAccount.createAccount.createYourCharacter.panelSex.Female and
-                                  'female' or 'male'
+    local info = {
+        email = part('emailEdit'):getText(),
+        password = part('passwordEdit'):getText(),
+        characterName = part('nameEdit'):getText(),
+        characterSex = sexModeGroup:getSelectedWidget() == part('female') and 'female' or 'male',
+        selectedWorld = selectedWorld,
+        personalizedAds = part('adsCheckBox'):isChecked()
+    }
 
     setProcessing(true)
-    post("CreateAccountAndCharacter", buildCreateAccountRequest(globalInfo), function(data, err)
-        if not MainWindowsCreateAccount then
+    post("CreateAccountAndCharacter", buildCreateAccountRequest(info), function(data, err)
+        if not window then
             return
         end
         setProcessing(false)
@@ -433,13 +335,12 @@ function onClickStartPlaying()
         end
         if data.Success then
             -- ASSUMED(15.40): after creating, the official client logs in with the typed email and password
-            g_settings.set('last-used-character', globalInfo.characterName)
-            g_settings.set('last-used-world', globalInfo.selectedWorld)
-            local email, password = globalInfo.email, globalInfo.password
+            g_settings.set('last-used-character', info.characterName)
+            g_settings.set('last-used-world', info.selectedWorld)
             destroyCreateAccount()
             EnterGame.show()
-            EnterGame.setAccountName(g_crypt.encrypt(email))
-            EnterGame.setPassword(g_crypt.encrypt(password))
+            EnterGame.setAccountName(g_crypt.encrypt(info.email))
+            EnterGame.setPassword(g_crypt.encrypt(info.password))
             EnterGame.doLogin()
         elseif data.IsRecaptcha2Requested then
             -- reCAPTCHA v2 (official stage RecaptchaV2) is not supported by this client
@@ -451,19 +352,19 @@ function onClickStartPlaying()
 end
 
 function onClickSuggestName()
+    if processing then
+        return
+    end
     generateCharacterName(function(data)
-        if not MainWindowsCreateAccount or not data or not data.GeneratedName or data.GeneratedName == '' then
+        if not window or not data or not data.GeneratedName or data.GeneratedName == '' then
             return
         end
-        UITextEdit.character:setText(data.GeneratedName)
-        UITextEdit.character:setCursorPos(-1)
-        nameIsGenerated = true
+        part('nameEdit'):setText(data.GeneratedName)
+        part('nameEdit'):setCursorPos(-1)
     end)
 end
 
--- /*=============================================
--- =    Select a Game World to Play on (stage)   =
--- =============================================*/
+-- Select a Game World to Play on (stage) -----------------------------------------------------------------------------
 
 local function findWorldByName(name)
     for _, world in ipairs(Worlds) do
@@ -476,43 +377,50 @@ end
 
 local function setSelectedWorld(name)
     local world = findWorldByName(name or '')
-    globalInfo.selectedWorld = world and world.Name or ''
+    selectedWorld = world and world.Name or ''
     if world then
         local region = world.Region and world.Region ~= '' and (' (' .. world.Region .. ')') or ''
-        UIlabel.RecommendedWorld:setText(world.Name .. region)
+        part('worldLabel'):setText(world.Name .. region)
     else
-        UIlabel.RecommendedWorld:setText('-')
+        part('worldLabel'):setText('-')
     end
-    setRequirementState(iconsCreateCharacter.RecommendedWorld, world ~= nil)
+    setState('world', world ~= nil)
 end
 
 local function updateWorldOkButton()
-    if MainWindowsCreateAccount then
-        local okButton = MainWindowsCreateAccount.mainPanelSelectAGameWorldToPlayOn.okButton
-        okButton:setEnabled(WorldSelection.getSelected(worldPanel) ~= nil)
+    if window then
+        part('okButton'):setEnabled(WorldSelection.getSelected(worldPanel) ~= nil)
     end
 end
 
-function toggleMainPanels(bool)
-    MainWindowsCreateAccount.createAccount:setVisible(not bool)
-    MainWindowsCreateAccount.mainPanelSelectAGameWorldToPlayOn:setVisible(bool)
-    if bool then
-        -- opens on the world chosen so far (official mostRecentlySelectedWorld)
-        WorldSelection.setup(worldPanel, {
-            worlds = Worlds,
-            recommended = recommendedWorld,
-            selected = globalInfo.selectedWorld,
-            onSelect = updateWorldOkButton
-        })
-        updateWorldOkButton()
-        MainWindowsCreateAccount:setHeight(350)
+local function showWorldPage(visible)
+    part('formPage'):setVisible(not visible)
+    part('worldPage'):setVisible(visible)
+    if visible then
+        part('fieldTooltip'):hide()
+        part('passwordHints'):hide()
     else
-        MainWindowsCreateAccount:setHeight(390)
+        refreshBalloons()
     end
+end
+
+function onClickChangeWorld()
+    if processing then
+        return
+    end
+    showWorldPage(true)
+    -- opens on the world chosen so far (official mostRecentlySelectedWorld)
+    WorldSelection.setup(worldPanel, {
+        worlds = Worlds,
+        recommended = recommendedWorld,
+        selected = selectedWorld,
+        onSelect = updateWorldOkButton
+    })
+    updateWorldOkButton()
 end
 
 function onClickBackFromWorldSelect()
-    toggleMainPanels(false)
+    showWorldPage(false)
 end
 
 function onClickResetGameWorld()
@@ -524,13 +432,11 @@ function onClickOkChangeWorld()
     if not world then
         return
     end
-    toggleMainPanels(false)
+    showWorldPage(false)
     setSelectedWorld(world.Name)
 end
 
--- /*=============================================
--- =                    onInit                   =
--- =============================================*/
+-- Opening and closing ------------------------------------------------------------------------------------------------
 
 local function onServiceClosed()
     ensableBtnCreateNewAccount()
@@ -538,10 +444,19 @@ local function onServiceClosed()
     displayErrorBox(tr('Sorry'), tr(SERVICE_CLOSED))
 end
 
+-- the rows of the long texts follow their height, and a long first radio pushes the second one
+local function fitTranslations()
+    for _, name in ipairs({ 'terms', 'ads' }) do
+        part(name .. 'Row'):setHeight(math.max(26, part(name .. 'Text'):getTextSize().height))
+    end
+    local male, female = part('male'), part('female')
+    female:setMarginLeft(math.max(female:getMarginLeft(), male:getMarginLeft() + male:getWidth() + 12))
+end
+
 function createWidgetAccount()
-    if MainWindowsCreateAccount then
-        MainWindowsCreateAccount:show()
-        MainWindowsCreateAccount:raise()
+    if window then
+        window:show()
+        window:raise()
         ensableBtnCreateNewAccount()
         return
     end
@@ -550,7 +465,7 @@ function createWidgetAccount()
     end
 
     getAccountCreationStatus(function(data, err)
-        if MainWindowsCreateAccount then
+        if window then
             return
         end
         -- ASSUMED(15.40): a closed service answers with an error or without worlds
@@ -560,43 +475,21 @@ function createWidgetAccount()
         end
         ensableBtnCreateNewAccount()
 
+        g_ui.importStyle('accountform')
         g_ui.importStyle('worldselection')
-        MainWindowsCreateAccount = g_ui.displayUI('createAccount')
-        local createAccount = MainWindowsCreateAccount.createAccount
-        local yourAccount = createAccount.createYourAccount
-        local yourCharacter = createAccount.createYourCharacter
-
-        UIwidgetImagen.AccountData = MainWindowsCreateAccount.imagesBanner.accountdatainvalid
-        UIwidgetImagen.AllData = MainWindowsCreateAccount.imagesBanner.banneralldatainvalid
-        UIwidgetImagen.CharacterData = MainWindowsCreateAccount.imagesBanner.bannercharacterdatainvalid
-
-        UIlabel.RecommendedWorld = yourCharacter.panelRecommendedWorld.worldLabel
+        window = g_ui.displayUI('createAccount')
+        worldPanel = part('worldSelection')
+        state = {}
 
         sexModeGroup = UIRadioGroup.create()
-        sexModeGroup:addWidget(yourCharacter.panelSex.Male)
-        sexModeGroup:addWidget(yourCharacter.panelSex.Female)
-        sexModeGroup:selectWidget(yourCharacter.panelSex.Male)
-
-        worldPanel = MainWindowsCreateAccount.mainPanelSelectAGameWorldToPlayOn.worldSelection
-
-        iconsCreateAccount.Password = yourAccount.panelPassword.icons
-        iconsCreateAccount.Email = yourAccount.panelEmail.icons
-        iconsCreateAccount.RepeatPassword = yourAccount.panelRepeatPassword.icons
-        iconsCreateAccount.CheckBox = yourAccount.panelCheckBox.icons
-        iconsCreateCharacter.Sex = yourCharacter.panelSex.icons
-        iconsCreateCharacter.RecommendedWorld = yourCharacter.panelRecommendedWorld.icons
-        iconsCreateCharacter.CharacterName = yourCharacter.panelCharacterName.icons
-
-        toolstips.allExceptPassword = createAccount.testToolstips
-        toolstips.password = createAccount.passwordRequirements
-
-        UITextEdit.email = createAccount.test.textEditEmail
-        UITextEdit.password = createAccount.test.textEditPassword
-        UITextEdit.repeatPassword = createAccount.test.textEditRepeatPassword
-        UITextEdit.character = createAccount.test.textEditCharacter
+        sexModeGroup:addWidget(part('male'))
+        sexModeGroup:addWidget(part('female'))
+        sexModeGroup:selectWidget(part('male'))
 
         -- the reCAPTCHA notice only makes sense when the service asks for one
-        createAccount.recaptchaNotice:setVisible(data.IsCaptchaDeactivated == false)
+        local captcha = data.IsCaptchaDeactivated == false
+        part('recaptchaNotice'):setVisible(captcha)
+        part('recaptchaSeparator'):setVisible(captcha)
 
         Worlds = data.Worlds
         recommendedWorld = data.RecommendedWorld
@@ -604,55 +497,40 @@ function createWidgetAccount()
             recommendedWorld = Worlds[1].Name
         end
         setSelectedWorld(recommendedWorld)
-
-        behavioronTextChange()
-        behavioronFocusChange()
-        behavioronCheckChange()
-        updateStartPlayingButton()
-        UITextEdit.email:focus()
-
-        -- a longer translation of "Character Name:" moves left instead of going under the text field
+        connectFields()
         addEvent(function()
-            local label = yourCharacter.panelCharacterName.characterNameLabel
-            local overlap = label:getX() + label:getWidth() + 6 - UITextEdit.character:getX()
-            if overlap > 0 then
-                label:setMarginLeft(math.max(0, label:getMarginLeft() - overlap))
+            if window then
+                fitTranslations()
             end
         end)
+        focusField(part('emailEdit'))
     end)
 end
 
 function getCreateAccountWindow()
-    return MainWindowsCreateAccount
+    return window
 end
 
--- /*=============================================
--- =                    onTerminate              =
--- =============================================*/
-
 function destroyCreateAccount()
-    if not MainWindowsCreateAccount then
+    if not window then
         return
     end
-    for _, widget in pairs(UITextEdit) do
-        if widget.pendingEvent then
-            removeEvent(widget.pendingEvent)
-            widget.pendingEvent = nil
-        end
+    for _, event in pairs(pendingChecks) do
+        removeEvent(event)
     end
+    pendingChecks = {}
     if sexModeGroup then
         sexModeGroup:destroy()
         sexModeGroup = nil
     end
-    if not MainWindowsCreateAccount:isDestroyed() then
-        MainWindowsCreateAccount:destroy()
+    local old = window
+    window, worldPanel = nil, nil
+    if not old:isDestroyed() then
+        old:destroy()
     end
-    MainWindowsCreateAccount = nil
-    worldPanel = nil
-    UIwidgetImagen, UITextEdit, iconsCreateAccount, iconsCreateCharacter, UIlabel, toolstips = {}, {}, {}, {}, {}, {}
+    state = {}
     Worlds = {}
     recommendedWorld = nil
+    selectedWorld = ''
     processing = false
-    nameIsGenerated = false
-    lastRequestTime = {}
 end

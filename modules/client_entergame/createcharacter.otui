@@ -1,153 +1,91 @@
-// Create a new Character, as in the official 15.40 client (CreateCharacterDialog.qml), opened by the
-// "Create Character" button of Select Character. Window 508x390 measured on the official print.
+// Create a new Character (CreateCharacterDialog.qml, 15.40), aberta pelo "Create Character" do Select Character.
+// Largura 510, altura pelo conteudo (TibiaColumnLayout). Linhas em accountform.otui, mundos em worldselection.otui.
 
-CreateCharacterLabel < TibiaText
-  width: 145
-  anchors.left: parent.left
-  margin-left: 4
-  text-align: right
-
-CreateCharacterCheck < UIWidget
-  size: 12 12
-  anchors.left: parent.left
-  margin-left: 339
-  image-source: /images/icons/icon-no
-  $on:
-    image-source: /images/icons/icon-yes
-
-CreateCharacterRadio < CheckBoxCircle
-  text-horizontal-auto-resize: true
-  anchors.left: parent.left
-
-NewMainWindow
+TibiaStaticMainDialog
   id: createCharacterWindow
   !text: tr('Create a new Character')
-  size: 508 390
+  width: 510
   @onEscape: CreateCharacter.hide()
   @onEnter: CreateCharacter.submit()
 
-  TitledBox
-    id: namePanel
-    height: 84
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 12
-    margin-left: 12
-    margin-right: 12
+  TibiaColumnLayout
+    id: content
 
-    CreateCharacterLabel
-      id: nameLabel
-      !text: tr('Character Name:')
-      anchors.top: parent.top
-      margin-top: 25
+    TibiaPanel2PixelUpFilledWithCaption
+      id: namePanel
+      !caption: tr('Choose Name and Sex')
 
-    TextQtEdit
-      id: nameEdit
-      size: 179 20
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 21
-      margin-left: 153
-      max-length: 29
-      @onTextChange: CreateCharacter.onNameChange(self:getText())
+      TibiaColumnLayout
+        fit-parent-extra: 2
 
-    CreateCharacterCheck
-      id: nameCheck
-      anchors.verticalCenter: nameEdit.verticalCenter
+        AccountFormRow
+          AccountFormLabel
+            !text: tr('Character Name:')
+          AccountFormField
+            id: nameEdit
+            max-length: 29
+            @onTextChange: CreateCharacter.onNameChange(self:getText())
+          AccountFormCheckIcon
+            id: nameCheck
+          AccountFormButton
+            id: suggestNameButton
+            !text: tr('Suggest Name')
+            @onClick: CreateCharacter.suggestName()
 
-    Button
-      id: suggestNameButton
-      !text: tr('Suggest Name')
-      size: 108 20
-      anchors.top: nameEdit.top
-      anchors.left: parent.left
-      margin-left: 360
-      @onClick: CreateCharacter.suggestName()
+        AccountFormRadioRow
+          AccountFormLabel
+            !text: tr('Character Sex:')
+          AccountFormRadio
+            id: male
+            !text: tr('male')
+          AccountFormRadio
+            id: female
+            !text: tr('female')
+            margin-left: 230
+          AccountFormCheckIcon
+            on: true
 
-    CreateCharacterLabel
-      id: sexLabel
-      !text: tr('Character Sex:')
-      anchors.top: parent.top
-      margin-top: 47
+        AccountFormRadioRow
+          AccountFormLabel
+            !text: tr('Play Tutorial:')
+          AccountFormRadio
+            id: tutorialYes
+            !text: tr('Yes')
+          AccountFormRadio
+            id: tutorialNo
+            !text: tr('No')
+            margin-left: 230
+          AccountFormCheckIcon
+            on: true
 
-    CreateCharacterRadio
-      id: male
-      !text: tr('male')
-      anchors.top: sexLabel.top
-      margin-top: 1
-      margin-left: 154
+    WorldSelectionPanel
+      id: worldSelection
 
-    CreateCharacterRadio
-      id: female
-      !text: tr('female')
-      anchors.top: sexLabel.top
-      margin-top: 1
-      margin-left: 235
+    TibiaHorizontalSeparator
 
-    CreateCharacterCheck
-      id: sexCheck
-      anchors.top: sexLabel.top
-      margin-top: 1
-      on: true
+    // decortionMargin do QML: 6 em cima, a direita e embaixo
+    UIWidget
+      height: 32
+      phantom: true
 
-    CreateCharacterLabel
-      id: tutorialLabel
-      !text: tr('Play Tutorial:')
-      anchors.top: parent.top
-      margin-top: 65
+      TibiaButton
+        id: createButton
+        !text: tr('Create Character')
+        width: $button-width-wider
+        anchors.top: parent.top
+        anchors.right: parent.right
+        margin-top: 6
+        margin-right: 6
+        @onClick: CreateCharacter.submit()
 
-    CreateCharacterRadio
-      id: tutorialYes
-      !text: tr('Yes')
-      anchors.top: tutorialLabel.top
-      margin-top: 1
-      margin-left: 154
+      TibiaButton
+        id: cancelButton
+        !text: tr('Cancel')
+        width: $button-width-wider
+        anchors.top: createButton.top
+        anchors.right: createButton.left
+        margin-right: 11
+        @onClick: CreateCharacter.hide()
 
-    CreateCharacterRadio
-      id: tutorialNo
-      !text: tr('No')
-      anchors.top: tutorialLabel.top
-      margin-top: 1
-      margin-left: 235
-
-    CreateCharacterCheck
-      id: tutorialCheck
-      anchors.top: tutorialLabel.top
-      margin-top: 1
-      on: true
-
-  WorldSelectionPanel
-    id: worldSelection
-    anchors.top: namePanel.bottom
-    anchors.left: parent.left
-    margin-top: 6
-    margin-left: 12
-
-  HorizontalSeparator
-    id: footerSeparator
-    anchors.top: worldSelection.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 12
-    margin-left: 12
-    margin-right: 12
-
-  Button
-    id: createButton
-    !text: tr('Create Character')
-    size: 107 20
-    anchors.top: footerSeparator.bottom
-    anchors.right: parent.right
-    margin-top: 11
-    margin-right: 18
-    @onClick: CreateCharacter.submit()
-
-  Button
-    id: cancelButton
-    !text: tr('Cancel')
-    size: 107 20
-    anchors.top: createButton.top
-    anchors.right: createButton.left
-    margin-right: 11
-    @onClick: CreateCharacter.hide()
+  TibiaTooltipTemplate
+    id: nameTooltip

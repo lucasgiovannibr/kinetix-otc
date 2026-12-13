@@ -19,8 +19,20 @@ local requestId = 0
 local nameValid = false
 local nameIsGenerated = false
 local processing = false
+local nameError
 
-local NAME_CHECK_DELAY = 500 -- official textAsyncValidationDealy (ASSUMED(15.40): value not read from the exe)
+local function part(id)
+    return window:recursiveGetChildById(id)
+end
+
+-- official TooltipTemplate: the reason under the name field while it has the focus
+local function updateNameTooltip()
+    local field = part('nameEdit')
+    local visible = nameError and nameError ~= '' and field:isActive() and #field:getText() > 0
+    part('nameTooltip'):showUnder(field, visible and nameError or nil, 200)
+end
+
+local NAME_CHECK_DELAY = 500 -- official textAsyncValidationDealy (TibiaStyle.qml)
 local MAX_NAME_LENGTH = 29
 
 local function serviceUrl()
@@ -80,13 +92,14 @@ local function updateCreateButton()
         return
     end
     local enabled = nameValid and WorldSelection.getSelected(worldPanel) ~= nil and not processing
-    window.createButton:setEnabled(enabled)
+    part('createButton'):setEnabled(enabled)
 end
 
 local function setNameState(valid, message)
     nameValid = valid
-    window.namePanel.nameCheck:setOn(valid)
-    window.namePanel.nameCheck:setTooltip(message or '')
+    part('nameCheck'):setOn(valid)
+    nameError = message
+    updateNameTooltip()
     updateCreateButton()
 end
 
@@ -127,8 +140,8 @@ end
 
 local function setName(name, generated)
     CreateCharacter.settingName = true
-    window.namePanel.nameEdit:setText(name)
-    window.namePanel.nameEdit:setCursorPos(#name)
+    part('nameEdit'):setText(name)
+    part('nameEdit'):setCursorPos(#name)
     CreateCharacter.settingName = false
     CreateCharacter.onNameChange(name)
     nameIsGenerated = generated
@@ -172,33 +185,38 @@ function CreateCharacter.show()
         return
     end
 
+    g_ui.importStyle('accountform')
     g_ui.importStyle('worldselection')
     window = g_ui.displayUI('createcharacter')
-    window.namePanel.title:setText(tr('Choose Name and Sex'))
-    worldPanel = window.worldSelection
+    worldPanel = part('worldSelection')
 
     sexGroup = UIRadioGroup.create()
-    sexGroup:addWidget(window.namePanel.male)
-    sexGroup:addWidget(window.namePanel.female)
-    sexGroup:selectWidget(window.namePanel.male)
+    sexGroup:addWidget(part('male'))
+    sexGroup:addWidget(part('female'))
+    sexGroup:selectWidget(part('male'))
 
     -- The 15.40 tutorial is played inside the client from recordings (TSessiondumpPlayer), which this client
     -- does not have: "No" is fixed (official canChangePlayTutorial = false).
     tutorialGroup = UIRadioGroup.create()
-    tutorialGroup:addWidget(window.namePanel.tutorialYes)
-    tutorialGroup:addWidget(window.namePanel.tutorialNo)
-    tutorialGroup:selectWidget(window.namePanel.tutorialNo)
-    window.namePanel.tutorialYes:setEnabled(false)
-    window.namePanel.tutorialNo:setEnabled(false)
+    tutorialGroup:addWidget(part('tutorialYes'))
+    tutorialGroup:addWidget(part('tutorialNo'))
+    tutorialGroup:selectWidget(part('tutorialNo'))
+    part('tutorialYes'):setEnabled(false)
+    part('tutorialNo'):setEnabled(false)
 
     -- the second radio keeps the official position (235) and moves right when a translation is longer
     for _, pair in ipairs({ { 'male', 'female' }, { 'tutorialYes', 'tutorialNo' } }) do
-        local first, second = window.namePanel[pair[1]], window.namePanel[pair[2]]
+        local first, second = part(pair[1]), part(pair[2])
         second:setMarginLeft(math.max(second:getMarginLeft(), first:getMarginLeft() + first:getWidth() + 12))
     end
 
-    window.namePanel.suggestNameButton:setEnabled(serviceUrl() ~= nil)
-    window.namePanel.nameEdit:focus()
+    part('suggestNameButton'):setEnabled(serviceUrl() ~= nil)
+    watchFocus(window, { part('nameEdit') }, function()
+        if window then
+            updateNameTooltip()
+        end
+    end)
+    focusField(part('nameEdit'))
 
     processing = false
     nameValid = false
@@ -253,10 +271,10 @@ function CreateCharacter.buildRequest()
     return {
         Type = 'createCharacter',
         SessionKey = G.sessionKey or '',
-        CharacterName = window.namePanel.nameEdit:getText(),
-        CharacterSex = sexGroup:getSelectedWidget() == window.namePanel.female and 'female' or 'male',
+        CharacterName = part('nameEdit'):getText(),
+        CharacterSex = sexGroup:getSelectedWidget() == part('female') and 'female' or 'male',
         SelectedWorld = world and world.Name or '',
-        PlayTutorial = tutorialGroup:getSelectedWidget() == window.namePanel.tutorialYes,
+        PlayTutorial = tutorialGroup:getSelectedWidget() == part('tutorialYes'),
         ClientType = 'Client',
         NameIsGenerated = nameIsGenerated,
         DistributionChannel = 'Regular',
@@ -264,7 +282,7 @@ function CreateCharacter.buildRequest()
 end
 
 function CreateCharacter.submit()
-    if not window or processing or not window.createButton:isEnabled() then
+    if not window or processing or not part('createButton'):isEnabled() then
         return
     end
 

@@ -1,227 +1,182 @@
-EnterGameWindow < MainWindow
+// Janela de login (loginMask do gamewindow.qml, 15.40): largura 280, altura pelo conteudo (TibiaColumnLayout com
+// marginUnrelated), sem arrastar. Fora do oficial, mantidos do OTClient: "Auto login" e o grupo serverOptions (Stay
+// Logged In, servidor, porta, HTTP), que some quando o init.lua tem um servidor so (EnterGame.setUniqueServer).
+
+LoginRow < UIWidget
+  height: $button-height-default
+  phantom: true
+
+TibiaStaticMainDialog
+  id: enterGame
   // official caption of the login window (journey_onwards_caption, 15.40)
   !text: tr('Journey Onwards')
-  size: 236 309
-
-
-EnterGameButton < Button
-  width: 64
-
-ServerListButton < UIButton
-  size: 17 17
-  image-source: /images/topbuttons/minimap
-  image-color: #ffffffff
-
-  $hover !disabled:
-    image-color: #ffffff99
-
-  $pressed:
-    image-color: #ffffff44
-
-  $disabled:
-    image-color: #ffffff55
-
-EnterGameWindow
-  id: enterGame
-  &authenticatorEnabled: false
-  &authenticatorHeight: 44
-  &stayLoggedBoxEnabled: false
-  &stayLoggedBoxHeight: 24
-  size: 280 278
+  width: 280
   @onEnter: EnterGame.doLogin()
+  @onSetup: EnterGame.setupWindow(self)
 
-  Label
-    id: emailLabel
-    !text: tr('Email:')
-    anchors.left: parent.left
-    anchors.top: parent.top
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
 
-    opacity: 0.8
+    // os dois campos comecam depois do maior rotulo (EnterGame.alignFields)
+    LoginRow
+      TibiaText
+        id: emailLabel
+        !text: tr('Email:')
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        text-auto-resize: true
+      TibiaGuiHelpRed
+        id: emailHelp
+        !tooltip: tr('You have not entered a valid email address.')
+        anchors.left: emailLabel.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        visible: false
+      TibiaRevealTextField
+        id: accountNameTextEdit
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        max-length: 49
 
-      
-  Label
-    id: passwordLabel
-    !text: tr('Password:')
-    anchors.left: emailLabel.left
-    anchors.top: emailLabel.bottom
-    margin-top: 10
-    opacity: 0.8
+    LoginRow
+      TibiaText
+        id: passwordLabel
+        !text: tr('Password:')
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        text-auto-resize: true
+      TibiaPasswordField
+        id: accountPasswordTextEdit
+        height: $button-height-default
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
 
-  HiddenTextQtToggleEdit
-    id: accountNameTextEdit
-    anchors.right: accountPasswordTextEdit.right
-    anchors.verticalCenter: emailLabel.verticalCenter
-    anchors.left: accountPasswordTextEdit.left
-    
-  HiddenTextQtEdit
-    id: accountPasswordTextEdit
-    anchors.right: parent.right
-    anchors.left: passwordLabel.right
-    anchors.verticalCenter: passwordLabel.verticalCenter
-    margin-left: 5
+    TibiaColumnLayoutGroup
+      id: rememberGroup
 
-  QtCheckBox
-    id: rememberEmailBox
-    !text: tr('Remember Email')
-    anchors.left: passwordLabel.left
-    anchors.right: parent.right
-    anchors.top: accountPasswordTextEdit.bottom
-    margin-top: 10
-    opacity: 0.8
-    @onCheckChange: |
-      self:getParent():getChildById('autoLoginBox'):setEnabled(self:isChecked())
-      self:getParent():getChildById('rememberEmailTip'):setOn(self:isChecked())
+      UIWidget
+        height: 14
+        phantom: true
 
-  TibiaGuiHelp
-    id: rememberEmailTip
-    // official remember_email_help names clientoptions.json; this client keeps the data in config.otml
-    !specialtooltip: tr('Be aware that your email address will be stored in your configuration file "config.otml" if you activate this option.')
-    anchors.right: accountNameTextEdit.right
-    anchors.verticalCenter: rememberEmailBox.verticalCenter
-    visible: false
+        TibiaTextCheckBox
+          id: rememberEmailBox
+          !text: tr('Remember Email')
+          text-horizontal-auto-resize: true
+          anchors.left: parent.left
+          anchors.top: parent.top
+          @onCheckChange: EnterGame.onRememberEmailChange(self)
 
-    $on:
-      visible: true
+        TibiaGuiHelp
+          id: rememberEmailTip
+          // official remember_email_help names clientoptions.json; this client keeps the data in config.otml
+          !tooltip: tr('Be aware that your email address will be stored in your configuration file "config.otml" if you activate this option.')
+          anchors.right: parent.right
+          anchors.top: parent.top
+          visible: false
 
-    $!on:
+      UIWidget
+        id: forgotRow
+        height: 15
+        phantom: true
+
+        TibiaClickableLink
+          id: Forgot_password_email
+          !text: tr('Forgot password and/or email')
+          anchors.left: parent.left
+          anchors.top: parent.top
+          @onClick: g_platform.openUrl(Services.recoverAccount or Services.websites)
+          @onSetup: self:getParent():setVisible(Services ~= nil and (Services.recoverAccount or Services.websites) ~= nil)
+
+      TibiaTextCheckBox
+        id: autoLoginBox
+        enabled: false
+        !text: tr('Auto login')
+        !tooltip: tr('Open charlist automatically when starting client')
+
+    TibiaColumnLayoutGroup
+      id: serverOptions
+
+      TibiaHorizontalSeparator
+
+      TibiaTextCheckBox
+        id: stayLoggedBox
+        // official option text and help (optionsmenu_stay_logged_in, 15.40)
+        !text: tr('Stay Logged In for Session')
+        !tooltip: tr('Check this box to stay logged in until you log out or until server save. Otherwise, you will be asked to enter your account data and, if available, your authenticator token whenever you log out of the game, e.g. to change your character.')
+
+      TibiaText
+        id: serverLabel
+        !text: tr('Server')
+        height: 14
+
+      LoginRow
+        TibiaIconButton
+          id: serverListButton
+          source-up: /images/topbuttons/minimap
+          source-down: /images/topbuttons/minimap
+          size: 17 17
+          !tooltip: tr('Server list')
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          @onClick: EnterGame.showServerList()
+        TibiaTextField
+          id: serverHostTextEdit
+          height: $button-height-default
+          !tooltip: tr('Make sure that your client uses\nthe correct game client version')
+          anchors.left: parent.left
+          anchors.right: serverListButton.left
+          anchors.top: parent.top
+          margin-right: 5
+
+      TibiaText
+        id: portLabel
+        !text: tr('Port')
+        height: 14
+
+      TibiaTextField
+        id: serverPortTextEdit
+        height: $button-height-default
+        text: 7171
+
+      TibiaTextCheckBox
+        id: httpLoginBox
+        !text: tr('Enable HTTP login')
+        !tooltip: tr('If login fails using HTTPS (encrypted) try with HTTP (unencrypted)')
+
+    TibiaTextPositive
+      id: serverInfoLabel
+      height: 14
       visible: false
 
-  TibiaClickableLink
-    !text: tr('Forgot password and/or email')
-    id: Forgot_password_email
-    anchors.left: rememberEmailBox.left
-    anchors.top: rememberEmailBox.bottom
-    margin-top: 5
-    @onClick: g_platform.openUrl(Services.recoverAccount or Services.websites)
-    @onSetup: | 
-        if Services and (Services.recoverAccount or Services.websites) then
-            self:setVisible(true)
-        else
-            self:setVisible(false)
-            self:hide()
-        end
+    TibiaHorizontalSeparator
 
-  QtCheckBox
-    id: stayLoggedBox
-    // official option text and help (optionsmenu_stay_logged_in, 15.40)
-    !text: tr('Stay Logged In for Session')
-    !tooltip: tr('Check this box to stay logged in until you log out or until server save. Otherwise, you will be asked to enter your account data and, if available, your authenticator token whenever you log out of the game, e.g. to change your character.')
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 6
-    margin-top: -16
-    visible: false
+    LoginRow
+      TibiaButton
+        id: btnCreateNewAccount
+        !text: tr('Create New Account')
+        width: $button-width-wider
+        anchors.left: parent.left
+        anchors.top: parent.top
+        @onClick: |
+          self:disable()
+          createWidgetAccount()
+        // shown whenever the account creation service is configured (Services.createAccount in init.lua)
+        @onSetup: self:setVisible(Services ~= nil and Services.createAccount ~= nil and Services.createAccount ~= '')
 
-    $on:
-      visible: true
-      margin-top: 8
+      TibiaButton
+        id: loginButton
+        !text: tr('Login')
+        width: $button-width-wide
+        anchors.right: parent.right
+        anchors.top: parent.top
+        @onClick: EnterGame.doLogin()
 
-  HorizontalSeparator
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 8
-
-  MenuLabel
-    id: serverLabel
-    !text: tr('Server')
-    anchors.left: prev.left
-    anchors.top: prev.bottom
-    margin-top: 8
-    text-auto-resize: true
-
-  ServerListButton
-    id: serverListButton
-    !tooltip: tr('Server list')
-    anchors.right: parent.right
-    anchors.top: serverLabel.bottom
-    margin-top: 3
-    @onClick: EnterGame.showServerList()
-
-  TextEdit
-    id: serverHostTextEdit
-    !tooltip: tr('Make sure that your client uses\nthe correct game client version')
-    anchors.left: parent.left
-    anchors.right: serverListButton.left
-    anchors.top: serverLabel.bottom
-    margin-top: 2
-    margin-right: 4
-
-  MenuLabel
-    id: portLabel
-    !text: tr('Port')
-    anchors.left: parent.left
-    anchors.top: serverHostTextEdit.bottom
-    margin-top: 8
-    text-auto-resize: true
-
-  TextEdit
-    id: serverPortTextEdit
-    text: 7171
-    anchors.right: parent.right
-    anchors.left: parent.left
-    anchors.top: portLabel.bottom
-    margin-top: 2
-
-  QtCheckBox
-    id: autoLoginBox
-    enabled: false
-    !text: tr('Auto login')
-    !tooltip: tr('Open charlist automatically when starting client')
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 10
-
-  QtCheckBox
-    id: httpLoginBox
-    enabled: true
-    !text: tr('Enable HTTP login')
-    !tooltip: tr('If login fails using HTTPS (encrypted) try with HTTP (unencrypted)')
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 2
-
-  HorizontalSeparator
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 6
-
-  QtButton
-    !text: tr('Login')
-    anchors.right: parent.right
-    anchors.top: prev.bottom
-    margin-top: 9
-    size: 86 20
-    @onClick: EnterGame.doLogin()
-
-  QtButton
-    id: btnCreateNewAccount
-    !text: tr('Create New Account')
-    anchors.left: parent.left
-    anchors.top: prev.bottom
-    margin-top: -17
-    size: 109 20
-    @onClick: |
-      self:disable()
-      createWidgetAccount()
-
-    @onSetup: | 
-      -- shown whenever the account creation service is configured (Services.createAccount in init.lua)
-      if Services and Services.createAccount and Services.createAccount ~= '' then
-        self:setVisible(true)
-      else
-        self:setVisible(false)
-      end
-
-  Label
-    id: serverInfoLabel
-    font: verdana-11px-rounded
-    anchors.top: prev.top
-    anchors.left: parent.left
-    margin-top: 5
-    color: green
-    text-auto-resize: true
+  // caps_lock_warning, embaixo da senha
+  TibiaTooltipTemplate
+    id: capsLockTooltip

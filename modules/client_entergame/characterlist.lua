@@ -11,13 +11,15 @@ local resendWaitEvent
 local loginEvent
 
 -- functionality
-local panelSort
 local showHiddenCheckbox
 local showOutfitsCheckbox
 local premiumBenefitsPanel
 local premiumButton
 local suppressCheckCallbacks = false
+local rebuilding = false
+local setupTable
 
+-- every checkbox of the window keeps its handler silent while the list fills it
 local function setCheckedWithoutCallback(widget, checked)
     if not widget then return end
     suppressCheckCallbacks = true
@@ -33,17 +35,10 @@ local SORT_COLUMN = {
     World = 5
 }
 
-local SORT_BUTTON_IDS = {
-    [SORT_COLUMN.Character] = 'characterSort',
-    [SORT_COLUMN.Status] = 'statusSort',
-    [SORT_COLUMN.Level] = 'levelSort',
-    [SORT_COLUMN.Vocation] = 'vocationSort',
-    [SORT_COLUMN.World] = 'worldSort'
-}
-
 local SHOW_HIDDEN_SETTING = 'characterlist-show-hidden'
 local SORT_COLUMN_SETTING = 'characterlist-sort-column'
 local SORT_ASCENDING_SETTING = 'characterlist-sort-ascending'
+local AUTO_RECONNECT_SETTING = 'autoReconnect'
 local PINNED_CHARACTERS_SETTING = 'characterlist-pinned-characters'
 --[[
     Controls whether the "Premium Benefits Include" panel is visible.
@@ -62,12 +57,12 @@ local PREMIUM_BENEFITS = {
 }
 
 -- typing letters on the list selects the first character whose name starts with them (official behaviour)
-local SEARCH_RESET_DELAY = 1000
+local SEARCH_RESET_DELAY = 250 -- official searchDelay
 local searchString = ''
 local searchResetEvent
 
 -- autoReconnect Button
-local autoReconnectButton
+local autoReconnectCheckbox
 local autoReconnectEvent
 local lastLogout = 0
 local function removeAutoReconnectEvent() --prevent
@@ -79,11 +74,11 @@ end
 
 local function resetUIReferences()
     characterList = nil
-    panelSort = nil
     showHiddenCheckbox = nil
     showOutfitsCheckbox = nil
     premiumBenefitsPanel = nil
     premiumButton = nil
+    autoReconnectCheckbox = nil
 end
 
 local function toBoolean(value, default)
@@ -149,8 +144,8 @@ local function updatePremiumBenefitsVisibility(account)
     if premiumBenefitsPanel then
         premiumBenefitsPanel:setVisible(showBenefits)
         if showBenefits then
-            premiumBenefitsPanel:setHeight(115)
-            premiumBenefitsPanel:setMarginBottom(4)
+            premiumBenefitsPanel:setHeight(108)
+            premiumBenefitsPanel:setMarginBottom(11)
         else
             premiumBenefitsPanel:setHeight(0)
             premiumBenefitsPanel:setMarginBottom(0)
@@ -365,23 +360,6 @@ local function compareCharacters(a, b, sortColumn, sortAscending, pinnedLookup)
     return aValue > bValue
 end
 
-local function updateSortButtons()
-    if not panelSort then
-        return
-    end
-
-    local sortColumn = getSortColumn()
-    local sortAscending = getSortAscending()
-    for column = SORT_COLUMN.Character, SORT_COLUMN.World do
-        local button = panelSort:getChildById(SORT_BUTTON_IDS[column])
-        if button then
-            local isSelected = column == sortColumn
-            button:setOn(isSelected)
-            button:setChecked(isSelected and sortAscending or false, true)
-        end
-    end
-end
-
 local function buildCharacters(pinnedLookup)
     local characters = {}
     if not G.characters then
@@ -495,6 +473,15 @@ local function updateWait(timeStart, duration)
     end
 end
 
+local function getLoginInfo(row)
+    return {
+        worldHost = row.worldHost,
+        worldPort = row.worldPort,
+        worldName = row.worldName,
+        characterName = row.characterName
+    }
+end
+
 local function resendWait()
     if waitingWindow then
         waitingWindow:destroy()
@@ -506,26 +493,9 @@ local function resendWait()
         end
 
         if charactersWindow then
-            local selected = characterList:getFocusedChild()
+            local selected = characterList:getSelectedRow()
             if selected then
-                local charInfo = {
-                    worldHost = selected.worldHost,
-                    worldPort = selected.worldPort,
-                    worldName = selected.worldName,
-                    characterName = selected.characterName,
-                    characterLevel = selected.characterLevel,
-                    main = selected.main,
-                    dailyreward = selected.dailyreward,
-                    hidden = selected.hidden,
-                    outfitid = selected.outfitid,
-                    headcolor = selected.headcolor,
-                    torsocolor = selected.torsocolor,
-                    legscolor = selected.legscolor,
-                    detailcolor = selected.detailcolor,
-                    addonsflags = selected.addonsflags,
-                    characterVocation = selected.characterVocation
-                }
-                tryLogin(charInfo)
+                tryLogin(getLoginInfo(selected))
             end
         end
     end
@@ -589,21 +559,6 @@ function onGameUpdateNeeded(signature)
     end
 end
 
-function onSortButtonClick(button, columnIndex)
-    local sortColumn = getSortColumn()
-    local sortAscending = getSortAscending()
-    if sortColumn == columnIndex then
-        sortAscending = not sortAscending
-    else
-        sortColumn = columnIndex
-        sortAscending = true
-    end
-
-    g_settings.set(SORT_COLUMN_SETTING, sortColumn)
-    g_settings.set(SORT_ASCENDING_SETTING, sortAscending)
-    CharacterList.rebuildCharactersList()
-end
-
 function onShowHiddenCharacters(widget, isChecked)
     if suppressCheckCallbacks then return end
     setShowHiddenCharacters(isChecked)
@@ -616,15 +571,15 @@ function onShowOutfits(widget, isChecked)
     CharacterList.updateCharactersAppearances(isChecked)
 end
 
-function onPinCharacter(widget, isChecked)
+function onAutoReconnect(widget, isChecked)
     if suppressCheckCallbacks then return end
+    g_settings.set(AUTO_RECONNECT_SETTING, isChecked)
+end
 
-    local parentWidget = widget and widget:getParent()
-    if not parentWidget or not parentWidget.characterName then
-        return
-    end
-
-    setCharacterPinned(parentWidget.characterName, parentWidget.worldName, toBoolean(isChecked, false))
+-- the button does not toggle itself: the rebuilt list shows the new state (official useButtonShouldBeChecked)
+function onPinCharacter(button)
+    local row = button:getParent():getParent()
+    setCharacterPinned(row.characterName, row.worldName, not row.pinned)
     CharacterList.rebuildCharactersList()
 end
 
@@ -755,27 +710,17 @@ function CharacterList.create(characters, account, otui)
 
     charactersWindow = g_ui.displayUI(otui)
     characterList = charactersWindow:getChildById('characters')
-    panelSort = charactersWindow:getChildById('characterTable')
-    autoReconnectButton = charactersWindow:getChildById('autoReconnect')
+    autoReconnectCheckbox = charactersWindow:getChildById('autoReconnect')
     showHiddenCheckbox = charactersWindow:recursiveGetChildById('checkBoxHidden')
     showOutfitsCheckbox = charactersWindow:recursiveGetChildById('checkBoxOutfit')
     premiumBenefitsPanel = charactersWindow:getChildById('premiumBenefitsPanel')
     premiumButton = charactersWindow:getChildById('premiumButton')
 
     -- the boxes keep the official width (183/104) and grow when a translation is longer
-    for _, checkbox in ipairs({ showHiddenCheckbox, showOutfitsCheckbox }) do
-        local box = checkbox:getParent()
-        box:setWidth(math.max(box:getWidth(), checkbox:getMarginLeft() + checkbox:getWidth() + 8))
+    for _, box in ipairs({ showHiddenCheckbox, showOutfitsCheckbox, autoReconnectCheckbox }) do
+        box:setWidth(math.max(box:getWidth(), box:getTextSize().width + 28))
     end
-
-    characterList.onChildFocusChange = function(self, focusedChild, oldFocusedChild)
-        removeAutoReconnectEvent()
-        if oldFocusedChild then oldFocusedChild:updateOnStates() end
-        if focusedChild then
-            focusedChild:updateOnStates()
-            self:ensureChildVisible(focusedChild)
-        end
-    end
+    setupTable()
 
     -- characters
     G.characters = characters
@@ -797,6 +742,7 @@ function CharacterList.create(characters, account, otui)
     if accountStatusIcon then
         accountStatusIcon:setImageSource(account.subStatus == SubscriptionStatus.Premium and
             '/images/game/entergame/premium' or '/images/game/entergame/nopremium')
+        accountStatusIcon:setWidth(account.subStatus == SubscriptionStatus.Premium and 22 or 20)
     end
 
     local premDays = tonumber(account.premDays) or 0
@@ -817,13 +763,124 @@ function CharacterList.create(characters, account, otui)
 
     CharacterList.rebuildCharactersList()
 
-    autoReconnectButton.onClick = function(widget)
-        local autoReconnect = not g_settings.getBoolean('autoReconnect', false)
-        autoReconnectButton:setOn(autoReconnect)
-        g_settings.set('autoReconnect', autoReconnect)
-        local statusText = autoReconnect and 'Auto reconnect: On' or 'Auto reconnect: off'
+    setCheckedWithoutCallback(autoReconnectCheckbox, g_settings.getBoolean(AUTO_RECONNECT_SETTING, false))
+end
 
-        autoReconnectButton:setText(statusText)
+-- states of the daily reward (TibiaDailyRewardStatus.qml). 0 = collected, 1 = not collected;
+-- ASSUMED(15.40): 2 = deactivated on this game world
+local DAILY_REWARD_STATES = {
+    [0] = { image = 'icon-dailyrewarddone',
+        text = 'Either you have already collected your daily reward or you have not reached the main continent yet.' },
+    [1] = { image = 'icon-dailyrewardready', text = 'Your daily reward has not been collected, yet.' },
+    [2] = { image = 'icon-dailyrewarddeactivated', text = 'Daily rewards are deactivated on this game world.' },
+}
+
+local function fillOutfitCell(cell, info)
+    local hasOutfit = (tonumber(info.outfitid) or 0) > 0
+    cell:getChildById('unknownOutfit'):setVisible(not hasOutfit)
+    local display = cell:getChildById('creature')
+    display:setVisible(hasOutfit)
+    if not hasOutfit then
+        return
+    end
+    local creature = Creature.create()
+    creature:setOutfit({
+        type = info.outfitid,
+        head = info.headcolor or 0,
+        body = info.torsocolor or 0,
+        legs = info.legscolor or 0,
+        feet = info.detailcolor or 0,
+        addons = info.addonsflags or 0
+    })
+    creature:setDirection(South)
+    display:setCreature(creature)
+end
+
+local function fillNameCell(cell, info, pinned)
+    local main = cell:getChildById('mainCharacter')
+    main:setVisible(info.main == true)
+    main:setMarginLeft(2 + cell:getTextSize().width + 2)
+    local pin = cell:getChildById('pin')
+    pin:setOn(pinned)
+    pin:setVisible(pinned)
+    pin:setTooltip(pinned and tr('Remove pin from this character.') or
+        tr('Pin this character to have it always shown at the top of the list.'))
+end
+
+local function fillStatusCell(cell, info)
+    local state = DAILY_REWARD_STATES[tonumber(info.dailyreward) or 1] or DAILY_REWARD_STATES[1]
+    local icon = cell:getChildById('dailyReward')
+    icon:setImageSource('/images/game/entergame/' .. state.image)
+    icon:setTooltip(tr(state.text))
+    cell:getChildById('hiddenIcon'):setVisible(info.hidden == true)
+end
+
+local function addCharacterRow(info, showOutfits, pinned)
+    local cells = {
+        { text = tostring(info.name or ''), style = 'CharacterNameCell' },
+        { text = '', style = 'CharacterStatusCell' },
+        { text = tostring(info.level or ''), style = 'CharacterCell' },
+        { text = tostring(info.vocation or ''), style = 'CharacterCell' },
+        { text = getCharacterWorldLabel(info), style = 'CharacterCell' },
+    }
+    if showOutfits then
+        table.insert(cells, 1, { text = '', style = 'CharacterOutfitCell' })
+    end
+    local row = characterList:addRow(cells, showOutfits and 66 or 29)
+    local first = showOutfits and 1 or 0
+    if showOutfits then
+        fillOutfitCell(row:getChildByIndex(1), info)
+    end
+    row.nameCell = row:getChildByIndex(first + 1)
+    fillNameCell(row.nameCell, info, pinned)
+    fillStatusCell(row:getChildByIndex(first + 2), info)
+
+    row.pinned = pinned
+    -- these are used by login
+    row.characterName = info.name
+    row.worldName = info.worldName
+    row.worldHost = info.worldIp
+    row.worldPort = info.worldPort
+    row.onDoubleClick = function()
+        CharacterList.doLogin()
+        return true
+    end
+    return row
+end
+
+local function chooseRow(row)
+    row:focus()
+    characterList:selectRow(row)
+    characterList:getChildById('data'):ensureChildVisible(row)
+end
+
+setupTable = function()
+    -- the order (pinned first) is made by buildCharacters, not by the cells
+    characterList.sort = function() end
+    characterList.onSelectionChange = function(_, row, oldRow)
+        removeAutoReconnectEvent()
+        for _, changed in ipairs({ row or false, oldRow or false }) do
+            if changed and changed.nameCell then
+                changed.nameCell:getChildById('pin'):setVisible(changed.pinned or changed == row)
+            end
+        end
+    end
+    characterList.onSortChange = function(_, column, sortType)
+        if rebuilding then
+            return
+        end
+        -- the outfit column sorts by name (official refreshSortingTimer)
+        if getShowOutfits() then
+            column = math.max(column - 1, SORT_COLUMN.Character)
+        end
+        local ascending = sortType == TABLE_SORTING_ASC
+        if column == getSortColumn() then
+            ascending = not getSortAscending()
+        end
+        g_settings.set(SORT_COLUMN_SETTING, column)
+        g_settings.set(SORT_ASCENDING_SETTING, ascending)
+        -- the click is still inside the header, which the rebuild replaces
+        addEvent(CharacterList.rebuildCharactersList)
     end
 end
 
@@ -833,85 +890,47 @@ function CharacterList.rebuildCharactersList()
     end
 
     local showOutfits = getShowOutfits()
-    local oddRowColor = '#484848'
-    local evenRowColor = '#414141'
-    local focused = characterList:getFocusedChild()
-    local focusName = focused and focused.characterName or g_settings.get('last-used-character')
-    local focusWorld = focused and focused.worldName or g_settings.get('last-used-world')
+    local chosen = characterList:getSelectedRow()
+    local chosenName = chosen and chosen.characterName or g_settings.get('last-used-character')
+    local chosenWorld = chosen and chosen.worldName or g_settings.get('last-used-world')
     local pinnedLookup = getPinnedCharacters() or {}
 
-    if showHiddenCheckbox then
-        setCheckedWithoutCallback(showHiddenCheckbox, getShowHiddenCharacters())
+    setCheckedWithoutCallback(showHiddenCheckbox, getShowHiddenCharacters())
+    setCheckedWithoutCallback(showOutfitsCheckbox, showOutfits)
+
+    rebuilding = true
+    characterList:clearData()
+    local columns = {
+        { text = tr('Character'), sortable = true },
+        { text = tr('Status'), width = 55, sortable = true },
+        { text = tr('Level'), width = 50, sortable = true },
+        { text = tr('Vocation'), width = 115, sortable = true },
+        { text = tr('World'), width = 200, sortable = true },
+    }
+    if showOutfits then
+        table.insert(columns, 1, { text = '', width = 66, sortable = true })
     end
+    characterList:setColumns(columns)
+    characterList:setSorting(getSortColumn() + (showOutfits and 1 or 0),
+        getSortAscending() and TABLE_SORTING_ASC or TABLE_SORTING_DESC)
 
-    if showOutfitsCheckbox then
-        setCheckedWithoutCallback(showOutfitsCheckbox, showOutfits)
+    local rowToChoose
+    for index, info in ipairs(buildCharacters(pinnedLookup)) do
+        local row = addCharacterRow(info, showOutfits, isCharacterPinned(info.name, info.worldName, pinnedLookup))
+        if index == 1 or (row.characterName == chosenName and row.worldName == chosenWorld) then
+            rowToChoose = row
+        end
     end
+    rebuilding = false
 
-    local characters = buildCharacters(pinnedLookup)
-    local focusLabel
-    characterList:destroyChildren()
-
-    for i, characterInfo in ipairs(characters) do
-        local widget = g_ui.createWidget('CharacterWidget', characterList)
-        local rowColor = (i % 2 == 0) and evenRowColor or oddRowColor
-        widget.rowColor = rowColor
-        widget:setBackgroundColor(rowColor)
-        widget.characterInfo = characterInfo
-        for key, value in pairs(characterInfo) do
-            local subWidget = widget:getChildById(key)
-            if subWidget then
-                if key == 'outfit' then -- it's an exception
-                    subWidget:setOutfit(value)
-                elseif key == 'worldName' then
-                    subWidget:setText(getCharacterWorldLabel(characterInfo))
-                else
-                    local text = value
-                    if subWidget.baseText and subWidget.baseTranslate then
-                        text = tr(subWidget.baseText, text)
-                    elseif subWidget.baseText then
-                        text = string.format(subWidget.baseText, text)
-                    end
-                    subWidget:setText(text)
-                end
-            end
-        end
-
-        CharacterList.updateCharactersAppearance(widget, characterInfo, showOutfits)
-
-        -- these are used by login
-        widget.characterName = characterInfo.name
-        widget.worldName = characterInfo.worldName
-        widget.worldHost = characterInfo.worldIp
-        widget.worldPort = characterInfo.worldPort
-
-        local pinButton = widget:getChildById('pin')
-        if pinButton then
-            setCheckedWithoutCallback(pinButton, isCharacterPinned(widget.characterName, widget.worldName, pinnedLookup))
-            widget:updateOnStates()
-        end
-
-        connect(widget, {
-            onDoubleClick = function()
-                CharacterList.doLogin()
-                return true
-            end
-        })
-
-        if (focusName and focusWorld and focusName == widget.characterName and focusWorld == widget.worldName) or
-            (i == 1 and not focusLabel) then
-            focusLabel = widget
-        end
-        widget:updateOnStates()
-    end
-
-    if focusLabel then
-        characterList:focusChild(focusLabel, KeyboardFocusReason)
+    if rowToChoose then
+        chooseRow(rowToChoose)
         addEvent(function()
-            characterList:ensureChildVisible(focusLabel)
+            if characterList and characterList:getSelectedRow() == rowToChoose then
+                characterList:getChildById('data'):ensureChildVisible(rowToChoose)
+            end
         end)
     end
-    updateSortButtons()
 end
 
 function CharacterList.searchByText(keyText)
@@ -931,11 +950,9 @@ function CharacterList.searchByText(keyText)
         searchResetEvent = nil
     end, SEARCH_RESET_DELAY)
 
-    for _, child in ipairs(characterList:getChildren()) do
-        local name = tostring(child.characterName or ''):upper()
-        if name:sub(1, #searchString) == searchString then
-            characterList:focusChild(child, KeyboardFocusReason)
-            characterList:ensureChildVisible(child)
+    for _, row in ipairs(characterList.rows) do
+        if tostring(row.characterName or ''):upper():sub(1, #searchString) == searchString then
+            chooseRow(row)
             return true
         end
     end
@@ -987,12 +1004,7 @@ function CharacterList.show()
     end
 
     updatePremiumBenefitsVisibility(G.characterAccount)
-    updateSortButtons()
-
-    local autoReconnect = g_settings.getBoolean('autoReconnect', false)
-    autoReconnectButton:setOn(autoReconnect)
-    local reconnectStatus = autoReconnect and 'On' or 'Off'
-    autoReconnectButton:setText('Auto reconnect: ' .. reconnectStatus)
+    setCheckedWithoutCallback(autoReconnectCheckbox, g_settings.getBoolean(AUTO_RECONNECT_SETTING, false))
 end
 
 function CharacterList.hide(showLogin)
@@ -1005,7 +1017,7 @@ function CharacterList.hide(showLogin)
 end
 
 function CharacterList.showAgain()
-    if characterList and characterList:hasChildren() then
+    if characterList and #characterList.rows > 0 then
         CharacterList.show()
         scheduleAutoReconnect()
     end
@@ -1020,14 +1032,9 @@ end
 
 function CharacterList.doLogin()
     removeAutoReconnectEvent()
-    local selected = characterList:getFocusedChild()
+    local selected = characterList and characterList:getSelectedRow()
     if selected then
-        local charInfo = {
-            worldHost = selected.worldHost,
-            worldPort = selected.worldPort,
-            worldName = selected.worldName,
-            characterName = selected.characterName
-        }
+        local charInfo = getLoginInfo(selected)
         charactersWindow:hide()
         if loginEvent then
             removeEvent(loginEvent)
@@ -1067,90 +1074,9 @@ function CharacterList.cancelWait()
     CharacterList.showAgain()
 end
 
-function CharacterList.updateCharactersAppearance(widget, characterInfo, showOutfits)
-    if showOutfits == nil then
-        showOutfits = getShowOutfits()
-    end
-
-    local creatureDisplay = widget:getChildById('outfitCreatureBox')
-    local nameLabel = widget:getChildById('name')
-    local mainCharacter = widget:getChildById('mainCharacter')
-    local statusDailyReward = widget:getChildById('statusDailyReward')
-    local statusHidden = widget:getChildById('statusHidden')
-    local unknownOutfit = widget:getChildById('unknownOutfit')
-    local hasOutfit = (tonumber(characterInfo.outfitid) or 0) > 0
-
-    if unknownOutfit then
-        unknownOutfit:setVisible(showOutfits and not hasOutfit)
-    end
-
-    if creatureDisplay then
-        creatureDisplay:setVisible(showOutfits and hasOutfit)
-        if showOutfits and hasOutfit then
-            creatureDisplay:setSize('64 64')
-            local creature = widget.cachedOutfitCreature
-            if not creature then
-                creature = Creature.create()
-                widget.cachedOutfitCreature = creature
-            end
-            local outfit = {
-                type = characterInfo.outfitid or 0,
-                head = characterInfo.headcolor or 0,
-                body = characterInfo.torsocolor or 0,
-                legs = characterInfo.legscolor or 0,
-                feet = characterInfo.detailcolor or 0,
-                addons = characterInfo.addonsflags or 0
-            }
-            creature:setOutfit(outfit)
-            creature:setDirection(2)
-            creatureDisplay:setCreature(creature)
-            creatureDisplay:setPadding(0)
-        end
-    end
-
-    if nameLabel then
-        nameLabel:setMarginLeft(showOutfits and 65 or 1)
-    end
-
-    widget:setHeight(showOutfits and 64 or 29)
-
-    if mainCharacter then
-        mainCharacter:setImageSource(characterInfo.main and '/images/game/entergame/maincharacter' or '')
-    end
-
-    if statusDailyReward then
-        local dailyRewardCollected = tonumber(characterInfo.dailyreward) == 0
-        statusDailyReward:setImageSource(dailyRewardCollected and '/images/game/entergame/icon-dailyrewarddone' or
-            '/images/game/entergame/icon-dailyrewardready')
-    end
-
-    if statusHidden then
-        statusHidden:setImageSource(characterInfo.hidden and '/images/game/entergame/icon-status-hidden' or '')
-    end
-end
-
-function CharacterList.updateCharactersAppearances(showOutfits)
-    if not characterList then
-        return
-    end
-
-    if showOutfits == nil then
-        showOutfits = getShowOutfits()
-    end
-
-    if showOutfitsCheckbox and showOutfits ~= showOutfitsCheckbox:isChecked() then
-        setCheckedWithoutCallback(showOutfitsCheckbox, showOutfits)
-    end
-
-    if not(characterList) or #(characterList:getChildren()) == 0 then
-        return
-    end
-
-    for _, widget in ipairs(characterList:getChildren()) do
-        if widget.characterInfo then
-            CharacterList.updateCharactersAppearance(widget, widget.characterInfo, showOutfits)
-        end
-    end
+-- Show Outfits changed (here or in the options): the rows change height and the outfit column comes or goes
+function CharacterList.updateCharactersAppearances()
+    CharacterList.rebuildCharactersList()
 end
 
 function onLogout()
@@ -1158,7 +1084,7 @@ function onLogout()
 end
 
 function scheduleAutoReconnect()
-    if not g_settings.getBoolean('autoReconnect') or lastLogout + 2000 > g_clock.millis() then
+    if not g_settings.getBoolean(AUTO_RECONNECT_SETTING) or lastLogout + 2000 > g_clock.millis() then
         return
     end
 
@@ -1167,7 +1093,7 @@ function scheduleAutoReconnect()
 end
 
 function executeAutoReconnect()
-    if not g_settings.getBoolean('autoReconnect') then
+    if not g_settings.getBoolean(AUTO_RECONNECT_SETTING) then
         return
     end
 

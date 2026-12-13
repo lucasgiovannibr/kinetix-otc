@@ -19,6 +19,69 @@ local tokenWindow
 local authErrorBox
 local hasAttemptedAuthenticator = false
 
+-- gives the focus to a widget inside panels: every ancestor must be the focused child of its parent
+function focusField(field)
+    local widget = field
+    while widget and widget ~= rootWidget do
+        widget:focus()
+        widget = widget:getParent()
+    end
+end
+
+-- calls back whenever the field that receives the keyboard changes. A field alone in its row is always the focused child
+-- of the row, so the event comes from the ancestors; use field:isActive(), not isFocused()
+function watchFocus(window, fields, callback)
+    local watched = {}
+    for _, field in ipairs(fields) do
+        local widget = field
+        while widget and widget ~= rootWidget and not watched[widget] do
+            watched[widget] = true
+            connect(widget, { onFocusChange = callback })
+            if widget == window then
+                break
+            end
+            widget = widget:getParent()
+        end
+    end
+end
+
+-- official KeyNavigation.tab between fields of different panels (the engine only looks for siblings)
+function bindTabOrder(fields)
+    local function go(from, step)
+        for i = 1, #fields do
+            local target = fields[(from - 1 + i * step) % #fields + 1]
+            if target:isExplicitlyEnabled() and target:isExplicitlyVisible() then
+                focusField(target)
+                return true
+            end
+        end
+        return true
+    end
+    for index, field in ipairs(fields) do
+        field.onKeyPress = function(_, keyCode, modifiers)
+            if keyCode ~= KeyTab then
+                return false
+            end
+            if modifiers == KeyboardNoModifier then
+                return go(index, 1)
+            elseif modifiers == KeyboardShiftModifier then
+                return go(index, -1)
+            end
+            return false
+        end
+    end
+end
+
+-- Caps Lock: the client has no way to read the key state, so it is deduced from the last typed letter (upper case
+-- without Shift, or lower case with Shift). nil when the last character is not a letter.
+function isCapsLockTyped(text)
+    local last = text:sub(-1)
+    if not last:match('%a') then
+        return nil
+    end
+    return (last:match('%u') ~= nil) ~= g_keyboard.isShiftPressed()
+end
+
 -- private functions
 local function onError(protocol, message, errorCode)
     if loadBox then
@@ -66,16 +129,16 @@ local function onSessionKey(protocol, sessionKey)
 end
 
 local function onCharacterList(protocol, characters, account, otui)
-    local httpLogin = enterGame:getChildById('httpLoginBox'):isChecked()
+    local httpLogin = enterGame:recursiveGetChildById('httpLoginBox'):isChecked()
 
     -- Try add server to the server list
     ServerList.add(G.host, G.port, g_game.getClientVersion(), httpLogin)
 
     -- Save 'Stay logged in' setting
-    g_settings.set('staylogged', enterGame:getChildById('stayLoggedBox'):isChecked())
+    g_settings.set('staylogged', enterGame:recursiveGetChildById('stayLoggedBox'):isChecked())
     g_settings.set('httpLogin', httpLogin)
 
-    if enterGame:getChildById('rememberEmailBox'):isChecked() then
+    if enterGame:recursiveGetChildById('rememberEmailBox'):isChecked() then
         local account = g_crypt.encrypt(G.account)
         local password = g_crypt.encrypt(G.password)
 
@@ -84,9 +147,9 @@ local function onCharacterList(protocol, characters, account, otui)
 
         ServerList.setServerAccount(G.host, G.account)
         ServerList.setServerPassword(G.host, G.password)
-        ServerList.setServerAutologin(G.host, enterGame:getChildById('autoLoginBox'):isChecked())
+        ServerList.setServerAutologin(G.host, enterGame:recursiveGetChildById('autoLoginBox'):isChecked())
 
-        g_settings.set('autologin', enterGame:getChildById('autoLoginBox'):isChecked())
+        g_settings.set('autologin', enterGame:recursiveGetChildById('autoLoginBox'):isChecked())
         ServerList.save()
     else
         -- reset server list account/password
@@ -205,29 +268,29 @@ function EnterGame.init()
     if serverData and serverData.account then
         EnterGame.setAccountName(serverData.account)
         EnterGame.setPassword(serverData.password)
-        enterGame:getChildById('rememberEmailBox'):setChecked(true)
+        enterGame:recursiveGetChildById('rememberEmailBox'):setChecked(true)
     else
         EnterGame.setAccountName('')
         EnterGame.setPassword('')
-        enterGame:getChildById('rememberEmailBox'):setChecked(false)
+        enterGame:recursiveGetChildById('rememberEmailBox'):setChecked(false)
     end
     
-    enterGame:getChildById('autoLoginBox'):setChecked(serverData.autologin == true)
-    enterGame:getChildById('serverHostTextEdit'):setText(host)
-    enterGame:getChildById('serverPortTextEdit'):setText(port)
-    enterGame:getChildById('stayLoggedBox'):setChecked(stayLogged)
-    enterGame:getChildById('httpLoginBox'):setChecked(httpLogin)
+    enterGame:recursiveGetChildById('autoLoginBox'):setChecked(serverData.autologin == true)
+    enterGame:recursiveGetChildById('serverHostTextEdit'):setText(host)
+    enterGame:recursiveGetChildById('serverPortTextEdit'):setText(port)
+    enterGame:recursiveGetChildById('stayLoggedBox'):setChecked(stayLogged)
+    enterGame:recursiveGetChildById('httpLoginBox'):setChecked(httpLogin)
 
-    connect(enterGame:getChildById('rememberEmailBox'), {
+    connect(enterGame:recursiveGetChildById('rememberEmailBox'), {
         onCheckChange = function(self, checked)
-            local host = enterGame:getChildById('serverHostTextEdit'):getText()
-            local account = enterGame:getChildById('accountNameTextEdit'):getText()
-            local password = enterGame:getChildById('accountPasswordTextEdit'):getText()
+            local host = enterGame:recursiveGetChildById('serverHostTextEdit'):getText()
+            local account = enterGame:recursiveGetChildById('accountNameTextEdit'):getText()
+            local password = enterGame:recursiveGetChildById('accountPasswordTextEdit'):getText()
 
             if checked and #account > 0 then
                 ServerList.setServerAccount(host, account)
                 ServerList.setServerPassword(host, password)
-                ServerList.setServerAutologin(host, enterGame:getChildById('autoLoginBox'):isChecked() or false)
+                ServerList.setServerAutologin(host, enterGame:recursiveGetChildById('autoLoginBox'):isChecked() or false)
                 g_settings.set('host', host)
             else
                 ServerList.setServerAccount(host, '')
@@ -252,8 +315,6 @@ function EnterGame.init()
             EnterGame.setDefaultServer(hostInit, valuesInit.port, valuesInit.protocol)
             EnterGame.setHttpLogin(valuesInit.httpLogin)
         end
-    else
-        EnterGame.toggleStayLoggedBox(clientVersion, true)
     end
 
     -- with a single server, setUniqueServer has already done it
@@ -500,56 +561,29 @@ end
 
 function EnterGame.setAccountName(account)
     local decrypted = safeDecrypt(account or '')
-    enterGame:getChildById('accountNameTextEdit'):setText(decrypted)
-    enterGame:getChildById('accountNameTextEdit'):setCursorPos(-1)
-    enterGame:getChildById('rememberEmailBox'):setChecked(#decrypted > 0)
+    enterGame:recursiveGetChildById('accountNameTextEdit'):setText(decrypted)
+    enterGame:recursiveGetChildById('accountNameTextEdit'):setCursorPos(-1)
+    enterGame:recursiveGetChildById('rememberEmailBox'):setChecked(#decrypted > 0)
 end
 
 function EnterGame.setPassword(password)
-    enterGame:getChildById('accountPasswordTextEdit'):setText(safeDecrypt(password or ''))
+    enterGame:recursiveGetChildById('accountPasswordTextEdit'):setText(safeDecrypt(password or ''))
 end
 
 function EnterGame.setHttpLogin(httpLogin)
     if type(httpLogin) == "boolean" then
-        enterGame:getChildById('httpLoginBox'):setChecked(httpLogin)
+        enterGame:recursiveGetChildById('httpLoginBox'):setChecked(httpLogin)
     else
-        enterGame:getChildById('httpLoginBox'):setChecked(#httpLogin > 0)
+        enterGame:recursiveGetChildById('httpLoginBox'):setChecked(#httpLogin > 0)
     end
 end
 
 function EnterGame.clearAccountFields()
-    enterGame:getChildById('accountNameTextEdit'):clearText()
-    enterGame:getChildById('accountPasswordTextEdit'):clearText()
-    enterGame:getChildById('accountNameTextEdit'):focus()
+    enterGame:recursiveGetChildById('accountNameTextEdit'):clearText()
+    enterGame:recursiveGetChildById('accountPasswordTextEdit'):clearText()
+    focusField(enterGame:recursiveGetChildById('accountNameTextEdit'))
     g_settings.remove('account')
     g_settings.remove('password')
-end
-
-function EnterGame.toggleStayLoggedBox(clientVersion, init)
-    local enabled = (clientVersion >= 1074)
-    if enabled == enterGame.stayLoggedBoxEnabled then
-        return
-    end
-
-    enterGame:getChildById('stayLoggedBox'):setOn(enabled)
-
-    local newHeight = enterGame:getHeight()
-    local newY = enterGame:getY()
-    if enabled then
-        newY = newY - enterGame.stayLoggedBoxHeight
-        newHeight = newHeight + enterGame.stayLoggedBoxHeight
-    else
-        newY = newY + enterGame.stayLoggedBoxHeight
-        newHeight = newHeight - enterGame.stayLoggedBoxHeight
-    end
-
-    if not init then
-        enterGame:setY(newY)
-        enterGame:bindRectToParent()
-    end
-
-    enterGame:setHeight(newHeight)
-    enterGame.stayLoggedBoxEnabled = enabled
 end
 
 function EnterGame.tryHttpLogin(clientVersion, httpLogin)
@@ -729,14 +763,14 @@ function EnterGame.loginFailed(requestId, msg, result)
 end
 
 function EnterGame.doLogin()
-    G.account = enterGame:getChildById('accountNameTextEdit'):getText()
-    G.password = enterGame:getChildById('accountPasswordTextEdit'):getText()
-    G.stayLogged = enterGame:getChildById('stayLoggedBox'):isChecked()
-    G.host = enterGame:getChildById('serverHostTextEdit'):getText()
-    G.port = tonumber(enterGame:getChildById('serverPortTextEdit'):getText())
+    G.account = enterGame:recursiveGetChildById('accountNameTextEdit'):getText()
+    G.password = enterGame:recursiveGetChildById('accountPasswordTextEdit'):getText()
+    G.stayLogged = enterGame:recursiveGetChildById('stayLoggedBox'):isChecked()
+    G.host = enterGame:recursiveGetChildById('serverHostTextEdit'):getText()
+    G.port = tonumber(enterGame:recursiveGetChildById('serverPortTextEdit'):getText())
     local clientVersion = g_game.getFixedClientVersion()
     G.clientVersion = clientVersion
-    local httpLogin = enterGame:getChildById('httpLoginBox'):isChecked()
+    local httpLogin = enterGame:recursiveGetChildById('httpLoginBox'):isChecked()
 
     if g_game.isOnline() then
         local errorBox = displayErrorBox(tr('Login Error'), tr('Cannot login while already in game.'))
@@ -820,10 +854,10 @@ function EnterGame.displayMotd()
 end
 
 function EnterGame.setDefaultServer(host, port, protocol)
-    local hostTextEdit = enterGame:getChildById('serverHostTextEdit')
-    local portTextEdit = enterGame:getChildById('serverPortTextEdit')
-    local accountTextEdit = enterGame:getChildById('accountNameTextEdit')
-    local passwordTextEdit = enterGame:getChildById('accountPasswordTextEdit')
+    local hostTextEdit = enterGame:recursiveGetChildById('serverHostTextEdit')
+    local portTextEdit = enterGame:recursiveGetChildById('serverPortTextEdit')
+    local accountTextEdit = enterGame:recursiveGetChildById('accountNameTextEdit')
+    local passwordTextEdit = enterGame:recursiveGetChildById('accountPasswordTextEdit')
 
     warnIgnoredProtocol(host, protocol)
 
@@ -835,203 +869,124 @@ function EnterGame.setDefaultServer(host, port, protocol)
     end
 end
 
-function EnterGame.setUniqueServer(host, port, protocol, windowWidth, windowHeight)
-    local hostTextEdit = enterGame:getChildById('serverHostTextEdit')
-    hostTextEdit:setText(host)
-    hostTextEdit:setVisible(false)
-    hostTextEdit:setHeight(0)
-
-    local portTextEdit = enterGame:getChildById('serverPortTextEdit')
-    portTextEdit:setText(port)
-    portTextEdit:setVisible(false)
-    portTextEdit:setHeight(0)
-
-    local stayLoggedBox = enterGame:getChildById('stayLoggedBox')
-    stayLoggedBox:setChecked(false)
-    stayLoggedBox:setOn(false)
+-- one server in init.lua: the window of the official client, without the server fields. The height follows the content
+function EnterGame.setUniqueServer(host, port, protocol, windowWidth)
+    enterGame:recursiveGetChildById('serverHostTextEdit'):setText(host)
+    enterGame:recursiveGetChildById('serverPortTextEdit'):setText(port)
+    enterGame:recursiveGetChildById('stayLoggedBox'):setChecked(false)
+    enterGame:recursiveGetChildById('serverOptions'):setVisible(false)
 
     warnIgnoredProtocol(host, protocol)
-    local clientVersion = g_game.getFixedClientVersion()
 
-    local serverLabel = enterGame:getChildById('serverLabel')
-    serverLabel:setVisible(false)
-    serverLabel:setHeight(0)
-
-    local portLabel = enterGame:getChildById('portLabel')
-    portLabel:setVisible(false)
-    portLabel:setHeight(0)
-
-    local httpLoginBox = enterGame:getChildById('httpLoginBox')
-    httpLoginBox:setVisible(false)
-    httpLoginBox:setHeight(0)
-
-    local serverListButton = enterGame:getChildById('serverListButton')
-    serverListButton:setVisible(false)
-    serverListButton:setHeight(0)
-    serverListButton:setWidth(0)
-
-    local rememberEmailBox = enterGame:getChildById('rememberEmailBox')
-    rememberEmailBox:setMarginTop(5)
-
-    if not windowWidth then
-        windowWidth = 380
+    if windowWidth then
+        enterGame:setWidth(windowWidth)
     end
-    enterGame:setWidth(windowWidth)
-    if not windowHeight then
-        windowHeight = 229
-    end
-
-    enterGame:setHeight(windowHeight)
-    enterGame.disableToken = true
     local server = Servers_init[host]
     enterGame.disableToken = not (server and server.useAuthenticator)
 
-    preloadAssets(clientVersion)
+    preloadAssets(g_game.getFixedClientVersion())
 end
 
 function EnterGame.setServerInfo(message)
-    local label = enterGame:getChildById('serverInfoLabel')
+    local label = enterGame:recursiveGetChildById('serverInfoLabel')
     label:setText(message)
+    label:setVisible(message ~= nil and message ~= '')
+end
+
+-- The email and password fields have the same width and start after the longest label (with room for the red help)
+local function alignFields(window)
+    local email = window:recursiveGetChildById('emailLabel'):getWidth() + 3 + 12
+    local password = window:recursiveGetChildById('passwordLabel'):getWidth()
+    local left = math.max(email, password) + 3
+    window:recursiveGetChildById('accountNameTextEdit'):setMarginLeft(left)
+    window:recursiveGetChildById('accountPasswordTextEdit'):setMarginLeft(left)
+end
+
+-- called by the window itself (entergame.otui)
+function EnterGame.setupWindow(window)
+    local email = window:recursiveGetChildById('accountNameTextEdit')
+    local password = window:recursiveGetChildById('accountPasswordTextEdit')
+    local capsLock = window:getChildById('capsLockTooltip')
+    alignFields(window)
+    email:setRevealTooltips(tr('Show e-mail address'), tr('Hide e-mail address'))
+    bindTabOrder({ email, password, window:recursiveGetChildById('serverHostTextEdit'),
+        window:recursiveGetChildById('serverPortTextEdit') })
+
+    -- official validEMailOrNothingEntered: the red help while the text has no @
+    email.onTextChange = function(_, text)
+        window:recursiveGetChildById('emailHelp'):setVisible(#text > 0 and not text:find('@', 1, true))
+    end
+
+    local function updateCapsLock()
+        if password.capsLock and password:isActive() and #password:getText() > 0 then
+            capsLock:showUnder(password, tr('Capslock is active!'))
+        else
+            capsLock:hide()
+        end
+    end
+    password.onTextChange = function(_, text, oldText)
+        local typed = isCapsLockTyped(text)
+        if #text == 0 or #text > #(oldText or '') + 1 then
+            password.capsLock = false -- cleared, pasted or filled by the client
+        elseif typed ~= nil and #text > #(oldText or '') then
+            password.capsLock = typed
+        end
+        updateCapsLock()
+    end
+    watchFocus(window, { email, password }, updateCapsLock)
+end
+
+function EnterGame.onRememberEmailChange(box)
+    local checked = box:isChecked()
+    box:getParent():getChildById('rememberEmailTip'):setVisible(checked)
+    box:getParent():getParent():getChildById('autoLoginBox'):setEnabled(checked)
 end
 
 function EnterGame.disableMotd()
     motdEnabled = false
 end
 
+-- TwoFactorTextEnterDialog.qml without "Trusted Device", which the login service does not have
 function EnterGame.showAuthenticatorInput()
     if tokenWindow then
         tokenWindow:destroy()
-        tokenWindow = nil
     end
-    
-    -- Create a custom message box with embedded text edit
-    tokenWindow = g_ui.createWidget('MessageBoxWindow', rootWidget)
-    tokenWindow.title = tokenWindow:getChildById('title')
-    tokenWindow.title:setText(tr('Two-Factor Authentication'))
-    
-    tokenWindow.content = tokenWindow:getChildById('content')
-    tokenWindow.content:setText(tr('Please enter a new, valid token:'))
-    tokenWindow.content:setColor('#c0c0c0')
-    tokenWindow.content:resizeToText()
-    -- Align content to the left instead of center
-    tokenWindow.content:breakAnchors()
-    tokenWindow.content:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-    tokenWindow.content:addAnchor(AnchorTop, 'parent', AnchorTop)
-    tokenWindow.content:setMarginLeft(15)
-    tokenWindow.content:setMarginTop(32)
-    
-    -- Add text edit field for token input
-    local tokenEdit = g_ui.createWidget('TextEdit', tokenWindow)
-    tokenEdit:setId('tokenEdit')
-    tokenEdit:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
-    tokenEdit:addAnchor(AnchorTop, 'content', AnchorBottom)
-    tokenEdit:setMarginTop(10)
-    tokenEdit:setMaxLength(8)
-    tokenEdit:setWidth(320)
-    tokenEdit:setHeight(16)
-    tokenEdit:setMarginLeft(15)
-    tokenEdit:setMarginRight(15)
-    tokenEdit:focus()
-    
-    -- Add horizontal separator
-    local separator = g_ui.createWidget('HorizontalSeparator', tokenWindow)
-    separator:setId('customSeparator')
-    separator:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-    separator:addAnchor(AnchorRight, 'parent', AnchorRight)
-    separator:addAnchor(AnchorTop, 'tokenEdit', AnchorBottom)
-    separator:setMarginTop(10)
-    separator:setMarginLeft(15)
-    separator:setMarginRight(15)
-    
-    -- Reposition the holder to be below our custom separator
-    tokenWindow.holder = tokenWindow:getChildById('holder')
-    tokenWindow.holder:breakAnchors()
-    tokenWindow.holder:addAnchor(AnchorRight, 'customSeparator', AnchorRight)
-    tokenWindow.holder:addAnchor(AnchorLeft, 'customSeparator', AnchorLeft)
-    tokenWindow.holder:addAnchor(AnchorTop, 'customSeparator', AnchorBottom)
-    tokenWindow.holder:addAnchor(AnchorBottom, 'parent', AnchorBottom)
-    tokenWindow.holder:setMarginTop(12)
-    
-    local okCallback = function()
-        local token = tokenEdit:getText()
-        if not token or token:len() == 0 then
+
+    local function onOk(token)
+        tokenWindow = nil
+        if not token or #token == 0 then
             if authErrorBox then
-              authErrorBox:destroy()
+                authErrorBox:destroy()
             end
             authErrorBox = displayErrorBox(tr('Error'), tr('Token is required.'))
             connect(authErrorBox, {
-              onOk = function()
-                authErrorBox = nil
-                if tokenWindow then
-                    tokenWindow:raise()
-                    tokenWindow:focus()
-                    tokenEdit:focus()
+                onOk = function()
+                    authErrorBox = nil
+                    EnterGame.showAuthenticatorInput()
                 end
-              end
             })
             return
         end
-        
+
         hasAttemptedAuthenticator = true
-        
-        G.account = enterGame:getChildById('accountNameTextEdit'):getText()
-        G.password = enterGame:getChildById('accountPasswordTextEdit'):getText()
-        G.host = enterGame:getChildById('serverHostTextEdit'):getText()
-        G.port = tonumber(enterGame:getChildById('serverPortTextEdit'):getText())
+        G.account = enterGame:recursiveGetChildById('accountNameTextEdit'):getText()
+        G.password = enterGame:recursiveGetChildById('accountPasswordTextEdit'):getText()
+        G.host = enterGame:recursiveGetChildById('serverHostTextEdit'):getText()
+        G.port = tonumber(enterGame:recursiveGetChildById('serverPortTextEdit'):getText())
         G.authenticatorToken = token
-        local clientVersion = g_game.getFixedClientVersion()
-        local httpLogin = enterGame:getChildById('httpLoginBox'):isChecked()
-        
-        if tokenWindow then
-            tokenWindow:destroy()
-            tokenWindow = nil
-        end
-        
-        EnterGame.tryHttpLogin(clientVersion, httpLogin)
+        EnterGame.tryHttpLogin(g_game.getFixedClientVersion(),
+            enterGame:recursiveGetChildById('httpLoginBox'):isChecked())
     end
-    
-    local cancelCallback = function()
+
+    local function onCancel()
+        tokenWindow = nil
         hasAttemptedAuthenticator = false
         G.authenticatorToken = nil
-        if tokenWindow then
-            tokenWindow:destroy()
-            tokenWindow = nil
-        end
         EnterGame.show()
     end
-        
-    -- Add Cancel button (to the left of OK button)
-    local cancelButton = tokenWindow:addButton(tr('Cancel'), cancelCallback)
-    cancelButton:breakAnchors()
-    cancelButton:addAnchor(AnchorTop, 'parent', AnchorTop)
-    cancelButton:addAnchor(AnchorRight, 'parent', AnchorRight)
-    cancelButton:setWidth(45)
 
-    -- Add OK button (right side, added first)
-    local okButton = tokenWindow:addButton(tr('Ok'), okCallback)
-    okButton:breakAnchors()
-    okButton:addAnchor(AnchorTop, 'prev', AnchorTop)
-    okButton:addAnchor(AnchorRight, 'prev', AnchorLeft)
-    okButton:setMarginRight(10)
-    okButton:setWidth(40)
-    
-    -- Calculate window size based on content
-    local windowWidth = 350
-    local windowHeight = 28 + tokenWindow.content:getHeight() + 10 + tokenEdit:getHeight() + 10 + 2 + 12 + okButton:getHeight() + 12
-    
-    tokenWindow:setWidth(windowWidth)
-    tokenWindow:setHeight(windowHeight)
-    
-    -- Connect Enter and Escape keys
-    connect(tokenWindow, {
-        onEnter = okCallback,
-        onEscape = cancelCallback
-    })
-    
-    -- Connect text edit Enter key
-    connect(tokenEdit, {
-        onEnter = okCallback
-    })
+    tokenWindow = displayInputBox(tr('Two-Factor Authentication'), tr('Please enter a new, valid token:'), onOk, onCancel,
+        '', 8)
 end
 
 function EnterGame.doLoginWithToken()
@@ -1057,5 +1012,5 @@ function EnterGame.destroyToken()
 end
 
 function ensableBtnCreateNewAccount()
-    enterGame.btnCreateNewAccount:enable()
+    enterGame:recursiveGetChildById('btnCreateNewAccount'):enable()
 end

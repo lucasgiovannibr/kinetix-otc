@@ -1,121 +1,78 @@
-// "Select a Game World to Play on" panel, shared by Create a new Character and Start Your Journey
-// (official component WorldSelection, 15.40). Measured on the official print of Create a new Character:
-// panel 476x202, filters at y 22, list 139x150 at y 51, details 321x150.
-
-WorldSelectionRow < UIWidget
-  height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-align: left
-  text-offset: 4 0
-  focusable: true
-  $on:
-    color: #f4f4f4
-  $focus:
-    background-color: #585858
-    color: #f4f4f4
+// "Select a Game World to Play on" (WorldSelection.qml, 15.40), usado por Create a new Character e Start Your Journey.
+// Painel de 202 de altura (print oficial): filtros na primeira linha, lista de mundos de 140 (TibiaTableView sem
+// cabecalho) e o painel do mundo escolhido, com as linhas a 18 px (texto 13 + marginRelated).
 
 WorldInfoLabel < TibiaText
-  width: 116
-  height: 18
-  text-auto-resize: false
+  text-auto-resize: true
   anchors.left: parent.left
-  margin-left: 6
 
+// a coluna dos valores comeca depois do maior rotulo (worldselection.lua)
 WorldInfoValue < TibiaText
-  height: 18
+  height: 14
   anchors.left: parent.left
   anchors.right: parent.right
-  margin-left: 122
-  margin-right: 22
-  text-auto-resize: false
+  margin-left: 117
+  margin-right: 17
 
 WorldInfoHelp < TibiaGuiHelp
   anchors.right: parent.right
-  margin-right: 7
 
-WorldSelectionPanel < TitledBox
-  size: 476 202
+WorldSelectionPanel < TibiaPanel2PixelUpFilledWithCaption
+  height: 202
+  !caption: tr('Select a Game World to Play on')
 
-  Label
+  TibiaText
     id: regionLabel
     !text: tr('World Location:')
-    anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 26
-    margin-left: 5
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    anchors.verticalCenter: pvpTypeFilter.verticalCenter
     text-auto-resize: true
 
-  QtComboBox
+  TibiaComboBox
     id: regionFilter
-    size: 141 20
     anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 22
-    margin-left: 110
+    anchors.left: regionLabel.right
+    anchors.right: pvpTypeLabel.left
+    margin-left: 6
+    margin-right: 10
 
-  Label
+  TibiaText
     id: pvpTypeLabel
     !text: tr('PvP Type:')
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 26
-    margin-left: 262
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    anchors.right: pvpTypeFilter.left
+    anchors.verticalCenter: pvpTypeFilter.verticalCenter
+    margin-right: 6
     text-auto-resize: true
 
-  QtComboBox
+  TibiaComboBox
     id: pvpTypeFilter
-    size: 140 20
+    width: 140
     anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 22
-    margin-left: 331
-
-  TibiaSunkenRectangle
-    id: worldListFrame
-    size: 139 150
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 51
-    margin-left: 4
-
-  TextList
-    id: worldList
-    anchors.top: worldListFrame.top
-    anchors.left: worldListFrame.left
-    anchors.bottom: worldListFrame.bottom
-    anchors.right: worldListFrame.right
-    margin-top: 1
-    margin-left: 1
-    margin-bottom: 1
-    background-color: alpha
-    focusable: false
-    vertical-scrollbar: worldListScrollBar
-    margin-right: 1
-    scroll-bar: true
-    scroll-bar-step: 16
-    scroll-bar-margin: 0 0 0
-
-  TitledBox
-    id: worldInfo
-    anchors.top: worldListFrame.top
-    anchors.left: worldListFrame.right
     anchors.right: parent.right
-    anchors.bottom: worldListFrame.bottom
-    margin-left: 7
-    margin-right: 4
 
-    Label
+  TibiaTableView
+    id: worldList
+    size: 140 150
+    header-visible: false
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 29
+
+  TibiaPanel2PixelUpFilledWithCaption
+    id: worldInfo
+    anchors.top: worldList.top
+    anchors.bottom: worldList.bottom
+    anchors.left: worldList.right
+    anchors.right: parent.right
+    margin-left: 6
+
+    TibiaText
       id: selectWorldHint
       !text: tr('Please select a game world.')
-      anchors.fill: parent
-      margin-top: 17
-      font: Verdana Bold-11px
-      color: #c0c0c0
+      height: 48
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
       text-align: center
       visible: false
 
@@ -123,7 +80,6 @@ WorldSelectionPanel < TitledBox
       id: playersOnlineLabel
       !text: tr('Players Online:')
       anchors.top: parent.top
-      margin-top: 21
     WorldInfoValue
       id: playersOnline
       anchors.top: playersOnlineLabel.top
@@ -131,19 +87,20 @@ WorldSelectionPanel < TitledBox
     WorldInfoLabel
       id: pvpTypeInfoLabel
       !text: tr('PvP Type:')
-      anchors.top: playersOnlineLabel.bottom
+      anchors.top: parent.top
+      margin-top: 18
     WorldInfoValue
       id: pvpType
       anchors.top: pvpTypeInfoLabel.top
     WorldInfoHelp
       id: pvpTypeHelp
       anchors.top: pvpTypeInfoLabel.top
-      margin-top: 2
 
     WorldInfoLabel
       id: regionInfoLabel
       !text: tr('World Location:')
-      anchors.top: pvpTypeInfoLabel.bottom
+      anchors.top: parent.top
+      margin-top: 36
     WorldInfoValue
       id: region
       anchors.top: regionInfoLabel.top
@@ -151,7 +108,8 @@ WorldSelectionPanel < TitledBox
     WorldInfoLabel
       id: creationDateLabel
       !text: tr('Creation Date:')
-      anchors.top: regionInfoLabel.bottom
+      anchors.top: parent.top
+      margin-top: 54
     WorldInfoValue
       id: creationDate
       anchors.top: creationDateLabel.top
@@ -159,38 +117,38 @@ WorldSelectionPanel < TitledBox
     WorldInfoLabel
       id: battleEyeLabel
       !text: tr('BattleEye Status:')
-      anchors.top: creationDateLabel.bottom
+      anchors.top: parent.top
+      margin-top: 72
     WorldInfoValue
       id: battleEye
       anchors.top: battleEyeLabel.top
     WorldInfoHelp
       id: battleEyeHelp
       anchors.top: battleEyeLabel.top
-      margin-top: 2
       !tooltip: tr('You can only move to a game world initially protected by BattlEye if your character also comes from a game world that has been protected since its release.')
 
     WorldInfoLabel
       id: premiumOnlyLabel
       !text: tr('Premium Only:')
-      anchors.top: battleEyeLabel.bottom
+      anchors.top: parent.top
+      margin-top: 90
     WorldInfoValue
       id: premiumOnly
       anchors.top: premiumOnlyLabel.top
     WorldInfoHelp
       id: premiumOnlyHelp
       anchors.top: premiumOnlyLabel.top
-      margin-top: 2
       !tooltip: tr('This game world is for Premium players only.')
 
     WorldInfoLabel
       id: transferTypeLabel
       !text: tr('Transfer Type:')
-      anchors.top: premiumOnlyLabel.bottom
+      anchors.top: parent.top
+      margin-top: 108
     WorldInfoValue
       id: transferType
       anchors.top: transferTypeLabel.top
     WorldInfoHelp
       id: transferTypeHelp
       anchors.top: transferTypeLabel.top
-      margin-top: 2
       !tooltip: tr('Standard: Characters can use a Character World Transfer to move to all standard game worlds that have the same or stricter PvP rules (e.g. from Open PvP to Optional PvP).\n\nBlocked: These are relatively new game worlds that are currently blocked for Character World Transfers, meaning that characters cannot move there. The "blocked" status is usually removed after some time.')

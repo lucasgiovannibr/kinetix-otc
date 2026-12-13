@@ -8,7 +8,7 @@ versao: "15.40"
 # Login, conta e personagens: análise e plano
 
 Feito em 2026-12-07. A análise não mudou código; as etapas C1–C4 do cliente foram feitas depois, no mesmo dia (ver
-seção 5). Nada foi testado em jogo: só offline, com o serviço simulado (suíte `tests/lua/charlist`, 29 de 29). Roteiro
+seção 5). Nada foi testado em jogo: só offline, com o serviço simulado (suíte `tests/lua/charlist`, 40 de 40 em 2026-12-12). Roteiro
 em jogo: [roteiro-teste.md](roteiro-teste.md). Cobre as janelas que vêm antes do jogo: login, Start Your Journey (criar conta + personagem), seleção de
 mundo, Select Character, Create a new Character, esperas, erros e dois fatores.
 
@@ -210,9 +210,37 @@ PENDINGSTATEENTERED 0x0A. Layout em `dados-protocolo\login.md`. Criar conta e cr
 - [x] C5. Ligar `Services.createAccount` no `init.lua` e mostrar o botão Create New Account.
 - [x] C6. Janela de login com os textos oficiais (só textos; o layout depende do print, seção 6).
 - [x] C7. Diálogos de espera/erro com títulos e textos da tabela 2.6.
+- [x] C6b. Layout da janela de login e das outras quatro janelas pelos QMLs (2026-12-12).
 - [x] C8. Guia: atualizar `docs/referencia/protocolo-rede.md` (serviço de criação) e criar `roteiro-teste.md`.
 
 Ordem sugerida: S1–S3 → C1 → C2 → C3 → C4/C5 → S4 → C7 → C6 → C8.
+
+**Janelas refeitas pelos QMLs (2026-12-12)**, testadas offline (suíte `charlist`), não testadas em jogo
+
+Fontes: `gamewindow.qml` (`loginMask`), `CharacterSelection.qml`, `CreateCharacterDialog.qml`, `CreateAccountDialog.qml`,
+`WorldSelection.qml`, `TwoFactorTextEnterDialog.qml` e as medidas do `TibiaStyle.qml`. O que está abaixo, de
+2026-12-07, vale onde esta lista não diz outra coisa.
+
+- **Login** (`entergame.otui`): largura 280 e altura pelo conteúdo. Campos alinhados e de mesma largura, `i` vermelho
+  no e-mail sem `@`, olho com dica, balão do Caps Lock embaixo da senha. Servidor, porta, HTTP e Stay Logged In ficam
+  num grupo (`serverOptions`) que some com um servidor só (`EnterGame.setUniqueServer`); não há mais altura calculada
+  no Lua. "Auto login" fica (não é oficial).
+- **Token** (dois fatores): usa `displayInputBox` (360 de largura). Faltam "Trusted Device" e o código por e-mail: o
+  site não tem 2FA.
+- **Select Character**: `TibiaTableView` com as colunas do QML (outfit 66, Status 55, Level 50, Vocation 115,
+  World 200; linhas de 66 ou 29). Clicar no cabeçalho do outfit ordena por nome. Os fixados vêm primeiro em todas as
+  ordens, menos por Level (regra que já existia no nosso código; não conferida no oficial). Dica em cada estado da
+  recompensa diária; `dailyrewardstate` 2 = desativada é `ASSUMED(15.40)`. "Auto Reconnect" (não oficial) virou
+  caixa de marcar. A busca por digitação zera em 250 ms (`searchDelay`; eram 1000).
+- **Create a new Character** e **Start Your Journey**: largura 510, linhas em `accountform.otui` (rótulo 144, campo
+  180), mesmo `WorldSelectionPanel`. O motivo de um campo recusado sai num balão embaixo dele enquanto tem o foco; o
+  oficial não pinta o texto do campo, e as cores antigas saíram. Os dois olhos da senha mudam juntos. A caixa opcional
+  de anúncios existe e vai em `PersonalizedAdsAccepted`. O atraso da validação (500 ms, `textAsyncValidationDealy`)
+  está confirmado no `TibiaStyle.qml`.
+- **Diferenças que ficam**: os textos dos termos não têm links e o "(More info)" dos anúncios saiu (apontam para o
+  tibia.com); o estado RecaptchaV2 não existe; o Caps Lock é deduzido da última letra.
+- **Foco e Tab**: com um campo por linha, `isFocused()` é sempre verdadeiro. Use `isActive()`, e de `entergame.lua`
+  `focusField`, `watchFocus` e `bindTabOrder`.
 
 **Como ficou o cliente (2026-12-07)**
 
@@ -225,7 +253,7 @@ Ordem sugerida: S1–S3 → C1 → C2 → C3 → C4/C5 → S4 → C7 → C6 → 
   (Back, Reset, Ok), aviso "Capslock is active!" (deduzido da última letra digitada, porque o cliente não lê o estado
   da tecla), "The two passwords do not match!", Start Playing desativado enquanto processa (o brilho de 10 quadros não
   está no rcc: usa `button_startplaying_idle`), "Sorry" com o texto de serviço fechado, aviso do reCAPTCHA escondido
-  quando `IsCaptchaDeactivated` não é `false`. Não há a caixa opcional de anúncios: vai `PersonalizedAdsAccepted=false`.
+  quando `IsCaptchaDeactivated` não é `false`. (A caixa opcional de anúncios entrou em 2026-12-12.)
   O estado RecaptchaV2 não existe: se o site pedir, aparece o erro de serviço.
 - C5: `Services.createAccount = "http://127.0.0.1:8000/api/accountcreation"` no `init.lua`. O botão Create New
   Account aparece sempre que o serviço está configurado (antes só com um único servidor em `Servers_init`).
@@ -260,9 +288,8 @@ Ordem sugerida: S1–S3 → C1 → C2 → C3 → C4/C5 → S4 → C7 → C6 → 
   `init.lua` ganhou `recoverAccount` e `manageAccount` (Manage Account do Select Character abre `/account`).
   Diferença que fica: o aviso oficial do Remember Email cita `clientoptions.json`; aqui cita `config.otml`, onde este
   cliente grava o e-mail. Server, Port, Auto login e HTTP login continuam (uso de desenvolvimento, ponto 4 da
-  seção 6). O layout não mudou, por falta do print oficial. Teste: suíte `charlist` (29 de 29, com a janela criada
+  seção 6). O layout foi refeito em 2026-12-12, pelo QML. Teste: suíte `charlist` (29 de 29, com a janela criada
   em inglês e em português; capturas `wtest_login_en.png` e `wtest_login_pt.png`).
-- Falta: o layout da janela de login (print, seção 6).
 
 **Como ficou o site (2026-12-07)**, `D:\OT SERVER\WEBSITE` (sem git; backup dos arquivos mudados em
 `D:\OT SERVER\backup-website\2026-12-07`):
@@ -293,12 +320,12 @@ Testes: `tests/Feature/ClientLoginRealDataTest.php` (6), 38 de 38 no total. A ta
 
 ## 6. Pontos em aberto
 
-1. **Print da janela de login** oficial (email/senha) para refazer o layout. Também dos diálogos Connecting e Sorry.
+1. Print oficial da janela de login (o layout já segue o QML; serve para conferir) e dos diálogos Connecting e Sorry.
 2. Resposta do `createCharacter` e o que o cliente faz depois (recarrega a lista? entra direto?): `ASSUMED(15.40)`.
 3. **Play Tutorial**: no 15.40 o tutorial roda no próprio cliente a partir de gravações (`TSessiondumpPlayer`), não no
    servidor. Proposta: mostrar a opção desativada em "No" até haver tutorial.
-4. Server/Port/Auto login/HTTP login: mantidos na tela de login por enquanto (uso de desenvolvimento, C6). Rever ao
-   refazer o layout com o print.
+4. Server/Port/Auto login/HTTP login: mantidos na tela de login por enquanto (uso de desenvolvimento, C6); somem com um
+   servidor só no `init.lua`.
 5. Conta por nome x por e-mail: o oficial só usa e-mail; o site aceita os dois. Decidir se o cliente só mostra
    "Email:".
 6. Regras de nome: a de 3 palavras e a de hífen vêm de notícia antiga; confirmar na 15.40 antes de fechar S1.

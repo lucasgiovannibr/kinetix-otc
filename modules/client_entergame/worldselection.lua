@@ -103,8 +103,6 @@ function WorldSelection.setup(panel, options)
     }
     panel.worldSelection = state
 
-    panel.title:setText(tr('Select a Game World to Play on'))
-
     local regions, pvpTypes = {}, {}
     for _, world in ipairs(state.worlds) do
         if world.Region and world.Region ~= '' then
@@ -129,14 +127,31 @@ function WorldSelection.setup(panel, options)
     end
 
     local list = panel:getChildById('worldList')
-    list.onChildFocusChange = function(_, focused)
-        if focused and focused.world then
-            WorldSelection.select(panel, focused.world)
+    list:setColumns({ { text = '' } })
+    list.onSelectionChange = function(_, row)
+        if row and row.world then
+            WorldSelection.select(panel, row.world)
         end
     end
+    WorldSelection.alignValues(panel:getChildById('worldInfo'))
 
     WorldSelection.refresh(panel)
     return state
+end
+
+-- the values start after the longest label, as the second column of the official GridLayout
+function WorldSelection.alignValues(info)
+    local left = 0
+    for _, child in ipairs(info:getChildren()) do
+        if child:getStyleName() == 'WorldInfoLabel' then
+            left = math.max(left, child:getWidth())
+        end
+    end
+    for _, child in ipairs(info:getChildren()) do
+        if child:getStyleName() == 'WorldInfoValue' then
+            child:setMarginLeft(left + 5)
+        end
+    end
 end
 
 -- Recommended world first, then by name (official list order).
@@ -151,7 +166,7 @@ end
 function WorldSelection.refresh(panel)
     local state = panel.worldSelection
     local list = panel:getChildById('worldList')
-    list:destroyChildren()
+    list:clearData()
 
     local visible = {}
     for _, world in ipairs(state.worlds) do
@@ -162,21 +177,18 @@ function WorldSelection.refresh(panel)
     end
     table.sort(visible, compareWorlds(state.recommended))
 
-    local focus
-    for index, world in ipairs(visible) do
-        local row = g_ui.createWidget('WorldSelectionRow', list)
-        row:setText(world.Name)
-        row:setBackgroundColor(index % 2 == 1 and '#484848' or '#414141')
+    local chosen
+    for _, world in ipairs(visible) do
+        local row = list:addRow({ world.Name })
         row.world = world
         if world.Name == state.selectedName then
-            focus = row
+            chosen = row
         end
     end
 
-    if focus then
-        list:focusChild(focus, KeyboardFocusReason)
-        list:ensureChildVisible(focus)
-        WorldSelection.select(panel, focus.world)
+    if chosen then
+        list:selectRow(chosen)
+        list:getChildById('data'):ensureChildVisible(chosen)
     else
         WorldSelection.select(panel, nil)
     end
@@ -195,7 +207,7 @@ function WorldSelection.select(panel, world)
     info:getChildById('selectWorldHint'):setVisible(not hasWorld)
 
     if not hasWorld then
-        info.title:setText('')
+        info:setText(tr('No world selected.'))
         state.selectedName = nil
         signalcall(state.onSelect, nil)
         return
@@ -206,7 +218,7 @@ function WorldSelection.select(panel, world)
     if world.Name == state.recommended then
         caption = caption .. ' ' .. tr('(Recommended)')
     end
-    info.title:setText(caption)
+    info:setText(caption)
 
     info:getChildById('playersOnline'):setText(world.PlayersOnline ~= nil and tostring(world.PlayersOnline) or '-')
     info:getChildById('pvpType'):setText(world.PvPType ~= '' and tr(world.PvPType) or '-')
@@ -215,6 +227,7 @@ function WorldSelection.select(panel, world)
     info:getChildById('region'):setText(world.Region ~= '' and world.Region or '-')
     info:getChildById('creationDate'):setText(formatMonthYear(toNumber(world.CreationDate)))
     info:getChildById('battleEye'):setText(WorldSelection.getBattleEyeText(world))
+    info:getChildById('premiumOnlyHelp'):setVisible(toNumber(world.PremiumOnly) == 1) -- visible: selectedWorldPremiumOnly
     info:getChildById('premiumOnly'):setText(toNumber(world.PremiumOnly) == 1 and 'true' or 'false')
     info:getChildById('transferType'):setText(world.TransferType and tr(world.TransferType) or '-')
 

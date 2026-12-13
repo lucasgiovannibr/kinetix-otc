@@ -37,8 +37,8 @@ Pré-requisitos:
 | 7 | Conta Free | "Free Account" e os três benefícios Premium; "... and many more!" abre a Store/site | |
 | 8 | Manage Account | Abre o site de gerenciamento de conta (ou avisa que não está configurado) | |
 | 9 | Create Character | Janela "Create a new Character" com mundos do serviço, recomendado primeiro com "(Recommended)" | |
-| 10 | Digitar "joao" | X vermelho com o motivo no tooltip (primeira letra maiúscula) | |
-| 11 | Digitar um nome já usado | X vermelho com a mensagem do site | |
+| 10 | Digitar "joao" | X vermelho com o motivo num balão embaixo do campo (primeira letra maiúscula) | |
+| 11 | Digitar um nome já usado | X vermelho com a mensagem do site no balão | |
 | 12 | Suggest Name | Nome sugerido entra e fica com ✓ | |
 | 13 | Filtrar por região sem o mundo escolhido | "Please select a game world." e Create Character desativado | |
 | 14 | Criar o personagem | Janela fecha, a lista volta com o novo personagem selecionado | |
@@ -53,3 +53,7 @@ Pré-requisitos:
 | 23 | Conferir a coluna World | Tipo de PvP igual ao `worldType` do `config.lua` (hoje `pvp` = Retro Open PvP) | |
 | 24 | Abrir o cliente (janela de login) | Título "Journey Onwards", "Email:", "Remember Email" com o `?` de aviso; em português "Continuar a Jornada", "E-mail:", "Lembrar e-mail" | |
 | 25 | Clicar "Forgot password and/or email" | Abre a página de recuperar conta do site (`/recover`) | |
+| 26 | No login e no Start Your Journey, clicar nos campos com o mouse e andar com Tab e Shift+Tab | O cursor anda só entre os campos; cada balão some quando o campo perde o foco | |
+| 27 | Start Your Journey: clicar num dos olhos da senha | As duas senhas aparecem ou somem juntas | |
+| 28 | Select Character: setas para cima e para baixo, clicar nos cabeçalhos, fixar um personagem | A escolha anda, a ordem muda e vira no segundo clique, o fixado vai para o topo | |
+| 29 | Marcar e desmarcar Show Outfits com personagens que têm outfit | A coluna do outfit entra e sai; o personagem escolhido continua escolhido | |

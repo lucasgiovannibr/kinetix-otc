@@ -11,6 +11,17 @@ local function test(name, fn) report(name, pcall(fn)) end
 local function eq(a, b, label)
     if a ~= b then error((label or 'value') .. ': expected ' .. tostring(b) .. ', got ' .. tostring(a), 2) end
 end
+-- w.someId finds the widget at any depth
+local function byId(window)
+    if not window then return nil end
+    return setmetatable({}, { __index = function(_, key)
+        local child = window:recursiveGetChildById(key)
+        if child then return child end
+        local value = window[key]
+        if type(value) == 'function' then return function(_, ...) return value(window, ...) end end
+        return value
+    end })
+end
 local function info(msg) g_logger.info('WTEST ' .. msg) end
 
 local function char(name, level, vocation, outfit, extra)
@@ -76,7 +87,7 @@ step(function()
     end)
     test('type to search', function()
         CharacterList.searchByText('a'); CharacterList.searchByText('r'); CharacterList.searchByText('i')
-        eq(w:getChildById('characters'):getFocusedChild().characterName, 'Arin Cardox', 'focused')
+        eq(w:getChildById('characters'):getSelectedRow().characterName, 'Arin Cardox', 'focused')
     end)
     test('top buttons are clickable', function()
         for _, id in ipairs({ 'createCharacterButton', 'manageAccountButton', 'buttonOk', 'buttonCancel' }) do
@@ -86,10 +97,52 @@ step(function()
             eq(hit and hit:getId(), id, id)
         end
     end)
-    for _, id in ipairs({ 'createCharacterButton', 'manageAccountButton', 'characters', 'premiumButton', 'buttonHidden', 'buttonOk' }) do
+    test('table: columns, order, pin and arrows', function()
+        local list = w:getChildById('characters')
+        eq(#list.headerColumns, 5, 'columns without outfit')
+        eq(list.rows[1].characterName, 'Roxzin Tenebroso', 'pinned first')
+        eq(list.rows[2].characterName, 'Ardo Zoxas', 'then by name')
+        eq(list.rows[1]:getHeight(), 29, 'row height')
+        list:selectRow(list.rows[1])
+        list:moveSelection(1)
+        eq(list:getSelectedRow(), list.rows[2], 'arrow down')
+        assert(list.rows[2].nameCell.pin:isVisible(), 'pin of the chosen row')
+        assert(list.rows[1].nameCell.pin:isVisible(), 'pin of the pinned row')
+        assert(not list.rows[3].nameCell.pin:isVisible(), 'pin of another row')
+        list.rows[2].nameCell.pin:onClick()
+        eq(list.rows[1].characterName, 'Ardo Zoxas', 'two pinned, by name')
+        list.rows[1].nameCell.pin:onClick()
+        eq(list.rows[1].characterName, 'Roxzin Tenebroso', 'unpinned')
+    end)
+    for _, id in ipairs({ 'createCharacterButton', 'manageAccountButton', 'characters', 'premiumButton', 'checkBoxHidden', 'buttonOk' }) do
         local r = w:recursiveGetChildById(id):getRect()
         info(id .. ' ' .. (r.x - w:getX()) .. ' ' .. (r.y - w:getY()) .. ' ' .. r.width .. ' ' .. r.height)
     end
+end)
+
+-- a click on a header sorts (the rebuild comes in an event); a second click turns the order
+step(function()
+    win():getChildById('characters'):setSorting(3)
+end)
+
+step(function()
+    local list = win():getChildById('characters')
+    test('sort by level, ascending', function()
+        -- the level is the only column where the pinned ones do not come first
+        eq(list.rows[1].characterName, 'Ardo Zoxas', 'lowest level')
+        eq(list.rows[5].characterName, 'Roxzin Tenebroso', 'highest level')
+    end)
+    list:setSorting(3)
+end)
+
+step(function()
+    local list = win():getChildById('characters')
+    test('sort by level, descending', function()
+        eq(list.rows[1].characterName, 'Roxzin Tenebroso', 'highest level')
+        eq(list.rows[2].characterName, 'Prreta Gil', 'second level')
+        eq(list.sortType, TABLE_SORTING_DESC, 'arrow')
+    end)
+    list:setSorting(1)
 end)
 
 step(function()
@@ -150,18 +203,18 @@ step(function()
 end)
 
 step(function()
-    local cw = CreateCharacter.getWindow()
+    local cw = byId(CreateCharacter.getWindow())
     test('create character window opens', function() assert(cw and cw:isVisible(), 'not visible') end)
     test('create character official texts', function()
         eq(cw:getText(), 'Create a new Character', 'title')
-        eq(cw.namePanel.title:getText(), 'Choose Name and Sex', 'panel')
-        eq(cw.worldSelection.title:getText(), 'Select a Game World to Play on', 'world panel')
-        eq(cw.worldSelection.worldInfo.title:getText(), 'Ustebra (Recommended)', 'recommended')
-        eq(cw.worldSelection.worldList:getChildIndex(cw.worldSelection.worldList:getFocusedChild()), 1, 'recommended first')
+        eq(cw:recursiveGetChildById('namePanel'):getText(), 'Choose Name and Sex', 'panel')
+        eq(cw.worldSelection:getText(), 'Select a Game World to Play on', 'world panel')
+        eq(cw.worldSelection.worldInfo:getText(), 'Ustebra (Recommended)', 'recommended')
+        eq(table.find(cw.worldSelection.worldList.rows, cw.worldSelection.worldList:getSelectedRow()), 1, 'recommended first')
         eq(cw.worldSelection.worldInfo.battleEye:getText(), 'Initially Protected', 'battleye')
         eq(cw.worldSelection.worldInfo.creationDate:getText(), 'Aug 2023', 'date')
         assert(not cw.createButton:isEnabled(), 'create enabled without a name')
-        assert(not cw.namePanel.tutorialYes:isEnabled(), 'tutorial selectable')
+        assert(not cw.tutorialYes:isEnabled(), 'tutorial selectable')
     end)
     test('name rules', function()
         eq(CreateCharacter.validateName('Clafolfus Caride'), true, 'valid')
@@ -174,24 +227,27 @@ step(function()
     local r = cw:getRect()
     info('create window ' .. r.x .. ' ' .. r.y .. ' ' .. r.width .. ' ' .. r.height)
     g_app.doScreenshot('wtest_char4.png')
-    cw.namePanel.nameEdit:setText('Taken Name')
+    cw.nameEdit:setText('Taken Name')
 end)
 
 step(function()
-    local cw = CreateCharacter.getWindow()
+    g_app.doScreenshot('wtest_char8.png')
+    local cw = byId(CreateCharacter.getWindow())
     test('taken name is refused', function()
-        assert(not cw.namePanel.nameCheck:isOn(), 'check on')
-        eq(cw.namePanel.nameCheck:getTooltip(), 'This name is already used.', 'tooltip')
+        assert(not cw.nameCheck:isOn(), 'check on')
+        local tip = cw.nameTooltip
+        assert(tip:isVisible(), 'balloon hidden')
+        eq(tip:getText(), 'This name is already used.', 'balloon')
         assert(not cw.createButton:isEnabled(), 'create enabled')
     end)
-    cw.namePanel.suggestNameButton:onClick()
+    cw.suggestNameButton:onClick()
 end)
 
 step(function()
-    local cw = CreateCharacter.getWindow()
+    local cw = byId(CreateCharacter.getWindow())
     test('suggested name is accepted', function()
-        eq(cw.namePanel.nameEdit:getText(), 'Clafolfus Caride', 'name')
-        assert(cw.namePanel.nameCheck:isOn(), 'check off')
+        eq(cw.nameEdit:getText(), 'Clafolfus Caride', 'name')
+        assert(cw.nameCheck:isOn(), 'check off')
         assert(cw.createButton:isEnabled(), 'create disabled')
     end)
     g_app.doScreenshot('wtest_char5.png')
@@ -199,14 +255,14 @@ step(function()
 end)
 
 step(function()
-    local cw = CreateCharacter.getWindow()
+    local cw = byId(CreateCharacter.getWindow())
     test('region filter', function()
         local list = cw.worldSelection.worldList
-        eq(list:getChildCount(), 1, 'rows')
+        eq(#list.rows, 1, 'rows')
         -- the selected world (Ustebra) was filtered out: nothing selected until a row is clicked
         assert(cw.worldSelection.worldInfo.selectWorldHint:isVisible(), 'hint hidden')
-        list:focusChild(list:getFirstChild(), MouseFocusReason)
-        eq(cw.worldSelection.worldInfo.title:getText(), 'Antica', 'selected')
+        list.rows[1]:onClick()
+        eq(cw.worldSelection.worldInfo:getText(), 'Antica', 'selected')
         eq(cw.worldSelection.worldInfo.battleEye:getText(), 'Protected since Aug 2017.', 'battleye')
     end)
     g_app.doScreenshot('wtest_char6.png')
@@ -215,19 +271,19 @@ step(function()
 end)
 
 step(function()
-    local cw = CreateCharacter.getWindow()
+    local cw = byId(CreateCharacter.getWindow())
     test('no world: hint and create disabled', function()
-        eq(cw.worldSelection.worldList:getChildCount(), 0, 'rows')
+        eq(#cw.worldSelection.worldList.rows, 0, 'rows')
         assert(cw.worldSelection.worldInfo.selectWorldHint:isVisible(), 'hint hidden')
         assert(not cw.createButton:isEnabled(), 'create enabled')
     end)
     g_app.doScreenshot('wtest_char7.png')
     WorldSelection.reset(cw.worldSelection)
-    cw.namePanel.female:onClick()
+    cw.female:onClick()
 end)
 
 step(function()
-    local cw = CreateCharacter.getWindow()
+    local cw = byId(CreateCharacter.getWindow())
     sentBodies = {}
     cw.createButton:onClick()
 end)
@@ -272,7 +328,7 @@ step(function()
             reply = { EMail = body.EMail, IsValid = body.EMail:find('@', 1, true) ~= nil }
         elseif kind == 'checkpassword' then
             local ok = #body.Password1 >= 10
-            reply = { Password1 = body.Password1, PasswordValid = ok, PasswordStrength = ok and 3 or 0,
+            reply = { Password1 = body.Password1, PasswordValid = ok, PasswordStrength = ok and 3 or 0, PasswordStrengthColor = '#EC644B',
                       PasswordRequirements = { PasswordLength = ok, InvalidCharacters = true, HasLowerCase = true,
                                                HasUpperCase = true, HasNumber = ok } }
         elseif kind == 'CheckCharacterName' then
@@ -285,8 +341,8 @@ step(function()
     createWidgetAccount()
 end)
 
-local function caWindow() return getCreateAccountWindow() end
-local function caEdit(id) return caWindow().createAccount.test[id] end
+local function caWindow() return byId(getCreateAccountWindow()) end
+local function caEdit(id) return caWindow()[id] end
 
 step(function()
     local w = caWindow()
@@ -294,28 +350,67 @@ step(function()
         assert(w and w:isVisible(), 'not visible')
         eq(sentBodies[1].type, 'getaccountcreationstatus', 'status request (lower case key)')
         eq(w:getText(), 'Start Your Journey', 'title')
-        assert(not w.createAccount.recaptchaNotice:isVisible(), 'reCAPTCHA notice shown without captcha')
-        eq(w.createAccount.createYourCharacter.panelRecommendedWorld.worldLabel:getText(), 'Ustebra (South America)',
+        assert(not w.recaptchaNotice:isExplicitlyVisible(), 'reCAPTCHA notice shown without captcha')
+        eq(w.worldLabel:getText(), 'Ustebra (South America)',
            'recommended world')
-        assert(not w.createAccount.buttonStartPlaying:isEnabled(), 'start enabled on empty form')
+        assert(not w.startPlayingButton:isEnabled(), 'start enabled on empty form')
     end)
     if not w then return end
-    caEdit('textEditPassword'):setText('abcD')
-    test('caps lock warning', function()
-        assert(w.createAccount.passwordRequirements.capsLockWarning:isVisible(), 'caps warning hidden')
+    local function typeIn(id, text)
+        local field = caEdit(id)
+        field:setText('')
+        for i = 1, #text do field:appendText(text:sub(i, i)) end
+    end
+    test('every eye shows both passwords', function()
+        w.passwordEdit.revealButton:setChecked(true)
+        assert(w.repeatPasswordEdit.revealButton:isChecked(), 'second eye')
+        eq(w.repeatPasswordEdit.revealButton:getTooltip(), 'Hide Password', 'tooltip')
+        w.repeatPasswordEdit.revealButton:setChecked(false)
+        assert(not w.passwordEdit.revealButton:isChecked(), 'first eye')
+        eq(w.passwordEdit.revealButton:getTooltip(), 'Show Password', 'tooltip')
     end)
-    caEdit('textEditEmail'):setText('player@example.com')
-    caEdit('textEditPassword'):setText('Abcdefgh1j')
-    caEdit('textEditRepeatPassword'):setText('Abcdefgh1x')
+    test('caps lock balloon and password rules', function()
+        focusField(w.passwordEdit)
+        typeIn('passwordEdit', 'abcD')
+        assert(w.fieldTooltip:isVisible(), 'caps warning hidden')
+        eq(w.fieldTooltip:getText(), 'Capslock is active!', 'caps text')
+        assert(w.passwordHints:isVisible(), 'rules hidden')
+    end)
+    test('email balloon only after the check', function()
+        focusField(w.emailEdit)
+        assert(not w.fieldTooltip:isVisible(), 'balloon of the password kept')
+        assert(not w.passwordHints:isVisible(), 'rules kept')
+        w.emailEdit:setText('player@example.com')
+    end)
+    typeIn('passwordEdit', 'Abcdefgh1j')
     test('passwords differ', function()
-        assert(not w.createAccount.passwordRequirements.capsLockWarning:isVisible(), 'caps warning still shown')
-        local tip = w.createAccount.testToolstips.textEditRepeatPassword
-        assert(tip:isVisible(), 'mismatch hidden')
-        eq(tip:getText(), 'The two passwords do not match!', 'mismatch text')
+        focusField(w.repeatPasswordEdit)
+        typeIn('repeatPasswordEdit', 'Abcdefgh1x')
+        assert(w.fieldTooltip:isVisible(), 'mismatch hidden')
+        eq(w.fieldTooltip:getText(), 'The two passwords do not match!', 'mismatch text')
     end)
-    caEdit('textEditRepeatPassword'):setText('Abcdefgh1j')
-    caEdit('textEditCharacter'):setText('Clafolfus Caride')
-    w.createAccount.createYourAccount.panelCheckBox.checkboxPrivacy:setChecked(true)
+end)
+
+step(function()
+    g_app.doScreenshot('wtest_ca3.png')
+end)
+
+step(function()
+    focusField(caEdit('passwordEdit'))
+    caEdit('passwordEdit'):appendText('k')
+end)
+
+step(function()
+    g_app.doScreenshot('wtest_ca4.png')
+end)
+
+step(function()
+    local w = caWindow()
+    caEdit('passwordEdit'):setText('Abcdefgh1j')
+    caEdit('repeatPasswordEdit'):setText('Abcdefgh1j')
+    caEdit('nameEdit'):setText('Clafolfus Caride')
+    w.termsCheckBox:setChecked(true)
+    w.adsCheckBox:setChecked(true)
 end)
 
 step(function()
@@ -325,30 +420,32 @@ step(function()
         for _, body in ipairs(sentBodies) do if body.Type == 'CheckEMail' then email = body end end
         assert(email, 'no CheckEMail request')
         eq(email.EMail, 'player@example.com', 'EMail key')
-        assert(w.createAccount.buttonStartPlaying:isEnabled(), 'start disabled')
+        assert(w.startPlayingButton:isEnabled(), 'start disabled')
+        eq(w.passwordStrength:getText(), 'medium', 'strength')
+        assert(w.accountData:isOn() and w.characterData:isOn() and w.allData:isOn(), 'banner')
     end)
     g_app.doScreenshot('wtest_ca1.png')
-    toggleMainPanels(true)
+    onClickChangeWorld()
 end)
 
 step(function()
     local w = caWindow()
-    local panel = w.mainPanelSelectAGameWorldToPlayOn.worldSelection
+    local panel = w.worldSelection
     test('change world opens on the chosen world', function()
-        eq(panel.worldInfo.title:getText(), 'Ustebra (Recommended)', 'selected')
-        assert(w.mainPanelSelectAGameWorldToPlayOn.okButton:isEnabled(), 'ok disabled')
+        eq(panel.worldInfo:getText(), 'Ustebra (Recommended)', 'selected')
+        assert(w.okButton:isEnabled(), 'ok disabled')
     end)
     g_app.doScreenshot('wtest_ca2.png')
-    for _, row in ipairs(panel.worldList:getChildren()) do
-        if row.world.Name == 'Antica' then panel.worldList:focusChild(row, MouseFocusReason) end
+    for _, row in ipairs(panel.worldList.rows) do
+        if row.world.Name == 'Antica' then row:onClick() end
     end
     onClickOkChangeWorld()
     test('world chosen', function()
-        assert(w.createAccount:isVisible(), 'form hidden')
-        eq(w.createAccount.createYourCharacter.panelRecommendedWorld.worldLabel:getText(), 'Antica (Europe)', 'label')
+        assert(w.formPage:isVisible(), 'form hidden')
+        eq(w.worldLabel:getText(), 'Antica (Europe)', 'label')
     end)
     sentBodies = {}
-    w.createAccount.buttonStartPlaying:onClick()
+    w.startPlayingButton:onClick()
 end)
 
 step(function()
@@ -362,7 +459,7 @@ step(function()
         eq(body.SelectedWorld, 'Antica', 'SelectedWorld')
         eq(body.ClientType, 'Client', 'ClientType')
         eq(body.DistributionChannel, 'Regular', 'DistributionChannel')
-        eq(body.PersonalizedAdsAccepted, false, 'PersonalizedAdsAccepted')
+        eq(body.PersonalizedAdsAccepted, true, 'PersonalizedAdsAccepted')
         assert(body.ReCaptcha2Token ~= nil and body.ReCaptcha3Token ~= nil and body.OperatingSystem ~= nil, 'fields')
     end)
     test('after account creation: login sent', function()
@@ -469,10 +566,10 @@ end)
 local function loginWindowTexts(w)
     return {
         caption = w:getText(),
-        email = w:getChildById('emailLabel'):getText(),
-        remember = w:getChildById('rememberEmailBox'):getText(),
-        stay = w:getChildById('stayLoggedBox'):getText(),
-        stayTip = w:getChildById('stayLoggedBox'):getTooltip() or '',
+        email = w:recursiveGetChildById('emailLabel'):getText(),
+        remember = w:recursiveGetChildById('rememberEmailBox'):getText(),
+        stay = w:recursiveGetChildById('stayLoggedBox'):getText(),
+        stayTip = w:recursiveGetChildById('stayLoggedBox'):getTooltip() or '',
     }
 end
 
@@ -489,10 +586,25 @@ step(function()
         eq(t.email, 'Email:', 'email label')
         eq(t.remember, 'Remember Email', 'remember')
         eq(t.stay, 'Stay Logged In for Session', 'stay logged')
+        eq(w:getWidth(), 280, 'official width')
+        local a, b = w:recursiveGetChildById('accountNameTextEdit'), w:recursiveGetChildById('accountPasswordTextEdit')
+        eq(a:getX(), b:getX(), 'fields aligned'); eq(a:getWidth(), b:getWidth(), 'fields width')
+        local help = w:recursiveGetChildById('emailHelp')
+        a:setText('player'); assert(help:isVisible(), 'help hidden')
+        a:setText('player@example.com'); assert(not help:isVisible(), 'help shown')
         assert(t.stayTip:find('until server save', 1, true), 'stay tip: ' .. t.stayTip)
     end)
+    test('Tab walks the fields', function()
+        local a, b = w:recursiveGetChildById('accountNameTextEdit'), w:recursiveGetChildById('accountPasswordTextEdit')
+        local host = w:recursiveGetChildById('serverHostTextEdit')
+        focusField(a)
+        assert(a:isActive(), 'email without the keyboard')
+        a:onKeyPress(KeyTab, KeyboardNoModifier); assert(b:isActive() and not a:isActive(), 'password')
+        b:onKeyPress(KeyTab, KeyboardNoModifier); assert(host:isActive(), 'host')
+        host:onKeyPress(KeyTab, KeyboardShiftModifier); assert(b:isActive(), 'back to the password')
+    end)
     test('TibiaClickableLink: text, underline, click and hand cursor', function()
-        local link = w:getChildById('Forgot_password_email')
+        local link = w:recursiveGetChildById('Forgot_password_email')
         eq(link:getStyleName(), 'TibiaClickableLink', 'style')
         eq(link:getText(), 'Forgot password and/or email', 'text')
         eq(link:getWidth(), link:getTextSize().width, 'only the text is clickable')
@@ -518,6 +630,23 @@ end)
 
 step(function()
     g_app.doScreenshot('wtest_login_en.png')
+    EnterGame.showAuthenticatorInput()
+end)
+
+-- TwoFactorTextEnterDialog.qml on the shared input window
+step(function()
+    g_app.doScreenshot('wtest_token.png')
+    local box
+    for _, child in ipairs(rootWidget:getChildren()) do
+        if child:getText() == 'Two-Factor Authentication' then box = child end
+    end
+    test('two-factor window', function()
+        assert(box, 'no window')
+        eq(box:getWidth(), 360, 'width')
+        box.onEscape()
+        eq(G.authenticatorToken, nil, 'token')
+    end)
+    EnterGame.hide()
     saved.loginEn:destroy()
 end)
 
@@ -533,6 +662,10 @@ end)
 step(function()
     g_app.doScreenshot('wtest_char_pt_create.png')
     CreateCharacter.hide()
+    EnterGame.hide()
+    -- show() refuses while the error box of the earlier step (destroyed without Ok) is remembered
+    win():show()
+    win():raise()
 end)
 
 step(function()
@@ -549,10 +682,10 @@ step(function()
 end)
 
 step(function()
-    caEdit('textEditPassword'):setText('abcD')
-    caEdit('textEditPassword'):focus()
+    caEdit('passwordEdit'):setText('abcD')
+    caEdit('passwordEdit'):focus()
     g_app.doScreenshot('wtest_ca_pt1.png')
-    toggleMainPanels(true)
+    onClickChangeWorld()
 end)
 
 step(function()
@@ -578,6 +711,25 @@ end)
 step(function()
     g_app.doScreenshot('wtest_login_pt.png')
     saved.loginPt:destroy()
+end)
+
+-- one server in init.lua: the server fields go away and the window shrinks (last: it changes the real login window)
+step(function()
+    for _, child in ipairs(rootWidget:getChildren()) do
+        if child:getId() == 'enterGame' then saved.login = child end
+    end
+    EnterGame.show()
+    saved.loginHeight = saved.login:getHeight()
+    EnterGame.setUniqueServer('127.0.0.1', 7171, 1540)
+end)
+
+step(function()
+    test('unique server: official login window', function()
+        assert(not saved.login:recursiveGetChildById('serverOptions'):isExplicitlyVisible(), 'server fields shown')
+        eq(saved.login:getWidth(), 280, 'width')
+        assert(saved.login:getHeight() < saved.loginHeight - 100, 'height ' .. saved.login:getHeight())
+    end)
+    g_app.doScreenshot('wtest_login_unique.png')
 end)
 
 step(function()
