@@ -416,7 +416,17 @@ void Creature::internalDraw(Point dest, const Color& color)
                         m_mountShader->setUniformValue(ShaderManager::MOUNT_ID_UNIFORM, m_outfit.getMount());
                     }*/);
                 }
-                mountType->draw(dest, 0, m_numPatternX, 0, 0, getCurrentAnimationPhase(true), color);
+                const int mountPhase = getCurrentAnimationPhase(true);
+                mountType->draw(dest, 0, m_numPatternX, 0, 0, mountPhase, color);
+
+                if (m_drawOutfitColor && !replaceColorShader && mountType->getLayers() > 1) {
+                    g_drawPool.setCompositionMode(CompositionMode::MULTIPLY);
+                    mountType->draw(dest, SpriteMaskYellow, m_numPatternX, 0, 0, mountPhase, m_outfit.getMountHeadColor());
+                    mountType->draw(dest, SpriteMaskRed, m_numPatternX, 0, 0, mountPhase, m_outfit.getMountBodyColor());
+                    mountType->draw(dest, SpriteMaskGreen, m_numPatternX, 0, 0, mountPhase, m_outfit.getMountLegsColor());
+                    mountType->draw(dest, SpriteMaskBlue, m_numPatternX, 0, 0, mountPhase, m_outfit.getMountFeetColor());
+                    g_drawPool.resetCompositionMode();
+                }
 
                 dest += getDisplacement() * g_drawPool.getScaleFactor();
             }

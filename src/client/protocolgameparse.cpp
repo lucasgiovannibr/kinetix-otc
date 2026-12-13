@@ -2750,17 +2750,17 @@ void ProtocolGame::parseFloorChangeDown(const InputMessagePtr& msg)
 
 void ProtocolGame::parseOpenOutfitWindow(const InputMessagePtr& msg) const
 {
-    const auto& currentOutfit = getOutfit(msg);
+    Outfit currentOutfit = getOutfit(msg);
 
     // mount color bytes are required here regardless of having one
     if (currentOutfit.getMount() == 0) {
-        msg->getU8(); //head
-        msg->getU8(); //body
-        msg->getU8(); //legs
-        msg->getU8(); //feet
+        currentOutfit.setMountHead(msg->getU8());
+        currentOutfit.setMountBody(msg->getU8());
+        currentOutfit.setMountLegs(msg->getU8());
+        currentOutfit.setMountFeet(msg->getU8());
     }
 
-    msg->getU16(); // current familiar looktype
+    currentOutfit.setFamiliar(msg->getU16());
 
     std::vector<std::tuple<uint16_t, std::string, uint8_t, uint8_t>> outfitList;
 
@@ -3507,10 +3507,10 @@ Outfit ProtocolGame::getOutfit(const InputMessagePtr& msg, const bool parseMount
     if (parseMount) {
         const uint16_t mount = msg->getU16();
         if (mount != 0) {
-            msg->getU8(); //head
-            msg->getU8(); //body
-            msg->getU8(); //legs
-            msg->getU8(); //feet
+            outfit.setMountHead(msg->getU8());
+            outfit.setMountBody(msg->getU8());
+            outfit.setMountLegs(msg->getU8());
+            outfit.setMountFeet(msg->getU8());
         }
         outfit.setMount(mount);
     }

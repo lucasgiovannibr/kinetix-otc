@@ -230,7 +230,7 @@ public:
 
     // outfit related
     void requestOutfit();
-    void changeOutfit(const Outfit& outfit, bool randomMount = false);
+    void changeOutfit(const Outfit& outfit, bool randomMount = false, bool onFoot = false);
 
     void sendTyping(bool typing);
 

@@ -38,6 +38,10 @@ public:
     void setId(const uint16_t id) { m_id = id; }
     void setAuxId(const uint16_t id) { m_auxId = id; }
     void setMount(const uint16_t mount) { m_mount = mount; }
+    void setMountHead(uint8_t head);
+    void setMountBody(uint8_t body);
+    void setMountLegs(uint8_t legs);
+    void setMountFeet(uint8_t feet);
     void setFamiliar(const uint16_t familiar) { m_familiar = familiar; }
     void setWing(const uint16_t Wing) { m_wing = Wing; }
     void setAura(const uint16_t Aura) { m_aura = Aura; }
@@ -70,6 +74,11 @@ public:
     uint8_t getFeet() const { return m_feet; }
     uint8_t getAddons() const { return m_addons; }
 
+    uint8_t getMountHead() const { return m_mountHead; }
+    uint8_t getMountBody() const { return m_mountBody; }
+    uint8_t getMountLegs() const { return m_mountLegs; }
+    uint8_t getMountFeet() const { return m_mountFeet; }
+
     bool hasMount() const { return m_mount > 0; }
 
     ThingCategory getCategory() const { return m_category; }
@@ -84,6 +93,11 @@ public:
     Color getLegsColor() const { return m_legsColor; }
     Color getFeetColor() const { return m_feetColor; }
 
+    Color getMountHeadColor() const { return m_mountHeadColor; }
+    Color getMountBodyColor() const { return m_mountBodyColor; }
+    Color getMountLegsColor() const { return m_mountLegsColor; }
+    Color getMountFeetColor() const { return m_mountFeetColor; }
+
     bool operator==(const Outfit& other) const
     {
         return m_category == other.m_category &&
@@ -95,6 +109,10 @@ public:
             m_feet == other.m_feet &&
             m_addons == other.m_addons &&
             m_mount == other.m_mount &&
+            m_mountHead == other.m_mountHead &&
+            m_mountBody == other.m_mountBody &&
+            m_mountLegs == other.m_mountLegs &&
+            m_mountFeet == other.m_mountFeet &&
             m_familiar == other.m_familiar &&
             m_wing == other.m_wing &&
             m_aura == other.m_aura &&
@@ -122,9 +140,17 @@ private:
     uint8_t m_legs{ 0 };
     uint8_t m_feet{ 0 };
     uint8_t m_addons{ 0 };
+    uint8_t m_mountHead{ 0 };
+    uint8_t m_mountBody{ 0 };
+    uint8_t m_mountLegs{ 0 };
+    uint8_t m_mountFeet{ 0 };
 
     Color m_headColor{ Color::white };
     Color m_bodyColor{ Color::white };
     Color m_legsColor{ Color::white };
     Color m_feetColor{ Color::white };
+    Color m_mountHeadColor{ Color::white };
+    Color m_mountBodyColor{ Color::white };
+    Color m_mountLegsColor{ Color::white };
+    Color m_mountFeetColor{ Color::white };
 };

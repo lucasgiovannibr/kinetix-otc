@@ -516,6 +516,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<ProtocolGame>("parseTestBuffer", &ProtocolGame::parseTestBuffer);
     g_lua.bindClassMemberFunction<ProtocolGame>("setTestCapture", &ProtocolGame::setTestCapture);
     g_lua.bindClassMemberFunction<ProtocolGame>("takeTestSent", &ProtocolGame::takeTestSent);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendChangeOutfit", &ProtocolGame::sendChangeOutfit);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendGetTextForReport", &ProtocolGame::sendGetTextForReport);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendCharacterTradeConfigurationAction", &ProtocolGame::sendCharacterTradeConfigurationAction);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendSortContainer", &ProtocolGame::sendSortContainer);

@@ -814,7 +814,7 @@ void ProtocolGame::sendTyping(const bool typing)
     send(msg);
 }
 
-void ProtocolGame::sendChangeOutfit(const Outfit& outfit, const bool randomMount)
+void ProtocolGame::sendChangeOutfit(const Outfit& outfit, const bool randomMount, const bool onFoot)
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientChangeOutfit);
@@ -831,12 +831,12 @@ void ProtocolGame::sendChangeOutfit(const Outfit& outfit, const bool randomMount
     msg->addU8(outfit.getAddons());
 
     msg->addU16(outfit.getMount());
-    msg->addU8(0x00);
-    msg->addU8(0x00);
-    msg->addU8(0x00);
-    msg->addU8(0x00);
+    msg->addU8(outfit.getMountHead());
+    msg->addU8(outfit.getMountBody());
+    msg->addU8(outfit.getMountLegs());
+    msg->addU8(outfit.getMountFeet());
 
-    msg->addU8(outfit.hasMount());
+    msg->addU8(outfit.hasMount() && !onFoot); // a mount can be chosen without riding it
 
     msg->addU16(outfit.getFamiliar()); //familiars
 

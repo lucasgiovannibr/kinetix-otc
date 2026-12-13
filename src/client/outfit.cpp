@@ -118,6 +118,10 @@ void Outfit::resetClothes()
     setLegs(0);
     setFeet(0);
     setMount(0);
+    setMountHead(0);
+    setMountBody(0);
+    setMountLegs(0);
+    setMountFeet(0);
     setFamiliar(0);
     setWing(0);
     setAura(0);
@@ -152,4 +156,32 @@ void Outfit::setFeet(const uint8_t feet) {
 
     m_feet = feet;
     m_feetColor = getColor(feet);
+}
+void Outfit::setMountHead(const uint8_t head) {
+    if (m_mountHead == head)
+        return;
+
+    m_mountHead = head;
+    m_mountHeadColor = getColor(head);
+}
+void Outfit::setMountBody(const uint8_t body) {
+    if (m_mountBody == body)
+        return;
+
+    m_mountBody = body;
+    m_mountBodyColor = getColor(body);
+}
+void Outfit::setMountLegs(const uint8_t legs) {
+    if (m_mountLegs == legs)
+        return;
+
+    m_mountLegs = legs;
+    m_mountLegsColor = getColor(legs);
+}
+void Outfit::setMountFeet(const uint8_t feet) {
+    if (m_mountFeet == feet)
+        return;
+
+    m_mountFeet = feet;
+    m_mountFeetColor = getColor(feet);
 }

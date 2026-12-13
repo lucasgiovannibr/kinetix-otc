@@ -396,8 +396,10 @@ void Game::processOpenOutfitWindow(const Outfit& currentOutfit, const std::vecto
     const auto& virtualOutfitCreature = std::make_shared<Creature>();
     virtualOutfitCreature->setDirection(Otc::South);
     virtualOutfitCreature->setOutfit(currentOutfit);
-    for (const auto& effect : m_localPlayer->getAttachedEffects())
-        virtualOutfitCreature->attachEffect(effect->clone());
+    if (m_localPlayer) {
+        for (const auto& effect : m_localPlayer->getAttachedEffects())
+            virtualOutfitCreature->attachEffect(effect->clone());
+    }
 
     // creature virtual mount outfit
     CreaturePtr virtualMountCreature;
@@ -1199,12 +1201,12 @@ void Game::requestOutfit()
     m_protocolGame->sendRequestOutfit();
 }
 
-void Game::changeOutfit(const Outfit& outfit, const bool randomMount)
+void Game::changeOutfit(const Outfit& outfit, const bool randomMount, const bool onFoot)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendChangeOutfit(outfit, randomMount);
+    m_protocolGame->sendChangeOutfit(outfit, randomMount, onFoot);
 }
 
 void Game::sendTyping(const bool typing)

@@ -1,631 +1,470 @@
-// "Customise Character" (752x534), measured from the official client. It shares the layout of the
-// Store's "Try On" window (game_store/style/tryhireling.otui) and its pictures.
+// "Customise Character": OutfitDialog.qml, OutfitDialogLayout.qml, OutfitSelection.qml and OutfitPresetSelection.qml of
+// the official client 15.40. The height of "Change Appearance" follows its lines (outfit.lua, fitHeight).
 
-OutfitPanel < MiniPanel
-  anchors.top: parent.top
-  anchors.left: parent.left
-  image-source: /game_store/images/tryhireling-panel
-  image-border-top: 19
-  font: Verdana Bold-11px
-  color: #909090
-  text-offset: 0 0
+// titled panel with the content 5 px inside its 2 px border (TibiaPanelWithCaption, collapsible: false)
+OutfitPanel < TibiaFrame2PixelUpFilledWithCaption
+  padding: 22 7 7 7
 
-// checkered cover of a disabled control
-OutfitDither < TibiaDisabledOverlay
-  opacity: 0.65
-  visible: false
-
-OutfitCheck < UICheckBox
-  height: 12
-  image-source: /images/ui/checkbox-unchecked
-  image-rect: 0 0 12 12
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  text-align: left
-  text-offset: 16 0
-
-  $checked:
-    image-source: /images/ui/checkbox-checked
-
-  $disabled:
-    color: #c0c0c0
-    opacity: 1
-
-  OutfitDither
-    id: dither
-    anchors.fill: parent
-
-// a check inside its sunken frame, as in "Preview" and "Configure"
-OutfitOption < TibiaFrame1PixelDown
-  anchors.top: parent.top
-  anchors.left: parent.left
-  margin-left: 23
-  size: 132 22
-
-  OutfitCheck
-    id: check
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 5
-    margin-left: 5
-    margin-right: 3
-
-// inside a box layout: no anchors here, or the rest of the style is not applied
-OutfitExtraCheck < OutfitCheck
-  // 14px so that "g" keeps its tail
-  height: 14
-  margin-left: 6
-  margin-right: 3
+// list of checks, 5 px apart
+OutfitChecks < UIWidget
+  phantom: true
+  focusable: false
+  layout:
+    type: verticalBox
+    spacing: 5
 
 // one line of "Change Appearance": radio, label and the name of what is chosen
 OutfitRow < UIWidget
   height: 20
+  phantom: true
+  focusable: false
 
-  UIWidget
+  TibiaRadioButton
     id: radio
-    anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 4
-    size: 12 12
-    image-source: /images/ui/checkboxcircle
-    image-clip: 0 0 12 12
-    phantom: true
-
-  Label
-    id: label
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 3
-    margin-left: 14
-    size: 66 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    phantom: true
+    anchors.right: frame.left
+    anchors.verticalCenter: parent.verticalCenter
 
   TibiaFrame1PixelDown
-    id: name
+    id: frame
     anchors.top: parent.top
     anchors.bottom: parent.bottom
-    anchors.left: parent.left
     anchors.right: parent.right
-    margin-left: 81
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-align: center
+    width: 230
     phantom: true
 
-// the four colour tabs: the selected one is open to the colours below it
-// official TibiaTabBar of the outfit dialog (colorPickerTabView); the tabs keep the widths measured on the print
-OutfitColorMode < TibiaTabButton
+    TibiaText
+      id: name
+      anchors.fill: parent
+      margin: 1
+      text-align: center
+
+  // something sold in the Store is only being tried: blue, with the icon of the Store before the name
+  TibiaButtonBlue
+    id: store
+    anchors.fill: frame
+    phantom: true
+    visible: false
+    font: $font-default
+    color: $text-dialog
+    text-offset: 11 0
+    icon: /images/icons/icon-tibiastore
+    icon-align: center
+
+// the four colour tabs share the 254 px of the bar
+OutfitColorTab < TibiaTabButton
   anchors.top: parent.top
-  anchors.left: parent.left
-  margin-top: 368
+  anchors.left: prev.right
+  width: 64
 
-OutfitSideButton < Button
-  anchors.top: parent.top
-  anchors.left: parent.left
-  margin-left: 432
-  width: 55
-  padding: 0
-
-  $disabled:
-    color: #ffffff
-    opacity: 1
-
-// the two lines of the "Copy" buttons, 10px apart
-OutfitButtonLine < Label
+// Copy (all), Copy (colours), Paste
+OutfitSideButton < TibiaButton
   anchors.left: parent.left
   anchors.right: parent.right
-  anchors.top: parent.top
-  height: 10
-  font: cipsoftFont
-  color: #ffffff
-  text-align: center
-  phantom: true
-
-OutfitPresetButton < Button
-  anchors.top: parent.top
-  anchors.left: parent.left
-  margin-top: 50
-  size: 43 20
+  anchors.top: prev.bottom
+  margin-top: 3
+  height: 28
   padding: 0
-  visible: false
 
-  $disabled:
-    color: #ffffff
-    opacity: 1
+OutfitPresetButton < TibiaButton
+  anchors.top: parent.top
+  anchors.left: prev.right
+  margin-left: 6
 
-  OutfitDither
-    id: dither
-    anchors.fill: parent
-    margin: 1
+// what goes inside a cell of the list
+OutfitCellContent < UIWidget
+  phantom: true
+  focusable: false
 
-OutfitRotate < TibiaIconButton
-  anchors.bottom: parent.bottom
-  size: 20 20
-  margin-bottom: 1
-
-// one outfit, mount or familiar of the list
-OutfitCell < UIButton
-  size: 108 100
-  focusable: true
-  image-border: 3
-  border-width: 1
-  border-color-top: #737373
-  border-color-left: #737373
-  border-color-right: #262626
-  border-color-bottom: #262626
-
-  $focus:
-    border-color-top: #dfdfdf
-    border-color-left: #dfdfdf
-    border-color-right: #dfdfdf
-    border-color-bottom: #dfdfdf
-
-  UICreature
-    id: outfit
-    anchors.left: parent.left
-    anchors.top: parent.top
-    margin-left: 23
-    margin-top: 13
-    size: 64 64
-    phantom: true
-
-  Label
+  TibiaTextWrap
     id: name
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    margin-left: 3
-    margin-right: 3
-    margin-bottom: 4
-    height: 28
+    margin-left: 5
+    margin-right: 5
+    margin-bottom: 5
     // long names take two lines; a short one stays on the bottom line
-    text-wrap: true
+    height: 28
     text-align: bottom
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    phantom: true
 
   TibiaGuiHelp
     id: info
     anchors.top: parent.top
     anchors.right: parent.right
-    margin-top: 4
-    margin-right: 3
+    margin-top: 5
+    margin-right: 5
     visible: false
 
-// a preset takes the whole width: the character with its mount and, beside it, the familiar
-OutfitPresetCell < OutfitCell
-  size: 218 100
+  UIWidget
+    id: selection
+    anchors.fill: parent
+    border-width: 1
+    border-color: $color-white1
+    phantom: true
+    visible: false
+
+// one outfit, mount or familiar of the list: grey, or blue when the Store sells it
+OutfitCell < TibiaButton
+  size: 108 100
+  padding: 0
 
   UICreature
-    id: familiar
-    anchors.left: parent.left
+    id: outfit
     anchors.top: parent.top
-    margin-left: 114
-    margin-top: 8
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 5
     size: 64 64
+    creature-center: true
     phantom: true
 
-  Panel
-    id: rename
+  OutfitCellContent
+    id: content
+    anchors.fill: parent
+
+OutfitCellStore < TibiaButtonBlue
+  size: 108 100
+  padding: 0
+
+  UICreature
+    id: outfit
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 5
+    size: 64 64
+    creature-center: true
+    phantom: true
+
+  OutfitCellContent
+    id: content
+    anchors.fill: parent
+
+// a preset takes the whole width: the character with its mount and, beside it, the familiar; dark when a part of it is
+// not owned
+OutfitPresetCell < TibiaButton
+  size: 218 100
+  padding: 0
+
+  TibiaOutfitPreviewPanel
+    id: preview
+    anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    margin: 3
-    height: 21
-    visible: false
+    margin: 5 5 0 5
+    height: 64
+    clipping: false
 
-    TextEdit
-      id: input
-      anchors.fill: parent
-      max-length: 24
+  OutfitCellContent
+    id: content
+    anchors.fill: parent
 
-MainWindow
+OutfitPresetCellUnowned < TibiaButtonDarkGrey
+  size: 218 100
+  padding: 0
+
+  TibiaOutfitPreviewPanel
+    id: preview
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 5 5 0 5
+    height: 64
+    clipping: false
+
+  OutfitCellContent
+    id: content
+    anchors.fill: parent
+
+TibiaMainDialog
   id: outfitWindow
   !text: tr('Customise Character')
-  size: 752 534
-  padding: 0
+  size: 756 537
   @onEnter: modules.game_outfit.accept()
   @onEscape: modules.game_outfit.destroy()
 
   // ------------------------------------------------------------------ preview
   OutfitPanel
-    margin-top: 29
-    margin-left: 16
-    size: 477 219
-    text: Preview
-
-  OutfitOption
-    id: movement
-    margin-top: 50
-
-  OutfitOption
-    id: showOutfit
-    margin-top: 77
-
-  OutfitOption
-    id: showFamiliar
-    margin-top: 104
-
-  OutfitOption
-    id: showFloor
-    margin-top: 131
-
-  // wings, aura, effects and shader, only when the server sends them
-  TibiaFrame1PixelDown
-    id: extras
+    id: previewPanel
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 158
-    margin-left: 23
-    size: 132 84
-    padding-top: 4
-    visible: false
-    layout:
-      type: verticalBox
-      spacing: 5
+    size: 479 221
+    !text: tr('Preview')
 
-  TibiaFrame1PixelDown
-    id: view
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 50
-    margin-left: 168
-    size: 319 192
-    padding: 1
-    clipping: true
-
-    UIWidget
-      id: floor
+    OutfitChecks
+      id: previewChecks
       anchors.top: parent.top
+      anchors.bottom: parent.bottom
       anchors.left: parent.left
-      margin-top: -289
-      margin-left: -291
-      size: 1024 768
-      image-source: /images/ui/outfits/floor-stone
-      image-repeated: true
-      phantom: true
+      width: 133
 
-    UICreature
-      id: familiar
+      TibiaMenuOptionCheckBox
+        id: movement
+        !text: tr('Movement')
+
+      TibiaMenuOptionCheckBox
+        id: showOutfit
+        !text: tr('Show Outfit')
+
+      TibiaMenuOptionCheckBox
+        id: showFamiliar
+        !text: tr('Show Familiar')
+
+      TibiaMenuOptionCheckBox
+        id: showFloor
+        !text: tr('Show Floor')
+
+    TibiaFrame1PixelDown
       anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 42
-      margin-left: 168
-      size: 128 128
-      visible: false
-
-    UICreature
-      id: creature
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 42
-      margin-left: 104
-      size: 128 128
-
-    OutfitRotate
-      id: rotateLeft
-      anchors.left: parent.left
-      margin-left: 2
-      source: /game_store/images/button-rotate-left
-      @onClick: modules.game_outfit.rotate(1)
-
-    OutfitRotate
-      id: rotateRight
       anchors.right: parent.right
-      margin-right: 2
-      source: /game_store/images/button-rotate-right
-      @onClick: modules.game_outfit.rotate(-1)
+      size: 320 192
+
+      TibiaOutfitPreviewPanel
+        id: view
+        anchors.fill: parent
+        margin: 1
+        preview-scale: 2
+
+      TibiaIconButton
+        id: rotateLeft
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        margin: 2
+        size: 20 20
+        source: /game_store/images/button-rotate-left
+        @onClick: modules.game_outfit.rotate(1)
+
+      TibiaIconButton
+        id: rotateRight
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        margin: 2
+        size: 20 20
+        source: /game_store/images/button-rotate-right
+        @onClick: modules.game_outfit.rotate(-1)
 
   // ------------------------------------------------------------------ configure
   OutfitPanel
-    margin-top: 254
-    margin-left: 16
-    size: 146 233
-    text: Configure
+    id: configurePanel
+    anchors.top: appearancePanel.top
+    anchors.bottom: appearancePanel.bottom
+    anchors.left: parent.left
+    width: 147
+    !text: tr('Configure')
 
-  OutfitOption
-    id: addon1
-    margin-top: 276
+    OutfitChecks
+      id: configureChecks
+      anchors.fill: parent
 
-  OutfitOption
-    id: addon2
-    margin-top: 303
+      TibiaMenuOptionCheckBox
+        id: addon1
+        !text: tr('Addon %d', 1)
 
-  OutfitOption
-    id: mount
-    margin-top: 330
+      TibiaMenuOptionCheckBox
+        id: addon2
+        !text: tr('Addon %d', 2)
 
-  OutfitOption
-    id: randomMount
-    margin-top: 357
+      TibiaMenuOptionCheckBox
+        id: mountShown
+        !text: tr('Mount')
+
+      TibiaMenuOptionCheckBox
+        id: randomMount
+        !text: tr('Random Mount')
 
   // ------------------------------------------------------------------ appearance
   OutfitPanel
-    margin-top: 254
-    margin-left: 167
-    size: 326 233
-    text: Change Appearance
+    id: appearancePanel
+    anchors.top: previewPanel.bottom
+    anchors.right: previewPanel.right
+    margin-top: 6
+    size: 327 234
+    !text: tr('Change Appearance')
 
-  ScrollablePanel
-    id: settings
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 276
-    margin-left: 176
-    size: 310 86
-    vertical-scrollbar: settingsScroll
-    layout:
-      type: verticalBox
-      spacing: 2
-    scroll-bar: true
-    scroll-bar-step: 22
-    scroll-bar-hidden: true
-    scroll-bar-margin: 0 -1 0
+    UIWidget
+      id: rows
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      height: 86
+      phantom: true
+      focusable: false
+      layout:
+        type: verticalBox
+        spacing: 2
 
-  // frame of the colours, joined to the selected tab
-  UIWidget
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 385
-    margin-left: 174
-    size: 253 96
-    border-width: 1
-    border-width-top: 0
-    border-color-left: #737373
-    border-color-right: #262626
-    border-color-bottom: #262626
+    UIWidget
+      id: colorPicker
+      anchors.top: rows.bottom
+      anchors.left: parent.left
+      margin-top: 6
+      size: 254 114
+      focusable: false
 
-  // background of the tab bar: seen under the tabs that are not chosen, it closes the top of the frame
-  TibiaTabBar
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 368
-    margin-left: 174
-    width: 253
+      TibiaFrame2PixelUpFilled
+        anchors.fill: parent
+        margin-top: 16
+        phantom: true
 
-  OutfitColorMode
-    id: head
-    margin-left: 174
-    width: 63
-    text: Head
+      TibiaTabBar
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
 
-  OutfitColorMode
-    id: body
-    margin-left: 238
-    width: 63
-    text: Primary
+      OutfitColorTab
+        id: head
+        anchors.left: parent.left
+        !text: tr('Head')
 
-  OutfitColorMode
-    id: legs
-    margin-left: 302
-    width: 62
-    text: Secondary
+      OutfitColorTab
+        id: body
+        margin-left: 1
+        width: 63
+        !text: tr('Primary')
 
-  OutfitColorMode
-    id: feet
-    margin-left: 365
-    width: 62
-    text: Detail
+      OutfitColorTab
+        id: legs
+        margin-left: 1
+        width: 63
+        !text: tr('Secondary')
 
-  TibiaColorSelectionGrid
-    id: colors
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 387
-    margin-left: 178
+      OutfitColorTab
+        id: feet
+        margin-left: 1
+        width: 63
+        !text: tr('Detail')
 
-  // "Preset" chosen: the colours are closed
-  OutfitDither
-    id: colorDither1
-    opacity: 0.85
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 369
-    margin-left: 175
-    size: 61 16
+      TibiaColorSelectionGrid
+        id: colors
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: 19
+        margin-left: 4
 
-  OutfitDither
-    id: colorDither2
-    opacity: 0.85
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 369
-    margin-left: 239
-    size: 61 16
+      TibiaDisabledOverlay
+        id: colorOverlay
+        anchors.fill: parent
+        margin: 1
+        visible: false
 
-  OutfitDither
-    id: colorDither3
-    opacity: 0.85
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 369
-    margin-left: 303
-    size: 60 16
+    UIWidget
+      id: clipboardButtons
+      anchors.bottom: colorPicker.bottom
+      anchors.right: parent.right
+      size: 54 88
+      phantom: true
+      focusable: false
 
-  OutfitDither
-    id: colorDither4
-    opacity: 0.85
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 369
-    margin-left: 366
-    size: 60 16
+      OutfitSideButton
+        id: copyAll
+        anchors.top: parent.top
+        margin-top: 0
 
-  OutfitDither
-    id: paletteDither
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 386
-    margin-left: 175
-    size: 251 94
-    opacity: 0.85
+      OutfitSideButton
+        id: copyColors
 
-  OutfitSideButton
-    id: copyAll
-    margin-top: 395
-    height: 27
-
-    OutfitButtonLine
-      margin-top: 4
-      text: Copy
-
-    OutfitButtonLine
-      margin-top: 14
-      text: (all)
-
-  OutfitSideButton
-    id: copyColors
-    margin-top: 424
-    height: 28
-
-    OutfitButtonLine
-      margin-top: 4
-      text: Copy
-
-    OutfitButtonLine
-      margin-top: 14
-      text: (colours)
-
-  OutfitSideButton
-    id: paste
-    margin-top: 454
-    height: 26
-    text: Paste
-
-  OutfitDither
-    id: copyColorsDither
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 425
-    margin-left: 433
-    size: 53 26
-
-  OutfitDither
-    id: pasteDither
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 455
-    margin-left: 433
-    size: 53 24
+      OutfitSideButton
+        id: paste
 
   // ------------------------------------------------------------------ list
   OutfitPanel
     id: filterPanel
-    margin-top: 29
-    margin-left: 499
-    size: 238 50
-    text: Filter Outfits
-
-  OutfitCheck
-    id: onlyMine
     anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 55
-    margin-left: 505
-    width: 88
-    text: Only mine
+    anchors.right: parent.right
+    size: 240 51
 
-  TextEdit
-    id: search
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 50
-    margin-left: 596
-    size: 114 21
-    // same top and bottom: the placeholder is centred between the paddings
-    padding-top: 3
-    padding-bottom: 3
-    padding-left: 4
-    placeholder: Type to search
-    placeholder-color: #6e706f
-    placeholder-font: Verdana Bold-11px
+    UIWidget
+      id: filter
+      anchors.fill: parent
+      phantom: true
+      focusable: false
 
-  TibiaIconButton
-    id: clearSearch
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 50
-    margin-left: 710
-    size: 21 21
-    source: /images/ui/buttons/button-clear-20x20
+      TibiaCheckBox
+        id: onlyMine
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 82
+        !text: tr('Only mine')
 
-  OutfitPresetButton
-    id: presetNew
-    margin-left: 524
-    text: New
-    @onClick: modules.game_outfit.newPreset()
+      TibiaTextSearchField
+        id: search
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: 134
+        height: 22
+        !placeholder: tr('Type to search')
 
-  OutfitPresetButton
-    id: presetRename
-    margin-left: 572
-    text: Rename
-    @onClick: modules.game_outfit.renamePreset()
+    UIWidget
+      id: presetButtons
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      size: 187 20
+      phantom: true
+      focusable: false
+      visible: false
 
-  OutfitPresetButton
-    id: presetSave
-    margin-left: 620
-    text: Save
-    @onClick: modules.game_outfit.savePreset()
+      OutfitPresetButton
+        id: presetNew
+        anchors.left: parent.left
+        margin-left: 0
+        !text: tr('New')
+        @onClick: modules.game_outfit.newPreset()
 
-  OutfitPresetButton
-    id: presetDelete
-    margin-left: 668
-    text: Delete
-    @onClick: modules.game_outfit.deletePreset()
+      OutfitPresetButton
+        id: presetRename
+        !text: tr('Rename')
+        @onClick: modules.game_outfit.renamePreset()
+
+      OutfitPresetButton
+        id: presetSave
+        !text: tr('Save')
+        @onClick: modules.game_outfit.savePreset()
+
+      OutfitPresetButton
+        id: presetDelete
+        !text: tr('Delete')
+        @onClick: modules.game_outfit.deletePreset()
 
   TibiaFrame1PixelDown
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 85
-    margin-left: 499
-    size: 238 402
+    id: listFrame
+    anchors.top: filterPanel.bottom
+    anchors.bottom: appearancePanel.bottom
+    anchors.right: parent.right
+    margin-top: 6
+    width: 240
 
-  ScrollablePanel
-    id: list
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 88
-    margin-left: 502
-    size: 234 398
-    vertical-scrollbar: listScroll
-    auto-focus: none
-    layout:
-      type: grid
-      cell-size: 108 100
-      cell-spacing: 2
-      num-columns: 2
-      flow: true
-    scroll-bar: true
-    scroll-bar-step: 50
-    scroll-bar-margin: -2 0 0
+    // 2 px of the frame and 2 px of the list around the cells
+    TibiaScrollView
+      id: list
+      anchors.fill: parent
+      margin: 2
+      padding: 2 0 2 2
+      auto-focus: none
+      scroll-bar-step: 102
+      layout:
+        type: grid
+        cell-size: 108 100
+        cell-spacing: 2
+        num-columns: 2
+        flow: true
 
-  HorizontalSeparator
-    anchors.top: parent.top
+  // ------------------------------------------------------------------ footer
+  TibiaHorizontalSeparator
     anchors.left: parent.left
-    margin-top: 493
-    margin-left: 16
-    width: 721
+    anchors.right: parent.right
+    anchors.bottom: cancelButton.top
+    margin-bottom: 6
 
-  Button
-    id: okButton
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 500
-    margin-left: 642
-    size: 43 20
-    text: Ok
-    @onClick: modules.game_outfit.accept()
-
-  Button
+  TibiaButton
     id: cancelButton
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 500
-    margin-left: 695
-    size: 43 20
-    text: Cancel
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    !text: tr('Cancel')
     @onClick: modules.game_outfit.destroy()
+
+  TibiaButton
+    id: okButton
+    anchors.right: cancelButton.left
+    anchors.bottom: parent.bottom
+    margin-right: 11
+    !text: tr('Ok')
+    @onClick: modules.game_outfit.accept()
