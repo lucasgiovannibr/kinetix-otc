@@ -97,12 +97,10 @@ Antes de trocar o exe: cliente fechado, backup em `backup-exe/`, conferir a vers
 | Opções | Recordings usa o ícone de Misc. | Não há imagem própria no rcc |
 | Login | Sem a etapa RecaptchaV2 | O oficial abre o desafio do Google num navegador embutido (Qt WebEngine), que o cliente não tem |
 | Login | Caps Lock deduzido da última letra no Android e no navegador | O motor não lê a tecla nessas plataformas |
-| Login | Token sem "Trusted Device" e sem código por e-mail | O site local não tem 2FA |
+| Login | Token sem "Trusted Device" e sem código por e-mail | Depende do site de login local (2FA e envio de e-mail), não do Canary |
 | Login | "Auto login", servidor/porta/HTTP e "Auto Reconnect" continuam | Uso de desenvolvimento; somem com um servidor só |
 | Outfit | Asas, aura, efeitos e shader aparecem se o servidor mandar | Extras do servidor, não oficiais |
 | Outfit | Preset salvo antes desta versão não tem cores da montaria | Formato antigo |
-| Outfit | Com o Canary, o nome azul abre a Store numa busca pelo nome | O Canary manda a oferta 0; com o id da oferta o cliente abre a oferta direto |
-| Proficiência | O Canary não barra o nível 3 não desbloqueado | Só o cliente barra |
 
 ### Corrigido em 2026-12-13
 
@@ -129,6 +127,9 @@ Antes de trocar o exe: cliente fechado, backup em `backup-exe/`, conferir a vers
 - **Select Character**: os fixados ficam no topo em todas as colunas, Level inclusive, e empate vai pelo nome em ordem
   crescente, como a comparação do client.exe (`TCharacterSelectionController`).
 - **Caps Lock no Linux e no macOS**: lido da tecla (Xkb e `NSEvent`). Não compilado nem testado nessas plataformas.
+- **Canary, nome azul**: o 0xC8 leva o id da oferta (montaria: id da montaria; roupa: `0x100000 + looktype`, que a Store
+  traduz para a oferta), e o nome azul abre a oferta direto.
+- **Canary, Proficiência**: o Modify confere o nível 3 ("Level 3 has not been unlocked yet.").
 
 ## 5. Suposições marcadas `ASSUMED(15.40)` neste trabalho
 

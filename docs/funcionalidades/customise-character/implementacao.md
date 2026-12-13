@@ -49,7 +49,10 @@ No motor (2026-12-12, testado offline com bytes reais; exige o executável dessa
 Nome azul (2026-12-13): o C++ guarda o id da oferta das três listas (roupas `{id, nome, addons, modo, oferta}`,
 montarias e familiares `{id, nome, modo, oferta}`) e o modo do familiar, que antes era descartado (familiar da Store
 aparecia como comprado). Clicar no nome azul chama `modules.game_store.openOffer(oferta, nome)`: abre a Store e pede a
-oferta pelo id; com id 0 (o que o Canary manda hoje) busca a oferta pelo nome.
+oferta pelo id; com id 0 busca a oferta pelo nome. O Canary (2026-12-13) manda, na montaria, o id da montaria (é o id da
+oferta no catálogo) e, na roupa, `0x100000 + looktype`: os ids das ofertas de roupa são dados ao carregar o catálogo, e
+o pedido `OPEN_OFFER` da Store traduz esse número para a oferta da roupa (`GameStore.getOfferIdByOutfitLookType`, pelos
+`sexId` dos dois sexos). O Canary não lista familiares da Store.
 
 As seções abaixo são do histórico; onde divergirem, vale esta.
 

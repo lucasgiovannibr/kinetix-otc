@@ -221,7 +221,8 @@ como histórico).
   (2026-12-13).
 - **Corrigido**: escolher uma arma com perks salvos os marcava como mudança pendente (fechar pedia "Save?" sem nada mudado), e
   voltar ao perk salvo trocava a descrição pelo cadeado.
-- O Canary não confere o nível 3 ("Level 3 has not been unlocked yet."): hoje só o cliente barra.
+- O Canary confere o nível 3 no Modify (2026-12-13, `shapePerk`): sem ele responde "Level 3 has not been unlocked yet."
+  (`weapon_proficiency_perk_level_3_not_unlocked`), como o cliente.
 - Testado offline em português (suítes `proficiencyui` e `proficiency`, capturas das quatro janelas). Não testado em jogo.
 
 ## Referência visual: janela Reshape (print do teaser SU26)
