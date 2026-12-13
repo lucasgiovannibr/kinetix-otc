@@ -1,38 +1,50 @@
-// Value boxes of the Exaltation Forge. The HTML engine does not lay a text and an icon side by side
-// once the value changes, so each box is one widget: layoutForgeValue keeps the icon after the text.
-ForgeValue < UIWidget
+// Value boxes of the Exaltation Forge: the official TibiaCurrencyView (price + currency icon in a sunken box, red
+// when the balance is too low). Only the size and the currency change here; the text comes by *text and the red by
+// *too-low-balance in the HTML.
+ForgeValue < TibiaCurrencyView
   size: 66 20
-  image-source: /modules/game_forge/images/info-bg
-  image-border: 3
-  font: Verdana Bold-11px
-  // no color here: it would override the one bound in the HTML
-  text-align: center
-  text-offset: 0 1
-  @onTextChange: modules.game_forge.layoutForgeValue(self)
-  @onGeometryChange: modules.game_forge.layoutForgeValue(self)
 
 ForgeDustValue < ForgeValue
-  icon: /images/icons/icon-currency-dust
-
-// bare number + dust icon (no box): "Raise limit from 20 to 40" of Increase Dust Limit
-ForgeDustInline < ForgeDustValue
-  size: 46 14
-  image-source:
+  icon-id: Dust
 
 ForgeCoreValue < ForgeValue
-  icon: /modules/game_forge/images/icon-currency-exaltedcore
+  icon-id: ExaltedCore
 
+// official currencyViewWidthNarrow
 ForgeCoreCost < ForgeCoreValue
-  size: 25 20
-  image-source: /modules/game_forge/images/cardBg
+  size: 26 20
 
 ForgeSliverValue < ForgeValue
-  icon: /modules/game_forge/images/icon-currency-sliver
+  icon-id: Slivers
 
+// official buttonWidthWidest: as wide as the forge button above it
 ForgePrice < ForgeValue
   size: 128 20
-  image-source: /images/ui/price-box
-  icon: /images/icons/icon-goldcoin
+  icon-id: GoldCoin
+
+// text + currency icon with no box (the official RichText with the icon in the line): "Generate 3" + sliver,
+// "Generate 1" + exalted core, "Raise limit from 20 to 40" of Increase Dust Limit
+ForgeInlineValue < TibiaCurrencyView
+  flat: true
+  height: 14
+
+ForgeDustInline < ForgeInlineValue
+  width: 58
+  icon-id: Dust
+
+// a dust value inside the line "730 [dust] to 750 [dust]": as wide as its text and icon, so the line is centred
+ForgeDustInText < ForgeInlineValue
+  width: 20
+  icon-id: Dust
+  fit-width: true
+
+ForgeSliverInline < ForgeInlineValue
+  width: 151
+  icon-id: Slivers
+
+ForgeCoreInline < ForgeInlineValue
+  width: 151
+  icon-id: ExaltedCore
 
 // footer balances: the official TibiaCurrentBalanceView (GoldCoin 130, Dust "dust/limit", Slivers and ExaltedCore 52)
 ForgeGoldBalance < TibiaCurrentBalanceView
@@ -75,3 +87,9 @@ ForgeDustPair < UIWidget
     virtual: true
     item-id: 37160
     phantom: true
+
+// History page: the official TibiaTableView with rows of two lines (tableViewRowHeight2Lines)
+ForgeHistoryCell < TibiaTableCell
+  font: $font-default-lines
+  text-wrap: true
+  text-align: topleft

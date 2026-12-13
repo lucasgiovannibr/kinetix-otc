@@ -9,12 +9,11 @@
       onescape="self:hide()"
     >
       <!-- official TibiaDialogTabBar: the tabs come from ForgeController:setupTabs -->
-      <TibiaDialogTabBar id="forgeTabs" class="tabs"></TibiaDialogTabBar>
+      <TibiaDialogTabBar id="forgeTabs" class="tabs-bar"></TibiaDialogTabBar>
 
       <div class="content">
         <div *if="self.currentTab == 'fusion'" class="transfer-container">
-          <div class="transfer-select-container">
-            <span class="transfer-header">Select Item For Fusion</span>
+          <TibiaFrame2PixelUpFilledWithCaption class="transfer-select-container" *text="self:t('Select Item For Fusion')">
             <div class="transfer-select-wrapper">
               <TibiaItemSelectionGrid
                 class="item-grid"
@@ -43,14 +42,18 @@
                     style="margin-left: 5px"
                   />
                 </div>
-                <div class="transfer-select-convergence" style="margin-left: 10px; width: 115px">
+                <div
+                  class="transfer-select-convergence"
+                  style="margin-left: 10px; width: 115px"
+                  onhover="self:handleDescription('fusion-convergence')"
+                >
                   <input
                     id="fusion_convergence"
                     type="checkbox"
                     *checked="self.fusion.isConvergence"
                     onchange="self:toggleConvergence(false)"
                   /><label style="margin-left: 1px; position: relative; top: -1px" for="fusion_convergence"
-                    >Convergence</label
+                    >{{self:t('Convergence')}}</label
                   >
                 </div>
               </div>
@@ -83,9 +86,8 @@
                 />
               </div>
             </div>
-          </div>
-          <div class="transfer-select-lower">
-            <span class="transfer-header">{{self.fusion.title}}</span>
+          </TibiaFrame2PixelUpFilledWithCaption>
+          <TibiaFrame2PixelUpFilledWithCaption class="transfer-select-lower" *text="self.fusion.title">
             <div class="transfer-requirements-wrapper">
               <div *if="self.fusion.isConvergence" style="width: 167px; height: 85px">
                 <TibiaItemSelectionGrid
@@ -100,17 +102,13 @@
                 class="transfer-requirement-item-container"
                 *if="not self.fusion.isConvergence"
               >
-                <div
+                <TibiaFrame1PixelDownBackdrop
                   class="transfer-requirement"
                   onhover="self:handleDescription('fusion-preview-item')"
                 >
-                  <img
-                    *if="self.fusion.selected.id == -1"
-                    style="margin-top: 22px; margin-left: 30px"
-                    src="/images/icons/icon-questionmark"
-                    width="8"
-                    height="21"
-                  />
+                  <div *if="self.fusion.selected.id == -1" style="width: 66px; height: 66px; padding-top: 23px; padding-left: 29px">
+                      <img src="/images/icons/icon-questionmark" width="8" height="21" />
+                    </div>
                   <div *if="self.fusion.selected.id ~= -1" class="preview-item">
                     <UIItem
                       *item-id="self.fusion.selected.id"
@@ -128,18 +126,18 @@
                       *image-clip="self.fusion.selected.bigClip"
                     />
                   </div>
-                </div>
-                <ForgeValue *text="self:forgeValue(self.fusion.selected.countLabel, 'fusion-preview-count-label')" style="margin-top: 0px;" onhover="self:handleDescription('fusion-preview-item')"></ForgeValue>
+                </TibiaFrame1PixelDownBackdrop>
+                <ForgeValue *text="tostring(self.fusion.selected.countLabel)" *too-low-balance="self:isLow('fusion-preview-count-label')" style="margin-top: 2px;" onhover="self:handleDescription('fusion-preview-item')"></ForgeValue>
               </div>
               <div
                 class="transfer-requirement-item-container"
                 style="margin-left: 5px"
                 onhover="self:handleDescription('fusion-cost-dust')"
               >
-                <div class="transfer-requirement">
+                <TibiaFrame1PixelDownBackdrop class="transfer-requirement">
                   <UIItem style="item-id: 37160" />
-                </div>
-                <ForgeDustValue *text="self:forgeValue(self.fusion.dustLabel, 'fusion-dust')" style="margin-top: 0px;"></ForgeDustValue>
+                </TibiaFrame1PixelDownBackdrop>
+                <ForgeDustValue *text="tostring(self.fusion.dustLabel)" *too-low-balance="self:isLow('fusion-dust')" style="margin-top: 2px;"></ForgeDustValue>
               </div>
               <div *if="self.fusion.isConvergence" style="width: 43px; height: 90px"></div>
               <div
@@ -152,7 +150,7 @@
                   onhover="self:handleDescription('fusion-improve-chance')"
                 >
                   <div class="fusion-buttons-text-container" style="height: 16px">
-                    <span style="width: 98px">Success Rate:</span>
+                    <span style="width: 98px">{{self:t('Success Rate:')}}</span>
                     <span
                       class="fusion-text-chance"
                       style="width: 38px"
@@ -163,13 +161,13 @@
                   <div class="fusion-buttons-text-container" style="height: 20px">
                     <button
                       class="fusion-buttons-improve"
-                      *image-clip="self.fusion.chanceImprovedChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
+                      *checked="self.fusion.chanceImprovedChecked"
                       onclick="self.fusion.exaltedCoreImprovements('improve-chance')"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.reduceTierLossChecked and self.currentExaltedCores == 1"
                     >
                       {{self.fusion.improveButtonLabel}}
                     </button>
-                    <ForgeCoreCost style="margin-left: -7px" *text="self:forgeValue(1, 'improve-chance-cost')"></ForgeCoreCost>
+                    <ForgeCoreCost style="margin-left: 2px" *text="tostring(1)" *too-low-balance="self:isLow('improve-chance-cost')"></ForgeCoreCost>
                   </div>
                 </div>
                 <div
@@ -178,7 +176,7 @@
                   onhover="self:handleDescription('fusion-reduce-loss')"
                 >
                   <div class="fusion-buttons-text-container" style="height: 16px">
-                    <span style="width: 98px">Tier Loss:</span>
+                    <span style="width: 98px">{{self:t('Tier Loss:')}}</span>
                     <span
                       class="fusion-text-chance"
                       style="width: 38px"
@@ -189,14 +187,13 @@
                   <div class="fusion-buttons-text-container" style="height: 20px">
                     <button
                       class="fusion-buttons-improve"
-                      *image-clip="self.fusion.reduceTierLossChecked and {x=0, y=46, width=61, height=23} or {x=0, y=0, width=61, height=23}"
+                      *checked="self.fusion.reduceTierLossChecked"
                       onclick="self.fusion.exaltedCoreImprovements('reduce-loss')"
-                      style="width: 108px"
                       *disabled="self.currentExaltedCores <= 0 or self.fusion.chanceImprovedChecked and self.currentExaltedCores == 1"
                     >
                       {{self.fusion.reduceButtonLabel}}
                     </button>
-                    <ForgeCoreCost style="margin-left: -7px" *text="self:forgeValue(1, 'reduce-loss-cost')"></ForgeCoreCost>
+                    <ForgeCoreCost style="margin-left: 2px" *text="tostring(1)" *too-low-balance="self:isLow('reduce-loss-cost')"></ForgeCoreCost>
                   </div>
                 </div>
               </div>
@@ -218,103 +215,49 @@
                 class="transfer-button-container"
                 onhover="self:handleDescription('fusion-forge-action')"
               >
-                <div
+                <TibiaButton
                   class="transfer-button"
                   *disabled="self.fusion.canFusion == false"
                   onclick="self:forgeAction(false)"
                 >
-                  <img *if="self.fusion.selected.id == -1" src="/modules/game_forge/images/forge-empty.png" width="128" height="66" />
-                  <div class="transfer-button-items" *if="self.fusion.selected.id ~= -1">
-                    <span style="width: 50px; height: 66px">
-                      <img
-                        *if="self.fusion.selected.id == -1"
-                        src="/images/icons/icon-questionmark"
-                        style="margin-left: 28px; margin-top: 20px"
-                        width="8"
-                        height="21"
-                      />
-                      <div
-                        *if="self.fusion.selected.id ~= -1"
-                        class="item-to-select"
-                        style="margin-top: 15px; margin-left: 10px"
-                      >
-                        <UIItem
-                          *item-id="self.fusion.selected.id"
-                          style="height: 34px; width: 34px"
-                        />
-                        <img
-                          *if="self.fusion.selected.tier > 0"
-                          class="item-tier-strip"
-                          src="/images/inventory/tiers-strip.png"
-                          *image-clip="self.fusion.selected.clip"
-                          style="margin-left: 12px"
-                        />
+                  <!-- official: TibiaDisabledOverlay over the button, 1 px inside it (anchors.margins: 1), while it cannot be used -->
+                  <TibiaDisabledOverlay class="forge-dither-button" *if="self.fusion.canFusion == false" style="width: 126px; height: 64px"></TibiaDisabledOverlay>
+                  <!-- official: a 100 x 32 row centred in the button, the item on the left, the arrows in the middle and the
+                       result on the right; "?" where there is no item yet -->
+                  <div class="forge-button-row">
+                      <div class="forge-button-slot">
+                        <img *if="self.fusion.selected.id == -1" class="forge-button-question" src="/images/icons/icon-questionmark" />
+                        <UIItem *if="self.fusion.selected.id ~= -1" class="forge-button-item" *item-id="self.fusion.selected.id" />
+                        <img *if="self.fusion.selected.id ~= -1 and self.fusion.selected.tier > 0" class="item-tier-strip" src="/images/inventory/tiers-strip.png" *image-clip="self.fusion.selected.clip" />
                       </div>
-                    </span>
-                    <span
-                      style="
-                        padding-top: 30px;
-                        padding-left: 5px;
-                        padding-right: 5px;
-                        height: 66px;
-                        width: 18px;
-                      "
-                    >
-                      <img
-                        src="/modules/game_forge/images/arrows/icon-arrows.png"
-                        width="15"
-                        height="7"
-                      />
-                    </span>
-                    <span style="width: 50px; height: 66px">
-                      <img
-                        *if="self.fusion.selected.id == -1"
-                        src="/images/icons/icon-questionmark"
-                        width="8"
-                        height="21"
-                        style="margin-left: 18px; margin-top: 20px"
-                      />
-                      <div
-                        *if="self.fusion.selected.id ~= -1"
-                        class="item-to-select"
-                        style="margin-top: 15px; margin-left: 8px"
-                      >
-                        <UIItem
-                          *item-id="self.fusion.selected.id"
-                          style="
-                            height: 34px;
-                            width: 34px;
-                            align-items: center;
-                            padding-left: 2px;
-                          "
-                        />
-                        <img
-                          *if="self.fusion.selected.targetTier > 0"
-                          class="item-tier-strip"
-                          src="/images/inventory/tiers-strip.png"
-                          *image-clip="self.fusion.selected.targetClip"
-                          style="margin-left: 12px"
-                        />
+                      <img class="forge-button-arrows" src="/modules/game_forge/images/arrows/icon-arrows.png" />
+                      <div class="forge-button-slot forge-button-target">
+                        <img *if="self.fusion.selected.id == -1" class="forge-button-question" src="/images/icons/icon-questionmark" />
+                        <UIItem *if="self.fusion.selected.id ~= -1" class="forge-button-item" *item-id="self.fusion.selected.id" />
+                        <img *if="self.fusion.selected.id ~= -1 and self.fusion.selected.targetTier > 0" class="item-tier-strip" src="/images/inventory/tiers-strip.png" *image-clip="self.fusion.selected.targetClip" />
                       </div>
-                    </span>
                   </div>
-                </div>
-                <div style="height: 3px"></div>
-                <ForgePrice *text="self:forgeValue(self.formattedPrice, 'price')" style="width: 128px"></ForgePrice>
+                </TibiaButton>
+                <ForgePrice *text="tostring(self.formattedPrice)" *too-low-balance="self:isLow('price')" style="width: 128px; margin-top: 2px"></ForgePrice>
               </div>
             </div>
-          </div>
-          <div class="transfer-description" *if="self.description ~= ''">{{self.description}}</div>
-          <div class="transfer-description" *if="self.description == ''">
-            <div class="default-text"><span>The aim of a fusion is to increase the tier of an item.</span><img src="/modules/game_forge/images/info.png" width="12" height="12" /></div>
-            <div class="default-text"><span>The classification of an item defines its maximum tier.</span><img src="/modules/game_forge/images/info.png" width="12" height="12" /></div>
-            <div class="default-text"><span>If two items are fused, you can spend exaltation cores.</span><img src="/modules/game_forge/images/info.png" width="12" height="12" /></div>
-            <div class="default-text"><span>Items with a tier grant unique bonuses.</span><img src="/modules/game_forge/images/info.png" width="12" height="12" /></div>
-          </div>
+          </TibiaFrame2PixelUpFilledWithCaption>
+          <TibiaFrame2PixelUpFilled class="transfer-description" *if="self.description ~= ''">{{self.description}}</TibiaFrame2PixelUpFilled>
+          <TibiaFrame2PixelUpFilled class="transfer-description" *if="self.description == '' and not self.fusion.isConvergence">
+            <div class="default-text"><span>{{self:t('The aim of a fusion is to increase the tier of an item.')}}</span><TibiaGuiHelp *tooltip="self:help('fusion')"></TibiaGuiHelp></div>
+            <div class="default-text"><span>{{self:t('The classification of an item defines its maximum tier.')}}</span><TibiaGuiHelp *tooltip="self:help('classification')"></TibiaGuiHelp></div>
+            <div class="default-text"><span>{{self:t('If two items are fused, you can spend exaltation cores.')}}</span><TibiaGuiHelp *tooltip="self:help('cores')"></TibiaGuiHelp></div>
+            <div class="default-text"><span>{{self:t('Items with a tier grant unique bonuses.')}}</span><TibiaGuiHelp *tooltip="self:help('tiers')"></TibiaGuiHelp></div>
+          </TibiaFrame2PixelUpFilled>
+          <TibiaFrame2PixelUpFilled class="transfer-description" *if="self.description == '' and self.fusion.isConvergence">
+            <div class="default-text"><span>{{self:t('The goal of a Convergence fusion is to increase the tier of an item.')}}</span><TibiaGuiHelp *tooltip="self:help('convergence-fusion')"></TibiaGuiHelp></div>
+            <div class="default-text"><span>{{self:t('A Convergence fusion has a 100%% success rate.')}}</span></div>
+            <div class="default-text"><span>{{self:t('There are no bonus effects from a Convergence fusion.')}}</span></div>
+            <div class="default-text"><span>{{self:t('Only items with classification 4 can be fused using Convergence.')}}</span></div>
+          </TibiaFrame2PixelUpFilled>
         </div>
         <div *if="self.currentTab == 'transfer'" class="transfer-container">
-          <div class="transfer-select-container">
-            <span class="transfer-header">Select Items for the Transfer</span>
+          <TibiaFrame2PixelUpFilledWithCaption class="transfer-select-container" *text="self:t('Select Items for the Transfer')">
             <div class="transfer-select-wrapper">
               <TibiaItemSelectionGrid
                 class="item-grid"
@@ -354,7 +297,7 @@
                     *checked="self.transfer.isConvergence"
                     onchange="self:toggleConvergence(true)"
                   /><label style="margin-left: 1px; position: relative; top: -1px" for="transfer_convergence"
-                    >Convergence</label
+                    >{{self:t('Convergence')}}</label
                   >
                 </div>
               </div>
@@ -366,23 +309,18 @@
                 onhover="self:handleDescription('transfer-cost-receiver-item')"
               ></TibiaItemSelectionGrid>
             </div>
-          </div>
+          </TibiaFrame2PixelUpFilledWithCaption>
 
-          <div class="transfer-select-lower">
-            <span class="transfer-header">{{self.transfer.title}}</span>
+          <TibiaFrame2PixelUpFilledWithCaption class="transfer-select-lower" *text="self.transfer.title">
             <div class="transfer-requirements-wrapper">
               <div class="transfer-requirement-item-container">
-                <div
+                <TibiaFrame1PixelDownBackdrop
                   class="transfer-requirement"
                   onhover="self:handleDescription('transfer-cost-donor-preview')"
                 >
-                  <img
-                    *if="self.transfer.selected.id == -1"
-                    style="margin-top: 22px; margin-left: 30px"
-                    src="/images/icons/icon-questionmark"
-                    width="8"
-                    height="21"
-                  />
+                  <div *if="self.transfer.selected.id == -1" style="width: 66px; height: 66px; padding-top: 23px; padding-left: 29px">
+                      <img src="/images/icons/icon-questionmark" width="8" height="21" />
+                    </div>
                   <div *if="self.transfer.selected.id ~= -1" class="preview-item">
                     <UIItem
                       *item-id="self.transfer.selected.id"
@@ -400,28 +338,28 @@
                       *image-clip="self.transfer.selected.bigClip"
                     />
                   </div>
-                </div>
-                <ForgeValue *text="self:forgeValue(self.transfer.selected.countLabel, 'transfer-preview-count-label')" style="margin-top: 0px;" onhover="self:handleDescription('transfer-cost-donor-preview')"></ForgeValue>
+                </TibiaFrame1PixelDownBackdrop>
+                <ForgeValue *text="tostring(self.transfer.selected.countLabel)" *too-low-balance="self:isLow('transfer-preview-count-label')" style="margin-top: 2px;" onhover="self:handleDescription('transfer-cost-donor-preview')"></ForgeValue>
               </div>
               <div
                 class="transfer-requirement-item-container"
                 style="margin-left: 5px"
                 onhover="self:handleDescription('transfer-cost-dust')"
               >
-                <div class="transfer-requirement">
+                <TibiaFrame1PixelDownBackdrop class="transfer-requirement">
                   <UIItem style="item-id: 37160" />
-                </div>
-                <ForgeDustValue *text="self:forgeValue(self.transfer.dustLabel, 'transfer-dust')" style="margin-top: 0px;"></ForgeDustValue>
+                </TibiaFrame1PixelDownBackdrop>
+                <ForgeDustValue *text="tostring(self.transfer.dustLabel)" *too-low-balance="self:isLow('transfer-dust')" style="margin-top: 2px;"></ForgeDustValue>
               </div>
               <div
                 class="transfer-requirement-item-container"
                 style="margin-left: 5px"
                 onhover="self:handleDescription('transfer-cost-exalted-core')"
               >
-                <div class="transfer-requirement">
+                <TibiaFrame1PixelDownBackdrop class="transfer-requirement">
                   <UIItem style="item-id: 37110" />
-                </div>
-                <ForgeCoreValue *text="self:forgeValue(self.transfer.exaltedCoresLabel, 'transfer-exalted')" style="margin-top: 0px;"></ForgeCoreValue>
+                </TibiaFrame1PixelDownBackdrop>
+                <ForgeCoreValue *text="tostring(self.transfer.exaltedCoresLabel)" *too-low-balance="self:isLow('transfer-exalted')" style="margin-top: 2px;"></ForgeCoreValue>
               </div>
               <div class="transfer-requirement-arrow">
                 <img
@@ -434,121 +372,49 @@
                 class="transfer-button-container"
                 onhover="self:handleDescription('transfer-forge-action')"
               >
-                <div
+                <TibiaButton
                   class="transfer-button"
                   *disabled="self.transfer.canTransfer == false"
                   onclick="self:forgeAction(true)"
                 >
-                  <img *if="self.transfer.selected.id == -1" src="/modules/game_forge/images/forge-empty.png" width="128" height="66" />
-                  <div class="transfer-button-items" *if="self.transfer.selected.id ~= -1">
-                    <span style="width: 50px; height: 66px">
-                      <img
-                        *if="self.transfer.selected.id == -1"
-                        src="/images/icons/icon-questionmark"
-                        style="margin-left: 28px; margin-top: 20px"
-                        width="8"
-                        height="21"
-                      />
-                      <div
-                        *if="self.transfer.selected.id ~= -1"
-                        class="item-to-select"
-                        style="margin-top: 15px; margin-left: 10px"
-                      >
-                        <UIItem
-                          *item-id="self.transfer.selected.id"
-                          style="height: 34px; width: 34px"
-                        />
-                        <img
-                          *if="self.transfer.selected.tier > 0"
-                          class="item-tier-strip"
-                          src="/images/inventory/tiers-strip.png"
-                          *image-clip="self.transfer.selected.clip"
-                          style="margin-left: 12px"
-                        />
+                  <!-- official: TibiaDisabledOverlay over the button, 1 px inside it (anchors.margins: 1), while it cannot be used -->
+                  <TibiaDisabledOverlay class="forge-dither-button" *if="self.transfer.canTransfer == false" style="width: 126px; height: 64px"></TibiaDisabledOverlay>
+                  <!-- official: a 100 x 32 row centred in the button, the item on the left, the arrows in the middle and the
+                       result on the right; "?" where there is no item yet -->
+                  <div class="forge-button-row">
+                      <div class="forge-button-slot">
+                        <img *if="self.transfer.selected.id == -1" class="forge-button-question" src="/images/icons/icon-questionmark" />
+                        <UIItem *if="self.transfer.selected.id ~= -1" class="forge-button-item" *item-id="self.transfer.selected.id" />
+                        <img *if="self.transfer.selected.id ~= -1 and self.transfer.selected.tier > 0" class="item-tier-strip" src="/images/inventory/tiers-strip.png" *image-clip="self.transfer.selected.clip" />
                       </div>
-                    </span>
-                    <span
-                      style="
-                        padding-top: 30px;
-                        padding-left: 5px;
-                        padding-right: 5px;
-                        height: 66px;
-                        width: 18px;
-                      "
-                    >
-                      <img
-                        src="/modules/game_forge/images/arrows/icon-arrows.png"
-                        width="15"
-                        height="7"
-                      />
-                    </span>
-                    <span style="width: 50px; height: 66px">
-                      <img
-                        *if="self.transfer.selectedTarget.id == -1"
-                        src="/images/icons/icon-questionmark"
-                        width="8"
-                        height="21"
-                        style="margin-left: 18px; margin-top: 20px"
-                      />
-                      <div
-                        *if="self.transfer.selectedTarget.id ~= -1"
-                        class="item-to-select"
-                        style="margin-top: 15px; margin-left: 8px"
-                      >
-                        <UIItem
-                          *item-id="self.transfer.selectedTarget.id"
-                          style="
-                            height: 34px;
-                            width: 34px;
-                            align-items: center;
-                            padding-left: 2px;
-                          "
-                        />
-                        <img
-                          *if="self.transfer.selectedTarget.targetTier > 0"
-                          class="item-tier-strip"
-                          src="/images/inventory/tiers-strip.png"
-                          *image-clip="self.transfer.selectedTarget.clip"
-                          style="margin-left: 12px"
-                        />
+                      <img class="forge-button-arrows" src="/modules/game_forge/images/arrows/icon-arrows.png" />
+                      <div class="forge-button-slot forge-button-target">
+                        <img *if="self.transfer.selectedTarget.id == -1" class="forge-button-question" src="/images/icons/icon-questionmark" />
+                        <UIItem *if="self.transfer.selectedTarget.id ~= -1" class="forge-button-item" *item-id="self.transfer.selectedTarget.id" />
+                        <img *if="self.transfer.selectedTarget.id ~= -1 and self.transfer.selectedTarget.targetTier > 0" class="item-tier-strip" src="/images/inventory/tiers-strip.png" *image-clip="self.transfer.selectedTarget.clip" />
                       </div>
-                    </span>
                   </div>
-                </div>
-                <div style="height: 3px"></div>
-                <ForgePrice *text="self:forgeValue(self.formattedPrice, 'price')" style="margin-top: 0px; width: 128px"></ForgePrice>
+                </TibiaButton>
+                <ForgePrice *text="tostring(self.formattedPrice)" *too-low-balance="self:isLow('price')" style="margin-top: 2px; width: 128px"></ForgePrice>
               </div>
             </div>
-          </div>
-          <div class="transfer-description" *if="self.description ~= ''">{{self.description}}</div>
-          <div class="transfer-description" *if="self.description == '' and self.transfer.isConvergence">
-            <div class="default-line"><span>You can transfer the tier of a classification 4 item to another</span></div>
-            <div class="default-line"><span>classification 4 item, even of another slot. To do so, you need at</span></div>
-            <div class="default-line"><span>least a tier 1 item that will be consumed and additional resources.</span></div>
-            <div class="default-line"><span>The other item will receive the full tier of the consumed item.</span></div>
-          </div>
-          <div class="transfer-description" *if="self.description == '' and not self.transfer.isConvergence">
-            <div class="default-line"><span>You can transfer the tier of an item to another item of the same</span></div>
-            <div class="default-line"><span>classification. To do so, you need at least a tier 2 item that will be</span></div>
-            <div class="default-line"><span>consumed during the transfer and additional resources. The other</span></div>
-            <div class="default-line"><span>item will receive the consumed item's tier reduced by one.</span></div>
-          </div>
+          </TibiaFrame2PixelUpFilledWithCaption>
+          <TibiaFrame2PixelUpFilled class="transfer-description" *if="self.description ~= ''">{{self.description}}</TibiaFrame2PixelUpFilled>
+          <TibiaFrame2PixelUpFilled class="transfer-description" *if="self.description == ''">{{self:transferDefaultText()}}</TibiaFrame2PixelUpFilled>
         </div>
 
         <div *if="self.currentTab == 'conversion'" class="conversion-container">
           <div class="conversion-wrapper">
-            <div class="conversion-column conversion-column-wide">
-              <div class="conversion-column-header"><p>Convert Dust</p></div>
+            <TibiaFrame2PixelUpFilledWithCaption class="conversion-column conversion-column-wide" *text="self:t('Convert Dust')">
               <div class="conversion-column-img">
-                <div
+                <TibiaFrame1PixelDownBackdrop
                   class="conversion-column-item-container"
                   onhover="self:handleDescription('convert-dust')"
                 >
                   <UIItem style="item-id: 37160" />
-                </div>
-                <div style="height: 2px"></div>
-                <div style="width: 66px; height: 20px; margin-left: 44px">
-                  <ForgeDustValue *text="self:forgeValue(self.conversion.necessaryDustToSliver, 'dustToSilver')" style="margin-top: 0px;" onhover="self:handleDescription('convert-dust')"></ForgeDustValue>
+                </TibiaFrame1PixelDownBackdrop>
+                <div style="width: 66px; height: 20px; margin-left: 44px; margin-top: 2px">
+                  <ForgeDustValue *text="tostring(self.conversion.necessaryDustToSliver)" *too-low-balance="self:isLow('dustToSilver')" style="margin-top: 0px;" onhover="self:handleDescription('convert-dust')"></ForgeDustValue>
                 </div>
                 <div>
                   <img
@@ -558,34 +424,31 @@
                     height="14"
                   />
                 </div>
-                <div
+                <TibiaButton
                   class="conversion-column-item-conversion-button"
                   *disabled="self.conversion.disableDustConversion"
                   onclick="self.conversion.toggle(2)"
                   onhover="self:handleDescription('convert-dust-cost')"
                 >
                   <UIItem style="item-id: 37109" />
-                  <div class="forge-dither" *if="self.conversion.disableDustConversion" style="width: 79px; height: 62px"></div>
-                </div>
+                  <TibiaDisabledOverlay class="forge-dither" *if="self.conversion.disableDustConversion" style="width: 79px; height: 62px"></TibiaDisabledOverlay>
+                </TibiaButton>
                 <div class="conversion-result" style="margin-top: 4px">
-                  <span>{{self.conversion.dustToSilverLabel}}</span>
-                  <img src="/modules/game_forge/images/icon-currency-sliver.png" width="9" height="9" />
+                  <ForgeSliverInline *text="tostring(self.conversion.dustToSilverLabel)"></ForgeSliverInline>
                 </div>
               </div>
-            </div>
-            <div class="conversion-column" style="margin-left: 6px">
-              <div class="conversion-column-header"><p>Convert Slivers</p></div>
+            </TibiaFrame2PixelUpFilledWithCaption>
+            <TibiaFrame2PixelUpFilledWithCaption class="conversion-column" style="margin-left: 6px" *text="self:t('Convert Slivers')">
               <div class="conversion-column-img">
-                <div
+                <TibiaFrame1PixelDownBackdrop
                   class="conversion-column-item-container"
                   style="margin-left: 43px"
                   onhover="self:handleDescription('convert-sliver')"
                 >
                   <UIItem style="item-id: 37109" />
-                </div>
-                <div style="height: 2px"></div>
-                <div style="width: 66px; height: 20px; margin-left: 43px">
-                  <ForgeSliverValue *text="self:forgeValue(self.conversion.sliverToCore, 'sliverToCore')" style="margin-top: 0px;" onhover="self:handleDescription('convert-sliver')"></ForgeSliverValue>
+                </TibiaFrame1PixelDownBackdrop>
+                <div style="width: 66px; height: 20px; margin-left: 43px; margin-top: 2px">
+                  <ForgeSliverValue *text="tostring(self.conversion.sliverToCore)" *too-low-balance="self:isLow('sliverToCore')" style="margin-top: 0px;" onhover="self:handleDescription('convert-sliver')"></ForgeSliverValue>
                 </div>
                 <div>
                   <img
@@ -595,7 +458,7 @@
                     height="14"
                   />
                 </div>
-                <div
+                <TibiaButton
                   class="conversion-column-item-conversion-button"
                   *disabled="self.conversion.disableSliverConversion"
                   onhover="self:handleDescription('convert-sliver-cost')"
@@ -605,28 +468,23 @@
                     style="item-id: 37110"
                     onhover="self:handleDescription('convert-sliver-cost')"
                   />
-                  <div class="forge-dither" *if="self.conversion.disableSliverConversion" style="width: 79px; height: 62px"></div>
-                </div>
+                  <TibiaDisabledOverlay class="forge-dither" *if="self.conversion.disableSliverConversion" style="width: 79px; height: 62px"></TibiaDisabledOverlay>
+                </TibiaButton>
                 <div class="conversion-result" style="margin-top: 4px">
-                  <span>{{self.conversion.sliverToCoreLabel}}</span>
-                  <img src="/modules/game_forge/images/icon-currency-exaltedcore.png" width="9" height="9" />
+                  <ForgeCoreInline *text="tostring(self.conversion.sliverToCoreLabel)"></ForgeCoreInline>
                 </div>
               </div>
-            </div>
-            <div class="conversion-column conversion-column-wide" style="margin-left: 6px">
-              <div class="conversion-column-header">
-                <p>Increase Dust Limit</p>
-              </div>
+            </TibiaFrame2PixelUpFilledWithCaption>
+            <TibiaFrame2PixelUpFilledWithCaption class="conversion-column conversion-column-wide" style="margin-left: 6px" *text="self:t('Increase Dust Limit')">
               <div class="conversion-column-img">
-                <div
+                <TibiaFrame1PixelDownBackdrop
                   class="conversion-column-item-container"
                   onhover="self:handleDescription('increase-dust-limit')"
                 >
                   <UIItem style="item-id: 37160" />
-                </div>
-                <div style="height: 2px"></div>
-                <div style="width: 66px; height: 20px; margin-left: 44px">
-                  <ForgeDustValue *text="self:forgeValue(self.conversion.dustMaxIncreaseCost, 'increaseDustLimit')" style="margin-top: 0px;" onhover="self:handleDescription('increase-dust-limit')"></ForgeDustValue>
+                </TibiaFrame1PixelDownBackdrop>
+                <div style="width: 66px; height: 20px; margin-left: 44px; margin-top: 2px">
+                  <ForgeDustValue *text="tostring(self.conversion.dustMaxIncreaseCost)" *too-low-balance="self:isLow('increaseDustLimit')" style="margin-top: 0px;" onhover="self:handleDescription('increase-dust-limit')"></ForgeDustValue>
                 </div>
                 <div>
                   <img
@@ -636,7 +494,7 @@
                     height="14"
                   />
                 </div>
-                <div
+                <TibiaButton
                   class="conversion-column-item-increase-button"
                   *disabled="self.conversion.disableIncreaseDustLimit"
                   onclick="self.conversion.toggle(4)"
@@ -644,69 +502,49 @@
                 >
                   <!-- the two piles are HTML items (not an OTUI widget with children): a pressed widget that is not HTML
                        makes the engine lose the click, and the button needed two clicks -->
-                  <UIItem style="item-id: 37160; position: absolute; left: 4px; top: 7px; width: 64px; height: 64px" />
-                  <UIItem style="item-id: 37160; position: absolute; left: 30px; margin-left: 1px; top: -2px; width: 64px; height: 64px" />
-                  <div class="forge-dither" *if="self.conversion.disableIncreaseDustLimit" style="width: 124px; height: 62px"></div>
-                </div>
+                  <!-- official ExaltationForgeConversionPanel (showDoubleIcon): two 64 x 64 piles centred in the 128 x 66
+                       button, the first moved by (-25, +5) and the second, drawn over it, by (+25, -5) -->
+                  <UIItem style="item-id: 37160; position: absolute; left: 7px; top: 6px; width: 64px; height: 64px" />
+                  <UIItem style="item-id: 37160; position: absolute; left: 57px; top: -4px; width: 64px; height: 64px" />
+                  <TibiaDisabledOverlay class="forge-dither" *if="self.conversion.disableIncreaseDustLimit" style="width: 124px; height: 62px"></TibiaDisabledOverlay>
+                </TibiaButton>
                 <div style="margin-top: 4px; width: 151px; height: 13px; text-align: center">
                   <p style="width: 151px">{{self.conversion.dustMaxLabel}}</p>
                 </div>
-                <div class="conversion-result" *if="self.conversion.dustMaxFrom ~= nil" style="justify-content: flex-start; margin-left: 30px">
-                  <ForgeDustInline *text="self:forgeValue(self.conversion.dustMaxFrom, 'plain')"></ForgeDustInline>
-                  <ForgeDustInline style="margin-left: 4px" *text="self:forgeValue(self.conversion.dustMaxTo, 'plain')"></ForgeDustInline>
+                <!-- official RichText "from %1 [dust] to %2 [dust]", centred: each value is as wide as its text and icon -->
+                <div class="dust-limit-values" *if="self.conversion.dustMaxFrom ~= nil">
+                  <ForgeDustInText *text="tostring(self.conversion.dustMaxFrom)"></ForgeDustInText>
+                  <span class="dust-limit-to">{{self:t('to')}}</span>
+                  <ForgeDustInText *text="tostring(self.conversion.dustMaxTo)"></ForgeDustInText>
                 </div>
               </div>
-            </div>
+            </TibiaFrame2PixelUpFilledWithCaption>
           </div>
-          <div class="description"><p style="width: 448px">{{self.description}}</p></div>
+          <TibiaFrame2PixelUpFilled class="description"><p style="width: 448px">{{self.description}}</p></TibiaFrame2PixelUpFilled>
         </div>
         <div *if="self.currentTab == 'history'">
-          <div class="history-container" id="history">
-            <div class="history-list">
-              <table class="history-table">
-                <thead style="background-color: #363636; width: 500px">
-                  <tr>
-                    <th style="width: 153px; text-align: left">Date</th>
-                    <th style="width: 97px; text-align: left">Action</th>
-                    <th style="width: 215px; text-align: left">Details</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    style="height: 30px"
-                    *for="local row in (self.history.list or {})"
-                  >
-                    <td style="width: 153px">{{row.createdAt}}</td>
-                    <td style="width: 97px">{{row.actionType}}</td>
-                    <td style="width: 215px">{{row.description}}</td>
-                  </tr>
-                </tbody>
-              </table>
+          <!-- official TibiaTableView; ForgeController:fillHistoryTable sets the columns and the rows -->
+          <TibiaTableView id="forgeHistory" class="history-table-view"></TibiaTableView>
+          <div class="history-footer" *if="self.history.lastPage > 1">
+            <button
+              *opacity="self.history.showPreviousButton and 1 or 0"
+              *disabled="not self.history.showPreviousButton"
+              class="history-footer-previous"
+              onclick="self.history.onHistoryPreviousPage()"
+            >
+              {{self:t('Previous Page')}}
+            </button>
+            <div class="history-page-label">
+              <span>{{self:historyPageLabel()}}</span>
             </div>
-
-            <div class="history-footer" *if="self.history.lastPage > 1">
-              <button
-                *visible="self.history.showPreviousButton"
-                *disabled="not self.history.showPreviousButton"
-                class="history-footer-previous"
-                onclick="self.history.onHistoryPreviousPage()"
-              >
-                Previous Page
-              </button>
-              <div class="history-page-label">
-                <span
-                  >{{self.history.currentPage}}/{{self.history.lastPage}}</span
-                >
-              </div>
-              <button
-                *visible="self.history.showNextButton"
-                *disabled="not self.history.showNextButton"
-                class="history-footer-next"
-                onclick="self.history.onHistoryNextPage()"
-              >
-                Next Page
-              </button>
-            </div>
+            <button
+              *opacity="self.history.showNextButton and 1 or 0"
+              *disabled="not self.history.showNextButton"
+              class="history-footer-next"
+              onclick="self.history.onHistoryNextPage()"
+            >
+              {{self:t('Next Page')}}
+            </button>
           </div>
         </div>
       </div>
@@ -720,7 +558,7 @@
           <ForgeSliverBalance style="margin-left: 5px"></ForgeSliverBalance>
           <ForgeCoreBalance style="margin-left: 5px"></ForgeCoreBalance>
         </div>
-        <button class="close-btn" onclick="self:hide()">Close</button>
+        <button class="close-btn" onclick="self:hide()">{{self:t('Close')}}</button>
       </div>
     </window>
     <window
@@ -728,9 +566,10 @@
       class="result-window"
       onescape="self:closeResult()"
       *if="self.showResult or self.showBonus"
-      image-source="/modules/game_forge/images/boxdragon"
+      *title="self.result.title"
     >
-      <p class="result-title"><span>{{self.result.title}}</span></p>
+      <!-- official DialogHeaderDragon: the animated dragon over the title of the dialog -->
+      <TibiaDialogHeaderDragon class="result-dragon"></TibiaDialogHeaderDragon>
 
       <div
         class="result-content"
@@ -809,7 +648,7 @@
         <button class="close-btn" *disabled="not self.result.finished" onclick="self.result.bonusAction()">
           {{self.result.buttonLabel}}
         </button>
-        <div class="forge-dither" *if="not self.result.finished" style="width: 41px; height: 18px"></div>
+        <TibiaDisabledOverlay class="forge-dither" *if="not self.result.finished" style="left: 1px; top: 1px; width: 41px; height: 18px"></TibiaDisabledOverlay>
       </div>
     </window>
   </div>

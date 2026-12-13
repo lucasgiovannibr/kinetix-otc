@@ -91,10 +91,10 @@ local function resetInfo()
     ForgeController.formattedPrice = "???"
     ForgeController.transfer.canTransfer = false
     ForgeController.transfer.isConvergence = false
-    ForgeController.transfer.title = "Transfer Requirements"
+    ForgeController.transfer.title = tr("Transfer Requirements")
     ForgeController.transfer.dustLabel = ForgeController.transfer.dust
     replaceTableContents(ForgeController.transfer.currentList, ForgeController.transfer.items)
-    ForgeController.fusion.title = "Further Items Needed For Fusion"
+    ForgeController.fusion.title = tr("Further Items Needed For Fusion")
     ForgeController.fusion.selected = cloneValue(ForgeController.baseSelected)
     ForgeController.fusion.selectedTarget = cloneValue(ForgeController.baseSelected)
     ForgeController.fusion.isConvergence = false
@@ -266,68 +266,9 @@ function ForgeController:resetCharacterData()
     conversion.handleButtons()
 end
 
--- The value boxes of forge_values.otui. The color goes with the value (first byte 1: red, 2: grey)
--- because the color inherited from the CSS would override one bound in the HTML.
-local RED_MARK = ""
-local GREY_MARK = ""
--- scheduleEvent holds callbacks weakly: kept here until they run
-local pendingPlacements = {}
-
-function ForgeController:forgeValue(value, colorType)
-    local red = self:getColor(colorType) == Helpers.red
-    -- marked in both colors: the bound text then differs from the shown one and every change reaches the box
-    return (red and RED_MARK or GREY_MARK) .. tostring(value)
-end
-
--- text and icon side by side in the middle of a value box
-local function placeForgeValue(widget)
-    widget:setColor(widget.forgeRed and Helpers.red or Helpers.grey)
-    local iconWidth = widget:getIconClip().width
-    if iconWidth <= 0 then
-        return
-    end
-    if widget:getStyleName():find('Balance$') then
-        -- the balances end next to their icon, at the right side of the box
-        widget:setTextOffset({ x = -(iconWidth + 4), y = 2 })
-        widget:setIconOffset({ x = math.floor(widget:getWidth() / 2) - math.ceil(iconWidth / 2) - 2, y = 0 })
-        return
-    end
-    local isInline = widget:getStyleName() == 'ForgeDustInline'
-    widget:setTextOffset({ x = -math.floor((iconWidth + 2) / 2), y = 1 })
-    -- the bare inline values have no box: the icon goes down to the middle of the digits
-    widget:setIconOffset({ x = math.floor(widget:getTextSize().width / 2) + (isInline and 3 or 1), y = isInline and 2 or 0 })
-end
-
-function layoutForgeValue(widget)
-    local text = widget:getText()
-    local mark = text:sub(1, 1)
-    if mark == RED_MARK or mark == GREY_MARK then
-        widget.marked = true
-        widget.markedRed = mark == RED_MARK
-        widget:setText(text:sub(2))
-        return
-    end
-    if widget.lastText ~= text or widget.marked then
-        widget.forgeRed = widget.markedRed == true
-        widget.marked = false
-        widget.markedRed = false
-        widget.lastText = text
-    end
-    placeForgeValue(widget)
-    -- the icon is loaded, the box gets its size and the CSS its color only after this: place it again then
-    if not widget.placePending then
-        widget.placePending = true
-        local callback
-        callback = function()
-            pendingPlacements[callback] = nil
-            widget.placePending = false
-            if not widget:isDestroyed() then
-                placeForgeValue(widget)
-            end
-        end
-        pendingPlacements[callback] = true
-        scheduleEvent(callback, 50)
-    end
+-- red value of a TibiaCurrencyView (official tooLowBalance): what the player does not have enough of
+function ForgeController:isLow(colorType)
+    return self:getColor(colorType) == Helpers.red
 end
 
 function ForgeController:terminate()
@@ -412,7 +353,7 @@ ForgeController.callbacks.closeResultCallback = function()
 end
 
 ForgeController.callbacks.updateBonusButton = function()
-    ForgeController.result.buttonLabel = "Close"
+    ForgeController.result.buttonLabel = tr("Close")
     ForgeController.result.bonusAction = ForgeController.callbacks.closeResultCallback
 end
 
@@ -519,24 +460,31 @@ local function finishResult()
     result.leftShader = ""
     result.rightShader = ""
     if (result.bonus or 0) > 0 then
-        result.buttonLabel = "Next"
+        result.buttonLabel = tr("Next")
     end
 
+    local isTransferResult = result.actionName == "transfer"
     if result.success then
         -- the item put in is gone: it was consumed (transfer) or became the result (fusion)
         result.leftItemId = -1
         setResultTier("left", 0)
         setResultTier("right", result.rightTier or 0)
-        result.labelResult = "successful"
+        local convergence = result.convergence == true
+        if isTransferResult then
+            result.label = convergence and tr("Your convergence transfer was") or tr("Your transfer was")
+        else
+            result.label = convergence and tr("Your convergence fusion attempt was") or tr("Your fusion attempt was")
+        end
+        result.labelResult = tr("successful")
         result.color = Helpers.resultGreen
     else
         -- failed fusion: the first item stays as it was, the second one lost its tier or was consumed
         result.rightItemId = -1
         setResultTier("right", 0)
-        result.labelResult = "failed"
+        result.label = tr("Your fusion attempt")
+        result.labelResult = tr("failed")
         result.color = Helpers.red
     end
-    result.label = result.actionName == "transfer" and "Your transfer was" or "Your fusion attempt was"
     result.finished = true
 end
 
@@ -622,7 +570,7 @@ function forgeResultData(rawData)
         end
     end
 
-    ForgeController.result.buttonLabel = "Close"
+    ForgeController.result.buttonLabel = tr("Close")
     ForgeController.result.bonusLabel = "-"
 
 
@@ -632,8 +580,12 @@ function forgeResultData(rawData)
     local isTransfer = tonumber(ForgeController.result.actionType) == forgeActions.TRANSFER
     local isConvergence = ForgeController.result.convergence == true
     ForgeController.result.actionName = isTransfer and "transfer" or "fusion"
-    ForgeController.result.title = string.format("%s%s Result", isConvergence and "Convergence " or "",
-        isTransfer and "Tier Transfer" or "Fusion")
+    if isTransfer then
+        ForgeController.result.title = isConvergence and tr("Convergence Tier Transfer Result") or
+            tr("Tier Transfer Result")
+    else
+        ForgeController.result.title = isConvergence and tr("Convergence Fusion Result") or tr("Fusion Result")
+    end
 
     local lastAction = ForgeController.lastAction or {}
     local bonus = tonumber(ForgeController.result.bonus) or 0
@@ -643,7 +595,7 @@ function forgeResultData(rawData)
         ForgeController.result.bonus = 0
         ForgeController.result.bonusAction = ForgeController.callbacks.closeResultCallback
     else
-        ForgeController.result.buttonLabel = "Next"
+        ForgeController.result.buttonLabel = tr("Next")
         ForgeController.result.bonusItem = bonusItem
         ForgeController.result.bonusTier = bonusTier
         if bonusTier > 0 then
@@ -686,8 +638,8 @@ ForgeController.fusion = {
     reduceTierLossChecked = false,
     reduceTierLossBase = 100,
     chanceImprovedLabel = "50%",
-    improveButtonLabel = "Improve to 65%",
-    reduceButtonLabel = "Reduce to 50%",
+    improveButtonLabel = tr("Improve to %d%%", 65),
+    reduceButtonLabel = tr("Reduce to %d%%", 50),
     chanceImprovedButtonClip = buttonClip,
     chanceImprovedChecked = false,
     chanceImproved = 15,
@@ -695,7 +647,7 @@ ForgeController.fusion = {
     dustLabel = 100,
     hasConvergence = false,
     isConvergence = false,
-    title = "Further Items Needed For Fusion",
+    title = tr("Further Items Needed For Fusion"),
 
     items = {},
     selected = cloneValue(ForgeController.baseSelected),
@@ -732,6 +684,9 @@ ForgeController.fusion.exaltedCoreImprovements = function(currentType)
             ForgeController.fusion.reduceTierLossLabel = tostring(ForgeController.fusion.reduceTierLossBase) .. "%"
         end
     end
+    -- official onCheckedChanged: the hover text follows the new state of the button
+    ForgeController:handleDescription(currentType == 'improve-chance' and 'fusion-improve-chance' or
+        'fusion-reduce-loss')
 end
 
 function ForgeController:toggleFusionMenu()
@@ -746,7 +701,7 @@ ForgeController.transfer = {
     dust = 100,
     convergenceDust = 160,
     hasConvergence = false,
-    title = "Transfer Requirements",
+    title = tr("Transfer Requirements"),
     dustLabel = 100,
     exaltedCoresLabel = "???",
     necessaryExaltedCores = 0,
@@ -985,20 +940,20 @@ function ForgeController:toggleConvergence(isTransfer)
         data.exaltedCoresLabel = "???"
         data.necessaryExaltedCores = 0
         if not data.isConvergence then
-            data.title = "Transfer Requirements"
+            data.title = tr("Transfer Requirements")
             data.dustLabel = data.dust
         else
-            data.title = "Convergence Transfer Requirements"
+            data.title = tr("Convergence Transfer Requirements")
             data.dustLabel = data.convergenceDust
         end
     else
         data.canFusion = false
         if not data.isConvergence then
-            data.title = "Further Items Needed For Fusion"
+            data.title = tr("Further Items Needed For Fusion")
             data.dustLabel = data.dust
         else
             data.dustLabel = data.convergenceDust
-            data.title = "Further Items Needed For Convergence Fusion"
+            data.title = tr("Further Items Needed For Convergence Fusion")
         end
     end
 
@@ -1126,9 +1081,9 @@ function forgeData(data)
     ForgeController.fusion.hasConvergence = data.hasConvergence or false
     ForgeController.fusion.dustLabel = requiredDust(ForgeController.fusion)
     -- the button texts follow the rates of the server
-    ForgeController.fusion.improveButtonLabel = string.format("Improve to %d%%",
+    ForgeController.fusion.improveButtonLabel = tr("Improve to %d%%",
         ForgeController.fusion.chanceBase + ForgeController.fusion.chanceImproved)
-    ForgeController.fusion.reduceButtonLabel = string.format("Reduce to %d%%", ForgeController.fusion.reduceTierLoss)
+    ForgeController.fusion.reduceButtonLabel = tr("Reduce to %d%%", ForgeController.fusion.reduceTierLoss)
     if not ForgeController.fusion.chanceImprovedChecked then
         ForgeController.fusion.chanceImprovedLabel = tostring(ForgeController.fusion.chanceBase) .. "%"
     else
@@ -1166,9 +1121,9 @@ function forgeData(data)
     end
     ForgeController.conversion.dustToSliver = sliversPerConversion
     ForgeController.conversion.necessaryDustToSliver = dustPerSliver * sliversPerConversion
-    ForgeController.conversion.dustToSilverLabel = string.format("Generate %d", sliversPerConversion)
+    ForgeController.conversion.dustToSilverLabel = tr("Generate %d", sliversPerConversion)
     ForgeController.conversion.sliverToCore = (tonumber(data.sliverToCore) or 0) > 0 and data.sliverToCore or 50
-    ForgeController.conversion.sliverToCoreLabel = "Generate 1"
+    ForgeController.conversion.sliverToCoreLabel = tr("Generate %d", 1)
     ForgeController.conversion.dustCap = (tonumber(data.maxDustCap) or 0) > 0 and data.maxDustCap or 325
     ForgeController.conversion.dustPercentUpgrade = (tonumber(data.dustPercentUpgrade) or 0) > 0 and
         data.dustPercentUpgrade or 75
@@ -1299,8 +1254,8 @@ ForgeController.conversion = {
     sliverToCore = 50,
     dustMaxIncreaseCost = 25,
     dustPercentUpgrade = 75,
-    dustToSilverLabel = "Generate 3",
-    sliverToCoreLabel = "Generate 1",
+    dustToSilverLabel = tr("Generate %d", 3),
+    sliverToCoreLabel = tr("Generate %d", 1),
     dustMaxLabel = "Raise limit from\n100 to 101",
     disableDustConversion = true,
     disableSliverConversion = true,
@@ -1330,14 +1285,14 @@ function ForgeController.conversion.handleButtons()
     ForgeController.currentDustAndMaxLabel = string.format("%d/%d", ForgeController.currentDust,
         dustMax)
     if dustMax >= ForgeController.conversion.dustCap then
-        ForgeController.conversion.dustMaxLabel = "Maximum Reached"
+        ForgeController.conversion.dustMaxLabel = tr("Maximum Reached")
         ForgeController.conversion.dustMaxFrom = nil
         ForgeController.conversion.disableIncreaseDustLimit = true
     else
         -- the two values go on their own line, each followed by the dust icon
-        ForgeController.conversion.dustMaxLabel = "Raise limit from"
+        ForgeController.conversion.dustMaxLabel = tr("Raise limit from")
         ForgeController.conversion.dustMaxFrom = tostring(dustMax)
-        ForgeController.conversion.dustMaxTo = "to " .. (dustMax + 20)
+        ForgeController.conversion.dustMaxTo = tostring(dustMax + 20)
     end
 end
 
@@ -1397,6 +1352,8 @@ function ForgeController:setupTabs()
     end
     for _, tab in ipairs(FORGE_TABS) do
         bar:addTab(tab[1], tr(tab[2]), '/game_forge/images/tabs/icon-' .. tab[1], {
+            -- official tabModel: the tooltip is the caption
+            tooltip = tr(tab[2]),
             onSelect = function()
                 self[tab[3]](self)
             end
@@ -1431,6 +1388,8 @@ ForgeController.history = {
 }
 function ForgeController:toggleHistoryMenu()
     self:showTab('history')
+    -- the page is built again each time: the rows already known go in until the server answers
+    scheduleForgeEvent('fillHistoryTable', function() ForgeController:fillHistoryTable() end, 50)
     g_game.sendForgeBrowseHistoryRequest(0)
 end
 
@@ -1441,6 +1400,68 @@ local historyActionLabels = {
     [3] = 'Conversion',
     [4] = 'Conversion'
 }
+
+-- text for the HTML: every caption of the window goes through tr()
+function ForgeController:t(text, ...)
+    return tr(text, ...)
+end
+
+-- Texts of the official help icons (TibiaGuiHelp) beside the default lines of the fusion page.
+local helpTexts = {
+    fusion = function()
+        return tr(
+            "Two items can be fused in order to increase the tier of one of them. The two items need to have the same name as well as the same tier and may not be imbued. In addition, further ingredients are needed. If a fusion attempt fails, one of the items remains unchanged. The tier of the second item will be reduced by one. If the item had no tier, it will be consumed. If a fusion attempt is successful, the tier of one of the items increases, while the second item will be consumed.")
+    end,
+    ['convergence-fusion'] = function()
+        return tr(
+            "Two items can be fused using Convergence to increase the tier of one of them. The two items must be of the same body slot type and may not be imbued. In addition, further ingredients are required. The tier of one of the items will increase. The second item will be consumed.")
+    end,
+    classification = function()
+        return table.concat({
+            tr("- Items of classification 4 can be upgraded up to tier 10."),
+            tr("- Items of classification 3 can be upgraded up to tier 3."),
+            tr("- Items of classification 2 can be upgraded up to tier 2."),
+            tr("- Items of classification 1 can be upgraded up to tier 1."),
+            tr("- Items with no classification cannot be upgraded.")
+        }, "\n")
+    end,
+    cores = function()
+        return tr(
+            "You can spend up to two exaltation cores. One to increase your chance of a successful fusion and/or one to grant you a chance to keep the tier of the second item. If the second item has tier 0, an exaltation core will reduce the chance that this item will be consumed.")
+    end,
+    tiers = function()
+        return table.concat({
+            tr(
+                "The bonus granted by an item's tier depends on its function, with higher tiers increasing the chance of triggering these effects:"),
+            tr("- Weapons grant a chance to deal 60%% more damage."),
+            tr("- Armors grant a chance to fully mitigate the damage from an attack."),
+            tr("- Helmets grant a chance to reduce all cooldowns during combat."),
+            tr(
+                "- Legs grant a chance to trigger Transcendence, turning your character into an avatar for a few seconds, providing damage reduction and enhanced critical hits."),
+            tr("- Boots amplify the effects of other tiered items.")
+        }, "\n")
+    end
+}
+
+function ForgeController:help(kind)
+    local text = helpTexts[kind]
+    return text and text() or ""
+end
+
+-- default text of the transfer page (official exaltation_forge_transfer_what_is_*)
+function ForgeController:transferDefaultText()
+    if self.transfer.isConvergence then
+        return tr(
+            "You can transfer the tier of a classification 4 item to another item of the same classification. To do this, you must have at least one tier 1 item that will be consumed during the transfer and additional resources. The other item will receive the tier of the consumed item.")
+    end
+    return tr(
+        "You can transfer the tier of an item to another item of the same classification. To do so, you need at least a tier 2 item that will be consumed during the transfer and additional resources. The other item will receive the consumed item's tier reduced by one.")
+end
+
+-- official "Page %1/%2" under the history table
+function ForgeController:historyPageLabel()
+    return tr("Page %d/%d", self.history.currentPage or 1, self.history.lastPage or 1)
+end
 
 -- The server counts the pages from 0 (the page it sends back and the one it is asked for) and sends the
 -- number of pages as the last page. Here the pages are counted from 1, as shown.
@@ -1460,7 +1481,8 @@ function onBrowseForgeHistory(page, lastPage, currentCount, historyList)
         entry.createdAt = Helpers.formatHistoryDate(entry.createdAt)
         -- Convert actionType to number if it's a string, then look up the label
         local actionTypeNum = tonumber(entry.actionType) or entry.actionType
-        entry.actionType = historyActionLabels[actionTypeNum] or 'Unknown'
+        local actionLabel = historyActionLabels[actionTypeNum]
+        entry.actionType = actionLabel or 'Unknown'
         entry.description = entry.description or ''
         if entry.actionType == historyActionLabels[0] or entry.actionType == historyActionLabels[1] then
             -- the fusion and transfer details come as HTML; the first line is the outcome
@@ -1468,8 +1490,40 @@ function onBrowseForgeHistory(page, lastPage, currentCount, historyList)
             local outcome = entry.description:match('^(.-)%s*<br>') or entry.description
             entry.description = outcome:gsub('<[^>]*>', ''):gsub('^%s+', ''):gsub('%s+$', '')
         end
+        -- shown translated; the comparison above uses the English label
+        entry.actionType = tr(entry.actionType)
     end
     ForgeController.history.list = historyList
+    ForgeController:fillHistoryTable()
+end
+
+-- The history is the TibiaTableView of the design system. Official columns: Date columnWidthDateTime (150, the
+-- first pixel being the border of the table), Action 95, Details the rest.
+function ForgeController:fillHistoryTable(retried)
+    local view = self.ui and self.ui:recursiveGetChildById('forgeHistory')
+    if not view then
+        -- the page is built one event after the tab is chosen
+        if not retried and self.currentTab == 'history' then
+            scheduleForgeEvent('fillHistoryTable', function() ForgeController:fillHistoryTable(true) end, 50)
+        end
+        return
+    end
+    if not view.forgeColumns then
+        view.forgeColumns = true
+        -- official rows of two lines (tableViewRowHeight2Lines)
+        view.rowHeight = 30
+        view.columBaseStyle = 'ForgeHistoryCell'
+        view:setColumns({
+            { text = tr('Date'), width = 149 },
+            { text = tr('Action'), width = 95 },
+            { text = tr('Details') }
+        })
+    end
+    view:clearData()
+    for _, entry in ipairs(self.history.list or {}) do
+        view:addRow({ entry.createdAt, entry.actionType, entry.description })
+    end
+    view:scrollToTop()
 end
 
 function ForgeController.history.onHistoryPreviousPage()

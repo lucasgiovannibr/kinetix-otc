@@ -1,36 +1,42 @@
+/* official ExaltationForgeDialog.qml, top to bottom: tab bar 36, marginRelated 5, page 313, marginRelated 5,
+   separator 2, marginUnrelated 10, button row 20: 391 in all. The bar is the first thing in the content area, which
+   starts 29 px below the top of the dialog (TibiaDialog.topMarginsToContent). The HTML <window> of the engine
+   starts it at 36 (data/styles/custom.css), so the padding is set here to the official value: no negative margin
+   and no wrapper around the bar */
+/* colours and fonts are the tokens of the design system (data/styles/0-tokens.otui): "$name" works in CSS values */
 .forge-window {
   position: relative;
   width: 468px;
-  height: 383px;
-  font: Verdana Bold-11px;
+  height: 391px;
+  padding-top: 29px;
+  font: $font-default;
   --text-offset: 0 2;
 }
 
-.tabs {
-  margin-top: -7px;
+.tabs-bar {
+  /* 468 x 36 (dialogTabBarHeight), the 1 px frame included: the frame is the padding of the component, which the
+     engine keeps inside its size, as in OTUI */
   width: 468px;
   height: 36px;
-  /* the 1 px border of the bar is inside its 36 px (dialogTabBarHeight) */
-  box-sizing: border-box;
+}
+
+/* official: marginRelated above the separator, marginUnrelated below it */
+.separator {
+  margin-top: 5px;
+  margin-bottom: 10px;
 }
 
 .content {
   width: 468px;
   height: 312px;
   margin-top: 6px;
-  color: #c0c0c0;
+  color: $text-dialog;
 }
 
 .content UIItem {
   color: white;
 }
 
-.item-to-select {
-  height: 34px;
-  width: 34px;
-  position: relative;
-  align-items: center;
-}
 .preview-item {
   height: 64px;
   width: 64px;
@@ -60,14 +66,18 @@
   min-width: 140px;
   height: 90px;
 }
+/* official: a plain checkable TibiaButton (buttonWidthWider 108 x 20). It keeps the standard button images, so
+   the checked one stays drawn down and the one that cannot be used is the only one with the grey text */
 .fusion-buttons-improve {
-  padding: 8px 5px 0 5px !important;
-  --text-offset: 0 7;
-  font: cipsoftFont;
-  width: 108px;
-  --image-source: "/modules/game_forge/images/button";
-  --image-size: 107 21;
-  --image-border: 3;
+  padding: 7px 5px 0 5px !important;
+  font: $font-small;
+  color: $font-small-dialog;
+  /* 108 with the 5 px of padding on each side; the cost box comes marginNarrow (2) after it */
+  width: 98px;
+  height: 20px;
+}
+.fusion-buttons-improve:disabled {
+  color: $font-small-disabled;
 }
 .fusion-buttons-text-container {
   display: flex;
@@ -80,18 +90,7 @@
 }
 .fusion-buttons-text-container .fusion-text-chance {
   text-align: right;
-  color: #d33c3c;
-}
-
-.fusion-text-chance-cost {
-  --image-source: "/modules/game_forge/images/cardBg";
-  --image-size: 25 20;
-  --image-border: 3;
-  text-align: center;
-  align-items: center;
-  display: block;
-  height: 20px;
-  width: 25px;
+  color: $text-negative;
 }
 
 /* FUSION MENU */
@@ -101,43 +100,27 @@
   height: 314px;
   width: 468px;
 }
+/* the panels are the official TibiaFrame2PixelUpFilledWithCaption (2 px frame, caption strip of 17 px); the
+   content starts 20 px below the top */
 .transfer-select-container {
-  /* official TibiaFrame2PixelUpFilledWithCaption: 2 px frame; the header strip is .transfer-header */
-  --image-source: "/images/ui/2pixel-up-frame-borderimage";
-  --image-size: 468 111;
-  --image-border: 2;
+  display: block;
   position: relative;
   padding-top: 20px;
-  height: 107px;
+  height: 109px;
   width: 468px;
 }
-/* the second panel is taller than the first; image-size is what sets the height drawn */
+/* official sizes of the two panels (ExaltationForgeFusionPage): content 22 px below the top (topMarginToContent) and
+   5 px above the bottom (marginsToContent), 5 px between the blocks (marginRelated). Upper: grid 82 + 27 = 109; lower:
+   item 66 + 2 + value 20 + 27 = 115; the description box takes the rest (79) */
 .transfer-select-lower {
-  --image-source: "/images/ui/2pixel-up-frame-borderimage";
-  --image-size: 468 116;
-  --image-border: 2;
+  display: block;
   position: relative;
   padding-top: 20px;
-  margin-top: 9px;
-  height: 127px;
+  margin-top: 5px;
+  height: 115px;
   width: 468px;
 }
 
-.transfer-header {
-  /* official caption strip (2pixel-up-header-smoother, 17 px) with the "Caption" text centered on it */
-  --image-source: "/images/ui/2pixel-up-header-smoother";
-  --image-border: 2;
-  --image-border-bottom: 1;
-  --text-offset: 0 1;
-  display: block;
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 17px;
-  width: 468px;
-  text-align: center;
-  color: #909090;
-}
 .transfer-select-wrapper {
   display: flex;
   flex-direction: row;
@@ -187,26 +170,14 @@
   height: 90px;
 }
 .transfer-requirement {
-  --image-source: "/images/ui/item66";
-  --image-size: 66 66;
+  display: block;
   width: 66px;
-  height: 69px;
-  margin-top: -1px;
+  height: 66px;
 }
 .transfer-requirement UIItem {
   width: 64px;
   height: 64px;
   --virtual: true;
-}
-.transfer-requirement-item-cost {
-  --image-source: "/modules/game_forge/images/info-bg";
-  --image-size: 66 20;
-  width: 66px;
-  height: 20px;
-  text-align: center;
-  align-items: center;
-  margin-top: 2px;
-  color: #d33c3c;
 }
 .transfer-requirement-arrow {
   height: 90px;
@@ -218,40 +189,67 @@
   height: 90px;
   width: 128px;
 }
+/* the forge button is the official TibiaButton (buttonWidthWidest 128 x 66): standard images, drawn down while
+   pressed; what cannot be used is covered by the TibiaDisabledOverlay inside it */
 .transfer-button {
-  height: 69px;
-  width: 128px;
-  --image-source: "/modules/game_forge/images/bigger-button";
-  --image-size: 128 66;
-  --image-clip: 0 0 128 66;
+  display: block;
+  position: relative;
   width: 128px;
   height: 66px;
   text-align: center;
   align-items: center;
-  margin-top: -1px;
 }
-.transfer-button:pressed {
-  --image-clip: 0 66 128 66;
+.forge-dither-button {
+  position: absolute;
+  left: 1px;
+  top: 1px;
 }
-.transfer-button:disabled {
-  opacity: 0.7;
-  --image-source: "/modules/game_forge/images/bigger-button-disabled";
+/* the two items and the arrows inside the forge button, as in ExaltationForgeFusionPage.qml: an Item of 100 x 32
+   (mapWindowPixelPerField) centred in the 128 x 66 button, the item anchored left, icon_3arrows centred and the
+   result anchored right. Placed absolutely, so nothing wraps to a line below when the button changes size. */
+.forge-button-row {
+  position: absolute;
+  left: 14px;
+  top: 17px;
+  width: 100px;
+  height: 32px;
 }
-.transfer-button-items {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 0;
-
+.forge-button-slot {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 32px;
+  height: 32px;
+}
+.forge-button-target {
+  left: 68px;
+}
+.forge-button-item {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 32px;
+  height: 32px;
+}
+/* noObjecSelectedComponent: icon-questionmark (8 x 21) centred in the 32 x 32 place */
+.forge-button-question {
+  position: absolute;
+  left: 12px;
+  top: 5px;
+  width: 8px;
+  height: 21px;
+}
+.forge-button-arrows {
+  position: absolute;
+  left: 42px;
+  top: 12px;
+  width: 15px;
+  height: 7px;
 }
 .transfer-description {
-  --image-size: 468 74;
-  height: 75px;
-  --image-source: "/images/ui/2pixel-up-frame-borderimage";
-  --image-border: 3;
-  margin-top: -5px;
+  display: block;
+  height: 79px;
+  margin-top: 5px;
   text-align: left;
   padding: 6px;
 }
@@ -272,44 +270,25 @@
   gap: 0;
 
 }
+/* official ExaltationForgeConversionPanel: a TibiaPanel2PixelUpFilledWithCaption of 150 x 255; the content starts
+   below the caption strip (17 px) */
 .conversion-column {
+  display: block;
   width: 151px;
-  height: 254px;
+  height: 255px;
+  padding-top: 17px;
   text-align: center;
   position: relative;
 }
 .conversion-column-img {
-  --image-size: 151 238;
-  --image-source: "/modules/game_forge/images/conversion-body";
   text-align: center;
-  --image-border: 2;
 }
 /* the first and the last column are 1px wider, as in the reference */
 .conversion-column-wide {
   width: 152px;
 }
-.conversion-column-wide .conversion-column-header {
-  width: 152px;
-  --image-size: 152 17;
-}
-.conversion-column-wide .conversion-column-img {
-  --image-size: 152 238;
-}
-.conversion-column-header p {
-  color: #909090;
-}
-.conversion-column-header {
-  --image-source: "/modules/game_forge/images/conversion-header-line";
-  width: 151px;
-  height: 17px;
-  --image-size: 151 17;
-  text-align: center;
-  align-items: center;
-  --image-border: 2;
-}
 .conversion-column-item-container {
-  --image-source: "/images/ui/item66";
-  --image-size: 66 66;
+  display: block;
   width: 66px;
   height: 66px;
   text-align: center;
@@ -321,40 +300,22 @@
   width: 64px;
   height: 64px;
 }
-.conversion-column-item-cost {
-  --image-source: "/modules/game_forge/images/info-bg";
-  --image-size: 66 20;
-  width: 66px;
-  height: 20px;
-  text-align: center;
-  align-items: center;
-  margin-left: 45px;
-  margin-top: 2px;
-}
+/* official convertButton: a TibiaButton of 83 x 66 (128 x 66 with the two piles) */
 .conversion-column-item-conversion-button {
+  display: block;
   position: relative;
-  --image-source: "/modules/game_forge/images/bigger-button";
-  --image-size: 83 66;
-  --image-clip: 0 0 128 66;
   width: 83px;
   height: 66px;
   margin-left: 35px;
   margin-top: 10px;
-  --image-border: 3;
 }
 .conversion-column-item-conversion-button UIItem {
   width: 64px;
   height: 64px;
 }
-.conversion-column-item-conversion-button:pressed {
-  --image-clip: 0 66 128 66;
-}
 .conversion-column-item-increase-button {
-  --image-source: "/modules/game_forge/images/bigger-button";
-  --image-size: 128 66;
   text-align: center;
   align-items: center;
-  --image-clip: 0 0 128 66;
   margin-top: 10px;
   height: 66px;
   width: 128px;
@@ -367,70 +328,30 @@
   justify-content: flex-start;
   align-items: flex-start;
 }
-.conversion-column-item-increase-button:pressed {
-  --image-clip: 0 66 128 66;
-}
 .description {
-  --image-size: 468 53;
+  display: block;
   height: 53px;
-  --image-source: "/images/ui/2pixel-up-frame-borderimage";
-  --image-border: 3;
   margin-top: 6px;
-  color: #c0c0c0;
+  color: $text-dialog;
   text-align: left;
   padding: 4px;
 }
 /* CONVERSION MENU */
 
 /* HISTORY MENU */
-.history-container {
-  height: 288px;
-  background-color: #404040;
+/* the table is the TibiaTableView of the design system (frame, header, rows and colours come from it) */
+.history-table-view {
+  /* 468 x 288, the 1 px frame of the table included (see .tabs-bar) */
   width: 468px;
-  --border-width-top: 1;
-  --border-color-top: black;
-  --border-width-left: 1;
-  --border-color-left: black;
-  --border-width-bottom: 1;
-  --border-color-bottom: #747474;
-  --border-width-right: 1;
-  --border-color-right: #747474;
+  height: 288px;
 }
 
-.history-table th {
-  --border-width-right: 1;
-  --border-color-right: #747474;
-  padding-left: 0;
-}
-
-.history-list {
-  overflow: scroll;
-  height: 100%;
-  width: 100%;
-  max-height: 290px;
-}
-
-.history-table {
-  width: 100%;
-  text-align: left;
-  height: 100%;
-  padding-left: 1px;
-  padding-top: 1px;
-  padding-right: 1px;
-}
-
-.history-table tbody tr:nth-child(odd) {
-  background-color: #484848;
-  color: white;
-}
-
-.history-table tbody tr:nth-child(even) {
-  background-color: #414141;
-  color: white;
-}
-
+/* official ExaltationForgeHistoryPage: the table, marginRelated (5) and a 20 px row with the two buttons
+   (buttonWidthWide 86) and "Page x/y" between them */
 .history-footer {
-
+  margin-top: 5px;
+  width: 468px;
+  height: 20px;
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
@@ -439,43 +360,24 @@
   gap: 0;
 }
 
-.history-footer-previous {
-  width: 80px;
-}
-
+.history-footer-previous,
 .history-footer-next {
-  width: 80px;
+  font: $font-small;
+  color: $font-small-dialog;
+  width: 86px;
+  min-width: 86px;
+  max-width: 86px;
+  height: 20px;
+  padding: 7px 5px 0 5px !important;
 }
 
 .history-page-label {
   text-align: center;
-  width: 265px;
+  width: 296px;
   align-items: center;
   height: 20px;
 }
 
-/* HISTORY MENU */
-
-.base-gold-bg {
-  --image-source: "/images/ui/price-box";
-  width: 130px;
-  height: 20px;
-  align-items: center;
-  text-align: center;
-}
-
-.base-resource-bg {
-  --image-source: "/modules/game_forge/images/cardBg";
-  width: 52px;
-  height: 20px;
-  align-items: center;
-  text-align: center;
-}
-.base-dust-resource-bg {
-  --image-source: "/images/ui/price-box";
-  width: 130px;
-  height: 20px;
-}
 
 .footer {
   display: flex;
@@ -500,43 +402,38 @@
 }
 
 .close-btn {
-  font: cipsoftFont;
-  color: #ffffff;
+  font: $font-small;
+  color: $font-small-dialog;
   width: 43px;
   min-width: 43px;
   max-width: 43px;
   height: 20px;
   padding: 7px 5px 0 5px !important;
   margin-left: auto;
-  --text-offset: 0 7;
 }
 
-/* what cannot be used is covered by a checker, as in the official client */
+/* what cannot be used is covered by a checker, as in the official client: TibiaDisabledOverlay marginNarrow (2)
+   inside the conversion buttons (ExaltationForgeConversionPanel.qml); the Close of the result sets 1 inline */
 .forge-dither {
   position: absolute;
-  left: 1px;
-  top: 1px;
-  --image-source: "/images/ui/ditherpattern";
-  --image-repeated: true;
-  --phantom: true;
+  left: 2px;
+  top: 2px;
 }
 
+/* a line of text and its help icon. Not flex: the flex row kept the icon where the text ended when it was first laid
+   out (a translated or changed text left it glued to the text or far from it); in the normal flow the icon is
+   anchored to the end of the text and follows it */
 .default-text {
+  display: block;
   height: 16px;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
 }
 
-.default-text img {
-  margin-left: 8px;
-  margin-top: 2px;
-}
-
-/* conversion results: text followed by the icon of what it makes */
-ForgeDustPair {
-  width: 128px;
-  height: 66px;
+/* official RowLayout { TibiaText; TibiaGuiHelp } with spacing marginRelated (5), the icon centred on the line */
+.default-text TibiaGuiHelp {
+  margin-left: 5px;
+  /* centred on the 15 px line of text, (15 - 12) / 2; relative, so the line itself does not move down */
+  position: relative;
+  top: 2px;
 }
 
 .conversion-result {
@@ -548,11 +445,29 @@ ForgeDustPair {
   width: 151px;
 }
 
+/* second line of Increase Dust Limit: centred as a whole, a space on each side of "to" */
+.dust-limit-values {
+  display: block;
+  width: 151px;
+  height: 14px;
+  text-align: center;
+}
+/* the space after "to" is the margin-left of the next value: the engine centres a line by the widths and the left
+   margins of its pieces (a margin-right would leave the line off centre) */
+.dust-limit-to {
+  margin-left: 4px;
+}
+.dust-limit-to + ForgeDustInText {
+  margin-left: 4px;
+}
+ForgeDustInText {
+  height: 14px;
+}
+
 .conversion-result img {
   margin-left: 4px;
   margin-top: 2px;
 }
-
 
 /* value boxes (forge_values.otui): the layout engine ignores the size and alignment of the style */
 ForgeValue {
@@ -570,8 +485,8 @@ ForgeDustValue {
 }
 
 ForgeDustInline {
-  width: 46px;
-  min-width: 46px;
+  width: 58px;
+  min-width: 58px;
   height: 14px;
   --text-align: center;
 }
@@ -632,41 +547,26 @@ ForgeCoreBalance {
   --text-align: right;
 }
 
-/* lines of the default text of the transfer, 13px apart as in the reference */
-.default-line {
-  height: 13px;
-}
-
-/* measured on the official result window: 400px wide, frame 211px high, items 15px from the sides.
-   images/boxdragon.png (400x277: dragon on top, frame from row 70) is drawn with fixed borders so its
-   middle stretches to that height; without them it keeps 277px and a gap shows under the frame */
+/* official ExaltationResultDialog: a TibiaDialog with the DialogHeaderDragon as header. Measured on the official
+   window: 400 px wide, frame 211 px high (29 + 166 + 16), items 15 px from the sides. The dragon is 192 x 70, centred,
+   2 px over the frame */
 .result-window {
   width: 368px;
-  height: 229px;
-  --image-border-top: 90;
-  --image-border-bottom: 20;
-  --image-border-left: 10;
-  --image-border-right: 10;
+  height: 166px;
+  padding-top: 29px;
   position: relative;
   display: block;
-  overflow: hidden;
-  --image-repeated: false;
 }
 
-.result-title {
+/* the OTUI style of the component places it with anchors and margin-top -97 (a window of OTUI); in this page it is
+   placed by top/left, so its own margin is cleared (the engine keeps the margins of a component's style) */
+.result-dragon {
   position: absolute;
-  top: 71px;
-  left: 0;
-  right: 0;
-  width: 390px;
-  text-align: center;
-  height: 20px;
-}
-
-/* measured on the official window: Verdana Bold 11px in a darker grey than the texts */
-.result-title span {
-  font: Verdana Bold-11px;
-  color: #909090;
+  margin-top: 0px;
+  top: -68px;
+  left: 104px;
+  width: 192px;
+  height: 70px;
 }
 
 .result-content {
@@ -674,13 +574,13 @@ ForgeCoreBalance {
   top: 0px;
   width: 368px;
   height: 90px;
-  margin-top: 64px;
+  margin-top: 1px;
 }
 
 .result-center {
   height: 80px;
   position: absolute;
-  top: 122px;
+  top: 52px;
   left: 0;
   width: 380px;
   text-align: center;
@@ -706,32 +606,34 @@ ForgeCoreBalance {
   left: 20px;
   width: 360px;
   text-align: center;
-  color: #c0c0c0;
+  color: $text-dialog;
   height: 15px;
 }
 
 /* the font goes on the parts: set on the absolute box it moves the box to the top */
 .result-text span {
-  font: Verdana Bold-11px;
+  font: $font-default;
 }
 
 /* the bonus text looks like the outcome text */
 .result-bonus-text span {
-  font: Verdana Bold-11px;
-  color: #c0c0c0;
+  font: $font-default;
+  color: $text-dialog;
 }
 
 /* disabled, the text stays as it is: the checker over it shows the state */
 .close-btn:disabled {
-  color: #ffffff;
+  color: $font-small-dialog;
 }
 
 /* the Close/Next of the result window sits in a 20px flex row, like the Close of the forge
    (outside one the button is not stretched to 20px and its box grows) */
 .result-footer {
   position: absolute;
-  bottom: 7px;
-  right: 8px;
+  /* the right edge lines up with the separator (official buttonBar under the TibiaHorizontalSeparator, both as wide as
+     the content). These were 7 / 8 while the engine counted the offset of an absolute box twice */
+  bottom: 14px;
+  right: 15px;
   width: 43px;
   height: 20px;
   display: flex;

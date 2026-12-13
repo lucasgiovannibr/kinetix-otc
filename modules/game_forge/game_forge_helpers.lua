@@ -77,7 +77,7 @@ end
 
 function Helpers.formatHistoryDate(timestamp)
     if not timestamp then
-        return 'Unknown'
+        return tr('Unknown')
     end
     
     -- If already a formatted string (contains "-" or ":"), return it as-is
@@ -88,25 +88,25 @@ function Helpers.formatHistoryDate(timestamp)
         -- Try to convert string to number (in case it's a numeric string)
         timestamp = tonumber(timestamp)
         if not timestamp then
-            return 'Unknown'
+            return tr('Unknown')
         end
     end
     
     -- If it's a number (unix timestamp), format it
     if type(timestamp) == 'number' then
         if timestamp == 0 then
-            return 'Unknown'
+            return tr('Unknown')
         end
         -- Protect os.date call with pcall in case of invalid timestamp
         local success, result = pcall(os.date, '%Y-%m-%d, %H:%M:%S', timestamp)
         if success then
             return result
         else
-            return 'Unknown'
+            return tr('Unknown')
         end
     end
     
-    return 'Unknown'
+    return tr('Unknown')
 end
 
 Helpers.rightArrow = "/images/icons/icon-arrow-rightlarge"
@@ -155,12 +155,10 @@ function Helpers.describeFusionBonus(result, bonus, lastAction)
     local itemId = result.leftItemId
     local tier = tonumber(result.leftTier) or 0
 
+    -- Texts of the official client (exaltation_result_bonus_*). The official ones show the icon of the resource
+    -- inside the sentence; the lines of this window are plain text, so the name of the resource is written.
     if bonus == 1 then
-        local dust = tonumber(lastAction.dust) or 0
-        if dust > 0 then
-            return DUST_ITEM, 0, string.format("Near! The %d dust wasn't consumed in the process.", dust)
-        end
-        return DUST_ITEM, 0, "Near! The dust wasn't consumed in the process."
+        return DUST_ITEM, 0, tr("Neat! The used %d dust were not consumed.", tonumber(lastAction.dust) or 0)
     elseif bonus == 2 then
         -- the cores are only kept when some were used
         local cores = tonumber(result.coreCount) or 0
@@ -168,30 +166,27 @@ function Helpers.describeFusionBonus(result, bonus, lastAction)
             return nil
         end
         if cores == 1 then
-            return EXALTED_CORE_ITEM, 0, "Fantastic! The exalted core wasn't consumed in the process."
+            return EXALTED_CORE_ITEM, 0, tr("Great! The used exalted core was not consumed.")
         end
-        return EXALTED_CORE_ITEM, 0, string.format("Fantastic! The %d exalted cores weren't consumed in the process.",
-            cores)
+        return EXALTED_CORE_ITEM, 0, tr("Fantastic! The used %d exalted cores were not consumed.", cores)
     elseif bonus == 3 then
-        local price = tonumber(lastAction.price) or 0
-        if price > 0 then
-            return GOLD_ITEM, 0, string.format("Awesome! The %s gold wasn't consumed in the process.",
-                comma_value(price))
-        end
-        return GOLD_ITEM, 0, "Awesome! The gold wasn't consumed in the process."
+        return GOLD_ITEM, 0, tr("Awesome! The used %s gold were not consumed.",
+            comma_value(tonumber(lastAction.price) or 0))
     elseif bonus == 4 then
-        return itemId, math.max(tier - 1, 0),
-            "What luck! The second item was retained with a decreased tier instead of being consumed."
+        return itemId, math.max(tier - 1, 0), tr("What luck! Your item only lost one tier instead of being consumed.")
     elseif bonus == 5 then
-        return itemId, tier, "What luck! The second item was retained with the same tier instead of being consumed."
+        return itemId, tier, tr("Lucky you! You kept the second item and its tier.")
     elseif bonus == 6 then
-        return itemId, tier + 1,
-            "What luck! The second item was retained with an increased tier instead of being consumed."
+        return itemId, tier + 1, tr("Terrific! Both of your items gained an additional tier.")
     elseif bonus == 7 then
         -- the server only sends this bonus when the second tier fits the maximum tier of the item
-        return itemId, tier + 2, "Incredible! The fused item gained two tiers instead of one."
+        return itemId, tier + 2, tr(
+            "Unbelievable! You must be blessed by the Tibian gods! Your fused item gained two instead of one tier!")
     elseif bonus == 8 then
-        return itemId, tier, "Lucky! The exalted core kept the tier of the second item although the fusion failed."
+        if tier == 0 then
+            return itemId, tier, tr("Stroke of luck! The second item was not consumed.")
+        end
+        return itemId, tier, tr("Fortune favoured you! The second item did not lose a tier.")
     end
 
     return nil
@@ -225,8 +220,8 @@ function Helpers.getBigTierClip(tier)
 end
 
 Helpers.green = "#44ad25"
--- outcome colors of the result window, measured on the official client
-Helpers.resultGreen = "#4a8738"
+-- outcome colours of the result window: TibiaStyle.green1 and red2 (ExaltationResultDialog.qml)
+Helpers.resultGreen = "#44ad25"
 Helpers.red = "#d33c3c"
 Helpers.grey = "#c0c0c0"
 
@@ -243,242 +238,208 @@ local function itemName(itemId)
             return name:sub(1, 1):upper() .. name:sub(2)
         end
     end
-    return "The item"
+    return tr("The item")
 end
 
-function Helpers.handleDescription(data, currentType)
+-- Hover texts of the official client (client.en.qm, ids exaltation_forge_*), in the order the official pages pick
+-- them (ExaltationForgeFusionPage.qml, ...TransferPage.qml, ...ConversionPage.qml). Every text goes through tr().
+local function hoverText(data, currentType)
+    local fusion, transfer, conversion = data.fusion, data.transfer, data.conversion
+
     if currentType == "convert-dust" then
-        data.description =
-        "Convert your dust into slivers. Slivers are used to create exalted cores which are useful for fusions and transfers."
-        return
+        return tr(
+            "Convert your dust into slivers. Slivers are used to create exalted cores which are useful for fusions and transfers.")
     end
 
     if currentType == "convert-dust-cost" then
-        local dusts = data.currentDust or 0
-        local necessaryDusts = data.conversion.necessaryDustToSliver or 0
-        if dusts < necessaryDusts then
-            data.description = "You do not have enough dust to generate a sliver."
-        else
-            local dustToSliver = data.conversion.dustToSliver or 0
-            data.description = string.format("Click here to convert %d dust into %d slivers.",
-                necessaryDusts, dustToSliver)
+        local necessaryDusts = conversion.necessaryDustToSliver or 0
+        if (data.currentDust or 0) < necessaryDusts then
+            return tr("You do not have enough dust to generate a sliver.")
         end
-        return
+        return tr("Click here to convert %d dust into %d slivers.", necessaryDusts, conversion.dustToSliver or 0)
     end
 
     if currentType == "convert-sliver" then
-        data.description = "Convert slivers into exalted cores. Exalted cores are useful for fusions and transfers."
-        return
+        return tr("Convert slivers into exalted cores. Exalted cores are useful for fusions and transfers.")
     end
 
     if currentType == "convert-sliver-cost" then
-        local slivers = data.currentSlivers or 0
-        local necessarySliver = data.conversion.sliverToCore or 0
-        if slivers < necessarySliver then
-            data.description = "You do not have enough slivers to generate an exalted core."
-        else
-            data.description = string.format("Click here to convert %d slivers into %d exalted cores.",
-                necessarySliver, 1)
+        local necessarySliver = conversion.sliverToCore or 0
+        if (data.currentSlivers or 0) < necessarySliver then
+            return tr("You do not have enough slivers to generate an exalted core.")
         end
-        return
+        return tr("Click here to convert %d slivers into one exalted core.", necessarySliver)
     end
 
     if currentType == "increase-dust-limit" then
-        local dustMax = data.conversion.dustMax or 0
-        data.description = string.format(
-            "Use dust to increase permanently the amount of the dust you can gather (currently %d).", dustMax)
-        return
+        return tr("Use dust to increase permanently the amount of the dust you can gather (currently %d).",
+            conversion.dustMax or 0)
     end
 
     if currentType == "increase-dust-limit-cost" then
-        local dusts = data.currentDust or 0
-
-        if dusts < data.conversion.dustMaxIncreaseCost then
-            data.description = "You do not have enough dust to raise the limit."
-        else
-            local dustMax = data.conversion.dustMax or 0
-            data.description = string.format("Click here to spend %d dust to increase your limit from %d to %d.",
-                data.conversion.dustMaxIncreaseCost, dustMax, dustMax + 20)
+        local dustMax = conversion.dustMax or 0
+        if dustMax >= (conversion.dustCap or 0) then
+            return tr("Maximum Reached")
         end
-        return
+        if (data.currentDust or 0) < conversion.dustMaxIncreaseCost then
+            return tr("You do not have enough dust to raise the limit.")
+        end
+        return tr("Click here to spend %d dust to increase your limit from %d to %d.",
+            conversion.dustMaxIncreaseCost, dustMax, dustMax + 20)
     end
 
     if currentType == "transfer-convergence" then
-        data.description = "A convergence transfer does not reduce the tier of the consumed item."
-
-        return
-    end
-
-    if currentType == "transfer-donors-items" then
-        local isConvergence = data.transfer.isConvergence
-        if isConvergence then
-            data.description =
-            "You can transfer the tier of a classification 4 item to another item of the same classification. To do this, you must have at least one tier 1 item that will be consumed during the transfer and additional resources. The other item will receive the tier of the consumed item."
-        else
-            data.description =
-            "You can transfer the tier of an item to another item of the same classification. To do so, you need at least a tier 2 item that will be consumed during the transfer and additional resources. The other item will received the consumed item's tier reduced by one."
-        end
-        return
+        return tr("A Convergence transfer does not reduce the tier of the consumed item.")
     end
 
     if currentType == "transfer-cost-donor-item" then
-        data.description =
-        "Select an item whose tier you want to transfer. Warning! This item will be consumed during the transfer."
-        return
+        if #transfer.currentList.donors == 0 then
+            return tr(
+                "You do not carry an item whose tier can be transferred. Note that imbued items cannot be used for a transfer.")
+        end
+        return tr(
+            "Select an item whose tier you want to transfer. Warning! This item will be consumed during the transfer.")
     end
 
     if currentType == "transfer-cost-receiver-item" then
-        data.description = "Select the item to which you want to transfer the tier."
-        return
+        if transfer.selected.id == -1 then
+            return tr("First select an item whose tier you want to transfer.")
+        end
+        if #(ForgeController:gridItems('receivers')) == 0 then
+            return tr(
+                "You do not carry an item to which you can transfer a tier. Note that imbued items cannot be used for a transfer.")
+        end
+        return tr("Select the item to which you want to transfer the tier.")
+    end
+
+    -- nothing chosen yet in the transfer: the same two texts under the donor preview and the exalted core cost
+    local function noDonorText()
+        if #transfer.currentList.donors == 0 then
+            return tr(
+                "You do not carry an item whose tier can be transferred. Note that imbued items cannot be used for a transfer.")
+        end
+        return tr("Please select an item above to continue.")
     end
 
     if currentType == "transfer-cost-donor-preview" then
-        if data.transfer.selected.id == -1 then
-            data.description =
-            "You do not carry an item whose tier can be transferred. Note that imbued items cannot be used for a transfer."
-            return
+        if transfer.selected.id == -1 then
+            return noDonorText()
         end
-
-        data.description = string.format("%s with tier %d will be consumed during the transfer.",
-            itemName(data.transfer.selected.id), data.transfer.selected.tier or 0)
-        return
+        return tr("%s with tier %d will be consumed during the transfer.", itemName(transfer.selected.id),
+            transfer.selected.tier or 0)
     end
 
     if currentType == "transfer-cost-dust" then
-        local dusts = data.currentDust or 0
-        local necessaryDusts = data.transfer.isConvergence and data.transfer.convergenceDust or data.transfer.dust or 0
-        local action = data.transfer.isConvergence and "A convergence transfer" or "A transfer"
-        if dusts < necessaryDusts then
-            data.description = string.format(
-                "%s requires %d dust. Unfortunately you do not have the needed amount.", action, necessaryDusts)
-        else
-            data.description = string.format("%s requires %d dust.", action, necessaryDusts)
+        local necessaryDusts = transfer.isConvergence and transfer.convergenceDust or transfer.dust or 0
+        if (data.currentDust or 0) < necessaryDusts then
+            return tr("A transfer requires %d dust. Unfortunately you do not have the needed amount.", necessaryDusts)
         end
-        return
+        return tr("A transfer requires %d dust.", necessaryDusts)
     end
 
     if currentType == "transfer-cost-exalted-core" then
-        if data.transfer.selected.id == -1 then
-            data.description =
-            "Please select an item above to continue."
-            return
+        if transfer.selected.id == -1 then
+            return noDonorText()
         end
-
-        local cores = data.currentExaltedCores or 0
-        local necessaryCores = data.transfer.necessaryExaltedCores or 0
-        local coresText = necessaryCores == 1 and "1 exalted core" or string.format("%d exalted cores", necessaryCores)
-        if cores < necessaryCores then
-            data.description = string.format(
-                "A transfer requires %s. Unfortunately you do not have the needed amount.", coresText)
-        else
-            data.description = string.format("A transfer requires %s.", coresText)
+        local necessaryCores = transfer.necessaryExaltedCores or 0
+        local missing = (data.currentExaltedCores or 0) < necessaryCores
+        if necessaryCores > 1 then
+            if missing then
+                return tr("A transfer requires %d exalted cores. Unfortunately, you do not have that many.",
+                    necessaryCores)
+            end
+            return tr("A transfer requires %d exalted cores.", necessaryCores)
         end
-        return
+        if missing then
+            return tr("A transfer requires an exalted core. Unfortunately you do not have one.")
+        end
+        return tr("A transfer requires one exalted core.")
     end
 
     if currentType == "transfer-forge-action" then
-        if data.transfer.selected.id == -1 or data.transfer.selectedTarget.id == -1 then
-            data.description =
-            "Please select both the item whose tier you wish to transfer and the item you want to transfer the tier to."
-            return
+        if transfer.selected.id == -1 or transfer.selectedTarget.id == -1 then
+            return tr(
+                "Please select both the item whose tier you wish to transfer and the item you want to transfer the tier to.")
         end
-
-        if not data.transfer.canTransfer then
-            data.description = "You do not have all the ingredients you need."
-            return
+        if not transfer.canTransfer then
+            return tr("You do not have all the ingredients you need.")
         end
+        return tr("Click here to carry out the transfer. This will consume all required ingredients.")
+    end
 
-        data.description = "Click here to carry out the transfer. This will consume all required ingredients."
-        return
+    local noFusibleItems = #fusion.currentList == 0
+
+    if currentType == "fusion-convergence" then
+        return tr(
+            "A Convergence fusion has a 100%% success rate. Unlike a regular fusion, there is no chance of a bonus effect.")
     end
 
     if currentType == "fusion-select-item" then
-        data.description = "Select an item you want to fuse."
-        return
+        if noFusibleItems then
+            return tr("You do not carry any fusible items. Note that you cannot fuse any imbued items.")
+        end
+        return tr("Select an item you want to fuse.")
     end
 
     if currentType == "fusion-preview-item" then
-        if data.fusion.selected.id == -1 then
-            data.description = "Please select an item above to continue."
-        else
-            data.description =
-            "For the fusion a second item of the same type and tier is needed, which will be consumed. Be warned! The item will be consumed even if the fusion fails."
+        if fusion.selected.id == -1 then
+            if noFusibleItems then
+                return tr("You do not carry any fusible items. Note that you cannot fuse any imbued items.")
+            end
+            return tr("Please select an item above to continue.")
         end
-        return
+        local warning = (fusion.selected.tier or 0) == 0 and tr("The item will be consumed even if the fusion fails.") or
+            tr("The item will lose a tier even if the fusion fails.")
+        return tr("For the fusion a second item of the same type and tier is needed, which will be consumed. Be warned!") ..
+            " " .. warning
     end
 
     if currentType == "fusion-cost-dust" then
-        local dust = data.currentDust or 0
-        local necessaryDust = data.fusion.isConvergence and data.fusion.convergenceDust or data.fusion.dust or 0
-
-        if dust < necessaryDust then
-            data.description = string.format(
-                "%s requires %d dust. Unfortunately you do not have the needed amount.",
-                data.fusion.isConvergence and "A convergence fusion" or "A fusion", necessaryDust)
-        elseif data.fusion.isConvergence then
-            data.description = string.format("A convergence fusion requires %d dust. It always succeeds.",
-                necessaryDust)
-        else
-            data.description = string.format(
-                "A fusion requires %d dust. Be warned! The dust will be consumed even if the fusion fails.",
-                necessaryDust)
+        local necessaryDust = fusion.isConvergence and fusion.convergenceDust or fusion.dust or 0
+        if (data.currentDust or 0) < necessaryDust then
+            return tr("A fusion requires %d dust. Unfortunately you do not own the needed amount.", necessaryDust)
         end
-        return
+        return tr("A fusion requires %d dust. Be warned! The dust will be consumed even if the fusion fails.",
+            necessaryDust)
     end
 
     if currentType == "fusion-improve-chance" then
-        local baseImproveChance = data.fusion.chanceBase
-        local improvedChance = data.fusion.chanceImproved
-        local totalImprovedChance = baseImproveChance + improvedChance
-        if data.fusion.chanceImprovedChecked then
-            data.description =
-                string.format(
-                    "Click here if you do not want to use the exalted core. This will reduce your chance from %d%% to %d%%.",
-                    totalImprovedChance, baseImproveChance)
-        else
-            data.description =
-                string.format(
-                    "Improve your chances! Click here to raise your chance for a successful fusion from %d%% to %d%% at the cost of one exalted core.",
-                    baseImproveChance, totalImprovedChance)
+        local base = fusion.chanceBase
+        local improved = base + fusion.chanceImproved
+        if fusion.chanceImprovedChecked then
+            return tr(
+                "Click here if you do not want to use the exalted core. This will reduce your chance from %d%% to %d%%.",
+                improved, base)
         end
-        return
+        return tr(
+            "Improve your chances! Click here to raise your chance for a successful fusion from %d%% to %d%% at the cost of one exalted core.",
+            base, improved)
     end
 
     if currentType == "fusion-reduce-loss" then
-        if data.fusion.reduceTierLossChecked then
-            data.description =
-            "Click here if you do not want to use the exalted core. Note that you will lose the chance to keep the tier on the second item in case the fusion fails."
-        else
-            local reduceLoss = data.fusion.reduceTierLoss
-            data.description =
-                string.format(
-                    "Reduce your losses! Click here to pay one exalted core and with that get a %d%% chance of keeping the tier of the second item in case the fusion fails.",
-                    reduceLoss)
+        if fusion.reduceTierLossChecked then
+            return tr(
+                "Click here if you do not want to use the exalted core. Note that you will lose the chance to keep the tier on the second item in case the fusion fails.")
         end
-        return
+        return tr(
+            "Reduce your losses! Click here to pay one exalted core and with that get a %d%% chance of keeping the tier of the second item in case the fusion fails.",
+            fusion.reduceTierLoss)
     end
 
     if currentType == "fusion-forge-action" then
-        local isConvergence = data.fusion.isConvergence
-
-        if not isConvergence then
-            if data.fusion.selected.id == -1 then
-                data.description = "Please select all required ingredients."
-                return
-            end
-        else
-            if data.fusion.selectedTarget.id == -1 then
-                data.description = "Please select all required ingredients."
-                return
-            end
+        if fusion.selected.id == -1 or (fusion.isConvergence and fusion.selectedTarget.id == -1) then
+            return tr("Please select all required ingredients.")
         end
-
-        if not data.fusion.canFusion then
-            data.description = "You do not have all the ingredients you need."
-            return
+        if not fusion.canFusion then
+            return tr("You do not have all the ingredients you need.")
         end
+        return tr("Click here to start a fusion attempt. This will consume or alter the required ingredients.")
+    end
+end
 
-        data.description = "Click here to start a fusion attempt. This will consume or alter the required ingredients."
-        return
+function Helpers.handleDescription(data, currentType)
+    local text = hoverText(data, currentType)
+    if text then
+        data.description = text
     end
 end
