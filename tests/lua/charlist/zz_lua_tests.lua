@@ -436,6 +436,35 @@ step(function()
     if box then box:destroy() end
 end)
 
+-- Waiting list (0x16) as WaitDialog.qml
+local function waitWin() return rootWidget:getChildById('waitingWindow') end
+
+step(function()
+    test('waiting list: official time text', function()
+        local text = CharacterList.getWaitTimeText
+        eq(text(1000), tr('%d second', 1)); eq(text(900), tr('%d second', 1)); eq(text(1001), tr('%d seconds', 2))
+        eq(text(60000), tr('%d seconds', 60)); eq(text(60001), tr('%d minutes', 2)); eq(text(255000), tr('%d minutes', 5))
+        eq(text(0), tr('%d seconds', 0))
+    end)
+    signalcall(g_game.onLoginWait, 'Too many players online. You are at place 12 on the waiting list.', 200)
+end)
+
+step(function()
+    test('waiting list: red bar, texts and height', function()
+        local w = waitWin()
+        assert(w, 'no window')
+        local bar = w:getChildById('progressBar')
+        eq(w:getWidth(), 250); eq(bar:getWidth(), 218); eq(bar:getHeight(), 11)
+        assert(bar.value > 0 and bar.value < 200000, 'elapsed ' .. tostring(bar.value))
+        bar:setValue(100, 0, 200); eq(bar.fill:getWidth(), 109)
+        eq(w:getChildById('timeLabel'):getText(), tr('Trying to reconnect in %s.', tr('%d minutes', 4)))
+        local button = w:getChildById('buttonAbort')
+        eq(w:getY() + w:getHeight() - (button:getY() + button:getHeight()), 16, 'bottom margin')
+        button:onClick()
+        eq(waitWin(), nil, 'closed')
+    end)
+end)
+
 -- Login window with the official 15.40 texts (C6)
 local function loginWindowTexts(w)
     return {

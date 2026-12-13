@@ -1,0 +1,399 @@
+-- Cyclopedia screens offline tests: states and colours of the texts, rows, prices and cells of the nine tabs, as in
+-- the official QML (ItemInfoDialog, MonsterBonusEffectsDialog, HousesInfoDialog, CharacterInfoDialog, BossSlotsDialog...),
+-- and the shared pieces they use: TibiaTextSearchField, TibiaListRow, TibiaCurrencyView and UICaptionFrame:setElidedText.
+-- The packets of the Offence, Defence and Misc views are in the "cyclopedia" suite.
+--   powershell -File tools\run_lua_tests.ps1 -Suite cyclopediaui
+-- Each result goes to the log as "LUATEST PASS|FAIL <name>". Nothing here talks to a server.
+
+local passed, failed = 0, 0
+local handlers = {} -- opcode readers the screens register
+
+local DIALOG, SELECTED = '#c0c0c0', '#f4f4f4'
+local POSITIVE, NEGATIVE, MODIFIER_NEGATIVE = '#44ad25', '#d33c3c', '#ff9854'
+local CAPTION, ONLINE = '#909090', '#60f860'
+local OPCODE_CHARACTER_INFO = 0xDA
+
+local function report(name, ok, detail)
+    if ok then
+        passed = passed + 1
+        g_logger.info('LUATEST PASS ' .. name)
+    else
+        failed = failed + 1
+        g_logger.info('LUATEST FAIL ' .. name .. ' ' .. tostring(detail or ''))
+    end
+end
+
+local function eq(actual, expected, label)
+    if actual ~= expected then
+        error((label or 'value') .. ': expected ' .. tostring(expected) .. ', got ' .. tostring(actual), 2)
+    end
+end
+
+local function test(name, fn)
+    local ok, err = pcall(fn)
+    report(name, ok, err)
+end
+
+local function color(widget)
+    return colortostring(widget:getColor()):sub(1, 7)
+end
+
+-- message with the values a handler reads, in order
+local function fakeMsg(values)
+    local position = 0
+    local function read()
+        position = position + 1
+        assert(values[position] ~= nil, 'end of the packet')
+        return values[position]
+    end
+    return {
+        peekU8 = function() return values[position + 1] end,
+        getU8 = read, getU16 = read, getU32 = read, getString = read
+    }
+end
+
+-- the Controller runs its start in a later event, so the tests only begin after it
+local function start()
+    ProtocolGame.registerOpcode = function(opcode, handler) handlers[opcode] = handler end
+    ProtocolGame.unregisterOpcode = function() end
+    modules.game_cyclopedia.controllerCyclopedia:onGameStart()
+end
+
+local function run()
+    g_game.setClientVersion(1540)
+    g_game.setProtocolVersion(1540)
+    g_minimap.saveOtmm = function() end
+    modules.game_interface.getRootPanel():show()
+
+    local cyclopedia = modules.game_cyclopedia
+    local C, controller = cyclopedia.Cyclopedia, cyclopedia.controllerCyclopedia
+    local money, race = 250000, 35
+    local player = setmetatable({
+        getId = function() return 1 end,
+        getName = function() return 'Fenrir Vox' end,
+        getVocation = function() return 11 end,
+        isPremium = function() return true end,
+        getVocationNameByClientId = function() return 'Elite Knight' end,
+        getLevel = function() return 412 end,
+        getTotalMoney = function() return money end,
+        getResourceBalance = function() return money end,
+        getOutfit = function() return { type = 128, head = 78, body = 69, legs = 58, feet = 76, addons = 0 } end,
+        getPosition = function() return { x = 32369, y = 32241, z = 7 } end,
+        getInventoryItem = function() return nil end
+    }, { __index = function() return function() return 0 end end })
+    g_game.getLocalPlayer = function() return player end
+    C.Items.saveJson = function() end
+    C.Items.loadJson = function() end
+    C.Items.isInDropTracker = function() return false end
+
+    local function find(id) return controller.ui:recursiveGetChildById(id) end
+    local function menu(id)
+        local button = find('Groups'):recursiveGetChildById(id)
+        button.onClick(button)
+    end
+    local function character(values)
+        handlers[OPCODE_CHARACTER_INFO](nil, fakeMsg(values))
+    end
+    local function cell(list, row, column)
+        return list.data:getChildByIndex(row):getChildByIndex(column)
+    end
+
+    test('search field: the official button clears the text and warns the screen', function()
+        local field = g_ui.createWidget('TibiaTextSearchField', rootWidget)
+        local last
+        field.onTextChange = function(_, text) last = text end
+        field:setText('demon')
+        eq(last, 'demon')
+        field.clearButton:onClick()
+        eq(field:getText(), '')
+        eq(last, '')
+        eq(field.clearButton:getWidth(), 18)
+        field:setEnabled(false)
+        eq(field.clearButton:isEnabled(), false, 'disabled with the field')
+        field:destroy()
+    end)
+
+    test('list row: alternate colours and the chosen one', function()
+        local list = g_ui.createWidget('UIWidget', rootWidget)
+        list:setLayout(UIVerticalLayout.create(list))
+        local rows = {}
+        for i = 1, 3 do rows[i] = g_ui.createWidget('TibiaListRow', list) end
+        local function background(row) return colortostring(row:getBackgroundColor()):sub(1, 7) end
+        eq(background(rows[1]), '#484848')
+        eq(background(rows[2]), '#414141')
+        eq(background(rows[3]), '#484848')
+        rows[2]:setChecked(true)
+        eq(background(rows[2]), '#585858')
+        eq(color(rows[2]), SELECTED)
+        rows[2]:setChecked(false)
+        eq(background(rows[2]), '#414141')
+        eq(color(rows[2]), DIALOG)
+        list:destroy()
+    end)
+
+    test('caption frame: long names end in an ellipsis', function()
+        local frame = g_ui.createWidget('TibiaFrame2PixelUpFilledWithCaption', rootWidget)
+        frame:setWidth(88)
+        eq(frame:setElidedText('Brokul'), false)
+        eq(frame:getChildById('title'):getText(), 'Brokul')
+        frame:setElidedText('The Mutated Pumpkin of Doom')
+        eq(frame:getChildById('title'):getText():sub(-3), '...')
+        eq(frame:getChildById('title'):getTextSize().width <= 82, true, 'fits')
+        frame:destroy()
+    end)
+
+    test('currency view: text left of the icon even inside a hidden window', function()
+        local box = g_ui.createWidget('UIWidget', rootWidget)
+        box:hide()
+        local view = g_ui.createWidget('TibiaCurrencyView', box)
+        view:setRightAligned(true)
+        view:setIconId('GoldCoin')
+        view:setText('0')
+        eq(view:getTextOffset().x < -10, true, 'offset ' .. view:getTextOffset().x)
+        box:destroy()
+    end)
+
+    test('items: chosen category and item, tracked name, prices', function()
+        cyclopedia.show('items')
+        local categories = find('CategoryFrame').List
+        local category = categories:getChildByIndex(1)
+        C.onCategoryChange(category)
+        category:onClick()
+        eq(category:isChecked(), true, 'category')
+        eq(categories:getChildByIndex(2):isChecked(), false)
+        local items = find('ItemListBase').List
+        local first, second = items:getChildByIndex(1), items:getChildByIndex(2)
+        first:onClick(first)
+        eq(first:isChecked(), true, 'item')
+        second:onClick(second)
+        eq(first:isChecked(), false, 'previous item')
+        C.Items.updateItemVisualFeedback(tonumber(first:getId()), true)
+        eq(color(first.Name), MODIFIER_NEGATIVE, 'tracked')
+        C.Items.updateItemVisualFeedback(tonumber(first:getId()), false)
+        eq(color(first.Name) ~= MODIFIER_NEGATIVE, true, 'not tracked')
+        eq(find('MarketGoldPriceBase'):getTextOffset().x < -10, true, 'market price beside the coin')
+    end)
+
+    test('charms: price in red without balance', function()
+        cyclopedia.show('charms')
+        local list = {}
+        for id = 0, 24 do
+            list[#list + 1] = {
+                id = id, name = '', description = '', tier = id % 3, asignedStatus = id == 0,
+                raceId = id == 0 and race or 0, removeRuneCost = id == 0 and 500000 or 0
+            }
+        end
+        local data = { points = 800, resetAllCharmsCost = 1500000, finishedMonsters = { race }, charms = list,
+            availableCharmSlots = 3 }
+        C.loadCharms(data)
+        local red = 0
+        local function count(widget)
+            if widget.getIconId and widget:isOn() and color(widget) == NEGATIVE then red = red + 1 end
+            for _, child in ipairs(widget:getChildren()) do count(child) end
+        end
+        count(controller.ui)
+        eq(red > 0, true, 'reset price')
+        money, red = 5000000, 0
+        C.loadCharms(data)
+        count(controller.ui)
+        eq(red, 0, 'enough gold')
+        money = 250000
+    end)
+
+    test('houses: bank balance of the footer and status of the auctioned ones', function()
+        cyclopedia.show('houses')
+        local ids = {}
+        for id in pairs(cyclopedia.CyclopediaHouseData.get(1540).houses) do ids[#ids + 1] = id end
+        C.loadHouseList({
+            { id = ids[1], state = 0, bidder = '', bidError = 0 },
+            { id = ids[2], state = 2, owner = 'Fenrir Vox', paidUntil = os.time() + 864000, isOwner = true }
+        })
+        eq(find('AuctionList'):getChildCount(), 2)
+        local greens = 0
+        local function count(widget)
+            if widget:getText() == tr('auctioned') and color(widget) == '#00f000' then greens = greens + 1 end
+            for _, child in ipairs(widget:getChildren()) do count(child) end
+        end
+        count(find('AuctionList'))
+        eq(greens, 1)
+        C.loadHouseList({})
+        eq(find('AuctionList'):getChildCount(), 0)
+    end)
+
+    cyclopedia.SelectWindow('character', false)
+    menu('general')
+
+    test('character stats: modifiers against the base value', function()
+        local function load(speed, sword)
+            C.loadCharacterGeneralStats({
+                level = 412, levelPercent = 34, baseExpGain = 100, XpBoostPercent = 50, staminaMinutes = 2450,
+                maxHealth = 6320, mana = 2000, soul = 200, speed = speed, baseSpeed = 520, regenerationCondition = 600,
+                offlineTrainingTime = 300, magicLevel = 13, baseMagicLevel = 13, magicLevelPercent = 4500
+            }, { { 10, 10, 5 }, { 120, 120, 60 }, { sword, 118, 70 }, { 10, 10, 0 }, { 14, 14, 40 }, { 112, 110, 30 }, { 10, 12, 3 } })
+        end
+        local speed, sword = find('speed'), find('skill4')
+        load(620, 125)
+        eq(color(speed.Value), POSITIVE)
+        eq(color(sword.Value), POSITIVE)
+        eq(sword.tooltip, '118 +7')
+        load(400, 110)
+        eq(color(speed.Value), MODIFIER_NEGATIVE)
+        eq(color(sword.Value), MODIFIER_NEGATIVE)
+        eq(sword.tooltip, '118 -8')
+        load(520, 118)
+        eq(color(speed.Value), DIALOG)
+        eq(color(sword.Value), DIALOG)
+        eq(sword.tooltip == nil or sword.tooltip == '', true, 'no tooltip')
+    end)
+
+    test('character stats: premium and online accounts', function()
+        local status, online = find('accountStatus').Value, find('accountOnline').Value
+        C.loadCharacterBadges(1, 1, 1, '', {})
+        eq(status:getText(), 'premium')
+        eq(color(status), POSITIVE)
+        eq(color(online), ONLINE)
+        C.loadCharacterBadges(1, 0, 0, '', {})
+        eq(status:getText(), 'free')
+        eq(color(status), DIALOG)
+        eq(online:getText(), 'offline')
+        eq(color(online), DIALOG, 'offline is not red')
+    end)
+
+    test('character defence: only a negative reduction is orange', function()
+        menu('defence')
+        C.onCyclopediaCharacterDefenceStats({ defense = 1, armor = 1, resistances = {
+            { element = 0, value = 0.12 }, { element = 1, value = -0.05 }, { element = 4, value = 0 } } })
+        local rows = find('Columns').Right.list
+        eq(color(rows:getChildByIndex(2).Value), POSITIVE)
+        eq(color(rows:getChildByIndex(3).Value), MODIFIER_NEGATIVE)
+        eq(color(rows:getChildByIndex(4).Value), POSITIVE)
+    end)
+
+    test('character kills: status colours, kept when the row is chosen', function()
+        menu('battle')
+        menu('kills')
+        character({ 4, 0, 1, 2, 4, 1780000000, 'Killed A', 0, 1780500000, 'Killed B', 1, 1781000000, 'Killed C', 2,
+            1781000000, 'Assisted to kill D', 4 })
+        local history = find('History').Table
+        eq(history.data:getChildCount(), 4)
+        eq(cell(history, 1, 3):getText(), 'Justified')
+        eq(color(cell(history, 1, 3)), POSITIVE)
+        eq(color(cell(history, 2, 3)), NEGATIVE)
+        eq(color(cell(history, 3, 3)), MODIFIER_NEGATIVE)
+        eq(cell(history, 4, 3):getText(), '4')
+        history:selectRow(history.data:getChildByIndex(2))
+        eq(color(cell(history, 2, 3)), NEGATIVE, 'chosen')
+        eq(find('History').Next:isEnabled(), true)
+        eq(find('History').Previous:isEnabled(), false)
+    end)
+
+    test('character deaths: two columns and no rows of the kills', function()
+        menu('deaths')
+        character({ 3, 0, 1, 1, 1, 1780000000, 'Died at Level 410 by a demon' })
+        local history = find('History').Table
+        eq(history.data:getChildCount(), 1)
+        eq(history.data:getChildByIndex(1):getChildCount(), 2)
+        eq(cell(history, 1, 2):getText(), 'Died at Level 410 by a demon')
+    end)
+
+    test('character achievements: counts, secret mark and colours', function()
+        menu('achievements')
+        character({ 5, 0, 120, 1, 2, 2, 1780000000, 0, 60000, 1780000000, 1, 'A Secret One', 'Found.', 3 })
+        local view = find('Achievements')
+        eq(view.Secret.label:getText():match('^1/') ~= nil, true, 'secret count')
+        eq(view.Regular.label:getText():match('^1/') ~= nil, true, 'regular count')
+        local header = view.List.list:getChildByIndex(1).Header
+        eq(header:getChildByIndex(1):getText(), 'A Secret One')
+        eq(color(header:getChildByIndex(1)), CAPTION)
+        eq(header:getChildByIndex(2):getText(), 'Secret')
+        eq(color(header:getChildByIndex(2)), '#f75f5f')
+    end)
+
+    test('character items: table with the slot beside the name', function()
+        menu('items')
+        C.loadCharacterItems({ inventory = { { itemId = 3388, amount = 1, tier = 2 }, { itemId = 3264, amount = 2 } } })
+        local list = find('Items').List
+        eq(list.data:getChildCount(), 2)
+        eq(list.data:getChildByIndex(1):getHeight(), 36)
+        eq(cell(list, 1, 1).Item:getItemId(), 3388)
+        eq(cell(list, 2, 2):getText(), '2')
+        find('Items').Filters.Search:setText('sword')
+        eq(list.data:getChildCount(), 1, 'search')
+        find('Items').Filters.Search.clearButton:onClick()
+        eq(list.data:getChildCount(), 2, 'cleared')
+    end)
+
+    test('character titles: current in orange, marks, choice kept by the filters', function()
+        menu('titles')
+        character({ 11, 0, 2, 3, 1, 'Gold Hoarder', 'a', 1, 1, 2, 'Drome Champion', 'b', 0, 1, 3, 'Trolltrasher', 'c', 1, 0 })
+        local titles = find('Titles')
+        local list = titles.AvailableBox.List
+        eq(titles.CurrentBox.Current:getText(), 'Drome Champion')
+        eq(color(titles.CurrentBox.Current), SELECTED)
+        eq(list:getSelectedRow().titleId, 1, 'first row')
+        eq(color(cell(list, 1, 1)), SELECTED)
+        eq(color(cell(list, 2, 1)), MODIFIER_NEGATIVE)
+        eq(color(cell(list, 3, 1)), DIALOG)
+        eq(cell(list, 2, 2).mark:isOn(), false, 'temporary')
+        eq(cell(list, 2, 3).mark:isOn(), true, 'unlocked')
+        list:selectRow(list.data:getChildByIndex(3))
+        eq(cell(list, 1, 3).help:isExplicitlyVisible(), false)
+        eq(cell(list, 3, 3).help:isExplicitlyVisible(), true)
+        titles.AvailableBox.permanent.onClick()
+        eq(list.data:getChildCount(), 2, 'permanent')
+        eq(list:getSelectedRow().titleId, 3, 'choice kept')
+        character({ 11, 0, 0, 1, 1, 'Gold Hoarder', 'a', 1, 1 })
+        eq(titles.CurrentBox.Current:getText(), '-')
+        eq(color(titles.CurrentBox.Current), CAPTION)
+    end)
+
+    test('boss slots: removal price in red without gold, button off', function()
+        local function load()
+            cyclopedia.SelectWindow('bossSlot', false)
+            C.loadBossSlots({
+                boostedBossId = race, currentBonus = 25, nextBonus = 26, playerPoints = 320, totalPointsNextBonus = 350,
+                todaySlotData = { lootBonus = 50, killBonus = 3, bossRace = 2, killCount = 2 }, bossIdSlotTwo = 1500,
+                bossesUnlockedData = {}, isSlotOneUnlocked = true, bossIdSlotOne = race,
+                slotOneData = { bossRace = 1, killCount = 12, lootBonus = 25, removePrice = 300000 },
+                isSlotTwoUnlocked = false
+            })
+            local price
+            local function search(widget)
+                if widget.getIconId and widget:getText() == '300,000' then price = widget end
+                for _, child in ipairs(widget:getChildren()) do search(child) end
+            end
+            search(controller.ui)
+            return price
+        end
+        eq(color(load()), NEGATIVE)
+        money = 5000000
+        eq(color(load()), DIALOG)
+    end)
+
+    test('magical archive: chosen spell', function()
+        cyclopedia.SelectWindow('magicalArchives', false)
+        local list = find('spellList')
+        eq(list:getChildCount() > 5, true)
+    end)
+
+    controller.ui:hide()
+end
+
+local function guarded(fn)
+    local ok, err = pcall(fn)
+    if not ok then
+        failed = failed + 1
+        g_logger.info('LUATEST FAIL setup ' .. tostring(err))
+    end
+end
+
+function init()
+    scheduleEvent(function()
+        guarded(start)
+        scheduleEvent(function()
+            guarded(run)
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            scheduleEvent(function() g_app.exit() end, 300)
+        end, 600)
+    end, 2500)
+end

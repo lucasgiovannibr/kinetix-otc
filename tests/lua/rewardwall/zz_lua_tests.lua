@@ -92,8 +92,9 @@ local function run(finish)
     modules.client_locales.setLocale('en')
 
     local balances = { [ResourceTypes.DAILYREWARD_STREAK] = 2, [ResourceTypes.DAILYREWARD_JOKERS] = 3 }
+    local premium = false
     local player = {
-        isPremium = function() return false end,
+        isPremium = function() return premium end,
         getResourceBalance = function(_, resource) return balances[resource] or 0 end
     }
     g_game.getLocalPlayer = function() return player end
@@ -115,14 +116,39 @@ local function run(finish)
     local controller = modules.game_rewardwall.rewardWallController
     controller:onGameStart()
     local window = controller.ui
-    local bonus = window.content.bonus
-    local daily = window.content.daily
+    local bonus = window.bonus
+    local daily = window.daily
+
+    -- the box that a claim opens (displayGeneralBox), caught instead of shown
+    local boxes = {}
+    local env = modules.game_rewardwall
+    env.displayGeneralBox = function(title, text, buttons)
+        boxes[#boxes + 1] = { title = title, text = text, buttons = buttons }
+        return { destroy = function() end }
+    end
 
     -- shrine, next reward time, day index, taken, message, u16 of the state, deadline, streak, streak state
     local function wall(shrine, taken, stateU16, streak)
         local now = os.time()
         signalcall(g_game.onOpenRewardWall, shrine, taken and now + 3600 or 0, 0, taken and 1 or 0, '', stateU16,
             taken and 0 or now + 7200, streak, taken and 0 or 2)
+    end
+
+    -- every field of 0xE2; times in seconds from now
+    local function state(f)
+        local now = os.time()
+        signalcall(g_game.onOpenRewardWall, f.shrine or 0, f.nextIn and now + f.nextIn or 0, f.day or 0, f.dayState or 0,
+            f.message or '', f.jokers or 0, f.left and now + f.left or 0, f.streak or 5, f.streakState or 2)
+    end
+    local function day(index) return daily:getChildById('day' .. index) end
+    local function bar(index) return daily:getChildById('state' .. index) end
+    local function claim(index) return daily:getChildById('claim' .. index) end
+    local function hoverText(widget)
+        widget.onHoverChange(widget, true)
+        local text = daily.info:getText()
+        widget.onHoverChange(widget, false)
+        eq(daily.info:getText(), '', 'text after the mouse left')
+        return text
     end
 
     test('0xE4 is read in the official order, table and streak included', function()
@@ -142,49 +168,171 @@ local function run(finish)
 
     test('the u16 of 0xE2 is the jokers needed and the balance is the resource 0x15', function()
         wall(0, false, 1, 5)
-        eq(bonus.jokers.value:getText(), '1', 'needed')
-        eq(window.content.jokerBalance.value:getText(), '3', 'balance')
-        has(bonus.jokerInfo:getTooltip(), 'To prevent a reset of your reward streak, 1 Daily Reward Joker will be used.')
+        eq(bonus.jokers:getText(), '1', 'needed')
+        eq(window.jokerBalance:getText(), '3', 'balance')
+        has(bonus.claimInfo:getTooltip(), 'To prevent a reset of your reward streak, 1 Daily Reward Joker will be used.')
         wall(0, false, 0, 5)
-        eq(bonus.jokers.value:getText(), '0', 'needed')
+        eq(bonus.jokers:getText(), '0', 'needed')
+        eq(bonus.claimInfo:getTooltip():find('To prevent', 1, true), nil, 'no joker needed')
         has(bonus.jokerInfo:getTooltip(), 'Characters can have up to 3 jokers.')
     end)
 
-    test('official reward texts of the cards', function()
-        local expected = {
-            { 'Free Account:\n2 Cosmetic Tokens', 'Premium Account:\n4 Cosmetic Tokens' },
-            { 'Free Account:\n1x Prey Wildcard', 'Premium Account:\n2x Prey Wildcards' },
-            { 'Free Account:\n1 Temple Teleport Scroll', 'Premium Account:\n1 Temple Teleport Scroll' },
-            { 'Free Account:\n30 minutes XP Boost 10%', 'Premium Account:\n30 minutes XP Boost 25%' }
-        }
-        for index, texts in ipairs(expected) do
-            local card = daily:getChildById('day' .. index)
-            card.onHoverChange(card, true)
-            eq(daily.freeInfo:getText(), texts[1], 'day ' .. index)
-            eq(daily.premiumInfo:getText(), texts[2], 'day ' .. index)
-            card.onHoverChange(card, false)
+    test('more jokers needed than owned: red, and ">3" above the limit', function()
+        balances[ResourceTypes.DAILYREWARD_JOKERS] = 1
+        state({ jokers = 1, left = 7200 })
+        eq(bonus.jokers:isOn(), false, 'enough')
+        state({ jokers = 2, left = 7200 })
+        eq(bonus.jokers:isOn(), true, 'not enough')
+        eq(bonus.jokers:getText(), '2')
+        state({ jokers = 4, left = 7200 })
+        eq(bonus.jokers:getText(), '>3')
+        balances[ResourceTypes.DAILYREWARD_JOKERS] = 3
+    end)
+
+    test('official reward texts of the days, free and Premium', function()
+        state({ left = 7200 })
+        local free = { '2 Cosmetic Tokens (with Premium: 4)', '1x Prey Wildcard (with Premium: 2)', '1 Temple Teleport Scroll',
+            '30 minutes XP Boost 10% (with Premium: 25%)' }
+        for index, text in ipairs(free) do
+            eq(hoverText(day(index).frame), 'You get:\n\149 ' .. text, 'day ' .. index)
         end
+        eq(day(4).frame.content.amount:getText(), '10%', 'amount')
+        premium = true
+        state({ left = 7200 })
+        eq(hoverText(day(1).button), 'You get:\n\149 4 Cosmetic Tokens', 'Premium')
+        eq(hoverText(day(4).frame), 'You get:\n\149 30 minutes XP Boost 25%', 'Premium')
+        eq(day(1).button.content.banner:isExplicitlyVisible(), true, 'banner')
+        eq(daily.premiumButton:isOn(), true, 'Premium button')
+        premium = false
+        state({ left = 7200 })
+        eq(day(1).button.content.banner:isExplicitlyVisible(), false, 'banner')
     end)
 
-    test('tooltips of the current day: panel, shrine and collected', function()
-        local box = daily:getChildById('state1')
-        wall(0, false, 0, 5)
-        has(box:getTooltip(), 'The daily reward can be claimed now.')
-        has(box:getTooltip(), 'it will cost you one Instant Reward Access')
-        has(bonus.claimInfo:getTooltip(), 'Hurry! Claim your daily reward at latest in ')
-        wall(1, false, 0, 5)
-        has(box:getTooltip(), "So it's absolutely free!")
-        wall(0, true, 0, 5)
-        has(box:getTooltip(), 'Come back in ')
-        has(bonus.claimInfo:getTooltip(), 'Congratulations! You claimed your daily reward in time.')
+    test('texts of the bars: panel, shrine, locked, collected and next ones', function()
+        state({ left = 7290 })
+        has(hoverText(claim(1)), 'The daily reward can be claimed now.\nIf you claim this reward now, it will cost you one')
+        has(hoverText(claim(1)), 'Hurry! Claim your daily reward at latest in 2h 1min (before')
+        has(bonus.claimInfo:getTooltip(), 'at latest in 2h 1min (before')
+        state({ shrine = 1, left = 7200 })
+        has(hoverText(claim(1)), "So it's absolutely free!")
+        state({ day = 1, dayState = 1, nextIn = 3690, streakState = 0 })
+        has(hoverText(bar(2)), 'Come back in 1h 1m to claim')
+        has(hoverText(bar(1)), 'You have already collected this daily reward.')
+        has(hoverText(bar(3)), 'This daily reward is still locked.')
     end)
 
-    test('claim sends 0 at a shrine without asking', function()
+    test('a day is a bar while locked and a button once it can be claimed', function()
+        local function shown(index)
+            return (bar(index):isExplicitlyVisible() and 'bar ' or '') .. (claim(index):isExplicitlyVisible() and 'claim ' or '')
+                .. (day(index).button:isExplicitlyVisible() and 'button' or '') .. (day(index).frame:isExplicitlyVisible() and 'frame' or '')
+        end
+        state({ day = 1, dayState = 1, nextIn = 3690, streakState = 0 })
+        eq(shown(1), 'bar frame')
+        eq(shown(2), 'bar frame')
+        eq(bar(2).time:getText(), '1h 1m')
+        eq(bar(1).icon:getImageSource():find('icon-checkmark', 1, true) ~= nil, true, 'collected')
+        eq(bar(3).icon:getImageSource():find('icon-lock-red', 1, true) ~= nil, true, 'locked')
+        eq(day(2).dither:isExplicitlyVisible(), false, 'current')
+        eq(day(1).dither:isExplicitlyVisible(), true, 'collected')
+        state({ day = 1, left = 7200 })
+        eq(shown(2), 'claim button')
+        eq(shown(3), 'bar frame')
+    end)
+
+    test('the five states of the streak', function()
+        local function look() return bonus.claimState.time:getText(), bonus.claimState.icon:getImageSource() or '' end
+        local function check(f, text, icon, tooltip)
+            state(f)
+            local time, image = look()
+            eq(time, text, 'text')
+            eq(icon == '' and image == '' or icon ~= '' and image:find(icon, 1, true) ~= nil, true, 'icon ' .. image)
+            has(bonus.claimInfo:getTooltip(), tooltip)
+        end
+        check({ streakState = 0, nextIn = 60, dayState = 1 }, '', 'icon-checkmark', 'Congratulations! You claimed')
+        check({ streakState = 1, jokers = 2 }, 'expired', '', 'at least 2 Daily Reward Jokers to keep')
+        check({ streakState = 2, left = 7290 }, '2h 1m', '', 'Hurry!')
+        check({ streakState = 2, left = 30 }, '< 1 min', '', 'at latest in less than one minute (')
+        check({ streakState = 3 }, '', 'icon-lock-red', 'currently paused')
+        check({ streakState = 4, streak = 0 }, '', 'icon-checkmark', 'Welcome to the Reward Wall!')
+        -- what the Canary sends after the reward was collected
+        check({ streakState = 1, nextIn = 3600, dayState = 1 }, '', 'icon-checkmark', 'Congratulations! You claimed')
+    end)
+
+    test('loop arrow is lit when the cycle starts again, not for the first reward ever', function()
+        local function lit() return daily.loop:getImageSource():find('loop-active', 1, true) ~= nil end
+        state({ day = 0, streak = 7 }) eq(lit(), true, 'again')
+        state({ day = 0, streak = 0 }) eq(lit(), false, 'first')
+        state({ day = 3, streak = 7 }) eq(lit(), false, 'middle')
+    end)
+
+    test('claim asks outside a shrine, with the official texts', function()
+        state({ left = 7200 })
+        balances[ResourceTypes.DAILYREWARD_STREAK] = 0
+        claim(1).onClick()
+        local box = boxes[#boxes]
+        eq(box.title, 'Warning: No Sufficient Instant Reward Access')
+        has(box.text, 'Remember! You can always collect your daily reward for free')
+        has(box.text, '\n\nYou do not have an Instant Reward Access.')
+        balances[ResourceTypes.DAILYREWARD_STREAK] = 1
+        claim(1).onClick()
+        has(boxes[#boxes].text, 'using your last Instant Reward Access?')
+        balances[ResourceTypes.DAILYREWARD_STREAK] = 2
+        day(1).button.onClick()
+        has(boxes[#boxes].text, 'You currently own 2x Instant Reward Access.')
+        eq(#claims, 0, 'nothing sent before the answer')
+        boxes[#boxes].buttons[1].callback()
+        eq(#claims, 1, 'claims')
+        eq(claims[1], 1, 'byte outside a shrine')
+    end)
+
+    test('day state of 0xE2: 1 asks with the message of the server, 2 refuses', function()
+        claims = {}
+        state({ shrine = 1, left = 7200, dayState = 2, message = 'No room.' })
+        claim(1).onClick()
+        eq(boxes[#boxes].title, 'Reward Not Collectable')
+        eq(boxes[#boxes].text, 'No room.')
+        eq(#boxes[#boxes].buttons, 1, 'only Ok')
+        eq(#claims, 0, 'refused')
+        state({ shrine = 1, left = 7200, dayState = 1, message = 'Are you sure?' })
+        claim(1).onClick()
+        eq(boxes[#boxes].title, 'Warning')
+        eq(boxes[#boxes].text, 'Are you sure?')
+        boxes[#boxes].buttons[1].callback()
+        eq(#claims, 1, 'claims after Ok')
+    end)
+
+    test('claim sends 0 at a shrine without asking; a locked day sends nothing', function()
+        claims = {}
+        local asked = #boxes
         wall(1, false, 0, 5)
-        local card = daily:getChildById('day1')
-        card.onClick()
+        day(1).button.onClick()
         eq(#claims, 1, 'claims')
         eq(claims[1], 0, 'shrine byte')
+        eq(#boxes, asked, 'no box')
+        state({ shrine = 1, nextIn = 3600, dayState = 1, streakState = 0 })
+        claim(1).onClick()
+        eq(#claims, 1, 'locked')
+    end)
+
+    test('history table: rows, first one chosen, support entries in green with a tooltip', function()
+        g_game.requestOpenRewardHistory = function() end
+        state({ left = 7200 })
+        controller:onClickHistory()
+        eq(window.history:isExplicitlyVisible(), true, 'history')
+        eq(daily:isExplicitlyVisible(), false, 'daily')
+        eq(window.historyButton:getText(), 'Back')
+        signalcall(g_game.onRewardHistory, { { os.time(), false, 'Claimed reward no.1.', 3 }, { os.time(), true, 'Set.', 12 } })
+        local view = window.history.table
+        eq(#view.rows, 2, 'rows')
+        eq(view:getSelectedRow(), view.rows[1], 'chosen')
+        eq(view.rows[1]:getChildByIndex(2):getText(), '3')
+        eq(view.rows[2]:getChildByIndex(3):getText(), 'Set.')
+        eq(view.rows[1]:getChildByIndex(3):isOn(), false, 'normal')
+        eq(view.rows[2]:getChildByIndex(3):isOn(), true, 'support')
+        has(view.rows[2]:getChildByIndex(2):getTooltip(), 'customer support')
+        controller:onClickHistory()
+        eq(daily:isExplicitlyVisible(), true, 'back')
+        eq(window.historyButton:getText(), 'History')
     end)
 
     -- The C++ readers (parseOpenRewardWall, parseResourceBalance) over real bytes. Every packet is followed by

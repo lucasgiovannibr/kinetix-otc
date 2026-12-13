@@ -135,33 +135,60 @@ local function run(finish)
     local function w(id) return window:recursiveGetChildById(id) end
 
     scheduleEvent(function()
+        local function fill(period) return w(period .. 'Row').bar.fill end
+        local function colour(period) return fill(period):getImageSource():match('[^/]+$') end
+        local localPlayer = { isLocalPlayer = function() return true end }
+
+        test('widget: official sizes, nothing to scroll', function()
+            eq(window:getHeight(), 74, 'window')
+            eq(w('dayRow').bar:getWidth(), 71); eq(w('dayRow').bar:getHeight(), 5)
+            eq(w('dayRow').skull:getWidth(), 15); eq(w('dayRow').skull:getHeight(), 15)
+            eq(w('weekRow'):getY() - w('dayRow'):getY(), 17, 'rows')
+        end)
+
         test('widget: bar width follows the progress byte, colour follows kills left', function()
             up.onUnjustifiedPointsChange({ killsDay = 50, killsDayRemaining = 1, killsWeek = 25, killsWeekRemaining = 2,
-                killsMonth = 10, killsMonthRemaining = 9, skullTime = 0 })
-            local bg = w('dayProgressBarBackground')
-            assert(bg:getWidth() > 0, 'background has no width')
-            eq(w('dayProgressBar'):getWidth(), math.floor(bg:getWidth() * 50 / 100), 'day width')
-            eq(w('weekProgressBar'):getWidth(), math.floor(w('weekProgressBarBackground'):getWidth() * 25 / 100),
-                'week width')
-            eq(w('dayProgressBar'):getImageSource():match('[^/]+$'), 'unjustified-points-bar-texture-red', 'day 1 left')
-            eq(w('weekProgressBar'):getImageSource():match('[^/]+$'), 'unjustified-points-bar-texture-yellow',
-                'week 2 left')
-            eq(w('monthProgressBar'):getImageSource():match('[^/]+$'), 'unjustified-points-bar-texture-green',
-                'month 9 left')
+                killsMonth = 10, killsMonthRemaining = 3, skullTime = 0 })
+            eq(fill('day'):getWidth(), 35, 'day width'); eq(fill('week'):getWidth(), 17, 'week width')
+            eq(colour('day'), 'unjustified-points-bar-texture-red', 'day 1 left')
+            eq(colour('week'), 'unjustified-points-bar-texture-yellow', 'week 2 left')
+            eq(colour('month'), 'unjustified-points-bar-texture-green', 'month 3 left')
+            up.onUnjustifiedPointsChange({ killsDay = 0, killsWeek = 1 })
+            eq(fill('day'):isExplicitlyVisible(), false, 'empty'); eq(fill('week'):isExplicitlyVisible(), false, '1%')
         end)
 
         test('widget: official tooltips and skull time texts', function()
-            eq(w('dayProgressBar'):getTooltip(), 'UPs gained in 24h. 1 full kill left.', 'day tooltip')
-            eq(w('weekProgressBar'):getTooltip(), 'UPs gained in 7 days. 2 full kills left.', 'week tooltip')
-            eq(w('monthProgressBar'):getTooltip(), 'UPs gained in 30 days. 9 full kills left.', 'month tooltip')
-            eq(w('skullTimeLabel'):getText(), '0 days', 'no skull')
-            eq(w('skullTimeLabel'):getTooltip(), 'You currently have no red or black skull.', 'no skull tooltip')
-            up.onUnjustifiedPointsChange({ killsDay = 100, killsDayRemaining = 0, killsWeek = 0, killsWeekRemaining = 5,
-                killsMonth = 0, killsMonthRemaining = 10, skullTime = 1 })
-            eq(w('skullTimeLabel'):getText(), '1 day', 'one day')
-            eq(w('skullTimeLabel'):getTooltip(), 'Remaining skull time.', 'skull tooltip')
-            eq(w('weekProgressBar'):isVisible(), false, 'empty bar hidden')
-            eq(w('openPvpSituationsLabel'):getTooltip(), 'Open PvP situations.', 'open tooltip')
+            up.onUnjustifiedPointsChange({ killsDayRemaining = 1, killsWeekRemaining = 2, killsMonthRemaining = 9,
+                skullTime = 0 })
+            eq(w('dayRow'):getTooltip(), tr('UPs gained in 24h. %d full kill left.', 1), 'day tooltip')
+            eq(w('weekRow'):getTooltip(), tr('UPs gained in 7 days. %d full kills left.', 2), 'week tooltip')
+            eq(w('monthRow'):getTooltip(), tr('UPs gained in 30 days. %d full kills left.', 9), 'month tooltip')
+            eq(w('skullTimeLabel'):isExplicitlyVisible(), false, 'no skull, no time')
+            up.onUnjustifiedPointsChange({ skullTime = 1 })
+            eq(w('skullTimeLabel'):isExplicitlyVisible(), true); eq(w('skullTimeLabel'):getText(), tr('%d day', 1))
+            up.onUnjustifiedPointsChange({ skullTime = 30 }); eq(w('skullTimeLabel'):getText(), tr('%d days', 30))
+            eq(w('skullTimeLabel'):getTooltip(), tr('Remaining skull time.'), 'skull tooltip')
+            eq(w('openPvpSituationsLabel'):getTooltip(), tr('Open PvP situations.'), 'open tooltip')
+        end)
+
+        test('widget: minimize and maximize keep the size', function()
+            window:minimize(true); eq(window:getHeight(), 19, 'minimized')
+            eq(w('contentsPanel'):isExplicitlyVisible(), false)
+            window:maximize(true); eq(window:getHeight(), 74, 'maximized')
+            eq(w('contentsPanel'):isExplicitlyVisible(), true)
+        end)
+
+        test('widget: current and next skull', function()
+            local function name(skull)
+                return skull.image:isExplicitlyVisible() and skull.image:getImageSource():match('[^/]+$') or ''
+            end
+            for _, c in ipairs({ { SkullNone, '', 'skull_red' }, { SkullWhite, '', 'skull_red' },
+                { SkullRed, 'skull_red', 'skull_black' }, { SkullBlack, 'skull_black', 'skull_black' } }) do
+                up.onSkullChange(localPlayer, c[1])
+                eq(name(w('currentSkullWidget')), c[2], 'current'); eq(name(w('monthRow').skull), c[3], 'next')
+                eq(w('currentSkullWidget'):getTooltip(), tr(c[2] == '' and 'You currently have no red or black skull.'
+                    or 'This is your current skull.'), 'tooltip')
+            end
         end)
 
         up.onUnjustifiedPointsChange({ killsDay = 67, killsDayRemaining = 1, killsWeek = 40, killsWeekRemaining = 3,

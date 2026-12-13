@@ -137,12 +137,12 @@ local function run(finish)
     test('window opens with the texts of the packet', function()
         eq(win:isVisible(), true, 'visible')
         eq(win:getText(), 'Boss Difficulty Selection')
-        eq(content.modBox.title:getText(), 'Difficulty Modifiers')
+        eq(content.modBox:getText(), 'Difficulty Modifiers')
         eq(content.groupValue:getText(), '3')
         eq(content.personalValue:getText(), '8')
         eq(content.level:getText(), '1')
         eq(content.bonusValue:getText(), '1.5%')
-        eq(content.startButton.label:getText(), 'Start Fight')
+        eq(content.startButton:getText(), 'Start Fight')
     end)
     test('the five players are on their plates', function()
         -- string 1 goes to the bottom centre plate, then left-top, right-top, left-bottom, right-bottom (QML)
@@ -150,7 +150,7 @@ local function run(finish)
         local names = { 'Yvara', 'Gryllan', 'Frost Walker', 'Eradrel', 'Drift Reaper' }
         for i, name in ipairs(names) do
             local plate = content['player' .. plateOfString[i]]
-            eq(plate:getStyleName(), 'TibiaSunkenPillLabel', 'style ' .. i)
+            eq(plate:getClassName(), 'UISunkenPillLabel', 'class ' .. i)
             eq(plate:getText(), name, 'string ' .. i)
             eq(plate:isEnabled(), true, 'enabled ' .. i)
         end
@@ -222,12 +222,12 @@ local function run(finish)
 
     -- a member who is not the leader: everything disabled, nothing is sent
     handler(nil, fakeMessage(fullPacket(false, 3, 5, 2, effects, rewards)))
-    test('member sees the window with the controls disabled', function()
+    test('member sees only the number of the difficulty', function()
         eq(win:isVisible(), true, 'visible')
         eq(content.startButton:isEnabled(), false, 'start')
-        eq(content.level:isEnabled(), false, 'level')
-        eq(content.level.up:isEnabled(), false, 'next')
-        eq(content.level:getText(), '2')
+        eq(content.level:isVisible(), false, 'the spin box is only for the leader')
+        eq(content.levelText:isVisible(), true, 'number')
+        eq(content.levelText:getText(), '2')
     end)
     test('member cancel also sends action 1 (the official Cancel does not check the leader)', function()
         sent = {}
@@ -311,6 +311,50 @@ local function run(finish)
         eq(content.player1:isEnabled(), true, 'plate enabled')
     end)
 
+    test('Enter starts the fight only while the button works', function()
+        handler(nil, fakeMessage(fullPacket(true, 5, 5, 1, effects, rewards, 0)))
+        sent = {}
+        signalcall(win.onEnter, win)
+        eq(#sent, 1, 'leader'); eq(sent[1][3][2], 0, 'action start')
+        cooldownHandler(nil, 229, '2')
+        sent = {}
+        signalcall(win.onEnter, win)
+        eq(#sent, 0, 'blocked')
+        handler(nil, fakeMessage(fullPacket(false, 5, 5, 1, effects, rewards, 0)))
+        signalcall(win.onEnter, win)
+        eq(#sent, 0, 'member')
+    end)
+    test('the bonus has two decimals at most and the values share a column', function()
+        handler(nil, fakeMessage(fullPacket(true, 5, 5, 1, effects, rewards, 2345)))
+        eq(content.bonusValue:getText(), '2.35%')
+        eq(content.groupValue:getMarginLeft(), content.bonusLabel:getMarginLeft() + content.bonusLabel:getWidth() + 30)
+        eq(content.bonusValue:getMarginLeft(), content.groupValue:getMarginLeft())
+    end)
+    test('dragon and flames only move while the window is open', function()
+        eq(win.dragon:isPlaying(), true, 'dragon'); eq(content.flameLeft:isPlaying(), true, 'left')
+        eq(content.flameLeft:getImageClip().width, 32, 'frame width'); eq(content.flameLeft:getImageClip().height, 48, 'frame height')
+        eq((content.flameRight:getFrame() - content.flameLeft:getFrame()) % 9, 6, 'the right flame is 6 frames ahead')
+        handler(nil, fakeMessage(builder().u8(1).items()))
+        eq(win.dragon:isPlaying(), false, 'dragon'); eq(content.flameRight:isPlaying(), false, 'right')
+    end)
+    local many = {}
+    for i = 1, 8 do many[i] = 'Players may randomly switch positions with each other, and the text of this line needs a second line to be read.' end
+    handler(nil, fakeMessage(fullPacket(true, 5, 5, 1, many, rewards, 0)))
+    -- the layout runs in a later event
+    scheduleEvent(function()
+        test('a long list wraps and gets a bar, a short one has none', function()
+            local bar, other = content.effectsList.ownScrollBarWidget, content.rewardsList.ownScrollBarWidget
+            eq(bar:isVisible(), true, 'bar'); eq(other:isVisible(), false, 'no bar')
+            eq(content.effectsList:getPaddingRight(), 12, 'room of the bar'); eq(content.rewardsList:getPaddingRight(), 0, 'no room')
+            eq(content.effectsList:getChildByIndex(1):getHeight(), 26, 'two lines')
+            eq(content.rewardsList:getChildByIndex(1):getHeight(), 13, 'one line')
+            handler(nil, fakeMessage(updatePacket(1, effects, rewards)))
+        end)
+        scheduleEvent(function()
+            test('the bar goes away when the texts fit again', function()
+                eq(content.effectsList.ownScrollBarWidget:isVisible(), false, 'bar')
+                eq(content.effectsList:getPaddingRight(), 0, 'room')
+            end)
     OutputMessage.create = createOriginal
     g_game.getProtocolGame = protocolOriginal
     if g_app.doScreenshot then
@@ -323,6 +367,8 @@ local function run(finish)
         return
     end
     finish()
+        end, 300)
+    end, 300)
 end
 
 function init()

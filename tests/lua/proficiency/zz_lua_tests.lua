@@ -296,6 +296,33 @@ local function run()
         eq(mod.isItemTooltipReply({}), false, 'no item')
     end)
 
+    test('level bar, columns and descriptions of the window', function()
+        local wp = mod.WeaponProficiency
+        mod.requestOpenWindow()
+        local function choose(id, exp, perks)
+            wp.cacheList[id] = { exp = exp, perks = perks }
+            local item = wp:findMarketItem(id)
+            wp:selectItem(item.displayId or id, item)
+        end
+        choose(3066, 10341, { { 1, 1 } }) -- snakebite rod, three levels, as in the official print
+        local bar, total = wp.levelProgress, wp.window:recursiveGetChildById('proficiencyProgress')
+        local column = wp.perkPanel:getChildById('perkColumn_2')
+        eq(bar.segments[2].fill:getWidth(), 39); eq(column.fill:getWidth(), 39); eq(column:getMarginLeft(), 108)
+        eq(total.fill:getWidth(), 4); eq(total:getTooltip(), '10,341 / 2,000,000')
+        eq(bar.segments[3]:getTooltip(), '10,341 / 100,000', 'empty step has a tooltip too')
+        eq(bar.segments[1].star:getImageSource():match('[^/]+$'), 'icon-star-silver')
+        eq(bar.segments[2].star:getImageSource():match('[^/]+$'), 'icon-star-dark')
+        eq(wp.perkPanel:getChildById('perkFiller'):getWidth(), 432)
+        local details = wp.bonusDetailPanel
+        eq(details:getChildById('bonusDetail_1').lock:isVisible(), false)
+        eq(details:getChildById('bonusDetail_2').lock:isVisible(), true)
+        assert(details:getChildById('bonusDetail_1').bonusName:getText() ~= '', 'no description')
+        choose(3066, 2000000, {})
+        eq(bar.segments[3].star:getImageSource():match('[^/]+$'), 'icon-star-gold')
+        eq(column:isDestroyed(), true); eq(details:getChildById('bonusDetail_1').lock:isVisible(), true)
+        mod.hide()
+    end)
+
     test('glow images are the official strips (1080x40, 27 frames)', function()
         for _, name in ipairs({'backdrop_weaponmastery_highlight', 'backdrop_weaponmastery_manipulate_highlight'}) do
             local file = '/images/proficiency/' .. name .. '.png'
