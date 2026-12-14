@@ -158,8 +158,8 @@
 </tr>
 <tr>
 <td>S→C <strong>0x60 SPELLDATAMODIFICATION</strong></td>
-<td><code>u16 n</code> + <code>n × { u16 spellId (+0x18), u8 tipo (+0x1c), s32 valor (+0x20) }</code> (fn 14066cea0). Tipo = enum <code>SPELL_MODIFICATION_COOLDOWN_MILLISECONDS / _MANA / _PRIMARY_GROUP_COOLDOWN_MILLISECONDS / _SECONDARY_GROUP_COOLDOWN_MILLISECONDS</code>; <code>ASSUMED(15.40)</code> valores 0..3 nessa ordem</td>
-<td><strong>lê desde 2026-12-13</strong>: código 96 renomeado <code>GameServerSpellDataModification</code>, <code>parseSpellDataModification</code> → <code>g_game.onSpellDataModification({{id, tipo, valor}, ...})</code>. A tabela de nomes do enum no <code>client.exe</code> está em ordem alfabética: a ordem 0..3 continua <code>ASSUMED(15.40)</code></td>
+<td><code>u16 n</code> + <code>n × { u16 spellId (+0x18), u8 tipo (+0x1c), s32 valor (+0x20) }</code> (fn 14066cea0). Tipo = enum <code>SPELL_MODIFICATION_COOLDOWN_MILLISECONDS / _MANA / _PRIMARY_GROUP_COOLDOWN_MILLISECONDS / _SECONDARY_GROUP_COOLDOWN_MILLISECONDS</code>; valores conferidos em 1406d27e0: 0 mana, 1 cooldown, 2 grupo primário, 3 grupo secundário (delta com sinal)</td>
+<td><strong>lê desde 2026-12-13</strong>: código 96 renomeado <code>GameServerSpellDataModification</code>, <code>parseSpellDataModification</code> → <code>g_game.onSpellDataModification({{id, tipo, valor}, ...})</code>. A ordem 0..3 foi conferida pelo uso em 1406d27e0 (papéis manaCost, cooldown, cooldownPrimaryGroup, cooldownSecondaryGroup)</td>
 <td>não envia (falta ligar à Roda e aos augments)</td>
 </tr>
 <tr>
@@ -427,7 +427,7 @@ repetir nItens:
 <li>Bug dos slots + envio ao reabrir (Lua, rápido). 2. Contagem local do tempo + cores/tooltip oficiais.</li>
 <li>Componente da célula + medidas + menu com textos oficiais. 4. Suíte offline com 0x5D simulado (slot 0 vazio e
 slot 1 ocupado, pausado/correndo, &lt;1h, 1–3h, &gt;3h, item sem slot). 5. Teste em jogo com Canary.
-Dúvidas <code>ASSUMED(15.40)</code>: unidade do u32 (segundos), sentido do bool final, limites 1h/3h, formato do texto do tempo,
+Limites 1 h/3 h conferidos (1404021f0). Dúvidas <code>ASSUMED(15.40)</code>: unidade do u32 (segundos), sentido do bool final, formato do texto do tempo,
 se o oficial filtra itens sem slot, ação do clique no item.</li>
 </ol></article><p class="origem">Fonte: <code>docs/funcionalidades/mini-janelas/spells-imbuements.md</code></p></main></div>
 <script>

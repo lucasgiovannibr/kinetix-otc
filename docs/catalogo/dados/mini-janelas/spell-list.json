@@ -167,7 +167,7 @@
           "origem": "codigo"
         }
       ],
-      "nota": "Enum `SPELL_MODIFICATION_*` no `client.exe` (a tabela de nomes está em ordem alfabética, não dá a ordem do enum); os valores 0..3 são `ASSUMED(15.40)`. Lido desde 2026-12-13 (`parseSpellDataModification` → `g_game.onSpellDataModification` → `Spells.setModifications`); o painel mostra a mana e os cooldowns alterados. O Canary ainda não envia.",
+      "nota": "Tipo conferido em 1406d27e0 (2026-12-14): 0 mana, 1 cooldown, 2 cooldown do grupo primário, 3 do secundário; valor = delta com sinal; cada pacote troca a tabela inteira. Lido desde 2026-12-13 (`parseSpellDataModification` → `g_game.onSpellDataModification` → `Spells.setModifications`); o painel mostra a mana e os cooldowns alterados. O Canary ainda não envia.",
       "nosso": {
         "arquivo": "src/client/protocolgameparse.cpp",
         "funcao": "parseSpellDataModification"
@@ -275,7 +275,7 @@
           390
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-14"
     }
   ]
 }

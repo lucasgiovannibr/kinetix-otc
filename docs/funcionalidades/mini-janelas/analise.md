@@ -61,7 +61,7 @@ oficial; corrigir exige mudar os dois na mesma vez.
 | S→C 0x2E UNLOCKEDSPELLS, 0x60 SPELLDATAMODIFICATION | Spell List | — | — | Não lidos nem enviados; filtro "Learnt Spells" impossível. Código 96 mal nomeado (`protocolcodes.h:97`) |
 | S→C 0xA4 / 0xA5 | Spell List | ✔ | ✔ | — |
 | S→C 0x5D IMBUEMENTDURATIONS; C→S 0x60 | Imbuements | ✔ | ✔ | "revisar" resolvido: o laço é o contador `u8` |
-| S→C 0xD2/0xD3/0xD4; C→S 0xDC–0xDF | VIP | ✔ (só estados 0–3) | ✔ (só 0–3) | Oficial tem 6 estados de VIP (4 e 5 = login/logout, `ASSUMED(15.40)`) |
+| S→C 0xD2/0xD3/0xD4; C→S 0xDC–0xDF | VIP | ✔ (só estados 0–3) | ✔ (só 0–3) | Oficial tem 6 estados de VIP; 4 = online e 5 = offline (`vipwidget.qml`), tratados no cliente |
 | C→S 0xD0 TRACKQUESTFLAGS | Quest Tracker | ✔ (corrigido) | ✔ | O cliente mandava **1 byte a mais** no fim e o `questtrack.lua` do Canary recusava; corrigido na etapa 1 |
 | S→C 0xD0 TRACK_QUESTFLAGS | Quest Tracker | ✘ juntos | ✘ juntos | Ordem dos dois `u16` trocada entre lista completa e atualização; no oficial é a mesma |
 | S→C 0xF0 / 0xF1 | Quest Log | ✔ | ✔ | — |
@@ -235,12 +235,26 @@ Conferido sem mudança: as fatias 8 e 9 de `party.png` são iguais à 7 (escudo 
 - [ ] 8. Party List como modo da Battle List (Premium, limite de listas)
 - [ ] 9. Roteiro de teste em jogo
 
-## 9. Pontos em aberto (`ASSUMED(15.40)`)
+## 9. Pontos em aberto: o que foi fechado em 2026-12-14
 
-- Significado dos 3 `u16` finais do 0xA0, da lista `{u8, s16}` do 0xA1, do 2º `u32` do 0xA3 e da lista extra da criatura.
-- Qual estado de VIP (4/5) é login e qual é logout; qual `u16` do 0xD0 é quest e qual é missão.
-- Ordem dos ícones à direita do nome na Battle List; itens e ordem dos menus montados em C++ (Battle, VIP).
-- Valores 0–3 do tipo do 0x60 SPELLDATAMODIFICATION.
-- Se o oficial conta o tempo do imbuement no cliente; limites de 1 h/3 h do filtro.
-- Limite de 50 criaturas no Bestiary Tracker (só Fandom, versão antiga); formato do horário do Boss Cooldowns.
-- Se o próprio personagem aparece na Party List e se o alcance de 30 conta andares.
+Pesquisa no `client.exe` 15.40 (Ghidra, endereços entre parênteses), no QML e nos textos oficiais (`qm`).
+
+Teste em jogo (2026-12-14, Canary recompilado com o envio do 0xA1 e `quests.lua` corrigido): tooltip do Magic Level com os níveis por elemento e Quest Tracker com missão e quest certas, aprovados pelo usuário. Os demais itens foram testados offline (suíte `minijanelas`).
+
+| Ponto | Resultado | Situação |
+|---|---|---|
+| Lista `{u8, s16}` do 0xA1 | `CharacterInfoMagicSkillBoost`: u8 elemento (0 físico, 1 fogo, 2 terra, 3 energia, 4 gelo, 5 sagrado, 6 morte, 7 cura, 8 afogamento, 9 dreno de vida, 10 dreno de mana, 11 agonia; tabela 140629f00) e s16 = nível mágico especializado. O oficial mostra no tooltip do Magic Level: "Additional magic level modifiers:" + "%1 magic level %2%3" (1405b3800) | **fechado**: cliente lê e mostra; Canary manda `getSpecializedMagicLevel` por elemento (precisa recompilar o Canary) |
+| Estados 4/5 do VIP | `vipwidget.qml`: 4 usa "VipOnline"/vip_online, 5 usa "VipOffline"/vip_offline | **fechado**: 4 → online, 5 → offline (`normalizeState`) |
+| Ordem do 0xD0 | 1º u16 = missão (chave do mapa de rastreio), 2º u16 = linha da quest, nos dois modos (1406af5a0) | **fechado**: cliente lê missão primeiro; Canary `sendUpdateTrackedQuest` corrigido (só Lua, reiniciar o servidor) |
+| Tipo do 0x60 | 0 = mana, 1 = cooldown, 2 = cooldown do grupo primário, 3 = do secundário; valor é delta com sinal sobre a base; cada pacote troca a tabela inteira (1406d27e0, 1405a7e50) | **fechado** no cliente; o Canary ainda não manda 0x60 |
+| Ordem dos ícones da Battle List | 1406965c0 monta `statusIcons` nesta ordem: ícones da criatura (`CreatureOtherIcons`), summon, guild, party, skull | **fechado**: `battlelistentry.otui` na mesma ordem |
+| Lista extra da criatura (0x6A) | `u8 n × u8` vira um conjunto de `u8` passado à criatura (vfunc 0x2f8, 1406e3160); o nome do conjunto não aparece no exe | parcial: layout certo, significado `ASSUMED(15.40)` |
+| Filtro do Imbuement Tracker | textos com `%1h`/`%2h` recebem 1 e 3 (1404021f0) | **fechado**: 1 h e 3 h; a borda exata (< ou ≤) segue `ASSUMED(15.40)` |
+| Contagem do tempo do imbuement | `TImbuementDurationsStorage` e `TImbuementTrackerWidgetController` não têm cronômetro próprio (não sobrescrevem `timerEvent`) | indício de que o oficial não conta sozinho; `ASSUMED(15.40)` |
+| Limite do Bestiary Tracker | `canTrackMoreMonsters` = quantidade `< 0x32` (metacall 140178ce0); texto `monsters_maximum_tracked_monster` | **fechado**: 50; "Track Kills" desativa no 50º e mantém ativo o que já está marcado |
+| Horário do Boss Cooldowns | `cooldownEndString` (140349a30): até 1 h → "%1s", "%1min" ou "%1min %2s"; acima → "%1h %2min" até 24 h e "%1d %2h %3min" depois, sem zero à esquerda | **fechado**: `UIBossCooldownRow.formatRemaining` |
+| 3 `u16` finais do 0xA0 | componentes do tooltip de XP do oficial (1405b7320): os que sobram são boost do Daily Reward (%), tempo dele e bônus do Calendário | provável, consumidor não achado: `ASSUMED(15.40)`, cliente e Canary seguem sem eles |
+| 2º `u32` do 0xA3 | a mensagem vai por um slot virtual (+0xe0, 14024ca0c) sem o consumidor achado | aberto, `ASSUMED(15.40)` |
+| Menus montados em C++ (Battle, VIP) | não pesquisado nesta rodada | aberto |
+| Party List: o próprio personagem e andares | manual oficial (seção 3.6.3): "no more than 30 fields away from you", sem falar de andar nem do próprio personagem; a origem da distância (+0xb8 do item da lista) não foi achada | aberto, `ASSUMED(15.40)` |
+

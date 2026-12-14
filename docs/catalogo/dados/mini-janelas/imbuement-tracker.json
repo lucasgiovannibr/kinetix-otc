@@ -66,7 +66,7 @@
   "regras": [
     "Imbuement dura 20 h; o tempo só corre com o item equipado e fora de PZ, exceto backpack (TibiaWiki BR, 07/2025). Até 3 slots por item.",
     "Widget criado na 13.10 (Winter Update 2022, Fandom).",
-    "Limites de 1 h e 3 h do filtro: `ASSUMED(15.40)` (não achados no decompilado)."
+    "Limites de 1 h e 3 h do filtro conferidos (1404021f0 passa 1 e 3 aos textos `%1h`/`%2h`). As classes do tracker não têm cronômetro próprio: o oficial provavelmente não conta o tempo sozinho (`ASSUMED(15.40)`)."
   ],
   "rede": [
     {
@@ -168,7 +168,7 @@
   ],
   "diferencas": [
     "Tempo parado entre envios: o cliente não conta sozinho e ignora o `bool` \"correndo\"; o Canary só reenvia em eventos.",
-    "Formato do tempo e limites de 1 h e 3 h vêm do OTClient (`ASSUMED(15.40)`: o oficial não foi achado). Cores, contorno e fonte apertada já são as oficiais (`TibiaImbuementInfoCell`, 2026-12-13).",
+    "Formato do tempo vem do OTClient (`ASSUMED(15.40)`: o oficial não foi achado); limites de 1 h e 3 h conferidos. Cores, contorno e fonte apertada já são as oficiais (`TibiaImbuementInfoCell`, 2026-12-13).",
     "Textos do menu fixos com \"1h\"/\"3h\" em vez das chaves oficiais com `%1`/`%2`.",
     "Janela reaberta pelo layout salvo não manda `0x60` (fica vazia até reabrir; provável, testar em jogo).",
     "Medidas: mínimo 80 e sem máximo (oficial 41/232/200); padding esquerdo 8+3 (oficial 7)."
@@ -203,7 +203,7 @@
           470
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-14"
     }
   ]
 }

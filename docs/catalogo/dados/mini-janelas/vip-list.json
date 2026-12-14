@@ -75,7 +75,7 @@
   "20 VIPs Free / 100 Premium; ex-Premium acima do limite não perde ninguém, só não adiciona (tibia.com e Fandom, página atual).",
   "3 grupos padrão não editáveis + até 5 criados com Premium.",
   "Descrição até 128 caracteres; 11 tipos de ícone (TibiaStyle 15.40).",
-  "Estados 4 e 5 são provavelmente INITIAL_LOGIN e LOGOUT (`ASSUMED(15.40)` qual é qual)."
+  "Estados 4 e 5 conferidos no `vipwidget.qml` (2026-12-14): 4 = \"VipOnline\", 5 = \"VipOffline\"; o cliente trata 4 como online e 5 como offline."
  ],
  "rede": [
   {
@@ -173,7 +173,7 @@
      "origem": "codigo"
     }
    ],
-   "nota": "Canary só manda 0..3; o nosso não conhece 4 e 5.",
+   "nota": "Canary só manda 0..3; o nosso trata 4 como online e 5 como offline desde 2026-12-14.",
    "nosso": {
     "arquivo": "src/client/protocolgameparse.cpp",
     "funcao": "parseVipState"
@@ -343,7 +343,7 @@
  ],
  "diferencas": [
   "Cores fixas (`#f8a830` Pending, `#b070f8` Training, `#f8f8f8` destaque e grupo) em vez dos tokens `$text-vip-*` (`#FF9854`, `#9966CC`, `#F7F7F7`).",
-  "Estados 4 e 5 não existem em `VipState` (Lua) nem em `Otc::VipState` (C++): o nome sairia na cor de offline.",
+  "Resolvido em 2026-12-14: `VipState.LoggedIn = 4` e `LoggedOut = 5` em `gamelib/const.lua`, normalizados para Online/Offline no `game_viplist`.",
   "Tooltip com grupo e descrição a mais; o oficial mostra só Name/Status.",
   "Linha de 16 px com `text-offset 17` e `padding-left 3` (oficial: spacing 4, 3 px entre linhas, margens 2 + rodapé 5).",
   "Menu sem os itens de Exiva whitelist e com ordem própria; aviso de login como `displayFailureMessage` (vermelho).",

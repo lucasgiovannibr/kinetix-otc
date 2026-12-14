@@ -247,11 +247,19 @@ Acrescentado no Canary local em 2026-11-28 (compilado no fork `lucasgiovannibr/c
   (`protocolgameparse.cpp`) → `g_game.onUnlockedSpells(ids)` → `Spells.setUnlockedSpells` (filtro "Learnt Spells" da
   Spell List). O Canary envia em `ProtocolGame::sendUnlockedSpells`, logo depois do 0x9F e ao aprender ou esquecer
   uma magia. O mesmo número 0x2E no sentido C→S é outro pacote (opções do cliente).
-- **0x60 SPELLDATAMODIFICATION** (S→C, `FUN_14066cea0`): `u16 n` + `n × {u16 id, u8 tipo, s32 valor}`. Tipo do enum
-  `SPELL_MODIFICATION_*` (cooldown, mana, cooldown do grupo primário, do secundário); a ordem 0..3 é
-  `ASSUMED(15.40)`. Lido em `parseSpellDataModification` → `g_game.onSpellDataModification` →
+- **0x60 SPELLDATAMODIFICATION** (S→C, `FUN_14066cea0`): `u16 n` + `n × {u16 id, u8 tipo, s32 valor}`. Tipo
+  conferido em `FUN_1406d27e0` (2026-12-14): 0 = custo de mana, 1 = cooldown (ms), 2 = cooldown do grupo primário,
+  3 = do secundário; o valor é um delta com sinal somado à base e cada pacote troca a tabela inteira. Lido em `parseSpellDataModification` → `g_game.onSpellDataModification` →
   `Spells.setModifications`. O Canary ainda não envia. O 0x60 C→S é outro pacote (Imbuement Tracker).
 - Detalhes e ficha: `docs/funcionalidades/mini-janelas/spells-imbuements.md`.
+
+## Outros achados das mini janelas (conferidos em 2026-12-14)
+
+- **0xA1 PLAYERSKILLS**: depois das skills vem `u8 n × {u8 elemento, s16}` (`CharacterInfoMagicSkillBoost`), o nível
+  mágico especializado por elemento (0 físico, 1 fogo, 2 terra, 3 energia, 4 gelo, 5 sagrado, 6 morte, 7 cura...).
+  Cliente: `parsePlayerSkills` → `g_game.onSpecializedMagicLevels`; Canary: `AddPlayerSkills` manda a lista.
+- **0xD0 S→C**: 1º u16 = missão, 2º u16 = linha da quest, nos modos 0 e 1 (`FUN_1406af5a0`).
+- **Estados de VIP**: 4 = online e 5 = offline (`vipwidget.qml`).
 
 ## Containers (0x6E, 0x75, 0x78, 0xCC; conferido em 2026-12-09)
 

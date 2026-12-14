@@ -396,7 +396,7 @@ oficial). 5. Correção no Canary.
 ### Etapas e dúvidas
 1. Imagens do rcc. 2. Ícone e botão "+". 3. `TibiaCreatureUnlockProgress` + `TibiaCreatureTrackerRow`. 4. Menu e
 textos. 5. Cooldown no modo boss. 6. Correções no Canary.
-- `ASSUMED(15.40)`: a ordem padrão do menu; o limite de 50 (só a wiki); se o leitor de bool do oficial aceita o 4.
+- `ASSUMED(15.40)`: a ordem padrão do menu; (o limite de 50 foi conferido no `client.exe`: `canTrackMoreMonsters` = quantidade < 0x32); se o leitor de bool do oficial aceita o 4.
 
 ---
 

@@ -247,13 +247,13 @@
         },
         {
           "tipo": "u8",
-          "nome": "n da lista curta",
+          "nome": "n de níveis mágicos especializados",
           "origem": "codigo"
         },
         {
           "tipo": "bytes",
-          "nome": "n x {u8 tipo, s16 valor} (sentido desconhecido)",
-          "origem": "assumido"
+          "nome": "n x {u8 elemento (0 físico, 1 fogo, 2 terra, 3 energia, 4 gelo, 5 sagrado, 6 morte, 7 cura, 8 afogamento, 9 dreno de vida, 10 dreno de mana, 11 agonia), s16 nível mágico especializado} (CharacterInfoMagicSkillBoost; 140629f00, 1405b3800)",
+          "origem": "codigo"
         },
         {
           "tipo": "u32",
@@ -355,7 +355,7 @@
     "Cores do XP Gain Rate (`#ff4a4a/#00cc00/#ff9429`) ainda fora dos tokens.",
     "Botão XP Boost com `button-storexp-noborder-idle`/`button-storexp-pressed` em vez de `button-store-storexp-up/down`.",
     "Tooltips de stamina, offline training, comida e XP Gain Rate com textos próprios; faltam Daily Reward e Anniversary Calendar (dependem dos 3 `u16` do `0xA0`).",
-    "C++: a lista `u8 n x {u8, s16}` do `0xA1` não é percorrida; os 3 `u16` finais do `0xA0` não são lidos."
+    "Desde 2026-12-14 a lista `u8 n x {u8 elemento, s16}` do `0xA1` é lida e aparece no tooltip do Magic Level (\"Additional magic level modifiers:\" + \"<elemento> magic level +N\"); o Canary manda o nível especializado por elemento. Os 3 `u16` finais do `0xA0` seguem sem leitura (`ASSUMED(15.40)`: boost do Daily Reward, tempo dele e bônus do Calendário)."
   ],
   "testes": [
     "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
@@ -385,7 +385,7 @@
           460
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-14"
     }
   ]
 }

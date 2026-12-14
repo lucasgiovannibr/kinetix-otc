@@ -114,12 +114,12 @@
   ],
   "diferencas": [
     "Janela filha do analisador, não um widget próprio da barra lateral.",
-    "Mostra contagem regressiva (\"1d 02h 03min\") em vez do fim do cooldown (formato oficial `ASSUMED(15.40)`).",
+    "Formato oficial do `cooldownEndString` (140349a30, conferido em 2026-12-14): até 1 h \"40s\", \"2min\" ou \"2min 5s\"; acima \"2h 1min\" até 24 h e \"1d 1h 0min\" depois, sem zero à esquerda. Aplicado em `UIBossCooldownRow.formatRemaining`.",
     "Boss com visual de item cai num outfit 130 fixo; busca é `TextEdit` comum em vez de `TibiaTextSearchField`, sem `highlightFocus`."
   ],
   "testes": [
     "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
-    "Suíte offline `analyser` (2026-12-13): `0xBD` pelo leitor C++ com 3 bosses: `TibiaBossCooldownRow`, ordem por cooldown (sem cooldown por último), \"40s\" e \"1d 01h 00min\" em `$text-modifier-negative`, \"No Cooldown\" em `#C0C0C0`, nome longo cortado com \"...\", clique abre o verbete (raça) no Bosstiary; `0xBD` vazio mostra \"Only bosses that have been killed at least once are displayed.\" e esconde a busca. Captura conferida com zoom. Não testada em jogo."
+    "Suíte offline `analyser` (2026-12-13): `0xBD` pelo leitor C++ com 3 bosses: `TibiaBossCooldownRow`, ordem por cooldown (sem cooldown por último), \"40s\" e \"1d 1h 0min\" (formato oficial desde 2026-12-14) em `$text-modifier-negative`, \"No Cooldown\" em `#C0C0C0`, nome longo cortado com \"...\", clique abre o verbete (raça) no Bosstiary; `0xBD` vazio mostra \"Only bosses that have been killed at least once are displayed.\" e esconde a busca. Captura conferida com zoom. Não testada em jogo."
   ],
   "docs": [
     {
@@ -145,7 +145,7 @@
           240
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-14"
     }
   ]
 }

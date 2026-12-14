@@ -74,7 +74,7 @@
   ],
   "regras": [
     "A criatura fica na lista até completar o verbete (tibia.com, 12.30, 2019).",
-    "Limite de 50 criaturas: só a TibiaWiki/Fandom diz (`ASSUMED(15.40)`); o pacote oficial usa `u8` na contagem.",
+    "Limite de 50 criaturas conferido no `client.exe` (2026-12-14): `canTrackMoreMonsters` = quantidade < 0x32. \"Track Kills\" desativa no 50º, com o texto `monsters_maximum_tracked_monster` na dica, e continua ativo para desmarcar.",
     "Bosstiary Tracker desde a 13.20 (Summer Update 2023): o cooldown do boss aparece como ícone com a dica do tempo.",
     "O mesmo `0x2A` serve aos dois modos (não há opcode próprio de boss)."
   ],
@@ -214,7 +214,7 @@
           250
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-14"
     }
   ]
 }

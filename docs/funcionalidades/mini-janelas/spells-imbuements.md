@@ -103,7 +103,7 @@ Abreviações: `R` = `D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-154
 | pacote | oficial (byte a byte) | OTClient | Canary |
 |---|---|---|---|
 | S→C **0x2E UNLOCKEDSPELLS** | `u16 n` + `n × u16 spellId` (`P\...\0x2E_UNLOCKEDSPELLS.txt`, fn 14065e1d0) | **lê desde 2026-12-13**: `GameServerUnlockedSpells = 46`, `parseUnlockedSpells` → `g_game.onUnlockedSpells(ids)` | **envia desde 2026-12-13**: `ProtocolGame::sendUnlockedSpells` logo depois do 0x9F e em `learnInstantSpell`/`forgetInstantSpell` (magias instantâneas com id > 0 que `canCast` libera) |
-| S→C **0x60 SPELLDATAMODIFICATION** | `u16 n` + `n × { u16 spellId (+0x18), u8 tipo (+0x1c), s32 valor (+0x20) }` (fn 14066cea0). Tipo = enum `SPELL_MODIFICATION_COOLDOWN_MILLISECONDS / _MANA / _PRIMARY_GROUP_COOLDOWN_MILLISECONDS / _SECONDARY_GROUP_COOLDOWN_MILLISECONDS`; `ASSUMED(15.40)` valores 0..3 nessa ordem | **lê desde 2026-12-13**: código 96 renomeado `GameServerSpellDataModification`, `parseSpellDataModification` → `g_game.onSpellDataModification({{id, tipo, valor}, ...})`. A tabela de nomes do enum no `client.exe` está em ordem alfabética: a ordem 0..3 continua `ASSUMED(15.40)` | não envia (falta ligar à Roda e aos augments) |
+| S→C **0x60 SPELLDATAMODIFICATION** | `u16 n` + `n × { u16 spellId (+0x18), u8 tipo (+0x1c), s32 valor (+0x20) }` (fn 14066cea0). Tipo = enum `SPELL_MODIFICATION_COOLDOWN_MILLISECONDS / _MANA / _PRIMARY_GROUP_COOLDOWN_MILLISECONDS / _SECONDARY_GROUP_COOLDOWN_MILLISECONDS`; valores conferidos em 1406d27e0: 0 mana, 1 cooldown, 2 grupo primário, 3 grupo secundário (delta com sinal) | **lê desde 2026-12-13**: código 96 renomeado `GameServerSpellDataModification`, `parseSpellDataModification` → `g_game.onSpellDataModification({{id, tipo, valor}, ...})`. A ordem 0..3 foi conferida pelo uso em 1406d27e0 (papéis manaCost, cooldown, cooldownPrimaryGroup, cooldownSecondaryGroup) | não envia (falta ligar à Roda e aos augments) |
 | S→C **0xA4 SPELLDELAY** | `u16 spellId` + `u32 ms` | `parseSpellCooldown` `protocolgameparse.cpp:2471` — igual | `sendSpellCooldown` `protocolgame.cpp:9681` — igual (ramo `oldProtocol` à parte) |
 | S→C **0xA5 SPELLGROUPDELAY** | `u8 grupo` + `u32 ms` | `parseSpellGroupCooldown` `:2479` — igual | `sendSpellGroupCooldown` `:9702` — igual |
 
@@ -309,5 +309,5 @@ repetir nItens:
 1. Bug dos slots + envio ao reabrir (Lua, rápido). 2. Contagem local do tempo + cores/tooltip oficiais.
 3. Componente da célula + medidas + menu com textos oficiais. 4. Suíte offline com 0x5D simulado (slot 0 vazio e
 slot 1 ocupado, pausado/correndo, <1h, 1–3h, >3h, item sem slot). 5. Teste em jogo com Canary.
-Dúvidas `ASSUMED(15.40)`: unidade do u32 (segundos), sentido do bool final, limites 1h/3h, formato do texto do tempo,
+Limites 1 h/3 h conferidos (1404021f0). Dúvidas `ASSUMED(15.40)`: unidade do u32 (segundos), sentido do bool final, formato do texto do tempo,
 se o oficial filtra itens sem slot, ação do clique no item.

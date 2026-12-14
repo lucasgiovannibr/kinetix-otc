@@ -220,7 +220,7 @@ Arquivos: `modules/game_skills/skills.lua` (1569 linhas), `skills.otui` (610), `
     do QML; piscar ao mudar valor.
   - Mostrar Daily Reward e Anniversary Calendar no tooltip de XP Gain Rate quando o C++ expuser os campos novos.
 - **Motor C++**
-  - `protocolgameparse.cpp:2390`: percorrer a lista `u8 n × {u8, s16}` de 0xA1 (guardar ou descartar) — ASSUMED(15.40)
+  - feito em 2026-12-14: `parsePlayerSkills` lê `u8 n × {u8 elemento, s16}` (CharacterInfoMagicSkillBoost) e chama `g_game.onSpecializedMagicLevels`; o Skills mostra no tooltip do Magic Level. O Canary manda o nível especializado por elemento
     para o sentido.
   - `protocolgameparse.cpp:2346`: ler os 3 `u16` finais de 0xA0 (ASSUMED(15.40): daily reward boost %, horas, bônus do
     calendário) e expor ao Lua (`setExperienceRate` com tipos novos ou campos novos + `meta.lua`).

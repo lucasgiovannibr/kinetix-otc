@@ -259,7 +259,7 @@ do QML; piscar ao mudar valor.</li>
 </ul>
 </li>
 <li><strong>Motor C++</strong><ul>
-<li><code>protocolgameparse.cpp:2390</code>: percorrer a lista <code>u8 n × {u8, s16}</code> de 0xA1 (guardar ou descartar) — ASSUMED(15.40)
+<li>feito em 2026-12-14: <code>parsePlayerSkills</code> lê <code>u8 n × {u8 elemento, s16}</code> (CharacterInfoMagicSkillBoost) e chama <code>g_game.onSpecializedMagicLevels</code>; o Skills mostra no tooltip do Magic Level. O Canary manda o nível especializado por elemento
 para o sentido.</li>
 <li><code>protocolgameparse.cpp:2346</code>: ler os 3 <code>u16</code> finais de 0xA0 (ASSUMED(15.40): daily reward boost %, horas, bônus do
 calendário) e expor ao Lua (<code>setExperienceRate</code> com tipos novos ou campos novos + <code>meta.lua</code>).</li>

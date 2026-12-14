@@ -84,7 +84,7 @@
       "id": "linha",
       "componente": "TibiaBattleListEntry (components/battlelistentry.otui, classe UICreatureButton)",
       "texto": "nome da criatura",
-      "regra": "22 px; caixa 20×20 com o outfit e até 3 molduras de 1 px empilhadas (vermelho atacado, verde seguido, branco sob o mouse; cores e ordem `ASSUMED(15.40)`); nome #F7F7F7 sob o mouse, #C0C0C0 no viewport, #808080 fora, cortado com \"...\" e dica do nome inteiro; ícones de status (caveira, escudo de party, emblema, ícones de criatura) à direita do nome com spacing 2; vida em `TibiaSlimProgressBar` com faixas <4/10/30/60/95 (cores `ASSUMED(15.40)`). Desde 2026-12-13."
+      "regra": "22 px; caixa 20×20 com o outfit e até 3 molduras de 1 px empilhadas (vermelho atacado, verde seguido, branco sob o mouse; cores e ordem `ASSUMED(15.40)`); nome #F7F7F7 sob o mouse, #C0C0C0 no viewport, #808080 fora, cortado com \"...\" e dica do nome inteiro; ícones de status à direita do nome com spacing 2, na ordem oficial (1406965c0, conferida em 2026-12-14): ícones de criatura, emblema de guild, escudo de party, caveira; vida em `TibiaSlimProgressBar` com faixas <4/10/30/60/95 (cores `ASSUMED(15.40)`). Desde 2026-12-13."
     }
   ],
   "regras": [
@@ -429,7 +429,7 @@
           622
         ]
       },
-      "data": "2026-12-13"
+      "data": "2026-12-14"
     }
   ]
 }

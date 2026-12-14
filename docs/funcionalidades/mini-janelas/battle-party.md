@@ -241,7 +241,7 @@ Analyser, 0x2B) e não faz parte da Party List.
 5. Ficha e capturas do catálogo.
 
 Dúvidas e suposições:
-- `ASSUMED(15.40)`: ordem dos ícones no `statusIcons` (skull, escudo, emblema, summon, modificações?).
+- Ordem dos ícones no `statusIcons` (1406965c0): ícones da criatura, summon, guild, party, skull. Aplicada em `battlelistentry.otui`.
 - `ASSUMED(15.40)`: cores de `GetColorForHealthPercent`.
 - `ASSUMED(15.40)`: cores das molduras (vermelho, verde, branco pelo lenshelp; tons exatos desconhecidos).
 - `ASSUMED(15.40)`: itens e ordem do menu de configuração e o número máximo de listas.

@@ -50,7 +50,7 @@ Só análise; nada do projeto nem do servidor foi editado. Nada foi testado em j
 | 5 | VipOffline | #F86060 | "Offline" |
 | `vipHighlighted` | VipHighlight | #F7F7F7 | — |
 Enum do exe (ordem alfabética nas strings): `BUDDY_STATUS_EXERCISEWEAPONTRAINING, INITIAL_LOGIN, LOGOUT, OFFLINE, ONLINE, PENDING`.
-Logo 4/5 são provavelmente INITIAL_LOGIN/LOGOUT (ASSUMED(15.40): qual é qual não foi conferido no decompilado).
+Conferido no `vipwidget.qml`: 4 usa o estilo "VipOnline" (vip_online) e 5 o "VipOffline" (vip_offline). O cliente trata 4 como online e 5 como offline.
 
 **Tooltip da linha**: `vip_entry_tooltip` = "Name: %1\nStatus: %2". O QML não mostra grupo nem descrição no tooltip.
 
@@ -143,7 +143,7 @@ Edit group, …, Sort by name/type/status, Hide/Show offline, Show/Hide groups. 
 ### Etapas sugeridas e dúvidas
 1. Trocar cores para os tokens e ajustar medidas da linha. 2. Estados 4/5. 3. Tooltip. 4. Texto do diálogo de grupo.
 5. Confirmar ordem do menu e itens Exiva (decompilar o handler de `TVipWidgetController::onVipOrGroupClicked`).
-- ASSUMED(15.40): significado de 4/5; ordem do menu; itens Exiva; ação do duplo clique.
+- ASSUMED(15.40): ordem do menu; itens Exiva; ação do duplo clique. (4/5 conferidos: online/offline.)
 
 ---
 

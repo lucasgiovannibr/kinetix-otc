@@ -63,7 +63,7 @@
     "Mostra todos da party e os summons deles em qualquer lugar; mana, vida e caveira só até 30 campos (lenshelp 15.40; manual tibia.com).",
     "Só com Premium Time (`battlelist_party_lenshelp`, `buttonbar_lenshelp_party`); conta no limite de listas (`battlelist_party_can_not_open_more`).",
     "Não há pacote de lista de party: a lista sai das criaturas com escudo de party (`0x91` ou o byte da criatura) e seus summons.",
-    "`ASSUMED(15.40)`: se o próprio personagem aparece e se o alcance de 30 conta andares."
+    "`ASSUMED(15.40)`: se o próprio personagem aparece e se o alcance de 30 conta andares. O manual oficial (3.6.3) só diz \"no more than 30 fields away from you\"; pesquisado em 2026-12-14 sem resposta."
   ],
   "rede": [
     {

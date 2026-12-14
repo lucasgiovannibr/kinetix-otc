@@ -13,7 +13,7 @@
   <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
 </header>
 <div class="migalha">Funcionalidades › mini-janelas › Mini janelas da barra lateral: análise e plano</div>
-<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>mini-janelas</h2><ul><li><a href="analise.html" aria-current="page">Mini janelas da barra lateral: análise e plano</a></li><li><a href="battle-party.html">Análise: Battle List e Party List (OTClient 15.40)</a></li><li><a href="skills-unjust.html">Mini janelas: Skills e Unjustified Points (análise, 2026-12-13)</a></li><li><a href="spells-imbuements.html">Mini janelas: Spell List e Imbuement Tracker (análise, 2026-12-13)</a></li><li><a href="trackers.html">Rastreadores da barra lateral: Kill Tracker, Boss Cooldowns (BossTracking), Bestiary/Bosstiary Tracker</a></li><li><a href="vip-quest.html">Mini janelas: VIP List e Quest Tracker (análise, 15.40)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-documentos-detalhados">1. Documentos detalhados</a></li><li><a href="#2-o-que-cada-nome-é-no-1540-correções-do-pedido">2. O que cada nome é no 15.40 (correções do pedido)</a></li><li><a href="#3-protocolo-resumo-por-pacote">3. Protocolo: resumo por pacote</a></li><li><a href="#4-defeitos-que-já-afetam-o-jogo-prioridade">4. Defeitos que já afetam o jogo (prioridade)</a></li><li><a href="#5-componentes">5. Componentes</a></li><li><a href="#6-imagens">6. Imagens</a></li><li><a href="#7-onde-mexer">7. Onde mexer</a></li><li><a href="#8-etapas-marcar-x-ao-fazer">8. Etapas (marcar [x] ao fazer)</a></li><li><a href="#9-pontos-em-aberto-assumed1540">9. Pontos em aberto (ASSUMED(15.40))</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: mini-janelas</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="mini-janelas-da-barra-lateral-análise-e-plano">Mini janelas da barra lateral: análise e plano</h1>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>mini-janelas</h2><ul><li><a href="analise.html" aria-current="page">Mini janelas da barra lateral: análise e plano</a></li><li><a href="battle-party.html">Análise: Battle List e Party List (OTClient 15.40)</a></li><li><a href="skills-unjust.html">Mini janelas: Skills e Unjustified Points (análise, 2026-12-13)</a></li><li><a href="spells-imbuements.html">Mini janelas: Spell List e Imbuement Tracker (análise, 2026-12-13)</a></li><li><a href="trackers.html">Rastreadores da barra lateral: Kill Tracker, Boss Cooldowns (BossTracking), Bestiary/Bosstiary Tracker</a></li><li><a href="vip-quest.html">Mini janelas: VIP List e Quest Tracker (análise, 15.40)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-documentos-detalhados">1. Documentos detalhados</a></li><li><a href="#2-o-que-cada-nome-é-no-1540-correções-do-pedido">2. O que cada nome é no 15.40 (correções do pedido)</a></li><li><a href="#3-protocolo-resumo-por-pacote">3. Protocolo: resumo por pacote</a></li><li><a href="#4-defeitos-que-já-afetam-o-jogo-prioridade">4. Defeitos que já afetam o jogo (prioridade)</a></li><li><a href="#5-componentes">5. Componentes</a></li><li><a href="#6-imagens">6. Imagens</a></li><li><a href="#7-onde-mexer">7. Onde mexer</a></li><li><a href="#8-etapas-marcar-x-ao-fazer">8. Etapas (marcar [x] ao fazer)</a></li><li><a href="#9-pontos-em-aberto-o-que-foi-fechado-em-2026-12-14">9. Pontos em aberto: o que foi fechado em 2026-12-14</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: mini-janelas</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="mini-janelas-da-barra-lateral-análise-e-plano">Mini janelas da barra lateral: análise e plano</h1>
 <p>Feito em 2026-12-13. A análise não alterou nada; a <strong>etapa 1</strong> (seção 8) alterou o cliente (C++ e Lua), testada
 <strong>offline</strong> (suíte <code>minijanelas</code>, 5/5) e <strong>não testada em jogo</strong>. A análise vem da leitura do QML oficial, do <code>client.en.qm</code>, do decompilado e dos bytes do <code>client.exe</code> 15.40, do rcc
 de imagens, do código do OTClient e do Canary local, mais pesquisa web (fonte e versão anotadas em cada documento).</p>
@@ -221,7 +221,7 @@ oficial; corrigir exige mudar os dois na mesma vez.</p>
 <td>VIP</td>
 <td>✔ (só estados 0–3)</td>
 <td>✔ (só 0–3)</td>
-<td>Oficial tem 6 estados de VIP (4 e 5 = login/logout, <code>ASSUMED(15.40)</code>)</td>
+<td>Oficial tem 6 estados de VIP; 4 = online e 5 = offline (<code>vipwidget.qml</code>), tratados no cliente</td>
 </tr>
 <tr>
 <td>C→S 0xD0 TRACKQUESTFLAGS</td>
@@ -537,16 +537,90 @@ envio.</li>
 <li class="tarefa"><span class="caixa"></span>8. Party List como modo da Battle List (Premium, limite de listas)</li>
 <li class="tarefa"><span class="caixa"></span>9. Roteiro de teste em jogo</li>
 </ul>
-<h2 id="9-pontos-em-aberto-assumed1540">9. Pontos em aberto (<code>ASSUMED(15.40)</code>)</h2>
-<ul>
-<li>Significado dos 3 <code>u16</code> finais do 0xA0, da lista <code>{u8, s16}</code> do 0xA1, do 2º <code>u32</code> do 0xA3 e da lista extra da criatura.</li>
-<li>Qual estado de VIP (4/5) é login e qual é logout; qual <code>u16</code> do 0xD0 é quest e qual é missão.</li>
-<li>Ordem dos ícones à direita do nome na Battle List; itens e ordem dos menus montados em C++ (Battle, VIP).</li>
-<li>Valores 0–3 do tipo do 0x60 SPELLDATAMODIFICATION.</li>
-<li>Se o oficial conta o tempo do imbuement no cliente; limites de 1 h/3 h do filtro.</li>
-<li>Limite de 50 criaturas no Bestiary Tracker (só Fandom, versão antiga); formato do horário do Boss Cooldowns.</li>
-<li>Se o próprio personagem aparece na Party List e se o alcance de 30 conta andares.</li>
-</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/mini-janelas/analise.md</code></p></main></div>
+<h2 id="9-pontos-em-aberto-o-que-foi-fechado-em-2026-12-14">9. Pontos em aberto: o que foi fechado em 2026-12-14</h2>
+<p>Pesquisa no <code>client.exe</code> 15.40 (Ghidra, endereços entre parênteses), no QML e nos textos oficiais (<code>qm</code>).</p>
+<p>Teste em jogo (2026-12-14, Canary recompilado com o envio do 0xA1 e <code>quests.lua</code> corrigido): tooltip do Magic Level com os níveis por elemento e Quest Tracker com missão e quest certas, aprovados pelo usuário. Os demais itens foram testados offline (suíte <code>minijanelas</code>).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Ponto</th>
+<th>Resultado</th>
+<th>Situação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lista <code>{u8, s16}</code> do 0xA1</td>
+<td><code>CharacterInfoMagicSkillBoost</code>: u8 elemento (0 físico, 1 fogo, 2 terra, 3 energia, 4 gelo, 5 sagrado, 6 morte, 7 cura, 8 afogamento, 9 dreno de vida, 10 dreno de mana, 11 agonia; tabela 140629f00) e s16 = nível mágico especializado. O oficial mostra no tooltip do Magic Level: "Additional magic level modifiers:" + "%1 magic level %2%3" (1405b3800)</td>
+<td><strong>fechado</strong>: cliente lê e mostra; Canary manda <code>getSpecializedMagicLevel</code> por elemento (precisa recompilar o Canary)</td>
+</tr>
+<tr>
+<td>Estados 4/5 do VIP</td>
+<td><code>vipwidget.qml</code>: 4 usa "VipOnline"/vip_online, 5 usa "VipOffline"/vip_offline</td>
+<td><strong>fechado</strong>: 4 → online, 5 → offline (<code>normalizeState</code>)</td>
+</tr>
+<tr>
+<td>Ordem do 0xD0</td>
+<td>1º u16 = missão (chave do mapa de rastreio), 2º u16 = linha da quest, nos dois modos (1406af5a0)</td>
+<td><strong>fechado</strong>: cliente lê missão primeiro; Canary <code>sendUpdateTrackedQuest</code> corrigido (só Lua, reiniciar o servidor)</td>
+</tr>
+<tr>
+<td>Tipo do 0x60</td>
+<td>0 = mana, 1 = cooldown, 2 = cooldown do grupo primário, 3 = do secundário; valor é delta com sinal sobre a base; cada pacote troca a tabela inteira (1406d27e0, 1405a7e50)</td>
+<td><strong>fechado</strong> no cliente; o Canary ainda não manda 0x60</td>
+</tr>
+<tr>
+<td>Ordem dos ícones da Battle List</td>
+<td>1406965c0 monta <code>statusIcons</code> nesta ordem: ícones da criatura (<code>CreatureOtherIcons</code>), summon, guild, party, skull</td>
+<td><strong>fechado</strong>: <code>battlelistentry.otui</code> na mesma ordem</td>
+</tr>
+<tr>
+<td>Lista extra da criatura (0x6A)</td>
+<td><code>u8 n × u8</code> vira um conjunto de <code>u8</code> passado à criatura (vfunc 0x2f8, 1406e3160); o nome do conjunto não aparece no exe</td>
+<td>parcial: layout certo, significado <code>ASSUMED(15.40)</code></td>
+</tr>
+<tr>
+<td>Filtro do Imbuement Tracker</td>
+<td>textos com <code>%1h</code>/<code>%2h</code> recebem 1 e 3 (1404021f0)</td>
+<td><strong>fechado</strong>: 1 h e 3 h; a borda exata (&lt; ou ≤) segue <code>ASSUMED(15.40)</code></td>
+</tr>
+<tr>
+<td>Contagem do tempo do imbuement</td>
+<td><code>TImbuementDurationsStorage</code> e <code>TImbuementTrackerWidgetController</code> não têm cronômetro próprio (não sobrescrevem <code>timerEvent</code>)</td>
+<td>indício de que o oficial não conta sozinho; <code>ASSUMED(15.40)</code></td>
+</tr>
+<tr>
+<td>Limite do Bestiary Tracker</td>
+<td><code>canTrackMoreMonsters</code> = quantidade <code>&lt; 0x32</code> (metacall 140178ce0); texto <code>monsters_maximum_tracked_monster</code></td>
+<td><strong>fechado</strong>: 50; "Track Kills" desativa no 50º e mantém ativo o que já está marcado</td>
+</tr>
+<tr>
+<td>Horário do Boss Cooldowns</td>
+<td><code>cooldownEndString</code> (140349a30): até 1 h → "%1s", "%1min" ou "%1min %2s"; acima → "%1h %2min" até 24 h e "%1d %2h %3min" depois, sem zero à esquerda</td>
+<td><strong>fechado</strong>: <code>UIBossCooldownRow.formatRemaining</code></td>
+</tr>
+<tr>
+<td>3 <code>u16</code> finais do 0xA0</td>
+<td>componentes do tooltip de XP do oficial (1405b7320): os que sobram são boost do Daily Reward (%), tempo dele e bônus do Calendário</td>
+<td>provável, consumidor não achado: <code>ASSUMED(15.40)</code>, cliente e Canary seguem sem eles</td>
+</tr>
+<tr>
+<td>2º <code>u32</code> do 0xA3</td>
+<td>a mensagem vai por um slot virtual (+0xe0, 14024ca0c) sem o consumidor achado</td>
+<td>aberto, <code>ASSUMED(15.40)</code></td>
+</tr>
+<tr>
+<td>Menus montados em C++ (Battle, VIP)</td>
+<td>não pesquisado nesta rodada</td>
+<td>aberto</td>
+</tr>
+<tr>
+<td>Party List: o próprio personagem e andares</td>
+<td>manual oficial (seção 3.6.3): "no more than 30 fields away from you", sem falar de andar nem do próprio personagem; a origem da distância (+0xb8 do item da lista) não foi achada</td>
+<td>aberto, <code>ASSUMED(15.40)</code></td>
+</tr>
+</tbody>
+</table></div></article><p class="origem">Fonte: <code>docs/funcionalidades/mini-janelas/analise.md</code></p></main></div>
 <script>
 // Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
 (function () {
