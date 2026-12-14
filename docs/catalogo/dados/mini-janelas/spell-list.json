@@ -1,0 +1,281 @@
+{
+  "id": "spell-list",
+  "nome": "Spell List",
+  "tipo": "janela",
+  "ordem": 5,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Lista de magias com busca, ícone (escurecido quando não pode lançar), nome e fórmula; painel de detalhes da magia selecionada e botão Show More para o Magical Archive. Arrastar a magia leva à action bar. Menu de filtros por vocação, grupo, tipo, conta, nível e magias aprendidas.",
+  "modulo": "modules/game_spelllist",
+  "abre": "Botão Spell List do painel principal ou Alt+L.",
+  "medidas": "QML `spelllistwidget.qml`: conteúdo inicial 250; mínimo = 38 + busca + separador + detalhes (196 Premium / 177 Free) + Show More + 10. Linha: ícone 32 + 2 (+1 na primeira e na última), spacing 2. Detalhes em grid de 2 colunas (margem esquerda 2, `columnSpacing 5`, `rowSpacing -1`); Formula com altura 26 e quebra. Show More 86 de largura (`buttonWidthWide`), margens 5.",
+  "oficial": {
+    "qml": [
+      "spelllistwidget.qml",
+      "SpellListSidebarWidget.qml",
+      "SpellList.qml",
+      "TibiaTextSearchField.qml",
+      "TibiaDisabledOverlay.qml",
+      "TibiaStyle.qml"
+    ],
+    "nota": "dados das magias em `recursos-exe-1540/spells.json` (198 magias); textos `spelllist_*` do `client.en.qm`; nomes das opções salvas lidos no `client.exe`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_spelllist/spelllist.lua",
+      "papel": "Controller: busca, linhas, painel de detalhes, filtros, arrastar"
+    },
+    {
+      "caminho": "modules/game_spelllist/spelllist.otui",
+      "papel": "Janela, linha e painel"
+    },
+    {
+      "caminho": "modules/gamelib/spells.lua",
+      "papel": "Dados das magias (`SpellInfo['Default']`), também usados pela action bar e pelo Magical Archive"
+    },
+    {
+      "caminho": "tests/lua/minijanelas/zz_lua_tests.lua",
+      "papel": "Suíte offline `minijanelas`"
+    },
+    {
+      "caminho": "data/styles/components/spelllistrow.otui",
+      "papel": "Componente `TibiaSpellListRow`"
+    },
+    {
+      "caminho": "modules/corelib/ui/uispelllistrow.lua",
+      "papel": "Linha: textos cortados, cores da seleção, setas, overlay"
+    }
+  ],
+  "controles": [
+    {
+      "id": "menu",
+      "componente": "TibiaIconButton (button-contextmenu-12x12)",
+      "texto": "spelllist_configure_tooltip",
+      "regra": "Filtros: All Vocations, Character Vocation, Knight, Paladin, Sorcerer, Druid, Monk; All Spell Groups, Attack, Healing, Support; Instant Spells, Rune Spells; Free Account, Premium Account; Character Level; Learnt Spells. Caixas independentes salvas no `g_settings`; \"All ...\" marca ou desmarca o grupo e aparece marcada quando o grupo inteiro está marcado. Clique direito em qualquer ponto abre o mesmo menu. Ordem e forma `ASSUMED(15.40)`. Learnt Spells sem a lista do 0x2E não esconde nada (`ASSUMED(15.40)`)."
+    },
+    {
+      "id": "busca",
+      "componente": "TibiaTextSearchField",
+      "texto": "Type to search",
+      "regra": "Botão apagar `icon-erase-small(-disabled).png` com tooltip `clear_search_tooltip`; filtra com atraso; Esc solta o foco."
+    },
+    {
+      "id": "linha",
+      "componente": "SpellList (delegate) + TibiaDisabledOverlay",
+      "texto": "nome e fórmula",
+      "regra": "Texto `#F4F4F4` na selecionada e `#C0C0C0` nas outras; destaque `#55808080`. Setas cima/baixo mudam a seleção; arrastar a partir de 4 px leva o ícone 32x32."
+    },
+    {
+      "id": "detalhes",
+      "componente": "GridLayout",
+      "texto": "Formula, Vocation, Group, Type, Magic Type, Cooldown, Mana / SP, Min Level, Premium",
+      "regra": "Valores em `#F4F4F4` (`ListValue`); tooltips em Group (\"Spell Group\"), Cooldown (\"Spell / Primary Spell Group / Secondary Spell Group\") e Mana / SP (\"Mana / Soul Points\")."
+    },
+    {
+      "id": "Show More",
+      "componente": "TibiaButton",
+      "texto": "Show More",
+      "regra": "Abre o Magical Archive; desativado sem magia selecionada."
+    }
+  ],
+  "regras": [
+    "Lista estática do cliente, filtrada. \"Learnt Spells\" depende do `0x2E` que o servidor manda.",
+    "Mana e cooldown podem ser alterados pelo servidor (`0x60`, ex.: Wheel/augments; origem `ASSUMED(15.40)`).",
+    "Runas 179/180 fora da lista (confirmado com print no roteiro de mira)."
+  ],
+  "config": [
+    {
+      "chave": "showOnlyCurrentVocation, showKnightSpells, showPaladinSpells, showSorcererSpells, showDruidSpells, showMonkSpells, showAttackSpellGroup, showHealingSpellGroup, showSupportSpellGroup, showInstantSpells, showRuneSpells, showFreeSpells, showPremiumOnlySpells, showOnlyCurrentLevel, showOnlyKnownSpells",
+      "onde": "nó `spelllist` do `g_settings` (nomes das opções do `client.exe`)",
+      "guarda": "filtros do menu (desde 2026-12-13)"
+    }
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0x2E / 0x60",
+      "uso": "Magias liberadas (filtro Learnt Spells) e alterações de mana/cooldown (painel de detalhes)."
+    },
+    {
+      "tipo": "Binário",
+      "nome": "0xA4 / 0xA5",
+      "uso": "Cooldown de magia e de grupo (servem à action bar)."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x2E",
+      "nome": "UNLOCKEDSPELLS",
+      "funcao": "0x14065e1d0",
+      "fonte": "pacotes 1540/servidor_para_cliente/jogador/0x2E_UNLOCKEDSPELLS.txt",
+      "uso": "Magias que o personagem já aprendeu (filtro Learnt Spells).",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x2E`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "n",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "n x u16 id da magia",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Lido desde 2026-12-13 (`parseUnlockedSpells` → `g_game.onUnlockedSpells` → `Spells.setUnlockedSpells`). Canary envia logo depois do 0x9F e quando o personagem aprende ou esquece uma magia (`ProtocolGame::sendUnlockedSpells`: magias instantâneas que `canCast` libera).",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseUnlockedSpells"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x60",
+      "nome": "SPELLDATAMODIFICATION",
+      "funcao": "0x14066cea0",
+      "fonte": "pacotes 1540/servidor_para_cliente/jogador/0x60_SPELLDATAMODIFICATION.txt",
+      "uso": "Altera mana ou cooldown de magias.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x60`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "n",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "por item: id da magia",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo (0..3 = cooldown, mana, cooldown do grupo primário, do secundário)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u32",
+          "nome": "valor (s32)",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Enum `SPELL_MODIFICATION_*` no `client.exe` (a tabela de nomes está em ordem alfabética, não dá a ordem do enum); os valores 0..3 são `ASSUMED(15.40)`. Lido desde 2026-12-13 (`parseSpellDataModification` → `g_game.onSpellDataModification` → `Spells.setModifications`); o painel mostra a mana e os cooldowns alterados. O Canary ainda não envia.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseSpellDataModification"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xA4",
+      "nome": "SPELLDELAY",
+      "funcao": "0x140663130",
+      "fonte": "pacotes 1540/servidor_para_cliente/jogador/0xA4_SPELLDELAY.txt",
+      "uso": "Cooldown de uma magia.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xA4`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "id da magia",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "milissegundos",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseSpellCooldown"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xA5",
+      "nome": "SPELLGROUPDELAY",
+      "funcao": "0x140663170",
+      "fonte": "pacotes 1540/servidor_para_cliente/jogador/0xA5_SPELLGROUPDELAY.txt",
+      "uso": "Cooldown de um grupo de magias.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xA5`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "grupo",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "milissegundos",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseSpellGroupCooldown"
+      }
+    }
+  ],
+  "diferencas": [
+    "Botão apagar da busca é `button-clear-20x20` (não `icon-erase-small`), sem tooltip; Esc não solta o foco.",
+    "Show More não desativa sem seleção (já é `TibiaButton` com o texto oficial desde 2026-12-13).",
+    "`spells.lua` tem 6 magias que não existem na 15.40 e vocações divergentes em 30, 78, 93 e 166-168.",
+    "Alturas fixas (mínimo 240, altura 420) em vez de inicial 250 e mínimo calculado.",
+    "Menu de filtros: itens e textos oficiais, mas a ordem, os separadores e \"All ...\" como caixa que marca o grupo inteiro são `ASSUMED(15.40)` (montado em C++ no oficial); `showUnkownSpells` não tem item no menu e não é usado.",
+    "Painel sem os tooltips de Group, Cooldown e Mana/SP; sem lenshelp.",
+    "Canary não envia o 0x60 (mana e cooldown alterados pela Roda e pelos augments)."
+  ],
+  "testes": [
+    "Suíte offline `minijanelas` (2026-12-13): \"Show More\" é botão com o texto `tr('Show More')`, sem imagem. O resto da janela não foi testado.",
+    "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
+    "Suíte offline `minijanelas` (2026-12-13): `TibiaSpellListRow`: destaque `#80808055`, texto #F4F4F4 na selecionada e #C0C0C0 nas outras, setas para baixo e para cima mudam a linha, clique direito abre o menu de filtros sem \"Show in Magical Archive\". Captura conferida com zoom.",
+    "Suíte offline `minijanelas` (2026-12-13): itens do menu de filtros na ordem, Rune Spells, All Spell Groups e Druid escondendo e mostrando as linhas, opção salva como `showRuneSpells`, 0x2E pelo leitor C++ e Learnt Spells, 0x60 pelo leitor C++ mudando a mana e o cooldown no painel."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/spells-imbuements.md",
+      "assunto": "Spell List: QML, menu de filtros, dados das magias, pacotes e ajustes"
+    },
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/analise.md",
+      "assunto": "resumo das mini janelas, protocolo e etapas"
+    },
+    {
+      "caminho": "docs/funcionalidades/mira-e-icones/roteiro.md",
+      "assunto": "Magic Type, formato do cooldown e runas 179/180"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/mini-janelas/spell-list.png",
+      "legenda": "Spell List com TibiaSpellListRow: a 2ª linha selecionada (#55808080, texto #F4F4F4), as outras em #C0C0C0 e o painel de detalhes.",
+      "origem": {
+        "suite": "minijanelas",
+        "arquivo": "wtest_minijanelas_spelllist.png",
+        "recorte": [
+          980,
+          60,
+          1156,
+          390
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ]
+}

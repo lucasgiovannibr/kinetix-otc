@@ -1,0 +1,225 @@
+{
+  "id": "quest-tracker",
+  "nome": "Quest Tracker",
+  "tipo": "janela",
+  "ordem": 8,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Missões rastreadas: nome da quest line com pin, ícone de completa, nome da missão e descrição, com destaque branco por 5 s após atualizar. Limite de 5 (Free) ou 20 (Premium). **Hoje não funciona com o Canary**: o pedido `0xD0` sai com 1 byte a mais e é descartado.",
+  "modulo": "modules/game_questlog",
+  "abre": "Botão Quest Tracker do painel principal (oficial `icon-questtracker.png`, \"Open/Close quest tracker window\") ou o botão \"Quest Tracker\" do Quest Log.",
+  "medidas": "QML `questtrackerwidget.qml`: conteúdo inicial 75, mínimo 38. Lista com margens 2 (esquerda, direita, topo). Linha: separador de 10 px a partir da 2ª; quest + pin 12x12 (spacing 2); ícone de completa + missão (spacing 2); descrição com `topMargin 5`. Botões do cabeçalho 12x12.",
+  "oficial": {
+    "qml": [
+      "questtrackerwidget.qml",
+      "QuestlogDialog.qml",
+      "ButtonBarPanel.qml",
+      "TibiaStyle.qml"
+    ],
+    "nota": "textos `quest_tracker_*` do `client.en.qm`; menus montados em C++ (ordem `ASSUMED(15.40)`)"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_questlog/game_questlog.lua",
+      "papel": "Quest Log e Quest Tracker: lista rastreada, cache, menus, pedido `0xD0`"
+    },
+    {
+      "caminho": "modules/game_questlog/styles/game_questlog.otui",
+      "papel": "Estilos `QuestLogTracker` e `QuestTrackerLabel`"
+    },
+    {
+      "caminho": "tests/lua/minijanelas/zz_lua_tests.lua",
+      "papel": "Suíte offline `minijanelas`"
+    },
+    {
+      "caminho": "data/styles/components/questtrackerrow.otui",
+      "papel": "Componente `TibiaQuestTrackerRow` (linha do tracker)"
+    },
+    {
+      "caminho": "modules/corelib/ui/uiquesttrackerrow.lua",
+      "papel": "Lógica da linha: separador, corte, destaque, pin"
+    }
+  ],
+  "controles": [
+    {
+      "id": "Add Quest",
+      "componente": "TibiaButton (verydarkgrey 12x12) + icon-additionalwidget.png",
+      "texto": "Add Quest",
+      "regra": "Abre o Quest Log. `additionalButton` da moldura (`TibiaSidebarButton` com `icon-additionalwidget`), declarado em `header-buttons` (2026-12-13)."
+    },
+    {
+      "id": "menu",
+      "componente": "TibiaIconButton (button-contextmenu-12x12)",
+      "texto": "Click here to configure the Quest Tracker.",
+      "regra": "Remove completed quests, Remove all quests, Automatically track new quests, Automatically untrack completed quests."
+    },
+    {
+      "id": "linha",
+      "componente": "delegate (TibiaText WhiteCaption/Dialog + pin + icon-yes)",
+      "texto": "quest, missão, descrição",
+      "regra": "Quest `#F7F7F7`; missão e descrição `#C0C0C0` (brancas por 5 s após atualizar). Pin `icon-pin.png` visível no hover ou fixado. Clique direito: Remove, Show in Quest Log. Duplo clique: abre no Quest Log."
+    },
+    {
+      "id": "Show in quest tracker",
+      "componente": "TibiaCheckBox + TibiaGuiHelp (no Quest Log)",
+      "texto": "Show in quest tracker",
+      "regra": "Desabilitada no limite, com a ajuda \"You are tracking the maximum number of items. …\"."
+    }
+  ],
+  "regras": [
+    "5 missões rastreadas (Free) / 20 (Premium) (tibia.com news 4160 e premium features; TibiaWiki BR). O revamp de 2024 do Quest Log não mudou o limite pelo que se achou (provável).",
+    "Opções do servidor: rastrear novas quests automaticamente e deixar de rastrear as completadas.",
+    "Limite de missões rastreadas = vagas do `0xD0` + rastreadas. Sem vaga, a caixa \"Show in quest tracker\" do Quest Log fica desativada para missão não rastreada e aparece o `TibiaGuiHelp` à direita (QML `QuestlogDialog`)."
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0xD0 (dois sentidos)",
+      "uso": "Lista rastreada e pedido de rastrear com as opções."
+    },
+    {
+      "tipo": "Binário",
+      "nome": "0xF0 / 0xF1",
+      "uso": "Quest Log e quest line (usados pelo Quest Log)."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xD0",
+      "nome": "TRACK_QUESTFLAGS",
+      "funcao": "0x14066d910",
+      "fonte": "decompilado/funcoes/14066d910.c",
+      "uso": "Lista completa ou atualização de uma missão rastreada.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xD0`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "lista completa",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "se completa: campo +0x2c (restantes ou máximo)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u8",
+          "nome": "se completa: n (0 = fim); senão n = 1",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "por item: campo +0x30 (quest ou missão)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u16",
+          "nome": "campo +0x34 (missão ou quest)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "string",
+          "nome": "nome da quest line",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "string",
+          "nome": "nome da missão",
+          "origem": "provavel"
+        },
+        {
+          "tipo": "string",
+          "nome": "descrição",
+          "origem": "provavel"
+        }
+      ],
+      "nota": "No oficial a ordem dos dois `u16` é a mesma nos dois modos; o Canary e o nosso trocam a ordem entre lista completa e atualização (combinam entre si). O `u8` +0x2c (vagas restantes) define o limite: vagas + rastreadas (o Canary manda 5 free / 20 premium menos as rastreadas). Fonte do export: `pacotes 1540/servidor_para_cliente/tasks_quests/0xD0_TRACK_QUESTFLAGS.txt` (\"revisar\").",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseQuestTracker"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xD0",
+      "nome": "TRACKQUESTFLAGS",
+      "funcao": "0x140686c50",
+      "fonte": "decompilado/funcoes/140686c50.c",
+      "uso": "Missões rastreadas e as duas opções automáticas.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xD0`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "n x u16 id da missão (questFlag)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "rastrear novas automaticamente",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "deixar de rastrear completadas",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Termina aí. Corrigido em 2026-12-13: o nosso gravava um `u8` a mais e o `questtrack.lua` do Canary descartava o pacote. Fonte do export: `pacotes 1540/cliente_para_servidor/tasks_quests/0xD0_TRACKQUESTFLAGS.txt` (\"revisar\").",
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendRequestTrackerQuestLog"
+      }
+    }
+  ],
+  "diferencas": [
+    "Pin só vale na sessão (`ASSUMED(15.40)`: onde o oficial guarda `isPinned` não foi achado); desfazer o pin não devolve a linha à posição antiga.",
+    "Completa detectada pelo texto \"(completed)\" no nome da missão; sem dica própria na linha (`model.tooltip`).",
+    "Altura mínima 80 (oficial inicial 75, mínimo 38); textos sem `tr()`; botão do painel com imagem não oficial."
+  ],
+  "testes": [
+    "Suíte offline `minijanelas` (2026-12-13, 5/5): `0xD0` enviado byte a byte como o oficial; Quest Log com 0 vagas desativa a caixa da missão não rastreada e mostra o \"i\" com `iteminfo_maximum_number_of_tracked_items`; missão rastreada continua ativa; com 1 vaga volta a ativar. Não testada em jogo.",
+    "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
+    "Suíte offline `minijanelas` (2026-12-13): `TibiaQuestTrackerRow`: separador só a partir da 2ª linha (e depois de mover pelo pin), quest `#F7F7F7`, missão `#C0C0C0`, ícone de completa sem o \"(completed)\" no nome, nome longo cortado com \"...\" dentro da largura, atualização (0xD0 tipo 0) branca, pin escondido sem o mouse e quest line fixada no topo. Captura conferida com zoom."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/vip-quest.md",
+      "assunto": "Quest Tracker: QML, menus, ligação com o Quest Log, pacotes `0xD0`/`0xF0`/`0xF1` e ajustes"
+    },
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/analise.md",
+      "assunto": "resumo das mini janelas, protocolo e etapas"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/mini-janelas/quest-tracker.png",
+      "legenda": "Quest Tracker com TibiaQuestTrackerRow: separador só entre linhas, quest em #F7F7F7, missões atualizadas há menos de 5 s em branco e as outras em #C0C0C0, nome longo cortado com \"...\" e ícone de completa.",
+      "origem": {
+        "suite": "minijanelas",
+        "arquivo": "wtest_minijanelas_questtracker.png",
+        "recorte": [
+          300,
+          60,
+          476,
+          390
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ]
+}

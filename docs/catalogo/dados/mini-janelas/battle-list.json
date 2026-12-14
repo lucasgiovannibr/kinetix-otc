@@ -1,0 +1,435 @@
+{
+  "id": "battle-list",
+  "nome": "Battle List",
+  "tipo": "janela",
+  "ordem": 3,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Criaturas e personagens ao alcance, com outfit, nome, ícones de status e barra de vida; filtros por grupo, 8 ordenações, renomear e listas secundárias (Premium). No oficial é o mesmo widget da Party List (`battlelist.qml` com `isPartyView`).",
+  "modulo": "modules/game_battle",
+  "abre": "Botão Battle do painel principal ou Ctrl+B. A lista secundária abre pelo botão \"+\" do cabeçalho (só Premium).",
+  "medidas": "QML `battlelist.qml`: conteúdo inicial 75; mínimo = (filtros visíveis ? 48 : 0) + 38. Altura mínima da janela 105 com filtros e 57 sem; inicial 105 ou 94. Filtros: botões 20x20, `topMargin 2`, `spacing 2`, recuo de 8 px. Linha de 22 px: caixa 20x20 (outfit 18 + 2) com molduras concêntricas de 1 px, `columnSpacing 2`, barra de vida de 5 px. Rodapé da lista 5 px.",
+  "oficial": {
+    "qml": [
+      "battlelist.qml",
+      "BattleListEntry.qml",
+      "SlimProgressbar.qml",
+      "TibiaButton.qml",
+      "TibiaStyle.qml"
+    ],
+    "nota": "textos `battlelist_*` do `client.en.qm`; menus montados em C++ no oficial (ordem `ASSUMED(15.40)`)"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_battle/battle.lua",
+      "papel": "Controller com instâncias (`BattleListManager`): filtros, ordenação, secundárias, menus"
+    },
+    {
+      "caminho": "modules/game_battle/battle.otui",
+      "papel": "Janela e filtros"
+    },
+    {
+      "caminho": "modules/game_battle/battlebutton.otui",
+      "papel": "Botões de filtro"
+    },
+    {
+      "caminho": "modules/game_battle/style/changeListName.otui",
+      "papel": "Diálogo Edit Name"
+    },
+    {
+      "caminho": "data/styles/components/battlelistentry.otui",
+      "papel": "Linha da criatura (`CreatureButton`)"
+    },
+    {
+      "caminho": "modules/gamelib/ui/uicreaturebutton.lua",
+      "papel": "Classe da linha: cores, vida, ícones"
+    },
+    {
+      "caminho": "tests/lua/minijanelas/zz_lua_tests.lua",
+      "papel": "Suíte offline `minijanelas`"
+    }
+  ],
+  "controles": [
+    {
+      "id": "lista secundária",
+      "componente": "TibiaButton 12x12 (verydarkgrey com Premium, blue sem) + icon-additionalwidget.png",
+      "texto": "Open secondary battle list",
+      "regra": "Sem Premium o tooltip ganha \" (Premium feature)\" em `#1872c3`. Some na Party List. `additionalButton` da moldura (`TibiaSidebarButton` 12×12 com `icon-additionalwidget`): cinza-escuro com Premium, azul em conta free (`UIMiniWindow.setHeaderButtonColor`) (desde 2026-12-13; antes era um recorte de print)."
+    },
+    {
+      "id": "menu",
+      "componente": "TibiaIconButton (button-contextmenu-12x12)",
+      "texto": "Click here to configure the battle list.",
+      "regra": "Edit Name, Open secondary battle list, Set as primary battle list (nas secundárias) e as 8 ordenações. O clique direito fora de uma linha abre o mesmo menu."
+    },
+    {
+      "id": "filtros",
+      "componente": "TibiaIconButton checkable (button-expand-12x12)",
+      "texto": "Click here to configure the battle list.",
+      "regra": "Mostra ou esconde os filtros; só fica ativo com a janela maximizada."
+    },
+    {
+      "id": "botões de filtro",
+      "componente": "TibiaButton grey 20x20 + icon-battlelist-<grupo>.png",
+      "texto": "Show %1 / Hide %1",
+      "regra": "Fileira 1: players, knight, paladin, druid, sorcerer, monk, summon. Fileira 2: npc, monster, skull, party, own-guild. Afundado enquanto o grupo aparece."
+    },
+    {
+      "id": "linha",
+      "componente": "BattleListEntry",
+      "texto": "nome da criatura",
+      "regra": "Nome `#F7F7F7` no hover, `#C0C0C0` no viewport, `#808080` fora; alvo e seguido só nas molduras (vermelho, verde, branco). Ícones de status à direita do nome; brilho de fiendish/líder/minion."
+    },
+    {
+      "id": "linha",
+      "componente": "TibiaBattleListEntry (components/battlelistentry.otui, classe UICreatureButton)",
+      "texto": "nome da criatura",
+      "regra": "22 px; caixa 20×20 com o outfit e até 3 molduras de 1 px empilhadas (vermelho atacado, verde seguido, branco sob o mouse; cores e ordem `ASSUMED(15.40)`); nome #F7F7F7 sob o mouse, #C0C0C0 no viewport, #808080 fora, cortado com \"...\" e dica do nome inteiro; ícones de status (caveira, escudo de party, emblema, ícones de criatura) à direita do nome com spacing 2; vida em `TibiaSlimProgressBar` com faixas <4/10/30/60/95 (cores `ASSUMED(15.40)`). Desde 2026-12-13."
+    }
+  ],
+  "regras": [
+    "Listas secundárias só com Premium (manual tibia.com, Interface). Mensagens oficiais: \"You cannot open more battle lists.\" e \"You need to have Premium Time to use this feature.\"",
+    "Molduras: vermelho atacado, verde seguido, branco sob o mouse (lenshelp 15.40).",
+    "Faixas de cor da vida no QML: <4%, <10%, <30%, <60%, <95% e o resto; as cores exatas saem do C++ (`ASSUMED(15.40)`)."
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0x6A / 0x03 / 0x8B / 0x8C / 0x90 / 0x91 / 0x93 / 0x95 / 0xA3",
+      "uso": "Criatura, atualização, vida, caveira, escudo, marcas, tipo e alvo."
+    },
+    {
+      "tipo": "Binário",
+      "nome": "0xA1 / 0xA2 / 0xBE",
+      "uso": "Atacar, seguir e cancelar."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x6A",
+      "nome": "CREATEONMAP (criatura, tipo 0 do 0x8B, 0x03)",
+      "funcao": "0x1406571a0",
+      "fonte": "decompilado/funcoes/1406571a0.c",
+      "uso": "Criatura completa (leitor comum de `0x6A`, `0x03` e `0x8B` tipo 0).",
+      "campos": [
+        {
+          "tipo": "u16",
+          "nome": "marcador 0x61 / 0x62 / 0x63",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "0x61: u32 id a remover, u32 id, u8 tipo, (tipo 3: u32 dono), string nome; 0x62: u32 id",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "vida %",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "direção",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "outfit e outfit da montaria",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "bytes": "2",
+          "nome": "luz (u8) e cor (u8)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "velocidade",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n de ícones",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "n x {u8 ícone, u8 categoria, u16 valor, bool}",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n da lista extra",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "n x u8 (sentido desconhecido)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u8",
+          "nome": "caveira",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "escudo de party",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "0x61: u8 emblema; u8 tipo, (3: u32 dono / 0: u8 vocação), u8 balão, u8 marca, u8 inspeção, bool não passável",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "O nosso e o Canary leem e mandam os ícones **sem o `bool`** e **sem a lista extra**: combinam entre si, divergem do oficial (mudar juntos). Ver `decompilado/ann/1406571a0.ann:122-165`.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "getCreature / addCreatureIcon"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x8B",
+      "nome": "CREATUREUPDATE",
+      "funcao": "0x14065f5c0",
+      "fonte": "pacotes 1540/servidor_para_cliente/mapa_criaturas/0x8B_CREATUREUPDATE.txt",
+      "uso": "Atualiza um dado da criatura.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x8B`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id da criatura",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo: 0 criatura, 0x0B mana %, 0x0C mostra status, 0x0D vocação, 0x0E ícones, 0x0F lista",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "0: criatura; 0x0B: u8; 0x0C: bool; 0x0D: u8; 0x0E: u8 n x {u8, u8, u16, bool}; 0x0F: u8 n x u8",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Status \"revisar\" na fonte. O nosso não trata o tipo 15 e lê o 14 sem o `bool`; significado do 15 é `ASSUMED(15.40)`.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseCreatureData"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x8C",
+      "nome": "CREATUREHEALTH",
+      "funcao": "0x14065f890",
+      "fonte": "pacotes 1540/servidor_para_cliente/mapa_criaturas/0x8C_CREATUREHEALTH.txt",
+      "uso": "Vida da criatura.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x8C`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "vida %",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseCreatureHealth"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x90",
+      "nome": "CREATURESKULL",
+      "funcao": "0x14065fab0",
+      "fonte": "pacotes 1540/servidor_para_cliente/mapa_criaturas/0x90_CREATURESKULL.txt",
+      "uso": "Caveira.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x90`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "caveira",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseCreatureSkulls"
+      }
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xA3",
+      "nome": "UPDATETARGET",
+      "funcao": "0x1406630f0",
+      "fonte": "pacotes 1540/servidor_para_cliente/outros/0xA3_UPDATETARGET.txt",
+      "uso": "Alvo cancelado ou trocado.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xA3`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "campo +0x18 (provável id do alvo, 0 = nenhum)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u32",
+          "nome": "campo +0x1c (provável sequência)",
+          "origem": "assumido"
+        }
+      ],
+      "nota": "O nosso lê só um `u32` e o Canary manda só um: combinam entre si, divergem do oficial.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parsePlayerCancelAttack"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xA1",
+      "nome": "ATTACK",
+      "funcao": "0x1406851b0",
+      "fonte": "pacotes 1540/cliente_para_servidor/movimento_combate/0xA1_ATTACK.txt",
+      "uso": "Atacar a criatura da linha.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xA1`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id da criatura",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "sequência",
+          "origem": "provavel"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendAttack"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xA2",
+      "nome": "FOLLOW",
+      "funcao": "0x1406851b0",
+      "fonte": "pacotes 1540/cliente_para_servidor/movimento_combate/0xA2_FOLLOW.txt",
+      "uso": "Seguir a criatura.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xA2`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "id da criatura",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "sequência",
+          "origem": "provavel"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendFollow"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0xBE",
+      "nome": "CANCEL",
+      "funcao": "-",
+      "fonte": "pacotes 1540/cliente_para_servidor/movimento_combate/0xBE_CANCEL.txt",
+      "uso": "Cancela ataque e seguir.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xBE`",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendCancelAttackAndFollow"
+      }
+    }
+  ],
+  "diferencas": [
+    "Sem brilho de fiendish, líder e minion no nome; \"no viewport\" aproximado por 8×6 campos no mesmo andar (`ASSUMED(15.40)`).",
+    "Tooltips dos filtros fixos e não oficiais (\"Hide Npcs\"...); o oficial alterna \"Show %1\"/\"Hide %1\".",
+    "Clique direito na janela abre um menu inventado (\"Create New Battle List\", \"Clear Configurations\"...); falta \"Set as primary battle list\" e o título destacado da primária.",
+    "Sem limite de listas nem as mensagens oficiais.",
+    "Alturas inicial e mínima 166 e 80/140 (oficial 94–105 e 57/105); botão de filtros não desativa com a janela minimizada.",
+    "Protocolo: ícones sem o `bool`, sem a lista extra, `0x8B` tipo 15 não tratado e `0xA3` com um `u32` só (cliente e Canary juntos)."
+  ],
+  "testes": [
+    "Suíte offline `minijanelas` (2026-12-13): botão da lista secundária: 12×12, cinza com Premium, azul em conta free, ícone 8×8 e tooltip. O resto da janela não foi testado.",
+    "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
+    "Suíte offline `minijanelas` (2026-12-13): `TibiaBattleListEntry` com criaturas simuladas: 22 px, cores do nome (viewport, fora, hover), três molduras empilhadas e o quadrado no mapa, caveira e escudo à direita, nome cortado com dica, faixas de vida. Captura conferida com zoom."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/battle-party.md",
+      "assunto": "Battle List: QML, textos, pacotes, estado atual e ajustes"
+    },
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/analise.md",
+      "assunto": "resumo das mini janelas, protocolo e etapas"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/mini-janelas/battle-list.png",
+      "legenda": "Linhas TibiaBattleListEntry: alvo com moldura vermelha, criatura fora do viewport em #808080, jogador com caveira e escudo à direita e nome cortado, e duas linhas da Party List (mana; fora do alcance em #707070).",
+      "origem": {
+        "suite": "minijanelas",
+        "arquivo": "wtest_minijanelas_battlerows.png",
+        "recorte": [
+          36,
+          466,
+          206,
+          622
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ]
+}

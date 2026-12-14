@@ -1,0 +1,209 @@
+{
+  "id": "imbuement-tracker",
+  "nome": "Imbuements (Imbuement Tracker)",
+  "tipo": "janela",
+  "ordem": 6,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Itens equipados que aceitam imbuement (até 6) com três células por item: ícone do imbuement e tempo restante colorido pelo estado, ou moldura vazia. Menu filtra por tempo restante e itens sem imbuement ativo.",
+  "modulo": "modules/game_imbuementtracker",
+  "abre": "Botão Imbuement Tracker do painel principal. Abrir e fechar mandam `0x60` com o estado; o servidor responde com `0x5D`.",
+  "medidas": "QML `ImbuementTrackerWidget.qml`: linha de 37 (slot 34 + 3); conteúdo mínimo 41, máximo 232 (6 linhas), inicial 200. Cabeçalho 4 px, margem esquerda 7, 3 px entre linhas, rodapé 6. Linha: slot 34x34 + 3 células 34x34 com spacing 3 (as que sobram ficam invisíveis, mas ocupam lugar).",
+  "oficial": {
+    "qml": [
+      "ImbuementTrackerWidget.qml",
+      "ImbuementInfoLayout.qml",
+      "TibiaStyle.qml"
+    ],
+    "nota": "textos `imbuement_tracker_*`, `imbuementtrackerwidget_*` do `client.en.qm`; enum `EVisualizationType` e opções salvas no `client.exe`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_imbuementtracker/imbuementtracker.lua",
+      "papel": "Controller: `0x5D`, filtros, ordem dos itens, menu"
+    },
+    {
+      "caminho": "modules/game_imbuementtracker/imbuementtracker.otui",
+      "papel": "Janela e células"
+    },
+    {
+      "caminho": "modules/game_imbuementtracker/imbuementtracker.otmod",
+      "papel": "Módulo (depende de `game_imbuing`)"
+    },
+    {
+      "caminho": "tests/lua/minijanelas/zz_lua_tests.lua",
+      "papel": "Suíte offline `minijanelas`"
+    },
+    {
+      "caminho": "data/styles/components/imbuementinfocell.otui",
+      "papel": "Componente `TibiaImbuementInfoCell` (célula de imbuement)"
+    },
+    {
+      "caminho": "modules/corelib/ui/uiimbuementinfocell.lua",
+      "papel": "Lógica da célula: setImbuement, setEmpty, setReserved"
+    }
+  ],
+  "controles": [
+    {
+      "id": "menu",
+      "componente": "TibiaIconButton (button-contextmenu-12x12)",
+      "texto": "Click here to configure the Imbuement Tracker.",
+      "regra": "Checkboxes: \"Show imbuements that last less than %1h\", \"...between %1h and %2h\", \"...more than %1h\", \"Show items with no active imbuement\". Sem clique direito de fundo."
+    },
+    {
+      "id": "slot do item",
+      "componente": "ContainerSlot 34x34",
+      "texto": "",
+      "regra": "Item com tier e contagem; clique com botão e modificador (`ASSUMED(15.40)`: Look/menu do item)."
+    },
+    {
+      "id": "célula",
+      "componente": "ImbuementInfoLayout 34x34",
+      "texto": "tempo restante",
+      "regra": "Com imbuement: `1pixel-down-frame.png` + ícone da folha `imbuement-icons.png`; tempo no topo, Verdana 11 bold com contorno, em `#D33C3C` (AlmostGone), `#F8DB38` (Used) ou `#BFBFBF` (AlmostNew). Vazia: `1pixel-up-frame.png`. Tooltip \"<nome>\\n\\nTime remaining: <tempo>\" ou \"Empty slot\"."
+    }
+  ],
+  "regras": [
+    "Imbuement dura 20 h; o tempo só corre com o item equipado e fora de PZ, exceto backpack (TibiaWiki BR, 07/2025). Até 3 slots por item.",
+    "Widget criado na 13.10 (Winter Update 2022, Fandom).",
+    "Limites de 1 h e 3 h do filtro: `ASSUMED(15.40)` (não achados no decompilado)."
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0x5D / 0x60",
+      "uso": "Durações dos imbuements; pedido de acompanhar (aberto/fechado)."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x5D",
+      "nome": "IMBUEMENTDURATIONS",
+      "funcao": "0x1406763f0",
+      "fonte": "pacotes 1540/servidor_para_cliente/forja_imbuement/0x5D_IMBUEMENTDURATIONS.txt",
+      "uso": "Itens com seus slots de imbuement e o tempo de cada um.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x5D`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n de itens",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "por item: slot do inventário",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bytes",
+          "nome": "item (u16 id + dados do item)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "n de slots",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "por slot: tem imbuement",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "string",
+          "nome": "se tem: nome",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "id do ícone",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "tempo restante (segundos)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "bool",
+          "nome": "tempo correndo (1) / pausado (0)",
+          "origem": "assumido"
+        }
+      ],
+      "nota": "Conferido em `decompilado/funcoes/1406763f0.c`: o \"revisar\" da fonte é só o laço, que usa o contador `u8`. Nosso e Canary conferem.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseImbuementDurations"
+      }
+    },
+    {
+      "sentido": "cliente-servidor",
+      "opcode": "0x60",
+      "nome": "TRACKIMBUEMENTS",
+      "funcao": "0x1406852c0",
+      "fonte": "pacotes 1540/cliente_para_servidor/forja_imbuement/0x60_TRACKIMBUEMENTS.txt",
+      "uso": "Janela aberta ou fechada.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x60`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "bool",
+          "nome": "aberta",
+          "origem": "codigo"
+        }
+      ],
+      "nosso": {
+        "arquivo": "src/client/protocolgamesend.cpp",
+        "funcao": "sendImbuementDurations"
+      }
+    }
+  ],
+  "diferencas": [
+    "Tempo parado entre envios: o cliente não conta sozinho e ignora o `bool` \"correndo\"; o Canary só reenvia em eventos.",
+    "Formato do tempo e limites de 1 h e 3 h vêm do OTClient (`ASSUMED(15.40)`: o oficial não foi achado). Cores, contorno e fonte apertada já são as oficiais (`TibiaImbuementInfoCell`, 2026-12-13).",
+    "Textos do menu fixos com \"1h\"/\"3h\" em vez das chaves oficiais com `%1`/`%2`.",
+    "Janela reaberta pelo layout salvo não manda `0x60` (fica vazia até reabrir; provável, testar em jogo).",
+    "Medidas: mínimo 80 e sem máximo (oficial 41/232/200); padding esquerdo 8+3 (oficial 7)."
+  ],
+  "testes": [
+    "Suíte offline `minijanelas` (2026-12-13): `0x5D` pelo leitor C++ com o slot 0 vazio e o 1 imbuído; o imbuement aparece no slot 1 e o 0 fica vazio. Não testada em jogo. O slot vazio é `TibiaFrame1PixelUp` (`1pixel-up-frame.png`) com \"Empty slot\".",
+    "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
+    "Suíte offline `minijanelas` (2026-12-13): `TibiaImbuementInfoCell`: moldura afundada com imbuement, tempo \"2h00\" em `#F8DB38`, `#D33C3C` abaixo de 1 h e `#BFBFBF` acima de 3 h, dica \"<nome>\\n\\nTime remaining: 2h00\", sempre 3 células (a que o item não tem fica invisível no lugar). Captura conferida com zoom.",
+    "Suíte offline `minijanelas` (2026-12-13): 3 px entre o item e a 1ª célula e entre as células (`containerSlotsMargin`; antes 2 px depois do item)."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/spells-imbuements.md",
+      "assunto": "Imbuement Tracker: QML, célula, pacotes `0x5D`/`0x60`, defeitos e ajustes"
+    },
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/analise.md",
+      "assunto": "resumo das mini janelas, protocolo e etapas"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/mini-janelas/imbuement-tracker.png",
+      "legenda": "Imbuement Tracker com TibiaImbuementInfoCell: slot 0 vazio (moldura saliente), slot 1 com o tempo em amarelo com contorno, a 3ª célula reservada e invisível.",
+      "origem": {
+        "suite": "minijanelas",
+        "arquivo": "wtest_minijanelas_headers.png",
+        "recorte": [
+          1744,
+          408,
+          1920,
+          470
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ]
+}

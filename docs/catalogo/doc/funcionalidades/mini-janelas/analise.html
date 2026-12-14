@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini janelas da barra lateral: análise e plano</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › mini-janelas › Mini janelas da barra lateral: análise e plano</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>mini-janelas</h2><ul><li><a href="analise.html" aria-current="page">Mini janelas da barra lateral: análise e plano</a></li><li><a href="battle-party.html">Análise: Battle List e Party List (OTClient 15.40)</a></li><li><a href="skills-unjust.html">Mini janelas: Skills e Unjustified Points (análise, 2026-12-13)</a></li><li><a href="spells-imbuements.html">Mini janelas: Spell List e Imbuement Tracker (análise, 2026-12-13)</a></li><li><a href="trackers.html">Rastreadores da barra lateral: Kill Tracker, Boss Cooldowns (BossTracking), Bestiary/Bosstiary Tracker</a></li><li><a href="vip-quest.html">Mini janelas: VIP List e Quest Tracker (análise, 15.40)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-documentos-detalhados">1. Documentos detalhados</a></li><li><a href="#2-o-que-cada-nome-é-no-1540-correções-do-pedido">2. O que cada nome é no 15.40 (correções do pedido)</a></li><li><a href="#3-protocolo-resumo-por-pacote">3. Protocolo: resumo por pacote</a></li><li><a href="#4-defeitos-que-já-afetam-o-jogo-prioridade">4. Defeitos que já afetam o jogo (prioridade)</a></li><li><a href="#5-componentes">5. Componentes</a></li><li><a href="#6-imagens">6. Imagens</a></li><li><a href="#7-onde-mexer">7. Onde mexer</a></li><li><a href="#8-etapas-marcar-x-ao-fazer">8. Etapas (marcar [x] ao fazer)</a></li><li><a href="#9-pontos-em-aberto-assumed1540">9. Pontos em aberto (ASSUMED(15.40))</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: mini-janelas</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="mini-janelas-da-barra-lateral-análise-e-plano">Mini janelas da barra lateral: análise e plano</h1>
+<p>Feito em 2026-12-13. A análise não alterou nada; a <strong>etapa 1</strong> (seção 8) alterou o cliente (C++ e Lua), testada
+<strong>offline</strong> (suíte <code>minijanelas</code>, 5/5) e <strong>não testada em jogo</strong>. A análise vem da leitura do QML oficial, do <code>client.en.qm</code>, do decompilado e dos bytes do <code>client.exe</code> 15.40, do rcc
+de imagens, do código do OTClient e do Canary local, mais pesquisa web (fonte e versão anotadas em cada documento).</p>
+<p>Janelas pedidas: Skills, Battle, Spells, VIP, Quest Tracker, Party List, Unjustified Points, Kill Tracker, Bosstiary
+Tracker, Bestiary Tracker e Imbuements. A moldura comum (<code>TibiaSidebarWidget</code>: cabeçalho, botões, minimizar, alturas)
+já foi analisada e corrigida em <a href="../containers/analise.html">containers/analise</a> e não se repete aqui.</p>
+<h2 id="1-documentos-detalhados">1. Documentos detalhados</h2>
+<p>Cada documento tem, por janela: fontes, estrutura e medidas do QML, imagens do rcc, textos oficiais, comportamento e
+menus, regras do jogo, pacotes byte a byte (oficial x OTClient x Canary), componentes e ajustes.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Janelas</th>
+<th>Documento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skills, Unjustified Points</td>
+<td><a href="skills-unjust.html">skills-unjust</a></td>
+</tr>
+<tr>
+<td>Battle List, Party List</td>
+<td><a href="battle-party.html">battle-party</a></td>
+</tr>
+<tr>
+<td>Spell List, Imbuement Tracker</td>
+<td><a href="spells-imbuements.html">spells-imbuements</a></td>
+</tr>
+<tr>
+<td>VIP List, Quest Tracker</td>
+<td><a href="vip-quest.html">vip-quest</a></td>
+</tr>
+<tr>
+<td>Kill Tracker, Boss Cooldowns, Bestiary e Bosstiary Tracker</td>
+<td><a href="trackers.html">trackers</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-o-que-cada-nome-é-no-1540-correções-do-pedido">2. O que cada nome é no 15.40 (correções do pedido)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pedido</th>
+<th>No oficial 15.40</th>
+<th>QML</th>
+<th>Módulo no OTClient</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skills</td>
+<td>Skills</td>
+<td><code>skillswidget.qml</code>, <code>SkillWidgetEntry.qml</code></td>
+<td><code>game_skills</code></td>
+</tr>
+<tr>
+<td>Battle</td>
+<td>Battle List</td>
+<td><code>battlelist.qml</code>, <code>BattleListEntry.qml</code></td>
+<td><code>game_battle</code></td>
+</tr>
+<tr>
+<td>Party List</td>
+<td><strong>o mesmo <code>battlelist.qml</code> com <code>isPartyView</code></strong> (não é janela própria; <code>PartyHuntWidget</code> é o analisador 0x2B)</td>
+<td><code>battlelist.qml</code></td>
+<td><code>game_partylist</code> (separado)</td>
+</tr>
+<tr>
+<td>Spells</td>
+<td>Spell List</td>
+<td><code>spelllistwidget.qml</code>, <code>SpellListSidebarWidget.qml</code>, <code>SpellList.qml</code></td>
+<td><code>game_spelllist</code></td>
+</tr>
+<tr>
+<td>VIP</td>
+<td>VIP List</td>
+<td><code>vipwidget.qml</code>, <code>EditVipDialog.qml</code></td>
+<td><code>game_viplist</code></td>
+</tr>
+<tr>
+<td>Quest Tracker</td>
+<td>Quest Tracker</td>
+<td><code>questtrackerwidget.qml</code></td>
+<td><code>game_questlog</code></td>
+</tr>
+<tr>
+<td>Pontos Injustificados</td>
+<td>Unjustified Points</td>
+<td><code>unjustifiedpointswidget.qml</code></td>
+<td><code>game_unjustifiedpoints</code></td>
+</tr>
+<tr>
+<td>Rastreador de Abates</td>
+<td><strong>Kill Tracker = presas (Prey), Bounty Task e Weekly Tasks</strong>; o loot do último abate (0xD1) vai para o Loot Tracker/Hunting Analyser</td>
+<td><code>KillTrackerWidget.qml</code></td>
+<td><code>game_taskboard</code> (trackers)</td>
+</tr>
+<tr>
+<td>Rastreador Bosstiary</td>
+<td><strong>Bosstiary Tracker</strong> = <code>CreatureTrackerWidget</code> em modo boss; o <code>BossTrackingWidget</code> é a janela <strong>Boss Cooldowns</strong> (0xBD)</td>
+<td><code>CreatureTrackerWidget.qml</code>, <code>BossTrackingWidget.qml</code></td>
+<td><code>game_cyclopedia</code>, <code>game_analyser/classes/BossCooldown.lua</code></td>
+</tr>
+<tr>
+<td>Rastreador Bestiário</td>
+<td>Bestiary Tracker = <code>CreatureTrackerWidget</code> em modo criatura</td>
+<td><code>CreatureTrackerWidget.qml</code></td>
+<td><code>game_cyclopedia</code></td>
+</tr>
+<tr>
+<td>Imbuements</td>
+<td>Imbuement Tracker</td>
+<td><code>ImbuementTrackerWidget.qml</code>, <code>ImbuementInfoLayout.qml</code></td>
+<td><code>game_imbuementtracker</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-protocolo-resumo-por-pacote">3. Protocolo: resumo por pacote</h2>
+<p>Legenda: ✔ igual ao oficial; ✘ diferente; — não trata. "Juntos" = cliente e Canary combinam entre si mas não com o
+oficial; corrigir exige mudar os dois na mesma vez.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pacote</th>
+<th>Janela</th>
+<th>OTClient</th>
+<th>Canary</th>
+<th>Achado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S→C 0xA1 PLAYERSKILLS</td>
+<td>Skills</td>
+<td>✔ (menos 1 item)</td>
+<td>✔</td>
+<td>O export de <code>pacotes 1540</code> para no 1º <code>u32</code>; o decompilado (<code>1406616a0.c</code>) tem o resto, que bate. A lista <code>u8 n × {u8, s16}</code> depois das skills: o cliente lê só o contador (<code>protocolgameparse.cpp:2391</code>); o Canary manda 0, então não quebra hoje</td>
+</tr>
+<tr>
+<td>S→C 0xA0 PLAYERDATACURRENT</td>
+<td>Skills</td>
+<td>✘ juntos</td>
+<td>✘ juntos</td>
+<td>3 <code>u16</code> a mais no fim do oficial (provável bônus de XP da Daily Reward e do Calendário, <code>ASSUMED(15.40)</code>)</td>
+</tr>
+<tr>
+<td>S→C 0xB7 / 0xB8</td>
+<td>Unjustified Points</td>
+<td>✔</td>
+<td>✔</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S→C 0x03/0x6A/0x8B tipo 0 (criatura)</td>
+<td>Battle, Party</td>
+<td>✘ juntos</td>
+<td>✘ juntos</td>
+<td>Oficial: <code>bool</code> a mais em cada ícone e lista extra <code>u8 n + n×u8</code> depois dos ícones</td>
+</tr>
+<tr>
+<td>S→C 0x8B tipos 14 e 15</td>
+<td>Battle</td>
+<td>✘</td>
+<td>—</td>
+<td>Tipo 15 não tratado; tipo 14 lê ícones sem o <code>bool</code></td>
+</tr>
+<tr>
+<td>S→C 0xA3 UPDATETARGET</td>
+<td>Battle</td>
+<td>✘ juntos</td>
+<td>✘ juntos</td>
+<td>Oficial lê 2×<code>u32</code>; cliente e Canary usam 1</td>
+</tr>
+<tr>
+<td>S→C 0x8C, 0x90, 0x91, 0x93, 0x95; C→S 0xA1, 0xA2, 0xBE, 0xA3–0xA8, 0x8E</td>
+<td>Battle, Party</td>
+<td>✔</td>
+<td>✔</td>
+<td>Canary manda status de party por distância 30 só em X/Y (ignora andar)</td>
+</tr>
+<tr>
+<td>S→C 0x2E UNLOCKEDSPELLS, 0x60 SPELLDATAMODIFICATION</td>
+<td>Spell List</td>
+<td>—</td>
+<td>—</td>
+<td>Não lidos nem enviados; filtro "Learnt Spells" impossível. Código 96 mal nomeado (<code>protocolcodes.h:97</code>)</td>
+</tr>
+<tr>
+<td>S→C 0xA4 / 0xA5</td>
+<td>Spell List</td>
+<td>✔</td>
+<td>✔</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S→C 0x5D IMBUEMENTDURATIONS; C→S 0x60</td>
+<td>Imbuements</td>
+<td>✔</td>
+<td>✔</td>
+<td>"revisar" resolvido: o laço é o contador <code>u8</code></td>
+</tr>
+<tr>
+<td>S→C 0xD2/0xD3/0xD4; C→S 0xDC–0xDF</td>
+<td>VIP</td>
+<td>✔ (só estados 0–3)</td>
+<td>✔ (só 0–3)</td>
+<td>Oficial tem 6 estados de VIP (4 e 5 = login/logout, <code>ASSUMED(15.40)</code>)</td>
+</tr>
+<tr>
+<td>C→S 0xD0 TRACKQUESTFLAGS</td>
+<td>Quest Tracker</td>
+<td>✔ (corrigido)</td>
+<td>✔</td>
+<td>O cliente mandava <strong>1 byte a mais</strong> no fim e o <code>questtrack.lua</code> do Canary recusava; corrigido na etapa 1</td>
+</tr>
+<tr>
+<td>S→C 0xD0 TRACK_QUESTFLAGS</td>
+<td>Quest Tracker</td>
+<td>✘ juntos</td>
+<td>✘ juntos</td>
+<td>Ordem dos dois <code>u16</code> trocada entre lista completa e atualização; no oficial é a mesma</td>
+</tr>
+<tr>
+<td>S→C 0xF0 / 0xF1</td>
+<td>Quest Log</td>
+<td>✔</td>
+<td>✔</td>
+<td>—</td>
+</tr>
+<tr>
+<td>S→C 0xD1 KILLTRACKING</td>
+<td>Loot Tracker</td>
+<td>✔</td>
+<td>✔ (corrigido)</td>
+<td>"revisar" resolvido nos bytes do exe; o Canary trocava looktype 0 por 21 e agora manda <code>0</code> + id do item (etapa 2)</td>
+</tr>
+<tr>
+<td>S→C 0xB9 BESTIARYTRACKER; C→S 0x2A</td>
+<td>Bestiary/Bosstiary Tracker</td>
+<td>✔</td>
+<td>✔ (corrigido)</td>
+<td>O Canary mandava "completo" = 4 (oficial lê bool) e descartava o pacote de boss sem 3 etapas; agora 0/1 e pula só esse boss (etapa 2)</td>
+</tr>
+<tr>
+<td>S→C 0xBD BOSSTRACKING</td>
+<td>Boss Cooldowns</td>
+<td>✔</td>
+<td>✔ (corrigido)</td>
+<td>O Canary multiplicava o horário <strong>absoluto</strong> de fim pelo percentual do evento e cortava para <code>uint32</code>; agora manda o fim guardado, o mesmo que <code>canFightBoss</code> confere (etapa 2)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-defeitos-que-já-afetam-o-jogo-prioridade">4. Defeitos que já afetam o jogo (prioridade)</h2>
+<ol>
+<li>~~<strong>Quest Tracker não funciona com o Canary</strong>: byte extra no 0xD0 C→S.~~ Corrigido na etapa 1.</li>
+<li>~~<strong>Imbuement Tracker some com slot vazio antes do ocupado</strong>~~ (o C++ grava <code>slots[id+1]</code> só dos imbuídos e o Lua usava
+   <code>ipairs</code>): corrigido na etapa 1 com <code>pairs</code>. <strong>Continua</strong>: o tempo fica parado entre envios (o cliente não conta e
+   ignora o <code>bool</code> "correndo").</li>
+<li>~~<strong>Boss Cooldowns com horário errado</strong> quando o evento de cooldown não é 100% (Canary).~~ Corrigido na etapa 2.</li>
+<li>~~<strong>Bestiary/Bosstiary Tracker</strong>: Canary manda <code>4</code> num bool e perde o pacote de boss sem 3 etapas.~~ Corrigido na etapa 2.</li>
+<li>~~<strong>Quest Tracker ignora o limite</strong> (5 free / 20 premium) que o servidor manda; resto de teste em <code>onQuestLog</code>
+   força a 2ª quest a "não completa".~~ Corrigido na etapa 1.</li>
+<li>~~<strong>Imagem recortada de print</strong>: <code>button-secondary-premium.png</code> (Battle).~~ Trocada na etapa 3.</li>
+</ol>
+<h2 id="5-componentes">5. Componentes</h2>
+<p><strong>Já servem</strong>: <code>TibiaSidebarWidget</code> (moldura), <code>TibiaSlimProgressBar</code>, <code>TibiaText</code>, <code>TibiaHorizontalSeparator</code>,
+<code>TibiaProgressBarSegmented</code>, <code>TibiaTextSearchField</code>, os tokens de cor (<code>$text-vip-*</code>, verde <code>#44AD25</code>, laranja
+<code>#FF9854</code>, vermelho <code>#D33C3C</code> em <code>0-tokens.otui</code>) — vários módulos ainda usam cor fixa no lugar deles.</p>
+<p><strong>Ajuste na moldura (feito na etapa 4)</strong>: cada janela declara seus botões (<code>header-buttons</code>) e o botão 12×12 de cor
+trocável com ícone é o <code>TibiaSidebarButton</code> (<code>verydarkgrey</code>/<code>blue</code> + <code>icon-additionalwidget.png</code>), usado por Skills,
+Battle (lista secundária), Quest Tracker ("Add Quest") e Bestiary/Bosstiary Tracker ("+").</p>
+<p><strong>Novos</strong> (nomes sugeridos):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Componente</th>
+<th>Usado por</th>
+<th>Base</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TibiaBattleListEntry</code></td>
+<td>Battle e Party (linha 22/26 px, caixa 20×20 com molduras de alvo/seguido/hover, barra 5 px)</td>
+<td><code>TibiaSlimProgressBar</code></td>
+</tr>
+<tr>
+<td><code>TibiaSkillEntry</code>, <code>TibiaCombatStatBlock</code></td>
+<td>Skills (e Cyclopedia)</td>
+<td><code>TibiaText</code>, <code>TibiaSlimProgressBar</code></td>
+</tr>
+<tr>
+<td><code>TibiaSpellListRow</code> (feito na Spell List)</td>
+<td>Spell List, Magical Archive, Assign Spell</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>TibiaImbuementInfoCell</code> (feito)</td>
+<td>Imbuement Tracker</td>
+<td><code>TibiaFrame1PixelUp</code> (criado na etapa 3)</td>
+</tr>
+<tr>
+<td><code>TibiaQuestTrackerRow</code> (feito)</td>
+<td>Quest Tracker</td>
+<td><code>TibiaText</code></td>
+</tr>
+<tr>
+<td><code>TibiaCreatureTrackerRow</code> + <code>TibiaCreatureUnlockProgress</code> (feito)</td>
+<td>Bestiary e Bosstiary Tracker (um widget com modo)</td>
+<td><code>TibiaProgressBarSegmented</code> (altura 14, número no meio, dica por etapa)</td>
+</tr>
+<tr>
+<td><code>TibiaTrackerRow</code> (feito)</td>
+<td>Kill Tracker, Loot Tracker</td>
+<td><code>TibiaSlimProgressBar</code></td>
+</tr>
+<tr>
+<td><code>TibiaBossCooldownRow</code> (feito)</td>
+<td>Boss Cooldowns</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-imagens">6. Imagens</h2>
+<p>Todas as que os QML citam existem no rcc. Feito na etapa 3 (2026-12-13):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Imagem</th>
+<th>O que era</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ui/miniwindow/icon-additionalwidget.png</code></td>
+<td>faltava</td>
+<td>copiada do rcc (<code>skin/classic</code>); usada no botão da lista secundária da Battle</td>
+</tr>
+<tr>
+<td><code>icons/icon-bosstiarytracker-widget.png</code></td>
+<td>faltava; o Bosstiary Tracker usava o ícone do Boss Cooldowns</td>
+<td>copiada e usada (<code>game_cyclopedia.lua</code>)</td>
+</tr>
+<tr>
+<td><code>icons/icon-cooldown-running.png</code>, <code>icon-cooldown-finished.png</code></td>
+<td>faltavam</td>
+<td>copiadas (para o modo boss do tracker, etapa 5)</td>
+</tr>
+<tr>
+<td><code>icons/icon-killtracker-widget.png</code></td>
+<td>12×12 refeito de print</td>
+<td>a oficial de 11×11</td>
+</tr>
+<tr>
+<td><code>game/creatureicons/modifications.png</code></td>
+<td>9 fatias</td>
+<td>a oficial, com a 10ª (as 9 primeiras eram iguais)</td>
+</tr>
+<tr>
+<td><code>game/spells/spellgroup-icons-20x20.png</code></td>
+<td>último ícone diferente</td>
+<td>a oficial</td>
+</tr>
+<tr>
+<td><code>game/battle/button-secondary-premium.png</code></td>
+<td>recorte de print</td>
+<td>apagada: <code>TibiaButtonVeryDarkGrey</code> (Premium) ou <code>TibiaButtonBlue</code> (free) de 12×12 com o <code>icon-additionalwidget</code>, como o <code>battlelist.qml</code></td>
+</tr>
+<tr>
+<td><code>ui/spells/show-more.png</code></td>
+<td>texto desenhado em imagem (fora do rcc)</td>
+<td>apagada: o "Show More" é <code>TibiaButton</code> com o texto <code>spelllistwidget_show_more</code></td>
+</tr>
+<tr>
+<td><code>game/imbuing/slot_inactive.png</code></td>
+<td>fora do rcc</td>
+<td>apagada: slot vazio é o componente novo <code>TibiaFrame1PixelUp</code> (<code>1pixel-up-frame.png</code>) com "Empty slot"</td>
+</tr>
+</tbody>
+</table></div>
+<p>Conferido sem mudança: as fatias 8 e 9 de <code>party.png</code> são iguais à 7 (escudo amarelo com X) e já estão em
+<code>game/shields/</code> (o relatório da Battle dizia que faltavam); <code>icon-questtracker-widget</code>, <code>icon-bosstracker-widget</code>,
+<code>icon-bestiarytracker-widget</code>, <code>icon-prey-widget</code> (é o ícone oficial do Kill Tracker), <code>icon-erase-small</code>,
+<code>1pixel-up-frame</code>, <code>button-blue-*</code> iguais ao rcc; <code>vip-icons.png</code> difere nos bytes, mas os pixels são iguais.
+<code>icon-questtracker.png</code> (13×14, ícone da barra de botões) fica para quando o botão do Quest Tracker for refeito.</p>
+<h2 id="7-onde-mexer">7. Onde mexer</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Camada</th>
+<th>Itens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lua/OTUI</td>
+<td>Estilo e menus de todas as janelas (cores por token, medidas do QML, textos do <code>.qm</code> com <code>tr()</code>, tooltips, menus oficiais); Party como instância de <code>game_battle</code>; limite do Quest Tracker; filtros da Spell List salvos; contagem do tempo no Imbuement Tracker; tirar resto de teste do Quest Log; remover magias que não existem na 15.40 e acertar vocações em <code>spells.lua</code></td>
+</tr>
+<tr>
+<td>Motor C++</td>
+<td>0xD0 sem o byte extra; slots do imbuement sem buraco; ler 0x2E e 0x60 (spells); percorrer a lista do 0xA1; (juntos com o Canary) 0xA0 com 3 <code>u16</code>, criatura com <code>bool</code> por ícone e lista extra, 0x8B tipos 14/15, 0xA3 com 2×<code>u32</code>, ordem dos <code>u16</code> do 0xD0</td>
+</tr>
+<tr>
+<td>Canary</td>
+<td>~~0xBD, 0xB9, 0xD1~~ (feito na etapa 2); enviar 0x2E/0x60, distância da party com andar; e os pacotes "juntos" acima</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-etapas-marcar-x-ao-fazer">8. Etapas (marcar [x] ao fazer)</h2>
+<ul>
+<li class="tarefa feita"><span class="caixa">✓</span>1. Defeitos que só mexem no cliente (2026-12-13, offline <code>minijanelas</code> 5/5, exe instalado; backup em
+  <code>backup-exe/2026-12-13-mini-janelas-etapa1/</code>; falta testar em jogo):<ul>
+<li>0xD0 sem o byte extra (<code>protocolgamesend.cpp</code>, <code>game.cpp/.h</code>, <code>protocolgame.h</code>, <code>game_questlog.lua</code>);</li>
+<li>slots do imbuement percorridos com <code>pairs</code> (<code>imbuementtracker.lua</code>);</li>
+<li>resto de teste de <code>onQuestLog</code> removido;</li>
+<li>limite do Quest Log: limite = vagas do 0xD0 + rastreadas; sem vaga, a caixa "Show in quest tracker" desativa para
+missão não rastreada e aparece o <code>TibiaGuiHelp</code> com <code>iteminfo_maximum_number_of_tracked_items</code> (<code>questlog_window.otui</code>).
+A missão selecionada é a focada ou a marcada (a primeira da quest é marcada por código ao abrir).</li>
+</ul>
+</li>
+<li class="tarefa feita"><span class="caixa">✓</span>2. Canary (2026-12-13, <code>src/server/network/protocol/protocolgame.cpp</code>, igual em <code>canary-main</code> e no clone
+  <code>D:\canary-fork\canary</code>, sem commit; original em <code>D:\OT SERVER\backup\mini-janelas-etapa2-2026-12-13\</code>). Build local OK,
+  exe trocado com o servidor fechado (anterior em <code>canary-main\backup-exe\2026-12-13-mini-janelas-etapa2\</code>); servidor subiu
+  com "Allowed client protocols: 15.40" e "Weapon proficiencies loaded!". <strong>Não testado em jogo</strong>:<ul>
+<li>0xBD: manda o fim do cooldown guardado no kv, sem multiplicar pelo percentual do evento nem cortar para <code>uint32</code>
+(o percentual nunca foi aplicado ao bloqueio real, <code>Player:canFightBoss</code>);</li>
+<li>0xB9: último campo 0/1; boss sem 3 etapas é pulado e o contador é escrito depois do laço (máx. 255);</li>
+<li>0xD1: looktype 0 vai como <code>0</code> + <code>lookTypeEx</code> (como o oficial lê); sem visual nenhum mantém o 21 antigo.</li>
+</ul>
+</li>
+<li class="tarefa feita"><span class="caixa">✓</span>3. Imagens do rcc que faltam e troca das erradas/recortadas (2026-12-13, seção 6; offline <code>minijanelas</code> 7/7 com captura; não testado em jogo)</li>
+<li class="tarefa feita"><span class="caixa">✓</span>4. Moldura: botões próprios declarados e botão 12×12 com ícone (2026-12-13; offline <code>minijanelas</code> 17/17 e
+  <code>containers</code> 12/12, com captura; não testado em jogo):<ul>
+<li><code>header-buttons</code> na janela e <code>UIMiniWindow.layoutHeaderButtons</code> (ordem e espaços do <code>TibiaSidebarWidget.qml</code>);</li>
+<li><code>TibiaSidebarButton</code> (12×12, ícone 8×8 no centro, cor trocável) como <code>additionalButton</code> da moldura;</li>
+<li>filtro e menu da moldura com as imagens oficiais 12×12 (<code>button-expand-12x12</code>, <code>button-contextmenu-12x12</code>);</li>
+<li>janelas: Skills e Quest Tracker ("+" e menu), Battle ("+", menu, filtros), Party (menu, filtros), Bestiary e
+Bosstiary Tracker ("+" e menu), Spell List, VIP, Imbuements e Boss Cooldowns (menu), Unjustified Points e Kill
+Tracker (nenhum). Cada uma com a dica oficial; o código que escondia e reposicionava botões saiu dos módulos;</li>
+<li>sem cadeado em Unjustified Points e Quest Tracker (o oficial não tem): ao entrar, a janela é destravada para
+um cadeado salvo antes não prendê-la;</li>
+<li>a lupa do container usa o mesmo componente (antes o <code>icon-size</code> desenhava o ícone no canto de cima).
+  Fica para depois: os 10 analisadores e o bot ainda escondem botões pelo Lua; "Rastreador de abates" (tradução)
+  não cabe no cabeçalho.</li>
+</ul>
+</li>
+<li class="tarefa feita"><span class="caixa">✓</span>5. Componentes novos da seção 5 e migração das janelas (uma por vez, com suíte offline e ficha). Feitos em
+  2026-12-13 (offline <code>minijanelas</code> 24/24 e <code>analyser</code> 8/8 com capturas; <code>containers</code>, <code>cyclopedia</code>, <code>cyclopediaui</code>,
+  <code>taskboard</code>, <code>actionbar</code> e <code>progressbar</code> sem falha; não testado em jogo):<ul>
+<li class="tarefa feita"><span class="caixa">✓</span><code>TibiaImbuementInfoCell</code> no Imbuement Tracker: moldura afundada ou saliente, tempo com contorno nas cores
+oficiais (<code>#D33C3C</code> &lt; 1 h, <code>#F8DB38</code> 1–3 h, <code>#BFBFBF</code> &gt; 3 h; limites e formato <code>ASSUMED(15.40)</code>), fonte apertada
+quando não cabe, dica "<nome>\n\nTime remaining: <tempo>", sempre 3 células (as que o item não tem ficam
+invisíveis no lugar);</li>
+<li class="tarefa feita"><span class="caixa">✓</span><code>TibiaQuestTrackerRow</code> no Quest Tracker: cores <code>WhiteCaption</code>/<code>Dialog</code>, separador só entre linhas, ícone de
+completa com dica, corte pela largura (antes 24 caracteres), destaque de 5 s na atualização (0xD0 tipo 0), pin
+que leva a quest line ao topo (<code>ASSUMED(15.40)</code>: só na sessão), menu "Remove" e "Show in Quest Log", duplo clique
+abre o Quest Log (antes era o clique esquerdo);</li>
+<li class="tarefa feita"><span class="caixa">✓</span><code>TibiaBossCooldownRow</code> no Boss Cooldowns: criatura 32, nome inteiro cortado pela largura (antes 17
+caracteres), cooldown em <code>ModifierNegative</code> e "No Cooldown" em <code>Dialog</code>; sem boss liberado, o texto oficial "Only
+bosses that have been killed at least once are displayed." e sem busca; o clique abre o verbete do boss no
+Bosstiary (antes só a aba); menu "Sort by cooldown"/"Sort by name". Continuam: contagem em vez do fim do cooldown
+(<code>ASSUMED(15.40)</code>), busca <code>TextEdit</code> em vez de <code>TibiaTextSearchField</code>, boss com visual de item;</li>
+<li class="tarefa feita"><span class="caixa">✓</span><code>TibiaTrackerRow</code> no Kill Tracker (substitui o <code>KillTrackerRow</code> local): dicas oficiais de Bounty e Weekly
+("Creature: %1 / Amount: %2 / %3", sem "Completed!"), concluída em green1 <code>#44AD25</code>, Weekly expirada mantém as
+linhas com o nome "Expired" e a barra red2. Continua: dica da presa sem Value/Type/extensão;</li>
+<li class="tarefa feita"><span class="caixa">✓</span><code>TibiaCreatureTrackerRow</code> + <code>TibiaCreatureUnlockProgress</code> no Bestiary e no Bosstiary Tracker (substituem o
+<code>TrackerButton</code>): barra de 3 etapas de 14 px com 1 px entre elas, número de abates só na do meio, dica por etapa
+"%1 / %2" + " (fully unlocked)", nome cortado pela largura, cursor de mão na linha toda, menu
+<code>Stop tracking "Nome"</code>; no modo Bosstiary, o ícone de cooldown do 0xBD (<code>icon-cooldown-running</code>/<code>-finished</code>, dica
+com o tempo restante, <code>ASSUMED(15.40)</code>: o texto oficial do fim não foi achado). Continuam: menu de ordem com
+<code>ImbuementTrackerMenuOption</code> (corrigido no mesmo dia, ver abaixo), título cortado em 12 caracteres;</li>
+<li class="tarefa feita"><span class="caixa">✓</span><code>TibiaSpellListRow</code> na Spell List: destaque <code>$combobox-selection</code> (#55808080), textos #F4F4F4/#C0C0C0, setas
+para cima e para baixo, clique direito abre o menu de filtros (saiu o "Show in Magical Archive", que o oficial não
+tem). Continuam (etapa 6): itens oficiais do menu de filtros, 0x2E/0x60, busca;</li>
+<li class="tarefa feita"><span class="caixa">✓</span><code>TibiaSkillEntry</code> (variantes <code>Bar</code>, <code>Icon</code>, <code>Resist</code>) nas 49 linhas do Skills (saíram <code>SkillButton</code>,
+<code>SkillBar</code>, <code>RedPercentPanel</code> e os outros estilos locais): valor em <code>ModifierPositive</code>/<code>ModifierNegative</code>/<code>Dialog</code>
+pelos tokens (antes <code>#008b00</code>/<code>#b22222</code>), legenda pisca #F7F7F7→#C0C0C0 quando o valor muda (5 vezes,
+<code>ASSUMED(15.40)</code>), barra <code>TibiaSlimProgressBar</code> de fundo transparente e borda preta. <code>TibiaCombatStatBlock</code> não
+foi preciso: as linhas de Offence/Defence/Misc usam o mesmo <code>TibiaSkillEntry</code>. Continuam: cores do XP Gain Rate,
+padding/spacing do QML sem conferir com print;</li>
+<li class="tarefa feita"><span class="caixa">✓</span><code>TibiaBattleListEntry</code> na Battle List e <code>TibiaBattleListEntryParty</code> na Party List (saíram
+<code>10-creaturebuttons.otui</code> e <code>PartyListButton</code>; a classe continua <code>UICreatureButton</code>, que a mira de runa usa):
+22/26 px, caixa 20×20 com até 3 molduras empilhadas (atacado, seguido, sob o mouse), nome #F7F7F7/#C0C0C0/#808080
+(hover, viewport, fora) cortado com dica, caveira, escudo de party (novo na battle list), emblema e ícones à
+direita, faixas de vida &lt;4/10/30/60/95, mana #0000FF 1 px abaixo, fora do alcance as barras cheias em #707070.
+Continuam: brilho de fiendish/líder/minion, viewport aproximado por 8×6 campos (<code>ASSUMED(15.40)</code>), cores exatas
+das molduras e da vida (<code>ASSUMED(15.40)</code>).</li>
+</ul>
+</li>
+<li class="tarefa feita"><span class="caixa">✓</span>Ajustes do teste em jogo (2026-12-13, prints do usuário; offline <code>minijanelas</code> 26/26):<ul>
+<li>Kill Tracker: a barra fina tinha fundo preto; o <code>KillTrackerWidget.qml</code> usa <code>progressbarBackgroundColor:
+"transparent"</code> (só a borda preta). Variante nova <code>TibiaSlimProgressBarTransparent</code>, usada também no Skills e na
+Battle/Party. A barra agora ocupa a linha até o ícone final de 6 px (5 px de <code>RowLayout</code> entre eles; antes 95 px
+fixos);</li>
+<li>Imbuement Tracker: conferido com <code>ImbuementTrackerWidget.qml</code>/<code>ImbuementInfoLayout.qml</code> (célula 34, borda 1
+<code>1pixel-up-frame</code> vazia e <code>1pixel-down-frame</code> com imbuement, tempo no topo); só o espaço entre o item e a 1ª
+célula estava em 2 px (oficial 3). Quais itens aparecem vem do servidor (0x5D);</li>
+<li>Bestiary/Bosstiary Tracker: o botão de menu com a dica "Show sort options" existe no oficial
+(<code>bestiary_tracker_options_tooltip</code>, <code>requestWidgetConfigurationMenu</code>) e abre as 5 ordenações
+<code>bestiary_tracker_sort_*</code>; o nosso não abria porque o menu usava o estilo <code>ImbuementTrackerMenuOption</code>, que não
+existe mais. Agora usa <code>TibiaContextMenuCheckEntry</code> com <code>tr()</code> (traduções em <code>pt.lua</code>).</li>
+</ul>
+</li>
+<li class="tarefa feita"><span class="caixa">✓</span>6. Spells: 0x2E/0x60 no cliente e no Canary, filtros oficiais (2026-12-13; offline <code>minijanelas</code> com os dois
+  pacotes pelo leitor C++; cliente e Canary compilados; não testado em jogo):<ul>
+<li>cliente: lê 0x2E (<code>parseUnlockedSpells</code>) e 0x60 (<code>parseSpellDataModification</code>; o 96 tinha o nome errado
+<code>GameServerInventoryImbuements</code>); <code>Spells.setUnlockedSpells</code>/<code>isUnlocked</code> e <code>Spells.setModifications</code>/
+<code>getModification</code> em <code>gamelib/spells.lua</code>; o painel usa a mana e os cooldowns alterados (<code>Cooldown</code> mostra os
+grupos só quando há grupo);</li>
+<li>menu de filtros com os 16 itens e textos oficiais, salvo no nó <code>spelllist</code> com os nomes do <code>client.exe</code>
+(<code>showRuneSpells</code>...); "All ..." marca o grupo inteiro; Learnt Spells usa o 0x2E. <code>ASSUMED(15.40)</code>: ordem,
+separadores, forma do "All ...", Learnt Spells sem a lista não esconde nada, ordem do enum do 0x60;</li>
+<li>Canary: <code>ProtocolGame::sendUnlockedSpells</code> depois do 0x9F e ao aprender ou esquecer uma magia (igual em
+<code>canary-main</code> e no clone do fork; backup em <code>D:\OT SERVER\backup\spells-0x2E-2026-12-13</code>). O 0x60 continua sem
+envio.</li>
+</ul>
+</li>
+<li class="tarefa"><span class="caixa"></span>7. Pacotes "juntos" (0xA0, criatura, 0x8B 14/15, 0xA3, ordem do 0xD0): confirmar no decompilado e mudar cliente e Canary na mesma vez</li>
+<li class="tarefa"><span class="caixa"></span>8. Party List como modo da Battle List (Premium, limite de listas)</li>
+<li class="tarefa"><span class="caixa"></span>9. Roteiro de teste em jogo</li>
+</ul>
+<h2 id="9-pontos-em-aberto-assumed1540">9. Pontos em aberto (<code>ASSUMED(15.40)</code>)</h2>
+<ul>
+<li>Significado dos 3 <code>u16</code> finais do 0xA0, da lista <code>{u8, s16}</code> do 0xA1, do 2º <code>u32</code> do 0xA3 e da lista extra da criatura.</li>
+<li>Qual estado de VIP (4/5) é login e qual é logout; qual <code>u16</code> do 0xD0 é quest e qual é missão.</li>
+<li>Ordem dos ícones à direita do nome na Battle List; itens e ordem dos menus montados em C++ (Battle, VIP).</li>
+<li>Valores 0–3 do tipo do 0x60 SPELLDATAMODIFICATION.</li>
+<li>Se o oficial conta o tempo do imbuement no cliente; limites de 1 h/3 h do filtro.</li>
+<li>Limite de 50 criaturas no Bestiary Tracker (só Fandom, versão antiga); formato do horário do Boss Cooldowns.</li>
+<li>Se o próprio personagem aparece na Party List e se o alcance de 30 conta andares.</li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/mini-janelas/analise.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

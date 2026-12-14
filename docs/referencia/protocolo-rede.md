@@ -241,6 +241,18 @@ Acrescentado no Canary local em 2026-11-28 (compilado no fork `lucasgiovannibr/c
 
 `parseCreatureType`: id (u32), tipo (u8) e, em 1281+ quando o tipo é summon (3), o id do dono (u32); se o dono não é o jogador local, vira `CreatureTypeSummonOther`. Até 2026-11-28 o id do dono não era lido.
 
+## Magias liberadas e alteradas (0x2E e 0x60; conferido em 2026-12-13)
+
+- **0x2E UNLOCKEDSPELLS** (S→C, `FUN_14065e1d0`): `u16 n` + `n × u16` id da magia. Lido em `parseUnlockedSpells`
+  (`protocolgameparse.cpp`) → `g_game.onUnlockedSpells(ids)` → `Spells.setUnlockedSpells` (filtro "Learnt Spells" da
+  Spell List). O Canary envia em `ProtocolGame::sendUnlockedSpells`, logo depois do 0x9F e ao aprender ou esquecer
+  uma magia. O mesmo número 0x2E no sentido C→S é outro pacote (opções do cliente).
+- **0x60 SPELLDATAMODIFICATION** (S→C, `FUN_14066cea0`): `u16 n` + `n × {u16 id, u8 tipo, s32 valor}`. Tipo do enum
+  `SPELL_MODIFICATION_*` (cooldown, mana, cooldown do grupo primário, do secundário); a ordem 0..3 é
+  `ASSUMED(15.40)`. Lido em `parseSpellDataModification` → `g_game.onSpellDataModification` →
+  `Spells.setModifications`. O Canary ainda não envia. O 0x60 C→S é outro pacote (Imbuement Tracker).
+- Detalhes e ficha: `docs/funcionalidades/mini-janelas/spells-imbuements.md`.
+
 ## Containers (0x6E, 0x75, 0x78, 0xCC; conferido em 2026-12-09)
 
 - `0x6E`: depois dos itens vêm a categoria atual do Store inbox (u8), as categorias (`u8 n` + `{u8 id, string}`), `bool` movível e `bool` segurado pelo jogador; ficam em `Container` (`getStoreInboxCategory`, `getStoreInboxCategories`, `isMovable`, `isHeldByPlayer`).

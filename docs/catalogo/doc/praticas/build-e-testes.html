@@ -78,8 +78,9 @@ no formato oficial 15.40, com <code>ProtocolGame:parseTestBuffer</code>; cada pa
 ou a menos. Para testar um executável ainda não instalado: <code>-Exe "..\otclient-build\bin\otclient.exe"</code>.</p>
 <p>Suíte <code>targetselection</code> (<code>-Suite targetselection</code>, 15 casos): a mira que espera o clique (<code>TargetSelection</code>): botão que
 escolhe, cancelar, Esc, sair do jogo, o que cada posição escolhe e cada tela que pede um alvo.</p>
-<p>Suíte <code>analyser</code> (<code>-Suite analyser</code>, 7 casos): textos e cores das janelas do <code>game_analyser</code> (líder, fora da party,
-saldo positivo e negativo, cooldown de boss, títulos, item rastreado, barra de XP).</p>
+<p>Suíte <code>analyser</code> (<code>-Suite analyser</code>, 8 casos): textos e cores das janelas do <code>game_analyser</code> (líder, fora da party,
+saldo positivo e negativo, títulos, item rastreado, barra de XP) e o Boss Cooldowns com <code>0xBD</code> pelo leitor C++
+(<code>TibiaBossCooldownRow</code>: ordem, cores, corte do nome, clique no verbete, lista vazia com o texto oficial).</p>
 <p>Suíte <code>market</code> (<code>-Suite market</code>, 9 casos): categorias (ordem, escolhida, busca, reabertura), lista de itens (sem item no
 Locker a 50%, escolhida que acompanha a rolagem, fundo da lista) e os textos de Details e Statistics. Sem jogador
 simulado os filtros recusam todos os itens: a suíte troca <code>checkSortMarketOptions</code>.</p>
@@ -135,6 +136,19 @@ do painel do minimapa, botões de zoom e os três mapas, com a faixa de andares 
 <p>Suíte <code>forge</code> (<code>-Suite forge</code>, 38 casos): janela da Exaltation Forge (botão de forja e quadriculado, ícones de ajuda, barra de abas e rodapé dentro da moldura, texto
 das abas sem passar pelo ícone, textos oficiais de hover, resultado e histórico, tradução), com capturas
 <code>wtest_forge_*.png</code> em português e inglês.</p>
+<p>Suíte <code>minijanelas</code> (<code>-Suite minijanelas</code>, 25 casos): <code>0xD0</code> do Quest Tracker enviado byte a byte como o oficial (sem byte
+sobrando), <code>0x5D</code> do Imbuement Tracker pelo leitor C++ com o slot 0 vazio (moldura <code>1pixel-up-frame</code>, "Empty slot") e o 1
+imbuído, as células <code>TibiaImbuementInfoCell</code> (cores, dica, 3 células), as linhas <code>TibiaQuestTrackerRow</code> do Quest Tracker
+(separador, cores, completa, corte, destaque, pin), as linhas <code>TibiaTrackerRow</code> do Kill Tracker (dicas oficiais, green1,
+Weekly expirada em red2), o Bestiary/Bosstiary Tracker com <code>0xB9</code> pelo leitor C++ (<code>TibiaCreatureTrackerRow</code>: 3 etapas de
+14 px com 1 px, abates no meio, dicas por etapa, cooldown do modo Bosstiary, <code>Stop tracking</code>), as linhas <code>TibiaSpellListRow</code>
+da Spell List (destaque, cores, setas, clique direito no menu de filtros, sombreado de não poder lançar), o menu de filtros
+oficial da Spell List (16 itens, opções salvas com os nomes do <code>client.exe</code>) com <code>0x2E</code> e <code>0x60</code> pelo leitor C++, as linhas
+<code>TibiaSkillEntry</code> do Skills (cores dos tokens, piscar, recuos, clique na barra; captura <code>wtest_minijanelas_skills.png</code>), as linhas
+<code>TibiaBattleListEntry</code>/<code>TibiaBattleListEntryParty</code> com criaturas simuladas (22/26 px, cores do nome, molduras empilhadas,
+ícones à direita, faixas de vida, mana, fora do alcance; captura <code>wtest_minijanelas_battlerows.png</code>), botão da lista secundária da Battle (12×12, cinza com Premium, azul sem), botões do cabeçalho de 10 mini janelas
+(quais aparecem e a posição de cada um, <code>header-buttons</code>), "Show More" da Spell List com texto, e o limite de missões no Quest
+Log (caixa desativada com o "i", missão rastreada ativa, uma vaga reativa). Guarda e devolve <code>/settings/questtracking.json</code>.</p>
 <p>Suíte <code>htmlmotor</code> (<code>-Suite htmlmotor</code>, 15 casos): página HTML mínima (<code>zz_lua_tests_page.html</code>) que confere o layout
 do motor contra o que um navegador faz: margens verticais entre blocos e componentes, junção de margens, posição
 absoluta (também depois de medida de novo) e filho próprio de componente fora do fluxo. Uma suíte pode trazer páginas <code>zz_lua_tests*.html</code>: o

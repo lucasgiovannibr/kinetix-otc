@@ -80,7 +80,8 @@ Cobertura atual é pequena (nada cobre as telas): `tests/map` (spectators), `tes
 `tests/lua/proficiency/zz_lua_tests.lua` roda dentro do próprio cliente (LuaJIT do motor), sem servidor nem jogador:
 
 ```powershell
-powershell -File toolsun_lua_tests.ps1
+powershell -File tools
+un_lua_tests.ps1
 ```
 
 O script copia o módulo de teste para `mods/zz_lua_tests`, abre e fecha o `otclient.exe`, lê as linhas `LUATEST PASS|FAIL`
@@ -106,8 +107,9 @@ ou a menos. Para testar um executável ainda não instalado: `-Exe "..\otclient-
 Suíte `targetselection` (`-Suite targetselection`, 15 casos): a mira que espera o clique (`TargetSelection`): botão que
 escolhe, cancelar, Esc, sair do jogo, o que cada posição escolhe e cada tela que pede um alvo.
 
-Suíte `analyser` (`-Suite analyser`, 7 casos): textos e cores das janelas do `game_analyser` (líder, fora da party,
-saldo positivo e negativo, cooldown de boss, títulos, item rastreado, barra de XP).
+Suíte `analyser` (`-Suite analyser`, 8 casos): textos e cores das janelas do `game_analyser` (líder, fora da party,
+saldo positivo e negativo, títulos, item rastreado, barra de XP) e o Boss Cooldowns com `0xBD` pelo leitor C++
+(`TibiaBossCooldownRow`: ordem, cores, corte do nome, clique no verbete, lista vazia com o texto oficial).
 
 Suíte `market` (`-Suite market`, 9 casos): categorias (ordem, escolhida, busca, reabertura), lista de itens (sem item no
 Locker a 50%, escolhida que acompanha a rolagem, fundo da lista) e os textos de Details e Statistics. Sem jogador
@@ -183,6 +185,20 @@ do painel do minimapa, botões de zoom e os três mapas, com a faixa de andares 
 Suíte `forge` (`-Suite forge`, 38 casos): janela da Exaltation Forge (botão de forja e quadriculado, ícones de ajuda, barra de abas e rodapé dentro da moldura, texto
 das abas sem passar pelo ícone, textos oficiais de hover, resultado e histórico, tradução), com capturas
 `wtest_forge_*.png` em português e inglês.
+
+Suíte `minijanelas` (`-Suite minijanelas`, 25 casos): `0xD0` do Quest Tracker enviado byte a byte como o oficial (sem byte
+sobrando), `0x5D` do Imbuement Tracker pelo leitor C++ com o slot 0 vazio (moldura `1pixel-up-frame`, "Empty slot") e o 1
+imbuído, as células `TibiaImbuementInfoCell` (cores, dica, 3 células), as linhas `TibiaQuestTrackerRow` do Quest Tracker
+(separador, cores, completa, corte, destaque, pin), as linhas `TibiaTrackerRow` do Kill Tracker (dicas oficiais, green1,
+Weekly expirada em red2), o Bestiary/Bosstiary Tracker com `0xB9` pelo leitor C++ (`TibiaCreatureTrackerRow`: 3 etapas de
+14 px com 1 px, abates no meio, dicas por etapa, cooldown do modo Bosstiary, `Stop tracking`), as linhas `TibiaSpellListRow`
+da Spell List (destaque, cores, setas, clique direito no menu de filtros, sombreado de não poder lançar), o menu de filtros
+oficial da Spell List (16 itens, opções salvas com os nomes do `client.exe`) com `0x2E` e `0x60` pelo leitor C++, as linhas
+`TibiaSkillEntry` do Skills (cores dos tokens, piscar, recuos, clique na barra; captura `wtest_minijanelas_skills.png`), as linhas
+`TibiaBattleListEntry`/`TibiaBattleListEntryParty` com criaturas simuladas (22/26 px, cores do nome, molduras empilhadas,
+ícones à direita, faixas de vida, mana, fora do alcance; captura `wtest_minijanelas_battlerows.png`), botão da lista secundária da Battle (12×12, cinza com Premium, azul sem), botões do cabeçalho de 10 mini janelas
+(quais aparecem e a posição de cada um, `header-buttons`), "Show More" da Spell List com texto, e o limite de missões no Quest
+Log (caixa desativada com o "i", missão rastreada ativa, uma vaga reativa). Guarda e devolve `/settings/questtracking.json`.
 
 Suíte `htmlmotor` (`-Suite htmlmotor`, 15 casos): página HTML mínima (`zz_lua_tests_page.html`) que confere o layout
 do motor contra o que um navegador faz: margens verticais entre blocos e componentes, junção de margens, posição

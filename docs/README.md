@@ -75,6 +75,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 | Cosmetic Tokens | [implementacao](funcionalidades/cosmetic-tokens/implementacao.md) · [roteiro-teste](funcionalidades/cosmetic-tokens/roteiro-teste.md) |
 | Customise Character | [implementacao](funcionalidades/customise-character/implementacao.md) |
 | Mini windows e containers (moldura, alturas, ordenação, Store inbox, marcadores) | [analise](funcionalidades/containers/analise.md) · [roteiro-teste](funcionalidades/containers/roteiro-teste.md) |
+| Mini janelas da barra lateral (Skills, Battle, Party, Spells, VIP, Quest Tracker, Unjustified Points, Kill/Bestiary/Bosstiary Tracker, Boss Cooldowns, Imbuements): estilo, pacotes, componentes e ajustes | [analise](funcionalidades/mini-janelas/analise.md) · [skills-unjust](funcionalidades/mini-janelas/skills-unjust.md) · [battle-party](funcionalidades/mini-janelas/battle-party.md) · [spells-imbuements](funcionalidades/mini-janelas/spells-imbuements.md) · [vip-quest](funcionalidades/mini-janelas/vip-quest.md) · [trackers](funcionalidades/mini-janelas/trackers.md) |
 | Cyclopedia | [revisao](funcionalidades/cyclopedia/revisao.md) |
 | Daily Reward | [analise](funcionalidades/daily-reward/analise.md) · [implementacao](funcionalidades/daily-reward/implementacao.md) · [roteiro-teste](funcionalidades/daily-reward/roteiro-teste.md) |
 | Exaltation Forge | [analise](funcionalidades/forge/analise.md) |

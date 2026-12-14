@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini janelas: Skills e Unjustified Points (análise, 2026-12-13)</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › mini-janelas › Mini janelas: Skills e Unjustified Points (análise, 2026-12-13)</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>mini-janelas</h2><ul><li><a href="analise.html">Mini janelas da barra lateral: análise e plano</a></li><li><a href="battle-party.html">Análise: Battle List e Party List (OTClient 15.40)</a></li><li><a href="skills-unjust.html" aria-current="page">Mini janelas: Skills e Unjustified Points (análise, 2026-12-13)</a></li><li><a href="spells-imbuements.html">Mini janelas: Spell List e Imbuement Tracker (análise, 2026-12-13)</a></li><li><a href="trackers.html">Rastreadores da barra lateral: Kill Tracker, Boss Cooldowns (BossTracking), Bestiary/Bosstiary Tracker</a></li><li><a href="vip-quest.html">Mini janelas: VIP List e Quest Tracker (análise, 15.40)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#skills-modulesgame_skills">Skills (modules/game_skills)</a></li><li><a href="#unjustified-points-modulesgame_unjustifiedpoints">Unjustified Points (modules/game_unjustifiedpoints)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: mini-janelas</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="mini-janelas-skills-e-unjustified-points-análise-2026-12-13">Mini janelas: Skills e Unjustified Points (análise, 2026-12-13)</h1>
+<p>Só análise: nada foi editado no projeto nem no servidor. Nada testado em jogo; tudo saiu da leitura de arquivos (QML, .qm,
+decompilado do client.exe 15.40, rcc, código do OTClient e do Canary).</p>
+<hr />
+<h2 id="skills-modulesgame_skills">Skills (<code>modules/game_skills</code>)</h2>
+<h3 id="fontes">Fontes</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Versão</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>recursos-exe-1540/qml/skillswidget.qml</code></td>
+<td>15.40</td>
+<td>Estrutura da janela, botões próprios do cabeçalho, grupos Offence/Defence/Misc, clique direito</td>
+</tr>
+<tr>
+<td><code>qml/SkillWidgetEntry.qml</code></td>
+<td>15.40</td>
+<td>Tipos de linha (texto, legenda, separador, separador com botão de XP Boost), barra fina, piscar, cores do valor</td>
+</tr>
+<tr>
+<td><code>qml/CharacterCombatStatBlock.qml</code></td>
+<td>15.40</td>
+<td>Linha de estatística de combate (legenda, total, ícone, lista de origens)</td>
+</tr>
+<tr>
+<td><code>qml/SlimProgressbar.qml</code>, <code>TibiaStyle.qml</code></td>
+<td>15.40</td>
+<td>Barra de 5 px com borda preta; cores ModifierPositive/Negative/Zero; margens</td>
+</tr>
+<tr>
+<td><code>client.en.qm</code> (<code>ghidra-scripts/qm_textos.py</code>)</td>
+<td>15.40</td>
+<td>Textos e tooltips (lista abaixo)</td>
+</tr>
+<tr>
+<td><code>decompilado/funcoes/1406616a0.c</code> (0xA1) e <code>14065fdc0.c</code> (0xA0)</td>
+<td>15.40</td>
+<td>Layout byte a byte. <strong>O <code>.txt</code> exportado de 0xA1 está truncado</strong> (ver Protocolo)</td>
+</tr>
+<tr>
+<td>rcc <code>graphics_resources.rcc/images</code></td>
+<td>15.40</td>
+<td>Imagens (md5 conferido)</td>
+</tr>
+<tr>
+<td>tibia.fandom.com "Skills Window", "Updates/14.10"</td>
+<td>página sem versão; nota de update 14.10</td>
+<td>As estatísticas Offence/Defence/Misc foram criadas na 14.10 (Cyclopedia), o tooltip da barra mostra o percentual que falta. Dado de versão anterior: provável na 15.40, confirmado pelo QML 15.40</td>
+</tr>
+<tr>
+<td><code>src/client/protocolgameparse.cpp</code>, <code>modules/game_skills/*</code></td>
+<td>repo atual</td>
+<td>Estado atual</td>
+</tr>
+<tr>
+<td>Canary <code>protocolgame.cpp</code></td>
+<td>fork local</td>
+<td>O que o servidor manda</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="como-é-no-oficial">Como é no oficial</h3>
+<p><strong>Estrutura e medidas (skillswidget.qml)</strong>
+- <code>TibiaSidebarWidget</code> com <code>caption: qsTrId("skills_caption")</code> = "Skills", ícone <code>/images/skin/classic/icon-skills-widget.png</code>.
+- <code>initialContentHeight: 200</code>, <code>maxContentHeight: skillsFlickable.contentHeight</code> (a janela cresce até o conteúdo todo; não
+  há altura mínima própria, vale a da moldura comum).
+- Botões próprios (<code>customButtonContainerData</code>), da esquerda para a direita antes dos botões comuns:
+    1. <code>TibiaButton</code> 12×12 (<code>widgetControllButtonSize</code>), <code>color: "verydarkgrey"</code>, imagem <code>icon-additionalwidget.png</code> (8×8)
+     no meio; tooltip <code>skills_show_more_stat_details_tooltip</code>; clique abre a Cyclopedia Character (<code>openMoreStatDetails</code>).
+    2. <code>TibiaIconButton</code> com <code>button-contextmenu-12x12-idle/pressed</code>; tooltip <code>skills_configure_tooltip</code>; abre o menu.
+- Conteúdo: <code>TibiaScrollView</code> + <code>Flickable</code> sem arrastar; conteúdo com <code>x = marginRelated (5)</code>, <code>y = 8</code>, largura
+  <code>availableWidth - 2×5</code>, 5 px de folga embaixo (duas vezes: <code>+5</code> no Item e <code>+5</code> no contentHeight).
+- <code>ColumnLayout</code> com <code>spacing: 1</code>:
+    - Repeater do modelo <code>skillsModel</code> (montado no C++) com <code>SkillWidgetEntry</code>, depois os blocos opcionais
+    <code>OffensiveStatsComponent</code>, <code>DefensiveStatsComponent</code>, <code>MiscStatsComponent</code>, cada um precedido por
+    <code>TibiaHorizontalSeparator</code> com 5 px acima e abaixo.
+- <code>MouseArea</code> com botão direito sobre toda a área: abre o mesmo menu de contexto.
+- <code>Lenshelp</code> com <code>skills_caption</code> / <code>skills_lensehelp</code>.</p>
+<p><strong>Linha (SkillWidgetEntry.qml)</strong> — 4 tipos (<code>separatorType</code>):
+- <code>NONE</code> (texto): legenda à esquerda (<code>TibiaText</code> estilo "Dialog" = <code>#C0C0C0</code>), valor à direita. Cor do valor:
+  <code>ModifierPositive</code> <code>#44AD25</code>, <code>ModifierNegative</code> <code>#FF9854</code>, <code>ModifierZero</code> <code>#D33C3C</code>, senão Dialog <code>#C0C0C0</code>.
+  Quando o valor muda (<code>changeHighlight</code>), a legenda pisca de <code>#F7F7F7</code> para <code>#C0C0C0</code> em 1500 ms, 5 vezes.
+  Abaixo, se <code>progressBarVisible</code>: <code>RowLayout</code> com ícone (se houver) + <code>SlimProgressbar</code> de 5 px
+  (<code>progressBarSlimHeight</code>), espaço 5 (<code>marginRelated</code>) entre ícone e barra, <code>bottomMargin: 2</code>, fundo transparente,
+  borda preta de 1 px. Cor da barra vem do C++ (<code>progressBarColor</code>; não está no QML: ASSUMED(15.40) que siga as cores
+  atuais do OTClient). Tooltip na linha toda, largura máxima 450.
+- <code>CAPTION</code>: só texto (ex.: "Critical Hit:").
+- <code>SEPARATOR</code>: Item de 10 px com separador no meio.
+- <code>XP_BOOST_BUTTON</code>: separador de 10 px, ou 16 px com o botão <code>TibiaIconButton</code>
+  <code>/images/button-store-storexp-up.png</code> / <code>-down.png</code> no centro; tooltip <code>store_xp_boost_tooltip</code>; abre a Store no XP Boost.</p>
+<p><strong>Estatística de combate (CharacterCombatStatBlock.qml)</strong>: linha com legenda (preenche), total (estilo do dado ou
+Dialog), ícone opcional com tooltip; se houver mais de uma origem, linhas "<code>valor</code> from <code>origem</code>" recuadas 10 px
+(<code>marginUnrelated</code>), valor alinhado à direita com largura de "* 555.55% ". Bloco invisível quando <code>visible</code> = false (o
+Fandom diz que Ruse/Momentum etc. somem quando valem 0).
+- Offence: flatDamageHealing, attackValue, specialAttackConversion, lifeLeech, manaLeech, legenda "Critical Hit:" +
+  critChance e critExtraDamage recuados 10 px, onslaught.
+- Defence: Repeater <code>damageReductions</code> (resistências por elemento), defence, armorValue, mantraValue, mitigation,
+  dodge, damageReflection.
+- Misc: momentum, transcendence, amplification.</p>
+<p><strong>Imagens</strong>
+| Caminho no rcc | Existe | Nossa cópia |
+|---|---|---|
+| <code>skin/classic/icon-skills-widget.png</code> (12×12) | sim | sim, idêntica (md5 e2062d9a) em <code>data/images/topbuttons/skills.png</code> (usada no caption) |
+| <code>skin/classic/icon-additionalwidget.png</code> (8×8) | sim | <strong>não temos</strong> |
+| <code>skin/classic/button-contextmenu-12x12-idle/pressed.png</code> | sim | sim, idênticas em <code>data/images/ui/miniwindow/</code> |
+| <code>button-store-storexp-up.png</code> / <code>-down.png</code> | sim | sim, idênticas em <code>data/images/ui/</code> — mas o módulo usa <code>ui/button-storexp-noborder-idle</code> e <code>button-storexp-pressed</code> (não são as do QML) |
+| <code>icons-skills.png</code> (81×9, 9 ícones de 9×9) | sim | nossos <code>data/images/icons/icon_{fist,distance,magic,sword,club,axe,shielding,fishing}.png</code> são recortes exatos (tiles 0,2,3,4,5,6,7,8; o tile 1 não é usado por nós) |
+| Botão <code>verydarkgrey</code> | — | temos <code>TibiaButtonVeryDarkGrey</code> (<code>data/styles/components/button.otui:90</code>) |</p>
+<p><strong>Textos oficiais (.qm)</strong>
+- Janela: <code>skills_caption</code> "Skills"; <code>skills_configure_tooltip</code> "Click here to configure the skills window.";
+  <code>skills_show_more_stat_details_tooltip</code> "Open the Cyclopedia Character dialog to view more information about your
+  skills and stats"; <code>skills_lensehelp</code> (texto longo, termina com "By right-clicking on this window you can turn on and
+  off individual or all skill bars.").
+- Menu: <code>rest_exp_counter</code> "Reset Experience Counter"; <code>show_all_skill_bars</code> "Show all Skill Bars";
+  <code>skills_show_offence_stats</code> "Offence Stats"; <code>skills_show_defence_stats</code> "Defence Stats"; <code>skills_show_misc_stats</code>
+  "Misc. Stats". Os itens por barra usam os nomes das linhas (ASSUMED(15.40): o menu é montado no C++, os itens exatos
+  não aparecem no QML; <code>show_something</code>/<code>hide_something</code> "Show %1"/"Hide %1" também existem e podem ser usados aí).
+- Legendas: <code>level</code> Level, <code>experience</code> Experience, <code>experience_short</code> XP, <code>experience_gain</code> XP Gain Rate, <code>hit_points</code>
+  Hit Points, <code>mana</code> Mana, <code>soul_points</code> Soul Points, <code>capacity</code> Capacity, <code>speed</code> Speed, <code>food</code> Food, <code>stamina</code>
+  Stamina, <code>offline_training</code> Offline Training, <code>magic_level</code> Magic, <code>fist_fighting</code> Fist, <code>club_fighting</code> Club,
+  <code>sword_fighting</code> Sword, <code>axe_fighting</code> Axe, <code>distance_fighting</code> Distance, <code>shielding</code> Shielding, <code>fishing</code> Fishing.
+- Tooltips: <code>skill_progress_tooltip</code> "You have %1 percent to go"; <code>skill_progress_tooltip_almost_there</code> "You have less
+  than 1 percent to go"; <code>stamina_left_tooltip</code> "You have %1 left"; <code>stamina_left_premium_tooltip</code> "You have %1 left
+  and receive 50% more experience (Premium only)"; <code>stamina_left_malus_tooltip</code> "You have %1 left and receive 50% less
+  experience and no loot"; <code>offline_training_left_tooltip</code> "You have %1 of offline training time left";
+  <code>food_tooltip</code> "You are regenerating hit points and mana faster for %1"; <code>food_hungry_tooltip</code> "You are hungry.\nEat
+  something to regenerate hit points and mana faster over time."
+- XP Gain Rate (<code>xp_gain_*</code>): <code>xp_gain_default_tooltip</code> "Your current XP gain rate amounts to %1%.\nYour XP gain rate is
+  calculated as follows:\n- Base XP gain rate: %2%"; depois, cada linha só se existir:
+  <code>xp_gain_lowlevel_tooltip</code> "- Low level bonus: +%1% (until level 50)"; <code>xp_gain_storeboost_running_tooltip</code>
+  "- Store XP boost: +%1% (%2 h remaining)" / <code>_paused_</code> "(paused)"; <code>xp_gain_dailyrewardboost_running_tooltip</code>
+  "- Daily Reward XP boost: +%1% (%2 h remaining)" / <code>_paused_</code>; <code>xp_gain_hunting_bonus_tooltip</code> "- Stamina bonus: x%1
+  (%2 h remaining)"; <code>xp_gain_hunting_malus_tooltip</code> "- Stamina malus: x%1"; <code>xp_gain_reward_month_tooltip"
+  "- Anniversary Calendar bonus: +%1%".
+- Combate:</code>charinfo_flat_damage_healing_short<code>"Damage/Healing",</code>charinfo_attack_value<code>"Attack Value",</code>life_leech<code>/</code>mana_leech<code>(+</code>_tooltip<code>"You get %1% of the damage dealt as ..."),</code>critical_hit_caption<code>"Critical Hit",</code>skill_chance<code>"Chance",</code>skill_wheel_critical_extra_damage<code>"Critical Extra Damage",</code>onslaught_caption<code>/</code>_tooltip<code>,</code>charinfo_defence_value<code>,</code>charinfo_armor_value<code>,</code>charinfo_mantra_value<code>,</code>charinfo_mitigation_percent<code>"Mitigation",</code>dodge<code>/</code>dodge_tooltip<code>,</code>damage_reflection_tooltip<code>,</code>momentum_caption<code>,</code>transcendence_caption<code>,</code>amplification_caption<code>(todos com tooltip</code>%1%`).</p>
+<p><strong>Comportamento</strong>
+- Clique direito no conteúdo ou no botão de menu: menu (Reset Experience Counter, barras individuais, Show all Skill Bars,
+  Offence/Defence/Misc Stats).
+- Botão "+" (additionalwidget): abre a Cyclopedia na aba Character.
+- Botão XP Boost: só quando <code>showButton</code> (C++ decide; ASSUMED(15.40): quando a compra de boost está liberada = o <code>bool</code>
+  de 0xA0).
+- Tooltips em todas as linhas; legenda pisca quando o valor muda.</p>
+<h3 id="regras-do-jogo-com-fonte-e-versão">Regras do jogo (com fonte e versão)</h3>
+<ul>
+<li>Stamina: 42 h; acima de 40 h (2400 min) +50% XP só Premium; abaixo de 14 h (840 min) 50% XP e sem loot (textos do .qm 15.40).</li>
+<li>Low level bonus até o nível 50 (<code>xp_gain_lowlevel_tooltip</code>, 15.40).</li>
+<li>Offline training: até 12 h (regra antiga, conferida no módulo; tooltip 15.40 só mostra o tempo).</li>
+<li>Estatísticas Offence/Defence/Misc: criadas na 14.10 (Fandom, Updates/14.10), presentes no QML 15.40.</li>
+</ul>
+<h3 id="protocolo">Protocolo</h3>
+<p><strong>S→C 0xA0 PLAYERDATACURRENT</strong> (decompilado <code>14065fdc0.c</code>, completo):</p>
+<pre><code>u32 health, u32 maxHealth, u32 freeCapacity(×100), u64 experience, u16 level,
+u16 levelPercent (÷ constante → float; centésimos), u16 baseXpGain, u16 lowLevel(grinding), u16 storeBoost,
+u16 staminaMultiplier, u32 mana, u32 maxMana, u8 soul, u16 stamina(min), u16 baseSpeed, u16 regeneration(s),
+u16 offlineTraining(min), u16 storeBoostTime(s), bool storeBoostEnabled, u32 manaShield, u32 maxManaShield,
+u16 campo+0x70, u16 campo+0x74, u16 campo+0x78 (convertido para float)
+</code></pre>
+<ul>
+<li><strong>Os 3 <code>u16</code> finais não são lidos pelo OTClient (<code>protocolgameparse.cpp:2307-2359</code>, para depois de <code>maxManaShield</code>) nem
+  enviados pelo Canary (<code>protocolgame.cpp:10036-10131</code>).</strong> Os dois lados batem entre si, mas diferem do oficial: com um
+  servidor oficial sobrariam 6 bytes no pacote. Hipótese ASSUMED(15.40): são os itens novos do tooltip de XP Gain Rate
+  que não têm campo em 0xA0 — <code>Daily Reward XP boost +%1%</code>, <code>(%2 h remaining)</code> e <code>Anniversary Calendar bonus +%1%</code>
+  (o 3º vira float). Confirmar no Ghidra (quem lê <code>+0x70/+0x74/+0x78</code>).</li>
+<li><code>levelPercent</code>: oficial divide o <code>u16</code> por uma constante (<code>DAT_1420507cc</code>, provável 100); OTClient guarda centésimos e
+  o Lua normaliza (<code>skills.lua:1037-1041</code>). O comentário em <code>skills.lua:992</code> ("o servidor só manda o inteiro") ficou velho.</li>
+</ul>
+<p><strong>S→C 0xA1 PLAYERSKILLS</strong> (decompilado <code>1406616a0.c</code>; o <code>.txt</code>/<code>.json</code> exportados param no <code>u32</code> e estão errados —
+o mesmo erro está em <code>docs/projeto/analise-update-1540.md:131</code>, que diz que o cliente "para" ali):</p>
+<pre><code>8 × { u16 level, u16 base, u16 loyalty(?), u16 percent(centésimos) }   // magic, fist, club, sword, axe, distance, shielding, fishing
+u8 n; n × { u8 tipo, s16 valor }                                         // lista curta (sentido desconhecido)
+u32 capacity, u32 baseCapacity
+u16 flatDamageHealing
+u16 attackValue, u8 attackElement
+double convertedDamage, u8 convertedElement
+double lifeLeech, double manaLeech, double critChance, double critExtraDamage, double onslaught
+u16 defence, u16 armor, u16 mantra
+double mitigation, double dodge
+u16 damageReflection
+u8 n; n × { u8 combatType, double valor }                                // resistências
+double momentum, double transcendence, double amplification
+</code></pre>
+<p>(<code>double</code> = formato <code>double5</code> do Tibia: <code>u8</code> precisão + <code>u32</code>.)
+- OTClient (<code>protocolgameparse.cpp:2361-2445</code>): confere campo a campo, <strong>exceto a lista <code>u8 n {u8, s16}</code></strong>: lê só o
+  <code>u8</code> (<code>:2390</code>) e não percorre os itens. Com <code>n &gt; 0</code> o resto do pacote desalinha. Canary manda sempre <code>0</code>
+  (<code>protocolgame.cpp:10181</code>, "13.10 List (U8 + U16)"), então hoje não quebra.
+- Canary (<code>protocolgame.cpp:10133-10303</code>): confere com o oficial no perfil 15.40.</p>
+<p><strong>S→C 0x1B SHOWMULTIOFFLINETRAININGDIALOG</strong>: tratado pelo <code>offlinetraining1524.lua</code> (fora do escopo da janela).</p>
+<p><strong>C→S</strong>: a janela não manda pacote próprio; o botão XP Boost abre a Store (<code>g_game.sendRequestStorePremiumBoost()</code>,
+<code>skills.otui:96-98</code>). "Reset Experience Counter" é local.</p>
+<h3 id="estado-atual-no-otclient">Estado atual no OTClient</h3>
+<p>Arquivos: <code>modules/game_skills/skills.lua</code> (1569 linhas), <code>skills.otui</code> (610), <code>skills.otmod</code>, <code>offlinetraining1524.*</code>.
+- Funciona: todas as linhas do oficial (Level, XP, XP Gain Rate, botão XP Boost, HP, Mana, Soul, Capacity, Speed, Food,
+  Stamina, Offline Training, Magic…Fishing com ícone e barra, Offence/Defence/Misc com resistências), menu com os mesmos
+  itens do .qm (<code>skills.otui:534-…</code>), visibilidade salva por personagem (<code>skills-hide</code>), botão "nova janela" abre a
+  Cyclopedia Character (<code>skills.lua:83-89</code>).
+- Diferente ou faltando:
+    1. (Feito em 2026-12-13: as linhas são <code>TibiaSkillEntry</code>, ver a etapa 5 de <code>analise.md</code>.) Componentes próprios do módulo (<code>SkillButton</code>, <code>SkillNameLabel</code>, <code>SkillBar</code>, <code>RedPercentPanel</code>,
+     <code>SkillPercentPanel</code>, <code>XpBoostButton</code> em <code>skills.otui:1-100</code>) em vez de <code>TibiaText</code>/<code>TibiaSlimProgressBar</code>/
+     <code>TibiaHorizontalSeparator</code>/<code>TibiaIconButton</code>. Fonte <code>Verdana Bold-11px</code> nas legendas (oficial: estilo Dialog padrão).
+    2. Cores fixas fora dos tokens: base positivo <code>#008b00</code>, negativo <code>#b22222</code> (<code>skills.lua:556-560</code>); oficial
+     <code>$text-modifier-positive</code> <code>#44AD25</code>, <code>$text-modifier-negative</code> <code>#FF9854</code>, <code>$text-modifier-zero</code> <code>#D33C3C</code>
+     (já existem em <code>0-tokens.otui:71-73</code>). XP Gain Rate usa <code>#ff4a4a/#00cc00/#ff9429</code> (<code>skills.lua:1266-1271</code>).
+    3. Botão XP Boost com <code>button-storexp-noborder-idle</code>/<code>button-storexp-pressed</code> (<code>skills.otui:91-99</code>); oficial
+     <code>button-store-storexp-up/down</code> (já em <code>data/images/ui/</code>), altura 16 com botão / 10 sem.
+    4. Botão "mais detalhes": usa <code>newWindowButton</code> (folha <code>miniwindow_buttons</code>, clip 126) em vez de <code>TibiaButton</code>
+     verydarkgrey 12×12 com <code>icon-additionalwidget.png</code> (imagem não copiada); falta o tooltip oficial.
+    5. Tooltips com textos próprios: stamina ("You have %s hours and %s minutes left…", <code>skills.lua:1094-1113</code>),
+     offline training (<code>:1139</code>), food (<code>:1158</code>, oficial "…faster for %1"), XP Gain Rate ("- XP Boost", "- Voucher",
+     "- Low Level Bonus", "- Stamina multiplier", <code>:1243-1262</code>; oficial "- Store XP boost: +%1% (%2 h remaining)",
+     "- Low level bonus: +%1% (until level 50)", "- Stamina bonus: x%1 (%2 h remaining)" / "- Stamina malus: x%1",
+     além de Daily Reward e Anniversary Calendar que dependem dos campos novos de 0xA0).
+    6. Sem o piscar da legenda quando o valor muda (<code>changeHighlight</code>).
+    7. Padding: oficial 5 à esquerda/direita, 8 no topo, 10 embaixo; atual <code>padding-left 7</code>, <code>right 5</code>, <code>bottom 8</code>,
+     primeira linha <code>margin-top 7</code>.
+    8. Espaço entre linhas: oficial 1 px; barras com <code>bottomMargin 2</code>.
+    9. Linha "Experience" com legenda "XP" (<code>experience_short</code>): ok; Level com barra vermelha — cor da barra não está no
+     QML (ASSUMED(15.40)).
+    10. Faltam lenshelp e a ficha não foi conferida aqui.</p>
+<h3 id="componentes">Componentes</h3>
+<ul>
+<li>Servem: <code>TibiaText</code>/<code>TibiaTextModifier</code> (<code>components/text.otui:8,69</code>), <code>TibiaSlimProgressBar</code>
+  (<code>progressbar.otui:93</code>), <code>TibiaHorizontalSeparator</code> (<code>frame.otui:110</code>), <code>TibiaIconButton</code> (<code>iconbutton.otui:12</code>),
+  <code>TibiaButtonVeryDarkGrey</code> (<code>button.otui:90</code>), moldura <code>sidebarwidget.otui</code>.</li>
+<li>Ajustar: <code>TibiaButtonVeryDarkGrey</code> precisa de uma variante 12×12 com ícone centralizado (para o botão "+"), ou um
+  componente da moldura para "botão extra do cabeçalho" (o Bestiary/Bosstiary trackers também usam).</li>
+<li>Novos sugeridos: <code>TibiaSkillEntry</code> (linha legenda+valor+barra opcional com ícone, cores por estado, piscar),
+  <code>TibiaCombatStatBlock</code> (espelho de <code>CharacterCombatStatBlock</code>: legenda, total, ícone, lista de origens; serve também
+  para a Cyclopedia Character).</li>
+</ul>
+<h3 id="ajustes-necessários">Ajustes necessários</h3>
+<ul>
+<li><strong>Lua/OTUI</strong><ul>
+<li><code>skills.otui</code>/<code>skills.lua</code>: trocar componentes próprios pelos do design system; cores pelos tokens Modifier*;
+textos de tooltip pelos do .qm (lista acima); botão XP Boost com as imagens do QML; botão "+" com
+<code>icon-additionalwidget.png</code> (copiar do rcc para <code>data/images/ui/</code> ou <code>icons/</code>) e tooltip oficial; padding/espaços
+do QML; piscar ao mudar valor.</li>
+<li>Mostrar Daily Reward e Anniversary Calendar no tooltip de XP Gain Rate quando o C++ expuser os campos novos.</li>
+</ul>
+</li>
+<li><strong>Motor C++</strong><ul>
+<li><code>protocolgameparse.cpp:2390</code>: percorrer a lista <code>u8 n × {u8, s16}</code> de 0xA1 (guardar ou descartar) — ASSUMED(15.40)
+para o sentido.</li>
+<li><code>protocolgameparse.cpp:2346</code>: ler os 3 <code>u16</code> finais de 0xA0 (ASSUMED(15.40): daily reward boost %, horas, bônus do
+calendário) e expor ao Lua (<code>setExperienceRate</code> com tipos novos ou campos novos + <code>meta.lua</code>).</li>
+</ul>
+</li>
+<li><strong>Servidor Canary</strong><ul>
+<li><code>protocolgame.cpp:10130</code> (<code>AddPlayerStats</code>): enviar os 3 <code>u16</code> finais no perfil 15.40 (junto com a mudança do
+cliente, senão desalinha). Daily Reward XP boost e o bônus do calendário existem no fork? Ver
+<code>docs/funcionalidades/daily-reward/analise.md</code> e <code>calendario/</code>.</li>
+</ul>
+</li>
+<li><strong>Documentação</strong>: corrigir <code>docs/projeto/analise-update-1540.md:131</code> (0xA1 confere, o export estava truncado) e avisar
+  que o exportador perdeu o fim de <code>1406616a0</code> (o <code>.txt</code> de 0xA1 em <code>pacotes 1540</code> está incompleto).</li>
+</ul>
+<h3 id="etapas-sugeridas-e-dúvidas">Etapas sugeridas e dúvidas</h3>
+<ol>
+<li>C++: laço da lista de 0xA1 (pequeno, sem efeito com o Canary atual).</li>
+<li>Ghidra: descobrir o sentido dos 3 <code>u16</code> de 0xA0; depois cliente + Canary juntos.</li>
+<li>Lua/OTUI: textos oficiais, cores por token, imagens do XP Boost e do botão "+".</li>
+<li>Refazer as linhas com <code>TibiaSkillEntry</code>/<code>TibiaCombatStatBlock</code>; medidas do QML; capturas e ficha.
+- Dúvidas: cor da barra de cada linha (C++); itens exatos do menu (C++); quando o botão XP Boost aparece; o que é a lista
+  <code>{u8, s16}</code> de 0xA1.</li>
+</ol>
+<hr />
+<h2 id="unjustified-points-modulesgame_unjustifiedpoints">Unjustified Points (<code>modules/game_unjustifiedpoints</code>)</h2>
+<h3 id="fontes_1">Fontes</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Versão</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qml/unjustifiedpointswidget.qml</code>, <code>TibiaUnjustifiedPointsProgressBar.qml</code>, <code>TibiaUnjustifiedPointsSkull.qml</code></td>
+<td>15.40</td>
+<td>Layout, regras de cor, tooltips</td>
+</tr>
+<tr>
+<td><code>client.en.qm</code></td>
+<td>15.40</td>
+<td>Textos</td>
+</tr>
+<tr>
+<td><code>pacotes 1540/servidor_para_cliente/outros/0xB7_UNJUSTIFIEDPOINTS.txt</code>, <code>0xB8_PvpSITUATIONS.txt</code></td>
+<td>15.40</td>
+<td>Layout</td>
+</tr>
+<tr>
+<td><code>docs/funcionalidades/combate-pvp/caveiras.md</code> e <code>blocos.md</code></td>
+<td>pesquisa de 2026-12-08 (manual tibia.com 5.3, Fandom, TibiaQA)</td>
+<td>Regras completas de caveira e frags; não repetidas aqui</td>
+</tr>
+<tr>
+<td>rcc</td>
+<td>15.40</td>
+<td>Imagens (md5)</td>
+</tr>
+<tr>
+<td>Canary <code>player.cpp</code>, <code>protocolgame.cpp</code></td>
+<td>fork local</td>
+<td>Envio</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="como-é-no-oficial_1">Como é no oficial</h3>
+<ul>
+<li><code>TibiaSidebarWidget</code>, caption <code>unjustified_caption</code> "Unjustified Points", ícone
+  <code>skin/classic/icon-unjustified-points-widget.png</code>, <strong>sem botões próprios</strong>, <code>minContentHeight = maxContentHeight = 55</code>
+  (não redimensiona).</li>
+<li><code>RowLayout</code> com margens 3:<ul>
+<li>Coluna esquerda (preenche): <code>TibiaText</code> "Open: %1" (<code>open_pvp_situations</code>, tooltip <code>open_pvp_situations_tooltip</code>
+"Open PvP situations."); caveira atual centralizada (tooltip <code>current_skull_tooltip</code> "This is your current skull." ou
+<code>no_skull_tooltip</code> "You currently have no red or black skull."); texto <code>skull_time_left(_plural)</code> "%1 day(s)" com
+<code>opacity 0</code> quando 0 dias (ocupa o lugar), tooltip <code>skull_time_left_tooltip</code> "Remaining skull time.".</li>
+<li>Coluna direita: 3 linhas (24 h, 7 dias, 30 dias) com espaço 2 (<code>skullBarSpacing</code>); cada linha = barra + caveira
+seguinte, tooltip na linha toda: <code>unjustified_point_24h_tooltip(_plural)</code> "UPs gained in 24h. %1 full kill(s)
+left.", idem <code>_7days_</code> e <code>_30days_</code>.</li>
+</ul>
+</li>
+<li>Barra (<code>TibiaUnjustifiedPointsProgressBar</code>): <code>BorderImage</code> <code>unjustified-points-bar-background.png</code> borda 1;
+  preenchimento com margem 1 e largura <code>floor(fração × largura total)</code>; textura <code>unjustified-points-bar-texture-{green|
+  yellow|red}.png</code>: mais de 2 kills restantes verde, mais de 1 amarela, senão vermelha.</li>
+<li>Caveira (<code>TibiaUnjustifiedPointsSkull</code>): <code>unjustified-points-skull-dent.png</code> com a caveira centralizada; padrão da
+  próxima caveira <code>image://creaturestateflags-playerkiller/3</code> (vermelha).</li>
+<li>Lenshelp: <code>unjustified_lenshelp_caption</code> / <code>unjustified_lenshelp</code>.</li>
+<li>Botão da barra de atalhos: <code>buttonbar_unjustwidget_open/close_tooltip</code> "Open/Close unjustified points window".</li>
+</ul>
+<p><strong>Imagens</strong> — todas existem no rcc e são idênticas às nossas (md5): <code>icon-unjustified-points-widget.png</code>
+(<code>data/images/icons/</code>), <code>unjustified-points-bar-background.png</code>, <code>-bar-texture-green/yellow/red.png</code>,
+<code>unjustified-points-skull-dent.png</code> (<code>data/images/ui/</code>). Caveiras: <code>data/images/game/skulls/*</code> batem com a folha
+<code>creatures/hud/flags/playerkiller.png</code> (caveiras.md, A8).</p>
+<h3 id="regras-do-jogo">Regras do jogo</h3>
+<p>Ver <code>docs/funcionalidades/combate-pvp/caveiras.md</code> seções 2-3 (manual tibia.com 5.3, sem data, cita Monk → 2025+;
+Fandom; TibiaQA): limites 3/5/10 kills em 24 h/7 d/30 d para vermelha, dobro para preta; vermelha 30 dias, preta 45,
+renovadas a cada ponto; fração por participação (até 5 atacantes, teto de 5 kills por morte desde 2014). Nenhuma
+mudança oficial 2025-2026 encontrada (busca registrada lá).</p>
+<h3 id="protocolo_1">Protocolo</h3>
+<ul>
+<li><strong>S→C 0xB7</strong>: <code>3 × {u8 progresso%, u8 killsRestantes}</code> (24 h, 7 d, 30 d) + <code>u8 diasDeCaveira</code>. OTClient
+  <code>protocolgameparse.cpp:1159-1172</code> lê 7 × u8 na mesma ordem: confere. Canary <code>protocolgame.cpp:6557-6572</code> envia os
+  7 bytes; os valores vêm de <code>Player::sendUnjustifiedPoints</code> (<code>player.cpp:8077-8103</code>): progresso arredondado sobre os
+  limites do config (dobrados com vermelha/preta), restantes arredondados para cima, dias de <code>computeSkullTimeFromLastKill</code>.
+  Confere.</li>
+<li><strong>S→C 0xB8</strong>: <code>u8</code> situações de Open PvP. Canary <code>player.cpp:8105</code> (tamanho de <code>attackedSet</code>). Confere.</li>
+<li>Caveira atual: vem do byte de caveira da criatura (0x90 etc.), não de 0xB7.</li>
+<li>Sem C→S.</li>
+</ul>
+<h3 id="estado-atual-no-otclient_1">Estado atual no OTClient</h3>
+<p>Arquivos: <code>modules/game_unjustifiedpoints/unjustifiedpoints.{lua,otui,otmod}</code>, componente
+<code>data/styles/components/unjustifiedpoints.otui</code>, classes <code>modules/corelib/ui/uitibiaunjustifiedpoints.lua</code>.
+- Já refeito pelo QML em 2026-12-08/12 (caveiras.md, etapa B1-3): barra pelo byte de progresso, cores com os limites do
+  QML, textos oficiais, altura fixa (<code>height: 74</code>, conteúdo 55), linhas a 0/17/34, caveira em <code>margin-left 29</code>
+  (≈ centro da coluna esquerda de 74 px), <code>disableResize</code>.
+- Diferenças pequenas:
+    1. Botões do cabeçalho: o módulo esconde <code>toggleFilterButton</code>, <code>contextMenuButton</code>, <code>newWindowButton</code> e reposiciona o
+     <code>lockButton</code> à mão no Lua (<code>unjustifiedpoints.lua:38-62</code>). Melhor ter uma opção na moldura
+     (<code>sidebarwidget.otui</code>) para "sem botões extras" em vez de mexer nos filhos por código (vale para várias janelas).
+    2. Caveira centralizada por <code>margin-left: 29</code> fixo: se a largura da barra lateral mudar, sai do centro (oficial usa
+     <code>AlignHCenter</code>). Usar <code>anchors.horizontalCenter</code> numa coluna esquerda de largura <code>parent - 88</code>.
+    3. Texto de dias: <code>setVisible(false)</code> em vez de opacidade 0 — sem efeito visual com âncoras; ok.
+    4. Caption fixo em inglês, sem <code>tr</code> (de propósito, comentário no otui). Lenshelp não existe no OTClient.
+    5. O preenchimento a 100% passa 1 px da borda direita — igual ao oficial (<code>floor(p × largura total)</code> com margem 1).</p>
+<h3 id="componentes_1">Componentes</h3>
+<ul>
+<li><code>TibiaUnjustifiedPointsProgressBar</code> e <code>TibiaUnjustifiedPointsSkull</code> já existem e espelham o QML; <code>TibiaText</code> serve.</li>
+<li>Nenhum componente novo necessário. Ajuste sugerido na moldura comum (opção para esconder botões extras).</li>
+</ul>
+<h3 id="ajustes-necessários_1">Ajustes necessários</h3>
+<ul>
+<li><strong>Lua/OTUI</strong>: centralizar a caveira por âncora; trocar o esconde-botões do Lua por propriedade da moldura.</li>
+<li><strong>Motor C++</strong>: nada.</li>
+<li><strong>Canary</strong>: nada no pacote. Regras pendentes (fração por participação, assisted) estão em caveiras.md/tipos-de-mundo.md.</li>
+</ul>
+<h3 id="etapas-e-dúvidas">Etapas e dúvidas</h3>
+<ol>
+<li>Opção na moldura para janelas sem botões extras (beneficia Skills? não — Skills tem 2 botões próprios; beneficia esta e outras).</li>
+<li>Âncora da caveira.
+- Sem ASSUMED novo; 0xB7/0xB8 conferidos.</li>
+</ol>
+<hr />
+<p>Fontes da web: <a href="https://tibia.fandom.com/wiki/Skills_Window">Skills Window (Fandom)</a>,
+<a href="https://tibia.fandom.com/wiki/Updates/14.10.4e0c16">Updates/14.10 (Fandom)</a>,
+<a href="https://www.tibia.com/gameguides/?subtopic=manual&amp;section=interface">Manual: Interface (tibia.com)</a>.</p></article><p class="origem">Fonte: <code>docs/funcionalidades/mini-janelas/skills-unjust.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

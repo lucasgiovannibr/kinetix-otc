@@ -70,6 +70,7 @@ Fontes: o oficial usa Verdana do sistema e o projeto usa fontes bitmap. Só entr
 | `TibiaButton` e cores `TibiaButtonBlue`, `Green`, `Gold`, `DarkGrey`, `VeryDarkGrey` | `components/button.otui` | `TibiaButton` (`color` "grey", "blue"...) | normal, pressionado, marcado (`$on`/`$checked`), desativado, largo |
 | `TibiaComboBox` (lista: `TibiaComboBoxPopupMenu`, `PopupScrollMenu` e seus `Button`) | `components/combobox.otui` | `TibiaComboBox` | normal, aberta (`$on`), desativada, lista aberta, estilo derivado sem lista própria |
 | `TibiaSunkenRectangle` | `components/frame.otui` | `TibiaSunkenRectangle` | estático: `TibiaFrame1PixelDown` com fundo `$tableview-background` (`#404040`) |
+| `TibiaFrame1PixelUp` (slot vazio do Imbuement Tracker) | `components/frame.otui` | `ImbuementInfoLayout` (`1pixel-up-frame.png`) | estático |
 | `TibiaFrame1PixelDown`, `TibiaFrame2PixelUpFilled` (e `Dark`, `UpsideDown`, `DarkUpsideDown`), `TibiaFrame2PixelUpFilledWithCaption`, `TibiaFrame3PixelFilled`, `TibiaFrame4Pixel` | `components/frame.otui` | mesmos nomes | todas no mostruário; título |
 | `TibiaHorizontalSeparator`, `TibiaVerticalSeparator` | `components/frame.otui` | mesmos nomes | horizontal, vertical, nome antigo |
 | `TibiaVerticalScrollBar`, `TibiaHorizontalScrollBar` | `components/scrollbar.otui` | `TibiaScrollBar` | lista longa, lista no fim, lista curta (alça cheia), horizontal no meio e no fim |
@@ -109,7 +110,16 @@ Fontes: o oficial usa Verdana do sistema e o projeto usa fontes bitmap. Só entr
 | `TibiaCalendarDay`, `TibiaCalendarDayCaption`, `TibiaCalendar` | `components/calendar.otui` + `corelib/ui/uitibiacalendar.lua` | `TibiaCalendarDay` (QML `0x1c08510`), `TibiaCalendarDayCaption` (`0x1c0b6c0`) e o `Calendar` em volta (`0x1703010`, `0x1c061f0`) | outro mês, mês visível (`$on`), hoje ou selecionado (`$checked`), inválido (`$disabled`); com e sem número, marcadores, eventos que não cabem |
 | `TargetSelection` (sem OTUI) | `corelib/ui/uitargetselection.lua` | `TibiaTargetSelection` (C++ `TTargetSelectionQuickItem` e `TTargetSelectionEventFilter`) | parado, esperando o clique (cursor de mira), escolhido, clique fora de um alvo, cancelado |
 | `TibiaSidebarPanel` (nome antigo `PhantomMiniWindow`) | `components/sidebarpanel.otui` + `corelib/ui/uisidebarpanel.lua` | `TibiaSidebarPanel` (QML `0x1c727f0`) | encaixado, arrastando (com fundo), solto na visão estendida |
-| `TibiaSidebarWidget`, `TibiaSidebarWidgetContents` (nomes antigos `MiniWindow`, `MiniWindowContents`) | `components/sidebarwidget.otui` + `corelib/ui/uiminiwindow.lua` | `TibiaSidebarWidget` (`caption`, `picSource`) | aberta, minimizada (19 px), título por `caption` e pelo `text:` antigo, ícone 12×12 e 11×11, título trocado pelo Lua |
+| `TibiaSidebarWidget`, `TibiaSidebarWidgetContents` (nomes antigos `MiniWindow`, `MiniWindowContents`) | `components/sidebarwidget.otui` + `corelib/ui/uiminiwindow.lua` | `TibiaSidebarWidget` (`caption`, `picSource`, `customButtonContainerData`) | aberta, minimizada (19 px), título por `caption` e pelo `text:` antigo, ícone 12×12 e 11×11, título trocado pelo Lua; botões próprios por `header-buttons` (suíte `minijanelas`: posição de cada botão em 10 janelas) |
+| `TibiaImbuementInfoCell` | `components/imbuementinfocell.otui` + `corelib/ui/uiimbuementinfocell.lua` | `ImbuementInfoLayout` | com imbuement (moldura afundada, ícone, tempo com contorno nas 3 cores `$text-remaining-time-*`, fonte apertada se não cabe), vazio ("Empty slot", moldura saliente), reservado (ocupa o lugar, invisível); suíte `minijanelas` |
+| `TibiaQuestTrackerRow` | `components/questtrackerrow.otui` + `corelib/ui/uiquesttrackerrow.lua` | delegate do `questtrackerwidget.qml` | separador só a partir da 2ª linha (segue remoções), quest `WhiteCaption`, missão e descrição `Dialog`, ícone de completa, corte com "..." pela largura, destaque branco por 5 s, pin (aparece com o mouse ou fixado); suíte `minijanelas` |
+| `TibiaBossCooldownRow` | `components/bosscooldownrow.otui` + `corelib/ui/uibosscooldownrow.lua` | delegate do `BossTrackingWidget.qml` | com cooldown (`ModifierNegative`), sem cooldown ("No Cooldown", `Dialog`), nome cortado pela largura; ids dos filhos `bossName`/`bossCooldown` para a tela poder guardar `row.name`; suíte `analyser` |
+| `TibiaTrackerRow` | `components/trackerrow.otui` + `corelib/ui/uitrackerrow.lua` | linha do `KillTrackerWidget.qml` | criatura ou imagem substituta, ícone 15, nome cortado, barra fina em orange2/green1/red2 (`UITrackerRow.PROGRESS/FINISHED/EXPIRED`), ícone final opcional; suíte `minijanelas` |
+| `TibiaCreatureTrackerRow`, `TibiaCreatureUnlockProgress` | `components/trackercreaturerow.otui` + `corelib/ui/uicreaturetrackerrow.lua`, `uicreatureunlockprogress.lua` | delegate do `CreatureTrackerWidget.qml`, `CreatureUnlockProgress.qml` | barra de 3 etapas (14 px, 1 px entre elas, `segment-gap`), abates no centro da do meio, dica por etapa com " (fully unlocked)", laranja/verde; linha com raça 16 animada, nome cortado, ícone de cooldown opcional, cursor de mão, `onLeftClick`/`onRightClick`; suíte `minijanelas` |
+| `TibiaSpellListRow` | `components/spelllistrow.otui` + `corelib/ui/uispelllistrow.lua` | delegate do `SpellList.qml` | selecionada (`$combobox-selection`, textos #F4F4F4) ou não (#C0C0C0), sem poder lançar (`TibiaDisabledOverlay`), setas, arrastar; suíte `minijanelas` |
+| `TibiaSkillEntry`, `TibiaSkillEntryBar`, `TibiaSkillEntryIcon`, `TibiaSkillEntryResist` | `components/skillentry.otui` + `corelib/ui/uiskillentry.lua` | `SkillWidgetEntry.qml` | legenda `Dialog`; valor positivo/negativo/zero/normal (`UISkillEntry.COLORS`); legenda piscando ao mudar (`setValue`); com barra fina (14/20/23 px), com ícone 9×9 à esquerda da barra ou à direita do valor; opções por campos `&skillName`, `&nameMargin`, `&valueMargin`, `&iconSource`, `&barTop`; suíte `minijanelas` |
+| `TibiaBattleListEntry`, `TibiaBattleListEntryParty` | `components/battlelistentry.otui` + `gamelib/ui/uicreaturebutton.lua` (classe `UICreatureButton`) | `BattleListEntry.qml` | 22 px (party 26 com mana); molduras empilhadas atacado/seguido/hover (`isTarget`, `isFollowed`, `isHovered` + `update()`); nome hover/viewport/fora, cortado com dica; ícones de status à direita (`updateSkull`, `updateShield`, `updateEmblem`, `updateIcons`); faixas de vida (`getLifeBarColor`); party: `setManaPercent`, `setOutOfRange` (#707070); suíte `minijanelas` |
+| `TibiaSidebarButton` | `components/sidebarwidget.otui` | `TibiaButton` com `imageSource` no `customButtonContainerData` (12×12) | cinza-escuro, azul (`UIMiniWindow.setHeaderButtonColor`), pressionado (ícone desce 1 px); "+" de Skills, Battle, Quest Tracker, trackers; lupa do container |
 | `TibiaPanel2PixelUpFilledWithCaption` | `components/frame.otui` + `corelib/ui/uicaptionframe.lua` | `TibiaPanel2PixelUpFilledWithCaption` (`caption`, `innerMargin`) | título por `caption`, `text:` e `setText`; filhos ancorados dentro do recuo 22/5/5/5 |
 | `TibiaDialogHeaderDragon` | `components/dialog.otui` | `DialogHeaderDragon` | dragão animado sobre o título da janela (compra concluída, dificuldade de boss, resultado da Forge, ShowImageDialog); a janela leva `margin-top: 34` |
 | `TibiaSpriteAnimation` | `components/dialog.otui`, `corelib/ui/uispriteanimation.lua` | `SequentialAnimation` sobre `image://<animação>/<quadro>` | tira de quadros numa imagem (o widget pode ter o dobro do tamanho do quadro): `widget:play({ {quadro, ms}, ... }, { loop = true, onEnd = f })` |
@@ -126,7 +136,7 @@ Fontes: o oficial usa Verdana do sistema e o projeto usa fontes bitmap. Só entr
 | `TibiaOutfitPreviewPanel` | `components/outfitpreview.otui` + `corelib/ui/uioutfitpreviewpanel.lua` | `OutfitPreviewPanel` (QML) | com e sem piso (objeto 429, sprites do jogo), com familiar ao lado, só a montaria, quatro direções, andando (um piso a cada 600 ms), `preview-scale` 2 (janela) e 1 (preset) |
 | `InputBoxWindow` (`displayInputBox(título, texto, ok, cancelar, valor, máximo)`) | `30-inputboxes.otui` + `corelib/ui/uiinputbox.lua` | `GenericEnterTextDialog` (QML) | descrição, campo, separador, Ok e Cancel; largura 360 |
 | `TibiaColorSelectionGrid`, `TibiaColorButton` | `components/colorselectiongrid.otui` + `corelib/ui/uitibiacolorselectiongrid.lua` | `TibiaColorSelectionGrid`, `TibiaColorButton` (QML) | cor normal, cor escolhida (afundada, quadrado branco), grade desligada |
-| `TibiaProgressBar`, `TibiaProgressBarSmall`, `TibiaSlimProgressBar` | `components/progressbar.otui` | `TibiaProgressBar` (`frameSource`, `backgroundSource`, `fillSource`, `fillPercentage`); `SlimProgressbar` | vazia, parcial, cheia, cores, pequena, fina, fundo cinza, texto por cima |
+| `TibiaProgressBar`, `TibiaProgressBarSmall`, `TibiaSlimProgressBar`, `TibiaSlimProgressBarTransparent` | `components/progressbar.otui` | `TibiaProgressBar` (`frameSource`, `backgroundSource`, `fillSource`, `fillPercentage`); `SlimProgressbar` | vazia, parcial, cheia, cores, pequena, fina, fina transparente (`progressbarBackgroundColor: "transparent"`: só a borda preta, usada no Kill Tracker, Skills, Battle e Party List), fundo cinza, texto por cima |
 | `TibiaSlider` | `components/slider.otui` | `TibiaSliderWithButtons` (`TibiaStyledSlider` no meio) | no mínimo, no meio, no máximo, sem faixa, nomes antigos, dica das setas |
 | `TibiaSpinBox` | `components/spinbox.otui` | `TibiaSpinBox` (`initialValue`, `minValue`, `maxValue`) | no mínimo, no meio, no máximo, desativado, ir ao mínimo/máximo, nome antigo |
 | `TibiaImageButton` | `components/button.otui` | `Button` (`sourceUp`, `sourceDown`, `sourceChecked`) | a tela dá a imagem e os estados |
@@ -291,6 +301,21 @@ vertical fica sempre à mostra (`AlwaysOn`): sem o que rolar, a alça ocupa o tr
   Aqui a tela não declara mais ícone e título: dá `caption` (ou `!caption: tr(...)`), `caption-icon`,
   `caption-icon-size` e `caption-margin-right` na própria janela; o Lua continua achando `miniwindowTitle` e
   `miniwindowIcon`. O `text:` da janela não é desenhado e vira o título quando não há `caption`.
+  Botões próprios (o `customButtonContainerData` do oficial): a janela declara, da esquerda para a direita,
+  `header-buttons: additionalButton contextMenuButton` (ou `none`). A moldura mostra só esses, encostados, a 4 px de
+  [minimizar][fechar], e o título termina 4 px antes deles (`UIMiniWindow.layoutHeaderButtons`); para esconder um
+  depois, `window:setHeaderButtonVisible(id, false)` fecha o vão. Botões da moldura: `additionalButton`
+  (`TibiaSidebarButton` com `icon-additionalwidget`), `contextMenuButton` (`button-contextmenu-12x12`),
+  `toggleFilterButton` (`button-expand-12x12`, afundado com `setOn(true)`) e os extras `newWindowButton` e
+  `lockButton` (grupo próprio, a 4 px). O Lua só liga `onClick` e a dica. Janela sem `header-buttons` fica como antes
+  (analisadores, bot). Armadilha: `icon-size` vira um `icon-rect` a partir do canto de cima, à esquerda, e
+  ignora `icon-align`; ícone que já tem o tamanho certo não leva `icon-size`. Outra: `size: $token $token` (dois
+  tokens) não é lido e faz o resto do estilo ser ignorado; use `width:` e `height:` com um token cada. E: um campo
+  Lua com o mesmo nome do id de um filho (`row.name = 'x'`) esconde o filho; o corte de texto pela largura é
+  `elideLabelText(label, texto)` (`corelib/util.lua`). E: `components/*.otui` e `corelib/ui/*.lua` são lidos em ordem
+  alfabética. Um estilo que herda de outro arquivo precisa vir depois dele no alfabeto (por isso
+  `trackercreaturerow.otui`, depois de `progressbar.otui`); uma classe Lua que estende outra classe Lua carrega a base
+  antes com `dofile` (ver `uicreatureunlockprogress.lua`), porque `extends()` guarda a base no momento da chamada.
 - Bloco com título (`TibiaFrame2PixelUpFilledWithCaption`) e painel com título (QML
   `TibiaPanel2PixelUpFilledWithCaption`, 13 telas: criar conta e personagem, mundo, highscores, Bosstiary, pódio,
   Task Board, Magical Archive, amigos, Wheel): mesma moldura; o painel recua o conteúdo `innerMargin`
@@ -514,6 +539,11 @@ atalho. Com o mouse em cima, a linha fica `contextMenuSelectedBackgroundColor` (
 - Recuo: texto a 3 px da linha (medido no print do menu do mapa); o QML não dá o espaço da linha
   (`ASSUMED(15.40)`: 2 px), então o check fica a 4 px e o texto marcável a 18 px.
 - A marca é a imagem oficial do `TibiaCheckBox` (`/images/ui/checkbox`, quadros 0/12/24).
+- Abertura (`UIPopupMenu:display`, desde 2026-12-13): antes de abrir, `fitEntries` mede também as entradas declaradas
+  no `.otui` (texto + recuo + 40 do `minAfterEntrySpace`), então um menu de estilo não precisa de `width` fixo. O menu
+  abre à direita e abaixo do mouse; sem espaço à direita da tela abre à esquerda do mouse, sem espaço embaixo abre
+  para cima, e nunca sai da tela (`getOpenPosition`). Antes, um menu de estilo sem `width` ficava com 80 px e passava
+  da borda (menu "Show sort options" dos trackers do Bestiary/Bosstiary).
 
 Diálogo (QML `TibiaDialog`, 82 telas): `TibiaDialogFrameWithCaption` = `skin/classic/dialog-frame-borderimage`
 repetida, bordas 4 e 17 em cima (o centro já traz a textura de `background.png`); título `TibiaText` "Caption"
@@ -813,6 +843,9 @@ esticada) ou `-small` (1x12), 1 px para dentro (`fillOffset`). Alturas `progress
 - `TibiaSlimProgressBar` (QML `SlimProgressbar`): retângulo preto, borda 1, preenchimento de cor sólida 1 px para
   dentro, largura arredondada, altura `progressBarSlimHeight` 5; cor por `fill-color` ou `bar:setFillColor`.
   Usada no rastreador de mortes do Task Board e no XP Analyser (verde `#008000`, fundo transparente).
+- `TibiaSlimProgressBarTransparent`: a mesma barra com `progressbarBackgroundColor: "transparent"` (só a borda preta de
+  1 px, o fundo da janela aparece por dentro). É a do Kill Tracker, Skills, Battle List e Party List: não repita
+  `background-color: alpha` + borda na tela, herde a variante.
 - `right-to-left: true` enche da direita para a esquerda (oficial `rightToLeft`).
 - `TibiaProgressBarOrangeToGreen`: laranja enquanto enche, verde só quando completa; 150x14, com as imagens `-large` mesmo
   na altura pequena. `fill-source-full` é a imagem da barra completa e vale em qualquer `TibiaProgressBar`. Usos: os dois

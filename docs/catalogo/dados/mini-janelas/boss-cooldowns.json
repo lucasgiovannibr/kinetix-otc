@@ -1,0 +1,151 @@
+{
+  "id": "boss-cooldowns",
+  "nome": "Boss Cooldowns",
+  "tipo": "janela",
+  "ordem": 10,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Bosses já mortos ao menos uma vez com o fim do tempo de espera (ou \"No Cooldown\"), busca por nome e ordem por nome ou cooldown. Clique abre o verbete do boss no Bosstiary. No QML é o `BossTrackingWidget`.",
+  "modulo": "modules/game_analyser",
+  "abre": "No nosso é uma janela filha do analisador (`moveChildAnalyser` 'bossCooldowns'). Oficial: atalho \"Windows: Show/hide boss cooldowns\" e o botão \"Boss Cooldowns\" da Cyclopedia.",
+  "medidas": "QML `BossTrackingWidget.qml`: conteúdo mínimo 45; a moldura acende (`highlightFocus`) com a busca em foco. Busca com margens esquerda 2, direita 5, topo 2, máximo 29 caracteres. Linha: outfit 32x32 + coluna (spacing 2) com nome e cooldown; lista com margens 2/2 e topo 2 abaixo da busca.",
+  "oficial": {
+    "qml": [
+      "BossTrackingWidget.qml",
+      "TibiaTextSearchField.qml"
+    ],
+    "nota": "textos `bosstracker_*` do `client.en.qm`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/game_analyser/classes/BossCooldown.lua",
+      "papel": "Lista, busca, menu de ordem, contagem e `onBossCooldown`"
+    },
+    {
+      "caminho": "modules/game_analyser/styles/boss.otui",
+      "papel": "Janela e linha"
+    },
+    {
+      "caminho": "tests/lua/minijanelas/zz_lua_tests.lua",
+      "papel": "Suíte offline `minijanelas`"
+    },
+    {
+      "caminho": "data/styles/components/bosscooldownrow.otui",
+      "papel": "Componente `TibiaBossCooldownRow`"
+    },
+    {
+      "caminho": "modules/corelib/ui/uibosscooldownrow.lua",
+      "papel": "Lógica da linha: setBoss, setCooldownEnd, refresh, getSortKey"
+    }
+  ],
+  "controles": [
+    {
+      "id": "menu",
+      "componente": "TibiaIconButton (button-contextmenu-12x12)",
+      "texto": "Show sorting options",
+      "regra": "Sort by name, Sort by cooldown."
+    },
+    {
+      "id": "busca",
+      "componente": "TibiaTextSearchField",
+      "texto": "",
+      "regra": "Só aparece com algum boss liberado; filtra enquanto digita; Esc solta o foco."
+    },
+    {
+      "id": "lista vazia",
+      "componente": "TibiaText",
+      "texto": "Only bosses that have been killed at least once are displayed.",
+      "regra": "Com quebra de linha, quando não há boss liberado."
+    },
+    {
+      "id": "linha",
+      "componente": "outfit 32 (outfitIsObject para visual de item) + TibiaText",
+      "texto": "nome; fim do cooldown ou \"No Cooldown\"",
+      "regra": "Cooldown no estilo ModifierNegative (vermelho); \"No Cooldown\" no estilo Dialog. Clique: `requestOpenBosstiary(bossRaceId)`, abre o verbete."
+    }
+  ],
+  "regras": [
+    "Mostra os Archfoe (20 a 48 h) já mortos e alguns Nemesis; ordena por tempo ou nome; clique abre o Bosstiary (Fandom, Boss Cooldowns, 12.90/2022: provável na 15.40).",
+    "Nome e visual não vêm no pacote: saem dos dados de raça que o cliente já tem."
+  ],
+  "rede": [
+    {
+      "tipo": "Binário",
+      "nome": "0xBD",
+      "uso": "Bosses com cooldown (também usado pelo ícone do Bosstiary Tracker)."
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xBD",
+      "nome": "BOSSTRACKING",
+      "funcao": "0x14065db60",
+      "fonte": "pacotes 1540/servidor_para_cliente/bestiary_bosstiary/0xBD_BOSSTRACKING.txt",
+      "uso": "Lista de bosses e o instante de fim do cooldown.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xBD`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "n",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "por boss: raceId",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u64",
+          "nome": "instante de fim (timestamp Unix em segundos)",
+          "origem": "assumido"
+        }
+      ],
+      "nota": "O nosso lê igual (nome interno `GameServerBosstiaryCooldownTimer`) e trata o `u64` como horário absoluto do fim. Corrigido no Canary em 2026-12-13: multiplicava esse instante absoluto pelo percentual do evento e cortava para `uint32`; agora manda o fim guardado no kv, o mesmo que `canFightBoss` confere.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseBosstiaryCooldownTimer"
+      }
+    }
+  ],
+  "diferencas": [
+    "Janela filha do analisador, não um widget próprio da barra lateral.",
+    "Mostra contagem regressiva (\"1d 02h 03min\") em vez do fim do cooldown (formato oficial `ASSUMED(15.40)`).",
+    "Boss com visual de item cai num outfit 130 fixo; busca é `TextEdit` comum em vez de `TibiaTextSearchField`, sem `highlightFocus`."
+  ],
+  "testes": [
+    "Suíte offline `minijanelas` (2026-12-13): botões do cabeçalho (`header-buttons`): quais aparecem, posição e espaços do `TibiaSidebarWidget.qml`.",
+    "Suíte offline `analyser` (2026-12-13): `0xBD` pelo leitor C++ com 3 bosses: `TibiaBossCooldownRow`, ordem por cooldown (sem cooldown por último), \"40s\" e \"1d 01h 00min\" em `$text-modifier-negative`, \"No Cooldown\" em `#C0C0C0`, nome longo cortado com \"...\", clique abre o verbete (raça) no Bosstiary; `0xBD` vazio mostra \"Only bosses that have been killed at least once are displayed.\" e esconde a busca. Captura conferida com zoom. Não testada em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/trackers.md",
+      "assunto": "Boss Cooldowns: QML, textos, `0xBD`, estado atual e ajustes"
+    },
+    {
+      "caminho": "docs/funcionalidades/mini-janelas/analise.md",
+      "assunto": "resumo das mini janelas, protocolo e etapas"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/mini-janelas/boss-cooldowns.png",
+      "legenda": "Boss Cooldowns com TibiaBossCooldownRow: o menor cooldown primeiro, tempos em ModifierNegative e \"No Cooldown\" em Dialog (bosses de teste sem dados de raça, por isso o visual substituto).",
+      "origem": {
+        "suite": "analyser",
+        "arquivo": "wtest_analyser_bosscooldowns.png",
+        "recorte": [
+          300,
+          60,
+          476,
+          240
+        ]
+      },
+      "data": "2026-12-13"
+    }
+  ]
+}

@@ -128,10 +128,11 @@ Inferência: 0x5A/0x5E são o calendário de presentes (aniversário). Tipos 3 =
 
 ### 2.5 Outras diferenças, sem ligação confirmada com o update
 
-- S→C 0xA1 PLAYERSKILLS: o cliente lê 8x `u16 x4`, `u8 n {u8, s16}`, `u32` e para. O Canary 15.25 envia muito mais
-  (capacidade, ataque, defesa...). **Conferir antes de tudo**: afeta qualquer login com formato 15.40.
+- S→C 0xA1 PLAYERSKILLS: o export de `pacotes 1540` para no primeiro `u32`, mas o decompilado (`1406616a0.c`) continua
+  (capacidade, ataque, defesa, resistências...) e bate com o OTClient e o Canary; só a lista `u8 n {u8, s16}` não é
+  percorrida pelo cliente (o Canary manda 0). Conferido em 2026-12-13: [mini-janelas/skills-unjust](../funcionalidades/mini-janelas/skills-unjust.md).
 - S→C 0xC4 WEAPONPROFICIENCY tem uma segunda lista; 0xBB SHAPEDPERKRESHAPEOFFERS (no OTClient 0xBB é Task Hunting).
-- S→C 0x60 SPELLDATAMODIFICATION (`u16 n {u16, u8, s32}`) e 0x2E UNLOCKEDSPELLS: sem leitura.
+- S→C 0x60 SPELLDATAMODIFICATION (`u16 n {u16, u8, s32}`) e 0x2E UNLOCKEDSPELLS: lidos desde 2026-12-13 (`parseSpellDataModification`, `parseUnlockedSpells`); o Canary envia o 0x2E e ainda não o 0x60.
 - **Mira de magias**: não identifiquei o pacote. `TALK` (0x96) e `SETTACTICS` (0xA0) ficaram "somente opcode".
 - Marcadores de mapa e filtros do Stash: nenhum pacote identificado.
 

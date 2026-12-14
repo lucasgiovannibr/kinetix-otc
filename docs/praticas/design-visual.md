@@ -546,7 +546,7 @@ login. As telas do jogo não foram abertas.
 | Arquivo central | Cópias removidas | Usado por |
 |---|---|---|
 | `inventory/inventory-<parte>` (10, movidas de `game/slots/`, nome oficial com hífen) | `inventory/inventory_<parte>` (sublinhado) | estilo `Item` (`10-items.otui`), inspect (`inspect_const.lua`), Cyclopedia Character |
-| `game/imbuing/100percent`, `clear`, `imbue_empty`, `imbue_green`, `slot`, `slot_inactive` | cópias em `game_imbuing/images/` e `game_imbuing/old_design/images/` | Imbuing (desenho antigo), inspect, Imbuement Tracker |
+| `game/imbuing/100percent`, `clear`, `imbue_empty`, `imbue_green`, `slot` (o `slot_inactive` saiu em 2026-12-13: o slot vazio do tracker é `TibiaFrame1PixelUp`) | cópias em `game_imbuing/images/` e `game_imbuing/old_design/images/` | Imbuing (desenho antigo), inspect, Imbuement Tracker |
 | `game/imbuing/icons/0` (família `icons/<id>`) | `game_imbuing/new_design/images/imbuing-slot-empty` (sem uso) | Imbuement Tracker, inspect |
 
 As figuras do Imbuing ficaram na pasta do sistema (`game/imbuing/`), porque três módulos as usam. Todas as

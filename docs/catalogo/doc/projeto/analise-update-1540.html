@@ -258,10 +258,11 @@ leitura do uso no Ghidra.</p>
 </table></div>
 <h3 id="25-outras-diferenças-sem-ligação-confirmada-com-o-update">2.5 Outras diferenças, sem ligação confirmada com o update</h3>
 <ul>
-<li>S→C 0xA1 PLAYERSKILLS: o cliente lê 8x <code>u16 x4</code>, <code>u8 n {u8, s16}</code>, <code>u32</code> e para. O Canary 15.25 envia muito mais
-  (capacidade, ataque, defesa...). <strong>Conferir antes de tudo</strong>: afeta qualquer login com formato 15.40.</li>
+<li>S→C 0xA1 PLAYERSKILLS: o export de <code>pacotes 1540</code> para no primeiro <code>u32</code>, mas o decompilado (<code>1406616a0.c</code>) continua
+  (capacidade, ataque, defesa, resistências...) e bate com o OTClient e o Canary; só a lista <code>u8 n {u8, s16}</code> não é
+  percorrida pelo cliente (o Canary manda 0). Conferido em 2026-12-13: <a href="../funcionalidades/mini-janelas/skills-unjust.html">mini-janelas/skills-unjust</a>.</li>
 <li>S→C 0xC4 WEAPONPROFICIENCY tem uma segunda lista; 0xBB SHAPEDPERKRESHAPEOFFERS (no OTClient 0xBB é Task Hunting).</li>
-<li>S→C 0x60 SPELLDATAMODIFICATION (<code>u16 n {u16, u8, s32}</code>) e 0x2E UNLOCKEDSPELLS: sem leitura.</li>
+<li>S→C 0x60 SPELLDATAMODIFICATION (<code>u16 n {u16, u8, s32}</code>) e 0x2E UNLOCKEDSPELLS: lidos desde 2026-12-13 (<code>parseSpellDataModification</code>, <code>parseUnlockedSpells</code>); o Canary envia o 0x2E e ainda não o 0x60.</li>
 <li><strong>Mira de magias</strong>: não identifiquei o pacote. <code>TALK</code> (0x96) e <code>SETTACTICS</code> (0xA0) ficaram "somente opcode".</li>
 <li>Marcadores de mapa e filtros do Stash: nenhum pacote identificado.</li>
 </ul>

@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rastreadores da barra lateral: Kill Tracker, Boss Cooldowns (BossTracking), Bestiary/Bosstiary Tracker</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › mini-janelas › Rastreadores da barra lateral: Kill Tracker, Boss Cooldowns (BossTracking), Bestiary/Bosstiary Tracker</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>mini-janelas</h2><ul><li><a href="analise.html">Mini janelas da barra lateral: análise e plano</a></li><li><a href="battle-party.html">Análise: Battle List e Party List (OTClient 15.40)</a></li><li><a href="skills-unjust.html">Mini janelas: Skills e Unjustified Points (análise, 2026-12-13)</a></li><li><a href="spells-imbuements.html">Mini janelas: Spell List e Imbuement Tracker (análise, 2026-12-13)</a></li><li><a href="trackers.html" aria-current="page">Rastreadores da barra lateral: Kill Tracker, Boss Cooldowns (BossTracking), Bestiary/Bosstiary Tracker</a></li><li><a href="vip-quest.html">Mini janelas: VIP List e Quest Tracker (análise, 15.40)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#correção-importante-do-pedido-achado-principal">Correção importante do pedido (achado principal)</a></li><li><a href="#1-kill-tracker-game_taskboard">1. Kill Tracker (game_taskboard)</a></li><li><a href="#2-boss-cooldowns-o-bosstracking-game_analyser">2. Boss Cooldowns, o &quot;BossTracking&quot; (game_analyser)</a></li><li><a href="#3-bestiary-tracker-e-bosstiary-tracker-game_cyclopedia">3. Bestiary Tracker e Bosstiary Tracker (game_cyclopedia)</a></li><li><a href="#4-os-três-widgets-compartilham-componente">4. Os três widgets compartilham componente?</a></li><li><a href="#conferência-byte-a-byte-do-0xd1-pedido-do-status-revisar">Conferência byte a byte do 0xD1 (pedido do status &quot;revisar&quot;)</a></li><li><a href="#fontes-da-web">Fontes da web</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: mini-janelas</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="rastreadores-da-barra-lateral-kill-tracker-boss-cooldowns-bosstracking-bestiarybosstiary-tracker">Rastreadores da barra lateral: Kill Tracker, Boss Cooldowns (BossTracking), Bestiary/Bosstiary Tracker</h1>
+<p>Só análise; nada do projeto nem do servidor foi editado. Testado: nada em jogo. A análise é por leitura do QML, do .qm,
+do decompilado e do código; um trecho do client.exe foi conferido byte a byte (abaixo).</p>
+<h2 id="correção-importante-do-pedido-achado-principal">Correção importante do pedido (achado principal)</h2>
+<p>No cliente 15.40 os nomes enganam:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>QML</th>
+<th>Título oficial (.qm)</th>
+<th>O que é</th>
+<th>Dados</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KillTrackerWidget.qml</code></td>
+<td><strong>Kill Tracker</strong> (<code>kill_tracker_widget_caption</code>)</td>
+<td>Presas (Prey) + Bounty Task + Weekly Tasks. <strong>Não mostra o loot do último abate</strong></td>
+<td>pacotes de Prey e do Task Board (não o 0xD1)</td>
+</tr>
+<tr>
+<td><code>BossTrackingWidget.qml</code></td>
+<td><strong>Boss Cooldowns</strong> (<code>bosstracker_caption</code>)</td>
+<td>Tempo de espera (cooldown) de cada boss já morto</td>
+<td>S→C <strong>0xBD BOSSTRACKING</strong></td>
+</tr>
+<tr>
+<td><code>CreatureTrackerWidget.qml</code></td>
+<td><strong>Bestiary Tracker</strong> <em>ou</em> <strong>Bosstiary Tracker</strong> (<code>widgetMode</code>)</td>
+<td>Abates que faltam para liberar a criatura/o boss</td>
+<td>S→C <strong>0xB9</strong> (byte de tipo 0/1), C→S <strong>0x2A</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>O <strong>0xD1 KILLTRACKING</strong> (nome + visual + itens do corpo) <strong>não alimenta o Kill Tracker</strong>. Quem usa esse tipo de
+  dado no QML é o <strong>Loot Tracker</strong> (<code>LootTrackingWidget.qml</code>: "Dropped From", visual do monstro, <code>loottracker_monster_loot</code>
+  "%1 (%2)") e o Hunting Analyser. O OTClient já faz isso (<code>modules/game_analyser/analyser.lua:454-457</code>:
+  <code>HuntingAnalyser:addMonsterKilled</code> + <code>DropTrackerAnalyser:checkMonsterKilled</code>). Ligação do 0xD1 ao Loot Tracker =
+  dedução pelo QML: <code>ASSUMED(15.40)</code>.</li>
+<li><strong>Não existe "Boss Tracker" de progresso separado</strong>: o progresso de boss é o <code>CreatureTrackerWidget</code> em modo
+  Bosstiary. O <code>BossTrackingWidget</code> mostra só os cooldowns.</li>
+<li><strong>Bosstiary Tracker e Bestiary Tracker são o mesmo QML</strong> (<code>CreatureTrackerWidget</code>); só mudam o título, o ícone, a dica
+  do botão "+" e a imagem do cooldown (que só aparece no modo boss).</li>
+</ul>
+<p>Módulos do OTClient hoje:
+- Kill Tracker: <code>modules/game_taskboard/trackers/miniwindows_tracker.lua</code> + <code>trackers/styles/kill_tracker.otui</code>.
+- Boss Cooldowns: <code>modules/game_analyser/classes/BossCooldown.lua</code> + <code>styles/boss.otui</code> (janela filha do analisador).
+- Bestiary e Bosstiary Tracker: <code>modules/game_cyclopedia/game_cyclopedia.lua:120-265</code> (duas instâncias de
+  <code>BestiaryTracker</code>), <code>tab/bestiary/bestiary.lua:1138-1488</code>, <code>cyclopedia_widgets.otui:522-641</code>.</p>
+<p>Constantes do TibiaStyle (<code>recursos-exe-1540/qml/TibiaStyle.qml</code>) usadas abaixo: marginNarrow 2, marginRelated 5,
+marginUnrelated 10, scrollBarWidth 12, widgetControllButtonSize 12, battleListMonsterSize 18,
+progressBarSlimHeight 5, progressBarSmallHeight 14, progressBarLargeHeight 20, maxCharacterNameLength 29,
+preyProgressBarColor = orange2 <code>#C28400</code>, preyHuntingTaskFinishedProgressBarColor = green1 <code>#44AD25</code>,
+preyHuntingTaskExpiredProgressBarColor = red2 <code>#D33C3C</code>.</p>
+<hr />
+<h2 id="1-kill-tracker-game_taskboard">1. Kill Tracker (game_taskboard)</h2>
+<h3 id="fontes">Fontes</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>fonte</th>
+<th>versão</th>
+<th>o que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qml/KillTrackerWidget.qml</code> (486 linhas)</td>
+<td>15.40</td>
+<td>estrutura, 3 seções, imagens, dicas, cliques</td>
+</tr>
+<tr>
+<td><code>client.en.qm</code> (<code>kill_tracker_*</code>, <code>killtracker*</code>, <code>prey_*</code>)</td>
+<td>15.40</td>
+<td>textos</td>
+</tr>
+<tr>
+<td>rcc <code>graphics_resources.rcc</code></td>
+<td>15.40</td>
+<td>imagens (todas existem)</td>
+</tr>
+<tr>
+<td><code>docs/funcionalidades/task-board/mapa.md</code></td>
+<td>doc do projeto</td>
+<td>pacotes do Task Board/Prey que alimentam o tracker</td>
+</tr>
+<tr>
+<td>tibia.com (Game Guides › Interface)</td>
+<td>atual</td>
+<td>widget aberto pelo botão "Kill Tracker" da barra de botões</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="como-é-no-oficial">Como é no oficial</h3>
+<ul>
+<li><strong>Moldura</strong>: <code>TibiaSidebarWidget</code>, título "Kill Tracker", ícone <code>/images/skin/classic/icon-killtracker-widget.png</code>.
+  <strong>Nenhum botão próprio no cabeçalho</strong> (não tem <code>customButtonContainerData</code>). <code>minContentHeight: 52</code> ("1,5 linha de
+  presa"); <code>maxContentHeight</code> = altura do conteúdo + 10 (não cresce além do conteúdo).</li>
+<li><strong>Conteúdo</strong>: <code>TibiaScrollView</code> (margem esq./topo 2); coluna com largura = largura − 12 (scroll) − 5, spacing 2.
+  Três seções, cada uma com: <code>TibiaText</code> de título + <code>TibiaHorizontalSeparator</code> (spacing 2), a lista e um espaço de 10
+  entre seções. Cada lista tem um rodapé de 5 px.<ul>
+<li><strong>Prey Creatures</strong> (<code>kill_tracker_prey_caption</code>): uma linha por slot <strong>não bloqueado</strong> (os <code>isLocked</code> saem da lista).</li>
+<li><strong>Bounty Task</strong> (<code>kill_tracker_bounty_tasks_caption</code>).</li>
+<li><strong>Weekly Tasks</strong> (<code>kill_tracker_weekly_tasks_caption</code>).</li>
+</ul>
+</li>
+<li><strong>Linha</strong> (todas as listas): altura 22, largura da lista − 2, RowLayout com spacing 2:<ol>
+<li>caixa quadrada (22×22) com a criatura de 18×18 no centro (Prey: <code>OutfitAppearanceInstanceRenderer</code> com
+ outfit/cores/addons, <code>shrinkToFit</code>; Bounty/Weekly: <code>RaceAppearanceInstanceRenderer</code> <code>autofit</code>, parado). Sem criatura
+ aparece a imagem substituta;</li>
+<li>ícone de 15×15: Prey = <code>bonusIconSmall</code> do bônus (ou <code>prey-bonus-none-small.png</code>); Bounty =
+ <code>taskboard/icon-currency-bountypoints.png</code>; Weekly = <code>preyhuntingtask-tokens.png</code>;</li>
+<li>coluna (spacing 2): nome (<code>TibiaText</code>, corta com "…") e embaixo uma linha com <code>SlimProgressbar</code> de 5 px (fundo
+ transparente) + ícone de extensão (Prey) ou um ícone invisível do mesmo tamanho (Bounty/Weekly, só para alinhar).</li>
+</ol>
+</li>
+<li><strong>Imagens</strong> (todas existem no rcc; coluna "já temos" por md5 ou pixels):</li>
+</ul>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>rcc</th>
+<th>já temos no OTClient</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>images/skin/classic/icon-killtracker-widget.png</code> (11×11)</td>
+<td><strong>não como killtracker</strong>: o <code>data/images/icons/icon-killtracker-widget.png</code> usado hoje é <strong>outro</strong> (12×12, pixels diferentes); a cópia oficial está como <code>data/images/icons/icon-prey-widget.png</code></td>
+</tr>
+<tr>
+<td><code>images/prey-noprey-small.png</code></td>
+<td>sim, <code>data/images/game/prey/official/</code></td>
+</tr>
+<tr>
+<td><code>images/prey-bonus-none-small.png</code></td>
+<td>sim, mesma pasta</td>
+</tr>
+<tr>
+<td><code>images/prey-auto-reroll-enabled(-failing).png</code>, <code>prey-lock-prey-enabled(-failing).png</code>, <code>prey-auto-extend-disabled.png</code></td>
+<td>sim, mesma pasta</td>
+</tr>
+<tr>
+<td><code>images/taskboard/icon-currency-bountypoints.png</code></td>
+<td>sim (pixels iguais), <code>modules/game_taskboard/assets/images/</code></td>
+</tr>
+<tr>
+<td><code>images/taskboard/icon-arbitrarymonster.png</code></td>
+<td>sim (pixels iguais), mesma pasta</td>
+</tr>
+<tr>
+<td><code>images/preyhuntingtask-tokens.png</code></td>
+<td>sim, <code>data/images/icons/</code> e <code>game_taskboard/assets/images/task-tokens.png</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Textos oficiais</strong>:<ul>
+<li><code>kill_tracker_widget_caption</code> "Kill Tracker"; <code>kill_tracker_prey_caption</code> "Prey Creatures";
+<code>kill_tracker_bounty_tasks_caption</code> "Bounty Task"; <code>kill_tracker_weekly_tasks_caption</code> "Weekly Tasks".</li>
+<li><code>prey_inactive</code> "Inactive"; <code>kill_tracker_finished_monster_name</code> "Inactive"; <code>kill_tracker_expired_monster_name</code>
+"Expired"; <code>kill_tracker_arbitrary_monster_name</code> "Any Creature".</li>
+<li>Dica da presa ativa: <code>prey_hover_prey_view_active</code> "Creature: %1<br>Duration: %2<br>Value: %3<br>Type: %4" +
+<code>&lt;br&gt;</code> + texto da extensão automática + <code>&lt;br&gt;</code> + descrição da presa + <code>&lt;br&gt;&lt;br&gt;</code> + <code>killtracker_tooltip_click_widget</code>
+"Click in this window to open the prey dialog."</li>
+<li>Presa inativa: <code>killtracker_tooltip_inactive</code> "Inactive prey.<br><br>Use the prey dialog to activate it. You can open
+the prey dialog by clicking in this window."</li>
+<li>Bounty ativa: <code>kill_tracker_active_bounty_task_tooltip</code> "Creature: %1<br>Amount: %2 / %3<br><br>Click in this window
+to open the Task Board dialog."; inativa: <code>kill_tracker_finished_bounty_task_tooltip</code> "Inactive Task.<br><br>Click in
+this window to open the Task Board dialog. Select a monster to start a new task."</li>
+<li>Weekly em andamento: <code>kill_tracker_running_weekly_task_tooltip</code> (mesmo formato Creature/Amount); expirada:
+<code>kill_tracker_expired_weekly_task_tooltip</code> "Expired Task.<br><br>Click in this window to open the Task Board dialog.
+Claim your reward to start a new task."</li>
+<li>Lens help: <code>killtrackerwidget_lenshelp_caption</code> "Kill Tracker" e <code>killtrackerwidget_lenshelp</code> (texto longo sobre
+presas: até 3 slots, 2º com Premium ou Store, 3º pela Store; "The widget also shows your active Bounty task and Weekly
+Kill tasks.").</li>
+<li>Barra de botões: <code>buttonbar_killtracker_open_tooltip</code> "Open Kill Tracker window" / <code>..._close_tooltip</code> "Close Kill
+Tracker window"; <code>optionsmenu_buttonbar_button_killtracker</code> "Kill Tracker".</li>
+</ul>
+</li>
+<li><strong>Comportamento</strong>:<ul>
+<li>Clique em qualquer ponto da lista: Prey abre o diálogo de Prey; Bounty abre o Task Board na aba Bounty; Weekly abre
+na aba Weekly (<code>requestOpenPreyDialog/BountyTasksDialog/WeeklyTasksDialog</code>). Sem menu de contexto.</li>
+<li>Cor da barra: andamento orange2; Bounty concluída (<code>amountHunted == amountToHunt</code>) green1; Weekly concluída green1,
+<strong>Weekly expirada red2</strong> (a linha continua com o nome "Expired").</li>
+<li>Weekly com <code>raceID == 0</code> mostra <code>icon-arbitrarymonster</code> e o nome "Any Creature".</li>
+<li>Ícone de extensão da presa: auto reroll (normal / <code>-failing</code> sem cartas suficientes), lock prey (normal / <code>-failing</code>),
+nenhuma = <code>prey-auto-extend-disabled</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="regras-do-jogo">Regras do jogo</h3>
+<ul>
+<li>Até 3 presas: 1 para todos, 2ª com Premium (ou comprada na Store por Free), 3ª comprada na Store (texto do lens help no
+  <code>client.en.qm</code> 15.40). Bounty e Weekly vêm do Task Board (ver <code>docs/funcionalidades/task-board/mapa.md</code>).</li>
+</ul>
+<h3 id="protocolo">Protocolo</h3>
+<ul>
+<li>O widget não tem pacote próprio. Usa os pacotes de Prey (0xE8 etc.) e do Task Board, já documentados em
+  <code>docs/funcionalidades/task-board/mapa.md</code>. Fora do escopo aqui; não foram conferidos de novo.</li>
+</ul>
+<h3 id="estado-atual-no-otclient">Estado atual no OTClient</h3>
+<ul>
+<li><code>miniwindows_tracker.lua</code> já monta as 3 seções a partir de um estado guardado (bom). Linhas de 19 + 3 de espaço
+  (= 22 do oficial), criatura 18, nome Verdana Bold 11 <code>#c0c0c0</code>, <code>TibiaSlimProgressBar</code>, ícone de extensão.</li>
+<li>Diferenças:<ol>
+<li><strong>Ícone do cabeçalho errado</strong>: <code>kill_tracker.otui:93</code> usa <code>/images/icons/icon-killtracker-widget</code>, que não é o
+ oficial. O oficial está hoje em <code>data/images/icons/icon-prey-widget.png</code>.</li>
+<li><strong>Dicas diferentes do oficial</strong>: presa (<code>miniwindows_tracker.lua:177-185</code>) não tem Value/Type, extensão nem
+ descrição; Bounty (<code>:226-228</code>) usa "Bounty Task: %s\nProgress: %d/%d kills" em vez de "Creature: %1 / Amount: %2 /
+ %3"; Weekly (<code>:250-253</code>) tem "Weekly Task:… Completed!", que não existe no oficial.</li>
+<li><strong>Weekly expirada</strong>: o oficial mantém as linhas com o nome "Expired" e a barra red2; o OTClient esvazia a lista
+ quando <code>expired</code> (<code>:423-427</code>) e mostra uma linha "Expired" sem cor.</li>
+<li>Bounty concluída: o OTClient usa <code>#00aa00</code>; o oficial usa green1 <code>#44AD25</code> (<code>FILL_COMPLETED</code>, <code>:36</code>). O andamento
+ <code>#c28400</code> está certo.</li>
+<li>Altura mínima: oficial 52 de conteúdo; OTClient <code>ROWS_TOP + ROW_HEIGHT + WINDOW_CHROME</code> (<code>:265</code>), parecido, mas não
+ é o mesmo número.</li>
+<li>Sem Lens help (vale para todos os widgets; ver containers/analise.md).</li>
+</ol>
+</li>
+</ul>
+<h3 id="componentes">Componentes</h3>
+<ul>
+<li>Servem: <code>TibiaSidebarWidget</code> (MiniWindow), <code>TibiaSlimProgressBar</code>, <code>TibiaHorizontalSeparator</code>, <code>TibiaText</code>.</li>
+<li>Novo sugerido: <strong><code>TibiaTrackerRow</code></strong> (linha de 22: caixa de criatura 18, ícone 15, nome com "…", barra fina 5, ícone
+  final opcional), para trocar o <code>KillTrackerRow</code> local. Serve também para a linha "Dropped From" do Loot Tracker.
+  <strong>Feito em 2026-12-13</strong> (<code>components/trackerrow.otui</code>), com as dicas oficiais, green1 e Weekly expirada; ver <code>analise.md</code>, etapa 5.</li>
+</ul>
+<h3 id="ajustes-necessários">Ajustes necessários</h3>
+<ul>
+<li>Lua/OTUI: trocar o ícone do cabeçalho para a cópia oficial (copiar do rcc <code>skin/classic/icon-killtracker-widget.png</code>);
+  passar as dicas para os textos oficiais (<code>kill_tracker_*</code>, <code>prey_hover_prey_view_active</code>); Weekly expirada com nome
+  "Expired" e cor red2; green1 <code>#44AD25</code>.</li>
+<li>C++: nada.</li>
+<li>Canary: nada específico deste widget.</li>
+</ul>
+<h3 id="etapas-e-dúvidas">Etapas e dúvidas</h3>
+<ol>
+<li>Ícone. 2. Textos das dicas. 3. Estado expirado e cores. 4. Extrair <code>TibiaTrackerRow</code>.
+- Dúvida: o formato de "Duration" na presa (<code>modelData.timeLeft</code>, formatado pelo C++ do oficial; o OTClient usa <code>hh:mm</code>):
+  <code>ASSUMED(15.40)</code>.</li>
+</ol>
+<hr />
+<h2 id="2-boss-cooldowns-o-bosstracking-game_analyser">2. Boss Cooldowns, o "BossTracking" (game_analyser)</h2>
+<h3 id="fontes_1">Fontes</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>fonte</th>
+<th>versão</th>
+<th>o que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qml/BossTrackingWidget.qml</code> (162 linhas)</td>
+<td>15.40</td>
+<td>estrutura, busca, linhas, clique</td>
+</tr>
+<tr>
+<td><code>client.en.qm</code> (<code>bosstracker_*</code>)</td>
+<td>15.40</td>
+<td>textos</td>
+</tr>
+<tr>
+<td><code>pacotes 1540/servidor_para_cliente/bestiary_bosstiary/0xBD_BOSSTRACKING.txt</code></td>
+<td>15.40, estrutura completa</td>
+<td>layout</td>
+</tr>
+<tr>
+<td>tibia.fandom.com/wiki/Boss_Cooldowns</td>
+<td>Summer Update 2022 (12.90), lido em 12/2026</td>
+<td>só Archfoe já mortos (20–48 h) e alguns Nemesis; ordena por tempo/nome; clique abre o Bosstiary</td>
+</tr>
+<tr>
+<td>Canary <code>protocolgame.cpp:11764-11810</code>, <code>data/libs/functions/player.lua:610-640</code></td>
+<td>local</td>
+<td>o que o servidor manda</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="como-é-no-oficial_1">Como é no oficial</h3>
+<ul>
+<li><strong>Moldura</strong>: título "Boss Cooldowns", ícone <code>skin/classic/icon-bosstracker-widget.png</code>; <code>minContentHeight: 45</code>;
+  <strong><code>highlightFocus</code></strong> quando a busca tem o foco (a moldura acende). Botão próprio: <code>TibiaIconButton</code>
+  <code>button-contextmenu-12x12-idle/pressed</code>, dica <code>bosstracker_options_tooltip</code> "Show sorting options", abre o menu de ordem.</li>
+<li><strong>Conteúdo</strong>: <code>TibiaScrollView</code> (margem esq. 2) → Flickable:<ul>
+<li><code>TibiaTextSearchField</code> (margens esq. 2, dir. 5, topo 2; máx. 29 caracteres), visível só se <code>hasUnlockedAnyBosses</code>.
+Filtra pelo nome enquanto digita; Esc solta o foco; Tab fica no próprio campo.</li>
+<li>Sem boss liberado: <code>TibiaText</code> com quebra de linha <code>bosstracker_no_unlocked_bosses</code> "Only bosses that have been killed
+at least once are displayed."</li>
+<li>Lista (margens 2/2, topo 2 abaixo da busca): linha = <code>OutfitAppearanceInstanceRenderer</code> 32×32 (outfit, cores,
+addons, <strong><code>outfitIsObject</code></strong> para boss com visual de item, <code>shrinkToFit</code>) + coluna (spacing 2): nome (<code>TibiaText</code>
+"Default") e embaixo o cooldown: com cooldown, <code>cooldownEndString</code> no estilo <strong>"ModifierNegative"</strong> (vermelho); sem
+cooldown, <code>bosstracker_no_cooldown</code> "No Cooldown" no estilo <strong>"Dialog"</strong>.</li>
+<li>Clique na linha: <code>requestOpenBosstiary(bossRaceId)</code>, que abre o <strong>verbete daquele boss</strong> no Bosstiary.</li>
+</ul>
+</li>
+<li><strong>Imagens</strong>: <code>skin/classic/icon-bosstracker-widget.png</code>, que já temos (<code>data/images/icons/icon-bosstracker-widget.png</code>, md5
+  igual); <code>button-contextmenu-12x12-idle/pressed.png</code>, que já temos (<code>data/images/ui/miniwindow/</code>, md5 igual).</li>
+<li><strong>Textos</strong>: <code>bosstracker_caption</code> / <code>bosstracker_lenshelp_caption</code> "Boss Cooldowns"; <code>bosstracker_lenshelp</code> "Check here
+  to see how much longer you need to wait until you can fight a certain boss in Tibia again. You can search for bosses or
+  sort them by name or cooldown."; <code>bosstracker_no_cooldown</code> "No Cooldown"; <code>bosstracker_no_unlocked_bosses</code>;
+  <code>bosstracker_options_tooltip</code> "Show sorting options"; menu: <code>bosstracker_sort_name</code> "Sort by name",
+  <code>bosstracker_sort_remaining_cooldown</code> "Sort by cooldown"; atalho <code>label_gameactionidentifier_ToggleBossCooldownsWidget</code>
+  "Windows: Show/hide boss cooldowns"; botão na Cyclopedia <code>cyclopedia_open_boss_tracker</code> "Boss Cooldowns".</li>
+</ul>
+<h3 id="regras-do-jogo_1">Regras do jogo</h3>
+<ul>
+<li>Mostra os Archfoe (cooldown de 20 a 48 h) já mortos pelo menos uma vez, mais alguns Nemesis (Ferumbras Mortal Shell,
+  Goshnar's Megalomania, The Last Lore Keeper, World Devourer). Ordena por tempo restante ou nome; o clique abre o
+  Bosstiary. Fonte: tibia.fandom.com/wiki/Boss_Cooldowns (12.90, 2022). Dado anterior à 15.40: provável.</li>
+</ul>
+<h3 id="protocolo_1">Protocolo</h3>
+<ul>
+<li><strong>S→C 0xBD BOSSTRACKING</strong> (oficial, <code>funcao 14065db60</code>, estrutura completa):
+  <code>u8 opcode; u16 n; n × { u32 bossRaceId (+0x20); u64 tempo (+0x18) }</code>.<ul>
+<li>Nome e visual <strong>não vêm no pacote</strong>: o cliente tira dos dados de raça que ele já tem (assets/estático do Bosstiary).</li>
+<li>O u64 é usado como <strong>instante de fim</strong> (<code>cooldownEndString</code>, "hasCooldown"): <code>ASSUMED(15.40)</code> que seja timestamp
+Unix em segundos.</li>
+</ul>
+</li>
+<li><strong>OTClient</strong>: <code>protocolcodes.h:189</code> <code>GameServerBosstiaryCooldownTimer = 189</code> (0xBD, nome diferente do oficial, mas o
+  layout é igual); <code>protocolgameparse.cpp:6388-6402</code> lê u16 + (u32, u64) e chama <code>onBossCooldown</code>. Igual ao oficial.</li>
+<li><strong>Canary</strong>: <code>protocolgame.cpp:11764-11810</code> manda só os bosses com chave <code>boss.cooldown.&lt;raceId&gt;</code> no KV do jogador (o
+  que bate com "só bosses já mortos"); o valor guardado é <strong>instante absoluto</strong> (<code>player.lua:636</code>
+  <code>cooldown &lt;= os.time()</code>). <strong>Erro</strong>: multiplica esse instante absoluto pelo percentual do evento
+  (<code>timer * schedulePercentage / 100</code>, <code>:11799</code>) e ainda converte para <code>uint32</code>. Com evento de cooldown ≠ 100 % o horário
+  enviado sai errado (o certo seria escalar só o tempo restante). Também é por isso que o cliente não sabe, sem esse
+  pacote, quais bosses estão liberados (lista vazia = "Only bosses…").</li>
+</ul>
+<h3 id="estado-atual-no-otclient_1">Estado atual no OTClient</h3>
+<ul>
+<li><code>game_analyser/classes/BossCooldown.lua</code> + <code>styles/boss.otui</code>: janela filha do analisador (<code>moveChildAnalyser</code>
+  'bossCooldowns'), não um widget próprio.</li>
+<li>Funciona: lista, busca, menu de ordem, contagem regressiva, cor vermelha (<code>$text-modifier-negative</code>) com cooldown.</li>
+<li>Diferenças:<ol>
+<li>Menu com textos em minúsculas e sem <code>tr</code> oficial ("sort by cooldown"/"sort by name", <code>BossCooldown.lua:437-444</code>);
+ o oficial usa "Sort by cooldown"/"Sort by name". Botão sem a dica "Show sorting options".</li>
+<li>Clique abre só a aba Bosstiary (<code>:291-295</code>); o oficial abre o verbete do boss.</li>
+<li>Falta o texto de lista vazia "Only bosses that have been killed at least once are displayed." e a regra de esconder
+ a busca quando não há boss.</li>
+<li>"No Cooldown" deve usar o estilo "Dialog" (cor de diálogo), não a cor padrão.</li>
+<li>Texto do tempo: o OTClient mostra contagem ("1d 02h 03min", "45s"); o oficial mostra <code>cooldownEndString</code>
+ (fim do cooldown). Formato exato desconhecido: <code>ASSUMED(15.40)</code>.</li>
+<li>Nome passa por <code>short_text(..., 17)</code> e <code>capitalize</code>; o oficial mostra o nome inteiro (corta pela largura).</li>
+<li>Visual de item (boss com <code>outfitIsObject</code>) não é tratado; o OTClient cai num outfit 130 fixo (<code>:266-274</code>).</li>
+<li>Busca: <code>TextEdit</code> comum com placeholder 'Type to search' e muito código para soltar as teclas de andar
+ (<code>:88-134</code>, <code>:379-502</code>); o design system já tem <code>TibiaTextSearchField</code>. Falta <code>highlightFocus</code> na moldura.</li>
+<li>Altura da lista calculada à mão (<code>contentsPanel.bosses:setHeight(40 + (35 * c))</code>, <code>:331</code>).</li>
+</ol>
+</li>
+</ul>
+<h3 id="componentes_1">Componentes</h3>
+<ul>
+<li>Servem: <code>TibiaSidebarWidget</code>, <code>TibiaIconButton</code> (menu), <strong><code>TibiaTextSearchField</code></strong> (<code>data/styles/components/textfield.otui:40</code>),
+  <code>TibiaText</code> com estilos Default/ModifierNegative/Dialog.</li>
+<li>Novo sugerido: <strong><code>TibiaBossCooldownRow</code></strong> (criatura 32 + duas linhas de texto). É pequeno; pode ser uma variação de
+  <code>TibiaTrackerRow</code> com criatura grande e sem barra.
+  <strong>Feito em 2026-12-13</strong> como componente próprio (<code>components/bosscooldownrow.otui</code>), com a lista vazia oficial, o
+  clique no verbete e os textos do menu; ver <code>analise.md</code>, etapa 5.</li>
+<li>Falta no design system: estado "foco realçado" (<code>highlightFocus</code>) do <code>TibiaSidebarWidget</code>, se ainda não existe
+  (ver containers/analise.md).</li>
+</ul>
+<h3 id="ajustes-necessários_1">Ajustes necessários</h3>
+<ul>
+<li>Lua/OTUI: textos oficiais do menu e da dica; clique abre o verbete (<code>Cyclopedia</code> com raceId); texto de lista vazia;
+  <code>TibiaTextSearchField</code>; estilo Dialog em "No Cooldown"; suportar visual de item.</li>
+<li>C++: nada (o parse está certo). Para <code>outfitIsObject</code> basta <code>g_things.getRaceData</code>, que já traz o outfit.</li>
+<li>Canary: corrigir <code>sendBosstiaryCooldownTimer</code> para escalar só o tempo restante (<code>(fim − agora) × % + agora</code>), sem
+  converter para <code>uint32</code>.</li>
+</ul>
+<h3 id="etapas-e-dúvidas_1">Etapas e dúvidas</h3>
+<ol>
+<li>Textos e menu. 2. Clique no verbete. 3. Estado vazio e busca. 4. Formato do tempo (decidir depois de ver um print
+oficial). 5. Correção no Canary.
+- <code>ASSUMED(15.40)</code>: u64 = timestamp Unix em segundos; o formato de <code>cooldownEndString</code>.</li>
+</ol>
+<hr />
+<h2 id="3-bestiary-tracker-e-bosstiary-tracker-game_cyclopedia">3. Bestiary Tracker e Bosstiary Tracker (game_cyclopedia)</h2>
+<h3 id="fontes_2">Fontes</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>fonte</th>
+<th>versão</th>
+<th>o que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>qml/CreatureTrackerWidget.qml</code> (147) + <code>qml/CreatureUnlockProgress.qml</code></td>
+<td>15.40</td>
+<td>estrutura, modos, cliques, barra de 3 etapas</td>
+</tr>
+<tr>
+<td><code>client.en.qm</code> (<code>bestiary_tracker_*</code>, <code>bosstiary_tracker_*</code>, <code>monsters_*</code>)</td>
+<td>15.40</td>
+<td>textos</td>
+</tr>
+<tr>
+<td><code>0xB9_BESTIARYTRACKER.txt</code>, <code>0x2A_TRACKBESTIARYRACE.txt</code>; decompilado <code>140661e30</code></td>
+<td>15.40, estrutura completa</td>
+<td>layout e tipo do último campo</td>
+</tr>
+<tr>
+<td>tibia.com notícia do Winter Update 2019 (12.30); tibia.fandom.com/wiki/Cyclopedia</td>
+<td>2019 / atual</td>
+<td>"Track kills" no verbete; rastreio até completar; <strong>até 50 criaturas</strong> (só a wiki diz; tibia.com não dá o número)</td>
+</tr>
+<tr>
+<td>tibia.fandom.com (Summer Update 2023, 13.20)</td>
+<td>2023</td>
+<td>widget Bosstiary Tracker; cooldown dentro dele (passar o mouse mostra o tempo)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="como-é-no-oficial_2">Como é no oficial</h3>
+<ul>
+<li><strong>Moldura</strong>: título <code>bestiary_tracker_caption</code> "Bestiary Tracker" ou <code>bosstiary_tracker_caption</code> "Bosstiary Tracker";
+  ícone <code>skin/classic/icon-bestiarytracker-widget.png</code> ou <code>skin/classic/icon-bosstiarytracker-widget.png</code>.
+  Botões próprios, nesta ordem:<ol>
+<li><strong>"+"</strong>: <code>TibiaButton</code> 12×12, imagem <code>skin/classic/icon-additionalwidget.png</code>, cor "verydarkgrey"; dica
+ <code>bestiary_tracker_add_creature_tooltip</code> "Open the entry of a creature in the Bestiary to add it to this list" /
+ <code>bosstiary_tracker_add_creature_tooltip</code> "Open the entry of a boss in the Bosstiary to add it to this list"; abre o
+ Bestiary/Bosstiary.</li>
+<li><strong>Menu</strong>: <code>TibiaIconButton</code> contextmenu 12×12, dica <code>bestiary_tracker_options_tooltip</code> "Show sort options" (a
+ mesma nos dois modos).</li>
+</ol>
+</li>
+<li><strong>Conteúdo</strong>: <code>TibiaScrollView</code> → ListView. Linha (altura = conteúdo + 5):<ul>
+<li>RowLayout (margem dir. 5, spacing 5): <code>RaceAppearanceInstanceRenderer</code> <strong>16×16 animado</strong> (<code>moving: true</code>) + nome
+(<code>TibiaText</code>, ocupa o resto) + (só quando <code>creatureHasCooldown</code>) imagem <code>icon-cooldown-running.png</code> ou
+<code>icon-cooldown-finished.png</code> (quando o cooldown já acabou), com dica imediata (<code>delayInMs: 0</code>) = <code>cooldownEndText</code>.</li>
+<li>Embaixo (spacing 2): <strong><code>CreatureUnlockProgress</code></strong>, altura 14 (progressBarSmallHeight), 3 <code>TibiaProgressBar</code> lado a
+lado com 1 px entre eles, cada um com moldura <code>1pixel-down-frame.png</code> (borda 1), fundo <code>backdrop-dark-grey.png</code> e
+preenchimento <code>progressbar-orange-large.png</code> (andamento) ou <code>progressbar-green-large.png</code> (completo, todos os 3 cheios).
+Etapa <em>i</em> enche pela sua faixa (0→k1, k1→k2, k2→k3). <strong>O número de abates aparece só no centro da barra do meio</strong>
+(com separador de milhar). Cada barra tem dica <code>monsters_unlock_state</code> "%1 / %2%3" (abates / meta daquela etapa +
+<code>monsters_fully_unlocked</code> " (fully unlocked)" se completo).</li>
+<li>Mouse sobre a faixa da criatura: cursor de mão. Clique esquerdo abre o verbete (<code>requestOpenBestiaryEntry(raceID)</code>);
+<strong>clique direito</strong> abre o menu de contexto da criatura (<code>requestContextMenu(raceID, name)</code>), com o item
+<code>bestiary_tracker_stop_tracking</code> <strong>Stop tracking "%1"</strong>.</li>
+</ul>
+</li>
+<li><strong>Menu de ordem</strong> (botão do cabeçalho; textos do .qm): <code>bestiary_tracker_sort_name</code> "Sort by name",
+  <code>bestiary_tracker_sort_percentage</code> "Sort by completion percentage", <code>bestiary_tracker_sort_remaining</code> "Sort by
+  remaining kills", separador, <code>bestiary_tracker_sort_ascending</code> "Sort ascending", <code>bestiary_tracker_sort_descending</code>
+  "Sort descending". A ordem padrão não está no QML: <code>ASSUMED(15.40)</code>.</li>
+<li><strong>Imagens</strong>:</li>
+</ul>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>rcc</th>
+<th>já temos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>skin/classic/icon-bestiarytracker-widget.png</code></td>
+<td>sim, <code>data/images/icons/icon-bestiarytracker-widget.png</code> (md5 igual)</td>
+</tr>
+<tr>
+<td><code>skin/classic/icon-bosstiarytracker-widget.png</code></td>
+<td><strong>não</strong> (o Bosstiary Tracker usa hoje o ícone do Boss Cooldowns)</td>
+</tr>
+<tr>
+<td><code>skin/classic/icon-additionalwidget.png</code></td>
+<td><strong>não</strong></td>
+</tr>
+<tr>
+<td><code>icon-cooldown-running.png</code>, <code>icon-cooldown-finished.png</code></td>
+<td><strong>não</strong></td>
+</tr>
+<tr>
+<td><code>1pixel-down-frame.png</code></td>
+<td>sim, <code>data/images/ui/</code></td>
+</tr>
+<tr>
+<td><code>backdrop-dark-grey.png</code></td>
+<td>sim, <code>data/images/ui/</code> (md5 igual)</td>
+</tr>
+<tr>
+<td><code>progressbar-orange-large.png</code>, <code>progressbar-green-large.png</code></td>
+<td>sim, <code>data/images/bars/</code></td>
+</tr>
+<tr>
+<td><code>button-contextmenu-12x12-idle/pressed.png</code></td>
+<td>sim, <code>data/images/ui/miniwindow/</code></td>
+</tr>
+<tr>
+<td>(barra de botões) <code>skin/classic/icon-bestiarytracker.png</code>, <code>icon-bosstiarytracker.png</code></td>
+<td>não conferido; o OTClient usa <code>/images/options/bestiaryTracker</code> e <code>bosstiaryTracker</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Outros textos</strong>: lens help só no modo bestiary: <code>bestiary_tracker_widget_lenshelp_caption</code> "Bestiary Tracker",
+  <code>bestiary_tracker_widget_lenshelp</code> "Use this widget to track the kills… check the box "Track Kills"." (o QML usa o mesmo
+  texto nos dois modos). No verbete: <code>monsters_track_monster</code> "Track Kills", <code>monsters_untrack_monster_tooltip</code>;
+  Bosstiary: <code>bosstiary_track_boss_checkbox</code> "Track", <code>bosstiary_track_boss_tooltip</code>, <code>bosstiary_untrack_boss_tooltip</code>.
+  Barra de botões: <code>buttonbar_bestiarytracker_open/close_tooltip</code> "Open/Close Bestiary tracker window",
+  <code>buttonbar_bosstiarytracker_open/close_tooltip</code>; atalhos <code>ToggleBestiaryTrackerWidget</code>,
+  <code>ToggleBosstiaryTrackerWidget</code>.</li>
+</ul>
+<h3 id="regras-do-jogo_2">Regras do jogo</h3>
+<ul>
+<li>Adiciona-se pela caixa "Track Kills" do verbete (Bestiary) ou "Track" (Bosstiary); a criatura fica até completar o
+  verbete (tibia.com, 12.30, 2019). <strong>Limite de 50 criaturas</strong>: só a TibiaWiki/Fandom diz; a confirmar na 15.40. O pacote
+  oficial usa u8 na contagem (máx. 255). O Canary aceita até 254 (<code>player.cpp:957</code>) e o OTClient não tem limite.</li>
+<li>Bosstiary Tracker: Summer Update 2023 (13.20); o cooldown do boss aparece como ícone com a dica do tempo.</li>
+</ul>
+<h3 id="protocolo_2">Protocolo</h3>
+<ul>
+<li><strong>S→C 0xB9 BESTIARYTRACKER</strong> (oficial <code>140661e30</code>):
+  <code>u8 opcode; u8 tipo (+0x28: 0 = Bestiary, 1 = Bosstiary); u8 n; n × { u16 raceId; u32 abates; u16 meta1; u16 meta2;
+  u16 meta3; bool completo }</code>. O último campo é lido pelo <strong>leitor de bool</strong> (slot 0x88 do leitor, diferente do u8,
+  slot 0x20).<ul>
+<li>OTClient: <code>protocolgameparse.cpp:3908-3926</code> (<code>GameServerBestiaryRefreshTracker = 185</code>) lê igual, mas guarda o bool
+como <code>u8 status</code>. Ok.</li>
+<li>Canary: <code>protocolgame.cpp:4274-4314</code>. Diferenças: (a) manda <strong>4</strong> no completo (<code>msg.addByte(4)</code>), e o oficial lê
+bool; se o leitor de bool do oficial recusar valor &gt; 1, o pacote quebra no cliente oficial. Recomendo mandar 0/1:
+<code>ASSUMED(15.40)</code>. (b) No modo boss, um boss sem 3 etapas faz <code>return</code> no meio do laço e <strong>descarta o pacote
+inteiro</strong> (<code>:4287-4289</code>); o certo seria pular só aquele boss e acertar a contagem.</li>
+</ul>
+</li>
+<li><strong>C→S 0x2A TRACKBESTIARYRACE</strong> (oficial <code>1406845f0</code>): <code>u8 opcode; u16 raceId; bool rastrear</code>. <strong>Serve para os dois
+  modos</strong> (boss também; não existe opcode próprio de boss).<ul>
+<li>OTClient: <code>protocolgamesend.cpp:1209-1215</code> <code>sendStatusTrackerBestiary(raceId, status)</code> = u16 + u8. Igual.</li>
+<li>Canary: <code>protocolgame.cpp:1769</code> → <code>parseCyclopediaMonsterTracker</code> (<code>:3867-3901</code>): primeiro tenta como boss (só se o
+jogador já matou: <code>getBestiaryKillCount</code>), senão bestiary. Depois reenvia o 0xB9 (<code>player.cpp:950-988</code>).</li>
+</ul>
+</li>
+<li><strong>0xBD</strong> (cooldowns) dá ao modo Bosstiary o ícone de cooldown (<code>creatureHasCooldown</code>, <code>cooldownIsExpired</code>,
+  <code>cooldownEndText</code>): é o mesmo pacote do Boss Cooldowns (seção 2).</li>
+<li>0x61 BOSSTIARYSTATICDATA, 0x62 BOSSSLOTS, 0x73 BOSSTIARY, 0xE6 BOSSTIARYHIGHLIGHT: são do diálogo Bosstiary/slots,
+  não dos trackers; não foram conferidos aqui.</li>
+</ul>
+<h3 id="estado-atual-no-otclient_2">Estado atual no OTClient</h3>
+<ul>
+<li>Funciona: duas mini janelas criadas do mesmo estilo <code>BestiaryTracker</code> (<code>game_cyclopedia.lua:131</code> e <code>:202</code>); linha
+  <code>TrackerButton</code> (criatura em caixa de 16, nome, 3 barras 51×13, número no centro); menu de ordem com os 5 itens e
+  ordem salva por personagem (<code>bestiary.lua:1188-1333</code>); clique esquerdo abre o verbete; clique direito "parar";
+  cursor de mão.</li>
+<li>Diferenças:<ol>
+<li><strong>Ícone do Bosstiary Tracker errado</strong>: <code>game_cyclopedia.lua:216</code> usa <code>icon-bosstracker-widget</code> (o do Boss Cooldowns);
+ o certo é <code>icon-bosstiarytracker-widget.png</code> (falta copiar do rcc).</li>
+<li><strong>Falta o botão "+"</strong> (<code>icon-additionalwidget</code>) com as dicas oficiais. Hoje o <code>newWindowButton</code> faz algo parecido
+ (<code>toggle("bestiary")</code>), mas com outra imagem e sem dica.</li>
+<li><strong>Falta o ícone de cooldown</strong> no modo Bosstiary (<code>icon-cooldown-running/finished</code> + dica com o fim do cooldown,
+ cruzando com o 0xBD; <code>BossCooldown:hasCooldown</code> já existe em <code>BossCooldown.lua:517</code>).</li>
+<li>Menu de contexto: texto "stop Tracking Nome" (<code>bestiary.lua:1475</code>); o oficial é <code>Stop tracking "Nome"</code>.</li>
+<li>Dica: uma só "abates / máx" no número (<code>bestiary.lua:1185</code>); o oficial tem uma por barra, "%1 / %2" da etapa +
+ " (fully unlocked)".</li>
+<li>Altura da barra 13; oficial 14. Espaço entre as barras 1 px (ok).</li>
+<li>O título é cortado em 12 caracteres ("Bestiary Tra...", <code>game_cyclopedia.lua:136-141</code>); o oficial corta pela
+ largura, se precisar.</li>
+<li>Ordem padrão = "remaining kills ascending" (<code>bestiary.lua:1188-1202</code>): não confirmada.</li>
+<li>(Corrigido em 2026-12-13: o estilo <code>ImbuementTrackerMenuOption</code> não existia mais e o menu nem abria; agora são
+ <code>TibiaContextMenuCheckEntry</code> com <code>tr()</code> e os textos <code>bestiary_tracker_sort_*</code> do <code>.qm</code>.) O menu reaproveita <code>ImbuementTrackerMenuOption</code> com id <code>imbuementTrackerMenu</code> (<code>cyclopedia_widgets.otui:610-641</code>) e
+ textos fixos sem <code>tr</code>; os nomes (<code>ShortByPercentage</code>, <code>sortByKills</code>) estão bagunçados.</li>
+<li>Sem limite de 50 (se a regra se confirmar, quem controla é o servidor).</li>
+<li>O byte <code>completo</code> é ignorado: a cor verde vem de <code>kills &gt;= meta3</code> (<code>bestiary.lua:254</code>); dá o mesmo resultado.</li>
+</ol>
+</li>
+</ul>
+<h3 id="componentes_2">Componentes</h3>
+<ul>
+<li>Servem: <code>TibiaSidebarWidget</code>, <code>TibiaIconButton</code> (menu), <code>TibiaContextMenuEntry</code>/<code>TibiaContextMenuCheckEntry</code>
+  (<code>components/contextmenu.otui</code>) no lugar do <code>ImbuementTrackerMenuOption</code>.</li>
+<li><strong><code>TibiaProgressBarSegmented</code></strong> (<code>components/progressbar.otui:165</code>, Lua <code>corelib/ui/uiprogressbarsegmented.lua</code>) já faz
+  o que o <code>CreatureUnlockProgress</code> faz: etapas de mesma largura, cheias por um total, <code>fill-source</code> laranja e
+  <code>fill-source-full</code> verde, fundo <code>backdrop-dark-grey</code>. Falta: número no centro da etapa do meio, dica por etapa
+  ("%1 / %2%3") e altura 14 (hoje usa <code>$progressbar-large-height</code>). Melhor estender esse componente (ou criar
+  <code>TibiaCreatureUnlockProgress &lt; TibiaProgressBarSegmented</code>) do que manter as 3 barras do <code>TrackerButton</code>.</li>
+<li>Novo: <strong><code>TibiaCreatureTrackerRow</code></strong> (raça 16 animada + nome + ícone de cooldown opcional + <code>TibiaCreatureUnlockProgress</code>,
+  cursor de mão, clique esquerdo/direito), no lugar do <code>TrackerButton</code>.
+  <strong>Feito em 2026-12-13</strong> (<code>components/trackercreaturerow.otui</code>), com o cooldown do modo Bosstiary; ver <code>analise.md</code>, etapa 5.</li>
+<li><strong>Um só widget, dois modos</strong>: <code>TibiaCreatureTrackerWidget</code> com <code>&amp;mode: bestiary|bosstiary</code>, como o QML. O OTClient já
+  usa um estilo para os dois; falta concentrar ícone, título, dicas do "+" e ícone de cooldown num só lugar.</li>
+</ul>
+<h3 id="ajustes-necessários_2">Ajustes necessários</h3>
+<ul>
+<li>Lua/OTUI (<code>game_cyclopedia</code>): ícone do Bosstiary; botão "+" com <code>icon-additionalwidget</code> e as dicas; ícone de cooldown
+  no modo boss (cruzar com o 0xBD); textos oficiais do menu/contexto (<code>Stop tracking "%1"</code>); dica por etapa; barra de 14;
+  sem corte de 12 caracteres no título; trocar o menu para os componentes de contextmenu.</li>
+<li>Imagens a copiar do rcc: <code>skin/classic/icon-bosstiarytracker-widget.png</code>, <code>skin/classic/icon-additionalwidget.png</code>,
+  <code>icon-cooldown-running.png</code>, <code>icon-cooldown-finished.png</code>.</li>
+<li>C++: nada obrigatório (o 0xB9, o 0x2A e o 0xBD batem com o oficial).</li>
+<li>Canary: mandar 0/1 no campo <code>completo</code> do 0xB9; não descartar o pacote quando um boss não tem 3 etapas; limite de 50
+  rastreados, se a regra se confirmar.</li>
+</ul>
+<h3 id="etapas-e-dúvidas_2">Etapas e dúvidas</h3>
+<ol>
+<li>Imagens do rcc. 2. Ícone e botão "+". 3. <code>TibiaCreatureUnlockProgress</code> + <code>TibiaCreatureTrackerRow</code>. 4. Menu e
+textos. 5. Cooldown no modo boss. 6. Correções no Canary.
+- <code>ASSUMED(15.40)</code>: a ordem padrão do menu; o limite de 50 (só a wiki); se o leitor de bool do oficial aceita o 4.</li>
+</ol>
+<hr />
+<h2 id="4-os-três-widgets-compartilham-componente">4. Os três widgets compartilham componente?</h2>
+<ul>
+<li><strong>BossTracking × CreatureTracker: não.</strong> O Boss Cooldowns usa outfit de 32 + duas linhas de texto + busca; o
+  CreatureTracker usa raça de 16 + barra de 3 etapas. O que se repete é a moldura, o botão de menu 12×12 e o padrão
+  "clique abre o verbete".</li>
+<li><strong>CreatureTracker serve dois widgets</strong> (Bestiary e Bosstiary) só com <code>widgetMode</code>. É o reaproveitamento real.</li>
+<li><strong>KillTracker</strong> não usa nenhum dos dois. A linha dele (criatura 18 + ícone 15 + nome + barra fina 5) é parecida com a
+  do Loot Tracker e com a do Imbuement Tracker.</li>
+</ul>
+<p>Proposta:
+1. <code>TibiaCreatureTrackerWidget</code> (um só, com modo) + <code>TibiaCreatureTrackerRow</code> + <code>TibiaCreatureUnlockProgress</code>
+   (herda de <code>TibiaProgressBarSegmented</code>).
+2. <code>TibiaTrackerRow</code> (linha de 22 com barra fina) para Kill Tracker e Loot Tracker.
+3. <code>TibiaBossCooldownRow</code> (ou <code>TibiaTrackerRow</code> com <code>&amp;large: true</code>, sem barra) para o Boss Cooldowns.
+4. Na moldura (<code>TibiaSidebarWidget</code>): botões próprios declarados no estilo (equivalente a <code>customButtonContainerData</code>),
+   para não reposicionar <code>contextMenuButton</code> à mão em cada módulo (<code>game_cyclopedia.lua:152-157</code>,
+   <code>BossCooldown.lua:57-69</code>), e o estado <code>highlightFocus</code>.</p>
+<h2 id="conferência-byte-a-byte-do-0xd1-pedido-do-status-revisar">Conferência byte a byte do 0xD1 (pedido do status "revisar")</h2>
+<p>O texto do pacote marcava "argumento não identificado para visual". No client.exe (<code>14066bc20</code>, bytes em
+<code>0x14066bd73</code>): <code>c6 44 24 20 01</code> (5º arg = 1), <code>41 b1 01</code> (r9b = 1), <code>45 0f b6 c1</code> (r8d = 1), ou seja
+<strong>visual(1,1,1)</strong>. Layout confirmado:
+<code>u8 0xD1; string16 nome; u16 looktype; se looktype == 0 → u16 id do item usado como visual; senão → u8 cabeça, u8 corpo,
+u8 pernas, u8 pés, u8 addons</code> (sem montaria); <code>u8 n; n × item (u16 id + campos do item conforme o tipo)</code>.
+- OTClient <code>protocolgameparse.cpp:2920-2935</code>: <code>getOutfit(msg, false)</code> + <code>getItem</code>: bate (precisa que <code>getOutfit</code> leia
+  o id do item quando looktype = 0, o que é o padrão).
+- Canary <code>protocolgame.cpp:10654-10680</code>: nunca mandava looktype 0 (trocava por 21 com cores zeradas), e o boss ou monstro
+  com visual de item aparecia como outra criatura. <strong>Corrigido em 2026-12-13</strong> (etapa 2 da <a href="analise.html">análise</a>): manda <code>0</code> + <code>lookTypeEx</code>.</p>
+<h2 id="fontes-da-web">Fontes da web</h2>
+<ul>
+<li><a href="https://tibia.fandom.com/wiki/Boss_Cooldowns">Boss Cooldowns – TibiaWiki (Fandom)</a></li>
+<li><a href="https://tibia.fandom.com/wiki/Cyclopedia">Cyclopedia – TibiaWiki (Fandom)</a></li>
+<li><a href="https://www.tibia.com/gameguides/?subtopic=manual&amp;section=interface">tibia.com – Game Guides, Interface</a></li>
+<li><a href="https://www.tibia.com/news/?subtopic=newsarchive&amp;id=5259">tibia.com – notícia 5259 (Bestiary / Track kills)</a></li>
+<li><a href="https://tibia.fandom.com/wiki/Updates/13.20.13560">Updates/13.20.13560 – TibiaWiki</a></li>
+<li><a href="https://tibia.fandom.com/wiki/Updates/12.90.12182">Updates/12.90.12182 – TibiaWiki</a></li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/mini-janelas/trackers.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

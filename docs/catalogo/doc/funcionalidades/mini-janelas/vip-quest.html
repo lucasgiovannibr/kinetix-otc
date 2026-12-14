@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini janelas: VIP List e Quest Tracker (análise, 15.40)</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › mini-janelas › Mini janelas: VIP List e Quest Tracker (análise, 15.40)</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>mini-janelas</h2><ul><li><a href="analise.html">Mini janelas da barra lateral: análise e plano</a></li><li><a href="battle-party.html">Análise: Battle List e Party List (OTClient 15.40)</a></li><li><a href="skills-unjust.html">Mini janelas: Skills e Unjustified Points (análise, 2026-12-13)</a></li><li><a href="spells-imbuements.html">Mini janelas: Spell List e Imbuement Tracker (análise, 2026-12-13)</a></li><li><a href="trackers.html">Rastreadores da barra lateral: Kill Tracker, Boss Cooldowns (BossTracking), Bestiary/Bosstiary Tracker</a></li><li><a href="vip-quest.html" aria-current="page">Mini janelas: VIP List e Quest Tracker (análise, 15.40)</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#vip-list-modulesgame_viplist">VIP List (modules/game_viplist)</a></li><li><a href="#quest-tracker-modulesgame_questlog-parte-do-tracker">Quest Tracker (modules/game_questlog, parte do tracker)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: mini-janelas</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="mini-janelas-vip-list-e-quest-tracker-análise-1540">Mini janelas: VIP List e Quest Tracker (análise, 15.40)</h1>
+<p>Só análise; nada do projeto nem do servidor foi editado. Nada foi testado em jogo: tudo vem da leitura de QML, .qm, client.exe
+(strings), pacotes extraídos/decompilados, código do OTClient e do Canary.</p>
+<hr />
+<h2 id="vip-list-modulesgame_viplist">VIP List (modules/game_viplist)</h2>
+<h3 id="fontes">Fontes</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>fonte</th>
+<th>versão</th>
+<th>o que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>recursos-exe-1540/qml/vipwidget.qml</code> (173 linhas)</td>
+<td>15.40</td>
+<td>estrutura, seções de grupo, cores por estado, tooltip, cliques</td>
+</tr>
+<tr>
+<td><code>recursos-exe-1540/qml/EditVipDialog.qml</code></td>
+<td>15.40</td>
+<td>janela Edit VIP (ícones, descrição, notificar, grupos)</td>
+</tr>
+<tr>
+<td><code>recursos-exe-1540/TibiaStyle.qml</code></td>
+<td>15.40</td>
+<td>cores <code>Vip*</code> (l.50-56), <code>vipListBottomMargin</code> 5 (l.342), <code>numberOfVipIcons</code> 11, <code>maxDescriptionLength</code> 128 (l.347-348)</td>
+</tr>
+<tr>
+<td><code>client.en.qm</code> (<code>ghidra-scripts/qm_textos.py</code>)</td>
+<td>15.40</td>
+<td>todos os textos (lista abaixo)</td>
+</tr>
+<tr>
+<td>strings do <code>client.exe</code></td>
+<td>15.40</td>
+<td>enum de ações do menu (<code>OPEN_ADD_VIP_DIALOG</code>… <code>HIDE_VIPS_GROUPS</code>), enum <code>BUDDY_STATUS_*</code> (6 estados), classes <code>TVipWidgetController</code>, <code>TVipWidgetDataModelSortFilterProxy</code></td>
+</tr>
+<tr>
+<td><code>pacotes 1540/.../amigos_vip/0xD2,0xD3,0xD4,0xDC,0xDD,0xDE,0xDF</code> + <code>decompilado/funcoes/1406858a0.c</code>, <code>140685a00.c</code></td>
+<td>15.40</td>
+<td>layout byte a byte; 0xDE "revisar" resolvido abaixo</td>
+</tr>
+<tr>
+<td>tibia.com premium features / manual; tibia.fandom.com/wiki/VIP</td>
+<td>página atual (dez/2026)</td>
+<td>limites: 20 VIPs free / 100 premium; 3 grupos padrão + 5 criados (premium)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="como-é-no-oficial">Como é no oficial</h3>
+<p><strong>Estrutura (vipwidget.qml)</strong>
+- <code>TibiaSidebarWidget</code>, <code>caption</code> = <code>vip_caption</code> "VIP", ícone <code>/images/skin/classic/icon-vip-widget.png</code>, <code>initialContentHeight: 200</code>.
+- Botão próprio no cabeçalho: só um <code>TibiaIconButton</code> de menu (<code>button-contextmenu-12x12-idle/pressed.png</code>), tooltip
+  <code>vip_configure_tooltip</code>; o clique abre o mesmo menu do clique direito no fundo (<code>onWidgetClicked(Qt.RightButton)</code>).
+  Sem cadeado, sem nova janela, sem filtro.
+- <code>TibiaScrollView</code> &gt; <code>ListView</code>: margens 2 (<code>marginNarrow</code>) nos 4 lados, <code>spacing: 3</code> entre linhas, rodapé de 5 px
+  (<code>vipListBottomMargin</code>), <code>pixelAligned</code>, sem flick.
+- Linha: <code>RowLayout spacing 4</code> = imagem do ícone (<code>image://vip-icons/&lt;id&gt;</code>, sem suavizar) + <code>TibiaText</code> com elide à direita.
+- Seções (só quando <code>showGroups</code>): <code>section.property = "groupName"</code>; cabeçalho = espaço 2 px, <code>TibiaText</code> estilo
+  <code>VipGroup</code> (#F7F7F7) com o nome (vazio = <code>vip_ungrouped_group_name</code> "No Group"), <code>TibiaHorizontalSeparator</code>, espaço 2 px;
+  <code>spacing 2</code> no ColumnLayout. Clique direito no cabeçalho → <code>onVipOrGroupClicked("", section, …)</code>.
+- Altura mínima de conteúdo: padrão do TibiaSidebarWidget (não redefine <code>minContentHeight</code>).</p>
+<p><strong>Cores por estado</strong> (<code>styleType</code> do nome; comentário cita <code>enum class EVipState</code>):
+| estado | estilo | cor | texto do tooltip |
+|---|---|---|---|
+| 0 | VipOffline | #F86060 | <code>vip_offline</code> "Offline" |
+| 1 | VipOnline | #60F860 | <code>vip_online</code> "Online" |
+| 2 | VipPending | orange1 #FF9854 | <code>vip_pending</code> "Pending" |
+| 3 | VipExerciseWeaponTraining | purple3 #9966CC | <code>vip_exerciseweapon_training</code> "Exercise Dummy Training" |
+| 4 | VipOnline | #60F860 | "Online" |
+| 5 | VipOffline | #F86060 | "Offline" |
+| <code>vipHighlighted</code> | VipHighlight | #F7F7F7 | — |
+Enum do exe (ordem alfabética nas strings): <code>BUDDY_STATUS_EXERCISEWEAPONTRAINING, INITIAL_LOGIN, LOGOUT, OFFLINE, ONLINE, PENDING</code>.
+Logo 4/5 são provavelmente INITIAL_LOGIN/LOGOUT (ASSUMED(15.40): qual é qual não foi conferido no decompilado).</p>
+<p><strong>Tooltip da linha</strong>: <code>vip_entry_tooltip</code> = "Name: %1\nStatus: %2". O QML não mostra grupo nem descrição no tooltip.</p>
+<p><strong>Cliques</strong>: direito na linha → <code>onVipOrGroupClicked(vipName, "", …)</code>; duplo clique esquerdo → <code>onVipDoubleClicked(vipName)</code>
+(conversa privada, ASSUMED: ação dentro do C++); direito no fundo → <code>onWidgetClicked</code>.</p>
+<p><strong>Menu de contexto</strong> (montado em C++; itens = chaves do .qm e enum do exe). A <strong>ordem exata não está no QML</strong>; a ordem do
+enum no exe é: abrir Add VIP, adicionar, remover, abrir Edit VIP, …, abrir Add group, adicionar grupo, remover grupo, abrir
+Edit group, …, Sort by name/type/status, Hide/Show offline, Show/Hide groups. Itens e textos:
+- <code>context_edit_vip</code> "Edit %1", <code>context_remove_vip</code> "Remove %1", <code>context_message_to</code> "Message to %1"
+- <code>context_add_vip</code> "Add new VIP", <code>context_add_vip_group</code> "Add new group"
+- <code>context_edit_vip_group</code> "Edit group %1", <code>context_remove_vip_group</code> "Remove group %1"
+- <code>context_sort_vip_by_name</code> "Sort by name", <code>context_sort_vip_by_icon</code> "Sort by type", <code>context_sort_vip_by_status</code> "Sort by status"
+- <code>context_hide_offline_vips</code>/<code>context_show_offline_vips</code> "Hide/Show offline VIPs", <code>context_hide_vip_groups</code>/<code>context_show_vip_groups</code> "Hide/Show groups"
+- Existem também <code>context_add_vip_to_exiva_whitelist</code> "Add %1 to Exiva whitelist" / <code>context_remove_vip_from_exiva_whitelist</code> —
+  provável no menu do VIP (ASSUMED(15.40); o OTClient não tem).
+- Comuns de nome: <code>context_invite_to_channel</code> "Invite to private chat", <code>context_report_name</code> "Report Name", <code>context_copy_name</code> "Copy Name".</p>
+<p><strong>Diálogos</strong>
+- Add VIP: <code>add_new_vip_caption</code> "Add to VIP list", <code>add_new_vip_text</code> "Please enter a character name:".
+- Add grupo: <code>add_new_vip_group_caption</code> "Add VIP group (User-Created groups left: %1)", <code>add_new_vip_group_text</code> "Please enter a group name:".
+- Edit grupo: <code>edit_vip_group_caption</code> "Edit VIP group", <code>edit_vip_group_text</code> "Please enter a group name:".
+- Edit VIP (EditVipDialog.qml, <code>TibiaDialog</code> largura 285): nome + separador; <code>edit_vip_select_type</code> "Select a type:" + 11
+  <code>TibiaIconSelectionButton</code> (ButtonGroup, ícones 0..10, spacing 5); <code>edit_vip_description</code> "Enter a short description:" +
+  <code>TibiaTextArea</code> altura 50, texto puro, máx. 128; <code>TibiaMenuOptionCheckBox</code> <code>edit_vip_notify_on_login</code> "Notify on login";
+  separador; <code>edit_vip_groups_caption</code> "Member of the following groups:" + lista de <code>TibiaCheckBox</code> (spacing 2, largura −7);
+  separador; botões <code>ok</code>/<code>cancel</code> à direita (spacing 10). Enter = OK.
+- Lens help: <code>vip_widget_lenshelp</code> (4 parágrafos). Botão da barra: <code>buttonbar_vipwidget_open/close_tooltip</code>.
+- Notificação: <code>speech_volume_vip_has_logged_in</code> "%1 has logged in."; som <code>optionsmenu_sound_vip_enabled</code>.</p>
+<p><strong>Imagens</strong>
+| caminho no rcc | existe | no OTClient |
+|---|---|---|
+| <code>images/skin/classic/icon-vip-widget.png</code> 12x12 | sim | sim, idêntica: <code>data/images/topbuttons/viplist.png</code> |
+| <code>images/skin/classic/button-contextmenu-12x12-idle/pressed.png</code> | sim | sim, idênticas: <code>data/images/ui/miniwindow/</code> |
+| <code>images/creatures/vip-icons.png</code> 132x12 (11 ícones 12x12) | sim | <code>data/images/game/viplist/icons.png</code>: bytes diferentes, <strong>pixels idênticos</strong> (comparado com PIL) |
+| <code>images/button-viplist-up/down.png</code> | sim | não conferido (botão antigo da barra) |</p>
+<h3 id="regras-do-jogo">Regras do jogo</h3>
+<ul>
+<li>20 VIPs (free) / 100 (premium); ex-premium acima do limite não perde ninguém, só não adiciona (tibia.com premium features e manual; fandom VIP, página atual).</li>
+<li>3 grupos padrão (Friends, Enemies, Trading Partners, não editáveis) + até 5 criados por premium (<code>premium_more_vip_groups</code>).</li>
+<li>Descrição até 128 caracteres; 11 tipos de ícone (TibiaStyle 15.40).</li>
+</ul>
+<h3 id="protocolo">Protocolo</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>pacote</th>
+<th>oficial 15.40</th>
+<th>OTClient</th>
+<th>Canary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S→C 0xD2 BUDDYDATA</td>
+<td>u32 id, str nome, str descrição, u32 ícone, bool notificar, u8 estado, u8 n, u8[n] grupos</td>
+<td><code>protocolgameparse.cpp:2937-2959</code> igual</td>
+<td><code>protocolgame.cpp:9628-9659</code> igual (ícone limitado a 10 = ok)</td>
+</tr>
+<tr>
+<td>S→C 0xD3 BUDDYSTATUSCHANGE</td>
+<td>u32 id, u8 estado</td>
+<td><code>:2961-2967</code> igual</td>
+<td><code>:9606-9626</code> igual; só manda 0..3 (nunca 4/5)</td>
+</tr>
+<tr>
+<td>S→C 0xD4 BUDDYGROUPDATA</td>
+<td>u8 n, {u8 id, str nome, bool editável}×n, u8 grupos que ainda pode criar</td>
+<td><code>:2969-2982</code> igual (nome da função "parseVipLogout" é herança)</td>
+<td><code>:9661-9679</code> igual</td>
+</tr>
+<tr>
+<td>C→S 0xDC ADDBUDDY</td>
+<td>str nome</td>
+<td><code>protocolgamesend.cpp:862</code> igual</td>
+<td><code>:2932</code> igual</td>
+</tr>
+<tr>
+<td>C→S 0xDD REMOVEBUDDY</td>
+<td>u32 id</td>
+<td><code>:870</code> igual</td>
+<td><code>:2937</code> igual</td>
+</tr>
+<tr>
+<td>C→S 0xDE EDITBUDDY ("revisar")</td>
+<td>u32 id, str descrição, u32 ícone, bool notificar, <strong>u8 n, u8[n] grupos</strong>. O "laço sem contador" do extrator é o laço limitado pelo tamanho do campo repetido +0x1c, que é gravado antes como u8 (decompilado <code>1406858a0.c</code>). Revisão resolvida.</td>
+<td><code>:878-891</code> igual</td>
+<td><code>:2942-2952</code> igual</td>
+</tr>
+<tr>
+<td>C→S 0xDF BUDDYGROUP</td>
+<td>u8 ação: 1 = str nome (criar); 2 = u8 id + str nome (renomear); 3 = u8 id (remover) (<code>140685a00.c</code> grava a constante 1/2/3)</td>
+<td><code>:893-919</code> igual</td>
+<td><code>:2954-2978</code> igual</td>
+</tr>
+<tr>
+<td>0x81 FRIENDSYSTEMACTION / 0x74 FRIENDSYSTEMDATA</td>
+<td>sistema de Amigos (Friends*Page.qml), <strong>não usado pela janela VIP</strong></td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="estado-atual-no-otclient">Estado atual no OTClient</h3>
+<ul>
+<li><code>viplist.lua</code> (859 l.), <code>viplist.otui</code>, <code>addvip.otui</code>, <code>editvip.otui</code>. Bem completo: grupos, ordenação com
+  critério recente primeiro, ocultar offline, menus, diálogos, ícones, descrição máx. 128 (<code>editvip.otui:75</code>), notificar.</li>
+<li>Diferenças vistas:<ol>
+<li><strong>Cores</strong> (<code>viplist.lua:7-15</code>): Pending <code>#f8a830</code> (oficial #FF9854), Training <code>#b070f8</code> (oficial #9966CC), destaque
+ <code>#f8f8f8</code> (oficial #F7F7F7); cabeçalho de grupo <code>#f8f8f8</code> (<code>viplist.otui:27</code>, oficial #F7F7F7). Os tokens certos já
+ existem em <code>0-tokens.otui:53-59</code> (<code>$text-vip-*</code>) e não são usados.</li>
+<li><strong>Estados 4 e 5</strong> não existem em <code>VipState</code> (<code>modules/gamelib/const.lua:355</code>) nem em <code>src/client/const.h:743</code>
+ (C++ não tem nem Training). Com 4/5, o nome sairia na cor de offline e o "Status" ficaria errado.</li>
+<li><strong>Tooltip</strong> com grupo e descrição a mais (<code>viplist.lua:155-171</code>); oficial só "Name/Status".</li>
+<li>Linhas: <code>VipListLabel</code> altura 16 e <code>text-offset 17</code> (ícone e texto com 5 px); oficial spacing 4 e 3 px entre linhas;
+ margens do conteúdo <code>padding-left 3</code>, oficial 2 nos 4 lados + rodapé 5.</li>
+<li>Menu sem itens de Exiva whitelist (ASSUMED que existem) e com ordem própria; "Message to" só se online
+ (oficial: não conferido).</li>
+<li>Aviso de login como <code>displayFailureMessage</code> (vermelho); o oficial usa a mensagem <code>speech_volume_vip_has_logged_in</code> +
+ som "VIP login/logout" (canal/cor não conferidos).</li>
+<li>Ordem dos grupos: alfabética no OTClient; oficial, <code>TVipWidgetDataModelSortFilterProxy</code> (não conferido).</li>
+<li>Diálogo de grupo: título "Add VIP Group" sem "(User-Created groups left: %1)".</li>
+</ol>
+</li>
+<li>Moldura/cabeçalho: herda MiniWindow (= <code>TibiaSidebarWidget</code>), esconde filtro/nova janela/cadeado; ok.</li>
+</ul>
+<h3 id="componentes">Componentes</h3>
+<ul>
+<li>Servem: <code>TibiaSidebarWidget</code>, <code>TibiaIconSelectionButton</code>/<code>TibiaVipIconSelectionButton</code> (<code>iconselectionbutton.otui:28</code>),
+  <code>TibiaCheckBox</code>, <code>TibiaMenuOptionCheckBox</code>, <code>TibiaTextArea</code>/textfield, <code>TibiaDialog</code>, separador, tokens <code>$text-vip-*</code>.</li>
+<li>Ajuste: <code>VipListLabel</code>/<code>VipGroupHeader</code> deveriam usar os tokens e <code>TibiaText</code> com <code>styleType</code> VipOnline/…; diálogos
+  <code>VipDialogWindow</code> deveriam migrar para <code>TibiaDialog</code> (dialog.otui) se ainda não seguem.</li>
+<li>Componente novo: não é necessário.</li>
+</ul>
+<h3 id="ajustes-necessários">Ajustes necessários</h3>
+<ul>
+<li><strong>Lua/OTUI</strong>: cores via tokens (viplist.lua:7-15, viplist.otui:27); estados 4/5 em <code>VipState</code> com mapeamento 4→online,
+  5→offline; tooltip só Name/Status; spacing 3/4 e margens 2+5; título do diálogo de grupo com "%1" restante; itens de Exiva
+  whitelist se confirmados.</li>
+<li><strong>C++</strong>: opcional, <code>Otc::VipState</code> em <code>const.h:743</code> com Training/4/5 (só documentação; o valor passa como u8).</li>
+<li><strong>Canary</strong>: nada obrigatório; não envia 4/5 (o oficial provavelmente usa no login/logout). Grupos/limites ok.</li>
+</ul>
+<h3 id="etapas-sugeridas-e-dúvidas">Etapas sugeridas e dúvidas</h3>
+<ol>
+<li>Trocar cores para os tokens e ajustar medidas da linha. 2. Estados 4/5. 3. Tooltip. 4. Texto do diálogo de grupo.</li>
+<li>Confirmar ordem do menu e itens Exiva (decompilar o handler de <code>TVipWidgetController::onVipOrGroupClicked</code>).
+- ASSUMED(15.40): significado de 4/5; ordem do menu; itens Exiva; ação do duplo clique.</li>
+</ol>
+<hr />
+<h2 id="quest-tracker-modulesgame_questlog-parte-do-tracker">Quest Tracker (modules/game_questlog, parte do tracker)</h2>
+<h3 id="fontes_1">Fontes</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>fonte</th>
+<th>versão</th>
+<th>o que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>recursos-exe-1540/qml/questtrackerwidget.qml</code> (199 l.)</td>
+<td>15.40</td>
+<td>estrutura, linha, destaque, pin, cliques</td>
+</tr>
+<tr>
+<td><code>QuestlogDialog.qml</code> l.455-529</td>
+<td>15.40</td>
+<td>checkbox "Show in quest tracker", aviso de limite, botão "Quest Tracker"</td>
+</tr>
+<tr>
+<td><code>ButtonBarPanel.qml</code> l.288-312</td>
+<td>15.40</td>
+<td>botão da barra <code>icon-questtracker.png</code></td>
+</tr>
+<tr>
+<td><code>TibiaStyle.qml</code></td>
+<td>15.40</td>
+<td><code>widgetControllButtonSize</code> 12, <code>widgetWithScrollBarMinContentHeight</code> = 38, <code>WhiteCaption</code>/<code>TrackedQuestHighlight</code> #F7F7F7, <code>Dialog</code> #C0C0C0</td>
+</tr>
+<tr>
+<td><code>client.en.qm</code></td>
+<td>15.40</td>
+<td>textos (abaixo)</td>
+</tr>
+<tr>
+<td>strings do exe</td>
+<td>15.40</td>
+<td><code>CHANGE_QUESTTRACKER_OPTIONS</code>, <code>TGameActionChangeQuesttrackerOptions</code>, <code>TQuestTrackerWidgetController</code></td>
+</tr>
+<tr>
+<td>pacotes 0xD0 (C→S e S→C, "revisar"), 0xF0, 0xF1 + <code>decompilado/funcoes/140686c50.c</code>, <code>14066d910.c</code></td>
+<td>15.40</td>
+<td>layout resolvido</td>
+</tr>
+<tr>
+<td>tibia.com news (id 4160) e premium features; tibiawiki.com.br/wiki/Quest_Tracker</td>
+<td>notícia de lançamento + página atual</td>
+<td>5 missões free / 20 premium</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="como-é-no-oficial_1">Como é no oficial</h3>
+<p><strong>Estrutura</strong>
+- <code>TibiaSidebarWidget</code>, caption <code>quest_tracker_caption</code> "Quest Tracker", ícone <code>/images/skin/classic/icon-questtracker-widget.png</code>,
+  <code>initialContentHeight: 75</code>, <code>minContentHeight</code> 38.
+- Botões próprios (12x12): <code>TibiaButton</code> cor <code>verydarkgrey</code> com <code>/images/skin/classic/icon-additionalwidget.png</code> (8x8),
+  tooltip <code>quest_tracker_track_new</code> "Add Quest" → abre o Quest Log; <code>TibiaIconButton</code> de menu (contextmenu 12x12), tooltip
+  <code>quest_tracker_options_tooltip</code> "Click here to configure the Quest Tracker." Sem cadeado.
+- <code>TibiaScrollView</code> &gt; <code>Flickable</code> &gt; <code>ListView</code> com margens 2 (esq./dir./topo), conteúdo + 2×2.
+- Linha (delegate <code>MouseArea</code>, hover):
+    - a partir da 2ª linha, <code>Item</code> de 10 px com <code>TibiaHorizontalSeparator</code> centralizado;
+    - <code>RowLayout spacing 2</code>: nome da quest line (<code>WhiteCaption</code> #F7F7F7, fill width) + botão pin 12x12
+    (<code>/images/icon-pin.png</code>, checkable, opacidade 1 com hover ou fixado, 0 caso contrário) → <code>onPinnedChanged(id, !checked)</code>;
+    - <code>RowLayout spacing 2</code>: <code>icon-yes.png</code> (só se <code>questLinePartCompleted</code>, tooltip <code>quest_log_completed</code> "Completed") + nome
+    da missão (<code>Dialog</code> #C0C0C0);
+    - descrição (<code>Dialog</code>, quebra de linha, <code>topMargin 5</code>);
+    - tooltip da linha = <code>model.tooltip</code>.
+    - <strong>Destaque</strong>: se <code>lastUpdateTimestamp</code> &lt; 5000 ms, missão e descrição ficam <code>WhiteCaption</code> até completar 5 s.
+- Cliques: direito → <code>onShowContextMenuForQuestFlag(questFlagID)</code>; duplo clique → <code>onShowQuestInQuestLog(questFlagID)</code>.
+- Lens help: <code>quest_tracker_widget_lenshelp_caption</code> / <code>quest_tracker_widget_lenshelp</code>.</p>
+<p><strong>Menus</strong> (C++; textos do .qm; ordem não está no QML, ASSUMED):
+- linha: <code>quest_tracker_remove_tracked</code> "Remove", <code>quest_tracker_show_in_questlog</code> "Show in Quest Log";
+- configuração: <code>quest_tracker_remove_completed</code> "Remove completed quests", <code>quest_tracker_remove_all</code> "Remove all quests",
+  <code>quest_tracker_auto_add</code> "Automatically track new quests", <code>quest_tracker_auto_remove</code> "Automatically untrack completed quests".</p>
+<p><strong>Ligação no Quest Log</strong>: <code>TibiaCheckBox</code> <code>quest_tracker_show_in_quest_tracker</code> "Show in quest tracker", habilitado se
+<code>canTrackAdditionalQuestFlags || checked</code>; quando desabilitado mostra <code>TibiaGuiHelp</code> <code>iteminfo_maximum_number_of_tracked_items</code>
+("You are tracking the maximum number of items. …"); botão <code>quest_log_open_quest_tracker</code> "Quest Tracker" (largura
+<code>buttonWidthWide</code>).
+- Barra de botões: <code>icon-questtracker.png</code>, tooltips <code>buttonbar_questtracker_open/close_tooltip</code>, lens <code>buttonbar_lenshelp_questtracker</code>.
+- Premium: <code>premium_track_more_quests</code> "Track up to 20 quests".</p>
+<p><strong>Imagens</strong>
+| caminho no rcc | existe | no OTClient |
+|---|---|---|
+| <code>images/skin/classic/icon-questtracker-widget.png</code> 12x12 | sim | idêntica: <code>data/images/topbuttons/icon-questtracker-widget.png</code> |
+| <code>images/skin/classic/icon-additionalwidget.png</code> 8x8 | sim | <strong>não existe</strong> |
+| <code>images/skin/classic/icon-questtracker.png</code> 13x14 (barra) | sim | <strong>não existe</strong> (usa <code>/images/options/button_questlog_tracker</code>) |
+| <code>images/icon-pin.png</code> 5x8 | sim | idêntica: <code>modules/game_questlog/images/icon-pin.png</code>, <code>data/images/game/entergame/icon-pin.png</code> |
+| <code>images/icon-yes.png</code> 12x9 | sim | idêntica: <code>data/images/icons/icon-yes.png</code> |
+| contextmenu 12x12 | sim | idênticas (<code>data/images/ui/miniwindow/</code>) |</p>
+<h3 id="regras-do-jogo_1">Regras do jogo</h3>
+<ul>
+<li>Free 5 / premium 20 missões rastreadas ao mesmo tempo (tibia.com news 4160 e premium features; TibiaWiki BR). O revamp de
+  2024 do Quest Log não mudou o limite pelo que se achou (provável, a confirmar na 15.40).</li>
+<li>Opções do servidor: rastrear novas quests automaticamente; deixar de rastrear as completadas.</li>
+</ul>
+<h3 id="protocolo_1">Protocolo</h3>
+<p><strong>C→S 0xD0 TRACKQUESTFLAGS</strong> ("revisar", resolvido em <code>140686c50.c</code>): u8 n, u16[n] id da missão (questFlag), bool
+autoTrack, bool autoUntrack. <strong>Fim. Nada depois.</strong>
+- OTClient <code>protocolgamesend.cpp:784-800</code> grava <strong>um u8 <code>extra</code> a mais</strong> depois dos dois bools (o Lua manda
+  <code>math.random(0,0xff)</code>, <code>game_questlog.lua:253</code>; padrão 0x2A em <code>game.h:490</code>). Veio do upstream #1711 (git log).
+- Canary <code>data/modules/scripts/questtrack/questtrack.lua</code> exige exatamente <code>n*2+2</code> bytes e <strong>descarta o pacote</strong> se sobrar
+  byte ("unexpected trailing bytes"). O padding XTEA já é removido (<code>protocol.cpp:197-204</code>). Logo <strong>todo 0xD0 do OTClient é
+  ignorado pelo servidor</strong>: rastrear/remover/opções não chegam ao Canary. Defeito principal.</p>
+<p><strong>S→C 0xD0 TRACK_QUESTFLAGS</strong> ("revisar", resolvido em <code>14066d910.c</code>): bool lista completa; se verdadeiro: u8 (+0x2c) +
+u8 n (se n = 0, fim); se falso, n = 1. Depois n × {u16 (+0x30), u16 (+0x34), str, str, str}. <strong>A ordem dos campos é a mesma nos
+dois modos.</strong>
+- Canary (<code>quests.lua:1204-1240</code>): lista completa = <code>0x01, u8 restantes, u8 n, {missionId, questId, …}</code>; atualização =
+  <code>0x00, questId, missionId, …</code> → <strong>os dois u16 trocam de ordem entre os modos</strong>; no oficial não trocam. Um dos dois está
+  errado; não se sabe qual dos campos +0x30/+0x34 é quest e qual é missão (ASSUMED(15.40); confirmar no handler que consome a
+  mensagem). O OTClient (<code>protocolgameparse.cpp:2888-2918</code>) copia a mesma troca, então os dois se entendem hoje.
+- O u8 +0x2c: Canary manda "restantes" (<code>getAllowedTrackedQuestCount() - #tracked</code>, 5/20). Pode ser "restantes" ou "máximo"
+  (ASSUMED(15.40)); o QML usa <code>canTrackAdditionalQuestFlags</code>. O OTClient recebe (<code>remainingQuests</code>) e <strong>não usa</strong>.
+- Strings: nome da quest line, nome da missão, descrição (o QML tem <code>questLinePartCompleted</code> sem campo no pacote: vem de
+  outro lugar, ASSUMED).</p>
+<p><strong>C→S 0xF0 GETQUESTLOG</strong>: só opcode. OTClient <code>protocolgamesend.cpp:975</code> ok; Canary <code>protocolgame.cpp:2151</code> ok.
+<strong>S→C 0xF0 QUESTLOG</strong>: u16 n, {u16 id, str nome, bool completa}. OTClient <code>:3163-3176</code> ok; Canary <code>quests.lua:1158-1176</code> ok.
+<strong>C→S 0xF1 GETQUESTLINE</strong>: u16 questId. OTClient <code>:982</code> ok; Canary <code>:4633</code> ok.
+<strong>S→C 0xF1 QUESTLINE</strong>: u16 questId, u8 n, {u16 missionId, str nome, str descrição}. OTClient <code>:3178-3193</code> ok; Canary <code>quests.lua:1179-1197</code> ok.</p>
+<h3 id="estado-atual-no-otclient_1">Estado atual no OTClient</h3>
+<ul>
+<li>Tudo em <code>game_questlog.lua</code> (1395 l.) + <code>styles/game_questlog.otui</code> (<code>QuestLogTracker</code> l.79; a linha era <code>QuestTrackerLabel</code>, hoje é o componente <code>TibiaQuestTrackerRow</code>).</li>
+<li>Funciona: lista de missões vinda do servidor, cache local <code>/settings/questtracking.json</code>, menu do cabeçalho com
+  "Remove all quests", "Remove completed quests", separador, 2 checkboxes de auto; menu da linha "remove"; clique esquerdo na
+  descrição abre o Quest Log na missão.</li>
+<li>Diferenças e defeitos:<ol>
+<li><strong>Byte extra no 0xD0</strong> → Canary descarta (acima).</li>
+<li><strong>Limite não aplicado</strong>: <code>remainingQuests</code> ignorado (<code>:885</code>); o checkbox do Quest Log não desabilita nem mostra o aviso
+ <code>iteminfo_maximum_number_of_tracked_items</code>.</li>
+<li>Linha: tudo <code>Verdana Bold-11px #f4f4f4</code> (<code>game_questlog.otui:125-150</code>); oficial quest = #F7F7F7, missão e descrição =
+ #C0C0C0, destaque branco por 5 s após atualizar (falta), separador só entre linhas (OTClient põe após cada linha).</li>
+<li>Completa detectada procurando "(completed)" no texto (<code>:270-300</code>) e nome cortado em 24 caracteres; oficial usa
+ <code>questLinePartCompleted</code> e elide pela largura.</li>
+<li><strong>Sem botão pin</strong> na linha (o pin existe só na lista do Quest Log) e sem tooltip da linha.</li>
+<li>Menu da linha: só <code>tr('remove')</code> minúsculo (<code>:1154</code>); oficial "Remove" + "Show in Quest Log". Duplo clique não usado
+ (oficial: duplo clique abre no Quest Log; OTClient abre com clique simples).</li>
+<li>Cabeçalho: mostra cadeado e usa <code>newWindowButton</code> (sprite <code>miniwindow_buttons</code>) como "abrir Quest Log"; oficial: botão
+ "Add Quest" com <code>icon-additionalwidget.png</code> (sem imagem no projeto) + menu, sem cadeado.</li>
+<li>Altura mínima 80 (<code>:819</code>); oficial conteúdo inicial 75, mínimo 38.</li>
+<li>Textos fixos em inglês sem <code>tr()</code> ("Quest Tracker", itens do menu) e botão da barra "Open QuestLog Tracker" com imagem
+ não oficial; oficial "Open quest tracker window"/"Close quest tracker window" e <code>icon-questtracker.png</code>.</li>
+<li>Resto de teste em <code>onQuestLog</code>: <code>if _ == 2 and true then questCompleted = false end</code> (força a 2ª quest como não completa).</li>
+</ol>
+</li>
+</ul>
+<h3 id="componentes_1">Componentes</h3>
+<ul>
+<li>Servem: <code>TibiaSidebarWidget</code> (MiniWindow), <code>TibiaText</code>/<code>TibiaTextWhiteCaption</code> (<code>text.otui:49</code>), separador, <code>TibiaIconButton</code>,
+  <code>TibiaButton</code>, <code>TibiaCheckBox</code>, <code>TibiaGuiHelp</code> (<code>guihelp.otui</code>), menu de contexto (<code>contextmenu.otui</code>,
+  <code>menuoptioncheckbox.otui</code>), token <code>$text-tracked-quest-highlight</code>.</li>
+<li>Novo sugerido: <code>TibiaQuestTrackerRow</code> (quest + pin com opacidade por hover + ícone de completa + missão + descrição +
+  separador condicional + destaque temporizado), e um botão de cabeçalho reutilizável <code>TibiaSidebarAddButton</code>
+  (12x12 verydarkgrey + <code>icon-additionalwidget.png</code>), que também serve a outras janelas com "+" no cabeçalho.</li>
+</ul>
+<h3 id="ajustes-necessários_1">Ajustes necessários</h3>
+<ul>
+<li><strong>C++</strong>: remover o byte <code>extra</code> de <code>ProtocolGame::sendRequestTrackerQuestLog</code> (<code>protocolgamesend.cpp:797</code>), <code>game.h:490</code>,
+  <code>game.cpp:2349</code>, binding <code>luafunctions.cpp:461</code> e chamada Lua <code>game_questlog.lua:253-270</code>. Depois de confirmar +0x30/+0x34,
+  ler os dois u16 na mesma ordem nos dois modos (<code>protocolgameparse.cpp:2896-2910</code>).</li>
+<li><strong>Lua/OTUI</strong>: limite (<code>remainingQuests</code> → habilitar/desabilitar checkbox + GuiHelp); estilo da linha (cores, destaque 5 s,
+  separador só entre linhas, pin, tooltip); menus com textos oficiais via <code>tr()</code> ("Remove", "Show in Quest Log"); duplo clique;
+  cabeçalho sem cadeado com botão "Add Quest"; altura inicial 75/mín. 38; apagar o resto de teste em <code>onQuestLog</code>.</li>
+<li><strong>Imagens</strong>: copiar do rcc <code>icon-additionalwidget.png</code> e <code>icon-questtracker.png</code>.</li>
+<li><strong>Canary</strong>: deixar a ordem dos u16 igual em <code>sendTrackedQuests</code> e <code>sendUpdateTrackedQuest</code> (<code>quests.lua:1215-1216</code> x
+  <code>1234-1235</code>), depois de confirmar o oficial; conferir se +0x2c é "restantes" ou "máximo". Nada mais é obrigatório:
+  0xF0/0xF1 e o recebimento de 0xD0 batem com o oficial.</li>
+</ul>
+<h3 id="etapas-sugeridas-e-dúvidas_1">Etapas sugeridas e dúvidas</h3>
+<ol>
+<li>Tirar o byte extra do 0xD0 (resolve o tracker que hoje não chega ao servidor). Testar em jogo: rastrear, desmarcar e
+   ligar as opções, conferindo o log <code>[QuestTracker]</code> do Canary.</li>
+<li>Confirmar no decompilado qual u16 (+0x30/+0x34) é quest e qual é missão, e o significado do u8 +0x2c; corrigir OTClient e Canary juntos.</li>
+<li>Aplicar o limite e o aviso. 4. Linha e cabeçalho conforme o QML (componente novo). 5. Menus e textos. 6. Imagens oficiais.
+- ASSUMED(15.40): campos +0x30/+0x34; u8 +0x2c; origem de <code>questLinePartCompleted</code>; ordem dos menus.</li>
+</ol></article><p class="origem">Fonte: <code>docs/funcionalidades/mini-janelas/vip-quest.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>
