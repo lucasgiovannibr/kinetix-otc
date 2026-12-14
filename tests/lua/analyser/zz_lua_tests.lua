@@ -108,19 +108,72 @@ local function run()
         hunting:reset()
     end)
 
-    test('boss cooldowns: orange only while there is a cooldown', function()
-        local boss = analyser.BossCooldown
-        boss.cooldown = { { bossId = 1, cooldown = 0, name = 'free' }, { bossId = 2, cooldown = os.time() + 40, name = 'soon' },
-            { bossId = 3, cooldown = os.time() + 90000, name = 'later' } }
-        boss:updateWindow()
-        local found = {}
-        for _, row in ipairs(boss.window.contentsPanel.bosses:getChildren()) do
-            found[row.name] = color(row.bossNCooldown)
-            eq(color(row.bossName), DEFAULT)
+    -- 0xBD (BossTrackingWidget.qml): u16 count, per boss u32 race, u64 instant the cooldown ends
+    local function le(value, bytes)
+        local out = ''
+        for _ = 1, bytes do
+            out = out .. string.char(value % 256)
+            value = math.floor(value / 256)
         end
-        eq(found.free, DIALOG); eq(found.soon, NEGATIVE); eq(found.later, NEGATIVE)
-        boss:reset()
+        return out
+    end
+    local protocol = ProtocolGame.create()
+    local now = os.time()
+    test('boss cooldowns: TibiaBossCooldownRow from 0xBD, colours, order, elide and the entry of the boss', function()
+        local boss = analyser.BossCooldown
+        protocol:parseTestBuffer(string.char(0xBD) .. le(3, 2) .. le(9001, 4) .. le(0, 8) .. le(9002, 4) ..
+            le(now + 40, 8) .. le(9003, 4) .. le(now + 90000, 8))
+        local rows = boss.window.contentsPanel.bosses:getChildren()
+        eq(#rows, 3, 'rows')
+        eq(rows[1]:getStyleName(), 'TibiaBossCooldownRow', 'component')
+        -- sort by cooldown: the shortest first, the bosses without one last
+        eq(rows[1].bossId, 9002); eq(rows[2].bossId, 9003); eq(rows[3].bossId, 9001)
+        eq(rows[1].bossCooldown:getText(), '40s'); eq(color(rows[1].bossCooldown), NEGATIVE)
+        eq(rows[2].bossCooldown:getText(), '1d 01h 00min')
+        eq(rows[3].bossCooldown:getText(), 'No Cooldown'); eq(color(rows[3].bossCooldown), DIALOG)
+        eq(color(rows[1].bossName), DEFAULT)
+        eq(boss.window.contentsPanel.searchText:isExplicitlyVisible(), true, 'search with bosses')
+        eq(boss.window.contentsPanel.noUnlockedBosses:isExplicitlyVisible(), false, 'no empty text')
+        -- the whole name, cut by the width
+        rows[1]:setBoss(9002, 'A Boss With A Name Much Longer Than The Row', nil)
+        local name = rows[1].bossName
+        assert(name:getText():sub(-3) == '...', name:getText())
+        assert(name:getTextSize().width <= name:getWidth(), 'elided name fits')
+        -- the click opens the entry of that boss
+        local cyclopedia = modules.game_cyclopedia
+        local realShow, realOpen = cyclopedia.show, cyclopedia.Cyclopedia.openTrackedCreature
+        local opened
+        cyclopedia.show = function() end
+        cyclopedia.Cyclopedia.openTrackedCreature = function(kind, raceId) opened = { kind, raceId } end
+        rows[2]:onClick()
+        cyclopedia.show, cyclopedia.Cyclopedia.openTrackedCreature = realShow, realOpen
+        eq(opened and opened[1], 1, 'bosstiary'); eq(opened and opened[2], 9003, 'race')
     end)
+
+    test('boss cooldowns: without a boss killed, the official text and no search', function()
+        local boss = analyser.BossCooldown
+        protocol:parseTestBuffer(string.char(0xBD) .. le(0, 2))
+        local panel = boss.window.contentsPanel
+        eq(panel.bosses:getChildCount(), 0, 'rows')
+        eq(panel.searchText:isExplicitlyVisible(), false, 'search hidden')
+        eq(panel.noUnlockedBosses:isExplicitlyVisible(), true, 'text shown')
+        eq(panel.noUnlockedBosses:getText(), tr('Only bosses that have been killed at least once are displayed.'))
+        eq(color(panel.noUnlockedBosses), DEFAULT)
+    end)
+
+    -- capture: the window with three bosses over the game screen
+    do
+        local boss = analyser.BossCooldown
+        protocol:parseTestBuffer(string.char(0xBD) .. le(3, 2) .. le(9001, 4) .. le(0, 8) .. le(9002, 4) ..
+            le(now + 40, 8) .. le(9003, 4) .. le(now + 90000, 8))
+        local window = boss.window
+        window:setParent(rootWidget)
+        window:open()
+        window:setPosition({ x = 300, y = 60 })
+        window:setWidth(176)
+        window:setHeight(180)
+        scheduleEvent(function() g_app.doScreenshot('wtest_analyser_bosscooldowns.png') end, 200)
+    end
 
     test('captions, tracked item and XP bar', function()
         local impact, input = analyser.ImpactAnalyser.window.contentsPanel, analyser.InputAnalyser.window.contentsPanel
@@ -147,6 +200,6 @@ function init()
             g_logger.info('LUATEST FAIL setup ' .. tostring(err))
         end
         g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
-        scheduleEvent(function() g_app.exit() end, 300)
+        scheduleEvent(function() g_app.exit() end, 1200)
     end, 3000)
 end
