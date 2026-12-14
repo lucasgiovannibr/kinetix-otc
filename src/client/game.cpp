@@ -2346,7 +2346,7 @@ void Game::requestGetRewardDaily(const uint8_t bonusShrine, const std::map<uint1
     m_protocolGame->sendGetRewardDaily(bonusShrine, items);
 }
 
-void Game::sendRequestTrackerQuestLog(const std::vector<uint16_t>& missionIds, const bool autoTrackNewQuests, const bool autoUntrackCompletedQuests, const uint8_t extra)
+void Game::sendRequestTrackerQuestLog(const std::vector<uint16_t>& missionIds, const bool autoTrackNewQuests, const bool autoUntrackCompletedQuests)
 {
     if (!canPerformGameAction()) {
         return;
@@ -2355,8 +2355,7 @@ void Game::sendRequestTrackerQuestLog(const std::vector<uint16_t>& missionIds, c
     m_protocolGame->sendRequestTrackerQuestLog(
         missionIds,
         autoTrackNewQuests,
-        autoUntrackCompletedQuests,
-        extra
+        autoUntrackCompletedQuests
     );
 }
 

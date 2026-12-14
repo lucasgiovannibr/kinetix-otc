@@ -781,7 +781,7 @@ void ProtocolGame::sendRequestBless()
     send(msg);
 }
 
-void ProtocolGame::sendRequestTrackerQuestLog(const std::vector<uint16_t>& missionIds, const bool autoTrackNewQuests, const bool autoUntrackCompletedQuests, const uint8_t extra)
+void ProtocolGame::sendRequestTrackerQuestLog(const std::vector<uint16_t>& missionIds, const bool autoTrackNewQuests, const bool autoUntrackCompletedQuests)
 {
     const auto msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientRequestTrackerQuestLog);
@@ -794,7 +794,7 @@ void ProtocolGame::sendRequestTrackerQuestLog(const std::vector<uint16_t>& missi
 
     msg->addU8(autoTrackNewQuests ? 1 : 0);
     msg->addU8(autoUntrackCompletedQuests ? 1 : 0);
-    msg->addU8(extra);
+    // O oficial (140686c50) termina nos dois bools; o Canary recusa o pacote com byte sobrando.
 
     send(msg);
 }

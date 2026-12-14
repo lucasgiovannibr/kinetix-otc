@@ -1434,6 +1434,10 @@ function ProtocolGame:sendCharacterTradeConfigurationAction(action, minimumBid, 
 ---@param containersFirst boolean
 ---@param nested boolean
 function ProtocolGame:sendSortContainer(containerId, criterion, containersFirst, nested) end
+---@param missionIds integer[]
+---@param autoTrackNewQuests boolean
+---@param autoUntrackCompletedQuests boolean
+function ProtocolGame:sendRequestTrackerQuestLog(missionIds, autoTrackNewQuests, autoUntrackCompletedQuests) end
 
 --- 0x75 action 1 (move to the 'Obtain' containers)
 ---@param containerId integer

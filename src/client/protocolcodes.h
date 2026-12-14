@@ -68,6 +68,7 @@ namespace Proto
         GameServerPartyAnalyzer = 43,
         GameServerTeamFinderTeamLeader = 44, /* Unused */
         GameServerTeamFinderTeamMember = 45, /* Unused */
+        GameServerUnlockedSpells = 46, // 0x2E UNLOCKEDSPELLS (15.40)
 
         // all in game opcodes must be greater than 50
         GameServerFirstGameOpcode = 50,
@@ -94,7 +95,7 @@ namespace Proto
         GameServerImbuementDurations = 93,
         GameServerPassiveCooldown = 94,
         GameServerOpenWheelWindow = 95, // 0x5F
-        GameServerInventoryImbuements = 96,
+        GameServerSpellDataModification = 96, // 0x60 SPELLDATAMODIFICATION (15.40)
         GameServerBosstiaryData = 97,
         GameServerBosstiarySlots = 98,
         GameServerSendClientCheck = 99,

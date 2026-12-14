@@ -395,6 +395,12 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                 case Proto::GameServerSpellGroupDelay:
                     parseSpellGroupCooldown(msg);
                     break;
+                case Proto::GameServerUnlockedSpells:
+                    parseUnlockedSpells(msg);
+                    break;
+                case Proto::GameServerSpellDataModification:
+                    parseSpellDataModification(msg);
+                    break;
                 case Proto::GameServerMultiUseDelay:
                     parseMultiUseCooldown(msg);
                     break;
@@ -2482,6 +2488,37 @@ void ProtocolGame::parseSpellGroupCooldown(const InputMessagePtr& msg)
     const uint32_t delay = msg->getU32();
 
     g_lua.callGlobalField("g_game", "onSpellGroupCooldown", groupId, delay);
+}
+
+// 0x2E UNLOCKEDSPELLS (client.exe 15.40, FUN_14065e1d0): u16 n, n x u16 spell id. The spells the character has learnt
+// (the "Learnt Spells" filter of the Spell List).
+void ProtocolGame::parseUnlockedSpells(const InputMessagePtr& msg)
+{
+    const uint16_t count = msg->getU16();
+    std::vector<uint16_t> spellIds;
+    spellIds.reserve(count);
+    for (uint16_t i = 0; i < count; ++i)
+        spellIds.push_back(msg->getU16());
+
+    g_lua.callGlobalField("g_game", "onUnlockedSpells", spellIds);
+}
+
+// 0x60 SPELLDATAMODIFICATION (client.exe 15.40, FUN_14066cea0): u16 n, n x {u16 spell id, u8 type, s32 value}.
+// The type is the enum SPELL_MODIFICATION_COOLDOWN_MILLISECONDS / _MANA / _PRIMARY_GROUP_COOLDOWN_MILLISECONDS /
+// _SECONDARY_GROUP_COOLDOWN_MILLISECONDS. ASSUMED(15.40): the values 0..3 in that order.
+void ProtocolGame::parseSpellDataModification(const InputMessagePtr& msg)
+{
+    const uint16_t count = msg->getU16();
+    std::vector<std::tuple<uint16_t, uint8_t, int32_t>> modifications;
+    modifications.reserve(count);
+    for (uint16_t i = 0; i < count; ++i) {
+        const uint16_t spellId = msg->getU16();
+        const uint8_t type = msg->getU8();
+        const auto value = static_cast<int32_t>(msg->getU32());
+        modifications.emplace_back(spellId, type, value);
+    }
+
+    g_lua.callGlobalField("g_game", "onSpellDataModification", modifications);
 }
 
 void ProtocolGame::parseMultiUseCooldown(const InputMessagePtr& msg)

@@ -100,7 +100,7 @@ public:
     void sendCancelAttackAndFollow();
     void sendRefreshContainer(uint8_t containerId);
     void sendRequestBless();
-    void sendRequestTrackerQuestLog(const std::vector<uint16_t>& missionIds, bool autoTrackNewQuests, bool autoUntrackCompletedQuests, uint8_t extra);
+    void sendRequestTrackerQuestLog(const std::vector<uint16_t>& missionIds, bool autoTrackNewQuests, bool autoUntrackCompletedQuests);
     void sendRequestOutfit();
     void sendTyping(bool typing);
     void sendChangeOutfit(const Outfit& outfit, bool randomMount, bool onFoot);
@@ -315,6 +315,8 @@ private:
     void parsePlayerModes(const InputMessagePtr& msg);
     void parseSpellCooldown(const InputMessagePtr& msg);
     void parseSpellGroupCooldown(const InputMessagePtr& msg);
+    void parseUnlockedSpells(const InputMessagePtr& msg);
+    void parseSpellDataModification(const InputMessagePtr& msg);
     void parseMultiUseCooldown(const InputMessagePtr& msg);
     void parseTalk(const InputMessagePtr& msg);
     void parseChannelList(const InputMessagePtr& msg);
