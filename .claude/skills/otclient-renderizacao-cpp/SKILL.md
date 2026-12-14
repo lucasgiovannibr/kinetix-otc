@@ -71,6 +71,9 @@ Cobre `src/client/uiitem.*`, `uieffect.cpp`, `uimissile.cpp`, `thingtype.*`, `it
   framebuffer temporário do tamanho do FOREGROUND (coordenadas absolutas e `clipping` continuam valendo) e o devolve
   deslocado e pintado com a cor da sombra (`bindFrameBuffer(size, cor)`). Igual ao `MultiEffect` do oficial: uma
   silhueta só, sem escurecer em dobro nas sobreposições. Estilo `shadow-offset`, `shadow-color`, `shadow-opacity`.
+  Correção 2026-12-14: a cor passada a `bindFrameBuffer` era gravada no estado de fora e não era desfeita; depois
+  do info banner (sombra preta), os itens do inventário e da mochila saíam como silhuetas pretas. Agora a cor fica
+  em `m_framebufferColors` (uma por nível) e só tinge o desenho de volta no `releaseFrameBuffer`.
 
 - **Ícone espelhado (2026-12-10)**: `icon-mirrored` (Lua `setIconMirrored`) desenha o ícone invertido na
   horizontal, como o `imageMirrored` do QML (setas do `TibiaSpinBox`). Método de desenho

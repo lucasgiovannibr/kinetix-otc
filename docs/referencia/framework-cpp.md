@@ -35,7 +35,7 @@ O desenho não é imediato. Cada camada acumula operações em um `DrawPool`, e 
 
 - Um pool só é repintado quando o hash do conteúdo muda ou há animação (`DrawHashController`, `canRepaint`).
 - `TextureAtlas` agrupa texturas para reduzir draw calls; tamanhos em `config.ini`.
-- Buffers temporários (`bindFrameBuffer`/`releaseFrameBuffer`): o primeiro nível do `FOREGROUND` usa filtro suave. `UIItem` pede filtro sem suavização (`nearest`) quando o item é ampliado por um fator inteiro (2x, 3x), para o pixel art ficar nítido.
+- Buffers temporários (`bindFrameBuffer`/`releaseFrameBuffer`): o primeiro nível do `FOREGROUND` usa filtro suave. `UIItem` pede filtro sem suavização (`nearest`) quando o item é ampliado por um fator inteiro (2x, 3x), para o pixel art ficar nítido. A cor de `bindFrameBuffer(size, cor)` tinge só o desenho de volta daquele buffer (guardada por nível em `m_framebufferColors`); não muda o estado de quem desenha depois.
 - `g_stats` / `AutoStat` medem o custo de cada etapa (tela em `client_debug_info`).
 
 Ao desenhar algo novo em C++, use `g_drawPool` (não chame OpenGL direto).

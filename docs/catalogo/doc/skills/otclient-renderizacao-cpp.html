@@ -76,7 +76,10 @@ Cobre <code>src/client/uiitem.*</code>, <code>uieffect.cpp</code>, <code>uimissi
 <p><strong>Sombra de widget (drop shadow, 2026-12-10)</strong>: <code>UIWidget::drawShadow</code> desenha o widget e os filhos num
   framebuffer temporário do tamanho do FOREGROUND (coordenadas absolutas e <code>clipping</code> continuam valendo) e o devolve
   deslocado e pintado com a cor da sombra (<code>bindFrameBuffer(size, cor)</code>). Igual ao <code>MultiEffect</code> do oficial: uma
-  silhueta só, sem escurecer em dobro nas sobreposições. Estilo <code>shadow-offset</code>, <code>shadow-color</code>, <code>shadow-opacity</code>.</p>
+  silhueta só, sem escurecer em dobro nas sobreposições. Estilo <code>shadow-offset</code>, <code>shadow-color</code>, <code>shadow-opacity</code>.
+  Correção 2026-12-14: a cor passada a <code>bindFrameBuffer</code> era gravada no estado de fora e não era desfeita; depois
+  do info banner (sombra preta), os itens do inventário e da mochila saíam como silhuetas pretas. Agora a cor fica
+  em <code>m_framebufferColors</code> (uma por nível) e só tinge o desenho de volta no <code>releaseFrameBuffer</code>.</p>
 </li>
 <li>
 <p><strong>Ícone espelhado (2026-12-10)</strong>: <code>icon-mirrored</code> (Lua <code>setIconMirrored</code>) desenha o ícone invertido na

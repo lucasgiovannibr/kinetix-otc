@@ -98,7 +98,7 @@
 <ul>
 <li>Um pool só é repintado quando o hash do conteúdo muda ou há animação (<code>DrawHashController</code>, <code>canRepaint</code>).</li>
 <li><code>TextureAtlas</code> agrupa texturas para reduzir draw calls; tamanhos em <code>config.ini</code>.</li>
-<li>Buffers temporários (<code>bindFrameBuffer</code>/<code>releaseFrameBuffer</code>): o primeiro nível do <code>FOREGROUND</code> usa filtro suave. <code>UIItem</code> pede filtro sem suavização (<code>nearest</code>) quando o item é ampliado por um fator inteiro (2x, 3x), para o pixel art ficar nítido.</li>
+<li>Buffers temporários (<code>bindFrameBuffer</code>/<code>releaseFrameBuffer</code>): o primeiro nível do <code>FOREGROUND</code> usa filtro suave. <code>UIItem</code> pede filtro sem suavização (<code>nearest</code>) quando o item é ampliado por um fator inteiro (2x, 3x), para o pixel art ficar nítido. A cor de <code>bindFrameBuffer(size, cor)</code> tinge só o desenho de volta daquele buffer (guardada por nível em <code>m_framebufferColors</code>); não muda o estado de quem desenha depois.</li>
 <li><code>g_stats</code> / <code>AutoStat</code> medem o custo de cada etapa (tela em <code>client_debug_info</code>).</li>
 </ul>
 <p>Ao desenhar algo novo em C++, use <code>g_drawPool</code> (não chame OpenGL direto).</p>
