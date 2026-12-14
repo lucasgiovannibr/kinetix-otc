@@ -33,13 +33,10 @@ local SECTION_GAP = 14
 local LAST_SECTION_GAP = 9
 local WINDOW_CHROME = 20 -- header and borders around the contents panel
 
-local FILL_PROGRESS = '#c28400'
-local FILL_COMPLETED = '#00aa00'
-
--- creature sprites are scaled to fit the same box as the placeholder icon
-local CREATURE_BOX = 18
-local CREATURE_CENTER = { x = 14, y = 9 } -- centre of that box inside the row
-local NAME_MAX_WIDTH = 106
+-- bar colours of the official KillTrackerWidget.qml (orange2, green1, red2)
+local FILL_PROGRESS = UITrackerRow.PROGRESS
+local FILL_COMPLETED = UITrackerRow.FINISHED
+local FILL_EXPIRED = UITrackerRow.EXPIRED
 
 local PREY_BONUS_IMAGES = {
     [PREY_BONUS_DAMAGE_BOOST] = 'prey-bonus-damage-boost-small',
@@ -77,8 +74,9 @@ local ICONS = {
     weekly = { x = 29, y = 4, width = 11, height = 11, image = TASK_IMAGES .. 'task-tokens' }
 }
 
+-- each row is a TibiaTrackerRow (data/styles/components/trackerrow.otui)
 local function createRow(section, index, kind)
-    local row = g_ui.createWidget('KillTrackerRow', section.rows)
+    local row = g_ui.createWidget('TibiaTrackerRow', section.rows)
     row:setId(kind .. index)
     row:addAnchor(AnchorTop, 'parent', AnchorTop)
     row:addAnchor(AnchorLeft, 'parent', AnchorLeft)
@@ -86,77 +84,19 @@ local function createRow(section, index, kind)
     row:setMarginTop((index - 1) * (ROW_HEIGHT + ROW_SPACING))
 
     local icon = ICONS[kind]
-    row.kind:setSize({ width = icon.width, height = icon.height })
-    row.kind:setMarginLeft(icon.x)
-    row.kind:setMarginTop(icon.y)
+    row:setIcon(icon.image, icon)
     if icon.image then
-        row.kind:setImageSource(icon.image)
-        addCurrencyTooltips(row.kind)
+        addCurrencyTooltips(row.icon)
         -- no longer phantom: a click on the icon still counts as a click on the row
-        row.kind.onClick = function()
+        row.icon:setPhantom(false)
+        row.icon.onClick = function()
             signalcall(row.onClick, row)
         end
     end
     if kind == 'weekly' then
-        row.placeholder:setImageSource(TASK_IMAGES .. 'icon-arbitrarymonster')
-        row.placeholder:setSize({ width = 18, height = 14 })
-        row.placeholder:setMarginTop(2)
+        row:setPlaceholder(TASK_IMAGES .. 'icon-arbitrarymonster', { width = 18, height = 14 }, 2)
     end
     return row
-end
-
--- UICreature draws a 64x64 canvas into the widget, so the widget is enlarged until the
--- visible part of the sprite fills the box
-local function fitCreature(row)
-    local creature = row.creature:getCreature()
-    local size = creature and creature:getExactSize() or 0
-    local canvas = math.floor(64 * CREATURE_BOX / (size > 0 and size or 32) + 0.5)
-    row.creature:setSize({ width = canvas, height = canvas })
-    row.creature:setMarginLeft(CREATURE_CENTER.x - math.floor(canvas / 2))
-    row.creature:setMarginTop(CREATURE_CENTER.y - math.floor(canvas / 2))
-end
-
--- the size is only right after the sprite is loaded, which happens in the background
-local function refitCreature(row)
-    fitCreature(row)
-    for _, delay in ipairs({ 100, 500, 2000 }) do
-        scheduleEvent(function()
-            if not row:isDestroyed() then
-                fitCreature(row)
-            end
-        end, delay)
-    end
-end
-
-local function setCreature(row, outfit)
-    local visible = outfit ~= nil and (outfit.type or 0) > 0 or outfit ~= nil and (outfit.auxType or 0) > 0
-    if visible then
-        row.creature:setOutfit(outfit)
-        row.creature:setCenter(true)
-        refitCreature(row)
-    end
-    row.creature:setVisible(visible)
-    row.placeholder:setVisible(not visible)
-end
-
-local function setProgress(row, ratio, color)
-    -- TibiaSlimProgressBar; any progress shows at least 1 px
-    local percent = math.max(0, math.min(1, ratio)) * 100
-    if percent > 0 then
-        percent = math.max(percent, 100 / (row.bar:getWidth() - 2))
-    end
-    row.bar:setFillColor(color or FILL_PROGRESS)
-    row.bar:setPercent(percent)
-end
-
--- long names are cut by their width, ending with "..."
-local function setName(row, name)
-    row.name:setText(name)
-    local length = #name
-    while length > 1 and row.name:getTextSize().width > NAME_MAX_WIDTH do
-        length = length - 1
-        row.name:setText(name:sub(1, length) .. '...')
-    end
 end
 
 -- ---------------------------------------------------------------- sections
@@ -186,12 +126,11 @@ end
 
 local function fillPreyRow(row, data)
     local active = data.state == 'active'
-    setCreature(row, active and data.outfit or nil)
-    setName(row, active and data.name or tr('Inactive'))
-    row.kind:setImageSource(PREY_IMAGES .. (PREY_BONUS_IMAGES[data.bonusType] or 'prey-bonus-none-small'))
-    setProgress(row, active and data.timeLeft / PREY_DURATION or 0)
-    row.option:setImageSource(preyOptionImage(data.option))
-    row.option:setVisible(true)
+    row:setCreature(active and data.outfit or nil)
+    row:setName(active and data.name or tr('Inactive'))
+    row:setIcon(PREY_IMAGES .. (PREY_BONUS_IMAGES[data.bonusType] or 'prey-bonus-none-small'))
+    row:setProgress(active and data.timeLeft / PREY_DURATION or 0)
+    row:setOption(preyOptionImage(data.option))
     row:setTooltip(preyTooltip(data))
     row.onClick = openPreyDialog
 end
@@ -215,20 +154,20 @@ local function fillBountyRow(row, task)
         openTaskBoard(TaskBoardController.TAB_BOUNTY)
     end
     if not task then
-        setCreature(row, nil)
-        setName(row, tr('Inactive'))
-        setProgress(row, 0)
+        row:setCreature(nil)
+        row:setName(tr('Inactive'))
+        row:setProgress(0)
         row:setTooltip(tr('Inactive Task.\n\nClick in this window to open the Task Board dialog. ' ..
             'Select a monster to start a new task.'))
         return
     end
-    setCreature(row, task.outfit)
-    setName(row, task.name)
-    setProgress(row, task.completed and 1 or task.current / math.max(1, task.total),
+    row:setCreature(task.outfit)
+    row:setName(task.name)
+    row:setProgress(task.completed and 1 or task.current / math.max(1, task.total),
         task.completed and FILL_COMPLETED or FILL_PROGRESS)
-    local text = task.completed and tr('Click in this window to open the Task Board dialog. Claim your reward.') or
-        tr('Click in this window to open the Task Board dialog.')
-    row:setTooltip(tr('Bounty Task: %s\nProgress: %d/%d kills\n\n%s', task.name, task.current, task.total, text))
+    -- kill_tracker_active_bounty_task_tooltip
+    row:setTooltip(tr('Creature: %s\nAmount: %d / %d\n\nClick in this window to open the Task Board dialog.',
+        task.name, task.current, task.total))
 end
 
 local function fillWeeklyRow(row, task)
@@ -236,20 +175,28 @@ local function fillWeeklyRow(row, task)
         openTaskBoard(TaskBoardController.TAB_WEEKLY)
     end
     if not task then
-        setCreature(row, nil)
-        setName(row, tr('Expired'))
-        setProgress(row, 0)
+        row:setCreature(nil)
+        row:setName(tr('Expired'))
+        row:setProgress(0)
         row:setTooltip(tr('Expired Task.\n\nClick in this window to open the Task Board dialog. ' ..
             'Claim your reward to start a new task.'))
         return
     end
-    setCreature(row, task.outfit)
-    setName(row, task.name)
-    setProgress(row, task.completed and 1 or task.current / math.max(1, task.total),
+    row:setCreature(task.outfit)
+    if task.expired then
+        -- the official keeps the rows: name kill_tracker_expired_monster_name, red2 bar
+        row:setName(tr('Expired'))
+        row:setProgress(task.current / math.max(1, task.total), FILL_EXPIRED)
+        row:setTooltip(tr('Expired Task.\n\nClick in this window to open the Task Board dialog. ' ..
+            'Claim your reward to start a new task.'))
+        return
+    end
+    row:setName(task.name)
+    row:setProgress(task.completed and 1 or task.current / math.max(1, task.total),
         task.completed and FILL_COMPLETED or FILL_PROGRESS)
-    row:setTooltip(tr('Weekly Task: %s\nProgress: %d/%d kills', task.name, task.current, task.total) ..
-        (task.completed and ('\n' .. tr('Completed!')) or '') .. '\n\n' ..
-        tr('Click in this window to open the Task Board dialog.'))
+    -- kill_tracker_running_weekly_task_tooltip
+    row:setTooltip(tr('Creature: %s\nAmount: %d / %d\n\nClick in this window to open the Task Board dialog.',
+        task.name, task.current, task.total))
 end
 
 local function updateWindowHeight()
@@ -363,7 +310,7 @@ local preyEvents = {
             data.timeLeft = timeLeft
             updatePreyRows(function(row, entry)
                 if entry == data then
-                    setProgress(row, data.timeLeft / PREY_DURATION)
+                    row:setProgress(data.timeLeft / PREY_DURATION)
                     row:setTooltip(preyTooltip(data))
                 end
             end)
@@ -422,7 +369,7 @@ end
 
 function Tracker.Weekly.loadFromServerData(monsters, expired)
     weeklyTasks = {}
-    for _, monster in ipairs(not expired and monsters or {}) do
+    for _, monster in ipairs(monsters or {}) do
         if #weeklyTasks >= MAX_WEEKLY_TRACKER_SLOTS then
             break
         end
@@ -437,7 +384,8 @@ function Tracker.Weekly.loadFromServerData(monsters, expired)
             outfit = outfit,
             current = tonumber(monster.current) or 0,
             total = tonumber(monster.total) or 0,
-            completed = (tonumber(monster.state) or 0) == 1
+            completed = (tonumber(monster.state) or 0) == 1,
+            expired = expired and true or false
         })
     end
     renderWeekly()
@@ -463,13 +411,6 @@ function TaskBoardController:initTracker()
     g_ui.importStyle('/modules/game_taskboard/trackers/styles/kill_tracker.otui')
     killTracker = g_ui.createWidget('TaskBoardKillTracker')
     killTracker:setup()
-
-    for _, id in ipairs({ 'contextMenuButton', 'newWindowButton', 'toggleFilterButton', 'lockButton' }) do
-        local button = killTracker:recursiveGetChildById(id)
-        if button then
-            button:setVisible(false)
-        end
-    end
 
     -- one pixel inwards, so the frame stays visible around the buttons and the scrollbar
     killTracker:getChildById('closeButton'):setMarginRight(4)

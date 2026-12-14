@@ -1,0 +1,123 @@
+// Design system: linha da Battle List. Espelha o BattleListEntry.qml do client.exe 15.40 (linha de 22 px).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial (GridLayout, columnSpacing 2): caixa de 20x20 com o outfit 18x18 e molduras concentricas de 1 px, uma por
+// estado (vermelho atacado, verde seguido, branco sob o mouse; a externa e a primeira); nome "Dialog" cortado a
+// direita com dica do nome inteiro, em #F7F7F7 sob o mouse, #C0C0C0 no viewport e #808080 fora; icones de status a
+// direita do nome (spacing 2); barra de vida SlimProgressbar de 5 px com borda preta e fundo transparente.
+// Classe: UICreatureButton (modules/gamelib/ui/uicreaturebutton.lua): setup, update, updateSkull, updateShield,
+// updateEmblem, updateIcons, setLifeBarPercent, refreshNameColor, resetState.
+TibiaBattleListEntry < UICreatureButton
+  height: 22
+
+  UIWidget
+    id: box
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    size: 20 20
+    phantom: true
+
+    UICreature
+      id: creature
+      anchors.fill: parent
+      margin: 1
+      phantom: true
+
+    UIWidget
+      id: frame1
+      anchors.fill: parent
+      phantom: true
+    UIWidget
+      id: frame2
+      anchors.fill: parent
+      margin: 1
+      phantom: true
+    UIWidget
+      id: frame3
+      anchors.fill: parent
+      margin: 2
+      phantom: true
+
+  UIWidget
+    id: statusIcons
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 1
+    margin-right: 2
+    height: 11
+    width: 0
+    phantom: true
+    layout:
+      type: horizontalBox
+      spacing: 2
+      fit-children: true
+
+    UIWidget
+      id: skull
+      size: 11 11
+      phantom: true
+      visible: false
+    UIWidget
+      id: shield
+      size: 11 11
+      phantom: true
+      visible: false
+    UIWidget
+      id: emblem
+      size: 11 11
+      phantom: true
+      visible: false
+    UIWidget
+      id: iconsMonsterSlot1
+      size: 11 11
+      phantom: true
+      visible: false
+    UIWidget
+      id: iconsMonsterSlot2
+      size: 11 11
+      phantom: true
+      visible: false
+    UIWidget
+      id: iconsMonsterSlot3
+      size: 11 11
+      phantom: true
+      visible: false
+
+  TibiaText
+    id: label
+    anchors.top: parent.top
+    anchors.left: box.right
+    anchors.right: statusIcons.left
+    margin-left: 2
+    margin-right: 2
+    height: 13
+    text-align: topleft
+    color: #C0C0C0
+    phantom: true
+
+  TibiaSlimProgressBarTransparent
+    id: lifeBar
+    anchors.top: parent.top
+    anchors.left: box.right
+    anchors.right: parent.right
+    margin-top: 15
+    margin-left: 2
+    margin-right: 2
+    phantom: true
+
+// Party List (isPartyView): linha de 26 px com a barra de mana 1 px abaixo da vida (cor padrao "blue" do QML).
+// Fora do alcance de shared XP as duas barras ficam cheias em grey3 #707070 (setOutOfRange); nao somem.
+TibiaBattleListEntryParty < TibiaBattleListEntry
+  height: 26
+
+  TibiaSlimProgressBarTransparent
+    id: manaBar
+    anchors.top: parent.top
+    anchors.left: box.right
+    anchors.right: parent.right
+    margin-top: 21
+    margin-left: 2
+    margin-right: 2
+    fill-color: #0000FF
+    phantom: true

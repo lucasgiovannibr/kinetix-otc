@@ -1,0 +1,52 @@
+// Design system: linha de magia. Espelha o delegate do SpellList.qml do client.exe 15.40, o mesmo da Spell List, do
+// Magical Archive e do Assign Spell. Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde.
+//
+// Oficial: icone 32x32 (com TibiaDisabledOverlay quando nao se pode lancar), duas linhas de texto (nome e formula),
+// #F4F4F4 (TextFieldTextSelected) na linha atual e #C0C0C0 (TextFieldText) nas outras; destaque da linha atual
+// comboBoxSelectionColor #55808080. Setas para cima e para baixo mudam a linha. Arrasta (limiar 4 px). No Lua
+// (modules/corelib/ui/uispelllistrow.lua): setSpell(nome, formula, imagem, recorte), setCastPossible(bool); a tela
+// liga onSelect(row) e os eventos de arrastar.
+TibiaSpellListRow < UIWidget
+  __class: UISpellListRow
+  height: 34
+  focusable: true
+  draggable: true
+  background-color: alpha
+
+  $focus:
+    background-color: $combobox-selection
+
+  UIWidget
+    id: icon
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 1
+    size: 32 32
+    phantom: true
+
+    TibiaDisabledOverlay
+      id: gray
+      anchors.fill: parent
+      visible: false
+
+  TibiaText
+    id: name
+    anchors.top: parent.top
+    anchors.left: icon.right
+    anchors.right: parent.right
+    margin-top: 4
+    margin-left: 4
+    margin-right: 2
+    height: 13
+    text-align: topleft
+    phantom: true
+
+  TibiaText
+    id: words
+    anchors.top: name.bottom
+    anchors.left: name.left
+    anchors.right: parent.right
+    margin-right: 2
+    height: 13
+    text-align: topleft
+    phantom: true

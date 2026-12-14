@@ -1,38 +1,4 @@
-BossInfo < UIWidget
-  id: bossInfoPanel
-  size: 147 31
-  margin: 1 0 0 4
-
-  UICreature
-    id: creature
-    size: 32 32
-    anchors.top: parent.top
-    anchors.left: parent.left
-    image-auto-resize: true
-    phantom: true
-    animate: true
-
-  TibiaTextDefault
-    id: bossName
-    anchors.left: parent.left
-    anchors.top: parent.top
-    text-auto-resize: true
-    margin-top: 1
-    margin-left: 39
-    !text: tr('Test Boss Name')
-    phantom: true
-
-  TibiaText
-    id: bossNCooldown
-    anchors.top: prev.bottom
-    anchors.left: parent.left
-    text-auto-resize: true
-    margin-top: 1
-    margin-left: 39
-    !text: tr('No Cooldown')
-    $on:
-      color: $text-modifier-negative
-    phantom: true
+// each boss is a TibiaBossCooldownRow (data/styles/components/bosscooldownrow.otui)
 
 ClickableBossPanel < UIButton
   id: clickablePanel
@@ -47,6 +13,7 @@ ClickableBossPanel < UIButton
 MiniWindow
   caption-icon: /images/icons/icon-bosstracker-widget
   !caption: tr('Boss Cooldowns')
+  header-buttons: contextMenuButton
   id: bossCdAnalyserMiniWindow
   &type: 'bossCooldowns'
   text:
@@ -100,9 +67,24 @@ MiniWindow
       anchors.left: parent.left
       anchors.right: parent.right
       margin-top: 2
+      margin-left: 4
       @onFocusChange: modules.game_analyser.updateBossFocus()
       layout:
         type: verticalBox
+        spacing: 2
+        fit-children: true
+
+    // bosstracker_no_unlocked_bosses, in place of the search and the list while no boss was killed
+    TibiaTextWrap
+      id: noUnlockedBosses
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin: 2 2 0 4
+      text-auto-resize: true
+      color: $text-default
+      visible: false
+      !text: tr('Only bosses that have been killed at least once are displayed.')
 
   UIWidget
     id: miniborder

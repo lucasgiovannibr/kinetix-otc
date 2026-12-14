@@ -34,33 +34,7 @@ function init()
         rows[period] = contentsPanel:getChildById(period .. 'Row')
     end
 
-    -- Hide buttons as requested
-    local toggleFilterButton = unjustifiedPointsWindow:recursiveGetChildById('toggleFilterButton')
-    if toggleFilterButton then
-        toggleFilterButton:setVisible(false)
-    end
-    
-    local contextMenuButton = unjustifiedPointsWindow:recursiveGetChildById('contextMenuButton')
-    if contextMenuButton then
-        contextMenuButton:setVisible(false)
-    end
-    
-    local newWindowButton = unjustifiedPointsWindow:recursiveGetChildById('newWindowButton')
-    if newWindowButton then
-        newWindowButton:setVisible(false)
-    end
-
-    -- Position lockButton where toggleFilterButton was (to the left of minimize button)
-    local lockButton = unjustifiedPointsWindow:recursiveGetChildById('lockButton')
-    local minimizeButton = unjustifiedPointsWindow:recursiveGetChildById('minimizeButton')
-    
-    if lockButton and minimizeButton then
-        lockButton:breakAnchors()
-        lockButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-        lockButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-        lockButton:setMarginRight(1) -- touching, as the official buttons: the whole caption fits
-        lockButton:setMarginTop(0)
-    end
+    -- header: only minimize and close, as the official (header-buttons in unjustifiedpoints.otui)
 
     if unjustifiedPointsButton then
         unjustifiedPointsButton:setOn(true)
@@ -122,6 +96,8 @@ end
 function online()
     if not unjustifiedPointsButton then
         unjustifiedPointsWindow:setupOnStart() -- load character window configuration
+        -- no lock button (as the official): a lock saved before would hold the window for good
+        unjustifiedPointsWindow:unlock(true)
         unjustifiedPointsButton = modules.game_mainpanel.addToggleButton('unjustifiedPointsButton',
         tr('Unjustified Points'), '/images/options/button_frags', toggle)
         unjustifiedPointsButton:setOn(false)

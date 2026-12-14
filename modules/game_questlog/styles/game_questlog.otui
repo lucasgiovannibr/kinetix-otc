@@ -78,6 +78,7 @@ QuestLogCheckBox < QtCheckBox
 
 QuestLogTracker < MiniWindow
   id: QuestLogTracker
+  header-buttons: additionalButton contextMenuButton
   icon: /images/topbuttons/icon-questtracker-widget
   icon-offset: 4 2
   icon-size: 12 12
@@ -115,40 +116,4 @@ QuestLogTracker < MiniWindow
         type: verticalBox
         fit-children: true
 
-// one tracked mission: quest, mission (check mark when completed) and description
-QuestTrackerLabel < Panel
-  height: 20
-  layout:
-    type: verticalBox
-    fit-children: true
-
-  Label
-    id: quest
-    height: 14
-    font: Verdana Bold-11px
-    color: #f4f4f4
-
-  Label
-    id: mission
-    height: 14
-    font: Verdana Bold-11px
-    color: #f4f4f4
-    icon-align: left
-
-  Label
-    id: description
-    margin-top: 8
-    font: Verdana Bold-11px
-    color: #f4f4f4
-    text-align: left
-    text-wrap: true
-    text-auto-resize: true
-    phantom: false
-    &onMousePress: modules.game_questlog.onQuestTrackerDescriptionClick
-
-    $hover:
-      color: #ffffff
-
-  HorizontalSeparator
-    margin-top: 5
-    margin-bottom: 5
+// each tracked mission is a TibiaQuestTrackerRow (data/styles/components/questtrackerrow.otui)

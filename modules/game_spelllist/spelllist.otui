@@ -1,49 +1,5 @@
 // Spell List mini window, positions measured from the reference
-SpellListRow < UIWidget
-  height: 34
-  focusable: true
-  // dragged onto the action bars
-  draggable: true
-  background-color: alpha
-
-  // the selected row only lightens the window texture
-  $focus:
-    background-color: #ffffff1c
-
-  UIWidget
-    id: icon
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 1
-    size: 32 32
-    phantom: true
-
-    TibiaDisabledOverlay
-      id: gray
-      anchors.fill: parent
-      visible: false
-
-  Label
-    id: name
-    anchors.top: parent.top
-    anchors.left: icon.right
-    anchors.right: parent.right
-    margin-top: 4
-    margin-left: 4
-    height: 13
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    phantom: true
-
-  Label
-    id: words
-    anchors.top: name.bottom
-    anchors.left: name.left
-    anchors.right: parent.right
-    height: 13
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    phantom: true
+// each spell is a TibiaSpellListRow (data/styles/components/spelllistrow.otui)
 
 // "Label: value" line of the detail panel; the lines are 12px apart
 SpellListInfo < UIWidget
@@ -73,6 +29,7 @@ SpellListInfo < UIWidget
 
 SpellListWindow < MiniWindow
   caption: Spell List
+  header-buttons: contextMenuButton
   id: spelllistWindow
   icon: /images/ui/spells/icon-spell-list-widget
   icon-offset: 4 2
@@ -198,9 +155,5 @@ SpellListWindow < MiniWindow
           anchors.top: parent.top
           margin-top: 5
           size: 86 20
-          // the text of the reference, which none of the fonts reproduces
-          icon: /images/ui/spells/show-more
-          icon-offset: 0 -1
-
-          $pressed:
-            icon-offset: 1 0
+          // TibiaButton with the text spelllistwidget_show_more (spelllistwidget.qml)
+          !text: tr('Show More')

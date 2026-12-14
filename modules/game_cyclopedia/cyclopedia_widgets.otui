@@ -519,76 +519,11 @@ BestiaryItemGroup < UIWidget
     !text: tr('Common') .. ':'
     text-auto-resize: true
 
-TrackerButton < Panel
-  height: 32
-  margin-bottom: 5
-  phantom: false
-
-  // the creature is drawn on a 64px canvas scaled to this widget: the Lua code grows it for
-  // small creatures so every icon fills the same 16px box, centred at 8,8
-  UICreature
-    id: creature
-    size: 32 32
-    anchors.left: parent.left
-    anchors.top: parent.top
-    margin-left: -8
-    margin-top: -8
-    phantom: true
-
-  // kept for the code that still binds clicks to it
-  UIWidget
-    id: spacer
-    size: 22 16
-    anchors.left: parent.left
-    anchors.top: parent.top
-    phantom: false
-
-  TibiaText
-    id: label
-    phantom: false
-    anchors.left: parent.left
-    anchors.top: parent.top
-    margin-left: 22
-    margin-top: 1
-    text-auto-resize: true
-
-  TibiaProgressBar
-    id: ProgressBorder1
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 18
-    margin-left: 0
-    size: 51 13
-    phantom: true
-
-  TibiaProgressBar
-    id: ProgressBorder2
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 18
-    margin-left: 52
-    size: 51 13
-    phantom: true
-
-  TibiaProgressBar
-    id: ProgressBorder3
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 18
-    margin-left: 104
-    size: 51 13
-    phantom: true
-
-  TibiaText
-    id: kills
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 18
-    size: 155 13
-    text-align: center
+// each tracked creature is a TibiaCreatureTrackerRow (data/styles/components/trackercreaturerow.otui)
 
 BestiaryTracker < MiniWindow
   caption-icon: /images/icons/icon-bestiarytracker-widget
+  header-buttons: additionalButton contextMenuButton
   id: BestiaryTracker
   @onClose: modules.game_cyclopedia.Cyclopedia.onTrackerClose(self:getText())
 
@@ -607,38 +542,34 @@ BestiaryTracker < MiniWindow
     padding-bottom: 3
     layout: verticalBox
 
+// options menu of the Bestiary/Bosstiary Tracker (button tooltip bestiary_tracker_options_tooltip "Show sort options");
+// texts bestiary_tracker_sort_* of client.en.qm. ASSUMED(15.40): the order and the separator (the menu is built in C++)
 bestiaryTrackerMenu < PopupMenu
-  id: imbuementTrackerMenu
-  width: 266
+  id: bestiaryTrackerMenu
 
-  ImbuementTrackerMenuOption
+  TibiaContextMenuCheckEntry
     id: sortByName
-    text: Sort by name
-    height: 19
+    !text: tr('Sort by name')
 
-  ImbuementTrackerMenuOption
+  TibiaContextMenuCheckEntry
     id: ShortByPercentage
-    text: Sort by completion percentage
-    height: 19
+    !text: tr('Sort by completion percentage')
 
-  ImbuementTrackerMenuOption
+  TibiaContextMenuCheckEntry
     id: sortByKills
-    text: Sort by remaining kills
-    height: 19
+    !text: tr('Sort by remaining kills')
 
   TibiaHorizontalSeparator
     margin-top: 3
     margin-bottom: 3
 
-  ImbuementTrackerMenuOption
+  TibiaContextMenuCheckEntry
     id: sortByAscending
-    text: Sort ascending
-    height: 19
+    !text: tr('Sort ascending')
 
-  ImbuementTrackerMenuOption
+  TibiaContextMenuCheckEntry
     id: sortByDescending
-    text: Sort descending
-    height: 19
+    !text: tr('Sort descending')
 
 // Charms tab
 

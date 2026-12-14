@@ -342,24 +342,12 @@ function controllerVip:onInit()
     panel:setPhantom(false)
     panel.onMousePress = onVipListMousePress
 
-    -- header: only the menu, minimize and close buttons
-    for _, id in ipairs({ 'toggleFilterButton', 'newWindowButton', 'lockButton' }) do
-        local button = vipWindow:recursiveGetChildById(id)
-        if button then
-            button:setVisible(false)
-        end
-    end
-
-    local menuButton = vipWindow:recursiveGetChildById('contextMenuButton')
-    local minimizeButton = vipWindow:recursiveGetChildById('minimizeButton')
-    if menuButton and minimizeButton then
-        menuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-        menuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-        menuButton:setMarginRight(5)
-        menuButton.onClick = function()
-            showPanelMenu(g_window.getMousePosition())
-            return true
-        end
+    -- header (vipwidget.qml): menu, minimize, close (header-buttons in viplist.otui)
+    local menuButton = vipWindow:getChildById('contextMenuButton')
+    menuButton:setTooltip(tr('Click here to configure the VIP list.'))
+    menuButton.onClick = function()
+        showPanelMenu(g_window.getMousePosition())
+        return true
     end
 
     if g_game.isOnline() then

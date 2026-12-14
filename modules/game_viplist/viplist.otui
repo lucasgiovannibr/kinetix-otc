@@ -82,6 +82,7 @@ VipDialogWindow < FloatingInputWindow
 MiniWindow
   caption-icon: /images/topbuttons/viplist
   !caption: tr('VIP')
+  header-buttons: contextMenuButton
   id: vipWindow
   height: 150
   @onOpen: modules.game_viplist.onMiniWindowOpen()

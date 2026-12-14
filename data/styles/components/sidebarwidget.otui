@@ -13,7 +13,29 @@
 //     !caption: tr('Skills')
 //     caption-icon: /images/topbuttons/skills
 // e o conteudo em MiniWindowContents. O Lua continua achando `miniwindowTitle` e `miniwindowIcon` pelo id.
-// Extras do OTClient (sem par no oficial): cadeado, nova janela, filtro e menu (analisadores, Quest Log).
+//
+// Botoes proprios (customButtonContainerData do oficial): a tela declara, da esquerda para a direita,
+//     header-buttons: additionalButton contextMenuButton
+// e a moldura mostra so esses, encostados, a 4 px de [minimizar][fechar] (UIMiniWindow:layoutHeaderButtons).
+// Botoes da moldura: additionalButton (TibiaSidebarButton com icon-additionalwidget: Skills, Battle, Quest Tracker,
+// Bestiary/Bosstiary Tracker), contextMenuButton (menu), toggleFilterButton (expandir filtros: Battle, Party) e os
+// extras do OTClient sem par no oficial: newWindowButton e lockButton (o cadeado fica num grupo seu, a 4 px).
+// Janela sem header-buttons fica como antes (analisadores e bot escondem e mexem nos botoes pelo Lua).
+
+// Botao 12x12 do cabecalho com icone (TibiaButton com imageSource no customButtonContainerData do oficial): cor
+// "verydarkgrey"; outra cor pelo Lua com UIMiniWindow.setHeaderButtonColor(botao, 'blue') (Battle sem Premium).
+// Icone 8x8 no centro, desce 1 px pressionado. A tela da o icon-source e a dica.
+TibiaSidebarButton < TibiaButtonVeryDarkGrey
+  size: $widget-button-box
+  padding: 0
+  // sem icon-size: ele vira icon-rect a partir do canto de cima; o icone de 8x8 fica no centro pelo icon-align
+  icon-align: center
+
+  $pressed:
+    icon-offset: 1 1
+
+  $checked:
+    icon-offset: 1 1
 
 TibiaSidebarWidget < UIMiniWindow
   font: $font-default
@@ -100,49 +122,37 @@ TibiaSidebarWidget < UIMiniWindow
     $on pressed:
       image-source: /images/ui/miniwindow/max-button-small-down
 
-  // extras do OTClient
-  UIButton
+  // botoes proprios da janela (header-buttons); as ancoras abaixo valem para quem nao declara
+  TibiaIconButton
     id: toggleFilterButton
     anchors.top: minimizeButton.top
     anchors.right: minimizeButton.left
     margin-right: 7
-    margin-top: 0
-    size: 12 12
-    image-size: 14 14
-    image-source: /images/ui/miniwindow_buttons
-    image-clip: 56 0 14 14
+    size: $widget-button-box
+    // battlelist.qml filtersButton: afundado (on) enquanto os filtros aparecem
+    source: /images/ui/miniwindow/button-expand-12x12
 
-    $hover:
-      image-clip: 56 14 14 14
-
-    $pressed:
-      image-clip: 56 28 14 14
-
-    $on:
-      image-clip: 56 28 14 14
-
-    $on hover:
-      image-clip: 56 28 14 14
-
-    $on pressed:
-      image-clip: 56 0 14 14
-
-  UIButton
+  TibiaIconButton
     id: contextMenuButton
     anchors.top: prev.top
     anchors.right: prev.left
     margin-right: 2
-    margin-top: 0
-    size: 12 12
-    image-source: /images/ui/miniwindow/button-contextmenu-12x12-idle
+    size: $widget-button-box
+    source-up: /images/ui/miniwindow/button-contextmenu-12x12-idle
+    source-down: /images/ui/miniwindow/button-contextmenu-12x12-pressed
 
-    $pressed:
-      image-source: /images/ui/miniwindow/button-contextmenu-12x12-pressed
+  TibiaSidebarButton
+    id: additionalButton
+    anchors.top: minimizeButton.top
+    anchors.right: minimizeButton.left
+    margin-right: 5
+    icon-source: /images/ui/miniwindow/icon-additionalwidget
+    visible: false
 
   UIButton
     id: newWindowButton
-    anchors.top: prev.top
-    anchors.right: prev.left
+    anchors.top: contextMenuButton.top
+    anchors.right: contextMenuButton.left
     margin-right: 2
     margin-top: 0
     size: 12 12
@@ -184,6 +194,8 @@ TibiaSidebarWidget < UIMiniWindow
 
     $on pressed:
       image-clip: 84 28 14 14
+
+    @onSetup: UIMiniWindow.layoutHeaderButtons(self:getParent())
 
   UIResizeBorder
     id: bottomResizeBorder

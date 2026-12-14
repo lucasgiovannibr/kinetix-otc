@@ -20,7 +20,7 @@ MiniWindow
   // nome do oficial, sem tr: a traducao nao cabe no cabecalho
   caption: Unjustified Points
   caption-icon: /images/icons/icon-unjustified-points-widget
-  caption-margin-right: 39
+  header-buttons: none
   @onOpen: modules.game_unjustifiedpoints.onMiniWindowOpen()
   @onClose: modules.game_unjustifiedpoints.onMiniWindowClose()
   &save: true

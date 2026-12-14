@@ -1,0 +1,65 @@
+// Design system: linha do Bestiary/Bosstiary Tracker e a barra de 3 etapas. Espelham o delegate do
+// CreatureTrackerWidget.qml e o CreatureUnlockProgress.qml do client.exe 15.40.
+// Os arquivos de components/ sao lidos em ordem alfabetica: o nome comeca com "tracker" para vir depois de
+// progressbar.otui (TibiaProgressBarSegmented). Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+
+// CreatureUnlockProgress: 3 TibiaProgressBar lado a lado com 1 px entre elas, altura 14 (progressBarSmallHeight),
+// laranja em andamento e verde com tudo completo. O numero de abates fica so no centro da barra do meio, com
+// separador de milhar; cada barra tem a dica monsters_unlock_state "%1 / %2%3" (+ monsters_fully_unlocked).
+// No Lua (modules/corelib/ui/uicreatureunlockprogress.lua): setKills(abates, meta1, meta2, meta3).
+TibiaCreatureUnlockProgress < TibiaProgressBarSegmented
+  __class: UICreatureUnlockProgress
+  height: $progressbar-small-height
+  segment-gap: 1
+
+// Linha: raca 16x16 animada, nome (corta pela largura), icone de cooldown opcional (modo Bosstiary, dica imediata)
+// e embaixo a barra de 3 etapas. Cursor de mao em toda a linha; a tela liga onLeftClick e onRightClick.
+// No Lua (modules/corelib/ui/uicreaturetrackerrow.lua): setCreature(raceId, nome, outfit), setKills(...),
+// setCooldown(texto, acabou) ou setCooldown(nil).
+TibiaCreatureTrackerRow < UIWidget
+  __class: UICreatureTrackerRow
+  height: 32
+  margin-bottom: 5
+  phantom: false
+
+  // the creature is drawn on a 64px canvas scaled to this widget: the Lua grows it for small creatures so every
+  // icon fills the same 16px box, centred at 8,8
+  UICreature
+    id: creature
+    size: 32 32
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: -8
+    margin-top: -8
+    phantom: true
+    animate: true
+
+  UIWidget
+    id: cooldown
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-right: 5
+    size: 10 15
+    image-source: /images/icons/icon-cooldown-running
+    visible: false
+
+  TibiaText
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 22
+    margin-right: 5
+    margin-top: 1
+    height: 14
+    text-align: topleft
+    phantom: true
+
+  TibiaCreatureUnlockProgress
+    id: progress
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-top: 18
+    margin-right: 5
+    phantom: true

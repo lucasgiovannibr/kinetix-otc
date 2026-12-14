@@ -141,34 +141,18 @@ function controllerCyclopedia:onGameStart()
             titleWidget:setText(title)
         end
 
-        -- Set up contextMenuButton positioning and click handler
-        local contextMenuButton = trackerMiniWindow:recursiveGetChildById('contextMenuButton')
-        local newWindowButton = trackerMiniWindow:recursiveGetChildById('newWindowButton')
-        local minimizeButton = trackerMiniWindow:recursiveGetChildById('minimizeButton')
-        
-        if contextMenuButton then
-            contextMenuButton:setVisible(true)
-            
-            -- Position contextMenuButton like in ImbuementTracker
-            if minimizeButton then
-                contextMenuButton:breakAnchors()
-                contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-                contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-                contextMenuButton:setMarginRight(7)
-                contextMenuButton:setMarginTop(0)
-            end
-            
-            contextMenuButton.onClick = function(widget, mousePos, mouseButton)
-                return Cyclopedia.createTrackerContextMenu("bestiary", mousePos)
-            end
+        -- header (CreatureTrackerWidget.qml): "+" opens the Bestiary, menu sorts; the frame shows and places
+        -- them (header-buttons in cyclopedia_widgets.otui)
+        local additionalButton = trackerMiniWindow:getChildById('additionalButton')
+        additionalButton:setTooltip(tr('Open the entry of a creature in the Bestiary to add it to this list'))
+        additionalButton.onClick = function()
+            toggle("bestiary")
+            return true
         end
-
-        if newWindowButton then
-            newWindowButton:setVisible(true)
-            newWindowButton.onClick = function(widget, mousePos, mouseButton)
-                toggle("bestiary")
-                return true
-            end
+        local contextMenuButton = trackerMiniWindow:getChildById('contextMenuButton')
+        contextMenuButton:setTooltip(tr('Show sort options'))
+        contextMenuButton.onClick = function(widget, mousePos, mouseButton)
+            return Cyclopedia.createTrackerContextMenu("bestiary", mousePos)
         end
 
         trackerMiniWindow.onOpen = function()
@@ -181,7 +165,6 @@ function controllerCyclopedia:onGameStart()
         end
 
         trackerMiniWindow:setup()
-        trackerMiniWindow:getChildById('lockButton'):hide()
         trackerMiniWindow:hide()
     end
 
@@ -214,37 +197,21 @@ function controllerCyclopedia:onGameStart()
         -- Set the icon for Bosstiary Tracker
         local iconWidgetBosstiary = trackerMiniWindowBosstiary:getChildById('miniwindowIcon')
         if iconWidgetBosstiary then
-            iconWidgetBosstiary:setImageSource('/images/icons/icon-bosstracker-widget')
+            iconWidgetBosstiary:setImageSource('/images/icons/icon-bosstiarytracker-widget')
         end
 
-        -- Set up contextMenuButton positioning and click handler for Bosstiary
-        local contextMenuButtonBosstiary = trackerMiniWindowBosstiary:recursiveGetChildById('contextMenuButton')
-        local newWindowButtonBosstiary = trackerMiniWindowBosstiary:recursiveGetChildById('newWindowButton')
-        local minimizeButtonBosstiary = trackerMiniWindowBosstiary:recursiveGetChildById('minimizeButton')
-        
-        if contextMenuButtonBosstiary then
-            contextMenuButtonBosstiary:setVisible(true)
-            
-            -- Position contextMenuButton like in ImbuementTracker
-            if minimizeButtonBosstiary then
-                contextMenuButtonBosstiary:breakAnchors()
-                contextMenuButtonBosstiary:addAnchor(AnchorTop, minimizeButtonBosstiary:getId(), AnchorTop)
-                contextMenuButtonBosstiary:addAnchor(AnchorRight, minimizeButtonBosstiary:getId(), AnchorLeft)
-                contextMenuButtonBosstiary:setMarginRight(7)
-                contextMenuButtonBosstiary:setMarginTop(0)
-            end
-            
-            contextMenuButtonBosstiary.onClick = function(widget, mousePos, mouseButton)
-                return Cyclopedia.createTrackerContextMenu("bosstiary", mousePos)
-            end
+        -- header (CreatureTrackerWidget.qml): "+" opens the Bosstiary, menu sorts; the frame shows and places
+        -- them (header-buttons in cyclopedia_widgets.otui)
+        local additionalButtonBosstiary = trackerMiniWindowBosstiary:getChildById('additionalButton')
+        additionalButtonBosstiary:setTooltip(tr('Open the entry of a boss in the Bosstiary to add it to this list'))
+        additionalButtonBosstiary.onClick = function()
+            toggle("bosstiary")
+            return true
         end
-
-        if newWindowButtonBosstiary then
-            newWindowButtonBosstiary:setVisible(true)
-            newWindowButtonBosstiary.onClick = function(widget, mousePos, mouseButton)
-                toggle("bosstiary")
-                return true
-            end
+        local contextMenuButtonBosstiary = trackerMiniWindowBosstiary:getChildById('contextMenuButton')
+        contextMenuButtonBosstiary:setTooltip(tr('Show sort options'))
+        contextMenuButtonBosstiary.onClick = function(widget, mousePos, mouseButton)
+            return Cyclopedia.createTrackerContextMenu("bosstiary", mousePos)
         end
 
         trackerMiniWindowBosstiary.onOpen = function()
@@ -263,7 +230,6 @@ function controllerCyclopedia:onGameStart()
         end
 
         trackerMiniWindowBosstiary:setup()
-        trackerMiniWindowBosstiary:getChildById('lockButton'):hide()
         trackerMiniWindowBosstiary:hide()
     end
     trackerMiniWindow:setupOnStart()

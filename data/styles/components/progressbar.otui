@@ -106,6 +106,13 @@ TibiaSlimProgressBar < UIProgressBar
     phantom: true
     visible: false
 
+// SlimProgressbar com progressbarBackgroundColor "transparent" (Kill Tracker, Skills, Battle List, Party List): so a
+// borda preta de 1 px e o preenchimento; o fundo da janela aparece por dentro.
+TibiaSlimProgressBarTransparent < TibiaSlimProgressBar
+  background-color: alpha
+  border-width: 1
+  border-color: black
+
 // Barra vermelha em forma de capsula (QML TibiaProgressBarClassicRed, so na fila de espera do login): moldura
 // progress-bar-empty e preenchimento progress-bar-full, bordas 4 dos lados, sem recuo; altura da imagem, 11.
 // O oficial repete o meio da moldura e estica o do preenchimento: por isso o preenchimento tem tres partes (uma imagem

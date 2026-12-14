@@ -1,0 +1,39 @@
+// Design system: celula de imbuement. Espelha o ImbuementInfoLayout do client.exe 15.40 (Imbuement Tracker).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: containerSlotSize (34) quadrado; BorderImage de borda 1 repetida, /images/1pixel-down-frame.png com
+// imbuement e /images/1pixel-up-frame.png sem; o icone image://imbuement-icons/<id> a 1 px da borda; o tempo
+// restante no topo, centralizado, leftMargin -1, Verdana 11 negrito com contorno (fonte apertada se nao cabe), so
+// com imbuement, na cor da visualizacao (AlmostGone, Used, AlmostNew). Dica "<nome>\n\nTime remaining: <tempo>" ou
+// "Empty slot". No Lua (modules/corelib/ui/uiimbuementinfocell.lua): setImbuement(iconId, nome, segundos),
+// setEmpty() e setReserved() (celula alem do numero de slots: ocupa o lugar e nao aparece, como o opacity 0 do oficial).
+TibiaImbuementInfoCell < TibiaFrame1PixelUp
+  __class: UIImbuementInfoCell
+  // dois tokens num "size:" so nao funcionam: o resto do estilo deixa de ser lido
+  width: $container-slot-size
+  height: $container-slot-size
+  // paineis ignoram o mouse; a dica precisa dele
+  phantom: false
+  !tooltip: tr('Empty slot')
+
+  $on:
+    image-source: /images/ui/1pixel-down-frame
+
+  UIWidget
+    id: icon
+    anchors.fill: parent
+    margin: 1
+    image-smooth: true
+    phantom: true
+    visible: false
+
+  UILabel
+    id: remainingTime
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-left: -1
+    text-align: center
+    font: $font-outline
+    phantom: true
+    visible: false

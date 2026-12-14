@@ -58,31 +58,19 @@ local statsCache = {
     amplification = 0
 }
 
+-- header (skillswidget.qml): the "+" opens the Cyclopedia Character and the menu configures the window; the
+-- frame shows and places them (header-buttons in skills.otui)
 local function setupUIButtons()
-    local toggleFilterButton = skillsWindow:recursiveGetChildById('toggleFilterButton')
-    if toggleFilterButton then
-        toggleFilterButton:setVisible(false)
-        toggleFilterButton:setOn(false)
-    end
-    
-    local contextMenuButton = skillsWindow:recursiveGetChildById('contextMenuButton')
-    local minimizeButton = skillsWindow:recursiveGetChildById('minimizeButton')
-    if contextMenuButton and minimizeButton then
-        contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-        contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-        contextMenuButton:setMarginRight(7)
-        contextMenuButton.onClick = function(widget, mousePos, mouseButton)
-            return showSkillsContextMenu(widget, mousePos, mouseButton)
+    local additionalButton = skillsWindow:getChildById('additionalButton')
+    additionalButton:setTooltip(tr('Open the Cyclopedia Character dialog to view more information about your skills and stats'))
+    skillsWindow:getChildById('contextMenuButton'):setTooltip(tr('Click here to configure the skills window.'))
+    additionalButton.onClick = function()
+        if modules.game_cyclopedia then
+            modules.game_cyclopedia.show("character")
         end
     end
-    
-    local newWindowButton = skillsWindow:recursiveGetChildById('newWindowButton')
-    if newWindowButton then
-        newWindowButton.onClick = function()
-            if modules.game_cyclopedia then
-                modules.game_cyclopedia.show("character")
-            end
-        end
+    skillsWindow:getChildById('contextMenuButton').onClick = function(widget, mousePos, mouseButton)
+        return showSkillsContextMenu(widget, mousePos, mouseButton)
     end
 end
 
@@ -137,12 +125,13 @@ function skillController:onInit()
     end
 
     setupUIButtons()
-    skillsWindow:setup()
-
-    local lockButton = skillsWindow:recursiveGetChildById('lockButton')
-    if lockButton then
-        lockButton:setVisible(false)
+    -- the click on a row with a bar shows or hides it (TibiaSkillEntry, data/styles/components/skillentry.otui)
+    for _, row in ipairs(skillsWindow:getChildById('contentsPanel'):getChildren()) do
+        if row.percent then
+            row.onClick = onSkillButtonClick
+        end
     end
+    skillsWindow:setup()
 end
 
 function skillController:onTerminate()
@@ -552,16 +541,17 @@ function setSkillBase(id, value, baseValue)
     local skill = skillsWindow:recursiveGetChildById(id)
     local widget = skill:getChildById('value')
 
+    -- SkillWidgetEntry.qml: ModifierPositive / ModifierNegative / Dialog
     if value > baseValue then
-        widget:setColor('#008b00') -- green
+        skill:setValueColor(UISkillEntry.COLORS.positive)
         local line = percentLine(skill)
         skill:setTooltip(baseValue .. ' +' .. (value - baseValue) .. (line and ('\n' .. line) or ''))
     elseif value < baseValue then
-        widget:setColor('#b22222') -- red
+        skill:setValueColor(UISkillEntry.COLORS.negative)
         local line = percentLine(skill)
         skill:setTooltip(baseValue .. ' ' .. (value - baseValue) .. (line and ('\n' .. line) or ''))
     else
-        widget:setColor('#c0c0c0') -- default
+        skill:setValueColor(UISkillEntry.COLORS.default)
         local line = percentLine(skill)
         if line then
             skill:setTooltip(line)
@@ -577,8 +567,7 @@ function setSkillValue(id, value)
         return
     end
     local widget = skill:getChildById('value')
-    widget:setText(value)
-    widget:setColor('#C0C0C0')
+    skill:setValue(value)
 
     if id == 'capacity' then
         local player = g_game.getLocalPlayer()
@@ -587,12 +576,12 @@ function setSkillValue(id, value)
             local baseCap = player:getBaseCapacity()
             local freeCap = player:getFreeCapacity()
             if freeCap == 0 then
-                widget:setColor('#b22222')
+                skill:setValueColor(UISkillEntry.COLORS.negative)
             elseif totalCap > 0 and baseCap > 0 and baseCap ~= 4294967295 and totalCap ~= baseCap then
-                widget:setColor('#44ad25')
+                skill:setValueColor(UISkillEntry.COLORS.positive)
             else
                 local ratio = totalCap > 0 and (freeCap / totalCap * 100) or 100
-                widget:setColor(ratio <= 20 and '#b22222' or '#C0C0C0')
+                skill:setValueColor(ratio <= 20 and UISkillEntry.COLORS.negative or UISkillEntry.COLORS.default)
             end
             if totalCap > 0 then
                 skill:setTooltip(string.format('You have %s of %s capacity left', comma_value(freeCap), comma_value(totalCap)))
@@ -625,6 +614,7 @@ function setSkillPercent(id, percent, tooltip, color)
     if skill then
         local widget = skill:getChildById('percent')
         if widget then
+            -- TibiaSlimProgressBar: in 0% the bar is empty
             widget:setPercent(math.floor(percent))
 
             if tooltip then
@@ -632,12 +622,8 @@ function setSkillPercent(id, percent, tooltip, color)
             end
 
             if color then
-                widget.fillColor = color
-            elseif not widget.fillColor then
-                widget.fillColor = widget:getBackgroundColor()
+                widget:setFillColor(color)
             end
-            -- o preenchimento mínimo tem 1px; em 0% a barra fica vazia
-            widget:setBackgroundColor(math.floor(percent) > 0 and widget.fillColor or 'alpha')
         end
     end
 end
@@ -682,7 +668,7 @@ function checkAlert(id, value, maxValue, threshold, greaterThan)
     end
 
     if alert then
-        setSkillColor(id, '#b22222') -- red
+        setSkillColor(id, UISkillEntry.COLORS.negative)
     else
         resetSkillColor(id)
     end
@@ -712,8 +698,6 @@ function skillController:onGameStart()
     end, 3000)
     refresh()
 
-    local newWindowButton = skillsWindow:recursiveGetChildById('newWindowButton')
-    
     scheduleEvent(function() 
         loadSkillsVisibilitySettings() 
     end, 100)
@@ -959,11 +943,12 @@ function onSkillButtonClick(button)
     local percentBar = button:getChildById('percent')
     local skillIcon = button:getChildById('icon')
     if percentBar and skillIcon then
-        showPercentBar(button, not percentBar:isVisible())
-        skillIcon:setVisible(skillIcon:isVisible())
+        -- explicit: with the window closed every child reports hidden
+        showPercentBar(button, not percentBar:isExplicitlyVisible())
 
         local char = g_game.getCharacterName()
-        if percentBar:isVisible() then
+        skillSettings[char] = skillSettings[char] or {}
+        if percentBar:isExplicitlyVisible() then
             skillsWindow:modifyMaximumHeight(barRowHeight(button) - TEXT_ROW_HEIGHT)
             skillSettings[char][button:getId()] = 0
         else

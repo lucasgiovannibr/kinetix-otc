@@ -13,20 +13,14 @@ ContainerWindow < MiniWindow
     margin-top: 3
     margin-left: 4
 
-  TibiaButtonVeryDarkGrey
+  TibiaSidebarButton
     id: searchButton
     anchors.top: minimizeButton.top
     anchors.right: minimizeButton.left
-    size: 12 12
     // TibiaButton "verydarkgrey" with icon-search-tiny, as ContainerWidget.qml
     icon-source: /images/ui/miniwindow/icon-search-tiny
-    icon-size: 8 8
-    icon-align: center
     visible: false
     !tooltip: tr('Search for items stored in your depot, stash and your inbox')
-
-    $pressed:
-      icon-offset: 1 1
 
   TibiaIconButton
     id: upButton

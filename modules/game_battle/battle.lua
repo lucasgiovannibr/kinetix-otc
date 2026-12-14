@@ -58,44 +58,33 @@ local function openSecondaryList()
     end
 end
 
--- header of the official window: new list, menu, filters, minimize, close
+-- header (battlelist.qml): secondary list, menu, filters, minimize, close; the frame shows and places them
+-- (header-buttons in battle.otui)
 local function setupHeader(window)
-    window:getChildById('toggleFilterButton'):setMarginRight(6)
-    window:getChildById('contextMenuButton'):setMarginRight(1)
-    window:getChildById('lockButton'):setVisible(false)
     window:getChildById('closeButton'):setTooltip(tr('Close this window'))
     window:getChildById('minimizeButton'):setTooltip(tr('Maximise or minimise window'))
     window:getChildById('contextMenuButton'):setTooltip(tr('Click here to configure the battle list.'))
     window:getChildById('toggleFilterButton'):setTooltip(tr('Click here to configure the battle list.'))
+    window:getChildById('additionalButton').onClick = openSecondaryList
     -- recessed so the frame of the list area stays visible
     window:getChildById('miniwindowScrollBar'):setMarginRight(5)
-
-    local newWindowButton = window:getChildById('newWindowButton')
-    newWindowButton:setMarginRight(0)
-    local premium = g_ui.createWidget('UIWidget', newWindowButton)
-    premium:setId('premiumCorner')
-    premium:setImageSource('/images/game/battle/button-secondary-premium')
-    premium:setImageSmooth(false)
-    premium:setPhantom(true)
-    premium:fill('parent')
-    premium:setVisible(false)
 end
 
+-- the secondary list button: "verydarkgrey" with Premium, "blue" without, and " (Premium feature)" in the tooltip
 local function updatePremiumState(window)
-    local newWindowButton = window and window:getChildById('newWindowButton')
-    local premium = newWindowButton and newWindowButton:getChildById('premiumCorner')
-    if not premium then
+    local button = window and window:getChildById('additionalButton')
+    if not button then
         return
     end
 
     local free = isFreeAccount()
-    premium:setVisible(free)
-    newWindowButton:removeTooltip()
+    UIMiniWindow.setHeaderButtonColor(button, free and 'blue' or 'verydarkgrey')
+    button:removeTooltip()
     if free then
-        newWindowButton:parseColoreDisplayToolTip('[color=#3f3f3f]' .. tr('Open secondary battle list') ..
+        button:parseColoreDisplayToolTip('[color=#3f3f3f]' .. tr('Open secondary battle list') ..
             ' [/color][color=' .. PREMIUM_COLOR .. ']' .. tr('(Premium feature)') .. '[/color]')
     else
-        newWindowButton:setTooltip(tr('Open secondary battle list'))
+        button:setTooltip(tr('Open secondary battle list'))
     end
 end
 
@@ -331,10 +320,6 @@ function BattleListManager:createWindowForInstance(instance)
         end
     end
     
-    local newWindowButton = newWindow:recursiveGetChildById('newWindowButton')
-    if newWindowButton then
-        newWindowButton.onClick = openSecondaryList
-    end
     setupHeader(newWindow)
     
     if instance.toggleFilterButton then
@@ -1349,6 +1334,7 @@ function connecting()
     connect(LocalPlayer, { onPositionChange = onCreaturePositionChange })
     connect(Creature, {
         onSkullChange = updateCreatureSkull,
+        onShieldChange = updateCreatureShield,
         onEmblemChange = updateCreatureEmblem,
         onIconsUpdate = updateCreatureIcons,
         onOutfitChange = onCreatureOutfitChange,
@@ -1375,6 +1361,7 @@ function disconnecting(gameEvent)
     disconnect(LocalPlayer, { onPositionChange = onCreaturePositionChange })
     disconnect(Creature, {
         onSkullChange = updateCreatureSkull,
+        onShieldChange = updateCreatureShield,
         onEmblemChange = updateCreatureEmblem,
         onIconsUpdate = updateCreatureIcons,
         onOutfitChange = onCreatureOutfitChange,
@@ -1522,10 +1509,6 @@ function init()
         end
     end
     
-    local newWindowButton = battleWindow:recursiveGetChildById('newWindowButton')
-    if newWindowButton then
-        newWindowButton.onClick = openSecondaryList
-    end
     setupHeader(battleWindow)
     
     battleWindow:setContentMinimumHeight(80)
@@ -2128,6 +2111,16 @@ function updateCreatureSkull(creature, skullId) -- Update skull
     end
 end
 
+-- the party shield is one of the status icons of the row (BattleListEntry.qml)
+function updateCreatureShield(creature, shieldId)
+    for _, instance in pairs(BattleListManager.instances) do
+        local battleButton = instance.battleButtons[creature:getId()]
+        if battleButton then
+            battleButton:updateShield(shieldId)
+        end
+    end
+end
+
 function updateCreatureEmblem(creature, emblemId) -- Update emblem
     -- Update all battle list instances
     for _, instance in pairs(BattleListManager.instances) do
@@ -2198,6 +2191,22 @@ function onCreaturePositionChange(creature, newPos, oldPos) -- Update battleButt
     local position = localPlayer:getPosition()
     if not position then
         return false
+    end
+
+    -- the name is #C0C0C0 in the viewport and #808080 outside (BattleListEntry.qml)
+    for _, instance in pairs(BattleListManager.instances) do
+        if creature:isLocalPlayer() then
+            for _, button in pairs(instance.battleButtons) do
+                if button.creature then
+                    button:refreshNameColor()
+                end
+            end
+        else
+            local button = instance.battleButtons[creature:getId()]
+            if button and button.creature then
+                button:refreshNameColor()
+            end
+        end
     end
 
     -- Update all battle list instances

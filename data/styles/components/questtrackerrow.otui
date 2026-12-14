@@ -1,0 +1,78 @@
+// Design system: linha do Quest Tracker. Espelha o delegate do questtrackerwidget.qml do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial (ColumnLayout, spacing 0): a partir da 2a linha, 10 px com o TibiaHorizontalSeparator no meio; nome da
+// quest line (WhiteCaption, #F7F7F7) e o pin (TibiaButton 12x12 com icon-pin.png, marcavel, visivel so com o mouse
+// na linha ou fixado), a marginNarrow (2); icon-yes.png (dica "Completed") se a parte esta completa e o nome da
+// missao (Dialog, #C0C0C0); a descricao (Dialog, quebra de linha) a marginRelated (5). Atualizada ha menos de 5 s:
+// missao e descricao em WhiteCaption ate completar os 5 s. Textos de uma linha cortados com "..." (elide).
+// No Lua (modules/corelib/ui/uiquesttrackerrow.lua): setQuest, setMission(nome, completa), setDescription,
+// setPinned, highlight(); a tela liga row.onPinnedChanged(row, fixado), onMousePress e onDoubleClick.
+TibiaQuestTrackerRow < UIWidget
+  __class: UIQuestTrackerRow
+  phantom: false
+  layout:
+    type: verticalBox
+    fit-children: true
+
+  UIWidget
+    id: separatorBox
+    height: 10
+    phantom: true
+
+    TibiaHorizontalSeparator
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+
+  UIWidget
+    id: questRow
+    height: 13
+    phantom: true
+
+    TibiaTextWhiteCaption
+      id: quest
+      anchors.left: parent.left
+      anchors.right: pinButton.left
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 2
+      phantom: true
+
+    TibiaButton
+      id: pinButton
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      size: 12 12
+      padding: 0
+      icon-source: /images/icons/icon-pin
+      icon-align: center
+      opacity: 0
+      !tooltip: tr('Pin this quest line to always show it at the top of the list.')
+
+  UIWidget
+    id: missionRow
+    height: 13
+    phantom: true
+
+    UIWidget
+      id: completedIcon
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      size: 12 9
+      image-source: /images/icons/icon-yes
+      phantom: false
+      visible: false
+      !tooltip: tr('Completed')
+
+    TibiaText
+      id: mission
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      phantom: true
+
+  TibiaTextWrap
+    id: description
+    margin-top: 5
+    text-auto-resize: true
+    phantom: true

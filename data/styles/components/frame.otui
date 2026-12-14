@@ -11,6 +11,12 @@ TibiaFrame1PixelDown < UIWidget
   image-source: /images/ui/1pixel-down-frame
   image-border: 1
 
+// Borda saliente de 1 px (/images/1pixel-up-frame.png, borda 1, repetida). Oficial: slot vazio do Imbuement
+// Tracker (ImbuementInfoLayout: down com imbuement, up sem).
+TibiaFrame1PixelUp < UIWidget
+  image-source: /images/ui/1pixel-up-frame
+  image-border: 1
+
 // Caixa afundada com o fundo escuro: TibiaFrame1PixelDown e, 1 px para dentro, backdrop-dark-grey repetido (QML:
 // a moldura de 66 x 66 dos itens do Exaltation Forge, a mesma montagem da TibiaCurrencyView). O fundo e a imagem do
 // widget e a moldura (transparente no meio) um filho por cima: o conteudo da tela fica entre os dois.

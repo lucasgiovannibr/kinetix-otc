@@ -21,8 +21,9 @@ local SORTS = {
     sortAscByName = { 'name', false },
     sortDescByName = { 'name', true }
 }
-local PLAYER_HEIGHT = 25
-local SUMMON_HEIGHT = 20
+-- battlelist.qml: every row of the party view is 26 px (a summon has no mana bar but keeps the height)
+local PLAYER_HEIGHT = 26
+local SUMMON_HEIGHT = 26
 
 local window, toggleButton, panel, filterPanel
 local config = {}
@@ -165,30 +166,16 @@ local creatureEvents = {
 
 -- rows -----------------------------------------------------------------------
 
+-- frames around the outfit and the name colour come from the component (TibiaBattleListEntry)
 local function updateRowColor(row)
-    local colors = UICreatureButton.getCreatureButtonColors()
-    local state, highlighted = colors.onIdle, false
-    if g_game.getAttackingCreature() == row.creature then
-        state, highlighted = colors.onTargeted, true
-    elseif g_game.getFollowingCreature() == row.creature then
-        state, highlighted = colors.onFollowed, true
-    end
-
-    local color = row.hovered and state.hovered or state.notHovered
-    row.creatureWidget:setBorderWidth((highlighted or row.hovered) and 1 or 0)
-    row.creatureWidget:setBorderColor(color)
-    -- party list names are a lighter gray than the battle list ones
-    row.label:setColor((highlighted or row.hovered) and color or '#c0c0c0')
+    row.isHovered = row.hovered == true
+    row.isTarget = g_game.getAttackingCreature() == row.creature
+    row.isFollowed = g_game.getFollowingCreature() == row.creature
+    row:update()
 end
 
 local function onRowHoverChange(row, hovered)
     row.hovered = hovered
-    local creature = row.creature
-    if hovered then
-        creature:showStaticSquare(UICreatureButton.getCreatureButtonColors().onIdle.hovered)
-    elseif g_game.getAttackingCreature() ~= creature and g_game.getFollowingCreature() ~= creature then
-        creature:hideStaticSquare()
-    end
     updateRowColor(row)
 end
 
@@ -216,12 +203,8 @@ local function onRowMouseRelease(row, mousePos, mouseButton)
 end
 
 local function createRow()
-    local row = g_ui.createWidget('PartyListButton', panel)
-    row.creatureWidget = row:getChildById('creature')
-    row.label = row:getChildById('label')
-    row.shield = row:getChildById('shield')
-    row.lifeBar = row:getChildById('lifeBar')
-    row.manaBar = row:getChildById('manaBar')
+    local row = g_ui.createWidget('TibiaBattleListEntryParty', panel)
+    row.creatureWidget = row:getCreatureWidget()
     row.onHoverChange = onRowHoverChange
     row.onMouseRelease = onRowMouseRelease
     -- keep the right click for the creature menu, not the window menu
@@ -246,23 +229,14 @@ local function updateRow(row, creature)
         row.creatureWidget:setOutfit(creature:getOutfit())
     end
 
-    row.label:setText(creature:getName())
+    row:setName(creature:getName())
+    row:updateSkull(creature:getSkull())
+    row:updateShield(creature:isPlayer() and creature:getShield() or ShieldNone)
 
-    local shieldPath = creature:isPlayer() and getShieldImagePathAndBlink(creature:getShield())
-    row.shield:setImageSource(shieldPath or '')
-
-    local visibleStatus = showStatus[creature:getId()] ~= false
-    row.lifeBar:setVisible(visibleStatus)
-    local health = creature:getHealthPercent()
-    row.lifeBar:setPercent(health)
-    row.lifeBar:setBackgroundColor(health > 92 and '#00bc00' or health > 60 and '#50a150' or health > 30 and '#a1a100' or
-        health > 8 and '#bf0a0a' or health > 3 and '#910f0f' or '#850c0c')
-
-    local mana = creature:isPlayer() and getManaPercent(creature)
-    row.manaBar:setVisible(visibleStatus and mana and true or false)
-    if mana then
-        row.manaBar:setPercent(mana)
-    end
+    -- the server stops the status outside the shared XP distance: both bars full in #707070
+    row:setLifeBarPercent(creature:getHealthPercent())
+    row:setManaPercent(creature:isPlayer() and getManaPercent(creature) or nil)
+    row:setOutOfRange(showStatus[creature:getId()] == false)
 
     row:setHeight(creature:isPlayer() and PLAYER_HEIGHT or SUMMON_HEIGHT)
     updateRowColor(row)
@@ -482,12 +456,9 @@ local function setupWindow()
     window:getChildById('miniwindowScrollBar'):mergeStyle({ ['$!on'] = {} })
     -- recessed so the frame of the list area stays visible
     window:getChildById('miniwindowScrollBar'):setMarginRight(5)
-    window:getChildById('lockButton'):setVisible(false)
-    window:getChildById('newWindowButton'):setVisible(false)
+    -- header: battlelist.qml in the party view (no secondary list button), header-buttons in partylist.otui
     window:getChildById('closeButton'):setTooltip(tr('Close party list'))
     window:getChildById('minimizeButton'):setTooltip(tr('Maximise or minimise window'))
-    window:getChildById('toggleFilterButton'):setMarginRight(6)
-    window:getChildById('contextMenuButton'):setMarginRight(1)
 
     for _, id in ipairs(FILTERS) do
         local button = filterPanel:getChildById(id)

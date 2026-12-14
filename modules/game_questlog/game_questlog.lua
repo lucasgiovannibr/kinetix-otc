@@ -42,6 +42,9 @@ local isNavigating = false   -- Flag to prevent checkbox events during navigatio
 local isUpdatingCheckbox = false  -- Flag to prevent recursive checkbox events
 local isReceivingQuestTracker = false -- Prevent stale local cache from being sent while applying server tracker data
 local questTrackerSettingsLoaded = false
+-- Limite de missoes rastreadas: o 0xD0 do servidor manda as vagas restantes; limite = vagas + rastreadas
+-- (5 free / 20 premium). nil enquanto o servidor nao mandou: nao bloqueia.
+local trackLimit = nil
 local saveTimer = nil
 local questLogCache = {
     items = {},
@@ -68,6 +71,48 @@ local function isIdInTracker(key, id)
         return false
     end
     return table.findbyfield(settings[key], 1, tonumber(id)) ~= nil
+end
+
+-- Missao selecionada: a focada pelo mouse ou a marcada (a primeira e marcada por codigo ao abrir a quest).
+local function getSelectedMission()
+    local list = UITextList.questLogLine
+    if not list then
+        return nil
+    end
+    local focused = list:getFocusedChild()
+    if focused then
+        return focused
+    end
+    for _, child in ipairs(list:getChildren()) do
+        if child:isChecked() then
+            return child
+        end
+    end
+    return nil
+end
+
+local function canTrackMoreMissions()
+    if not trackLimit then
+        return true
+    end
+    local tracked = settings[namePlayer] and #settings[namePlayer] or 0
+    return tracked < trackLimit
+end
+
+-- Como o QML (QuestlogDialog): o checkbox fica ativo se ha vaga ou se a missao ja esta rastreada; desativado,
+-- aparece o "i" com iteminfo_maximum_number_of_tracked_items.
+local function refreshTrackLimitState()
+    local checkbox = UICheckBox.showInQuestTracker
+    if not checkbox then
+        return
+    end
+    local hasSelection = getSelectedMission() ~= nil
+    local enabled = hasSelection and (checkbox:isChecked() or canTrackMoreMissions())
+    checkbox:setEnabled(enabled)
+    local help = checkbox:getParent() and checkbox:getParent():getChildById('trackLimitHelp')
+    if help then
+        help:setVisible(not enabled and UITextList.questLogLine ~= nil and UITextList.questLogLine:hasChildren())
+    end
 end
 
 local function addUniqueIdQuest(key, questId, missionId, missionName, missionDescription, questName)
@@ -252,21 +297,17 @@ local function sendQuestTracker(listToMap)
         end
     end
 
-    local extra = math.random(0, 0xff)
-
     g_logger.debug(string.format(
-        "[QuestTracker] sending 0xD0 payload count=%d autoTrack=%s autoUntrack=%s extra=0x%02X",
+        "[QuestTracker] sending 0xD0 payload count=%d autoTrack=%s autoUntrack=%s",
         #missionIds,
         settings.autoTrackNewQuests == true and "true" or "false",
-        settings.autoUntrackCompleted == true and "true" or "false",
-        extra
+        settings.autoUntrackCompleted == true and "true" or "false"
     ))
 
     g_game.sendRequestTrackerQuestLog(
         missionIds,
         settings.autoTrackNewQuests == true,
-        settings.autoUntrackCompleted == true,
-        extra
+        settings.autoUntrackCompleted == true
     )
 end
 
@@ -274,29 +315,67 @@ local function isCompletedMissionText(text)
     return text ~= nil and string.find(string.lower(text), "%(completed%)") ~= nil
 end
 
+-- quest lines pinned in the tracker: shown at the top. ASSUMED(15.40): kept for the session only (the official
+-- model has isPinned; where it is saved was not found)
+local pinnedQuestLines = {}
+
+-- pinned quest lines first, the rest in the order they were tracked
+local function sortTrackerRows()
+    if not trackerMiniWindow then
+        return
+    end
+    local list = trackerMiniWindow.contentsPanel.list
+    local pinned, others = {}, {}
+    for _, row in ipairs(list:getChildren()) do
+        table.insert(row:isPinned() and pinned or others, row)
+    end
+    local index = 1
+    for _, group in ipairs({ pinned, others }) do
+        for _, row in ipairs(group) do
+            list:moveChildToIndex(row, index)
+            index = index + 1
+        end
+    end
+    for _, row in ipairs(list:getChildren()) do
+        row:refreshSeparator()
+    end
+end
+
+local onQuestTrackerRowPress
+local showTrackedInQuestLog
+
+-- one tracked mission: a TibiaQuestTrackerRow (data/styles/components/questtrackerrow.otui)
+local function createTrackerRow(missionId)
+    local row = g_ui.createWidget('TibiaQuestTrackerRow', trackerMiniWindow.contentsPanel.list)
+    row:setId(tostring(missionId))
+    row.onMousePress = function(widget, mousePos, mouseButton)
+        return onQuestTrackerRowPress(widget, mousePos, mouseButton)
+    end
+    row.onDoubleClick = function(widget)
+        showTrackedInQuestLog(widget)
+        return true
+    end
+    row.onPinnedChanged = function(widget, pinned)
+        local questId = tonumber(widget.questId) or 0
+        pinnedQuestLines[questId] = pinned or nil
+        for _, other in ipairs(trackerMiniWindow.contentsPanel.list:getChildren()) do
+            if (tonumber(other.questId) or 0) == questId then
+                other:setPinned(pinned)
+            end
+        end
+        sortTrackerRows()
+    end
+    return row
+end
+
 -- quest name, mission name (check mark when completed) and description of one mission
 local function fillTrackerLabel(label, questName, missionName, description)
-    local quest = label:getChildById('quest')
-    quest:setText(questName or '')
-    quest:setVisible(questName ~= nil and questName ~= '')
-    quest:setHeight(quest:isVisible() and 14 or 0)
-
-    local mission = label:getChildById('mission')
+    label:setQuest(questName or '')
     local completed = isCompletedMissionText(missionName)
     local name = tostring(missionName or ''):gsub('%s*%([Cc]ompleted%)', '')
-    if #name > 24 then
-        name = name:sub(1, 21) .. '...'
-    end
-    mission:setText(name)
-    if completed then
-        mission:setIcon('/images/icons/icon-yes')
-        mission:setTextOffset('13 0')
-    else
-        mission:setIcon('')
-        mission:setTextOffset('0 0')
-    end
-
-    label.description:setText(description or missionName or '')
+    label:setMission(name, completed)
+    label:setDescription(description or missionName or '')
+    label:setPinned(pinnedQuestLines[tonumber(label.questId) or 0] == true)
 end
 
 local function rebuildTrackerFromSettings()
@@ -313,8 +392,7 @@ local function rebuildTrackerFromSettings()
             questId = missionToQuestMap[tonumber(missionId)] or 0
         end
         
-        local trackerLabel = g_ui.createWidget('QuestTrackerLabel', trackerMiniWindow.contentsPanel.list)
-        trackerLabel:setId(tostring(missionId))
+        local trackerLabel = createTrackerRow(missionId)
         trackerLabel.questId = questId
         trackerLabel.missionId = missionId
         fillTrackerLabel(trackerLabel, questName, missionName, missionDescription)
@@ -488,6 +566,7 @@ local function setupQuestItemClickHandler(item, isQuestList)
                 isUpdatingCheckbox = true
                 UICheckBox.showInQuestTracker:setChecked(isThisMissionTracked)
                 isUpdatingCheckbox = false
+                refreshTrackLimitState()
             else
                 -- Skipping checkbox update during navigation
             end
@@ -641,18 +720,6 @@ local function showQuestTracker()
     end
     trackerMiniWindow = g_ui.createWidget('QuestLogTracker')
     
-    -- Hide all standard miniwindow buttons that we don't want
-    local toggleFilterButton = trackerMiniWindow:recursiveGetChildById('toggleFilterButton')
-    if toggleFilterButton then
-        toggleFilterButton:setVisible(false)
-    end
-    
-    -- Hide the custom menuButton since we'll use the standard contextMenuButton
-    local menuButton = trackerMiniWindow:getChildById('menuButton')
-    if menuButton then
-        menuButton:setVisible(false)
-    end
-    
     -- Set up the miniwindow title and icon
     local titleWidget = trackerMiniWindow:getChildById('miniwindowTitle')
     if titleWidget then
@@ -667,30 +734,11 @@ local function showQuestTracker()
         iconWidget:setImageSource('/images/topbuttons/icon-questtracker-widget')
     end
     
-    -- header, right to left like the reference: close, minimize, lock, menu, new window
-    local contextMenuButton = trackerMiniWindow:recursiveGetChildById('contextMenuButton')
-    local newWindowButton = trackerMiniWindow:recursiveGetChildById('newWindowButton')
-    local lockButton = trackerMiniWindow:recursiveGetChildById('lockButton')
-    local previous = trackerMiniWindow:recursiveGetChildById('minimizeButton')
-    for _, entry in ipairs({ { lockButton, 2 }, { contextMenuButton, 7 }, { newWindowButton, 1 } }) do
-        local button, margin = entry[1], entry[2]
-        if button and previous then
-            button:setVisible(true)
-            button:breakAnchors()
-            button:addAnchor(AnchorTop, previous:getId(), AnchorTop)
-            button:addAnchor(AnchorRight, previous:getId(), AnchorLeft)
-            button:setMarginRight(margin)
-            button:setMarginTop(0)
-            button:setSize({ width = 12, height = 12 })
-            previous = button
-        end
-    end
-    -- the title ends before the leftmost header button
-    if titleWidget and newWindowButton then
-        titleWidget:removeAnchor(AnchorRight)
-        titleWidget:addAnchor(AnchorRight, 'newWindowButton', AnchorLeft)
-        titleWidget:setMarginRight(4)
-    end
+    -- header (questtrackerwidget.qml): "Add Quest", menu, minimize, close (header-buttons in game_questlog.otui)
+    local contextMenuButton = trackerMiniWindow:getChildById('contextMenuButton')
+    local additionalButton = trackerMiniWindow:getChildById('additionalButton')
+    contextMenuButton:setTooltip(tr('Click here to configure the Quest Tracker.'))
+    additionalButton:setTooltip(tr('Add Quest'))
 
     -- Set up contextMenuButton click handler (moved from menuButton)
     if contextMenuButton then
@@ -801,12 +849,10 @@ local function showQuestTracker()
         end
     end
     
-    -- Set up newWindowButton click handler to open Quest Log window
-    if newWindowButton then
-        newWindowButton.onClick = function()
-            show()
-            return true
-        end
+    -- "Add Quest" opens the Quest Log
+    additionalButton.onClick = function()
+        show()
+        return true
     end
     
     trackerMiniWindow:setContentMinimumHeight(80)
@@ -837,9 +883,6 @@ local function onQuestLog(questList)
     local categoryColor = COLORS.BASE_1
     for _, data in pairs(questList) do
         local id, questName, questCompleted = unpack(data)
-        if _ == 2 and true then
-            questCompleted = false
-        end
         local icon = questCompleted and "/images/icons/icon-yes" or ""
         local itemCat = createQuestItem(UITextList.questLogList, id, questName, categoryColor, icon)
         setupQuestItemClickHandler(itemCat, true)
@@ -877,6 +920,7 @@ local function onQuestLine(questId, questMissions)
             -- Reset navigation flag after a brief delay
             scheduleEvent(function()
                 isNavigating = false
+                refreshTrackLimitState()
             end, 100)
         end
     end
@@ -886,6 +930,8 @@ local function onQuestTracker(remainingQuests, missions)
     if not ensureQuestTrackerState() then
         return
     end
+
+    trackLimit = (tonumber(remainingQuests) or 0) + (missions and #missions or 0)
 
     if not trackerMiniWindow then
         isReceivingQuestTracker = true
@@ -912,8 +958,7 @@ local function onQuestTracker(remainingQuests, missions)
             settings[namePlayer][#settings[namePlayer] + 1] =
                 {missionId, missionName, missionDesc or missionName, questId, questName}
 
-            local trackerLabel = g_ui.createWidget('QuestTrackerLabel', trackerMiniWindow.contentsPanel.list)
-            trackerLabel:setId(tostring(missionId))
+            local trackerLabel = createTrackerRow(missionId)
             trackerLabel.questId = questId
             trackerLabel.missionId = missionId
             fillTrackerLabel(trackerLabel, questName, missionName, missionDesc)
@@ -921,6 +966,7 @@ local function onQuestTracker(remainingQuests, missions)
     end
 
     deferredSave()
+    refreshTrackLimitState()
 end
 
 local function onUpdateQuestTracker(questId, missionId, questName, missionName, missionDesc)
@@ -944,13 +990,14 @@ local function onUpdateQuestTracker(questId, missionId, questName, missionName, 
 
     local trackerLabel = trackerMiniWindow.contentsPanel.list:getChildById(tostring(missionId))
     if not trackerLabel then
-        trackerLabel = g_ui.createWidget('QuestTrackerLabel', trackerMiniWindow.contentsPanel.list)
-        trackerLabel:setId(tostring(missionId))
+        trackerLabel = createTrackerRow(missionId)
     end
 
     trackerLabel.questId = questId
     trackerLabel.missionId = missionId
     fillTrackerLabel(trackerLabel, questName, missionName, missionDesc)
+    -- questtrackerwidget.qml: a mission updated less than 5 s ago is white
+    trackerLabel:highlight()
 
     local updated = false
     for i, entry in ipairs(settings[namePlayer]) do
@@ -1028,11 +1075,10 @@ function questLogController:onCheckChangeQuestTracker(event)
     end
     
     -- Make sure we have a selected mission
-    if not UITextList.questLogLine:hasChildren() or not UITextList.questLogLine:getFocusedChild() then
+    local focusedChild = getSelectedMission()
+    if not focusedChild then
         return
     end
-    
-    local focusedChild = UITextList.questLogLine:getFocusedChild()
     local missionId = tonumber(focusedChild:getId())
     local missionName = focusedChild:getText()
     local missionDescription = focusedChild.description or missionName
@@ -1048,6 +1094,14 @@ function questLogController:onCheckChangeQuestTracker(event)
         end
     end
     
+    if event.checked and not isIdInTracker(namePlayer, missionId) and not canTrackMoreMissions() then
+        isUpdatingCheckbox = true
+        UICheckBox.showInQuestTracker:setChecked(false)
+        isUpdatingCheckbox = false
+        refreshTrackLimitState()
+        return
+    end
+
     if event.checked then
         -- User wants to TRACK this mission
         
@@ -1067,8 +1121,7 @@ function questLogController:onCheckChangeQuestTracker(event)
         -- Add to tracker display (if not already there)
         local existingLabel = trackerMiniWindow.contentsPanel.list:getChildById(tostring(missionId))
         if not existingLabel then
-            local trackerLabel = g_ui.createWidget('QuestTrackerLabel', trackerMiniWindow.contentsPanel.list)
-            trackerLabel:setId(tostring(missionId))
+            local trackerLabel = createTrackerRow(missionId)
             trackerLabel.questId = currentQuestId
             trackerLabel.missionId = missionId
             fillTrackerLabel(trackerLabel, questName, missionName, missionDescription)
@@ -1145,20 +1198,21 @@ function onSearchTextChange(text)
     end
 end
 
-function onQuestLogMousePress(widget, mousePos, mouseButton)
+-- right click on a tracked mission: the official menu (quest_tracker_remove_tracked, quest_tracker_show_in_questlog)
+onQuestTrackerRowPress = function(row, mousePos, mouseButton)
     if mouseButton ~= MouseRightButton then
-        return
+        return false
     end
     local menu = g_ui.createWidget('PopupMenu')
     menu:setGameMenu(true)
-    menu:addOption(tr('remove'), function()
-        local missionId = widget:getParent():getId()  -- This is actually the missionId, not questId
+    menu:addOption(tr('Remove'), function()
+        local missionId = row:getId()
         removeNumber(namePlayer, missionId)
         save()
         if settings[namePlayer] then
             sendQuestTracker(settings[namePlayer])
         end
-        widget:getParent():destroy()
+        row:destroy()
         
         -- Also remove from the mapping
         if missionToQuestMap[tonumber(missionId)] then
@@ -1175,17 +1229,16 @@ function onQuestLogMousePress(widget, mousePos, mouseButton)
             end
         end
     end)
+    menu:addOption(tr('Show in Quest Log'), function()
+        showTrackedInQuestLog(row)
+    end)
     menu:display(mousePos)
     return true
 end
 
-function onQuestTrackerDescriptionClick(widget, mousePos, mouseButton)
-    if mouseButton == MouseRightButton then
-        -- Handle right-click for context menu (same as before)
-        return onQuestLogMousePress(widget, mousePos, mouseButton)
-    elseif mouseButton == MouseLeftButton then
-        -- Handle left-click to open Quest Log and navigate to the quest
-        local trackerLabel = widget:getParent()
+-- double click (or the menu): opens the Quest Log on the quest line and the mission of the row
+showTrackedInQuestLog = function(trackerLabel)
+    do
         local questId = trackerLabel.questId
         local missionId = trackerLabel.missionId
         
@@ -1306,6 +1359,7 @@ local function setupWindow()
     end
     ui:recursiveGetChildById('checkboxShowInQuestTracker').onCheckChange = function(_, checked)
         questLogController:onCheckChangeQuestTracker({ checked = checked })
+        refreshTrackLimitState()
     end
     ui:recursiveGetChildById('trackerButton').onClick = function()
         questLogController:toggleMiniWindowsTracker()
@@ -1373,6 +1427,8 @@ function questLogController:onGameStart()
 
     if trackerMiniWindow then
         trackerMiniWindow:setupOnStart()
+        -- no lock button (as the official): a lock saved before would hold the window for good
+        trackerMiniWindow:unlock(true)
         -- Rebuild tracker from saved settings
         rebuildTrackerFromSettings()
     end
@@ -1391,5 +1447,6 @@ function questLogController:onGameEnd()
     -- Clear the mission to quest mapping
     missionToQuestMap = {}
     questTrackerSettingsLoaded = false
+    trackLimit = nil
     namePlayer = ""
 end

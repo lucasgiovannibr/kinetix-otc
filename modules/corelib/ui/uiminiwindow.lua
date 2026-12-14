@@ -11,7 +11,9 @@ end
 -- TibiaSidebarWidget (data/styles/components/sidebarwidget.otui): the screen gives the header's title and icon by
 -- style keys, as the official `caption` and `picSource`:
 --   caption: <text>  (or !caption: tr('...'))     caption-icon: <image>     caption-icon-size: w h
---   caption-margin-right: N   room kept for the window's own header buttons (default 50)
+--   caption-margin-right: N   room kept for the window's own header buttons (default 50; with header-buttons the
+--                             room the declared buttons take)
+--   header-buttons: <ids>     the window's own header buttons, left to right, or none (see layoutHeaderButtons)
 -- The keys are read before the header children exist; each child applies them in its onSetup.
 function UIMiniWindow:onStyleApply(styleName, styleNode)
     if styleNode['caption'] ~= nil then
@@ -29,8 +31,133 @@ function UIMiniWindow:onStyleApply(styleName, styleNode)
     end
     if styleNode['caption-margin-right'] ~= nil then
         self.captionMarginRight = tonumber(styleNode['caption-margin-right'])
+        self.captionMarginRightExplicit = true
+    end
+    if styleNode['header-buttons'] ~= nil then
+        local value = styleNode['header-buttons']
+        local ids = {}
+        if type(value) == 'table' then
+            for _, id in ipairs(value) do
+                table.insert(ids, tostring(id))
+            end
+        else
+            -- "none": no button of its own
+            for id in tostring(value):gmatch('[%w_]+') do
+                if id ~= 'none' then
+                    table.insert(ids, id)
+                end
+            end
+        end
+        -- the style comes again on every state change: only a new list shows the buttons again
+        local key = table.concat(ids, ' ')
+        if key ~= self.headerButtonsKey then
+            self.headerButtonsKey = key
+            self.headerButtons = ids
+            self.headerButtonsShown = nil
+        end
     end
     UIMiniWindow.applyCaption(self)
+    UIMiniWindow.layoutHeaderButtons(self)
+end
+
+-- TibiaSidebarWidget.qml head line: [icon][caption] 4 [custom buttons, spacing 0] 4 [up][min/max][close], the
+-- close button 3 px from the right border. The window declares its own buttons, left to right, with the style key
+-- `header-buttons` (or setHeaderButtons); the frame buttons not declared are hidden, the declared ones are shown
+-- once and laid out each time (a hidden one leaves no gap: setHeaderButtonVisible). The lock (an OTClient extra)
+-- is a group of its own, 4 px apart. A window without the key keeps the old anchors (analysers, bot).
+local HEADER_FRAME_BUTTONS = { 'additionalButton', 'contextMenuButton', 'toggleFilterButton', 'newWindowButton',
+    'lockButton' }
+local HEADER_OWN_GROUP = { lockButton = true }
+local HEADER_BUTTON_SIZE = 12
+local HEADER_SPACING = 4
+
+function UIMiniWindow.layoutHeaderButtons(self)
+    if not self or not self.headerButtons or not self.getChildById then
+        return
+    end
+    local close = self:getChildById('closeButton')
+    local minimize = self:getChildById('minimizeButton')
+    if not close or not minimize then
+        return
+    end
+    -- the frame's children are created after the window's style: wait for the last header button
+    for _, id in ipairs(self.headerButtons) do
+        if not self:getChildById(id) then
+            return
+        end
+    end
+
+    if not self.headerButtonsShown then
+        local declared = {}
+        for _, id in ipairs(self.headerButtons) do
+            declared[id] = true
+        end
+        for _, id in ipairs(HEADER_FRAME_BUTTONS) do
+            local button = self:getChildById(id)
+            if button then
+                button:setVisible(declared[id] == true)
+            end
+        end
+        for _, id in ipairs(self.headerButtons) do
+            self:getChildById(id):setVisible(true)
+        end
+        self.headerButtonsShown = true
+    end
+
+    -- right offset of the fixed group: close margin, close, minimize (touching: the right edge is inclusive, so
+    -- margin 1 touches and margin 5 leaves the 4 px of the official spacing)
+    local used = close:getMarginRight() + HEADER_BUTTON_SIZE * 2
+    local anchor = minimize:getId()
+    local group = 'fixed'
+    for i = #self.headerButtons, 1, -1 do
+        local id = self.headerButtons[i]
+        local button = self:getChildById(id)
+        if button:isExplicitlyVisible() then
+            local buttonGroup = HEADER_OWN_GROUP[id] and id or 'custom'
+            local gap = buttonGroup ~= group and HEADER_SPACING or 0
+            button:breakAnchors()
+            button:addAnchor(AnchorTop, anchor, AnchorTop)
+            button:addAnchor(AnchorRight, anchor, AnchorLeft)
+            button:setMarginTop(0)
+            button:setMarginRight(gap + 1)
+            used = used + gap + HEADER_BUTTON_SIZE
+            anchor = id
+            group = buttonGroup
+        end
+    end
+
+    if not self.captionMarginRightExplicit then
+        self.captionMarginRight = used + HEADER_SPACING
+        UIMiniWindow.applyCaption(self)
+    end
+end
+
+function UIMiniWindow:setHeaderButtons(ids)
+    self.headerButtonsKey = table.concat(ids, ' ')
+    self.headerButtons = ids
+    self.headerButtonsShown = nil
+    UIMiniWindow.layoutHeaderButtons(self)
+end
+
+-- shows or hides one of the declared header buttons and closes the gap (Battle: no secondary list in the party view)
+function UIMiniWindow:setHeaderButtonVisible(id, visible)
+    local button = self:getChildById(id)
+    if button then
+        button:setVisible(visible)
+        UIMiniWindow.layoutHeaderButtons(self)
+    end
+end
+
+-- the official `color` of a TibiaSidebarButton: 'verydarkgrey' (the component's) or 'blue' (Battle without Premium)
+function UIMiniWindow.setHeaderButtonColor(button, color)
+    local up = '/images/ui/buttons/button-' .. color .. '-up'
+    local down = '/images/ui/buttons/button-' .. color .. '-down'
+    button:mergeStyle({
+        ['image-source'] = up,
+        ['$pressed'] = { ['image-source'] = down },
+        ['$checked'] = { ['image-source'] = down },
+        ['$on'] = { ['image-source'] = down }
+    })
 end
 
 function UIMiniWindow.applyCaption(self)

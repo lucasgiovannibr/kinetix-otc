@@ -1,62 +1,7 @@
 // Kill Tracker mini window; positions measured from the reference (176x180).
-// Rows are 157x19 and start at the left edge of the contents panel.
+// Rows (157x19) start at the left edge of the contents panel.
 
-KillTrackerIcon < UIWidget
-  anchors.top: parent.top
-  anchors.left: parent.left
-  phantom: true
-
-KillTrackerRow < UIWidget
-  height: 19
-  tooltip-font: Verdana Bold-11px-new
-
-  // creature of an active slot; replaces the placeholder below
-  UICreature
-    id: creature
-    anchors.top: parent.top
-    anchors.left: parent.left
-    phantom: true
-    visible: false
-
-  KillTrackerIcon
-    id: placeholder
-    margin-left: 5
-    size: 18 18
-    image-source: /images/game/prey/official/prey-noprey-small
-
-  // bonus of the prey, bounty points or task tokens
-  KillTrackerIcon
-    id: kind
-
-  Label
-    id: name
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: -2
-    margin-left: 43
-    height: 13
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-align: topleft
-    phantom: true
-
-  TibiaSlimProgressBar
-    id: bar
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 14
-    margin-left: 44
-    width: 95
-    phantom: true
-
-  // state of the prey automatic reroll / lock
-  KillTrackerIcon
-    id: option
-    margin-top: 14
-    margin-left: 144
-    size: 6 5
-    visible: false
+// each row is a TibiaTrackerRow (data/styles/components/trackerrow.otui)
 
 // title, line and the rows of one kind of task
 KillTrackerSection < UIWidget
@@ -92,6 +37,8 @@ KillTrackerSection < UIWidget
 TaskBoardKillTracker < MiniWindow
   caption-icon: /images/icons/icon-killtracker-widget
   !caption: tr('Kill Tracker')
+  // only minimize and close
+  header-buttons: none
   id: taskboardKillTracker
   &save: true
   &type: 'taskboardKillTracker'

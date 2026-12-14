@@ -490,3 +490,24 @@ function translateVocation(id)
 	end
   return 0
 end
+-- the official elide (Text.elide ElideRight of TibiaText): the longest start of the text that fits the label's
+-- width, followed by "..."; the whole text when it fits or when the label has no width yet
+function elideLabelText(label, text)
+    text = tostring(text or '')
+    label:setText(text)
+    local width = label:getWidth() - label:getPaddingLeft() - label:getPaddingRight()
+    if width <= 0 or label:getTextSize().width <= width then
+        return
+    end
+    local low, high = 0, #text
+    while low < high do
+        local middle = math.ceil((low + high) / 2)
+        label:setText(text:sub(1, middle) .. '...')
+        if label:getTextSize().width <= width then
+            low = middle
+        else
+            high = middle - 1
+        end
+    end
+    label:setText(text:sub(1, low) .. '...')
+end

@@ -1,46 +1,32 @@
 -- @docclass
+-- Row of the Battle List (TibiaBattleListEntry, data/styles/components/battlelistentry.otui), as the official
+-- BattleListEntry.qml.
 UICreatureButton = extends(UIWidget, 'UICreatureButton')
 
+-- colours of the frames around the outfit (and of the square on the map): battlelist_lenshelp says red attacked,
+-- green followed, white hovered. ASSUMED(15.40): the exact tones are not in the QML (frameColorsOuterToInner is C++)
 local CreatureButtonColors = {
-    onIdle = {
-        notHovered = '#888888',
-        hovered = '#FFFFFF'
-    },
-    onTargeted = {
-        notHovered = '#FF0000',
-        hovered = '#FF8888'
-    },
-    onFollowed = {
-        notHovered = '#00FF00',
-        hovered = '#88FF88'
-    }
+    onIdle = { notHovered = '#C0C0C0', hovered = '#FFFFFF' },
+    onTargeted = { notHovered = '#FF0000', hovered = '#FF0000' },
+    onFollowed = { notHovered = '#00FF00', hovered = '#00FF00' }
 }
 
-local LifeBarColors = {} -- Must be sorted by percentAbove
-table.insert(LifeBarColors, {
-    percentAbove = 92,
-    color = '#00BC00'
-})
-table.insert(LifeBarColors, {
-    percentAbove = 60,
-    color = '#50A150'
-})
-table.insert(LifeBarColors, {
-    percentAbove = 30,
-    color = '#A1A100'
-})
-table.insert(LifeBarColors, {
-    percentAbove = 8,
-    color = '#BF0A0A'
-})
-table.insert(LifeBarColors, {
-    percentAbove = 3,
-    color = '#910F0F'
-})
-table.insert(LifeBarColors, {
-    percentAbove = -1,
-    color = '#850C0C'
-})
+-- name: #F7F7F7 hovered (isTemporarySelected), #C0C0C0 in the viewport, #808080 outside
+local NAME_HOVERED, NAME_IN_VIEW, NAME_OUT_OF_VIEW = '#F7F7F7', '#C0C0C0', '#808080'
+
+-- life bar: the bands of TibiaStyle.qml (<4, <10, <30, <60, <95 and the rest). ASSUMED(15.40): the colours
+-- (GetColorForHealthPercent is C++); the tones the OTClient already used
+local LifeBarColors = {
+    { below = 4, color = '#850C0C' },
+    { below = 10, color = '#910F0F' },
+    { below = 30, color = '#BF0A0A' },
+    { below = 60, color = '#A1A100' },
+    { below = 95, color = '#50A150' },
+    { below = math.huge, color = '#00BC00' }
+}
+
+-- ASSUMED(15.40): "in the viewport" as the visible map area of the client (8 x 6 squares around the player, same floor)
+local VIEW_RANGE_X, VIEW_RANGE_Y = 8, 6
 
 function UICreatureButton.create()
     local button = UICreatureButton.internalCreate()
@@ -49,11 +35,21 @@ function UICreatureButton.create()
     button.isHovered = false
     button.isTarget = false
     button.isFollowed = false
+    button.fullName = ''
     return button
 end
 
 function UICreatureButton.getCreatureButtonColors()
     return CreatureButtonColors
+end
+
+function UICreatureButton.getLifeBarColor(percent)
+    for _, band in ipairs(LifeBarColors) do
+        if percent < band.below then
+            return band.color
+        end
+    end
+    return LifeBarColors[#LifeBarColors].color
 end
 
 function UICreatureButton:setCreature(creature)
@@ -68,46 +64,97 @@ function UICreatureButton:getCreatureId()
     return self.creature:getId()
 end
 
+function UICreatureButton:getCreatureWidget()
+    return self.box and self.box.creature or self:recursiveGetChildById('creature')
+end
+
+-- the name is cut by the width; the whole name goes to the tooltip only when it was cut
+function UICreatureButton:setName(name)
+    self.fullName = name or ''
+    elideLabelText(self.label, self.fullName)
+    if self.label:getText() ~= self.fullName then
+        self:setTooltip(self.fullName)
+    else
+        self:removeTooltip()
+    end
+end
+
 function UICreatureButton:setup(creature, onlyOutfit)
     self.creature = creature
-
-    local creatureWidget = self:getChildById('creature')
-    local labelWidget = self:getChildById('label')
-    --local lifeBarWidget = self:getChildById('lifeBar')
-
-    labelWidget:setText(creature:getName())
+    local creatureWidget = self:getCreatureWidget()
     if onlyOutfit == true then
         creatureWidget:setOutfit(creature:getOutfit())
     else
         creatureWidget:setCreature(creature)
     end
-
     self:setId('CreatureButton_' .. creature:getName():gsub('%s', '_'))
+    self:setName(creature:getName())
     self:setLifeBarPercent(creature:getHealthPercent())
-
     self:updateSkull(creature:getSkull())
+    self:updateShield(creature:getShield())
     self:updateEmblem(creature:getEmblem())
     self:updateIcons(creature:getIcons())
+    self:update()
+end
+
+function UICreatureButton:isInViewport()
+    local player = g_game.getLocalPlayer()
+    local from = player and player:getPosition()
+    local to = self.creature and self.creature:getPosition()
+    if not from or not to then
+        return false
+    end
+    return from.z == to.z and math.abs(from.x - to.x) <= VIEW_RANGE_X and math.abs(from.y - to.y) <= VIEW_RANGE_Y
+end
+
+function UICreatureButton:refreshNameColor()
+    if self.isHovered then
+        self.label:setColor(NAME_HOVERED)
+    else
+        self.label:setColor(self:isInViewport() and NAME_IN_VIEW or NAME_OUT_OF_VIEW)
+    end
+end
+
+-- frames outer to inner, one per state (attacked, followed, hovered); ASSUMED(15.40): that order
+function UICreatureButton:getFrameColors()
+    local colors = {}
+    if self.isTarget then
+        colors[#colors + 1] = CreatureButtonColors.onTargeted.notHovered
+    end
+    if self.isFollowed then
+        colors[#colors + 1] = CreatureButtonColors.onFollowed.notHovered
+    end
+    if self.isHovered then
+        colors[#colors + 1] = CreatureButtonColors.onIdle.hovered
+    end
+    return colors
 end
 
 function UICreatureButton:update()
-    local color = CreatureButtonColors.onIdle
-    if self.isTarget then
-        color = CreatureButtonColors.onTargeted
-    elseif self.isFollowed then
-        color = CreatureButtonColors.onFollowed
+    local colors = self:getFrameColors()
+    for index = 1, 3 do
+        local frame = self.box['frame' .. index]
+        if colors[index] then
+            frame:setBorderWidth(1)
+            frame:setBorderColor(colors[index])
+        else
+            frame:setBorderWidth(0)
+        end
     end
-    color = self.isHovered and color.hovered or color.notHovered
+    if self.creature then
+        if colors[1] then
+            self.creature:showStaticSquare(colors[1])
+        else
+            self.creature:hideStaticSquare()
+        end
+    end
+    self:refreshNameColor()
+end
 
-    if self.isHovered or self.isTarget or self.isFollowed then
-        self.creature:showStaticSquare(color)
-        self:getChildById('creature'):setBorderWidth(1)
-        self:getChildById('creature'):setBorderColor(color)
-        self:getChildById('label'):setColor(color)
-    else
-        self.creature:hideStaticSquare()
-        self:getChildById('creature'):setBorderWidth(0)
-        self:getChildById('label'):setColor(color)
+local function setStatusIcon(widget, image)
+    widget:setVisible(image ~= nil)
+    if image then
+        widget:setImageSource(image)
     end
 end
 
@@ -115,59 +162,74 @@ function UICreatureButton:updateSkull(skullId)
     if not self.creature then
         return
     end
-    local skullId = skullId or self.creature:getSkull()
-    local skullWidget = self:getChildById('skull')
-    local labelWidget = self:getChildById('label')
+    skullId = skullId or self.creature:getSkull()
+    setStatusIcon(self.statusIcons.skull, skullId ~= SkullNone and getSkullImagePath(skullId) or nil)
+end
 
-    if skullId ~= SkullNone then
-        skullWidget:setWidth(skullWidget:getHeight())
-        local imagePath = getSkullImagePath(skullId)
-        skullWidget:setImageSource(imagePath)
-        labelWidget:setMarginLeft(5)
-    else
-        skullWidget:setWidth(0)
-        if self.creature:getEmblem() == EmblemNone then
-            labelWidget:setMarginLeft(2)
-        end
+-- the party shield also shows in the battle list (official statusIcons)
+function UICreatureButton:updateShield(shieldId)
+    if not self.creature then
+        return
     end
+    shieldId = shieldId or self.creature:getShield()
+    local image = shieldId ~= ShieldNone and getShieldImagePathAndBlink(shieldId) or nil
+    setStatusIcon(self.statusIcons.shield, image)
 end
 
 function UICreatureButton:updateEmblem(emblemId)
     if not self.creature then
         return
     end
-    local emblemId = emblemId or self.creature:getEmblem()
-    local emblemWidget = self:getChildById('emblem')
-    local labelWidget = self:getChildById('label')
-
-    if emblemId ~= EmblemNone then
-        emblemWidget:setWidth(emblemWidget:getHeight())
-        local imagePath = getEmblemImagePath(emblemId)
-        emblemWidget:setImageSource(imagePath)
-        emblemWidget:setMarginLeft(5)
-        labelWidget:setMarginLeft(5)
-    else
-        emblemWidget:setWidth(0)
-        emblemWidget:setMarginLeft(0)
-        if self.creature:getSkull() == SkullNone then
-            labelWidget:setMarginLeft(2)
-        end
-    end
+    emblemId = emblemId or self.creature:getEmblem()
+    setStatusIcon(self.statusIcons.emblem, emblemId ~= EmblemNone and getEmblemImagePath(emblemId) or nil)
 end
 
 function UICreatureButton:setLifeBarPercent(percent)
-    local lifeBarWidget = self:getChildById('lifeBar')
-    lifeBarWidget:setPercent(percent)
+    self.healthPercent = percent
+    self:refreshBars()
+end
 
-    local color
-    for i, v in pairs(LifeBarColors) do
-        if percent > v.percentAbove then
-            color = v.color
-            break
-        end
+-- Party List: mana bar (nil hides it). ASSUMED(15.40): the QML default "blue" (#0000FF)
+local MANA_COLOR, OUT_OF_RANGE_COLOR = '#0000FF', '#707070'
+
+function UICreatureButton:setManaPercent(percent)
+    if not self.manaBar then
+        return
     end
+    self.manaPercent = percent
+    self.manaBar:setVisible(percent ~= nil)
+    if percent then
+        self:refreshBars()
+    end
+end
 
-    lifeBarWidget:setBackgroundColor(color)
+-- Party List: outside the shared XP distance both bars are full in grey3 #707070
+function UICreatureButton:setOutOfRange(outOfRange)
+    self.outOfRange = outOfRange and true or false
+    self:refreshBars()
+end
+
+function UICreatureButton:isOutOfRange()
+    return self.outOfRange == true
+end
+
+function UICreatureButton:refreshBars()
+    if self.outOfRange then
+        self.lifeBar:setPercent(100)
+        self.lifeBar:setFillColor(OUT_OF_RANGE_COLOR)
+        if self.manaBar then
+            self.manaBar:setPercent(100)
+            self.manaBar:setFillColor(OUT_OF_RANGE_COLOR)
+        end
+        return
+    end
+    local health = self.healthPercent or 100
+    self.lifeBar:setPercent(health)
+    self.lifeBar:setFillColor(UICreatureButton.getLifeBarColor(health))
+    if self.manaBar and self.manaPercent then
+        self.manaBar:setPercent(self.manaPercent)
+        self.manaBar:setFillColor(MANA_COLOR)
+    end
 end
 
 function UICreatureButton:updateIcons(icons)
@@ -176,15 +238,21 @@ function UICreatureButton:updateIcons(icons)
     end
     -- the three slots are always redrawn: an icon the server removed must go away
     for index = 1, 3 do
-        local widget = self:getChildById('iconsMonsterSlot' .. index)
+        local widget = self.statusIcons['iconsMonsterSlot' .. index]
         local iconData = icons and icons[index] -- { icon, category, count }
-        if widget then
-            if iconData then
-                widget:setImageSource(getIconsImagePath(iconData[2]))
-                widget:setImageClip(torect((iconData[1] - 1) * 11 .. ' 0 11 11'))
-            else
-                widget:setImageSource('')
-            end
+        widget:setVisible(iconData ~= nil)
+        if iconData then
+            widget:setImageSource(getIconsImagePath(iconData[2]))
+            widget:setImageClip(torect((iconData[1] - 1) * 11 .. ' 0 11 11'))
+        end
+    end
+end
+
+-- the label narrows when status icons appear: cut the name again with the new width
+function UICreatureButton:onSetup()
+    self.label.onGeometryChange = function()
+        if self.fullName ~= '' then
+            self:setName(self.fullName)
         end
     end
 end
@@ -196,11 +264,11 @@ function UICreatureButton:resetState()
     if self.creature then
         self.creature:hideStaticSquare()
     end
-    self:getChildById('creature'):setBorderWidth(0)
-    self:getChildById('label'):setColor(CreatureButtonColors.onIdle.notHovered)
-    self:getChildById('skull'):setImageSource('')
-    self:getChildById('emblem'):setImageSource('')
-    for i = 1, 3 do
-        self:getChildById('iconsMonsterSlot' .. i):setImageSource('')
+    for index = 1, 3 do
+        self.box['frame' .. index]:setBorderWidth(0)
+    end
+    self.label:setColor(NAME_IN_VIEW)
+    for _, icon in ipairs(self.statusIcons:getChildren()) do
+        icon:setVisible(false)
     end
 end

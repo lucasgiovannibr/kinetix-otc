@@ -1079,60 +1079,29 @@ end
 function Cyclopedia.onTrackerClose(temp)
 end
 
--- visible size of each tracked outfit, measured once
-local trackerCreatureSizes = {}
+-- the size of the creature, the hand cursor and the clicks of a tracker entry are in TibiaCreatureTrackerRow
+-- (modules/corelib/ui/uicreaturetrackerrow.lua)
 
--- the widget shows a 64px canvas: a 32px creature needs a widget twice the 16px icon box
-local function applyTrackerCreatureSize(uiCreature, size)
-    local box = math.floor(16 * 64 / math.max(32, math.min(size, 64)))
-    uiCreature:setSize({ width = box, height = box })
-    uiCreature:setMarginLeft(8 - math.floor(box / 2))
-    uiCreature:setMarginTop(8 - math.floor(box / 2))
-end
-
-function Cyclopedia.fitTrackerCreature(uiCreature, outfit, tries)
-    local key = outfit.type or 0
-    if trackerCreatureSizes[key] then
-        applyTrackerCreatureSize(uiCreature, trackerCreatureSizes[key])
+-- Bosstiary Tracker: the cooldown icon of a boss that is in the last 0xBD (official creatureHasCooldown,
+-- cooldownIsExpired, cooldownEndText). ASSUMED(15.40): the official end text was not found; the time left is shown,
+-- as in the Boss Cooldowns
+function Cyclopedia.setTrackerBossCooldown(widget, raceId)
+    local bossCooldown = modules.game_analyser and modules.game_analyser.BossCooldown
+    local ending = -1
+    if bossCooldown then
+        local _
+        _, ending = bossCooldown:hasCooldown(raceId)
+    end
+    if not ending or ending < 0 then
+        widget:setCooldown(nil)
         return
     end
-
-    applyTrackerCreatureSize(uiCreature, 32)
-    -- measure only after the creature has been drawn, so its texture is already loaded: asked
-    -- earlier, getExactSize() starts an asynchronous load and answers 32 for every creature.
-    -- A separate Creature is measured because the answer is kept by the instance.
-    scheduleEvent(function()
-        if uiCreature:isDestroyed() then
-            return
-        end
-        if not uiCreature:isVisible() then
-            if (tries or 0) < 20 then
-                Cyclopedia.fitTrackerCreature(uiCreature, outfit, (tries or 0) + 1)
-            end
-            return
-        end
-        local probe = Creature.create()
-        probe:setOutfit(outfit)
-        trackerCreatureSizes[key] = probe:getExactSize()
-        applyTrackerCreatureSize(uiCreature, trackerCreatureSizes[key])
-    end, 200)
-end
-
--- hand cursor over the clickable parts of a tracker entry
-local function setTrackerHandCursor(widget)
-    local pushed = false
-    local function set(hovered)
-        if hovered and not pushed then
-            g_mouse.pushCursor('pointerbutton')
-            pushed = true
-        elseif not hovered and pushed then
-            g_mouse.popCursor('pointerbutton')
-            pushed = false
-        end
+    local remaining = ending - os.time()
+    if remaining <= 0 then
+        widget:setCooldown(tr('No Cooldown'), true)
+    else
+        widget:setCooldown(UIBossCooldownRow.formatRemaining(remaining), false)
     end
-    widget.onHoverChange = function(_, hovered) set(hovered) end
-    -- the list is rebuilt on every kill: do not leave the hand behind
-    widget.onDestroy = function() set(false) end
 end
 
 function Cyclopedia.onParseCyclopediaTracker(trackerType, data)
@@ -1181,25 +1150,21 @@ function Cyclopedia.onParseCyclopediaTracker(trackerType, data)
         local raceData = g_things.getRaceData(raceId)
         local name = raceData.name
 
-        local widget = g_ui.createWidget("TrackerButton", window.contentsPanel)
+        -- TibiaCreatureTrackerRow (data/styles/components/trackercreaturerow.otui)
+        local widget = g_ui.createWidget("TibiaCreatureTrackerRow", window.contentsPanel)
         widget:setId(raceId)
         widget.trackerType = trackerType
-        widget.creature:setOutfit(raceData.outfit)
-        Cyclopedia.fitTrackerCreature(widget.creature, raceData.outfit)
-        widget.kills:setText(comma_value(kills))
-        widget.kills:setTooltip(kills .. " / " .. maxKills)
-
-        widget.label:setTextOverflowLength(18)
-        widget.label:setText(name:capitalizeWords())
-
-        bindTrackerWidgetClicks(widget.creature, widget)
-        bindTrackerWidgetClicks(widget.spacer, widget)
-        bindTrackerWidgetClicks(widget.label, widget)
-        bindTrackerWidgetClicks(widget.kills, widget)
-        setTrackerHandCursor(widget.spacer)
-        setTrackerHandCursor(widget.label)
-
-        Cyclopedia.SetBestiaryProgress(widget.ProgressBorder1, widget.ProgressBorder2, widget.ProgressBorder3, kills, uno, dos, maxKills)
+        widget:setCreature(raceId, name:capitalizeWords(), raceData.outfit)
+        widget:setKills(kills, uno, dos, maxKills)
+        if isBoss then
+            Cyclopedia.setTrackerBossCooldown(widget, raceId)
+        end
+        widget.onLeftClick = function(row)
+            return Cyclopedia.openTrackedCreature(row.trackerType, row:getId())
+        end
+        widget.onRightClick = function(row, mousePos)
+            return onTrackerClick(row, mousePos, MouseRightButton)
+        end
     end
 end
 
@@ -1453,16 +1418,6 @@ function test(index)
     trackerMiniWindow.contentsPanel:moveChildToIndex(trackerMiniWindow.contentsPanel:getLastChild(), index)
 end
 
-function bindTrackerWidgetClicks(clickableWidget, trackerWidget)
-    if not clickableWidget then
-        return
-    end
-
-    clickableWidget.onMouseRelease = function(_, mousePosition, mouseButton)
-        return onTrackerClick(trackerWidget, mousePosition, mouseButton)
-    end
-end
-
 function onTrackerClick(widget, mousePosition, mouseButton)
     if mouseButton == MouseLeftButton then
         return Cyclopedia.openTrackedCreature(widget.trackerType, widget:getId())
@@ -1476,7 +1431,8 @@ function onTrackerClick(widget, mousePosition, mouseButton)
     local menu = g_ui.createWidget("PopupMenu")
 
     menu:setGameMenu(true)
-    menu:addOption("stop Tracking " .. widget.label:getText(), function()
+    -- bestiary_tracker_stop_tracking
+    menu:addOption(tr('Stop tracking "%s"', widget:getDisplayName()), function()
         if widget.trackerType == 1 and Cyclopedia.setBosstiaryTrackerStatus then
             Cyclopedia.setBosstiaryTrackerStatus(taskId, false, true)
         elseif Cyclopedia.setBestiaryTrackerStatus then

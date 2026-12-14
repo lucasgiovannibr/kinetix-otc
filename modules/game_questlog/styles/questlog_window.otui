@@ -122,6 +122,14 @@ MainWindow
       width: 260
       !text: tr('Show in quest tracker')
 
+    // QML QuestlogDialog: TibiaGuiHelp a direita, so com o checkbox desativado pelo limite
+    TibiaGuiHelp
+      id: trackLimitHelp
+      anchors.verticalCenter: checkboxShowInQuestTracker.verticalCenter
+      anchors.right: panelQuestInfo.right
+      visible: false
+      !tooltip: tr('You are tracking the maximum number of items. Remove other items from tracking to track this item.')
+
   HorizontalSeparator
     anchors.top: parent.top
     anchors.left: parent.left

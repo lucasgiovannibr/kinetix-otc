@@ -1,2 +1,2 @@
-BattleButton < CreatureButton
+BattleButton < TibiaBattleListEntry
   &isBattleButton: true

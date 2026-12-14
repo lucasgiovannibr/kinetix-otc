@@ -41,36 +41,12 @@ function BossCooldown.create()
 		return
 	end
 
-	local toggleFilterButton = BossCooldown.window:recursiveGetChildById("toggleFilterButton")
-	if toggleFilterButton then
-		toggleFilterButton:setVisible(false)
-	end
-
-	local newWindowButton = BossCooldown.window:recursiveGetChildById("newWindowButton")
-	if newWindowButton then
-		newWindowButton:setVisible(false)
-	end
-
-	local contextMenuButton = BossCooldown.window:recursiveGetChildById("contextMenuButton")
-	local minimizeButton = BossCooldown.window:recursiveGetChildById("minimizeButton")
-
-	if contextMenuButton and minimizeButton then
-		contextMenuButton:setVisible(true)
-		contextMenuButton:breakAnchors()
-		contextMenuButton:addAnchor(AnchorTop, minimizeButton:getId(), AnchorTop)
-		contextMenuButton:addAnchor(AnchorRight, minimizeButton:getId(), AnchorLeft)
-		contextMenuButton:setMarginRight(4)
-		contextMenuButton:setMarginTop(0)
-
-		contextMenuButton.onClick = function(widget, mousePos)
-			local pos = mousePos or g_window.getMousePosition()
-			return onBossExtra(pos)
-		end
-	end
-
-	local lockButton = BossCooldown.window:recursiveGetChildById("lockButton")
-	if lockButton then
-		lockButton:setVisible(false)
+	-- header (BossTrackingWidget.qml): menu, minimize, close (header-buttons in boss.otui)
+	local contextMenuButton = BossCooldown.window:getChildById("contextMenuButton")
+	contextMenuButton:setTooltip(tr("Show sorting options"))
+	contextMenuButton.onClick = function(widget, mousePos)
+		local pos = mousePos or g_window.getMousePosition()
+		return onBossExtra(pos)
 	end
 
 	local cl = openedWindows["bossButton"]:recursiveGetChildById("clickablePanel")
@@ -151,184 +127,92 @@ function BossCooldown:reset()
 	BossCooldown:updateWindow()
 end
 
+-- once a second: filter by the search, redraw the time left and sort again when a boss changes kind
 function BossCooldown:checkTicks()
 	if self.lastTick - os.time() > 0 then
 		return
 	end
 
-	self.lastTick = os.time() + 1
+	local now = os.time()
+	self.lastTick = now + 1
 
 	local layout = self.window.contentsPanel.bosses:getLayout()
 	local needUpdate = false
+	layout:disableUpdates()
 	for _, widget in ipairs(self.widgets) do
-		layout:enableUpdates()
-		if self.search == "" or string.find(widget.name:lower(), self.search:lower(), 1, true) then
-			widget:setVisible(true)
-		else
-			widget:setVisible(false)
+		widget:setVisible(self.search == "" or string.find(widget.name:lower(), self.search:lower(), 1, true) ~= nil)
+		local kind = widget:refresh(now)
+		if kind ~= widget.type then
+			needUpdate = true
 		end
-		layout:disableUpdates()
-
-		widget.tick = widget.tick - 1
-		widget.cooldown = os.time() + widget.tick
-		if widget.cooldown < os.time() then
-			widget.cooldown = os.time() + 60 * 365 * 60 * 24
-		end
-
-		local bossCooldownLabel = widget:recursiveGetChildById("bossNCooldown")
-		if bossCooldownLabel then
-			if widget.tick <= 0 then
-				bossCooldownLabel:setText("No Cooldown")
-				bossCooldownLabel:setOn(false)
-				if widget.type ~= "nocd" then
-					needUpdate = true
-					widget.cooldown = os.time() + 60 * 365 * 60 * 24
-				end
-				widget.type = "nocd"
-			elseif widget.tick <= 60 then
-				bossCooldownLabel:setText(widget.tick .. "s")
-				bossCooldownLabel:setOn(true)
-				if widget.type ~= "second" then
-					needUpdate = true
-				end
-				widget.type = "second"
-			else
-				local duration = math.max(1, widget.tick)
-				local days = math.floor(duration / 86400)
-				local hours = math.floor((duration % 86400) / 3600)
-				local minutes = math.floor((duration % 3600) / 60)
-				if days > 0 then
-					bossCooldownLabel:setText(string.format("%dd %02dh %02dmin", days, hours, minutes))
-				else
-					bossCooldownLabel:setText(string.format("%02dh %02dmin", hours, minutes))
-				end
-				bossCooldownLabel:setOn(true)
-				if widget.type ~= "timed" then
-					needUpdate = true
-				end
-				widget.type = "timed"
-			end
-		end
+		widget.type = kind
 	end
 	layout:enableUpdates()
+	layout:update()
 	if needUpdate then
-		if self.sort == 0 then
-			table.sort(self.widgets, function(a, b)
-				return a.cooldown < b.cooldown
-			end)
-		else
-			table.sort(self.widgets, function(a, b)
-				return a.name < b.name
-			end)
-		end
-
+		BossCooldown.sortWidgets(now)
 		self.window.contentsPanel.bosses:reorderChildren(self.widgets)
 	end
 end
 
+-- "Sort by cooldown" (bosses without one last) or "Sort by name"
+function BossCooldown.sortWidgets(now)
+	if BossCooldown.sort == 0 then
+		table.sort(BossCooldown.widgets, function(a, b)
+			local ka, kb = a:getSortKey(now), b:getSortKey(now)
+			if ka == kb then
+				return a.name < b.name
+			end
+			return ka < kb
+		end)
+	else
+		table.sort(BossCooldown.widgets, function(a, b)
+			return a.name < b.name
+		end)
+	end
+end
+
+-- one TibiaBossCooldownRow (data/styles/components/bosscooldownrow.otui) per boss of the last 0xBD
 function BossCooldown:updateWindow()
 	local contentsPanel = BossCooldown.window.contentsPanel
 
 	BossCooldown.widgets = {}
 	contentsPanel.bosses:destroyChildren()
-	if BossCooldown.sort == 0 then
-		table.sort(BossCooldown.cooldown, function(a, b)
-			local acd = a.cooldown
-			if acd < os.time() then
-				acd = os.time() + 60 * 365 * 60 * 24
-			end
-			local bcd = b.cooldown
-			if bcd < os.time() then
-				bcd = os.time() + 60 * 365 * 60 * 24
-			end
-			return acd < bcd
-		end)
-	else
-		table.sort(BossCooldown.cooldown, function(a, b)
-			return a.name < b.name
-		end)
-	end
-
 	contentsPanel.searchText:setText("", false)
 
-	local c = 1
+	-- BossTrackingWidget.qml: without a boss killed at least once, only the text and no search
+	local any = #BossCooldown.cooldown > 0
+	contentsPanel.searchText:setVisible(any)
+	contentsPanel.noUnlockedBosses:setVisible(not any)
+
+	local now = os.time()
 	for _, info in ipairs(BossCooldown.cooldown) do
-		local widget = g_ui.createWidget("BossInfo", contentsPanel.bosses)
-
-		local creatureWidget = widget:recursiveGetChildById("creature")
-		local bossNameLabel = widget:recursiveGetChildById("bossName")
-		local bossCooldownLabel = widget:recursiveGetChildById("bossNCooldown")
-
-		if creatureWidget then
-			if info.outfit then
-				creatureWidget:setOutfit(info.outfit)
-			else
-				local fallbackOutfit = {
-					type = 130,
-					head = 0,
-					body = 0,
-					legs = 0,
-					feet = 0,
-					addons = 0,
-				}
-				creatureWidget:setOutfit(fallbackOutfit)
-			end
+		local widget = g_ui.createWidget("TibiaBossCooldownRow", contentsPanel.bosses)
+		local bossName = info.name
+		if not bossName or bossName:trim() == "" then
+			bossName = "Boss " .. (info.bossId or "Unknown")
 		end
-
-		if bossNameLabel then
-			local bossName = info.name
-
-			if not bossName or bossName == "" or bossName:trim() == "" then
-				bossName = "Boss " .. (info.bossId or "Unknown")
-			end
-
-			local displayName = short_text(string.capitalize(bossName), 17)
-			bossNameLabel:setText(displayName)
-			widget:setTooltip(string.capitalize(bossName))
-		else
-			widget:setTooltip("Unknown Boss")
-		end
-		widget.onClick = function()
-			if modules.game_cyclopedia then
-				modules.game_cyclopedia.show("bosstiary")
-			end
-		end
-
-		local resttime = math.max(0, info.cooldown - os.time())
-		if bossCooldownLabel then
-			if resttime <= 0 then
-				bossCooldownLabel:setText("No Cooldown")
-				bossCooldownLabel:setOn(false)
-				widget.type = "nocd"
-			elseif resttime <= 60 then
-				bossCooldownLabel:setText(resttime .. "s")
-				bossCooldownLabel:setOn(true)
-				widget.type = "second"
-			else
-				local duration = math.max(1, resttime)
-				local days = math.floor(duration / 86400)
-				local hours = math.floor((duration % 86400) / 3600)
-				local minutes = math.floor((duration % 3600) / 60)
-				if days > 0 then
-					bossCooldownLabel:setText(string.format("%dd %02dh %02dmin", days, hours, minutes))
-				else
-					bossCooldownLabel:setText(string.format("%02dh %02dmin", hours, minutes))
-				end
-				bossCooldownLabel:setOn(true)
-				widget.type = "timed"
-			end
-		end
-
-		-- TODO: Implement tracker cooldown functionality when game_trackers module is available
-
-		widget.tick = resttime
-		widget.name = info.name
+		bossName = string.capitalize(bossName)
+		widget:setBoss(info.bossId, bossName, info.outfit)
+		widget.type = widget:setCooldownEnd(info.cooldown)
+		widget.name = bossName
 		widget.bossId = info.bossId
-		c = c + 1
+		-- official requestOpenBosstiary(bossRaceId): the boss's entry
+		widget.onClick = function()
+			local cyclopedia = modules.game_cyclopedia
+			if cyclopedia and cyclopedia.Cyclopedia and cyclopedia.Cyclopedia.openTrackedCreature then
+				cyclopedia.show("bosstiary")
+				cyclopedia.Cyclopedia.openTrackedCreature(1, info.bossId)
+			elseif cyclopedia then
+				cyclopedia.show("bosstiary")
+			end
+			return true
+		end
 		BossCooldown.widgets[#BossCooldown.widgets + 1] = widget
 	end
 
-	contentsPanel.bosses:setHeight(40 + (35 * c))
+	BossCooldown.sortWidgets(now)
+	contentsPanel.bosses:reorderChildren(BossCooldown.widgets)
 end
 
 function BossCooldown:setupCooldown(cooldown)
@@ -434,11 +318,11 @@ function onBossExtra(mousePosition)
 
 	local menu = g_ui.createWidget("PopupMenu")
 	menu:setGameMenu(true)
-	menu:addCheckBox(tr("sort by cooldown"), sortByCooldown, function()
+	menu:addCheckBox(tr("Sort by cooldown"), sortByCooldown, function()
 		BossCooldown.sort = 0
 		BossCooldown:updateWindow()
 	end)
-	menu:addCheckBox(tr("sort by name"), sortByName, function()
+	menu:addCheckBox(tr("Sort by name"), sortByName, function()
 		BossCooldown.sort = 1
 		BossCooldown:updateWindow()
 	end)
@@ -525,11 +409,8 @@ end
 
 function BossCooldown:getCooldown(raceId)
 	for _, widget in pairs(BossCooldown.widgets) do
-		if widget.bossId and widget.bossId == raceId and widget.cooldown and widget.cooldown > os.time() then
-			local bossCooldownLabel = widget:recursiveGetChildById("bossNCooldown")
-			if bossCooldownLabel then
-				return bossCooldownLabel:getText()
-			end
+		if widget.bossId == raceId and widget:getRemaining() > 0 then
+			return widget.bossCooldown:getText()
 		end
 	end
 

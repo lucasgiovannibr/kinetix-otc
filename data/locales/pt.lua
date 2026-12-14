@@ -2168,6 +2168,15 @@ locale = {
     ["If this option is checked in addition to \"Show Timestamps\", the timestamps added to messages in the game window will include hours, minutes and seconds."] = "Com esta opção marcada junto com \"Mostrar a hora\", a hora posta nas mensagens mostra horas, minutos e segundos.",
     ["If this option is checked, you will get a warning whenver you try to copy a link from the console. This warning will remind you to be careful about any posted links as they might have been designed to hack your Tibia account."] = "Com esta opção marcada, um aviso aparece sempre que você tentar copiar um link do console, lembrando de ter cuidado com links enviados, que podem ter sido feitos para roubar sua conta do Tibia.",
     ["When checked, the character will always turn in the direction it tries to walk, even if it targets a tile that cannot be walked on."] = "Com esta opção marcada, o personagem sempre vira para o lado em que tenta andar, mesmo que o piso de destino não possa ser pisado.",
+    ["Min Level"] = "Nível Mínimo",
+    ["Rune"] = "Runa",
+    ["Instant"] = "Instantânea",
+    ["Conjure"] = "Conjuração",
+    ["Sort by completion percentage"] = "Ordenar por porcentagem concluída",
+    ["Sort by remaining kills"] = "Ordenar por abates restantes",
+    ["Sort ascending"] = "Ordem crescente",
+    ["Sort descending"] = "Ordem decrescente",
+    ["Show sort options"] = "Mostrar opções de ordenação",
   }
 }
 

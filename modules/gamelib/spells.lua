@@ -897,15 +897,69 @@ function Spells.formatCooldown(milliseconds)
     return minutes .. 'min ' .. rest .. 's'
 end
 
+-- group names and cooldowns (primary first); the cooldowns changed by 0x60 replace the ones of spells.lua
 function Spells.getGroupTexts(info)
     local names, cooldowns = {}, {}
+    local groupModTypes = { SpellModification.PrimaryGroupCooldownMilliseconds,
+        SpellModification.SecondaryGroupCooldownMilliseconds }
     for id, name in ipairs(SpellGroups) do
         if info.group[id] then
             names[#names + 1] = name
-            cooldowns[#cooldowns + 1] = Spells.formatCooldown(info.group[id])
+            local modType = groupModTypes[#cooldowns + 1]
+            local modified = modType and Spells.getModification(info, modType)
+            cooldowns[#cooldowns + 1] = Spells.formatCooldown(modified or info.group[id])
         end
     end
     return table.concat(names, ' / '), table.concat(cooldowns, ' / ')
+end
+
+-- 0x2E UNLOCKEDSPELLS: ids of the spells the character has learnt (nil until the server sends the list)
+local unlockedSpells = nil
+
+function Spells.setUnlockedSpells(spellIds)
+    if not spellIds then
+        unlockedSpells = nil
+        return
+    end
+    unlockedSpells = {}
+    for _, id in ipairs(spellIds) do
+        unlockedSpells[id] = true
+    end
+end
+
+-- true/false; nil when the server sent no list
+function Spells.isUnlocked(info)
+    if not unlockedSpells then
+        return nil
+    end
+    return unlockedSpells[info.id] == true
+end
+
+-- 0x60 SPELLDATAMODIFICATION: values changed by the server (wheel, augments). ASSUMED(15.40): the type order
+SpellModification = {
+    CooldownMilliseconds = 0,
+    Mana = 1,
+    PrimaryGroupCooldownMilliseconds = 2,
+    SecondaryGroupCooldownMilliseconds = 3
+}
+local spellModifications = {}
+
+-- list of { spellId, type, value }; each packet replaces the values it names
+function Spells.setModifications(list)
+    for _, entry in ipairs(list or {}) do
+        local spellId, modType, value = entry[1], entry[2], entry[3]
+        spellModifications[spellId] = spellModifications[spellId] or {}
+        spellModifications[spellId][modType] = value
+    end
+end
+
+function Spells.clearModifications()
+    spellModifications = {}
+end
+
+function Spells.getModification(info, modType)
+    local modifications = spellModifications[info.id]
+    return modifications and modifications[modType]
 end
 
 -- cuts the text with "..." until it fits the width

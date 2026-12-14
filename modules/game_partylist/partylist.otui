@@ -1,57 +1,7 @@
 // Filter buttons (BattlePlayers, BattleKnights...) and the sort menu entries
 // (BattleListMenuButton, BattleListMenuOption) come from game_battle.
 
-// UICreatureButton class: "use with" (runes) accepts a click on the row
-PartyListButton < UICreatureButton
-  height: 25
-  margin-bottom: 1
-
-  UICreature
-    id: creature
-    size: 20 20
-    anchors.left: parent.left
-    anchors.top: parent.top
-    margin-top: 2
-    phantom: true
-
-  UIWidget
-    id: shield
-    size: 11 11
-    anchors.right: parent.right
-    anchors.top: parent.top
-    margin-top: 2
-    image-smooth: false
-    phantom: true
-
-  Label
-    id: label
-    anchors.left: creature.right
-    anchors.right: shield.left
-    anchors.top: parent.top
-    height: 13
-    color: #c0c0c0
-    phantom: true
-
-  LifeProgressBar
-    id: lifeBar
-    anchors.left: creature.right
-    anchors.right: parent.right
-    anchors.top: parent.top
-    margin: 0
-    margin-top: 14
-    height: 5
-    phantom: true
-
-  LifeProgressBar
-    id: manaBar
-    anchors.left: creature.right
-    anchors.right: parent.right
-    anchors.top: parent.top
-    margin: 0
-    margin-top: 20
-    height: 5
-    background-color: #0000ff
-    phantom: true
+// rows: TibiaBattleListEntryParty (data/styles/components/battlelistentry.otui)
 
 PartyListSubMenu < PopupMenu
   id: partyListSubMenu
@@ -100,6 +50,7 @@ PartyListSubMenu < PopupMenu
 MiniWindow
   caption-icon: /images/game/battle/icon-battlelist-party-widget
   !caption: tr('Party List')
+  header-buttons: contextMenuButton toggleFilterButton
   id: partyListWindow
   height: 192
   image-smooth: false

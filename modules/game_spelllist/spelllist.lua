@@ -1,13 +1,59 @@
 local PROFILE = 'Default'
-local TEXT_WIDTH = 118
 
 spelllistWindow = nil
 local spelllistButton = nil
 local list = nil
 local selectedSpell = nil
 
--- group holds the hidden group ids
-local filters = { level = false, vocation = false, group = {} }
+-- filters of the official menu, saved with the names client.exe 15.40 uses for them (g_settings node 'spelllist')
+local SETTINGS_NODE = 'spelllist'
+local DEFAULT_FILTERS = {
+    showOnlyCurrentVocation = false,
+    showKnightSpells = true,
+    showPaladinSpells = true,
+    showSorcererSpells = true,
+    showDruidSpells = true,
+    showMonkSpells = true,
+    showAttackSpellGroup = true,
+    showHealingSpellGroup = true,
+    showSupportSpellGroup = true,
+    showInstantSpells = true,
+    showRuneSpells = true,
+    showFreeSpells = true,
+    showPremiumOnlySpells = true,
+    showOnlyCurrentLevel = false,
+    showOnlyKnownSpells = false
+}
+-- vocation checkboxes: option, text id of the .qm, vocation ids of spells.lua (base and promoted)
+local VOCATION_FILTERS = {
+    { 'showKnightSpells', 'Knight', { 4, 8 } },
+    { 'showPaladinSpells', 'Paladin', { 3, 7 } },
+    { 'showSorcererSpells', 'Sorcerer', { 1, 5 } },
+    { 'showDruidSpells', 'Druid', { 2, 6 } },
+    { 'showMonkSpells', 'Monk', { 9, 10 } }
+}
+-- group checkboxes: option, text, SpellGroups id
+local GROUP_FILTERS = {
+    { 'showAttackSpellGroup', 'Attack', 1 },
+    { 'showHealingSpellGroup', 'Healing', 2 },
+    { 'showSupportSpellGroup', 'Support', 3 }
+}
+local filters = {}
+
+local function loadFilters()
+    local saved = g_settings.getNode(SETTINGS_NODE) or {}
+    for key, default in pairs(DEFAULT_FILTERS) do
+        if saved[key] == nil then
+            filters[key] = default
+        else
+            filters[key] = saved[key] == true
+        end
+    end
+end
+
+local function saveFilters()
+    g_settings.setNode(SETTINGS_NODE, filters)
+end
 -- icon that follows the mouse while a spell is dragged to the action bars
 local dragIcon = nil
 
@@ -83,16 +129,23 @@ local function updateInfo(spellName)
     local panel = spelllistWindow:recursiveGetChildById('info')
     local group, groupCooldown = Spells.getGroupTexts(info)
     Spells.fitText(panel:getChildById('name'), spellName, panel:getWidth() - 8)
+    -- values changed by the server (0x60) replace the ones of spells.lua
+    local cooldown = Spells.getModification(info, SpellModification.CooldownMilliseconds) or info.exhaustion
+    local mana = Spells.getModification(info, SpellModification.Mana) or info.mana
+    local cooldowns = Spells.formatCooldown(cooldown)
+    if groupCooldown ~= '' then
+        cooldowns = cooldowns .. ' / ' .. groupCooldown
+    end
     local rows = {
-        formula = { 'Formula', info.words },
-        vocation = { 'Vocation', Spells.getVocationText(info) },
-        group = { 'Group', group },
-        type = { 'Type', Spells.isRuneName(spellName) and 'Rune' or info.type },
-        magicType = { 'Magic Type', select(3, Spells.getCombatStatTexts(info)) },
-        cooldown = { 'Cooldown', Spells.formatCooldown(info.exhaustion) .. ' / ' .. groupCooldown },
-        mana = { 'Mana / SP', info.mana .. ' / ' .. info.soul },
-        level = { 'Min Level', tostring(info.level) },
-        premium = { 'Premium', info.premium and 'Yes' or 'No' }
+        formula = { tr('Formula'), info.words },
+        vocation = { tr('Vocation'), Spells.getVocationText(info) },
+        group = { tr('Group'), group },
+        type = { tr('Type'), Spells.isRuneName(spellName) and tr('Rune') or tr(info.type) },
+        magicType = { tr('Magic Type'), select(3, Spells.getCombatStatTexts(info)) },
+        cooldown = { tr('Cooldown'), cooldowns },
+        mana = { tr('Mana / SP'), mana .. ' / ' .. info.soul },
+        level = { tr('Min Level'), tostring(info.level) },
+        premium = { tr('Premium'), info.premium and tr('Yes') or tr('No') }
     }
     for id, data in pairs(rows) do
         local row = panel:getChildById(id)
@@ -108,26 +161,67 @@ local function updateInfo(spellName)
     end
 end
 
+local function passesVocation(info, player)
+    if #info.vocations == 0 then
+        return true
+    end
+    if filters.showOnlyCurrentVocation and player then
+        local vocation = translateVocation(player:getVocation())
+        return vocation == 0 or table.contains(info.vocations, vocation)
+    end
+    for _, filter in ipairs(VOCATION_FILTERS) do
+        if filters[filter[1]] then
+            for _, id in ipairs(filter[3]) do
+                if table.contains(info.vocations, id) then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+-- a spell without attack, healing or support group is never hidden by these boxes
+local function passesGroup(info)
+    local hasGroup = false
+    for _, filter in ipairs(GROUP_FILTERS) do
+        if info.group[filter[3]] then
+            hasGroup = true
+            if filters[filter[1]] then
+                return true
+            end
+        end
+    end
+    return not hasGroup
+end
+
+function matchesFilters(spellName, info, player)
+    if not passesVocation(info, player) or not passesGroup(info) then
+        return false
+    end
+    local isRune = Spells.isRuneName(spellName)
+    if (isRune and not filters.showRuneSpells) or (not isRune and not filters.showInstantSpells) then
+        return false
+    end
+    if (info.premium and not filters.showPremiumOnlySpells) or (not info.premium and not filters.showFreeSpells) then
+        return false
+    end
+    if filters.showOnlyCurrentLevel and player and info.level > player:getLevel() then
+        return false
+    end
+    -- ASSUMED(15.40): without the 0x2E list the "Learnt Spells" filter hides nothing
+    if filters.showOnlyKnownSpells and Spells.isUnlocked(info) == false then
+        return false
+    end
+    return true
+end
+
 local function matches(spellName, info, search, player)
     if search ~= '' and not spellName:lower():find(search, 1, true) and
         not info.words:lower():find(search, 1, true) then
         return false
     end
-    if player then
-        if filters.level and info.level > player:getLevel() then
-            return false
-        end
-        local vocation = translateVocation(player:getVocation())
-        if filters.vocation and vocation ~= 0 and not table.contains(info.vocations, vocation) then
-            return false
-        end
-    end
-    for groupId in pairs(filters.group) do
-        if info.group[groupId] then
-            return false
-        end
-    end
-    return true
+    return matchesFilters(spellName, info, player)
 end
 
 local function updateList()
@@ -136,7 +230,7 @@ local function updateList()
     for _, row in ipairs(list:getChildren()) do
         local info = SpellInfo[PROFILE][row:getId()]
         row:setVisible(matches(row:getId(), info, search, player))
-        row:getChildById('icon'):getChildById('gray'):setVisible(not Spells.canCast(info, player))
+        row:setCastPossible(Spells.canCast(info, player))
     end
 end
 
@@ -148,14 +242,7 @@ local function openArchive(spellName)
     end
 end
 
-local function showSpellMenu(spellName, mousePos)
-    local menu = g_ui.createWidget('PopupMenu')
-    menu:setGameMenu(true)
-    menu:addOption(tr('Show in Magical Archive'), function()
-        openArchive(spellName)
-    end)
-    menu:display(mousePos)
-end
+local showFilterMenu
 
 local function createRows()
     list:destroyChildren()
@@ -167,51 +254,95 @@ local function createRows()
 
     for _, name in ipairs(names) do
         local info = SpellInfo[PROFILE][name]
-        local row = g_ui.createWidget('SpellListRow', list)
-        local icon = row:getChildById('icon')
+        -- TibiaSpellListRow (data/styles/components/spelllistrow.otui)
+        local row = g_ui.createWidget('TibiaSpellListRow', list)
         row:setId(name)
-        icon:setImageSource(SpelllistSettings[PROFILE].iconFile)
-        icon:setImageClip(Spells.getImageClip(tonumber(info.clientId), PROFILE))
-        Spells.fitText(row:getChildById('name'), name, TEXT_WIDTH)
-        Spells.fitText(row:getChildById('words'), info.words, TEXT_WIDTH)
+        row:setSpell(name, info.words, SpelllistSettings[PROFILE].iconFile,
+            Spells.getImageClip(tonumber(info.clientId), PROFILE))
         makeDraggable(row, info)
+        -- spelllistwidget.qml: the right click anywhere in the widget opens the filter menu
         row.onMouseRelease = function(self, mousePos, mouseButton)
             if mouseButton ~= MouseRightButton or not self:containsPoint(mousePos) then
                 return false
             end
-            self:focus()
-            showSpellMenu(name, mousePos)
+            showFilterMenu(mousePos)
             return true
         end
-        row.onFocusChange = function(_, focused)
-            local color = focused and '#f4f4f4' or '#c0c0c0'
-            row:getChildById('name'):setColor(color)
-            row:getChildById('words'):setColor(color)
-            if focused then
-                updateInfo(name)
-            end
+        row.onSelect = function()
+            updateInfo(name)
         end
     end
 end
 
-local function showFilterMenu(mousePos)
+local function setFilter(key, value)
+    filters[key] = value
+    saveFilters()
+    updateList()
+end
+
+local function allChecked(group)
+    for _, filter in ipairs(group) do
+        if not filters[filter[1]] then
+            return false
+        end
+    end
+    return true
+end
+
+local function setAll(group, value)
+    for _, filter in ipairs(group) do
+        filters[filter[1]] = value
+    end
+    saveFilters()
+    updateList()
+end
+
+-- texts of client.en.qm (spelllist_*); the items are built in C++ by the official client.
+-- ASSUMED(15.40): the order, the separators and "All ..." as a checkbox that sets the whole group
+showFilterMenu = function(mousePos)
     local menu = g_ui.createWidget('PopupMenu')
     menu:setGameMenu(true)
-    menu:addCheckBox(tr('Hide spells for higher levels'), filters.level, function(_, checked)
-        filters.level = checked
-        updateList()
+    menu:addCheckBox(tr('All Vocations'), allChecked(VOCATION_FILTERS), function(_, checked)
+        setAll(VOCATION_FILTERS, checked)
     end)
-    menu:addCheckBox(tr('Hide spells for other vocations'), filters.vocation, function(_, checked)
-        filters.vocation = checked
-        updateList()
+    menu:addCheckBox(tr('Character Vocation'), filters.showOnlyCurrentVocation, function(_, checked)
+        setFilter('showOnlyCurrentVocation', checked)
     end)
-    menu:addSeparator()
-    for groupId = 1, 3 do
-        menu:addCheckBox('Show ' .. SpellGroups[groupId] .. ' spells', not filters.group[groupId], function(_, checked)
-            filters.group[groupId] = not checked or nil
-            updateList()
+    for _, filter in ipairs(VOCATION_FILTERS) do
+        menu:addCheckBox(tr(filter[2]), filters[filter[1]], function(_, checked)
+            setFilter(filter[1], checked)
         end)
     end
+    menu:addSeparator()
+    menu:addCheckBox(tr('All Spell Groups'), allChecked(GROUP_FILTERS), function(_, checked)
+        setAll(GROUP_FILTERS, checked)
+    end)
+    for _, filter in ipairs(GROUP_FILTERS) do
+        menu:addCheckBox(tr(filter[2]), filters[filter[1]], function(_, checked)
+            setFilter(filter[1], checked)
+        end)
+    end
+    menu:addSeparator()
+    menu:addCheckBox(tr('Instant Spells'), filters.showInstantSpells, function(_, checked)
+        setFilter('showInstantSpells', checked)
+    end)
+    menu:addCheckBox(tr('Rune Spells'), filters.showRuneSpells, function(_, checked)
+        setFilter('showRuneSpells', checked)
+    end)
+    menu:addSeparator()
+    menu:addCheckBox(tr('Free Account'), filters.showFreeSpells, function(_, checked)
+        setFilter('showFreeSpells', checked)
+    end)
+    menu:addCheckBox(tr('Premium Account'), filters.showPremiumOnlySpells, function(_, checked)
+        setFilter('showPremiumOnlySpells', checked)
+    end)
+    menu:addSeparator()
+    menu:addCheckBox(tr('Character Level'), filters.showOnlyCurrentLevel, function(_, checked)
+        setFilter('showOnlyCurrentLevel', checked)
+    end)
+    menu:addCheckBox(tr('Learnt Spells'), filters.showOnlyKnownSpells, function(_, checked)
+        setFilter('showOnlyKnownSpells', checked)
+    end)
     menu:display(mousePos)
 end
 
@@ -219,19 +350,9 @@ local function createWindow()
     spelllistWindow = g_ui.createWidget('SpellListWindow')
     list = spelllistWindow:recursiveGetChildById('list')
 
-    -- header, right to left: close, minimize, menu
-    for _, id in ipairs({ 'toggleFilterButton', 'newWindowButton', 'lockButton' }) do
-        local button = spelllistWindow:getChildById(id)
-        if button then
-            button:setVisible(false)
-        end
-    end
+    -- header (spelllistwidget.qml): menu, minimize, close (header-buttons in spelllist.otui)
     local menuButton = spelllistWindow:getChildById('contextMenuButton')
-    menuButton:breakAnchors()
-    menuButton:addAnchor(AnchorTop, 'minimizeButton', AnchorTop)
-    menuButton:addAnchor(AnchorRight, 'minimizeButton', AnchorLeft)
-    menuButton:setMarginRight(7)
-    menuButton:setVisible(true)
+    menuButton:setTooltip(tr('Click here to configure the filters of the spell list.'))
     menuButton.onClick = function(_, mousePos)
         showFilterMenu(mousePos)
         return true
@@ -332,9 +453,31 @@ local function onPlayerChange()
     end
 end
 
+-- 0x2E: the learnt spells (filter "Learnt Spells")
+local function onUnlockedSpells(spellIds)
+    Spells.setUnlockedSpells(spellIds)
+    onPlayerChange()
+end
+
+-- 0x60: mana and cooldowns changed by the server
+local function onSpellDataModification(list)
+    Spells.setModifications(list)
+    if selectedSpell and spelllistWindow and spelllistWindow:isVisible() then
+        updateInfo(selectedSpell)
+    end
+end
+
+local function onGameEnd()
+    Spells.setUnlockedSpells(nil)
+    Spells.clearModifications()
+end
+
 function init()
     connect(g_game, { onGameStart = online, onGameEnd = offline })
+    connect(g_game, { onUnlockedSpells = onUnlockedSpells, onSpellDataModification = onSpellDataModification,
+        onGameEnd = onGameEnd })
     connect(LocalPlayer, { onLevelChange = onPlayerChange, onVocationChange = onPlayerChange })
+    loadFilters()
     g_ui.importStyle('spelllist')
     createWindow()
     Keybind.new("Windows", "Show/hide spell list", "Alt+L", "")
@@ -347,6 +490,8 @@ end
 
 function terminate()
     disconnect(g_game, { onGameStart = online, onGameEnd = offline })
+    disconnect(g_game, { onUnlockedSpells = onUnlockedSpells, onSpellDataModification = onSpellDataModification,
+        onGameEnd = onGameEnd })
     disconnect(LocalPlayer, { onLevelChange = onPlayerChange, onVocationChange = onPlayerChange })
     Keybind.delete("Windows", "Show/hide spell list")
     stopDrag()

@@ -1,81 +1,5 @@
-SkillFirstWidget < UIWidget
-
-SkillButton < UIButton
-  height: 14
-  &onClick: onSkillButtonClick
-
-SmallSkillButton < SkillButton
-
-// linhas com barra: Level, Stamina e Offline Training
-BarSkillButton < SkillButton
-  height: 20
-
-// linhas com ícone e barra: Magic até Fishing
-IconSkillButton < SkillButton
-  height: 23
-  margin-bottom: 2
-
-SkillNameLabel < GameLabel
-  font: Verdana Bold-11px
-  anchors.left: parent.left
-  anchors.top: parent.top
-  anchors.bottom: parent.bottom
-  color: #c0c0c0
-
-SkillValueLabel < GameLabel
-  id: value
-  font: Verdana Bold-11px
-  text-align: topright
-  anchors.right: parent.right
-  anchors.top: parent.top
-  anchors.bottom: parent.bottom
-  anchors.left: prev.left
-  color: #c0c0c0
-
-SkillStatValueLabel < SkillValueLabel
-  margin-right: 5
-
-SkillIconValueLabel < SkillValueLabel
-  margin-right: 14
-
-ImageSkill < UIWidget
-  id: icon
-  size: 9 9
-  width: 9
-  margin-top: 14
-  anchors.left: parent.left
-  anchors.top: parent.top
-  phantom: false
-
-ImageAbsorb < UIWidget
-  id: icon
-  size: 9 9
-  width: 9
-  margin-top: 2
-  anchors.right: parent.right
-  anchors.top: parent.top
-  phantom: false
-
-// moldura preta de 1px; o preenchimento fica dentro dela
-SkillBar < UIProgressBar
-  id: percent
-  height: 5
-  border-width: 1
-  border-color: black
-  background-border: 1
-  anchors.left: parent.left
-  anchors.right: parent.right
-  anchors.top: parent.top
-  phantom: false
-
-RedPercentPanel < SkillBar
-  background-color: #c00000
-  margin-top: 15
-
-SkillPercentPanel < SkillBar
-  background-color: #00c000
-  margin-top: 16
-  margin-left: 14
+// each row is a TibiaSkillEntry (data/styles/components/skillentry.otui); the click on a row with a bar
+// shows or hides the bar (skills.lua)
 
 XpBoostButton < UIWidget
   height: 17
@@ -101,6 +25,7 @@ XpBoostButton < UIWidget
 MiniWindow
   caption-icon: /images/topbuttons/skills
   caption: Skills
+  header-buttons: additionalButton contextMenuButton
   id: skillWindow
   height: 150
   @onOpen: modules.game_skills.onMiniWindowOpen()
@@ -113,164 +38,99 @@ MiniWindow
     padding-bottom: 8
     layout: verticalBox
 
-    BarSkillButton
+    TibiaSkillEntryBar
       margin-top: 7
       margin-bottom: 1
       id: level
-      SkillNameLabel
-        text: Level
-      SkillValueLabel
-      RedPercentPanel
-        margin-top: 14
+      &skillName: tr('Level')
+      &barTop: 14
 
-    SkillButton
+    TibiaSkillEntry
       id: experience
-      SkillNameLabel
-        text: XP
-      SkillValueLabel
+      &skillName: tr('XP')
 
-    SkillButton
+    TibiaSkillEntry
       id: xpGainRate
-      SkillNameLabel
-        text: XP Gain Rate
-      SkillValueLabel
+      &skillName: tr('XP Gain Rate')
 
     XpBoostButton
       id: xpBoos
 
-    SkillButton
+    TibiaSkillEntry
       id: health
-      SkillNameLabel
-        text: Hit Points
-      SkillValueLabel
+      &skillName: tr('Hit Points')
 
-    SkillButton
+    TibiaSkillEntry
       id: mana
-      SkillNameLabel
-        text: Mana
-      SkillValueLabel
+      &skillName: tr('Mana')
 
-    SkillButton
+    TibiaSkillEntry
       id: soul
-      SkillNameLabel
-        text: Soul Points
-      SkillValueLabel
+      &skillName: tr('Soul Points')
 
-    SkillButton
+    TibiaSkillEntry
       id: capacity
-      SkillNameLabel
-        text: Capacity
-      SkillValueLabel
+      &skillName: tr('Capacity')
 
-    SkillButton
+    TibiaSkillEntry
       id: speed
-      SkillNameLabel
-        text: Speed
-      SkillValueLabel
+      &skillName: tr('Speed')
 
-    SkillButton
+    TibiaSkillEntry
       id: regenerationTime
-      SkillNameLabel
-        text: Food
-      SkillValueLabel
+      &skillName: tr('Food')
 
-    BarSkillButton
+    TibiaSkillEntryBar
       id: stamina
-      SkillNameLabel
-        text: Stamina
-      SkillValueLabel
-      RedPercentPanel
+      &skillName: tr('Stamina')
 
-    BarSkillButton
+    TibiaSkillEntryBar
       id: offlineTraining
-      SkillNameLabel
-        text: Offline Training
-      SkillValueLabel
-      RedPercentPanel
+      &skillName: tr('Offline Training')
 
     HorizontalSeparator
       margin-top: 6
       margin-bottom: 5
 
-    IconSkillButton
+    TibiaSkillEntryIcon
       id: magiclevel
-      SkillNameLabel
-        text: Magic
-      SkillValueLabel
-      ImageSkill
-        image-source: /images/icons/icon_magic
-        image-size: 9 9
-      SkillPercentPanel
+      &skillName: tr('Magic')
+      &iconSource: '/images/icons/icon_magic'
 
-    IconSkillButton
+    TibiaSkillEntryIcon
       id: skillId0
-      SkillNameLabel
-        text: Fist
-      SkillValueLabel
-      ImageSkill
-        image-source: /images/icons/icon_fist
-        image-size: 9 9
-      SkillPercentPanel
+      &skillName: tr('Fist')
+      &iconSource: '/images/icons/icon_fist'
 
-    IconSkillButton
+    TibiaSkillEntryIcon
       id: skillId1
-      SkillNameLabel
-        text: Club
-      SkillValueLabel
-      ImageSkill
-        image-source: /images/icons/icon_club
-        image-size: 9 9
-      SkillPercentPanel
+      &skillName: tr('Club')
+      &iconSource: '/images/icons/icon_club'
 
-    IconSkillButton
+    TibiaSkillEntryIcon
       id: skillId2
-      SkillNameLabel
-        text: Sword
-      SkillValueLabel
-      ImageSkill
-        image-source: /images/icons/icon_sword
-        image-size: 9 9
-      SkillPercentPanel
+      &skillName: tr('Sword')
+      &iconSource: '/images/icons/icon_sword'
 
-    IconSkillButton
+    TibiaSkillEntryIcon
       id: skillId3
-      SkillNameLabel
-        text: Axe
-      SkillValueLabel
-      ImageSkill
-        image-source: /images/icons/icon_axe
-        image-size: 9 9
-      SkillPercentPanel
+      &skillName: tr('Axe')
+      &iconSource: '/images/icons/icon_axe'
 
-    IconSkillButton
+    TibiaSkillEntryIcon
       id: skillId4
-      SkillNameLabel
-        text: Distance
-      SkillValueLabel
-      ImageSkill
-        image-source: /images/icons/icon_distance
-        image-size: 9 9
-      SkillPercentPanel
+      &skillName: tr('Distance')
+      &iconSource: '/images/icons/icon_distance'
 
-    IconSkillButton
+    TibiaSkillEntryIcon
       id: skillId5
-      SkillNameLabel
-        text: Shielding
-      SkillValueLabel
-      ImageSkill
-        image-source: /images/icons/icon_shielding
-        image-size: 9 9
-      SkillPercentPanel
+      &skillName: tr('Shielding')
+      &iconSource: '/images/icons/icon_shielding'
 
-    IconSkillButton
+    TibiaSkillEntryIcon
       id: skillId6
-      SkillNameLabel
-        text: Fishing
-      SkillValueLabel
-      ImageSkill
-        image-source: /images/icons/icon_fishing
-        image-size: 9 9
-      SkillPercentPanel
+      &skillName: tr('Fishing')
+      &iconSource: '/images/icons/icon_fishing'
 
     HorizontalSeparator
       id: separadorOnOffenceInfoChange
@@ -278,210 +138,173 @@ MiniWindow
       margin-bottom: 6
 
     // 14.12
-    SmallSkillButton
+    TibiaSkillEntry
       id: damageHealing
       visible: false
-      SkillNameLabel
-        text: Damage/Healing
-      SkillStatValueLabel
+      &skillName: tr('Damage/Healing')
+      &valueMargin: 5
 
-    SmallSkillButton
+    TibiaSkillEntryResist
       id: attackValue
       visible: false
-      SkillNameLabel
-        text: Attack Value
-      SkillIconValueLabel
-      ImageAbsorb
+      &skillName: tr('Attack Value')
 
-    SmallSkillButton
+    TibiaSkillEntry
       visible: false
       id: convertedDamage
-      SkillNameLabel
-        text: Converted Damage
-        text-overflow-length: 15
-      SkillStatValueLabel
-    SmallSkillButton
+      &skillName: tr('Converted Damage')
+      &valueMargin: 5
+
+    TibiaSkillEntry
       visible: false
       id: convertedElement
-      SkillNameLabel
-        text: Converted Element
-        text-overflow-length: 16
-      SkillStatValueLabel
-      
-    SmallSkillButton
+      &skillName: tr('Converted Element')
+      &valueMargin: 5
+
+    TibiaSkillEntry
       id: lifeLeech
       visible: false
-      SkillNameLabel
-        text: Life Leech
-      SkillStatValueLabel
-    SmallSkillButton
+      &skillName: tr('Life Leech')
+      &valueMargin: 5
+
+    TibiaSkillEntry
       id: manaLeech
       visible: false
-      SkillNameLabel
-        text: Mana Leech
-      SkillStatValueLabel
-    SmallSkillButton
+      &skillName: tr('Mana Leech')
+      &valueMargin: 5
+
+    TibiaSkillEntry
       visible: false
       id: criticalHit
-      SkillNameLabel
-        text: Critical Hit:
-    SmallSkillButton
+      &skillName: tr('Critical Hit:')
+
+    TibiaSkillEntry
       id: criticalChance
       visible: false
-      SkillNameLabel
-        margin-left: 10
-        text: Chance
-      SkillStatValueLabel
-    SmallSkillButton
+      &skillName: tr('Chance')
+      &nameMargin: 10
+      &valueMargin: 5
+
+    TibiaSkillEntry
       id: criticalExtraDamage
       visible: false
-      SkillNameLabel
-        margin-left: 10
-        text: Extra Dam...
-      SkillStatValueLabel
+      &skillName: tr('Extra Dam...')
+      &nameMargin: 10
+      &valueMargin: 5
 
-    SmallSkillButton
+    TibiaSkillEntry
       id: onslaught
       visible: false
-      SkillNameLabel
-        text: Onslaught
-      SkillStatValueLabel
-      
+      &skillName: tr('Onslaught')
+      &valueMargin: 5
+
     HorizontalSeparator
       id: separadorOnDefenseInfoChange
       margin-top: 6
       visible: false
       margin-bottom: 5
 
-    SmallSkillButton
+    TibiaSkillEntryResist
       id: physicalResist
       visible: false
-      SkillNameLabel
-        text: Physical
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-physical-resist
-    SmallSkillButton
+      &skillName: tr('Physical')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-physical-resist'
+
+    TibiaSkillEntryResist
       id: fireResist
       visible: false
-      SkillNameLabel
-        text: Fire
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-fire-resist
+      &skillName: tr('Fire')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-fire-resist'
 
-    SmallSkillButton
+    TibiaSkillEntryResist
       id: earthResist
       visible: false
-      SkillNameLabel
-        text: Earth
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-earth-resist
-    SmallSkillButton
+      &skillName: tr('Earth')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-earth-resist'
+
+    TibiaSkillEntryResist
       id: energyResist
       visible: false
-      SkillNameLabel
-        text: Energy
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-energy-resist
-    SmallSkillButton
+      &skillName: tr('Energy')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-energy-resist'
+
+    TibiaSkillEntryResist
       id: IceResist
       visible: false
-      SkillNameLabel
-        text: Ice
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-ice-resist
-    SmallSkillButton
+      &skillName: tr('Ice')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-ice-resist'
+
+    TibiaSkillEntryResist
       id: HolyResist
       visible: false
-      SkillNameLabel
-        text: Holy
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-holy-resist
+      &skillName: tr('Holy')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-holy-resist'
 
-    SmallSkillButton
+    TibiaSkillEntryResist
       id: manadRainResist
       visible: false
-      SkillNameLabel
-        text: Mana Drain
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-manadrain-resist
-    SmallSkillButton
+      &skillName: tr('Mana Drain')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-manadrain-resist'
+
+    TibiaSkillEntryResist
       id: deathResist
       visible: false
-      SkillNameLabel
-        text: Death
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-death-resist
-    SmallSkillButton
+      &skillName: tr('Death')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-death-resist'
+
+    TibiaSkillEntryResist
       id: HealingResist
       visible: false
-      SkillNameLabel
-        text: Healing
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-healing-resist
-    SmallSkillButton
+      &skillName: tr('Healing')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-healing-resist'
+
+    TibiaSkillEntryResist
       id: drowResist
       visible: false
-      SkillNameLabel
-        text: Drown
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-drowning-resist
-    SmallSkillButton
+      &skillName: tr('Drown')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-drowning-resist'
+
+    TibiaSkillEntryResist
       id: lifedrainResist
       visible: false
-      SkillNameLabel
-        text: Life Drain
-      SkillIconValueLabel
-      ImageAbsorb
-        image-source: /images/game/bestiary/icons/monster-icon-lifedrain-resist
-    SmallSkillButton
+      &skillName: tr('Life Drain')
+      &iconSource: '/images/game/bestiary/icons/monster-icon-lifedrain-resist'
+
+    TibiaSkillEntry
       id: defenceValue
       visible: false
-      SkillNameLabel
-        text: Defence Value
-      SkillStatValueLabel
-      
-    SmallSkillButton
+      &skillName: tr('Defence Value')
+      &valueMargin: 5
+
+    TibiaSkillEntry
       id: armorValue
       visible: false
-      SkillNameLabel
-        text: Armor Value
-      SkillStatValueLabel
+      &skillName: tr('Armor Value')
+      &valueMargin: 5
 
-    SmallSkillButton
+    TibiaSkillEntry
       id: mantraValue
       visible: false
-      SkillNameLabel
-        text: Mantra Value
-      SkillStatValueLabel
+      &skillName: tr('Mantra Value')
+      &valueMargin: 5
 
-    SmallSkillButton
+    TibiaSkillEntry
       id: mitigation
       visible: false
-      SkillNameLabel
-        text: Mitigation
-      SkillStatValueLabel
-    SmallSkillButton
+      &skillName: tr('Mitigation')
+      &valueMargin: 5
+
+    TibiaSkillEntry
       id: dodge
       visible: false
-      SkillNameLabel
-        text: Dodge
-      SkillStatValueLabel
-    SmallSkillButton
+      &skillName: tr('Dodge')
+      &valueMargin: 5
+
+    TibiaSkillEntry
       id: damageReflection
       visible: false
-      SkillNameLabel
-        text: Damage Reflection
-      SkillStatValueLabel
+      &skillName: tr('Damage Reflection')
+      &valueMargin: 5
 
     HorizontalSeparator
       id: separadorOnForgeBonusesChange
@@ -489,25 +312,24 @@ MiniWindow
       margin-top: 6
       margin-bottom: 5
 
-    SmallSkillButton
+    TibiaSkillEntry
       id: momentum
       visible: false
-      SkillNameLabel
-        text: Momentum
-      SkillStatValueLabel
-    SmallSkillButton
+      &skillName: tr('Momentum')
+      &valueMargin: 5
+
+    TibiaSkillEntry
       id: transcendence
       visible: false
-      SkillNameLabel
-        text: Transcendence
-      SkillStatValueLabel
-    SmallSkillButton
+      &skillName: tr('Transcendence')
+      &valueMargin: 5
+
+    TibiaSkillEntry
       id: amplification
       visible: false
-      SkillNameLabel
-        text: Amplification
-      SkillStatValueLabel
-  
+      &skillName: tr('Amplification')
+      &valueMargin: 5
+
     HorizontalSeparator
       id: HorizontalSeparator
       margin-top: 5

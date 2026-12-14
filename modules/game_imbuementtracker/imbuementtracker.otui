@@ -1,38 +1,4 @@
-// active imbuement: the 64px icon at half size inside a sunken frame, with the time left on top
-ImbuementSlot < Panel
-  width: 34
-  height: 34
-  // panels ignore the mouse, which would hide the tooltip
-  phantom: false
-
-  UIWidget
-    id: icon
-    anchors.fill: parent
-    margin: 1
-    image-source: /images/game/imbuing/icons/0
-    image-smooth: true
-    phantom: true
-
-  TibiaFrame1PixelDown
-    anchors.fill: parent
-    phantom: true
-
-  Label
-    id: duration
-    text-align: center
-    anchors.top: parent.top
-    anchors.right: parent.right
-    anchors.left: parent.left
-    font: verdana-11px-rounded
-    color: #c0c0c0
-    margin-top: -1
-
-ImbuementSlotInactive < Panel
-  image-source: /images/game/imbuing/slot_inactive
-  image-clip: 0 0 64 64
-  width: 34
-  height: 34
-
+// each slot is a TibiaImbuementInfoCell (data/styles/components/imbuementinfocell.otui)
 InventoryItem < Panel
   height: 34
   margin-top: 3
@@ -53,11 +19,15 @@ InventoryItem < Panel
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     anchors.left: prev.right
+    // ImbuementTrackerWidget.qml: RowLayout spacing containerSlotsMargin (3) between the item and each cell. Each cell
+    // has margin-left 3; the anchor to prev.right overlaps 1 px, so margin 1 here makes the 3 px after the item
+    margin-left: 1
     layout: horizontalBox
 
 ImbuementTracker < MiniWindow
   caption-icon: /images/icons/icon-imbuementtracker-widget
   !caption: tr('Imbuements')
+  header-buttons: contextMenuButton
   id: imbuementTracker
   @onOpen: modules.game_imbuementtracker.onMiniWindowOpen()
   @onClose: modules.game_imbuementtracker.onMiniWindowClose()

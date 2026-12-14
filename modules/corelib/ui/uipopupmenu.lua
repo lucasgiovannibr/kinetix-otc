@@ -33,11 +33,53 @@ function UIPopupMenu:display(pos)
     end
 
     rootWidget:addChild(self)
-    self:setPosition(pos)
+    self:fitEntries()
+    self:setPosition(self:getOpenPosition(pos))
     self:grabMouse()
     self:focus()
     -- self:grabKeyboard()
     currentMenu = self
+end
+
+-- entries declared in the .otui (not added by addOption/addCheckBox) do not widen the menu: measure them before it
+-- opens, or the menu keeps the width of its style and the text passes the frame
+function UIPopupMenu:fitEntries()
+    local width = self:getWidth()
+    local padding = self:getPaddingLeft() + self:getPaddingRight()
+    for _, child in ipairs(self:getChildren()) do
+        local text = child.getText and child:getText() or ''
+        if text ~= '' then
+            -- text, its offset and the official minAfterEntrySpace (40) of the context menu
+            local entry = child:getTextSize().width + child:getTextOffset().x + child:getMarginLeft() +
+                child:getMarginRight() + 40
+            width = math.max(width, entry + padding)
+        end
+    end
+    self:setWidth(width)
+    -- the height is needed now to choose above or below the mouse
+    local layout = self:getLayout()
+    if layout then
+        layout:update()
+    end
+end
+
+-- the menu opens at the mouse, to its right and below it; without room on the right of the screen it opens to the
+-- left of the mouse, without room below it opens upwards (and it never leaves the screen)
+function UIPopupMenu:getOpenPosition(pos)
+    local parent = self:getParent()
+    local width, height = self:getWidth(), self:getHeight()
+    local xmax = parent:getX() + parent:getWidth()
+    local ymax = parent:getY() + parent:getHeight()
+    local x, y = pos.x, pos.y
+    if x + width > xmax then
+        x = x - width
+    end
+    if y + height > ymax then
+        y = y - height
+    end
+    x = math.max(parent:getX(), math.min(x, xmax - width))
+    y = math.max(parent:getY(), math.min(y, ymax - height))
+    return { x = x, y = y }
 end
 
 function UIPopupMenu:onGeometryChange(newRect, oldRect)

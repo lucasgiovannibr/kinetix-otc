@@ -78,31 +78,9 @@ function initialize()
     -- Set minimum height for imbuement tracker window
     imbuementTracker:setContentMinimumHeight(80)
 
-    -- Hide toggleFilterButton and adjust button positioning
-    local toggleFilterButton = imbuementTracker:recursiveGetChildById('toggleFilterButton')
-    if toggleFilterButton then
-        toggleFilterButton:setVisible(false)
-        toggleFilterButton:setOn(false)
-    end
-    
-    -- Hide newWindowButton
-    local newWindowButton = imbuementTracker:recursiveGetChildById('newWindowButton')
-    if newWindowButton then
-        newWindowButton:setVisible(false)
-    end
-
-    -- header, right to left: close, minimize, menu
-    local contextMenuButton = imbuementTracker:recursiveGetChildById('contextMenuButton')
-    local lockButton = imbuementTracker:recursiveGetChildById('lockButton')
-    if lockButton then
-        lockButton:setVisible(false)
-    end
-    contextMenuButton:breakAnchors()
-    contextMenuButton:addAnchor(AnchorTop, 'minimizeButton', AnchorTop)
-    contextMenuButton:addAnchor(AnchorRight, 'minimizeButton', AnchorLeft)
-    contextMenuButton:setMarginRight(7)
-    contextMenuButton:setMarginTop(0)
-    contextMenuButton:setVisible(true)
+    -- header (ImbuementTrackerWidget.qml): menu, minimize, close (header-buttons in imbuementtracker.otui)
+    local contextMenuButton = imbuementTracker:getChildById('contextMenuButton')
+    contextMenuButton:setTooltip(tr('Click here to configure the Imbuement Tracker.'))
     contextMenuButton.onClick = function(_, mousePos)
         showFilterMenu(mousePos)
         return true
@@ -177,43 +155,6 @@ local function getTrackedItems(items)
     return trackedItems
 end
 
-local function setDuration(label, duration)
-    if duration == 0 then
-        label:setVisible(false)
-        return
-    end
-    local hours = math.floor(duration / 3600)
-    local minutes = math.floor(duration / 60 - (hours * 60))
-    if duration < 60 then
-        label:setColor('#ff0000')
-        label:setText(string.format('%2.fs', duration))
-    elseif duration < 3600 then
-        label:setColor('#ff0000')
-        label:setText(string.format('%2.fm', minutes))
-    elseif duration < 10800 then
-        label:setColor('#ffff00')
-        label:setText(string.format('%2.fh%02.f', hours, minutes))
-    else
-        label:setColor('#c0c0c0')
-        label:setText(string.format('%02.fh', hours))
-    end
-    label:setVisible(true)
-end
-
--- "13h 15min", "45min" or "30s"
-local function formatRemaining(duration)
-    if duration < 60 then
-        return duration .. 's'
-    end
-    local hours = math.floor(duration / 3600)
-    local minutes = math.floor((duration % 3600) / 60)
-    if hours == 0 then
-        return minutes .. 'min'
-    end
-    return string.format('%dh %02dmin', hours, minutes)
-end
-
--- "golden helmet" -> "Golden Helmet"
 local function itemTitle(item)
     local thing = item and g_things.getThingType(item:getId(), ThingCategoryItem)
     local name = thing and thing:getName() or ''
@@ -228,38 +169,34 @@ local function addTrackedItem(item)
     trackedItem.item:setTooltip(itemTitle(item['item']))
     local maxDuration = 0
     
-    -- Create a table to track which slots are active
+    -- Slots imbuidos chegam como slots[id + 1] so para os ocupados: a tabela pode ter buracos
+    -- (slot 0 vazio e 1 ocupado), entao pairs, nunca ipairs ou #.
     local activeSlots = {}
-    for _, imbuementSlot in ipairs(item['slots']) do
+    for _, imbuementSlot in pairs(item['slots'] or {}) do
         activeSlots[imbuementSlot['id']] = imbuementSlot
     end
     
-    -- Add slots (both active and inactive) based on totalSlots
+    -- ImbuementTrackerWidget.qml: always 3 cells; those past the item's slot count keep their place, unseen
     local totalSlots = item['totalSlots'] or 0
-    for slotIndex = 0, totalSlots - 1 do
+    for slotIndex = 0, 2 do
         local imbuementSlot = activeSlots[slotIndex]
+        local cell = g_ui.createWidget('TibiaImbuementInfoCell', trackedItem.imbuementSlots)
+        cell:setMarginLeft(3)
         if imbuementSlot then
-            -- Active slot with imbuement
-            local slot = g_ui.createWidget('ImbuementSlot')
-            slot:setId('slot' .. imbuementSlot['id'])
-            slot.icon:setImageSource('/images/game/imbuing/icons/' .. imbuementSlot['iconId'])
-            slot:setMarginLeft(3)
-            setDuration(slot.duration, imbuementSlot['duration'])
-            slot:setTooltip(imbuementSlot['name'] .. '\n\n' .. tr('Time remaining') .. ': ' ..
-                formatRemaining(imbuementSlot['duration']))
-            trackedItem.imbuementSlots:addChild(slot)
+            cell:setId('slot' .. slotIndex)
+            cell:setImbuement(imbuementSlot['iconId'], imbuementSlot['name'], imbuementSlot['duration'])
             if imbuementSlot['duration'] > maxDuration then
                 maxDuration = imbuementSlot['duration']
             end
+        elseif slotIndex < totalSlots then
+            cell:setId('inactiveSlot' .. slotIndex)
+            cell:setEmpty()
         else
-            -- Inactive slot placeholder
-            local inactiveSlot = g_ui.createWidget('ImbuementSlotInactive')
-            inactiveSlot:setId('inactiveSlot' .. slotIndex)
-            inactiveSlot:setMarginLeft(3)
-            trackedItem.imbuementSlots:addChild(inactiveSlot)
+            cell:setId('reservedSlot' .. slotIndex)
+            cell:setReserved()
         end
     end
-    
+
     return trackedItem, maxDuration
 end
 
@@ -268,7 +205,7 @@ function onUpdateImbuementTracker(items)
     for _, item in ipairs(getTrackedItems(items)) do
         local trackedItem, duration = addTrackedItem(item)
         local show = true
-        local hasActiveImbuements = #item['slots'] > 0 and duration > 0
+        local hasActiveImbuements = next(item['slots'] or {}) ~= nil and duration > 0
         local hasSlots = (item['totalSlots'] or 0) > 0
         
         -- Show items based on filters

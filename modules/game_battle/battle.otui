@@ -139,6 +139,7 @@ BattleMembersOwnGuild < BattleIcon
 MiniWindow
   caption-icon: /images/game/battle/icon-battlelist
   !caption: tr('Battle List')
+  header-buttons: additionalButton contextMenuButton toggleFilterButton
   id: battleWindow
   height: 166
   image-smooth: false

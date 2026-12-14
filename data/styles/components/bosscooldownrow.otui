@@ -1,0 +1,42 @@
+// Design system: linha do Boss Cooldowns. Espelha o delegate do BossTrackingWidget.qml do client.exe 15.40.
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Oficial: OutfitAppearanceInstanceRenderer 32x32 (outfit, ou o item quando outfitIsObject, encolhido para caber) e
+// uma coluna (spacing 2) com o nome (TibiaText "Default", cortado pela largura) e o cooldown: com cooldown no estilo
+// "ModifierNegative" ($text-modifier-negative), sem ele bosstracker_no_cooldown "No Cooldown" no estilo "Dialog" (#C0C0C0). Clique
+// abre o verbete do boss no Bosstiary. No Lua (modules/corelib/ui/uibosscooldownrow.lua): setBoss(raceId, nome,
+// outfit), setCooldownEnd(instante), refresh(); a tela liga row.onClick. Ids dos filhos com prefixo "boss" para a
+// tela poder guardar row.name sem esconder o filho.
+TibiaBossCooldownRow < UIWidget
+  __class: UIBossCooldownRow
+  height: 32
+  phantom: false
+
+  UICreature
+    id: creature
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 32 32
+    phantom: true
+    animate: true
+
+  TibiaTextDefault
+    id: bossName
+    anchors.top: parent.top
+    anchors.left: creature.right
+    anchors.right: parent.right
+    margin-left: 7
+    margin-top: 2
+    phantom: true
+
+  TibiaText
+    id: bossCooldown
+    anchors.top: bossName.bottom
+    anchors.left: bossName.left
+    anchors.right: parent.right
+    margin-top: 2
+    phantom: true
+    !text: tr('No Cooldown')
+
+    $on:
+      color: $text-modifier-negative

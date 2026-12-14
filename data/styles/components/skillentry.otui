@@ -1,0 +1,78 @@
+// Design system: linha da janela Skills. Espelha o SkillWidgetEntry.qml do client.exe 15.40 (tipo NONE): legenda a
+// esquerda no estilo "Dialog", valor a direita (cor por estado: ModifierPositive, ModifierNegative, ModifierZero ou
+// Dialog) e, nas variantes com barra, a SlimProgressbar de 5 px com fundo transparente e borda preta de 1 px (com o
+// icone de 9x9 a 5 px da barra). Quando o valor muda, a legenda pisca de WhiteCaption para Dialog (1500 ms).
+// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+//
+// Campos (&) lidos no Lua (modules/corelib/ui/uiskillentry.lua): &skillName (legenda), &nameMargin (recuo da legenda,
+// 10 nas sublinhas do Critical Hit), &valueMargin (folga a direita do valor), &iconSource (icone), &barTop (topo da
+// barra). Metodos: setValue(texto, estado), setValueColor, highlightChange, setBarVisible.
+TibiaSkillEntry < UIButton
+  __class: UISkillEntry
+  height: 14
+
+  TibiaText
+    id: name
+    anchors.top: parent.top
+    anchors.left: parent.left
+    height: 14
+    text-auto-resize: true
+    text-align: left
+    phantom: true
+
+  TibiaText
+    id: value
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    height: 14
+    text-align: right
+    phantom: true
+
+// Level, Stamina e Offline Training: barra embaixo, na largura toda
+TibiaSkillEntryBar < TibiaSkillEntry
+  height: 20
+
+  TibiaSlimProgressBarTransparent
+    id: percent
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 15
+    fill-color: #c00000
+    phantom: false
+
+// Magic ate Fishing: icone de 9x9 e a barra 5 px depois dele
+TibiaSkillEntryIcon < TibiaSkillEntry
+  height: 23
+  margin-bottom: 2
+
+  UIWidget
+    id: icon
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 14
+    size: 9 9
+    phantom: false
+
+  TibiaSlimProgressBarTransparent
+    id: percent
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 16
+    margin-left: 14
+    fill-color: #00c000
+    phantom: false
+
+// resistencias por elemento: icone de 9x9 a direita do valor
+TibiaSkillEntryResist < TibiaSkillEntry
+  &valueMargin: 14
+
+  UIWidget
+    id: icon
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 2
+    size: 9 9
+    phantom: false
