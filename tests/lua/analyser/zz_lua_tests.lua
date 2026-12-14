@@ -129,7 +129,7 @@ local function run()
         -- sort by cooldown: the shortest first, the bosses without one last
         eq(rows[1].bossId, 9002); eq(rows[2].bossId, 9003); eq(rows[3].bossId, 9001)
         eq(rows[1].bossCooldown:getText(), '40s'); eq(color(rows[1].bossCooldown), NEGATIVE)
-        eq(rows[2].bossCooldown:getText(), '1d 01h 00min')
+        eq(rows[2].bossCooldown:getText(), '1d 1h 0min')
         eq(rows[3].bossCooldown:getText(), 'No Cooldown'); eq(color(rows[3].bossCooldown), DIALOG)
         eq(color(rows[1].bossName), DEFAULT)
         eq(boss.window.contentsPanel.searchText:isExplicitlyVisible(), true, 'search with bosses')

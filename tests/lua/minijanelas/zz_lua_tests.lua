@@ -282,16 +282,26 @@ local function run(finish)
         _, byText = captureSpellMenu()
         byText[tr('Learnt Spells')].callback(nil, false)
         eq(visibleSpell('Terra Wave'), true, 'back')
-        -- 0x60: u16 n + n x {u16 spell id, u8 type, s32 value}: Light mana 15 and cooldown 1500 ms
-        protocol:parseTestBuffer(b8(0x60) .. b16(2) .. b16(10) .. b8(1) .. b32(15) .. b16(10) .. b8(0) .. b32(1500))
-        eq(Spells.getModification(SpellInfo['Default']['Light'], SpellModification.Mana), 15, 'mana modified')
+        -- 0x60: u16 n + n x {u16 spell id, u8 type, s32 value}. Official (1406d27e0): 0 mana, 1 cooldown, 2 primary
+        -- group cooldown, 3 secondary, all deltas. Light: mana 20 - 5, cooldown 2000 - 500, group 2000 - 1000 ms
+        local s32 = function(v) return b32(v % 0x100000000) end
+        protocol:parseTestBuffer(b8(0x60) .. b16(3) .. b16(10) .. b8(0) .. s32(-5) .. b16(10) .. b8(1) .. s32(-500) ..
+            b16(10) .. b8(2) .. s32(-1000))
+        local light = SpellInfo['Default']['Light']
+        eq(Spells.getModification(light, SpellModification.Mana), -5, 'mana delta')
+        eq(Spells.applyModification(light, SpellModification.Mana, light.mana), 15, 'mana 20 - 5')
+        local _, groupText = Spells.getGroupTexts(light)
+        eq(groupText, Spells.formatCooldown(1000), 'primary group cooldown 2000 - 1000')
         local row = spells:recursiveGetChildById('list'):getChildById('Light')
         row:focus()
         local panel = spells:recursiveGetChildById('info')
         eq(panel:getChildById('mana'):getChildById('value'):getText(), '15 / 0', 'mana in the panel')
-        assert(panel:getChildById('cooldown'):getChildById('value'):getText():find('1.5', 1, true) or
-            panel:getChildById('cooldown'):getChildById('value'):getText():find('1,5', 1, true),
-            panel:getChildById('cooldown'):getChildById('value'):getText())
+        eq(panel:getChildById('cooldown'):getChildById('value'):getText(),
+            Spells.formatCooldown(1500) .. ' / ' .. Spells.formatCooldown(1000), 'cooldowns in the panel')
+        -- the next packet replaces the whole table
+        protocol:parseTestBuffer(b8(0x60) .. b16(1) .. b16(10) .. b8(1) .. s32(1000))
+        eq(Spells.getModification(light, SpellModification.Mana), nil, 'old mana delta gone')
+        eq(Spells.applyModification(light, SpellModification.CooldownMilliseconds, light.exhaustion), 3000, 'cooldown + 1000')
         Spells.clearModifications()
         Spells.setUnlockedSpells(nil)
     end)
@@ -611,6 +621,77 @@ local function run(finish)
         end
         return races
     end
+    test('VIP: states 4 and 5 (vipwidget.qml) are shown as online and offline', function()
+        local vip = modules.game_viplist
+        local window = g_ui.getRootWidget():recursiveGetChildById('vipWindow')
+        vip.onAddVip(990001, 'Vip Login', 4, '', 0, false, {})
+        vip.redraw()
+        assert(vip.vipWindow, 'vip window')
+        local label = vip.vipWindow:recursiveGetChildById('vip990001')
+        assert(label, 'vip row (window ' .. tostring(vip.vipWindow:getId()) .. ', rows ' ..
+            #vip.vipWindow:getChildById('contentsPanel'):getChildren() .. ')')
+        assert(label:getTooltip():find(tr('Status: %s', tr('Online')), 1, true), label:getTooltip())
+        vip.onVipStateChange(990001, 5)
+        vip.redraw()
+        label = vip.vipWindow:recursiveGetChildById('vip990001')
+        assert(label:getTooltip():find(tr('Status: %s', tr('Offline')), 1, true), label:getTooltip())
+        vip.removeVip(990001)
+    end)
+
+    -- 0xD0 server -> client: the first u16 is the mission (quest flag, the key of the official tracked map), the
+    -- second the quest line, in both modes (1406af5a0)
+    test('0xD0 received: mission id first, quest line second, same order in the update', function()
+        local got
+        local old = g_game.onUpdateQuestTracker
+        g_game.onUpdateQuestTracker = function(questId, missionId) got = { questId, missionId } end
+        protocol:parseTestBuffer(b8(0xD0) .. b8(0) .. b16(0x0102) .. b16(0x0007) .. bstr('Quest') .. bstr('Mission') .. bstr('Desc'))
+        g_game.onUpdateQuestTracker = old
+        assert(got, 'update callback')
+        eq(got[1], 7, 'quest line')
+        eq(got[2], 0x0102, 'mission')
+    end)
+
+    -- 0xA1 specialized magic levels (CharacterInfoMagicSkillBoost): tooltip of the Magic Level row
+    test('Skills: 0xA1 magic level per element in the Magic Level tooltip (special_magic_skillboost_*)', function()
+        local skills = modules.game_skills
+        skills.onSpecializedMagicLevels({ { 1, 3 }, { 6, -2 } })
+        local row = skills.skillsWindow:recursiveGetChildById('magiclevel')
+        local tip = row:getTooltip() or ''
+        assert(tip:find(tr('Additional magic level modifiers:'), 1, true), tip)
+        assert(tip:find(tr('%s magic level %s%d', tr('Fire'), '+', 3), 1, true), tip)
+        assert(tip:find(tr('%s magic level %s%d', tr('Death'), '', -2), 1, true), tip)
+        skills.onSpecializedMagicLevels({})
+        tip = row:getTooltip() or ''
+        eq(tip:find(tr('Additional magic level modifiers:'), 1, true), nil, 'cleared')
+    end)
+
+    -- cooldownEndString of the official Boss Cooldowns (140349a30, 140621ce0/750/a90)
+    test('Boss Cooldowns: official time format (s, min, min s, h min, d h min)', function()
+        local f = UIBossCooldownRow.formatRemaining
+        eq(f(40), '40s'); eq(f(60), '1min'); eq(f(125), '2min 5s'); eq(f(3600), '60min')
+        eq(f(3601), '1h 0min'); eq(f(7260), '2h 1min'); eq(f(86400), '24h 0min'); eq(f(90000), '1d 1h 0min')
+    end)
+
+    -- canTrackMoreMonsters = count < 50 (TMonsterDialogController, 140178ce0)
+    test('Bestiary: Track Kills is disabled at 50 tracked creatures unless already checked', function()
+        local Cyclopedia = modules.game_cyclopedia.Cyclopedia
+        local saved = Cyclopedia.storedTrackerData
+        local box = g_ui.createWidget('TibiaCheckBox', g_ui.getRootWidget())
+        local full = {}
+        for i = 1, 49 do full[i] = { 100000 + i, 0, 1, 1, 1, 1 } end
+        Cyclopedia.storedTrackerData = full
+        Cyclopedia.setBestiaryTrackCheck(box, false)
+        eq(box:isEnabled(), true, '49 tracked: can add')
+        full[50] = { 100050, 0, 1, 1, 1, 1 }
+        Cyclopedia.setBestiaryTrackCheck(box, false)
+        eq(box:isEnabled(), false, '50 tracked: disabled')
+        assert((box:getTooltip() or ''):find('maximum number of trackable creatures', 1, true), 'official text')
+        Cyclopedia.setBestiaryTrackCheck(box, true)
+        eq(box:isEnabled(), true, 'checked stays enabled to untrack')
+        box:destroy()
+        Cyclopedia.storedTrackerData = saved
+    end)
+
     test('Creature Tracker: options menu (Show sort options) opens with the 5 official items', function()
         local Cyclopedia = modules.game_cyclopedia.Cyclopedia
         assert(Cyclopedia and Cyclopedia.createTrackerContextMenu, 'menu function')
@@ -719,7 +800,7 @@ local function run(finish)
         assert(bossRow, 'boss row')
         eq(bossRow.cooldown:isExplicitlyVisible(), true, 'cooldown icon')
         eq(bossRow.cooldown:getImageSource():find('icon%-cooldown%-running') ~= nil, true, 'running')
-        eq(bossRow.cooldown:getTooltip(), '02h 00min', 'time left')
+        eq(bossRow.cooldown:getTooltip(), '2h 0min', 'time left')
         boss.cooldown = { { bossId = races[3], cooldown = os.time() - 10, name = 'x' } }
         protocol:parseTestBuffer(trackerPacket(1, { { races[3], 3, 2, 10, 15 } }))
         bossRow = bossWindow.contentsPanel:getChildById(tostring(races[3]))
@@ -831,7 +912,8 @@ local function run(finish)
 
         -- Quest Tracker rows (questtrackerwidget.qml): updates of 0xD0 type 0, quest u16, mission u16, 3 strings
         local function trackerUpdate(questId, missionId, questName, missionName, text)
-            protocol:parseTestBuffer(b8(0xD0) .. b8(0) .. b16(questId) .. b16(missionId) .. bstr(questName) ..
+            -- 0xD0 update: mission id first, then the quest line (1406af5a0)
+            protocol:parseTestBuffer(b8(0xD0) .. b8(0) .. b16(missionId) .. b16(questId) .. bstr(questName) ..
                 bstr(missionName) .. bstr(text))
         end
         local function findTracker(widget)
