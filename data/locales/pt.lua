@@ -2177,6 +2177,18 @@ locale = {
     ["Sort ascending"] = "Ordem crescente",
     ["Sort descending"] = "Ordem decrescente",
     ["Show sort options"] = "Mostrar opções de ordenação",
+    ["Physical"] = "Físico",
+    ["Fire"] = "Fogo",
+    ["Earth"] = "Terra",
+    ["Energy"] = "Energia",
+    ["Ice"] = "Gelo",
+    ["Holy"] = "Sagrado",
+    ["Drowning"] = "Afogamento",
+    ["Life Drain"] = "Dreno de Vida",
+    ["Mana Drain"] = "Dreno de Mana",
+    ["Agony"] = "Agonia",
+    ["Additional magic level modifiers:"] = "Modificadores adicionais de nível mágico:",
+    ["%s magic level %s%d"] = "Nível mágico de %s %s%d"
   }
 }
 

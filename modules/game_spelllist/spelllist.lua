@@ -129,9 +129,9 @@ local function updateInfo(spellName)
     local panel = spelllistWindow:recursiveGetChildById('info')
     local group, groupCooldown = Spells.getGroupTexts(info)
     Spells.fitText(panel:getChildById('name'), spellName, panel:getWidth() - 8)
-    -- values changed by the server (0x60) replace the ones of spells.lua
-    local cooldown = Spells.getModification(info, SpellModification.CooldownMilliseconds) or info.exhaustion
-    local mana = Spells.getModification(info, SpellModification.Mana) or info.mana
+    -- the server (0x60) adds its deltas to the values of spells.lua
+    local cooldown = Spells.applyModification(info, SpellModification.CooldownMilliseconds, info.exhaustion)
+    local mana = Spells.applyModification(info, SpellModification.Mana, info.mana)
     local cooldowns = Spells.formatCooldown(cooldown)
     if groupCooldown ~= '' then
         cooldowns = cooldowns .. ' / ' .. groupCooldown

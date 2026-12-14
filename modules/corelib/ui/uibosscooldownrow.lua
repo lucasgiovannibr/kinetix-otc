@@ -15,18 +15,26 @@ function UIBossCooldownRow.create()
     return row
 end
 
--- ASSUMED(15.40): the official cooldownEndString was not found; this is the count the OTClient already showed
+-- official cooldownEndString (client 15.40, model data 140349a30 role 0x105):
+-- up to 1 h -> "%1s" below a minute, "%1min" on a whole minute, "%1min %2s" otherwise (140621ce0);
+-- above 1 h -> whole minutes: "%1h %2min" up to 24 h (140621750), "%1d %2h %3min" above (140621a90); no zero padding
 function UIBossCooldownRow.formatRemaining(seconds)
-    if seconds <= 60 then
-        return seconds .. 's'
+    seconds = math.max(0, math.floor(seconds))
+    if seconds <= 3600 then
+        if seconds < 60 then
+            return tr('%ds', seconds)
+        end
+        local minutes, rest = math.floor(seconds / 60), seconds % 60
+        if rest == 0 then
+            return tr('%dmin', minutes)
+        end
+        return tr('%dmin %ds', minutes, rest)
     end
-    local days = math.floor(seconds / 86400)
-    local hours = math.floor((seconds % 86400) / 3600)
-    local minutes = math.floor((seconds % 3600) / 60)
-    if days > 0 then
-        return string.format('%dd %02dh %02dmin', days, hours, minutes)
+    local minutes = math.floor(seconds / 60)
+    if minutes <= 1440 then
+        return tr('%dh %dmin', math.floor(minutes / 60), minutes % 60)
     end
-    return string.format('%02dh %02dmin', hours, minutes)
+    return tr('%dd %dh %dmin', math.floor(minutes / 1440), math.floor((minutes % 1440) / 60), minutes % 60)
 end
 
 function UIBossCooldownRow:setBoss(raceId, name, outfit)

@@ -74,7 +74,64 @@ local function setupUIButtons()
     end
 end
 
+-- specialized magic level per element (0xA1, CharacterInfoMagicSkillBoost): element id -> name of the official
+-- damagetype_* texts, in the order of the client (140629f00)
+local MAGIC_BOOST_ELEMENTS = { [0] = 'Physical', 'Fire', 'Earth', 'Energy', 'Ice', 'Holy', 'Death', 'Healing', 'Drowning',
+    'Life Drain', 'Mana Drain', 'Agony' }
+local magicBoosts = {}
+
+-- "Additional magic level modifiers:" + one "<element> magic level <+value>" line each (special_magic_skillboost_*)
+local function magicBoostText()
+    if #magicBoosts == 0 then
+        return nil
+    end
+    local lines = { tr('Additional magic level modifiers:') }
+    for _, boost in ipairs(magicBoosts) do
+        local element, bonus = boost[1], boost[2]
+        lines[#lines + 1] = tr('%s magic level %s%d', tr(MAGIC_BOOST_ELEMENTS[element] or 'Physical'),
+            bonus > 0 and '+' or '', bonus)
+    end
+    return table.concat(lines, '\n')
+end
+
+local function refreshMagicBoostTooltip()
+    if not skillsWindow then
+        return
+    end
+    local player = g_game.getLocalPlayer()
+    if player then
+        setSkillBase('magiclevel', player:getMagicLevel(), player:getBaseMagicLevel())
+    end
+    local skill = skillsWindow:recursiveGetChildById('magiclevel')
+    -- keep only the base part of the tooltip, then add the current modifiers
+    local current = skill:getTooltip() or ''
+    local header = tr('Additional magic level modifiers:')
+    local cut = current:find(header, 1, true)
+    if cut then
+        current = current:sub(1, cut - 1):gsub('\n$', '')
+    end
+    local extra = magicBoostText()
+    local text = extra and ((current ~= '' and (current .. '\n') or '') .. extra) or current
+    if text == '' then
+        skill:removeTooltip()
+    else
+        skill:setTooltip(text)
+    end
+end
+
+function onSpecializedMagicLevels(list)
+    magicBoosts = list or {}
+    refreshMagicBoostTooltip()
+end
+
+function getMagicBoosts()
+    return magicBoosts
+end
+
 function skillController:onInit()
+    skillController:registerEvents(g_game, {
+        onSpecializedMagicLevels = onSpecializedMagicLevels
+    })
     skillController:registerEvents(LocalPlayer, {
         onExperienceChange = onExperienceChange,
         onLevelChange = onLevelChange,
@@ -1177,7 +1234,7 @@ function onMagicLevelChange(localPlayer, magiclevel, percent)
 end
 
 function onBaseMagicLevelChange(localPlayer, baseMagicLevel)
-    setSkillBase('magiclevel', localPlayer:getMagicLevel(), baseMagicLevel)
+    refreshMagicBoostTooltip()
 end
 
 function onSkillChange(localPlayer, id, level, percent)

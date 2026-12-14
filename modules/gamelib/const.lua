@@ -352,11 +352,14 @@ PathFindFlags = {
     AllowNonWalkable = 8
 }
 
+-- EVipState of the official client (vipwidget.qml): 4 and 5 are drawn and named exactly as online and offline
 VipState = {
     Offline = 0,
     Online = 1,
     Pending = 2,
-    Training = 3
+    Training = 3,
+    LoggedIn = 4,
+    LoggedOut = 5
 }
 
 ExtendedIds = {

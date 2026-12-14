@@ -16,13 +16,26 @@ local function copyTrackerEntry(entry)
     return {unpack(entry)}
 end
 
+-- official limit of tracked Bestiary creatures: TMonsterDialogController canTrackMoreMonsters is "count < 0x32"
+-- (client 15.40, metacall 140178ce0); MonstersDialog.qml keeps the box enabled while checked and shows
+-- monsters_maximum_tracked_monster in orange when it is disabled
+Cyclopedia.BESTIARY_TRACK_LIMIT = 50
+
 local function setBestiaryTrackCheck(widget, checked)
     local originalCallback = widget.onCheckChange
     widget.onCheckChange = nil
     widget:setChecked(checked)
     widget.onCheckChange = originalCallback
     widget.bestiaryTrackerState = checked
+    local canTrackMore = #(Cyclopedia.storedTrackerData or {}) < Cyclopedia.BESTIARY_TRACK_LIMIT
+    widget:setEnabled(checked or canTrackMore)
+    if checked or canTrackMore then
+        widget:removeTooltip()
+    else
+        widget:setTooltip(tr('You have reached the maximum number of trackable creatures. You have to remove one of your currently tracked creatures before you can add another one.'))
+    end
 end
+Cyclopedia.setBestiaryTrackCheck = setBestiaryTrackCheck
 
 local function addStoredRaceId(raceId)
     if not table.find(storedRaceIDs, raceId) then

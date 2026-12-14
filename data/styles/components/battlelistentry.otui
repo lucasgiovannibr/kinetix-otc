@@ -53,21 +53,7 @@ TibiaBattleListEntry < UICreatureButton
       spacing: 2
       fit-children: true
 
-    UIWidget
-      id: skull
-      size: 11 11
-      phantom: true
-      visible: false
-    UIWidget
-      id: shield
-      size: 11 11
-      phantom: true
-      visible: false
-    UIWidget
-      id: emblem
-      size: 11 11
-      phantom: true
-      visible: false
+    // official order (1406965c0 appends): creature/player icons (CreatureOtherIcons), summon, guild, party, skull
     UIWidget
       id: iconsMonsterSlot1
       size: 11 11
@@ -80,6 +66,21 @@ TibiaBattleListEntry < UICreatureButton
       visible: false
     UIWidget
       id: iconsMonsterSlot3
+      size: 11 11
+      phantom: true
+      visible: false
+    UIWidget
+      id: emblem
+      size: 11 11
+      phantom: true
+      visible: false
+    UIWidget
+      id: shield
+      size: 11 11
+      phantom: true
+      visible: false
+    UIWidget
+      id: skull
       size: 11 11
       phantom: true
       visible: false

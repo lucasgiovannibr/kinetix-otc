@@ -897,7 +897,7 @@ function Spells.formatCooldown(milliseconds)
     return minutes .. 'min ' .. rest .. 's'
 end
 
--- group names and cooldowns (primary first); the cooldowns changed by 0x60 replace the ones of spells.lua
+-- group names and cooldowns (primary first); 0x60 adds its delta to the cooldowns of spells.lua
 function Spells.getGroupTexts(info)
     local names, cooldowns = {}, {}
     local groupModTypes = { SpellModification.PrimaryGroupCooldownMilliseconds,
@@ -906,8 +906,7 @@ function Spells.getGroupTexts(info)
         if info.group[id] then
             names[#names + 1] = name
             local modType = groupModTypes[#cooldowns + 1]
-            local modified = modType and Spells.getModification(info, modType)
-            cooldowns[#cooldowns + 1] = Spells.formatCooldown(modified or info.group[id])
+            cooldowns[#cooldowns + 1] = Spells.formatCooldown(Spells.applyModification(info, modType, info.group[id]))
         end
     end
     return table.concat(names, ' / '), table.concat(cooldowns, ' / ')
@@ -935,21 +934,25 @@ function Spells.isUnlocked(info)
     return unlockedSpells[info.id] == true
 end
 
--- 0x60 SPELLDATAMODIFICATION: values changed by the server (wheel, augments). ASSUMED(15.40): the type order
+-- 0x60 SPELLDATAMODIFICATION: values changed by the server (wheel, augments). Official client (1406d27e0, roles of
+-- TSpellListDataModel): type 0 adds to the mana cost, 1 to the spell cooldown, 2 and 3 to the primary and secondary
+-- group cooldowns (milliseconds); the value is a signed delta added to the base value
 SpellModification = {
-    CooldownMilliseconds = 0,
-    Mana = 1,
+    Mana = 0,
+    CooldownMilliseconds = 1,
     PrimaryGroupCooldownMilliseconds = 2,
     SecondaryGroupCooldownMilliseconds = 3
 }
 local spellModifications = {}
 
--- list of { spellId, type, value }; each packet replaces the values it names
+-- list of { spellId, type, value }; each packet replaces the whole table (1405a7e50 swaps it), several entries of
+-- the same type add up
 function Spells.setModifications(list)
+    spellModifications = {}
     for _, entry in ipairs(list or {}) do
         local spellId, modType, value = entry[1], entry[2], entry[3]
         spellModifications[spellId] = spellModifications[spellId] or {}
-        spellModifications[spellId][modType] = value
+        spellModifications[spellId][modType] = (spellModifications[spellId][modType] or 0) + value
     end
 end
 
@@ -960,6 +963,15 @@ end
 function Spells.getModification(info, modType)
     local modifications = spellModifications[info.id]
     return modifications and modifications[modType]
+end
+
+-- base value plus the delta of 0x60 (never below 0)
+function Spells.applyModification(info, modType, base)
+    local delta = modType and Spells.getModification(info, modType)
+    if not delta or not base then
+        return base
+    end
+    return math.max(0, base + delta)
 end
 
 -- cuts the text with "..." until it fits the width

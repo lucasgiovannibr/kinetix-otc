@@ -2394,7 +2394,17 @@ void ProtocolGame::parsePlayerSkills(const InputMessagePtr& msg) const
         m_localPlayer->setBaseSkill(static_cast<Otc::Skill>(skill), baseLevel);
     }
 
-    msg->getU8();
+    // specialized magic level per element (official CharacterInfoMagicSkillBoost, 1406616a0): u8 n x {u8 element
+    // (0 physical, 1 fire, 2 earth, 3 energy, 4 ice, 5 holy, 6 death, 7 healing...), s16 bonus}; the Skills widget
+    // lists it in the Magic Level tooltip (special_magic_skillboost_*)
+    const uint8_t boostCount = msg->getU8();
+    std::vector<std::tuple<uint8_t, int16_t>> magicBoosts;
+    for (uint8_t i = 0; i < boostCount; ++i) {
+        const uint8_t element = msg->getU8();
+        const auto bonus = static_cast<int16_t>(msg->getU16());
+        magicBoosts.emplace_back(element, bonus);
+    }
+    g_lua.callGlobalField("g_game", "onSpecializedMagicLevels", magicBoosts);
 
     //msg->getU8(); //  GameConcotions ??
     const uint32_t capacity = msg->getU32() / 100; // base + bonus capacity
@@ -2931,9 +2941,8 @@ void ProtocolGame::parseQuestTracker(const InputMessagePtr& msg)
             const uint8_t missionCount = msg->getU8();
             std::vector<std::tuple<uint16_t, uint16_t, std::string, std::string, std::string>> missions;
             for (uint8_t i = 0; i < missionCount; ++i) {
-                const uint16_t missionId = msg->getU16();
-                uint16_t questId = 0;
-                questId = msg->getU16();
+                const uint16_t missionId = msg->getU16(); // quest flag (map key in 1406af5a0)
+                const uint16_t questId = msg->getU16(); // quest line
                 const std::string& questName = msg->getString();
                 const std::string& missionName = msg->getString();
                 const std::string& missionDesc = msg->getString();
@@ -2942,9 +2951,10 @@ void ProtocolGame::parseQuestTracker(const InputMessagePtr& msg)
             return g_lua.callGlobalField("g_game", "onQuestTracker", remainingQuests, missions);
         }
         case 0: {
-            uint16_t questId = 0;
-            questId = msg->getU16();
+            // same field order as the full list: the official handler (1406af5a0) keys the tracked map by the first u16
+            // (the quest flag = mission id, the one sent back in 0xD0) and keeps the second as the quest line id
             const uint16_t missionId = msg->getU16();
+            const uint16_t questId = msg->getU16();
             std::string questName = "";
             questName = msg->getString();
             const std::string& missionName = msg->getString();

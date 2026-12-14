@@ -257,7 +257,18 @@ local function scheduleRedraw()
     end
 end
 
+-- vipwidget.qml shows state 4 as "VipOnline"/vip_online and 5 as "VipOffline"/vip_offline
+local function normalizeState(state)
+    if state == VipState.LoggedIn then
+        return VipState.Online
+    elseif state == VipState.LoggedOut then
+        return VipState.Offline
+    end
+    return state
+end
+
 local function storeVip(id, name, state, description, iconId, notify, groupIds)
+    state = normalizeState(state)
     local previous = vips[id]
     if not previous then
         arrivals = arrivals + 1
@@ -436,6 +447,7 @@ function onVipStateChange(id, state)
         return
     end
 
+    state = normalizeState(state)
     local previous = vip.state
     vip.state = state
     if vip.justLoggedEvent then
