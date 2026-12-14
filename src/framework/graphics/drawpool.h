@@ -315,6 +315,8 @@ private:
     bool m_alwaysGroupDrawings{ false };
 
     int_fast8_t m_bindedFramebuffers{ -1 };
+    // tint of each bound temporary framebuffer, applied only when it is drawn back
+    Color m_framebufferColors[10];
 
     uint16_t m_refreshDelay{ 0 }, m_shaderRefreshDelay{ 0 };
     uint32_t m_onlyOnceStateFlag{ 0 };

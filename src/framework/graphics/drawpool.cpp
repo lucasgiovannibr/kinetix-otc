@@ -465,8 +465,11 @@ void DrawPool::bindFrameBuffer(const Size& size, const Color& color)
     ++m_bindedFramebuffers;
     ++m_lastFramebufferId;
 
-    if (color != Color::white)
-        getCurrentState().color = color;
+    // The tint is only for drawing this framebuffer back (see releaseFrameBuffer). Writing it into the outer
+    // state used to leak it: after a tinted bind (the black drop shadow of UIWidget) every later draw of the
+    // frame, such as the inventory items, came out in the shadow color.
+    if (m_bindedFramebuffers >= 0 && static_cast<size_t>(m_bindedFramebuffers) < std::size(m_framebufferColors))
+        m_framebufferColors[m_bindedFramebuffers] = color;
 
     nextStateAndReset();
 
@@ -489,7 +492,14 @@ void DrawPool::releaseFrameBuffer(const Rect& dest, uint8_t flipDirection, const
 {
     backState();
 
-    addAction([this, dest, flipDirection, nearest, frameIndex = m_bindedFramebuffers, drawState = getCurrentState()] {
+    PoolState drawState = getCurrentState();
+    if (m_bindedFramebuffers >= 0 && static_cast<size_t>(m_bindedFramebuffers) < std::size(m_framebufferColors)) {
+        const Color& tint = m_framebufferColors[m_bindedFramebuffers];
+        if (tint != Color::white)
+            drawState.color = tint;
+    }
+
+    addAction([this, dest, flipDirection, nearest, frameIndex = m_bindedFramebuffers, drawState = std::move(drawState)] {
         const auto& frame = getTemporaryFrameBuffer(frameIndex);
         frame->release();
         drawState.execute(this);
