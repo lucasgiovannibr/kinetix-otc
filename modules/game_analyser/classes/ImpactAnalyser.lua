@@ -394,8 +394,17 @@ function ImpactAnalyser:updateMinuteData()
 	end
 end
 
+-- captura automatica "Highest Damage Dealt" / "Highest Healing Done" (game_notifications)
+-- ASSUMED(15.40): so conta como recorde novo quando ja havia um recorde (o primeiro golpe depois de zerar nao dispara)
+local function notifyNewAllTimeHigh(eventFile, previous)
+	if previous > 0 and modules.game_notifications and modules.game_notifications.onAutoScreenshotEvent then
+		modules.game_notifications.onAutoScreenshotEvent(eventFile)
+	end
+end
+
 function ImpactAnalyser:addDealDamage(amount, effect)
 	if amount > ImpactAnalyser.allTimeHightDps then
+		notifyNewAllTimeHigh("HighestDamageDealt", ImpactAnalyser.allTimeHightDps)
 		ImpactAnalyser.allTimeHightDps = amount
 	end
 	ImpactAnalyser.damageTotal = ImpactAnalyser.damageTotal + amount
@@ -413,6 +422,7 @@ end
 
 function ImpactAnalyser:addHealing(amount)
 	if amount > ImpactAnalyser.allTimeHightHps then
+		notifyNewAllTimeHigh("HighestHealingDone", ImpactAnalyser.allTimeHightHps)
 		ImpactAnalyser.allTimeHightHps = amount
 	end
 	ImpactAnalyser.healingTotal = ImpactAnalyser.healingTotal + amount

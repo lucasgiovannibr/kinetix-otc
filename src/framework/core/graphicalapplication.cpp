@@ -379,23 +379,95 @@ void GraphicalApplication::doScreenshot(std::string file)
         file = "screenshot.png";
     }
 
-    g_mainDispatcher.addEvent([file] {
-        auto resolution = g_graphics.getViewportSize();
-        const int width = resolution.width();
-        const int height = resolution.height();
-        auto pixels = std::make_shared<std::vector<uint8_t>>(width * height * 4 * sizeof(GLubyte), 0);
-        glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels->data());
+    doScreenshotArea(file, Rect());
+}
 
-        g_asyncDispatcher->detach_task([resolution, pixels, file] {
-            try {
-                Image image(resolution, 4, pixels->data());
-                image.flipVertically();
-                image.setOpacity(255);
-                image.savePNG(file);
-            } catch (stdext::exception& e) {
-                g_logger.error(std::string("Can't do screenshot: ") + e.what());
-            }
-        });
+std::shared_ptr<GraphicalApplication::ScreenshotFrame> GraphicalApplication::readScreenshotFrame(const Rect& area)
+{
+    const Size viewport = g_graphics.getViewportSize();
+    Rect pixelRect(0, 0, viewport);
+    if (area.isValid()) {
+        // a UI trabalha em viewport / densidade (ver resize): volta para pixels da janela
+        const float scale = g_window.getDisplayDensity();
+        const Rect scaled(static_cast<int>(area.x() * scale), static_cast<int>(area.y() * scale),
+                          static_cast<int>(area.width() * scale), static_cast<int>(area.height() * scale));
+        pixelRect = pixelRect.intersection(scaled);
+    }
+    if (!pixelRect.isValid())
+        return nullptr;
+
+    auto frame = std::make_shared<ScreenshotFrame>();
+    frame->size = pixelRect.size();
+    frame->pixels.assign(static_cast<size_t>(pixelRect.width()) * pixelRect.height() * 4, 0);
+    // glReadPixels conta y de baixo para cima
+    const int glY = viewport.height() - pixelRect.y() - pixelRect.height();
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(pixelRect.x(), glY, pixelRect.width(), pixelRect.height(), GL_RGBA, GL_UNSIGNED_BYTE, frame->pixels.data());
+    return frame;
+}
+
+void GraphicalApplication::saveScreenshotFrame(const std::shared_ptr<ScreenshotFrame>& frame, const std::string& file)
+{
+    if (!frame)
+        return;
+
+    g_asyncDispatcher->detach_task([frame, file] {
+        try {
+            Image image(frame->size, 4, frame->pixels.data());
+            image.flipVertically();
+            image.setOpacity(255);
+            image.savePNG(file);
+        } catch (stdext::exception& e) {
+            g_logger.error(std::string("Can't do screenshot: ") + e.what());
+        }
+    });
+}
+
+void GraphicalApplication::doScreenshotArea(const std::string& file, const Rect& area)
+{
+    if (file.empty())
+        return;
+
+    g_mainDispatcher.addEvent([file, area] {
+        saveScreenshotFrame(readScreenshotFrame(area), file);
+    });
+}
+
+void GraphicalApplication::captureScreenshotBacklog(const Rect& area)
+{
+    g_mainDispatcher.addEvent([this, area] {
+        const auto& frame = readScreenshotFrame(area);
+        if (!frame)
+            return;
+
+        m_screenshotBacklog.emplace_back(frame);
+        while (m_screenshotBacklog.size() > SCREENSHOT_BACKLOG_SIZE)
+            m_screenshotBacklog.pop_front();
+    });
+}
+
+void GraphicalApplication::clearScreenshotBacklog()
+{
+    g_mainDispatcher.addEvent([this] { m_screenshotBacklog.clear(); });
+}
+
+void GraphicalApplication::saveScreenshotWithBacklog(const std::string& baseFile, const Rect& area)
+{
+    if (baseFile.empty())
+        return;
+
+    g_mainDispatcher.addEvent([this, baseFile, area] {
+        std::vector<std::shared_ptr<ScreenshotFrame>> frames(m_screenshotBacklog.begin(), m_screenshotBacklog.end());
+        if (const auto& current = readScreenshotFrame(area))
+            frames.emplace_back(current);
+
+        if (frames.size() == 1) {
+            saveScreenshotFrame(frames.front(), baseFile + ".png");
+            return;
+        }
+
+        for (size_t i = 0; i < frames.size(); ++i)
+            saveScreenshotFrame(frames[i], fmt::format("{}_{}.png", baseFile, i + 1));
     });
 }
 

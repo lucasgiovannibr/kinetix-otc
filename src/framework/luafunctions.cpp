@@ -408,6 +408,10 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_app", "setStaticTextScale", &GraphicalApplication::setStaticTextScale, &g_app);
     g_lua.bindSingletonFunction("g_app", "doScreenshot", &GraphicalApplication::doScreenshot, &g_app);
     g_lua.bindSingletonFunction("g_app", "doMapScreenshot", &GraphicalApplication::doMapScreenshot, &g_app);
+    g_lua.bindSingletonFunction("g_app", "doScreenshotArea", &GraphicalApplication::doScreenshotArea, &g_app);
+    g_lua.bindSingletonFunction("g_app", "captureScreenshotBacklog", &GraphicalApplication::captureScreenshotBacklog, &g_app);
+    g_lua.bindSingletonFunction("g_app", "clearScreenshotBacklog", &GraphicalApplication::clearScreenshotBacklog, &g_app);
+    g_lua.bindSingletonFunction("g_app", "saveScreenshotWithBacklog", &GraphicalApplication::saveScreenshotWithBacklog, &g_app);
 
     // PlatformWindow
     g_lua.registerSingletonClass("g_window");
@@ -1126,6 +1130,7 @@ void Application::registerLuaFunctions()
     g_lua.registerSingletonClass("g_sounds");
     g_lua.bindSingletonFunction("g_sounds", "preload", &SoundManager::preload, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "play", &SoundManager::play, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "playUiSoundById", &SoundManager::playUiSoundById, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "getChannel", &SoundManager::getChannel, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "stopAll", &SoundManager::stopAll, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "enableAudio", &SoundManager::enableAudio, &g_sounds);

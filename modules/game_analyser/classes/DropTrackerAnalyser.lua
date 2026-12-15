@@ -303,6 +303,10 @@ function DropTrackerAnalyser:sendDropedItems(consoleMessage)
     -- we can use the same colored message for both screen and console
     if g_game.isOnline() then
         modules.game_textmessage.displayMessage(MessageModes.ValuableLoot, consoleMessage)
+        -- captura automatica "Valuable Loot": loot marcado no Drop Tracker (game_notifications)
+        if modules.game_notifications and modules.game_notifications.onAutoScreenshotEvent then
+            modules.game_notifications.onAutoScreenshotEvent("ValuableLoot")
+        end
     end
 end
 

@@ -3671,6 +3671,22 @@ function g_app.doScreenshot(file) end
 ---@param file string
 function g_app.doMapScreenshot(file) end
 
+--- Grava a area (coordenadas da UI, ex.: widget:getRect()) como PNG; area vazia = tela inteira.
+---@param file string
+---@param area Rect
+function g_app.doScreenshotArea(file, area) end
+
+--- Guarda um quadro da area no backlog de capturas (ultimos 5).
+---@param area Rect
+function g_app.captureScreenshotBacklog(area) end
+
+function g_app.clearScreenshotBacklog() end
+
+--- Grava o backlog e a captura atual como <baseFile>_1.png ... _N.png (so <baseFile>.png sem backlog).
+---@param baseFile string
+---@param area Rect
+function g_app.saveScreenshotWithBacklog(baseFile, area) end
+
 --------------------------------
 ----------- g_crypt ------------
 --------------------------------
@@ -6136,6 +6152,10 @@ function g_sounds.preload(fileName) end
 ---@param pitch? number 0.0
 ---@return SoundSource
 function g_sounds.play(fileName, fadeTime, gain, pitch) end
+
+--- Toca no canal de interface um efeito sonoro do cliente pelo id (ex.: 2773 = ACTION_SCREENSHOT).
+---@param soundId integer
+function g_sounds.playUiSoundById(soundId) end
 
 ---@param channelId integer
 ---@return SoundChannel

@@ -32,6 +32,7 @@
 #include "thingtypemanager.h"
 #include "uimap.h"
 #include "framework/core/eventdispatcher.h"
+#include "framework/core/graphicalapplication.h"
 #include "framework/graphics/drawpoolmanager.h"
 #include "framework/graphics/shadermanager.h"
 #include "framework/ui/uimanager.h"
@@ -166,5 +167,7 @@ void Client::doMapScreenshot(std::string file)
         file = "screenshot_map.png";
     }
 
-    g_drawPool.get(DrawPoolType::MAP)->getFrameBuffer()->doScreenshot(file, g_gameConfig.getSpriteSize() * 3, g_gameConfig.getSpriteSize() * 3);
+    // a janela do jogo como aparece na tela (com nomes, barras e textos), recortada pelo retangulo do mapa; antes lia
+    // o framebuffer do mapa com deslocamentos fixos e saia cortada ou deslocada conforme o zoom
+    g_app.doScreenshotArea(file, m_mapWidget->getRect());
 }

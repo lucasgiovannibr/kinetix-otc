@@ -6527,6 +6527,19 @@ void ProtocolGame::parseClientEvent(const InputMessagePtr& msg)
             g_lua.callGlobalField("g_game", "onClientEvent", type, spellId);
             break;
         }
+        // 15.40: tipos 14-16 lidos pelo client.exe oficial (FUN_1406717b0, GameEventType* do protobuf)
+        case Otc::CLIENT_EVENT_TYPE_LEADER_MONSTER_KILLED: {
+            const auto raceId = msg->getU16();
+            const auto charmPoints = msg->getU32();
+            g_lua.callGlobalField("g_game", "onClientEvent", type, raceId, charmPoints);
+            break;
+        }
+        case Otc::CLIENT_EVENT_TYPE_SUBAREA_UNLOCKED:
+        case Otc::CLIENT_EVENT_TYPE_AREA_UNLOCKED: {
+            const auto areaId = msg->getU16();
+            g_lua.callGlobalField("g_game", "onClientEvent", type, areaId);
+            break;
+        }
         default:
             g_logger.warning(std::format("[ProtocolGame::parseClientEvent] Unknown event type {}", static_cast<uint8_t>(type)));
             break;

@@ -57,7 +57,10 @@ local eventCategory = {
     CLIENT_EVENT_TYPE_BOUNTY_TASK = 11,
     CLIENT_EVENT_TYPE_WEEKLY_TASK = 12,
     CLIENT_EVENT_TYPE_SPELL_UNLOCKED = 13,
-    CLIENT_EVENT_TYPE_LAST = 14
+    CLIENT_EVENT_TYPE_LEADER_MONSTER_KILLED = 14,
+    CLIENT_EVENT_TYPE_SUBAREA_UNLOCKED = 15,
+    CLIENT_EVENT_TYPE_AREA_UNLOCKED = 16,
+    CLIENT_EVENT_TYPE_LAST = 17
 }
 
 local eventType = {
@@ -205,6 +208,31 @@ local infoPopUp = {
             img = "/game_notifications/assets/images/nodo/icon-infobanner-skill-%s"
         }
     },
+    -- textos e ícones do oficial: InfoBannerWrapper.qml / InfoBannerIcon.qml e client.en.qm
+    [eventCategory.CLIENT_EVENT_TYPE_LEADER_MONSTER_KILLED] = {
+        -- type(int), raceId(int), charmPoints(int)
+        {
+            title = "Echo Warden Killed",
+            description = "You have received %d Charm Points.",
+            img = "/game_notifications/assets/images/nodo/icon-infobanner-unlock"
+        }
+    },
+    [eventCategory.CLIENT_EVENT_TYPE_SUBAREA_UNLOCKED] = {
+        -- type(int), subAreaId(int)
+        {
+            title = "Subarea Unlocked",
+            description = '"%s"',
+            img = "/game_notifications/assets/images/nodo/icon-infobanner-pointofinterest"
+        }
+    },
+    [eventCategory.CLIENT_EVENT_TYPE_AREA_UNLOCKED] = {
+        -- type(int), areaId(int)
+        {
+            title = "Area Unlocked",
+            description = '"%s"',
+            img = "/game_notifications/assets/images/nodo/icon-infobanner-pointofinterest"
+        }
+    },
     [eventCategory.CLIENT_EVENT_TYPE_SIMPLE] = {
         -- type(int), eventType(int)  
         [eventType.CLIENT_EVENT_CAPACITYLIMIT] = {
@@ -236,6 +264,17 @@ local infoPopUp = {
 }
 
 -- LuaFormatter on
+
+-- nome da área ou subárea da Cyclopedia (map-*.dat); nil quando o id não existe
+local function cyclopediaAreaName(areaId)
+    local mapData = modules.game_cyclopedia and modules.game_cyclopedia.CyclopediaMapData
+    if not mapData then
+        return nil
+    end
+    local ok, data = pcall(mapData.get, g_game.getClientVersion())
+    local area = ok and data and data.areas and data.areas[areaId]
+    return area and area.name ~= '' and area.name or nil
+end
 
 notificationsController.event = nil
 notificationsController.state = "idle"
@@ -339,6 +378,25 @@ function notificationsController:onClientEvent(eventCat, ...)
     elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_TITLE then
         local name = args[1]
         description = type(description) == 'string' and description:format(name) or description
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_LEADER_MONSTER_KILLED then
+        local raceId = args[1]
+        local charmPoints = tonumber(args[2]) or 0
+        title = tr(title)
+        description = tr(description, charmPoints)
+        if g_things.getRaceData(raceId) then
+            extraData.raceId = raceId
+        end
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_SUBAREA_UNLOCKED or eventCat == eventCategory.CLIENT_EVENT_TYPE_AREA_UNLOCKED then
+        -- o oficial não mostra o banner quando não encontra o nome
+        local name = cyclopediaAreaName(args[1])
+        if not name then
+            g_logger.debug(string.format("Info banner: area %s not found in the Cyclopedia map data.", tostring(args[1])))
+            return
+        end
+        title = tr(title)
+        description = tr(description, name)
     end
 
     self:show(title, description, img, DEFAULT_HOLD_MS, extraData)

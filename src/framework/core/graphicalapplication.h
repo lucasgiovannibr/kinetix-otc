@@ -133,6 +133,17 @@ public:
     void setDrawEvents(const ApplicationDrawEventsPtr& drawEvents) { m_drawEvents = drawEvents; }
     void doScreenshot(std::string file);
     void doMapScreenshot(std::string file);
+
+    // Capturas de tela (TScreenshotManager do client.exe 15.40). A area vem em coordenadas da UI (getRect de um
+    // widget); area vazia = tela inteira. Os quadros sao lidos na thread principal e gravados em segundo plano.
+    void doScreenshotArea(const std::string& file, const Rect& area);
+    // Backlog da opcao "Keep Backlog of the Screenshots of the Last 5 Seconds": o Lua chama a cada segundo e o
+    // motor guarda os ultimos SCREENSHOT_BACKLOG_SIZE quadros.
+    void captureScreenshotBacklog(const Rect& area);
+    void clearScreenshotBacklog();
+    // Grava os quadros do backlog e a captura atual (por ultimo) como <baseFile>_1.png ... <baseFile>_N.png, como o
+    // oficial ("_%1" no nome quando ha mais de uma imagem). Sem backlog, grava so <baseFile>.png.
+    void saveScreenshotWithBacklog(const std::string& baseFile, const Rect& area);
 #ifdef __EMSCRIPTEN__
     void mainLoop();
 #endif
@@ -142,6 +153,17 @@ protected:
     void inputEvent(const InputEvent& event);
 
 private:
+    struct ScreenshotFrame
+    {
+        Size size;
+        std::vector<uint8_t> pixels;
+    };
+    static constexpr size_t SCREENSHOT_BACKLOG_SIZE = 5;
+    // so na thread principal (g_mainDispatcher)
+    static std::shared_ptr<ScreenshotFrame> readScreenshotFrame(const Rect& area);
+    static void saveScreenshotFrame(const std::shared_ptr<ScreenshotFrame>& frame, const std::string& file);
+    std::deque<std::shared_ptr<ScreenshotFrame>> m_screenshotBacklog;
+
     bool canDrawMap() const;
     bool m_onInputEvent{ false };
     bool m_optimize{ true };

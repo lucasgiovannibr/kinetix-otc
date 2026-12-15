@@ -1,5 +1,6 @@
 notificationsController = Controller:new()
 function notificationsController:onInit()
+    screenshot_onInit()
     self:registerEvents(g_game, {
         onClientEvent = function(...)
             self:onClientEvent(...)
