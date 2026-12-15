@@ -183,7 +183,7 @@ step(function()
         eq(lines(), 5, 'lines kept and the new header')
         eq(lineText(5), stamp(tr('Talking to %s', 'Quentin ' .. tr('and') .. ' Sam')), 'header with all the partners')
         local history = modules.game_console.npcHistory
-        eq(history[#history].text, lineText(5), 'same line in the NPCs history')
+        eq(modules.game_console.composeLine(history[#history].text), lineText(5), 'same line in the NPCs history')
         parse(talkPartners({ 0x40000001, 0x40000002 }, { { 7, 'yes' }, { 8, 'no' }, { 9, 'bye' }, { 0, 'trade' } }))
         eq(lines(), 5, 'same list: no new header (FUN_14026ec10 compares the ids)')
         modules.game_npctrade.onNpcTalk('Sam', 0, MessageModes.NpcFrom, 'Hello.')

@@ -280,7 +280,6 @@ step(function()
     end)
     test('Open New Tabs When Receiving Private Messages: tab of its own or Default', function()
         local console = modules.game_console
-        options.setOption('showPrivateMessagesInConsole', true)
         options.setOption('openNewPrivateMessagesInNewTab', false)
         console.addPrivateText('hi', modules.game_console.SpeakTypesSettings.privatePlayerToPlayer, 'Wtest Alpha', false, 'Wtest Alpha')
         eq(console.getTab('Wtest Alpha'), nil, 'unchecked: no tab')
@@ -338,6 +337,65 @@ step(function()
     for _, child in ipairs(rootWidget:getChildren()) do
         if child:getStyleName() == 'NestedConfirmWindow' then child:getChildById('noButton').onClick() end
     end
+end)
+
+-- every Reset asks first
+local function resetBoxes()
+    local list = {}
+    for _, child in ipairs(rootWidget:getChildren()) do
+        if child.title and child.title:getText() == tr('Reset Options') then list[#list + 1] = child end
+    end
+    return list
+end
+step(function()
+    openPage({ 1, 1 }) -- an empty list of custom hotkeys has nothing to reset
+    test('Reset of every page asks first and Esc changes nothing', function()
+        local pages = 0
+        for name, panel in pairs(options.panels) do
+            for _, child in ipairs(panel:recursiveGetChildren()) do
+                if child:getStyleName() == 'OptionResetButton' then
+                    pages = pages + 1
+                    local asked = false
+                    local old = child.onReset
+                    if old then child.onReset = function() asked = true end end
+                    child:onClick()
+                    eq(#resetBoxes(), 1, name .. ' box'); eq(asked, false, name .. ' ran before the answer')
+                    signalcall(resetBoxes()[1].onEscape, resetBoxes()[1])
+                    eq(#resetBoxes(), 0, name .. ' closed'); eq(asked, false, name .. ' ran on Esc')
+                    if old then
+                        child:onClick(); signalcall(resetBoxes()[1].onEnter, resetBoxes()[1])
+                        eq(asked, true, name .. ' Ok'); eq(#resetBoxes(), 0, name .. ' closed by Ok')
+                        child.onReset = old
+                    end
+                end
+            end
+        end
+        g_logger.info('LUATEST reset pages ' .. pages)
+        eq(pages >= 14, true, 'pages ' .. pages)
+    end)
+    openPage({ 6, 0 })
+    options.setOption('confirmStorePurchases', false)
+    for _, child in ipairs(page('misc'):recursiveGetChildren()) do
+        if child:getStyleName() == 'OptionResetButton' then child:onClick(); child:onClick() end
+    end
+end)
+step(function()
+    shot('reset')
+    test('Reset box: one at a time, Cancel keeps the value, Ok restores it', function()
+        eq(#resetBoxes(), 1, 'boxes'); eq(ui():isVisible(), true, 'options stay open')
+        local function press(text)
+            for _, button in ipairs(resetBoxes()[1].holder:getChildren()) do
+                if button:getText() == text then return signalcall(button.onClick, button) end
+            end
+            error('no button ' .. text)
+        end
+        press(tr('Cancel')); eq(options.getOption('confirmStorePurchases'), false, 'Cancel')
+        for _, child in ipairs(page('misc'):recursiveGetChildren()) do
+            if child:getStyleName() == 'OptionResetButton' then child:onClick() end
+        end
+        press(tr('Ok')); eq(options.getOption('confirmStorePurchases'), true, 'Ok'); eq(#resetBoxes(), 0, 'closed')
+        eq(rootWidget:getChildById('modalBlocker'), nil, 'blocker')
+    end)
 end)
 
 -- hotkey dialogs

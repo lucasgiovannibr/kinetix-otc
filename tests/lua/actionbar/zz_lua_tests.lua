@@ -362,6 +362,229 @@ step(function()
     end)
 end)
 
+-- Options > Interface > Action Bars
+local options = modules.client_options
+local function box(id) return options.panels.actionbars:recursiveGetChildById(id) end
+local function row(target, label)
+    for _, data in ipairs(target.item:getSpecialTooltip() or {}) do
+        if data.label == tr(label) then return data.info end
+    end
+end
+step(function()
+    test('tooltip: official rows of spell, text, object, passive and empty button', function()
+        local rows = button(1, 1).item:getSpecialTooltip()
+        eq(rows[1].info, tr('Action Button %s.%s', 1, '01'), 'caption')
+        eq(row(button(1, 1), 'Action'), tr('Cast %s', 'Divine Healing'))
+        eq(row(button(1, 1), 'Formula'), 'exura san'); eq(row(button(1, 1), 'Cooldown'), '1s')
+        eq(row(button(1, 4), 'Formula'), 'exiva "Somebody')
+        eq(row(button(1, 5), 'Action'), tr('Say "%s"', 'hi')); eq(row(button(1, 5), 'Auto sent'), tr('Yes'))
+        eq(row(button(1, 7), 'Amount'), '125')
+        eq(row(button(1, 8), 'Action'), tr('Unequip %s', tr('this object')), 'worn armor')
+        eq(row(button(1, 10), 'Passive Ability'), 'Gift of Life')
+        eq(row(button(1, 20), 'Action'), tr('None')); eq(row(button(1, 20), 'Hotkeys'), tr('None'))
+        g_tooltip.displaySpecial(button(1, 4).item:getSpecialTooltip())
+    end)
+    test('parameter: cut at the width of the button, without the quote', function()
+        local label = button(1, 4).parameterText
+        g_logger.info('LUATEST INFO parameter ' .. label:getText())
+        eq(label:getText():sub(1, 2), 'So', 'typed letters'); eq(label:getText():sub(-3), '...')
+        assert(label:getTextSize().width <= 32, 'width ' .. label:getTextSize().width)
+    end)
+end)
+step(function()
+    shot('tooltip')
+    g_tooltip.hideSpecial()
+    test('options off survive the rebuild of the buttons', function()
+        for _, key in ipairs({ 'showAssignedHKButton', 'showSpellParameters', 'actionTooltip' }) do options.setOption(key, false) end
+        mod.setupActionBar(1)
+        local target = button(1, 4)
+        eq(target.hotkeyLabel:isExplicitlyVisible(), false, 'hotkey'); eq(target.parameterText:isExplicitlyVisible(), false, 'parameter')
+        eq(target.item:getSpecialTooltip(), nil, 'tooltip'); eq(target.item:getTooltip(), nil, 'plain tooltip')
+        for _, key in ipairs({ 'showAssignedHKButton', 'showSpellParameters', 'actionTooltip' }) do options.setOption(key, true) end
+        eq(target.hotkeyLabel:isExplicitlyVisible(), true); eq(target.parameterText:isExplicitlyVisible(), true)
+        eq(row(target, 'Formula'), 'exiva "Somebody'); eq(row(button(1, 20), 'Action'), tr('None'), 'empty button')
+    end)
+    test('"All" off: bars hidden, boxes dimmed, clickable and remembered', function()
+        options.setOption('allActionBar46', true); options.setOption('actionBarShowLeft1', true, true)
+        eq(mod.actionBars[4]:isOn(), true)
+        options.setOption('allActionBar46', false)
+        eq(mod.actionBars[4]:isOn(), false); eq(box('actionBarShowLeft1'):isEnabled(), true); eq(box('actionBarShowLeft1'):isOn(), true)
+        eq(box('actionBarShowLeft1'):isChecked(), true); eq(g_settings.getBoolean('actionBarShowLeft1'), true, 'saved')
+        box('actionBarShowLeft2'):setChecked(true)
+        eq(mod.actionBars[5]:isOn(), false, 'still hidden')
+        options.openOptionsCategory('Interface', 'Action Bars')
+        options.show()
+        for _, id in ipairs({ 'interface' }) do options.panels[id]:hide() end
+        options.controller.ui.selectedOption:hide(); options.panels.actionbars:show()
+        box('clearBottomBar1'):onClick()
+        eq(box('clearBottomBar1'):isChecked(), true)
+        assert(Api.getMapping(1, 1), 'nothing cleared by the click')
+    end)
+end)
+step(function()
+    shot('options')
+    test('clear: Cancel gives up, Ok clears and keeps the hotkeys', function()
+        options.hide()
+        eq(box('clearBottomBar1'):isChecked(), false); assert(Api.getMapping(1, 1), 'Cancel')
+        options.saveOptions()
+        assert(Api.getMapping(1, 1), 'given up')
+        button(1, 1).cache.hotkey = 'F9'
+        box('clearBottomBar1'):onClick()
+        options.saveOptions()
+        for i = 1, 14 do
+            eq(Api.getMapping(1, i) and Api.getMapping(1, i).actionsetting, nil, 'mapping ' .. i)
+            eq(button(1, i).item:isOn(), false, 'button ' .. i); eq(button(1, i).multiIcon:isExplicitlyVisible(), false)
+        end
+        assert(Api.getMapping(4, 1), 'other bar untouched')
+        eq(box('clearBottomBar1'):isChecked(), false, 'button back')
+    end)
+    test('clear all: marks the nine bars, second click unmarks', function()
+        options.toggleClearAllBars(); eq(box('clearRightBar3'):isChecked(), true)
+        assert(Api.getMapping(4, 1), 'waits for Ok')
+        options.toggleClearAllBars(); eq(box('clearRightBar3'):isChecked(), false)
+        options.toggleClearAllBars(); options.saveOptions()
+        eq(Api.getMapping(4, 1), nil); eq(Api.getMapping(7, 1), nil)
+    end)
+end)
+step(function() shot('cleared') end)
+
+-- Auto-Insert New Spells: 1 = Light Healing (8), 2 = Intense Healing (20), 6 = Haste (14), 125 = a premium spell
+local level = 10
+local isPremium = false
+local function learn(...) signalcall(g_game.onUnlockedSpells, { ... }) end
+local function words(bar, n)
+    local mapping = Api.getMapping(bar, n)
+    return mapping and mapping.actionsetting and mapping.actionsetting.chatText
+end
+local function flying()
+    local count = 0
+    for _, widget in ipairs(mod.gameRootPanel:getChildren()) do
+        if widget:getStyleName() == 'FlyingSpell' then count = count + 1 end
+    end
+    return count
+end
+local function clearBars()
+    mod.endSpellFlights()
+    for bar = 1, 9 do mod.resetAction(bar) end
+end
+local premiumSpell
+step(function()
+    rawset(player, 'getLevel', function() return level end)
+    rawset(player, 'isPremium', function() return isPremium end)
+    for _, spell in ipairs(Spells.getSpellList()) do
+        if spell.premium and spell.level <= 60 and spell.id ~= 6 then premiumSpell = spell end
+    end
+    for _, id in ipairs({ 'actionBarShowBottom1', 'actionBarShowBottom2', 'actionBarShowLeft1', 'actionBarShowRight1' }) do
+        mod.configureActionBar(id, true)
+    end
+    mod.updateVisibleWidgets()
+end)
+step(function()
+    clearBars()
+    mod.resetAutoInsertSpells()
+    test('every spell id belongs to one spell only', function()
+        local seen = {}
+        for _, spell in ipairs(Spells.getSpellList()) do
+            eq(seen[spell.id], nil, spell.words .. ' shares the id ' .. spell.id); seen[spell.id] = spell.words
+        end
+    end)
+    test('auto-insert: the list of the login inserts nothing', function()
+        learn(1, 6)
+        eq(words(1, 1), nil); eq(flying(), 0)
+    end)
+    test('auto-insert: on by default, the new spell goes to the first free button', function()
+        eq(options.getOption('autoInsertSpells'), true)
+        Api.createOrUpdateText(1, 1, 'hi', true); mod.updateButton(button(1, 1))
+        level = 60
+        learn(1, 2, 6)
+        eq(words(1, 1), 'hi'); eq(words(1, 2), 'exura gran'); eq(words(1, 3), 'utani hur', 'Haste: level reached')
+        eq(flying(), 2); eq(button(1, 2).item:isExplicitlyVisible(), false, 'empty slot while flying')
+        eq(button(1, 2).newSpell, nil, 'no frame while flying')
+    end)
+end)
+step(function() shot('fly') end)
+step(function() end)
+step(function() end)
+step(function()
+    shot('new_spell')
+    test('auto-insert: after the flight, frame until the mouse passes over', function()
+        eq(flying(), 0); eq(button(1, 2).item:isExplicitlyVisible(), true)
+        assert(button(1, 2).newSpell, 'frame 1.2'); assert(button(1, 3).newSpell, 'frame 1.3')
+        signalcall(button(1, 2).item.onHoverChange, button(1, 2).item, true)
+        eq(button(1, 2).newSpell, nil, 'frame gone'); assert(button(1, 3).newSpell, 'the other stays')
+    end)
+    test('auto-insert: the same list again, a forgotten and relearnt spell insert nothing', function()
+        Api.removeAction(1, 2); mod.updateButton(button(1, 2))
+        learn(1, 2, 6); learn(1, 6); learn(1, 2, 6)
+        eq(words(1, 2), nil)
+    end)
+    test('auto-insert: a level up brings the spells of the new level', function()
+        clearBars(); mod.resetAutoInsertSpells(); level = 10
+        learn(1, 2)
+        local handlers = type(LocalPlayer.onLevelChange) == 'table' and LocalPlayer.onLevelChange or { LocalPlayer.onLevelChange }
+        assert(table.contains(handlers, mod.onAutoInsertLevelChange), 'listens to the level')
+        level = 19; mod.onAutoInsertLevelChange(player, 19)
+        eq(words(1, 1), nil, 'level 19')
+        level = 20; mod.onAutoInsertLevelChange(player, 20)
+        eq(words(1, 1), 'exura gran', 'level 20')
+    end)
+    local function learnNew(prepare, id)
+        clearBars(); mod.resetAutoInsertSpells(); level = 60
+        prepare()
+        learn(1); learn(1, id or 2)
+    end
+    test('auto-insert: not if the spell is on any bar, hidden or in a multi-action', function()
+        learnNew(function() Api.createOrUpdateText(9, 40, 'exura gran', true) end)
+        eq(words(1, 1), nil, 'hidden bar')
+        learnNew(function() Api.createOrUpdateMultiText(1, 5, 2, 'exura gran', true) end)
+        eq(words(1, 1), nil, 'multi-action')
+    end)
+    test('auto-insert: order of the bars, locked ones skipped', function()
+        local function fill(bar) for i = 1, 50 do Api.createOrUpdateText(bar, i, 'hi', true) end end
+        learnNew(function() fill(1) end)
+        eq(words(4, 1), 'exura gran', 'bottom 1 full: left 1')
+        learnNew(function() fill(1); fill(4) end)
+        eq(words(7, 1), 'exura gran', 'then right 1')
+        learnNew(function() fill(1); fill(4); fill(7) end)
+        eq(words(2, 1), 'exura gran', 'then bottom 2')
+        local old = Api.isBarLocked(1)
+        learnNew(function() Api.setBarLocked(1, true) end)
+        Api.setBarLocked(1, old)
+        eq(words(1, 1), nil); eq(words(4, 1), 'exura gran', 'locked bar skipped')
+        learnNew(function() fill(1); fill(2); fill(4); fill(7) end)
+        eq(flying(), 0, 'no room: nothing happens')
+    end)
+    test('auto-insert: option off', function()
+        options.setOption('autoInsertSpells', false)
+        learnNew(function() end)
+        eq(words(1, 1), nil)
+        options.setOption('autoInsertSpells', true)
+        learn(1, 2)
+        eq(words(1, 1), nil, 'not new anymore')
+    end)
+    learnNew(function() end, premiumSpell.id)
+end)
+for _ = 1, 3 do step(function() end) end
+step(function()
+    test('auto-insert: premium spell of a free account has no frame', function()
+        eq(words(1, 1), premiumSpell.words); eq(flying(), 0)
+        eq(button(1, 1).newSpell, nil)
+    end)
+    isPremium = true
+    clearBars(); mod.resetAutoInsertSpells(); learn(1); learn(1, premiumSpell.id)
+end)
+for _ = 1, 3 do step(function() end) end
+step(function()
+    test('auto-insert: premium account has the frame; leaving the game ends the flights', function()
+        assert(button(1, 1).newSpell)
+        clearBars(); mod.resetAutoInsertSpells(); learn(1); learn(1, 2)
+        eq(flying(), 1)
+        mod.resetAutoInsertSpells()
+        eq(flying(), 0); eq(button(1, 1).item:isExplicitlyVisible(), true)
+    end)
+    clearBars()
+end)
+
 step(function()
     g_game.isOnline = real.isOnline
     g_game.getLocalPlayer = real.getLocalPlayer

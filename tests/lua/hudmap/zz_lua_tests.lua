@@ -12,6 +12,14 @@ local function test(name, fn) report(name, pcall(fn)) end
 local function eq(a, b, label)
     if a ~= b then error((label or 'value') .. ': expected ' .. tostring(b) .. ', got ' .. tostring(a), 2) end
 end
+-- the Reset asks first: presses Ok in its box
+local function acceptReset()
+    for _, child in ipairs(rootWidget:getChildren()) do
+        if child.title and child.title:getText() == tr('Reset Options') then return signalcall(child.onEnter, child) end
+    end
+    error('no reset box')
+end
+
 
 local options = modules.client_options
 local map = modules.game_interface.getMapPanel()
@@ -87,6 +95,16 @@ step(function()
     test('everything on', function() local own, others = flags(); eq(own, 4 + 8 + 16 + 32 + 64); eq(others, 4 + 8 + 64 + 128) end)
 end)
 shot('all')
+-- texts of the 0xAA on the map: "casts:" in yellow (spell), the potion and the monsters in orange without a header
+step(function()
+    local function talk(mode, name, text, dx, dy)
+        protocol:parseTestBuffer(b8(0xAA) .. b32(0) .. b16(#name) .. name .. b16(50) .. b8(mode) ..
+            b16(HERE.x + dx) .. b16(HERE.y + dy) .. b8(HERE.z) .. b16(#text) .. text)
+    end
+    talk(9, 'Knight', 'exura ico', -3, -2); talk(52, 'Player', 'Aaaah...', 0, 0)
+    talk(1, 'Merchant', 'Hello', -3, 2); talk(36, 'Dragon', 'GROOAAARRR', 3, -2)
+end)
+shot('speech')
 step(function()
     set({ playerHudEnabled = false })
     test('own character off: creatures stay, arcs and conditions go', function()
@@ -145,7 +163,7 @@ step(function()
         box('showStatusBarsCheckBox'):setChecked(true)
 
         for _, widget in ipairs(options.panels.interfaceHUD:getChildren()) do
-            if widget:getText() == tr('Reset') then widget:onClick() end
+            if widget:getText() == tr('Reset') then widget:onClick(); acceptReset() end
         end
         local own, others = flags(); eq(own, 124, 'own'); eq(others, 204, 'others')
         for key, value in pairs({ playerHudArcSize = 'default', playerHudArcDistance = 25, playerHudArcOpacity = 100, playerHudHarmonyLeft = true }) do
@@ -160,6 +178,17 @@ step(function()
         eq(list:getChildByIndex(1).showInBarCheckBox:isChecked(), true, 'row')
         eq(box('chooseStatsBarPlacement'):getCurrentOption().data, 'top', 'side'); eq(box('chooseStatsBarDimension'):getCurrentOption().data, 'default', 'style')
         box('showArcsCheckBox'):setChecked(true); box('hudMasterCheckBox'):setChecked(true)
+    end)
+    test('Control Buttons page: Reset asks first, Ok runs', function()
+        local found = 0
+        for _, child in ipairs(options.controller.ui:recursiveGetChildren()) do
+            if child:getStyleName() == 'OptionResetButton' and child:getId() == 'reset' and child.onReset then
+                found = found + 1
+                child:onClick(); acceptReset()
+            end
+        end
+        eq(found, 1, 'button')
+        eq(table.empty(g_settings.getNode('control_buttons') or {}), true, 'order cleared')
     end)
     test('Ctrl+N goes through the four states, own character included', function()
         local seen = {}
@@ -280,6 +309,97 @@ step(function() options.toggle(); local tab = options.controller.ui.optionsTabBa
     tab.Button:onClick(); tab:getChildById('1').Button:onClick()
     options.setOption('creatureHudEnabled', false) end)
 shot('page')
+-- frames, target highlight, loot glow and melee swing (docs/funcionalidades/opcoes-interface/analise.md, section 14)
+local dragon, knight, oldMark
+local function mark(creature, type, value) protocol:parseTestBuffer(b8(0x93) .. b32(creature:getId()) .. b8(type) .. b8(value)) end
+step(function()
+    options.toggle(); set({})
+    oldMark = options.getOption('markTarget')
+    for _, c in ipairs(g_map.getSpectators(HERE, false)) do
+        if c:getName() == 'Dragon' then dragon = c elseif c:getName() == 'Knight' then knight = c end
+    end
+    local corpse
+    for id = 3000, 12000 do
+        local thing = g_things.getThingType(id, ThingCategoryItem)
+        if thing and thing:isContainer() and not thing:isPickupable() and thing:getWidth() == 1 and not thing:isNotMoveable() then corpse = id break end
+    end
+    test('loot glow: the container bit 4 puts the effect on the corpse, with no bytes behind it', function()
+        assert(corpse, 'no corpse')
+        for dx, bits in pairs({ [-1] = 4, [1] = 0 }) do
+            protocol:parseTestBuffer(b8(0x6A) .. b16(HERE.x + dx) .. b16(HERE.y + 2) .. b8(HERE.z) .. b8(1) .. b16(corpse) .. b8(bits))
+            local item = g_map.getTile({ x = HERE.x + dx, y = HERE.y + 2, z = HERE.z }):getTopThing()
+            eq(item:getId(), corpse, 'corpse ' .. bits); eq(#item:getAttachedEffects(), bits / 4, 'effects ' .. bits)
+        end
+    end)
+    options.setOption('markTarget', 2)
+    dragon:showStaticSquare('#FF0000')
+    mark(dragon, 2, 210); mark(knight, 2, 210)
+    mark(dragon, 1, 0); mark(knight, 1, 0)
+end)
+step(function() mark(dragon, 1, 0); mark(knight, 1, 0); scheduleEvent(function() g_app.doScreenshot('wtest_hudmap_frames.png') end, 250) end)
+step(function()
+    options.setOption('showCombatFrames', false); options.setOption('showLootHighlighting', false)
+    mark(dragon, 1, 0); mark(knight, 1, 0)
+    scheduleEvent(function() g_app.doScreenshot('wtest_hudmap_frames_off.png') end, 250)
+end)
+step(function()
+    options.setOption('showCombatFrames', true); options.setOption('showLootHighlighting', true)
+    options.setOption('markTarget', 3)
+    g_game.setAttackingCreature(dragon)
+    test('attacked creature', function() eq(g_game.getAttackingCreature(), dragon, 'target') end)
+end)
+shot('highlight')
+step(function()
+    g_game.setAttackingCreature(nil); g_game.setFollowingCreature(knight)
+    test('followed creature', function() eq(g_game.getFollowingCreature(), knight, 'target') end)
+end)
+shot('highlight_follow')
+step(function() options.setOption('markTarget', 4) end)
+shot('mark_none')
+step(function()
+    options.setOption('markTarget', oldMark)
+    g_game.setFollowingCreature(nil)
+    test('0x93 type 3: the official effect of each weapon, only with the option; it is not a frame', function()
+        local old, added = g_map.addThing, {}
+        g_map.addThing = function(effect, where) added[#added + 1] = effect:getId() .. '@' .. (where.x - HERE.x) .. ',' .. (where.y - HERE.y) end
+        for weapon = 0, 7 do mark(dragon, 3, weapon) end
+        options.setOption('showAttackAnimation', false); mark(dragon, 3, 1); options.setOption('showAttackAnimation', true)
+        g_map.addThing = old
+        eq(table.concat(added, ' '), '304@3,-2 305@3,-2 306@3,-2 309@3,-2 307@3,-2 308@3,-2')
+    end)
+    dragon:clearPvpFrame(); dragon:hideStaticSquare(); knight:clearPvpFrame()
+    mark(dragon, 3, 1)
+    scheduleEvent(function() g_app.doScreenshot('wtest_hudmap_swing.png') end, 150)
+end)
+-- Auto-Insert New Spells over the drawn map: three moments of the flight and the frame at the end
+local bars = modules.game_actionbar
+step(function()
+    bars.ApiJson.saveData = function() end
+    for i = 1, 50 do bars.ApiJson.removeAction(1, i) end
+    for _, key in ipairs({ 'actionBarShowBottom1', 'actionBarShowLeft1' }) do bars.configureActionBar(key, true) end
+    bars.updateVisibleWidgets()
+end)
+step(function()
+    test('auto-insert: the spells fly to the bar', function()
+        bars.resetAutoInsertSpells()
+        signalcall(g_game.onUnlockedSpells, {})
+        bars.isLoaded = true
+        local ids = {}
+        for _, spell in ipairs(Spells.getSpellList()) do
+            if spell.level <= g_game.getLocalPlayer():getLevel() and not spell.premium and #ids < 1 then ids[1] = spell.id end
+        end
+        signalcall(g_game.onUnlockedSpells, ids)
+        eq(bars.ApiJson.getMapping(1, 1).actionsetting.chatText, Spells.getSpellDataById(ids[1]).words)
+    end)
+    for _, ms in ipairs({ 150, 350, 560 }) do
+        scheduleEvent(function() g_app.doScreenshot('wtest_hudmap_fly' .. ms .. '.png') end, ms)
+    end
+end)
+step(function() end)
+step(function()
+    test('auto-insert: frame on the button', function() assert(bars.actionBars[1].tabBar:getChildById('1.1').newSpell) end)
+    g_app.doScreenshot('wtest_hudmap_new_spell.png')
+end)
 step(function()
     set({})
     g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
