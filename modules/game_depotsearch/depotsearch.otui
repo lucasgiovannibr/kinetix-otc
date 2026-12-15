@@ -18,7 +18,7 @@ DepotSearchCategory < TibiaText
 
   $on:
     color: #f4f4f4
-    background-color: #5c5c5c
+    background-color: #585858
 
 DepotSearchCombo < ComboBox
   size: 77 20
@@ -45,7 +45,7 @@ DepotSearchRow < UIWidget
   background-color: alpha
 
   $on:
-    background-color: #5c5c5c
+    background-color: #585858
 
   UIItem
     id: item
@@ -132,25 +132,18 @@ DepotSearchWindow < MiniWindow
   caption-icon: /images/game/depot/icon-widget-search
   caption: Search Locker
   id: depotSearchWindow
-  height: 410
+  height: 369
   &minimizedHeight: 20
 
-  UIButton
+  TibiaIconButton
     id: backButton
     anchors.top: minimizeButton.top
     anchors.right: minimizeButton.left
     margin-right: 1
     size: 12 12
-    image-size: 14 14
-    image-source: /images/ui/miniwindow_buttons
-    image-clip: 42 0 14 14
+    source: /images/ui/miniwindow/container-level-up
+    !tooltip: tr('Show higher container')
     visible: false
-
-    $hover:
-      image-clip: 42 14 14 14
-
-    $pressed:
-      image-clip: 42 28 14 14
 
   UIWidget
     id: contentsPanel
@@ -202,6 +195,7 @@ DepotSearchWindow < MiniWindow
 
       DepotSearchToggle
         id: levelButton
+        !tooltip: tr('Restrict list to objects that match your level')
         text: Level
         anchors.top: parent.top
         anchors.left: parent.left
@@ -210,6 +204,7 @@ DepotSearchWindow < MiniWindow
 
       DepotSearchToggle
         id: vocationButton
+        !tooltip: tr('Restrict list to objects that match your vocation')
         text: Voc.
         anchors.top: parent.top
         anchors.left: parent.left
@@ -218,6 +213,7 @@ DepotSearchWindow < MiniWindow
 
       DepotSearchToggle
         id: oneHandButton
+        !tooltip: tr('Restrict list to one-handed weapons')
         text: 1H
         anchors.top: parent.top
         anchors.left: parent.left
@@ -226,6 +222,7 @@ DepotSearchWindow < MiniWindow
 
       DepotSearchToggle
         id: twoHandButton
+        !tooltip: tr('Restrict list to two-handed weapons')
         text: 2H
         anchors.top: parent.top
         anchors.left: parent.left
@@ -330,6 +327,7 @@ DepotSearchWindow < MiniWindow
 
       DepotSearchText
         id: depotCount
+        phantom: false
         anchors.top: parent.top
         anchors.left: depotTab.left
         anchors.right: depotTab.right
@@ -339,6 +337,7 @@ DepotSearchWindow < MiniWindow
 
       DepotSearchText
         id: stashCount
+        phantom: false
         anchors.top: parent.top
         anchors.left: stashTab.left
         anchors.right: stashTab.right
@@ -348,6 +347,7 @@ DepotSearchWindow < MiniWindow
 
       DepotSearchText
         id: inboxCount
+        phantom: false
         anchors.top: parent.top
         anchors.left: inboxTab.left
         anchors.right: inboxTab.right
@@ -392,7 +392,7 @@ DepotSearchWindow < MiniWindow
         vertical-scrollbar: detailScroll
         margin-right: 1
         scroll-bar: true
-        scroll-bar-step: 36
+        scroll-bar-step: 37
         scroll-bar-margin: -3 0 -1
 
       // objects only go out of here (official: red outline over the list)
@@ -450,6 +450,7 @@ DepotSearchWindow < MiniWindow
         margin-bottom: 31
         padding: 0 3
         padding-right: 16
+        max-length: 29
         placeholder: Type to search
         placeholder-color: #707070
         placeholder-font: Verdana Bold-11px
@@ -462,6 +463,7 @@ DepotSearchWindow < MiniWindow
           margin-right: -15
           size: 15 15
           source: /images/store/button-erase-small
+          !tooltip: tr('Clear all text from the search field.')
           @onClick: self:getParent():clearText()
       Button
         id: refreshButton
@@ -472,7 +474,7 @@ DepotSearchWindow < MiniWindow
         size: 20 20
         padding: 0
         icon: /images/icons/icon-refresh
-        !tooltip: tr('Reset filters and refresh')
+        !tooltip: tr('Refresh your search result.')
         focusable: false
 
       Button
@@ -484,7 +486,7 @@ DepotSearchWindow < MiniWindow
         size: 20 20
         padding: 0
         icon: /images/game/depot/icon-search-result
-        !tooltip: tr('Show search result')
+        !tooltip: tr('Show search result.')
         focusable: false
 
         // the whole face of the disabled button: the icon seen through a checkerboard

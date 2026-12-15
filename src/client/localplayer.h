@@ -139,6 +139,9 @@ public:
         m_isSupplyStashAvailable = available;
     }
 
+    bool isMarketAvailable() const { return m_isMarketAvailable; }
+    void setMarketAvailable(const bool available) { m_isMarketAvailable = available; }
+
     bool isAutoWalking() { return m_autoWalkDestination.isValid(); }
     bool isPremium() { return m_premium; }
     bool isPendingGame() const { return m_pending; }
@@ -193,6 +196,7 @@ private:
     bool m_serene{ false };
 
     bool m_isSupplyStashAvailable{ false };
+    bool m_isMarketAvailable{ false };
 
     ItemPtr m_inventoryItems[Otc::LastInventorySlot];
 

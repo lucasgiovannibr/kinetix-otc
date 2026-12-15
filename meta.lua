@@ -2911,6 +2911,9 @@ function LocalPlayer:isPreWalking() end
 ---@return boolean
 function LocalPlayer:isSupplyStashAvailable() end
 
+---@return boolean
+function LocalPlayer:isMarketAvailable() end
+
 ---@param pos Position | string
 ---@return boolean
 function LocalPlayer:hasSight(pos) end

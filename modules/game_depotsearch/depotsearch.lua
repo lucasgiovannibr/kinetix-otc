@@ -1,6 +1,11 @@
 local ROW_PITCH = 36
+local SLOT_PITCH = 37 -- containerSlotSize + containerSlotsMargin
 local SEARCH_DELAY = 150
-local WINDOW_HEIGHT = 411
+-- DepotSearchWidget.qml, plus the 19px of header and border: initialContentHeight 350, maxContentHeight 392; the
+-- smallest one keeps a list with room for the scroll bar (40px)
+local WINDOW_HEIGHT = 369
+local WINDOW_MAX_HEIGHT = 411
+local WINDOW_MIN_HEIGHT = 302
 local ALL_CATEGORIES = 0
 local ALL_WEAPONS = 255
 local DEPOT_POSITION = 0x20
@@ -20,6 +25,11 @@ local TABS = {
     { id = 'depot', icon = 'icon-depot', size = { width = 31, height = 24 } },
     { id = 'stash', icon = 'icon-supplystash', size = { width = 32, height = 32 } },
     { id = 'inbox', icon = 'icon-inbox', size = { width = 30, height = 25 } }
+}
+
+-- isHandWeaponCategory of client.exe (0x1401670d0): every weapon category but the ammunition; "All" is not one
+local handCategories = {
+    [17] = true, [18] = true, [19] = true, [20] = true, [21] = true, [27] = true, [ALL_WEAPONS] = true
 }
 
 local weaponCategories = {
@@ -174,8 +184,7 @@ end
 
 local function updateFilterStates()
     local combos = hasQuery() or widgetOf('lockerOnly'):isChecked()
-    local hands = hasQuery() and (category == nil or category == ALL_CATEGORIES or category == ALL_WEAPONS or
-        weaponCategories[category] == true)
+    local hands = searchText() ~= '' or handCategories[category] == true
     for _, id in ipairs({ 'oneHandButton', 'twoHandButton' }) do
         local button = widgetOf(id)
         button:setEnabled(hands)
@@ -263,8 +272,7 @@ end
 
 local function updateShowButton()
     local button = widgetOf('showButton')
-    -- only an item that is in the locker has a result to show
-    local enabled = selected ~= nil and countOf(selected.entry.id, selected.tier) > 0
+    local enabled = selected ~= nil
     button:setEnabled(enabled)
     button:getChildById('disabledPattern'):setVisible(not enabled)
 end
@@ -309,7 +317,7 @@ local function renderRows()
             row.count:setText(tostring(count))
             row.name:setText(entry.name)
             row.name:setColor(count > 0 and NAME_COLOR or EMPTY_COLOR)
-            row.item:setOpacity(count > 0 and 1 or 0.6)
+            row.item:setOpacity(count > 0 and 1 or 0.5)
             row:setOn(selected ~= nil and selected.entry.id == entry.id)
         end
     end
@@ -335,11 +343,36 @@ local function sendDetailRequest()
 end
 
 local function requestDetail()
-    if not selected or countOf(selected.entry.id, selected.tier) == 0 then
+    if not selected then
         return
     end
+    currentTab = nil
     detailWanted = true
     sendDetailRequest()
+end
+
+-- Up and Down of the search field: from no item, Down takes the first one
+local function moveSelection(step)
+    local index = 0
+    for position, entry in ipairs(filtered) do
+        if selected and entry.id == selected.entry.id then
+            index = position
+            break
+        end
+    end
+    index = index + step
+    if index < 1 or index > #filtered then
+        return
+    end
+    selectEntry(filtered[index])
+
+    local scrollbar = widgetOf('itemsScroll')
+    local top, height = (index - 1) * ROW_PITCH, widgetOf('itemsPanel'):getHeight()
+    if top < scrollbar:getValue() then
+        scrollbar:setValue(top)
+    elseif top + ROW_PITCH > scrollbar:getValue() + height then
+        scrollbar:setValue(top + ROW_PITCH - height)
+    end
 end
 
 local function showRowMenu(entry, mousePos)
@@ -564,7 +597,7 @@ local function showSlotMenu(item, mousePos)
     menu:addOption(tr('Look'), function()
         g_game.look(item)
     end)
-    menu:addOption(tr('Open Container'), function()
+    menu:addOption(tr('Open item\'s container'), function()
         g_game.openDepotSearchParent(item:getPosition())
     end)
     menu:display(mousePos)
@@ -577,7 +610,7 @@ local function stacksIn(tab)
     elseif tab == 'inbox' then
         return #detail.inboxItems
     end
-    return detail.stashCount > 0 and 1 or 0
+    return #detail.stashItems
 end
 
 local function retrieveFromStash(itemId, amount)
@@ -599,8 +632,8 @@ local function placeSlot(slot, index)
     local row = math.floor((index - 1) / 4)
     slot:addAnchor(AnchorTop, 'parent', AnchorTop)
     slot:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-    slot:setMarginTop(row * ROW_PITCH)
-    slot:setMarginLeft(column * ROW_PITCH)
+    slot:setMarginTop(row * SLOT_PITCH)
+    slot:setMarginLeft(column * SLOT_PITCH)
 end
 
 local function addItemSlot(panel, item, index, position)
@@ -629,21 +662,27 @@ local function renderTab()
         widgetOf(tab.id .. 'Tab'):setOn(tab.id == currentTab)
     end
     local retrieve = widgetOf('detailRetrieve')
-    retrieve:setEnabled(currentTab ~= nil)
+    -- DepotSearchWidget.qml: containers stay where they are, and the disabled button says so
+    local container = selected.entry.thingType:isContainer() and currentTab ~= 'stash'
+    retrieve:setEnabled(currentTab ~= nil and not container)
+    retrieve:setTooltip(container and tr('Containers cannot be retrieved') or nil)
     if not currentTab then
         return
     end
 
     local itemId, tier = selected.entry.id, selected.tier
     if currentTab == 'stash' then
-        local amount = detail.stashCount
-        local slot = g_ui.createWidget('DepotSearchStashSlot', panel)
-        placeSlot(slot, 1)
-        slot:setItemId(itemId)
-        setItemFrame(slot, tier)
-        slot:getChildById('count'):setText(tostring(amount))
+        for index, stashItem in ipairs(detail.stashItems) do
+            local slot = g_ui.createWidget('DepotSearchStashSlot', panel)
+            placeSlot(slot, index)
+            slot:setItemId(stashItem[1])
+            setItemFrame(slot, tier)
+            slot:getChildById('count'):setText(tostring(stashItem[2]))
+        end
+        -- the list of the protocol has one entry for an item, the one being shown
+        local first = detail.stashItems[1]
         retrieve.onClick = function()
-            retrieveFromStash(itemId, amount)
+            retrieveFromStash(first[1], first[2])
         end
         return
     end
@@ -671,7 +710,15 @@ local function showDetail()
         local button = widgetOf(tab.id .. 'Tab')
         button:setEnabled(stacks > 0)
         button:getChildById('disabledPattern'):setVisible(stacks == 0)
-        widgetOf(tab.id .. 'Count'):setText(tostring(stacks))
+        local count = widgetOf(tab.id .. 'Count')
+        count:setText(tostring(stacks))
+        if stacks == 1 then
+            count:setTooltip(tr('This item exists either 1 time or there is 1 stack of it in your %s.', tr(tab.id)))
+        else
+            local amount = comma_value(stacks)
+            count:setTooltip(tr('This item exists either %s times or there are %s stacks of it in your %s.', amount,
+                amount, tr(tab.id)))
+        end
         currentTab = currentTab or (stacks > 0 and tab.id) or nil
     end
 
@@ -685,6 +732,7 @@ local function setupTabs()
         local icon = button:getChildById('icon')
         icon:setImageSource('/images/game/depot/' .. tab.icon)
         icon:resize(tab.size.width, tab.size.height)
+        button:setTooltip(tr('Show items stored in your %s', tr(tab.id)))
         button.onClick = function()
             currentTab = tab.id
             renderTab()
@@ -692,11 +740,16 @@ local function setupTabs()
     end
 end
 
-local function resetFilters()
+local function clearCategory()
     category = nil
     for _, label in ipairs(widgetOf('categoryList'):getChildren()) do
         label:setOn(false)
+        label:setBackgroundColor(label.baseColor)
     end
+end
+
+local function resetFilters()
+    clearCategory()
     widgetOf('categoryScroll'):setValue(0)
     for _, id in ipairs({ 'traderCombo', 'classCombo', 'tierCombo' }) do
         widgetOf(id):setCurrentIndex(1, true)
@@ -741,6 +794,9 @@ local function onFilterChanged()
         detailWanted = false
         setDetailVisible(false)
     end
+    -- a new list starts without an item (triggerItemListUpdate of MarketCategorySelection.qml)
+    selected = nil
+    updateSelectedSlot()
     updateList()
 end
 
@@ -762,13 +818,14 @@ local function setupCategories()
         end
         label.baseColor = index % 2 == 1 and '#484848' or '#414141'
         label.onClick = function(self)
+            clearCategory()
             category = option.id
-            for _, other in ipairs(list:getChildren()) do
-                other:setOn(false)
-                other:setBackgroundColor(other.baseColor)
-            end
             self:setOn(true)
-            self:setBackgroundColor('#5c5c5c')
+            self:setBackgroundColor('#585858')
+            -- the category and the text take the place of each other
+            widgetOf('searchEdit'):clearText()
+            removeEvent(searchEvent)
+            searchEvent = nil
             onFilterChanged()
         end
     end
@@ -800,14 +857,8 @@ local function setupFilters()
         tierCombo:addOption('Tier ' .. tier)
     end
 
-    for _, combo in ipairs({ traderCombo, classCombo }) do
+    for _, combo in ipairs({ traderCombo, classCombo, tierCombo }) do
         combo.onOptionChange = onFilterChanged
-    end
-    tierCombo.onOptionChange = function()
-        -- the selection is bound to the tier it was made with
-        selected = nil
-        updateSelectedSlot()
-        onFilterChanged()
     end
 
     for _, id in ipairs({ 'levelButton', 'vocationButton' }) do
@@ -829,7 +880,10 @@ local function setupFilters()
     end
 
     widgetOf('lockerOnly').onCheckChange = onFilterChanged
-    widgetOf('searchEdit').onTextChange = function()
+    widgetOf('searchEdit').onTextChange = function(_, text)
+        if text ~= '' and category then
+            clearCategory()
+        end
         removeEvent(searchEvent)
         searchEvent = scheduleEvent(function()
             searchEvent = nil
@@ -890,13 +944,26 @@ local function createWindow()
         updateList(true)
         updateSelectedSlot()
     end
-    -- give the keyboard back to the game
     widgetOf('searchEdit').onKeyPress = function(_, keyCode)
-        if keyCode == KeyEscape or keyCode == KeyEnter then
-            setActive(false)
-            return true
+        -- the list waits a moment for the typing to end: these keys need it now
+        if searchEvent and (keyCode == KeyEnter or keyCode == KeyUp or keyCode == KeyDown) then
+            removeEvent(searchEvent)
+            searchEvent = nil
+            onFilterChanged()
         end
-        return false
+        if keyCode == KeyEscape then
+            -- give the keyboard back to the game
+            setActive(false)
+        elseif keyCode == KeyEnter then
+            requestDetail()
+        elseif keyCode == KeyUp then
+            moveSelection(-1)
+        elseif keyCode == KeyDown then
+            moveSelection(1)
+        elseif keyCode ~= KeyTab then
+            return false
+        end
+        return true
     end
     mouseWasPressed = true
     watchEvent = cycleEvent(watchMouse, WATCH_DELAY)
@@ -915,21 +982,15 @@ local function createWindow()
     itemsScroll:setMaximum(0)
     itemsScroll.onValueChange = renderRows
 
-    widgetOf('refreshButton').onClick = function()
-        resetFilters()
-        openSearch()
-    end
-    widgetOf('showButton').onClick = function()
-        currentTab = nil
-        requestDetail()
-    end
+    widgetOf('refreshButton').onClick = openSearch
+    widgetOf('showButton').onClick = requestDetail
 
     local panel = modules.game_interface.findContentPanelAvailable(window, WINDOW_HEIGHT)
     panel:addChild(window)
 
     local resizeBorder = window:getChildById('bottomResizeBorder')
-    resizeBorder:setMinimum(WINDOW_HEIGHT)
-    resizeBorder:setMaximum(WINDOW_HEIGHT * 2)
+    resizeBorder:setMinimum(WINDOW_MIN_HEIGHT)
+    resizeBorder:setMaximum(WINDOW_MAX_HEIGHT)
 
     window:setup()
     window:setHeight(WINDOW_HEIGHT)
@@ -958,11 +1019,15 @@ local function onDepotSearchItems(items)
     end
 end
 
-local function onDepotSearchDetail(itemId, tier, depotCount, depotItems, inboxCount, inboxItems, stashCount)
+local function onDepotSearchDetail(itemId, tier, depotCount, depotItems, inboxCount, inboxItems, stashItems)
     if not window then
         return
     end
 
+    local stashCount = 0
+    for _, stashItem in ipairs(stashItems) do
+        stashCount = stashCount + stashItem[2]
+    end
     counts[itemId] = counts[itemId] or {}
     counts[itemId][tier] = depotCount + inboxCount + stashCount
 
@@ -973,7 +1038,7 @@ local function onDepotSearchDetail(itemId, tier, depotCount, depotItems, inboxCo
             depotItems = depotItems,
             inboxCount = inboxCount,
             inboxItems = inboxItems,
-            stashCount = stashCount
+            stashItems = stashItems
         }
         showDetail()
     end

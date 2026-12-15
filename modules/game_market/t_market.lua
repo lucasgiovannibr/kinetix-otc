@@ -17,6 +17,10 @@ local lastItemTier = 0
 local currentActionType = 1
 local isSearching = false
 local isRebuildingCategory = false
+-- item of "Show in Market", waiting for the market to open
+local REDIRECT_TIMEOUT = 5000
+local redirectItem
+local redirectEvent
 
 local cache = {
     SCROLL_MARKET_ITEMS = {
@@ -641,6 +645,12 @@ function onMarketEnter(items, offerCount, balance, vocation)
         if row then
             onSelectChildCategory()
         end
+    end
+
+    if redirectItem then
+        local item = redirectItem
+        redirectItem = nil
+        onShowRedirect(item)
     end
 end
 
@@ -1840,11 +1850,13 @@ function getItemNameById(itemId)
 end
 
 function onRedirect(item)
+    -- the server answers with the market itself (0xF6): the item is shown when it opens, however long that takes
+    redirectItem = item
+    removeEvent(redirectEvent)
+    redirectEvent = scheduleEvent(function()
+        redirectItem, redirectEvent = nil, nil
+    end, REDIRECT_TIMEOUT)
     sendMarketAction(3, item:getId(), 0)
-
-    scheduleEvent(function()
-        onShowRedirect(item)
-    end, 100)
 end
 
 function focusPrevItemWidget(list)

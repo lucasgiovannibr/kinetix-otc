@@ -800,6 +800,14 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         menu:addOption(tr('Trade with ...'), function()
             startTradeWith(lookThing)
         end)
+        -- 0x2A says whether the market can be reached from here
+        -- ASSUMED(15.40): place in the menu, and that only items listed in the market have the option
+        local localPlayer = g_game.getLocalPlayer()
+        if modules.game_market and localPlayer and localPlayer:isMarketAvailable() and lookThing:isMarketable() then
+            menu:addOption(tr('Show in Market'), function()
+                modules.game_market.onRedirect(lookThing)
+            end)
+        end
     end
 
     if lookThing then

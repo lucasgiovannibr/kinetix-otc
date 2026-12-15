@@ -4704,8 +4704,12 @@ void ProtocolGame::parseSupplyStash(const InputMessagePtr& msg)
 
 void ProtocolGame::parseSpecialContainer(const InputMessagePtr& msg)
 {
-    g_game.getLocalPlayer()->setSupplyStashAvailable(msg->getU8());
-    msg->getU8(); // (bool) IsMarketAvailable
+    const bool stashAvailable = msg->getU8() != 0;
+    const bool marketAvailable = msg->getU8() != 0;
+    if (const auto& player = g_game.getLocalPlayer()) {
+        player->setSupplyStashAvailable(stashAvailable);
+        player->setMarketAvailable(marketAvailable);
+    }
 }
 
 void ProtocolGame::parsePartyAnalyzer(const InputMessagePtr& msg)
@@ -4958,13 +4962,17 @@ void ProtocolGame::parseDepotSearchDetail(const InputMessagePtr& msg)
     const uint32_t inboxCount = msg->getU32();
     const auto inboxItems = readItems();
 
-    uint32_t stashCount = 0;
-    if (msg->getU8() != 0) {
-        msg->getU16(); // item id, again
-        stashCount = msg->getU32();
+    // a list in the protocol: read every entry, so the next packet starts where it should
+    const uint8_t stashSize = msg->getU8();
+    std::vector<std::vector<uint32_t>> stashItems;
+    stashItems.reserve(stashSize);
+    for (auto i = 0; i < stashSize; ++i) {
+        const uint32_t stashItemId = msg->getU16();
+        const uint32_t stashItemCount = msg->getU32();
+        stashItems.push_back({ stashItemId, stashItemCount });
     }
 
-    g_lua.callGlobalField("g_game", "onDepotSearchDetail", itemId, tier, depotCount, depotItems, inboxCount, inboxItems, stashCount);
+    g_lua.callGlobalField("g_game", "onDepotSearchDetail", itemId, tier, depotCount, depotItems, inboxCount, inboxItems, stashItems);
 }
 
 void ProtocolGame::parseBlessDialog(const InputMessagePtr& msg)
