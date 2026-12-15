@@ -25,7 +25,8 @@ if ($html) {
 # keep the user's files untouched: a suite that fires g_game.onGameEnd makes game_minimap save an empty
 # minimap.otmm over the map the user explored
 $backups = @{}
-foreach ($file in @("config.otml", "minimap.otmm", "minimap\minimapmarkers.bin", "settings\clientoptions.json")) {
+foreach ($file in @("config.otml", "minimap.otmm", "minimap\minimapmarkers.bin", "settings\clientoptions.json",
+    "settings_conditions_hud.json")) {
     $path = Join-Path $cfgDir $file
     if (Test-Path $path) {
         $copy = Join-Path $env:TEMP ("otc_lua_tests_" + ($file -replace "\\", "_") + ".bak")

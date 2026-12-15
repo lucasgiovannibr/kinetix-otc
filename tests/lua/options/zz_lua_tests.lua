@@ -209,6 +209,29 @@ step(function()
         list:focusChild(first, MouseFocusReason)
         eq(find('interfaceHUD', 'upButton'):isEnabled(), false, 'up on the first')
     end)
+    test('special conditions: Up, Down, Page Up and Page Down', function()
+        local list = find('interfaceHUD', 'conditionsList')
+        -- as the mouse press and the key press of the engine: the focus goes up to the root, the key comes from the last focused one
+        local widget = list:getChildByIndex(1)
+        while widget:getParent() do
+            if widget:isFocusable() then widget:getParent():focusChild(widget, MouseFocusReason) end
+            widget = widget:getParent()
+        end
+        local function press(key)
+            local chain, focused = {}, rootWidget
+            while focused do table.insert(chain, 1, focused); focused = focused:getFocusedChild() end
+            for _, target in ipairs(chain) do
+                if target.onKeyPress and target:onKeyPress(key, KeyboardNoModifier, 0) then break end
+            end
+            return list:getChildIndex(list:getFocusedChild())
+        end
+        eq(press(KeyDown), 2, 'down'); eq(press(KeyUp), 1, 'up'); eq(press(KeyUp), 1, 'top')
+        eq(press(KeyPageDown), 13, 'page down')
+        local row, area = list:getFocusedChild(), list:getPaddingRect()
+        eq(row:getY() >= area.y and row:getY() + row:getHeight() <= area.y + area.height, true, 'in sight')
+        press(KeyPageDown); press(KeyPageDown); eq(press(KeyPageDown), list:getChildCount(), 'bottom')
+        press(KeyPageUp); press(KeyPageUp); press(KeyPageUp); eq(press(KeyPageUp), 1, 'back')
+    end)
 end)
 
 -- the eight options of the official set that were drawn as unavailable
