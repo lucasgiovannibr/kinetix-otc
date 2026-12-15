@@ -933,6 +933,34 @@ function g_game.setShowPvpFrames(show) end
 ---@return boolean
 function g_game.isShowPvpFrames() end
 
+--- Client option "Show Combat Frames": the 1 s frame of 0x93 type 1.
+---@param show boolean
+function g_game.setShowCombatFrames(show) end
+
+---@return boolean
+function g_game.isShowCombatFrames() end
+
+--- Client option "Mark Target Visually", frame part: attacked, followed and hovered creatures.
+---@param show boolean
+function g_game.setShowTargetFrame(show) end
+
+---@return boolean
+function g_game.isShowTargetFrame() end
+
+--- Client option "Mark Target Visually", highlight part: the attacked creature pulses in red, the followed one in green.
+---@param show boolean
+function g_game.setShowTargetHighlight(show) end
+
+---@return boolean
+function g_game.isShowTargetHighlight() end
+
+--- Client option "Show Loot Highlighting": the glow of corpses with loot.
+---@param show boolean
+function g_game.setShowLootHighlight(show) end
+
+---@return boolean
+function g_game.isShowLootHighlight() end
+
 ---@return integer
 function g_game.getPVPMode() end
 
@@ -1054,6 +1082,14 @@ function g_game.getAttackingCreature() end
 
 ---@return Creature | nil
 function g_game.getFollowingCreature() end
+
+--- Only changes the state in the client (offline tests); use g_game.attack in the game.
+---@param creature? Creature
+function g_game.setAttackingCreature(creature) end
+
+--- Only changes the state in the client (offline tests); use g_game.follow in the game.
+---@param creature? Creature
+function g_game.setFollowingCreature(creature) end
 
 ---@return integer
 function g_game.getServerBeat() end

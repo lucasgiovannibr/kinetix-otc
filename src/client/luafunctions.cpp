@@ -352,6 +352,14 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "isPvpFramesAllowed", &Game::isPvpFramesAllowed, &g_game);
     g_lua.bindSingletonFunction("g_game", "setShowPvpFrames", &Game::setShowPvpFrames, &g_game);
     g_lua.bindSingletonFunction("g_game", "isShowPvpFrames", &Game::isShowPvpFrames, &g_game);
+    g_lua.bindSingletonFunction("g_game", "setShowCombatFrames", &Game::setShowCombatFrames, &g_game);
+    g_lua.bindSingletonFunction("g_game", "isShowCombatFrames", &Game::isShowCombatFrames, &g_game);
+    g_lua.bindSingletonFunction("g_game", "setShowTargetFrame", &Game::setShowTargetFrame, &g_game);
+    g_lua.bindSingletonFunction("g_game", "isShowTargetFrame", &Game::isShowTargetFrame, &g_game);
+    g_lua.bindSingletonFunction("g_game", "setShowTargetHighlight", &Game::setShowTargetHighlight, &g_game);
+    g_lua.bindSingletonFunction("g_game", "isShowTargetHighlight", &Game::isShowTargetHighlight, &g_game);
+    g_lua.bindSingletonFunction("g_game", "setShowLootHighlight", &Game::setShowLootHighlight, &g_game);
+    g_lua.bindSingletonFunction("g_game", "isShowLootHighlight", &Game::isShowLootHighlight, &g_game);
     g_lua.bindSingletonFunction("g_game", "sendExivaOptions", &Game::sendExivaOptions, &g_game);
     g_lua.bindSingletonFunction("g_game", "isOnline", &Game::isOnline, &g_game);
     g_lua.bindSingletonFunction("g_game", "isLogging", &Game::isLogging, &g_game);
@@ -367,6 +375,8 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "getVips", &Game::getVips, &g_game);
     g_lua.bindSingletonFunction("g_game", "getAttackingCreature", &Game::getAttackingCreature, &g_game);
     g_lua.bindSingletonFunction("g_game", "getFollowingCreature", &Game::getFollowingCreature, &g_game);
+    g_lua.bindSingletonFunction("g_game", "setAttackingCreature", &Game::setAttackingCreature, &g_game);
+    g_lua.bindSingletonFunction("g_game", "setFollowingCreature", &Game::setFollowingCreature, &g_game);
     g_lua.bindSingletonFunction("g_game", "getServerBeat", &Game::getServerBeat, &g_game);
     g_lua.bindSingletonFunction("g_game", "getLocalPlayer", &Game::getLocalPlayer, &g_game);
     g_lua.bindSingletonFunction("g_game", "getProtocolGame", &Game::getProtocolGame, &g_game);

@@ -52,6 +52,7 @@ public:
     void drawLight(const Point& dest, LightView* lightView) override;
 
     void internalDraw(Point dest, const Color& color = Color::white);
+    void drawFrames(const Point& dest);
     void drawInformation(const MapPosInfo& mapRect, const Point& dest, int mapFlags);
 
     void setId(const uint32_t id) override { m_id = id; }
@@ -334,6 +335,7 @@ private:
 
     uint32_t m_id{ 0 };
     uint32_t m_masterId{ 0 };
+    uint32_t m_timedSquareId{ 0 };
 
     uint16_t m_calculatedStepSpeed{ 0 };
     uint16_t m_speed{ 0 };

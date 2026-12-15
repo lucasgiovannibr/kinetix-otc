@@ -112,9 +112,9 @@ void StaticText::scheduleUpdate()
 void StaticText::compose()
 {
     static constexpr Color
-        MESSAGE_COLOR1(239, 239, 0),
-        MESSAGE_COLOR2(254, 101, 0),
-        MESSAGE_COLOR3(95, 247, 247);
+        MESSAGE_COLOR1(240, 240, 0),
+        MESSAGE_COLOR2(255, 102, 0),
+        MESSAGE_COLOR3(96, 248, 248);
 
     //TODO: this could be moved to lua
     std::string text;
@@ -131,8 +131,12 @@ void StaticText::compose()
         text += m_name;
         text += " yells:\n";
         m_color = MESSAGE_COLOR1;
-    } else if (m_mode == Otc::MessageMonsterSay || m_mode == Otc::MessageMonsterYell || m_mode == Otc::MessageSpell
-               || m_mode == Otc::MessageBarkLow || m_mode == Otc::MessageBarkLoud) {
+    } else if (m_mode == Otc::MessageSpell) { // client.exe 15.40: speech volume 4, "%1 casts:", in yellow
+        text += m_name;
+        text += " casts:\n";
+        m_color = MESSAGE_COLOR1;
+    } else if (m_mode == Otc::MessageMonsterSay || m_mode == Otc::MessageMonsterYell || m_mode == Otc::MessagePotion
+               || m_mode == Otc::MessageBarkLow || m_mode == Otc::MessageBarkLoud || m_mode == Otc::MessageBarkLogged) {
         m_color = MESSAGE_COLOR2;
     } else if (m_mode == Otc::MessageNpcFrom || m_mode == Otc::MessageNpcFromStartBlock) {
         text += m_name;

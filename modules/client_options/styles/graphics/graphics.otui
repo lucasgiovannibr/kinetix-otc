@@ -138,4 +138,4 @@ OptionPage
         !text: tr('Async Texture Loading')
         !gui-help: tr('Loads textures asynchronously and uses less memory.')
   OptionResetButton
-    @onClick: modules.client_options.resetOptions({ 'antialiasingMode', 'hdMode', 'fullscreen', 'dontStretchShrink', 'limitVisibleDimension', 'vsync', 'backgroundFrameRate', 'showFps', 'optimizeFps', 'floorViewMode', 'floorFading', 'drawEffectOnTop', 'floatingEffect', 'forceEffectOptimization', 'asyncTxtLoading', 'showPing' })
+    @onReset: modules.client_options.resetOptions({ 'antialiasingMode', 'hdMode', 'fullscreen', 'dontStretchShrink', 'limitVisibleDimension', 'vsync', 'backgroundFrameRate', 'showFps', 'optimizeFps', 'floorViewMode', 'floorFading', 'drawEffectOnTop', 'floatingEffect', 'forceEffectOptimization', 'asyncTxtLoading', 'showPing' })

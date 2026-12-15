@@ -2572,6 +2572,7 @@ void ProtocolGame::parseTalk(const InputMessagePtr& msg)
         case Otc::MessageNpcTo:
         case Otc::MessageBarkLow:
         case Otc::MessageBarkLoud:
+        case Otc::MessageBarkLogged:
         case Otc::MessageSpell:
         case Otc::MessageNpcFromStartBlock:
             pos = getPosition(msg);
@@ -2663,22 +2664,18 @@ void ProtocolGame::parseTextMessage(const InputMessagePtr& msg)
     const uint8_t code = msg->getU8();
     const Otc::MessageMode mode = Proto::translateMessageModeFromServer(code);
     std::string text;
+    uint16_t channelId = 0;
 
     g_logger.debug("[ProtocolGame::parseTextMessage] code: {}, mode: {}", code, std::to_string(mode));
 
     switch (mode) {
         case Otc::MessageChannelManagement:
-            msg->getU16(); // channelId
-            text = msg->getString();
-            break;
         case Otc::MessageGuild:
         case Otc::MessagePartyManagement:
         case Otc::MessageParty:
-        {
-            msg->getU16(); // channelId
+            channelId = msg->getU16();
             text = msg->getString();
             break;
-        }
         case Otc::MessageDamageDealed:
         case Otc::MessageDamageReceived:
         case Otc::MessageDamageOthers:
@@ -2731,14 +2728,11 @@ void ProtocolGame::parseTextMessage(const InputMessagePtr& msg)
         case Otc::MessageInvalid:
             throw Exception("ProtocolGame::parseTextMessage: unknown message mode {}", code);
         default:
+            text = msg->getString();
             break;
     }
 
-    if (text.empty()) {
-        text = msg->getString();
-    }
-
-    g_game.processTextMessage(mode, text);
+    g_game.processTextMessage(mode, text, channelId);
 }
 
 void ProtocolGame::parseCancelWalk(const InputMessagePtr& msg)
@@ -3395,7 +3389,7 @@ void ProtocolGame::parseCreaturesMark(const InputMessagePtr& msg)
     const uint8_t squareType = msg->getU8();
 
     // Official 15.40 client (FUN_14065fc40): the colour byte only follows types 1, 2 and 3; any other type ends the
-    // packet. ASSUMED(15.40): type 3 is another kind of mark in the official client; here it stays a timed square.
+    // packet. Type 1 is the combat frame, 2 the PvP frame and 3 the melee swing of the player on that creature.
     uint8_t squareColor = 0;
     if (squareType >= 1 && squareType <= 3) {
         squareColor = msg->getU8();
@@ -3418,7 +3412,10 @@ void ProtocolGame::parseCreaturesMark(const InputMessagePtr& msg)
             creature->clearPvpFrame();
         else
             creature->setPvpFrame(Color::from8bit(squareColor != 0 ? squareColor : 1));
-    } else {
+    } else if (squareType == 3) {
+        // the byte is the kind of weapon, not a colour (FUN_1406e3940)
+        g_lua.callGlobalField("g_game", "onMeleeSwing", creature, squareColor);
+    } else if (squareType == 1) {
         creature->addTimedSquare(squareColor);
     }
 }
@@ -3885,6 +3882,7 @@ ItemPtr ProtocolGame::getItem(const InputMessagePtr& msg, int id)
                 attachedEffect->setPermanent(true);
                 attachedEffect->setOnTop(true);
                 attachedEffect->setDrawOrder(DrawOrder::FIFTH);
+                attachedEffect->setLootHighlight(true);
                 item->attachEffect(attachedEffect);
             }
         }

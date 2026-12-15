@@ -88,6 +88,8 @@ Panel
     margin-left: 1
     margin-right: 3
     margin-top: -2
+    // only whole buttons are shown; the frame of a new spell goes 1px outside the button
+    clipping: false
     horizontal-scrollbar: actionScroll
     layout: horizontalBox
     @onGeometryChange: modules.game_actionbar.updateVisibleWidgets()

@@ -341,10 +341,16 @@ function ActionBarController:onInit()
     g_ui.importStyle("otui/assign.otui")
     g_ui.importStyle("otui/multiaction.otui")
     gameRootPanel = modules.game_interface.getRootPanel()
+    -- always on, also without visible bars: the spells learnt meanwhile are not new later
+    connect(g_game, { onUnlockedSpells = onAutoInsertUnlockedSpells })
+    connect(LocalPlayer, { onLevelChange = onAutoInsertLevelChange })
 end
 
 --- Handles termination event
 function ActionBarController:onTerminate()
+    disconnect(g_game, { onUnlockedSpells = onAutoInsertUnlockedSpells })
+    disconnect(LocalPlayer, { onLevelChange = onAutoInsertLevelChange })
+    resetAutoInsertSpells()
     TargetSelection.cancel()
     ApiJson.saveData()
     cleanupMultiActionState()
@@ -398,6 +404,7 @@ end
 
 function ActionBarController:onGameEnd()
     isLoaded = false
+    resetAutoInsertSpells()
     cleanupMultiActionState()
     spellGroupCooldownCache = {}
     for _, actionbar in pairs(activeActionBars) do
@@ -763,10 +770,12 @@ function configureActionBar(key, value)
     }
     local n = map[key]
     if not n then return end
+    -- also without the bars (login screen): they are created from this state. The checkbox itself is saved by the
+    -- Options, so turning "All" off does not lose which bars were ticked
+    ApiJson.setBarVisibility(n, key, value)
     local actionbar = actionBars[n]
     if actionbar then
         local wasOn = actionbar:isOn()
-        ApiJson.setBarVisibility(n, key, value)
         actionbar:setVisible(value)
         actionbar:setOn(value)
         if value then
@@ -792,10 +801,8 @@ end
 function updateVisibleOptions(type, value)
     for _, actionbar in pairs(activeActionBars) do
         for _, button in pairs(actionbar.tabBar:getChildren()) do
-            if type == 'hotkey' and button.hotkeyLabel then
-                button.hotkeyLabel:setVisible(value)
-            elseif type == 'parameter' and button.parameterText then
-                button.parameterText:setVisible(value)
+            if type == 'hotkey' or type == 'parameter' then
+                applyButtonOptions(button)
             elseif type == 'tooltip' then
                 setupButtonTooltip(button, false)
             elseif type == 'amount' then
@@ -805,24 +812,26 @@ function updateVisibleOptions(type, value)
     end
 end
 
---- Resets a specific action bar
+--- Removes every action of a bar; the hotkeys stay on the buttons
 function resetAction(barId)
     local actionbar = actionBars[barId]
-    if not actionbar then return end
-    
     for i = 1, 50 do
         ApiJson.removeAction(barId, i)
-        
-        local button = actionbar.tabBar:getChildById(barId .. "." .. i)
+        local button = actionbar and actionbar.tabBar:getChildById(barId .. "." .. i)
+        -- a button never drawn has no cache yet
         if button then
+            if button.cache then
+                clearButton(button, true)
+            end
             updateButton(button)
         end
     end
 end
 
---- Resets all action bars
-function resetActionBars()
-    for i = 1, 9 do
-        resetAction(i)
+--- Clears the bars picked in the Options (Ok or Apply)
+function clearActionBars(barIds)
+    for _, barId in ipairs(barIds) do
+        resetAction(barId)
     end
+    ApiJson.saveData()
 end

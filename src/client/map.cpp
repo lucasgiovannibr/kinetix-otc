@@ -218,9 +218,6 @@ void Map::addThing(const ThingPtr& thing, const Position& pos, const int16_t sta
 }
 
 void Map::addStaticText(const StaticTextPtr& txt, const Position& pos) {
-    if (!g_app.isDrawingTexts())
-        return;
-
     g_textDispatcher.addEvent([=, this] {
         for (const auto& other : m_staticTexts) {
             // try to combine messages
@@ -234,6 +231,7 @@ void Map::addStaticText(const StaticTextPtr& txt, const Position& pos) {
     });
 }
 
+// "Show Textual Effects": only the damage and experience numbers; what is said has its own options (Lua)
 void Map::addAnimatedText(const AnimatedTextPtr& txt, const Position& pos) {
     if (!g_app.isDrawingTexts())
         return;

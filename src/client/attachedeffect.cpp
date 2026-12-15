@@ -23,6 +23,7 @@
 #include "attachedeffect.h"
 
 #include "animator.h"
+#include "game.h"
 #include "gameconfig.h"
 #include "lightview.h"
 #include "thingtype.h"
@@ -77,7 +78,7 @@ int getBounce(const Bounce& bounce) {
 }
 
 void AttachedEffect::draw(const Point& dest, const bool isOnTop, LightView* lightView, const bool drawThing) {
-    if (m_transform)
+    if (m_transform || (m_lootHighlight && !g_game.isShowLootHighlight()))
         return;
 
     auto* thingType = getThingType();

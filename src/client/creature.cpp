@@ -78,22 +78,35 @@ void Creature::onCreate() {
     callLuaField("onCreate");
 }
 
+// Outer to inner: target, PvP, combat; each one inside the previous (FUN_1405cd650 and BattleListEntry.qml).
+// ASSUMED(15.40): 2 px each on the map; the official list only confirms the order and the nesting.
+void Creature::drawFrames(const Point& dest)
+{
+    const float scale = g_drawPool.getScaleFactor();
+    const int width = std::max<int>(static_cast<int>(2 * scale), 1);
+    int inset = 0;
+
+    const auto& addFrame = [&](const Color& color) {
+        const Point pos = dest + (m_walkOffset - getDisplacement() + inset) * scale;
+        g_drawPool.addBoundingRect(Rect(pos, Size((g_gameConfig.getSpriteSize() - inset * 2) * scale)), color, width);
+        inset += 2;
+    };
+
+    if (m_showStaticSquare && g_game.isShowTargetFrame())
+        addFrame(m_staticSquareColor);
+    if (m_showPvpFrame && g_game.isShowPvpFrames())
+        addFrame(m_pvpFrameColor);
+    if (m_showTimedSquare && g_game.isShowCombatFrames())
+        addFrame(m_timedSquareColor);
+}
+
 void Creature::draw(const Point& dest, const bool drawThings, LightView* /*lightView*/)
 {
     if (!canBeSeen() || !canDraw() || (isDead() && !isHidden()))
         return;
 
     if (drawThings) {
-        if (m_showTimedSquare) {
-            g_drawPool.addBoundingRect(Rect(dest + (m_walkOffset - getDisplacement() + 2) * g_drawPool.getScaleFactor(), Size(28 * g_drawPool.getScaleFactor())), m_timedSquareColor, std::max<int>(static_cast<int>(2 * g_drawPool.getScaleFactor()), 1));
-        }
-
-        // the hover/target square of the lists wins over the PvP frame on the same place
-        if (m_showStaticSquare) {
-            g_drawPool.addBoundingRect(Rect(dest + (m_walkOffset - getDisplacement()) * g_drawPool.getScaleFactor(), Size(g_gameConfig.getSpriteSize() * g_drawPool.getScaleFactor())), m_staticSquareColor, std::max<int>(static_cast<int>(2 * g_drawPool.getScaleFactor()), 1));
-        } else if (m_showPvpFrame && g_game.isShowPvpFrames()) {
-            g_drawPool.addBoundingRect(Rect(dest + (m_walkOffset - getDisplacement()) * g_drawPool.getScaleFactor(), Size(g_gameConfig.getSpriteSize() * g_drawPool.getScaleFactor())), m_pvpFrameColor, std::max<int>(static_cast<int>(2 * g_drawPool.getScaleFactor()), 1));
-        }
+        drawFrames(dest);
 
         auto _dest = dest + m_walkOffset * g_drawPool.getScaleFactor();
 
@@ -111,6 +124,15 @@ void Creature::draw(const Point& dest, const bool drawThings, LightView* /*light
             internalDraw(_dest, getMarkedColor());
         else if (isHighlighted())
             internalDraw(_dest, getHighlightColor());
+        else if (g_game.isShowTargetHighlight()) {
+            // official worldmap-highlight shader (FUN_140e5d410): red on the attacked creature, green on the followed one
+            const bool attacked = g_game.getAttackingCreature().get() == this;
+            if (attacked || g_game.getFollowingCreature().get() == this) {
+                Color color = attacked ? Color(255, 0, 0) : Color(0, 255, 0);
+                color.setAlpha(static_cast<float>((std::sin(g_clock.millis() / 100.) * 0.15 + 0.65) * 0.75));
+                internalDraw(_dest, color);
+            }
+        }
 
         g_drawPool.setScaleFactor(oldScaleFactor);
     }
@@ -1054,10 +1076,11 @@ void Creature::addTimedSquare(const uint8_t color)
     m_showTimedSquare = true;
     m_timedSquareColor = Color::from8bit(color != 0 ? color : 1);
 
-    // schedule removal
+    // schedule removal; each hit restarts the second, so the event of an older one does nothing
     const auto self = static_self_cast<Creature>();
-    g_dispatcher.scheduleEvent([self] {
-        self->removeTimedSquare();
+    g_dispatcher.scheduleEvent([self, id = ++m_timedSquareId] {
+        if (id == self->m_timedSquareId)
+            self->removeTimedSquare();
     }, g_gameConfig.getVolatileSquareDuration());
 }
 

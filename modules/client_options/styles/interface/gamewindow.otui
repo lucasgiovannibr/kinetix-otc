@@ -1,105 +1,89 @@
-// Game Window (OptionsPageGameWindow.qml). Do projeto: as escalas. No oficial cada opcao tem a propria moldura; aqui ficam em
-// grupos, porque as escalas ocupam o resto da altura
+// Game Window (OptionsPageGameWindow.qml): dezesseis linhas e a lista do alvo, na ordem oficial. As linhas das mensagens so
+// ficam ativas com Show Messages (data_options.lua, SCREEN_MESSAGE_OPTIONS)
 OptionPage
   OptionPageColumn
     id: column
-    OptionGroup
-      id: messagesGroup
-      OptionCheck
-        id: displayText
-        !text: tr('Show Messages')
-        !gui-help: tr('By deselecting this option it is possible to deactivate all kind of messages in the game window. You can still see these messages in the console unless you have turned them off.')
-      TibiaColumnLayoutGroup
-        id: messageChildren
-        layout:
-          type: verticalBox
-          fit-children: true
-          spacing: 4
-        OptionSubCheck
-          id: showPrivateMessagesOnScreen
-          !text: tr('Show Private Messages')
-          !gui-help: tr('By default, private messages will be displayed in blue font in the game window and in the console. If this option is disabled, you will see no private messages in the game window. However, they will be displayed in the console normally.')
-        UnavailableSubCheck
-          !text: tr('Show Potion Sound Effects')
-        UnavailableSubCheck
-          !text: tr('Show Spells')
-        UnavailableSubCheck
-          !text: tr('Show Spells of Others')
-        UnavailableSubCheck
-          !text: tr('Show Hotkey Usage Notifications')
-        OptionSubCheck
-          id: showLootMessagesOnScreen
-          !text: tr('Show Loot Messages')
-          !gui-help: tr('Whenever you kill a creature or loot its items, you get a message in the game window that informs you about the loot. You can deactivate the display of these messages in the game window by removing the tick in this option.')
-        UnavailableSubCheck
-          !text: tr('Show Boosted Creature')
-        UnavailableSubCheck
-          !text: tr('Show Offline Training Progress')
-        UnavailableSubCheck
-          !text: tr('Show Store Notifications in Combat')
-    OptionGroup
-      id: effectGroup
-      layout:
-        type: verticalBox
-        fit-children: true
-        spacing: 4
-      UnavailableCheck
-        !text: tr('Show Textual Effects')
-      UnavailableCheck
-        !text: tr('Show Loot Highlighting')
-      OptionCheck
-        id: showAttackAnimation
-        !text: tr('Show Melee Attack Animation')
-        !gui-help: tr('Tick this box to enable animations for melee attacks against creatures.')
-      OptionCheck
-        id: showInfoBanner
-        !text: tr('Show Info Banner')
-        !gui-help: tr('Tick this box to display an info banner for certain ingame events.')
-    OptionGroup
-      id: frameGroup
-      layout:
-        type: verticalBox
-        fit-children: true
-        spacing: 4
-      UnavailableCheck
-        !text: tr('Show Combat Frames')
-      OptionCheck
-        id: showPvpFrames
-        !text: tr('Show PvP Frames')
-        !gui-help: tr('Frames of different colours are indicators for various PvP situations. Deselect this option if you do not want to see these PvP frames around characters and creatures.')
-      OptionRow
-        OptionText
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          !text: tr('Mark Target Visually:')
-        OptionComboBox
-          id: markTarget
-          margin-left: 150
-          enabled: false
-          @onSetup: self:addOption(tr('Frame & Highlight'))
-        OptionInfo
-          !tooltip: tr('Not available yet.')
-    OptionGroup
-      id: scaleGroup
-      layout:
-        type: verticalBox
-        fit-children: true
-        spacing: 4
-      OptionSlider
-        id: hudScale
-        &minimumScrollValue: 1
-        &maximumScrollValue: 5
-      OptionSlider
-        id: creatureInformationScale
-        &minimumScrollValue: 1
-        &maximumScrollValue: 9
-      OptionSlider
-        id: staticTextScale
-        &minimumScrollValue: 1
-        &maximumScrollValue: 9
-      OptionSlider
-        id: animatedTextScale
-        &minimumScrollValue: 1
-        &maximumScrollValue: 9
+    // marginRelated - 1: as dezessete linhas cabem em cima do Reset
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 4
+    OptionLine
+      id: showTextualEffects
+      !text: tr('Show Textual Effects')
+      !gui-help: tr('Whenever creatures or characters lose hit points or gain experience small numbers appear over their heads in the game window. If you prefer not to see this effect, you can turn it off by disabling this option.')
+    OptionLine
+      id: displayText
+      !text: tr('Show Messages')
+      !gui-help: tr('By deselecting this option it is possible to deactivate all kind of messages in the game window. You can still see these messages in the console unless you have turned them off.')
+    OptionLine
+      id: showPrivateMessagesOnScreen
+      !text: tr('Show Private Messages')
+      !gui-help: tr('By default, private messages will be displayed in blue font in the game window and in the console. If this option is disabled, you will see no private messages in the game window. However, they will be displayed in the console normally.')
+    OptionLine
+      id: showPotionMessagesOnScreen
+      !text: tr('Show Potion Sound Effects')
+      !gui-help: tr('Whenever you use a potion, a fitting sound effect appears next to the character in the game window. If this option is disabled, such sound effects will no longer be displayed.')
+    OptionLine
+      id: showOwnSpellsOnScreen
+      !text: tr('Show Spells')
+      !gui-help: tr('Whenever you cast a spell, you will see the magic words in your game window. You can deactivate the display of your spells in the game window by removing the tick in this option.')
+    OptionLine
+      id: showOthersSpellsOnScreen
+      !text: tr('Show Spells of Others')
+      !gui-help: tr('Whenever another character casts a spell, you will see the magic words in your game window. You can deactivate the display of other character\'s spells in the game window by removing the tick in this option.')
+    OptionLine
+      id: showHotkeyUsageOnScreen
+      !text: tr('Show Hotkey Usage Notifications')
+      !gui-help: tr('Whenever you use an item via an action button or a hotkey, you get a message in the game window that informs you about the remaining amount of this item. You can deactivate the display of these messages in the game window by removing the tick in this option.')
+    OptionLine
+      id: showLootMessagesOnScreen
+      !text: tr('Show Loot Messages')
+      !gui-help: tr('Whenever you kill a creature or loot its items, you get a message in the game window that informs you about the loot. You can deactivate the display of these messages in the game window by removing the tick in this option.')
+    OptionLine
+      id: showLootHighlighting
+      !text: tr('Show Loot Highlighting')
+      !gui-help: tr('When this option is ticked, dead creatures that contain loot will be visually highlighted in the game window.')
+    OptionLine
+      id: showBoostedCreatureOnScreen
+      !text: tr('Show Boosted Creature')
+      !gui-help: tr('Whenever you log in the game, the current boosted creature will be displayed in your game window. If you are not interested in this information, remove the tick in this option.')
+    OptionLine
+      id: showOfflineTrainingOnScreen
+      !text: tr('Show Offline Training Progress')
+      !gui-help: tr('If you activated offline training for your character, the training progress will be shown in the game window every time you log in the game. You can deactivate the display of this message by removing the tick in this option.')
+    OptionLine
+      id: showStoreMessagesOnScreen
+      !text: tr('Show Store Notifications in Combat')
+      !gui-help: tr('If your character is involved in some fight while a delayed Store purchase is completed, the purchase confirmation will be displayed in the game window. You can deactivate the display of this message by removing the tick in this option.')
+    OptionLine
+      id: showCombatFrames
+      !text: tr('Show Combat Frames')
+      !gui-help: tr('Select here whether you like to see frames in fights against creatures.')
+    OptionLine
+      id: showPvpFrames
+      !text: tr('Show PvP Frames')
+      !gui-help: tr('Frames of different colours are indicators for various PvP situations. Deselect this option if you do not want to see these PvP frames around characters and creatures.')
+    OptionLine
+      id: showAttackAnimation
+      !text: tr('Show Melee Attack Animation')
+      !gui-help: tr('Tick this box to enable animations for melee attacks against creatures.')
+    OptionLine
+      id: showInfoBanner
+      !text: tr('Show Info Banner')
+      !gui-help: tr('Tick this box to display an info banner for certain ingame events.')
+    OptionRow
+      id: targetRow
+      OptionText
+        id: targetText
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        !text: tr('Mark Target Visually:')
+      OptionComboBox
+        id: markTarget
+        anchors.left: targetText.right
+        margin-left: 5
+      OptionInfo
+        !tooltip: tr('Here you can select how you want your target to be visually marked. Your target can either be highlighted in colour or have a frame around it, or even both. You choose!')
   OptionResetButton
-    @onClick: modules.client_options.resetOptions({ 'displayText', 'showPrivateMessagesOnScreen', 'showLootMessagesOnScreen', 'showInfoBanner', 'showAttackAnimation', 'showPvpFrames', 'hudScale', 'creatureInformationScale', 'staticTextScale', 'animatedTextScale' })
+    @onReset: modules.client_options.resetOptions({ 'showTextualEffects', 'showLootHighlighting', 'showCombatFrames', 'markTarget', 'displayText', 'showPrivateMessagesOnScreen', 'showPotionMessagesOnScreen', 'showOwnSpellsOnScreen', 'showOthersSpellsOnScreen', 'showHotkeyUsageOnScreen', 'showLootMessagesOnScreen', 'showBoostedCreatureOnScreen', 'showOfflineTrainingOnScreen', 'showStoreMessagesOnScreen', 'showPvpFrames', 'showAttackAnimation', 'showInfoBanner' })

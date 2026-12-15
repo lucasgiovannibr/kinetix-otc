@@ -74,6 +74,19 @@ local function refreshHud(_, options, _, panels)
     end
 end
 
+-- the time and the level also change in the lines already written in the chat
+-- Game Window rows that only count with Show Messages (enabled: showMessages.checked)
+local SCREEN_MESSAGE_OPTIONS = { 'showPrivateMessagesOnScreen', 'showPotionMessagesOnScreen', 'showOwnSpellsOnScreen',
+    'showOthersSpellsOnScreen', 'showHotkeyUsageOnScreen', 'showLootMessagesOnScreen', 'showBoostedCreatureOnScreen',
+    'showOfflineTrainingOnScreen', 'showStoreMessagesOnScreen' }
+
+local function refreshConsoleLines()
+    local console = modules.game_console
+    if console and console.refreshLines then
+        console.refreshLines()
+    end
+end
+
 -- official: the boxes under "Spells" and "Console Messages" are only disabled with it and keep their marks
 local function soundParentCheck(panelName, childId)
     return {
@@ -334,12 +347,17 @@ return {
     showStatusMessagesInConsole       = true,
     showEventMessagesInConsole        = true,
     showInfoMessagesInConsole         = true,
-    showTimestampsInConsole           = true,
-    showLevelsInConsole               = true,
-    showPrivateMessagesInConsole      = true,
+    showTimestampsInConsole           = {
+        value = true,
+        action = function(value, options, controller, panels)
+            panels.interfaceConsole:recursiveGetChildById('showTimestampsSeconds'):setEnabled(value)
+            refreshConsoleLines()
+        end
+    },
+    showLevelsInConsole               = { value = true, action = refreshConsoleLines },
     -- names of the official options set (OptionsPage*.qml); the defaults keep what the client did before them
     openNewPrivateMessagesInNewTab    = false,
-    showTimestampsSeconds             = false,
+    showTimestampsSeconds             = { value = false, action = refreshConsoleLines },
     showLinkCopyWarning               = true,
     alwaysTurnTowardsMoveDirection    = false,
     askBeforeStowContainerContent     = true,
@@ -355,9 +373,17 @@ return {
             end
         end
     },
-    showOthersStatusMessagesInConsole = false,
+    showOthersStatusMessagesInConsole = true,
+    -- Game Window: what is shown over the map (game_textmessage.isShownOnScreen)
     showPrivateMessagesOnScreen       = true,
+    showPotionMessagesOnScreen        = true,
+    showOwnSpellsOnScreen             = true,
+    showOthersSpellsOnScreen          = true,
+    showHotkeyUsageOnScreen           = true,
     showLootMessagesOnScreen          = true,
+    showBoostedCreatureOnScreen       = true,
+    showOfflineTrainingOnScreen       = true,
+    showStoreMessagesOnScreen         = true,
     showHighlightedUnderline          = {
         value = false,
         action = function(value, options, controller, panels, extraWidgets)
@@ -454,11 +480,19 @@ return {
     displayHealth                     = { value = true, action = refreshHud },
     creatureShowMarks                 = { value = true, action = refreshHud },
     creatureShowNpcIcon               = { value = true, action = refreshHud },
+    -- damage, healing and experience numbers over the heads
+    showTextualEffects                = {
+        value = true,
+        action = function(value)
+            g_app.setDrawTexts(value)
+        end
+    },
     displayText                       = {
         value = true,
         action = function(value, options, controller, panels, extraWidgets)
-            g_app.setDrawTexts(value)
-            panels.gameWindow:recursiveGetChildById('messageChildren'):setEnabled(value)
+            for _, id in ipairs(SCREEN_MESSAGE_OPTIONS) do
+                panels.gameWindow:recursiveGetChildById(id):setEnabled(value)
+            end
         end
     },
     walkTurnDelay                     = {
@@ -635,7 +669,7 @@ return {
                 options.hudScale.event = nil
             end, 250)
 
-            local hudWidget = panels.gameWindow:recursiveGetChildById('hudScale')
+            local hudWidget = panels.interface:recursiveGetChildById('hudScale')
             hudWidget:setText(tr('HUD Scale: %sx', math.max(value + 0.5, 1)))
         end
     },
@@ -648,7 +682,7 @@ return {
                 value = value / 2
             end
             g_app.setCreatureInformationScale(math.max(value + 0.5, 1))
-            panels.gameWindow:recursiveGetChildById('creatureInformationScale'):setText(tr(
+            panels.interface:recursiveGetChildById('creatureInformationScale'):setText(tr(
                 'Creature Information Scale: %sx', math.max(value + 0.5, 1)))
         end
     },
@@ -661,7 +695,7 @@ return {
                 value = value / 2
             end
             g_app.setStaticTextScale(math.max(value + 0.5, 1))
-            panels.gameWindow:recursiveGetChildById('staticTextScale'):setText(tr('Message Scale: %sx',
+            panels.interface:recursiveGetChildById('staticTextScale'):setText(tr('Message Scale: %sx',
                 math.max(value + 0.5, 1)))
         end
     },
@@ -674,7 +708,7 @@ return {
                 value = value / 2
             end
             g_app.setAnimatedTextScale(math.max(value + 0.5, 1))
-            panels.gameWindow:recursiveGetChildById('animatedTextScale'):setText(
+            panels.interface:recursiveGetChildById('animatedTextScale'):setText(
                 tr('Animated Message Scale: %sx', math.max(value + 0.5, 1)))
         end
     },
@@ -980,16 +1014,12 @@ return {
         end,
     },
     allActionBar46 = {
-        value = false,
+        value = true,
         action = function(value)
             local huds = {"actionBarShowLeft1", "actionBarShowLeft2", "actionBarShowLeft3"}
             for _, actionBar in pairs(huds) do
                 local hud =  panels.actionbars:recursiveGetChildById(actionBar)
-                if value then
-                    hud:enable()
-                else
-                    hud:disable()
-                end
+                hud:setOn(not value)
                 modules.game_actionbar.configureActionBar(actionBar, (value and hud:isChecked()))
             end
         end,
@@ -1000,26 +1030,18 @@ return {
             local huds = {"actionBarShowBottom1", "actionBarShowBottom2", "actionBarShowBottom3"}
             for _, actionBar in pairs(huds) do
                 local hud =  panels.actionbars:recursiveGetChildById(actionBar)
-                if value then
-                    hud:enable()
-                else
-                    hud:disable()
-                end
+                hud:setOn(not value)
                 modules.game_actionbar.configureActionBar(actionBar, (value and hud:isChecked()))
             end
         end,
     },
     allActionBar79 = {
-        value = false,
+        value = true,
         action = function(value)
             local huds = {"actionBarShowRight1", "actionBarShowRight2", "actionBarShowRight3"}
             for _, actionBar in pairs(huds) do
                 local hud = panels.actionbars:recursiveGetChildById(actionBar)
-                if value then
-                    hud:enable()
-                else
-                    hud:disable()
-                end
+                hud:setOn(not value)
                 modules.game_actionbar.configureActionBar(actionBar, (value and hud:isChecked()))
             end
         end,
@@ -1029,6 +1051,10 @@ return {
         action = function(value)
             modules.game_actionbar.updateVisibleOptions('tooltip', value)
         end,
+    },
+    -- read when a spell is learnt: modules/game_actionbar/logics/AutoInsertSpells.lua
+    autoInsertSpells = {
+        value = true,
     },
     showSpellParameters = {
         value = true,
@@ -1075,13 +1101,45 @@ return {
            g_client.setBossAreaCreatureEffectAlpha(value / 100)
         end
     },
-    showInfoBanner = true,
+    showInfoBanner = {
+        value = true,
+        action = function(value)
+            -- the official client closes the open banner
+            if not value and modules.game_notifications then
+                modules.game_notifications.closeInfoBanners()
+            end
+        end
+    },
     showAttackAnimation = true,
     -- official optionsmenu_show_frames_pvp: draws the yellow, orange and brown PvP frames (0x93)
     showPvpFrames = {
         value = true,
         action = function(value)
             g_game.setShowPvpFrames(value)
+        end
+    },
+    showCombatFrames = {
+        value = true,
+        action = function(value)
+            g_game.setShowCombatFrames(value)
+        end
+    },
+    showLootHighlighting = {
+        value = true,
+        action = function(value)
+            g_game.setShowLootHighlight(value)
+        end
+    },
+    -- 1 frame and highlight, 2 frame, 3 highlight, 4 none
+    markTarget = {
+        value = 1,
+        action = function(value, options, controller, panels)
+            panels.gameWindow:recursiveGetChildById('markTarget'):setCurrentOptionByData(value, true)
+            g_game.setShowTargetFrame(value == 1 or value == 2)
+            g_game.setShowTargetHighlight(value == 1 or value == 3)
+            if modules.game_battle and modules.game_battle.refreshTargetMarks then
+                modules.game_battle.refreshTargetMarks()
+            end
         end
     },
 }

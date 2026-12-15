@@ -70,4 +70,4 @@ OptionPage
     !text: tr('Open Screenshot Folder')
     @onClick: modules.game_notifications.OpenFolder()
   OptionResetButton
-    @onClick: modules.game_notifications.resetValues()
+    @onReset: modules.game_notifications.resetValues()

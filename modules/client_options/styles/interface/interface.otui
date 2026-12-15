@@ -1,4 +1,4 @@
-// Interface (OptionsPageInterface.qml). Do projeto: o icone ao arrastar, a mira e os paineis laterais
+// Interface (OptionsPageInterface.qml). Do projeto: o icone ao arrastar, a mira, os paineis laterais e as escalas
 OptionPage
   OptionPageColumn
     id: column
@@ -83,5 +83,27 @@ OptionPage
         !gui-help: tr('Check this box to see how much time or how many charges the items in your open containers have left.')
       UnavailableCheck
         !text: tr('Show Expiry On Unused Items')
+    OptionGroup
+      id: scaleGroup
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 4
+      OptionSlider
+        id: hudScale
+        &minimumScrollValue: 1
+        &maximumScrollValue: 5
+      OptionSlider
+        id: creatureInformationScale
+        &minimumScrollValue: 1
+        &maximumScrollValue: 9
+      OptionSlider
+        id: staticTextScale
+        &minimumScrollValue: 1
+        &maximumScrollValue: 9
+      OptionSlider
+        id: animatedTextScale
+        &minimumScrollValue: 1
+        &maximumScrollValue: 9
   OptionResetButton
-    @onClick: modules.client_options.resetOptions({ 'enableHighlightMouseTarget', 'nativeCursor', 'showSpellGroupCooldowns', 'framesRarity', 'showExpiryInInvetory', 'showExpiryInContainers', 'showAnimatedCursor', 'showDragIcon', 'crosshair', 'showLeftPanel', 'showRightExtraPanel', 'openMaximized' })
+    @onReset: modules.client_options.resetOptions({ 'enableHighlightMouseTarget', 'nativeCursor', 'showSpellGroupCooldowns', 'framesRarity', 'showExpiryInInvetory', 'showExpiryInContainers', 'showAnimatedCursor', 'showDragIcon', 'crosshair', 'showLeftPanel', 'showRightExtraPanel', 'openMaximized', 'hudScale', 'creatureInformationScale', 'staticTextScale', 'animatedTextScale' })

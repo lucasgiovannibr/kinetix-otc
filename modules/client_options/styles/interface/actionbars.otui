@@ -15,17 +15,17 @@ OptionPage
           !text: tr('All')
           margin-left: 190
           width: 62
-        OptionInlineCheckBox
+        OptionBarCheckBox
           id: actionBarShowBottom1
           !text: tr('Bar 1')
           margin-left: 258
           width: 66
-        OptionInlineCheckBox
+        OptionBarCheckBox
           id: actionBarShowBottom2
           !text: tr('Bar 2')
           margin-left: 328
           width: 66
-        OptionInlineCheckBox
+        OptionBarCheckBox
           id: actionBarShowBottom3
           !text: tr('Bar 3')
           margin-left: 398
@@ -43,17 +43,17 @@ OptionPage
           !text: tr('All')
           margin-left: 190
           width: 62
-        OptionInlineCheckBox
+        OptionBarCheckBox
           id: actionBarShowLeft1
           !text: tr('Bar 1')
           margin-left: 258
           width: 66
-        OptionInlineCheckBox
+        OptionBarCheckBox
           id: actionBarShowLeft2
           !text: tr('Bar 2')
           margin-left: 328
           width: 66
-        OptionInlineCheckBox
+        OptionBarCheckBox
           id: actionBarShowLeft3
           !text: tr('Bar 3')
           margin-left: 398
@@ -69,17 +69,17 @@ OptionPage
           !text: tr('All')
           margin-left: 190
           width: 62
-        OptionInlineCheckBox
+        OptionBarCheckBox
           id: actionBarShowRight1
           !text: tr('Bar 1')
           margin-left: 258
           width: 66
-        OptionInlineCheckBox
+        OptionBarCheckBox
           id: actionBarShowRight2
           !text: tr('Bar 2')
           margin-left: 328
           width: 66
-        OptionInlineCheckBox
+        OptionBarCheckBox
           id: actionBarShowRight3
           !text: tr('Bar 3')
           margin-left: 398
@@ -108,8 +108,10 @@ OptionPage
       id: actionTooltip
       !text: tr('Show Action Button Tooltip')
       !gui-help: tr('If you hover your mouse pointer over an action button, a tooltip will appear telling you which action and which hotkey is assigned to this action button as well as other useful information concerning the action. Uncheck this box if you prefer not to see these tooltips.')
-    UnavailableOptionLine
+    OptionLine
+      id: autoInsertSpells
       !text: tr('Auto-Insert New Spells')
+      !gui-help: tr('Check this box to automatically add newly learnt spells to your action bar. Spells are only added if they do not already exist on any of your action bars.')
     OptionGroup
       id: clearGroup
       OptionRow
@@ -117,87 +119,60 @@ OptionPage
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
           !text: tr('Clear Bottom Action Bars:')
-        TibiaButton
+        OptionClearBarButton
           id: clearBottomBar1
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
           margin-left: 258
           !text: tr('Bar 1')
-          @onClick: modules.game_actionbar.resetAction(1)
-        TibiaButton
+        OptionClearBarButton
           id: clearBottomBar2
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
           margin-left: 328
           !text: tr('Bar 2')
-          @onClick: modules.game_actionbar.resetAction(2)
-        TibiaButton
+        OptionClearBarButton
           id: clearBottomBar3
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
           margin-left: 398
           !text: tr('Bar 3')
-          @onClick: modules.game_actionbar.resetAction(3)
         OptionInfo
-          !tooltip: tr('Removes every action from the bar. Hotkeys stay bound to the action buttons.')
+          !tooltip: tr('If you click on one of the buttons to clear an action bar and then on "Ok" or "Apply", all actions assigned to an action button in the selected action bar will be removed. Hotkeys, however, will stay bond to the action buttons to which they have been assigned. They can only be removed via the context menu.')
       OptionRow
         OptionText
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
           !text: tr('Clear Left Action Bars:')
-        TibiaButton
+        OptionClearBarButton
           id: clearLeftBar1
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
           margin-left: 258
           !text: tr('Bar 1')
-          @onClick: modules.game_actionbar.resetAction(4)
-        TibiaButton
+        OptionClearBarButton
           id: clearLeftBar2
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
           margin-left: 328
           !text: tr('Bar 2')
-          @onClick: modules.game_actionbar.resetAction(5)
-        TibiaButton
+        OptionClearBarButton
           id: clearLeftBar3
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
           margin-left: 398
           !text: tr('Bar 3')
-          @onClick: modules.game_actionbar.resetAction(6)
       OptionRow
         OptionText
           anchors.left: parent.left
           anchors.verticalCenter: parent.verticalCenter
           !text: tr('Clear Right Action Bars:')
-        TibiaButton
+        OptionClearBarButton
           id: clearRightBar1
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
           margin-left: 258
           !text: tr('Bar 1')
-          @onClick: modules.game_actionbar.resetAction(7)
-        TibiaButton
+        OptionClearBarButton
           id: clearRightBar2
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
           margin-left: 328
           !text: tr('Bar 2')
-          @onClick: modules.game_actionbar.resetAction(8)
-        TibiaButton
+        OptionClearBarButton
           id: clearRightBar3
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
           margin-left: 398
           !text: tr('Bar 3')
-          @onClick: modules.game_actionbar.resetAction(9)
   TibiaButton
     id: resetAllActionBars
     anchors.left: parent.left
     anchors.bottom: parent.bottom
     width: $button-width-wider
     !text: tr('Clear All Bars')
-    @onClick: modules.game_actionbar.resetActionBars()
+    @onClick: modules.client_options.toggleClearAllBars()
   OptionResetButton
-    @onClick: modules.client_options.resetOptions({ 'allActionBar13', 'allActionBar46', 'allActionBar79', 'actionBarShowBottom1', 'actionBarShowBottom2', 'actionBarShowBottom3', 'actionBarShowLeft1', 'actionBarShowLeft2', 'actionBarShowLeft3', 'actionBarShowRight1', 'actionBarShowRight2', 'actionBarShowRight3', 'showAssignedHKButton', 'showHKObjectsBars', 'showSpellParameters', 'graphicalCooldown', 'cooldownSecond', 'actionTooltip' })
+    @onReset: modules.client_options.resetOptions({ 'allActionBar13', 'allActionBar46', 'allActionBar79', 'actionBarShowBottom1', 'actionBarShowBottom2', 'actionBarShowBottom3', 'actionBarShowLeft1', 'actionBarShowLeft2', 'actionBarShowLeft3', 'actionBarShowRight1', 'actionBarShowRight2', 'actionBarShowRight3', 'showAssignedHKButton', 'showHKObjectsBars', 'showSpellParameters', 'graphicalCooldown', 'cooldownSecond', 'actionTooltip', 'autoInsertSpells' })

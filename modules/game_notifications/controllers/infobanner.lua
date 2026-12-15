@@ -402,6 +402,16 @@ function notificationsController:onClientEvent(eventCat, ...)
     self:show(title, description, img, DEFAULT_HOLD_MS, extraData)
 end
 
+-- Show Info Banner turned off: the open banner rolls up and the waiting ones are dropped
+function closeInfoBanners()
+    notificationsController.queue = {} -- ASSUMED(15.40): only the open one was seen closing
+    if notificationsController.state == "opening" and notificationsController.percent == 0 then
+        notificationsController:hideImmediate()
+    elseif notificationsController.state == "opening" or notificationsController.state == "holding" then
+        notificationsController:close()
+    end
+end
+
 function infoBanner_onTerminate()
     notificationsController:hideImmediate()
 end
@@ -513,6 +523,7 @@ end
 
 -- percent vai de 0 a 100, como o animationPercent do oficial.
 function notificationsController:applyAnimationPercent(percent)
+    self.percent = percent
     local timestamp = REFERENCE_DURATION_MS * (percent / 100)
     local width = math.floor(backdropWidth(timestamp))
     local frame = rollFrame(timestamp, width)
@@ -652,9 +663,10 @@ function notificationsController:close()
     end
     self:cancelEvent()
     self.state = "closing"
+    local from = self.percent
     debugPrint("Closing phase.")
     self:tween(ANIMATION_MS, function(t)
-        self:applyAnimationPercent(100 * (1 - outQuad(t)))
+        self:applyAnimationPercent(from * (1 - outQuad(t)))
     end, function()
         self:tween(FADE_MS, function(t)
             self.ui:setOpacity(1 - t)

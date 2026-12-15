@@ -50,4 +50,4 @@ OptionPage
         !label: tr('Event Volume:')
         !gui-help: tr('Use this setting to change the volume of sound played on special occasions such as level advancements or winning achievements')
   OptionResetButton
-    @onClick: modules.client_options.resetOptions({ 'soundMaster', 'soundMusic', 'soundAnthem', 'soundAmbience', 'soundItems', 'soundFoodAndBeverages', 'soundMoveItem', 'soundEventVolume' })
+    @onReset: modules.client_options.resetOptions({ 'soundMaster', 'soundMusic', 'soundAnthem', 'soundAmbience', 'soundItems', 'soundFoodAndBeverages', 'soundMoveItem', 'soundEventVolume' })

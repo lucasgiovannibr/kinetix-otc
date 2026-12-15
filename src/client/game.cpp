@@ -261,9 +261,9 @@ void Game::processPingBack()
     m_pingEvent = g_dispatcher.scheduleEvent([] { g_game.ping(); }, m_pingDelay);
 }
 
-void Game::processTextMessage(const Otc::MessageMode mode, const std::string_view text)
+void Game::processTextMessage(const Otc::MessageMode mode, const std::string_view text, const uint16_t channelId)
 {
-    g_lua.callGlobalField("g_game", "onTextMessage", mode, text);
+    g_lua.callGlobalField("g_game", "onTextMessage", mode, text, channelId);
 }
 
 void Game::processTalk(const std::string_view name, const uint16_t level, const Otc::MessageMode mode, const std::string_view text, const uint16_t channelId, const Position& pos, const uint32_t statementId)

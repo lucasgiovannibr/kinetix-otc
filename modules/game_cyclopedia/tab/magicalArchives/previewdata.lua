@@ -58,7 +58,6 @@ SpellPreviewData = {
     ["utori vis"] = { effect = 38, missile = 5, target = true },
     ["utori mas sio"] = { effect = 13, self = true, area = { "00000100000", "00001110000", "00011111000", "00111111100", "01111111110", "11111311111", "01111111110", "00111111100", "00011111000", "00001110000", "00000100000" } },
     ["exeta con"] = { effect = 15, self = true },
-    ["exeta vis"] = { effect = 15, self = true },
     ["exevo vis lux"] = { effect = 12, direction = true, area = { "1", "1", "1", "1", "3" } },
     ["adevo mas vis"] = { effect = 14, self = true },
     ["energyfieldrune"] = { missile = 5, item = 2135 },

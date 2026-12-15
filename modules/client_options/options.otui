@@ -68,15 +68,22 @@ UnavailableCheck < UnavailableOptionLine
   icon-offset-x: 0
   text-offset: 15 -1
 
-UnavailableSubCheck < UnavailableCheck
-  icon-offset-x: 17
-  text-offset: 32 -1
-
 // varias caixas na mesma linha (barras de acao, arcos)
 OptionInlineCheckBox < TibiaTextCheckBox
   anchors.left: parent.left
   anchors.verticalCenter: parent.verticalCenter
   @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
+
+// barra das Action Bars: com "All" desmarcado (estado on) fica apagada, mas continua clicavel
+OptionBarCheckBox < OptionInlineCheckBox
+  $on:
+    color: $text-disabled
+
+// "Clear" das Action Bars: fica afundado; quem limpa e o Ok ou o Apply (options.lua)
+OptionClearBarButton < TibiaButton
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
+  @onClick: self:setChecked(not self:isChecked())
 
 // lado da harmonia nos arcos: recuado dentro de "Show Harmony" (pagina HUD)
 OptionHarmonySide < TibiaTextRadioButton
@@ -106,12 +113,14 @@ OptionFramedVolume < OptionVolume
   with-frame: true
   text-offset: 5 0
 
-// "Reset" do TibiaOptionsPage
+// "Reset" do TibiaOptionsPage: o clique pede confirmacao (requestReset, em options.lua) e o Ok dela chama o @onReset
+// da pagina. Nao use @onClick na pagina: ele pularia a pergunta
 OptionResetButton < TibiaButton
   anchors.right: parent.right
   anchors.bottom: parent.bottom
   !text: tr('Reset')
   !tooltip: tr('Reset all options in this section to the default value')
+  @onClick: modules.client_options.requestReset(self.onReset)
 
 // ---------------------------------------------------------------- linhas de condicoes especiais (game_healthcircle)
 SpecialConditionLabelSettings < TibiaListRow

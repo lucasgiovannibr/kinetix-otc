@@ -352,33 +352,12 @@ function editKeybindSecondary(button)
     end
 end
 
--- asks before a reset that cannot be undone; the box replaces the options window
+-- the hotkey lists say which preset and chat mode are lost
 local function confirmReset(message, action)
-    local box
-    local function close()
-        if box then
-            box:destroy()
-            box = nil
-        end
-        show()
-    end
-    local function confirm()
-        close()
+    requestReset(function()
         action()
         updateKeybinds()
-    end
-
-    hide()
-    box = displayGeneralBox(tr('Reset'), message, {
-        {
-            text = tr('Yes'),
-            callback = confirm
-        },
-        {
-            text = tr('No'),
-            callback = close
-        }
-    }, confirm, close)
+    end, message)
 end
 
 -- both resets only touch the preset and chat mode shown
@@ -419,11 +398,13 @@ function resetActions()
         return resetActionBarKeys()
     end
 
-    changedOptions['resetKeybinds'] = {
-        value = panels.keybindsPanel.presets.list:getCurrentOption().text
-    }
-    updateKeybinds()
-    applyChangedOptions()
+    requestReset(function()
+        changedOptions['resetKeybinds'] = {
+            value = panels.keybindsPanel.presets.list:getCurrentOption().text
+        }
+        updateKeybinds()
+        applyChangedOptions()
+    end)
 end
 
 local function editActionBarKey(button)

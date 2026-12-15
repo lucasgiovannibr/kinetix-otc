@@ -1,14 +1,21 @@
 -- Melee attack animation (official option "Show Melee Attack Animation").
 -- See docs/funcionalidades/animacao-de-ataque/analise.md
 
+-- 0x93 type 3 says who was hit and with what: client.exe 15.40 (FUN_1406e3940) draws the swing on the creature, turned
+-- away from the own character. Canary never sends it, so without it the swing is worked out from the damage message.
+
 -- Official effects of the 15.40 appearances, one per weapon kind
 local EFFECT = { sword = 304, club = 305, axe = 306, fistTwoHanded = 307, fistDual = 308, fistBare = 309 }
+
+-- Byte of the 0x93 type 3; any other value shows nothing
+local SWING = { EFFECT.sword, EFFECT.club, EFFECT.axe, EFFECT.fistBare, EFFECT.fistTwoHanded, EFFECT.fistDual }
 
 -- Item categories returned by getWeaponType()
 local AXE, CLUB, DISTANCE, SWORD, WAND, FIST = 17, 18, 19, 20, 21, 27
 
 local MIN_INTERVAL = 1500
 local lastSwing = 0
+local serverSwings = false
 
 -- Returns the effect id for what the player holds, or nil when it is not a melee attack
 function getAttackEffect(player)
@@ -42,6 +49,27 @@ function getAttackEffect(player)
     return EFFECT.fistBare
 end
 
+function addSwing(id, position, dx, dy)
+    local effect = Effect.create()
+    effect:setId(id)
+    effect:setPatternDirection(dx, dy)
+    g_map.addThing(effect, position, -1)
+end
+
+-- 0x93 type 3
+function onMeleeSwing(creature, weapon)
+    serverSwings = true
+    local player = g_game.getLocalPlayer()
+    local id = SWING[weapon]
+    if not id or not player or not modules.client_options.getOption('showAttackAnimation') then
+        return
+    end
+    local from, to = player:getPosition(), creature:getPosition()
+    if from and to then
+        addSwing(id, to, to.x - from.x, to.y - from.y)
+    end
+end
+
 -- Draws the swing on the target when it is next to the player
 function playAttackAnimation(target)
     local player = g_game.getLocalPlayer()
@@ -64,16 +92,16 @@ function playAttackAnimation(target)
         return false
     end
 
-    local effect = Effect.create()
-    effect:setId(id)
-    effect:setPatternDirection(dx, dy)
-    g_map.addThing(effect, to, -1)
+    addSwing(id, to, dx, dy)
     return true
 end
 
--- ASSUMED(15.40): the official trigger is not confirmed. The swing is shown when the server reports
--- damage dealt to the attacked creature; misses show nothing and a spell on an adjacent target also counts.
+-- Only while the server has not sent a 0x93 type 3: the swing is shown when it reports damage dealt to the attacked
+-- creature; misses show nothing and a spell on an adjacent target also counts.
 local function onDamageDealt(_, message)
+    if serverSwings then
+        return
+    end
     local target = g_game.getAttackingCreature()
     if not target or not message:find('due to your', 1, true) then
         return
@@ -93,10 +121,16 @@ local function onDamageDealt(_, message)
     end
 end
 
+local function onGameStart()
+    serverSwings = false
+end
+
 function init()
+    connect(g_game, { onMeleeSwing = onMeleeSwing, onGameStart = onGameStart })
     registerMessageMode(MessageModes.DamageDealed, onDamageDealt)
 end
 
 function terminate()
+    disconnect(g_game, { onMeleeSwing = onMeleeSwing, onGameStart = onGameStart })
     unregisterMessageMode(MessageModes.DamageDealed, onDamageDealt)
 end

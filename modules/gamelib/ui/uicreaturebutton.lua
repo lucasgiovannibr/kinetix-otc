@@ -4,11 +4,11 @@
 UICreatureButton = extends(UIWidget, 'UICreatureButton')
 
 -- colours of the frames around the outfit (and of the square on the map): battlelist_lenshelp says red attacked,
--- green followed, white hovered. ASSUMED(15.40): the exact tones are not in the QML (frameColorsOuterToInner is C++)
+-- green followed, white hovered. Tones of client.exe 15.40 (FUN_1405b2530): lighter while the mouse is over
 local CreatureButtonColors = {
     onIdle = { notHovered = '#C0C0C0', hovered = '#FFFFFF' },
-    onTargeted = { notHovered = '#FF0000', hovered = '#FF0000' },
-    onFollowed = { notHovered = '#00FF00', hovered = '#00FF00' }
+    onTargeted = { notHovered = '#FF0000', hovered = '#FF8080' },
+    onFollowed = { notHovered = '#00FF00', hovered = '#80FF80' }
 }
 
 -- name: #F7F7F7 hovered (isTemporarySelected), #C0C0C0 in the viewport, #808080 outside
@@ -115,19 +115,22 @@ function UICreatureButton:refreshNameColor()
     end
 end
 
--- frames outer to inner, one per state (attacked, followed, hovered); ASSUMED(15.40): that order
+-- frames outer to inner. The target is a single one: attacked, or followed, or only hovered (FUN_1405b2530). The list
+-- keeps it while "Mark Target Visually" has the frame or the highlight (FUN_1406952f0); the map needs the frame.
+-- The PvP and the combat frames, inside it in the official list, are only on the map here
 function UICreatureButton:getFrameColors()
-    local colors = {}
+    if not g_game.isShowTargetFrame() and not g_game.isShowTargetHighlight() then
+        return {}
+    end
+    local tone = self.isHovered and 'hovered' or 'notHovered'
     if self.isTarget then
-        colors[#colors + 1] = CreatureButtonColors.onTargeted.notHovered
+        return { CreatureButtonColors.onTargeted[tone] }
+    elseif self.isFollowed then
+        return { CreatureButtonColors.onFollowed[tone] }
+    elseif self.isHovered then
+        return { CreatureButtonColors.onIdle.hovered }
     end
-    if self.isFollowed then
-        colors[#colors + 1] = CreatureButtonColors.onFollowed.notHovered
-    end
-    if self.isHovered then
-        colors[#colors + 1] = CreatureButtonColors.onIdle.hovered
-    end
-    return colors
+    return {}
 end
 
 function UICreatureButton:update()

@@ -1,4 +1,4 @@
-// Console (OptionsPageConsole.qml). Do projeto: as mensagens privadas, os canais separados, o sublinhado e o tamanho do historico
+// Console (OptionsPageConsole.qml). Do projeto: o quadro com o sublinhado e o tamanho do historico
 OptionPage
   OptionPageColumn
     id: column
@@ -19,10 +19,6 @@ OptionPage
       !text: tr('Show Status Messages of Others')
       !gui-help: tr('If this option is checked, you will see, among others, how many hit points monsters and characters around you lose in a fight or gain through healing.')
     OptionLine
-      id: showPrivateMessagesInConsole
-      !text: tr('Show Private Messages')
-      !gui-help: tr('Shows private messages in the console.')
-    OptionLine
       id: openNewPrivateMessagesInNewTab
       !text: tr('Open New Tabs When Receiving Private Messages')
       !gui-help: tr('If this option is checked, a new tab will open automatically whenever you receive a private message from someone you are not already chatting with.')
@@ -40,12 +36,6 @@ OptionPage
       !gui-help: tr('If you check this option, the level of a character will be displayed in brackets behind the character\'s name whenever this character says something in the console.')
     OptionGroup
       id: lineGroup
-      UnavailableCheck
-        !text: tr('Use New NPC Dialog Window')
-      UnavailableCheck
-        !text: tr('Show Spells in a Separate Channel')
-      UnavailableCheck
-        !text: tr('Show Raids in a Separate Channel')
       OptionCheck
         id: showHighlightedUnderline
         !text: tr('Show Highlighted Text Underline')
@@ -56,4 +46,4 @@ OptionPage
         &minimumScrollValue: 50
         &maximumScrollValue: 10000
   OptionResetButton
-    @onClick: modules.client_options.resetOptions({ 'showInfoMessagesInConsole', 'showEventMessagesInConsole', 'showStatusMessagesInConsole', 'showOthersStatusMessagesInConsole', 'showLevelsInConsole', 'showTimestampsInConsole', 'showPrivateMessagesInConsole', 'showHighlightedUnderline', 'consoleMaxLines' })
+    @onReset: modules.client_options.resetOptions({ 'showInfoMessagesInConsole', 'showEventMessagesInConsole', 'showStatusMessagesInConsole', 'showOthersStatusMessagesInConsole', 'showLevelsInConsole', 'openNewPrivateMessagesInNewTab', 'showTimestampsInConsole', 'showTimestampsSeconds', 'showHighlightedUnderline', 'consoleMaxLines' })

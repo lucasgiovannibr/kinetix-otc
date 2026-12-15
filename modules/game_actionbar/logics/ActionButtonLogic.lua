@@ -6,21 +6,6 @@ local function string_empty(str)
     return #str == 0
 end
 
-local function lineBreaks(input, lineLength, spaceCount)
-    spaceCount = spaceCount or 0
-    local result = {}
-    local space = string.rep(" ", spaceCount)
-    local inputLen = #input
-    for pos = 1, inputLen, lineLength do
-        local endPos = math.min(pos + lineLength - 1, inputLen)
-        result[#result + 1] = input:sub(pos, endPos)
-        if endPos < inputLen then
-            result[#result + 1] = "\n" .. space
-        end
-    end
-    return table.concat(result)
-end
-
 --- Gets a button widget by ID
 local function getButtonById(id)
     if not id then
@@ -160,7 +145,7 @@ local function getItemNameById(itemId)
             return k[2]
         end
     end
-    return "this object"
+    return tr("this object")
 end
 
 --- Checks if player can use a spell
@@ -658,6 +643,8 @@ function resetButtonCache(button)
         end
     end
 
+    clearNewSpellHighlight(button)
+
     -- Text updates
     if button.hotkeyLabel then 
     button.hotkeyLabel:setText('')
@@ -713,87 +700,123 @@ end
 -- /*=============================================
 -- =       Tooltip    =
 -- =============================================*/
---- Sets up the tooltip for a button
+-- time_second_short, time_minutes_short and time_minutes_and_seconds_short
+local function cooldownText(milliseconds)
+    local total = math.floor((milliseconds or 0) / 1000)
+    local minutes, seconds = math.floor(total / 60), total % 60
+    if minutes == 0 then
+        return seconds .. 's'
+    end
+    return seconds == 0 and minutes .. 'min' or minutes .. 'min ' .. seconds .. 's'
+end
+
+-- rows of the official tooltip (client.exe FUN_140313d20): label and value
+local function actionTooltipRows(button, cache)
+    local actionType = cache.actionType or 0
+    if actionType == 0 then
+        return { { label = tr('Action'), info = tr('None') } }
+    end
+
+    if actionType == UseTypes["chatText"] then
+        local spell = cache.isSpell and cache.spellData
+        if not spell then
+            return {
+                { label = tr('Action'), info = tr('Say "%s"', cache.param) },
+                { label = tr('Auto sent'), info = cache.sendAutomatic and tr('Yes') or tr('No') }
+            }
+        end
+        local mana = spell.mana or 0
+        local rows = {
+            { label = tr('Action'), info = tr('Cast %s', Spells.getSpellNameByWords(spell.words)) },
+            { label = tr('Formula'), info = cache.param },
+            { label = tr('Cooldown'), info = cooldownText(spell.exhaustion) },
+            { label = tr('Mana'), info = mana == 0 and tr('Variable') or tostring(mana) }
+        }
+        if (spell.soul or 0) ~= 0 then
+            rows[#rows + 1] = { label = tr('Soul Points'), info = tostring(spell.soul) }
+        end
+        return rows
+    end
+
+    if actionType == UseTypes["specialAction"] then
+        local specialAction = getActionBarSpecialAction(cache.specialAction)
+        return { { label = tr('Action'), info = tr(specialAction and specialAction.text or 'Unknown action') } }
+    end
+
+    if actionType == UseTypes["passiveAbility"] then
+        local passive = PassiveAbilities[cache.passiveId] or PassiveAbilities[1]
+        return { { label = tr('Passive Ability'), info = passive.name } }
+    end
+
+    local itemId = cache.itemId or 0
+    local tier = cache.upgradeTier or 0
+    local name = getItemNameById(itemId)
+    if tier > 0 then
+        name = tr('%s (Tier %s)', name, tier)
+    end
+    local text = UseTypesTip[actionType] or 'Use %s'
+    if actionType == UseTypes["Equip"] then
+        text = button.item:isChecked() and 'Unequip %s' or 'Equip %s'
+    end
+    return {
+        { label = tr('Action'), info = tr(text, name) },
+        { label = tr('Amount'), info = tostring(player and player:getInventoryCount(itemId, tier) or 0) }
+    }
+end
+
+--- Sets up the tooltip for a button (none with "Show Action Button Tooltip" off)
 function setupButtonTooltip(button, isEmpty)
+    if not button.item then
+        return true
+    end
+    if not modules.client_options.getOption('actionTooltip') then
+        button.item:removeTooltip()
+        return true
+    end
     if not g_game.isOnline() then
         return true
     end
 
     local cache = getButtonCache(button)
-    if isEmpty then
-        local tooltip = "Action Button " .. button:getId()
-        local hotkeyDesc = cache.hotkey ~= nil and cache.hotkey or "None"
-        tooltip = tooltip .. "\n\nAction:  " .. "None"
-        tooltip = tooltip .. "\nHotkeys:  " .. hotkeyDesc
-        if button.item then
-            button.item:setTooltip(tooltip)
-        end
-        return true
+    local rows = actionTooltipRows(button, isEmpty and {} or cache)
+    -- the slots of a multi-action have neither number nor hotkey
+    local bar, number = button:getId():match('^(%d+)%.(%d+)$')
+    if bar then
+        table.insert(rows, 1, { header = '', info = tr('Action Button %s.%s', bar, string.format('%02d', number)) })
+        rows[#rows + 1] = { label = tr('Hotkeys'), info = cache.hotkey or tr('None') }
     end
+    button.item.tooltip = nil
+    button.item:setSpecialToolTip(rows)
+    return true
+end
 
-    local actionDesc = ""
-    local spellData = cache.spellData
-    local function spellStatsTooltip(data)
-        if not data then
-            return ""
-        end
-        local cooldown = ((data.exhaustion or 0) / 1000)
-        local mana = data.mana or 0
-        return " Cooldown:  " .. cooldown .. "s\n" .. "         Mana:  " .. mana
+--- Shows or hides the hotkey and the spell parameters of a button, as set in the Options
+function applyButtonOptions(button)
+    if button.hotkeyLabel then
+        button.hotkeyLabel:setVisible(modules.client_options.getOption('showAssignedHKButton'))
     end
-
-    if cache.actionType == UseTypes["chatText"] then
-        if not cache.isSpell then
-            actionDesc = 'Say: "' .. lineBreaks(cache.param, 44, 36) .. '"\n'
-            actionDesc = actionDesc .. "Auto sent:  " .. (cache.sendAutomatic and "Yes" or "No")
-        else
-            actionDesc = "Cast " .. Spells.getSpellNameByWords(spellData.words) .. "\n"
-            actionDesc = actionDesc .. "   Formula:  " .. cache.param .. "\n"
-            actionDesc = actionDesc .. spellStatsTooltip(spellData)
-        end
-    elseif cache.actionType == UseTypes["specialAction"] then
-        local specialAction = getActionBarSpecialAction(cache.specialAction)
-        actionDesc = specialAction and specialAction.text or "Unknown action"
-    elseif cache.actionType == UseTypes["passiveAbility"] then
-        actionDesc = "Gift of Life"
-    else
-        actionDesc = UseTypesTip[cache.actionType]
-        if actionDesc == nil then
-            actionDesc = "Use %s"
-        end
-
-        if cache.actionType == UseTypes["Equip"] and button.item then
-            local itemName = getItemNameById(button.item:getItem():getId()) ..
-                                 ((cache.upgradeTier and cache.upgradeTier > 0) and " (Tier " .. cache.upgradeTier ..
-                                     ")" or "")
-            actionDesc = tr(actionDesc, (button.item:isChecked() and "Unequip" or "Equip"), itemName)
-        elseif button.item and button.item:getItem() then
-            actionDesc = tr(actionDesc, getItemNameById(button.item:getItem():getId()))
-        end
-
-        local itemCount = player:getInventoryCount(button.cache.itemId, button.cache.upgradeTier)
-        actionDesc = actionDesc .. "\n    Amount:  " .. itemCount
-        if cache.isRuneSpell and spellData then
-            actionDesc = actionDesc .. "\n" .. spellStatsTooltip(spellData)
-        end
-    end
-
-    local hotkeyDesc = cache.hotkey ~= nil and cache.hotkey or "None"
-    local tooltip = "Action Button " .. button:getId()
-
-    if cache.actionType == UseTypes["passiveAbility"] then
-        tooltip = tooltip .. "\n\n Passive Ability:  " .. actionDesc
-        tooltip = tooltip .. "\n            Hotkeys:  " .. hotkeyDesc
-    else
-        tooltip = tooltip .. "\n\n       Action:  " .. actionDesc
-        tooltip = tooltip .. "\n   Hotkeys:  " .. hotkeyDesc
-    end
-
-    if button.item then
-        button.item:setTooltip(tooltip)
+    if button.parameterText then
+        button.parameterText:setVisible(modules.client_options.getOption('showSpellParameters'))
     end
 end
 
+--- Writes the spell parameters, cut with "..." when wider than the button
+-- typed: the whole text, to show the parameters with the capital letters of the player (param comes in lower case)
+function setParameterText(button, param, typed)
+    local start = typed:lower():find(param, (typed:find('[ "]') or 1), true)
+    if start then
+        param = typed:sub(start, start + #param - 1)
+    end
+    local label = button.parameterText
+    local limit = button:getWidth() - 2
+    local text = param
+    label:setText(text)
+    while label:getTextSize().width > limit and #param > 1 do
+        param = param:sub(1, -2)
+        text = param .. '...'
+        label:setText(text)
+    end
+end
 
 -- /*=============================================
 -- =       Animation Cooldown    =
@@ -1030,6 +1053,7 @@ function updateButton(button)
         end
     end
 
+    applyButtonOptions(button)
     buttonData = ApiJson.getMapping(barIndex, buttonIndex)
     
     local isClean = button.cache and button.cache.actionType == 0 and button.item:getItemId() == 0
@@ -1216,7 +1240,7 @@ function updateButton(button)
 
             if param then
                 local formatedParam = param:gsub('"', '')
-                button.parameterText:setText(short_text('"' .. formatedParam, 4))
+                setParameterText(button, formatedParam, sendText)
                 button.cache.castParam = formatedParam
             end
 

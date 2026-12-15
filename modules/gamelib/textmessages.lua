@@ -1,6 +1,7 @@
 local messageModeCallbacks = {}
 
-function g_game.onTextMessage(messageMode, message)
+-- channelId: the channel of the guild, party and channel management messages, 0 in the others
+function g_game.onTextMessage(messageMode, message, channelId)
     local callbacks = messageModeCallbacks[messageMode]
     if not callbacks or #callbacks == 0 then
         perror(string.format('Unhandled onTextMessage message mode %i: %s', messageMode, message))
@@ -8,7 +9,7 @@ function g_game.onTextMessage(messageMode, message)
     end
 
     for _, callback in pairs(callbacks) do
-        callback(messageMode, message)
+        callback(messageMode, message, channelId)
     end
 end
 

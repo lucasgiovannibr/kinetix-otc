@@ -361,7 +361,10 @@ namespace Otc
         MessageOfflineTrainning = 54,
         MessageTransaction = 55,
         MessagePotion = 56,
-        LastMessage = 57,
+        // 57 is MessageModes.ValuableLoot, a message of the client itself (modules/gamelib/const.lua)
+        MessageBarkLogged = 58, // 0xAA, mode 53: a bark that also goes to the chat
+        MessageScreenOnly = 59, // 0xB4, mode 54: white text on the screen, never in the console
+        LastMessage = 60,
         MessageInvalid = 255
     };
 

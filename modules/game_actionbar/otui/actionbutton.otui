@@ -113,6 +113,21 @@ ActionButton < UIButton
     phantom: true
     visible: false
 
+// Auto-Insert New Spells: golden frame of a spell just added, until the mouse passes over the button
+NewSpellHighlight < TibiaRectangleHighlight
+
+// the spell on its way to the button (logics/AutoInsertSpells.lua)
+FlyingSpell < UIWidget
+  phantom: true
+  focusable: false
+  image-source: /images/ui/buttons/button-grey-up
+  image-border: 1
+  UIWidget
+    id: icon
+    anchors.fill: parent
+    margin: 1
+    phantom: true
+
 // the button of the side bars: the slot margin on top
 SideActionButton < ActionButton
   margin-left: 0

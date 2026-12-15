@@ -285,7 +285,7 @@ local function renderSlotOnWidget(widget, slotData, isMainButton)
 
             if param then
                 local formatedParam = param:gsub('"', '')
-                widget.parameterText:setText(short_text('"' .. formatedParam, 4))
+                setParameterText(widget, formatedParam, slotData["chatText"])
                 widget.cache.castParam = formatedParam
             elseif isMainButton then
                 widget.parameterText:setText("")
@@ -316,6 +316,7 @@ local function renderSlotOnWidget(widget, slotData, isMainButton)
         widget.cache.actionType = UseTypes["chatText"]
     end
 
+    applyButtonOptions(widget)
     setupButtonTooltip(widget, false)
 end
 

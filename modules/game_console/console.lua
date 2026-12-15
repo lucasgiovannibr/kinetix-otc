@@ -3,71 +3,85 @@ SpeakTypesSettings = {
     none = {},
     say = {
         speakType = MessageModes.Say,
-        color = '#F0F000'
+        color = TextColors.yellow
     },
     whisper = {
         speakType = MessageModes.Whisper,
-        color = '#F0F000'
+        color = TextColors.yellow
     },
     yell = {
         speakType = MessageModes.Yell,
-        color = '#F0F000'
+        color = TextColors.yellow
     },
     broadcast = {
         speakType = MessageModes.GamemasterBroadcast,
-        color = '#F55E5E'
+        color = TextColors.red
     },
     private = {
         speakType = MessageModes.PrivateTo,
-        color = '#5FF7F7',
+        color = TextColors.lightblue,
         private = true
     },
     privateRed = {
         speakType = MessageModes.GamemasterTo,
-        color = '#F55E5E',
+        color = TextColors.red,
         private = true
     },
     privatePlayerToPlayer = {
         speakType = MessageModes.PrivateTo,
-        color = '#9F9DFD',
+        color = TextColors.blue,
         private = true
     },
     privatePlayerToNpc = {
         speakType = MessageModes.NpcTo,
-        color = '#9F9DFD',
+        color = TextColors.blue,
         private = true,
         npcChat = true
     },
     privateNpcToPlayer = {
         speakType = MessageModes.NpcFrom,
-        color = '#5FF7F7',
+        color = TextColors.lightblue,
         private = true,
         npcChat = true
     },
     channelYellow = {
         speakType = MessageModes.Channel,
-        color = '#F0F000'
+        color = TextColors.yellow
     },
-    channelWhite = {
+    channelGreen = {
         speakType = MessageModes.ChannelManagement,
-        color = '#F0F0F0'
+        color = TextColors.green
     },
     channelRed = {
         speakType = MessageModes.GamemasterChannel,
-        color = '#F55E5E'
+        color = TextColors.red
     },
-    channelOrange = {
+    channelHighlight = {
         speakType = MessageModes.ChannelHighlight,
-        color = '#F6A731'
+        color = TextColors.channelHighlight
+    },
+    -- players joining and leaving a channel (0xF3)
+    channelEvent = {
+        color = TextColors.white
+    },
+    -- magic words: in the chat like what is said, and "Name casts:" on the map (client.exe 15.40, FUN_14026bcd0)
+    spell = {
+        speakType = MessageModes.Spell,
+        color = TextColors.yellow
+    },
+    -- mode 53: on the map as the other barks and also in the chat. ASSUMED(15.40): in orange, the colour of the barks
+    barkLogged = {
+        speakType = MessageModes.BarkLogged,
+        color = TextColors.orange
     },
     monsterSay = {
         speakType = MessageModes.MonsterSay,
-        color = '#FF9A57',
+        color = TextColors.orange,
         hideInConsole = true
     },
     monsterYell = {
         speakType = MessageModes.MonsterYell,
-        color = '#FF9A57',
+        color = TextColors.orange,
         hideInConsole = true
     }
 }
@@ -83,15 +97,16 @@ SpeakTypes = {
     [MessageModes.NpcTo] = SpeakTypesSettings.privatePlayerToNpc,
     [MessageModes.NpcFrom] = SpeakTypesSettings.privateNpcToPlayer,
     [MessageModes.Channel] = SpeakTypesSettings.channelYellow,
-    [MessageModes.ChannelManagement] = SpeakTypesSettings.channelWhite,
+    [MessageModes.ChannelManagement] = SpeakTypesSettings.channelGreen,
     [MessageModes.GamemasterChannel] = SpeakTypesSettings.channelRed,
-    [MessageModes.ChannelHighlight] = SpeakTypesSettings.channelOrange,
+    [MessageModes.ChannelHighlight] = SpeakTypesSettings.channelHighlight,
     [MessageModes.MonsterSay] = SpeakTypesSettings.monsterSay,
     [MessageModes.MonsterYell] = SpeakTypesSettings.monsterYell,
     [MessageModes.NpcFromStartBlock] = SpeakTypesSettings.privateNpcToPlayer,
+    [MessageModes.Spell] = SpeakTypesSettings.spell,
+    [MessageModes.BarkLogged] = SpeakTypesSettings.barkLogged,
 
-    -- ignored types
-    [MessageModes.Spell] = SpeakTypesSettings.none,
+    -- only on the map
     [MessageModes.BarkLow] = SpeakTypesSettings.none,
     [MessageModes.BarkLoud] = SpeakTypesSettings.none,
     [MessageModes.Potion] = SpeakTypesSettings.none
@@ -112,11 +127,11 @@ SayModes = {
     }
 }
 
+-- chat_user_entered_channel and chat_user_left_channel; client.exe 15.40 writes nothing for the other events (invited,
+-- excluded: FUN_14026d380)
 ChannelEventFormats = {
-    [ChannelEvent.Join] = '%s joined the channel.',
-    [ChannelEvent.Leave] = '%s left the channel.',
-    [ChannelEvent.Invite] = '%s has been invited to the channel.',
-    [ChannelEvent.Exclude] = '%s has been removed from the channel.'
+    [ChannelEvent.Join] = '%s has entered the channel.',
+    [ChannelEvent.Leave] = '%s has left the channel.'
 }
 
 MAX_HISTORY = 1000 -- client.exe 15.40: CHAT/maxChatInputHistoryLength, default 1000 (shared with the NPC dialog)
@@ -302,6 +317,15 @@ function consoleController:onInit()
         callback = removeCurrentTab,
       }
     }, gameRootPanel)
+
+    -- client.exe 15.40: game action ToggleShowServermessagesInCurrentChannel
+    Keybind.new("Chat", "Show/hide Show Server messages in current channel", "Ctrl+M", "")
+    Keybind.bind("Chat", "Show/hide Show Server messages in current channel", {
+        {
+          type = KEY_DOWN,
+          callback = function() toggleServerMessages() end,
+        }
+      }, gameRootPanel)
 
     Keybind.new("Chat Channel", "Open Help Channel", "Ctrl+H", "")
     Keybind.bind("Chat Channel", "Open Help Channel", {
@@ -501,6 +525,7 @@ function consoleController:onTerminate()
     Keybind.delete("Chat Channel", "Open NPC Channel")
     Keybind.delete("Chat Channel", "Open Loot Channel")
     Keybind.delete("Chat Channel", "Open Help Channel")
+    Keybind.delete("Chat", "Show/hide Show Server messages in current channel")
     Keybind.delete("Chat", "Send current chat line")
     saveCommunicationSettings()
     clearReadOnlyTab()
@@ -623,6 +648,8 @@ function onTabChange(tabBar, tab)
             player:setTyping(false)
         end
     end
+
+    updateServerMessagesButton(tab)
 
     -- by the name: npcChat is only set after the new tab is selected
     local isNpcTab = tab.npcChat or tab:getText() == 'NPCs'
@@ -896,16 +923,80 @@ function addPrivateChannel(receiver)
     return addTab(receiver, true)
 end
 
--- "Show Timestamps" and "Show Seconds in Timestamps" (Options > Console)
-local function timestamp()
-    return os.date(modules.client_options.getOption('showTimestampsSeconds') and '%H:%M:%S' or '%H:%M')
+-- A chat line is kept in parts, { name, level, message, time }, because Show Timestamps, Show Seconds in Timestamps and
+-- Show Levels (Options > Console) also change what is already written (client.exe 15.40, FUN_14037a880).
+function newLine(message, name, level)
+    return { name = name, level = level, message = message, time = os.time() }
 end
 
-local function stampNpcText(text)
-    if modules.client_options.getOption('showTimestampsInConsole') then
-        return timestamp() .. ' ' .. text
+function composeLine(line)
+    local options = modules.client_options
+    local text = applyMessagePrefixies(line.name, line.level or 0, line.message)
+    if options.getOption('showTimestampsInConsole') then
+        text = os.date(options.getOption('showTimestampsSeconds') and '%H:%M:%S' or '%H:%M', line.time) .. ' ' .. text
     end
     return text
+end
+
+-- writes a line in its label, again when the options change
+local function writeLine(label)
+    local text, speaktype = composeLine(label.line), label.speaktype
+    label.coloredData = nil
+    if label.keywords then
+        label.coloredData = getHighlightedText(text, speaktype.color, NPC_KEYWORD_COLOR)
+    elseif speaktype.colored then
+        label.coloredData = text
+    end
+    if label.coloredData then
+        label:setColoredText(label.coloredData)
+    else
+        label:setText(text)
+    end
+    label:setColor(speaktype.color)
+end
+
+-- a line in a tab or in the read-only panel; the words of an NPC are clickable
+local function createLine(buffer, line, speaktype, creatureName)
+    local label = g_ui.createWidget('ConsoleLabel', buffer)
+    label:setId('consoleLabel' .. buffer:getChildCount())
+    label.line = line
+    label.speaktype = speaktype
+    label.name = creatureName
+    local ownName = g_game.getCharacterName()
+    label.keywords = speaktype.npcChat and (ownName ~= creatureName or ownName == 'Account Manager') or nil
+    writeLine(label)
+    if label.keywords then
+        label:setEventListener(EVENT_TEXT_CLICK)
+        label:setEventListener(EVENT_TEXT_HOVER)
+        connect(label, {
+            onTextClick = onConsoleTextClicked,
+            onTextHoverChange = onConsoleTextHovered
+        })
+    end
+    return label
+end
+
+-- Show Timestamps, Show Seconds in Timestamps or Show Levels changed
+function refreshLines()
+    if not consoleTabBar then
+        return
+    end
+    local buffers = { readOnlyPanel:getChildById('panel') }
+    for _, tab in pairs(consoleTabBar.tabs) do
+        buffers[#buffers + 1] = tab.tabPanel:getChildById('consoleBuffer')
+    end
+    for _, buffer in ipairs(buffers) do
+        clearSelection(buffer)
+        for _, label in ipairs(buffer:getChildren()) do
+            if label.line then
+                writeLine(label)
+            end
+        end
+    end
+    local npcTrade = modules.game_npctrade
+    if npcTrade and npcTrade.refreshNpcDialogLines then
+        npcTrade.refreshNpcDialogLines()
+    end
 end
 
 local function pushNpcHistory(entry)
@@ -916,7 +1007,7 @@ local function pushNpcHistory(entry)
     local npcTab = getTab('NPCs')
     if npcTab then
         -- quiet: the NPCs tab is only history now, it does not flash with new messages
-        addTabText(entry.text, entry.speaktype, npcTab, entry.creatureName, true, entry.statement, true)
+        addTabText(entry.text, entry.speaktype, npcTab, entry.creatureName, true, entry.statement)
     end
 end
 
@@ -928,20 +1019,20 @@ function addNpcText(text, speaktype, creatureName, statement)
     if not npcTalkingToByDialog and creatureName and creatureName ~= g_game.getCharacterName() and
         npcTalkingTo ~= creatureName then
         npcTalkingTo = creatureName
-        pushNpcHistory({ text = stampNpcText(tr('Talking to %s', creatureName)), speaktype = { color = TextColors.white } })
+        pushNpcHistory({ text = newLine(tr('Talking to %s', creatureName)), speaktype = { color = TextColors.white } })
     end
-    pushNpcHistory({ text = stampNpcText(text), speaktype = speaktype, creatureName = creatureName, statement = statement })
+    pushNpcHistory({ text = type(text) == 'table' and text or newLine(text), speaktype = speaktype, creatureName = creatureName, statement = statement })
 end
 
 -- "Talking to %1" from the NPC dialog: client.exe 15.40 writes it to the NPC channel (the history of the NPCs
 -- tab) when the talk partner list changes (TChatStorage FUN_14026ec10 -> onNpcTalkPartnersChanged ->
--- FUN_14044f490). Returns the line with the time stamp, for the dialog to show the same text.
+-- FUN_14044f490). Returns the line, for the dialog to show the same one.
 npcTalkingToByDialog = false
 function addNpcTalkingTo(partners)
     npcTalkingToByDialog = true
-    local text = stampNpcText(tr('Talking to %s', partners))
-    pushNpcHistory({ text = text, speaktype = { color = TextColors.white } })
-    return text
+    local line = newLine(tr('Talking to %s', partners))
+    pushNpcHistory({ text = line, speaktype = { color = TextColors.white } })
+    return line
 end
 
 -- Opens the NPCs tab (channel list, "Open NPC Channel") with the conversation so far.
@@ -954,7 +1045,7 @@ function openNpcTab()
     npcTab = addTab('NPCs', true)
     npcTab.npcChat = true
     for _, entry in ipairs(npcHistory) do
-        addTabText(entry.text, entry.speaktype, npcTab, entry.creatureName, true, entry.statement, true)
+        addTabText(entry.text, entry.speaktype, npcTab, entry.creatureName, true, entry.statement)
     end
     return npcTab
 end
@@ -977,7 +1068,7 @@ function sendNpcMessage(message)
     local level = player and player:getLevel() or 0
     local name = g_game.getCharacterName()
     g_game.talkPrivate(SpeakTypesSettings.privatePlayerToNpc.speakType, 'NPCs', message)
-    addNpcText(applyMessagePrefixies(name, level, message), SpeakTypesSettings.privatePlayerToNpc, name)
+    addNpcText(newLine(message, name, level), SpeakTypesSettings.privatePlayerToNpc, name)
     -- the server does not send the player's own line back, so the dialog writes it here
     local npcTrade = modules.game_npctrade
     if npcTrade and npcTrade.onNpcTalk then
@@ -1051,24 +1142,16 @@ function addPrivateText(text, speaktype, name, isPrivateCommand, creatureName, s
         addNpcText(text, speaktype, creatureName, statement)
         return
     end
-    local focus = false
-
     local privateTab = getTab(name)
-    if privateTab == nil then
-        -- "Open New Tabs When Receiving Private Messages" (Options > Console) gives the sender a tab of their own
-        local newTab = modules.client_options.getOption('openNewPrivateMessagesInNewTab') and not isPrivateCommand
-        if not newTab and ((modules.client_options.getOption('showPrivateMessagesInConsole') and not focus) or
-            isPrivateCommand) then
-            privateTab = defaultTab
-        else
-            privateTab = addTab(name, focus)
+    if not privateTab then
+        -- "Open New Tabs When Receiving Private Messages" (Options > Console) gives the sender a tab of their own;
+        -- without it the message goes to the Local Chat
+        if modules.client_options.getOption('openNewPrivateMessagesInNewTab') and not isPrivateCommand then
+            privateTab = addTab(name, false)
             channels[name] = name
+        else
+            privateTab = defaultTab
         end
-       if privateTab then
-            privateTab.npcChat = speaktype.npcChat
-        end
-    elseif focus and privateTab then
-        consoleTabBar:selectTab(privateTab)
     end
 
     addTabText(text, speaktype, privateTab, creatureName, nil, statement)
@@ -1438,14 +1521,14 @@ end
 -- statement: { id, text } of what a player said, kept on the row for Report Statement
 -- Right-click menu (processMessageMenu) and mouse selection of one console line. Also used by the
 -- NPC dialog with a stand-in tab: { npcChat = true, tabPanel = <has getChildById('consoleBuffer')> }.
-function bindMessageLabel(label, consoleBuffer, tab, creatureName, text)
+function bindMessageLabel(label, consoleBuffer, tab, creatureName)
     consoleBuffer.onMouseRelease = function(self, mousePos, mouseButton)
         processMessageMenu(mousePos, mouseButton, nil, nil, nil, tab)
     end
 
     label.onMouseRelease = function(self, mousePos, mouseButton)
         if mouseButton == MouseRightButton then
-            processMessageMenu(mousePos, mouseButton, creatureName, text, self, tab)
+            processMessageMenu(mousePos, mouseButton, creatureName, self:getText(), self, tab)
         end
     end
     label.onMousePress = function(self, mousePos, button)
@@ -1543,71 +1626,25 @@ function bindMessageLabel(label, consoleBuffer, tab, creatureName, text)
     end
 end
 
--- stamped: the text already carries its timestamp (NPC history replayed into the tab)
-function addTabText(text, speaktype, tab, creatureName, quiet, statement, stamped)
-    if not tab or tab.locked or not text or #text == 0 then
+-- text: what is written, or a line (newLine) when someone said it
+function addTabText(text, speaktype, tab, creatureName, quiet, statement)
+    local line = type(text) == 'table' and text or newLine(text)
+    if not tab or tab.locked or not line.message or #line.message == 0 then
         return
     end
 
-    if not stamped and modules.client_options.getOption('showTimestampsInConsole') then
-        text = timestamp() .. ' ' .. text
-    end
-
-    local panel = consoleTabBar:getTabPanel(tab)
-    local consoleBuffer = panel:getChildById('consoleBuffer')
-    local label = g_ui.createWidget('ConsoleLabel', consoleBuffer)
-    label:setId('consoleLabel' .. consoleBuffer:getChildCount())
-
-    -- Overlay for consoleBuffer which shows highlighted words only
-    if speaktype.npcChat and (g_game.getCharacterName() ~= creatureName or g_game.getCharacterName() == 'Account Manager') then
-        local highlightData = getHighlightedText(text, speaktype.color, NPC_KEYWORD_COLOR)
-        label:setColoredText(highlightData)
-        label.coloredData = highlightData
-        if not label:hasEventListener(EVENT_TEXT_CLICK) and not label:hasEventListener(EVENT_TEXT_HOVER) then
-            label:setEventListener(EVENT_TEXT_CLICK)
-            label:setEventListener(EVENT_TEXT_HOVER)
-            connect(label, {
-                onTextClick = onConsoleTextClicked,
-                onTextHoverChange = onConsoleTextHovered
-            })
-        end
-    else
-        if speaktype.colored then
-            label:setColoredText(text)
-            label.coloredData = text
-        else
-            label:setText(text)
-        end
-    end
-    label:setColor(speaktype.color)
+    local consoleBuffer = consoleTabBar:getTabPanel(tab):getChildById('consoleBuffer')
+    local label = createLine(consoleBuffer, line, speaktype, creatureName)
     if readOnlyModeEnabled and activeactiveReadOnlyTabName == tab:getText() then
-        local readOnlyBuffer = readOnlyPanel:getChildById('panel')
-        local readOnlyLabel = g_ui.createWidget('ConsoleLabel', readOnlyBuffer)
-        readOnlyLabel:setId('consoleLabel' .. readOnlyBuffer:getChildCount())
-        if speaktype.npcChat and (g_game.getCharacterName() ~= creatureName or g_game.getCharacterName() == 'Account Manager') then
-            local highlightData = getHighlightedText(text, speaktype.color, NPC_KEYWORD_COLOR)
-            readOnlyLabel:setColoredText(highlightData)
-            readOnlyLabel:setEventListener(EVENT_TEXT_CLICK)
-            readOnlyLabel:setEventListener(EVENT_TEXT_HOVER)
-            connect(readOnlyLabel, {
-                onTextClick = onConsoleTextClicked,
-                onTextHoverChange = onConsoleTextHovered
-            })
-        elseif speaktype.colored then
-            readOnlyLabel:setColoredText(text)
-        else
-            readOnlyLabel:setText(text)
-        end
-        readOnlyLabel:setColor(speaktype.color)
+        createLine(readOnlyPanel:getChildById('panel'), line, speaktype, creatureName)
     end
     if not quiet and consoleTabBar:getCurrentTab() ~= tab then
         if not (readOnlyModeEnabled and activeactiveReadOnlyTabName == tab:getText()) then
             changeNewNessageColor(tab)
         end
     end
-    label.name = creatureName
     label.statement = statement
-    bindMessageLabel(label, consoleBuffer, tab, creatureName, text)
+    bindMessageLabel(label, consoleBuffer, tab, creatureName)
 
     if consoleBuffer:getChildCount() > MAX_LINES then
         local child = consoleBuffer:getFirstChild()
@@ -1659,12 +1696,35 @@ function isTabMuted(tab)
     return hasTabOption('console_muted_tabs', tab:getText())
 end
 
+-- "Show server messages in this channel": the button beside the channels, Ctrl+M or the menu of the tab. The Local Chat
+-- and the Server Log do not have it.
+local function canShowServerMessages(tab)
+    return tab ~= nil and tab ~= defaultTab and tab ~= serverTab
+end
+
+function updateServerMessagesButton(tab)
+    local button = consolePanel:getChildById('serverMessagesButton')
+    local available = canShowServerMessages(tab)
+    button:setVisible(available)
+    button:setChecked(available and hasTabOption('console_server_message_tabs', tab:getText()))
+end
+
+function toggleServerMessages(tab)
+    tab = tab or getCurrentTab()
+    if not canShowServerMessages(tab) then
+        return
+    end
+    local key, name = 'console_server_message_tabs', tab:getText()
+    setTabOption(key, name, not hasTabOption(key, name))
+    updateServerMessagesButton(getCurrentTab())
+end
+
 -- repeats a Server Log line in the tabs that asked for server messages
 function mirrorServerMessage(text, speaktype, creatureName)
     local names = g_settings.getList('console_server_message_tabs')
     for _, name in ipairs(names) do
         local tab = getTab(name)
-        if tab and tab ~= serverTab and tab ~= defaultTab then
+        if canShowServerMessages(tab) then
             addTabText(text, speaktype, tab, creatureName, true)
         end
     end
@@ -1699,13 +1759,13 @@ function processChannelTabMenu(tab, mousePos, mouseButton)
     end
 
     -- Local Chat and Server Log stay open and have no server messages option
-    if tab ~= defaultTab and tab ~= serverTab then
+    if canShowServerMessages(tab) then
         menu:addOption(tr('Close'), function()
             removeTab(channelName)
         end)
         local showing = hasTabOption('console_server_message_tabs', channelName)
         menu:addOption(showing and tr('Hide server messages') or tr('Show server messages'), function()
-            setTabOption('console_server_message_tabs', channelName, not showing)
+            toggleServerMessages(tab)
         end)
         addMessageSeparator(menu)
     end
@@ -1994,8 +2054,8 @@ function sendMessage(message, tab)
         local speaktype = SpeakTypesSettings[speaktypedesc]
         local player = g_game.getLocalPlayer()
         g_game.talkPrivate(speaktype.speakType, name, message)
-        message = applyMessagePrefixies(g_game.getCharacterName(), player:getLevel(), message)
-        addPrivateText(message, speaktype, tabname, isPrivateCommand, g_game.getCharacterName())
+        local line = newLine(message, g_game.getCharacterName(), player:getLevel())
+        addPrivateText(line, speaktype, tabname, isPrivateCommand, g_game.getCharacterName())
     end
 end
 
@@ -2143,7 +2203,8 @@ function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
 
     if (mode == MessageModes.Say or mode == MessageModes.Whisper or mode == MessageModes.Yell or mode == MessageModes.Spell or
         mode == MessageModes.MonsterSay or mode == MessageModes.MonsterYell or mode == MessageModes.NpcFrom or mode ==
-        MessageModes.BarkLow or mode == MessageModes.BarkLoud or mode == MessageModes.NpcFromStartBlock) and creaturePos then
+        MessageModes.BarkLow or mode == MessageModes.BarkLoud or mode == MessageModes.BarkLogged or mode == MessageModes.NpcFromStartBlock or mode ==
+        MessageModes.Potion) and creaturePos and modules.game_textmessage.isShownOnScreen(mode, name) then
         local staticText = StaticText.create()
         local staticMessage = message
         if isNpcMode then
@@ -2155,7 +2216,9 @@ function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
         g_map.addStaticText(staticText, creaturePos)
     end
 
-    local defaultMessage = mode <= 3 and true or false
+    -- said around the character: always in the Local Chat. It has no channel and comes with 0, the id of the guild chat
+    local isLocal = mode == MessageModes.Say or mode == MessageModes.Whisper or mode == MessageModes.Yell or
+        mode == MessageModes.Spell or mode == MessageModes.BarkLogged
 
     if speaktype == SpeakTypesSettings.none then
         return
@@ -2165,25 +2228,26 @@ function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
         return
     end
 
-    local composedMessage = applyMessagePrefixies(name, level, message)
+    local line = newLine(message, name, level)
     local statement = { id = statementId or 0, text = message }
 
     if speaktype.private then
-        addPrivateText(composedMessage, speaktype, name, false, name, statement)
+        addPrivateText(line, speaktype, name, false, name, statement)
         playChatSound(speaktype, name)
-        if modules.client_options.getOption('showPrivateMessagesOnScreen') and speaktype ~=
-            SpeakTypesSettings.privateNpcToPlayer then
+        if speaktype ~= SpeakTypesSettings.privateNpcToPlayer then
             modules.game_textmessage.displayPrivateMessage(name .. ':\n' .. message)
         end
     else
-        local channel = channels[channelId]
-        if not channel and (defaultMessage or channelId == 0) then
+        local channel = not isLocal and channels[channelId]
+        if not channel and (isLocal or channelId == 0) then
             channel = tr('Local Chat')
         end
 
         if channel then
-            addText(composedMessage, speaktype, channel, name, statement)
-            playChatSound(speaktype, name, channelId)
+            addText(line, speaktype, channel, name, statement)
+            if not isLocal then
+                playChatSound(speaktype, name, channelId)
+            end
         else
             -- server sent a message on a channel that is not open
             pwarning('message in channel id ' .. channelId ..
@@ -2713,7 +2777,6 @@ end
 function onChannelEvent(channelId, name, type)
     local fmt = ChannelEventFormats[type]
     if not fmt then
-        print(('Unknown channel event type (%d).'):format(type))
         return
     end
 
@@ -2721,7 +2784,7 @@ function onChannelEvent(channelId, name, type)
     if channel then
         local tab = getTab(channel)
         if tab then
-            addTabText(fmt:format(name), SpeakTypesSettings.channelOrange, tab)
+            addTabText(tr(fmt, name), SpeakTypesSettings.channelEvent, tab)
         end
     end
 end
@@ -2962,29 +3025,8 @@ function copyMessagesToReadOnlyPanel(channelName)
             child = nil
         end
     end
-    local sourcePanel = consoleTabBar:getTabPanel(sourceTab)
-    local sourceBuffer = sourcePanel:getChildById('consoleBuffer')
-    for _, sourceLabel in pairs(sourceBuffer:getChildren()) do
-        local clonedLabel = g_ui.createWidget('ConsoleLabel', readOnlyBuffer)
-        clonedLabel:setId('consoleLabel' .. readOnlyBuffer:getChildCount())
-        if sourceLabel.coloredData then
-            clonedLabel:setColoredText(sourceLabel.coloredData)
-        else
-            clonedLabel:setText(sourceLabel:getText())
-        end
-        clonedLabel:setColor(sourceLabel:getColor())
-        if sourceLabel:hasEventListener(EVENT_TEXT_CLICK) then
-            clonedLabel:setEventListener(EVENT_TEXT_CLICK)
-            connect(clonedLabel, {
-                onTextClick = onConsoleTextClicked
-            })
-        end
-        if sourceLabel:hasEventListener(EVENT_TEXT_HOVER) then
-            clonedLabel:setEventListener(EVENT_TEXT_HOVER)
-            connect(clonedLabel, {
-                onTextHoverChange = onConsoleTextHovered
-            })
-        end
+    for _, label in ipairs(consoleTabBar:getTabPanel(sourceTab):getChildById('consoleBuffer'):getChildren()) do
+        createLine(readOnlyBuffer, label.line, label.speaktype, label.name)
     end
 end
 

@@ -64,7 +64,7 @@ protected:
     void processPlayerModes(Otc::FightModes fightMode, Otc::ChaseModes chaseMode, bool safeMode, Otc::PVPModes pvpMode);
 
     // message related
-    static void processTextMessage(Otc::MessageMode mode, std::string_view text);
+    static void processTextMessage(Otc::MessageMode mode, std::string_view text, uint16_t channelId);
     static void processTalk(std::string_view name, uint16_t level, Otc::MessageMode mode, std::string_view text, uint16_t channelId, const Position& pos, uint32_t statementId);
 
     // container related
@@ -360,6 +360,9 @@ public:
     stdext::map<int, Vip> getVips() { return m_vips; }
     CreaturePtr getAttackingCreature() { return m_attackingCreature; }
     CreaturePtr getFollowingCreature() { return m_followingCreature; }
+    // only change the state here, nothing is sent; attack() and follow() are the ones for the game
+    void setAttackingCreature(const CreaturePtr& creature);
+    void setFollowingCreature(const CreaturePtr& creature);
     void setServerBeat(const int beat) { m_serverBeat = beat; }
     int getServerBeat() { return m_serverBeat; }
     void setCanReportBugs(const bool enable) { m_canReportBugs = enable; }
@@ -375,6 +378,17 @@ public:
     // client option "Show PvP Frames" (official optionsmenu_show_frames_pvp)
     void setShowPvpFrames(const bool show) { m_showPvpFrames = show; }
     bool isShowPvpFrames() const { return m_showPvpFrames; }
+    // "Show Combat Frames" (optionsmenu_show_frames)
+    void setShowCombatFrames(const bool show) { m_showCombatFrames = show; }
+    bool isShowCombatFrames() const { return m_showCombatFrames; }
+    // "Mark Target Visually": frame and highlight are independent
+    void setShowTargetFrame(const bool show) { m_showTargetFrame = show; }
+    bool isShowTargetFrame() const { return m_showTargetFrame; }
+    void setShowTargetHighlight(const bool show) { m_showTargetHighlight = show; }
+    bool isShowTargetHighlight() const { return m_showTargetHighlight; }
+    // "Show Loot Highlighting"
+    void setShowLootHighlight(const bool show) { m_showLootHighlight = show; }
+    bool isShowLootHighlight() const { return m_showLootHighlight; }
     LocalPlayerPtr getLocalPlayer() { return m_localPlayer; }
     ProtocolGamePtr getProtocolGame() { return m_protocolGame; }
     std::string getCharacterName() { return m_characterName; }
@@ -509,8 +523,6 @@ public:
     void setWalkMaxSteps(uint8_t v) { m_walkMaxSteps = v; }
 
 private:
-    void setAttackingCreature(const CreaturePtr& creature);
-    void setFollowingCreature(const CreaturePtr& creature);
 
     LocalPlayerPtr m_localPlayer;
     CreaturePtr m_attackingCreature;
@@ -533,6 +545,10 @@ private:
     bool m_expertPvpMode{ false };
     bool m_pvpFramesAllowed{ false };
     bool m_showPvpFrames{ true };
+    bool m_showCombatFrames{ true };
+    bool m_showTargetFrame{ true };
+    bool m_showTargetHighlight{ true };
+    bool m_showLootHighlight{ true };
     bool m_connectionFailWarned{ false };
     bool m_scheduleLastWalk{ false };
     bool m_safeFight{ true };

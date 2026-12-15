@@ -250,7 +250,8 @@ function g_tooltip.displaySpecial(special)
     end
 
     -- same box as the plain tooltip, with each header underlined
-    -- entries: { header, info }, a table row { cells = { { text, left | right } }, height }
+    -- entries: { header, info }, a table row { cells = { { text, left | right } }, height },
+    -- a row of the label column { label, info } (labels aligned to the right, 5px from the value)
     -- or a dividing line { separator = true, height }
     local separators = {}
     local width = 0
@@ -300,8 +301,42 @@ function g_tooltip.displaySpecial(special)
         height = height + rowHeight
     end
 
-    for _, data in ipairs(special) do
-        if data.cells then
+    local labels, labelColumn = {}, 0
+    for index, data in ipairs(special) do
+        if data.label then
+            local label = g_ui.createWidget('UILabel', SpecialToolTipLabel)
+            label:setFont(FONT)
+            label:setColor(TEXT_COLOR)
+            label:setText(data.label .. ':')
+            labels[index] = label
+            labelColumn = math.max(labelColumn, label:getTextSize().width)
+        end
+    end
+
+    local function addLabelRow(label, info)
+        local labelSize = label:getTextSize()
+        place(label, PADDING - 1 + labelColumn - labelSize.width, PADDING + height, labelSize)
+        local value = g_ui.createWidget('UILabel', SpecialToolTipLabel)
+        value:setFont(FONT)
+        value:setColor(TEXT_COLOR)
+        value:setTextAlign(AlignTopLeft)
+        value:setText(info)
+        local left = labelColumn + 5
+        local size = value:getTextSize()
+        if left + size.width > 445 then
+            value:setWidth(445 - left)
+            value:setTextWrap(true)
+            size = value:getTextSize()
+        end
+        place(value, PADDING - 1 + left, PADDING + height, size)
+        width = math.max(width, left + size.width)
+        height = height + math.max(labelSize.height, size.height)
+    end
+
+    for index, data in ipairs(special) do
+        if data.label then
+            addLabelRow(labels[index], data.info)
+        elseif data.cells then
             addRow(data)
         elseif data.separator then
             local line = g_ui.createWidget('UIWidget', SpecialToolTipLabel)

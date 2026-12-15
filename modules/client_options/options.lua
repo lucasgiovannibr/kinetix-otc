@@ -330,6 +330,15 @@ local function setupComboBox()
         framesRarityCombobox:addOption(tr(v[1]), v[2])
     end
 
+    -- official order of the list (optionsmenu_show_target_*)
+    local markTargetCombobox = panels.gameWindow:recursiveGetChildById('markTarget')
+    for i, text in ipairs({ 'Frame & Highlight', 'Frame Only', 'Highlight Only', 'None' }) do
+        markTargetCombobox:addOption(tr(text), i)
+    end
+    markTargetCombobox.onOptionChange = function(comboBox)
+        setOption('markTarget', comboBox:getCurrentOption().data)
+    end
+
     framesRarityCombobox.onOptionChange = function(comboBox, option)
         setOption('framesRarity', comboBox:getCurrentOption().data)
     end
@@ -731,7 +740,34 @@ function show()
     end
 end
 
+-- "Clear" buttons of the Action Bars page, in the order of the bars (1 to 9). As in the official client they only stay
+-- pressed: the bars are cleared by Ok or Apply, and closing the window gives up.
+local CLEAR_BAR_BUTTONS = { 'clearBottomBar1', 'clearBottomBar2', 'clearBottomBar3', 'clearLeftBar1', 'clearLeftBar2',
+    'clearLeftBar3', 'clearRightBar1', 'clearRightBar2', 'clearRightBar3' }
+
+-- unmarks the buttons and returns the bars that were marked
+local function takeMarkedBars()
+    local bars = {}
+    for bar, id in ipairs(CLEAR_BAR_BUTTONS) do
+        local button = panels.actionbars and panels.actionbars:recursiveGetChildById(id)
+        if button and button:isChecked() then
+            bars[#bars + 1] = bar
+            button:setChecked(false)
+        end
+    end
+    return bars
+end
+
+-- "Clear All Bars": marks every bar, or none when all are marked
+function toggleClearAllBars()
+    local mark = #takeMarkedBars() < #CLEAR_BAR_BUTTONS
+    for _, id in ipairs(CLEAR_BAR_BUTTONS) do
+        panels.actionbars:recursiveGetChildById(id):setChecked(mark)
+    end
+end
+
 function hide()
+    takeMarkedBars()
     controller.ui:hide()
     if extraWidgets.optionsButton then
         extraWidgets.optionsButton:setOn(false)
@@ -739,6 +775,10 @@ function hide()
 end
 
 function saveOptions()
+    local bars = takeMarkedBars()
+    if #bars > 0 then
+        modules.game_actionbar.clearActionBars(bars)
+    end
     g_settings.save()
 end
 
@@ -800,6 +840,35 @@ function setNoFrameLimit(unlimited)
 end
 
 -- Reset button of an options page: back to the shipped values
+local resetBox = nil
+
+local function closeResetBox()
+    if resetBox then
+        resetBox:destroy()
+        resetBox = nil
+    end
+end
+
+-- official FUN_14045a4f0: every Reset asks first, Enter is Ok and Esc is Cancel. The official text goes on saying that the
+-- Options also have to be left with Ok or Apply; here the options take effect at once, so that part is left out.
+-- warning: replaces the text of the section (hotkey pages)
+function requestReset(action, warning)
+    closeResetBox()
+    local function accept()
+        closeResetBox()
+        action()
+    end
+    warning = warning or tr('You are about to reset all options in the current section to their default value.')
+    resetBox = displayGeneralBox(tr('Reset Options'),
+        warning .. '\n\n' .. tr('To confirm these changes, click on "Ok" below.'), {
+            { text = tr('Cancel'), callback = closeResetBox },
+            { text = tr('Ok'), callback = accept }
+        }, accept, closeResetBox)
+    if modules.game_interface then
+        modules.game_interface.blockInterfaceBehind(resetBox)
+    end
+end
+
 function resetOptions(keys)
     for _, key in ipairs(keys) do
         setOption(key, defaultValues[key])

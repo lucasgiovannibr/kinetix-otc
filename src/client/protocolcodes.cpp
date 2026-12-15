@@ -85,6 +85,8 @@ namespace Proto
             messageModesMap[Otc::MessageOfflineTrainning] = 50;
             messageModesMap[Otc::MessageTransaction] = 51;
             messageModesMap[Otc::MessagePotion] = 52;
+            messageModesMap[Otc::MessageBarkLogged] = 53;
+            messageModesMap[Otc::MessageScreenOnly] = 54;
         } else if (version >= 1041) {
             messageModesMap[Otc::MessageNone] = 0;
             messageModesMap[Otc::MessageSay] = 1;

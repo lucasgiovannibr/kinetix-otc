@@ -47,4 +47,4 @@ OptionPage
     !text: tr('Repair Minimap')
     enabled: false
   OptionResetButton
-    @onClick: modules.client_options.resetOptions({ 'confirmStorePurchases' })
+    @onReset: modules.client_options.resetOptions({ 'confirmStorePurchases' })

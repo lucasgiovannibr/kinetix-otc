@@ -244,16 +244,15 @@ GameManaShield = 137
 GameWeaponProficiencyShaping = 138
 
 TextColors = {
-    red = '#f55e5e',    -- '#c83200'
-    orange = '#f36500', -- '#c87832'
-    yellow = '#f0f000', -- '#e6c832'
-    green = '#00EB00',  -- '#3fbe32'
-    lightblue = '#5ff7f7',
-    blue = '#9f9dfd',
-    -- blue1     = '#6e50dc',
-    -- blue2     = '#3264c8',
-    -- blue3     = '#0096c8',
-    white = '#f0f0f0', -- '#bebebe'
+    -- message colours of client.exe 15.40 (FUN_1405d40a0 in the chat, FUN_1405d3f20 on the screen)
+    red = '#f86060',
+    orange = '#ff6600',
+    yellow = '#f0f000',
+    green = '#00f000',
+    lightblue = '#60f8f8',
+    blue = '#a0a0ff',
+    white = '#f0f0f0',
+    channelHighlight = '#f0b400',
     grey = '#AAAAAA'
 }
 
@@ -318,8 +317,10 @@ MessageModes = {
     Transaction = 55,
     Potion = 56,
     ValuableLoot = 57,
+    BarkLogged = 58, -- 0xAA, mode 53
+    ScreenOnly = 59, -- 0xB4, mode 54
 
-    Last = 58,
+    Last = 60,
     Invalid = 255
 }
 

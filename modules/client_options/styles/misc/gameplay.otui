@@ -19,4 +19,4 @@ OptionPage
     UnavailableOptionLine
       !text: tr('Show Spell Preview Tooltips')
   OptionResetButton
-    @onClick: modules.client_options.resetOptions({ 'smartWalk', 'autoChaseOverride' })
+    @onReset: modules.client_options.resetOptions({ 'smartWalk', 'autoChaseOverride' })

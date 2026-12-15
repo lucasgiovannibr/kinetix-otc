@@ -101,8 +101,7 @@ UseTypesTip = {
     [UseTypeUseOnYourself] = "Use %s on Yourself",
     [UseTypeUseOnTarget] = "Use %s on Attack Target",
     [UseTypeSelectUseTarget] = "Use %s with Crosshair",
-    [UseTypeUseAtCursorPosition] = "Use %s at Cursor Position",
-    [UseTypeEquip] = "%s %s",
+    [UseTypeUseAtCursorPosition] = "Use %s at cursor position",
     [UseTypeUse] = "Use %s"
 }
 

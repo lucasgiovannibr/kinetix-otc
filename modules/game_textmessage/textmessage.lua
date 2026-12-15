@@ -1,3 +1,6 @@
+-- Where each mode of the 0xB4 goes (client.exe 15.40, FUN_14026c630; table in
+-- docs/funcionalidades/opcoes-interface/analise.md). consoleOption: the option of the Console page that filters it;
+-- without one, it is always in the console. channel: it goes to the chat channel of the packet.
 MessageSettings = {
     none = {},
     consoleYellow = {
@@ -27,17 +30,42 @@ MessageSettings = {
         screenTarget = 'highCenterLabel',
         consoleOption = 'showInfoMessagesInConsole'
     },
-    centerHKGreen = {
-        color = TextColors.green,
-        consoleTab = 'Server Log',
-        screenTarget = 'highCenterLabel',
-        consoleOption = 'showHotkeyMessagesInConsole'
-    },
     centerWhite = {
         color = TextColors.white,
         consoleTab = 'Server Log',
         screenTarget = 'middleCenterLabel',
         consoleOption = 'showEventMessagesInConsole'
+    },
+    notice = {
+        color = TextColors.white,
+        consoleTab = 'Server Log',
+        screenTarget = 'middleCenterLabel'
+    },
+    highNotice = {
+        color = TextColors.white,
+        consoleTab = 'Server Log',
+        screenTarget = 'highCenterLabel'
+    },
+    screenWhite = {
+        color = TextColors.white,
+        screenTarget = 'middleCenterLabel'
+    },
+    serverLog = {
+        color = TextColors.white,
+        consoleTab = 'Server Log'
+    },
+    channelWhite = {
+        color = TextColors.white,
+        channel = true
+    },
+    channelGreen = {
+        color = TextColors.green,
+        channel = true
+    },
+    partyManagement = {
+        color = TextColors.green,
+        channel = true,
+        screenTarget = 'middleCenterLabel'
     },
     bottomWhite = {
         color = TextColors.white,
@@ -55,12 +83,6 @@ MessageSettings = {
         color = TextColors.white,
         consoleTab = 'Server Log',
         consoleOption = 'showStatusMessagesInConsole'
-    },
-    statusBoosted = {
-        color = TextColors.white,
-        consoleTab = 'Server Log',
-        screenTarget = 'statusLabel',
-        consoleOption = 'showBoostedMessagesInConsole'
     },
     othersStatus = {
         color = TextColors.white,
@@ -101,14 +123,11 @@ MessageSettings = {
     channelYellow = {
         color = TextColors.yellow
     },
-    channelWhite = {
-        color = TextColors.white
-    },
     channelRed = {
         color = TextColors.red
     },
-    channelOrange = {
-        color = TextColors.orange
+    channelHighlight = {
+        color = TextColors.channelHighlight
     },
     monsterSay = {
         color = TextColors.orange,
@@ -146,6 +165,9 @@ MessageTypes = {
     [MessageModes.MonsterYell] = MessageSettings.monsterYell,
     [MessageModes.BarkLow] = MessageSettings.consoleOrange,
     [MessageModes.BarkLoud] = MessageSettings.consoleOrange,
+    [MessageModes.BarkLogged] = MessageSettings.consoleOrange,
+    -- client.exe 15.40: white on the screen, never in the console. ASSUMED(15.40): in the middle, as the Game messages
+    [MessageModes.ScreenOnly] = MessageSettings.screenWhite,
     [MessageModes.Failure] = MessageSettings.statusSmall,
     [MessageModes.Login] = MessageSettings.bottomWhite,
     [MessageModes.Game] = MessageSettings.centerWhite,
@@ -162,9 +184,9 @@ MessageTypes = {
     [MessageModes.NpcFrom] = MessageSettings.privateNpcToPlayer,
     [MessageModes.NpcFromStartBlock] = MessageSettings.privateNpcToPlayer,
     [MessageModes.Channel] = MessageSettings.channelYellow,
-    [MessageModes.ChannelManagement] = MessageSettings.channelWhite,
+    [MessageModes.ChannelManagement] = MessageSettings.channelGreen,
     [MessageModes.GamemasterChannel] = MessageSettings.channelRed,
-    [MessageModes.ChannelHighlight] = MessageSettings.channelOrange,
+    [MessageModes.ChannelHighlight] = MessageSettings.channelHighlight,
     [MessageModes.Spell] = MessageSettings.consoleYellow,
 
     [MessageModes.GamemasterBroadcast] = MessageSettings.consoleRed,
@@ -173,6 +195,7 @@ MessageTypes = {
     [MessageModes.DamageReceived] = MessageSettings.statusOwn,
     [MessageModes.Heal] = MessageSettings.statusOwn,
     [MessageModes.Exp] = MessageSettings.statusOwn,
+    [MessageModes.Mana] = MessageSettings.statusOwn,
 
     [MessageModes.DamageOthers] = MessageSettings.othersStatus,
     [MessageModes.HealOthers] = MessageSettings.othersStatus,
@@ -180,21 +203,33 @@ MessageTypes = {
     [MessageModes.Potion] = MessageSettings.potion,
 
     [MessageModes.TradeNpc] = MessageSettings.centerGreen,
-    [MessageModes.Guild] = MessageSettings.statusOwn,
-    [MessageModes.Party] = MessageSettings.statusOwn,
-    [MessageModes.PartyManagement] = MessageSettings.centerGreen,
+    [MessageModes.Guild] = MessageSettings.channelWhite,
+    [MessageModes.Party] = MessageSettings.channelWhite,
+    [MessageModes.PartyManagement] = MessageSettings.partyManagement,
     [MessageModes.TutorialHint] = MessageSettings.statusSmall,
-    [MessageModes.BeyondLast] = MessageSettings.centerWhite,
-    [MessageModes.Report] = MessageSettings.centerWhite,
+    [MessageModes.BeyondLast] = MessageSettings.highNotice,
+    [MessageModes.Report] = MessageSettings.notice,
     [MessageModes.GameHighlight] = MessageSettings.centerRed,
     [MessageModes.HotkeyUse] = MessageSettings.centerGreen,
-    [MessageModes.Attention] = MessageSettings.bottomWhite,
-    [MessageModes.BoostedCreature] = MessageSettings.centerWhite,
-    [MessageModes.OfflineTrainning] = MessageSettings.centerWhite,
-    [MessageModes.Transaction] = MessageSettings.centerWhite,
+    [MessageModes.Attention] = MessageSettings.serverLog,
+    [MessageModes.BoostedCreature] = MessageSettings.notice,
+    [MessageModes.OfflineTrainning] = MessageSettings.notice,
+    [MessageModes.Transaction] = MessageSettings.notice,
     [MessageModes.ValuableLoot] = MessageSettings.valuableLoot,
 
     [254] = MessageSettings.private
+}
+
+-- Game Window options of the messages that have one; the others obey Show Messages only (FUN_14026c630, FUN_14026bcd0)
+local ScreenOptions = {
+    [MessageModes.PrivateFrom] = 'showPrivateMessagesOnScreen',
+    [MessageModes.Potion] = 'showPotionMessagesOnScreen',
+    [MessageModes.HotkeyUse] = 'showHotkeyUsageOnScreen',
+    [MessageModes.Loot] = 'showLootMessagesOnScreen',
+    [MessageModes.ValuableLoot] = 'showLootMessagesOnScreen',
+    [MessageModes.BoostedCreature] = 'showBoostedCreatureOnScreen',
+    [MessageModes.OfflineTrainning] = 'showOfflineTrainingOnScreen',
+    [MessageModes.Transaction] = 'showStoreMessagesOnScreen'
 }
 
 messagesPanel = nil
@@ -223,15 +258,37 @@ function calculateVisibleTime(text)
     return math.max(#text * 50, 4000)
 end
 
-function displayMessage(mode, text)
+-- The tab of a guild, party or channel management message. ASSUMED(15.40): what the official client does with the
+-- channel closed was not seen; here the line goes to the Server Log, so that nothing is lost.
+local function getMessageTab(mode, channelId)
+    -- Canary leaves the channel of the party messages at 0, which is the guild chat
+    local isParty = mode == MessageModes.Party or mode == MessageModes.PartyManagement
+    if channelId and not (isParty and channelId == 0) then
+        local tab = modules.game_console.getChannelTab(channelId)
+        if tab then
+            return tab:getText()
+        end
+    end
+    return tr('Server Log')
+end
 
+-- Whether a message may be written in the game window. name: who spoke, for the spells
+function isShownOnScreen(mode, name)
+    local getOption = modules.client_options.getOption
+    if not getOption('displayText') then
+        return false
+    end
+    local option = ScreenOptions[mode]
+    if mode == MessageModes.Spell then
+        option = name == g_game.getCharacterName() and 'showOwnSpellsOnScreen' or 'showOthersSpellsOnScreen'
+    end
+    return not option or getOption(option)
+end
+
+function displayMessage(mode, text, channelId)
     if not g_game.isOnline() then
         return
     end
-    MessageTypes[MessageModes.Loot] = MessageSettings.loot
-    MessageTypes[MessageModes.ValuableLoot] = MessageSettings.valuableLoot
-    MessageTypes[MessageModes.Guild] = MessageSettings.statusOwn
-    MessageTypes[MessageModes.Party] = MessageSettings.statusOwn
     -- report confirmations are worded as in the official client
     if modules.game_bugreport and modules.game_bugreport.officialConfirmation then
         text = modules.game_bugreport.officialConfirmation(text)
@@ -246,25 +303,26 @@ function displayMessage(mode, text)
         return
     end
 
-    if msgtype.consoleTab ~= nil and
-        (msgtype.consoleOption == nil or modules.client_options.getOption(msgtype.consoleOption)) then
-        if msgtype == MessageSettings.loot or msgtype == MessageSettings.valuableLoot then
-            local lootColoredText = ItemsDatabase.setColorLootMessage(text)
-            local lootTabName = tr(msgtype.consoleTab)
-            local targetTab = modules.game_console.getTab(lootTabName) and lootTabName or tr("Server Log")
-            modules.game_console.addText(lootColoredText, msgtype, targetTab)
-        else
-            modules.game_console.addText(text, msgtype, tr(msgtype.consoleTab))
+    local isLoot = msgtype == MessageSettings.loot or msgtype == MessageSettings.valuableLoot
+    local console = modules.game_console
+    if isLoot then
+        -- an open Loot channel gets every loot message, even without Show Info Messages (FUN_14026df90)
+        local lootTab = tr(msgtype.consoleTab)
+        local isOpen = console.getTab(lootTab) ~= nil
+        if isOpen or modules.client_options.getOption(msgtype.consoleOption) then
+            console.addText(ItemsDatabase.setColorLootMessage(text), msgtype, isOpen and lootTab or tr('Server Log'))
         end
+    elseif msgtype.channel then
+        console.addText(text, msgtype, getMessageTab(mode, channelId))
+    elseif msgtype.consoleTab and
+        (not msgtype.consoleOption or modules.client_options.getOption(msgtype.consoleOption)) then
+        console.addText(text, msgtype, tr(msgtype.consoleTab))
     end
 
-    if msgtype.screenTarget then
+    if msgtype.screenTarget and isShownOnScreen(mode) then
         local label = messagesPanel:recursiveGetChildById(msgtype.screenTarget)
-        if msgtype == MessageSettings.loot and not modules.client_options.getOption('showLootMessagesOnScreen') then
-            return
-        elseif msgtype == MessageSettings.loot or msgtype == MessageSettings.valuableLoot then
-            local coloredText = ItemsDatabase.setColorLootMessage(text)
-            label:setColoredText(coloredText)
+        if isLoot then
+            label:setColoredText(ItemsDatabase.setColorLootMessage(text))
         else
             label:setText(text)
             label:setColor(msgtype.color)
@@ -279,7 +337,7 @@ function displayMessage(mode, text)
 end
 
 function displayPrivateMessage(text)
-    if not g_game.isOnline() then
+    if not g_game.isOnline() or not isShownOnScreen(MessageModes.PrivateFrom) then
         return
     end
     

@@ -324,7 +324,7 @@ Panel
     !tooltip: tr('Close this channel') .. ' (Ctrl+E)'
     image-source: /images/ui/console_buttons
     image-clip: 0 48 16 16
-    anchors.right: channelsButton.left
+    anchors.right: serverMessagesButton.left
     anchors.bottom: consoleContentPanel.top
     margin-bottom: 4
     margin-right: 1
@@ -336,6 +336,18 @@ Panel
 
     $pressed:
       image-clip: 16 48 16 16
+
+  TibiaIconButton
+    id: serverMessagesButton
+    anchors.right: channelsButton.left
+    anchors.bottom: consoleContentPanel.top
+    margin-bottom: 4
+    size: 16 16
+    visible: false
+    source: /images/ui/console-buttonmessages
+    !tooltip: tr('Show server messages in this channel (Ctrl+M)')
+    !tooltip-checked: tr('Hide server messages in this channel (Ctrl+M)')
+    @onClick: modules.game_console.toggleServerMessages()
 
   TabButton
     id: channelsButton

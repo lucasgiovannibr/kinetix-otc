@@ -148,4 +148,4 @@ OptionPage
     @onClick: modules.game_hotkeys.show()
   OptionResetButton
     id: resetButton
-    @onClick: modules.client_options.resetControls()
+    @onReset: modules.client_options.resetControls()

@@ -61,6 +61,9 @@ public:
     bool isPermanent() { return m_permanent; }
     void setPermanent(const bool permanent) { m_permanent = permanent; }
 
+    // glow of a corpse with loot: drawn only while "Show Loot Highlighting" is on
+    void setLootHighlight(const bool v) { m_lootHighlight = v; }
+
     bool isFollowingOwner() { return m_followOwner; }
     void setFollowOwner(const bool v) { m_followOwner = v; }
 
@@ -134,6 +137,7 @@ private:
     bool m_canDrawOnUI{ true };
     bool m_disableWalkAnimation{ false };
     bool m_permanent{ false };
+    bool m_lootHighlight{ false };
     bool m_smooth = { true };
     bool m_followOwner{ false };
 

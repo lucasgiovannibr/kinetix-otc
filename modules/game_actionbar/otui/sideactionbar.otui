@@ -78,7 +78,8 @@ Panel
     anchors.right: parent.right
     margin-top: 1
     margin-bottom: 4
-    clipping: true
+    // only whole buttons are shown; the frame of a new spell goes 1px outside the button
+    clipping: false
     vertical-scrollbar: actionScroll
     layout: verticalBox
     @onGeometryChange: modules.game_actionbar.updateVisibleWidgets()

@@ -169,4 +169,4 @@ OptionPage
     UnavailableOptionLine
       !text: tr('Show Shader Effects')
   OptionResetButton
-    @onClick: modules.client_options.resetOptions({ 'enableLights', 'ambientLight', 'shadowFloorIntensity', 'setOwnSpellEffectAlphaScroll', 'setOtherPlayerSpellEffectAlphaScroll', 'setCreatureSpellEffectAlphaScroll', 'setBossAreaCreatureEffectAlphaScroll', 'setEffectAlphaScroll', 'setMissileAlphaScroll' })
+    @onReset: modules.client_options.resetOptions({ 'enableLights', 'ambientLight', 'shadowFloorIntensity', 'setOwnSpellEffectAlphaScroll', 'setOtherPlayerSpellEffectAlphaScroll', 'setCreatureSpellEffectAlphaScroll', 'setBossAreaCreatureEffectAlphaScroll', 'setEffectAlphaScroll', 'setMissileAlphaScroll' })

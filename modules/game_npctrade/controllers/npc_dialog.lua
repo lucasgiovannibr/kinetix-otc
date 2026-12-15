@@ -1,20 +1,18 @@
 local NPC_DIALOG_HEADER_COLOR = "white"
 
 -- Same line format as the console (and the official NPC channel the dialog shows): optional
--- "HH:MM " (Show Timestamps), then "Name: text" or "Name [level]: text" (Show Levels).
-local function withTimestamp(text)
-    if modules.client_options.getOption('showTimestampsInConsole') then
-        return os.date('%H:%M') .. ' ' .. text
-    end
-    return text
-end
-
-local function composeLine(name, level, text)
+-- "HH:MM " or "HH:MM:SS " (Show Timestamps), then "Name: text" or "Name [level]: text" (Show Levels). The line is
+-- kept in the label, so the options also change what is already written (refreshNpcDialogLines).
+local function writeDialogLine(label, entry)
     local console = modules.game_console
-    if console and console.applyMessagePrefixies then
-        return console.applyMessagePrefixies(name, level or 0, text)
+    local text = console.composeLine(entry.line)
+    if entry.clickable then
+        label.coloredData = console.getHighlightedText(text, entry.color)
+        label:setColoredText(label.coloredData)
+    else
+        label:setText(text)
     end
-    return name .. ': ' .. text
+    label:setColor(entry.color)
 end
 
 -- NpcDialogLabel (styles/npcdialog.otui) inherits ConsoleLabel from game_console, so it is imported
@@ -36,16 +34,8 @@ local function createDialogLabel(consoleBuffer, entry)
         consoleBuffer:getFirstChild():destroy()
     end
 
-    if entry.coloredData then
-        label:setColoredText(entry.coloredData)
-        label.coloredData = entry.coloredData
-    else
-        label:setText(entry.text or "")
-    end
-
-    if entry.color then
-        label:setColor(entry.color)
-    end
+    label.entry = entry
+    writeDialogLine(label, entry)
 
     if entry.name then
         label.name = entry.name
@@ -59,7 +49,7 @@ local function createDialogLabel(consoleBuffer, entry)
             npcChat = true,
             tabPanel = { getChildById = function() return consoleBuffer end }
         }
-        console.bindMessageLabel(label, consoleBuffer, consoleBuffer.dialogTab, entry.name, label:getText())
+        console.bindMessageLabel(label, consoleBuffer, consoleBuffer.dialogTab, entry.name)
     end
 
     if entry.clickable and not label:hasEventListener(EVENT_TEXT_CLICK) then
@@ -87,14 +77,8 @@ function controllerNpcTrader:writeTalkingTo(consoleBuffer)
     end
     self.talkingToIds = ids
     local console = modules.game_console
-    local text
-    if console and console.addNpcTalkingTo then
-        text = console.addNpcTalkingTo(partners)
-    else
-        text = withTimestamp(tr('Talking to %s', partners))
-    end
     createDialogLabel(consoleBuffer, {
-        text = text,
+        line = console.addNpcTalkingTo(partners),
         color = NPC_DIALOG_HEADER_COLOR
     })
 end
@@ -648,12 +632,11 @@ function onNpcTalk(name, level, mode, text, channelId, creaturePos)
 
     local consoleModule = modules.game_console
     local SpeakTypes = consoleModule and consoleModule.SpeakTypes or {}
-    local color = SpeakTypes[mode] and SpeakTypes[mode].color or '#5FF7F7'
+    local color = SpeakTypes[mode] and SpeakTypes[mode].color or TextColors.lightblue
 
     if isNpcFrom then
-        local line = withTimestamp(composeLine(name, level, text))
         createDialogLabel(consoleBuffer, {
-            coloredData = consoleModule.getHighlightedText(line, color),
+            line = consoleModule.newLine(text, name, level),
             color = color,
             name = name,
             clickable = true
@@ -661,12 +644,21 @@ function onNpcTalk(name, level, mode, text, channelId, creaturePos)
     else
         -- what the player said: plain text, with the player's level like the console
         local player = g_game.getLocalPlayer()
-        local line = withTimestamp(composeLine(name, player and player:getLevel() or level, text))
         createDialogLabel(consoleBuffer, {
-            text = line,
+            line = consoleModule.newLine(text, name, player and player:getLevel() or level),
             color = color,
             name = g_game.getCharacterName()
         })
+    end
+end
+
+-- Show Timestamps, Show Seconds or Show Levels changed: rewrites the lines of the open dialog
+function refreshNpcDialogLines()
+    local consoleBuffer = isNpcDialogOpen() and controllerNpcTrader:findWidget("#consoleBuffer")
+    for _, label in ipairs(consoleBuffer and consoleBuffer:getChildren() or {}) do
+        if label.entry then
+            writeDialogLine(label, label.entry)
+        end
     end
 end
 

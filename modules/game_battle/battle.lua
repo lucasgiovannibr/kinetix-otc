@@ -2446,6 +2446,17 @@ function updateStaticSquare(battleButton) -- Update all static squares upon appe
     end
 end
 
+-- "Mark Target Visually" changed: the frames of the rows
+function refreshTargetMarks()
+    for _, instance in pairs(BattleListManager.instances) do
+        for _, battleButton in pairs(instance.battleButtons) do
+            if battleButton.creature then
+                battleButton:update()
+            end
+        end
+    end
+end
+
 function updateBattleButton(battleButton) -- Update battleButton with attack/follow squares
     -- Safety check: don't update if creature is nil
     if not battleButton or not battleButton.creature then

@@ -884,8 +884,6 @@ function ApiJson.setBarVisibility(barIndex, optionKey, visible, markCreated)
         state.array.actionBarVisibility = state.array.actionBarVisibility or {}
         state.array.actionBarVisibility[optionKey] = visible
     end
-
-    g_settings.set(optionKey, visible)
 end
 
 function ApiJson.getClientOption(optionKey)

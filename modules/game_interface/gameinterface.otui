@@ -190,6 +190,8 @@ UIWidget
     id: gameBottomActionPanel
     phantom: true
     focusable: false
+    // the last row of the splitter would cover the first one of the bar
+    margin-top: 1
     margin-right: 12
     padding-bottom: 2
     anchors.left: bottomSplitter.left

@@ -270,4 +270,4 @@ OptionPage
       !gui-help: tr('Check this box to show your character\'s status bars for mana and health in the sidebar.')
       @onCheckChange: modules.game_healthinfo.setStatusBarsShown(self:isChecked())
   OptionResetButton
-    @onClick: modules.game_healthcircle.resetHudPage()
+    @onReset: modules.game_healthcircle.resetHudPage()
