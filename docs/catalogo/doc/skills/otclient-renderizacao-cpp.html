@@ -33,6 +33,8 @@ Cobre <code>src/client/uiitem.*</code>, <code>uieffect.cpp</code>, <code>uimissi
 <li><code>releaseFrameBuffer(dest, flipDirection, nearest)</code>: com <code>nearest = true</code> o framebuffer é desenhado
   sem suavização só naquele desenho. <code>UIItem</code> usa isso quando a ampliação é fator inteiro.</li>
 <li><code>antialiasingMode</code> das opções afeta só o mapa (framebuffer do <code>MapView</code>), não a interface.</li>
+<li>Não recriar a textura de um framebuffer fora do desenho: ela nasce vazia e pisca preta até o próximo redesenho. Filtro
+  com <code>setSmooth</code>; tamanho com <code>DrawPool::setNextFramebufferSize</code>, junto dos objetos gravados.</li>
 <li>Itens de vários tiles (2x2) têm área desenhada menor que o sprite; para mostrá-los bem, usar
   a área visível: <code>ThingType::getContentRect</code> / <code>Item::getContentRect</code>.</li>
 <li><code>UIItem:setCenterContent(true)</code> (Lua): desenha só os pixels visíveis, centralizados, sem esticar;

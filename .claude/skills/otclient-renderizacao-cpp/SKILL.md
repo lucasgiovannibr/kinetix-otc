@@ -28,6 +28,8 @@ Cobre `src/client/uiitem.*`, `uieffect.cpp`, `uimissile.cpp`, `thingtype.*`, `it
 - `releaseFrameBuffer(dest, flipDirection, nearest)`: com `nearest = true` o framebuffer é desenhado
   sem suavização só naquele desenho. `UIItem` usa isso quando a ampliação é fator inteiro.
 - `antialiasingMode` das opções afeta só o mapa (framebuffer do `MapView`), não a interface.
+- Não recriar a textura de um framebuffer fora do desenho: ela nasce vazia e pisca preta até o próximo redesenho. Filtro
+  com `setSmooth`; tamanho com `DrawPool::setNextFramebufferSize`, junto dos objetos gravados.
 - Itens de vários tiles (2x2) têm área desenhada menor que o sprite; para mostrá-los bem, usar
   a área visível: `ThingType::getContentRect` / `Item::getContentRect`.
 - `UIItem:setCenterContent(true)` (Lua): desenha só os pixels visíveis, centralizados, sem esticar;

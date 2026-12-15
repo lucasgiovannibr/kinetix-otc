@@ -43,6 +43,9 @@ temporário `mods/zz_tmp_shot`, scripts PowerShell e comparação de imagens.
   ligada ao Lua (ex.: `p:sendGetTextForReport(pos, id, pilha)`) e comparar `p:takeTestSent()` (opcode incluído)
   com os bytes oficiais. Função de envio ainda sem binding precisa de um em `luafunctions.cpp` (e `meta.lua`).
   Exemplo em `tests/lua/bugreport`.
+- Desenhar o **mapa** offline exige sessão online, que `parseTestBuffer` não abre: criar `records/<nome>.txt` com
+  `< 100 000F` e `< 200000 1D` (tempo em ms; o segundo mantém a sessão), chamar `g_game.playRecord('<nome>.txt')`,
+  pôr os itens com `g_map.addThing` e apagar o arquivo no fim. Usado no Modo HD.
 - Passos em sequência com intervalo (~900 ms) para dar tempo de layout e carga de texturas.
 - Resultados em `wtest.txt` (`g_resources.writeFileContents`) e linhas `WTEST` no log.
 - Capturas com `g_app.doScreenshot('wtest_charN.png')`; o script move para a pasta de rascunho.

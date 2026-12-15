@@ -87,6 +87,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 | Login, conta e personagens | [analise](funcionalidades/login-e-conta/analise.md), [roteiro-teste](funcionalidades/login-e-conta/roteiro-teste.md) |
 | Tutorial: escolha de vocação e Alternative Controls | [escolha-de-vocacao](funcionalidades/tutorial/escolha-de-vocacao.md) |
 | Mira de magias e ícones | [roteiro](funcionalidades/mira-e-icones/roteiro.md) |
+| Modo HD (recurso do projeto: filtro de contorno no mapa, medidas) | [analise](funcionalidades/modo-hd/analise.md) · [roteiro-teste](funcionalidades/modo-hd/roteiro-teste.md) |
 | Painel principal direito | [medidas](funcionalidades/painel-principal/medidas.md) |
 | Proficiência (Reshape) | [reshape](funcionalidades/proficiencia/reshape.md) · [implementacao](funcionalidades/proficiencia/implementacao.md) |
 | Roda do Destino, gemas e workshop | [mapa-do-sistema](funcionalidades/roda-do-destino/mapa-do-sistema.md) · [mods-supremos](funcionalidades/roda-do-destino/mods-supremos.md) · [protocolo-1540](funcionalidades/roda-do-destino/protocolo-1540.md) · [analise-completa](funcionalidades/roda-do-destino/analise-completa.md) |

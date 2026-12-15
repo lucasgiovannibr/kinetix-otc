@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modo HD: análise e implementação</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › modo-hd › Modo HD: análise e implementação</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>modo-hd</h2><ul><li><a href="analise.html" aria-current="page">Modo HD: análise e implementação</a></li><li><a href="roteiro-teste.html">Modo HD: roteiro de teste em jogo</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-por-que-a-imagem-de-hoje-parece-borrada-ou-serrilhada">1. Por que a imagem de hoje parece borrada ou serrilhada</a></li><li><a href="#2-opções">2. Opções</a></li><li><a href="#3-filtro-e-medidas">3. Filtro e medidas</a></li><li><a href="#4-como-está-feito">4. Como está feito</a></li><li><a href="#5-pontos-em-aberto">5. Pontos em aberto</a></li><li><a href="#6-fontes">6. Fontes</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: modo-hd</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="modo-hd-análise-e-implementação">Modo HD: análise e implementação</h1>
+<p>Feito em 2026-12-15. Implementado com a opção A (contornos); a B (cores) foi feita e retirada; C++, Lua e OTUI alterados. Testado
+<strong>offline</strong> no cliente, sobre um trecho de Thais (mapa do Canary, sprites 15.40); <strong>não testado em jogo</strong> (ver
+<a href="roteiro-teste.html">roteiro-teste.md</a>).</p>
+<p>O Modo HD é recurso <strong>do projeto</strong>: a <code>OptionsPageGraphics.qml</code> oficial só tem o Antialiasing (None, Antialiasing,
+Smooth Retro). A caixa fica em Opções &gt; Gráficos, ao lado do Antialiasing, desligada por padrão.</p>
+<h2 id="1-por-que-a-imagem-de-hoje-parece-borrada-ou-serrilhada">1. Por que a imagem de hoje parece borrada ou serrilhada</h2>
+<p>O mapa é desenhado em tamanho original, 32 px por quadrado, e só depois esticado para a janela (2,2x a 2,5x numa tela
+Full HD). Quem decide a qualidade é esse esticão (<code>src/client/mapview.cpp</code>, <code>src/framework/graphics/framebuffer.cpp</code>):</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Modo</th>
+<th>Como estica</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>None</td>
+<td>pixel mais próximo</td>
+<td>nítido, com degraus</td>
+</tr>
+<tr>
+<td>Antialiasing</td>
+<td>média dos vizinhos</td>
+<td>liso, porém borrado</td>
+</tr>
+<tr>
+<td>Smooth Retro</td>
+<td>desenha em 2x e faz a média</td>
+<td>meio-termo</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-opções">2. Opções</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Opção</th>
+<th>Ganho</th>
+<th>Custo</th>
+<th>Parecer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Filtro de contorno para pixel art</strong> no esticão (família xBR)</td>
+<td>contornos e diagonais lisos, sem borrar</td>
+<td>passo na placa de vídeo, pouca mudança no C++</td>
+<td><strong>recomendada</strong></td>
+</tr>
+<tr>
+<td><strong>B. Ajuste de cores</strong> no mesmo filtro</td>
+<td>mais vida e contraste</td>
+<td>quase zero</td>
+<td>retirada: ficou chamativa</td>
+</tr>
+<tr>
+<td>C. Ampliar cada sprite ao carregar</td>
+<td>parecido com A</td>
+<td>4 a 16 vezes mais memória de textura; emendas entre sprites ampliadas em separado</td>
+<td>não vale: A chega ao mesmo lugar</td>
+</tr>
+<tr>
+<td>D. Sprites refeitas por IA</td>
+<td>a única que cria detalhe novo</td>
+<td>ver abaixo</td>
+<td>projeto à parte</td>
+</tr>
+<tr>
+<td>E. Luz mais suave, sombras, brilho em magias</td>
+<td>clima, sobretudo à noite</td>
+<td>médio, C++</td>
+<td>segunda etapa, se quiser</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sobre a D: são 5.172 folhas de 384x384 (cerca de 3 GB descompactadas; 12 GB em 2x e 49 GB em 4x). As animações podem
+tremer, porque cada quadro é recriado separado, e o pacote seria arte da CipSoft modificada para distribuir.
+Relatos no OTLand citam imperfeições ao juntar sprites ampliadas uma a uma e que só ampliar não cria detalhe.</p>
+<h2 id="3-filtro-e-medidas">3. Filtro e medidas</h2>
+<p>O filtro (<code>modules/game_shaders/shaders/fragment/hdmode.frag</code>, escrito do zero, sem código de terceiros) amplia os
+pixels com borda nítida e suaviza só os contornos de contraste forte. <strong>As cores das sprites não mudam.</strong></p>
+<p>A primeira versão misturava cores parecidas e aumentava saturação e contraste. O usuário achou agressiva, borrada e com
+o vermelho do demon chamativo demais (2026-12-15); as duas coisas saíram. Não trazê-las de volta sem pedido.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Constante</th>
+<th>Valor</th>
+<th>Efeito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EDGE_MIN</code></td>
+<td>0.25</td>
+<td>contraste mínimo para suavizar um contorno; abaixo dele a textura fica intacta</td>
+</tr>
+<tr>
+<td><code>STRENGTH</code></td>
+<td>0.6</td>
+<td>0 = pixel quadrado, 1 = contorno todo liso</td>
+</tr>
+</tbody>
+</table></div>
+<p><img alt="Zoom" src="../../../../funcionalidades/modo-hd/comparacao-zoom.png" /></p>
+<p><img alt="Tela" src="../../../../funcionalidades/modo-hd/comparacao-tela.png" /></p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Modo (medido no protótipo da primeira versão, RTX 4070 SUPER, mapa 15x11, sem limite de FPS)</th>
+<th>FPS</th>
+<th>Tempo por quadro</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Antialiasing</td>
+<td>13.172</td>
+<td>0,08 ms</td>
+</tr>
+<tr>
+<td>Smooth Retro</td>
+<td>13.085</td>
+<td>0,08 ms</td>
+</tr>
+<tr>
+<td>HD contornos</td>
+<td>3.047</td>
+<td>0,33 ms</td>
+</tr>
+<tr>
+<td>HD contornos + cores</td>
+<td>3.030</td>
+<td>0,33 ms</td>
+</tr>
+<tr>
+<td>Só cores</td>
+<td>13.061</td>
+<td>0,08 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>O custo é de cerca de 0,25 ms por quadro nesta placa (a 60 FPS há 16,6 ms disponíveis). Em vídeo integrado <strong>não foi
+medido</strong>; o filtro calcula 4 amostras por pixel e pode cair para 1 se precisar.</p>
+<p>O filtro não muda nomes, barras de vida, textos, inventário e janelas, desenhados fora do mapa.
+Ele não cria detalhe que a sprite não tem.</p>
+<h2 id="4-como-está-feito">4. Como está feito</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>Papel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/client/mapview.cpp</code></td>
+<td><code>setHDMode</code>, carga do filtro, aplicação ao esticar o mapa (<code>registerEvents</code>, <code>drawHDTexture</code>)</td>
+</tr>
+<tr>
+<td><code>src/framework/graphics/framebuffer.*</code></td>
+<td><code>setNextDrawTexture</code>: desenha uma cópia ampliada no lugar da textura do mapa</td>
+</tr>
+<tr>
+<td><code>modules/game_shaders/shaders/fragment/hdmode.frag</code></td>
+<td>o filtro</td>
+</tr>
+<tr>
+<td><code>modules/client_options/data_options.lua</code></td>
+<td>opção <code>hdMode</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>O filtro é lido uma vez por sessão: mudança no <code>.frag</code> vale ao reabrir o cliente, sem recompilar.</li>
+<li>Com o HD ligado o mapa é desenhado em escala 1, mesmo com Smooth Retro escolhido, e a lista de Antialiasing apaga.</li>
+<li>Com efeito de mapa (neve, chuva, névoa), o HD gera antes uma cópia de 1 a 4 vezes o tamanho e o efeito roda sobre ela.</li>
+<li>Com zoom em que o mapa não é ampliado, o filtro não age.</li>
+<li>A luz é desenhada depois do filtro e não muda.</li>
+</ul>
+<p>Testado offline por capturas: ligar e desligar, Smooth Retro, neve, 7x5, 55x41, noite e câmera deslizando 1 px por vez.
+A suíte <code>options</code> confere caixa, mapa, lista e Resetar.</p>
+<h3 id="piscada-preta-ao-trocar-de-modo-corrigida-em-2026-12-15">Piscada preta ao trocar de modo (corrigida em 2026-12-15)</h3>
+<p>Trocar HD, Antialiasing ou zoom recriava a textura do mapa vazia, e ela ia à tela preta até o próximo redesenho. Agora
+<code>FrameBuffer::setSmooth</code> só troca o filtro da textura, e o tamanho novo (<code>DrawPool::setNextFramebufferSize</code>) entra junto
+com os objetos desenhados para ele. Teste de 200 trocas rápidas com 1.600 capturas: 404 pretas antes, nenhuma depois.</p>
+<h2 id="5-pontos-em-aberto">5. Pontos em aberto</h2>
+<ul>
+<li>Conferir em jogo: andar, água, magias, cavernas e andares transparentes.</li>
+<li>Medir numa placa de vídeo fraca; se pesar, reduzir de 4 para 1 amostra por pixel em <code>main()</code> do filtro.</li>
+<li>Efeito de mapa junto com HD faz um passo a mais; custo não medido.</li>
+<li>Opções D e E da seção 2 não foram feitas.</li>
+</ul>
+<h2 id="6-fontes">6. Fontes</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OptionsPageGraphics.qml</code> (cliente oficial 15.40)</td>
+<td>não há Modo HD no oficial</td>
+</tr>
+<tr>
+<td><a href="https://www.tibiaqa.com/15433/what-are-the-difference-between-none-smooth-retro-and-antialiasing">TibiaQA</a></td>
+<td>diferença entre os três modos oficiais</td>
+</tr>
+<tr>
+<td><a href="https://about.roblox.com/publications/mmpx-style-preserving-pixel-art-magnification">MMPX</a>, <a href="https://forums.libretro.com/t/xbr-algorithm-tutorial/123/294">tutorial do xBR</a></td>
+<td>filtros que ampliam pixel art preservando o estilo</td>
+</tr>
+<tr>
+<td><a href="https://otland.net/threads/how-to-use-upscaled-sprites-64x64-or-bigger-in-otcv8.288544/">OTLand: 64x64 no OTCv8</a>, <a href="https://otland.net/threads/128x128-ai-enhanced-sprites.288077/">sprites 128x128 por IA</a></td>
+<td>limites da ampliação e da IA (experiência de terceiros, não regra oficial)</td>
+</tr>
+</tbody>
+</table></div></article><p class="origem">Fonte: <code>docs/funcionalidades/modo-hd/analise.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

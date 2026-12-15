@@ -35,6 +35,7 @@ Responder ao usuário em português.
 | Calendário de Aniversário (0x5A/0x5E, layout conferido no client.exe) e roteiro de teste em jogo | `docs/referencia/protocolo-rede.md` (seção Calendário de aniversário), `docs/funcionalidades/calendario/roteiro-teste.md` |
 | Capturas de tela (página Screenshots das Opções, 0x75 e eventos locais, atalho, backlog de 5 s, nome do arquivo oficial) e roteiro de teste em jogo | `docs/funcionalidades/capturas-de-tela/analise.md`, `docs/funcionalidades/capturas-de-tela/roteiro-teste.md` |
 | Som (páginas Sound, Battle Sounds e UI Sounds, filtro por tipo e origem, 0x83/0x85, música e hino, sons do chat e da interface) e roteiro de teste em jogo | `docs/funcionalidades/som/analise.md`, `docs/funcionalidades/som/roteiro-teste.md` |
+| Modo HD (filtro de contornos do mapa, recurso do projeto) e roteiro de teste em jogo | `docs/funcionalidades/modo-hd/analise.md`, `docs/funcionalidades/modo-hd/roteiro-teste.md` |
 | Dificuldade de boss (janela 0x2F/0xC2, regras, correções e roadmap) e seu roteiro de teste em jogo | `docs/funcionalidades/boss-difficulty/sistema.md`, `docs/funcionalidades/boss-difficulty/roteiro-teste.md` |
 | Mira de magias (Target Options, crosshair) e ícones de magia/Proficiência: achados e roteiro de correção | `docs/funcionalidades/mira-e-icones/roteiro.md` |
 | Painel principal direito (minimapa, vida/mana, inventário, Store e botões, moldura dourada): medidas dos prints oficiais | `docs/funcionalidades/painel-principal/medidas.md` |
