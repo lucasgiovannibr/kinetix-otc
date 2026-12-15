@@ -178,7 +178,7 @@ w:show() w:hide() w:destroy()
 <p>Desativado: terceiro quadro de <code>combobox_new.png</code> (moldura normal com seta apagada) e texto <code>#707070</code>.</p>
 <p><code>QtComboBox</code> e sua lista usam <code>Verdana Bold-11px</code>, cor <code>#c0c0c0</code> (<code>data/styles/10-comboboxes.otui</code>), como na referência.</p>
 <h2 id="página-screenshots">Página Screenshots</h2>
-<p><code>game_notifications/templates/screenshot.otui</code> + <code>controllers/screenshot.lua</code>. Misc. → Screenshots só é criada ao entrar no jogo (cliente 11.80+). Usa os estilos <code>OptionPage</code>, <code>OptionPageColumn</code> e <code>OptionResetButton</code> de <code>client_options</code>; os eventos são posicionados em duas colunas pelo Lua.</p>
+<p><code>game_notifications/templates/screenshot.otui</code> + <code>controllers/screenshot.lua</code>. Misc. → Screenshots só é criada ao entrar no jogo. Usa <code>OptionPage</code>, <code>OptionPageColumn</code> e <code>OptionResetButton</code> de <code>client_options</code>; os 17 eventos são <code>ScreenshotEventCheckBox</code> criados pelo Lua em duas colunas de layout vertical (<code>firstColumn</code> com 8, <code>secondColumn</code> com 9), desativadas com a captura automática desmarcada. Opções gravadas na hora com as chaves do <code>clientoptions.json</code> oficial (<code>screenshots&lt;Evento&gt;Enabled</code>). Gatilhos, nome do arquivo, backlog e atalho: <a href="../funcionalidades/capturas-de-tela/analise.html">capturas-de-tela/analise.md</a>.</p>
 <h2 id="htmlcss">HTML/CSS</h2>
 <p>Exemplo completo em <code>modules/game_htmlsample/</code>; exemplos de flexbox em <code>docs/exampleHTML_flex/</code>.</p>
 <pre><code class="language-lua">MeuController = Controller:new()

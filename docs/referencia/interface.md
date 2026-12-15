@@ -157,7 +157,7 @@ Desativado: terceiro quadro de `combobox_new.png` (moldura normal com seta apaga
 
 ## Página Screenshots
 
-`game_notifications/templates/screenshot.otui` + `controllers/screenshot.lua`. Misc. → Screenshots só é criada ao entrar no jogo (cliente 11.80+). Usa os estilos `OptionPage`, `OptionPageColumn` e `OptionResetButton` de `client_options`; os eventos são posicionados em duas colunas pelo Lua.
+`game_notifications/templates/screenshot.otui` + `controllers/screenshot.lua`. Misc. → Screenshots só é criada ao entrar no jogo. Usa `OptionPage`, `OptionPageColumn` e `OptionResetButton` de `client_options`; os 17 eventos são `ScreenshotEventCheckBox` criados pelo Lua em duas colunas de layout vertical (`firstColumn` com 8, `secondColumn` com 9), desativadas com a captura automática desmarcada. Opções gravadas na hora com as chaves do `clientoptions.json` oficial (`screenshots<Evento>Enabled`). Gatilhos, nome do arquivo, backlog e atalho: [capturas-de-tela/analise.md](../funcionalidades/capturas-de-tela/analise.md).
 
 ## HTML/CSS
 

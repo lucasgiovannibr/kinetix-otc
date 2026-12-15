@@ -40,6 +40,12 @@ O desenho não é imediato. Cada camada acumula operações em um `DrawPool`, e 
 
 Ao desenhar algo novo em C++, use `g_drawPool` (não chame OpenGL direto).
 
+Capturas de tela (`GraphicalApplication`): `doScreenshotArea(arquivo, area)` lê a tela já desenhada com `glReadPixels`
+na thread principal, recortando a `area` em coordenadas da UI (multiplicada pela densidade da tela; área vazia = tela
+inteira), e grava o PNG em segundo plano. `doScreenshot` é a tela inteira e `doMapScreenshot` recorta o retângulo do
+`UIMap`. O backlog (`captureScreenshotBacklog`, `saveScreenshotWithBacklog`, `clearScreenshotBacklog`) guarda até 5
+quadros em memória. Uso no Lua: `modules/game_notifications/controllers/screenshot.lua`.
+
 ## Recursos e arquivos (`g_resources`)
 
 Sistema virtual sobre PhysFS. `/data`, `/modules` e `/mods` são montados na raiz, então `/game_console/console` e `/images/...` funcionam. A escrita vai para a pasta do usuário (`setupUserWriteDir`). Também faz checksum, SHA-256, extração de zip/rar e criptografia de assets.

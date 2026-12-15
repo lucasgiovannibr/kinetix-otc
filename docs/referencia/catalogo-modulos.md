@@ -169,6 +169,11 @@ Faixa do `onClientEvent` (nível, skill, conquista, quest etc.) no topo do mapa.
 `InfoBannerAnimation.qml` do `client.exe` 15.40 (lidos com `ghidra-scripts\qml_unidade.py`, unidades `0x1df4310` e
 `0x1df6340`; o gerenciador é a `0x1df94d0`):
 
+- **Tipos do `0x75` (2026-12-14):** além dos 1–13, o `parseClientEvent` lê os tipos que o `client.exe` 15.40 lê:
+  14 Echo Warden derrotado (u16 raça, u32 Charm Points; banner "Echo Warden Killed" com a criatura), 15 subárea e
+  16 área liberada (u16 id; banner "Subarea Unlocked"/"Area Unlocked" com o nome entre aspas, tirado do `map-*.dat` da
+  Cyclopedia, e o ícone `icon-infobanner-pointofinterest`). Sem nome para o id, não há banner, como no oficial.
+
 - **Abrir:** opacidade 0 → 1 em 150 ms, depois `animationPercent` 0 → 100 em 570 ms com easing OutQuad. Fica aberto
   3500 ms (`_DEFAULT_DURATION`) e **fecha ao contrário**: enrola em 570 ms (OutQuad) e some em 150 ms.
 - **Linha do tempo** (`t = 570 * percent / 100`): o papel fica com 76 px até `t = 300`, cresce em linha até 273 px em

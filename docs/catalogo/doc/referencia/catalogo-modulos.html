@@ -258,8 +258,16 @@
 <code>InfoBannerAnimation.qml</code> do <code>client.exe</code> 15.40 (lidos com <code>ghidra-scripts\qml_unidade.py</code>, unidades <code>0x1df4310</code> e
 <code>0x1df6340</code>; o gerenciador é a <code>0x1df94d0</code>):</p>
 <ul>
-<li><strong>Abrir:</strong> opacidade 0 → 1 em 150 ms, depois <code>animationPercent</code> 0 → 100 em 570 ms com easing OutQuad. Fica aberto
-  3500 ms (<code>_DEFAULT_DURATION</code>) e <strong>fecha ao contrário</strong>: enrola em 570 ms (OutQuad) e some em 150 ms.</li>
+<li>
+<p><strong>Tipos do <code>0x75</code> (2026-12-14):</strong> além dos 1–13, o <code>parseClientEvent</code> lê os tipos que o <code>client.exe</code> 15.40 lê:
+  14 Echo Warden derrotado (u16 raça, u32 Charm Points; banner "Echo Warden Killed" com a criatura), 15 subárea e
+  16 área liberada (u16 id; banner "Subarea Unlocked"/"Area Unlocked" com o nome entre aspas, tirado do <code>map-*.dat</code> da
+  Cyclopedia, e o ícone <code>icon-infobanner-pointofinterest</code>). Sem nome para o id, não há banner, como no oficial.</p>
+</li>
+<li>
+<p><strong>Abrir:</strong> opacidade 0 → 1 em 150 ms, depois <code>animationPercent</code> 0 → 100 em 570 ms com easing OutQuad. Fica aberto
+  3500 ms (<code>_DEFAULT_DURATION</code>) e <strong>fecha ao contrário</strong>: enrola em 570 ms (OutQuad) e some em 150 ms.</p>
+</li>
 <li><strong>Linha do tempo</strong> (<code>t = 570 * percent / 100</code>): o papel fica com 76 px até <code>t = 300</code>, cresce em linha até 273 px em
   <code>t = 560</code>, fica 273 até 570 e só então vai a 289 (largura de <code>backdrop-infobanner-bottom.png</code>).</li>
 <li><strong>Quadro do rolo</strong> (<code>backdrop-infobanner-animN.png</code>): 0 com <code>t = 0</code>; 1 antes de 300; depois pela largura (<code>&lt; 176</code>

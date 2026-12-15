@@ -102,6 +102,11 @@
 <li><code>g_stats</code> / <code>AutoStat</code> medem o custo de cada etapa (tela em <code>client_debug_info</code>).</li>
 </ul>
 <p>Ao desenhar algo novo em C++, use <code>g_drawPool</code> (não chame OpenGL direto).</p>
+<p>Capturas de tela (<code>GraphicalApplication</code>): <code>doScreenshotArea(arquivo, area)</code> lê a tela já desenhada com <code>glReadPixels</code>
+na thread principal, recortando a <code>area</code> em coordenadas da UI (multiplicada pela densidade da tela; área vazia = tela
+inteira), e grava o PNG em segundo plano. <code>doScreenshot</code> é a tela inteira e <code>doMapScreenshot</code> recorta o retângulo do
+<code>UIMap</code>. O backlog (<code>captureScreenshotBacklog</code>, <code>saveScreenshotWithBacklog</code>, <code>clearScreenshotBacklog</code>) guarda até 5
+quadros em memória. Uso no Lua: <code>modules/game_notifications/controllers/screenshot.lua</code>.</p>
 <h2 id="recursos-e-arquivos-g_resources">Recursos e arquivos (<code>g_resources</code>)</h2>
 <p>Sistema virtual sobre PhysFS. <code>/data</code>, <code>/modules</code> e <code>/mods</code> são montados na raiz, então <code>/game_console/console</code> e <code>/images/...</code> funcionam. A escrita vai para a pasta do usuário (<code>setupUserWriteDir</code>). Também faz checksum, SHA-256, extração de zip/rar e criptografia de assets.</p>
 <h2 id="compilação-condicional">Compilação condicional</h2>

@@ -33,6 +33,7 @@ Responder ao usuário em português.
 | Cosmetic Tokens na Store e seu roteiro de teste em jogo | `docs/funcionalidades/cosmetic-tokens/implementacao.md`, `docs/funcionalidades/cosmetic-tokens/roteiro-teste.md` |
 | Daily Reward e áreas de descanso (protocolo conferido, análise com roteiro de correção e roteiro de teste em jogo) | `docs/referencia/protocolo-rede.md` (seção Daily Reward), `docs/funcionalidades/daily-reward/analise.md`, `docs/funcionalidades/daily-reward/roteiro-teste.md` |
 | Calendário de Aniversário (0x5A/0x5E, layout conferido no client.exe) e roteiro de teste em jogo | `docs/referencia/protocolo-rede.md` (seção Calendário de aniversário), `docs/funcionalidades/calendario/roteiro-teste.md` |
+| Capturas de tela (página Screenshots das Opções, 0x75 e eventos locais, atalho, backlog de 5 s, nome do arquivo oficial) e roteiro de teste em jogo | `docs/funcionalidades/capturas-de-tela/analise.md`, `docs/funcionalidades/capturas-de-tela/roteiro-teste.md` |
 | Dificuldade de boss (janela 0x2F/0xC2, regras, correções e roadmap) e seu roteiro de teste em jogo | `docs/funcionalidades/boss-difficulty/sistema.md`, `docs/funcionalidades/boss-difficulty/roteiro-teste.md` |
 | Mira de magias (Target Options, crosshair) e ícones de magia/Proficiência: achados e roteiro de correção | `docs/funcionalidades/mira-e-icones/roteiro.md` |
 | Painel principal direito (minimapa, vida/mana, inventário, Store e botões, moldura dourada): medidas dos prints oficiais | `docs/funcionalidades/painel-principal/medidas.md` |
