@@ -111,6 +111,10 @@ Suíte `analyser` (`-Suite analyser`, 8 casos): textos e cores das janelas do `g
 saldo positivo e negativo, títulos, item rastreado, barra de XP) e o Boss Cooldowns com `0xBD` pelo leitor C++
 (`TibiaBossCooldownRow`: ordem, cores, corte do nome, clique no verbete, lista vazia com o texto oficial).
 
+Suíte `console` (`-Suite console`, 22 casos): para onde vai cada modo do `0xB4` e do `0xAA` (aba e tela, com os filtros
+ligados e desligados), privadas, entradas e saídas de canal, linhas refeitas ao mudar hora e nível, botão "M" e Ctrl+M;
+opções da Janela do Jogo (cada uma esconde só as suas mensagens da tela) e o fechamento da faixa de eventos.
+
 Suíte `market` (`-Suite market`, 9 casos): categorias (ordem, escolhida, busca, reabertura), lista de itens (sem item no
 Locker a 50%, escolhida que acompanha a rolagem, fundo da lista) e os textos de Details e Statistics. Sem jogador
 simulado os filtros recusam todos os itens: a suíte troca `checkSortMarketOptions`.
@@ -127,7 +131,7 @@ botão de limpar a busca, `TibiaListRow`, corte do título de um bloco e `TibiaC
 Suíte `hud` (`-Suite hud`, 14 casos): condições especiais com `0xA2` e `0xA9` simulados (filtro único do mapa e da barra,
 ordem, ícone de cada nível, textos traduzidos) e as caixas da lista na página HUD.
 
-Suíte `hudmap` (`-Suite hudmap`, 20 casos): HUD sobre as criaturas com uma sessão simulada (`playRecord`), que desenha o mapa
+Suíte `hudmap` (`-Suite hudmap`, 27 casos): voo da magia nova, molduras, realce do alvo, brilho de loot, golpe e HUD sobre as criaturas com uma sessão simulada (`playRecord`), que desenha o mapa
 de verdade; caixas das duas colunas, arcos, Resetar, Ctrl+N e capturas `wtest_hudmap_*.png`.
 
 Suíte `bossdifficulty` (`-Suite bossdifficulty`, 26 casos): pacotes 0x2F e 0xC2 simulados, número fixo para quem não é líder,
@@ -137,7 +141,7 @@ Suíte `rewardwall` (`-Suite rewardwall`, 18 casos): pacotes `0xE4` e `0xE2` sim
 estado, os cinco estados da sequência, jokers insuficientes, caixas de confirmação (trocadas por uma falsa), tabela do
 History e os leitores C++ com bytes reais.
 
-Suíte `options` (`-Suite options`, 41 casos): as 17 páginas das Opções abertas e medidas (altura, texto cortado, texto sob o
+Suíte `options` (`-Suite options`, 43 casos): a confirmação do Reset em cada página, as 17 páginas das Opções abertas e medidas (altura, texto cortado, texto sob o
 slider), atraso do teclado por faixa, volume em "off", Reset, condições especiais, janelas de preset e de tecla, Control
 Buttons e Screenshots com o jogo simulado. As capturas saem na língua configurada (`wtest_opt_<língua>_<página>.png`).
 
@@ -145,7 +149,7 @@ Suíte `proficiencyui` (`-Suite proficiencyui`, 23 casos): as quatro janelas da 
 Modify, Ok/Apply/Reset e Close/Cancel, Shape (hover, sem saldo, rank máximo, trava de 1 s), Reshape (Keep, Replace, duas
 ofertas) e a tabela de opções, com jogador e pacotes simulados. As regras dos perks ficam na suíte `proficiency`.
 
-Suíte `actionbar` (`-Suite actionbar`, 15 casos): botões das barras (um estilo, margem das laterais), dica do cadeado nos
+Suíte `actionbar` (`-Suite actionbar`, 35 casos): Auto-Insert New Spells, botões das barras (um estilo, margem das laterais), dica do cadeado nos
 dois estados, os três painéis de multi-ação (tamanho, posição e ordem do QML; espaços sem imagem de apertado) e as janelas de atribuição: largura e título
 oficiais, Ok/Apply só com algo escolhido, busca e filtro de magias aprendidas, Target Options gravadas, opções de um
 objeto, Edit Hotkey com tecla já usada, barra travada. Mapeamentos só na memória (`ApiJson.saveData` trocado): nada vai

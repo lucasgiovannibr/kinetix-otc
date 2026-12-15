@@ -202,7 +202,7 @@ Conferido sem mudança: as fatias 8 e 9 de `party.png` são iguais à 7 (escudo 
     padding/spacing do QML sem conferir com print;
   - [x] `TibiaBattleListEntry` na Battle List e `TibiaBattleListEntryParty` na Party List (saíram
     `10-creaturebuttons.otui` e `PartyListButton`; a classe continua `UICreatureButton`, que a mira de runa usa):
-    22/26 px, caixa 20×20 com até 3 molduras empilhadas (atacado, seguido, sob o mouse), nome #F7F7F7/#C0C0C0/#808080
+    22/26 px, caixa 20×20 com a moldura do alvo (atacado, seguido ou sob o mouse; ver opcoes-interface, seção 14), nome #F7F7F7/#C0C0C0/#808080
     (hover, viewport, fora) cortado com dica, caveira, escudo de party (novo na battle list), emblema e ícones à
     direita, faixas de vida <4/10/30/60/95, mana #0000FF 1 px abaixo, fora do alcance as barras cheias em #707070.
     Continuam: brilho de fiendish/líder/minion, viewport aproximado por 8×6 campos (`ASSUMED(15.40)`), cores exatas

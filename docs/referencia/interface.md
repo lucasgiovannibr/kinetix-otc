@@ -80,6 +80,7 @@ Imagens oficiais em `graphics_resources.rcc/images/`; as usadas ficam em `data/i
 
 Moldura do `OptionsMenuDialog.qml`: 685 de largura, menu de 129, conteúdo de 519x470 com margem de 7, separador e botões. Páginas e opções próprias do projeto (idioma, exportar/importar, versão, Repair, Recordings, escalas, andares, auras) continuam; as iguais às do oficial têm o texto, a ajuda e a ordem do QML da página.
 
+- `OptionResetButton` pede confirmação sozinho: a página declara `@onReset` (nunca `@onClick`).
 - Peças comuns em `options.otui`: `OptionPage` > `OptionPageColumn` > linhas (`OptionLine`, `UnavailableOptionLine`, `OptionFramedSlider`, `OptionFramedVolume`) ou `OptionGroup` com `OptionCheck`, `OptionSubCheck`, `OptionSlider`, `OptionVolume` e `OptionRow`; embaixo, `OptionResetButton`. A altura sai do conteúdo: não ponha margem nem altura na mão. O id é o nome da opção e `!gui-help` é o texto do "i".
 - Slider com `!label` e `unit-symbol` escreve o próprio valor; `setText` em `data_options.lua` só onde o texto não é o valor (escalas e limite de quadros).
 - Controls: `styles/controls/general.otui`, com os atrasos e o botão Hotkeys Manager. `keyboardDelay` fica laranja abaixo de 250 ms e vermelho abaixo de 50, com o "i" da mesma cor (`updateKeyboardDelayWarning`).

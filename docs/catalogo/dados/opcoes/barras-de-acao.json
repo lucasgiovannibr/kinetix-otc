@@ -1,0 +1,310 @@
+{
+  "id": "barras-de-acao",
+  "nome": "Action Bars",
+  "tipo": "painel",
+  "ordem": 8,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Página **Action Bars** (Interface): quais barras aparecem, o que cada botão mostra e limpeza das barras. Corrigida em 2026-12-15; todas as opções oficiais funcionam.",
+  "modulo": "modules/client_options",
+  "abre": "Opções > Interface > Barras de Ação",
+  "oficial": {
+    "qml": [
+      "OptionsPageActionBars.qml",
+      "OptionsPageActionBarsShowHideSection.qml",
+      "ActionBarButton.qml"
+    ],
+    "nota": "textos do `client.en.qm`; padrões de `FUN_1400f9420`; `FUN_140276bd0` e `FUN_140276e20` leem e gravam a página"
+  },
+  "medidas": "Dois quadros e sete linhas de 22 px.",
+  "arquivos": [
+    {
+      "caminho": "modules/client_options/styles/interface/actionbars.otui",
+      "papel": "Montagem da página"
+    },
+    {
+      "caminho": "modules/client_options/data_options.lua",
+      "papel": "Padrões e efeito de cada opção"
+    },
+    {
+      "caminho": "modules/game_actionbar/game_actionbar.lua",
+      "papel": "Barras: mostrar, opções visíveis e limpar"
+    },
+    {
+      "caminho": "modules/game_actionbar/logics/ActionButtonLogic.lua",
+      "papel": "Botão: dica, quantidade, recarga"
+    },
+    {
+      "caminho": "modules/game_actionbar/otui/actionbutton.otui",
+      "papel": "Desenho do botão"
+    },
+    {
+      "caminho": "modules/game_actionbar/logics/AutoInsertSpells.lua",
+      "papel": "Magia nova: o que é nova, botão livre, voo e moldura"
+    }
+  ],
+  "controles": [
+    {
+      "id": "allActionBar13, allActionBar46, allActionBar79",
+      "componente": "OptionInlineCheckBox",
+      "texto": "All",
+      "regra": "Desmarcada, somem as três barras do lado. As três ligadas de fábrica."
+    },
+    {
+      "id": "actionBarShowBottom1 a 3, actionBarShowLeft1 a 3, actionBarShowRight1 a 3",
+      "componente": "OptionBarCheckBox",
+      "texto": "Bar 1 / Bar 2 / Bar 3",
+      "regra": "Só Bottom 1 ligada de fábrica. Continuam clicáveis com All desmarcada."
+    },
+    {
+      "id": "showAssignedHKButton",
+      "componente": "OptionLine",
+      "texto": "Show Assigned Hotkey for Action Button",
+      "regra": "Tecla em cima à direita."
+    },
+    {
+      "id": "showHKObjectsBars",
+      "componente": "OptionLine",
+      "texto": "Show Amount of Assigned Objects",
+      "regra": "Quantidade embaixo à direita."
+    },
+    {
+      "id": "showSpellParameters",
+      "componente": "OptionLine",
+      "texto": "Show Spell Parameters",
+      "regra": "Parâmetro embaixo, cortado pela largura do botão."
+    },
+    {
+      "id": "graphicalCooldown",
+      "componente": "OptionLine",
+      "texto": "Show Graphical Cooldown",
+      "regra": "Relógio sobre o botão."
+    },
+    {
+      "id": "cooldownSecond",
+      "componente": "OptionLine",
+      "texto": "Show Cooldown in Seconds",
+      "regra": "Número no centro."
+    },
+    {
+      "id": "actionTooltip",
+      "componente": "OptionLine",
+      "texto": "Show Action Button Tooltip",
+      "regra": "Dica com ação, fórmula ou quantidade, cooldown, mana e atalho."
+    },
+    {
+      "id": "autoInsertSpells",
+      "componente": "OptionLine",
+      "texto": "Auto-Insert New Spells",
+      "regra": "Magia nova voa até o primeiro botão livre e fica com moldura dourada até o mouse passar."
+    },
+    {
+      "id": "clearBottomBar1 a 3, clearLeftBar1 a 3, clearRightBar1 a 3",
+      "componente": "OptionClearBarButton",
+      "texto": "Clear: Bar 1 / Bar 2 / Bar 3",
+      "regra": "Fica afundado; a barra só é limpa com Ok ou Apply. Cancelar desiste."
+    },
+    {
+      "id": "resetAllActionBars",
+      "componente": "TibiaButton",
+      "texto": "Clear All Bars",
+      "regra": "Marca as nove barras para limpar; vale com Ok ou Apply.",
+      "nosso": true
+    },
+    {
+      "id": "—",
+      "componente": "OptionResetButton",
+      "texto": "Reset",
+      "regra": "Pede confirmação (Ok/Cancel) e volta a página aos valores de fábrica; não limpa as barras."
+    }
+  ],
+  "regras": [
+    "Limpar uma barra não tira as teclas dos botões.",
+    "Auto-Insert só age se a magia não estiver em nenhuma barra.",
+    "Sem as duas opções de recarga, a contagem não corre (oficial).",
+    "Auto-Insert: barras na ordem 1, 4, 7, 2, 5, 8, 3, 6, 9 (1 a 3 de baixo, 4 a 6 da esquerda, 7 a 9 da direita); as bloqueadas e os botões fora de vista são pulados.",
+    "Auto-Insert: magia premium em conta grátis entra sem moldura."
+  ],
+  "estados": [
+    {
+      "nome": "All desmarcada",
+      "efeito": "as caixas das barras ficam apagadas"
+    },
+    {
+      "nome": "botão de limpar clicado",
+      "efeito": "fica afundado até Ok, Apply ou novo clique"
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x2E",
+      "nome": "UNLOCKEDSPELLS",
+      "funcao": "0x14065e1d0",
+      "fonte": "pacotes 1540/servidor_para_cliente/jogador/0x2E_UNLOCKEDSPELLS.txt",
+      "uso": "Magias recém-aprendidas (cada id é tratado como novo no oficial); alimentam o Auto-Insert New Spells.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x2E`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "quantidade",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "id de cada magia",
+          "origem": "codigo"
+        }
+      ]
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xA4",
+      "nome": "SPELLDELAY",
+      "funcao": "0x140663130",
+      "fonte": "pacotes 1540/servidor_para_cliente/jogador/0xA4_SPELLDELAY.txt",
+      "uso": "Recarga de uma magia.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xA4`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "id da magia",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "tempo em ms",
+          "origem": "codigo"
+        }
+      ]
+    },
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0xA5",
+      "nome": "SPELLGROUPDELAY",
+      "funcao": "0x140663170",
+      "fonte": "pacotes 1540/servidor_para_cliente/jogador/0xA5_SPELLGROUPDELAY.txt",
+      "uso": "Recarga de um grupo de magias.",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0xA5`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "grupo",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u32",
+          "nome": "tempo em ms",
+          "origem": "codigo"
+        }
+      ]
+    }
+  ],
+  "config": [
+    {
+      "chave": "allActionBar13, allActionBar46, allActionBar79, actionBarShow*",
+      "onde": "config.otml (g_settings)",
+      "guarda": "barras visíveis"
+    },
+    {
+      "chave": "showAssignedHKButton, showHKObjectsBars, showSpellParameters, graphicalCooldown, cooldownSecond, actionTooltip, autoInsertSpells",
+      "onde": "config.otml (g_settings)",
+      "guarda": "o que o botão mostra"
+    }
+  ],
+  "diferencas": [
+    "Clear All Bars não existe no oficial.",
+    "Reset pede confirmação como no oficial, mas vale logo no Ok da caixa; lá ainda é preciso sair das Opções com Ok ou Apply.",
+    "O Canary manda a lista inteira no `0x2E`; o oficial, só as magias novas. O cliente compara as listas e o nível."
+  ],
+  "testes": [
+    "Suíte offline `actionbar`: dica, parâmetro, opções desligadas, All, limpeza das barras e Auto-Insert.",
+    "Suíte offline `hudmap`: o voo da magia nova e a moldura, conferidos nas capturas.",
+    "Suíte offline `options`: a página cabe na janela.",
+    "Nada testado em jogo."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/opcoes-interface/analise.md",
+      "assunto": "análise, erros e ordem de correção"
+    },
+    {
+      "caminho": "docs/funcionalidades/opcoes-interface/roteiro-teste.md",
+      "assunto": "roteiro de teste em jogo"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/opcoes/barras-de-acao.png",
+      "legenda": "A página com todas as opções ativas.",
+      "origem": {
+        "suite": "options",
+        "arquivo": "wtest_opt_pt_actionbars.png",
+        "recorte": [
+          765,
+          255,
+          1288,
+          728
+        ]
+      },
+      "data": "2026-12-15"
+    },
+    {
+      "arquivo": "capturas/opcoes/barras-de-acao-voo.png",
+      "legenda": "A magia nova voando da janela do jogo até a barra.",
+      "origem": {
+        "suite": "hudmap",
+        "arquivo": "wtest_hudmap_fly350.png",
+        "recorte": [
+          350,
+          600,
+          1200,
+          900
+        ]
+      },
+      "data": "2026-12-15"
+    },
+    {
+      "arquivo": "capturas/opcoes/barras-de-acao-moldura.png",
+      "legenda": "A moldura dourada da magia nova.",
+      "origem": {
+        "suite": "hudmap",
+        "arquivo": "wtest_hudmap_new_spell.png",
+        "recorte": [
+          350,
+          800,
+          750,
+          900
+        ]
+      },
+      "data": "2026-12-15"
+    },
+    {
+      "arquivo": "capturas/opcoes/reset-confirmacao.png",
+      "legenda": "A confirmação do Resetar, igual em todas as páginas das Opções.",
+      "origem": {
+        "suite": "options",
+        "arquivo": "wtest_opt_pt_reset.png",
+        "recorte": [
+          618,
+          227,
+          1302,
+          783
+        ]
+      },
+      "data": "2026-12-15"
+    }
+  ]
+}

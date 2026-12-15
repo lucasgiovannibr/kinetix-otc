@@ -122,7 +122,7 @@
       "id": "reset",
       "componente": "TibiaButton",
       "texto": "Reset",
-      "regra": "Volta aos padrões da página."
+      "regra": "Pede confirmação. Volta aos padrões da página."
     }
   ],
   "regras": [

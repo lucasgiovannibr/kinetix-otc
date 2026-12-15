@@ -1,7 +1,7 @@
 {
   "nome": "Opções",
   "ordem": 4,
-  "resumo": "Páginas da janela de Opções que têm ficha própria: **Screenshots** (Misc.), **HUD** (Interface) e as três de som, **Sound**, **Battle Sounds** e **UI Sounds**, conferidas com o QML, os textos e o `client.exe` 15.40.",
+  "resumo": "Páginas da janela de Opções que têm ficha própria: **Screenshots** (Misc.), **HUD**, **Console**, **Game Window** e **Action Bars** (Interface) e as três de som, **Sound**, **Battle Sounds** e **UI Sounds**, conferidas com o QML, os textos e o `client.exe` 15.40.",
   "fluxo": [
     "A janela abre pelo botão de Opções; cada página é um painel do `client_options`. A página Screenshots é criada pelo módulo `game_notifications` ao entrar no jogo e removida ao sair.",
     "As capturas automáticas vêm do `0x75` (GameEvent) e de eventos do próprio cliente (Drop Tracker, Impact Analyser, vida); o atalho \"Misc.: Take Screenshot\" tira uma captura manual.",

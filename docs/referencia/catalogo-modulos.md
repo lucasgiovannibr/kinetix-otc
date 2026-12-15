@@ -298,7 +298,7 @@ Menu de clique direito nas mensagens (`processMessageMenu`, prints de 2026-11-29
 
 Chat On/Off (pedido do usuário): o campo de texto continua visível com o chat desligado, sem editar nem receber foco (as teclas voltam a andar); um clique nele religa o chat. `isChatEnabled()` passou a olhar o estado do botão, não a visibilidade do campo.
 
-Menu de clique direito nas abas do chat (`processChannelTabMenu`, prints de 2026-11-29): Local Chat: Show in Read-Only Tab | Mute | Save Window, Clear Window. Server Log: o mesmo sem Mute. Demais abas: Close, Show server messages | e o resto igual ao Local Chat. "Mute" impede a aba de piscar com mensagem nova; "Show server messages" repete na aba o que entra no Server Log. As duas escolhas ficam salvas por nome de canal (`console_muted_tabs`, `console_server_message_tabs`).
+Menu de clique direito nas abas do chat (`processChannelTabMenu`, prints de 2026-11-29): Local Chat: Show in Read-Only Tab | Mute | Save Window, Clear Window. Server Log: o mesmo sem Mute. Demais abas: Close, Show server messages | e o resto igual ao Local Chat. "Mute" impede a aba de piscar com mensagem nova; "Show server messages" repete na aba o que entra no Server Log; o mesmo no botão "M" ao lado das abas e no Ctrl+M. As duas escolhas ficam salvas por nome de canal (`console_muted_tabs`, `console_server_message_tabs`).
 
 Abas do chat: 96px (a largura de `console_button.png`), encostadas uma na outra (`tab-spacing: 0`), como no oficial.
 

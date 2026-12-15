@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console, Janela do Jogo e Barras de Ação: roteiro de teste em jogo</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › opcoes-interface › Console, Janela do Jogo e Barras de Ação: roteiro de teste em jogo</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>opcoes-interface</h2><ul><li><a href="analise.html">Console, Janela do Jogo e Barras de Ação: análise das três páginas de Opções</a></li><li><a href="roteiro-teste.html" aria-current="page">Console, Janela do Jogo e Barras de Ação: roteiro de teste em jogo</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-roteiro-teste">roteiro-teste</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: opcoes-interface</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="console-janela-do-jogo-e-barras-de-ação-roteiro-de-teste-em-jogo">Console, Janela do Jogo e Barras de Ação: roteiro de teste em jogo</h1>
+<p>Pré-requisitos: Canary 15.40 local, dois personagens e um monstro. Enquanto as correções da <a href="analise.html">análise</a> não forem
+feitas, os passos com um código <strong>E</strong> devem falhar. As etapas 1 a 6 já foram feitas:
+nenhum passo deve falhar.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Passo</th>
+<th>Esperado</th>
+<th>Erro</th>
+<th>Resultado (data, quem)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Desmarcar a tecla e os parâmetros das barras, sair e entrar</td>
+<td>Continuam escondidos</td>
+<td>E1</td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Desmarcar a dica do botão e passar o mouse</td>
+<td>Nenhuma dica</td>
+<td>E2</td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Clicar em limpar a Barra 1 e depois em Cancelar</td>
+<td>A barra continua cheia</td>
+<td>E3</td>
+<td></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Limpar a Barra 1 e clicar em Ok</td>
+<td>A barra esvazia e as teclas ficam</td>
+<td>E3</td>
+<td></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Desmarcar "Mostrar mensagens" e examinar um item</td>
+<td>Nada na tela; o texto sai no console</td>
+<td>E4</td>
+<td></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Com ela desmarcada, atacar um monstro</td>
+<td>Os números de dano continuam</td>
+<td>E5</td>
+<td></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Receber privada com "Abrir abas novas" desligada e ligada</td>
+<td>Local Chat; depois, aba própria</td>
+<td>E6</td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Usar uma poção</td>
+<td>"Aaaah..." sobre o personagem</td>
+<td>E8</td>
+<td></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Usar uma magia</td>
+<td>"Nome casts:" em amarelo no mapa e a fala no Local Chat</td>
+<td>E13</td>
+<td></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Subir até o nível de uma magia nova, ou aprender uma com um NPC</td>
+<td>Ela voa até o primeiro botão livre e fica com moldura dourada até o mouse passar</td>
+<td>E11</td>
+<td></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Desmarcar a hora</td>
+<td>"Segundos" fica apagado; a hora some das linhas antigas</td>
+<td>E15, E17</td>
+<td></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Mudar tudo no Console, clicar em Resetar e Ok</td>
+<td>Todas voltam ao padrão</td>
+<td>E16</td>
+<td></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Receber um aviso de guild; depois entrar e sair de uma party</td>
+<td>Guild: no canal dela. Party: Server Log (o Canary manda o canal 0)</td>
+<td>E12</td>
+<td></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Matar um monstro com loot</td>
+<td>O corpo brilha; para de brilhar com a opção desligada</td>
+<td>E10</td>
+<td></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Trocar "Marcar o alvo" nas quatro opções</td>
+<td>Moldura e realce seguem a escolha</td>
+<td>E10</td>
+<td></td>
+</tr>
+<tr>
+<td>16</td>
+<td>Desligar as duas opções de recarga com uma magia recarregando</td>
+<td>A contagem some</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Desmarcar "Todos" de um lado, fechar e abrir o cliente, marcar de novo</td>
+<td>As mesmas barras de antes voltam</td>
+<td>E19</td>
+<td></td>
+</tr>
+<tr>
+<td>18</td>
+<td>Num canal, clicar no botão "M" ou usar Ctrl+M e examinar um item</td>
+<td>O texto do Server Log aparece também no canal; de novo, para</td>
+<td>E20</td>
+<td></td>
+</tr>
+<tr>
+<td>19</td>
+<td>Com o canal da guild aberto, falar no Local Chat</td>
+<td>A fala sai no Local Chat, não na guild</td>
+<td>E13</td>
+<td></td>
+</tr>
+<tr>
+<td>20</td>
+<td>Tomar dano com Show Status Messages desligada e ligada</td>
+<td>Só ligada sai no Server Log, também a perda de mana</td>
+<td>E14</td>
+<td></td>
+</tr>
+<tr>
+<td>21</td>
+<td>Desmarcar "Mostrar magias" e usar uma magia; pedir a outro personagem que use uma</td>
+<td>Some só a sua no mapa; as duas saem no Local Chat</td>
+<td>E10</td>
+<td></td>
+</tr>
+<tr>
+<td>22</td>
+<td>Desmarcar "Mostrar magias dos outros" e repetir</td>
+<td>Some só a do outro</td>
+<td>E10</td>
+<td></td>
+</tr>
+<tr>
+<td>23</td>
+<td>Desmarcar os sons das poções e usar uma poção</td>
+<td>Nada sobre o personagem</td>
+<td>E10</td>
+<td></td>
+</tr>
+<tr>
+<td>24</td>
+<td>Desmarcar os avisos de atalho e usar uma poção pela barra</td>
+<td>Nada na tela; o aviso sai no Server Log</td>
+<td>E10</td>
+<td></td>
+</tr>
+<tr>
+<td>25</td>
+<td>Desmarcar a criatura bônus e entrar de novo</td>
+<td>Nada na tela; as linhas saem no Server Log</td>
+<td>E10</td>
+<td></td>
+</tr>
+<tr>
+<td>26</td>
+<td>Subir um skill e, com a faixa aberta, desligar o banner e clicar em Apply</td>
+<td>A faixa fecha</td>
+<td>E21</td>
+<td></td>
+</tr>
+<tr>
+<td>27</td>
+<td>Mudar as escalas em Interface e clicar em Resetar</td>
+<td>Voltam a 1x</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>28</td>
+<td>Desmarcar "Mostrar efeitos de texto" e atacar</td>
+<td>Sem números; as falas continuam</td>
+<td>E5</td>
+<td></td>
+</tr>
+<tr>
+<td>29</td>
+<td>Ser atacado por um monstro com "Mostrar molduras de combate" ligada e desligada</td>
+<td>Moldura por 1 s; desligada, nada</td>
+<td>E10</td>
+<td></td>
+</tr>
+<tr>
+<td>30</td>
+<td>Atacar um monstro e depois seguir um jogador, com "Moldura e realce"</td>
+<td>Vermelho no atacado, verde no seguido, pulsando</td>
+<td>E10</td>
+<td></td>
+</tr>
+<tr>
+<td>31</td>
+<td>Passar o mouse sobre o alvo na Battle List</td>
+<td>A moldura fica mais clara</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>32</td>
+<td>Atacar corpo a corpo com espada, clava, machado e sem arma</td>
+<td>Um golpe por acerto (o Canary não manda o <code>0x93</code> tipo 3: ainda é o deduzido)</td>
+<td>E9</td>
+<td></td>
+</tr>
+<tr>
+<td>33</td>
+<td>Tirar essa magia da barra, sair e entrar</td>
+<td>Ela não volta sozinha</td>
+<td>E11</td>
+<td></td>
+</tr>
+<tr>
+<td>34</td>
+<td>Repetir o passo 10 com a barra 1 de baixo bloqueada</td>
+<td>Vai para a próxima barra à vista</td>
+<td>E11</td>
+<td></td>
+</tr>
+<tr>
+<td>35</td>
+<td>Repetir com "Inserir magias novas automaticamente" desmarcada</td>
+<td>Nada entra</td>
+<td>E11</td>
+<td></td>
+</tr>
+<tr>
+<td>36</td>
+<td>Mudar uma opção, clicar em Resetar e depois em Cancelar (ou Esc)</td>
+<td>Abre a caixa "Resetar opções"; nada muda</td>
+<td>E23</td>
+<td></td>
+</tr>
+<tr>
+<td>37</td>
+<td>Repetir e clicar em Ok (ou Enter)</td>
+<td>A página volta ao padrão e as Opções continuam abertas</td>
+<td>E23</td>
+<td></td>
+</tr>
+<tr>
+<td>38</td>
+<td>Resetar na página de Atalhos, em cada uma das três listas</td>
+<td>Pergunta antes; só a lista aberta muda</td>
+<td>E23</td>
+<td></td>
+</tr>
+</tbody>
+</table></div></article><p class="origem">Fonte: <code>docs/funcionalidades/opcoes-interface/roteiro-teste.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

@@ -246,7 +246,9 @@ Acrescentado no Canary local em 2026-11-28 (compilado no fork `lucasgiovannibr/c
 - **0x2E UNLOCKEDSPELLS** (S→C, `FUN_14065e1d0`): `u16 n` + `n × u16` id da magia. Lido em `parseUnlockedSpells`
   (`protocolgameparse.cpp`) → `g_game.onUnlockedSpells(ids)` → `Spells.setUnlockedSpells` (filtro "Learnt Spells" da
   Spell List). O Canary envia em `ProtocolGame::sendUnlockedSpells`, logo depois do 0x9F e ao aprender ou esquecer
-  uma magia. O mesmo número 0x2E no sentido C→S é outro pacote (opções do cliente).
+  uma magia. **Diferença:** no oficial o pacote traz só as magias recém-aprendidas (`FUN_1406e40d0` trata cada id como
+  novo); o Canary manda a lista inteira, sem olhar o nível. O Auto-Insert New Spells
+  (`game_actionbar/logics/AutoInsertSpells.lua`) compara as listas. O mesmo número 0x2E no sentido C→S é outro pacote (opções do cliente).
 - **0x60 SPELLDATAMODIFICATION** (S→C, `FUN_14066cea0`): `u16 n` + `n × {u16 id, u8 tipo, s32 valor}`. Tipo
   conferido em `FUN_1406d27e0` (2026-12-14): 0 = custo de mana, 1 = cooldown (ms), 2 = cooldown do grupo primário,
   3 = do secundário; o valor é um delta com sinal somado à base e cada pacote troca a tabela inteira. Lido em `parseSpellDataModification` → `g_game.onSpellDataModification` →

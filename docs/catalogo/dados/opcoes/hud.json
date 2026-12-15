@@ -197,7 +197,7 @@
       "id": "—",
       "componente": "OptionResetButton",
       "texto": "Reset",
-      "regra": "Volta a página inteira aos valores de fábrica, com a ordem e as caixas das condições."
+      "regra": "Pede confirmação. Volta a página inteira aos valores de fábrica, com a ordem e as caixas das condições."
     }
   ],
   "regras": [

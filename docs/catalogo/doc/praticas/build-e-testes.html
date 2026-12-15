@@ -81,6 +81,9 @@ escolhe, cancelar, Esc, sair do jogo, o que cada posição escolhe e cada tela q
 <p>Suíte <code>analyser</code> (<code>-Suite analyser</code>, 8 casos): textos e cores das janelas do <code>game_analyser</code> (líder, fora da party,
 saldo positivo e negativo, títulos, item rastreado, barra de XP) e o Boss Cooldowns com <code>0xBD</code> pelo leitor C++
 (<code>TibiaBossCooldownRow</code>: ordem, cores, corte do nome, clique no verbete, lista vazia com o texto oficial).</p>
+<p>Suíte <code>console</code> (<code>-Suite console</code>, 22 casos): para onde vai cada modo do <code>0xB4</code> e do <code>0xAA</code> (aba e tela, com os filtros
+ligados e desligados), privadas, entradas e saídas de canal, linhas refeitas ao mudar hora e nível, botão "M" e Ctrl+M;
+opções da Janela do Jogo (cada uma esconde só as suas mensagens da tela) e o fechamento da faixa de eventos.</p>
 <p>Suíte <code>market</code> (<code>-Suite market</code>, 9 casos): categorias (ordem, escolhida, busca, reabertura), lista de itens (sem item no
 Locker a 50%, escolhida que acompanha a rolagem, fundo da lista) e os textos de Details e Statistics. Sem jogador
 simulado os filtros recusam todos os itens: a suíte troca <code>checkSortMarketOptions</code>.</p>
@@ -93,20 +96,20 @@ botão de limpar a busca, <code>TibiaListRow</code>, corte do título de um bloc
 <code>onGameStart</code> de um Controller só termina num evento seguinte: a suíte espera 600 ms antes de abrir a janela.</p>
 <p>Suíte <code>hud</code> (<code>-Suite hud</code>, 14 casos): condições especiais com <code>0xA2</code> e <code>0xA9</code> simulados (filtro único do mapa e da barra,
 ordem, ícone de cada nível, textos traduzidos) e as caixas da lista na página HUD.</p>
-<p>Suíte <code>hudmap</code> (<code>-Suite hudmap</code>, 20 casos): HUD sobre as criaturas com uma sessão simulada (<code>playRecord</code>), que desenha o mapa
+<p>Suíte <code>hudmap</code> (<code>-Suite hudmap</code>, 27 casos): voo da magia nova, molduras, realce do alvo, brilho de loot, golpe e HUD sobre as criaturas com uma sessão simulada (<code>playRecord</code>), que desenha o mapa
 de verdade; caixas das duas colunas, arcos, Resetar, Ctrl+N e capturas <code>wtest_hudmap_*.png</code>.</p>
 <p>Suíte <code>bossdifficulty</code> (<code>-Suite bossdifficulty</code>, 26 casos): pacotes 0x2F e 0xC2 simulados, número fixo para quem não é líder,
 Enter, colunas dos valores, animações só com a janela aberta e a barra de rolagem que só aparece quando precisa.</p>
 <p>Suíte <code>rewardwall</code> (<code>-Suite rewardwall</code>, 18 casos): pacotes <code>0xE4</code> e <code>0xE2</code> simulados, dia como barra ou botão, textos de cada
 estado, os cinco estados da sequência, jokers insuficientes, caixas de confirmação (trocadas por uma falsa), tabela do
 History e os leitores C++ com bytes reais.</p>
-<p>Suíte <code>options</code> (<code>-Suite options</code>, 41 casos): as 17 páginas das Opções abertas e medidas (altura, texto cortado, texto sob o
+<p>Suíte <code>options</code> (<code>-Suite options</code>, 43 casos): a confirmação do Reset em cada página, as 17 páginas das Opções abertas e medidas (altura, texto cortado, texto sob o
 slider), atraso do teclado por faixa, volume em "off", Reset, condições especiais, janelas de preset e de tecla, Control
 Buttons e Screenshots com o jogo simulado. As capturas saem na língua configurada (<code>wtest_opt_&lt;língua&gt;_&lt;página&gt;.png</code>).</p>
 <p>Suíte <code>proficiencyui</code> (<code>-Suite proficiencyui</code>, 23 casos): as quatro janelas da Proficiência medidas contra o QML, motivos do
 Modify, Ok/Apply/Reset e Close/Cancel, Shape (hover, sem saldo, rank máximo, trava de 1 s), Reshape (Keep, Replace, duas
 ofertas) e a tabela de opções, com jogador e pacotes simulados. As regras dos perks ficam na suíte <code>proficiency</code>.</p>
-<p>Suíte <code>actionbar</code> (<code>-Suite actionbar</code>, 15 casos): botões das barras (um estilo, margem das laterais), dica do cadeado nos
+<p>Suíte <code>actionbar</code> (<code>-Suite actionbar</code>, 35 casos): Auto-Insert New Spells, botões das barras (um estilo, margem das laterais), dica do cadeado nos
 dois estados, os três painéis de multi-ação (tamanho, posição e ordem do QML; espaços sem imagem de apertado) e as janelas de atribuição: largura e título
 oficiais, Ok/Apply só com algo escolhido, busca e filtro de magias aprendidas, Target Options gravadas, opções de um
 objeto, Edit Hotkey com tecla já usada, barra travada. Mapeamentos só na memória (<code>ApiJson.saveData</code> trocado): nada vai

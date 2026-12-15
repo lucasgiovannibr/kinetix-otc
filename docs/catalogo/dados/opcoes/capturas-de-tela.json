@@ -183,7 +183,7 @@
       "id": "Reset",
       "componente": "OptionResetButton",
       "texto": "Reset",
-      "regra": "Volta as 20 opções aos padrões do `clientoptions.json` oficial."
+      "regra": "Pede confirmação. Volta as 20 opções aos padrões do `clientoptions.json` oficial."
     }
   ],
   "regras": [

@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console, Janela do Jogo e Barras de Ação: análise das três páginas de Opções</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › opcoes-interface › Console, Janela do Jogo e Barras de Ação: análise das três páginas de Opções</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>opcoes-interface</h2><ul><li><a href="analise.html" aria-current="page">Console, Janela do Jogo e Barras de Ação: análise das três páginas de Opções</a></li><li><a href="roteiro-teste.html">Console, Janela do Jogo e Barras de Ação: roteiro de teste em jogo</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-estilo-das-páginas-no-oficial">2. Estilo das páginas no oficial</a></li><li><a href="#3-console">3. Console</a></li><li><a href="#4-janela-do-jogo">4. Janela do Jogo</a></li><li><a href="#5-barras-de-ação">5. Barras de Ação</a></li><li><a href="#6-mensagens-modo-x-opção">6. Mensagens: modo x opção</a></li><li><a href="#7-bytes">7. Bytes</a></li><li><a href="#8-erros-encontrados">8. Erros encontrados</a></li><li><a href="#9-ordem-de-correção-sugerida">9. Ordem de correção sugerida</a></li><li><a href="#10-o-que-não-foi-confirmado">10. O que não foi confirmado</a></li><li><a href="#11-etapa-1-o-que-foi-corrigido-2026-12-15">11. Etapa 1: o que foi corrigido (2026-12-15)</a></li><li><a href="#12-etapa-2-o-que-foi-corrigido-2026-12-15">12. Etapa 2: o que foi corrigido (2026-12-15)</a></li><li><a href="#13-etapa-3-o-que-foi-corrigido-2026-12-15">13. Etapa 3: o que foi corrigido (2026-12-15)</a></li><li><a href="#14-etapa-4-o-que-foi-corrigido-2026-12-15">14. Etapa 4: o que foi corrigido (2026-12-15)</a></li><li><a href="#15-etapa-5-auto-insert-new-spells-2026-12-15">15. Etapa 5: Auto-Insert New Spells (2026-12-15)</a></li><li><a href="#16-etapa-6-reset-com-confirmação-2026-12-15">16. Etapa 6: Reset com confirmação (2026-12-15)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: opcoes-interface</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="console-janela-do-jogo-e-barras-de-ação-análise-das-três-páginas-de-opções">Console, Janela do Jogo e Barras de Ação: análise das três páginas de Opções</h1>
+<p>Análise de 2026-12-15. <strong>Etapas 1 (Barras de Ação), 2 (Mensagens e Console), 3 (Janela do Jogo), 4 (motor), 5
+(Auto-Insert New Spells) e 6 (Reset com confirmação) corrigidas no mesmo dia</strong>: ver as seções 11 a 16. As seções 3 a 6 e 8 descrevem o estado de antes da correção. "Offline" = reproduzido no nosso cliente com sessão e
+pacotes simulados; "código" = visto só na leitura. <strong>Nada foi testado em jogo.</strong></p>
+<h2 id="1-fontes">1. Fontes</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Versão</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>recursos-exe-1540/qml/OptionsPageConsole.qml</code>, <code>OptionsPageGameWindow.qml</code>, <code>OptionsPageActionBars.qml</code>, <code>OptionsPageActionBarsShowHideSection.qml</code></td>
+<td>15.40</td>
+<td>montagem, ordem e o que desativa o quê</td>
+</tr>
+<tr>
+<td><code>TibiaMenuOptionCheckBox.qml</code>, <code>TibiaOptionsPage.qml</code>, <code>OptionsMenuDialog.qml</code>, <code>TibiaStyle.qml</code></td>
+<td>15.40</td>
+<td>linha, botão Reset, janela, medidas</td>
+</tr>
+<tr>
+<td><code>ActionBarButton.qml</code></td>
+<td>15.40</td>
+<td>o que cada caixa mostra no botão</td>
+</tr>
+<tr>
+<td><code>client.en.qm</code></td>
+<td>15.40</td>
+<td>textos (<code>optionsmenu_*</code>, <code>actionbar_tooltip_*</code>)</td>
+</tr>
+<tr>
+<td><code>client.exe</code>: <code>FUN_1400f9420</code> (padrões), <code>FUN_140003410</code> (nomes)</td>
+<td>15.40</td>
+<td>chaves e valores de fábrica</td>
+</tr>
+<tr>
+<td><code>client.exe</code>: <code>FUN_140277070</code>/<code>FUN_140277170</code>, <code>FUN_140277e50</code>/<code>FUN_140278030</code>, <code>FUN_140276bd0</code>/<code>FUN_140276e20</code></td>
+<td>15.40</td>
+<td>ler e gravar cada página</td>
+</tr>
+<tr>
+<td><code>client.exe</code>: <code>FUN_14026c630</code> (<code>0xB4</code>), <code>FUN_14026bcd0</code> (<code>0xAA</code>), <code>FUN_14026df90</code> (loot), <code>FUN_14026dd00</code> (privada), <code>FUN_14026db90</code> (números), <code>FUN_14026d380</code> (<code>0xF3</code>), <code>FUN_1406e3940</code> (<code>0x93</code>), <code>FUN_1405ce4f0</code> (<code>0x2E</code>)</td>
+<td>15.40</td>
+<td>quem obedece a cada opção</td>
+</tr>
+<tr>
+<td><code>pacotes 1540</code></td>
+<td>15.40</td>
+<td>bytes</td>
+</tr>
+<tr>
+<td><a href="https://tibiaqa.com/33797/how-to-use-the-loot-highlight-feature">TibiaQA: loot highlight</a></td>
+<td>2023</td>
+<td>o realce de loot é opcional e fica em Interface &gt; Game Window. Versão anterior, compatível com o QML 15.40</td>
+</tr>
+</tbody>
+</table></div>
+<p>Não achei notícia de mudança destas páginas na 15.40; as regras abaixo vêm do próprio cliente.</p>
+<h2 id="2-estilo-das-páginas-no-oficial">2. Estilo das páginas no oficial</h2>
+<ul>
+<li>Janela de 685 px, conteúdo de 470 de altura, Reset no canto inferior direito da página.</li>
+<li><strong>Cada opção é uma linha solta</strong>, com moldura rebaixada própria de <strong>22 px</strong>, caixa a 5 px da esquerda e "i" à direita.
+  Clicar em qualquer ponto da linha marca. Não há grupos nem recuo.</li>
+<li>Espaço entre linhas: <strong>5 px</strong> no Console e <strong>4 px</strong> na Game Window. Com 17 linhas, a Game Window ocupa quase toda a altura.</li>
+<li>Quadros com várias caixas só nas Action Bars (Show e Clear), com um "i" por quadro.</li>
+<li>Reset pede confirmação, e o novo valor só vale ao clicar Ok ou Apply.</li>
+</ul>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Peça oficial</th>
+<th>Nosso componente (usar este)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TibiaMenuOptionCheckBox</code></td>
+<td><code>OptionLine</code></td>
+</tr>
+<tr>
+<td>linha desativada por outra opção</td>
+<td><code>OptionLine</code> com <code>setEnabled(false)</code>; a marca fica guardada</td>
+</tr>
+<tr>
+<td><code>TibiaFrame1PixelDownWithGuiHelp</code></td>
+<td><code>OptionGroup</code> com <code>OptionRow</code> e <code>OptionInfo</code></td>
+</tr>
+<tr>
+<td><code>TibiaText</code> + <code>TibiaComboBox</code> (150 px)</td>
+<td><code>OptionText</code> + <code>OptionComboBox</code></td>
+</tr>
+<tr>
+<td><code>TibiaCheckBox</code> em linha</td>
+<td><code>OptionInlineCheckBox</code></td>
+</tr>
+<tr>
+<td><code>TibiaButton</code> marcável (Clear)</td>
+<td><code>TibiaButton</code>; falta o estado marcado (afundado)</td>
+</tr>
+<tr>
+<td>Reset</td>
+<td><code>OptionResetButton</code></td>
+</tr>
+<tr>
+<td>coluna</td>
+<td><code>OptionPage</code> + <code>OptionPageColumn</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Os componentes já existem em <code>modules/client_options/options.otui</code> e <code>data/styles/components/</code>. Nenhuma imagem nova é
+necessária: as do design system vêm do <code>graphics_resources.rcc</code>.</p>
+<h2 id="3-console">3. Console</h2>
+<p>Oito opções, nesta ordem. Só filtram o <strong>console</strong>, não a tela.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Opção</th>
+<th>Chave oficial</th>
+<th>Padrão</th>
+<th>Nosso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Show Info Messages</td>
+<td><code>consoleShowInfoMessages</code> (0x1D)</td>
+<td>ligado</td>
+<td><code>showInfoMessagesInConsole</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Show Event Messages</td>
+<td><code>consoleShowEventMessages</code> (0x1C)</td>
+<td>ligado</td>
+<td><code>showEventMessagesInConsole</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Show Status Messages</td>
+<td><code>consoleShowStatusMessagesOwn</code> (0x20)</td>
+<td>ligado</td>
+<td><code>showStatusMessagesInConsole</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Show Status Messages of Others</td>
+<td><code>consoleShowStatusMessagesOfOthers</code> (0x1F)</td>
+<td><strong>ligado</strong></td>
+<td><code>showOthersStatusMessagesInConsole</code>, <strong>desligado</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Open New Tabs When Receiving Private Messages</td>
+<td><code>openNewPrivateMessagesInNewTab</code> (0x1A)</td>
+<td>desligado</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Show Timestamps</td>
+<td><code>consoleShowTimestamps</code> (0x21)</td>
+<td>ligado</td>
+<td><code>showTimestampsInConsole</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Show Seconds in Timestamps</td>
+<td><code>consoleShowTimestampsSeconds</code> (0x22)</td>
+<td>desligado</td>
+<td><code>showTimestampsSeconds</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Show Levels</td>
+<td><code>consoleShowLevels</code> (0x1E)</td>
+<td>ligado</td>
+<td><code>showLevelsInConsole</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Seconds</strong> só fica ativo com Show Timestamps marcado.</li>
+<li>Hora e nível valem também para as <strong>linhas já escritas</strong>: o oficial refaz o texto delas (<code>FUN_14037a880</code>).</li>
+<li>Privada sem aba: com a opção 5 desligada vai para o Local Chat; ligada, abre a aba de quem escreveu.</li>
+<li><code>consoleShowJoinLeaveMessages</code> (0x1B, ligado) filtra o <code>0xF3</code>, mas nenhuma tela oficial mostra essa opção.</li>
+<li>"Hide/Show server messages in this channel" (botão "M" ao lado das abas, <strong>Ctrl+M</strong>, menu da aba) é outra coisa: repete
+  na aba o que entra no <strong>Server Log</strong> (<code>Chat.qml</code>, <code>isSubscribedToServerLog</code>). O Local Chat e o Server Log não têm o botão.</li>
+</ul>
+<p><strong>Só nossas</strong>, fora do oficial: Show Private Messages, Use New NPC Dialog Window, Show Spells in a Separate Channel, Show
+Raids in a Separate Channel, Show Highlighted Text Underline e Chat Scrollback.</p>
+<h2 id="4-janela-do-jogo">4. Janela do Jogo</h2>
+<p>Dezesseis caixas e uma lista, todas <strong>ligadas de fábrica</strong>. "Depende" = só fica ativa com Show Messages marcado.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Opção</th>
+<th>Chave oficial (<code>gameWindow…</code>)</th>
+<th>Depende</th>
+<th>O que controla</th>
+<th>Nosso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Show Textual Effects</td>
+<td><code>ShowTextualEffects</code> (0x4E)</td>
+<td></td>
+<td>números de dano, cura, mana e experiência no mapa</td>
+<td>falta</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Show Messages</td>
+<td><code>ShowMessages</code> (0x44)</td>
+<td></td>
+<td>falas no mapa e textos na tela</td>
+<td><code>displayText</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Show Private Messages</td>
+<td><code>ShowPrivateMessages</code> (0x49)</td>
+<td>sim</td>
+<td>privada na tela</td>
+<td><code>showPrivateMessagesOnScreen</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Show Potion Sound Effects</td>
+<td><code>ShowPotionSoundEffects</code> (0x48)</td>
+<td>sim</td>
+<td>"Aaaah..." sobre o personagem (modo 52)</td>
+<td>falta</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Show Spells</td>
+<td><code>ShowOwnSpells</code> (0x47)</td>
+<td>sim</td>
+<td>palavras das suas magias no mapa</td>
+<td>falta</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Show Spells of Others</td>
+<td><code>ShowOthersSpells</code> (0x46)</td>
+<td>sim</td>
+<td>palavras das magias alheias</td>
+<td>falta</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Show Hotkey Usage Notifications</td>
+<td><code>ShowHotkeyUsage</code> (0x40)</td>
+<td>sim</td>
+<td>"Using one of 50..." (modo 39)</td>
+<td>falta</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Show Loot Messages</td>
+<td><code>ShowLootMessages</code> (0x43)</td>
+<td>sim</td>
+<td>loot na tela (modo 31)</td>
+<td><code>showLootMessagesOnScreen</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Show Loot Highlighting</td>
+<td><code>ShowLootHighlighting</code> (0x42)</td>
+<td></td>
+<td>brilho nos corpos que têm loot</td>
+<td>falta a opção; o brilho já é desenhado</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Show Boosted Creature</td>
+<td><code>ShowBoostedCreature</code> (0x3E)</td>
+<td>sim</td>
+<td>modo 49</td>
+<td>falta</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Show Offline Training Progress</td>
+<td><code>ShowOfflineTraining</code> (0x45)</td>
+<td>sim</td>
+<td>modo 50</td>
+<td>falta</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Show Store Notifications in Combat</td>
+<td><code>ShowStore</code> (0x4B)</td>
+<td>sim</td>
+<td>modo 51</td>
+<td>falta</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Show Combat Frames</td>
+<td><code>combatShowFrames</code> (0x3F)</td>
+<td></td>
+<td>moldura temporizada (<code>0x93</code> tipo 1)</td>
+<td>falta</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Show PvP Frames</td>
+<td><code>combatShowPvpFrames</code> (0x4A)</td>
+<td></td>
+<td>moldura PvP (<code>0x93</code> tipo 2)</td>
+<td><code>showPvpFrames</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td>Show Melee Attack Animation</td>
+<td><code>ShowAttackAnimation</code> (0x3D)</td>
+<td></td>
+<td>golpe no alvo (<code>0x93</code> tipo 3)</td>
+<td><code>showAttackAnimation</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td>Show Info Banner</td>
+<td><code>ShowInfoBanner</code> (0x41)</td>
+<td></td>
+<td>faixa de eventos; desligar <strong>fecha a que está aberta</strong></td>
+<td><code>showInfoBanner</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Mark Target Visually:</td>
+<td><code>gameWindowShowTragetFrame</code> (0x4C, escrito assim) e <code>ShowTargetHighlight</code> (0x4D)</td>
+<td></td>
+<td>Frame &amp; Highlight, Frame Only, Highlight Only, None</td>
+<td>falta</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>As opções de mensagem só escondem da <strong>tela</strong>. O console continua recebendo.</li>
+<li>O realce do alvo pinta a própria criatura (atacada ou seguida). Na Battle List, a moldura aparece se Frame <strong>ou</strong>
+  Highlight estiver ligado.</li>
+<li>As quatro <strong>escalas</strong> (HUD, informações, mensagens, mensagens animadas) são do projeto; não existem no oficial.</li>
+</ul>
+<h2 id="5-barras-de-ação">5. Barras de Ação</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Opção</th>
+<th>Id oficial</th>
+<th>Padrão</th>
+<th>Nosso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Quadro Show: Bottom, Left, Right x All, Bar 1, Bar 2, Bar 3</td>
+<td>0x03 a 0x0E</td>
+<td>os três All <strong>ligados</strong>; só Bottom 1 ligada</td>
+<td>All da esquerda e da direita <strong>desligados</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Show Assigned Hotkey for Action Button</td>
+<td>0x14</td>
+<td>ligado</td>
+<td><code>showAssignedHKButton</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Show Amount of Assigned Objects</td>
+<td>0x11</td>
+<td>ligado</td>
+<td><code>showHKObjectsBars</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Show Spell Parameters</td>
+<td>0x15</td>
+<td>ligado</td>
+<td><code>showSpellParameters</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Show Graphical Cooldown</td>
+<td>0x13</td>
+<td>ligado</td>
+<td><code>graphicalCooldown</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Show Cooldown in Seconds</td>
+<td>0x12</td>
+<td>ligado</td>
+<td><code>cooldownSecond</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Show Action Button Tooltip</td>
+<td>0x0F</td>
+<td>ligado</td>
+<td><code>actionTooltip</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Auto-Insert New Spells</td>
+<td>0x10</td>
+<td>ligado</td>
+<td><strong>falta</strong></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Quadro Clear: Bottom, Left, Right x Bar 1, 2, 3</td>
+<td>não é salvo</td>
+<td></td>
+<td><code>clearBottomBar1</code> etc.</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>All desmarcado</strong> some com as três barras do lado. As caixas das barras ficam apagadas, mas <strong>continuam clicáveis</strong>.</li>
+<li><strong>Clear</strong> é um botão que fica afundado: a barra só é limpa ao clicar <strong>Ok</strong> ou <strong>Apply</strong>, e dá para desistir. As teclas
+  continuam nos botões; só saem pelo menu de contexto.</li>
+<li><strong>Auto-Insert</strong>: ao chegar uma magia nova no <code>0x2E</code>, se ela não está em nenhuma barra, entra no primeiro botão livre,
+  voando até ele (625 ms), com destaque até o mouse passar em cima.</li>
+<li>No botão: tecla em cima à direita, quantidade embaixo à direita (curta, até 999k), parâmetro centrado embaixo, recarga
+  como um relógio e o número no centro. Sem nenhuma das duas opções de recarga, a contagem não corre.</li>
+<li>A dica some ao pressionar ou arrastar. Campos: Action, Amount, Formula, Hotkeys, Auto sent, Passive Ability, mana e cooldown.</li>
+</ul>
+<p>"Clear All Bars" é só nosso.</p>
+<h2 id="6-mensagens-modo-x-opção">6. Mensagens: modo x opção</h2>
+<p><code>0xB4</code> (MESSAGE), <code>FUN_14026c630</code>. "Sempre" = nenhuma opção do console filtra. Na tela, tudo depende também de Show Messages.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Modo</th>
+<th>Nome</th>
+<th>Console no oficial</th>
+<th>Tela no oficial</th>
+<th>Nosso (offline)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>17</td>
+<td>Login</td>
+<td>Event</td>
+<td>sim</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>18, 20</td>
+<td>Admin, Game Highlight</td>
+<td>sempre</td>
+<td>sim, vermelho</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Game</td>
+<td>Event</td>
+<td>sim</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Failure</td>
+<td>nunca</td>
+<td>sim</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>22, 32</td>
+<td>Look, Trade</td>
+<td>Info</td>
+<td>sim, verde</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>23, 24, 25, 26</td>
+<td>dano dado, recebido, cura, experiência</td>
+<td>Status</td>
+<td>número no mapa</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>27, 28, 29</td>
+<td>os mesmos, dos outros</td>
+<td>Status of Others</td>
+<td>número no mapa</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>30</td>
+<td>Status</td>
+<td>Status</td>
+<td>sim</td>
+<td>igual</td>
+</tr>
+<tr>
+<td>31</td>
+<td>Loot</td>
+<td>Info, <strong>ou sempre se o canal Loot estiver aberto</strong></td>
+<td>Show Loot Messages</td>
+<td>o canal aberto não é levado em conta</td>
+</tr>
+<tr>
+<td>33, 35</td>
+<td>Guild, Party</td>
+<td><strong>no canal do <code>u16</code></strong></td>
+<td>não</td>
+<td>vai ao Server Log, filtrado por Status</td>
+</tr>
+<tr>
+<td>34</td>
+<td>Party Management</td>
+<td><strong>no canal do <code>u16</code></strong></td>
+<td>sim, verde</td>
+<td>vai ao Server Log, filtrado por Info</td>
+</tr>
+<tr>
+<td>38, 44</td>
+<td>Report, aviso geral</td>
+<td>sempre</td>
+<td>sim</td>
+<td>filtrado por Event</td>
+</tr>
+<tr>
+<td>39</td>
+<td>Hotkey Use</td>
+<td>Info</td>
+<td>Show Hotkey Usage</td>
+<td>sem opção de tela</td>
+</tr>
+<tr>
+<td>43</td>
+<td>Mana</td>
+<td>Status</td>
+<td>número no mapa</td>
+<td><strong>não aparece no console</strong></td>
+</tr>
+<tr>
+<td>48</td>
+<td>Server Log (nosso "Attention")</td>
+<td>sempre</td>
+<td><strong>não</strong></td>
+<td>aparece na tela e é filtrado por Event</td>
+</tr>
+<tr>
+<td>49, 50, 51</td>
+<td>Boosted, Offline Training, Store</td>
+<td>sempre</td>
+<td>cada um com sua opção</td>
+<td>filtrados por Event; tela sem opção</td>
+</tr>
+<tr>
+<td>54</td>
+<td>sem nome confirmado</td>
+<td>nunca</td>
+<td>sim, branco</td>
+<td><strong>modo desconhecido: perde o resto do pacote</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Cores oficiais: amarelo <code>#F0F000</code>, verde <code>#00F000</code>, vermelho <code>#F86060</code>, laranja <code>#FF6600</code>, azul <code>#A0A0FF</code>, azul-claro
+<code>#60F8F8</code>, branco <code>#F0F0F0</code>, destaque de canal <code>#F0B400</code>.</p>
+<p><code>0xAA</code> (TALK), <code>FUN_14026bcd0</code>:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Modo</th>
+<th>Nome</th>
+<th>Console</th>
+<th>Mapa ou tela</th>
+<th>Nosso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1, 2, 3</td>
+<td>Say, Whisper, Yell</td>
+<td>sim</td>
+<td>Show Messages</td>
+<td>igual (offline)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Private From</td>
+<td>sim</td>
+<td>Show Private Messages e Show Messages</td>
+<td>ignora Show Messages (offline)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Spell</td>
+<td><strong>sim</strong></td>
+<td>Show Spells ou Show Spells of Others</td>
+<td><strong>não vai ao console</strong> (offline); sem opção</td>
+</tr>
+<tr>
+<td>36, 37</td>
+<td>Bark (monstros)</td>
+<td>não</td>
+<td>Show Messages</td>
+<td>igual (offline)</td>
+</tr>
+<tr>
+<td>52</td>
+<td>Potion</td>
+<td>não</td>
+<td>Show Potion Sound Effects</td>
+<td><strong>nunca aparece</strong> (offline)</td>
+</tr>
+<tr>
+<td>53</td>
+<td>Bark com registro (nome provável)</td>
+<td>sim</td>
+<td>Show Messages</td>
+<td><strong>modo desconhecido: perde o resto do pacote</strong> (offline)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-bytes">7. Bytes</h2>
+<p>As páginas <strong>não enviam nada</strong> ao servidor: tudo é guardado no computador. Estes são os pacotes que elas filtram.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pacote</th>
+<th>Bytes depois do opcode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xB4</code> MESSAGE</td>
+<td><code>u8</code> modo; 6, 33, 34, 35: <code>u16</code> canal; 23, 24, 27: posição, <code>u32</code> valor, <code>u8</code> cor, <code>u32</code> valor, <code>u8</code> cor; 25, 28, 43: posição, <code>u32</code>, <code>u8</code>; 26, 29: posição, <code>u64</code>, <code>u8</code>; <code>string</code></td>
+</tr>
+<tr>
+<td><code>0xAA</code> TALK</td>
+<td><code>u32</code> id da fala, <code>string</code> nome, <code>u8</code> só se id ≠ 0, <code>u16</code> nível, <code>u8</code> modo, posição (falas no mapa) <strong>ou</strong> <code>u16</code> canal (7, 8, 14), <code>string</code></td>
+</tr>
+<tr>
+<td><code>0x93</code> CREATUREMARKS</td>
+<td><code>u32</code> criatura, <code>u8</code> tipo, <code>u8</code> valor se tipo 1 a 3</td>
+</tr>
+<tr>
+<td><code>0xF3</code> CHANNELEVENT</td>
+<td><code>u16</code> canal, <code>string</code> nome, <code>u8</code> evento (0 entrou, 1 saiu; 2 a 4 sem texto no oficial)</td>
+</tr>
+<tr>
+<td><code>0x2E</code> UNLOCKEDSPELLS</td>
+<td><code>u16</code> quantidade, <code>u16</code> id de cada magia</td>
+</tr>
+<tr>
+<td><code>0xA4</code>, <code>0xA5</code>, <code>0xA6</code></td>
+<td>recarga: <code>u16</code> magia e <code>u32</code> ms; <code>u8</code> grupo e <code>u32</code> ms; <code>u32</code> ms</td>
+</tr>
+<tr>
+<td>item com container</td>
+<td>byte de bits; <strong>valor 4 = corpo com loot</strong> (Show Loot Highlighting)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong><code>0x93</code> tipo 3 é a animação de ataque.</strong> O servidor manda o golpe: valores 1 a 6 viram os efeitos <code>0x130</code>, <code>0x131</code>,
+<code>0x132</code>, <code>0x135</code>, <code>0x133</code> e <code>0x134</code> (304, 305, 306, 309, 307, 308), virados para o alvo. Isto responde à pergunta em aberto
+da <a href="../animacao-de-ataque/analise.html">análise da animação</a>: quem dispara é o <strong>servidor</strong>, não o cliente.</p>
+<p><strong>Canary local</strong> (só leitura): tem os modos 17 a 52 do <code>0xB4</code>, o <code>0x2E</code>, o <code>0xF3</code> e o <code>0x93</code> tipos 1 e 2. <strong>Não manda o
+tipo 3.</strong> Os modos 53 e 54 não existem na lista dele.</p>
+<h2 id="8-erros-encontrados">8. Erros encontrados</h2>
+<h3 id="graves-a-opção-não-faz-o-que-diz-ou-algo-se-perde">Graves: a opção não faz o que diz, ou algo se perde</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Página</th>
+<th>Erro</th>
+<th>Visto em</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1 (corrigido)</td>
+<td>Barras</td>
+<td><strong>Tecla e parâmetros voltam a aparecer ao entrar no jogo</strong>, mesmo desmarcados: a opção só muda os botões que já existem (<code>updateVisibleOptions</code>)</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E2 (corrigido)</td>
+<td>Barras</td>
+<td><strong>Show Action Button Tooltip não faz nada</strong>: a dica aparece igual (<code>setupButtonTooltip</code> não lê a opção)</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E3 (corrigido)</td>
+<td>Barras</td>
+<td><strong>Limpar barra apaga na hora e sem perguntar</strong>; "Clear All Bars" também. Cancelar não desfaz</td>
+<td>offline (uma barra), código (todas)</td>
+</tr>
+<tr>
+<td>E4 (corrigido)</td>
+<td>Janela</td>
+<td><strong>Show Messages desmarcado não esconde os textos da tela</strong> (look, eventos, status, loot, privada). Só somem as falas do mapa</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E5 (corrigido)</td>
+<td>Janela</td>
+<td>Show Messages apaga também os <strong>números de dano, cura e experiência</strong>, que são de outra opção (Show Textual Effects)</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E6 (corrigido)</td>
+<td>Console</td>
+<td><strong>Show Private Messages desmarcada não esconde nada</strong>: abre uma aba nova, como a opção seguinte</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E7 (corrigido)</td>
+<td>Mensagens</td>
+<td>Modos <strong>53</strong> (<code>0xAA</code>) e <strong>54</strong> (<code>0xB4</code>) quebram a leitura: o resto do pacote se perde</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E8 (corrigido)</td>
+<td>Mensagens</td>
+<td>O texto da <strong>poção</strong> ("Aaaah...") nunca aparece no mapa</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E9 (corrigido)</td>
+<td>Janela</td>
+<td><code>0x93</code> tipo 3 desenha um <strong>quadrado</strong> na criatura, não o golpe. A animação atual é deduzida do texto do dano, com no máximo um golpe a cada 1,5 s</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E10 (corrigido)</td>
+<td>Janela</td>
+<td><strong>11 das 17 opções estão indisponíveis</strong>: dez caixas e a lista do alvo</td>
+<td>offline</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="médios-regra-ou-valor-diferente">Médios: regra ou valor diferente</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Página</th>
+<th>Erro</th>
+<th>Visto em</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E11 (corrigido)</td>
+<td>Barras</td>
+<td>Falta <strong>Auto-Insert New Spells</strong></td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E12 (corrigido)</td>
+<td>Mensagens</td>
+<td>Guild, Party e Party Management vão ao Server Log; o número do canal é lido e jogado fora</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E13 (corrigido)</td>
+<td>Mensagens</td>
+<td>Magias faladas não vão ao console</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E14 (corrigido)</td>
+<td>Mensagens</td>
+<td>Mana (43) não vai ao console; Server Log (48) aparece na tela; 38, 44, 48, 49, 50 e 51 somem com Show Event Messages</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E15 (corrigido)</td>
+<td>Console</td>
+<td>Show Seconds continua ativo com Show Timestamps desmarcado</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E16 (corrigido)</td>
+<td>Console</td>
+<td><strong>Resetar</strong> esquece Open New Tabs e Show Seconds</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E17 (corrigido)</td>
+<td>Console</td>
+<td>Hora e nível não mudam nas linhas já escritas</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E18 (corrigido)</td>
+<td>Console</td>
+<td>Show Status Messages of Others desligada de fábrica; o oficial liga</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E19 (corrigido)</td>
+<td>Barras</td>
+<td>All da esquerda e da direita desligados de fábrica; e as barras não podem ser marcadas com All desmarcado</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E20 (análise corrigida)</td>
+<td>Console</td>
+<td>"Hide/Show server messages" já repetia o Server Log na aba, como no oficial, e não esconde entradas e saídas. Faltavam o botão e o Ctrl+M</td>
+<td>QML</td>
+</tr>
+<tr>
+<td>E21 (corrigido)</td>
+<td>Janela</td>
+<td>Show Info Banner desligado não fecha a faixa aberta</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E22 (corrigido)</td>
+<td>Janela</td>
+<td>O loot valioso ignora Show Loot Messages</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E23 (corrigido)</td>
+<td>Todas</td>
+<td>Reset vale na hora e não pede confirmação</td>
+<td>código</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="textos-e-visual">Textos e visual</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Página</th>
+<th>Erro</th>
+<th>Visto em</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E24 (corrigido)</td>
+<td>Janela</td>
+<td>Ordem e montagem diferentes: quadros e recuo no lugar de linhas soltas</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E25 (corrigido)</td>
+<td>Barras</td>
+<td>O parâmetro vira <code>"...</code>: o corte em 4 letras não deixa nada legível</td>
+<td>offline</td>
+</tr>
+<tr>
+<td>E26 (corrigido)</td>
+<td>Barras</td>
+<td>Dica do botão montada em inglês fixo, alinhada com espaços, sem tradução</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E27 (corrigido)</td>
+<td>Barras</td>
+<td>Ajuda do quadro Clear não é a oficial</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E28 (corrigido)</td>
+<td>Mensagens</td>
+<td>Quatro cores um pouco diferentes (verde, vermelho, laranja, destaque de canal); entrada e saída de canal em laranja, no oficial é branco</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E29 (corrigido)</td>
+<td>Console</td>
+<td>Três opções que o oficial não tem aparecem apagadas (NPC, magias e raids)</td>
+<td>QML</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-ordem-de-correção-sugerida">9. Ordem de correção sugerida</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>O que</th>
+<th>Erros</th>
+<th>Recompila?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 (<strong>feita</strong>)</td>
+<td>Barras: opções que se perdem, dica, parâmetro, limpar com Ok/Apply, padrões</td>
+<td>E1, E2, E3, E19, E25, E26, E27</td>
+<td>Não</td>
+</tr>
+<tr>
+<td>2 (<strong>feita</strong>)</td>
+<td>Mensagens e Console: tabela da seção 6, privada, segundos, Reset, canais, cores</td>
+<td>E6, E8, E12 a E18, E20, E22, E28, E29</td>
+<td><strong>Sim</strong> (E12 e o texto do mapa)</td>
+</tr>
+<tr>
+<td>3 (<strong>feita</strong>)</td>
+<td>Janela do Jogo: página no formato oficial; filtros de tela e de magias; banner</td>
+<td>E4, E10 (mensagens), E21, E24</td>
+<td>Não</td>
+</tr>
+<tr>
+<td>4 (<strong>feita</strong>)</td>
+<td>Motor: modos 53 e 54, números separados das falas, molduras de combate e do alvo, brilho de loot, <code>0x93</code> tipo 3</td>
+<td>E5, E7, E9, E10 (resto)</td>
+<td><strong>Sim</strong></td>
+</tr>
+<tr>
+<td>5 (<strong>feita</strong>)</td>
+<td>Auto-Insert New Spells, com o voo e o destaque</td>
+<td>E11</td>
+<td>Não</td>
+</tr>
+<tr>
+<td>6 (<strong>feita</strong>)</td>
+<td>Reset com confirmação, em todas as páginas de Opções</td>
+<td>E23</td>
+<td>Não</td>
+</tr>
+</tbody>
+</table></div>
+<p>Decisões para o usuário:</p>
+<ul>
+<li><strong>Show Private Messages (Console)</strong>: removida na etapa 2; não existe no oficial e se confundia com a opção de abas.</li>
+<li><strong>Escalas</strong>: foram para a página <strong>Interface</strong> na etapa 3. A sugestão era Gráficos, mas lá não sobra altura.</li>
+<li><strong>Clear All Bars</strong>: ficou como extra e agora só marca as nove barras; quem limpa é o Ok ou o Apply.</li>
+</ul>
+<p>Na etapa 4, a animação de golpe oficial depende do servidor. Sem o tipo 3 no Canary, é preciso manter a atual.</p>
+<h2 id="10-o-que-não-foi-confirmado">10. O que não foi confirmado</h2>
+<ul>
+<li>Nomes dos modos 53 e 54: <code>BARK_LOGGED</code> e <code>ACHIEVEMENT</code> existem no <code>client.exe</code>, mas a ligação com os números é dedução.</li>
+<li>O que o oficial faz com a mensagem de um canal <strong>fechado</strong> (modos 6, 33, 34 e 35). A nossa vai ao Server Log.</li>
+<li>Onde o <code>client.exe</code> consulta Show Loot Highlighting: não achei o ponto. A ajuda e o valor 4 do Canary indicam o corpo com loot.</li>
+<li>A espessura das molduras no mapa (usamos 2 px cada) e a posição do texto do modo 54 na tela.</li>
+</ul>
+<h2 id="11-etapa-1-o-que-foi-corrigido-2026-12-15">11. Etapa 1: o que foi corrigido (2026-12-15)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Erro</th>
+<th>Correção</th>
+<th>Onde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1</td>
+<td>As duas opções são aplicadas sempre que o botão é montado</td>
+<td><code>applyButtonOptions</code></td>
+</tr>
+<tr>
+<td>E2, E26</td>
+<td>Dica no formato oficial (<code>FUN_140313d20</code> e <code>FUN_1403168e0</code>), traduzida; some com a opção desligada</td>
+<td><code>setupButtonTooltip</code>, <code>g_tooltip.displaySpecial</code></td>
+</tr>
+<tr>
+<td>E3</td>
+<td>Os botões de limpar ficam afundados; Ok, Apply ou Enter limpam, Cancelar desiste</td>
+<td><code>OptionClearBarButton</code>, <code>saveOptions</code>, <code>hide</code></td>
+</tr>
+<tr>
+<td>E19</td>
+<td>Os três All ligados de fábrica; barras apagadas, mas clicáveis, com All desmarcado</td>
+<td><code>OptionBarCheckBox</code>, <code>data_options.lua</code></td>
+</tr>
+<tr>
+<td>E25</td>
+<td>Parâmetro cortado pela largura do botão, como foi digitado, sem as aspas</td>
+<td><code>setParameterText</code></td>
+</tr>
+<tr>
+<td>E27</td>
+<td>Texto de ajuda oficial</td>
+<td><code>actionbars.otui</code></td>
+</tr>
+<tr>
+<td>extra</td>
+<td>Desmarcar All regravava as barras como desligadas: a escolha se perdia ao reabrir o cliente</td>
+<td><code>ApiJson.setBarVisibility</code></td>
+</tr>
+<tr>
+<td>extra</td>
+<td>Barras mudadas na tela de login não valiam ao entrar no jogo</td>
+<td><code>configureActionBar</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Formato da dica: "Action Button 1.01" (número com dois dígitos) e uma tabela com o rótulo à direita e 5 px até o valor.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Ação</th>
+<th>Linhas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Magia</td>
+<td>Action, Formula, Cooldown (<code>%1s</code>, <code>%1min</code>, <code>%1min %2s</code>), Mana (0 = Variable), Soul Points se não for 0, Hotkeys</td>
+</tr>
+<tr>
+<td>Texto</td>
+<td>Action (<code>Say "..."</code>), Auto sent, Hotkeys</td>
+</tr>
+<tr>
+<td>Objeto</td>
+<td>Action, Amount, Hotkeys. Runas não mostram mana nem cooldown</td>
+</tr>
+<tr>
+<td>Passiva</td>
+<td>Passive Ability, Hotkeys</td>
+</tr>
+<tr>
+<td>Vazio</td>
+<td>Action: None, Hotkeys</td>
+</tr>
+</tbody>
+</table></div>
+<p>Quem já usava o cliente mantém os valores gravados: os padrões novos valem para instalação nova ou para o Reset.
+Testado offline: suítes <code>actionbar</code> (24) e <code>options</code> (41), sem falhas. Nada testado em jogo.</p>
+<h2 id="12-etapa-2-o-que-foi-corrigido-2026-12-15">12. Etapa 2: o que foi corrigido (2026-12-15)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Erro</th>
+<th>Correção</th>
+<th>Onde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E6, E29</td>
+<td>Saíram Show Private Messages e as três opções apagadas. Privada sem aba: Local Chat, ou aba nova com a opção ligada</td>
+<td><code>console.otui</code>, <code>addPrivateText</code></td>
+</tr>
+<tr>
+<td>E8</td>
+<td>Poção ("Aaaah...") aparece no mapa, em laranja</td>
+<td><code>onTalk</code>, <code>StaticText::compose</code></td>
+</tr>
+<tr>
+<td>E12</td>
+<td>O <code>u16</code> do canal chega ao Lua: Guild e Party saem no canal, sem texto na tela; Party Management, no canal e na tela</td>
+<td><code>parseTextMessage</code>, <code>g_game.onTextMessage</code>, <code>displayMessage</code></td>
+</tr>
+<tr>
+<td>E13</td>
+<td>Magia vai ao Local Chat, em amarelo, e ao mapa como "Nome casts:" (volume 4 de <code>FUN_14061bfb0</code>)</td>
+<td><code>SpeakTypes</code>, <code>StaticText::compose</code></td>
+</tr>
+<tr>
+<td>E14</td>
+<td>Mana com Show Status; 38, 44, 48 a 51 sempre no console; 48 fora da tela</td>
+<td><code>MessageTypes</code></td>
+</tr>
+<tr>
+<td>E15 a E18</td>
+<td>Segundos apagados sem a hora, com a marca guardada; Reset completo; hora e nível refazem as linhas escritas, também no painel de leitura e na janela do NPC; Others ligado de fábrica</td>
+<td><code>data_options.lua</code>, <code>refreshLines</code></td>
+</tr>
+<tr>
+<td>E20</td>
+<td>Botão "M" oficial ao lado das abas e atalho Ctrl+M</td>
+<td><code>serverMessagesButton</code>, <code>toggleServerMessages</code></td>
+</tr>
+<tr>
+<td>E22</td>
+<td>Loot valioso obedece a Show Loot Messages; canal Loot aberto recebe tudo, mesmo sem Show Info</td>
+<td><code>displayMessage</code></td>
+</tr>
+<tr>
+<td>E28</td>
+<td>Cores do <code>client.exe</code>; entrada e saída de canal em branco, com o texto oficial ("has entered the channel.")</td>
+<td><code>TextColors</code>, <code>ChannelEventFormats</code></td>
+</tr>
+<tr>
+<td>extra</td>
+<td>Com a guild aberta (canal 0 no Canary), a fala comum saía na aba da guild</td>
+<td><code>onTalk</code></td>
+</tr>
+<tr>
+<td>extra</td>
+<td>"Copy Message" de um loot copiava os códigos de cor</td>
+<td><code>bindMessageLabel</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Canary</strong>: manda as mensagens de party (34 e 35) com canal <strong>0</strong>, que é o da guild. O cliente ignora esse 0 e escreve no
+Server Log. Para saírem no canal da party, o servidor precisa mandar o canal 1.</p>
+<p><strong>Executável</strong>: o novo é necessário para E12, "casts:" e a cor da poção. O anterior está em
+<code>backup-exe/2026-12-15-mensagens-console/</code>. Com ele, Guild e Party continuam no Server Log.</p>
+<p>Quem já tinha Show Status Messages of Others gravada como desligada continua assim até marcar ou usar o Reset.
+Testado offline: suítes <code>console</code> (15), <code>options</code> (41), <code>npcdialog</code> (86), <code>sounds</code> (39), <code>actionbar</code> (24) e <code>hudmap</code> (20,
+com o texto no mapa), sem falhas. Nada testado em jogo.</p>
+<h2 id="13-etapa-3-o-que-foi-corrigido-2026-12-15">13. Etapa 3: o que foi corrigido (2026-12-15)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Erro</th>
+<th>Correção</th>
+<th>Onde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E4</td>
+<td>Show Messages desligada esconde falas do mapa e textos da tela; o console continua recebendo</td>
+<td><code>isShownOnScreen</code> (<code>game_textmessage</code>)</td>
+</tr>
+<tr>
+<td>E5</td>
+<td>Show Messages não mexe mais nos números de dano, cura e experiência. A opção própria deles (Show Textual Effects) fica para a etapa 4</td>
+<td><code>displayText</code></td>
+</tr>
+<tr>
+<td>E10</td>
+<td>Sete opções novas: Potion Sound Effects, Spells, Spells of Others, Hotkey Usage, Boosted Creature, Offline Training e Store. Só ativas com Show Messages, e a marca é guardada</td>
+<td><code>ScreenOptions</code>, <code>SCREEN_MESSAGE_OPTIONS</code></td>
+</tr>
+<tr>
+<td>E21</td>
+<td>Desligar Show Info Banner fecha a faixa aberta, com a animação, e descarta as que esperavam</td>
+<td><code>closeInfoBanners</code></td>
+</tr>
+<tr>
+<td>E24</td>
+<td>Dezesseis linhas com moldura e a lista do alvo, na ordem do QML, a 4 px uma da outra; escalas na página Interface</td>
+<td><code>gamewindow.otui</code>, <code>interface.otui</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Continuam apagadas, à espera da etapa 4 (motor): Show Textual Effects, Show Loot Highlighting, Show Combat Frames e Mark
+Target Visually.</p>
+<p><code>ASSUMED(15.40)</code>: descartar as faixas que esperam na fila; no oficial só se viu que a aberta fecha. O modo 51 também é usado
+pelo Canary nas compras e trocas com NPC: Show Store Notifications in Combat esconde essas mensagens da tela.</p>
+<p>Testado offline: suítes <code>console</code> (20), <code>options</code> (41), <code>npcdialog</code> (86), <code>sounds</code> (39), <code>actionbar</code> (24), <code>hudmap</code> (20) e
+<code>pvp</code> (11), sem falhas. Nada testado em jogo. Não precisou de executável novo.</p>
+<h2 id="14-etapa-4-o-que-foi-corrigido-2026-12-15">14. Etapa 4: o que foi corrigido (2026-12-15)</h2>
+<p>Precisou de executável novo (o anterior está em <code>backup-exe/2026-12-15-molduras-motor/</code>).</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Erro</th>
+<th>Correção</th>
+<th>Onde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E5</td>
+<td>Show Textual Effects liga e desliga só os números de dano, cura e experiência; as falas não dependem mais dela</td>
+<td><code>Map::addStaticText</code>, <code>showTextualEffects</code></td>
+</tr>
+<tr>
+<td>E7</td>
+<td>Modo 53: fala no mapa e linha no Local Chat. Modo 54: texto branco na tela, nunca no console. O resto do pacote não se perde mais</td>
+<td><code>MessageBarkLogged</code>, <code>MessageScreenOnly</code></td>
+</tr>
+<tr>
+<td>E9</td>
+<td><code>0x93</code> tipo 3 desenha o golpe oficial (304 a 309) na criatura, virado a partir do seu personagem. Depois do primeiro, o golpe deduzido do texto do dano para, até o próximo login</td>
+<td><code>g_game.onMeleeSwing</code>, <code>attackanimation.lua</code></td>
+</tr>
+<tr>
+<td>E10</td>
+<td>Show Combat Frames, Show Loot Highlighting e Mark Target Visually funcionam; mudar a opção vale na hora, também para os corpos já no chão</td>
+<td><code>Creature::drawFrames</code>, <code>AttachedEffect</code>, <code>markTarget</code></td>
+</tr>
+<tr>
+<td>novo</td>
+<td>Golpes seguidos: o relógio do primeiro apagava a moldura de combate do segundo. Agora cada golpe reinicia o segundo inteiro</td>
+<td><code>Creature::addTimedSquare</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Regras lidas no <code>client.exe</code> 15.40:</p>
+<ul>
+<li><strong>Três molduras, uma dentro da outra</strong>, de fora para dentro: alvo, PvP, combate (<code>FUN_1405cd650</code>; <code>frameColorsOuterToInner</code> no
+  QML da Battle List). A de combate dura 1 s (<code>FUN_140297b00</code>).</li>
+<li><strong>Cor do alvo</strong> (<code>FUN_1405b2530</code>): atacado <code>#FF0000</code>, seguido <code>#00FF00</code>, só sob o mouse <code>#FFFFFF</code>; atacado sob o mouse <code>#FF8080</code>,
+  seguido sob o mouse <code>#80FF80</code>. É <strong>uma</strong> moldura, não três empilhadas: a nossa Battle List foi corrigida.</li>
+<li><strong>Realce</strong> (shader <code>worldmap-highlight</code>, <code>FUN_140e5d410</code>): mistura a cor na criatura, vermelho <code>#FF0000</code> no atacado e verde
+  <code>#00FF00</code> no seguido. Transparência: <code>(sen(ms / 100) x 0,15 + 0,65) x 0,75</code>, de 0,375 a 0,6.</li>
+<li>A Battle List mostra a moldura com Frame <strong>ou</strong> Highlight (<code>FUN_1406952f0</code>); o mapa, só com Frame.</li>
+</ul>
+<p><code>ASSUMED(15.40)</code>: 2 px por moldura no mapa; laranja na linha do modo 53; centro da tela no modo 54.</p>
+<p><strong>Ainda diferente:</strong> a Battle List oficial mostra também as molduras PvP e de combate dentro da do alvo. A nossa só as mostra no mapa.</p>
+<p><strong>Depende do servidor:</strong> o Canary local não manda o <code>0x93</code> tipo 3 nem os modos 53 e 54.</p>
+<p>Testado offline: suítes <code>console</code> (22), <code>hudmap</code> (24), <code>options</code> (41), <code>minijanelas</code> (31), <code>npcdialog</code> (86), <code>sounds</code> (39),
+<code>actionbar</code> (24) e <code>pvp</code> (11), sem falhas; molduras, realce, brilho e golpe conferidos nas capturas da <code>hudmap</code>. Nada testado em jogo.</p>
+<h2 id="15-etapa-5-auto-insert-new-spells-2026-12-15">15. Etapa 5: Auto-Insert New Spells (2026-12-15)</h2>
+<p>Só Lua e OTUI: <code>modules/game_actionbar/logics/AutoInsertSpells.lua</code>, opção <code>autoInsertSpells</code> (ligada de fábrica).</p>
+<p>Regras do <code>client.exe</code> 15.40 (<code>FUN_1405ce4f0</code>, <code>FUN_14030d9b0</code>) e do <code>ActionBarButton.qml</code>:</p>
+<ul>
+<li>A magia não entra se já estiver em <strong>qualquer</strong> barra, mesmo escondida ou dentro de um multi-action.</li>
+<li>Ordem das barras: 1 de baixo, 1 da esquerda, 1 da direita; depois as três barras 2; depois as três barras 3 (tabela em
+  <code>14248ac40</code>: 1, 4, 7, 2, 5, 8, 3, 6, 9). Barra <strong>bloqueada</strong> é pulada. Só contam os botões que estão à vista.</li>
+<li>Sem botão livre, nada acontece: sem aviso e sem nova tentativa.</li>
+<li>Voo: sai do meio da janela do jogo, a 10% da base, em arco de 120 px, por 625 ms; começa 30% maior e transparente
+  (aparece em 300 ms) e, ao chegar, dá um pulo (100 + 160 ms). O botão fica vazio enquanto isso.</li>
+<li>Moldura dourada (<code>TibiaRectangleHighlight</code>) até o mouse passar. Magia premium em conta grátis entra sem moldura.</li>
+</ul>
+<p><strong>O que é "magia nova".</strong> No oficial, o <code>0x2E</code> traz só as recém-aprendidas: cada id do pacote é tratado como novo
+(<code>FUN_1406e40d0</code>). O Canary manda a lista inteira no login e a cada mudança, sem olhar o nível. Por isso o nosso cliente
+compara: a primeira lista da sessão não insere nada; depois, é nova a magia que aparece na lista <strong>e</strong> cujo nível o personagem
+já tem. Subir de nível também libera as que estavam esperando. Uma magia só é nova uma vez por sessão.</p>
+<p>A notícia oficial, lida num espelho (<a href="https://tibiaroute.com/news/Changes-Balancing-and-Fixes-8675-FW2f">TibiaRoute</a>, sem data na
+página), diz o mesmo: magias antes compradas se liberam sozinhas ao subir de nível e vão para a barra se houver espaço.</p>
+<p><strong>Corrigido junto:</strong> o painel das barras de baixo começava 1 px embaixo do divisor e cortava a linha de cima da moldura. Ele
+desceu 1 px, e o <code>tabBar</code> das barras não recorta mais o que passa do botão.</p>
+<p><code>ASSUMED(15.40)</code>: barras escondidas não recebem magia. <strong>Diferente:</strong> com a dica do botão desligada, a nossa moldura também
+some ao passar o mouse; no oficial ela só some quando a dica aparece.</p>
+<p>Testado offline: suítes <code>actionbar</code> (34), <code>hudmap</code> (26), <code>options</code> (41), <code>console</code> (22), <code>minijanelas</code> (31) e <code>npcdialog</code> (86), sem
+falhas; voo e moldura conferidos nas capturas da <code>hudmap</code>. Nada testado em jogo.</p>
+<h2 id="16-etapa-6-reset-com-confirmação-2026-12-15">16. Etapa 6: Reset com confirmação (2026-12-15)</h2>
+<p>Só Lua e OTUI. Regra do <code>client.exe</code> 15.40 (<code>FUN_14045a4f0</code>, botões em <code>FUN_14021fd20</code>):</p>
+<ul>
+<li>Clicar em Reset abre a caixa <strong>Reset Options</strong>, com <strong>Ok</strong> à esquerda e <strong>Cancel</strong> à direita. Enter vale Ok; Esc vale Cancel.</li>
+<li>Texto: "You are about to reset all options in the current section to their default value.", linha em branco e "To confirm
+  these changes, click on "Ok" below."</li>
+</ul>
+<p>Está no componente <code>OptionResetButton</code> (<code>options.otui</code>) e em <code>requestReset</code> (<code>options.lua</code>). A página só declara o que
+fazer em <code>@onReset</code>; <code>@onClick</code> na página pularia a pergunta. Vale para as 16 páginas com Reset, também Screenshots, Control
+Buttons e Hotkeys. As Opções continuam abertas atrás da caixa.</p>
+<p><strong>Diferenças:</strong></p>
+<ul>
+<li>No oficial, o padrão só vale depois de sair das Opções com Ok ou Apply, e o texto avisa isso. No nosso cliente toda opção
+  vale na hora, então o Ok da caixa já aplica e essa frase ficou de fora.</li>
+<li>Nas Hotkeys, o oficial volta as três listas de uma vez. Nós resetamos só a lista aberta, e o aviso das listas Custom e Action
+  Bar diz qual preset e modo de chat são afetados. Lista Custom vazia não pergunta nada.</li>
+<li>"Reset All Options", da página Help, não foi feito.</li>
+</ul>
+<p><strong>Corrigido junto:</strong> "Enchant Staff" dividia o id 92 com "Conjure Wand of Darkness" em <code>spells.lua</code>, e o Auto-Insert podia pôr a
+magia errada na barra. Ela não existe no <code>spells.json</code> oficial e saiu da lista. O Canary ainda tem as duas com o id 92.</p>
+<p>Testado offline: suítes <code>options</code> (43), <code>actionbar</code> (35), <code>hudmap</code> (27), <code>console</code> (22), <code>sounds</code> (39), <code>screenshots</code> (21),
+<code>minijanelas</code> (31) e <code>cyclopediaui</code> (17), sem falhas; caixa conferida na captura em português. Nada testado em jogo.</p></article><p class="origem">Fonte: <code>docs/funcionalidades/opcoes-interface/analise.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

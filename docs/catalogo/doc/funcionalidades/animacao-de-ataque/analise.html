@@ -14,6 +14,10 @@
 </header>
 <div class="migalha">Funcionalidades › animacao-de-ataque › Animação de ataque corpo a corpo: análise e plano</div>
 <div class="duas"><nav class="lateral" aria-label="Navegação"><h2>animacao-de-ataque</h2><ul><li><a href="analise.html" aria-current="page">Animação de ataque corpo a corpo: análise e plano</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-como-funciona-no-oficial-o-que-se-sabe">2. Como funciona no oficial (o que se sabe)</a></li><li><a href="#3-como-as-peças-existentes-se-comportam-achados-de-código">3. Como as peças existentes se comportam (achados de código)</a></li><li><a href="#4-diferenças-nosso-x-oficial">4. Diferenças (nosso x oficial)</a></li><li><a href="#5-pontos-em-aberto-antes-de-implementar">5. Pontos em aberto (antes de implementar)</a></li><li><a href="#6-plano-de-etapas">6. Plano de etapas</a></li><li><a href="#implementação-no-cliente-2026-12-07">Implementação no cliente (2026-12-07)</a></li><li><a href="#7-achados-da-etapa-e1-2026-12-07">7. Achados da etapa E1 (2026-12-07)</a></li><li><a href="#8-sprites-identificadas-2026-12-07">8. Sprites identificadas (2026-12-07)</a></li><li><a href="#9-como-foi-testado">9. Como foi testado</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: animacao-de-ataque</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="animação-de-ataque-corpo-a-corpo-análise-e-plano">Animação de ataque corpo a corpo: análise e plano</h1>
+<blockquote>
+<p><strong>2026-12-15:</strong> o cliente já lê o <code>0x93</code> tipo 3 e desenha o golpe oficial. O Canary local não o manda; sem ele, o golpe é
+deduzido do texto do dano. Ver <a href="../opcoes-interface/analise.html">opcoes-interface</a>, seção 14.</p>
+</blockquote>
 <p>Feito em <strong>2026-12-07</strong>. <strong>Só análise, nenhum código foi alterado.</strong> Nada foi testado em jogo: tudo abaixo vem de leitura de código (cliente e Canary), dos dados 15.40 locais e de notícias oficiais.</p>
 <h2 id="1-fontes">1. Fontes</h2>
 <div class="rolagem"><table>
@@ -121,7 +125,8 @@
 </table></div>
 <h2 id="5-pontos-em-aberto-antes-de-implementar">5. Pontos em aberto (antes de implementar)</h2>
 <ol>
-<li><strong>Quem dispara a animação.</strong> Três hipóteses, nesta ordem de probabilidade:
+<li><strong>Respondido em 2026-12-15:</strong> quem dispara é o servidor, pelo <code>0x93</code> tipo 3 (valores 1 a 6 = efeitos 304, 305, 306, 309, 307, 308; <code>FUN_1406e3940</code>). Ver <a href="../opcoes-interface/analise.html">opcoes-interface</a>, seção 7. Abaixo, as hipóteses de antes.
+   <strong>Quem dispara a animação.</strong> Três hipóteses, nesta ordem de probabilidade:
    - <strong>A. Cliente</strong> desenha a partir do estado local: alvo marcado, em alcance, ritmo de ataque (<code>ASSUMED(15.40)</code>). Seria só Lua/C++ do cliente, sem mudar o servidor.
    - <strong>B. Servidor</strong> manda um efeito (<code>0x83</code> subtipo 3) na posição do alvo com id próprio por arma.
    - <strong>C. Campo novo em outro pacote</strong> (por exemplo no <code>0xA3</code>/<code>0xA1</code> ou em combate). Menos provável.

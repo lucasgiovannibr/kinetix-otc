@@ -7,6 +7,9 @@ versao: "15.40"
 
 # Animação de ataque corpo a corpo: análise e plano
 
+> **2026-12-15:** o cliente já lê o `0x93` tipo 3 e desenha o golpe oficial. O Canary local não o manda; sem ele, o golpe é
+> deduzido do texto do dano. Ver [opcoes-interface](../opcoes-interface/analise.md), seção 14.
+
 Feito em **2026-12-07**. **Só análise, nenhum código foi alterado.** Nada foi testado em jogo: tudo abaixo vem de leitura de código (cliente e Canary), dos dados 15.40 locais e de notícias oficiais.
 
 ## 1. Fontes
@@ -56,7 +59,8 @@ Atenção à versão: o recurso nasceu na 15.12, antes da 15.40. Não há nota d
 | Quem dispara a animação | **Desconhecido** (cliente ou servidor) | – |
 
 ## 5. Pontos em aberto (antes de implementar)
-1. **Quem dispara a animação.** Três hipóteses, nesta ordem de probabilidade:
+1. **Respondido em 2026-12-15:** quem dispara é o servidor, pelo `0x93` tipo 3 (valores 1 a 6 = efeitos 304, 305, 306, 309, 307, 308; `FUN_1406e3940`). Ver [opcoes-interface](../opcoes-interface/analise.md), seção 7. Abaixo, as hipóteses de antes.
+   **Quem dispara a animação.** Três hipóteses, nesta ordem de probabilidade:
    - **A. Cliente** desenha a partir do estado local: alvo marcado, em alcance, ritmo de ataque (`ASSUMED(15.40)`). Seria só Lua/C++ do cliente, sem mudar o servidor.
    - **B. Servidor** manda um efeito (`0x83` subtipo 3) na posição do alvo com id próprio por arma.
    - **C. Campo novo em outro pacote** (por exemplo no `0xA3`/`0xA1` ou em combate). Menos provável.
