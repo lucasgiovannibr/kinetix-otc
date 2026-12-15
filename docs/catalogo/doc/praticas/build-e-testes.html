@@ -91,12 +91,16 @@ jogador é simulado na própria suíte.</p>
 leilão, cores de Character Stats, Defence, PvP Kills, Achievements, Item Summary e Titles, Boss Slots) e as peças comuns:
 botão de limpar a busca, <code>TibiaListRow</code>, corte do título de um bloco e <code>TibiaCurrencyView</code> em janela escondida. O
 <code>onGameStart</code> de um Controller só termina num evento seguinte: a suíte espera 600 ms antes de abrir a janela.</p>
+<p>Suíte <code>hud</code> (<code>-Suite hud</code>, 14 casos): condições especiais com <code>0xA2</code> e <code>0xA9</code> simulados (filtro único do mapa e da barra,
+ordem, ícone de cada nível, textos traduzidos) e as caixas da lista na página HUD.</p>
+<p>Suíte <code>hudmap</code> (<code>-Suite hudmap</code>, 20 casos): HUD sobre as criaturas com uma sessão simulada (<code>playRecord</code>), que desenha o mapa
+de verdade; caixas das duas colunas, arcos, Resetar, Ctrl+N e capturas <code>wtest_hudmap_*.png</code>.</p>
 <p>Suíte <code>bossdifficulty</code> (<code>-Suite bossdifficulty</code>, 26 casos): pacotes 0x2F e 0xC2 simulados, número fixo para quem não é líder,
 Enter, colunas dos valores, animações só com a janela aberta e a barra de rolagem que só aparece quando precisa.</p>
 <p>Suíte <code>rewardwall</code> (<code>-Suite rewardwall</code>, 18 casos): pacotes <code>0xE4</code> e <code>0xE2</code> simulados, dia como barra ou botão, textos de cada
 estado, os cinco estados da sequência, jokers insuficientes, caixas de confirmação (trocadas por uma falsa), tabela do
 History e os leitores C++ com bytes reais.</p>
-<p>Suíte <code>options</code> (<code>-Suite options</code>, 34 casos): as 17 páginas das Opções abertas e medidas (altura, texto cortado, texto sob o
+<p>Suíte <code>options</code> (<code>-Suite options</code>, 41 casos): as 17 páginas das Opções abertas e medidas (altura, texto cortado, texto sob o
 slider), atraso do teclado por faixa, volume em "off", Reset, condições especiais, janelas de preset e de tecla, Control
 Buttons e Screenshots com o jogo simulado. As capturas saem na língua configurada (<code>wtest_opt_&lt;língua&gt;_&lt;página&gt;.png</code>).</p>
 <p>Suíte <code>proficiencyui</code> (<code>-Suite proficiencyui</code>, 23 casos): as quatro janelas da Proficiência medidas contra o QML, motivos do

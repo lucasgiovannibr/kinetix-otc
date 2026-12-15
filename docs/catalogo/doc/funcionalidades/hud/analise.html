@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUD: análise da página de Opções e do que ela controla</title>
+<link rel="stylesheet" href="../../../assets/catalogo.css">
+</head>
+<body>
+<!-- Gerado por tools/gen_catalogo.py. Nao editar a mao: mude a fonte e rode o gerador. -->
+<header class="topo">
+  <a class="marca" href="../../../index.html">OTClient Redemption <span>15.40</span></a>
+  <nav class="menu" aria-label="Seções"><a href="../../../index.html">Início</a><a href="../../../index.html#telas">Telas</a><a href="../../../index.html#funcionalidades" aria-current="true">Funcionalidades</a><a href="../../../index.html#referencia">Referência</a><a href="../../../index.html#praticas">Práticas</a><a href="../../../index.html#projeto">Projeto</a><a href="../../../index.html#skills">Skills</a></nav>
+</header>
+<div class="migalha">Funcionalidades › hud › HUD: análise da página de Opções e do que ela controla</div>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>hud</h2><ul><li><a href="analise.html" aria-current="page">HUD: análise da página de Opções e do que ela controla</a></li><li><a href="roteiro-teste.html">HUD: roteiro de teste em jogo</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#1-fontes">1. Fontes</a></li><li><a href="#2-a-página-no-oficial">2. A página no oficial</a></li><li><a href="#3-chaves-e-valores-de-fábrica">3. Chaves e valores de fábrica</a></li><li><a href="#4-condições-especiais">4. Condições especiais</a></li><li><a href="#5-o-que-aparece-no-mapa">5. O que aparece no mapa</a></li><li><a href="#6-bytes">6. Bytes</a></li><li><a href="#7-componentes-da-nossa-página">7. Componentes da nossa página</a></li><li><a href="#8-erros-encontrados">8. Erros encontrados</a></li><li><a href="#9-ordem-de-correção-sugerida">9. Ordem de correção sugerida</a></li><li><a href="#10-o-que-não-foi-confirmado">10. O que não foi confirmado</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-analise">analise</span><span class="selo selo-status-em-andamento">em-andamento</span><span class="selo selo-tipo">área: hud</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="hud-análise-da-página-de-opções-e-do-que-ela-controla">HUD: análise da página de Opções e do que ela controla</h1>
+<p>Feito em 2026-12-15. <strong>As quatro etapas de correção foram feitas no mesmo dia</strong> (seção 9). Os defeitos marcados "confirmado offline" foram reproduzidos no cliente com um jogador simulado; os marcados "código"
+foram vistos só na leitura. Elas foram testadas offline (suítes <code>hud</code> e <code>hudmap</code>). <strong>Nada foi testado em jogo</strong> (ver
+<a href="roteiro-teste.html">roteiro-teste.md</a>).</p>
+<h2 id="1-fontes">1. Fontes</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Versão</th>
+<th>O que deu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>recursos-exe-1540/qml/OptionsPageHud.qml</code></td>
+<td>15.40</td>
+<td>montagem da página e o que desativa o quê</td>
+</tr>
+<tr>
+<td><code>CreatureHUD.qml</code>, <code>HitpointsManaArcHud.qml</code>, <code>ArcProgressBar.qml</code>, <code>StatesBar.qml</code></td>
+<td>15.40</td>
+<td>desenho no mapa, arcos, lista de condições</td>
+</tr>
+<tr>
+<td><code>client.en.qm</code></td>
+<td>15.40</td>
+<td>textos (<code>optionsmenu_*</code>, <code>playerstatus_*</code>)</td>
+</tr>
+<tr>
+<td><code>client.exe</code>: <code>FUN_1400f9420</code> (padrões), <code>FUN_140278400</code> e <code>FUN_140278680</code> (ler e gravar a página)</td>
+<td>15.40</td>
+<td>chaves e valores de fábrica</td>
+</tr>
+<tr>
+<td><code>client.exe</code>: <code>FUN_1401fb7b0</code>, <code>FUN_140213e50</code>, <code>FUN_140213cc0</code>, <code>FUN_1405b6520</code></td>
+<td>15.40</td>
+<td>condições: padrões, ler, gravar e filtro</td>
+</tr>
+<tr>
+<td><code>client.exe</code>: <code>FUN_140704f10</code>, <code>FUN_140705710</code></td>
+<td>15.40</td>
+<td>quem tem HUD e o que aparece</td>
+</tr>
+<tr>
+<td><code>graphics_resources.rcc/images/creatures/</code></td>
+<td>15.40</td>
+<td>folhas de ícones de 9x9</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-a-página-no-oficial">2. A página no oficial</h2>
+<p>São dois quadros e duas caixas soltas.</p>
+<h3 id="21-primeiro-quadro-duas-colunas">2.1 Primeiro quadro: duas colunas</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Show HUD for Own Character</th>
+<th>Show HUD for Other Creatures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Show Bars</td>
+<td>Show Name</td>
+</tr>
+<tr>
+<td>Show Name</td>
+<td>Show Health</td>
+</tr>
+<tr>
+<td>Show Health</td>
+<td>Show Marks</td>
+</tr>
+<tr>
+<td>Show Mana</td>
+<td>Show NPC Icons</td>
+</tr>
+<tr>
+<td>Show Harmony, com "next to Health Arc" / "next to Mana Arc"</td>
+<td></td>
+</tr>
+<tr>
+<td>Show Marks</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Cada caixa do topo tem um ícone de ajuda. Desmarcada, <strong>apaga a coluna inteira</strong> e some com o HUD daquele grupo; as
+marcas de baixo continuam guardadas.</p>
+<h3 id="22-segundo-quadro-arcos-e-condições">2.2 Segundo quadro: arcos e condições</h3>
+<ul>
+<li>Metade esquerda: <strong>Show Arcs</strong> e o tamanho (Small, Default, Large).</li>
+<li>Metade direita: <strong>Distance</strong> (0 a 100 %) e <strong>Opacity</strong> (<strong>20</strong> a 100 %). Ficam ativos com os arcos ligados <strong>ou</strong> com
+  "Show in HUD" ligado, porque também valem para a lista de condições do mapa.</li>
+<li>Linha separadora e a tabela de condições (altura 100): Special Condition, Show in HUD, Show in Bar. As duas últimas
+  têm uma caixa geral no cabeçalho. Setas para subir e descer, também por Up, Down, Page Up e Page Down.</li>
+</ul>
+<h3 id="23-caixas-soltas">2.3 Caixas soltas</h3>
+<p><strong>Show Customisable Status Bars</strong> (barras em volta do mapa) e <strong>Show Status Bars</strong> (barra lateral), cada uma com ajuda.
+Não há escolha de estilo aqui: no oficial ela fica no clique direito da própria barra.</p>
+<h2 id="3-chaves-e-valores-de-fábrica">3. Chaves e valores de fábrica</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Chave oficial</th>
+<th>Padrão</th>
+<th>Nosso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>playerHudEnabled</code>, <code>playerHudShowBars</code>, <code>playerShowName</code>, <code>playerShowHealth</code>, <code>playerShowMarks</code></td>
+<td>ligado</td>
+<td>mesmos nomes, ligados</td>
+</tr>
+<tr>
+<td><code>playerShowMana</code></td>
+<td>ligado</td>
+<td><code>displayMana</code>, ligado</td>
+</tr>
+<tr>
+<td><code>playerShowHarmonySerene</code></td>
+<td>ligado</td>
+<td><code>displayHarmony</code>, ligado</td>
+</tr>
+<tr>
+<td><code>playerHudShowHarmonyLeft</code></td>
+<td>ligado (arco da vida)</td>
+<td><code>playerHudHarmonyLeft</code>, ligado</td>
+</tr>
+<tr>
+<td><code>creatureHudEnabled</code>, <code>creatureShowMarks</code>, <code>creatueShowNpcIcon</code> (escrito assim no oficial)</td>
+<td>ligado</td>
+<td><code>creatureHudEnabled</code>, <code>creatureShowMarks</code>, <code>creatureShowNpcIcon</code>, ligados</td>
+</tr>
+<tr>
+<td><code>creatureShowName</code>, <code>creatureShowHealth</code></td>
+<td>ligado</td>
+<td><code>displayNames</code>, <code>displayHealth</code>, ligados</td>
+</tr>
+<tr>
+<td><code>playerHudShowArcs</code></td>
+<td><strong>desligado</strong></td>
+<td><code>healthcircle_hpcircle</code> e <code>healthcircle_mpcircle</code> (invertidas), desligados</td>
+</tr>
+<tr>
+<td><code>playerHudArcDistance</code></td>
+<td>0,25 (25 % da largura do mapa)</td>
+<td><code>playerHudArcDistance</code>, 25 (%)</td>
+</tr>
+<tr>
+<td><code>playerHudArcOpacity</code></td>
+<td>1,0</td>
+<td><code>playerHudArcOpacity</code>, 100 (%)</td>
+</tr>
+<tr>
+<td><code>playerHudArcHeight</code>, <code>playerHudArcWidth</code></td>
+<td>0,35 e 10 (Default)</td>
+<td><code>playerHudArcSize</code>, <code>default</code></td>
+</tr>
+<tr>
+<td><code>specialConditionsOptions</code>: Show in HUD</td>
+<td><strong>desligado</strong></td>
+<td>desligado</td>
+</tr>
+<tr>
+<td><code>specialConditionsOptions</code>: Show in Bar</td>
+<td>ligado</td>
+<td>ligado</td>
+</tr>
+<tr>
+<td><code>statusBarEnabled</code></td>
+<td>ligado</td>
+<td><code>statsbar_dimension</code></td>
+</tr>
+<tr>
+<td><code>statusPanelEnabled</code></td>
+<td><strong>desligado</strong></td>
+<td><code>game_healthinfo</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Tamanhos do arco (espessura / altura em relação ao mapa): Small 6 / 0,21; Default 10 / 0,35; Large 16 / 0,56.</p>
+<p>Os valores de fábrica só valem para quem ainda não tem a opção gravada: uma configuração existente continua como estava.
+<strong>Resetar</strong> (<code>resetHudPage</code>, em <code>game_healthcircle.lua</code>) volta a página inteira a eles, com a ordem e as caixas das
+condições e o estilo das barras (em cima, padrão).</p>
+<h2 id="4-condições-especiais">4. Condições especiais</h2>
+<p>O estado chega quase todo do <code>0xA2</code>, um bit por condição. As outras vêm da caveira, do emblema e do próprio cliente.</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Ordem</th>
+<th>Nome oficial</th>
+<th>Origem</th>
+<th>No HUD de fábrica</th>
+<th>Antes da etapa 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Anniversary Calendar</td>
+<td>bit 30</td>
+<td>sim</td>
+<td><strong>falta</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Poisoned</td>
+<td>bit 0</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Burning</td>
+<td>bit 1</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Electrified</td>
+<td>bit 2</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Bleeding</td>
+<td>bit 15</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Agony</td>
+<td>bit 27</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Powerless</td>
+<td>bit 28</td>
+<td>sim</td>
+<td><strong>ícone errado na barra</strong></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Rooted</td>
+<td>bit 19</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Feared</td>
+<td>bit 20</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Drunk</td>
+<td>bit 3</td>
+<td>sim</td>
+<td>texto de OT server</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Magic Shield</td>
+<td>bits 4 e 26</td>
+<td>sim</td>
+<td>só o bit 26 no HUD; na barra, dois ícones</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Monk's Virtue bonus</td>
+<td>bit 29</td>
+<td>sim</td>
+<td>"mentor other", 18º, oculto no HUD, <strong>ícone errado na barra</strong></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Slowed</td>
+<td>bit 5</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Haste</td>
+<td>bit 6</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Logout Block</td>
+<td>bit 7</td>
+<td>não</td>
+<td>aparece junto com o bloqueio de PZ</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Drowning</td>
+<td>bit 8</td>
+<td>sim</td>
+<td>texto de OT server</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Freezing</td>
+<td>bit 9</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Dazzled</td>
+<td>bit 10</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Cursed</td>
+<td>bit 11</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Strengthened</td>
+<td>bit 12</td>
+<td>não</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Protection Zone Block</td>
+<td>bit 13</td>
+<td>não</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>22</td>
+<td>In Protection Zone</td>
+<td>bit 14</td>
+<td>não</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>23</td>
+<td>Resting Area</td>
+<td><code>0xA9</code></td>
+<td>não</td>
+<td><strong>nunca aparece no HUD</strong></td>
+</tr>
+<tr>
+<td>24 a 26</td>
+<td>Lesser, Intense, Greater Hex</td>
+<td>bits 16 a 18</td>
+<td>sim</td>
+<td>"intenser", "sufferring"</td>
+</tr>
+<tr>
+<td>27</td>
+<td>Goshnar's Taint</td>
+<td>bits 21 a 25</td>
+<td>não</td>
+<td>ok no HUD</td>
+</tr>
+<tr>
+<td>28</td>
+<td>Bakragore's Taint</td>
+<td>u8 do <code>0xA2</code>, nível 1 a 9</td>
+<td>não</td>
+<td><strong>nunca aparece</strong>: o byte é descartado</td>
+</tr>
+<tr>
+<td>29 a 34</td>
+<td>Yellow Skull, Party Mode, White, Red, Black, Orange Skull</td>
+<td>caveira do personagem</td>
+<td>sim</td>
+<td>ok</td>
+</tr>
+<tr>
+<td>35</td>
+<td>In Guild War</td>
+<td>emblema</td>
+<td>não</td>
+<td>ok (só o emblema verde)</td>
+</tr>
+<tr>
+<td>36</td>
+<td>Hungry</td>
+<td>cliente</td>
+<td>não</td>
+<td>texto de OT server</td>
+</tr>
+</tbody>
+</table></div>
+<p>Na barra, todas as 36 vêm marcadas. Desde a etapa 1 as 36 estão no nosso cliente, nesta ordem e com estes padrões.</p>
+<p>Regras do filtro (<code>FUN_1405b6520</code>), iguais para o HUD e para a barra:</p>
+<ol>
+<li>a caixa geral da coluna e a caixa da linha precisam estar marcadas;</li>
+<li><strong>Logout Block não aparece enquanto Protection Zone Block está ativo</strong>;</li>
+<li>os ícones seguem a ordem da lista do usuário;</li>
+<li>ao carregar, condição desconhecida é descartada e a que falta entra no fim.</li>
+</ol>
+<p>Cada condição tem dois textos: um curto para o ícone e um longo para a lista de Opções.</p>
+<p>Alguns ícones mudam com o nível, e o texto curto acompanha:</p>
+<ul>
+<li><strong>Goshnar's Taint</strong>: um ícone só, o do bit mais alto (21 a 25), com 1 a 5 penalidades.</li>
+<li><strong>Bakragore's Taint</strong>: o u8 do <code>0xA2</code> escolhe a imagem (nível menos 1) e o texto (<code>FUN_1405b4e40</code>). Do nível 1 ao 4
+  entra uma penalidade por nível (6 %, 6,25 %, habilidades extras, 14 %). O 5 traz só o aviso de penalidades e loot
+  maiores. Do 6 ao 9 voltam as quatro, mais fortes (9 %, 9,375 %, habilidades extras, 21 %).</li>
+<li><strong>Magic Shield</strong>: um ícone só para os bits 4 e 26.</li>
+</ul>
+<p>O texto longo oficial de Goshnar fala em perder vida e mana a cada 5 segundos e o curto recebe o tempo por parâmetro. Nosso
+texto curto mantém os 10 segundos que o cliente já usava, sem confirmação.</p>
+<h3 id="como-está-no-nosso-código">Como está no nosso código</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Onde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tabela das 36, ícones, textos e nível</td>
+<td><code>modules/gamelib/specialconditions.lua</code></td>
+</tr>
+<tr>
+<td>Filtro único do mapa e da barra</td>
+<td><code>ConditionsHUD.getActiveConditions(panel)</code>, em <code>modules/game_healthcircle/statusiconbar.lua</code></td>
+</tr>
+<tr>
+<td>Ícones da barra</td>
+<td><code>StatsBar.refreshConditions()</code>, em <code>modules/game_interface/widgets/statsbar.lua</code></td>
+</tr>
+<tr>
+<td>Nível da Bakragore</td>
+<td><code>LocalPlayer:getBakragoreTaint()</code> e o evento <code>onBakragoreTaintChange</code></td>
+</tr>
+<tr>
+<td>Imagens oficiais de 9x9</td>
+<td><code>data/images/game/states/player-state-*.png</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Para mudar uma condição, mexa só na tabela: lista, mapa e barra leem dela.</p>
+<h2 id="5-o-que-aparece-no-mapa">5. O que aparece no mapa</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Oficial</th>
+<th>Antes da etapa 2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Próprio personagem</td>
+<td>nome, vida, mana, harmonia e marcas, cada um com sua caixa</td>
+<td>nome e vida seguem as opções das outras criaturas; a mana some se a vida estiver desligada</td>
+</tr>
+<tr>
+<td>Outros jogadores</td>
+<td>nome, vida, marcas (caveira, party, guild)</td>
+<td>marcas sem opção</td>
+</tr>
+<tr>
+<td>Monstros</td>
+<td>nome, vida e ícones (com Marks)</td>
+<td>ícones sem opção</td>
+</tr>
+<tr>
+<td>NPC</td>
+<td>nome e ícone de NPC, sem barra</td>
+<td>ícone sem opção</td>
+</tr>
+<tr>
+<td>Summons</td>
+<td>nome, vida, marca de summon próprio ou alheio</td>
+<td>marca sem opção</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Barras de 31x4, uma logo abaixo da outra. O escudo de magia é <strong>uma linha de 1 px</strong> (<code>#D437FF</code>) entre a vida e a mana,
+  do tamanho do que resta dele, para qualquer vocação. Sem Show Mana, some junto.</li>
+<li>Harmonia e serenidade só para monges: 5 blocos de 7x4 e, abaixo, a barra de serenidade de 11x4.</li>
+<li>A cor do próprio personagem tem uma luz mínima, para não sumir no escuro.</li>
+</ul>
+<h3 id="regras-das-caixas-fun_140704f10-fun_140705710-e-como-estão-no-nosso-código">Regras das caixas (<code>FUN_140704f10</code>, <code>FUN_140705710</code>) e como estão no nosso código</h3>
+<ul>
+<li>A primeira caixa de cada coluna desliga o grupo inteiro. Se todas as de baixo estiverem desmarcadas, o efeito é o mesmo.</li>
+<li>Show Bars vale para vida, mana, escudo e harmonia <strong>embaixo do nome</strong>. Os arcos não dependem dela.</li>
+<li>Arcos e lista de condições do mapa fazem parte do HUD do personagem: somem com ele.</li>
+<li>Marks cobre caveira, party, guild, summon e os ícones de monstro. NPC Icons só vale para NPC.</li>
+</ul>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Onde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O que desenhar, um grupo para o personagem e outro para as criaturas</td>
+<td><code>UIMap:setHudFlags(own, creatures)</code>, com <code>HudFlags</code> de <code>modules/gamelib/const.lua</code></td>
+</tr>
+<tr>
+<td>Regras das caixas</td>
+<td><code>refreshHud</code>, em <code>modules/client_options/data_options.lua</code></td>
+</tr>
+<tr>
+<td>Desenho</td>
+<td><code>Creature::drawInformation</code>, em <code>src/client/creature.cpp</code></td>
+</tr>
+<tr>
+<td>Arcos e condições somem juntos</td>
+<td><code>refreshHudShown</code>, em <code>modules/game_healthcircle/game_healthcircle.lua</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>setDrawNames</code>, <code>setDrawHealthBars</code>, <code>setDrawManaBar</code>, <code>setDrawHarmony</code> e os <code>isDrawing...</code> deles deixaram de existir.</p>
+<p><strong>Arcos.</strong> Desenhados por código: vida à esquerda, mana à direita, preenchimento com 75 % de opacidade. O escudo divide
+o arco da mana ao meio. A harmonia fica dentro do lado escolhido, com 5 divisões e o círculo de serenidade.
+Experiência e skill em arco <strong>não existem no oficial</strong>: são recurso do projeto.</p>
+<p>Regras do desenho (<code>HitpointsManaArcHud.qml</code>, <code>ArcProgressBar.qml</code>, <code>CreatureHUD.qml</code>):</p>
+<ul>
+<li>Cada arco é um quarto de círculo, com borda preta de 1,25 px. O vazio é preto a 25 % e a parte cheia sobe de baixo.</li>
+<li>Duas barras no mesmo arco dividem a espessura ao meio. Com escudo, a harmonia do lado da mana não aparece.</li>
+<li>Sem o arco da vida, a harmonia do lado dela aparece sozinha. Sem o da mana, a do lado da mana some com ele.</li>
+<li>A distância é o vão entre os dois arcos: porcentagem do que sobra da largura do mapa depois deles.</li>
+<li>As condições ficam a 6 px (na escala do mapa) do arco da vida e não saem do mapa: o arco é que cede espaço.</li>
+</ul>
+<p>No nosso código, <code>UIArcProgressBar</code> (<code>src/client/uiarcprogressbar.cpp</code>) desenha e <code>refreshArcs</code>
+(<code>modules/game_healthcircle/game_healthcircle.lua</code>) escolhe barras, tamanhos e posições. O desenho só é refeito quando
+um valor muda. As imagens de <code>data/images/game/healthcircle/</code> deixaram de existir.</p>
+<p><code>ASSUMED(15.40)</code>: altura do centro dos arcos (14 px acima do centro do mapa, na escala dele), tirada da âncora do nome.</p>
+<p><strong>Condições no mapa.</strong> Coluna preta translúcida à esquerda, com ícones 9x9, espaço de 4 e no máximo 6; passando disso,
+reticências (<code>icon-dots.png</code>, 9x3). Fundo preto a 50 % com pontas redondas, margens de 2 e 6, e altura que muda em 100 ms.
+Tudo cresce com a escala do mapa e usa a opacidade dos arcos. Funciona mesmo com os arcos desligados. Não tem texto ao
+passar o mouse nem segura o clique no mapa.</p>
+<p>A nossa segue essas medidas (<code>statusiconbar.lua</code>; o fundo é o <code>UICapsule</code>, <code>src/client/uicapsule.cpp</code>).
+<code>ASSUMED(15.40)</code>: a lista é cortada em 6; o QML só mostra que as reticências entram depois disso.</p>
+<h2 id="6-bytes">6. Bytes</h2>
+<p>A página <strong>não envia nem pede nada</strong> ao servidor: só grava configuração local. O que ela mostra vem destes pacotes:</p>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pacote</th>
+<th>Campos</th>
+<th>Nosso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xA2</code> PLAYERSTATE</td>
+<td>u64 condições, u8 nível da Bakragore's Taint (0 a 9)</td>
+<td>ok</td>
+</tr>
+<tr>
+<td><code>0xA9</code> RESTINGAREASTATE</td>
+<td>bool</td>
+<td>ok</td>
+</tr>
+<tr>
+<td><code>0xA0</code> PLAYERDATACURRENT</td>
+<td>vida, mana e escudo de magia em u32</td>
+<td>ok</td>
+</tr>
+<tr>
+<td><code>0xC1</code> dados da vocação</td>
+<td>u8 tipo; harmonia u8, serenidade bool, ou virtudes</td>
+<td>ok; o dump oficial só traz o opcode, então o layout é o do nosso leitor</td>
+</tr>
+<tr>
+<td><code>0x8C</code> CREATUREHEALTH</td>
+<td>u32 id, u8 porcentagem</td>
+<td>ok</td>
+</tr>
+<tr>
+<td><code>0x90</code> CREATURESKULL, <code>0x91</code> CREATUREPARTY</td>
+<td>u32 id, u8</td>
+<td>ok</td>
+</tr>
+<tr>
+<td><code>0x95</code> CREATURETYPE</td>
+<td>u32 id, u8 tipo, u32 dono se o tipo é 3</td>
+<td>ok</td>
+</tr>
+</tbody>
+</table></div>
+<p>Servidor Canary local: envia os bits 0 a 29 e o u8 da Bakragore. <strong>Não conhece o bit 30</strong>, então o ícone do Calendário
+só aparecerá quando o servidor também for ajustado.</p>
+<h2 id="7-componentes-da-nossa-página">7. Componentes da nossa página</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Componente</th>
+<th>Arquivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Página e coluna</td>
+<td><code>OptionPage</code>, <code>OptionPageColumn</code></td>
+<td><code>modules/client_options/styles/interface/HUD.otui</code></td>
+</tr>
+<tr>
+<td>Quadros</td>
+<td><code>TibiaFrame1PixelDown</code>, <code>OptionGroup</code></td>
+<td>idem</td>
+</tr>
+<tr>
+<td>Colunas do HUD</td>
+<td><code>TibiaColumnLayoutGroup</code>, <code>TibiaVerticalSeparator</code></td>
+<td>idem</td>
+</tr>
+<tr>
+<td>Opção ativa</td>
+<td><code>OptionSubCheck</code>, <code>OptionCheck</code>, <code>OptionInlineCheckBox</code></td>
+<td>idem</td>
+</tr>
+<tr>
+<td>Lado da harmonia</td>
+<td><code>OptionHarmonySide</code> (<code>TibiaTextRadioButton</code>)</td>
+<td>idem</td>
+</tr>
+<tr>
+<td>Barras de status</td>
+<td><code>OptionLine</code></td>
+<td>idem</td>
+</tr>
+<tr>
+<td>Sliders</td>
+<td><code>OptionSubSlider</code> (<code>TibiaSlider</code>)</td>
+<td>idem</td>
+</tr>
+<tr>
+<td>Lista</td>
+<td><code>TibiaSunkenRectangle</code>, <code>SpecialConditionLabelSettings</code></td>
+<td><code>modules/game_healthcircle/statusiconbar.lua</code></td>
+</tr>
+<tr>
+<td>Setas</td>
+<td><code>TibiaIconButton</code>, <code>TibiaDisabledOverlay</code></td>
+<td><code>HUD.otui</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Medidas (cliente em 1920x1009): página de 505 px de largura; quadros com 163 e 210 px de altura, linhas soltas de 22;
+linhas de 14 px a cada 17; tabela de 100 de altura.</p>
+<p>Fora do oficial, mantidos: a linha Health, Mana, Experience e Skill dos arcos e a escolha de lado e estilo na linha de Show
+Customisable Status Bars.</p>
+<h2 id="8-erros-encontrados">8. Erros encontrados</h2>
+<p><strong>Corrigidos na etapa 1:</strong> E1, E2, E7, E9, E10, E11, E17, E18, E19, E21 e E24. Da E12, só o padrão da Monk's Virtue.</p>
+<p><strong>Corrigidos na etapa 2:</strong> E4, E5, E20 e, da E3, 8 dos 9 controles. Faltam o par de harmonia e o tamanho dos arcos, que
+dependem do desenho dos arcos.</p>
+<p><strong>Corrigidos na etapa 3:</strong> o resto da E3, E6, E13, E14, E15 e E16. </p>
+<p><strong>Corrigidos na etapa 4:</strong> E8, E12, E22 e E23.</p>
+<h3 id="graves-a-opção-não-faz-o-que-diz">Graves: a opção não faz o que diz</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Erro</th>
+<th>Como foi visto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1 (corrigido)</td>
+<td><strong>Show in Bar não funciona</strong>: com a caixa geral ou a da linha desmarcada, o ícone aparece igual. A ordem da lista também é ignorada (<code>toggleIcon</code>, em <code>statsbar.lua</code>)</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E2 (corrigido)</td>
+<td>Na barra, <strong>Powerless e Monk's Virtue usam o ícone errado</strong>: um pedaço do ícone da Bakragore (recortes 33 e 34; o certo é 29 e 30)</td>
+<td>confirmado offline e na imagem</td>
+</tr>
+<tr>
+<td>E3 (corrigido)</td>
+<td><strong>9 controles não fazem nada</strong>: as duas caixas do topo, Show Bars, nome, vida e marcas próprios, marcas e ícones de NPC dos outros, e o par de harmonia. O tamanho do arco também</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E4 (corrigido)</td>
+<td><strong>Nome e vida</strong> das "outras criaturas" também ligam e desligam os do próprio personagem</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E5 (corrigido)</td>
+<td>Desligar a <strong>vida</strong> apaga a barra de <strong>mana</strong> do personagem</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E6 (corrigido)</td>
+<td>Desligar o arco de <strong>vida</strong> apaga o arco do <strong>escudo de magia</strong>, que é da mana</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E7 (corrigido)</td>
+<td>Resting Area e Bakragore's Taint <strong>nunca aparecem</strong> na lista do mapa: usam funções do jogador que não existem</td>
+<td>confirmado offline (Resting Area) e código</td>
+</tr>
+<tr>
+<td>E8 (corrigido)</td>
+<td><strong>Resetar</strong> só volta 4 opções; arcos, condições e barras ficam como estavam</td>
+<td>confirmado offline</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="médios-regra-ou-valor-diferente">Médios: regra ou valor diferente</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Erro</th>
+<th>Como foi visto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E9 (corrigido)</td>
+<td>Logout Block aparece junto com Protection Zone Block</td>
+<td>confirmado offline, no HUD e na barra</td>
+</tr>
+<tr>
+<td>E10 (corrigido)</td>
+<td>Falta o Anniversary Calendar (bit 30) e o ícone dele: <code>Rewards</code> vale 30 em vez do bit 30</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E11 (corrigido)</td>
+<td>O escudo de magia antigo (bit 4) não aparece no HUD; com os dois bits, a barra mostra dois ícones</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E12 (corrigido)</td>
+<td>Valores de fábrica diferentes: arcos, distância, opacidade, Show in HUD, Monk's Virtue</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E13 (corrigido)</td>
+<td>Opacidade aceita de 0 a 100; o oficial começa em 20, para o arco nunca sumir</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E14 (corrigido)</td>
+<td>Distância em pixels e sem "%"; no oficial é porcentagem da largura do mapa</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E15 (corrigido)</td>
+<td>Sliders só ligados com os arcos; o oficial também os liga com Show in HUD</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E16 (corrigido)</td>
+<td>Com monge, o arco de harmonia ignora a opção Show Harmony e o lado escolhido</td>
+<td>código</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="textos-e-visual">Textos e visual</h3>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Erro</th>
+<th>Como foi visto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E17 (corrigido)</td>
+<td>Três descrições dizem <strong>"RubinOT"</strong>, nome de servidor privado: drunk, drowning e hungry (<code>modules/gamelib/player.lua</code>)</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E18 (corrigido)</td>
+<td>Nomes das condições em minúsculas e <strong>sem tradução</strong> em português; "intenser hex", "sufferring", "mentor other"</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E19 (corrigido)</td>
+<td>Sem texto curto: Resting Area, Bakragore's Taint e Black Skull</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E20 (corrigido)</td>
+<td>Ajuda das duas caixas do topo mostra "Ainda não disponível" em vez do texto oficial</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E21 (corrigido)</td>
+<td>Serenidade fala em 5 monstros; o oficial diz 7</td>
+<td>código</td>
+</tr>
+<tr>
+<td>E22 (corrigido)</td>
+<td><strong>Show Division Icon não existe</strong> na página oficial 15.40</td>
+<td>QML</td>
+</tr>
+<tr>
+<td>E23 (corrigido)</td>
+<td>Ordem da coluna: o oficial põe Harmony antes de Marks, com os rádios um embaixo do outro</td>
+<td>confirmado offline</td>
+</tr>
+<tr>
+<td>E24 (corrigido)</td>
+<td>Ícones da lista em cópias de 18x18, que não são as imagens oficiais ampliadas</td>
+<td>comparação de pixels</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-ordem-de-correção-sugerida">9. Ordem de correção sugerida</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>O que</th>
+<th>Erros</th>
+<th>Recompila?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 (<strong>feita em 2026-12-15</strong>)</td>
+<td>Condições: um filtro só para HUD e barra, ícones certos, 36 condições, textos e nomes oficiais com tradução</td>
+<td>E1, E2, E7, E9, E10, E11, E17, E18, E19, E21, E24</td>
+<td>sim, pelo u8 da Bakragore</td>
+</tr>
+<tr>
+<td>2 (<strong>feita em 2026-12-15</strong>)</td>
+<td>HUD no mapa: separar personagem das outras criaturas e ligar os controles</td>
+<td>E3 (menos harmonia e tamanho), E4, E5, E20</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>3 (<strong>feita em 2026-12-15</strong>)</td>
+<td>Arcos: tamanhos e par de harmonia (resto da E3), distância em %, opacidade de 20 a 100, escudo na mana, harmonia no lado escolhido</td>
+<td>E3, E6, E13, E14, E15, E16</td>
+<td>sim</td>
+</tr>
+<tr>
+<td>4 (<strong>feita em 2026-12-15</strong>)</td>
+<td>Página: montagem oficial, ajuda, valores de fábrica e Resetar completo</td>
+<td>E8, E12, E22, E23</td>
+<td>não</td>
+</tr>
+</tbody>
+</table></div>
+<p>Decisão do projeto em aberto: manter ou não os arcos de experiência e skill, as caixas próprias de vida e mana dos arcos e a
+escolha de estilo na página, que não existem no oficial. Por enquanto continuam.</p>
+<p>Depois das etapas, no mesmo dia: lista de condições do mapa com as medidas oficiais (seção 5) e teclas Up, Down, Page Up e
+Page Down (12 linhas) na tabela.</p>
+<h2 id="10-o-que-não-foi-confirmado">10. O que não foi confirmado</h2>
+<ul>
+<li>Texto curto oficial da Resting Area e a ligação dele com a sequência de recompensa. O nosso usa o do Reward Wall.</li>
+<li>Intervalo da perda de vida e mana da quinta Goshnar's Taint (5 ou 10 segundos).</li>
+<li>O que o Ctrl+N ("Show/hide Creature Names and Bars") muda no oficial: só o nome do atalho foi achado. O nosso passa
+  por nome, vida, mana e harmonia em sequência.</li>
+<li>Se a lista do mapa é cortada em 6 ícones ou só escondida.</li>
+<li>Aparência do HUD e dos arcos com o personagem em jogo.</li>
+</ul></article><p class="origem">Fonte: <code>docs/funcionalidades/hud/analise.md</code></p></main></div>
+<script>
+// Busca e filtro do index.html. Arquivo escrito a mao; o gerador copia para dentro de cada pagina.
+(function () {
+  var busca = document.getElementById('busca');
+  var estado = document.getElementById('filtro-estado');
+  if (!busca || !estado) return;
+  var itens = document.querySelectorAll('[data-busca]');
+  var vazio = document.getElementById('vazio');
+
+  function filtrar() {
+    var texto = busca.value.trim().toLowerCase();
+    var visiveis = 0;
+    itens.forEach(function (el) {
+      var ok = !texto || el.dataset.busca.indexOf(texto) !== -1;
+      // o filtro de estado so vale para as fichas de tela
+      if (ok && estado.value && el.dataset.estado !== undefined) ok = el.dataset.estado === estado.value;
+      el.hidden = !ok;
+      if (ok) visiveis++;
+    });
+    vazio.hidden = visiveis > 0;
+  }
+
+  busca.addEventListener('input', filtrar);
+  estado.addEventListener('change', filtrar);
+})();
+</script>
+</body>
+</html>

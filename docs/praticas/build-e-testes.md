@@ -124,6 +124,12 @@ leilão, cores de Character Stats, Defence, PvP Kills, Achievements, Item Summar
 botão de limpar a busca, `TibiaListRow`, corte do título de um bloco e `TibiaCurrencyView` em janela escondida. O
 `onGameStart` de um Controller só termina num evento seguinte: a suíte espera 600 ms antes de abrir a janela.
 
+Suíte `hud` (`-Suite hud`, 14 casos): condições especiais com `0xA2` e `0xA9` simulados (filtro único do mapa e da barra,
+ordem, ícone de cada nível, textos traduzidos) e as caixas da lista na página HUD.
+
+Suíte `hudmap` (`-Suite hudmap`, 20 casos): HUD sobre as criaturas com uma sessão simulada (`playRecord`), que desenha o mapa
+de verdade; caixas das duas colunas, arcos, Resetar, Ctrl+N e capturas `wtest_hudmap_*.png`.
+
 Suíte `bossdifficulty` (`-Suite bossdifficulty`, 26 casos): pacotes 0x2F e 0xC2 simulados, número fixo para quem não é líder,
 Enter, colunas dos valores, animações só com a janela aberta e a barra de rolagem que só aparece quando precisa.
 
@@ -131,7 +137,7 @@ Suíte `rewardwall` (`-Suite rewardwall`, 18 casos): pacotes `0xE4` e `0xE2` sim
 estado, os cinco estados da sequência, jokers insuficientes, caixas de confirmação (trocadas por uma falsa), tabela do
 History e os leitores C++ com bytes reais.
 
-Suíte `options` (`-Suite options`, 34 casos): as 17 páginas das Opções abertas e medidas (altura, texto cortado, texto sob o
+Suíte `options` (`-Suite options`, 41 casos): as 17 páginas das Opções abertas e medidas (altura, texto cortado, texto sob o
 slider), atraso do teclado por faixa, volume em "off", Reset, condições especiais, janelas de preset e de tecla, Control
 Buttons e Screenshots com o jogo simulado. As capturas saem na língua configurada (`wtest_opt_<língua>_<página>.png`).
 

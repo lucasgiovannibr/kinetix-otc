@@ -69,6 +69,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 |---|---|
 | Boss Difficulty | [sistema](funcionalidades/boss-difficulty/sistema.md) · [roteiro-teste](funcionalidades/boss-difficulty/roteiro-teste.md) |
 | Calendário de Aniversário | [roteiro-teste](funcionalidades/calendario/roteiro-teste.md) |
+| HUD (página HUD das Opções, nomes e barras no mapa, arcos, condições especiais, 0xA2): análise, o que foi corrigido e o que falta | [analise](funcionalidades/hud/analise.md) · [roteiro-teste](funcionalidades/hud/roteiro-teste.md) |
 | Som (páginas Sound, Battle Sounds e UI Sounds, 0x83 e 0x85, música, hino, sons do chat e da interface) | [analise](funcionalidades/som/analise.md) · [roteiro-teste](funcionalidades/som/roteiro-teste.md) |
 | Capturas de tela (página Screenshots das Opções, eventos automáticos, atalho, backlog) | [analise](funcionalidades/capturas-de-tela/analise.md) · [roteiro-teste](funcionalidades/capturas-de-tela/roteiro-teste.md) |
 | Character Auction | [plano](funcionalidades/character-auction/plano.md) |

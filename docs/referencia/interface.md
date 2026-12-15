@@ -93,7 +93,7 @@ Moldura do `OptionsMenuDialog.qml`: 685 de largura, menu de 129, conteúdo de 51
 - Interface: `styles/interface/{interface,HUD,console,gamewindow,actionbars}.otui`. Não há abas Advanced: o que é próprio do projeto fica na página do mesmo assunto.
 - Cada id de opção deve existir em uma única página (`setOption` atualiza só a primeira que achar).
 - Reset de página: `resetOptions({ ... })`. "Show Messages" é `displayText` e desativa `messageChildren`.
-- HUD: "Show Name/Health" (coluna Other Creatures) são `displayNames/displayHealth` e valem para todas as criaturas. Os arcos e o estilo das barras de status ficam aqui; a aba HP/MP Circle foi removida e `game_healthcircle` usa os widgets dessa página (`optionPanel = panels.interfaceHUD`).
+- HUD: o personagem e as outras criaturas têm opções separadas (`player*` e `creature*`; "Show Name/Health" da coluna Other Creatures são `displayNames/displayHealth`). As regras estão em `refreshHud` (`data_options.lua`). Os arcos e o estilo das barras de status ficam aqui; a aba HP/MP Circle foi removida e `game_healthcircle` usa os widgets dessa página (`optionPanel = panels.interfaceHUD`).
 - Graphics, Effects, Sound, Misc., Gameplay e Action Bars: `styles/{graphics,sound,misc,interface}/`.  "Auto Chase Off" é `autoChaseOverride`; "Ask Before Buying Products" fica em Misc., como no oficial.
 - Opções ligadas em 2026-12-13, com o nome do conjunto oficial (`optionsSet.*` dos `OptionsPage*.qml`) e padrão que mantém o
   comportamento anterior: `askBeforeStowContainerContent`, `askBeforeSortContainerRecursive` e
