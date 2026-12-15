@@ -37,7 +37,7 @@ local function shot(name) g_app.doScreenshot('wtest_opt_' .. modules.client_loca
 
 local saved = {}
 -- the test writes real options: what it changes goes back at the end
-local TOUCHED = { 'keyboardDelay', 'useDefaultKeyDelay', 'soundMaster', 'soundMusic', 'soundUI', 'battleSoundOwnBattle',
+local TOUCHED = { 'hdMode', 'keyboardDelay', 'useDefaultKeyDelay', 'soundMaster', 'soundMusic', 'soundUI', 'battleSoundOwnBattle',
     'battleSoundOwnBattlesubChannelsSpells', 'backgroundFrameRate', 'confirmStorePurchases',
     'openNewPrivateMessagesInNewTab', 'showTimestampsSeconds', 'showTimestampsInConsole', 'showLinkCopyWarning',
     'alwaysTurnTowardsMoveDirection', 'askBeforeStowContainerContent', 'askBeforeSortContainerRecursive',
@@ -162,6 +162,16 @@ step(function()
         eq(find('graphicsPanel', 'backgroundFrameRate'):isEnabled(), false, 'slider')
         find('graphicsPanel', 'noFrameLimit'):setChecked(false)
         eq(options.getOption('backgroundFrameRate'), 200, 'limit')
+    end)
+    test('HD Mode reaches the map and replaces the antialiasing mode', function()
+        local box, combo = find('graphicsPanel', 'hdMode'), find('graphicsPanel', 'antialiasingMode')
+        local map = modules.game_interface.getMapPanel()
+        options.resetOptions({ 'hdMode' })
+        eq(box:isEnabled(), true, 'box enabled'); eq(box:isChecked(), false, 'default off')
+        box:setChecked(true)
+        eq(options.getOption('hdMode'), true, 'option'); eq(map:isHDMode(), true, 'map'); eq(combo:isEnabled(), false, 'combo')
+        options.resetOptions({ 'hdMode' })
+        eq(box:isChecked(), false, 'reset'); eq(map:isHDMode(), false, 'map off'); eq(combo:isEnabled(), true, 'combo back')
     end)
     test('a box writes its option and Reset brings the default back', function()
         options.resetOptions({ 'confirmStorePurchases' })
