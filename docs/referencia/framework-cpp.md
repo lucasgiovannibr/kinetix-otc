@@ -46,6 +46,22 @@ inteira), e grava o PNG em segundo plano. `doScreenshot` é a tela inteira e `do
 `UIMap`. O backlog (`captureScreenshotBacklog`, `saveScreenshotWithBacklog`, `clearScreenshotBacklog`) guarda até 5
 quadros em memória. Uso no Lua: `modules/game_notifications/controllers/screenshot.lua`.
 
+## Som (`framework/sound`)
+
+Regras do oficial e motivos: [som/analise.md](../funcionalidades/som/analise.md).
+
+- Ganho de uma fonte = ganho próprio (`setGain`, muda com distância e fade) × ganho do canal (`setChannelGain`, opção ×
+  volume geral). `SoundChannel::setGain` alcança tudo o que já toca naquele canal, sem perder o ganho próprio.
+- Sons numéricos (efeitos do banco) passam por um filtro só: `isNumericTypeEnabled` (caixas) e `getNumericTypeChannel`
+  (volume), pelo tipo do som e pela origem. Vale para o `0x83`, o `0x85` e os sons do próprio cliente
+  (`playNumericSound`).
+- Os sons pedidos num quadro são juntados e tocam no começo do `poll()`: o mesmo efeito toca uma vez, no volume mais
+  alto.
+- `soundmanager_triggers.cpp`: ambiente e música do lugar (`0x85`) e o hino. `soundmanager_itemambience.cpp`: ambiente
+  dos objetos do mapa.
+- Botões: `setClickSound(2774)` toca ao apertar e já liga o 2775 ao soltar. `display-sound` toca quando a janela aparece.
+- Para ver o que está tocando: módulo `game_soundDebug` (`g_sounds.getDebugSnapshot()`).
+
 ## Recursos e arquivos (`g_resources`)
 
 Sistema virtual sobre PhysFS. `/data`, `/modules` e `/mods` são montados na raiz, então `/game_console/console` e `/images/...` funcionam. A escrita vai para a pasta do usuário (`setupUserWriteDir`). Também faz checksum, SHA-256, extração de zip/rar e criptografia de assets.

@@ -13,7 +13,7 @@
   <nav class="menu" aria-label="Seções"><a href="../../index.html">Início</a><a href="../../index.html#telas">Telas</a><a href="../../index.html#funcionalidades">Funcionalidades</a><a href="../../index.html#referencia" aria-current="true">Referência</a><a href="../../index.html#praticas">Práticas</a><a href="../../index.html#projeto">Projeto</a><a href="../../index.html#skills">Skills</a></nav>
 </header>
 <div class="migalha">Referência › Protocolo e rede</div>
-<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Referência</h2><ul><li><a href="arquitetura.html">Arquitetura, boot e threads</a></li><li><a href="assets-e-dados.html">Assets e dados</a></li><li><a href="catalogo-modulos.html">Catálogo de módulos</a></li><li><a href="cliente-cpp.html">Cliente C++ (src/client/)</a></li><li><a href="design-system.html">Design system</a></li><li><a href="framework-cpp.html">Framework C++ (src/framework/)</a></li><li><a href="interface.html">Interface: OTUI e HTML</a></li><li><a href="lua-e-modulos.html">Lua e módulos</a></li><li><a href="protocolo-rede.html" aria-current="page">Protocolo e rede</a></li><li><a href="versao-unica.html">Cliente de versão única</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#login">Login</a></li><li><a href="#versões">Versões</a></li><li><a href="#enquadramento-do-pacote-netprotocolcpp">Enquadramento do pacote (net/protocol.cpp)</a></li><li><a href="#recebimento">Recebimento</a></li><li><a href="#opcodes-customizados-do-otclient-servidor-cliente">Opcodes customizados do OTClient (servidor → cliente)</a></li><li><a href="#extended-opcode-forma-mais-simples-de-integrar-com-o-servidor">Extended opcode (forma mais simples de integrar com o servidor)</a></li><li><a href="#pacotes-binários-lidos-em-lua">Pacotes binários lidos em Lua</a></li><li><a href="#features-de-protocolo">Features de protocolo</a></li><li><a href="#outros-recursos-de-rede">Outros recursos de rede</a></li><li><a href="#dados-de-criaturas-da-party-opcode-0x8b">Dados de criaturas da party (opcode 0x8B)</a></li><li><a href="#team-finder-0x2c-e-0x2d">Team Finder (0x2C e 0x2D)</a></li><li><a href="#tipo-de-criatura-opcode-0x95">Tipo de criatura (opcode 0x95)</a></li><li><a href="#magias-liberadas-e-alteradas-0x2e-e-0x60-conferido-em-2026-12-13">Magias liberadas e alteradas (0x2E e 0x60; conferido em 2026-12-13)</a></li><li><a href="#outros-achados-das-mini-janelas-conferidos-em-2026-12-14">Outros achados das mini janelas (conferidos em 2026-12-14)</a></li><li><a href="#containers-0x6e-0x75-0x78-0xcc-conferido-em-2026-12-09">Containers (0x6E, 0x75, 0x78, 0xCC; conferido em 2026-12-09)</a></li><li><a href="#morte-0x28-servidor-cliente">Morte (0x28 servidor → cliente)</a></li><li><a href="#stash-0x28-cliente-servidor-0x29-servidor-cliente">Stash (0x28 cliente → servidor, 0x29 servidor → cliente)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-referencia">referencia</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: protocolo</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="protocolo-e-rede">Protocolo e rede</h1>
+<div class="duas"><nav class="lateral" aria-label="Navegação"><h2>Referência</h2><ul><li><a href="arquitetura.html">Arquitetura, boot e threads</a></li><li><a href="assets-e-dados.html">Assets e dados</a></li><li><a href="catalogo-modulos.html">Catálogo de módulos</a></li><li><a href="cliente-cpp.html">Cliente C++ (src/client/)</a></li><li><a href="design-system.html">Design system</a></li><li><a href="framework-cpp.html">Framework C++ (src/framework/)</a></li><li><a href="interface.html">Interface: OTUI e HTML</a></li><li><a href="lua-e-modulos.html">Lua e módulos</a></li><li><a href="protocolo-rede.html" aria-current="page">Protocolo e rede</a></li><li><a href="versao-unica.html">Cliente de versão única</a></li></ul><h2>Nesta página</h2><ul class="sumario"><li><a href="#login">Login</a></li><li><a href="#versões">Versões</a></li><li><a href="#enquadramento-do-pacote-netprotocolcpp">Enquadramento do pacote (net/protocol.cpp)</a></li><li><a href="#recebimento">Recebimento</a></li><li><a href="#opcodes-customizados-do-otclient-servidor-cliente">Opcodes customizados do OTClient (servidor → cliente)</a></li><li><a href="#extended-opcode-forma-mais-simples-de-integrar-com-o-servidor">Extended opcode (forma mais simples de integrar com o servidor)</a></li><li><a href="#pacotes-binários-lidos-em-lua">Pacotes binários lidos em Lua</a></li><li><a href="#features-de-protocolo">Features de protocolo</a></li><li><a href="#outros-recursos-de-rede">Outros recursos de rede</a></li><li><a href="#dados-de-criaturas-da-party-opcode-0x8b">Dados de criaturas da party (opcode 0x8B)</a></li><li><a href="#team-finder-0x2c-e-0x2d">Team Finder (0x2C e 0x2D)</a></li><li><a href="#tipo-de-criatura-opcode-0x95">Tipo de criatura (opcode 0x95)</a></li><li><a href="#magias-liberadas-e-alteradas-0x2e-e-0x60-conferido-em-2026-12-13">Magias liberadas e alteradas (0x2E e 0x60; conferido em 2026-12-13)</a></li><li><a href="#outros-achados-das-mini-janelas-conferidos-em-2026-12-14">Outros achados das mini janelas (conferidos em 2026-12-14)</a></li><li><a href="#containers-0x6e-0x75-0x78-0xcc-conferido-em-2026-12-09">Containers (0x6E, 0x75, 0x78, 0xCC; conferido em 2026-12-09)</a></li><li><a href="#som-0x83-tipos-6-e-7-0x85-conferido-no-clientexe-em-2026-12-14">Som (0x83 tipos 6 e 7, 0x85; conferido no client.exe em 2026-12-14)</a></li><li><a href="#morte-0x28-servidor-cliente">Morte (0x28 servidor → cliente)</a></li><li><a href="#stash-0x28-cliente-servidor-0x29-servidor-cliente">Stash (0x28 cliente → servidor, 0x29 servidor → cliente)</a></li></ul></nav><main class="pagina"><div class="selos"><span class="selo selo-tipo-referencia">referencia</span><span class="selo selo-status-vivo">vivo</span><span class="selo selo-tipo">área: protocolo</span><span class="selo selo-tipo">15.40</span></div><article class="texto"><h1 id="protocolo-e-rede">Protocolo e rede</h1>
 <h2 id="login">Login</h2>
 <p>Controlado por <code>modules/client_entergame/entergame.lua</code> (<code>EnterGame.doLogin</code>).</p>
 <ol>
@@ -408,6 +408,34 @@ if g_game.getFeature(GameTaskboard) then ... end
 <li><code>0x78</code>: termina com um <code>bool</code> a mais (vai 0, <code>ASSUMED(15.40)</code>).</li>
 <li>Detalhes e diferenças: <a href="../funcionalidades/containers/analise.html">containers/analise</a>.</li>
 </ul>
+<h2 id="som-0x83-tipos-6-e-7-0x85-conferido-no-clientexe-em-2026-12-14">Som (0x83 tipos 6 e 7, 0x85; conferido no <code>client.exe</code> em 2026-12-14)</h2>
+<div class="rolagem"><table>
+<thead>
+<tr>
+<th>Pacote</th>
+<th>Campos</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x83</code> tipo 6</td>
+<td>u8 origem (0 global, 1 própria, 2 outros jogadores, 3 criaturas), u16 efeito</td>
+<td>som na posição do pacote</td>
+</tr>
+<tr>
+<td><code>0x83</code> tipo 7</td>
+<td>u8 enum, u8 origem, u16 efeito</td>
+<td>segundo som. <code>ASSUMED(15.40)</code>: enum 1 toca 250 ms depois (<code>distanceAttackImpactDelay</code>)</td>
+</tr>
+<tr>
+<td><code>0x85</code></td>
+<td>u8 tipo, u16 id</td>
+<td>0 ambiente do lugar, 1 música do lugar, 2 efeito sem posição. Nos tipos 0 e 1 o id 0 para</td>
+</tr>
+</tbody>
+</table></div>
+<p>Regras de volume, distância e música: <a href="../funcionalidades/som/analise.html">som/analise.md</a>.</p>
 <h2 id="morte-0x28-servidor-cliente">Morte (0x28 servidor → cliente)</h2>
 <ul>
 <li><code>0x28</code> + tipo (u8); se o tipo é 0 (morte comum), + redução por luta injusta (u8, 100 = sem redução); por fim um <code>bool</code> (u8): Death Redemption disponível.</li>

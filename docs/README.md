@@ -69,6 +69,7 @@ Convenção dos arquivos: `mapa`/`sistema` (como funciona), `analise`/`plano` (o
 |---|---|
 | Boss Difficulty | [sistema](funcionalidades/boss-difficulty/sistema.md) · [roteiro-teste](funcionalidades/boss-difficulty/roteiro-teste.md) |
 | Calendário de Aniversário | [roteiro-teste](funcionalidades/calendario/roteiro-teste.md) |
+| Som (páginas Sound, Battle Sounds e UI Sounds, 0x83 e 0x85, música, hino, sons do chat e da interface) | [analise](funcionalidades/som/analise.md) · [roteiro-teste](funcionalidades/som/roteiro-teste.md) |
 | Capturas de tela (página Screenshots das Opções, eventos automáticos, atalho, backlog) | [analise](funcionalidades/capturas-de-tela/analise.md) · [roteiro-teste](funcionalidades/capturas-de-tela/roteiro-teste.md) |
 | Character Auction | [plano](funcionalidades/character-auction/plano.md) |
 | Combate e PvP (caveiras, logout block, modos, party, shared XP, Tibiadrome) | [blocos](funcionalidades/combate-pvp/blocos.md) · [caveiras](funcionalidades/combate-pvp/caveiras.md) · [tipos-de-mundo](funcionalidades/combate-pvp/tipos-de-mundo.md) · [tibiadrome](funcionalidades/combate-pvp/tibiadrome.md) · [roteiro-teste](funcionalidades/combate-pvp/roteiro-teste.md) · [tibiadrome-roteiro-teste](funcionalidades/combate-pvp/tibiadrome-roteiro-teste.md) |

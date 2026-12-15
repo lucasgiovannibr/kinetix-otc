@@ -1,0 +1,282 @@
+{
+  "id": "sons-de-batalha",
+  "nome": "Battle Sounds",
+  "tipo": "painel",
+  "ordem": 3,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Página **Battle Sounds**: sons próprios, de outros jogadores e de criaturas.",
+  "modulo": "modules/client_options",
+  "abre": "Opções > Som > Sons de Batalha",
+  "oficial": {
+    "qml": [
+      "OptionsPageBattleSounds.qml",
+      "TibiaMenuSlider.qml"
+    ],
+    "nota": "textos do `client.en.qm`; padrões de `FUN_1400f9420`; filtro de `FUN_140575780`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/client_options/styles/sound/battleSounds.otui",
+      "papel": "Montagem da página"
+    },
+    {
+      "caminho": "modules/client_options/data_options.lua",
+      "papel": "Padrões, volumes e o que cada opção desativa"
+    },
+    {
+      "caminho": "src/framework/sound/soundmanager_protocol.cpp",
+      "papel": "Filtro por tipo e origem, distância e repetição"
+    },
+    {
+      "caminho": "src/framework/sound/soundmanager_triggers.cpp",
+      "papel": "Ambiente, música e hino"
+    }
+  ],
+  "controles": [
+    {
+      "id": "battleSoundOwnBattle",
+      "componente": "TibiaMenuSlider",
+      "texto": "Own Battle Sounds:",
+      "regra": "Padrão 100. Em 0 desativa as caixas do grupo."
+    },
+    {
+      "id": "battleSoundOwnBattlesubChannelsSpells",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Spells",
+      "regra": "Desmarcada, as três de baixo ficam desativadas e mantêm a marca."
+    },
+    {
+      "id": "battleSoundOwnBattleSubChannelsAttack",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Attack",
+      "regra": "Magias de ataque do personagem."
+    },
+    {
+      "id": "battleSoundOwnBattleSoundSubChannelsHealing",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Healing",
+      "regra": "Magias de cura do personagem."
+    },
+    {
+      "id": "battleSoundOwnBattleSoundSubChannelsSupport",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Support",
+      "regra": "Magias de suporte do personagem."
+    },
+    {
+      "id": "battleSoundOwnBattleSoundSubChannelsWeapons",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Weapons",
+      "regra": "Ataques de arma do personagem."
+    },
+    {
+      "id": "battleSoundOtherPlayers",
+      "componente": "TibiaMenuSlider",
+      "texto": "Other Players:",
+      "regra": "Padrão 100. Em 0 desativa as caixas do grupo."
+    },
+    {
+      "id": "battleSoundOtherPlayersSubChannelsSpells",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Spells",
+      "regra": "Desmarcada, as três de baixo ficam desativadas e mantêm a marca."
+    },
+    {
+      "id": "battleSoundOtherPlayersSubChannelsAttack",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Attack",
+      "regra": "Magias de ataque de outros jogadores."
+    },
+    {
+      "id": "battleSoundOtherPlayersSubChannelsHealing",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Healing",
+      "regra": "Magias de cura de outros jogadores."
+    },
+    {
+      "id": "battleSoundOtherPlayersSubChannelsSupport",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Support",
+      "regra": "Magias de suporte de outros jogadores."
+    },
+    {
+      "id": "battleSoundOtherPlayersSubChannelsWeapons",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Weapons",
+      "regra": "Ataques de arma de outros jogadores."
+    },
+    {
+      "id": "battleSoundCreature",
+      "componente": "TibiaMenuSlider",
+      "texto": "Creatures:",
+      "regra": "Padrão 100. Em 0 desativa as caixas do grupo."
+    },
+    {
+      "id": "battleSoundCreatureSubChannelsNoises",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Creature Noises",
+      "regra": "Sons do tipo 5."
+    },
+    {
+      "id": "battleSoundCreatureSubChannelsNoisesDeath",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Death",
+      "regra": "Sons do tipo 6."
+    },
+    {
+      "id": "battleSoundCreatureSubChannelsAttacksAndSpells",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Attacks and Spells",
+      "regra": "Magias e ataques vindos de criatura."
+    },
+    {
+      "id": "reset",
+      "componente": "TibiaButton",
+      "texto": "Reset",
+      "regra": "Volta aos padrões da página."
+    }
+  ],
+  "regras": [
+    "Quem manda é a origem do `0x83`: 1 própria, 2 outros jogadores, 3 criaturas.",
+    "Distância: 10 % a menos por passo e 30 % por andar.",
+    "O mesmo efeito no mesmo instante toca uma vez, no volume mais alto."
+  ],
+  "estados": [
+    {
+      "nome": "volume geral em 0",
+      "efeito": "aviso laranja no topo e toda a página desativada, sem perder as marcas"
+    },
+    {
+      "nome": "Spells desmarcada",
+      "efeito": "Attack, Healing e Support desativadas, com a marca mantida"
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x83",
+      "nome": "GRAPHICALEFFECTS",
+      "funcao": "0x1406c9d90",
+      "fonte": "pacotes 1540/servidor_para_cliente/mapa_criaturas/0x83_GRAPHICALEFFECTS.txt",
+      "uso": "Sons ligados a uma posição do mapa (tipos 6 e 7).",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x83`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "posição x",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "posição y",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "posição z",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo: 6 som principal, 7 segundo som (0 termina a lista)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "só no tipo 7: enum (1 = impacto, 250 ms depois)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u8",
+          "nome": "origem: 0 global, 1 própria, 2 outros jogadores, 3 criaturas",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "id do efeito no banco de sons",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Só os tipos de som; os demais tipos são efeitos e projéteis.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseMagicEffect"
+      }
+    }
+  ],
+  "config": [
+    {
+      "chave": "battleSoundOwnBattle, battleSoundOwnBattlesubChannelsSpells, battleSoundOwnBattleSubChannelsAttack, battleSoundOwnBattleSoundSubChannelsHealing, battleSoundOwnBattleSoundSubChannelsSupport, battleSoundOwnBattleSoundSubChannelsWeapons, battleSoundOtherPlayers, battleSoundOtherPlayersSubChannelsSpells, battleSoundOtherPlayersSubChannelsAttack, battleSoundOtherPlayersSubChannelsHealing, battleSoundOtherPlayersSubChannelsSupport, battleSoundOtherPlayersSubChannelsWeapons, battleSoundCreature, battleSoundCreatureSubChannelsNoises, battleSoundCreatureSubChannelsNoisesDeath, battleSoundCreatureSubChannelsAttacksAndSpells",
+      "onde": "config.otml (g_settings)",
+      "guarda": "as opções da página, gravadas na hora"
+    }
+  ],
+  "diferencas": [
+    "Em português, \"Attack\" aparece como \"Atacar\" (mesmo texto do menu de atacar)."
+  ],
+  "testes": [
+    "Suíte offline `sounds`: padrões, filtro de cada tipo, `0x83`, `0x85`, hino, chat, textos e estados das 3 páginas."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/som/analise.md",
+      "assunto": "análise, regras e correções"
+    },
+    {
+      "caminho": "docs/funcionalidades/som/roteiro-teste.md",
+      "assunto": "roteiro de teste em jogo"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/opcoes/sons-de-batalha.png",
+      "legenda": "Padrões.",
+      "origem": {
+        "suite": "sounds",
+        "arquivo": "wtest_sounds_battle.png",
+        "recorte": [
+          765,
+          255,
+          1290,
+          725
+        ]
+      },
+      "data": "2026-12-15"
+    },
+    {
+      "arquivo": "capturas/opcoes/sons-de-batalha-magias.png",
+      "legenda": "Spells desmarcada: as três caixas ficam desativadas e marcadas.",
+      "origem": {
+        "suite": "sounds",
+        "arquivo": "wtest_sounds_battle_parent_off.png",
+        "recorte": [
+          765,
+          255,
+          1290,
+          725
+        ]
+      },
+      "data": "2026-12-15"
+    },
+    {
+      "arquivo": "capturas/opcoes/sons-de-batalha-desligado.png",
+      "legenda": "Volume geral em 0.",
+      "origem": {
+        "suite": "sounds",
+        "arquivo": "wtest_sounds_battle_off.png",
+        "recorte": [
+          765,
+          255,
+          1290,
+          725
+        ]
+      },
+      "data": "2026-12-15"
+    }
+  ]
+}

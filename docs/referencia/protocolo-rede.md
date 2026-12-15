@@ -270,6 +270,16 @@ Acrescentado no Canary local em 2026-11-28 (compilado no fork `lucasgiovannibr/c
 - `0x78`: termina com um `bool` a mais (vai 0, `ASSUMED(15.40)`).
 - Detalhes e diferenças: [containers/analise](../funcionalidades/containers/analise.md).
 
+## Som (0x83 tipos 6 e 7, 0x85; conferido no `client.exe` em 2026-12-14)
+
+| Pacote | Campos | O que faz |
+|---|---|---|
+| `0x83` tipo 6 | u8 origem (0 global, 1 própria, 2 outros jogadores, 3 criaturas), u16 efeito | som na posição do pacote |
+| `0x83` tipo 7 | u8 enum, u8 origem, u16 efeito | segundo som. `ASSUMED(15.40)`: enum 1 toca 250 ms depois (`distanceAttackImpactDelay`) |
+| `0x85` | u8 tipo, u16 id | 0 ambiente do lugar, 1 música do lugar, 2 efeito sem posição. Nos tipos 0 e 1 o id 0 para |
+
+Regras de volume, distância e música: [som/analise.md](../funcionalidades/som/analise.md).
+
 ## Morte (0x28 servidor → cliente)
 
 - `0x28` + tipo (u8); se o tipo é 0 (morte comum), + redução por luta injusta (u8, 100 = sem redução); por fim um `bool` (u8): Death Redemption disponível.

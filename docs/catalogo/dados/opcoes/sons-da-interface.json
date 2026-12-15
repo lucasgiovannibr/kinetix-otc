@@ -1,0 +1,270 @@
+{
+  "id": "sons-da-interface",
+  "nome": "UI Sounds",
+  "tipo": "painel",
+  "ordem": 4,
+  "estado": "diferenca",
+  "testado": "offline",
+  "resumo": "Página **UI Sounds**: botões e janelas, party, VIP e mensagens do chat.",
+  "modulo": "modules/client_options",
+  "abre": "Opções > Som > Sons da Interface",
+  "oficial": {
+    "qml": [
+      "OptionsPageUISounds.qml",
+      "TibiaMenuSlider.qml"
+    ],
+    "nota": "textos do `client.en.qm`; padrões de `FUN_1400f9420`; filtro de `FUN_140575780`"
+  },
+  "arquivos": [
+    {
+      "caminho": "modules/client_options/styles/sound/uiSounds.otui",
+      "papel": "Montagem da página"
+    },
+    {
+      "caminho": "modules/client_options/data_options.lua",
+      "papel": "Padrões, volumes e o que cada opção desativa"
+    },
+    {
+      "caminho": "src/framework/sound/soundmanager_protocol.cpp",
+      "papel": "Filtro por tipo e origem, distância e repetição"
+    },
+    {
+      "caminho": "src/framework/sound/soundmanager_triggers.cpp",
+      "papel": "Ambiente, música e hino"
+    }
+  ],
+  "controles": [
+    {
+      "id": "soundUI",
+      "componente": "TibiaMenuSlider",
+      "texto": "UI Volume:",
+      "regra": "Padrão 100. Em 0 desativa o resto da página."
+    },
+    {
+      "id": "soundUIsubChannelsInteractions",
+      "componente": "TibiaMenuOptionCheckBox",
+      "texto": "UI interactions",
+      "regra": "Botões, janelas, baú da Store e Quest Tracker."
+    },
+    {
+      "id": "soundUIsubChannelsJoinLeaveParty",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Join/leave Party",
+      "regra": "Vem do servidor."
+    },
+    {
+      "id": "soundUIsubChannelsVipLoginLogout",
+      "componente": "TibiaTextCheckBox",
+      "texto": "VIP login/logout",
+      "regra": "Vem do servidor."
+    },
+    {
+      "id": "soundNotificationConsoleMessages",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Console Messages",
+      "regra": "Desmarcada, as nove de baixo ficam desativadas e mantêm a marca."
+    },
+    {
+      "id": "soundNotificationsubChannelsParty",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Party",
+      "regra": "Canais 30000 a 65533 (no Canary, 1)."
+    },
+    {
+      "id": "soundNotificationsubChannelsGuild",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Guild",
+      "regra": "Canais 10000 a 19999 (no Canary, 0)."
+    },
+    {
+      "id": "soundNotificationsubChannelsLocalChat",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Private Messages in Local Chat",
+      "regra": "Privada de quem não tem aba aberta (som 2783)."
+    },
+    {
+      "id": "soundNotificationsubChannelsPrivateMessages",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Private Messages",
+      "regra": "Conversa com aba própria e canais privados."
+    },
+    {
+      "id": "soundNotificationsubChannelsNPC",
+      "componente": "TibiaTextCheckBox",
+      "texto": "NPCs",
+      "regra": "Falas de NPC."
+    },
+    {
+      "id": "soundNotificationsubChannelsGlobal",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Global",
+      "regra": "Canais de id menor que 10."
+    },
+    {
+      "id": "soundNotificationsubChannelsTeamFinder",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Team Finder",
+      "regra": "Canais 20000 a 29999."
+    },
+    {
+      "id": "soundNotificationsubChannelsRaidAnnouncements",
+      "componente": "TibiaTextCheckBox",
+      "texto": "Raid Announcements",
+      "regra": "Vem do servidor."
+    },
+    {
+      "id": "soundNotificationsubChannelsSystemAnnouncements",
+      "componente": "TibiaTextCheckBox",
+      "texto": "System Announcements",
+      "regra": "Vem do servidor."
+    },
+    {
+      "id": "reset",
+      "componente": "TibiaButton",
+      "texto": "Reset",
+      "regra": "Volta aos padrões da página."
+    }
+  ],
+  "regras": [
+    "Mensagem recebida toca o som 2782; aba silenciada pelo menu não toca.",
+    "Botão toca ao apertar (2774) e ao soltar (2775); janela e mini janela tocam ao abrir (2785)."
+  ],
+  "estados": [
+    {
+      "nome": "volume geral em 0",
+      "efeito": "aviso laranja no topo e toda a página desativada, sem perder as marcas"
+    },
+    {
+      "nome": "Console Messages desmarcada",
+      "efeito": "as nove caixas desativadas, com a marca mantida"
+    }
+  ],
+  "pacotes": [
+    {
+      "sentido": "servidor-cliente",
+      "opcode": "0x83",
+      "nome": "GRAPHICALEFFECTS",
+      "funcao": "0x1406c9d90",
+      "fonte": "pacotes 1540/servidor_para_cliente/mapa_criaturas/0x83_GRAPHICALEFFECTS.txt",
+      "uso": "Sons ligados a uma posição do mapa (tipos 6 e 7).",
+      "campos": [
+        {
+          "tipo": "u8",
+          "nome": "opcode `0x83`",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "posição x",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "posição y",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "posição z",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "tipo: 6 som principal, 7 segundo som (0 termina a lista)",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u8",
+          "nome": "só no tipo 7: enum (1 = impacto, 250 ms depois)",
+          "origem": "assumido"
+        },
+        {
+          "tipo": "u8",
+          "nome": "origem: 0 global, 1 própria, 2 outros jogadores, 3 criaturas",
+          "origem": "codigo"
+        },
+        {
+          "tipo": "u16",
+          "nome": "id do efeito no banco de sons",
+          "origem": "codigo"
+        }
+      ],
+      "nota": "Só os tipos de som; os demais tipos são efeitos e projéteis.",
+      "nosso": {
+        "arquivo": "src/client/protocolgameparse.cpp",
+        "funcao": "parseMagicEffect"
+      }
+    }
+  ],
+  "config": [
+    {
+      "chave": "soundUI, soundUIsubChannelsInteractions, soundUIsubChannelsJoinLeaveParty, soundUIsubChannelsVipLoginLogout, soundNotificationConsoleMessages, soundNotificationsubChannelsParty, soundNotificationsubChannelsGuild, soundNotificationsubChannelsLocalChat, soundNotificationsubChannelsPrivateMessages, soundNotificationsubChannelsNPC, soundNotificationsubChannelsGlobal, soundNotificationsubChannelsTeamFinder, soundNotificationsubChannelsRaidAnnouncements, soundNotificationsubChannelsSystemAnnouncements",
+      "onde": "config.otml (g_settings)",
+      "guarda": "as opções da página, gravadas na hora"
+    }
+  ],
+  "diferencas": [
+    "A mensagem do próprio personagem não toca (`ASSUMED(15.40)`).",
+    "Party, raid e sistema só tocam quando o servidor mandar o `0x83`."
+  ],
+  "testes": [
+    "Suíte offline `sounds`: padrões, filtro de cada tipo, `0x83`, `0x85`, hino, chat, textos e estados das 3 páginas."
+  ],
+  "docs": [
+    {
+      "caminho": "docs/funcionalidades/som/analise.md",
+      "assunto": "análise, regras e correções"
+    },
+    {
+      "caminho": "docs/funcionalidades/som/roteiro-teste.md",
+      "assunto": "roteiro de teste em jogo"
+    }
+  ],
+  "capturas": [
+    {
+      "arquivo": "capturas/opcoes/sons-da-interface.png",
+      "legenda": "Padrões.",
+      "origem": {
+        "suite": "sounds",
+        "arquivo": "wtest_sounds_ui.png",
+        "recorte": [
+          765,
+          255,
+          1290,
+          725
+        ]
+      },
+      "data": "2026-12-15"
+    },
+    {
+      "arquivo": "capturas/opcoes/sons-da-interface-mensagens.png",
+      "legenda": "Console Messages desmarcada.",
+      "origem": {
+        "suite": "sounds",
+        "arquivo": "wtest_sounds_ui_parent_off.png",
+        "recorte": [
+          765,
+          255,
+          1290,
+          725
+        ]
+      },
+      "data": "2026-12-15"
+    },
+    {
+      "arquivo": "capturas/opcoes/sons-da-interface-desligado.png",
+      "legenda": "Volume geral em 0.",
+      "origem": {
+        "suite": "sounds",
+        "arquivo": "wtest_sounds_ui_off.png",
+        "recorte": [
+          765,
+          255,
+          1290,
+          725
+        ]
+      },
+      "data": "2026-12-15"
+    }
+  ]
+}

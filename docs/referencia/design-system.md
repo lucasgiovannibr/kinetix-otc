@@ -515,7 +515,7 @@ margem -1, ou seja, **por fora** do widget, e visível só com o pai habilitado.
   desenha um neto que fica todo fora da área do avô. O `padding` do pai é descontado sozinho.
 
 Linha com slider (QML `TibiaMenuSlider`, 7 usos nas Opções): texto `TibiaText` que ocupa o resto ("<texto>
-<valor><unitSymbol>", ou "off" no mínimo com `offAtMinimum`), `TibiaSlider` de `sliderDefaultPreferredWidth` (175)
+<valor> <unitSymbol>", mais " (off)" no mínimo com `offAtMinimum`: "Master Volume: 0 % (off)"), `TibiaSlider` de `sliderDefaultPreferredWidth` (175)
 e `TibiaGuiHelp` a `marginRelated` dele, com o espaço do "i" reservado mesmo sem texto (por isso o slider fica a
 5 + 12 + 5 = 22 da direita). `withFrame` põe a linha numa `TibiaFrame1PixelDown` de 22.
 
