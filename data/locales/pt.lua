@@ -158,6 +158,7 @@ locale = {
     ["Global"] = "Global",
     ["Guild"] = "Guilda",
     ["HD Mode"] = "Modo HD",
+    ["HD Mode shows the game window sharper, with smoother contours and the original colours. It replaces the antialiasing mode and uses a little more of your graphics card."] = "O Modo HD mostra a janela do jogo mais nítida, com contornos mais suaves e as cores originais. Ele substitui o antialiasing e usa um pouco mais da placa de vídeo.",
     ["HUD"] = "HUD",
     ["HUD Scale: %sx"] = "Escala do HUD: %sx",
     ["Health"] = "Vida",

@@ -78,6 +78,8 @@ public:
     void setDrawHighlightTarget(bool enable);
     void setCursorAnimations(bool enable);
     void setAntiAliasingMode(Otc::AntialiasingMode mode);
+    void setHDMode(bool enable);
+    bool isHDMode() const;
     void setFloorFading(uint16_t v);
     MapViewPtr getMapView() const;
     void clearTiles();

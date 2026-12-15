@@ -35,11 +35,13 @@ public:
     void release() const;
     void bind();
     void draw();
+    // the next draw() shows this texture over the same area: a copy of the framebuffer in another resolution
+    void setNextDrawTexture(const TexturePtr& texture) { m_nextDrawTexture = texture; }
     void draw(const Rect& dest) { prepare(dest, Rect(0, 0, getSize())); draw(); }
     void draw(const Rect& dest, uint8_t flipDirection) { prepare(dest, Rect(0, 0, getSize()), Color::alpha, flipDirection); draw(); }
 
     void reset() { m_texture = nullptr; }
-    void setSmooth(const bool enabled) { m_smooth = enabled; m_texture = nullptr; }
+    void setSmooth(bool enabled);
 
     bool resize(const Size& size);
     bool isValid() const { return m_texture != nullptr; }
@@ -77,6 +79,7 @@ private:
 
     Matrix3 m_textureMatrix, m_oldTextureMatrix;
     TexturePtr m_texture;
+    TexturePtr m_nextDrawTexture;
 
     uint32_t m_fbo{ 0 };
     uint32_t m_prevBoundFbo{ 0 };

@@ -206,6 +206,10 @@ void UIMap::setCursorAnimations(const bool enable) { m_mapView->setCursorAnimati
 
 void UIMap::setAntiAliasingMode(const Otc::AntialiasingMode mode) { m_mapView->setAntiAliasingMode(mode); }
 
+void UIMap::setHDMode(const bool enable) { m_mapView->setHDMode(enable); }
+
+bool UIMap::isHDMode() const { return m_mapView->isHDMode(); }
+
 void UIMap::setFloorFading(const uint16_t v) { m_mapView->setFloorFading(v); }
 
 MapViewPtr UIMap::getMapView() const { return m_mapView; }

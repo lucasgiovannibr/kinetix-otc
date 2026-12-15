@@ -107,6 +107,8 @@ public:
     bool isScaled() const { return m_scaleFactor != DEFAULT_DISPLAY_DENSITY; }
 
     void setFramebuffer(const Size& size);
+    // size the framebuffer takes together with the objects being recorded, so a resize never shows it empty
+    void setNextFramebufferSize(const Size& size) { m_nextFramebufferSize = size; }
     void removeFramebuffer();
 
     void onBeforeDraw(std::function<void()>&& f) { m_beforeDraw = std::move(f); }
@@ -310,6 +312,8 @@ private:
     }
 
     const FrameBufferPtr& getTemporaryFrameBuffer(uint8_t index);
+
+    Size m_nextFramebufferSize, m_drawFramebufferSize;
 
     bool m_enabled{ true };
     bool m_alwaysGroupDrawings{ false };

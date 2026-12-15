@@ -520,6 +520,15 @@ return {
             panels.graphicsPanel:recursiveGetChildById('antialiasingMode'):setCurrentOptionByData(value, true)
         end
     },
+    -- project feature (not in the official client): the filter replaces the antialiasing, which waits disabled
+    hdMode                            = {
+        value = false,
+        action = function(value, options, controller, panels, extraWidgets)
+            if not panels.gameMapPanel.setHDMode then return end -- executable from before 2026-12-15
+            panels.gameMapPanel:setHDMode(value)
+            panels.graphicsPanel:recursiveGetChildById('antialiasingMode'):setEnabled(not value)
+        end
+    },
     shadowFloorIntensity              = {
         value = 30,
         action = function(value, options, controller, panels, extraWidgets)

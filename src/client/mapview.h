@@ -120,6 +120,8 @@ public:
 
     void setCrosshairTexture(const std::string& texturePath);
     void setAntiAliasingMode(Otc::AntialiasingMode mode);
+    void setHDMode(bool enable);
+    bool isHDMode() const { return m_hdMode; }
 
     void onMouseMove(const Position& mousePos, bool isVirtualMove = false);
     void updateMouseCursor(const Position& mousePos);
@@ -200,6 +202,10 @@ private:
     void requestUpdateMapPosInfo() { m_updateMapPosInfo = true; }
 
     void registerEvents();
+    void updateMapTexture();
+    void loadHDShader();
+    void setupHDShader(const Size& textureSize, float stepX, float stepY) const;
+    void drawHDTexture(float stretch);
 
     uint8_t calcFirstVisibleFloor(bool checkLimitsFloorsView) const;
     uint8_t calcLastVisibleFloor() const;
@@ -287,6 +293,7 @@ private:
     bool m_multithreading{ false };
     bool m_drawCoveredThings{ false };
     bool m_cursorAnimations{ true };
+    bool m_hdMode{ false };
 
     FadeType m_fadeType{ FadeType::NONE };
 
@@ -299,6 +306,8 @@ private:
 
     PainterShaderProgramPtr m_shader;
     PainterShaderProgramPtr m_nextShader;
+    PainterShaderProgramPtr m_hdShader;
+    FrameBufferPtr m_hdFramebuffer;
     LightViewPtr m_lightView;
     CreaturePtr m_followingCreature;
 

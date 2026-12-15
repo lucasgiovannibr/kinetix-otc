@@ -40,6 +40,7 @@
 #include "framework/graphics/graphics.h"
 #include "framework/graphics/painter.h"
 #include "framework/graphics/shadermanager.h"
+#include "framework/graphics/shader/shadersources.h"
 #include "framework/graphics/texturemanager.h"
 #include <framework/platform/platformwindow.h>
 
@@ -61,7 +62,10 @@ MapView::~MapView()
 }
 
 void MapView::registerEvents() {
-    g_drawPool.addAction([this, camera = m_posInfo.camera, srcRect = m_posInfo.srcRect] {
+    m_pool->setNextFramebufferSize(m_rectDimension.size());
+
+    g_drawPool.addAction([this, camera = m_posInfo.camera, srcRect = m_posInfo.srcRect,
+        stretchX = m_posInfo.horizontalStretchFactor, stretchY = m_posInfo.verticalStretchFactor] {
         m_pool->onBeforeDraw([=, this] {
             float fadeOpacity = 1.f;
             if (!m_shaderSwitchDone && m_fadeOutTime > 0) {
@@ -76,6 +80,17 @@ void MapView::registerEvents() {
 
             if (m_shaderSwitchDone && m_shader && m_fadeInTime > 0)
                 fadeOpacity = std::min<float>(m_fadeTimer.timeElapsed() / m_fadeInTime, 1.f);
+
+            // HD Mode: the filter draws the map itself or, with a map effect (rain, snow...), an enlarged copy for it
+            const bool hdMode = m_hdMode && m_hdShader && m_pool->getFrameBuffer()->isValid();
+            if (hdMode) {
+                if (m_shader)
+                    drawHDTexture(std::max<float>(stretchX, stretchY));
+                else {
+                    setupHDShader(m_pool->getFrameBuffer()->getSize(), 1.f / stretchX, 1.f / stretchY);
+                    g_painter->setShaderProgram(m_hdShader);
+                }
+            }
 
             if (m_shader) {
                 const auto& center = srcRect.center();
@@ -510,7 +525,8 @@ void MapView::updateRect(const Rect& rect) {
 
 void MapView::updateGeometry(const Size& visibleDimension)
 {
-    float scaleFactor = m_antiAliasingMode == Otc::ANTIALIASING_SMOOTH_RETRO ? 2.f : 1.f;
+    // the HD filter reads the sprites in their own size
+    float scaleFactor = !m_hdMode && m_antiAliasingMode == Otc::ANTIALIASING_SMOOTH_RETRO ? 2.f : 1.f;
 
     auto maxAwareRange = std::max<size_t>(visibleDimension.width(), visibleDimension.height());
 
@@ -552,7 +568,9 @@ void MapView::updateGeometry(const Size& visibleDimension)
     }
 
     g_mainDispatcher.addEvent([this, bufferSize] {
-        m_pool->getFrameBuffer()->resize(bufferSize);
+        // later sizes come with the objects drawn for them (registerEvents)
+        if (!m_pool->getFrameBuffer()->isValid())
+            m_pool->getFrameBuffer()->resize(bufferSize);
     });
 
     const uint8_t left = std::min<uint8_t>(g_map.getAwareRange().left, (m_drawDimension.width() / 2) - 1);
@@ -756,12 +774,92 @@ void MapView::setFloorViewMode(const Otc::FloorViewMode floorViewMode)
 void MapView::setAntiAliasingMode(const Otc::AntialiasingMode mode)
 {
     m_antiAliasingMode = mode;
+    updateMapTexture();
+}
 
-    g_mainDispatcher.addEvent([=, this] {
-        m_pool->getFrameBuffer()->setSmooth(mode != Otc::ANTIALIASING_DISABLED);
+void MapView::setHDMode(const bool enable)
+{
+    if (m_hdMode == enable)
+        return;
+
+    m_hdMode = enable;
+
+    g_mainDispatcher.addEvent([this] {
+        if (m_hdMode && !m_hdShader)
+            loadHDShader();
+        else if (!m_hdMode)
+            m_hdFramebuffer = nullptr;
+    });
+
+    updateMapTexture();
+}
+
+void MapView::updateMapTexture()
+{
+    g_mainDispatcher.addEvent([this, smooth = m_hdMode || m_antiAliasingMode != Otc::ANTIALIASING_DISABLED] {
+        m_pool->getFrameBuffer()->setSmooth(smooth);
     });
 
     updateGeometry(m_visibleDimension);
+}
+
+void MapView::loadHDShader()
+{
+    static constexpr std::string_view path = "/modules/game_shaders/shaders/fragment/hdmode.frag";
+
+    const auto& shader = std::make_shared<PainterShaderProgram>();
+    std::string vertexSource{ glslMainWithTexCoordsVertexShader };
+    vertexSource.append(glslPositionOnlyVertexShader);
+
+    if (!shader->addShaderFromSourceCode(ShaderType::VERTEX, vertexSource) ||
+        !shader->addShaderFromSourceFile(ShaderType::FRAGMENT, path) || !shader->link()) {
+        g_logger.error("HD Mode: unable to load the shader '{}'", path);
+        return;
+    }
+
+    shader->bindUniformLocation(ShaderManager::MAP_TEXTURE_SIZE, "u_MapTextureSize");
+    shader->bindUniformLocation(ShaderManager::MAP_TEXEL_STEP, "u_MapTexelStep");
+    m_hdShader = shader;
+}
+
+void MapView::setupHDShader(const Size& textureSize, const float stepX, const float stepY) const
+{
+    m_hdShader->bind();
+    m_hdShader->setUniformValue(ShaderManager::MAP_TEXTURE_SIZE, static_cast<float>(textureSize.width()), static_cast<float>(textureSize.height()));
+    m_hdShader->setUniformValue(ShaderManager::MAP_TEXEL_STEP, stepX, stepY);
+}
+
+void MapView::drawHDTexture(const float stretch)
+{
+    const auto& texture = m_pool->getFrameBuffer()->getTexture();
+    const Size size = texture->getSize();
+
+    // whole multiple of the map, as close as the window needs and the GPU allows
+    const int limit = g_graphics.getMaxTextureSize() / std::max<int>(size.width(), size.height());
+    const int scale = std::clamp<int>(static_cast<int>(std::ceil(stretch)), 1, std::clamp<int>(limit, 1, 4));
+    const Size hdSize = size * scale;
+
+    if (!m_hdFramebuffer) {
+        m_hdFramebuffer = std::make_shared<FrameBuffer>();
+        m_hdFramebuffer->setSmooth(true);
+    }
+    m_hdFramebuffer->resize(hdSize);
+
+    static CoordsBuffer coords;
+    coords.clear();
+    coords.addQuad(Rect(0, 0, hdSize), Rect(0, 0, size));
+
+    m_hdFramebuffer->bind();
+    setupHDShader(size, 1.f / scale, 1.f / scale);
+    g_painter->setShaderProgram(m_hdShader);
+    glDisable(GL_BLEND);
+    g_painter->setTexture(texture);
+    g_painter->drawCoords(coords, DrawMode::TRIANGLE_STRIP);
+    glEnable(GL_BLEND);
+    g_painter->resetShaderProgram();
+    m_hdFramebuffer->release();
+
+    m_pool->getFrameBuffer()->setNextDrawTexture(m_hdFramebuffer->getTexture());
 }
 
 void MapView::followCreature(const CreaturePtr& creature)

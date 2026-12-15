@@ -292,6 +292,7 @@ void DrawPool::release() {
 
     SpinLock::Guard guard(m_threadLock);
 
+    m_drawFramebufferSize = m_nextFramebufferSize;
     m_objectsDraw[0].clear();
 
     if (!m_objectsFlushed.empty()) {

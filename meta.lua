@@ -3338,6 +3338,13 @@ function UIMap:setDrawHighlightTarget(enable) end
 ---@param mode integer
 function UIMap:setAntiAliasingMode(mode) end
 
+---Sharp pixels and softened contours on the enlarged map (HD Mode); the antialiasing mode has no effect meanwhile
+---@param enable boolean
+function UIMap:setHDMode(enable) end
+
+---@return boolean
+function UIMap:isHDMode() end
+
 ---@param value integer
 function UIMap:setFloorFading(value) end
 
