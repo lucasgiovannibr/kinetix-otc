@@ -53,6 +53,11 @@ namespace
             case 2:
                 return "ambient";
             case 3:
+            case 5:
+            case 6:
+            case 7:
+            case 8:
+            case 9:
                 return "protocol-main";
             case 10:
                 return "ui";
@@ -108,9 +113,7 @@ void SoundManager::cleanupProtocolDebugEvents(const uint64_t now)
 
 void SoundManager::recordProtocolDebugEvent(const uint8_t soundSource, const uint16_t soundEffectId, const uint32_t audioFileId, const Position& pos, const int channelId, const float gain, const float distance, const bool secondary)
 {
-    if (!pos.isMapPosition())
-        return;
-
+    // sounds of the client itself (interface, chat, ambience) have no map position
     const auto now = static_cast<uint64_t>(g_clock.millis());
     cleanupProtocolDebugEvents(now);
 
@@ -218,7 +221,7 @@ SoundDebugSnapshot SoundManager::getDebugSnapshot()
         sourceState.name = source->getName();
         sourceState.channelId = source->getChannel();
         sourceState.channelName = getDebugChannelName(sourceState.channelId);
-        sourceState.gain = std::max(0.0f, source->getGain());
+        sourceState.gain = std::max(0.0f, source->getEffectiveGain());
         sourceState.position = source->getPosition();
         sourceState.relative = source->isRelative();
         sourceState.looping = source->isLooping();

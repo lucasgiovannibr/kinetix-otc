@@ -127,16 +127,17 @@ local buttons = { {
 
 -- LuaFormatter on
 local extraWidgets = {
-    audioButton = nil,
+    anthemButton = nil,
     optionsButton = nil,
     logoutButton = nil,
     optionsButtons = nil
 }
 
+-- check boxes the engine reads to filter the sounds (the volumes go through the channels)
 local protocolSoundSettingsKeys = {
-    battleSoundOwnBattle = true,
-    battleSoundOtherPlayers = true,
-    battleSoundCreature = true,
+    soundAnthem = true,
+    battleSoundOwnBattlesubChannelsSpells = true,
+    battleSoundOtherPlayersSubChannelsSpells = true,
     battleSoundOwnBattleSubChannelsAttack = true,
     battleSoundOwnBattleSoundSubChannelsHealing = true,
     battleSoundOwnBattleSoundSubChannelsSupport = true,
@@ -148,17 +149,12 @@ local protocolSoundSettingsKeys = {
     battleSoundCreatureSubChannelsNoises = true,
     battleSoundCreatureSubChannelsNoisesDeath = true,
     battleSoundCreatureSubChannelsAttacksAndSpells = true,
-    soundItems = true,
     soundFoodAndBeverages = true,
     soundMoveItem = true,
-    soundEventVolume = true,
-    soundAmbience = true,
-    soundUI = true,
     soundUIsubChannelsInteractions = true,
     soundUIsubChannelsJoinLeaveParty = true,
     soundUIsubChannelsVipLoginLogout = true,
     soundNotificationConsoleMessages = true,
-    soundNotificationUIInteractions = true,
     soundNotificationsubChannelsParty = true,
     soundNotificationsubChannelsGuild = true,
     soundNotificationsubChannelsLocalChat = true,
@@ -206,15 +202,67 @@ end
 local function toggleMute()
     local current = getOption('soundMaster')
     if current <= 0 then
-        local restoreVolume = options.soundMaster.lastVolume or g_settings.getNumber('soundMasterLastVolume', 25)
-        if not restoreVolume or restoreVolume <= 0 then
-            restoreVolume = 25
-        end
-        setOption('soundMaster', restoreVolume)
+        local restoreVolume = g_settings.getNumber('soundMasterLastVolume', 100)
+        setOption('soundMaster', restoreVolume > 0 and restoreVolume or 100)
     else
-        options.soundMaster.lastVolume = current
         g_settings.set('soundMasterLastVolume', current)
         setOption('soundMaster', 0)
+    end
+end
+
+-- "Mute Anthem" of the login bar (gamewindow.qml): pressed while the anthem is muted, and disabled while the master
+-- or the music volume is off
+function extraWidgets.updateAnthemButton()
+    local button = extraWidgets.anthemButton
+    if not button then
+        return
+    end
+
+    local musicMuted = getOption('soundMaster') <= 0 or getOption('soundMusic') <= 0
+    local muted = musicMuted or not getOption('soundAnthem')
+    button:setEnabled(not musicMuted)
+    button:setOn(muted)
+    if musicMuted then
+        button:setIcon('/images/topbuttons/button_mute_pressed_disabled')
+        button:setTooltip(tr('The master and/or music volume is currently turned off. Increase the master and/or music volume in the "Sound" menu to be able to listen to the anthem.'))
+    else
+        button:setIcon(muted and '/images/topbuttons/button_mute_pressed' or '/images/topbuttons/button_mute_up')
+        button:setTooltip(muted and tr('Unmute Anthem') or tr('Mute Anthem'))
+    end
+end
+
+-- Once: "off" was saved as 1 %, and unticking "Spells" or "Console Messages" used to save the boxes under it as unticked
+local function migrateSoundSettings()
+    if g_settings.getNumber('soundSettingsRevision', 0) >= 1 then
+        return
+    end
+    g_settings.set('soundSettingsRevision', 1)
+
+    if g_settings.getNumber('soundMaster', 100) == 1 then
+        g_settings.set('soundMaster', 0)
+    end
+
+    local groups = {
+        battleSoundOwnBattlesubChannelsSpells = { 'battleSoundOwnBattleSubChannelsAttack',
+            'battleSoundOwnBattleSoundSubChannelsHealing', 'battleSoundOwnBattleSoundSubChannelsSupport' },
+        battleSoundOtherPlayersSubChannelsSpells = { 'battleSoundOtherPlayersSubChannelsAttack',
+            'battleSoundOtherPlayersSubChannelsHealing', 'battleSoundOtherPlayersSubChannelsSupport' },
+        soundNotificationConsoleMessages = { 'soundNotificationsubChannelsParty', 'soundNotificationsubChannelsGuild',
+            'soundNotificationsubChannelsLocalChat', 'soundNotificationsubChannelsPrivateMessages',
+            'soundNotificationsubChannelsNPC', 'soundNotificationsubChannelsGlobal',
+            'soundNotificationsubChannelsTeamFinder', 'soundNotificationsubChannelsRaidAnnouncements',
+            'soundNotificationsubChannelsSystemAnnouncements' }
+    }
+    for parent, children in pairs(groups) do
+        local allOff = not g_settings.getBoolean(parent, true)
+        for _, key in ipairs(children) do
+            allOff = allOff and not g_settings.getBoolean(key, true)
+        end
+        if allOff then
+            for _, key in ipairs(children) do
+                g_settings.set(key, true)
+            end
+        end
     end
 end
 
@@ -330,6 +378,7 @@ local function setup()
     panels.gameMapPanel = modules.game_interface.getMapPanel()
 
     setupComboBox()
+    migrateSoundSettings()
 
     -- load options
     for k, obj in pairs(options) do
@@ -348,15 +397,16 @@ local function setup()
             setOption(k, value, true)
         elseif type(v) == 'number' then
             local value = g_settings.getNumber(k, v)
-            -- muting used to save 1; since "off" is 0, a saved 1 is still muted
-            if k == 'soundMaster' and value == 1 then
-                value = 0
-            end
             setOption(k, value, true)
         elseif type(v) == 'string' then
             local value = g_settings.getString(k, v)
             setOption(k, value, true)
         end
+    end
+
+    -- official: the whole Sound page is disabled when the sound engine did not start
+    if not g_sounds or not g_sounds.isAudioAvailable() then
+        panels.soundPanel:recursiveGetChildById('column'):setEnabled(false)
     end
 
     -- Every persisted option has been applied, so widgets that mirror option
@@ -440,8 +490,8 @@ function controller:onInit()
         g_settings.setDefault(k, obj.value)
     end
 
-    extraWidgets.audioButton = modules.client_topmenu.addTopRightToggleButton('audioButton', tr('Audio'),
-        '/images/topbuttons/button_mute_up', toggleMute)
+    extraWidgets.anthemButton = modules.client_topmenu.addTopRightToggleButton('muteAnthemButton', tr('Mute Anthem'),
+        '/images/topbuttons/button_mute_up', function() toggleOption('soundAnthem') end)
 
     extraWidgets.optionsButton = modules.client_topmenu.addTopRightToggleButton('optionsButton', tr('Options'),
         '/images/topbuttons/button_options', toggle)
@@ -560,7 +610,7 @@ function controller:onTerminate()
     disconnect(g_app, { onExit = onAppExit })
     
     extraWidgets.optionsButton:destroy()
-    extraWidgets.audioButton:destroy()
+    extraWidgets.anthemButton:destroy()
     panels = {}
     extraWidgets = {}
     buttons = {}

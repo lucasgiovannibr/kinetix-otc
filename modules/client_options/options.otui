@@ -93,7 +93,7 @@ OptionFramedSlider < OptionSlider
   with-frame: true
   text-offset: 5 0
 
-// volume: 0 a 100 %, "off" no zero (offAtMinimum)
+// volume: 0 a 100 %, com "(off)" no zero (offAtMinimum)
 OptionVolume < OptionSlider
   unit-symbol: %
   off-at-minimum: true

@@ -1,7 +1,7 @@
 // Design system: linha de opcao com controle deslizante. Espelha o TibiaMenuSlider do client.exe 15.40 (QML 0x1c4b840).
 // Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
 //
-// Oficial: RowLayout com o texto TibiaText (fillWidth: "<text> <valor><unitSymbol>", ou o marcador "off" no minimo
+// Oficial: RowLayout com o texto TibiaText (fillWidth: "<text> <valor> <unitSymbol>", mais o marcador "(off)" no minimo
 // com offAtMinimum), o TibiaSlider de sliderPreferredWidth (sliderDefaultPreferredWidth 175) e o TibiaGuiHelp a
 // marginRelated do slider; o espaco do "i" fica reservado mesmo sem texto (reserverGuiHelpSpace). withFrame poe a
 // linha numa TibiaFrame1PixelDown de optionLineFrameHeight (22) com margens marginRelated.

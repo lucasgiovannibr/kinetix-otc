@@ -308,8 +308,9 @@ struct UIWidgetStyle
 enum UISoundType : int
 {
     UISoundTypeNone = 0,
-    UISoundTypeClick = 1,
-    UISoundTypeShow = 2
+    UISoundTypeClick = 1, // when pressed
+    UISoundTypeShow = 2,
+    UISoundTypeRelease = 3
 };
 
 // @bindclass

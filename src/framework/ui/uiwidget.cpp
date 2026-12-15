@@ -1392,7 +1392,11 @@ void UIWidget::setVirtualOffset(const Point& offset)
 
 void UIWidget::setClickSound(const int soundId)
 {
+    // official buttons (TibiaButton.qml): BUTTON_PRESS when pressed and BUTTON_RELEASE when let go
+    constexpr int BUTTON_PRESS = 2774;
+    constexpr int BUTTON_RELEASE = 2775;
     addSound(UISoundTypeClick, soundId);
+    addSound(UISoundTypeRelease, soundId == BUTTON_PRESS ? BUTTON_RELEASE : 0);
 }
 
 void UIWidget::addSound(const int soundType, const int soundId)
@@ -1403,6 +1407,15 @@ void UIWidget::addSound(const int soundType, const int soundId)
     if (soundId <= 0) {
         m_uiSounds.erase(soundType);
         return;
+    }
+
+    // a widget born visible never goes through setVisible(true): ask again once it is ready, so a window that is
+    // created and hidden right away stays silent
+    if (soundType == UISoundTypeShow && !m_uiSounds.contains(soundType)) {
+        g_dispatcher.addEvent([weak = std::weak_ptr(static_self_cast<UIWidget>())] {
+            if (const auto& widget = weak.lock(); widget && !widget->isDestroyed() && widget->isVisible())
+                widget->playUiSound(UISoundTypeShow);
+        });
     }
 
     m_uiSounds[soundType] = soundId;
@@ -2109,7 +2122,6 @@ bool UIWidget::onMouseWheel(const Point& mousePos, const Fw::MouseWheelDirection
 
 bool UIWidget::onClick(const Point& mousePos)
 {
-    playUiSound(UISoundTypeClick);
     if (hasEventListener(EVENT_TEXT_CLICK)) {
         std::string clickedText = getTextByPos(mousePos);
         if (!clickedText.empty()) {

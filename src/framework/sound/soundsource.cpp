@@ -101,8 +101,23 @@ float SoundSource::getReferenceDistance()
 
 void SoundSource::setGain(const float gain)
 {
-    alSourcef(m_sourceId, AL_GAIN, gain);
     m_gain = gain;
+    alSourcef(m_sourceId, AL_GAIN, m_gain * m_channelGain);
+}
+
+void SoundSource::setChannelGain(const float gain)
+{
+    m_channelGain = gain;
+    alSourcef(m_sourceId, AL_GAIN, m_gain * m_channelGain);
+}
+
+void SoundSource::setTargetGain(const float gain)
+{
+    // while fading, update() owns the current gain: only the level it moves to (or from) changes
+    if (m_fadeState != NoFading)
+        m_fadeGain = gain;
+    else
+        setGain(gain);
 }
 
 void SoundSource::setPitch(const float pitch)
@@ -131,7 +146,8 @@ void SoundSource::setVelocity(const Point& velocity)
 void SoundSource::setFading(const FadeState state, const float fadeTime)
 {
     const float now = stdext::millis() / 1000.0f;
-    if (m_fadeState != NoFading) {
+    const bool wasFading = m_fadeState != NoFading;
+    if (wasFading) {
         const float elapsed = now - m_fadeStartTime;
         float add;
         if (m_fadeState == FadingOn)
@@ -144,9 +160,10 @@ void SoundSource::setFading(const FadeState state, const float fadeTime)
 
     m_fadeState = state;
     m_fadeTime = fadeTime;
-    m_fadeGain = m_gain;
+    if (!wasFading)
+        m_fadeGain = m_gain;
 
-    if (m_fadeState == FadingOn)
+    if (m_fadeState == FadingOn && !wasFading)
         setGain(0.0);
 }
 
@@ -157,6 +174,7 @@ void SoundSource::update()
         const float elapsed = now - m_fadeStartTime;
         if (elapsed >= m_fadeTime) {
             m_fadeState = NoFading;
+            setGain(m_fadeGain);
         } else {
             setGain((elapsed / m_fadeTime) * m_fadeGain);
         }

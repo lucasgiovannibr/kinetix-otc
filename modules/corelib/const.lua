@@ -345,10 +345,38 @@ SoundChannels                = {
     secundaryChannel = 12
 }
 
+-- UISoundType of the engine
 ESoundUI = {
     SoundTypeNone = 0,
-    SoundTypeClick = 1,
-    SoundTypeShow = 2
+    SoundTypeClick = 1, -- when pressed
+    SoundTypeShow = 2,
+    SoundTypeRelease = 3
+}
+
+-- ESound of the official client 15.40: sounds the client plays by itself. The values are ids of the sound bank.
+ClientSounds = {
+    Screenshot = 2773,
+    ButtonPress = 2774,
+    ButtonRelease = 2775,
+    StoreAnimationRattling = 2780,
+    StoreAnimationBuy = 2781,
+    ChatMessageArrived = 2782,
+    PrivateMessageInLocalChat = 2783,
+    OpenDialogOrWidget = 2785,
+    QuestTrackerAdd = 2854,
+    QuestTrackerRemove = 2855
+}
+
+-- where a chat sound comes from: each one has its box in Options > UI Sounds (ClientChatSoundSource of the engine)
+ChatSoundSource = {
+    None = 0,
+    Local = 1,
+    Npc = 2,
+    Private = 3,
+    Party = 4,
+    Guild = 5,
+    Global = 6,
+    TeamFinder = 7
 }
 
 DisplayNone                  = 0

@@ -42,6 +42,8 @@ public:
     void setRelative(bool relative) override;
     void setReferenceDistance(float distance) override;
     void setGain(float gain) override;
+    void setChannelGain(float gain) override;
+    void setTargetGain(float gain) override;
     void setPitch(float pitch) override;
     void setPosition(const Point& pos) override;
     void setVelocity(const Point& velocity) override;

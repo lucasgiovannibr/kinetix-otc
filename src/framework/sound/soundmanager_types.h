@@ -54,6 +54,28 @@ enum ClientSoundType
     NUMERIC_SOUND_TYPE_SPELL_GENERIC = 19
 };
 
+// origin of a numeric sound (0x83)
+enum ClientSoundSource : uint8_t
+{
+    SOUND_SOURCE_GLOBAL = 0,
+    SOUND_SOURCE_OWN = 1,
+    SOUND_SOURCE_OTHERS = 2,
+    SOUND_SOURCE_CREATURES = 3
+};
+
+// kind of chat a CHAT_MESSAGE sound comes from: each one has its own option (ChatSoundSource in corelib/const.lua)
+enum ClientChatSoundSource : uint8_t
+{
+    CHAT_SOUND_NONE = 0,
+    CHAT_SOUND_LOCAL = 1,
+    CHAT_SOUND_NPC = 2,
+    CHAT_SOUND_PRIVATE = 3,
+    CHAT_SOUND_PARTY = 4,
+    CHAT_SOUND_GUILD = 5,
+    CHAT_SOUND_GLOBAL = 6,
+    CHAT_SOUND_TEAM_FINDER = 7
+};
+
 enum ClientMusicType
 {
     MUSIC_TYPE_UNKNOWN = 0,

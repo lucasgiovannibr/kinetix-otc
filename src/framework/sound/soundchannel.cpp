@@ -32,9 +32,7 @@ SoundSourcePtr SoundChannel::play(const std::string& filename, const float fadet
     if (m_currentSource)
         m_currentSource->stop();
 
-    m_currentSource = g_sounds.play(filename, fadetime, m_gain * gain, pitch);
-    if (m_currentSource)
-        m_currentSource->setChannel(static_cast<uint8_t>(m_id));
+    m_currentSource = g_sounds.playOnChannel(*this, filename, fadetime, gain, pitch);
     return m_currentSource;
 }
 
@@ -100,9 +98,8 @@ void SoundChannel::setEnabled(const bool enable)
 
 void SoundChannel::setGain(const float gain)
 {
-    if (m_currentSource)
-        m_currentSource->setGain(gain);
     m_gain = gain;
+    g_sounds.applyChannelGain(m_id, gain);
 }
 
 void SoundChannel::setPitch(const float pitch)

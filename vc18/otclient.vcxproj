@@ -518,6 +518,7 @@
     <ClCompile Include="..\src\framework\sound\soundmanager_debug.cpp" />
     <ClCompile Include="..\src\framework\sound\soundmanager_itemambience.cpp" />
     <ClCompile Include="..\src\framework\sound\soundmanager_protocol.cpp" />
+    <ClCompile Include="..\src\framework\sound\soundmanager_triggers.cpp" />
     <ClCompile Include="..\src\framework\sound\soundsource.cpp" />
     <ClCompile Include="..\src\framework\sound\streamsoundsource.cpp" />
     <ClCompile Include="..\src\framework\stdext\demangle.cpp" />

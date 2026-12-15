@@ -4,7 +4,6 @@ UIMiniWindow = extends(UIWindow, 'UIMiniWindow')
 function UIMiniWindow.create()
     local miniwindow = UIMiniWindow.internalCreate()
     miniwindow.UIMiniWindowContainer = true
-    miniwindow:addSound(ESoundUI.SoundTypeClick, 2785)
     return miniwindow
 end
 
@@ -242,6 +241,9 @@ function UIMiniWindow:open(dontSave)
         })
         if appearing then
             self:highlightFlash()
+            if g_sounds then
+                g_sounds.playUiSoundById(ClientSounds.OpenDialogOrWidget)
+            end
         end
     end
     signalcall(self.onOpen, self)

@@ -1845,10 +1845,17 @@ void ProtocolGame::parseRemoveMagicEffect(const InputMessagePtr& msg)
 
 void ProtocolGame::parseAnthem(const InputMessagePtr& msg)
 {
+    // SOUNDTRIGGER: 0 ambience stream, 1 music template, 2 numeric sound; id 0 stops the first two
     const uint8_t type = msg->getU8();
-    if (type <= 2) {
-        msg->getU16(); // Anthem id
-    }
+    if (type > 2)
+        return;
+
+    const uint16_t id = msg->getU16();
+#ifdef FRAMEWORK_SOUND
+    g_sounds.onSoundTrigger(type, id);
+#else
+    (void)id;
+#endif
 }
 
 void ProtocolGame::parseForgeResult(const InputMessagePtr& msg)

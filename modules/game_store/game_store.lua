@@ -1165,7 +1165,14 @@ local function showPurchaseSuccess(message)
     messageBox = window
     window.message:setText(message)
     local chest = window.confirm.chest
-    chest:play(CHEST_IDLE, { loop = true })
+    local function playSound(id)
+        return function()
+            if g_sounds then
+                g_sounds.playUiSoundById(id)
+            end
+        end
+    end
+    chest:play(CHEST_IDLE, { loop = true, onStart = playSound(ClientSounds.StoreAnimationRattling) })
 
     local function finish()
         destroyWindow({messageBox})
@@ -1180,7 +1187,7 @@ local function showPurchaseSuccess(message)
         end
         opening = true
         chest:setImageSource('/game_store/images/purchase_animation')
-        chest:play(CHEST_OPENING, { onEnd = finish })
+        chest:play(CHEST_OPENING, { onStart = playSound(ClientSounds.StoreAnimationBuy), onEnd = finish })
     end
     window.confirm.onClick = open
     window.onEnter = open

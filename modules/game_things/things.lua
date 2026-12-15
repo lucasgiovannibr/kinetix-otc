@@ -91,6 +91,9 @@ local function load(version)
         -- will not block logging into game
         if g_sounds then
             g_sounds.loadClientFiles(resolvepath(string.format('/data/sounds/%d/', version)))
+            if modules.client and modules.client.playTitleMusic then
+                modules.client.playTitleMusic()
+            end
         end
         return
     end

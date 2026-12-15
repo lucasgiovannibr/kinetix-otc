@@ -6153,9 +6153,78 @@ function g_sounds.preload(fileName) end
 ---@return SoundSource
 function g_sounds.play(fileName, fadeTime, gain, pitch) end
 
---- Toca no canal de interface um efeito sonoro do cliente pelo id (ex.: 2773 = ACTION_SCREENSHOT).
+--- Toca um som do próprio cliente pelo id do efeito (ClientSounds), com o volume e a caixa do tipo dele no banco.
 ---@param soundId integer
 function g_sounds.playUiSoundById(soundId) end
+
+--- Como playUiSoundById, com a origem do chat (ChatSoundSource) para os sons de mensagem.
+---@param soundEffectId integer
+---@param chatSource integer
+function g_sounds.playNumericSound(soundEffectId, chatSource) end
+
+--- Diz se as opções deixam o som tocar (origem 0 global, 1 própria, 2 outros jogadores, 3 criaturas).
+---@param soundEffectId integer
+---@param soundSource integer
+---@param chatSource integer
+---@return boolean
+function g_sounds.isNumericSoundEnabled(soundEffectId, soundSource, chatSource) end
+
+--- Canal (SoundChannels) que dá o volume do som.
+---@param soundEffectId integer
+---@param soundSource integer
+---@return integer
+function g_sounds.getNumericSoundChannel(soundEffectId, soundSource) end
+
+--- Ambiente do lugar (0x85 tipo 0); 0 para.
+---@param id integer
+function g_sounds.setAmbienceStream(id) end
+
+--- Música do lugar (0x85 tipo 1); 0 não pede música.
+---@param id integer
+function g_sounds.setMusicTemplate(id) end
+
+--- Pede a música título (hino). Falso quando o banco de sons não está carregado.
+---@return boolean
+function g_sounds.playTitleMusic() end
+
+---@return integer
+function g_sounds.getAmbienceStreamId() end
+
+---@return integer
+function g_sounds.getMusicTemplateId() end
+
+--- Música tocando agora (0 = nenhuma).
+---@return integer
+function g_sounds.getMusicTrackId() end
+
+--- Segundos até a próxima música poder começar.
+---@return integer
+function g_sounds.getMusicPause() end
+
+--- Falso quando o motor de som não iniciou (sem dispositivo).
+---@return boolean
+function g_sounds.isAudioAvailable() end
+
+--- Lê de novo as caixas das opções de som.
+function g_sounds.refreshProtocolSoundSettings() end
+
+---@return string[]
+function g_sounds.getAudioDevices() end
+
+---@return string
+function g_sounds.getAudioDevice() end
+
+---@param name string
+---@return boolean
+function g_sounds.setAudioDevice(name) end
+
+---@param soundEffectId integer
+---@return integer
+function g_sounds.getSoundEffectType(soundEffectId) end
+
+---@param soundEffectId integer
+---@return integer[]
+function g_sounds.getRandomSoundIds(soundEffectId) end
 
 ---@param channelId integer
 ---@return SoundChannel

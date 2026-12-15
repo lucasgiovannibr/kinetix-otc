@@ -207,6 +207,7 @@ void  UIManager::updatePressedWidgetHTML(const UIWidgetList& newPressed, const P
             continue;
 
         w->updateState(Fw::PressedState, true);
+        w->playUiSound(UISoundTypeClick);
     }
 
     for (const auto& p : std::views::reverse(oldPressedWidgets)) {
@@ -215,6 +216,8 @@ void  UIManager::updatePressedWidgetHTML(const UIWidgetList& newPressed, const P
         if (fireClicks && w->isEnabled() && w->containsPoint(clickedPos))
             w->onClick(clickedPos);
 
+        if (w->isEnabled())
+            w->playUiSound(UISoundTypeRelease);
         w->updateState(Fw::PressedState, false);
     }
 }
@@ -228,11 +231,17 @@ void UIManager::updatePressedWidget(const UIWidgetPtr& newPressedWidget, const P
     if (fireClicks && oldPressedWidget && oldPressedWidget->isEnabled() && oldPressedWidget->containsPoint(clickedPos))
         oldPressedWidget->onClick(clickedPos);
 
-    if (newPressedWidget)
+    if (newPressedWidget) {
         newPressedWidget->updateState(Fw::PressedState);
+        if (newPressedWidget != oldPressedWidget && newPressedWidget->isEnabled())
+            newPressedWidget->playUiSound(UISoundTypeClick);
+    }
 
-    if (oldPressedWidget)
+    if (oldPressedWidget) {
         oldPressedWidget->updateState(Fw::PressedState);
+        if (newPressedWidget != oldPressedWidget)
+            oldPressedWidget->playUiSound(UISoundTypeRelease);
+    }
 }
 
 bool UIManager::updateDraggingWidget(const UIWidgetPtr& draggingWidget, const Point& clickedPos)

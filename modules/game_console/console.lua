@@ -2055,6 +2055,61 @@ function applyMessagePrefixies(name, level, message)
     return message
 end
 
+-- Which box of Options > UI Sounds rules the sound of a channel (client.exe 15.40, 0x140575fd0: the id ranges).
+-- Canary opens the guild and the party chat with the ids 0 and 1.
+function getChannelSoundSource(channelId)
+    channelId = tonumber(channelId)
+    if not channelId then
+        return ChatSoundSource.None
+    elseif channelId == 0 then
+        return ChatSoundSource.Guild
+    elseif channelId == 1 then
+        return ChatSoundSource.Party
+    elseif channelId < 10 then
+        return ChatSoundSource.Global
+    elseif channelId < 10000 then
+        return ChatSoundSource.Private
+    elseif channelId < 20000 then
+        return ChatSoundSource.Guild
+    elseif channelId < 30000 then
+        return ChatSoundSource.TeamFinder
+    elseif channelId < 65534 then
+        return ChatSoundSource.Party
+    end
+    return ChatSoundSource.None
+end
+
+-- CHAT_MESSAGE_ARRIVED, or PRIVATE_MESSAGE_IN_LOCAL_CHAT for a private message that has no tab of its own. A muted
+-- tab is silent. ASSUMED(15.40): the official client skips the names of a list it keeps, taken here as the own name
+-- (ignored players never get here); what is said around the character makes no sound.
+local function playChatSound(speaktype, name, channelId)
+    if not g_sounds or name == g_game.getCharacterName() then
+        return
+    end
+
+    local sound, source, tab = ClientSounds.ChatMessageArrived, nil, nil
+    if speaktype.npcChat then
+        source = ChatSoundSource.Npc
+        tab = getTab('NPCs')
+    elseif speaktype.private then
+        source = ChatSoundSource.Private
+        tab = getTab(name)
+        if not tab then
+            sound, source, tab = ClientSounds.PrivateMessageInLocalChat, ChatSoundSource.Local, defaultTab
+        end
+    else
+        tab = getChannelTab(channelId)
+        if not tab or tab == defaultTab then
+            return
+        end
+        source = getChannelSoundSource(channelId)
+    end
+
+    if not tab or not isTabMuted(tab) then
+        g_sounds.playNumericSound(sound, source)
+    end
+end
+
 function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
     if mode == MessageModes.GamemasterBroadcast then
         modules.game_textmessage.displayBroadcastMessage(name .. ': ' .. message)
@@ -2115,6 +2170,7 @@ function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
 
     if speaktype.private then
         addPrivateText(composedMessage, speaktype, name, false, name, statement)
+        playChatSound(speaktype, name)
         if modules.client_options.getOption('showPrivateMessagesOnScreen') and speaktype ~=
             SpeakTypesSettings.privateNpcToPlayer then
             modules.game_textmessage.displayPrivateMessage(name .. ':\n' .. message)
@@ -2127,6 +2183,7 @@ function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
 
         if channel then
             addText(composedMessage, speaktype, channel, name, statement)
+            playChatSound(speaktype, name, channelId)
         else
             -- server sent a message on a channel that is not open
             pwarning('message in channel id ' .. channelId ..

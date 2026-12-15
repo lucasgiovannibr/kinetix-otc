@@ -86,6 +86,20 @@ void CombinedSoundSource::setGain(const float gain)
         source->setGain(gain);
 }
 
+void CombinedSoundSource::setChannelGain(const float gain)
+{
+    m_channelGain = gain;
+    for (const auto& source : m_sources)
+        source->setChannelGain(gain);
+}
+
+void CombinedSoundSource::setTargetGain(const float gain)
+{
+    m_gain = gain;
+    for (const auto& source : m_sources)
+        source->setTargetGain(gain);
+}
+
 void CombinedSoundSource::setPitch(const float pitch)
 {
     m_pitch = pitch;

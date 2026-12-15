@@ -276,6 +276,15 @@ local sortFunctions = {
     end
 }
 
+-- QUEST_TRACKER_ADD / QUEST_TRACKER_REMOVE of the official client: the player changed what is tracked
+local trackedCount = 0
+local function playTrackerSound(count)
+    if g_sounds and count ~= trackedCount then
+        g_sounds.playUiSoundById(count > trackedCount and ClientSounds.QuestTrackerAdd or ClientSounds.QuestTrackerRemove)
+    end
+    trackedCount = count
+end
+
 local function sendQuestTracker(listToMap)
     if not ensureQuestTrackerState() then
         g_logger.debug("[QuestTracker] skipped 0xD0 send before local cache was loaded")
@@ -309,6 +318,7 @@ local function sendQuestTracker(listToMap)
         settings.autoTrackNewQuests == true,
         settings.autoUntrackCompleted == true
     )
+    playTrackerSound(#missionIds)
 end
 
 local function isCompletedMissionText(text)
@@ -932,6 +942,7 @@ local function onQuestTracker(remainingQuests, missions)
     end
 
     trackLimit = (tonumber(remainingQuests) or 0) + (missions and #missions or 0)
+    trackedCount = missions and #missions or 0
 
     if not trackerMiniWindow then
         isReceivingQuestTracker = true

@@ -76,7 +76,7 @@ function UIMenuSlider:setGuiHelp(text)
     end
 end
 
--- official text: "<label> <value><unitSymbol>", or the "off" marker at the minimum when offAtMinimum is set;
+-- official text: "<label> <value> <unitSymbol>", followed by the "(off)" marker at the minimum when offAtMinimum is set;
 -- only with a label (screens that write the text themselves keep setText)
 function UIMenuSlider:updateLabel()
     if not self.label then
@@ -84,11 +84,12 @@ function UIMenuSlider:updateLabel()
     end
     local bar = self:getSlider()
     local value = bar:getValue()
-    local shown
+    local shown = tostring(value)
+    if self.unitSymbol then
+        shown = shown .. ' ' .. self.unitSymbol
+    end
     if self.offAtMinimum and value == bar:getMinimum() then
-        shown = tr('off')
-    else
-        shown = tostring(value) .. (self.unitSymbol or '')
+        shown = shown .. ' ' .. tr('(off)')
     end
     self:setText(self.label .. ' ' .. shown)
 end

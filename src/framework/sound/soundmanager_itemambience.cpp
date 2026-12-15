@@ -33,6 +33,12 @@
 #include "client/map.h"
 #include "client/tile.h"
 
+// steps between two squares of the same floor, as the official client counts them
+int SoundManager::ambienceDistance(const Position& a, const Position& b)
+{
+    return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y));
+}
+
 void SoundManager::stopItemAmbienceSource(const uint32_t effectId)
 {
     const auto it = m_activeItemAmbientSources.find(effectId);
@@ -40,7 +46,7 @@ void SoundManager::stopItemAmbienceSource(const uint32_t effectId)
         return;
 
     if (it->second.source)
-        it->second.source->stop();
+        it->second.source->setFading(SoundSource::FadingOff, ITEM_AMBIENCE_FADE);
 
     m_activeItemAmbientSources.erase(it);
 }
@@ -90,7 +96,7 @@ bool SoundManager::isWithinItemAmbienceRange(const Position& listenerPos, const 
     return listenerPos.isMapPosition() &&
         tilePos.isMapPosition() &&
         listenerPos.z == tilePos.z &&
-        listenerPos.distance(tilePos) <= static_cast<double>(getItemAmbienceScanDistance());
+        ambienceDistance(listenerPos, tilePos) <= static_cast<double>(getItemAmbienceScanDistance());
 }
 
 bool SoundManager::shouldRescanTrackedAmbientTile(const TrackedAmbientTile& tileState, const double previousDistance, const double newDistance) const
@@ -130,7 +136,7 @@ SoundManager::TrackedAmbientTile SoundManager::scanTrackedAmbientTile(const Posi
     if (!tile)
         return tileState;
 
-    const auto distance = m_itemAmbienceListenerPos.distance(tilePos);
+    const auto distance = ambienceDistance(m_itemAmbienceListenerPos, tilePos);
     for (const auto& thing : tile->getThings()) {
         if (!thing || !thing->isItem())
             continue;
@@ -176,7 +182,7 @@ void SoundManager::recalculateAmbientEffectNearest(const uint32_t effectId)
         if (itemCount == 0)
             continue;
 
-        const auto distance = m_itemAmbienceListenerPos.distance(tilePos);
+        const auto distance = ambienceDistance(m_itemAmbienceListenerPos, tilePos);
         if (distance < state.nearestDistance) {
             state.nearestDistance = distance;
             state.nearestPosition = tilePos;
@@ -224,7 +230,7 @@ void SoundManager::applyAmbientEffectTileChange(const uint32_t effectId, const P
     }
 
     if (newCount > 0) {
-        const auto distance = m_itemAmbienceListenerPos.distance(tilePos);
+        const auto distance = ambienceDistance(m_itemAmbienceListenerPos, tilePos);
         if (state.nearestDistance == std::numeric_limits<double>::max() || distance < state.nearestDistance || state.nearestPosition == tilePos) {
             state.nearestDistance = distance;
             state.nearestPosition = tilePos;
@@ -288,7 +294,7 @@ void SoundManager::updateAllAmbientNearestStates()
             if (itemCount == 0)
                 continue;
 
-            const auto distance = m_itemAmbienceListenerPos.distance(tilePos);
+            const auto distance = ambienceDistance(m_itemAmbienceListenerPos, tilePos);
             if (distance < state.nearestDistance) {
                 state.nearestDistance = distance;
                 state.nearestPosition = tilePos;
@@ -315,14 +321,11 @@ void SoundManager::updateItemAmbienceSources()
     }
 
     constexpr int ambientChannelId = CHANNEL_AMBIENT;
-    float channelGain = 1.0f;
     if (const auto& ambientChannel = getChannel(ambientChannelId)) {
         if (!ambientChannel->isEnabled()) {
             stopItemAmbience();
             return;
         }
-
-        channelGain = ambientChannel->getGain();
     }
 
     for (auto& [effectId, state] : m_ambientEffectStates)
@@ -353,32 +356,31 @@ void SoundManager::updateItemAmbienceSources()
             continue;
         }
 
-        const auto maxDistance = static_cast<float>(ambientEffect.maxSoundDistance > 0 ? ambientEffect.maxSoundDistance : ITEM_AMBIENCE_DEFAULT_MAX_DISTANCE);
-        const auto gain = std::max(0.1f, 1.0f - static_cast<float>(state.nearestDistance / maxDistance)) * channelGain;
-        const auto pan = std::clamp(static_cast<float>(state.nearestPosition.x - m_itemAmbienceListenerPos.x) / maxDistance, -1.0f, 1.0f);
+        // official: distanceFadeBase - distanceFadePerStep x steps to the nearest square
+        const auto volume = DISTANCE_FADE_BASE - DISTANCE_FADE_PER_STEP * static_cast<int>(state.nearestDistance);
+        if (volume <= 0) {
+            stopItemAmbienceSource(effectId);
+            continue;
+        }
+        const auto gain = std::min(volume, 100) / 100.0f;
 
         auto& activeSource = m_activeItemAmbientSources[effectId];
         if (!activeSource.source || !activeSource.source->isPlaying() || activeSource.audioFileId != audioFileId) {
             if (activeSource.source)
-                activeSource.source->stop();
+                activeSource.source->setFading(SoundSource::FadingOff, ITEM_AMBIENCE_FADE);
 
-            const auto source = play(buildProtocolSoundPath(fileName), 0, gain, 1.0f);
+            const auto source = playChannelSound(ambientChannelId, buildProtocolSoundPath(fileName), ITEM_AMBIENCE_FADE, gain, 1.0f);
             if (!source) {
                 m_activeItemAmbientSources.erase(effectId);
                 continue;
             }
 
             source->setLooping(true);
-            source->setRelative(true);
-            source->setChannel(static_cast<uint8_t>(ambientChannelId));
-            source->setPosition(Point(pan, 0));
 
             activeSource.audioFileId = audioFileId;
             activeSource.source = source;
         } else {
-            activeSource.source->setChannel(static_cast<uint8_t>(ambientChannelId));
-            activeSource.source->setGain(gain);
-            activeSource.source->setPosition(Point(pan, 0));
+            activeSource.source->setTargetGain(gain);
         }
 
         state.keepActive = true;
@@ -392,7 +394,7 @@ void SoundManager::updateItemAmbienceSources()
         }
 
         if (it->second.source)
-            it->second.source->stop();
+            it->second.source->setFading(SoundSource::FadingOff, ITEM_AMBIENCE_FADE);
 
         it = m_activeItemAmbientSources.erase(it);
     }
@@ -484,8 +486,8 @@ void SoundManager::onListenerPositionChanged(const Position& newPos, const Posit
         if (!isWithinItemAmbienceRange(newPos, tilePos))
             applyTrackedAmbientTile(tilePos, {});
         else if (const auto trackedTileIt = m_trackedAmbientTiles.find(tilePos); trackedTileIt != m_trackedAmbientTiles.end()) {
-            const auto previousDistance = previousListenerPos.distance(tilePos);
-            const auto newDistance = newPos.distance(tilePos);
+            const auto previousDistance = ambienceDistance(previousListenerPos, tilePos);
+            const auto newDistance = ambienceDistance(newPos, tilePos);
             if (shouldRescanTrackedAmbientTile(trackedTileIt->second, previousDistance, newDistance))
                 updateTrackedAmbientTile(tilePos);
         }

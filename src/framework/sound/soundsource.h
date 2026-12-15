@@ -48,6 +48,11 @@ public:
     virtual void setRelative(bool relative);
     virtual void setReferenceDistance(float distance);
     virtual void setGain(float gain);
+    // gain of the channel (option volume x master), kept apart from the source's own gain so a slider reaches the
+    // sounds that are already playing
+    virtual void setChannelGain(float gain);
+    // own gain that respects a fade in progress
+    virtual void setTargetGain(float gain);
     virtual void setPitch(float pitch);
     virtual void setPosition(const Point& pos);
     virtual void setVelocity(const Point& velocity);
@@ -59,6 +64,7 @@ public:
     std::string getName() const { return m_name; }
     uint8_t getChannel() const { return m_channel; }
     float getGain() const { return m_gain; }
+    float getEffectiveGain() const { return m_gain * m_channelGain; }
     float getPitch() const { return m_pitch; }
     Point getPosition() const { return m_position; }
     Point getVelocity() const { return m_velocity; }
@@ -80,6 +86,7 @@ protected:
     float m_fadeTime{ 0 };
     float m_fadeGain{ 0 };
     float m_gain{ 1.f };
+    float m_channelGain{ 1.f };
     float m_pitch{ 1.f };
     uint m_effectId{ 0 };
     uint m_effectSlot{ 0 };

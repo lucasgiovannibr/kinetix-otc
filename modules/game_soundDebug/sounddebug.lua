@@ -199,7 +199,7 @@ local function resetSummaries()
     itemSummaryLabel:setText('No ambient items active.')
   end
   if eventSummaryLabel then
-    eventSummaryLabel:setText('No positional sound events yet.')
+    eventSummaryLabel:setText('No sound events yet.')
   end
   if spatialSummaryLabel then
     spatialSummaryLabel:setText('Map and radar markers follow positional audio.')
@@ -696,7 +696,7 @@ end
 local function updateEvents(snapshot)
   local events = snapshot.events or {}
   if #events == 0 then
-    eventSummaryLabel:setText('No positional sound events yet.')
+    eventSummaryLabel:setText('No sound events yet.')
   else
     local newest = events[1]
     eventSummaryLabel:setText(string.format('%d recent bursts | latest %s age %.1fs',

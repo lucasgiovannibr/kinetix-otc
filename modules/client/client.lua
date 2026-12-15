@@ -1,58 +1,32 @@
-local musicFilename = 'sounds/startup'
-local musicChannel = nil
-if g_sounds then
-    musicChannel = g_sounds.getChannel(SoundChannels.Music)
+-- The anthem is the title track of the sound bank (music template of type TITLE): it plays on the login screen and
+-- gives way to the music the server asks for (0x85). Volume and the "Anthem" box are followed by the engine.
+local titleTrack = 0
+local started = false
+
+function playTitleMusic()
+    if not started or not g_sounds or g_game.isOnline() then
+        return
+    end
+
+    if g_sounds.playTitleMusic() then
+        titleTrack = g_sounds.getMusicTemplateId()
+    end
 end
 
 local function onGameStart()
-    if not musicChannel then
-        return
+    -- no music asked for yet: the anthem fades out
+    if titleTrack ~= 0 and g_sounds.getMusicTemplateId() == titleTrack then
+        g_sounds.setMusicTemplate(0)
     end
-
-    musicChannel:stop(3)
 end
 
 local function onGameEnd()
-    if not musicChannel then
-        return
-    end
-
-    g_sounds.stopAll()
-    if modules.client_options and modules.client_options.getOption('soundAnthem') then
-        musicChannel:enqueue(musicFilename, 3)
-    end
-end
-
-function setMusic(filename)
-    musicFilename = filename
-
-    if not g_game.isOnline() then
-        musicChannel:stop()
-        if modules.client_options and modules.client_options.getOption('soundAnthem') then
-            musicChannel:enqueue(musicFilename, 3)
-        end
-    end
-end
-
-function reloadMusic()
-    if not musicChannel then
-        return
-    end
-
-    if not g_game.isOnline() then
-        musicChannel:stop()
-        if modules.client_options and modules.client_options.getOption('soundAnthem') then
-            musicChannel:enqueue(musicFilename, 3)
-        end
-    end
+    playTitleMusic()
 end
 
 function startup()
-    if musicChannel then
-        if modules.client_options and modules.client_options.getOption('soundAnthem') then
-            musicChannel:enqueue(musicFilename, 3)
-        end
-    end
+    started = true
+    playTitleMusic()
 
     -- Check for startup errors
     local errtitle = nil
@@ -89,8 +63,7 @@ function init()
         })
     end
 
-    if musicChannel then
-        g_sounds.preload(musicFilename)
+    if g_sounds then
         connect(g_game, {
             onGameStart = onGameStart,
             onGameEnd = onGameEnd
@@ -109,7 +82,7 @@ function terminate()
         })
     end
 
-    if musicChannel then
+    if g_sounds then
         disconnect(g_game, {
             onGameStart = onGameStart,
             onGameEnd = onGameEnd

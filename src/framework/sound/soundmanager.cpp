@@ -23,6 +23,7 @@
 #include "soundmanager.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
+#include <limits>
 #ifdef FRAMEWORK_PROTOBUF
 #include <sounds.pb.h>
 #endif
@@ -107,11 +108,10 @@ void SoundManager::terminate()
     m_channels.clear();
     m_itemAmbientEffectsByClientId.clear();
     m_clientItemAmbientEffects.clear();
-    m_protocolLastPlayedAt.clear();
+    resetSoundTriggers();
     m_recentProtocolDebugEvents.clear();
     m_pendingDirtyTiles.clear();
     m_soundPathPrefix.clear();
-    m_cachedProtocolVersion = -1;
 
     m_audioEnabled = false;
 
@@ -135,6 +135,12 @@ void SoundManager::poll()
     static uint_fast8_t soundsErased = 0;
 
     const ticks_t now = g_clock.millis();
+
+    // sounds asked for since the last frame: no need to wait for the streaming cadence below
+    if (!m_pendingMapSounds.empty() || !m_pendingClientSounds.empty() || !m_delayedMapSounds.empty()) {
+        ensureContext();
+        flushNumericSounds();
+    }
 
     if (now - lastUpdate < POLL_DELAY)
         return;
@@ -189,6 +195,8 @@ void SoundManager::poll()
         it.second->update();
     }
 
+    updateSoundTriggers();
+
     if (m_context) {
         alcProcessContext(m_context);
     }
@@ -212,7 +220,13 @@ void SoundManager::setAudioEnabled(const bool enable)
             source->stop();
         }
         resetItemAmbience();
-        m_protocolLastPlayedAt.clear();
+        // the ambience and music asked for stay, and come back with the sound
+        m_ambienceStream.source = nullptr;
+        m_music.source = nullptr;
+        m_music.currentId = 0;
+        m_pendingMapSounds.clear();
+        m_pendingClientSounds.clear();
+        m_delayedMapSounds.clear();
         m_recentProtocolDebugEvents.clear();
     } else {
         m_itemAmbienceDirty = true;
@@ -351,16 +365,38 @@ void SoundManager::preload(std::string filename)
 
 SoundSourcePtr SoundManager::play(const std::string& fn, const float fadetime, float gain, float pitch)
 {
-    if (!m_audioEnabled)
-        return nullptr;
-
-    ensureContext();
-
     if (gain == 0)
         gain = 1.0f;
 
     if (pitch == 0)
         pitch = 1.0f;
+
+    return playSource(fn, fadetime, gain, pitch, 0, 1.0f);
+}
+
+SoundSourcePtr SoundManager::playOnChannel(SoundChannel& channel, const std::string& filename, const float fadetime, const float gain, const float pitch)
+{
+    const auto source = playSource(filename, fadetime, gain, channel.getPitch() * pitch, channel.getId(), channel.getGain());
+    if (source)
+        source->setPosition(channel.getPosition());
+    return source;
+}
+
+void SoundManager::applyChannelGain(const int channelId, const float gain)
+{
+    ensureContext();
+    for (const auto& source : m_sources) {
+        if (source && source->getChannel() == channelId)
+            source->setChannelGain(gain);
+    }
+}
+
+SoundSourcePtr SoundManager::playSource(const std::string& fn, const float fadetime, const float gain, const float pitch, const int channelId, const float channelGain)
+{
+    if (!m_audioEnabled)
+        return nullptr;
+
+    ensureContext();
 
     const std::string& filename = resolveSoundFile(fn);
     const auto& soundSource = createSoundSource(filename);
@@ -371,6 +407,8 @@ SoundSourcePtr SoundManager::play(const std::string& fn, const float fadetime, f
 
     soundSource->setName(filename);
     soundSource->setRelative(true);
+    soundSource->setChannel(static_cast<uint8_t>(channelId));
+    soundSource->setChannelGain(channelGain);
     soundSource->setGain(gain);
     soundSource->setPitch(pitch);
 
@@ -404,31 +442,15 @@ SoundSourcePtr SoundManager::playChannelSound(const int channelId, const std::st
     if (pitch == 0)
         pitch = 1.0f;
 
-    const auto source = play(filename, fadetime, channel->getGain() * gain, channel->getPitch() * pitch);
-    if (!source)
-        return nullptr;
-
-    source->setChannel(static_cast<uint8_t>(channelId));
-    source->setPosition(channel->getPosition());
-    return source;
+    return playOnChannel(*channel, filename, fadetime, gain, pitch);
 }
 
 void SoundManager::playUiSoundById(const int soundId)
 {
-    if (soundId <= 0)
+    if (soundId <= 0 || soundId > std::numeric_limits<uint16_t>::max())
         return;
 
-    std::string fileName = getAudioFileNameById(soundId);
-    if (fileName.empty()) {
-        const auto soundIds = getRandomSoundIds(soundId);
-        if (!soundIds.empty())
-            fileName = getAudioFileNameById(soundIds.front());
-    }
-
-    if (fileName.empty())
-        return;
-
-    playChannelSound(CHANNEL_UI, buildProtocolSoundPath(fileName));
+    playNumericSound(static_cast<uint16_t>(soundId), CHAT_SOUND_NONE);
 }
 
 void SoundManager::stopChannelSounds(const int channelId, const SoundSource* except)
@@ -447,7 +469,7 @@ void SoundManager::stopAll()
 {
     ensureContext();
     resetItemAmbience();
-    m_protocolLastPlayedAt.clear();
+    resetSoundTriggers();
     m_recentProtocolDebugEvents.clear();
     for (const auto& source : m_sources) {
         source->stop();
@@ -462,7 +484,11 @@ void SoundManager::stopAllChannelsExcept(const int excludedChannel)
 {
     ensureContext();
     resetItemAmbience();
-    m_protocolLastPlayedAt.clear();
+    stopAmbienceStream(0);
+    m_ambienceStream.id = 0;
+    m_pendingMapSounds.clear();
+    m_pendingClientSounds.clear();
+    m_delayedMapSounds.clear();
     m_recentProtocolDebugEvents.clear();
 
     for (const auto& [channelId, channel] : m_channels) {
@@ -580,23 +606,8 @@ bool SoundManager::isEaxEnabled()
     return false;
 }
 
-void SoundManager::updateSoundPathPrefix()
-{
-    const int protocolVersion = g_game.getProtocolVersion();
-    if (protocolVersion == m_cachedProtocolVersion)
-        return;
-
-    m_cachedProtocolVersion = protocolVersion;
-    m_soundPathPrefix = protocolVersion > 0 ? fmt::format("/sounds/{}/", protocolVersion) : "";
-}
-
 std::string SoundManager::buildProtocolSoundPath(const std::string& fileName)
 {
-    updateSoundPathPrefix();
-
-    if (m_soundPathPrefix.empty())
-        return fileName;
-
     return m_soundPathPrefix + fileName;
 }
 
@@ -677,9 +688,13 @@ bool SoundManager::loadFromProtobuf(const std::string& directory, const std::str
         // read the soundbank
         auto protobufSounds = sounds::Sounds();
         if (!protobufSounds.ParseFromIstream(&fileInputStream)) {
-            throw stdext::exception("Couldn't parse appearances lib.");
+            throw stdext::exception("Couldn't parse the sound bank.");
         }
 
+        // the old bank goes whole: nothing may keep playing or waiting on its ids
+        const auto musicTemplateId = static_cast<uint16_t>(m_music.templateId);
+        resetSoundTriggers();
+        m_clientSoundFiles.clear();
         m_clientSoundEffects.clear();
         m_clientAmbientEffects.clear();
         m_clientMusic.clear();
@@ -706,7 +721,7 @@ bool SoundManager::loadFromProtobuf(const std::string& directory, const std::str
                 static_cast<ClientSoundType>(protobufSoundEffect.numeric_sound_type()),
                 pitch.min_value(),
                 pitch.max_value(),
-                volume.max_value(),
+                volume.min_value(),
                 volume.max_value(),
                 protobufSoundEffect.has_simple_sound_effect() ? protobufSoundEffect.simple_sound_effect().sound_id() : 0,
                 std::move(randomSounds)
@@ -772,6 +787,7 @@ bool SoundManager::loadFromProtobuf(const std::string& directory, const std::str
                 static_cast<ClientMusicType>(protobufMusicTemplate.music_type())
             });
         }
+        setMusicTemplate(musicTemplateId);
 
         return true;
     } catch (const std::exception& e) {
@@ -792,6 +808,7 @@ bool SoundManager::loadClientFiles(const std::string& directory)
         for (const auto& obj : document) {
             const auto& type = obj["type"];
             if (type == "sounds") {
+                m_soundPathPrefix = directory;
                 // dat file encoded with protobuf
                 loadFromProtobuf(directory, obj["file"]);
             }

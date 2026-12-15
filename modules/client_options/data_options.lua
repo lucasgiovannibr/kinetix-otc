@@ -1,6 +1,54 @@
-local ownBattleSubChannelsSaved = nil
-local otherPlayersSubChannelsSaved = nil
-local consoleMessagesSubChannelsSaved = nil
+-- channel of the engine each volume slider rules; the gain is the slider times the master volume
+local soundVolumeChannels = {
+    soundMusic = 'Music',
+    soundAmbience = 'Ambient',
+    soundItems = 'Item',
+    soundEventVolume = 'Event',
+    soundUI = 'SoundUI',
+    battleSoundOwnBattle = 'OwnBattles',
+    battleSoundOtherPlayers = 'OthersPlayers',
+    battleSoundCreature = 'Creature'
+}
+
+local function applySoundVolumes(options)
+    if not g_sounds then
+        return
+    end
+
+    local master = options.soundMaster.value / 100
+    local gains = {}
+    for key, channelName in pairs(soundVolumeChannels) do
+        gains[channelName] = options[key].value / 100
+    end
+    for channelName, channelId in pairs(SoundChannels) do
+        local channel = g_sounds.getChannel(channelId)
+        if channel then
+            channel:setGain((gains[channelName] or 1) * master)
+        end
+    end
+end
+
+-- official: the boxes under "Spells" and "Console Messages" are only disabled with it and keep their marks
+local function soundParentCheck(panelName, childId)
+    return {
+        value = true,
+        action = function(value, options, controller, panels, extraWidgets)
+            panels[panelName]:recursiveGetChildById(childId):setEnabled(value)
+        end
+    }
+end
+
+local function soundVolume(value, onChange)
+    return {
+        value = value,
+        action = function(newValue, options, controller, panels, extraWidgets)
+            if onChange then
+                onChange(newValue > 0, panels)
+            end
+            applySoundVolumes(options)
+        end
+    }
+end
 
 -- OptionsPageControls.qml: below 250 ms the slider text and the "i" are orange, below 50 ms red; nothing while the
 -- default delay is used. The colours are states of KeyboardDelaySlider (styles/controls/general.otui)
@@ -737,60 +785,12 @@ return {
         end
     },
     -- Sound routing is handled by C++ SoundManager (protocol + filters).
-     battleSoundOwnBattlesubChannelsSpells              = {
-        value = true,
-        action = function(value, options, controller, panels, extraWidgets)
-            local panel = panels.battleSoundsPanel:recursiveGetChildById("panelOwnBattleSubChannels")
-            if value then
-                panel:enable()
-                if ownBattleSubChannelsSaved then
-                    setOption('battleSoundOwnBattleSubChannelsAttack', ownBattleSubChannelsSaved.attack, true)
-                    setOption('battleSoundOwnBattleSoundSubChannelsHealing', ownBattleSubChannelsSaved.healing, true)
-                    setOption('battleSoundOwnBattleSoundSubChannelsSupport', ownBattleSubChannelsSaved.support, true)
-                    ownBattleSubChannelsSaved = nil
-                end
-            else
-                ownBattleSubChannelsSaved = {
-                    attack = getOption('battleSoundOwnBattleSubChannelsAttack'),
-                    healing = getOption('battleSoundOwnBattleSoundSubChannelsHealing'),
-                    support = getOption('battleSoundOwnBattleSoundSubChannelsSupport')
-                }
-                setOption('battleSoundOwnBattleSubChannelsAttack', false, true)
-                setOption('battleSoundOwnBattleSoundSubChannelsHealing', false, true)
-                setOption('battleSoundOwnBattleSoundSubChannelsSupport', false, true)
-                panel:disable()
-            end
-        end
-    },
+    battleSoundOwnBattlesubChannelsSpells = soundParentCheck('battleSoundsPanel', 'panelOwnBattleSubChannels'),
     battleSoundOwnBattleSubChannelsAttack = true,
     battleSoundOwnBattleSoundSubChannelsHealing = true,
     battleSoundOwnBattleSoundSubChannelsSupport = true,
     battleSoundOwnBattleSoundSubChannelsWeapons = true,
-    battleSoundOtherPlayersSubChannelsSpells              = {
-        value = true,
-        action = function(value, options, controller, panels, extraWidgets)
-            local panel = panels.battleSoundsPanel:recursiveGetChildById("panelOtherPlayersSubChannels")
-            if value then
-                panel:enable()
-                if otherPlayersSubChannelsSaved then
-                    setOption('battleSoundOtherPlayersSubChannelsAttack', otherPlayersSubChannelsSaved.attack, true)
-                    setOption('battleSoundOtherPlayersSubChannelsHealing', otherPlayersSubChannelsSaved.healing, true)
-                    setOption('battleSoundOtherPlayersSubChannelsSupport', otherPlayersSubChannelsSaved.support, true)
-                    otherPlayersSubChannelsSaved = nil
-                end
-            else
-                otherPlayersSubChannelsSaved = {
-                    attack = getOption('battleSoundOtherPlayersSubChannelsAttack'),
-                    healing = getOption('battleSoundOtherPlayersSubChannelsHealing'),
-                    support = getOption('battleSoundOtherPlayersSubChannelsSupport')
-                }
-                setOption('battleSoundOtherPlayersSubChannelsAttack', false, true)
-                setOption('battleSoundOtherPlayersSubChannelsHealing', false, true)
-                setOption('battleSoundOtherPlayersSubChannelsSupport', false, true)
-                panel:disable()
-            end
-        end
-    },
+    battleSoundOtherPlayersSubChannelsSpells = soundParentCheck('battleSoundsPanel', 'panelOtherPlayersSubChannels'),
     battleSoundOtherPlayersSubChannelsAttack = true,
     battleSoundOtherPlayersSubChannelsHealing = true,
     battleSoundOtherPlayersSubChannelsSupport = true,
@@ -801,78 +801,15 @@ return {
     soundAnthem = {
         value = true,
         action = function(value, options, controller, panels, extraWidgets)
-            if modules.client and modules.client.reloadMusic then
-                modules.client.reloadMusic()
-            end
+            extraWidgets.updateAnthemButton()
         end
     },
     soundFoodAndBeverages = true,
     soundMoveItem = true,
-    soundUIsubChannelsInteractions = {
-        value = true,
-        action = function(value, options, controller, panels, extraWidgets)
-            if not g_sounds then
-                return
-            end
-
-            local uiChannel = g_sounds.getChannel(SoundChannels.SoundUI)
-            if not uiChannel then
-                return
-            end
-
-            uiChannel:setEnabled(value)
-        end
-    },
+    soundUIsubChannelsInteractions = true,
     soundUIsubChannelsJoinLeaveParty = true,
     soundUIsubChannelsVipLoginLogout = true,
-    soundNotificationUIInteractions = true,
-    soundNotificationConsoleMessages = {
-        value = true,
-        action = function(value, options, controller, panels, extraWidgets)
-            local panel = panels.iuSoundPanel:recursiveGetChildById("soundNotification")
-            if not panel then
-                return
-            end
-
-            if value then
-                panel:enable()
-                if consoleMessagesSubChannelsSaved then
-                    setOption('soundNotificationsubChannelsParty', consoleMessagesSubChannelsSaved.party, true)
-                    setOption('soundNotificationsubChannelsGuild', consoleMessagesSubChannelsSaved.guild, true)
-                    setOption('soundNotificationsubChannelsLocalChat', consoleMessagesSubChannelsSaved.localChat, true)
-                    setOption('soundNotificationsubChannelsPrivateMessages', consoleMessagesSubChannelsSaved.privateMessages, true)
-                    setOption('soundNotificationsubChannelsNPC', consoleMessagesSubChannelsSaved.npc, true)
-                    setOption('soundNotificationsubChannelsGlobal', consoleMessagesSubChannelsSaved.global, true)
-                    setOption('soundNotificationsubChannelsTeamFinder', consoleMessagesSubChannelsSaved.teamFinder, true)
-                    setOption('soundNotificationsubChannelsRaidAnnouncements', consoleMessagesSubChannelsSaved.raidAnnouncements, true)
-                    setOption('soundNotificationsubChannelsSystemAnnouncements', consoleMessagesSubChannelsSaved.systemAnnouncements, true)
-                    consoleMessagesSubChannelsSaved = nil
-                end
-            else
-                consoleMessagesSubChannelsSaved = {
-                    party = getOption('soundNotificationsubChannelsParty'),
-                    guild = getOption('soundNotificationsubChannelsGuild'),
-                    localChat = getOption('soundNotificationsubChannelsLocalChat'),
-                    privateMessages = getOption('soundNotificationsubChannelsPrivateMessages'),
-                    npc = getOption('soundNotificationsubChannelsNPC'),
-                    global = getOption('soundNotificationsubChannelsGlobal'),
-                    teamFinder = getOption('soundNotificationsubChannelsTeamFinder'),
-                    raidAnnouncements = getOption('soundNotificationsubChannelsRaidAnnouncements'),
-                    systemAnnouncements = getOption('soundNotificationsubChannelsSystemAnnouncements')
-                }
-                setOption('soundNotificationsubChannelsParty', false, true)
-                setOption('soundNotificationsubChannelsGuild', false, true)
-                setOption('soundNotificationsubChannelsLocalChat', false, true)
-                setOption('soundNotificationsubChannelsPrivateMessages', false, true)
-                setOption('soundNotificationsubChannelsNPC', false, true)
-                setOption('soundNotificationsubChannelsGlobal', false, true)
-                setOption('soundNotificationsubChannelsTeamFinder', false, true)
-                setOption('soundNotificationsubChannelsRaidAnnouncements', false, true)
-                setOption('soundNotificationsubChannelsSystemAnnouncements', false, true)
-                panel:disable()
-            end
-        end
-    },
+    soundNotificationConsoleMessages = soundParentCheck('iuSoundPanel', 'soundNotification'),
     soundNotificationsubChannelsParty = true,
     soundNotificationsubChannelsGuild = true,
     soundNotificationsubChannelsLocalChat = true,
@@ -882,41 +819,18 @@ return {
     soundNotificationsubChannelsTeamFinder = true,
     soundNotificationsubChannelsRaidAnnouncements = true,
     soundNotificationsubChannelsSystemAnnouncements = true,
-    battleSoundOwnBattle = {
-        value = 100,
-        action = function(value, options, controller, panels, extraWidgets)
-            panels.battleSoundsPanel:recursiveGetChildById('battleSoundOwnBattleChannels'):setEnabled(value > 0)
-        end
-    },
-    battleSoundOtherPlayers = {
-        value = 100,
-        action = function(value, options, controller, panels, extraWidgets)
-            panels.battleSoundsPanel:recursiveGetChildById('battleSoundOtherPlayersChannels'):setEnabled(value > 0)
-        end
-    },
-    battleSoundCreature = {
-        value = 100,
-        action = function(value, options, controller, panels, extraWidgets)
-            panels.battleSoundsPanel:recursiveGetChildById('battleSoundCreatureChannels'):setEnabled(value > 0)
-        end
-    },
-    soundUI = {
-        value = 100,
-        action = function(value, options, controller, panels, extraWidgets)
-            panels.iuSoundPanel:recursiveGetChildById('soundUIChannels'):setEnabled(value > 0)
-            if not g_sounds then
-                return
-            end
-
-            local uiChannel = g_sounds.getChannel(SoundChannels.SoundUI)
-            if not uiChannel then
-                return
-            end
-
-            local masterVolume = (options.soundMaster.value or 100) / 100
-            uiChannel:setGain(value / 100 * masterVolume)
-        end
-    },
+    battleSoundOwnBattle = soundVolume(100, function(on, panels)
+        panels.battleSoundsPanel:recursiveGetChildById('battleSoundOwnBattleChannels'):setEnabled(on)
+    end),
+    battleSoundOtherPlayers = soundVolume(100, function(on, panels)
+        panels.battleSoundsPanel:recursiveGetChildById('battleSoundOtherPlayersChannels'):setEnabled(on)
+    end),
+    battleSoundCreature = soundVolume(100, function(on, panels)
+        panels.battleSoundsPanel:recursiveGetChildById('battleSoundCreatureChannels'):setEnabled(on)
+    end),
+    soundUI = soundVolume(100, function(on, panels)
+        panels.iuSoundPanel:recursiveGetChildById('soundUIChannels'):setEnabled(on)
+    end),
     soundDevice = {
         value = '(auto-select)',
         action = function(value, options, controller, panels, extraWidgets)
@@ -931,120 +845,37 @@ return {
         end
     },
     soundMaster = {
-        value = 25,
-        lastVolume = 25,
+        value = 100,
         action = function(value, options, controller, panels, extraWidgets)
-            if not g_sounds then
-                return
-            end
-            local channelVolumes = {
-                Music = options.soundMusic.value,
-                Ambient = options.soundAmbience.value,
-                Item = options.soundItems.value,
-                Event = options.soundEventVolume.value,
-                SoundUI = options.soundUI.value,
-            }
-            for channelName, channelId in pairs(SoundChannels) do
-                local channel = g_sounds.getChannel(channelId)
-                if channel then
-                    local channelVolume = channelVolumes[channelName] or 100
-                    channel:setGain(channelVolume / 100 * value / 100)
-                end
-            end
-            local shouldDisable = value <= 0
-            if shouldDisable == options.soundMaster.aux then
-                return
-            end
-            options.soundMaster.aux = shouldDisable
-            if shouldDisable then
-                g_sounds.setAudioEnabled(false)
-                extraWidgets.audioButton:setIcon('/images/topbuttons/button_mute_pressed')
-            else
-                g_sounds.setAudioEnabled(true)
-                extraWidgets.audioButton:setIcon('/images/topbuttons/button_mute_up')
-            end
+            local soundOn = value > 0
             -- the pages show the official warning and turn everything below it off
-            panels.soundPanel:recursiveGetChildById('soundChannels'):setEnabled(not shouldDisable)
+            panels.soundPanel:recursiveGetChildById('soundChannels'):setEnabled(soundOn)
             for _, panel in ipairs({ panels.battleSoundsPanel, panels.iuSoundPanel }) do
-                panel:recursiveGetChildById('content'):setEnabled(not shouldDisable)
-                panel:recursiveGetChildById('info'):setVisible(shouldDisable)
+                panel:recursiveGetChildById('content'):setEnabled(soundOn)
+                panel:recursiveGetChildById('info'):setVisible(not soundOn)
+            end
+            extraWidgets.updateAnthemButton()
+
+            applySoundVolumes(options)
+            if g_sounds and g_sounds.isAudioEnabled() ~= soundOn then
+                g_sounds.setAudioEnabled(soundOn)
             end
         end
-        },
+    },
     soundMusic = {
-        value = 100,
-        aux = true,
-        event = nil,
+        value = 50,
         action = function(value, options, controller, panels, extraWidgets)
             panels.soundPanel:recursiveGetChildById('soundAnthem'):setEnabled(value > 0)
-            if not g_sounds then
-                return
-            end
-            local musicChannel = g_sounds.getChannel(SoundChannels.Music)
-            if musicChannel then
-                local masterVolume = (options.soundMaster.value or 100) / 100
-                musicChannel:setGain(value / 100 * masterVolume)
-            end
-            local shouldBeDisabled = value <= 0
-            if shouldBeDisabled ~= (not options.soundMusic.aux) then
-                options.soundMusic.aux = not shouldBeDisabled
-                if options.soundMusic.event ~= nil then
-                    removeEvent(options.soundMusic.event)
-                end
-                options.soundMusic.event = scheduleEvent(function()
-                    if shouldBeDisabled then
-                        local channel = g_sounds.getChannel(SoundChannels.Music)
-                        if channel then
-                            channel:setEnabled(false)
-                        end
-                    else
-                        local channel = g_sounds.getChannel(SoundChannels.Music)
-                        if channel then
-                            channel:setEnabled(true)
-                        end
-                    end
-                end, 100)  
-            end
+            extraWidgets.updateAnthemButton()
+            applySoundVolumes(options)
         end
     },
-    soundAmbience = {
-        value = 100,
-        action = function(value, options, controller, panels, extraWidgets)
-            if g_sounds then
-                local channel = g_sounds.getChannel(SoundChannels.Ambient)
-                if channel then
-                    local masterVolume = (options.soundMaster.value or 100) / 100
-                    channel:setGain(value / 100 * masterVolume)
-                end
-            end
-        end
-    },
-    soundItems = {
-        value = 100,
-        action = function(value, options, controller, panels, extraWidgets)
-            panels.soundPanel:recursiveGetChildById('soundFoodAndBeverages'):setEnabled(value > 0)
-            panels.soundPanel:recursiveGetChildById('soundMoveItem'):setEnabled(value > 0)
-            if g_sounds then
-                local channel = g_sounds.getChannel(SoundChannels.Item)
-                if channel then
-                    local masterVolume = (options.soundMaster.value or 100) / 100
-                    channel:setGain(value / 100 * masterVolume)
-                end
-            end
-        end
-    },
-    soundEventVolume = {
-        value = 100,
-        action = function(value, options, controller, panels, extraWidgets)
-            if g_sounds then
-                local channel = g_sounds.getChannel(SoundChannels.Event)
-                if channel then
-                    local masterVolume = (options.soundMaster.value or 100) / 100
-                    channel:setGain(value / 100 * masterVolume)
-                end
-            end
-        end
-    },
+    soundAmbience = soundVolume(100),
+    soundItems = soundVolume(100, function(on, panels)
+        panels.soundPanel:recursiveGetChildById('soundFoodAndBeverages'):setEnabled(on)
+        panels.soundPanel:recursiveGetChildById('soundMoveItem'):setEnabled(on)
+    end),
+    soundEventVolume = soundVolume(100),
     graphicalCooldown = {
         value = true,
         action = function(value)

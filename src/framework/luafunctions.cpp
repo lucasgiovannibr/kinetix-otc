@@ -1131,6 +1131,17 @@ void Application::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_sounds", "preload", &SoundManager::preload, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "play", &SoundManager::play, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "playUiSoundById", &SoundManager::playUiSoundById, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "isAudioAvailable", &SoundManager::isAudioAvailable, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "playNumericSound", &SoundManager::playNumericSound, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "isNumericSoundEnabled", &SoundManager::isNumericSoundEnabled, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "getNumericSoundChannel", &SoundManager::getNumericSoundChannel, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "setAmbienceStream", &SoundManager::setAmbienceStream, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "setMusicTemplate", &SoundManager::setMusicTemplate, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "playTitleMusic", &SoundManager::playTitleMusic, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "getAmbienceStreamId", &SoundManager::getAmbienceStreamId, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "getMusicTemplateId", &SoundManager::getMusicTemplateId, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "getMusicTrackId", &SoundManager::getMusicTrackId, &g_sounds);
+    g_lua.bindSingletonFunction("g_sounds", "getMusicPause", &SoundManager::getMusicPause, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "getChannel", &SoundManager::getChannel, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "stopAll", &SoundManager::stopAll, &g_sounds);
     g_lua.bindSingletonFunction("g_sounds", "enableAudio", &SoundManager::enableAudio, &g_sounds);

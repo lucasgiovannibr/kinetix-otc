@@ -5,6 +5,7 @@
 -- { frame, how long it stays }.
 --   widget:play({ { 0, 150 }, { 1, 150 } }, { loop = true })
 --   widget:play(steps, { onEnd = function() ... end })
+--   onStart runs at the beginning of each turn (the ScriptAction that opens the official animations)
 UISpriteAnimation = extends(UIWidget, 'UISpriteAnimation')
 
 -- DialogHeaderDragon.qml
@@ -62,6 +63,9 @@ function UISpriteAnimation:play(steps, options)
                 options.onEnd(self)
             end
             return
+        end
+        if index == 1 and options.onStart then
+            options.onStart(self)
         end
         self:setFrame(step[1])
         self.animationEvent = scheduleEvent(nextStep, step[2])
