@@ -758,6 +758,17 @@ void LocalPlayer::setHarmony(const uint8_t harmony)
     callLuaField("onHarmonyChange", harmony, oldHarmony);
 }
 
+void LocalPlayer::setBakragoreTaint(const uint8_t level)
+{
+    if (m_bakragoreTaint == level)
+        return;
+
+    const uint8_t oldLevel = m_bakragoreTaint;
+    m_bakragoreTaint = level;
+
+    callLuaField("onBakragoreTaintChange", level, oldLevel);
+}
+
 void LocalPlayer::setSerene(const bool serene)
 {
     const bool oldSerene = m_serene;

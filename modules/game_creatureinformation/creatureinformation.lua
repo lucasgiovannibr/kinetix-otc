@@ -12,6 +12,10 @@ local debug = false
 local COVERED_COLOR = '#606060'
 local NPC_COLOR = '#66CCFF'
 
+local function shows(creature, flag)
+    return Bit.hasBit(modules.game_interface.getMapPanel():getHudFlags(creature:isLocalPlayer()), flag)
+end
+
 local function onCreate(creature)
     local widget = g_ui.loadUI('creatureinformation')
 
@@ -28,7 +32,6 @@ local function onCreate(creature)
 end
 
 local function onHealthPercentChange(creature, healthPercent, oldHealthPercent)
-    local gameMapPanel = modules.game_interface.getMapPanel()
     local widget = creature:getWidgetInformation()
     local color = nil
 
@@ -49,11 +52,10 @@ local function onHealthPercentChange(creature, healthPercent, oldHealthPercent)
     widget.name:setColor(color)
     widget.lifeBar:setPercent(healthPercent)
     widget.lifeBar:setBackgroundColor(color)
-    widget.lifeBar:setVisible(gameMapPanel:isDrawingHealthBars())
+    widget.lifeBar:setVisible(shows(creature, HudFlags.HealthBar))
 end
 
 local function onManaChange(player, mana, maxMana, oldMana, oldMaxMana)
-    local gameMapPanel = modules.game_interface.getMapPanel()
     local widget = player:getWidgetInformation()
 
     if player:getMaxMana() > 1 then
@@ -62,11 +64,10 @@ local function onManaChange(player, mana, maxMana, oldMana, oldMaxMana)
         widget.manaBar:setPercent(1)
     end
 
-    widget.manaBar:setVisible(gameMapPanel:isDrawingManaBar())
+    widget.manaBar:setVisible(shows(player, HudFlags.ManaBar))
 end
 
 local function onChangeName(creature, name, oldName)
-    local gameMapPanel = modules.game_interface.getMapPanel()
     local infoWidget = creature:getWidgetInformation()
 
     if g_game.getFeature(GameBlueNpcNameColor) and creature:isNpc() and creature:isFullHealth() then
@@ -74,7 +75,7 @@ local function onChangeName(creature, name, oldName)
     end
 
     infoWidget.name:setText(name)
-    infoWidget.name:setVisible(gameMapPanel:isDrawingNames())
+    infoWidget.name:setVisible(shows(creature, HudFlags.Name))
 end
 
 local function onCovered(creature, isCovered, oldIsCovered)
@@ -169,14 +170,12 @@ function toggleInformation()
     local localPlayer = g_game.getLocalPlayer()
     if not localPlayer then return end
 
-    local gameMapPanel = modules.game_interface.getMapPanel()
-
-    localPlayer:getWidgetInformation().manaBar:setVisible(gameMapPanel:isDrawingManaBar())
+    localPlayer:getWidgetInformation().manaBar:setVisible(shows(localPlayer, HudFlags.ManaBar))
 
     local spectators = modules.game_interface.getMapPanel():getSpectators()
     for _, creature in ipairs(spectators) do
-        creature:getWidgetInformation().name:setVisible(gameMapPanel:isDrawingNames())
-        creature:getWidgetInformation().lifeBar:setVisible(gameMapPanel:isDrawingHealthBars())
+        creature:getWidgetInformation().name:setVisible(shows(creature, HudFlags.Name))
+        creature:getWidgetInformation().lifeBar:setVisible(shows(creature, HudFlags.HealthBar))
     end
 end
 

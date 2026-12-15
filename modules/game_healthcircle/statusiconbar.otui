@@ -1,37 +1,18 @@
+// specialConditionsBar of HitpointsManaArcHud.qml; sizes and places come from statusiconbar.lua (they follow the map scale)
 StatusIconPanel < UIWidget
   id: statusIconPanel
-  size: 20 20
   phantom: true
   focusable: false
+  visible: false
 
-StatusIconTop < UIWidget
-  size: 20 10
-  image-source: images/bar_top.png
-  anchors.left: parent.left
-  anchors.top: parent.top
-  opacity: 0.85
-
-StatusIconBottom < UIWidget
-  size: 20 10
-  margin-top: 1
-  image-source: images/bar_bottom.png
-  anchors.left: parent.left
-  anchors.top: prev.bottom
-  opacity: 0.85
-
-StatusIconContainer < UIWidget
-  size: 20 20
-  margin-top: 1
-  phantom: false
-  image-source: images/bar_box.png
-  anchors.left: parent.left
-  anchors.top: prev.bottom
-  opacity: 0.85
-
-  UIWidget
-    id: icon
-    size: 16 16
-    anchors.centerIn: parent
-    image-source: /images/game/states/player-state-flags
-    image-size: 16 16
+  UICapsule
+    id: backdrop
+    background-color: #00000080
+    anchors.horizontalCenter: parent.horizontalCenter
+    anchors.verticalCenter: parent.verticalCenter
     phantom: true
+
+StatusIcon < UIWidget
+  phantom: true
+  focusable: false
+  image-smooth: false

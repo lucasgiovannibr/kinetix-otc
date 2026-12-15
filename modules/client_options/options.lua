@@ -176,21 +176,26 @@ local function syncProtocolSoundSettings(key)
     end
 end
 
+-- Ctrl+N: names off, only names, nothing, all; the own character follows the other creatures
 local function toggleDisplays()
-    if options['displayNames'].value and options['displayHealth'].value and options['displayMana'].value and options['displayHarmony'].value then
-        setOption('displayNames', false)
-    elseif options['displayHealth'].value then
-        setOption('displayHealth', false)
-        setOption('displayMana', false)
-        setOption('displayHarmony', false)
-    else
-        if not options['displayNames'].value and not options['displayHealth'].value then
-            setOption('displayNames', true)
-        else
-            setOption('displayHealth', true)
-            setOption('displayMana', true)
-            setOption('displayHarmony', true)
+    local function set(keys, value)
+        for _, key in ipairs(keys) do
+            setOption(key, value)
         end
+    end
+
+    local names = { 'displayNames', 'playerShowName' }
+    local bars = { 'displayHealth', 'playerShowHealth', 'displayMana', 'displayHarmony' }
+    if getOption('displayHealth') then
+        if getOption('displayNames') then
+            set(names, false)
+        else
+            set(bars, false)
+        end
+    elseif getOption('displayNames') then
+        set(bars, true)
+    else
+        set(names, true)
     end
 end
 

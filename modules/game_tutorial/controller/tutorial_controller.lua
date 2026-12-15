@@ -207,8 +207,8 @@ end
 local function applyVocationUI(self)
     self:scheduleEvent(function()
         local healthCircle = modules.game_healthcircle
-        if healthCircle and healthCircle.checkMonkVocation then
-            healthCircle.checkMonkVocation()
+        if healthCircle and healthCircle.refreshArcs then
+            healthCircle.refreshArcs()
         end
     end, 500)
 end

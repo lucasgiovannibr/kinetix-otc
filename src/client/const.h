@@ -45,8 +45,15 @@ namespace Otc
         DrawNames = 1 << 3,
         DrawManaBar = 1 << 4,
         DrawHarmony = 1 << 5,
+        DrawMarks = 1 << 6,
+        DrawNpcIcons = 1 << 7,
         DrawThingsAndLights = DrawThings | DrawLights,
-        DrawCreatureInfo = DrawBars | DrawNames | DrawManaBar | DrawHarmony,
+        DrawCreatureInfo = DrawBars | DrawNames | DrawManaBar | DrawHarmony | DrawMarks | DrawNpcIcons,
+
+        // the own character has its own set, in the bits above (HudFlags in modules/gamelib/const.lua)
+        OwnHudShift = 8,
+        DrawOwnInfo = DrawCreatureInfo << OwnHudShift,
+        DrawAllInfo = DrawCreatureInfo | DrawOwnInfo,
     };
 
     enum DatOpts : uint8_t

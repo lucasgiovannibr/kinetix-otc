@@ -56,6 +56,8 @@
 #include "uimap.h"
 #include "uimapanchorlayout.h"
 #include "uiminimap.h"
+#include "uiarcprogressbar.h"
+#include "uicapsule.h"
 #include "uiprogressrect.h"
 #include "uisprite.h"
 #include "paperdoll.h"
@@ -1096,6 +1098,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<LocalPlayer>("setResourceBalance", &LocalPlayer::setResourceBalance);
     g_lua.bindClassMemberFunction<LocalPlayer>("getTotalMoney", &LocalPlayer::getTotalMoney);
     g_lua.bindClassMemberFunction<LocalPlayer>("getHarmony", &LocalPlayer::getHarmony);
+    g_lua.bindClassMemberFunction<LocalPlayer>("getBakragoreTaint", &LocalPlayer::getBakragoreTaint);
     g_lua.bindClassMemberFunction<LocalPlayer>("isSerene", &LocalPlayer::isSerene);
 
     g_lua.registerClass<Tile, AttachableObject>();
@@ -1245,11 +1248,9 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIMap>("unlockVisibleFloor", &UIMap::unlockVisibleFloor);
     g_lua.bindClassMemberFunction<UIMap>("setVisibleDimension", &UIMap::setVisibleDimension);
     g_lua.bindClassMemberFunction<UIMap>("setFloorViewMode", &UIMap::setFloorViewMode);
-    g_lua.bindClassMemberFunction<UIMap>("setDrawNames", &UIMap::setDrawNames);
-    g_lua.bindClassMemberFunction<UIMap>("setDrawHealthBars", &UIMap::setDrawHealthBars);
+    g_lua.bindClassMemberFunction<UIMap>("setHudFlags", &UIMap::setHudFlags);
     g_lua.bindClassMemberFunction<UIMap>("setDrawLights", &UIMap::setDrawLights);
     g_lua.bindClassMemberFunction<UIMap>("setLimitVisibleDimension", &UIMap::setLimitVisibleDimension);
-    g_lua.bindClassMemberFunction<UIMap>("setDrawManaBar", &UIMap::setDrawManaBar);
     g_lua.bindClassMemberFunction<UIMap>("setKeepAspectRatio", &UIMap::setKeepAspectRatio);
     g_lua.bindClassMemberFunction<UIMap>("setShader", static_cast<void (UIMap::*)(std::string_view, float, float)>(&UIMap::setShader));
     g_lua.bindClassMemberFunction<UIMap>("getShader", &UIMap::getShader);
@@ -1259,11 +1260,9 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIMap>("setShadowFloorIntensity", &UIMap::setShadowFloorIntensity);
     g_lua.bindClassMemberFunction<UIMap>("setLimitVisibleRange", &UIMap::setLimitVisibleRange);
     g_lua.bindClassMemberFunction<UIMap>("setDrawViewportEdge", &UIMap::setDrawViewportEdge);
-    g_lua.bindClassMemberFunction<UIMap>("isDrawingNames", &UIMap::isDrawingNames);
-    g_lua.bindClassMemberFunction<UIMap>("isDrawingHealthBars", &UIMap::isDrawingHealthBars);
+    g_lua.bindClassMemberFunction<UIMap>("getHudFlags", &UIMap::getHudFlags);
     g_lua.bindClassMemberFunction<UIMap>("isDrawingLights", &UIMap::isDrawingLights);
     g_lua.bindClassMemberFunction<UIMap>("isLimitedVisibleDimension", &UIMap::isLimitedVisibleDimension);
-    g_lua.bindClassMemberFunction<UIMap>("isDrawingManaBar", &UIMap::isDrawingManaBar);
     g_lua.bindClassMemberFunction<UIMap>("isLimitVisibleRangeEnabled", &UIMap::isLimitVisibleRangeEnabled);
     g_lua.bindClassMemberFunction<UIMap>("isKeepAspectRatioEnabled", &UIMap::isKeepAspectRatioEnabled);
     g_lua.bindClassMemberFunction<UIMap>("isInRange", &UIMap::isInRange);
@@ -1289,7 +1288,6 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIMap>("isHDMode", &UIMap::isHDMode);
     g_lua.bindClassMemberFunction<UIMap>("setFloorFading", &UIMap::setFloorFading);
     g_lua.bindClassMemberFunction<UIMap>("clearTiles", &UIMap::clearTiles);
-    g_lua.bindClassMemberFunction<UIMap>("setDrawHarmony", &UIMap::setDrawHarmony);
 
     #ifdef FRAMEWORK_SOUND
     g_lua.bindSingletonFunction("g_sounds", "getDebugSnapshot", &SoundManager::getDebugSnapshot, &g_sounds);
@@ -1322,6 +1320,18 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIMinimap>("isSatelliteMode", &UIMinimap::isSatelliteMode);
     g_lua.bindClassMemberFunction<UIMinimap>("setFloorSeparatorOpacity", &UIMinimap::setFloorSeparatorOpacity);
     g_lua.bindClassMemberFunction<UIMinimap>("getFloorSeparatorOpacity", &UIMinimap::getFloorSeparatorOpacity);
+
+    g_lua.registerClass<UIArcProgressBar, UIWidget>();
+    g_lua.bindClassStaticFunction<UIArcProgressBar>("create", [] { return std::make_shared<UIArcProgressBar>(); });
+    g_lua.bindClassMemberFunction<UIArcProgressBar>("setArcSide", &UIArcProgressBar::setArcSide);
+    g_lua.bindClassMemberFunction<UIArcProgressBar>("setArcSize", &UIArcProgressBar::setArcSize);
+    g_lua.bindClassMemberFunction<UIArcProgressBar>("setBarCount", &UIArcProgressBar::setBarCount);
+    g_lua.bindClassMemberFunction<UIArcProgressBar>("setBar", &UIArcProgressBar::setBar);
+    g_lua.bindClassMemberFunction<UIArcProgressBar>("setDividedBar", &UIArcProgressBar::setDividedBar);
+    g_lua.bindClassMemberFunction<UIArcProgressBar>("setSerene", &UIArcProgressBar::setSerene);
+
+    g_lua.registerClass<UICapsule, UIWidget>();
+    g_lua.bindClassStaticFunction<UICapsule>("create", [] { return std::make_shared<UICapsule>(); });
 
     g_lua.registerClass<UIProgressRect, UIWidget>();
     g_lua.bindClassStaticFunction<UIProgressRect>("create", [] { return std::make_shared<UIProgressRect>(); });

@@ -69,6 +69,8 @@
 --- |UICreature
 --- |UIMap
 --- |UIMinimap
+--- |UIArcProgressBar
+--- |UICapsule
 --- |UIProgressRect
 --- |UIGraph
 --- |UITextEdit
@@ -2779,6 +2781,9 @@ function LocalPlayer:setInventoryItem(slot, item) end
 ---@return number
 function LocalPlayer:getStates() end
 
+---@return integer level 0 to 9, last byte of 0xA2
+function LocalPlayer:getBakragoreTaint() end
+
 ---@param skill integer
 ---@return integer
 function LocalPlayer:getSkillLevel(skill) end
@@ -3220,20 +3225,15 @@ function UIMap:setVisibleDimension(visibleDimension) end
 ---@param viewMode number
 function UIMap:setFloorViewMode(viewMode) end
 
----@param enable boolean
-function UIMap:setDrawNames(enable) end
-
----@param enable boolean
-function UIMap:setDrawHealthBars(enable) end
+---@param own integer HudFlags of the own character
+---@param creatures integer HudFlags of the other creatures
+function UIMap:setHudFlags(own, creatures) end
 
 ---@param enable boolean
 function UIMap:setDrawLights(enable) end
 
 ---@param enable boolean
 function UIMap:setLimitVisibleDimension(enable) end
-
----@param enable boolean
-function UIMap:setDrawManaBar(enable) end
 
 ---@param enable boolean
 function UIMap:setKeepAspectRatio(enable) end
@@ -3264,20 +3264,15 @@ function UIMap:setLimitVisibleRange(limitVisibleRange) end
 ---@param force boolean
 function UIMap:setDrawViewportEdge(force) end
 
----@return boolean
-function UIMap:isDrawingNames() end
-
----@return boolean
-function UIMap:isDrawingHealthBars() end
+---@param own boolean
+---@return integer HudFlags
+function UIMap:getHudFlags(own) end
 
 ---@return boolean
 function UIMap:isDrawingLights() end
 
 ---@return boolean
 function UIMap:isLimitedVisibleDimension() end
-
----@return boolean
-function UIMap:isDrawingManaBar() end
 
 ---@return boolean
 function UIMap:isLimitVisibleRangeEnabled() end
@@ -3422,6 +3417,48 @@ function UIMinimap:fillPosition(anchoredWidget, hookedPosition) end
 ---@param anchoredWidget UIWidget
 ---@param hookedPosition Position | string
 function UIMinimap:centerInPosition(anchoredWidget, hookedPosition) end
+
+--------------------------------
+------- UIArcProgressBar -------
+--------------------------------
+
+---@class UIArcProgressBar : UIWidget
+UIArcProgressBar = {}
+
+---@return UIArcProgressBar
+function UIArcProgressBar.create() end
+
+---@param side 'left' | 'right' | 'top' | 'bottom'
+function UIArcProgressBar:setArcSide(side) end
+
+---@param length integer
+---@param thickness number of each bar
+function UIArcProgressBar:setArcSize(length, thickness) end
+
+---@param count integer 1 or 2
+function UIArcProgressBar:setBarCount(count) end
+
+---@param bar integer 1 is the outer one
+---@param rate number 0 to 1
+---@param color Color | string
+function UIArcProgressBar:setBar(bar, rate, color) end
+
+---@param bar integer bar with the 5 divisions, 0 for none
+function UIArcProgressBar:setDividedBar(bar) end
+
+---@param visible boolean
+---@param active boolean
+function UIArcProgressBar:setSerene(visible, active) end
+
+--------------------------------
+---------- UICapsule -----------
+--------------------------------
+
+---@class UICapsule : UIWidget
+UICapsule = {}
+
+---@return UICapsule
+function UICapsule.create() end
 
 --------------------------------
 -------- UIProgressRect --------

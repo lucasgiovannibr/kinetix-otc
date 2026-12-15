@@ -1056,7 +1056,7 @@ bool Tile::canRender(uint32_t& flags, const Position& cameraPosition, const Awar
         if (!hasLight())
             flags &= ~Otc::DrawLights;
         if (!hasCreatures())
-            flags &= ~(Otc::DrawManaBar | Otc::DrawNames | Otc::DrawBars);
+            flags &= ~Otc::DrawAllInfo;
     }
 
     return flags > 0;

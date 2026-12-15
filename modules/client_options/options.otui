@@ -78,8 +78,10 @@ OptionInlineCheckBox < TibiaTextCheckBox
   anchors.verticalCenter: parent.verticalCenter
   @onCheckChange: modules.client_options.setOption(self:getId(), self:isChecked())
 
-UnavailableRadio < TibiaTextRadioButton
-  enabled: false
+// lado da harmonia nos arcos: recuado dentro de "Show Harmony" (pagina HUD)
+OptionHarmonySide < TibiaTextRadioButton
+  image-rect: 34 1 12 12
+  text-offset: 49 -1
 
 OptionSlider < TibiaMenuSlider
   @onValueChange: modules.client_options.setOption(self:getId(), self:getValue())
@@ -116,7 +118,7 @@ SpecialConditionLabelSettings < TibiaListRow
 
   UIWidget
     id: icon
-    size: 10 10
+    size: 9 9
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     margin-left: $margin-related

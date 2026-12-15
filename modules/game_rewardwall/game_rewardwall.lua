@@ -770,34 +770,12 @@ end
 
 -- 15.40 sends only "in a resting area"; the bonuses follow the account (Premium: all, Free: HP and mana),
 -- the same rule the Canary uses for the older formats
-local function getRestingAreaText()
+-- tooltip of the Resting Area condition (gamelib/specialconditions.lua)
+function getRestingAreaText()
     if not isPremium() then
         return tr('Active Resting Area Bonuses: \nHit Points Regeneration,\nMana Points Regeneration.')
     end
     return tr('Active Resting Area Bonuses: \nDouble Hit Points Regeneration,\nDouble Mana Points Regeneration,\nStamina Points Regeneration,\nSoul Points Regeneration.')
-end
-
-local function onRestingAreaState(zone, _, message)
-    if message == nil or message == '' then
-        message = getRestingAreaText()
-    end
-
-    local key = zone .. message
-    if rewardWallController.lastZone == key then
-        return
-    end
-    rewardWallController.lastZone = key
-
-    local gameInterface = modules.game_interface
-    if zone == 1 then
-        gameInterface.processIcon(30, function(icon)
-            icon:setTooltip(message)
-        end, true)
-    else
-        gameInterface.processIcon('condition_Rewards', function(icon)
-            icon:destroy()
-        end)
-    end
 end
 
 function toggle()
@@ -883,7 +861,6 @@ function rewardWallController:onInit()
         onCloseRewardWall = closeWindow,
         onRewardHistory = onRewardHistory,
         onDailyRewardCollectionState = onDailyRewardCollectionState,
-        onRestingAreaState = onRestingAreaState,
         onParseStoreGetPurchaseStatus = onStorePurchaseComplete,
         onResourcesBalanceChange = onResourceBalance
     })
@@ -918,7 +895,6 @@ function rewardWallController:onGameEnd()
     claimPending = false
     refreshUntil = 0
     requestedRewardTime = 0
-    rewardWallController.lastZone = nil
     rewardWaiting = false
     updateButtonHighlight()
     closeWindow()

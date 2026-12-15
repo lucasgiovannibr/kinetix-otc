@@ -5,7 +5,7 @@ OptionPage
     id: column
     TibiaFrame1PixelDown
       id: hudGroup
-      height: 147
+      height: 163
       padding: 6 1 6 6
       TibiaColumnLayoutGroup
         id: ownHud
@@ -16,37 +16,34 @@ OptionPage
           type: verticalBox
           fit-children: true
           spacing: 3
-        UnavailableCheck
+        OptionCheck
+          id: playerHudEnabled
           !text: tr('Show HUD for Own Character')
-        UnavailableSubCheck
+          !gui-help: tr('Show HUD for Own Character: If you untick this box, none of the attributes listed below will be displayed for your character.\n\n- Arcs: Your mana and health bars are displayed to the left and right of your character.\n- Bars: Your mana and health bars are displayed below your character\'s name.\n- Show Name: Tick this box to display your character\'s name in the game window.\n- Show Health: Tick this box to display your character\'s health bar in the game window.\n- Show Mana: Tick this box to display your character\'s mana bar in the game window.\n- Show Harmony: Tick this box to display your character\'s Harmony and Serenity in the game window.\n- Show Marks: Tick this box to display any possible marks for your character, such as party shields or skull marks.')
+        OptionSubCheck
+          id: playerHudShowBars
           !text: tr('Show Bars')
-        UnavailableSubCheck
+        OptionSubCheck
+          id: playerShowName
           !text: tr('Show Name')
-        UnavailableSubCheck
+        OptionSubCheck
+          id: playerShowHealth
           !text: tr('Show Health')
         OptionSubCheck
           id: displayMana
           !text: tr('Show Mana')
-        UnavailableSubCheck
-          !text: tr('Show Marks')
         OptionSubCheck
           id: displayHarmony
           !text: tr('Show Harmony')
-        UIWidget
-          height: 14
-          phantom: true
-          UnavailableRadio
-            anchors.left: parent.left
-            anchors.top: parent.top
-            margin-left: 34
-            width: 104
-            !text: tr('On Health Arc')
-          UnavailableRadio
-            anchors.left: prev.right
-            anchors.top: parent.top
-            margin-left: 5
-            width: 94
-            !text: tr('On Mana Arc')
+        OptionHarmonySide
+          id: harmonyOnHealthArc
+          !text: tr('next to Health Arc')
+        OptionHarmonySide
+          id: harmonyOnManaArc
+          !text: tr('next to Mana Arc')
+        OptionSubCheck
+          id: playerShowMarks
+          !text: tr('Show Marks')
       TibiaVerticalSeparator
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -61,41 +58,72 @@ OptionPage
           type: verticalBox
           fit-children: true
           spacing: 3
-        UnavailableCheck
+        OptionCheck
+          id: creatureHudEnabled
           !text: tr('Show HUD for Other Creatures')
+          !gui-help: tr('Show HUD for Other Creatures: If you untick this box, you will not see any of the attributes listed below for creatures or other characters.\n\n- Show Name: Tick this box to show the name of creatures and other characters in the game window.\n- Show Health: Tick this box to show the health bar of creatures and other characters in the game window.\n- Show Marks: Tick this box to show any possible marks of other characters such as party shields or skull marks.\n- Show NPC Icons: Tick this box to show icons which help you to identify an NPC as quest, trade or talkative NPC.')
         OptionSubCheck
           id: displayNames
           !text: tr('Show Name')
         OptionSubCheck
           id: displayHealth
           !text: tr('Show Health')
-        UnavailableSubCheck
+        OptionSubCheck
+          id: creatureShowMarks
           !text: tr('Show Marks')
-        UnavailableSubCheck
+        OptionSubCheck
+          id: creatureShowNpcIcon
           !text: tr('Show NPC Icons')
-        UnavailableSubCheck
-          !text: tr('Show Division Icon')
-    OptionGroup
-      id: arcGroup
-      layout:
-        type: verticalBox
-        fit-children: true
-        spacing: 4
+    TibiaFrame1PixelDown
+      id: arcsAndConditionsGroup
+      height: 210
+      OptionInlineCheckBox
+        id: showArcsCheckBox
+        !text: tr('Show Arcs')
+        anchors.verticalCenter: none
+        anchors.top: parent.top
+        margin-top: 6
+        margin-left: 23
+        width: 200
+        @onCheckChange: modules.game_healthcircle.setShowArcs(self:isChecked())
+      OptionComboBox
+        id: playerHudArcSize
+        anchors.verticalCenter: none
+        anchors.top: parent.top
+        margin-top: 25
+        margin-left: 41
+        width: 128
+      OptionSlider
+        id: playerHudArcDistance
+        anchors.top: parent.top
+        anchors.left: parent.horizontalCenter
+        anchors.right: parent.right
+        margin-top: 6
+        !label: tr('Distance:')
+        unit-symbol: %
+        slider-width: 110
+        slider-margin-right: 6
+        &minimumScrollValue: 0
+        &maximumScrollValue: 100
+      OptionSlider
+        id: playerHudArcOpacity
+        anchors.top: parent.top
+        anchors.left: parent.horizontalCenter
+        anchors.right: parent.right
+        margin-top: 28
+        !label: tr('Opacity:')
+        unit-symbol: %
+        slider-width: 110
+        slider-margin-right: 6
+        &minimumScrollValue: 20
+        &maximumScrollValue: 100
       OptionRow
-        OptionInlineCheckBox
-          id: showArcsCheckBox
-          !text: tr('Show Arcs')
-          margin-left: 0
-          width: 90
-          @onCheckChange: modules.game_healthcircle.setShowArcs(self:isChecked())
-        OptionComboBox
-          margin-left: 95
-          width: 128
-          enabled: false
-          @onSetup: self:addOption(tr('Small Size'))
-        OptionInfo
-          !tooltip: tr('Circles drawn around your character.')
-      OptionRow
+        id: arcBars
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 50
+        margin-left: 6
         OptionInlineCheckBox
           id: healthCheckBox
           !text: tr('Health')
@@ -129,49 +157,43 @@ OptionPage
           margin-left: 326
           !tooltip: tr('Choose skill to show in skill circle.')
           @onTextChange: modules.game_healthcircle.setSkillType(self:getCurrentOption().data)
-      OptionSubSlider
-        id: distFromCenScrollbar
-        !label: tr('Distance:')
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-      OptionSubSlider
-        id: opacityScrollbar
-        !label: tr('Opacity:')
-        unit-symbol: %
-        &minimumScrollValue: 0
-        &maximumScrollValue: 100
-    TibiaFrame1PixelDown
-      id: conditionGroup
-      height: 113
+      TibiaHorizontalSeparator
+        id: conditionsSeparator
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 76
+        margin-left: 6
+        margin-right: 6
       OptionText
         id: specialConditionLabel
-        anchors.top: parent.top
+        anchors.top: conditionsSeparator.bottom
         anchors.left: parent.left
         margin-top: 6
         margin-left: 6
         !text: tr('Special Condition')
       TibiaCheckBox
         id: barMasterCheckBox
-        anchors.top: parent.top
+        anchors.top: conditionsSeparator.bottom
         anchors.right: conditionsList.right
         margin-top: 7
         margin-right: 18
       OptionText
         id: showInBarLabel
-        anchors.top: parent.top
+        anchors.top: conditionsSeparator.bottom
         anchors.right: barMasterCheckBox.left
         margin-top: 6
         margin-right: 6
         !text: tr('Show in Bar')
       TibiaCheckBox
         id: hudMasterCheckBox
-        anchors.top: parent.top
+        anchors.top: conditionsSeparator.bottom
         anchors.right: barMasterCheckBox.left
         margin-top: 7
         margin-right: 98
       OptionText
         id: showInHudLabel
-        anchors.top: parent.top
+        anchors.top: conditionsSeparator.bottom
         anchors.right: hudMasterCheckBox.left
         margin-top: 6
         margin-right: 6
@@ -179,13 +201,13 @@ OptionPage
       TibiaSunkenRectangle
         id: conditionsList
         __class: UIScrollArea
-        anchors.top: parent.top
+        anchors.top: conditionsSeparator.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         margin-top: 25
         margin-left: 6
         margin-right: 31
-        height: 82
+        height: 100
         padding: 1
         layout: verticalBox
         auto-focus: none
@@ -222,37 +244,30 @@ OptionPage
             visible: false
           $disabled:
             visible: true
-    OptionGroup
-      id: statusGroup
-      layout:
-        type: verticalBox
-        fit-children: true
-        spacing: 4
-      OptionCheck
-        id: showCustomStatusBarsCheckBox
-        !text: tr('Show Customisable Status Bars')
-        !gui-help: tr('Check this box to show the status bars for your characters\' most important attributes: their health and their mana.\nIf you have enabled this option and you right-click on the status bars field, a menu will open up which allows you to individualise your status bars even further:\n\n- You can switch your status bars to one of the four sides around your game window.\n- You can display your status bars in different styles.\n- Additionally, you can decide to show the progress bars for one, several or all of your skills or your experience level. If you place your mouse pointer on one of the bars, a tooltip  will open up which shows your progress to the next skill or level in percent.')
-        @onCheckChange: modules.game_healthcircle.setShowCustomStatusBars(self:isChecked())
-      OptionCheck
-        id: showStatusBarsCheckBox
-        !text: tr('Show Status Bars')
-        !gui-help: tr('Check this box to show your character\'s status bars for mana and health in the sidebar.')
-        @onCheckChange: modules.game_healthinfo.setStatusBarsShown(self:isChecked())
-      OptionRow
-        OptionText
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          margin-left: 17
-          !text: tr('Bar Style:')
-        OptionComboBox
-          id: chooseStatsBarPlacement
-          margin-left: 95
-          width: 128
-          @onTextChange: modules.game_healthcircle.updateStatsBar()
-        OptionComboBox
-          id: chooseStatsBarDimension
-          margin-left: 228
-          width: 128
-          @onTextChange: modules.game_healthcircle.updateStatsBar()
+    OptionLine
+      id: showCustomStatusBarsCheckBox
+      !text: tr('Show Customisable Status Bars')
+      !gui-help: tr('Check this box to show the status bars for your characters\' most important attributes: their health and their mana.\nIf you have enabled this option and you right-click on the status bars field, a menu will open up which allows you to individualise your status bars even further:\n\n- You can switch your status bars to one of the four sides around your game window.\n- You can display your status bars in different styles.\n- Additionally, you can decide to show the progress bars for one, several or all of your skills or your experience level. If you place your mouse pointer on one of the bars, a tooltip  will open up which shows your progress to the next skill or level in percent.')
+      @onCheckChange: modules.game_healthcircle.setShowCustomStatusBars(self:isChecked())
+      OptionComboBox
+        id: chooseStatsBarDimension
+        anchors.left: none
+        anchors.right: guiHelp.left
+        margin-right: 6
+        width: 97
+        !tooltip: tr('Bar Style:')
+        @onTextChange: modules.game_healthcircle.updateStatsBar()
+      OptionComboBox
+        id: chooseStatsBarPlacement
+        anchors.left: none
+        anchors.right: prev.left
+        margin-right: 4
+        width: 84
+        @onTextChange: modules.game_healthcircle.updateStatsBar()
+    OptionLine
+      id: showStatusBarsCheckBox
+      !text: tr('Show Status Bars')
+      !gui-help: tr('Check this box to show your character\'s status bars for mana and health in the sidebar.')
+      @onCheckChange: modules.game_healthinfo.setStatusBarsShown(self:isChecked())
   OptionResetButton
-    @onClick: modules.client_options.resetOptions({ 'displayMana', 'displayHarmony', 'displayNames', 'displayHealth' })
+    @onClick: modules.game_healthcircle.resetHudPage()

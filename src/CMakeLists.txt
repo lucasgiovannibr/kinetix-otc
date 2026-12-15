@@ -449,6 +449,8 @@ set(SOURCE_FILES
         client/uimap.cpp
         client/uimapanchorlayout.cpp
         client/uiminimap.cpp
+        client/uiarcprogressbar.cpp
+        client/uicapsule.cpp
         client/uiprogressrect.cpp
         client/uisprite.cpp
         tools/datdump.cpp

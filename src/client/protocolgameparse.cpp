@@ -2469,11 +2469,12 @@ void ProtocolGame::parsePlayerSkills(const InputMessagePtr& msg) const
 
 void ProtocolGame::parsePlayerState(const InputMessagePtr& msg) const
 {
-    uint64_t states;
-    states = msg->getU64();
-    msg->getU8(); // icons counter
+    const uint64_t states = msg->getU64();
+    // frame of player-state-flags-rotten-blood plus one; 0 = no taint (FUN_1405b6520, FUN_1405b4e40)
+    const uint8_t bakragoreTaint = msg->getU8();
 
     m_localPlayer->setStates(states);
+    m_localPlayer->setBakragoreTaint(bakragoreTaint);
 }
 
 void ProtocolGame::parsePlayerCancelAttack(const InputMessagePtr& msg)

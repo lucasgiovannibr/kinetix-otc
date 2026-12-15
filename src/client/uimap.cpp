@@ -115,17 +115,11 @@ void UIMap::unlockVisibleFloor() { m_mapView->unlockFirstVisibleFloor(); }
 
 void UIMap::setFloorViewMode(const Otc::FloorViewMode viewMode) { m_mapView->setFloorViewMode(viewMode); }
 
-void UIMap::setDrawNames(const bool enable) { m_mapView->setDrawNames(enable); }
-
-void UIMap::setDrawHealthBars(const bool enable) { m_mapView->setDrawHealthBars(enable); }
+void UIMap::setHudFlags(const uint32_t own, const uint32_t creatures) { m_mapView->setHudFlags(own, creatures); }
 
 void UIMap::setDrawLights(const bool enable) { m_mapView->setDrawLights(enable); }
 
 void UIMap::setLimitVisibleDimension(const bool enable) { m_mapView->setLimitVisibleDimension(enable); updateVisibleDimension(); }
-
-void UIMap::setDrawManaBar(const bool enable) { m_mapView->setDrawManaBar(enable); }
-
-void UIMap::setDrawHarmony(const bool enable) { m_mapView->setDrawHarmony(enable); }
 
 void UIMap::setShader(std::string_view name, float fadein, float fadeout) { m_mapView->setShader(name, fadein, fadeout); }
 
@@ -135,15 +129,11 @@ void UIMap::setDrawViewportEdge(const bool force) { m_mapView->m_forceDrawViewpo
 
 bool UIMap::isDrawingViewportEdge() { return m_mapView->isDrawingViewportEdge(); }
 
-bool UIMap::isDrawingNames() { return m_mapView->isDrawingNames(); }
-
-bool UIMap::isDrawingHealthBars() { return m_mapView->isDrawingHealthBars(); }
+uint32_t UIMap::getHudFlags(const bool own) { return m_mapView->getHudFlags(own); }
 
 bool UIMap::isDrawingLights() { return m_mapView->isDrawingLights(); }
 
 bool UIMap::isLimitedVisibleDimension() { return m_mapView->isLimitedVisibleDimension(); }
-
-bool UIMap::isDrawingManaBar() { return m_mapView->isDrawingManaBar(); }
 
 bool UIMap::isSwitchingShader() { return m_mapView->isSwitchingShader(); }
 

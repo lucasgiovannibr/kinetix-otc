@@ -161,11 +161,7 @@ void MapView::drawFloor(const bool updateHover)
         m_highlightUpdatesEnabled = false;
     }
 
-    uint32_t flags = Otc::DrawThings;
-    if (m_drawNames) { flags |= Otc::DrawNames; }
-    if (m_drawHealthBars) { flags |= Otc::DrawBars; }
-    if (m_drawManaBar) { flags |= Otc::DrawManaBar; }
-    if (m_drawHarmony) { flags |= Otc::DrawHarmony; }
+    const uint32_t flags = Otc::DrawThings | m_hudFlags;
 
     for (int_fast8_t z = m_floorMax; z >= m_floorMin; --z) {
         const float fadeLevel = getFadeLevel(z);
@@ -282,11 +278,7 @@ void MapView::drawLights() {
 void MapView::drawCreatureInformation() {
     g_drawPool.scale(g_app.getCreatureInformationScale());
 
-    uint32_t flags = Otc::DrawThings;
-    if (m_drawNames) { flags |= Otc::DrawNames; }
-    if (m_drawHealthBars) { flags |= Otc::DrawBars; }
-    if (m_drawManaBar) { flags |= Otc::DrawManaBar; }
-    if (m_drawHarmony) { flags |= Otc::DrawHarmony; }
+    const uint32_t flags = Otc::DrawThings | m_hudFlags;
 
     Position _camera = m_posInfo.camera;
     const bool alwaysTransparent = m_floorViewMode == Otc::ALWAYS_WITH_TRANSPARENCY && _camera.coveredUp(m_posInfo.camera.z - m_floorMin);

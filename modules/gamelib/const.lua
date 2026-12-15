@@ -10,6 +10,16 @@ SkullRed = 4
 SkullBlack = 5
 SkullOrange = 6
 
+-- what the map draws over a creature: UIMap:setHudFlags (Otc::DrawFlags)
+HudFlags = {
+    HealthBar = 4,
+    Name = 8,
+    ManaBar = 16,
+    Harmony = 32,
+    Marks = 64,
+    NpcIcon = 128
+}
+
 ShieldNone = 0
 ShieldWhiteYellow = 1
 ShieldWhiteBlue = 2

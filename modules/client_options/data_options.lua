@@ -28,6 +28,52 @@ local function applySoundVolumes(options)
     end
 end
 
+local function refreshArcs()
+    local healthCircle = modules.game_healthcircle
+    if healthCircle and healthCircle.refreshArcs then
+        healthCircle.refreshArcs()
+    end
+end
+
+-- official rules (FUN_140704f10, FUN_140705710, CreatureHUD.qml): the first box of each column turns everything of that
+-- group off and keeps the marks of the others; Show Bars is for health, mana and harmony under the name, not for the arcs
+local function refreshHud(_, options, _, panels)
+    local function flags(master, parts)
+        local value = 0
+        for key, flag in pairs(parts) do
+            if options[master].value and options[key].value then
+                value = value + flag
+            end
+        end
+        return value
+    end
+
+    local own = flags('playerHudEnabled', { playerShowName = HudFlags.Name, playerShowMarks = HudFlags.Marks })
+    local bars = flags('playerHudEnabled', {
+        playerShowHealth = HudFlags.HealthBar, displayMana = HudFlags.ManaBar, displayHarmony = HudFlags.Harmony
+    })
+    local creatures = flags('creatureHudEnabled', {
+        displayNames = HudFlags.Name, displayHealth = HudFlags.HealthBar, creatureShowMarks = HudFlags.Marks,
+        creatureShowNpcIcon = HudFlags.NpcIcon
+    })
+    panels.gameMapPanel:setHudFlags(own + (options.playerHudShowBars.value and bars or 0), creatures)
+
+    local healthCircle = modules.game_healthcircle
+    if healthCircle and healthCircle.refreshHudShown then
+        healthCircle.refreshHudShown()
+    end
+
+    for column, master in pairs({ ownHud = 'playerHudEnabled', otherHud = 'creatureHudEnabled' }) do
+        for i, line in ipairs(panels.interfaceHUD:recursiveGetChildById(column):getChildren()) do
+            line:setEnabled(i == 1 or options[master].value)
+        end
+    end
+
+    if g_gameConfig.isDrawingInformationByWidget() then
+        modules.game_creatureinformation.toggleInformation()
+    end
+end
+
 -- official: the boxes under "Spells" and "Console Messages" are only disabled with it and keep their marks
 local function soundParentCheck(panelName, childId)
     return {
@@ -382,42 +428,32 @@ return {
             panels.gameMapPanel:setDrawLights(options.enableLights.value)
         end
     },
-    displayNames                      = {
+    -- HUD over the own character and over the other creatures
+    playerHudEnabled                  = { value = true, action = refreshHud },
+    playerHudShowBars                 = { value = true, action = refreshHud },
+    playerShowName                    = { value = true, action = refreshHud },
+    playerShowHealth                  = { value = true, action = refreshHud },
+    displayMana                       = { value = true, action = refreshHud },
+    playerShowMarks                   = { value = true, action = refreshHud },
+    displayHarmony                    = { value = true, action = refreshHud },
+    playerHudHarmonyLeft              = {
         value = true,
-        action = function(value, options, controller, panels, extraWidgets)
-            panels.gameMapPanel:setDrawNames(value)
-
-            if g_gameConfig.isDrawingInformationByWidget() then
-                modules.game_creatureinformation.toggleInformation()
+        action = function()
+            refreshArcs()
+            local healthCircle = modules.game_healthcircle
+            if healthCircle and healthCircle.refreshHarmonySide then
+                healthCircle.refreshHarmonySide()
             end
         end
     },
-    displayHealth                     = {
-        value = true,
-        action = function(value, options, controller, panels, extraWidgets)
-            panels.gameMapPanel:setDrawHealthBars(value)
-
-            if g_gameConfig.isDrawingInformationByWidget() then
-                modules.game_creatureinformation.toggleInformation()
-            end
-        end
-    },
-    displayMana                       = {
-        value = true,
-        action = function(value, options, controller, panels, extraWidgets)
-            panels.gameMapPanel:setDrawManaBar(value)
-
-            if g_gameConfig.isDrawingInformationByWidget() then
-                modules.game_creatureinformation.toggleInformation()
-            end
-        end
-    },
-    displayHarmony                     = {
-        value = true,
-        action = function(value, options, controller, panels, extraWidgets)
-            panels.gameMapPanel:setDrawHarmony(value)
-        end
-    },
+    playerHudArcSize                  = { value = 'default', action = refreshArcs },
+    playerHudArcDistance              = { value = 25, action = refreshArcs },
+    playerHudArcOpacity               = { value = 100, action = refreshArcs },
+    creatureHudEnabled                = { value = true, action = refreshHud },
+    displayNames                      = { value = true, action = refreshHud },
+    displayHealth                     = { value = true, action = refreshHud },
+    creatureShowMarks                 = { value = true, action = refreshHud },
+    creatureShowNpcIcon               = { value = true, action = refreshHud },
     displayText                       = {
         value = true,
         action = function(value, options, controller, panels, extraWidgets)
@@ -696,24 +732,6 @@ return {
         value = 100,
         action = function(value, options, controller, panels, extraWidgets)
             g_client.setMissileAlpha(value / 100)
-        end
-    },
-    distFromCenScrollbar              = {
-        value = 0,
-        action = function(value, options, controller, panels, extraWidgets)
-            local bar = modules.game_healthcircle.optionPanel:recursiveGetChildById('distFromCenScrollbar')
-            if bar then
-                modules.game_healthcircle.setDistanceFromCenter(bar:recursiveGetChildById('valueBar'):getValue())
-            end
-        end
-    },
-    opacityScrollbar                  = {
-        value = 0,
-        action = function(value, options, controller, panels, extraWidgets)
-            local bar = modules.game_healthcircle.optionPanel:recursiveGetChildById('opacityScrollbar')
-            if bar then
-                modules.game_healthcircle.setCircleOpacity(bar:recursiveGetChildById('valueBar'):getValue() / 100)
-            end
         end
     },
     profile                           = {

@@ -76,6 +76,7 @@ public:
     void setStoreExpBoostTime(uint16_t value);
     void setHarmony(uint8_t harmony);
     void setSerene(bool serene);
+    void setBakragoreTaint(uint8_t level);
 
     uint32_t getFreeCapacity() { return m_freeCapacity; }
     uint32_t getTotalCapacity() { return m_totalCapacity; }
@@ -88,6 +89,7 @@ public:
     uint8_t getSoul() { return m_soul; }
     uint16_t getLevelPercent();
     uint8_t getHarmony() { return m_harmony; }
+    uint8_t getBakragoreTaint() { return m_bakragoreTaint; }
 
     uint16_t getLevel() { return m_level; }
     uint16_t getSkillLevel(const Otc::Skill skill) { return m_skills[skill].level; }
@@ -235,6 +237,7 @@ private:
     uint8_t m_attackElement{ 0 };
     uint8_t m_convertedElement{ 0 };
     uint8_t m_harmony{ 0 };
+    uint8_t m_bakragoreTaint{ 0 };
 
     uint16_t m_flatDamageHealing{ 0 };
     uint16_t m_attackValue{ 0 };

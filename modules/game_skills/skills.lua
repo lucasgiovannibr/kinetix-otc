@@ -1201,7 +1201,6 @@ function onRegenerationChange(localPlayer, regenerationTime)
             'You are regenerating hit points and mana faster for %d minutes and %d seconds', minutes, seconds))
     end
     checkAlert('regenerationTime', regenerationTime, false, alert)
-    modules.game_interface.StatsBar.onHungryChange(regenerationTime, alert)
 end
 
 function onSpeedChange(localPlayer, speed)

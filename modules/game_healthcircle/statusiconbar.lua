@@ -1,32 +1,28 @@
 -- Status Icon Bar Module
--- Vertical dynamic bar for player state icons, positioned to the left of health circle.
+-- List of special conditions on the map, left of the health arc (specialConditionsBar of HitpointsManaArcHud.qml).
 ConditionsHUD = {}
 StatusIconBar = {}
 
 local statusIconPanel = nil
-local activeIcons = {} -- conditionId -> widget
-local conditionLookup = {}
-local visibleConditions = {}
+local anchor = { x = 0, y = 0 }
+local scale = 1
+local icons = {}
+local backdropEvent = nil
 local hudRetryEvents = {}
+-- 0xA9: the player has no getter for it
+local inRestingArea = false
 
-local config = {
-    maxIcons = 8,
-    iconSize = 20,
-    topBottomSize = 10,
-    baseMarginRight = 10,
-    shrinkTime = 220,
-    shrinkInterval = 30
-}
+-- unscaled sizes
+local ICON_SIZE = 9
+local DOTS_SIZE = { width = 9, height = 3 }
+local ICON_SPACING = 4
+local PADDING_HORIZONTAL = 2
+local PADDING_VERTICAL = 6
+local BACKDROP_TIME = 100
+-- ASSUMED(15.40): the official page only tells that the dots come after 6; the list is taken as cut there
+local MAX_ICONS = 6
 
 local SETTINGS_FILE = '/settings_conditions_hud.json'
-local DECORATIVE_CHILD_COUNT = 2
-
-local function safeCall(obj, method, ...)
-    if obj and type(obj[method]) == 'function' then
-        return obj[method](obj, ...)
-    end
-    return nil
-end
 
 local function removeHudRetryEvent(event)
     if not event then
@@ -42,26 +38,12 @@ local function cancelHudRetryEvents()
     table.clear(hudRetryEvents)
 end
 
-local function buildConditionCache()
-    conditionLookup = {}
-    visibleConditions = {}
-
-    for _, condition in ipairs(ConditionIcons or {}) do
-        if condition and condition.id then
-            conditionLookup[condition.id] = condition
-            if not condition.hidden then
-                table.insert(visibleConditions, condition)
-            end
-        end
-    end
-end
-
 local function defaultSettings()
     return {
         ordered = {},
         visibleHud = {},
         visibleBar = {},
-        showInHud = true,
+        showInHud = false,
         showInBar = true
     }
 end
@@ -79,7 +61,7 @@ local function normalizeSettings(settings)
         settings.visibleBar = {}
     end
     if type(settings.showInHud) ~= 'boolean' then
-        settings.showInHud = true
+        settings.showInHud = false
     end
     if type(settings.showInBar) ~= 'boolean' then
         settings.showInBar = true
@@ -88,19 +70,19 @@ local function normalizeSettings(settings)
     return settings
 end
 
+-- an unknown id is dropped and a missing one goes to the end, as in the official client
 function ConditionsHUD.syncMissingOrderEntries()
     local order = {}
     local seen = {}
 
     for _, conditionId in ipairs(ConditionsHUD.settings.ordered) do
-        local condition = conditionLookup[conditionId]
-        if condition and not condition.hidden and not seen[conditionId] then
+        if SpecialConditions.get(conditionId) and not seen[conditionId] then
             table.insert(order, conditionId)
             seen[conditionId] = true
         end
     end
 
-    for _, condition in ipairs(visibleConditions) do
+    for _, condition in ipairs(SpecialConditions.list) do
         if not seen[condition.id] then
             table.insert(order, condition.id)
         end
@@ -141,60 +123,86 @@ function ConditionsHUD.getOrderedConditions()
 
     local ordered = {}
     for _, conditionId in ipairs(ConditionsHUD.settings.ordered) do
-        local condition = conditionLookup[conditionId]
-        if condition and not condition.hidden then
-            table.insert(ordered, condition)
-        end
+        table.insert(ordered, SpecialConditions.get(conditionId))
     end
-
     return ordered
 end
 
-local function getConditionDefaultVisibility(condition, panel)
+-- the box of the row alone: the list shows it even with the box of the column off
+function ConditionsHUD.isConditionChecked(condition, panel)
+    local settings = ConditionsHUD.settings
+    local value
     if panel == 'hud' then
-        return condition.visibleHud ~= false
+        value = settings.visibleHud[condition.id]
+        if value == nil then
+            value = condition.visibleHud
+        end
+    else
+        value = settings.visibleBar[condition.id]
+        if value == nil then
+            value = true
+        end
     end
-    return condition.visibleBar ~= false
+    return value
 end
 
-function ConditionsHUD.isConditionVisible(conditionId, panel)
-    local condition = conditionLookup[conditionId]
-    if not condition then
-        return false
-    end
-
+function ConditionsHUD.isConditionVisible(condition, panel)
+    local settings = ConditionsHUD.settings
+    local master = settings.showInBar
     if panel == 'hud' then
-        if not ConditionsHUD.settings.showInHud then
-            return false
-        end
-        local value = ConditionsHUD.settings.visibleHud[conditionId]
-        if value == nil then
-            return getConditionDefaultVisibility(condition, panel)
-        end
-        return value
-    elseif panel == 'bar' then
-        if not ConditionsHUD.settings.showInBar then
-            return false
-        end
-        local value = ConditionsHUD.settings.visibleBar[conditionId]
-        if value == nil then
-            return getConditionDefaultVisibility(condition, panel)
-        end
-        return value
+        master = settings.showInHud
+    end
+    return master and ConditionsHUD.isConditionChecked(condition, panel)
+end
+
+local function getPlayerState(player)
+    return {
+        states = player:getStates() or 0,
+        -- an executable from before 2026-12-15 has no getBakragoreTaint
+        taint = player.getBakragoreTaint and player:getBakragoreTaint() or 0,
+        skull = player:getSkull(),
+        guildWar = player:getEmblem() == EmblemGreen,
+        resting = inRestingArea,
+        hungry = player:getRegenerationTime() == 0
+    }
+end
+
+-- Active conditions of a panel ('hud' or 'bar') in the order of the list: { condition, frame, value }.
+-- The map and the status bars use this same filter.
+function ConditionsHUD.getActiveConditions(panel)
+    local player = g_game.isOnline() and g_game.getLocalPlayer()
+    if not player then
+        return {}
     end
 
-    return false
+    local state = getPlayerState(player)
+    local active = {}
+    for _, condition in ipairs(ConditionsHUD.getOrderedConditions()) do
+        if ConditionsHUD.isConditionVisible(condition, panel) then
+            local frame, value = SpecialConditions.getActive(condition, state)
+            if frame then
+                table.insert(active, { condition = condition, frame = frame, value = value })
+            end
+        end
+    end
+    return active
+end
+
+function ConditionsHUD.refresh()
+    StatusIconBar.refreshIcons()
+    modules.game_interface.StatsBar.refreshConditions()
 end
 
 function ConditionsHUD.changeVisibilityInHud(conditionId, checked)
     ConditionsHUD.settings.visibleHud[conditionId] = checked
     ConditionsHUD.saveSettings()
-    StatusIconBar.refreshIcons()
+    ConditionsHUD.refresh()
 end
 
 function ConditionsHUD.changeVisibilityInBar(conditionId, checked)
     ConditionsHUD.settings.visibleBar[conditionId] = checked
     ConditionsHUD.saveSettings()
+    ConditionsHUD.refresh()
 end
 
 function ConditionsHUD.refreshRowStyles()
@@ -256,7 +264,7 @@ function ConditionsHUD.syncOrderFromList()
         local child = ConditionsHUD.listWidget:getChildByIndex(i)
         if child then
             local conditionId = child:getId()
-            if conditionLookup[conditionId] then
+            if SpecialConditions.get(conditionId) then
                 table.insert(order, conditionId)
             end
         end
@@ -290,8 +298,39 @@ function ConditionsHUD.moveSelected(delta)
     ConditionsHUD.saveSettings()
     ConditionsHUD.refreshRowStyles()
     ConditionsHUD.updateMoveButtons()
+    -- the list only places the moved row in its next layout
+    addEvent(function()
+        if ConditionsHUD.listWidget and not focused:isDestroyed() then
+            ConditionsHUD.listWidget:ensureChildVisible(focused)
+        end
+    end)
 
-    StatusIconBar.refreshIcons()
+    ConditionsHUD.refresh()
+end
+
+-- the chosen row goes up or down, stopping at the ends
+function ConditionsHUD.selectRelative(delta)
+    local list = ConditionsHUD.listWidget
+    local focused = list and list:getFocusedChild()
+    if not focused then
+        return
+    end
+
+    local index = math.max(1, math.min(list:getChildCount(), list:getChildIndex(focused) + delta))
+    local row = list:getChildByIndex(index)
+    list:focusChild(row, KeyboardFocusReason)
+    list:ensureChildVisible(row)
+end
+
+local SELECTION_KEYS = { [KeyUp] = -1, [KeyDown] = 1, [KeyPageUp] = -12, [KeyPageDown] = 12 }
+
+local function onListKeyPress(_, keyCode, keyboardModifiers)
+    local delta = keyboardModifiers == KeyboardNoModifier and SELECTION_KEYS[keyCode]
+    if not delta then
+        return false
+    end
+    ConditionsHUD.selectRelative(delta)
+    return true
 end
 
 function ConditionsHUD.updateRowCheckboxesState()
@@ -324,9 +363,10 @@ local function setupMasterCheckboxes(hudWindow)
         hudMasterCheckBox:setChecked(ConditionsHUD.settings.showInHud)
         hudMasterCheckBox.onCheckChange = function(_, checked)
             ConditionsHUD.settings.showInHud = checked
+            refreshArcStates()
             ConditionsHUD.saveSettings()
             ConditionsHUD.updateRowCheckboxesState()
-            StatusIconBar.refreshIcons()
+            ConditionsHUD.refresh()
         end
     end
 
@@ -337,18 +377,8 @@ local function setupMasterCheckboxes(hudWindow)
             ConditionsHUD.settings.showInBar = checked
             ConditionsHUD.saveSettings()
             ConditionsHUD.updateRowCheckboxesState()
+            ConditionsHUD.refresh()
         end
-    end
-end
-
-local function applyRowIcon(widget, condition)
-    if condition.path then
-        widget.icon:setImageSource(condition.path)
-    else
-        widget.icon:setImageSource('/images/game/states/player-state-flags')
-        local clipIndex = condition.clip or 1
-        local clipX = (clipIndex - 1) * 9
-        widget.icon:setImageClip(clipX .. ' 0 9 9')
     end
 end
 
@@ -356,12 +386,12 @@ local function createConditionRow(condition, parent)
     local widget = g_ui.createWidget('SpecialConditionLabelSettings', parent)
     widget:setId(condition.id)
     widget:setFocusable(true)
-    widget.label:setText(condition.name or condition.id)
-    widget:setTooltip(condition.tooltip or '')
-    applyRowIcon(widget, condition)
+    widget.label:setText(SpecialConditions.getName(condition))
+    widget:setTooltip(SpecialConditions.getDescription(condition))
+    SpecialConditions.applyIcon(widget.icon, condition)
 
-    widget.showInHudCheckBox:setChecked(ConditionsHUD.isConditionVisible(condition.id, 'hud'))
-    widget.showInBarCheckBox:setChecked(ConditionsHUD.isConditionVisible(condition.id, 'bar'))
+    widget.showInHudCheckBox:setChecked(ConditionsHUD.isConditionChecked(condition, 'hud'))
+    widget.showInBarCheckBox:setChecked(ConditionsHUD.isConditionChecked(condition, 'bar'))
 
     widget.showInHudCheckBox.onCheckChange = function(_, checked)
         ConditionsHUD.changeVisibilityInHud(condition.id, checked)
@@ -407,6 +437,7 @@ function ConditionsHUD.setupHudList()
         createConditionRow(condition, listWidget)
     end
 
+    listWidget.onKeyPress = onListKeyPress
     listWidget.onChildFocusChange = function(self, focusedChild, oldFocused, reason)
         if oldFocused then
             ConditionsHUD.onFocusChanged(oldFocused, false)
@@ -443,224 +474,83 @@ function ConditionsHUD.setupHudList()
     return true
 end
 
-local function hasAnyGoshnarState(states)
-    return Player.isStateActive(states, PlayerStates.GoshnarTaint1) or
-               Player.isStateActive(states, PlayerStates.GoshnarTaint2) or
-               Player.isStateActive(states, PlayerStates.GoshnarTaint3) or
-               Player.isStateActive(states, PlayerStates.GoshnarTaint4) or
-               Player.isStateActive(states, PlayerStates.GoshnarTaint5)
+function ConditionsHUD.reset()
+    ConditionsHUD.settings = defaultSettings()
+    ConditionsHUD.syncMissingOrderEntries()
+    ConditionsHUD.saveSettings()
+    ConditionsHUD.setupHudList()
+    refreshArcStates()
+    ConditionsHUD.refresh()
 end
 
-function StatusIconBar.isConditionActive(player, condition, states)
-    if condition.skull then
-        return player:getSkull() == condition.skull
-    end
-
-    if condition.id == 'emblem' then
-        local emblem = player:getEmblem()
-        if emblem == nil then
-            return false
-        end
-        if EmblemGreen ~= nil then
-            return emblem == EmblemGreen
-        end
-        return emblem ~= 0
-    end
-
-    if condition.id == 'condition_hungry' then
-        local regenTime = safeCall(player, 'getRegenerationTime')
-        if regenTime ~= nil and regenTime == 0 then
-            return true
-        end
-    end
-
-    if condition.id == 'condition_restingarea' then
-        local resting = safeCall(player, 'getRestingAreaProtection')
-        if resting ~= nil then
-            return resting
-        end
-    end
-
-    if condition.id == 'condition_taints' then
-        local burden = safeCall(player, 'getBurden')
-        if burden ~= nil then
-            return burden ~= 0
-        end
-    end
-
-    if condition.id == 'condition_curse' then
-        return hasAnyGoshnarState(states)
-    end
-
-    if condition.state then
-        return Player.isStateActive(states, condition.state)
-    end
-
-    return false
+local function scaled(value)
+    return math.floor(value * scale + 0.5)
 end
 
-local function applyIconWidgetStyle(container, condition)
-    local icon = container:getChildById('icon')
-    if not icon then
+local function cancelBackdropEvent()
+    removeEvent(backdropEvent)
+    backdropEvent = nil
+end
+
+-- the height of the backdrop changes in 100 ms, the icons at once
+local function resizeBackdrop(height)
+    cancelBackdropEvent()
+    local backdrop = statusIconPanel.backdrop
+    local from = backdrop:getHeight()
+    backdrop:setWidth(statusIconPanel:getWidth())
+    if not statusIconPanel:isVisible() or from < statusIconPanel:getWidth() then
+        backdrop:setHeight(height)
         return
     end
 
-    if condition.path then
-        icon:setImageSource(condition.path)
-    else
-        icon:setImageSource('/images/game/states/player-state-flags')
-        local clipIndex = condition.clip or 1
-        local clipX = (clipIndex - 1) * 9
-        icon:setImageClip(clipX .. ' 0 9 9')
+    local start = g_clock.millis()
+    local function step()
+        local progress = math.min(1, (g_clock.millis() - start) / BACKDROP_TIME)
+        backdrop:setHeight(math.floor(from + (height - from) * progress + 0.5))
+        backdropEvent = progress < 1 and scheduleEvent(step, 10) or nil
     end
+    step()
 end
 
-local function cancelWidgetEvent(widget, eventName)
-    if widget and widget[eventName] then
-        removeEvent(widget[eventName])
-        widget[eventName] = nil
+local function clearIcons()
+    for _, icon in ipairs(icons) do
+        icon:destroy()
     end
-end
-
-local function setWidgetIconOpacity(widget, opacity)
-    local icon = widget and widget:getChildById('icon')
-    if icon then
-        icon:setOpacity(opacity)
-    end
-end
-
-local function removeIconWidget(widget)
-    if not widget or not statusIconPanel or not statusIconPanel:hasChild(widget) then
-        return
-    end
-
-    cancelWidgetEvent(widget, 'shrinkInEvent')
-    cancelWidgetEvent(widget, 'shrinkOutEvent')
-
-    if widget.conditionId then
-        activeIcons[widget.conditionId] = nil
-    end
-
-    statusIconPanel:removeChild(widget)
-    widget:destroy()
-
-    if statusIconPanel:getChildCount() <= DECORATIVE_CHILD_COUNT then
-        statusIconPanel:setVisible(false)
-    end
-
-    StatusIconBar.updateWidgetHeight()
-end
-
-function StatusIconBar.shrinkIn(widget, time)
-    if not widget or not statusIconPanel or not statusIconPanel:hasChild(widget) then
-        return
-    end
-
-    cancelWidgetEvent(widget, 'shrinkInEvent')
-    cancelWidgetEvent(widget, 'shrinkOutEvent')
-
-    widget.realHeight = widget.realHeight or widget:getHeight()
-    local progress = math.min(1, math.max(0, time / config.shrinkTime))
-    local height = math.max(1, math.floor(widget.realHeight * progress))
-
-    widget:setHeight(height)
-    setWidgetIconOpacity(widget, progress)
-
-    if progress >= 1 then
-        cancelWidgetEvent(widget, 'shrinkInEvent')
-        widget:setHeight(widget.realHeight)
-        setWidgetIconOpacity(widget, 1.0)
-        StatusIconBar.updateWidgetHeight()
-        return
-    end
-
-    widget.shrinkInEvent = scheduleEvent(function()
-        StatusIconBar.shrinkIn(widget, time + config.shrinkInterval)
-    end, config.shrinkInterval)
-
-    StatusIconBar.updateWidgetHeight()
-end
-
-function StatusIconBar.shrinkOut(widget, time)
-    if not widget or not statusIconPanel or not statusIconPanel:hasChild(widget) then
-        return
-    end
-
-    cancelWidgetEvent(widget, 'shrinkInEvent')
-    cancelWidgetEvent(widget, 'shrinkOutEvent')
-
-    widget.realHeight = widget.realHeight or widget:getHeight()
-    local opacity = time / config.shrinkTime
-    local height = math.floor(widget.realHeight * math.min((time / config.shrinkTime) * 1.5, 1))
-
-    if opacity <= 0 or height <= 0 then
-        removeIconWidget(widget)
-        return
-    end
-
-    setWidgetIconOpacity(widget, opacity)
-    widget:setHeight(height)
-
-    widget.shrinkOutEvent = scheduleEvent(function()
-        StatusIconBar.shrinkOut(widget, time - config.shrinkInterval)
-    end, config.shrinkInterval)
-
-    StatusIconBar.updateWidgetHeight()
+    icons = {}
 end
 
 function StatusIconBar.clearAll()
-    for _, container in pairs(activeIcons) do
-        cancelWidgetEvent(container, 'shrinkInEvent')
-        cancelWidgetEvent(container, 'shrinkOutEvent')
-        if statusIconPanel and statusIconPanel:hasChild(container) then
-            container:destroy()
-        end
-    end
-    activeIcons = {}
-
+    cancelBackdropEvent()
+    clearIcons()
     if statusIconPanel then
         statusIconPanel:setVisible(false)
     end
 end
 
-function StatusIconBar.updatePosition()
-    if not statusIconPanel or not healthCircle or not g_game.isOnline() then
-        return
-    end
-
-    local healthX = healthCircle:getX()
-    local healthY = healthCircle:getY()
-    local healthHeight = imageSizeBroad or 0
-
-    local panelWidth = statusIconPanel:getWidth()
-    local panelHeight = statusIconPanel:getHeight()
-
-    local x = healthX - panelWidth - config.baseMarginRight
-    local y = healthY + (healthHeight / 2) - (panelHeight / 2)
-
-    statusIconPanel:setX(x)
-    statusIconPanel:setY(y)
-end
-
-function StatusIconBar.updateWidgetHeight()
+-- called by refreshArcs: the list follows the scale of the map and the opacity of the arcs
+function StatusIconBar.setScale(value, opacity)
     if not statusIconPanel then
         return
     end
-
-    local height = 0
-    local childCount = statusIconPanel:getChildCount()
-    for i = 1, childCount do
-        local child = statusIconPanel:getChildByIndex(i)
-        if child then
-            height = height + child:getHeight()
-            if i > 1 then
-                height = height + 1
-            end
-        end
+    statusIconPanel:setOpacity(opacity)
+    if scale ~= value then
+        scale = value
+        statusIconPanel:setWidth(scaled(ICON_SIZE + PADDING_HORIZONTAL * 2))
+        StatusIconBar.refreshIcons()
     end
+end
 
-    statusIconPanel:setHeight(height)
+-- left edge and vertical center, chosen by refreshArcs: beside the health arc, shown or not
+function StatusIconBar.setAnchor(x, centerY)
+    anchor.x, anchor.y = x, centerY
     StatusIconBar.updatePosition()
+end
+
+function StatusIconBar.updatePosition()
+    if statusIconPanel then
+        statusIconPanel:setX(anchor.x)
+        statusIconPanel:setY(math.floor(anchor.y - statusIconPanel:getHeight() / 2))
+    end
 end
 
 function StatusIconBar.refreshIcons()
@@ -668,76 +558,42 @@ function StatusIconBar.refreshIcons()
         return
     end
 
-    if not g_game.isOnline() then
+    local active = ConditionsHUD.getActiveConditions('hud')
+    if #active == 0 then
         StatusIconBar.clearAll()
         return
     end
 
-    local player = g_game.getLocalPlayer()
-    if not player then
-        StatusIconBar.clearAll()
-        return
+    clearIcons()
+    local y = PADDING_VERTICAL
+    local function addIcon(width, height)
+        local icon = g_ui.createWidget('StatusIcon', statusIconPanel)
+        icon:setSize({ width = scaled(width), height = scaled(height) })
+        icon:addAnchor(AnchorTop, 'parent', AnchorTop)
+        icon:addAnchor(AnchorHorizontalCenter, 'parent', AnchorHorizontalCenter)
+        icon:setMarginTop(scaled(y))
+        table.insert(icons, icon)
+        y = y + height + ICON_SPACING
+        return icon
     end
 
-    local states = player:getStates() or 0
-    local activeConditions = {}
-
-    for _, condition in ipairs(ConditionsHUD.getOrderedConditions()) do
-        if ConditionsHUD.isConditionVisible(condition.id, 'hud') and
-            StatusIconBar.isConditionActive(player, condition, states) then
-            table.insert(activeConditions, condition)
-            if #activeConditions >= config.maxIcons then
-                break
-            end
-        end
+    for index = 1, math.min(#active, MAX_ICONS) do
+        local entry = active[index]
+        local icon = addIcon(ICON_SIZE, ICON_SIZE)
+        icon:setId('stateicon_' .. entry.condition.id)
+        SpecialConditions.applyIcon(icon, entry.condition, entry.frame)
+    end
+    if #active > MAX_ICONS then
+        local dots = addIcon(DOTS_SIZE.width, DOTS_SIZE.height)
+        dots:setId('dots')
+        dots:setImageSource('/images/game/states/icon-dots')
     end
 
-    local activeById = {}
-    for _, condition in ipairs(activeConditions) do
-        activeById[condition.id] = condition
-    end
-
-    for conditionId, container in pairs(activeIcons) do
-        if not activeById[conditionId] then
-            if not container.shrinkOutEvent and statusIconPanel:hasChild(container) then
-                StatusIconBar.shrinkOut(container, config.shrinkTime)
-            end
-        elseif container.shrinkOutEvent then
-            cancelWidgetEvent(container, 'shrinkOutEvent')
-            local currentHeight = container:getHeight()
-            local currentTime = math.floor((currentHeight / math.max(container.realHeight or 1, 1)) * config.shrinkTime)
-            StatusIconBar.shrinkIn(container, currentTime)
-        end
-    end
-
-    for _, condition in ipairs(activeConditions) do
-        local container = activeIcons[condition.id]
-        if not container then
-            container = g_ui.createWidget('StatusIconContainer', statusIconPanel)
-            container:setId('stateicon_' .. condition.id)
-            container.conditionId = condition.id
-            container.realHeight = container:getHeight()
-            container:setHeight(1)
-            setWidgetIconOpacity(container, 0.0)
-            activeIcons[condition.id] = container
-            StatusIconBar.shrinkIn(container, 0)
-        else
-            container.realHeight = container.realHeight or container:getHeight()
-        end
-
-        container:setTooltip(condition.tooltip or '')
-        applyIconWidgetStyle(container, condition)
-    end
-
-    for index, condition in ipairs(activeConditions) do
-        local container = activeIcons[condition.id]
-        if container then
-            statusIconPanel:moveChildToIndex(container, index + 1)
-        end
-    end
-
-    statusIconPanel:setVisible(statusIconPanel:getChildCount() > DECORATIVE_CHILD_COUNT)
-    StatusIconBar.updateWidgetHeight()
+    local height = scaled(y - ICON_SPACING + PADDING_VERTICAL)
+    statusIconPanel:setHeight(height)
+    StatusIconBar.updatePosition()
+    resizeBackdrop(height)
+    statusIconPanel:setVisible(true)
 end
 
 local function ensureHudSetup(retries)
@@ -756,76 +612,53 @@ local function ensureHudSetup(retries)
     end
 end
 
-function StatusIconBar.onStatesChange()
-    StatusIconBar.refreshIcons()
-end
+local playerEvents = {
+    onStatesChange = ConditionsHUD.refresh,
+    onBakragoreTaintChange = ConditionsHUD.refresh,
+    onSkullChange = ConditionsHUD.refresh,
+    onEmblemChange = ConditionsHUD.refresh,
+    onRegenerationChange = ConditionsHUD.refresh
+}
 
-function StatusIconBar.onSkullChange()
-    StatusIconBar.refreshIcons()
-end
-
-function StatusIconBar.onEmblemChange()
-    StatusIconBar.refreshIcons()
-end
-
-function StatusIconBar.onRegenerationChange()
-    StatusIconBar.refreshIcons()
-end
-
-function StatusIconBar.onGameStart()
-    StatusIconBar.refreshIcons()
-    StatusIconBar.updatePosition()
-end
-
-function StatusIconBar.onGameEnd()
-    StatusIconBar.clearAll()
-end
+local gameEvents = {
+    onGameStart = function()
+        ConditionsHUD.refresh()
+        StatusIconBar.updatePosition()
+    end,
+    onGameEnd = function()
+        inRestingArea = false
+        StatusIconBar.clearAll()
+    end,
+    onRestingAreaState = function(zone)
+        inRestingArea = zone == 1
+        ConditionsHUD.refresh()
+    end
+}
 
 function StatusIconBar.init()
     g_ui.importStyle('statusiconbar')
-    buildConditionCache()
     ConditionsHUD.loadSettings()
 
     if not statusIconPanel then
-        statusIconPanel = g_ui.createWidget('StatusIconPanel', mapPanel)
-        g_ui.createWidget('StatusIconTop', statusIconPanel)
-        g_ui.createWidget('StatusIconBottom', statusIconPanel)
-        statusIconPanel:setVisible(false)
-        statusIconPanel:setHeight(config.topBottomSize * 2 + 1)
-        StatusIconBar.updatePosition()
+        statusIconPanel = g_ui.createWidget('StatusIconPanel', hudPanel)
+        statusIconPanel:setWidth(scaled(ICON_SIZE + PADDING_HORIZONTAL * 2))
     end
 
-    connect(LocalPlayer, {
-        onStatesChange = StatusIconBar.onStatesChange,
-        onSkullChange = StatusIconBar.onSkullChange,
-        onEmblemChange = StatusIconBar.onEmblemChange,
-        onRegenerationChange = StatusIconBar.onRegenerationChange
-    })
+    connect(LocalPlayer, playerEvents)
 
-    connect(g_game, {
-        onGameStart = StatusIconBar.onGameStart,
-        onGameEnd = StatusIconBar.onGameEnd
-    })
+    connect(g_game, gameEvents)
 
     ensureHudSetup(15)
 
     if g_game.isOnline() then
-        StatusIconBar.onGameStart()
+        gameEvents.onGameStart()
     end
 end
 
 function StatusIconBar.terminate()
-    disconnect(LocalPlayer, {
-        onStatesChange = StatusIconBar.onStatesChange,
-        onSkullChange = StatusIconBar.onSkullChange,
-        onEmblemChange = StatusIconBar.onEmblemChange,
-        onRegenerationChange = StatusIconBar.onRegenerationChange
-    })
+    disconnect(LocalPlayer, playerEvents)
 
-    disconnect(g_game, {
-        onGameStart = StatusIconBar.onGameStart,
-        onGameEnd = StatusIconBar.onGameEnd
-    })
+    disconnect(g_game, gameEvents)
 
     cancelHudRetryEvents()
     StatusIconBar.clearAll()

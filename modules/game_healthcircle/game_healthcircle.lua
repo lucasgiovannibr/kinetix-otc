@@ -1,673 +1,285 @@
-imageSizeBroad = 0
-imageSizeThin = 0
+-- Arcs around the own character, drawn by UIArcProgressBar with the rules of HitpointsManaArcHud.qml and CreatureHUD.qml:
+-- health on the left, mana on the right (split with the mana shield), harmony and serenity inside the chosen one.
+-- The experience and skill arcs do not exist in the official client.
 
 mapPanel = modules.game_interface.getMapPanel()
-gameRootPanel = modules.game_interface.gameBottomPanel
-gameLeftPanel = modules.game_interface.getLeftPanel()
-gameTopMenu = modules.client_topmenu.getTopMenu()
-
-function currentViewMode()
-    return modules.game_interface.currentViewMode
-end
-
-healthCircle = nil
-manaCircle = nil
-manaShieldCircle = nil
-manaShieldCircleFront = nil
-expCircle = nil
-skillCircle = nil
-
-healthCircleFront = nil
-manaCircleFront = nil
-expCircleFront = nil
-skillCircleFront = nil
-
-manaShieldImageSizeBroad = 0
-manaShieldImageSizeThin = 0
-manaShieldCircleOffsetX = -52
-manaShieldCircleOffsetY = 7
-
+-- parent of the arcs and of the conditions list: hidden with the HUD of the own character
+hudPanel = nil
 optionPanel = nil
 
-isHealthCircle = not g_settings.getBoolean('healthcircle_hpcircle')
-isManaCircle = not g_settings.getBoolean('healthcircle_mpcircle')
+-- unscaled size of the official map window: 15 x 11 fields of 32 pixels
+local MAP_WIDTH, MAP_HEIGHT = 480, 352
+-- thickness in unscaled pixels and length as a part of the map height (OptionsPageHud.qml)
+local ARC_SIZES = {
+    small = { thickness = 6, length = 0.35 * 0.6 },
+    default = { thickness = 10, length = 0.35 },
+    large = { thickness = 16, length = 0.35 * 1.6 }
+}
+local MIN_OPACITY = 20
+local MANA_COLOR, SHIELD_COLOR, HARMONY_COLOR = '#0000FF', '#9800C1', '#FF9854'
+local EXPERIENCE_COLOR = '#ECFF57'
+local HEALTH_COLORS = { { 92, '#00BC00' }, { 60, '#50A150' }, { 30, '#A1A100' }, { 8, '#BF0A0A' }, { 3, '#910F0F' } }
+local SKILLS = {
+    magic = { color = '#00FFCC' },
+    fist = { id = 0, color = '#9900CC' },
+    club = { id = 1, color = '#CC3399' },
+    sword = { id = 2, color = '#FF7F00' },
+    axe = { id = 3, color = '#696969' },
+    distance = { id = 4, color = '#A62A2A' },
+    shielding = { id = 5, color = '#663300' },
+    fishing = { id = 6, color = '#FFFF33' }
+}
+
+local arcs = {}
+local harmonyGroup = nil
+
+-- stored inverted (true is off); off until the player chooses, as in the official client
+isHealthCircle = not g_settings.getBoolean('healthcircle_hpcircle', true)
+isManaCircle = not g_settings.getBoolean('healthcircle_mpcircle', true)
 isExpCircle = g_settings.getBoolean('healthcircle_expcircle')
 isSkillCircle = g_settings.getBoolean('healthcircle_skillcircle')
-skillTypes = g_settings.getNode('healthcircle_skilltypes')
+skillTypes = g_settings.getNode('healthcircle_skilltypes') or {}
 skillsLoaded = false
 
-if not skillTypes then
-    skillTypes = {}
+local function getOption(key)
+    return modules.client_options.getOption(key)
 end
-
-distanceFromCenter = g_settings.getNumber('healthcircle_distfromcenter')
-opacityCircle = g_settings.getNumber('healthcircle_opacity', 0.35)
 
 function init()
     g_ui.importStyle("game_healthcircle.otui")
-    healthCircle = g_ui.createWidget('HealthCircle', mapPanel)
-    manaCircle = g_ui.createWidget('ManaCircle', mapPanel)
-    manaShieldCircle = g_ui.createWidget('ManaShieldCircle', mapPanel)
-    expCircle = g_ui.createWidget('ExpCircle', mapPanel)
-    skillCircle = g_ui.createWidget('SkillCircle', mapPanel)
-
-    healthCircleFront = g_ui.createWidget('HealthCircleFront', mapPanel)
-    manaCircleFront = g_ui.createWidget('ManaCircleFront', mapPanel)
-    manaShieldCircleFront = g_ui.createWidget('ManaShieldCircleFront', mapPanel)
-    expCircleFront = g_ui.createWidget('ExpCircleFront', mapPanel)
-    skillCircleFront = g_ui.createWidget('SkillCircleFront', mapPanel)
-
-    imageSizeBroad = healthCircle:getHeight()
-    imageSizeThin = healthCircle:getWidth()
-    manaShieldImageSizeBroad = manaShieldCircle:getHeight()
-    manaShieldImageSizeThin = manaShieldCircle:getWidth()
-    manaShieldCircle:setVisible(false)
-    manaShieldCircleFront:setVisible(false)
-
-    -- @ MONK
-    initMonkWidgets()
-    -- @
-    whenMapResizeChange()
-    initOnHpAndMpChange()
-    initOnGeometryChange()
-    initOnLoginChange()
-
-    if not isHealthCircle then
-        healthCircle:setVisible(false)
-        healthCircleFront:setVisible(false)
+    hudPanel = g_ui.createWidget('HudPanel', mapPanel)
+    for _, side in ipairs({ 'left', 'right', 'top', 'bottom' }) do
+        arcs[side] = g_ui.createWidget('HudArc', hudPanel)
+        arcs[side]:setId(side .. 'Arc')
+        arcs[side]:setArcSide(side)
     end
 
-    if not isManaCircle then
-        manaCircle:setVisible(false)
-        manaCircleFront:setVisible(false)
-        manaShieldCircle:setVisible(false)
-        manaShieldCircleFront:setVisible(false)
+    -- the opacity was stored by this module before it became an option
+    if g_settings.exists('healthcircle_opacity') then
+        local stored = g_settings.getNumber('healthcircle_opacity') * 100
+        modules.client_options.setOption('playerHudArcOpacity', math.max(MIN_OPACITY, math.min(100, math.floor(stored + 0.5))))
+        g_settings.remove('healthcircle_opacity')
     end
 
-    if not isExpCircle then
-        expCircle:setVisible(false)
-        expCircleFront:setVisible(false)
-    end
-
-    if not isSkillCircle then
-        skillCircle:setVisible(false)
-        skillCircleFront:setVisible(false)
-    end
-
-    -- Add option window in options module
+    StatusIconBar.init()
     addToOptionsModule()
 
-    connect(g_game, {
-        onGameStart = setPlayerValues
-    })
-    if StatusIconBar and StatusIconBar.init then
-        StatusIconBar.init()
-    end
+    connect(LocalPlayer, arcEvents)
+    connect(mapPanel, { onGeometryChange = refreshArcs })
+    connect(g_game, { onGameStart = onGameStart, onGameEnd = refreshArcs })
+    refreshHudShown()
 end
 
 function terminate()
-    if StatusIconBar and StatusIconBar.terminate then
-        StatusIconBar.terminate()
-    end
-    healthCircle:destroy()
-    healthCircle = nil
-    manaCircle:destroy()
-    manaCircle = nil
-    manaShieldCircle:destroy()
-    manaShieldCircle = nil
-    expCircle:destroy()
-    expCircle = nil
-    skillCircle:destroy()
-    skillCircle = nil
+    StatusIconBar.terminate()
+    disconnect(LocalPlayer, arcEvents)
+    disconnect(mapPanel, { onGeometryChange = refreshArcs })
+    disconnect(g_game, { onGameStart = onGameStart, onGameEnd = refreshArcs })
 
-    healthCircleFront:destroy()
-    healthCircleFront = nil
-    manaCircleFront:destroy()
-    manaCircleFront = nil
-    manaShieldCircleFront:destroy()
-    manaShieldCircleFront = nil
-    expCircleFront:destroy()
-    expCircleFront = nil
-    skillCircleFront:destroy()
-    skillCircleFront = nil
-    -- @ Destroy MONK
-    terminateMonkWidgets()
-    -- @
-    terminateOnHpAndMpChange()
-    terminateOnGeometryChange()
-    terminateOnLoginChange()
-
-    -- Delete from options module
     destroyOptionsModule()
-
-    disconnect(g_game, {
-        onGameStart = setPlayerValues
-    })
+    hudPanel:destroy()
+    hudPanel = nil
+    arcs = {}
     statsBarMenuLoaded = false
 end
 
--------------------------------------------------
--- Scripts----------------------------------------
--------------------------------------------------
-
-function initOnHpAndMpChange()
-    connect(LocalPlayer, {
-        onHealthChange = whenHealthChange,
-        onManaChange = whenManaChange,
-        onSkillChange = whenSkillsChange,
-        onManaShieldChange = whenManaShieldChange,
-        onMagicLevelChange = whenSkillsChange,
-        onLevelChange = whenSkillsChange,
-        -- @ MONK in modules\game_interface\widgets\statsbar.lua
-        -- onHarmonyChange = whenMonkHarmonyChange,
-        -- onSereneChange = whenMonkSereneChange,
-        -- onVocationChange = function() checkMonkVocation() end
-        -- @
-    })
-end
-
-function terminateOnHpAndMpChange()
-    disconnect(LocalPlayer, {
-        onHealthChange = whenHealthChange,
-        onManaChange = whenManaChange,
-        onSkillChange = whenSkillsChange,
-        onManaShieldChange = whenManaShieldChange,
-        onMagicLevelChange = whenSkillsChange,
-        onLevelChange = whenSkillsChange,
-        -- @ MONK in modules\game_interface\widgets\statsbar.lua
-        -- onHarmonyChange = whenMonkHarmonyChange,
-        -- onSereneChange = whenMonkSereneChange,
-        -- onVocationChange = function() checkMonkVocation() end
-        -- @
-    })
-end
-
-function initOnGeometryChange()
-    connect(mapPanel, {
-        onGeometryChange = whenMapResizeChange
-    })
-end
-
-function terminateOnGeometryChange()
-    disconnect(mapPanel, {
-        onGeometryChange = whenMapResizeChange
-    })
-end
-
-function initOnLoginChange()
-    connect(g_game, {
-        onGameStart = whenMapResizeChange
-    })
-end
-
-function terminateOnLoginChange()
-    disconnect(g_game, {
-        onGameStart = whenMapResizeChange
-    })
-end
-
-function whenHealthChange()
-    if g_game.isOnline() then
-        -- @ MONK
-        if isMonkMode then
-            whenMonkHealthChange()
-            return
-        end
-        -- @
-        -- Fix By TheMaoci ~ if your server doesn't have this properly implemented,
-        -- it will cause alot of unnecessary deaths from players which will be unfair.
-        -- My friend reported me that while he was using his otcv8 and asked for a fix so here you go :)
-        local healthPercent = math.floor(g_game.getLocalPlayer():getHealth() / g_game.getLocalPlayer():getMaxHealth() *
-            100)
-        -- Old leaved for ppl who have that implemented correctly
-        --local healthPercent = math.floor(g_game.getLocalPlayer():getHealthPercent())
-
-        local yhppc = math.floor(imageSizeBroad * (1 - (healthPercent / 100)))
-        local restYhppc = imageSizeBroad - yhppc
-
-        healthCircleFront:setY(healthCircle:getY() + yhppc)
-        healthCircleFront:setHeight(restYhppc)
-        healthCircleFront:setImageClip({
-            x = 0,
-            y = yhppc,
-            width = imageSizeThin,
-            height = restYhppc
-        })
-
-        healthCircle:setHeight(yhppc)
-        healthCircle:setImageClip({
-            x = 0,
-            y = 0,
-            width = imageSizeThin,
-            height = yhppc
-        })
-
-        if healthPercent > 92 then
-            healthCircleFront:setImageColor('#00BC00')
-        elseif healthPercent > 60 then
-            healthCircleFront:setImageColor('#50A150')
-        elseif healthPercent > 30 then
-            healthCircleFront:setImageColor('#A1A100')
-        elseif healthPercent > 8 then
-            healthCircleFront:setImageColor('#BF0A0A')
-        elseif healthPercent > 3 then
-            healthCircleFront:setImageColor('#910F0F')
-        else
-            healthCircleFront:setImageColor('#850C0C')
-        end
-    end
-end
-
-local defaultManaCircleEmpty = '/data/images/game/healthcircle/right_empty'
-local defaultManaCircleFull = '/data/images/game/healthcircle/right_full'
-local defaultManaWithManaShieldCircleEmpty = '/data/images/game/healthcircle/right_tiny_empty'
-local defaultManaWithManaShieldCircleFull = '/data/images/game/healthcircle/right_tiny_full'
-local manaShieldManaCircleEmpty = '/data/images/game/healthcircle/right_extra_empty'
-local manaShieldManaCircleFull = '/data/images/game/healthcircle/right_extra_full'
-
-local function resetManaCircleImages()
-    if manaCircle then
-        manaCircle:setImageSource(defaultManaCircleEmpty)
-    end
-
-    if manaCircleFront then
-        manaCircleFront:setImageSource(defaultManaCircleFull)
-    end
-end
-
-local function updateManaShieldDisplay()
-    if not manaShieldCircle or not manaShieldCircleFront or not manaCircle or not manaCircleFront then
+-- The arcs and the conditions are part of the HUD of the own character: they need its box and at least one of its parts
+-- (FUN_140704f10). Called by the options of that HUD.
+function refreshHudShown()
+    if not hudPanel then
         return
     end
 
-    if not g_game.isOnline() or not isManaCircle then
-        manaShieldCircle:setVisible(false)
-        manaShieldCircleFront:setVisible(false)
-        resetManaCircleImages()
+    hudPanel:setVisible(getOption('playerHudEnabled') and (getOption('playerShowName') or getOption('playerShowHealth') or
+        getOption('displayMana') or getOption('displayHarmony') or getOption('playerShowMarks')))
+    refreshArcs()
+end
+
+-------------------------------------------------
+-- Arcs
+-------------------------------------------------
+
+local function ratio(value, max)
+    return max > 0 and math.max(0, math.min(1, value / max)) or 0
+end
+
+local function healthColor(rate)
+    local percent = math.floor(rate * 100)
+    for _, entry in ipairs(HEALTH_COLORS) do
+        if percent > entry[1] then
+            return entry[2]
+        end
+    end
+    return '#850C0C'
+end
+
+-- bars: list of { rate, color }, the first one outside; they share the thickness of the arc
+local function setBars(arc, size, bars)
+    arc:setArcSize(size.length, size.thickness / #bars)
+    arc:setBarCount(#bars)
+    for i, bar in ipairs(bars) do
+        arc:setBar(i, bar[1], bar[2])
+    end
+end
+
+local function refreshValues(player, size)
+    local showHarmony = player:isMonk() and getOption('displayHarmony') and (isHealthCircle or isManaCircle)
+    local onLeft = getOption('playerHudHarmonyLeft')
+    local harmony = { player:getHarmony() / 5, HARMONY_COLOR }
+
+    local health = ratio(player:getHealth(), player:getMaxHealth())
+    local left = {}
+    if isHealthCircle or not (showHarmony and onLeft) then
+        table.insert(left, { health, healthColor(health) })
+    end
+    if showHarmony and onLeft then
+        table.insert(left, harmony)
+    end
+    setBars(arcs.left, size, left)
+    arcs.left:setDividedBar(showHarmony and onLeft and #left or 0)
+    arcs.left:setSerene(showHarmony and onLeft, player:isSerene())
+    arcs.left:setVisible(isHealthCircle or (showHarmony and onLeft))
+
+    -- the mana shield takes the place of the harmony
+    local right = { { ratio(player:getMana(), player:getMaxMana()), MANA_COLOR } }
+    local shield = player:getManaShield()
+    if shield > 0 then
+        table.insert(right, { ratio(shield, math.max(shield, player:getMaxManaShield())), SHIELD_COLOR })
+    elseif showHarmony and not onLeft then
+        table.insert(right, harmony)
+    end
+    setBars(arcs.right, size, right)
+    arcs.right:setDividedBar(showHarmony and not onLeft and shield <= 0 and 2 or 0)
+    arcs.right:setSerene(showHarmony and not onLeft, player:isSerene())
+    arcs.right:setVisible(isManaCircle)
+
+    setBars(arcs.top, size, { { player:getLevelPercent() / 100, EXPERIENCE_COLOR } })
+    arcs.top:setVisible(isExpCircle)
+
+    local skill = SKILLS[skillTypes[player:getName()]] or SKILLS.magic
+    local percent = skill.id and player:getSkillLevelPercent(skill.id) or player:getMagicLevelPercent()
+    setBars(arcs.bottom, size, { { percent / 100, skill.color } })
+    arcs.bottom:setVisible(isSkillCircle)
+end
+
+-- the part of the panel where the map is drawn (UIMap::updateMapSize)
+local function getMapArea()
+    local width, height = mapPanel:getWidth() - 2, mapPanel:getHeight() - 2
+    local x, y = mapPanel:getX() + 1, mapPanel:getY() + 1
+    if mapPanel:isKeepAspectRatioEnabled() then
+        local dimension = mapPanel:getVisibleDimension()
+        local scale = math.min(width / dimension.width, height / dimension.height)
+        x = x + (width - dimension.width * scale) / 2
+        y = y + (height - dimension.height * scale) / 2
+        width, height = dimension.width * scale, dimension.height * scale
+    end
+    return x, y, width, height
+end
+
+-- redoes everything: the widgets only draw again what changed
+function refreshArcs()
+    if not hudPanel then
         return
     end
 
     local player = g_game.getLocalPlayer()
-    if not player then
+    if not g_game.isOnline() or not player then
+        for _, arc in pairs(arcs) do
+            arc:hide()
+        end
         return
     end
 
-    local maxShield = player:getMaxManaShield()
-    local remainingShield = player:getManaShield()
+    local mapX, mapY, mapWidth, mapHeight = getMapArea()
+    local scale = mapHeight / MAP_HEIGHT
+    local opacity = math.max(MIN_OPACITY, getOption('playerHudArcOpacity')) / 100
+    local arcSize = ARC_SIZES[getOption('playerHudArcSize')] or ARC_SIZES.default
+    local size = {
+        length = math.max(60, math.ceil(arcSize.length * mapHeight)),
+        thickness = math.ceil(arcSize.thickness * scale)
+    }
+    refreshValues(player, size)
 
-    if remainingShield <= 0 then
-        manaShieldCircle:setVisible(false)
-        manaShieldCircleFront:setVisible(false)
-        resetManaCircleImages()
-        return
-    end
+    -- official anchor: the one of the name, plus 10. ASSUMED(15.40): creature moved by 8 pixels, as ours is drawn
+    local centerX = mapX + mapWidth / 2 - 8 * scale
+    local centerY = mapY + mapHeight / 2 - 14 * scale
+    local distance = getOption('playerHudArcDistance') / 100
+    local leftWidth, rightWidth = arcs.left:getWidth(), arcs.right:getWidth()
+    local gap = math.max(0, MAP_WIDTH * scale - leftWidth - rightWidth) * distance
+    local total = leftWidth + gap + rightWidth
+    local left = centerX - total / 2
 
-    if maxShield <= 0 then
-        maxShield = remainingShield
-    end
+    -- the conditions stay beside the health arc and never leave the map: the arc gives them room
+    StatusIconBar.setScale(scale, opacity)
+    local conditionsWidth = StatusIconBar.getPanel() and StatusIconBar.getPanel():getWidth() or 0
+    local margin = math.floor(6 * scale)
+    local conditionsX = math.max(mapX, left - conditionsWidth - margin)
+    StatusIconBar.setAnchor(math.floor(conditionsX), math.floor(centerY))
 
-    manaCircle:setImageSource(defaultManaWithManaShieldCircleEmpty)
-    manaCircleFront:setImageSource(defaultManaWithManaShieldCircleFull)
-    manaShieldCircle:setImageSource(manaShieldManaCircleEmpty)
-    manaShieldCircleFront:setImageSource(manaShieldManaCircleFull)
-    manaShieldCircle:setVisible(true)
-    manaShieldCircleFront:setVisible(true)
+    local top = math.floor(centerY - size.length / 2)
+    arcs.left:setX(math.floor(math.max(left, conditionsX + conditionsWidth + margin)))
+    arcs.left:setY(top)
+    arcs.right:setX(math.floor(math.min(left + total, mapX + mapWidth) - rightWidth))
+    arcs.right:setY(top)
 
-    local clampedShield = math.max(math.min(remainingShield, maxShield), 0)
-    local shieldPercent = clampedShield / maxShield
+    -- above and below, far enough not to cross the other two
+    local offset = math.max(gap / 2, size.length / 2 + size.thickness)
+    arcs.top:setX(math.floor(centerX - size.length / 2))
+    arcs.top:setY(math.floor(math.max(mapY, centerY - offset - arcs.top:getHeight())))
+    arcs.bottom:setX(math.floor(centerX - size.length / 2))
+    arcs.bottom:setY(math.floor(math.min(mapY + mapHeight - arcs.bottom:getHeight(), centerY + offset)))
 
-    local emptyPixels = math.floor(manaShieldImageSizeBroad * (1 - shieldPercent))
-    if emptyPixels < 0 then
-        emptyPixels = 0
-    end
-    if emptyPixels > manaShieldImageSizeBroad then
-        emptyPixels = manaShieldImageSizeBroad
-    end
-
-    local filledPixels = manaShieldImageSizeBroad - emptyPixels
-
-    manaShieldCircleFront:setY(manaShieldCircle:getY() + emptyPixels)
-    manaShieldCircleFront:setHeight(filledPixels)
-    manaShieldCircleFront:setImageClip({
-        x = 0,
-        y = emptyPixels,
-        width = manaShieldImageSizeThin,
-        height = filledPixels
-    })
-
-    manaShieldCircle:setHeight(emptyPixels)
-    manaShieldCircle:setImageClip({
-        x = 0,
-        y = 0,
-        width = manaShieldImageSizeThin,
-        height = emptyPixels
-    })
-end
-
-function whenManaShieldChange()
-    updateManaShieldDisplay()
-end
-
-function whenManaChange()
-    if g_game.isOnline() then
-        local player = g_game.getLocalPlayer()
-        local maxMana = player:getMaxMana()
-        if maxMana <= 0 then
-            manaCircle:setVisible(false)
-            manaCircleFront:setVisible(false)
-            if manaShieldCircle and manaShieldCircleFront then
-                manaShieldCircle:setVisible(false)
-                manaShieldCircleFront:setVisible(false)
-            end
-            resetManaCircleImages()
-            return
-        elseif isManaCircle then
-            manaCircle:setVisible(true)
-            manaCircleFront:setVisible(true)
-        end
-
-        updateManaShieldDisplay()
-
-        local manaPercent = math.floor(maxMana - (maxMana - player:getMana())) * 100 / maxMana
-
-        local ymppc = math.floor(imageSizeBroad * (1 - (manaPercent / 100)))
-        local restYmppc = imageSizeBroad - ymppc
-        if restYmppc <= 0 then
-            manaCircleFront:setVisible(false)
-        else
-            manaCircleFront:setVisible(isManaCircle)
-
-            if isManaCircle then
-                manaCircleFront:setY(manaCircle:getY() + ymppc)
-                manaCircleFront:setHeight(restYmppc)
-                manaCircleFront:setImageClip({
-                    x = 0,
-                    y = ymppc,
-                    width = imageSizeThin,
-                    height = restYmppc
-                })
-            end
-        end
-
-        manaCircle:setHeight(ymppc)
-        manaCircle:setImageClip({
-            x = 0,
-            y = 0,
-            width = imageSizeThin,
-            height = ymppc
-        })
+    for _, arc in pairs(arcs) do
+        arc:setOpacity(opacity)
     end
 end
 
-function whenSkillsChange()
-    if g_game.isOnline() then
-        if isExpCircle then
-            local player = g_game.getLocalPlayer()
-            local Xexpc = math.floor(imageSizeBroad * (1 - player:getLevelPercent() / 100))
-
-            expCircleFront:setImageClip({
-                x = 0,
-                y = 0,
-                width = imageSizeBroad - Xexpc,
-                height = imageSizeThin
-            })
-            expCircleFront:setWidth(imageSizeBroad - Xexpc)
-
-            expCircle:setImageClip({
-                x = imageSizeBroad - Xexpc,
-                y = 0,
-                width = Xexpc,
-                height = imageSizeThin
-            })
-            expCircle:setWidth(Xexpc)
-            expCircle:setX(expCircleFront:getX() + expCircleFront:getWidth())
-        end
-
-        if isSkillCircle then
-            local player = g_game.getLocalPlayer()
-
-            local skillPercent
-            local skillColor
-            local skillType = skillTypes[player:getName()]
-
-            if skillType == 'fist' then
-                skillPercent = player:getSkillLevelPercent(0)
-                skillColor = '#9900cc'
-            elseif skillType == 'club' then
-                skillPercent = player:getSkillLevelPercent(1)
-                skillColor = '#cc3399'
-            elseif skillType == 'sword' then
-                skillPercent = player:getSkillLevelPercent(2)
-                skillColor = '#FF7F00'
-            elseif skillType == 'axe' then
-                skillPercent = player:getSkillLevelPercent(3)
-                skillColor = '#696969'
-            elseif skillType == 'distance' then
-                skillPercent = player:getSkillLevelPercent(4)
-                skillColor = '#A62A2A'
-            elseif skillType == 'shielding' then
-                skillPercent = player:getSkillLevelPercent(5)
-                skillColor = '#663300'
-            elseif skillType == 'fishing' then
-                skillPercent = player:getSkillLevelPercent(6)
-                skillColor = '#ffff33'
-            else
-                -- default skill: MAGIC
-                skillPercent = player:getMagicLevelPercent()
-                skillColor = '#00ffcc'
-            end
-
-            local Xskpc = math.floor(imageSizeBroad * (1 - skillPercent / 100))
-            skillCircleFront:setImageColor(skillColor)
-
-            skillCircleFront:setImageClip({
-                x = 0,
-                y = 0,
-                width = imageSizeBroad - Xskpc,
-                height = imageSizeThin
-            })
-            skillCircleFront:setWidth(imageSizeBroad - Xskpc)
-
-            skillCircle:setImageClip({
-                x = imageSizeBroad - Xskpc,
-                y = 0,
-                width = Xskpc,
-                height = imageSizeThin
-            })
-            skillCircle:setWidth(Xskpc)
-            skillCircle:setX(skillCircleFront:getX() + skillCircleFront:getWidth())
-        end
-    end
+arcEvents = {}
+for _, event in ipairs({ 'onHealthChange', 'onManaChange', 'onManaShieldChange', 'onSkillChange', 'onMagicLevelChange',
+    'onLevelChange', 'onHarmonyChange', 'onSereneChange', 'onVocationChange' }) do
+    arcEvents[event] = function() refreshArcs() end
 end
 
-function whenMapResizeChange()
-    if g_game.isOnline() then
-        local barDistance = 90
-        if not (math.floor(mapPanel:getHeight() / 2 * 0.2) < 100) then -- 0.381
-            barDistance = math.floor(mapPanel:getHeight() / 2 * 0.2)
-        end
-
-        if currentViewMode() == 2 then
-            healthCircleFront:setX(math.floor(mapPanel:getWidth() / 2 - barDistance - imageSizeThin) -
-                distanceFromCenter)
-            manaCircleFront:setX(math.floor(mapPanel:getWidth() / 2 + barDistance) + distanceFromCenter)
-
-            healthCircle:setX(math.floor(mapPanel:getWidth() / 2 - barDistance - imageSizeThin) - distanceFromCenter)
-            manaCircle:setX(math.floor((mapPanel:getWidth() / 2 + barDistance)) + distanceFromCenter)
-
-            if manaShieldCircle and manaShieldCircleFront then
-                manaShieldCircle:setX(manaCircle:getX() - manaShieldImageSizeThin - manaShieldCircleOffsetX)
-                manaShieldCircleFront:setX(manaShieldCircle:getX())
-            end
-
-            healthCircle:setY(mapPanel:getHeight() / 2 - imageSizeBroad / 2 + 0)
-            manaCircle:setY(mapPanel:getHeight() / 2 - imageSizeBroad / 2 + 0)
-
-            if manaShieldCircle and manaShieldCircleFront then
-                manaShieldCircle:setY(manaCircle:getY() + manaShieldCircleOffsetY)
-                manaShieldCircleFront:setY(manaShieldCircle:getY())
-            end
-
-            if isExpCircle then
-                expCircleFront:setY(math.floor(mapPanel:getHeight() / 2 - barDistance - imageSizeThin) -
-                    distanceFromCenter)
-
-                expCircleFront:setX(math.floor(mapPanel:getWidth() / 2 - imageSizeBroad / 2))
-                expCircle:setY(math.floor(mapPanel:getHeight() / 2 - barDistance - imageSizeThin) - distanceFromCenter)
-            end
-
-            if isSkillCircle then
-                skillCircleFront:setY(math.floor(mapPanel:getHeight() / 2 + barDistance) + distanceFromCenter)
-
-                skillCircleFront:setX(math.floor(mapPanel:getWidth() / 2 - imageSizeBroad / 2))
-                skillCircle:setY(math.floor(mapPanel:getHeight() / 2 + barDistance) + distanceFromCenter)
-            end
-        else
-            healthCircleFront:setX(mapPanel:getX() + mapPanel:getWidth() / 2 - imageSizeThin - barDistance -
-                distanceFromCenter)
-            manaCircleFront:setX(mapPanel:getX() + mapPanel:getWidth() / 2 + barDistance + distanceFromCenter)
-
-            healthCircle:setX(mapPanel:getX() + mapPanel:getWidth() / 2 - imageSizeThin - barDistance -
-                distanceFromCenter)
-            manaCircle:setX(mapPanel:getX() + mapPanel:getWidth() / 2 + barDistance + distanceFromCenter)
-
-            if manaShieldCircle and manaShieldCircleFront then
-                manaShieldCircle:setX(manaCircle:getX() - manaShieldImageSizeThin - manaShieldCircleOffsetX)
-                manaShieldCircleFront:setX(manaShieldCircle:getX())
-            end
-
-            healthCircle:setY(mapPanel:getY() + mapPanel:getHeight() / 2 - imageSizeBroad / 2)
-            manaCircle:setY(mapPanel:getY() + mapPanel:getHeight() / 2 - imageSizeBroad / 2)
-
-            if manaShieldCircle and manaShieldCircleFront then
-                manaShieldCircle:setY(manaCircle:getY() + manaShieldCircleOffsetY)
-                manaShieldCircleFront:setY(manaShieldCircle:getY())
-            end
-
-            if isExpCircle then
-                expCircleFront:setY(mapPanel:getY() + mapPanel:getHeight() / 2 - imageSizeThin - barDistance -
-                    distanceFromCenter)
-
-                expCircleFront:setX(mapPanel:getX() + mapPanel:getWidth() / 2 - imageSizeBroad / 2)
-                expCircle:setY(mapPanel:getY() + mapPanel:getHeight() / 2 - imageSizeThin - barDistance -
-                    distanceFromCenter)
-            end
-
-            if isSkillCircle then
-                skillCircleFront:setY(mapPanel:getY() + mapPanel:getHeight() / 2 + barDistance + distanceFromCenter)
-
-                skillCircleFront:setX(mapPanel:getX() + mapPanel:getWidth() / 2 - imageSizeBroad / 2)
-                skillCircle:setY(mapPanel:getY() + mapPanel:getHeight() / 2 + barDistance + distanceFromCenter)
-            end
-        end
-
-        whenHealthChange()
-        whenManaChange()
-        if isExpCircle or isSkillCircle then
-            whenSkillsChange()
-        end
-        -- @ MONK
-        positionMonkWidgets()
-        -- @
-    end
-
-    updateManaShieldDisplay()
-    if StatusIconBar and StatusIconBar.updatePosition then
-        StatusIconBar.updatePosition()
-    end
+function onGameStart()
+    setPlayerValues()
+    refreshArcs()
 end
 
 -------------------------------------------------
--- Controls---------------------------------------
+-- Controls
 -------------------------------------------------
 
 function setHealthCircle(value)
-    value = toboolean(value)
-    isHealthCircle = value
-    if value then
-        -- @ MONK
-        checkMonkVocation()
-        if isMonkMode then
-            healthCircle:setVisible(false)
-            healthCircleFront:setVisible(false)
-            setMonkWidgetsVisible(true)
-        else
-            healthCircle:setVisible(true)
-            healthCircleFront:setVisible(true)
-        end
-        whenMapResizeChange()
-        updateManaShieldDisplay()
-        -- @
-    else
-        healthCircle:setVisible(false)
-        healthCircleFront:setVisible(false)
-        -- @ MONK
-        setMonkWidgetsVisible(false)
-        -- @
-        if manaShieldCircle and manaShieldCircleFront then
-            manaShieldCircle:setVisible(false)
-            manaShieldCircleFront:setVisible(false)
-        end
-        resetManaCircleImages()
-    end
-
-    g_settings.set('healthcircle_hpcircle', not value)
+    isHealthCircle = toboolean(value)
+    g_settings.set('healthcircle_hpcircle', not isHealthCircle)
     refreshArcStates()
+    refreshArcs()
 end
 
 function setManaCircle(value)
-    value = toboolean(value)
-    isManaCircle = value
-    if value then
-        manaCircle:setVisible(true)
-        manaCircleFront:setVisible(true)
-        whenMapResizeChange()
-    else
-        manaCircle:setVisible(false)
-        manaCircleFront:setVisible(false)
-    end
-
-    g_settings.set('healthcircle_mpcircle', not value)
+    isManaCircle = toboolean(value)
+    g_settings.set('healthcircle_mpcircle', not isManaCircle)
     refreshArcStates()
+    refreshArcs()
 end
 
 function setExpCircle(value)
-    value = toboolean(value)
-    isExpCircle = value
-
-    if value then
-        expCircle:setVisible(true)
-        expCircleFront:setVisible(true)
-        whenMapResizeChange()
-    else
-        expCircle:setVisible(false)
-        expCircleFront:setVisible(false)
-    end
-
-    g_settings.set('healthcircle_expcircle', value)
+    isExpCircle = toboolean(value)
+    g_settings.set('healthcircle_expcircle', isExpCircle)
     refreshArcStates()
+    refreshArcs()
 end
 
 function setSkillCircle(value)
-    value = toboolean(value)
-    isSkillCircle = value
-
-    if value then
-        skillCircle:setVisible(true)
-        skillCircleFront:setVisible(true)
-        whenMapResizeChange()
-    else
-        skillCircle:setVisible(false)
-        skillCircleFront:setVisible(false)
-    end
-
-    g_settings.set('healthcircle_skillcircle', value)
+    isSkillCircle = toboolean(value)
+    g_settings.set('healthcircle_skillcircle', isSkillCircle)
     refreshArcStates()
+    refreshArcs()
 end
 
 local syncingArcs = false
 
--- "Show Arcs" is on while any circle is on; the sliders only matter then
+-- "Show Arcs" is on while any arc is on. The sliders also rule the conditions, which stay beside the arcs
 function refreshArcStates()
     if not optionPanel then
         return
@@ -677,8 +289,9 @@ function refreshArcStates()
     syncingArcs = true
     optionPanel:recursiveGetChildById('showArcsCheckBox'):setChecked(any)
     syncingArcs = false
-    optionPanel:recursiveGetChildById('distFromCenScrollbar'):setEnabled(any)
-    optionPanel:recursiveGetChildById('opacityScrollbar'):setEnabled(any)
+    for _, id in ipairs({ 'playerHudArcDistance', 'playerHudArcOpacity' }) do
+        optionPanel:recursiveGetChildById(id):setEnabled(any or ConditionsHUD.settings.showInHud)
+    end
     optionPanel:recursiveGetChildById('chooseSkillComboBox'):setEnabled(isSkillCircle)
 end
 
@@ -731,43 +344,14 @@ function setSkillType(skill)
     local char = g_game.getCharacterName()
 
     skillTypes[char] = skill
-    whenMapResizeChange()
+    refreshArcs()
     g_settings.setNode('healthcircle_skilltypes', skillTypes)
-end
-
-function setDistanceFromCenter(value)
-    distanceFromCenter = value
-    whenMapResizeChange()
-
-    g_settings.set('healthcircle_distfromcenter', value)
-end
-
-function setCircleOpacity(value)
-    healthCircle:setOpacity(value)
-    healthCircleFront:setOpacity(value)
-    manaCircle:setOpacity(value)
-    manaCircleFront:setOpacity(value)
-    if manaShieldCircle then
-        manaShieldCircle:setOpacity(value)
-    end
-    if manaShieldCircleFront then
-        manaShieldCircleFront:setOpacity(value)
-    end
-    expCircle:setOpacity(value)
-    expCircleFront:setOpacity(value)
-    skillCircle:setOpacity(value)
-    skillCircleFront:setOpacity(value)
-    -- @ MONK
-    setMonkCircleOpacity(value)
-    -- @
-    g_settings.set('healthcircle_opacity', value)
 end
 
 -------------------------------------------------
 -- Option Settings--------------------------------
 -------------------------------------------------
 
-optionPanel = nil
 healthCheckBox = nil
 manaCheckBox = nil
 experienceCheckBox = nil
@@ -775,8 +359,13 @@ skillCheckBox = nil
 chooseSkillComboBox = nil
 chooseStatsBarDimension = nil
 chooseStatsBarPlacement = nil
-distFromCenScrollbar = nil
-opacityScrollbar = nil
+
+function refreshHarmonySide()
+    if harmonyGroup then
+        local id = getOption('playerHudHarmonyLeft') and 'harmonyOnHealthArc' or 'harmonyOnManaArc'
+        harmonyGroup:selectWidget(optionPanel:recursiveGetChildById(id), true)
+    end
+end
 
 function addToOptionsModule()
     -- the arcs and status bar settings live in Options > Interface > HUD
@@ -790,10 +379,25 @@ function addToOptionsModule()
     chooseSkillComboBox = optionPanel:recursiveGetChildById('chooseSkillComboBox')
     chooseStatsBarDimension = optionPanel:recursiveGetChildById('chooseStatsBarDimension')
     chooseStatsBarPlacement = optionPanel:recursiveGetChildById('chooseStatsBarPlacement')
-    distFromCenScrollbar = optionPanel:recursiveGetChildById('distFromCenScrollbar')
-    opacityScrollbar = optionPanel:recursiveGetChildById('opacityScrollbar')
 
     -- ComboBox start values
+    local arcSize = optionPanel:recursiveGetChildById('playerHudArcSize')
+    arcSize:addOption(tr('Small Size'), 'small')
+    arcSize:addOption(tr('Default Size'), 'default')
+    arcSize:addOption(tr('Large Size'), 'large')
+    arcSize:setCurrentOptionByData(getOption('playerHudArcSize'), true)
+    arcSize.onOptionChange = function(_, _, data)
+        modules.client_options.setOption('playerHudArcSize', data)
+    end
+
+    harmonyGroup = UIRadioGroup.create()
+    harmonyGroup:addWidget(optionPanel:recursiveGetChildById('harmonyOnHealthArc'))
+    harmonyGroup:addWidget(optionPanel:recursiveGetChildById('harmonyOnManaArc'))
+    refreshHarmonySide()
+    harmonyGroup.onSelectionChange = function(_, selected)
+        modules.client_options.setOption('playerHudHarmonyLeft', selected:getId() == 'harmonyOnHealthArc')
+    end
+
     chooseSkillComboBox:addOption(tr('Magic Level'), 'magic')
     chooseSkillComboBox:addOption(tr('Fist Fighting'), 'fist')
     chooseSkillComboBox:addOption(tr('Club Fighting'), 'club')
@@ -834,9 +438,6 @@ function addToOptionsModule()
 
     -- Prevent skill overwritten before initialize
     skillsLoaded = true
-
-    distFromCenScrollbar:setValue(distanceFromCenter)
-    opacityScrollbar:setValue(opacityCircle * 100)
 end
 
 function updateStatsBar()
@@ -873,14 +474,28 @@ function setStatsBarOption(dimension, placement)
     refreshStatusBarsState()
 end
 
+-- "Reset": every option of the page goes back to the official default
+function resetHudPage()
+    modules.client_options.resetOptions({ 'playerHudEnabled', 'playerHudShowBars', 'playerShowName', 'playerShowHealth',
+        'displayMana', 'displayHarmony', 'playerHudHarmonyLeft', 'playerShowMarks', 'creatureHudEnabled', 'displayNames',
+        'displayHealth', 'creatureShowMarks', 'creatureShowNpcIcon', 'playerHudArcSize', 'playerHudArcDistance',
+        'playerHudArcOpacity' })
+    optionPanel:recursiveGetChildById('showArcsCheckBox'):setChecked(false)
+    chooseSkillComboBox:setCurrentOptionByData('magic')
+    ConditionsHUD.reset()
+    chooseStatsBarPlacement:setCurrentOptionByData('top')
+    chooseStatsBarDimension:setCurrentOptionByData('default')
+    optionPanel:recursiveGetChildById('showStatusBarsCheckBox'):setChecked(false)
+end
+
 function destroyOptionsModule()
+    harmonyGroup:destroy()
+    harmonyGroup = nil
     healthCheckBox = nil
     manaCheckBox = nil
     experienceCheckBox = nil
     skillCheckBox = nil
     chooseSkillComboBox = nil
-    distFromCenScrollbar = nil
-    opacityScrollbar = nil
     chooseStatsBarDimension = nil
     chooseStatsBarPlacement = nil
 

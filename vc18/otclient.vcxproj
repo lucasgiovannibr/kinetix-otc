@@ -405,6 +405,8 @@
     <ClCompile Include="..\src\client\uimapanchorlayout.cpp" />
     <ClCompile Include="..\src\client\uiminimap.cpp" />
     <ClCompile Include="..\src\client\uimissile.cpp" />
+    <ClCompile Include="..\src\client\uiarcprogressbar.cpp" />
+    <ClCompile Include="..\src\client\uicapsule.cpp" />
     <ClCompile Include="..\src\client\uiprogressrect.cpp" />
     <ClCompile Include="..\src\client\uisprite.cpp" />
     <ClCompile Include="..\src\framework\core\adaptativeframecounter.cpp" />
@@ -603,6 +605,8 @@
     <ClInclude Include="..\src\client\uimapanchorlayout.h" />
     <ClInclude Include="..\src\client\uiminimap.h" />
     <ClInclude Include="..\src\client\uimissile.h" />
+    <ClInclude Include="..\src\client\uiarcprogressbar.h" />
+    <ClInclude Include="..\src\client\uicapsule.h" />
     <ClInclude Include="..\src\client\uiprogressrect.h" />
     <ClInclude Include="..\src\client\uisprite.h" />
     <ClInclude Include="..\src\framework\config.h" />

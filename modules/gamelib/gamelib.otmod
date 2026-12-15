@@ -16,6 +16,7 @@ Module
 
     dofile 'creature'
     dofile 'player'
+    dofile 'specialconditions'
     dofile 'market'
     dofile 'textmessages'
     dofile 'thing'

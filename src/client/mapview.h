@@ -71,24 +71,16 @@ public:
     void setShadowFloorIntensity(const float intensity) { m_shadowFloorIntensity = intensity; updateLight(); }
     float getShadowFloorIntensity() const { return m_shadowFloorIntensity; }
 
-    void setDrawNames(const bool enable) { m_drawNames = enable; }
-    bool isDrawingNames() const { return m_drawNames; }
+    // what is drawn over the own character and over the other creatures (Otc::DrawCreatureInfo bits)
+    void setHudFlags(const uint32_t own, const uint32_t creatures) { m_hudFlags = (creatures & Otc::DrawCreatureInfo) | (own & Otc::DrawCreatureInfo) << Otc::OwnHudShift; }
+    uint32_t getHudFlags(const bool own) const { return (own ? m_hudFlags >> Otc::OwnHudShift : m_hudFlags) & Otc::DrawCreatureInfo; }
     bool isDrawingViewportEdge() const { return m_drawViewportEdge; }
-
-    void setDrawHealthBars(const bool enable) { m_drawHealthBars = enable; }
-    bool isDrawingHealthBars() const { return m_drawHealthBars; }
 
     void setDrawLights(bool enable);
     bool isDrawingLights() const;
 
     void setLimitVisibleDimension(const bool v) { m_limitVisibleDimension = v; }
     bool isLimitedVisibleDimension() const { return m_limitVisibleDimension; }
-
-    void setDrawManaBar(const bool enable) { m_drawManaBar = enable; }
-    bool isDrawingManaBar() const { return m_drawManaBar; }
-
-    void setDrawHarmony(const bool enable) { m_drawHarmony = enable; }
-    bool isDrawingHarmony() const { return m_drawHarmony; }
 
     void move(int32_t x, int32_t y);
 
@@ -270,18 +262,16 @@ private:
     std::array<AwareRange, Otc::InvalidDirection + 1> m_viewPortDirection;
     AwareRange m_viewport;
 
+    uint32_t m_hudFlags{ Otc::DrawAllInfo };
+
     bool m_limitVisibleDimension{ true };
     bool m_updateVisibleTiles{ true };
     bool m_updateMapPosInfo{ true };
     bool m_resetCoveredCache{ true };
     bool m_shaderSwitchDone{ true };
-    bool m_drawHealthBars{ true };
-    bool m_drawManaBar{ true };
-    bool m_drawNames{ true };
     bool m_smooth{ true };
     bool m_follow{ true };
     bool m_drawingLight{ true };
-    bool m_drawHarmony{ true };
     bool m_highlightUpdatesEnabled{ false };
 
     bool m_fadeFinish{ false };
