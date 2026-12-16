@@ -589,7 +589,11 @@ margin-left: $margin-related     // nunca 5
 </table></div>
 <p><code>TibiaTextField</code> (medidas do QML):
 - altura <code>textFieldHeight</code> 16;
-- espaço de <code>marginRelated</code> 5 à esquerda, <code>marginNarrow</code> 2 à direita, 2 em cima e embaixo;
+- espaço de <code>marginRelated</code> 5 à esquerda e <code>marginNarrow</code> 2 à direita; em cima e embaixo, só a moldura (1). O QML usa 2,
+  mas o Qt não corta o texto ali e o nosso motor corta: com 2, o rabo do <code>g</code>, <code>q</code>, <code>p</code> sumia no campo de 16;
+- texto de uma linha no meio da altura (<code>text-align: left</code>, que centraliza na vertical); o de várias linhas
+  (<code>MultilineTextEdit</code>, <code>TibiaTextArea</code>) usa <code>topleft</code>. Não compensar altura com <code>padding</code> na tela;
+- cursor e seleção param na moldura (<code>UITextEdit</code>). Teste: <code>tools/run_lua_tests.ps1 -Suite textfield</code>;
 - texto <code>#C0C0C0</code>, <code>#707070</code> quando desativado;
 - fundo <code>#363636</code> com a moldura <code>1pixel-down-frame</code>;
 - seleção <code>#808080</code> com texto <code>#F4F4F4</code>;

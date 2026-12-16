@@ -38,6 +38,15 @@
 #include <framework/platform/androidmanager.h>
 #endif
 
+namespace {
+    // floor, not truncation: a line taller than the area by one pixel (15 in 14) goes up, where the glyph cell is
+    // empty, and not down, where the descenders (g, q, p) would be cut
+    int centerOffset(const int areaHeight, const int textHeight) {
+        const int diff = areaHeight - textHeight;
+        return diff >= 0 ? diff / 2 : -((1 - diff) / 2);
+    }
+}
+
 UITextEdit::UITextEdit()
 {
     setProp(PropCursorInRange, true);
@@ -302,6 +311,13 @@ void UITextEdit::drawSelf(const DrawPoolType drawPane)
             }
 
             cursorRect = Rect(caretX, L.top, 1, m_font->getGlyphHeight());
+
+            // the caret has the height of the line: never over the frame of the field
+            const Rect paddingRect = getPaddingRect();
+            if (paddingRect.isValid()) {
+                cursorRect.setTop(std::max(cursorRect.top(), paddingRect.top()));
+                cursorRect.setBottom(std::min(cursorRect.bottom(), paddingRect.bottom()));
+            }
 
             const bool useSelectionColor = hasSelection() && m_cursorPos >= m_selectionStart && m_cursorPos <= m_selectionEnd;
             const auto& color = useSelectionColor ? m_selectionColor : m_color;
@@ -583,7 +599,7 @@ void UITextEdit::update(const bool focusCursor, bool disableAreaUpdate)
     if (m_textAlign & Fw::AlignBottom) {
         m_drawArea.translate(0, textScreenCoords.height() - textBoxSize.height());
     } else if (m_textAlign & Fw::AlignVerticalCenter) {
-        m_drawArea.translate(0, (textScreenCoords.height() - textBoxSize.height()) / 2);
+        m_drawArea.translate(0, centerOffset(textScreenCoords.height(), textBoxSize.height()));
     }
 
     if (m_textAlign & Fw::AlignRight) {
@@ -629,7 +645,7 @@ void UITextEdit::update(const bool focusCursor, bool disableAreaUpdate)
         if (m_textAlign & Fw::AlignBottom) {
             glyphScreenCoords.translate(0, textScreenCoords.height() - textBoxSize.height());
         } else if (m_textAlign & Fw::AlignVerticalCenter) {
-            glyphScreenCoords.translate(0, (textScreenCoords.height() - textBoxSize.height()) / 2);
+            glyphScreenCoords.translate(0, centerOffset(textScreenCoords.height(), textBoxSize.height()));
         }
         if (m_textAlign & Fw::AlignRight) {
             glyphScreenCoords.translate(textScreenCoords.width() - textBoxSize.width(), 0);

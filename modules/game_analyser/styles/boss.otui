@@ -52,7 +52,7 @@ MiniWindow
         id: clearSearchButton
         anchors.top: parent.top
         anchors.right: parent.right
-        margin-top: -1
+        margin-top: 0
         margin-right: 1
         size: 18 18
         source: /images/store/button-erase-small

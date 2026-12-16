@@ -21,7 +21,7 @@ StashWindow < MainWindow
       id: clearButton
       anchors.top: parent.top
       anchors.right: parent.right
-      margin-top: 1
+      margin-top: 0
       // the anchor respects the padding that keeps the text off the button
       margin-right: -19
       size: 18 18

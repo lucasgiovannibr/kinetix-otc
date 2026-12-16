@@ -360,7 +360,7 @@ Panel
       size: 18 18
       anchors.top: parent.top
       anchors.right: parent.right
-      margin-top: 1
+      margin-top: 0
       margin-right: 1
       source: /images/store/button-erase-small
       @onClick: self:getParent():clearText()

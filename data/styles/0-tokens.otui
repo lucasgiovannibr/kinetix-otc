@@ -216,8 +216,9 @@
 
 // Campo de texto (TibiaTextField)
 &textfield-height: 16
-// topPadding 2, rightPadding marginNarrow, bottomPadding 2, leftPadding marginRelated (cima direita baixo esquerda)
-&textfield-padding: 2 2 2 5
+// rightPadding marginNarrow, leftPadding marginRelated (cima direita baixo esquerda). Em cima e embaixo, so a moldura de
+// 1: o texto fica no meio pelo text-align e o motor corta no padding (com os 2 do QML, o rabo do g e do q sumia)
+&textfield-padding: 1 2 1 5
 &textfield-text: $text-textfield
 &textfield-text-disabled: $text-disabled
 &textfield-background: #363636

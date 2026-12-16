@@ -34,6 +34,7 @@ NewHeadlessWindow
       margin-top: 5
       vertical-scrollbar: huntLogScroll
       text-wrap: true
+      text-align: topleft
       padding-top: 5
       visible: false
       scroll-bar: true

@@ -514,7 +514,7 @@ MarketMainWindow < Panel
         anchors.top: parent.top
         anchors.right: parent.right
         margin-right: 3
-        margin-top: 4
+        margin-top: 5
 
     TibiaText
       id: grossProfit

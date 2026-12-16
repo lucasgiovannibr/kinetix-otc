@@ -6,6 +6,7 @@ PasswordTextEdit < TibiaPasswordField
 
 MultilineTextEdit < TextEdit
   multiline: true
+  text-align: topleft
 
 // Campos das telas do login e dos dialogos novos. Mesmo campo do design system, com a altura dos campos
 // em layout do oficial (Layout.preferredHeight = buttonHeightDefault).

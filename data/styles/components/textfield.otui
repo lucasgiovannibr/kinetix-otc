@@ -20,6 +20,9 @@ TibiaTextField < UITextEdit
   // um atalho so, nunca padding-left/top/...: o estilo filho que usa "padding:" e depois "padding-right:"
   // so funciona se a base nao tiver as chaves separadas (o OTML atualiza no lugar as chaves que a base ja tem)
   padding: $textfield-padding
+  // uma linha so: no meio da altura. O texto de exemplo parte da area ja centralizada, por isso topleft
+  text-align: left
+  placeholder-align: topleft
   selection-color: $textfield-selection-text
   selection-background-color: $textfield-selection
   placeholder-font: $font-default

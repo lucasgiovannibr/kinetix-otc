@@ -448,7 +448,7 @@ DepotSearchWindow < MiniWindow
         margin-left: 45
         margin-right: 5
         margin-bottom: 31
-        padding: 0 3
+        padding: 1 3
         padding-right: 16
         max-length: 29
         placeholder: Type to search

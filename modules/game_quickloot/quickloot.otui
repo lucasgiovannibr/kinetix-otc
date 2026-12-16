@@ -354,7 +354,7 @@ Window
     margin-top: 29
     margin-left: 447
     size: 236 22
-    padding: 1 22 2 4
+    padding: 1 22 1 4
     placeholder: Type to search
     placeholder-font: Verdana Bold-11px
     placeholder-color: #6e706f

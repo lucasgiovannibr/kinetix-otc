@@ -144,7 +144,11 @@ Fontes: o oficial usa Verdana do sistema e o projeto usa fontes bitmap. Só entr
 
 `TibiaTextField` (medidas do QML):
 - altura `textFieldHeight` 16;
-- espaço de `marginRelated` 5 à esquerda, `marginNarrow` 2 à direita, 2 em cima e embaixo;
+- espaço de `marginRelated` 5 à esquerda e `marginNarrow` 2 à direita; em cima e embaixo, só a moldura (1). O QML usa 2,
+  mas o Qt não corta o texto ali e o nosso motor corta: com 2, o rabo do `g`, `q`, `p` sumia no campo de 16;
+- texto de uma linha no meio da altura (`text-align: left`, que centraliza na vertical); o de várias linhas
+  (`MultilineTextEdit`, `TibiaTextArea`) usa `topleft`. Não compensar altura com `padding` na tela;
+- cursor e seleção param na moldura (`UITextEdit`). Teste: `tools/run_lua_tests.ps1 -Suite textfield`;
 - texto `#C0C0C0`, `#707070` quando desativado;
 - fundo `#363636` com a moldura `1pixel-down-frame`;
 - seleção `#808080` com texto `#F4F4F4`;
