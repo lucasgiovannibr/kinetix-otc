@@ -39,6 +39,7 @@ local function background(widget)
 end
 
 local function run()
+    modules.client_locales.setLocale('en')
     g_game.setClientVersion(1540)
     g_game.setProtocolVersion(1540)
 
@@ -170,6 +171,160 @@ local function run()
             '  Average Price: 0 gold', '  Lowest Price: 0 gold' }, '\n'))
     end)
 
+    -- ------------------------------------------------------------ rules of the offers and of Create Offer
+    local COIN = 22118
+    local function offer(action, amount, price, counter, name)
+        return { action, amount, counter, 0, price, 0, 1700000000 + counter, 3, 0 }, name or 'Seller'
+    end
+    local function browse(itemId, buys, sells)
+        for _, o in ipairs(buys) do
+            market.onMarketReadOffer(0, o[2], o[4], itemId, o[5] or 'Buyer', o[3], 0, 1700000000 + o[4], 3, 0)
+        end
+        for _, o in ipairs(sells) do
+            market.onMarketReadOffer(1, o[2], o[4], itemId, o[5] or 'Seller', o[3], 0, 1700000000 + o[4], 3, 0)
+        end
+        market.onMarketBrowse({}, {})
+    end
+    local function chooseItem(itemId)
+        market.onShowRedirect(Item.create(itemId))
+        list:focusChild(findRow(itemId))
+    end
+    local main = panel.mainMarket
+    local realPlayer = g_game.getLocalPlayer
+    local premium = { isPremium = function() return true end, getName = function() return 'Tester' end }
+    g_game.getLocalPlayer = function() return premium end
+
+    test('fee: 2.5%, at least 20 and at most 2,500,000', function()
+        eq(market.getMarketFee(1, 100), 20)
+        eq(market.getMarketFee(10, 1000), 250)
+        eq(market.getMarketFee(1, 999999999999), 2500000)
+        eq(market.getMarketFee(0, 100), 0)
+    end)
+
+    test('accept: maximum from the money (sell offers) and from the depot (buy offers); dimmed when 0', function()
+        market.hide(); open(); market.onStoreInit('', 25)
+        chooseItem(SWORD)
+        -- money 5000: a sell offer of 2000 each can be bought 2 times; the depot has 4 swords
+        browse(SWORD, { { 0, 10, 300, 1 } }, { { 1, 5, 2000, 2 }, { 1, 3, 9000, 3 } })
+        local sell = main.sellOffersList
+        eq(#sell.rows, 2)
+        sell:selectRow(sell.rows[1])
+        eq(main.sellHeader.amountSlider:getMaximum(), 2)
+        eq(main.sellHeader.amountSlider:getValue(), 1)
+        eq(main.sellHeader.totalValue:getText(), '2,000')
+        eq(main.sellHeader.acceptButton:isEnabled(), true)
+        eq(sell.rows[2]:getChildByIndex(1):isOn(), true, 'dimmed')
+        eq(color(sell.rows[2]:getChildByIndex(1)), '#808080')
+        main.buyOffersList:selectRow(main.buyOffersList.rows[1])
+        eq(main.buyHeader.amountSlider:getMaximum(), 4)
+        sell:selectRow(nil)
+        eq(main.sellHeader.acceptButton:isEnabled(), false)
+        eq(main.sellHeader.amountValue:getText(), '0')
+    end)
+
+    test('tibia coins: amounts in packs of 25 (coinsPacketSize)', function()
+        market.getTransferableTibiaCoins = function() return 130 end
+        market.getTotalMoney = function() return 10000000 end
+        chooseItem(COIN)
+        browse(COIN, { { 0, 100, 40000, 4 } }, { { 1, 60, 41000, 5 } })
+        main.sellOffersList:selectRow(main.sellOffersList.rows[1])
+        local bar = main.sellHeader.amountSlider
+        eq(bar:getMinimum(), 25); eq(bar:getMaximum(), 50); eq(bar:getStep(), 25)
+        main.buyOffersList:selectRow(main.buyOffersList.rows[1])
+        eq(main.buyHeader.amountSlider:getMaximum(), 100, 'coins 130 -> 100')
+        -- create: sell up to 125 (130 transferable)
+        main.offerTypeGroup:selectWidget(main.createOfferSell)
+        main.piecePriceCreate:setText('40000')
+        eq(main.createAmountSlider:getMinimum(), 25)
+        eq(main.createAmountSlider:getMaximum(), 125)
+        eq(main.createAmountValue:getText(), '25')
+        main.createAmountSlider:setValue(37)
+        eq(main.createAmountValue:getText(), '25', 'pack below')
+        market.getTotalMoney = function() return 5000 end
+    end)
+
+    test('create: summary of a sell and of a buy offer, Create only with amount and price', function()
+        chooseItem(SWORD)
+        browse(SWORD, {}, {})
+        main.offerTypeGroup:selectWidget(main.createOfferSell)
+        eq(main.createButton:isEnabled(), false)
+        main.piecePriceCreate:setText('1000')
+        eq(main.createAmountSlider:getMaximum(), 4)
+        main.createAmountSlider:setValue(4)
+        local summary = main.summary
+        eq(summary.grossRow.label:getText(), 'Gross Profit:')
+        eq(summary.grossRow.value:getText(), '4,000')
+        eq(summary.feeRow.value:getText(), '100')
+        eq(summary.totalRow.label:getText(), 'Total Profit:')
+        eq(summary.totalRow.value:getText(), '3,900')
+        main.piecePriceCreate:setText('12a3')
+        eq(main.piecePriceCreate:getText(), '123')
+        main.offerTypeGroup:selectWidget(main.createOfferBuy)
+        eq(main.piecePriceCreate:getText(), '', 'type change empties the price')
+        main.piecePriceCreate:setText('1000')
+        -- money 5000: 4 x 1000 + fee 100 = 4100 fits, 5 x 1000 + 125 does not
+        eq(main.createAmountSlider:getMaximum(), 4)
+        eq(summary.grossRow.label:getText(), 'Price:')
+        eq(summary.totalRow.label:getText(), 'Total Price:')
+    end)
+
+    test('create: no new offer with 100 active offers', function()
+        market.onMarketEnter({ { SWORD, 0, 4 } }, 100, 0, 0)
+        main.offerTypeGroup:selectWidget(main.createOfferSell)
+        main.piecePriceCreate:setText('1000')
+        eq(main.createButton:isEnabled(), false)
+        market.onMarketEnter({ { SWORD, 0, 4 } }, 3, 0, 0)
+        main.piecePriceCreate:setText('1000')
+        eq(main.createButton:isEnabled(), true)
+    end)
+
+    test('dubious: 25% away from the average with enough statistics', function()
+        local stats = {}
+        for day = 1, 5 do table.insert(stats, { day, 0, 2, 2000, 1000, 1000 }) end
+        market.onMarketDetail(SWORD, {}, stats, stats, 0)
+        browse(SWORD, { { 0, 1, 750, 6 }, { 0, 1, 900, 7 } }, { { 1, 1, 1250, 8 } })
+        local buy, sell = main.buyOffersList, main.sellOffersList
+        eq(buy.rows[1].dubious, true); eq(buy.rows[2].dubious, false); eq(sell.rows[1].dubious, true)
+        eq(color(sell.rows[1]:getChildByIndex(1)), '#c87d7d')
+        sell:selectRow(sell.rows[1])
+        eq(color(sell.rows[1]:getChildByIndex(1)), '#b01111')
+    end)
+
+    test('states: Details, My Offers and History; Esc goes back to the offers', function()
+        panel.detailsButton:onClick()
+        eq(main:isVisible(), false); eq(panel.detailsMarket:isVisible(), true)
+        eq(panel.closeButton:getText(), 'Market')
+        market.cancelButtonAction()
+        eq(main:isVisible(), true); eq(panel.closeButton:getText(), 'Close')
+        panel.myOffersButton:onClick()
+        eq(market.marketWindow:getText(), 'My Offers')
+        eq(panel.ownOffers:isVisible(), true); eq(panel.category:isVisible(), false)
+        eq(panel.currentOffersButton:isVisible(), true); eq(panel.offersButton:isVisible(), false)
+        market.onMarketReadOffer(1, 3, 9, SWORD, '', 500, 0, 1700000100, 2, 0)
+        market.onMarketBrowse({}, {})
+        eq(panel.ownOffers.sellOffersLabel:getText(), 'Sell Offers (1):')
+        eq(panel.ownOffers.sellCancelOffer:getWidth(), 64)
+        panel.historyButton:onClick()
+        eq(market.marketWindow:getText(), 'Offer History')
+        market.onMarketReadOffer(0, 3, 9, SWORD, '', 500, 3, 1700000100, 1, 0)
+        market.onMarketReadOffer(1, 3, 10, SWORD, '', 500, 1, 1700000100, 1, 0)
+        market.onMarketBrowse({}, {})
+        eq(panel.offerHistory.buyOffersList.rows[1]:getChildByIndex(6):getText(), 'bought')
+        eq(panel.offerHistory.sellOffersList.rows[1]:getChildByIndex(6):getText(), 'cancelled')
+        market.cancelButtonAction()
+        eq(market.marketWindow:getText(), 'Market'); eq(panel.category:isVisible(), true)
+    end)
+
+    test('layout: Create Offer parts do not overlap', function()
+        local field, summary = main.piecePriceCreate:getRect(), main.summary:getRect()
+        eq(field.x + field.width + 15 <= summary.x, true,
+            string.format('field before summary (%d+%d, %d)', field.x, field.width, summary.x))
+        eq(main.anonymous:getRect().y >= summary.y + summary.height, true, 'anonymous below summary')
+        eq(panel.coinPanel:getWidth(), 104)
+    end)
+
+    g_game.getLocalPlayer = realPlayer
+
     test('opening again: no category of the last time', function()
         choose(SWORDS_CATEGORY)
         market.hide()
@@ -183,6 +338,66 @@ local function run()
     market.hide()
 end
 
+-- screenshots: the window with a sword, offers (one dimmed, one dubious) and an offer being created; then Details and
+-- Offer History. Each one is taken a frame later, so they go one after another.
+local function captures(done)
+    local market = modules.game_market
+    local panel = market.marketWindow.contentPanel
+    local main = panel.mainMarket
+    local realPlayer = g_game.getLocalPlayer
+    g_game.getLocalPlayer = function()
+        return { isPremium = function() return true end, getName = function() return 'Tester' end }
+    end
+    market.onMarketEnter({ { 3264, 0, 4 } }, 2, 0, 0)
+    for _, row in ipairs(panel.category.rows) do
+        if row.categoryId == 104 then row:focus() end
+    end
+    market.onShowRedirect(Item.create(3264))
+    panel.itemList:focusChild(panel.itemList:getFirstChild())
+    local stats = {}
+    for day = 1, 5 do table.insert(stats, { day, 0, 4, 4000, 1200, 800 }) end
+    market.onMarketDetail(3264, { [1] = '3', [2] = '14', [4] = '12', [10] = 'knights', [15] = '35.00 oz' }, stats, stats, 0)
+    market.onMarketReadOffer(0, 12, 1, 3264, 'Buyer Name', 700, 0, 1765000000, 3, 0)
+    market.onMarketReadOffer(0, 3, 2, 3264, 'Another Buyer', 950, 0, 1765000300, 3, 0)
+    market.onMarketReadOffer(1, 5, 3, 3264, 'Seller Name', 1100, 0, 1765000600, 3, 0)
+    market.onMarketReadOffer(1, 2, 4, 3264, 'Rich Seller', 9000, 0, 1765000900, 3, 0)
+    market.onMarketBrowse({}, {})
+    main.sellOffersList:selectRow(main.sellOffersList.rows[1])
+    main.piecePriceCreate:setText('1000')
+    main.createAmountSlider:setValue(3)
+    g_game.getLocalPlayer = realPlayer
+    local steps = {
+        function() end,
+        function() g_app.doScreenshot('wtest_market_offers.png') end,
+        function() panel.detailsButton:onClick() end,
+        function() g_app.doScreenshot('wtest_market_details.png') end,
+        function()
+            panel.myOffersButton:onClick()
+            market.onMarketReadOffer(1, 3, 9, 3264, '', 500, 0, 1765000100, 2, 0)
+            market.onMarketReadOffer(0, 20, 10, 3264, '', 450, 0, 1765000200, 2, 0)
+            market.onMarketBrowse({}, {})
+        end,
+        function() g_app.doScreenshot('wtest_market_myoffers.png') end,
+        function()
+            panel.historyButton:onClick()
+            market.onMarketReadOffer(0, 3, 9, 3264, '', 500, 3, 1765000100, 1, 0)
+            market.onMarketReadOffer(1, 3, 10, 3264, '', 500, 1, 1765000100, 1, 0)
+            market.onMarketBrowse({}, {})
+        end,
+        function() g_app.doScreenshot('wtest_market_history.png') end,
+        function() market.hide(); done() end
+    }
+    local i = 0
+    local function nextStep()
+        i = i + 1
+        if steps[i] then
+            steps[i]()
+            scheduleEvent(nextStep, 900)
+        end
+    end
+    nextStep()
+end
+
 function init()
     scheduleEvent(function()
         local ok, err = pcall(run)
@@ -190,7 +405,9 @@ function init()
             failed = failed + 1
             g_logger.info('LUATEST FAIL setup ' .. tostring(err))
         end
-        g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
-        scheduleEvent(function() g_app.exit() end, 300)
+        captures(function()
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            scheduleEvent(function() g_app.exit() end, 300)
+        end)
     end, 2500)
 end

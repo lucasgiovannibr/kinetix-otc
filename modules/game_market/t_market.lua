@@ -1,3 +1,7 @@
+-- Market (0xF6 enter, 0xF8 detail, 0xF9 browse, 0xF7 leave; client 0xF4 to 0xF8). Montagem e regras tiradas do
+-- QML oficial do 15.40 (market.qml, MarketOffersView, MarketCategorySelection, MarketDetailsView, MarketOwnOffers,
+-- MarketHistoryView) e do controlador C++ do client.exe (TDisplayMarketOffer). Guia:
+-- docs/funcionalidades/market/analise.md.
 marketWindow = nil
 
 local marketItems = {}
@@ -8,19 +12,41 @@ local sellOffers = {}
 
 local lastSelectedItem = {}
 
-
 local showLockerOnly = false
 local mainMarket = nil
 
 local lastItemID = 0
 local lastItemTier = 0
-local currentActionType = 1
 local isSearching = false
 local isRebuildingCategory = false
 -- item of "Show in Market", waiting for the market to open
 local REDIRECT_TIMEOUT = 5000
 local redirectItem
 local redirectEvent
+
+-- dialog state (market.qml): OFFERS, DETAILS, MYOFFERS, OFFERHISTORY
+local marketState = 'OFFERS'
+-- active offers of the player (first byte of 0xF6)
+local activeOfferCount = 0
+-- size of a Tibia Coin pack (login packet, "coinsPacketSize"); the sliders move in packs of it
+local coinPacketSize = 1
+-- statistics of the chosen item (0xF8), used for the dubious offers
+local itemStatistics = { buy = {}, sell = {} }
+
+-- official limits (tibia.com manual, Trading > The Market, read 2026-12-17): 100 active offers, 64,000 objects per
+-- offer, piece price up to 12 digits (999,999,999,999)
+local MAX_ACTIVE_OFFERS = 100
+local MAX_AMOUNT_PER_OFFER = 64000
+local MAX_PIECE_PRICE_DIGITS = 12
+-- fee of an offer: 2.5% of the total price, at least 20 and at most 2,500,000 gold (manual; in force since the server
+-- save of 2026-10-06, before it was 2% and 1,000,000). It is not paid back when the offer is cancelled or ends.
+local FEE_PER_MILLE = 25
+local FEE_MIN = 20
+local FEE_MAX = 2500000
+
+-- colours of TDisplayMarketOffer (MarketOffersView.qml itemDelegate)
+local COLOR_DUBIOUS = '#C87D7D'
+local COLOR_DUBIOUS_SELECTED = '#B01111'
 
 local cache = {
     SCROLL_MARKET_ITEMS = {
@@ -31,15 +57,6 @@ local cache = {
         listData = {},
         offset = 0,
         scrollDelay = 0
-    },
-
-    -- index of the chosen offer in sellOffers / buyOffers (0: none)
-    SCROLL_SELL_OFFERS = {
-        lastSelected = 0
-    },
-
-    SCROLL_BUY_OFFERS = {
-        lastSelected = 0
     }
 }
 
@@ -61,12 +78,383 @@ local enableClassification = {1, 3, 7, 8, 13, 15, 17, 18, 19, 20, 21, 24, 25, 27
                               MarketCategoryWeaponsClubs, MarketCategoryWeaponsDistance, MarketCategoryWeaponsSwords,
                               MarketCategoryWeaponsWands, MarketCategoryWeaponsAll}
 
+-- categories with the "Buy %1" button that opens the Store on the same category (showStoreDeeplink)
+-- ASSUMED(15.40): the controller decides it in C++; the project had the button only for Potions
+local storeDeeplinkCategories = {
+    [MarketCategory.Potions] = 'Potions'
+}
+
+local function isTibiaCoin(itemId)
+    local thing = itemId and itemId > 0 and g_things.getThingType(itemId, ThingCategoryItem)
+    if not thing then
+        return false
+    end
+    local data = thing:getMarketData()
+    return data and data.category == MarketCategory.TibiaCoins
+end
+
+-- tradePacketSize of the QML: the amount sliders move in packs of it and never go below one pack
+local function getTradePacketSize(itemId)
+    return isTibiaCoin(itemId) and math.max(1, coinPacketSize) or 1
+end
+
+local function floorToPacket(value, packet)
+    return value - (value % packet)
+end
+
+-- MarketOffersView.qml: minimumValue = packet when there is a maximum, maximumValue = maximum without the rest
+local function setPacketRange(slider, maximum, packet)
+    local top = floorToPacket(math.max(0, maximum), packet)
+    slider:setStep(packet)
+    slider:setIncrementStep(packet)
+    if top <= 0 then
+        slider:setRange(0, 0)
+    else
+        slider:setRange(packet, top)
+    end
+end
+
+-- the handle can stop anywhere: the value is taken at the pack below
+local function sliderValue(slider)
+    local packet = slider:getIncrementValue() or 1
+    local value = math.floor(slider:getValue())
+    if packet > 1 then
+        value = math.max(slider:getMinimum(), floorToPacket(value, packet))
+    end
+    return value
+end
+
+local function getMaximumAmountPerOffer(itemId)
+    return MAX_AMOUNT_PER_OFFER
+end
+
+-- fee of a new offer (MarketOffersView: getMarketFeeMultistring)
+function getMarketFee(amount, piecePrice)
+    if amount <= 0 or piecePrice <= 0 then
+        return 0
+    end
+    local fee = math.ceil(amount * piecePrice * FEE_PER_MILLE / 1000)
+    return math.max(FEE_MIN, math.min(FEE_MAX, fee))
+end
+
 -- categoryId of the chosen category (the category list is a TibiaTableView), nil while the search is in use
 local function getSelectedCategoryId()
     local row = marketWindow.contentPanel.category:getSelectedRow()
     return row and row.categoryId or nil
 end
 
+function onMarketErrorMessage(messageMode, message)
+    displayInfoBox(tr('Market Message'), message)
+end
+
+function onStoreInit(url, coinsPacketSize)
+    if coinsPacketSize and coinsPacketSize > 0 then
+        coinPacketSize = coinsPacketSize
+    end
+end
+
+function init()
+    marketWindow = g_ui.displayUI('t_market')
+    mainMarket = marketWindow.contentPanel.mainMarket
+    setupOfferTables()
+    setupCreateOffer()
+    setupButtons()
+    marketWindow.contentPanel.lockerOnly.onCheckChange = function(self, checked)
+        toggleShowLockerOnly(self, checked)
+    end
+
+    marketWindow:hide()
+    connect(g_game, {
+        onGameEnd = hide,
+        onGameStart = hide,
+        onStoreInit = onStoreInit,
+        onMarketEnter = onMarketEnter,
+        onMarketBrowse = onMarketBrowse,
+        onMarketDetail = onMarketDetail,
+        onMarketReadOffer = onMarketReadOffer,
+        onResourcesBalanceChange = onResourcesBalanceChange,
+        onMarketLeave = hide
+    })
+
+    registerMessageMode(MessageModes.Market, onMarketErrorMessage)
+end
+
+function terminate()
+    disconnect(g_game, {
+        onGameEnd = hide,
+        onGameStart = hide,
+        onStoreInit = onStoreInit,
+        onMarketEnter = onMarketEnter,
+        onMarketBrowse = onMarketBrowse,
+        onMarketDetail = onMarketDetail,
+        onMarketReadOffer = onMarketReadOffer,
+        onResourcesBalanceChange = onResourcesBalanceChange,
+        onMarketLeave = hide
+    })
+
+    unregisterMessageMode(MessageModes.Market, onMarketErrorMessage)
+
+    if marketWindow then
+        marketWindow:destroy()
+        marketWindow = nil
+    end
+end
+
+function toggle()
+    if marketWindow:isVisible() then
+        closeMarket()
+    else
+        show()
+    end
+end
+
+-- closes the window without telling the server (the server closed it, or the game ended)
+function hide()
+    if not marketWindow then
+        return
+    end
+    setMarketState('OFFERS', true)
+    onClearMainMarket(true)
+    marketWindow:hide()
+    marketWindow:unlock()
+    onClearSearch()
+    lastSelectedItem = {}
+    if modules.game_interface and modules.game_interface.getRootPanel then
+        modules.game_interface.getRootPanel():focus()
+    end
+end
+
+function show()
+    marketWindow:lock()
+    marketWindow:show(true)
+    marketWindow.contentPanel.searchText:focus()
+    sortButtons["classFilter"] = -1
+    sortButtons["tierFilter"] = 0
+end
+
+-- Close button and Esc on the offers: the market closes and the server is told (0xF4)
+function closeMarket()
+    if not marketWindow or not marketWindow:isVisible() then
+        return
+    end
+    if g_game.isOnline() then
+        sendMarketLeave()
+    end
+    hide()
+end
+
+-- market.qml cancelButtonAction: Esc and the Close button go back to the offers first, then close
+function cancelButtonAction()
+    if marketState ~= 'OFFERS' then
+        setMarketState('OFFERS')
+    else
+        closeMarket()
+    end
+end
+
+function buyPoints()
+    if modules.game_store and modules.game_store.show then
+        closeMarket()
+        modules.game_store.show()
+    elseif Services.getCoinsUrl and Services.getCoinsUrl ~= "" then
+        g_platform.openUrl(Services.getCoinsUrl)
+    end
+end
+
+-- ------------------------------------------------------------------ states (market.qml)
+local function setButtonsGroup(myOffers)
+    local panel = marketWindow.contentPanel
+    panel.offersButton:setVisible(not myOffers)
+    panel.detailsButton:setVisible(not myOffers)
+    panel.myOffersButton:setVisible(not myOffers)
+    panel.currentOffersButton:setVisible(myOffers)
+    panel.historyButton:setVisible(myOffers)
+end
+
+-- noRequest: only the widgets change (the window is closing)
+function setMarketState(state, noRequest)
+    if not marketWindow then
+        return
+    end
+    local panel = marketWindow.contentPanel
+    local own = state == 'MYOFFERS' or state == 'OFFERHISTORY'
+    marketState = state
+
+    -- left column and offers or details (categoryAndOfferView); My Offers and History use the whole width
+    for _, child in ipairs(panel:getChildren()) do
+        if child.marketLeftColumn then
+            child:setVisible(not own)
+        end
+    end
+    mainMarket:setVisible(state == 'OFFERS')
+    panel.detailsMarket:setVisible(state == 'DETAILS')
+    panel.ownOffers:setVisible(state == 'MYOFFERS')
+    panel.offerHistory:setVisible(state == 'OFFERHISTORY')
+    setButtonsGroup(own)
+
+    if state == 'MYOFFERS' then
+        marketWindow:setText(tr('My Offers'))
+    elseif state == 'OFFERHISTORY' then
+        marketWindow:setText(tr('Offer History'))
+    else
+        marketWindow:setText(tr('Market'))
+    end
+    panel.closeButton:setText(state == 'OFFERS' and tr('Close') or tr('Market'))
+
+    if noRequest then
+        return
+    end
+    if state == 'OFFERS' then
+        -- onMarketRefreshOffers: the offers of the chosen item come again
+        if not table.empty(lastSelectedItem) then
+            sendMarketAction(3, lastSelectedItem.itemId, lastSelectedItem.tier or 0)
+        end
+    elseif state == 'MYOFFERS' then
+        sendMarketAction(2)
+    elseif state == 'OFFERHISTORY' then
+        sendMarketAction(1)
+    end
+end
+
+function setupButtons()
+    local panel = marketWindow.contentPanel
+    panel.offersButton.onClick = function()
+        setMarketState('OFFERS')
+    end
+    panel.detailsButton.onClick = function()
+        setMarketState('DETAILS')
+    end
+    panel.myOffersButton.onClick = function()
+        setMarketState('MYOFFERS')
+    end
+    panel.currentOffersButton.onClick = function()
+        setMarketState('MYOFFERS')
+    end
+    panel.historyButton.onClick = function()
+        setMarketState('OFFERHISTORY')
+    end
+    panel.closeButton.onClick = function()
+        cancelButtonAction()
+    end
+    panel.getCoins.onClick = function()
+        buyPoints()
+    end
+    for _, button in ipairs({ mainMarket.storeButton, panel.detailsMarket.storeButton }) do
+        button.onClick = function()
+            openStoreDeeplink()
+        end
+    end
+    -- the widgets of the left column hide in My Offers and Offer History
+    local left = { 'category', 'levelButton', 'vocButton', 'oneButton', 'twoButton', 'classFilter', 'tierFilter',
+                   'lockerOnly', 'itemList', 'selectedItem', 'searchText', 'clearSearchButton' }
+    for _, id in ipairs(left) do
+        local widget = panel:getChildById(id)
+        if widget then
+            widget.marketLeftColumn = true
+        end
+    end
+    for _, child in ipairs(panel:getChildren()) do
+        -- captions and the frame of the chosen item have no id
+        if child:getId() == '' or child:getId():find('^widget') then
+            child.marketLeftColumn = true
+        end
+    end
+    local scroll = panel:recursiveGetChildById('itemListScroll')
+    if scroll and scroll:getParent() == panel then
+        scroll.marketLeftColumn = true
+    end
+end
+
+-- ------------------------------------------------------------------ Store deeplink ("Buy %1")
+function updateStoreButton(categoryId)
+    local name = categoryId and storeDeeplinkCategories[categoryId]
+    for _, button in ipairs({ mainMarket.storeButton, marketWindow.contentPanel.detailsMarket.storeButton }) do
+        button:setVisible(name ~= nil)
+        if name then
+            button:setText(tr('Buy %s', tr(name)))
+        end
+    end
+    mainMarket.storeButton.categoryName = name
+end
+
+function openStoreDeeplink()
+    local name = mainMarket.storeButton.categoryName
+    if not name or not modules.game_store then
+        return
+    end
+    closeMarket()
+    if modules.game_store.openStoreCategory then
+        modules.game_store.openStoreCategory(name)
+    elseif modules.game_store.show then
+        modules.game_store.show()
+    end
+end
+
+function getDepotItemCount(itemId, tier)
+    for _, data in pairs(depotLockerItems) do
+        if data[1] == itemId and (data[2] or 0) == (tier or 0) then
+            return data[3] or 0
+        end
+    end
+
+    if isTibiaCoin(itemId) then
+        return getTransferableTibiaCoins()
+    end
+
+    return 0
+end
+
+-- ------------------------------------------------------------------ offers read from 0xF9
+local marketOffersBuy = {}
+local marketOffersSell = {}
+local marketHistoryBuy = {}
+local marketHistorySell = {}
+local marketMyOffersBuy = {}
+local marketMyOffersSell = {}
+local lastBrowseKind = 0
+
+function onMarketReadOffer(action, amount, counter, itemId, playerName, price, state, timestamp, var, itemTier)
+    local offer = {
+        timestamp = timestamp,
+        counter = counter,
+        action = action,
+        itemId = itemId,
+        amount = amount,
+        price = price,
+        holder = playerName,
+        state = state,
+        var = var,
+        tier = itemTier or 0,
+        itemTier = itemTier or 0
+    }
+
+    local buy = action == MarketAction.Buy
+    if var == MarketRequest.MyHistory then
+        lastBrowseKind = MarketRequest.MyHistory
+        table.insert(buy and marketHistoryBuy or marketHistorySell, offer)
+    elseif var == MarketRequest.MyOffers then
+        lastBrowseKind = MarketRequest.MyOffers
+        table.insert(buy and marketMyOffersBuy or marketMyOffersSell, offer)
+    else
+        lastBrowseKind = 3
+        table.insert(buy and marketOffersBuy or marketOffersSell, offer)
+    end
+end
+
+function onResourcesBalanceChange(value, oldBalance, resourceType)
+    if not marketWindow or not marketWindow:isVisible() then
+        return
+    end
+    -- the money or the transferable coins changed: what can be accepted and created changes too
+    if resourceType == ResourceTypes.BANK_BALANCE or resourceType == ResourceTypes.GOLD_EQUIPPED
+        or resourceType == 91 then
+        refreshOffers()
+        requestMaximumOfferCreationAmount()
+        updateSummaryValues()
+    end
+end
+
+-- ------------------------------------------------------------------ item list (MarketCategorySelection.qml)
 -- official delegate of the item list: with none of the item in the Locker the slot is at 50% and the name in the
 -- disabled colour (states of MarketItemList)
 local function setItemRowCount(row, count)
@@ -97,354 +485,10 @@ local function updateItemRow(row, itemInfo, index)
     row:setOn(lastSelectedItem.itemId == itemId and (lastSelectedItem.tier or 0) == tier)
 end
 
-function onMarketErrorMessage(messageMode, message)
-    displayInfoBox("Error", message)
-end
-
-function init()
-    marketWindow = g_ui.displayUI('t_market')
-    mainMarket = marketWindow.contentPanel.mainMarket
-    setupOfferTables()
-    marketWindow.contentPanel.lockerOnly.onCheckChange = function(self, checked)
-        toggleShowLockerOnly(self, checked)
-    end
-
-    hide()
-    mainMarket.createOfferSell:setChecked(true)
-    connect(g_game, {
-        onResourcesBalanceChange = onResourcesBalanceChange,
-        onGameEnd = hide,
-        onGameStart = hide,
-        onMarketEnter = onMarketEnter,
-        onMarketBrowse = onMarketBrowse,
-        onMarketDetail = onMarketDetail,
-        onMarketReadOffer = onMarketReadOffer,
-        onParseStoreGetCoin = onParseStoreGetCoin,
-        onMarketLeave = hide
-    })
-
-    -- Register handler for market error messages (mode 40)
-    registerMessageMode(40, onMarketErrorMessage)
-end
-
-function terminate()
-    disconnect(g_game, {
-        onResourcesBalanceChange = onResourcesBalanceChange,
-        onGameStart = hide,
-        onGameEnd = hide,
-        onMarketEnter = onMarketEnter,
-        onMarketBrowse = onMarketBrowse,
-        onMarketDetail = onMarketDetail,
-        onMarketReadOffer = onMarketReadOffer,
-        onParseStoreGetCoin = onParseStoreGetCoin,
-        onMarketLeave = hide
-    })
-
-    -- Unregister market error message handler
-    unregisterMessageMode(40, onMarketErrorMessage)
-
-    if marketWindow then
-        marketWindow:destroy()
-        marketWindow = nil
-    end
-end
-
-function toggle()
-    if marketWindow:isVisible() then
-        sendMarketLeave()
-        marketWindow:hide()
-        marketWindow:unlock()
-    else
-        marketWindow:show(true)
-        marketWindow:lock()
-        marketWindow.contentPanel.searchText:focus()
-    end
-end
-
-function hide()
-    if not marketWindow then
-        return
-    end
-    local benchmark = g_clock.millis()
-    local mainMarket = marketWindow.contentPanel:getChildById('mainMarket')
-    local detailsMarket = marketWindow.contentPanel:getChildById('detailsMarket')
-    local closeButton = marketWindow.contentPanel:getChildById('closeButton')
-    local marketButton = marketWindow.contentPanel:getChildById('marketButton')
-    mainMarket:setVisible(true)
-    closeButton:setVisible(true)
-    detailsMarket:setVisible(false)
-    marketButton:setVisible(false)
-
-    onClearMainMarket(true)
-    marketWindow:hide()
-    marketWindow:unlock()
-    onClearSearch()
-
-    lastSelectedItem = {}
-    -- Ensure game input is focused after hiding the market (ESC key)
-    if modules.game_interface and modules.game_interface.getRootPanel then
-        modules.game_interface.getRootPanel():focus()
-    end
-end
-
-function show()
-    marketWindow:lock()
-    marketWindow:show(true)
-    marketWindow.contentPanel.searchText:focus()
-    sortButtons["classFilter"] = -1
-    sortButtons["tierFilter"] = 0
-end
-
-function buyPoints()
-    if Services.getCoinsUrl and Services.getCoinsUrl ~= "" then
-        g_platform.openUrl(Services.getCoinsUrl)
-    else
-        displayInfoBox("Information", "Donation URL not configured. Please contact the server administrator.")
-    end
-end
-
-function detailsButton()
-    local mainMarket = marketWindow.contentPanel:getChildById('mainMarket')
-    local detailsMarket = marketWindow.contentPanel:getChildById('detailsMarket')
-    local closeButton = marketWindow.contentPanel:getChildById('closeButton')
-    local marketButton = marketWindow.contentPanel:getChildById('marketButton')
-
-    if detailsMarket:isVisible() then
-        return
-    end
-
-    if mainMarket:isVisible() then
-        mainMarket:setVisible(false)
-        detailsMarket:setVisible(true)
-        closeButton:setVisible(false)
-        marketButton:setVisible(true)
-    else
-        detailsMarket:setVisible(false)
-        mainMarket:setVisible(true)
-        marketButton:setVisible(false)
-        closeButton:setVisible(true)
-    end
-end
-
-function closeMarket()
-    if not marketWindow then
-        return
-    end
-
-    local marketMain = marketWindow:getChildById('contentPanel')
-    local marketHistory = marketWindow:getChildById('MarketHistory')
-
-    if marketHistory and marketHistory:isVisible() then
-        marketHistory:setVisible(false)
-        if marketMain then
-            marketMain:setVisible(true)
-        end
-    end
-
-    marketWindow:setText(tr('Market'))
-    marketWindow:hide()
-    marketWindow:unlock()
-
-    onClearMainMarket(true)
-    onClearSearch()
-
-    lastSelectedItem = {}
-
-    -- Ensure game input is focused so player can walk immediately
-    if modules.game_interface and modules.game_interface.getRootPanel then
-        modules.game_interface.getRootPanel():focus()
-    end
-end
-
-function offersButton()
-    local mainMarket = marketWindow.contentPanel:getChildById('mainMarket')
-    local detailsMarket = marketWindow.contentPanel:getChildById('detailsMarket')
-    local closeButton = marketWindow.contentPanel:getChildById('closeButton')
-    local marketButton = marketWindow.contentPanel:getChildById('marketButton')
-    if not mainMarket:isVisible() then
-        detailsMarket:setVisible(false)
-        mainMarket:setVisible(true)
-        marketButton:setVisible(false)
-        closeButton:setVisible(true)
-    end
-end
-
-function myOffersButton(widget)
-    local marketPanel = marketWindow.contentPanel:getChildById('mainMarket')
-    local detailsMarket = marketWindow.contentPanel:getChildById('detailsMarket')
-    local marketMain = marketWindow:getChildById('contentPanel')
-    local marketHistory = marketWindow:getChildById('MarketHistory')
-    local currentOffersPanel = marketWindow.MarketHistory.currentOffers
-    local offerHistoryPanel = marketWindow.MarketHistory.offerHistory
-    local closeButton = marketWindow.contentPanel:getChildById('closeButton')
-
-    MarketOwnOffers.myBuyOffers = {}
-    MarketOwnOffers.mySellOffers = {}
-
-    if widget:getId() == 'myOffers' then
-        marketMyOffersBuy = {}
-        marketMyOffersSell = {}
-        sendMarketAction(2)
-    elseif widget:getId() == "currentOffers" then
-        marketMyOffersBuy = {}
-        marketMyOffersSell = {}
-        sendMarketAction(2)
-    elseif widget:getId() == 'historyButton' then
-        marketHistoryBuy = {}
-        marketHistorySell = {}
-        sendMarketAction(1)
-    end
-
-    if widget:getId() ~= 'myOffers' and widget:getId() ~= 'historyButton' then
-        if lastItemID and lastItemID > 0 then
-            sendMarketAction(3, lastItemID, lastItemTier)
-        end
-        lastItemID = 0
-        lastItemTier = 0
-    end
-
-    if marketMain:isVisible() then
-        if widget:getId() == 'historyButton' then
-            currentOffersPanel:setVisible(false)
-            offerHistoryPanel:setVisible(true)
-            marketWindow:setText(tr('Offer History'))
-        else
-            currentOffersPanel:setVisible(true)
-            offerHistoryPanel:setVisible(false)
-            marketWindow:setText(tr('My Offers'))
-        end
-        marketMain:setVisible(false)
-        closeButton:setVisible(false)
-        marketHistory:setVisible(true)
-    elseif marketHistory:isVisible() then
-        if widget:getId() == 'historyButton' then
-            currentOffersPanel:setVisible(false)
-            offerHistoryPanel:setVisible(true)
-            marketWindow:setText(tr('Offer History'))
-        elseif widget:getId() == 'myOffers' or widget:getId() == 'currentOffers' then
-            offerHistoryPanel:setVisible(false)
-            currentOffersPanel:setVisible(true)
-            marketWindow:setText(tr('My Offers'))
-        elseif widget:getId() == 'marketButton' then
-            marketHistory:setVisible(false)
-            marketMain:setVisible(true)
-            detailsMarket:setVisible(false)
-            marketPanel:setVisible(true)
-            closeButton:setVisible(true)
-            marketWindow:setText(tr('Market'))
-        end
-    else
-        marketHistory:setVisible(false)
-        marketMain:setVisible(true)
-        detailsMarket:setVisible(false)
-        marketPanel:setVisible(true)
-        closeButton:setVisible(true)
-        marketWindow:setText(tr('Market'))
-    end
-end
-
-function getDepotItemCount(itemId, tier)
-    for _, data in pairs(depotLockerItems) do
-        -- Old protocol: data = {itemId, count}
-        -- New protocol: data = {itemId, tier, count}
-        if #data == 2 then
-            -- Old protocol without tier support
-            if data[1] == itemId then
-                return data[2]
-            end
-        elseif #data == 3 then
-            -- New protocol with tier support
-            if data[1] == itemId and data[2] == (tier or 0) then
-                return data[3]
-            end
-        end
-    end
-
-    if itemId == 22118 then
-        return getTransferableTibiaCoins()
-    end
-
-    return 0
-end
-
-local marketOffersBuy = {}
-local marketOffersSell = {}
-local marketHistoryBuy = {}
-local marketHistorySell = {}
-local marketMyOffersBuy = {}
-local marketMyOffersSell = {}
-
-function onMarketReadOffer(action, amount, counter, itemId, playerName, price, state, timestamp, var, itemTier)
-    local offer = {
-        timestamp = timestamp,
-        counter = counter,
-        action = action,
-        itemId = itemId,
-        amount = amount,
-        price = price,
-        holder = playerName,
-        state = state,
-        var = var,
-        tier = itemTier or 0,
-        itemTier = itemTier or 0
-    }
-
-    if var == 1 then
-        if action == 0 then
-            table.insert(marketHistoryBuy, offer)
-        else
-            table.insert(marketHistorySell, offer)
-        end
-    elseif var == 2 then
-        if action == 0 then
-            table.insert(marketMyOffersBuy, offer)
-        else
-            table.insert(marketMyOffersSell, offer)
-        end
-    else
-        if action == 0 then
-            table.insert(marketOffersBuy, offer)
-        else
-            table.insert(marketOffersSell, offer)
-        end
-    end
-end
-
-function onParseStoreGetCoin(coins, transferableCoins)
-    if not marketWindow or not marketWindow:isVisible() then
-        return
-    end
-
-    -- the balance boxes (TibiaCurrentBalanceView) follow the coins by themselves
-    local selectedItem = marketWindow.contentPanel.selectedItem:getItem()
-    if selectedItem and selectedItem:getId() == 22118 then
-        selectedItem:setCount(transferableCoins)
-    end
-
-    local itemList = marketWindow:recursiveGetChildById("itemList")
-    if not itemList then
-        return
-    end
-
-    for _, widget in pairs(itemList:getChildren()) do
-        local widgetItem = widget.item:getItem()
-        if widgetItem and widgetItem:getId() == 22118 then
-            widgetItem:setCount(transferableCoins)
-            break
-        end
-    end
-end
-
-function onResourcesBalanceChange(value, oldBalance, resourceType)
-    if resourceType > 1 then
-        return
-    end
-
-    if not g_game.isOnline() or not marketWindow or not marketWindow:isVisible() then
-        return
-    end
-
-    -- the gold and coin boxes are TibiaCurrentBalanceView: they read the balances by themselves
+-- categoryId of the chosen category (the category list is a TibiaTableView), nil while the search is in use
+local function getSelectedCategoryId()
+    local row = marketWindow.contentPanel.category:getSelectedRow()
+    return row and row.categoryId or nil
 end
 
 function configureList()
@@ -532,8 +576,9 @@ function configureList()
         end
     end
 
-    if marketItems[MarketCategoryFistWeapons] then
-        for _, data in pairs(marketItems[MarketCategoryFistWeapons]) do
+    -- Weapons: Fist (category 27) also goes into Weapons: All
+    if marketItems[MarketCategory.FistWeapons] then
+        for _, data in pairs(marketItems[MarketCategory.FistWeapons]) do
             table.insert(marketItems[MarketCategoryWeaponsAll], data)
         end
     end
@@ -586,157 +631,6 @@ function configureList()
     table.sort(categoryList, function(a, b)
         return a[2] < b[2]
     end)
-end
-
--- Main Window
-function onMarketEnter(items, offerCount, balance, vocation)
-    configureList()
-    depotLockerItems = items
-
-    if marketWindow:isVisible() then
-        return
-    end
-
-    -- official order: "Armors" before "Amulets", and "Weapons: All" is the last one
-    local category = marketWindow.contentPanel.category
-    local categories = table.copy(categoryList)
-    if #categories > 1 then
-        categories[1], categories[2] = categories[2], categories[1]
-    end
-    for i, pair in ipairs(categories) do
-        if pair[2] == 'Weapons: All' then
-            table.insert(categories, table.remove(categories, i))
-            break
-        end
-    end
-
-    category.onSelectionChange = nil
-    category:setColumns({ { text = '' } })
-    category:clearData()
-    for _, pair in ipairs(categories) do
-        local row = category:addRow({ pair[2] })
-        row.categoryId = pair[1]
-    end
-    -- official: no category chosen when the window opens
-    category:selectRow(nil)
-    category:scrollToTop()
-
-    marketWindow.contentPanel.classFilter:clearOptions()
-    marketWindow.contentPanel.tierFilter:clearOptions()
-
-    local itemListScroll = marketWindow:recursiveGetChildById("itemListScroll")
-    itemListScroll:setValue(0)
-    itemListScroll:setMinimum(0)
-    itemListScroll:setMaximum(0)
-    itemListScroll.onValueChange = nil
-
-    -- Disable automatic scrollbar updates for itemList since we use virtual scrolling
-    local itemList = marketWindow:recursiveGetChildById("itemList")
-    if itemList then
-        -- Override updateScrollBars to prevent automatic range calculation
-        itemList.updateScrollBars = function()
-        end
-    end
-
-    show()
-    marketWindow:focus()
-    onResourcesBalanceChange(0, 0, 0)
-    category.onSelectionChange = function(_, row)
-        if row then
-            onSelectChildCategory()
-        end
-    end
-
-    if redirectItem then
-        local item = redirectItem
-        redirectItem = nil
-        onShowRedirect(item)
-    end
-end
-
-function onMarketBrowse(intOffers, nameOffers)
-    if #marketHistoryBuy > 0 or #marketHistorySell > 0 then
-        local buyOffersData = marketHistoryBuy
-        local sellOffersData = marketHistorySell
-
-        marketHistoryBuy = {}
-        marketHistorySell = {}
-
-        MarketHistory.onParseMarketHistory(buyOffersData, sellOffersData)
-        return
-    end
-
-    if #marketMyOffersBuy > 0 or #marketMyOffersSell > 0 then
-        local buyOffersData = marketMyOffersBuy
-        local sellOffersData = marketMyOffersSell
-
-        marketMyOffersBuy = {}
-        marketMyOffersSell = {}
-
-        MarketOwnOffers.onParseMyOffers(buyOffersData, sellOffersData)
-        return
-    end
-
-    if table.empty(lastSelectedItem) then
-        return
-    end
-
-    local buyOffersData = marketOffersBuy
-    local sellOffersData = marketOffersSell
-
-    marketOffersBuy = {}
-    marketOffersSell = {}
-
-    local itemID = lastSelectedItem.itemId
-    local tier = lastSelectedItem.tier or 0
-
-    if lastItemID == itemID and lastItemTier == tier then
-        if #buyOffersData == 1 then
-            local updateItem = buyOffersData[1]
-            if buyOffers then
-                for i, data in pairs(buyOffers) do
-                    if data.counter == updateItem.counter and data.timestamp == updateItem.timestamp then
-                        if updateItem.amount == 0 then
-                            table.remove(buyOffers, i)
-                        else
-                            buyOffers[i] = updateItem
-                        end
-                        break
-                    end
-                end
-            end
-        end
-
-        if #sellOffersData == 1 then
-            local updateItem = sellOffersData[1]
-            if sellOffers then
-                for i, data in pairs(sellOffers) do
-                    if data.counter == updateItem.counter and data.timestamp == updateItem.timestamp then
-                        if updateItem.amount == 0 then
-                            table.remove(sellOffers, i)
-                        else
-                            sellOffers[i] = updateItem
-                        end
-                        break
-                    end
-                end
-            end
-        end
-    else
-        -- Full refresh - replace all offers
-        buyOffers = buyOffersData
-        sellOffers = sellOffersData
-        lastItemID = itemID
-        lastItemTier = tier
-    end
-
-    cache.SCROLL_BUY_OFFERS.lastSelected = 0
-    cache.SCROLL_SELL_OFFERS.lastSelected = 0
-    fillOffersTable(mainMarket.buyOffersList, buyOffers, convertGold)
-    fillOffersTable(mainMarket.sellOffersList, sellOffers, convertGold)
-    lastItemID = itemID
-    lastItemTier = tier
-    onUpdateChildItem(itemID, tier)
 end
 
 function onItemListValueChange(scroll, value, delta)
@@ -812,8 +706,6 @@ function onSelectChildCategory(keepFilter)
     cache.SCROLL_MARKET_ITEMS.listPool = {}
     cache.SCROLL_MARKET_ITEMS.listData = {}
 
-    cache.SCROLL_SELL_OFFERS.lastSelected = 0
-    cache.SCROLL_BUY_OFFERS.lastSelected = 0
 
     itemList:destroyChildren()
 
@@ -826,8 +718,6 @@ function onSelectChildCategory(keepFilter)
     lastSelectedItem = {}
     onClearSearch(clearHands)
     onClearMainMarket(true)
-
-    marketWindow.contentPanel.mainMarket.getPotionsButton:setVisible(false)
 
     if table.contains(enableCategories, categoryId) then
         marketWindow.contentPanel.oneButton:setEnabled(true)
@@ -900,9 +790,7 @@ function onSelectChildCategory(keepFilter)
         y = 0
     })
 
-    if categoryId == 10 then
-        marketWindow.contentPanel.mainMarket.getPotionsButton:setVisible(true)
-    end
+    updateStoreButton(categoryId)
 
     isRebuildingCategory = false
 
@@ -918,97 +806,6 @@ function onSelectChildCategory(keepFilter)
     end, 50)
 end
 
-function onUpdateChildItem(itemID, tier)
-    for _, widget in pairs(marketWindow.contentPanel.itemList:getChildren()) do
-        if widget.item:getItem():getId() == itemID and widget.item:getItem():getTier() == tier then
-            local count = itemID == 22118 and getTransferableTibiaCoins() or getDepotItemCount(itemID, tier)
-
-            local itemInfo = cache.SCROLL_MARKET_ITEMS.listData[widget.item.itemIndex]
-            if itemInfo then
-                setItemRowTooltip(widget, itemInfo.marketData.name, count)
-            end
-            setItemRowCount(widget, count)
-            break
-        end
-    end
-    -- the depot count or the money may have changed: dim the offers again and refresh the chosen one
-    refreshOffersTable(mainMarket.sellOffersList, true)
-    refreshOffersTable(mainMarket.buyOffersList, false)
-end
-
-function onSelectChildItem(widget, selected, oldFocus)
-    if not selected then
-        return
-    end
-
-    for _, row in ipairs(cache.SCROLL_MARKET_ITEMS.listPool) do
-        row:setOn(row == selected)
-    end
-
-    local itemID = selected.item:getItemId()
-    local itemTier = selected.item:getItem():getTier()
-
-    if lastSelectedItem.itemId == itemID and (lastSelectedItem.tier or 0) == itemTier then
-        return true
-    end
-
-    marketWindow.contentPanel.selectedItem:setItemId(itemID)
-    marketWindow.contentPanel.selectedItem:getItem():setTier(itemTier)
-
-    lastSelectedItem = {
-        itemId = itemID,
-        tier = itemTier
-    }
-
-    if itemID == 22118 then
-        marketWindow.contentPanel.selectedItem:getItem():setCount(getTransferableTibiaCoins())
-    else
-        marketWindow.contentPanel.selectedItem:getItem():setCount(getDepotItemCount(itemID, itemTier))
-    end
-    onClearMainMarket(false)
-
-    marketOffersBuy = {}
-    marketOffersSell = {}
-
-    sendMarketAction(3, itemID, selected.item:getItem():getTier())
-end
-
-function onClearMainMarket(cleanList)
-    buyOffers = {}
-    sellOffers = {}
-    MarketOwnOffers.mySellOffers = {}
-    MarketOwnOffers.myBuyOffers = {}
-
-    lastItemID = 0
-    lastItemTier = 0
-    mainMarket.sellAcceptButton:setEnabled(false)
-    mainMarket.buyAcceptButton:setEnabled(false)
-    mainMarket.sellOffersList:clearData()
-    mainMarket.buyOffersList:clearData()
-    mainMarket.amountSellScrollBar:setRange(0, 0)
-    mainMarket.amountBuyScrollBar:setRange(0, 0)
-    mainMarket.piecePriceCreate:clearText()
-
-    marketWindow.contentPanel.detailsMarket.detailsList:clearText()
-    marketWindow.contentPanel.detailsMarket.statisticsList:clearText()
-
-    if cleanList then
-        updateSellCount(nil, 0)
-        updateBuyCount(nil, 0)
-        marketWindow.contentPanel.selectedItem:setItemId(0)
-        marketWindow.contentPanel.itemList:destroyChildren()
-    end
-
-    cache.SCROLL_BUY_OFFERS.lastSelected = 0
-    cache.SCROLL_SELL_OFFERS.lastSelected = 0
-
-    mainMarket.totalValue:setText(0)
-    mainMarket.totalSellValue:setText(0)
-
-    mainMarket.grossAmount:setText(0)
-    mainMarket.grossAmount.value = 0
-end
-
 function toggleShowLockerOnly(widget, checked)
     showLockerOnly = checked
     if not getSelectedCategoryId() then
@@ -1019,454 +816,6 @@ function toggleShowLockerOnly(widget, checked)
     end
 
     onSelectChildCategory(true)
-end
-
-function onSelectSellOffer(selected)
-    if not selected then
-        return
-    end
-
-    local money = getTotalMoney()
-    cache.SCROLL_SELL_OFFERS.lastSelected = selected.offerId
-
-    local currentOffer = sellOffers[cache.SCROLL_SELL_OFFERS.lastSelected]
-    if money < currentOffer.price then
-        mainMarket.sellAcceptButton:setEnabled(false)
-        updateSellCount(nil, 0)
-        mainMarket.amountSellScrollBar:setRange(0, 0)
-        return
-    end
-
-    local maxValue = math.min(currentOffer.amount, math.floor(money / currentOffer.price))
-
-    mainMarket.amountSellScrollBar:setRange(1, maxValue)
-    mainMarket.amountSellScrollBar:setValue(1)
-    mainMarket.amountSellScrollBar:setIncrementStep(1)
-    mainMarket.totalValue:setText(comma_value(currentOffer.price))
-    mainMarket.sellAcceptButton:setEnabled(true)
-
-    local startValue = 1
-    if not table.empty(lastSelectedItem) and lastSelectedItem.itemId == 22118 then
-        local sellCount = math.floor(money / (currentOffer.price * 25))
-        if sellCount > 0 then
-            mainMarket.amountSellScrollBar:setRange(25, math.min(currentOffer.amount, sellCount * 25))
-            mainMarket.amountSellScrollBar:setValue(25)
-            mainMarket.sellAcceptButton:setEnabled(true)
-            mainMarket.amountSellScrollBar:setStep(25)
-            mainMarket.amountSellScrollBar:setIncrementStep(25)
-            startValue = 25
-        else
-            mainMarket.amountSellScrollBar:setRange(0, 0)
-            mainMarket.amountSellScrollBar:setValue(0)
-            mainMarket.sellAcceptButton:setEnabled(false)
-            startValue = 0
-        end
-    end
-
-    updateSellCount(nil, startValue)
-end
-
-function onSelectBuyOffer(selected)
-    if not selected or table.empty(lastSelectedItem) then
-        return
-    end
-
-    local count = getDepotItemCount(lastItemID, lastItemTier)
-    cache.SCROLL_BUY_OFFERS.lastSelected = selected.offerId
-
-    if count == 0 then
-        mainMarket.buyAcceptButton:setEnabled(false)
-        mainMarket.amountBuyScrollBar:setRange(0, 0)
-        updateBuyCount(nil, 0)
-        return
-    end
-
-    local currentOffer = buyOffers[cache.SCROLL_BUY_OFFERS.lastSelected]
-
-    mainMarket.amountBuyScrollBar:setRange(1, math.min(count, currentOffer.amount))
-    mainMarket.amountBuyScrollBar:setValue(lastSelectedItem.itemId == 22118 and 25 or 1)
-    mainMarket.amountBuyScrollBar:setIncrementStep(1)
-    mainMarket.totalSellValue:setText(comma_value(currentOffer.price))
-    mainMarket.buyAcceptButton:setEnabled(true)
-
-    local steps = getCoinStepValue(lastSelectedItem.itemId)
-    mainMarket.amountBuyScrollBar:setStep(steps)
-
-    if lastSelectedItem.itemId == 22118 then
-        local startValue = 0
-        local coinBalance = getTransferableTibiaCoins()
-        local buyCount = math.floor(coinBalance / 25)
-        if buyCount > 0 then
-            mainMarket.amountBuyScrollBar:setRange(25, math.min(currentOffer.amount, buyCount * 25))
-            mainMarket.amountBuyScrollBar:setValue(25)
-            mainMarket.buyAcceptButton:setEnabled(true)
-            mainMarket.amountBuyScrollBar:setStep(25)
-            mainMarket.amountBuyScrollBar:setIncrementStep(25)
-            startValue = 25
-        else
-            mainMarket.amountBuyScrollBar:setRange(0, 0)
-            mainMarket.amountBuyScrollBar:setValue(0)
-            mainMarket.buyAcceptButton:setEnabled(false)
-        end
-
-        updateBuyCount(nil, startValue)
-    end
-end
-
-function updateSellCount(widget, value)
-    if table.empty(lastSelectedItem) then
-        return
-    end
-
-    if widget and widget:getIncrementValue() > 1 then
-        value = math.cround(value, widget:getIncrementValue())
-    end
-
-    if cache.SCROLL_SELL_OFFERS.lastSelected == 0 then
-        mainMarket.amountSell:setText(value)
-        mainMarket.totalValue:setText(value)
-        return
-    end
-
-    local steps = getCoinStepValue(lastSelectedItem.itemId)
-    mainMarket.amountSellScrollBar:setStep(steps)
-
-    local currentOffer = sellOffers[cache.SCROLL_SELL_OFFERS.lastSelected]
-    if currentOffer then
-        mainMarket.amountSell:setText(value)
-        mainMarket.totalValue:setText(comma_value(currentOffer.price * value))
-    end
-end
-
-function updateBuyCount(widget, value)
-    if widget and widget:getIncrementValue() > 1 then
-        value = math.cround(value, widget:getIncrementValue())
-    end
-
-    if cache.SCROLL_BUY_OFFERS.lastSelected == 0 then
-        mainMarket.amountBuy:setText(value)
-        mainMarket.totalSellValue:setText(convertGold(value))
-        return
-    end
-
-    local currentOffer = buyOffers[cache.SCROLL_BUY_OFFERS.lastSelected]
-    if currentOffer then
-        mainMarket.amountBuy:setText(value)
-        mainMarket.totalSellValue:setText(convertGold(currentOffer.price * value))
-    end
-end
-
-function onAcceptSellOffer()
-    if cache.SCROLL_SELL_OFFERS.lastSelected == 0 then
-        return
-    end
-
-    local currentOffer = sellOffers[cache.SCROLL_SELL_OFFERS.lastSelected]
-    if not currentOffer then
-        return
-    end
-
-    local amount = tonumber(mainMarket.amountSell:getText())
-
-    sendMarketAcceptOffer(currentOffer.timestamp, currentOffer.counter, amount)
-end
-
-function onAcceptBuyOffer()
-    if cache.SCROLL_BUY_OFFERS.lastSelected == 0 then
-        return
-    end
-
-    local currentOffer = buyOffers[cache.SCROLL_BUY_OFFERS.lastSelected]
-    if not currentOffer then
-        return
-    end
-
-    -- Check if trying to accept own offer
-    local player = g_game.getLocalPlayer()
-    if player and currentOffer.holder == player:getName() then
-        displayInfoBox("Error", "You cannot accept your own offer.")
-        return
-    end
-
-    local amount = tonumber(mainMarket.amountBuy:getText())
-
-    sendMarketAcceptOffer(currentOffer.timestamp, currentOffer.counter, amount)
-end
-
-function updateCreateCount(widget, value)
-    if widget and widget:getIncrementValue() > 1 then
-        value = math.cround(value, widget:getIncrementValue())
-    end
-
-    mainMarket.createOfferAmount:setText("Amount: " .. value)
-
-    -- Revalidate price when amount changes to catch overflow conditions
-    if #mainMarket.piecePriceCreate:getText() > 0 then
-        onPiecePriceEdit(mainMarket.piecePriceCreate)
-    else
-        mainMarket.grossAmount:setText("0")
-        mainMarket.grossAmount.value = 0
-        mainMarket.profitAmount:setText("0")
-        mainMarket.feeAmount:setText("0")
-    end
-end
-
-function onPiecePriceEdit(widget)
-    if table.empty(lastSelectedItem) then
-        return
-    end
-
-    if #widget:getText() == 0 then
-        mainMarket.grossAmount.value = 0
-        mainMarket.profitAmount:setText(0)
-        mainMarket.feeAmount:setText(0)
-        mainMarket.createButton:setEnabled(false)
-        mainMarket.amountCreateScrollBar:setIncrementStep(25)
-        mainMarket.amountCreateScrollBar:setRange(0, 0)
-        return
-    end
-
-    local currentText = widget:getText():gsub("[^%d]", "")
-    widget:setText(currentText)
-
-    if #currentText > 12 then
-        currentText = currentText:sub(1, -2)
-        widget:setText(currentText)
-    end
-
-    local isTibiaCoin = lastSelectedItem.itemId == 22118
-    local numericValue = tonumber(currentText)
-    if not numericValue then
-        return true
-    end
-
-    if numericValue >= 999999999999 then
-        currentText = "999999999999"
-        widget:setText(currentText)
-    end
-
-    local amount = mainMarket.amountCreateScrollBar:getValue()
-    if mainMarket.amountCreateScrollBar:getIncrementValue() > 1 then
-        amount = math.cround(amount, mainMarket.amountCreateScrollBar:getIncrementValue())
-    end
-
-    local fee = math.ceil((numericValue / 50) * amount)
-    if fee < 20 then
-        fee = 20
-    elseif fee > 1000000 then
-        fee = 1000000
-    end
-
-    local thing = g_things.getThingType(lastSelectedItem.itemId, ThingCategoryItem)
-    local stackable = thing:isStackable()
-    local maxCount = stackable and 64000 or 2000
-
-    local maxValue = 999999999999
-    if not isTibiaCoin and numericValue * amount >= maxValue then
-        local newAmount = math.floor(maxValue / numericValue)
-        amount = newAmount
-        maxCount = newAmount
-        mainMarket.amountCreateScrollBar:setValue(amount)
-    end
-
-    local steps = getCoinStepValue(lastSelectedItem.itemId)
-    mainMarket.amountCreateScrollBar:setIncrementStep(1)
-    if isTibiaCoin then
-        steps = 25
-        mainMarket.amountCreateScrollBar:setIncrementStep(25)
-    end
-
-    mainMarket.amountCreateScrollBar:setStep(steps)
-
-    if currentActionType == 0 then
-        -- Check for safe multiplication before calculating total
-        local maxSafeValue = 9007199254740992 -- 2^53, Lua's safe integer limit
-        local grossProfit = 0
-
-        if amount > 0 and numericValue > maxSafeValue / amount then
-            -- Overflow would occur - disable create button and show warning
-            mainMarket.grossAmount:setText("TOO LARGE")
-            mainMarket.grossAmount.value = numericValue
-            mainMarket.profitAmount:setText("TOO LARGE")
-            mainMarket.createButton:setEnabled(false)
-            mainMarket.feeAmount:setText(convertGold(fee))
-            return
-        end
-
-        grossProfit = numericValue * amount
-        mainMarket.grossAmount:setText(convertGold(grossProfit, true))
-        mainMarket.grossAmount.value = numericValue
-        mainMarket.profitAmount:setText(convertGold(grossProfit + fee, true))
-        mainMarket.createButton:setEnabled(true)
-        mainMarket.feeAmount:setText(convertGold(fee))
-
-        local balance = getTotalMoney()
-        local barCount = 0
-        if isTibiaCoin then
-            barCount = math.floor(balance / (numericValue * 25))
-            if mainMarket.amountCreateScrollBar:getValue() <= 1 then
-                mainMarket.amountCreateScrollBar:setValue(25)
-                mainMarket.amountCreateScrollBar:setStep(25)
-                mainMarket.amountCreateScrollBar:setIncrementStep(25)
-            end
-
-            if barCount > 0 then
-                mainMarket.amountCreateScrollBar:setRange(25, barCount * 25)
-            else
-                mainMarket.amountCreateScrollBar:setRange(0, 0)
-            end
-        else
-            if getTotalMoney() >= numericValue then
-                barCount = math.min(maxCount, getTotalMoney() / numericValue)
-            end
-            if barCount > 0 then
-                mainMarket.amountCreateScrollBar:setRange(1, barCount)
-            else
-                mainMarket.amountCreateScrollBar:setRange(0, 0)
-            end
-        end
-    else
-        local itemCount = isTibiaCoin and getTransferableTibiaCoins() or
-                              getDepotItemCount(lastSelectedItem.itemId, lastSelectedItem.tier or 0)
-        if itemCount > 0 then
-            if isTibiaCoin and itemCount < 25 then
-                mainMarket.amountCreateScrollBar:setValue(0)
-                mainMarket.amountCreateScrollBar:setStep(25)
-                mainMarket.amountCreateScrollBar:setIncrementStep(25)
-            else
-                mainMarket.amountCreateScrollBar:setRange((isTibiaCoin and 25 or 1), math.min(maxCount, itemCount))
-                mainMarket.createButton:setEnabled(true)
-            end
-        else
-            mainMarket.amountCreateScrollBar:setRange(0, 0)
-        end
-
-        -- Check for safe multiplication before calculating total
-        local maxSafeValue = 9007199254740992 -- 2^53, Lua's safe integer limit
-        local grossProfit = 0
-
-        if amount > 0 and numericValue > maxSafeValue / amount then
-            -- Overflow would occur - disable create button and show warning
-            mainMarket.grossAmount:setText("TOO LARGE")
-            mainMarket.grossAmount.value = numericValue
-            mainMarket.profitAmount:setText("TOO LARGE")
-            mainMarket.createButton:setEnabled(false)
-            mainMarket.feeAmount:setText(convertGold(fee))
-            return
-        end
-
-        grossProfit = numericValue * amount
-        mainMarket.grossAmount:setText(convertGold(grossProfit, true))
-        mainMarket.grossAmount.value = numericValue
-        mainMarket.profitAmount:setText(convertGold(grossProfit - fee, true))
-        mainMarket.feeAmount:setText(convertGold(fee))
-    end
-end
-
-function changeOfferType(widget, primary)
-    if widget:isChecked() then
-        return
-    end
-
-    if primary then
-        widget:setChecked(true)
-        mainMarket.createOfferBuy:setChecked(false)
-        currentActionType = 1
-        mainMarket.grossProfit:setText("Gross Profit:")
-        mainMarket.profitLabel:setText("Total Profit:")
-    else
-        widget:setChecked(true)
-        mainMarket.createOfferSell:setChecked(false)
-        currentActionType = 0
-        mainMarket.grossProfit:setText("Price:")
-        mainMarket.profitLabel:setText("Total Price:")
-    end
-
-    mainMarket.piecePriceCreate:clearText()
-end
-
-function createMarketOffer()
-    if table.empty(lastSelectedItem) then
-        displayInfoBox("Error", "No item selected.")
-        return
-    end
-
-    local amount = mainMarket.amountCreateScrollBar:getValue()
-    if mainMarket.amountCreateScrollBar:getIncrementValue() > 1 then
-        amount = math.cround(amount, mainMarket.amountCreateScrollBar:getIncrementValue())
-    end
-    local piecePrice = tonumber(mainMarket.grossAmount.value)
-
-    if not amount or not piecePrice then
-        displayInfoBox("Error", "Invalid amount or price.")
-        return
-    end
-
-    if amount <= 0 or piecePrice <= 0 then
-        displayInfoBox("Error", "Amount and price must be greater than zero.")
-        return
-    end
-
-    -- For buy offers, check if player has enough money for the total order value + fee
-    if currentActionType == 0 then
-        -- Check for potential overflow before multiplication (Lua safe integer limit is 2^53)
-        local maxSafeValue = 9007199254740992 -- 2^53
-        if piecePrice > maxSafeValue / amount then
-            -- Overflow would occur, reject the offer
-            displayInfoBox("Error", "Total order value is too large. Please reduce the amount or piece price.")
-            return
-        end
-
-        local totalOrderValue = piecePrice * amount
-
-        -- Calculate the fee (same formula as onPiecePriceEdit)
-        local fee = math.ceil((piecePrice / 50) * amount)
-        if fee < 20 then
-            fee = 20
-        elseif fee > 1000000 then
-            fee = 1000000
-        end
-
-        local totalCost = totalOrderValue + fee
-        if getTotalMoney() < totalCost then
-            displayInfoBox("Error", "Insufficient gold. You need " .. comma_value(totalCost) ..
-                " gold to create this buy offer.")
-            return
-        end
-    else
-        -- For sell offers, check if player has enough items
-        local itemCount = lastSelectedItem.itemId == 22118 and getTransferableTibiaCoins() or
-                              getDepotItemCount(lastSelectedItem.itemId, lastSelectedItem.tier or 0)
-        if itemCount < amount then
-            displayInfoBox("Error",
-                "Insufficient items in depot. You have " .. itemCount .. " but need " .. amount .. ".")
-            return
-        end
-    end
-
-    mainMarket.amountCreateScrollBar:setRange(0, 0)
-    mainMarket.createButton:setEnabled(false)
-    mainMarket.amountCreateScrollBar:setValue(0)
-    mainMarket.amountCreateScrollBar:setIncrementStep(1)
-    mainMarket.grossAmount:setText("0")
-    mainMarket.grossAmount.value = 0
-    mainMarket.profitAmount:setText("0")
-    mainMarket.feeAmount:setText("0")
-    mainMarket.piecePriceCreate:clearText()
-
-    lastItemID = 0
-    lastItemTier = 0
-
-    sendMarketCreateOffer(currentActionType, lastSelectedItem.itemId, lastSelectedItem.tier or 0, amount, piecePrice,
-        mainMarket.anonymous:isChecked())
-
-    scheduleEvent(function()
-        if not table.empty(lastSelectedItem) then
-            marketOffersBuy = {}
-            marketOffersSell = {}
-            sendMarketAction(3, lastSelectedItem.itemId, lastSelectedItem.tier or 0)
-        end
-    end, 500)
 end
 
 function onSearchItem(textField)
@@ -1483,6 +832,9 @@ function onSearchItem(textField)
     end
 
     marketWindow.contentPanel.category:selectRow(nil)
+    -- official: with text in the search the 1H and 2H filters can be used (weaponCategorySelected = true)
+    marketWindow.contentPanel.oneButton:setEnabled(true)
+    marketWindow.contentPanel.twoButton:setEnabled(true)
 
     local itemList = marketWindow:recursiveGetChildById("itemList")
     if not itemList then
@@ -1508,7 +860,7 @@ function onSearchItem(textField)
 
     onClearMainMarket(true)
 
-    marketWindow.contentPanel.mainMarket.getPotionsButton:setVisible(false)
+    updateStoreButton(nil)
     marketWindow.contentPanel.selectedItem:setItemId(0)
 
     itemList.onChildFocusChange = function(self, selected, oldFocus)
@@ -1606,7 +958,7 @@ function onShowRedirect(item)
 
     onClearMainMarket(true)
 
-    marketWindow.contentPanel.mainMarket.getPotionsButton:setVisible(false)
+    updateStoreButton(nil)
     marketWindow.contentPanel.selectedItem:setItemId(0)
 
     itemList.onChildFocusChange = function(self, selected, oldFocus)
@@ -1689,15 +1041,6 @@ function onClearHandFilter()
     marketWindow.contentPanel.twoButton:setChecked(false)
     sortButtons["oneButton"] = false
     sortButtons["twoButton"] = false
-end
-
-function onClearSearch(clearHands)
-    marketWindow.contentPanel.searchText:clearText(true)
-    onClearMainMarket(true)
-    if clearHands then
-        onClearHandFilter()
-    end
-    marketWindow.contentPanel.itemList:updateScrollBars()
 end
 
 function checkSortMarketOptions(itemData)
@@ -1803,62 +1146,6 @@ function onSortMarketFields(widget, checked)
     end
 end
 
--- official Statistics text: the caption of the offers and four lines two spaces in
-local function getStatisticsLines(caption, stats)
-    local transactions = stats and stats[3] or 0
-    local average = transactions > 0 and math.floor(stats[4] / transactions) or 0
-    return {
-        caption,
-        '  ' .. tr('Number of Transactions: %s', transactions),
-        '  ' .. tr('Highest Price: %s gold', comma_value(stats and stats[5] or 0)),
-        '  ' .. tr('Average Price: %s gold', comma_value(average)),
-        '  ' .. tr('Lowest Price: %s gold', comma_value(stats and stats[6] or 0))
-    }
-end
-
--- details: field number (0xF8) -> text; the table has holes, so the fields are read in the order of the packet
-function onMarketDetail(itemID, details, purchase, sale, tier)
-    local lines = {}
-    for i, name in ipairs(MarketDetailNames) do
-        if details[i] and #details[i] > 0 then
-            table.insert(lines, name .. details[i])
-        end
-    end
-
-    local detailsMarket = marketWindow.contentPanel.detailsMarket
-    detailsMarket.detailsList:setText(table.concat(lines, '\n'))
-
-    local statistics = getStatisticsLines(tr('Buy Offers:'), purchase[1])
-    table.insertall(statistics, getStatisticsLines(tr('Sell Offers:'), sale[1]))
-    detailsMarket.statisticsList:setText(table.concat(statistics, '\n'))
-end
-
-function getItemNameById(itemId)
-    -- Search in all categories from 1 to 31 (includes Soul Cores)
-    for c = 1, 31 do
-        local marketItem = marketItems[c]
-        if marketItem then
-            for _, data in pairs(marketItem) do
-                if data.thingType:getId() == itemId then
-                    return data.marketData.name
-                end
-            end
-        end
-    end
-
-    return ''
-end
-
-function onRedirect(item)
-    -- the server answers with the market itself (0xF6): the item is shown when it opens, however long that takes
-    redirectItem = item
-    removeEvent(redirectEvent)
-    redirectEvent = scheduleEvent(function()
-        redirectItem, redirectEvent = nil, nil
-    end, REDIRECT_TIMEOUT)
-    sendMarketAction(3, item:getId(), 0)
-end
-
 function focusPrevItemWidget(list)
     if cache.SCROLL_MARKET_ITEMS.scrollDelay >= g_clock.millis() then
         return
@@ -1958,58 +1245,313 @@ function focusNextItemWidget(list)
     cache.SCROLL_MARKET_ITEMS.scrollDelay = g_clock.millis() + 30
 end
 
-function openStorePotions()
-    -- Close market window
-    if marketWindow and marketWindow:isVisible() then
-        closeMarket()
+function getItemNameById(itemId)
+    -- Search in all categories from 1 to 31 (includes Soul Cores)
+    for c = 1, 31 do
+        local marketItem = marketItems[c]
+        if marketItem then
+            for _, data in pairs(marketItem) do
+                if data.thingType:getId() == itemId then
+                    return data.marketData.name
+                end
+            end
+        end
     end
 
-    -- Open game store
-    if not modules.game_store then
+    return ''
+end
+
+function onUpdateChildItem(itemID, tier)
+    for _, widget in pairs(marketWindow.contentPanel.itemList:getChildren()) do
+        if widget.item:getItem():getId() == itemID and widget.item:getItem():getTier() == tier then
+            local count = itemID == 22118 and getTransferableTibiaCoins() or getDepotItemCount(itemID, tier)
+
+            local itemInfo = cache.SCROLL_MARKET_ITEMS.listData[widget.item.itemIndex]
+            if itemInfo then
+                setItemRowTooltip(widget, itemInfo.marketData.name, count)
+            end
+            setItemRowCount(widget, count)
+            break
+        end
+    end
+    -- the depot count or the money may have changed: dim the offers again and refresh the chosen one
+    refreshOffersTable(mainMarket.sellOffersList, true)
+    refreshOffersTable(mainMarket.buyOffersList, false)
+end
+
+-- ------------------------------------------------------------------ market enter (0xF6)
+function onMarketEnter(items, offerCount, balance, vocation)
+    configureList()
+    depotLockerItems = items
+    if offerCount and offerCount >= 0 then
+        activeOfferCount = offerCount
+    end
+
+    if marketWindow:isVisible() then
+        -- the server sends 0xF6 again after an offer is created or accepted: counts and limits change
+        if not table.empty(lastSelectedItem) then
+            onUpdateChildItem(lastSelectedItem.itemId, lastSelectedItem.tier or 0)
+        end
+        requestMaximumOfferCreationAmount()
+        updateCreateButton()
         return
     end
 
-    -- Show the store
-    modules.game_store.show()
-
-    -- Wait a bit for the store to load categories, then select Consumables > Potions
-    scheduleEvent(function()
-        local storeUI = modules.game_store.getUI()
-        if not storeUI then
-            return
+    -- official order: "Armors" before "Amulets", and "Weapons: All" is the last one
+    local category = marketWindow.contentPanel.category
+    local categories = table.copy(categoryList)
+    if #categories > 1 then
+        categories[1], categories[2] = categories[2], categories[1]
+    end
+    for i, pair in ipairs(categories) do
+        if pair[2] == 'Weapons: All' then
+            table.insert(categories, table.remove(categories, i))
+            break
         end
+    end
 
-        local listCategory = storeUI:recursiveGetChildById('listCategory')
-        if not listCategory then
-            return
+    category.onSelectionChange = nil
+    category:setColumns({ { text = '' } })
+    category:clearData()
+    for _, pair in ipairs(categories) do
+        local row = category:addRow({ tr(pair[2]) })
+        row.categoryId = pair[1]
+    end
+    -- official: no category chosen when the window opens
+    category:selectRow(nil)
+    category:scrollToTop()
+
+    marketWindow.contentPanel.classFilter:clearOptions()
+    marketWindow.contentPanel.tierFilter:clearOptions()
+
+    local itemListScroll = marketWindow:recursiveGetChildById("itemListScroll")
+    itemListScroll:setValue(0)
+    itemListScroll:setMinimum(0)
+    itemListScroll:setMaximum(0)
+    itemListScroll.onValueChange = nil
+
+    local itemList = marketWindow:recursiveGetChildById("itemList")
+    if itemList then
+        -- virtual scrolling: the range of the bar is set by hand
+        itemList.updateScrollBars = function()
         end
+    end
 
-        -- Find and click Consumables category
-        local consumablesWidget = listCategory:getChildById('Consumables')
-        if consumablesWidget and consumablesWidget.Button then
-            consumablesWidget.Button:onClick()
-
-            -- Wait a bit for subcategories to expand, then click Potions
-            scheduleEvent(function()
-                -- Find Potions subcategory by searching through children
-                if consumablesWidget.subCategories then
-                    for subId, subData in ipairs(consumablesWidget.subCategories) do
-                        if subData.name == "Potions" then
-                            local potionsWidget = consumablesWidget:getChildById(subId)
-                            if potionsWidget and potionsWidget.Button then
-                                potionsWidget.Button:onClick()
-                                break
-                            end
-                        end
-                    end
-                end
-            end, 300)
+    setMarketState('OFFERS', true)
+    updateStoreButton(nil)
+    -- official: Sell is chosen when the window opens
+    mainMarket.offerTypeGroup:selectWidget(mainMarket.createOfferSell, true)
+    resetOfferCreation()
+    show()
+    marketWindow:focus()
+    category.onSelectionChange = function(_, row)
+        if row then
+            onSelectChildCategory()
         end
-    end, 500)
+    end
+
+    if redirectItem then
+        local item = redirectItem
+        redirectItem = nil
+        onShowRedirect(item)
+    end
 end
 
--- ------------------------------------------------------------ offer tables (TibiaTableView)
--- Official widths: item offers name 244, amount/piece/total 130, ends at 150 (QML market offers view);
+-- ------------------------------------------------------------------ browse answers (0xF9)
+local function sameOffer(a, b)
+    return a.counter == b.counter and a.timestamp == b.timestamp
+end
+
+-- one offer alone for the item shown is the answer to an accept: it is updated (or removed with amount 0)
+local function mergeOffer(list, update)
+    for i, data in ipairs(list) do
+        if sameOffer(data, update) then
+            if update.amount == 0 then
+                table.remove(list, i)
+            else
+                list[i] = update
+            end
+            return true
+        end
+    end
+    return false
+end
+
+function onMarketBrowse(intOffers, nameOffers)
+    local kind = lastBrowseKind
+    lastBrowseKind = 0
+
+    if kind == MarketRequest.MyHistory or #marketHistoryBuy > 0 or #marketHistorySell > 0 then
+        local buyData, sellData = marketHistoryBuy, marketHistorySell
+        marketHistoryBuy, marketHistorySell = {}, {}
+        onParseMarketHistory(buyData, sellData)
+        return
+    end
+
+    if kind == MarketRequest.MyOffers or #marketMyOffersBuy > 0 or #marketMyOffersSell > 0 then
+        local buyData, sellData = marketMyOffersBuy, marketMyOffersSell
+        marketMyOffersBuy, marketMyOffersSell = {}, {}
+        onParseMyOffers(buyData, sellData)
+        return
+    end
+
+    local buyData, sellData = marketOffersBuy, marketOffersSell
+    marketOffersBuy, marketOffersSell = {}, {}
+
+    if table.empty(lastSelectedItem) then
+        return
+    end
+
+    local itemID = lastSelectedItem.itemId
+    local tier = lastSelectedItem.tier or 0
+    local partial = lastItemID == itemID and lastItemTier == tier and #buyData + #sellData == 1
+        and ((buyData[1] and mergeOffer(buyOffers, buyData[1])) or (sellData[1] and mergeOffer(sellOffers, sellData[1])))
+    if not partial then
+        buyOffers = buyData
+        sellOffers = sellData
+        -- onBuyOffersModelChanged / onSellOffersModelChanged: the offer being created starts again
+        resetOfferCreation()
+    end
+
+    lastItemID = itemID
+    lastItemTier = tier
+    fillItemOffers()
+    onUpdateChildItem(itemID, tier)
+end
+
+-- ------------------------------------------------------------------ offers of the chosen item (TDisplayMarketOffer)
+-- maximumAcceptAmount: a buy offer takes what the player has of the item, a sell offer what his money pays
+local function getMaximumAcceptAmount(offer)
+    local maximum
+    if offer.action == MarketAction.Buy then
+        maximum = getDepotItemCount(offer.itemId, offer.tier)
+    else
+        maximum = offer.price > 0 and math.floor(getTotalMoney() / offer.price) or 0
+    end
+    return math.min(offer.amount, maximum)
+end
+
+-- isDubious: with at least 10 transactions on at least 5 days, a buy offer at 75% of the average price or less and a
+-- sell offer at 125% or more are red (client.exe FUN_140528270; manual: "25% above / below the average")
+-- ASSUMED(15.40): which statistics the client uses (here buy offers against the buy statistics and sell offers
+-- against the sell statistics, as the manual says "the corresponding average")
+local function isDubiousOffer(offer)
+    local stats = offer.action == MarketAction.Buy and itemStatistics.buy or itemStatistics.sell
+    local days, transactions, total = 0, 0, 0
+    for _, entry in ipairs(stats) do
+        if (entry[3] or 0) > 0 then
+            days = days + 1
+            transactions = transactions + entry[3]
+            total = total + (entry[4] or 0)
+        end
+    end
+    if transactions < 10 or days < 5 then
+        return false
+    end
+    local average = math.floor(total / transactions)
+    if average <= 0 then
+        return false
+    end
+    local quarter = math.floor(average / 4)
+    if offer.action == MarketAction.Buy then
+        return offer.price <= average - quarter
+    end
+    return offer.price >= average + quarter
+end
+
+-- the text of dubious offers is red; the selection changes it (the style of the cell would put the normal colour back)
+local function paintDubiousRows(list)
+    for _, row in ipairs(list.rows or {}) do
+        if row.dubious then
+            local selected = row == list:getSelectedRow()
+            for _, cell in ipairs(row:getChildren()) do
+                cell:setColor(selected and COLOR_DUBIOUS_SELECTED or COLOR_DUBIOUS)
+            end
+        end
+    end
+end
+
+local function getOfferHeader(selling)
+    return selling and mainMarket.sellHeader or mainMarket.buyHeader
+end
+
+local function getSelectedOffer(selling)
+    local list = selling and mainMarket.sellOffersList or mainMarket.buyOffersList
+    local row = list:getSelectedRow()
+    local offers = selling and sellOffers or buyOffers
+    return row and offers[row.offerId] or nil
+end
+
+-- offerAcceptView updateTotalValue
+local function updateAcceptTotal(selling)
+    local header = getOfferHeader(selling)
+    local offer = getSelectedOffer(selling)
+    local amount = sliderValue(header.amountSlider)
+    header.amountValue:setText(comma_value(amount))
+    header.totalValue:setText(offer and amount > 0 and comma_value(offer.price * amount) or '0')
+    header.acceptButton:setEnabled(offer ~= nil and amount > 0)
+end
+
+-- the amount slider of an offer list: from one pack to the maximum the player can accept
+local function updateAcceptSlider(selling)
+    local header = getOfferHeader(selling)
+    local offer = getSelectedOffer(selling)
+    local packet = getTradePacketSize(lastItemID)
+    setPacketRange(header.amountSlider, offer and getMaximumAcceptAmount(offer) or 0, packet)
+    header.amountSlider:setValue(header.amountSlider:getMinimum())
+    updateAcceptTotal(selling)
+end
+
+function fillItemOffers()
+    for _, selling in ipairs({ true, false }) do
+        local list = selling and mainMarket.sellOffersList or mainMarket.buyOffersList
+        local offers = selling and sellOffers or buyOffers
+        fillOffersTable(list, offers, comma_value)
+        refreshOffersTable(list, selling)
+    end
+end
+
+-- dims the offers that cannot be accepted, paints the dubious ones and sets the sliders again
+function refreshOffersTable(list, selling)
+    if not list.rows then
+        return
+    end
+    local offers = selling and sellOffers or buyOffers
+    for _, row in ipairs(list.rows) do
+        local data = offers[row.offerId]
+        if data then
+            list:setRowDimmed(row, getMaximumAcceptAmount(data) <= 0)
+            row.dubious = isDubiousOffer(data)
+        end
+    end
+    paintDubiousRows(list)
+    updateAcceptSlider(selling)
+end
+
+function refreshOffers()
+    if not mainMarket then
+        return
+    end
+    refreshOffersTable(mainMarket.sellOffersList, true)
+    refreshOffersTable(mainMarket.buyOffersList, false)
+end
+
+local function acceptOffer(selling)
+    local offer = getSelectedOffer(selling)
+    local header = getOfferHeader(selling)
+    local amount = sliderValue(header.amountSlider)
+    if not offer or amount <= 0 then
+        return
+    end
+    sendMarketAcceptOffer(offer.timestamp, offer.counter, amount)
+    -- offerTableComponent.resetSelection()
+    local list = selling and mainMarket.sellOffersList or mainMarket.buyOffersList
+    list:selectRow(nil)
+    updateAcceptSlider(selling)
+end
+
+-- ------------------------------------------------------------------ offer tables (TibiaTableView)
+-- Official widths: item offers name 244, amount/piece/total 130, ends at 150 (MarketOffersView.qml);
 -- My Offers and History: name the rest, amount 60, prices 85 (marketColumnWidth*), date 150 (columnWidthDateTime),
 -- status 70 (marketColumnWidthStatus; My Offers leaves that room empty, as the official).
 function setupOfferTables()
@@ -2018,31 +1560,54 @@ function setupOfferTables()
         { text = tr('Amount'), width = 130, align = AlignRight },
         { text = tr('Piece Price'), width = 130, align = AlignRight },
         { text = tr('Total Price'), width = 130, align = AlignRight },
-        { text = tr('Ends At') }
+        { text = tr('Ends At'), width = 150 }
     }
-    for _, list in ipairs({ mainMarket.sellOffersList, mainMarket.buyOffersList }) do
+    for _, selling in ipairs({ true, false }) do
+        local list = selling and mainMarket.sellOffersList or mainMarket.buyOffersList
+        local header = getOfferHeader(selling)
         list:setColumns(columns)
-    end
-    mainMarket.sellOffersList.onSelectionChange = function(_, row)
-        onSelectSellOffer(row)
-    end
-    mainMarket.buyOffersList.onSelectionChange = function(_, row)
-        onSelectBuyOffer(row)
+        list.onSelectionChange = function()
+            paintDubiousRows(list)
+            updateAcceptSlider(selling)
+        end
+        header.headerText:setText(selling and tr('Sell Offers:') or tr('Buy Offers:'))
+        header.amountSlider.onValueChange = function()
+            updateAcceptTotal(selling)
+        end
+        header.acceptButton.onClick = function()
+            acceptOffer(selling)
+        end
     end
 
-    local history = marketWindow.MarketHistory
+    local panel = marketWindow.contentPanel
     local itemColumn = { text = tr('Item') }
     -- a translation longer than the official column falls back to the short title
     local amount = { text = tr('Amount'), shortText = tr('Qty.'), width = 60, align = AlignRight }
     local piece = { text = tr('Piece Price'), shortText = tr('Price/Piece'), width = 85, align = AlignRight }
     local total = { text = tr('Total Price'), width = 85, align = AlignRight }
-    for _, list in ipairs({ history.currentOffers.sellOffersList, history.currentOffers.buyOffersList }) do
+    for _, list in ipairs({ panel.ownOffers.sellOffersList, panel.ownOffers.buyOffersList }) do
         list:setColumns({ itemColumn, amount, piece, total, { text = tr('Ends At'), width = 150 }, { text = '', width = 70 } })
     end
-    for _, list in ipairs({ history.offerHistory.sellOffersList, history.offerHistory.buyOffersList }) do
+    for _, list in ipairs({ panel.offerHistory.sellOffersList, panel.offerHistory.buyOffersList }) do
         list:setColumns({ itemColumn, amount, piece, total, { text = tr('Ended At'), width = 150 },
             { text = tr('Status'), width = 70 } })
     end
+
+    local own = panel.ownOffers
+    own.sellOffersList.onSelectionChange = function(_, row)
+        own.sellCancelOffer:setEnabled(row ~= nil)
+    end
+    own.buyOffersList.onSelectionChange = function(_, row)
+        own.buyCancelOffer:setEnabled(row ~= nil)
+    end
+    own.sellCancelOffer.onClick = function()
+        cancelOwnOffer(true)
+    end
+    own.buyCancelOffer.onClick = function()
+        cancelOwnOffer(false)
+    end
+    setOwnOfferCounts(panel.ownOffers, 0, 0)
+    setOwnOfferCounts(panel.offerHistory, 0, 0)
 end
 
 -- one row per offer; row.offerId is the index in the offer list. extra: more cells after the date
@@ -2056,9 +1621,10 @@ function fillOffersTable(list, offers, formatGold, nameOf, extra)
         local totalPrice = data.price * data.amount
         local cells = {
             { text = nameOf and nameOf(data) or data.holder },
-            { text = tostring(data.amount) },
-            { text = formatGold(unitPrice), tooltip = unitPrice > 99999999 and comma_value(unitPrice) or nil },
-            { text = formatGold(totalPrice), tooltip = totalPrice > 99999999 and comma_value(totalPrice) or nil },
+            { text = comma_value(data.amount) },
+            { text = formatGold(unitPrice) },
+            { text = formatGold(totalPrice) },
+            -- official date: "yyyy-MM-dd, HH:mm:ss" (TDisplayMarketOffer)
             { text = os.date("%Y-%m-%d, %H:%M:%S", data.timestamp) }
         }
         if extra then
@@ -2079,40 +1645,345 @@ function fillOffersTable(list, offers, formatGold, nameOf, extra)
     end
 end
 
--- item name with the tier, for My Offers and History
+-- item name with the tier, for My Offers and History ("%1 (Tier %2)", market_name_with_tier)
 function marketOfferItemName(data)
-    local name = g_things.getThingType(data.itemId, ThingCategoryItem):getMarketData().name
+    local thing = g_things.getThingType(data.itemId, ThingCategoryItem)
+    local name = thing and thing:getMarketData().name or ''
     local itemTier = data.itemTier or 0
     if itemTier > 0 then
-        name = name .. " (Tier " .. itemTier .. ")"
+        name = tr('%s (Tier %d)', name, itemTier)
     end
     return name
 end
 
--- item offers: a sell offer the player cannot pay, or a buy offer for an item he has not, is dimmed (#808080);
--- then the chosen offer (or the first) is chosen again, which updates amount, total and Accept
-function refreshOffersTable(list, selling)
-    if not list.rows then
+-- ------------------------------------------------------------------ Create Offer (MarketOffersView.qml)
+local maximumOfferCreationAmount = 0
+
+local function isSellOffer()
+    return mainMarket.createOfferSell:isChecked()
+end
+
+local function getPiecePrice()
+    return tonumber(mainMarket.piecePriceCreate:getText()) or 0
+end
+
+-- canCreateNewOffer: fewer than 100 active offers and Premium (manual: only Premium players place offers;
+-- Free accounts may trade Tibia Coins)
+local function canCreateNewOffer()
+    if activeOfferCount >= MAX_ACTIVE_OFFERS then
+        return false
+    end
+    local player = g_game.getLocalPlayer()
+    if player and not player:isPremium() and not isTibiaCoin(lastSelectedItem.itemId) then
+        return false
+    end
+    return true
+end
+
+function updateCreateButton()
+    local amount = sliderValue(mainMarket.createAmountSlider)
+    mainMarket.createButton:setEnabled(not table.empty(lastSelectedItem) and amount > 0 and getPiecePrice() > 0
+        and canCreateNewOffer())
+end
+
+-- onMarketOfferMaximumAmountRequest: a sell offer up to what is in the depot (or the transferable coins), a buy offer
+-- up to what the money pays with the fee; never more than 64,000
+-- ASSUMED(15.40): the client computes it in C++; the fee is counted in the buy offer as the server charges it
+function requestMaximumOfferCreationAmount()
+    local maximum = 0
+    if not table.empty(lastSelectedItem) then
+        local itemId = lastSelectedItem.itemId
+        local limit = getMaximumAmountPerOffer(itemId)
+        if isSellOffer() then
+            maximum = math.min(limit, getDepotItemCount(itemId, lastSelectedItem.tier or 0))
+        else
+            local price = getPiecePrice()
+            if price > 0 then
+                local money = getTotalMoney()
+                maximum = math.min(limit, math.floor(money / price))
+                while maximum > 0 and maximum * price + getMarketFee(maximum, price) > money do
+                    maximum = maximum - 1
+                end
+            end
+        end
+    end
+    maximumOfferCreationAmount = maximum
+    local slider = mainMarket.createAmountSlider
+    local previous = sliderValue(slider)
+    setPacketRange(slider, maximum, getTradePacketSize(lastSelectedItem.itemId))
+    if previous <= 0 and slider:getMaximum() > 0 then
+        slider:setValue(slider:getMinimum())
+    end
+    mainMarket.createAmountValue:setText(comma_value(sliderValue(slider)))
+    updateCreateButton()
+end
+
+-- updateSummaryValues: sell = Gross Profit, Fee, Total Profit (gross - fee); buy = Price, Fee, Total Price (+ fee)
+function updateSummaryValues()
+    local amount = sliderValue(mainMarket.createAmountSlider)
+    local price = getPiecePrice()
+    local gross = amount * price
+    local fee = getMarketFee(amount, price)
+    local sell = isSellOffer()
+    local summary = mainMarket.summary
+    summary.grossRow.label:setText(sell and tr('Gross Profit:') or tr('Price:'))
+    summary.feeRow.label:setText(tr('Fee:'))
+    summary.totalRow.label:setText(sell and tr('Total Profit:') or tr('Total Price:'))
+    summary.grossRow.value:setText(comma_value(gross))
+    summary.feeRow.value:setText(comma_value(fee))
+    summary.totalRow.value:setText(comma_value(sell and gross - fee or gross + fee))
+    for _, row in ipairs({ summary.grossRow, summary.feeRow, summary.totalRow }) do
+        row.value:setTooltip(row.value:getText())
+    end
+    mainMarket.createAmountValue:setText(comma_value(amount))
+    updateCreateButton()
+end
+
+-- resetOfferCreation: empty price, amount at the start and a new maximum
+function resetOfferCreation()
+    if not mainMarket then
         return
     end
-    local offers = selling and sellOffers or buyOffers
-    local money = getTotalMoney()
-    local count = getDepotItemCount(lastItemID, lastItemTier)
-    for _, row in ipairs(list.rows) do
-        local data = offers[row.offerId]
-        if data then
-            local available = selling and money >= data.price or (not selling and count > 0)
-            list:setRowDimmed(row, not available)
+    mainMarket.piecePriceCreate:setText('')
+    mainMarket.createAmountSlider:setValue(0)
+    requestMaximumOfferCreationAmount()
+    updateSummaryValues()
+end
+
+local function onPiecePriceChange(widget)
+    -- RegularExpressionValidator /[0-9]{0,12}/
+    local text = widget:getText()
+    local digits = text:gsub('[^%d]', ''):sub(1, MAX_PIECE_PRICE_DIGITS)
+    if digits ~= text then
+        widget:setText(digits)
+        return
+    end
+    requestMaximumOfferCreationAmount()
+    updateSummaryValues()
+end
+
+local function createMarketOffer()
+    local amount = sliderValue(mainMarket.createAmountSlider)
+    local price = getPiecePrice()
+    if table.empty(lastSelectedItem) or amount <= 0 or price <= 0 or not canCreateNewOffer() then
+        return
+    end
+    sendMarketCreateOffer(isSellOffer() and MarketAction.Sell or MarketAction.Buy, lastSelectedItem.itemId,
+        lastSelectedItem.tier or 0, amount, price, mainMarket.anonymous:isChecked())
+    resetOfferCreation()
+end
+
+function setupCreateOffer()
+    local group = UIRadioGroup.create()
+    group:addWidget(mainMarket.createOfferSell)
+    group:addWidget(mainMarket.createOfferBuy)
+    group.onSelectionChange = function()
+        -- sellOrBuyGroup.onCheckedButtonChanged
+        resetOfferCreation()
+    end
+    mainMarket.offerTypeGroup = group
+    group:selectWidget(mainMarket.createOfferSell, true)
+    mainMarket.piecePriceCreate.onTextChange = onPiecePriceChange
+    mainMarket.createAmountSlider.onValueChange = function()
+        updateSummaryValues()
+    end
+    mainMarket.createButton.onClick = createMarketOffer
+end
+
+-- ------------------------------------------------------------------ chosen item
+function onClearMainMarket(cleanList)
+    buyOffers = {}
+    sellOffers = {}
+    itemStatistics = { buy = {}, sell = {} }
+    lastItemID = 0
+    lastItemTier = 0
+    mainMarket.sellOffersList:clearData()
+    mainMarket.buyOffersList:clearData()
+    updateAcceptSlider(true)
+    updateAcceptSlider(false)
+    resetOfferCreation()
+
+    marketWindow.contentPanel.detailsMarket.detailsList:clearText()
+    marketWindow.contentPanel.detailsMarket.statisticsList:clearText()
+
+    if cleanList then
+        marketWindow.contentPanel.selectedItem:setItemId(0)
+        marketWindow.contentPanel.itemList:destroyChildren()
+    end
+end
+
+function onSelectChildItem(widget, selected, oldFocus)
+    if not selected then
+        return
+    end
+
+    for _, row in ipairs(cache.SCROLL_MARKET_ITEMS.listPool) do
+        row:setOn(row == selected)
+    end
+
+    local itemID = selected.item:getItemId()
+    local itemTier = selected.item:getItem():getTier()
+
+    if lastSelectedItem.itemId == itemID and (lastSelectedItem.tier or 0) == itemTier then
+        return true
+    end
+
+    marketWindow.contentPanel.selectedItem:setItemId(itemID)
+    marketWindow.contentPanel.selectedItem:getItem():setTier(itemTier)
+    marketWindow.contentPanel.selectedItem:getItem():setCount(getDepotItemCount(itemID, itemTier))
+
+    onClearMainMarket(false)
+    lastSelectedItem = {
+        itemId = itemID,
+        tier = itemTier
+    }
+    -- onSelectedAppearanceTypeIDChanged: the amount starts at the minimum
+    requestMaximumOfferCreationAmount()
+    updateSummaryValues()
+
+    marketOffersBuy = {}
+    marketOffersSell = {}
+    sendMarketAction(3, itemID, itemTier)
+end
+
+function onClearSearch(clearHands)
+    marketWindow.contentPanel.searchText:clearText(true)
+    onClearMainMarket(true)
+    if clearHands then
+        onClearHandFilter()
+    end
+    marketWindow.contentPanel.itemList:updateScrollBars()
+end
+
+-- ------------------------------------------------------------------ Details (0xF8)
+-- official Statistics text: the caption of the offers and four lines two spaces in
+-- (FUN_14052a5f0: Number of Transactions, Highest, Average, Lowest; numbers in English format)
+local function getStatisticsLines(caption, stats)
+    local transactions, total, highest, lowest = 0, 0, 0, nil
+    for _, entry in ipairs(stats or {}) do
+        transactions = transactions + (entry[3] or 0)
+        total = total + (entry[4] or 0)
+        highest = math.max(highest, entry[5] or 0)
+        if (entry[3] or 0) > 0 then
+            lowest = lowest and math.min(lowest, entry[6] or 0) or (entry[6] or 0)
         end
     end
-    local selected = list:getSelectedRow()
-    if selected then
-        if selling then
-            onSelectSellOffer(selected)
-        else
-            onSelectBuyOffer(selected)
+    local average = transactions > 0 and math.floor(total / transactions) or 0
+    return {
+        caption,
+        '  ' .. tr('Number of Transactions: %s', comma_value(transactions)),
+        '  ' .. tr('Highest Price: %s gold', comma_value(highest)),
+        '  ' .. tr('Average Price: %s gold', comma_value(average)),
+        '  ' .. tr('Lowest Price: %s gold', comma_value(lowest or 0))
+    }
+end
+
+-- details: field number (0xF8) -> text; the table has holes, so the fields are read in the order of the packet
+function onMarketDetail(itemID, details, purchase, sale, tier)
+    local lines = {}
+    for i, name in ipairs(MarketDetailNames) do
+        if details[i] and #details[i] > 0 then
+            table.insert(lines, tr(name) .. details[i])
         end
-    else
-        list:selectFirstRow()
     end
+
+    if not table.empty(lastSelectedItem) and lastSelectedItem.itemId == itemID then
+        itemStatistics = { buy = purchase or {}, sell = sale or {} }
+        refreshOffers()
+    end
+
+    local detailsMarket = marketWindow.contentPanel.detailsMarket
+    detailsMarket.detailsList:setText(table.concat(lines, '\n'))
+
+    local statistics = getStatisticsLines(tr('Buy Offers:'), purchase)
+    table.insertall(statistics, getStatisticsLines(tr('Sell Offers:'), sale))
+    detailsMarket.statisticsList:setText(table.concat(statistics, '\n'))
+end
+
+function onRedirect(item)
+    -- the server answers with the market itself (0xF6): the item is shown when it opens, however long that takes
+    redirectItem = item
+    removeEvent(redirectEvent)
+    redirectEvent = scheduleEvent(function()
+        redirectItem, redirectEvent = nil, nil
+    end, REDIRECT_TIMEOUT)
+    sendMarketAction(3, item:getId(), 0)
+end
+
+-- ------------------------------------------------------------------ My Offers and Offer History
+local myBuyOffers = {}
+local mySellOffers = {}
+
+-- "Sell Offers (%L1):" / "Buy Offers (%L1):"
+function setOwnOfferCounts(panel, sellCount, buyCount)
+    panel.sellOffersLabel:setText(tr('Sell Offers (%s):', comma_value(sellCount)))
+    panel.buyOffersLabel:setText(tr('Buy Offers (%s):', comma_value(buyCount)))
+end
+
+function onParseMyOffers(buyData, sellData)
+    local panel = marketWindow.contentPanel.ownOffers
+    -- one offer coming alone is a cancelled or finished one: it leaves the list
+    local updatedBuy = #buyData == 1 and #sellData == 0
+    local updatedSell = #sellData == 1 and #buyData == 0
+    local removed = false
+    if updatedBuy then
+        for i, data in ipairs(myBuyOffers) do
+            if sameOffer(data, buyData[1]) then
+                table.remove(myBuyOffers, i)
+                removed = true
+                break
+            end
+        end
+    elseif updatedSell then
+        for i, data in ipairs(mySellOffers) do
+            if sameOffer(data, sellData[1]) then
+                table.remove(mySellOffers, i)
+                removed = true
+                break
+            end
+        end
+    end
+    if not removed then
+        myBuyOffers = buyData
+        mySellOffers = sellData
+    end
+
+    fillOffersTable(panel.sellOffersList, mySellOffers, comma_value, marketOfferItemName)
+    fillOffersTable(panel.buyOffersList, myBuyOffers, comma_value, marketOfferItemName)
+    panel.sellCancelOffer:setEnabled(panel.sellOffersList:getSelectedRow() ~= nil)
+    panel.buyCancelOffer:setEnabled(panel.buyOffersList:getSelectedRow() ~= nil)
+    setOwnOfferCounts(panel, #mySellOffers, #myBuyOffers)
+end
+
+function cancelOwnOffer(selling)
+    local panel = marketWindow.contentPanel.ownOffers
+    local list = selling and panel.sellOffersList or panel.buyOffersList
+    local row = list:getSelectedRow()
+    local offer = row and (selling and mySellOffers or myBuyOffers)[row.offerId]
+    if offer then
+        sendMarketCancelOffer(offer.timestamp, offer.counter)
+    end
+end
+
+-- status of an ended offer (TDisplayMarketOffer): active, cancelled, expired, and "bought" for a buy offer or "sold"
+-- for a sell offer that was accepted
+local function offerStatusText(data)
+    local state = data.state
+    if state == 0 then
+        return tr('active')
+    elseif state == 1 then
+        return tr('cancelled')
+    elseif state == 2 then
+        return tr('expired')
+    elseif state == 3 or state == 255 then
+        return data.action == MarketAction.Buy and tr('bought') or tr('sold')
+    end
+    return tr('unknown')
+end
+
+function onParseMarketHistory(buyData, sellData)
+    local panel = marketWindow.contentPanel.offerHistory
+    fillOffersTable(panel.sellOffersList, sellData, comma_value, marketOfferItemName, offerStatusText)
+    fillOffersTable(panel.buyOffersList, buyData, comma_value, marketOfferItemName, offerStatusText)
+    setOwnOfferCounts(panel, #sellData, #buyData)
 end
