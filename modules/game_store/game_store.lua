@@ -8,6 +8,9 @@ local messageBox = nil
 
 local coinPacketSize = 25 -- coins are gifted in multiples of it; the server sends it at login
 local openingShortcut = false -- the Store is being opened on the page of a shortcut
+-- where the Store button opens the Store (official 0xA8); nil opens the Home. ASSUMED(15.40): it stays until another
+-- 0xA8 replaces it or the game ends (the official client keeps it in the C++ storeButtonController, not in the QML).
+local storeDeepLink = nil
 
 local offerDescriptions = {}
 local reasonCategory = {}
@@ -995,7 +998,8 @@ function controllerShop:onInit()
         onParseStoreGetPurchaseStatus = onParseStoreGetPurchaseStatus,
         onParseStoreOfferDescriptions = onParseStoreOfferDescriptions,
         onParseStoreError = onParseStoreError,
-        onStoreInit = onStoreInit
+        onStoreInit = onStoreInit,
+        onStoreDeepLink = onStoreDeepLink
     })
 end
 
@@ -1008,6 +1012,7 @@ end
 
 function controllerShop:onGameEnd()
     restoreStore = false
+    storeDeepLink = nil
     resetTokens()
     stopBannerRotation()
     destroyWindow(customiseHirelingWindow)
@@ -1564,7 +1569,43 @@ function toggle()
     if controllerShop.ui:isVisible() then
         return hide()
     end
+    local request = getDeepLinkRequest()
+    if request then
+        return openShortcut(request)
+    end
     show()
+end
+
+-- official 0xA8: the same targets as the 0xFB request (Store_Type_Actions_t), then sort order and service type
+local DEEPLINK_HOME, DEEPLINK_PREMIUM_BOOST, DEEPLINK_CATEGORY, DEEPLINK_USEFUL_THINGS, DEEPLINK_OFFER, DEEPLINK_SEARCH =
+    0, 1, 2, 3, 4, 5
+
+function onStoreDeepLink(actionType, value, text, subText, sortOrder, serviceType)
+    storeDeepLink = {
+        actionType = actionType, value = value, text = text, subText = subText,
+        sortOrder = sortOrder, serviceType = serviceType
+    }
+end
+
+-- the request that opens the page of the last 0xA8, or nil when the Store button opens the Home
+function getDeepLinkRequest()
+    local link = storeDeepLink
+    if not link then
+        return nil
+    end
+    local kind = link.actionType
+    if kind == DEEPLINK_PREMIUM_BOOST then
+        return function() g_game.sendRequestStorePremiumBoost() end
+    elseif kind == DEEPLINK_CATEGORY and link.text ~= '' then
+        return function() g_game.requestStoreOffers(link.text, link.subText, link.sortOrder, link.serviceType) end
+    elseif kind == DEEPLINK_USEFUL_THINGS then
+        return function() g_game.sendRequestUsefulThings(link.value) end
+    elseif kind == DEEPLINK_OFFER and link.value > 0 then
+        return function() g_game.sendRequestStoreOfferById(link.value, link.sortOrder, link.serviceType) end
+    elseif kind == DEEPLINK_SEARCH and link.text ~= '' then
+        return function() g_game.sendRequestStoreSearch(link.text, link.sortOrder, link.serviceType) end
+    end
+    return nil -- DEEPLINK_HOME and unknown types: the Home, as without a deeplink
 end
 
 -- a shortcut of another window (Prey, Blessings, Reward Wall, Task Board): opens the Store on the page

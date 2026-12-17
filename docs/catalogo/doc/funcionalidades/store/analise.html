@@ -88,6 +88,12 @@ Os achados vêm de leitura de código; <strong>nenhum foi reproduzido com o serv
 <td>C++, cliente e servidor</td>
 </tr>
 <tr>
+<td>2.6b</td>
+<td>Destino do botão Store (<code>0xA8</code>)</td>
+<td><strong>Leitor corrigido (2026-12-17):</strong> lia só um u8; agora lê o layout oficial (tipo + dado do tipo + dois u8) e chama <code>g_game.onStoreDeepLink(tipo, número, texto, subtexto, ordenação, serviço)</code>. <code>game_store</code> guarda o destino e o botão Store abre a Store nele (tipo 0 ou sem destino: Home). Testado offline (suíte <code>storedeeplink</code>, 18 casos). Servidor: <code>data/scripts/creaturescripts/player/store_button_indicators.lua</code> manda o <code>0xA8</code> no login, logo depois do <code>0x19</code> (cliente &gt;= 1540): <code>STORE_DEEPLINK</code> no topo fixa o destino; sem ele vai a primeira oferta em promoção, senão a primeira nova (tipo 4 com o id); sem nenhuma, nada é enviado e o botão abre a Home. Os dois u8 finais vão 0 (<code>ASSUMED(15.40)</code>). É script Lua: não precisa recompilar, só reiniciar o servidor. Testado em jogo em 2026-12-17 (Canary local, cliente desta build): no login chegou <code>0xA8</code> tipo 4, oferta 45097, e o botão Store pediu essa oferta e abriu Cosmetics › Outfits com a Full Armoured Archer Outfit (nova) escolhida. Layout em <a href="../../referencia/protocolo-rede.html">protocolo-rede</a></td>
+<td>cliente (<code>game_mainpanel</code>/<code>game_store</code>) e servidor</td>
+</tr>
+<tr>
 <td>2.7</td>
 <td><strong>Promoção</strong> (preço antigo e prazo)</td>
 <td><strong>Feito no cliente (2026-12-03):</strong> sob o preço do painel do produto aparece "Before: <preço antigo>" e "Ends in <Nd/Nh/Nm>" (vermelho). Textos e cor são <code>ASSUMED(15.40)</code>: o client.exe oficial só mostra os ids <code>store_offer_sale_*</code> e a cor <code>storeColorSale</code>, sem o texto em inglês legível. Testado offline com pacotes simulados; falta ver em jogo (hoje não há oferta em promoção no catálogo do servidor)</td>

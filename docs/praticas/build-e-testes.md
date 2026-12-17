@@ -227,6 +227,11 @@ produtos simulados (medidas, quantidades, New/Sale/Time, moedas, tokens, nome lo
 Suíte `storelist` (`-Suite storelist`, 11 casos): cartões das listas e da Home e painel de compra da Store (faixas, cores, preço
 riscado, tooltips, Free, falta de saldo, botão azul/cinza). Os dados são tabelas Lua: a leitura do pacote 0xFC não é testada.
 
+Suíte `storedeeplink` (`-Suite storedeeplink`, 18 casos): leitor C++ do `0xA8` (destino do botão da Store) com bytes reais de
+cada tipo (0 a 5 e um desconhecido) e dois seguidos, sempre com um `0x19` depois para pegar byte lido a mais ou a menos; e o
+clique no botão Store (`game_store.toggle`) com os pedidos de `g_game` trocados por falsos: o pedido de cada destino, a Home
+sem destino ou com tipo 0, o destino mantido no clique seguinte e esquecido no fim do jogo.
+
 Suíte `houses` (`-Suite houses`, 27 casos): `TibiaKeyValueRowLayout`, `TibiaDatePicker`, `ServerTime` e a aba Houses da
 Cyclopedia com uma lista simulada (detalhes de cada estado, as sete telas de ação, o código e a data enviados, avisos dos
 campos e textos de resultado). A leitura dos pacotes 195 e 199 não é testada.

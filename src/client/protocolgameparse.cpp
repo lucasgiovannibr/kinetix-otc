@@ -809,7 +809,35 @@ void ProtocolGame::parseStoreButtonIndicators(const InputMessagePtr& msg)
 
 void ProtocolGame::parseSetStoreDeepLink(const InputMessagePtr& msg)
 {
-    msg->getU8(); // currentlyFeaturedServiceType
+    // 15.40 (official 0xA8, function 140661190): where the Store button of the main panel opens the Store. The body is
+    // the same target the client sends in 0xFB (sendRequestStoreOffers and friends): an action type, its data, then two u8.
+    // ASSUMED(15.40): the meaning of each type and of the two trailing u8 comes from that 0xFB layout (Store_Type_Actions_t,
+    // sort order, service type); the official reader only gives the byte layout.
+    const uint8_t actionType = msg->getU8();
+    uint32_t value = 0;
+    std::string text;
+    std::string subText;
+    switch (actionType) {
+        case Otc::Store_Type_Actions_t::OPEN_PREMIUM_BOOST:
+        case Otc::Store_Type_Actions_t::OPEN_USEFUL_THINGS:
+            value = msg->getU8();
+            break;
+        case Otc::Store_Type_Actions_t::OPEN_CATEGORY:
+            text = msg->getString(); // category
+            subText = msg->getString(); // subcategory
+            break;
+        case Otc::Store_Type_Actions_t::OPEN_OFFER:
+            value = msg->getU32(); // offer id
+            break;
+        case Otc::Store_Type_Actions_t::OPEN_SEARCH:
+            text = msg->getString(); // search text
+            break;
+        default: // OPEN_HOME and unknown types carry nothing
+            break;
+    }
+    const uint8_t sortOrder = msg->getU8();
+    const uint8_t serviceType = msg->getU8();
+    g_lua.callGlobalField("g_game", "onStoreDeepLink", actionType, value, text, subText, sortOrder, serviceType);
 }
 
 void ProtocolGame::parseBlessings(const InputMessagePtr& msg) const

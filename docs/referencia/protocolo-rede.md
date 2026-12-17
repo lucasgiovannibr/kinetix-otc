@@ -272,6 +272,24 @@ Acrescentado no Canary local em 2026-11-28 (compilado no fork `lucasgiovannibr/c
 - `0x78`: termina com um `bool` a mais (vai 0, `ASSUMED(15.40)`).
 - Detalhes e diferenças: [containers/analise](../funcionalidades/containers/analise.md).
 
+## Store: destino do botão (0xA8 servidor → cliente; conferido em 2026-12-17)
+
+Layout oficial (`servidor_para_cliente/store/0xA8_SETSTOREBUTTONDEEPLINK`, função 140661190): u8 tipo; tipo 1 → u8;
+tipo 2 → string, string; tipo 3 → u8; tipo 4 → u32; tipo 5 → string; tipos 0 e outros → nada; depois u8 e u8.
+
+- É o mesmo destino que o cliente manda no `0xFB` (`sendRequestStoreOffers` e vizinhos): 0 Home, 1 Premium Boost,
+  2 categoria e subcategoria, 3 Useful Things, 4 oferta (id), 5 busca; os dois u8 finais são ordenação e tipo de serviço.
+  Os nomes vêm dessa comparação (`ASSUMED(15.40)` no leitor); o leitor oficial só dá os bytes.
+- Cliente: `parseSetStoreDeepLink` → `g_game.onStoreDeepLink(tipo, número, texto, subtexto, ordenação, serviço)`
+  (número = u8 ou u32 do tipo; textos vazios quando o tipo não os traz). `game_store` guarda o destino e o botão Store
+  (`toggle`) abre a Store nele pelo `openShortcut`; tipo 0, desconhecido ou sem dado abre a Home. `ASSUMED(15.40)`: o
+  destino vale até outro `0xA8` ou o fim do jogo (no oficial fica no `storeButtonController` em C++, fora do QML).
+  Premium Boost e Useful Things saem com ordenação 0 e serviço 1 fixos (`addStoreRequestTail`).
+- Antes de 2026-12-17 o leitor lia só um u8 e desalinhava os pacotes seguintes.
+- Servidor: `data/scripts/creaturescripts/player/store_button_indicators.lua` manda o `0xA8` no login, logo depois do `0x19` (cliente >= 1540): `STORE_DEEPLINK` no topo fixa o destino; sem ele vai a primeira oferta em promoção, senão a primeira nova (tipo 4 com o id); sem nenhuma, nada é enviado e o botão abre a Home. Os dois u8 finais vão 0 (`ASSUMED(15.40)`). É script Lua: não precisa recompilar, só reiniciar o servidor. Conferido offline: o script rodou no cliente com `NetworkMessage` falso e os bytes passaram pelo leitor (2026-12-17). Testado em jogo em 2026-12-17 (Canary local, cliente desta build): no login chegou `0xA8` tipo 4, oferta 45097, e o botão Store pediu essa oferta e abriu Cosmetics › Outfits com a Full Armoured Archer Outfit (nova) escolhida.
+- Suíte offline `storedeeplink` (todos os tipos, com um `0x19` depois para pegar byte a mais ou a menos, e o pedido
+  que o botão Store manda para cada destino).
+
 ## Som (0x83 tipos 6 e 7, 0x85; conferido no `client.exe` em 2026-12-14)
 
 | Pacote | Campos | O que faz |
