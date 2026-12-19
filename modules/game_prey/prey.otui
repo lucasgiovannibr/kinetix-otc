@@ -6,20 +6,20 @@ PreyText < TibiaText
 PreyDescription < PreyText
   height: 15
 
+// warning line (Automatic Bonus Reroll, Lock Prey): textColors Negative
+PreyDescriptionWarning < PreyDescription
+  color: $text-negative
+
+// "Go to the Store" line: blue measured on the official 15.40 prints (no TibiaStyle colour has this value)
+PreyDescriptionLink < PreyDescription
+  color: #1b7fd0
+
 PreySunken < TibiaFrame1PixelDown
 
 PreyRaised < TibiaFrame2PixelUpFilled
 
-// dark field of prices and balances
-PreyField < UIWidget
-  // official dark texture, tiled, with a sunken 1px frame
-  image-source: /images/ui/backdrop-dark-grey
-  image-repeated: true
-  border-width: 1
-  border-color-top: #161616
-  border-color-left: #161616
-  border-color-right: #747474
-  border-color-bottom: #747474
+// dark field of prices and balances: the official dark texture with a sunken 1px frame (DarkField)
+PreyField < DarkField
 
 PreyStar < UIWidget
   size: 9 10
@@ -40,8 +40,7 @@ PreyPrice < PreyField
       id: old
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      font: Verdana Bold-11px
-      color: #707070
+      color: $text-disabled
 
       UIWidget
         id: strike
@@ -49,13 +48,17 @@ PreyPrice < PreyField
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         height: 1
-        background-color: #707070
+        background-color: $text-disabled
         phantom: true
 
     PreyText
       id: value
       anchors.left: old.right
       anchors.verticalCenter: parent.verticalCenter
+
+      // the balance does not reach the price (prey.lua setPrice)
+      $on:
+        color: $text-currency-low-balance
 
     UIWidget
       id: icon
@@ -101,6 +104,12 @@ PreyUnlockButton < TibiaButtonBlue
     height: 16
     phantom: true
 
+  // the picture has the English text inside it
+  TibiaStoreText
+    id: translated
+    anchors.centerIn: parent
+    visible: false
+
 PreyCheckRow < PreySunken
   size: 176 22
 
@@ -119,7 +128,7 @@ PreyCreatureBox < UIWidget
   focusable: false
 
   $on:
-    border-color: #ffffff
+    border-color: $color-white4
 
   UICreature
     id: creature
@@ -129,15 +138,15 @@ PreyCreatureBox < UIWidget
 
 PreyRaceLabel < UIWidget
   height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
+  font: $font-default
+  color: $text-dialog
   text-align: left
   text-offset: 4 0
   background-color: alpha
 
   $on:
-    color: #f4f4f4
-    background-color: #585858
+    color: $text-default
+    background-color: $tableview-selection
 
 // raised panel with the official title bar
 PreySlot < PreyRaised
@@ -152,8 +161,8 @@ PreySlot < PreyRaised
     image-source: /images/ui/2pixel-up-header-smoother
     image-border: 2
     image-border-bottom: 1
-    font: Verdana Bold-11px
-    color: #909090
+    font: $font-default
+    color: $text-caption
     text-align: center
     text-offset: 0 1
     phantom: true
@@ -265,9 +274,8 @@ PreySlot < PreyRaised
       anchors.right: parent.right
       margin: 3
       height: 20
+      // placeholder colour and font from TibiaTextField
       !placeholder: tr('Type to search')
-      placeholder-color: #707070
-      placeholder-font: Verdana Bold-11px
 
     TextList
       id: races
@@ -276,7 +284,7 @@ PreySlot < PreyRaised
       anchors.right: parent.right
       anchors.bottom: parent.bottom
       margin: 3
-      background-color: #404040
+      background-color: $tableview-background
       vertical-scrollbar: racesScrollBar
       scroll-bar: true
       scroll-bar-step: 16
@@ -548,7 +556,7 @@ PreyCreature < Panel
     anchors.bottom: parent.bottom
     margin-bottom: 2
     height: 6
-    background-color: #C28400
+    background-color: $progressbar-slim-fill
     phantom: false
 
 PreyTracker < MiniWindow
@@ -575,9 +583,9 @@ PreyTracker < MiniWindow
     padding-top: 5
     layout: verticalBox
 
-    Label
+    // KillTrackerWidget.qml l.45-47 (kill_tracker_prey_caption): TibiaText in the default Dialog style
+    TibiaText
       !text: tr('Prey Creatures')
-      font: verdana-11px-rounded
 
     HorizontalSeparator
       margin-top: 1

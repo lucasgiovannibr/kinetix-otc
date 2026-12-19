@@ -155,13 +155,17 @@ step(function()
         options.setOption('battleSoundOwnBattlesubChannelsSpells', true, true)
         eq(find('battleSoundsPanel', 'panelOwnBattleSubChannels'):isEnabled(), true, 'sub on')
     end)
+    -- 13-N1 (Phase 4): only "No Frame Rate Limit" turns the limit off; the slider keeps its value (10..200)
     test('frame rate: off without limit', function()
-        options.setOption('backgroundFrameRate', 501, true)
-        eq(find('graphicsPanel', 'backgroundFrameRate'):getText(), tr('Frame Rate Limit: %s', tr('off')), 'text')
+        options.setOption('noFrameLimit', false, true)
+        options.setOption('backgroundFrameRate', 200, true)
+        find('graphicsPanel', 'noFrameLimit'):setChecked(true)
         eq(find('graphicsPanel', 'noFrameLimit'):isChecked(), true, 'box')
         eq(find('graphicsPanel', 'backgroundFrameRate'):isEnabled(), false, 'slider')
+        eq(g_app.getMaxFps(), 0, 'no limit')
         find('graphicsPanel', 'noFrameLimit'):setChecked(false)
         eq(options.getOption('backgroundFrameRate'), 200, 'limit')
+        eq(g_app.getMaxFps(), 200, 'limit back')
     end)
     test('HD Mode reaches the map and replaces the antialiasing mode', function()
         local box, combo = find('graphicsPanel', 'hdMode'), find('graphicsPanel', 'antialiasingMode')
@@ -398,6 +402,42 @@ step(function()
     end)
 end)
 
+-- names of the actions: translated on the screen, English in what is saved, searched in both languages
+step(function()
+    openPage({ 1, 1 })
+    test('hotkey list: shown names, saved names and search', function()
+        local locales = modules.client_locales
+        local before = locales.getCurrentLocale().name
+        locales.setLocale('pt')
+        local ok, err = pcall(function()
+            options.updateKeybinds()
+            local rows = find('keybindsPanel', 'keybinds').dataSpace:getChildren()
+            local translation = locales.getCurrentLocale().translation
+            local field = find('keybindsPanel', 'search').field
+            local function found(text)
+                field:setText(text)
+                options.performeSearchActions()
+                local names = {}
+                for _, row in ipairs(rows) do
+                    if row:isExplicitlyVisible() then names[#names + 1] = row.action end
+                end
+                return table.concat(names, '|')
+            end
+            for _, row in ipairs(rows) do
+                assert(Keybind.getAction(row.category, row.action), 'saved name: ' .. row.action)
+                assert(translation[row.category] and translation[row.action], 'no pt entry: ' .. row.englishName)
+            end
+            eq(found('next channel'), 'Next Channel', 'English')
+            eq(found(translation['Next Channel']), 'Next Channel', 'Portuguese')
+            eq(found('mensagens do servidor'), 'Show/hide Show Server messages in current channel', 'words of the translated name')
+            eq(found('(zz'), '', 'no pattern')
+            field:setText('')
+        end)
+        locales.setLocale(before)
+        options.updateKeybinds()
+        assert(ok, err)
+    end)
+end)
 -- hotkey dialogs
 step(function()
     openPage({ 1, 1 })
@@ -416,9 +456,9 @@ step(function()
     local table_ = find('keybindsPanel', 'keybinds')
     local row
     for _, child in ipairs(table_.dataSpace:getChildren()) do
-        if child.category and child.action then row = child break end
+        if child.action == 'Attack First Target' then row = child break end
     end
-    test('key dialog opens for the first action', function()
+    test('key dialog opens for an action without key', function()
         assert(row, 'no row')
         table_:selectRow(row)
         local cell = row:getChildByIndex(2)

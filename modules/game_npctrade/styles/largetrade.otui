@@ -8,15 +8,14 @@ NpcLargeTradeWindow < MainWindow
   size: 400 114
   padding: 0
 
-  Label
+  // TibiaText (styleType Dialog) with Text.Wrap
+  TibiaText
     id: message
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 29
     margin-left: 15
     size: 372 28
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: topleft
     text-wrap: true
     phantom: true

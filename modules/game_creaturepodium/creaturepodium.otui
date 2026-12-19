@@ -1,0 +1,186 @@
+// "Customise Podium" of a creature: ConfigureCreaturePodiumDialog.qml and BossOutfitSelection.qml of the official client
+// 15.40 (754 wide). Texts from client.en.qm (configure_boss_podium_*). Frames, checks, search field, list and buttons are
+// components of the design system (docs/referencia/design-system.md); the content starts at (16, 29) of the window.
+// Height: 246 of the row + 5 + separator 2 + 5 + button 20, plus 29 on top and 16 below.
+
+// a check inside its sunken frame (TibiaFrame1PixelDown with a TibiaCheckBox, leftMargin marginRelated)
+PodiumCheckFrame < TibiaFrame1PixelDown
+  size: 122 22
+
+  TibiaTextCheckBox
+    id: check
+    anchors.verticalCenter: parent.verticalCenter
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-left: $margin-related
+
+// one creature of the list (delegate of BossOutfitSelection: TibiaButton 108x100, renderer 64x64, name below, white
+// border when chosen)
+PodiumCreatureCell < TibiaButton
+  size: 108 100
+  padding: 0
+
+  UICreature
+    id: outfit
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: $margin-related
+    size: 64 64
+    creature-center: true
+    phantom: true
+
+  TibiaTextWrap
+    id: name
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: $margin-related
+    margin-right: $margin-related
+    margin-bottom: $margin-related
+    // maximumLineCount 2: a short name stays on the bottom line
+    height: 28
+    text-align: bottom
+    phantom: true
+
+  UIWidget
+    id: selection
+    anchors.fill: parent
+    border-width: 1
+    border-color: $color-white1
+    phantom: true
+    visible: false
+
+TibiaMainDialog
+  id: creaturePodiumWindow
+  !text: tr('Customise Podium')
+  size: 754 323
+  @onEnter: modules.game_creaturepodium.accept()
+  @onEscape: modules.game_creaturepodium.close()
+
+  // ------------------------------------------------------------------ Configure
+  TibiaPanel2PixelUpFilledWithCaption
+    id: configurePanel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 135 246
+    !text: tr('Configure')
+
+    PodiumCheckFrame
+      id: showCreatureFrame
+      anchors.top: parent.top
+      anchors.left: parent.left
+
+    PodiumCheckFrame
+      id: showPodiumFrame
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      margin-top: $margin-related
+
+  // ------------------------------------------------------------------ Preview
+  TibiaPanel2PixelUpFilledWithCaption
+    id: previewPanel
+    anchors.top: parent.top
+    anchors.left: configurePanel.right
+    margin-left: $margin-related
+    size: 332 246
+    !text: tr('Preview')
+
+    // 32 * scaleFactor * 5 by 32 * scaleFactor * 3, scale 2
+    TibiaFrame1PixelDown
+      id: previewFrame
+      anchors.top: parent.top
+      anchors.left: parent.left
+      size: 320 192
+
+      TibiaOutfitPreviewPanel
+        id: view
+        anchors.fill: parent
+        margin: 1
+        preview-scale: 2
+
+      TibiaIconButton
+        id: rotateLeft
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        margin: 2
+        size: 20 20
+        source: /game_store/images/button-rotate-left
+        @onClick: modules.game_creaturepodium.rotate(1)
+
+      TibiaIconButton
+        id: rotateRight
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        margin: 2
+        size: 20 20
+        source: /game_store/images/button-rotate-right
+        @onClick: modules.game_creaturepodium.rotate(-1)
+
+    PodiumCheckFrame
+      id: showFloorFrame
+      anchors.top: previewFrame.bottom
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: $margin-related
+      width: 118
+
+  // ------------------------------------------------------------------ Filter Creatures and the list
+  TibiaPanel2PixelUpFilledWithCaption
+    id: filterPanel
+    anchors.top: parent.top
+    anchors.left: previewPanel.right
+    anchors.right: parent.right
+    margin-left: $margin-related
+    height: 50
+    !text: tr('Filter Creatures')
+
+    TibiaTextSearchField
+      id: search
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-left: $margin-related
+      margin-right: $margin-related
+
+  TibiaFrame1PixelDown
+    id: listFrame
+    anchors.top: filterPanel.bottom
+    anchors.right: parent.right
+    margin-top: $margin-related
+    size: 244 190
+
+    // gridMargin marginRelated around the cells, cells marginNarrow apart
+    TibiaScrollView
+      id: list
+      anchors.fill: parent
+      margin: 1
+      padding: 5 0 5 5
+      auto-focus: none
+      scroll-bar-step: 102
+      layout:
+        type: grid
+        cell-size: 108 100
+        cell-spacing: 2
+        num-columns: 2
+        flow: true
+
+  // ------------------------------------------------------------------ footer
+  TibiaHorizontalSeparator
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: cancelButton.top
+    margin-bottom: $margin-related
+
+  TibiaButton
+    id: cancelButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    !text: tr('Cancel')
+    @onClick: modules.game_creaturepodium.close()
+
+  TibiaButton
+    id: okButton
+    anchors.right: cancelButton.left
+    anchors.bottom: parent.bottom
+    margin-right: $margin-unrelated
+    !text: tr('Ok')
+    @onClick: modules.game_creaturepodium.accept()

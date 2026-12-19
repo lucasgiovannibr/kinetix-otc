@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 3 offline tests: the 7 spells missing from spells.json 15.40 are gone from SpellInfo, Spell List and action bar (run with tools/run_lua_tests.ps1 -Suite fase3_magias, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

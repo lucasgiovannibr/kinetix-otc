@@ -11,8 +11,27 @@ UISkillEntry.COLORS = {
     default = '#C0C0C0'   -- Dialog
 }
 local HIGHLIGHT = '#F7F7F7' -- WhiteCaption
--- changeHighlight: from WhiteCaption back to Dialog in 1500 ms, 5 times (ASSUMED(15.40): shown as 5 blinks)
-local BLINKS, BLINK_MS = 5, 150
+-- changeHighlight (SkillWidgetEntry.qml l.92-98): ColorAnimation from white2 (#F7F7F7) to Dialog (#C0C0C0),
+-- duration 1500 ms, loops 5; each loop jumps back to white and fades again. Drawn here in steps of 100 ms.
+local FADE_LOOPS, FADE_LOOP_MS, FADE_STEP_MS = 5, 1500, 100
+local FADE_STEPS = FADE_LOOP_MS / FADE_STEP_MS
+local FADE_FROM, FADE_TO = 0xF7, 0xC0 -- grey levels of white2 and white5 (TibiaStyle.qml l.9, l.12)
+
+-- colour of the caption after `phase` steps of one loop (0 = white2, FADE_STEPS = Dialog)
+function UISkillEntry.fadeColor(phase)
+    local level = math.floor(FADE_FROM + (FADE_TO - FADE_FROM) * phase / FADE_STEPS + 0.5)
+    return string.format('#%02X%02X%02X', level, level, level)
+end
+
+-- colour of the caption at `step` (100 ms each) of the highlight: every loop starts at white2 (phase 0) and fades
+-- towards Dialog; after FADE_LOOPS loops the caption is Dialog again
+function UISkillEntry.highlightFrameColor(step)
+    if step >= FADE_LOOPS * FADE_STEPS then
+        return UISkillEntry.COLORS.default
+    end
+    local phase = step % FADE_STEPS
+    return phase == 0 and HIGHLIGHT or UISkillEntry.fadeColor(phase)
+end
 
 function UISkillEntry.create()
     local entry = UISkillEntry.internalCreate()
@@ -58,14 +77,14 @@ function UISkillEntry:highlightChange()
     self.name:setColor(HIGHLIGHT)
     self.highlightEvent = cycleEvent(function()
         step = step + 1
-        if step >= BLINKS * 2 then
+        if step >= FADE_LOOPS * FADE_STEPS then
             self.name:setColor(UISkillEntry.COLORS.default)
             removeEvent(self.highlightEvent)
             self.highlightEvent = nil
             return
         end
-        self.name:setColor(step % 2 == 0 and HIGHLIGHT or UISkillEntry.COLORS.default)
-    end, BLINK_MS)
+        self.name:setColor(UISkillEntry.highlightFrameColor(step))
+    end, FADE_STEP_MS)
 end
 
 function UISkillEntry:isHighlighting()

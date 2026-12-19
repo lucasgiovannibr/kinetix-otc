@@ -21,7 +21,9 @@ TibiaSidebarPanel
       anchors.verticalCenter: parent.verticalCenter
       size: 12 11
 
-    Label
+    // EnergyBar.qml: TibiaText "Dialog" (sideBarPanelRightSideWith); the font is the one measured on the official
+    // prints (docs/funcionalidades/painel-principal/medidas.md)
+    TibiaText
       id: text
       !text: '155'
       anchors.right: parent.right
@@ -30,7 +32,6 @@ TibiaSidebarPanel
       font: verdana-11px-antialised-wide
       text-align: left
       text-offset: 2 0
-      color: #c0c0c0ff
 
     UIWidget
       id: total
@@ -72,7 +73,9 @@ TibiaSidebarPanel
       anchors.verticalCenter: parent.verticalCenter
       size: 12 11
 
-    Label
+    // EnergyBar.qml: TibiaText "Dialog" (sideBarPanelRightSideWith); the font is the one measured on the official
+    // prints (docs/funcionalidades/painel-principal/medidas.md)
+    TibiaText
       id: text
       !text: '60'
       anchors.right: parent.right
@@ -81,7 +84,6 @@ TibiaSidebarPanel
       font: verdana-11px-antialised-wide
       text-align: left
       text-offset: 2 0
-      color: #c0c0c0ff
 
     UIWidget
       id: total

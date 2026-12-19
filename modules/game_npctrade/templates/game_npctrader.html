@@ -12,21 +12,10 @@
     .inlineBlock { display: inline-block; }
     .fullWidth { width: 100%; }
     
-    /* Typography */
-    .fontText { font: verdana-11px-antialised; }
-    .fontTitle { font: verdana-11px-rounded; }
-    
-    /* Color Palette */
-    .colorGrey { color: #cccccc; }
-    .colorWhite { color: #ffffff; }
-    .colorLightGrey { color: #aaaaaa; }
-    .colorItemGrey { color: #c0c0c0; }
-    .bgDark { background: #222222; }
-    
+    /* colours and fonts are the tokens of the design system (data/styles/0-tokens.otui): "$name" works in CSS values */
+
     /* Borders & Box Models */
     .iconBox { width: 40px; height: 40px; flex-shrink: 0; min-width: 40px; --virtual: true}
-    .borderGrey { border: 1 #444444; }
-    .sunkenBorder { --border-width-top: 1; --border-color-top: #141414; --border-width-left: 1; --border-color-left: #141414; --border-width-bottom: 1; --border-color-bottom: #747474; --border-width-right: 1; --border-color-right: #747474; }
     .panelBase { width: 345px; display: block; margin-left: 15px; }
     .windowBtn { width: 12px; height: 12px; --image-source: /images/ui/miniwindow_buttons; --image-size: 14 14; margin-top: 7px; }
 
@@ -55,18 +44,21 @@
     /* TibiaText of the flag: defaultTextFont (Verdana 11 px bold, no outline) in the TibiaText colour.
        client.exe 15.40: TibiaText.qml has styleType "Dialog" by default, textColors["Dialog"] = white5 #C0C0C0
        (two older prints show #FFFFFF) */
-    .title { height: 15px; color: #c0c0c0; font: Verdana Bold-11px; }
+    .title { height: 15px; color: $text-dialog; font: $font-default; }
     .podium { width: 65px; height: 67px; }
     .creature-display { width: 64px; height: 64px; }
 
     /* Chat (TibiaFrame3Pixel + ScrollView with the vertical bar always on) */
     .panelConsole { --image-border: 4; padding-right: 12; padding-left: 4; padding-top: 4; padding-bottom: 4; --image-source: /images/ui/3pixel-frame-borderimage; }
-    .inputConsole { height: 16px; color: #9f9ffe; --placeholder: "Type here to chat"; --placeholder-color: #6E706F; --max-length: 255; }
-    .bottonChat { width: 64px; height: 16px; padding: 0; font: cipsoftFont; }
+    /* ChatInput.qml: text chatInputSpecialChannelColor (NPC channel); TibiaTextField placeholder in textColors Disabled */
+    .inputConsole { height: 16px; color: $text-special-channel-chat-input; --placeholder: "Type here to chat"; --placeholder-color: $text-disabled; --max-length: 255; }
+    .bottonChat { width: 64px; height: 16px; padding: 0; font: $font-small; color: $button-text; }
 
     /* Keyword buttons: 32 + 3 square, spacing marginRelated (5) */
     .panelBotons { height: 35px; --focusable: false; }
     .npc-button { width: 35px; height: 35px; padding: 0; --icon-source: /game_npctrade/assets/images/icons-npcdialog; --icon-offset: -1 -1; margin-right: 5px; }
+    /* NpcDialog.qml/NpcTrade.qml size these buttons below the TibiaButton defaults (43 x 20 of html.css): no minimum */
+    .npc-button, .bottonChat, .tradeTab { min-width: 0; min-height: 0; }
 
     /* ==============================================================================================
        TRADE ADDON (official NpcTrade.qml, 180 wide). Placed by updateDialogGeometry like the dialog.
@@ -74,13 +66,17 @@
     .tradeSlot { display: block; }
     .tradeTop { display: block; }
     /* TibiaText: defaultTextFont (Verdana 11 px bold) in textColors["Dialog"] #C0C0C0 (official print) */
-    .tradeText { font: Verdana Bold-11px; color: #c0c0c0; height: 14px; }
+    .tradeText { font: $font-default; color: $text-dialog; height: 14px; }
     .tradeValue { text-align: right; }
-    .tradeFocusFrame { --border-width-top: 2; --border-color-top: #ffffff; --border-width-left: 2; --border-color-left: #ffffff; --border-width-bottom: 2; --border-color-bottom: #ffffff; --border-width-right: 2; --border-color-right: #ffffff; }
-    .frame1Down { --border-width-top: 1; --border-color-top: #141414; --border-width-left: 1; --border-color-left: #141414; --border-width-bottom: 1; --border-color-bottom: #747474; --border-width-right: 1; --border-color-right: #747474; }
+    /* NpcDialog.qml highlightFrame: border 2, "white" */
+    .tradeFocusFrame { --border-width: 2; --border-color: $color-white4; }
+    /* TibiaFrame1PixelDown: the official 1pixel-down-frame image (transparent centre) */
+    /* the transparent 1 px border keeps the space of the frame: the scroll bar of the list stays inside it */
+    .frame1Down { --image-source: /images/ui/1pixel-down-frame; --image-border: 1; --border-width: 1; --border-color: alpha; }
     /* TibiaButton: buttonWidthDefault 43, buttonFont = smallFont (8px bold) */
-    .tradeTab { padding: 0; font: cipsoftFont; }
-    .tradeOkButton { padding: 0; font: cipsoftFont; }
+    .tradeTab { padding: 0; font: $font-small; color: $button-text; }
+    /* the smallFont is painted #C0C0C0: the white $button-text keeps it as bright as the TibiaButton text */
+    .tradeOkButton { padding: 0; font: $font-small; color: $button-text; }
     /* ContainerSlot: official containerslot image. Padding is added to the size here, so 32 + 2*1
        gives the 34px slot with the item drawn 32x32 (sharp) inside */
     .tradeContainerSlot { --image-source: /images/inventory/containerslot; --image-border: 3; padding: 1; }
@@ -89,7 +85,7 @@
     /* official print: frame 180 wide over the whole slot height, 1 px of background between the border
        and the first row. The border is drawn inside the padding, so the top needs 2; padding adds to the
        size (width 178 + 1 + 1 = 180, height h - 3 + 2 + 1 = h) */
-    .tradeListScroll { background-color: #404040; overflow: scroll; padding: 2 1 1 1; }
+    .tradeListScroll { background-color: $tableview-background; overflow: scroll; padding: 2 1 1 1; }
     .tradeListItem { height: 35; width: 100%; padding: 0; }
     /* the selected row gets #585858 (tableViewSelectionColor) from refreshRowHighlight; no :focus
        colour: the list gives focus to a row by itself, and the official list shows no highlight
@@ -104,14 +100,14 @@
     /* Search (Show search field), up to 29 characters */
     /* TibiaTextSearchField (official print): one sunken field 176 x 20, background #363636, the clear
        button 18 x 18 inside its right edge (official button-clear-20x20 image) */
-    .tradeSearchField { background-color: #363636; }
-    .tradeSearchInput { font: Verdana Bold-11px; color: #c0c0c0; background-color: alpha; --image-source: none; padding: 0;
-        --placeholder: "Type to search"; --placeholder-color: #707070; --max-length: 29; }
+    .tradeSearchField { background-color: $textfield-background; }
+    .tradeSearchInput { font: $font-default; color: $textfield-text; background-color: alpha; --image-source: none; padding: 0;
+        --placeholder: "Type to search"; --placeholder-color: $text-disabled; --max-length: 29; }
     .tradeSearchClear { --image-source: /images/ui/buttons/button-clear-20x20-up; --image-border: 2; }
     .tradeSearchClear:pressed { --image-source: /images/ui/buttons/button-clear-20x20-down; }
 
     /* Footer */
-    .tradeAmountInput { font: Verdana Bold-11px; color: #c0c0c0; text-align: right; padding: 0 2 0 2; }
+    .tradeAmountInput { font: $font-default; color: $textfield-text; text-align: right; padding: 0 2 0 2; }
 </style>
 
 

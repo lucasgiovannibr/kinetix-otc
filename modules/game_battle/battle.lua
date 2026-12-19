@@ -40,11 +40,56 @@ local BATTLE_FILTERS = {
 local BattleListManager = {
     instances = {},
     nextId = 1,
+    primaryId = 0, -- id of the primary battle list ("Set as primary battle list")
     autoSaveEvent = nil,
     isRestoring = false
 }
 
-local PREMIUM_COLOR = '#1872c3'
+-- battlelist.qml (15.40): the primary list has the highlighted caption (WidgetCaptionHighilght = white1) and
+-- icon-battlelist; the other lists use icon-battlelist-secondary-widget
+-- colours come from styles of battle.otui (tokens), never from a hex in the Lua
+local function styleColor(styleName)
+    local style = g_ui.getStyle(styleName)
+    return style and style.color
+end
+local PRIMARY_ICON = '/images/game/battle/icon-battlelist'
+local SECONDARY_ICON = '/images/game/battle/icon-battlelist-secondary-widget'
+-- ASSUMED(15.40): how many lists (battle lists and the party list) can be open at once; the value is not yet
+-- found in client.exe
+local MAX_BATTLE_LISTS = 5
+
+-- ASSUMED(15.40): the refusal texts are shown as a failure (status) message
+local function showBattleListMessage(text)
+    if modules.game_textmessage then
+        modules.game_textmessage.displayFailureMessage(text)
+    end
+end
+
+-- a name given by the player is cut when it is too long; the default one has a short form
+local function setBattleCaption(window, name)
+    if name == tr('Battle List') then
+        window:setTranslatedCaption('Battle List', 'Battle')
+    else
+        window:setCaption(name)
+    end
+end
+
+local function applyPrimaryLook(window, primary)
+    if not window then
+        return
+    end
+    local titleLabel = window:recursiveGetChildById('miniwindowTitle')
+    if titleLabel then
+        if not titleLabel.normalColor then
+            titleLabel.normalColor = titleLabel:getColor()
+        end
+        titleLabel:setColor(primary and styleColor('BattleListPrimaryCaption') or titleLabel.normalColor)
+    end
+    local icon = window:recursiveGetChildById('miniwindowIcon')
+    if icon then
+        icon:setImageSource(primary and PRIMARY_ICON or SECONDARY_ICON)
+    end
+end
 
 -- secondary battle lists are a premium feature
 local function isFreeAccount()
@@ -53,9 +98,18 @@ local function isFreeAccount()
 end
 
 local function openSecondaryList()
-    if not isFreeAccount() then
-        BattleListManager:createNewInstance()
+    if isFreeAccount() then
+        -- battlelist_need_premium (client.en.qm 15.40), as the party list: the hotkey and the menu say why
+        showBattleListMessage(tr('You need to have Premium Time to use this feature.'))
+        return false
     end
+    -- battlelist_can_not_open_more (client.en.qm 15.40)
+    if not BattleListManager:canOpenMoreLists() then
+        showBattleListMessage(tr('You cannot open more battle lists.'))
+        return false
+    end
+    BattleListManager:createNewInstance()
+    return true
 end
 
 -- header (battlelist.qml): secondary list, menu, filters, minimize, close; the frame shows and places them
@@ -81,8 +135,9 @@ local function updatePremiumState(window)
     UIMiniWindow.setHeaderButtonColor(button, free and 'blue' or 'verydarkgrey')
     button:removeTooltip()
     if free then
-        button:parseColoreDisplayToolTip('[color=#3f3f3f]' .. tr('Open secondary battle list') ..
-            ' [/color][color=' .. PREMIUM_COLOR .. ']' .. tr('(Premium feature)') .. '[/color]')
+        button:parseColoreDisplayToolTip('[color=' .. styleColor('BattleListTooltipText') .. ']' ..
+            tr('Open secondary battle list') .. ' [/color][color=' .. styleColor('BattleListPremiumMark') .. ']' ..
+            tr('(Premium feature)') .. '[/color]')
     else
         button:setTooltip(tr('Open secondary battle list'))
     end
@@ -93,6 +148,103 @@ local function updateMonkButton(window)
     local button = window and window:recursiveGetChildById('hideMonks')
     if button then
         button:setVisible(true)
+    end
+end
+
+-- battlelist.qml (15.40): initialContentHeight 75 and minContentHeight = (filter buttons shown ? 48 : 0) +
+-- TibiaStyle.widgetWithScrollBarMinContentHeight (scrollBarMinHeight = 12 + 12 + 14 = 38). The window adds the
+-- header and the bottom border: widgetHeaderLineHeight 15 + widgetBorderWidth 4 (the minimized height, 19).
+local BATTLE_FRAME_HEIGHT = 19
+local BATTLE_INITIAL_CONTENT_HEIGHT = 75
+local BATTLE_FILTERS_HEIGHT = 48
+local BATTLE_SCROLL_MIN_CONTENT_HEIGHT = 38
+
+function getBattleListMinimumHeight(filtersShown)
+    return BATTLE_FRAME_HEIGHT + (filtersShown and BATTLE_FILTERS_HEIGHT or 0) + BATTLE_SCROLL_MIN_CONTENT_HEIGHT
+end
+
+function getBattleListInitialHeight()
+    return BATTLE_FRAME_HEIGHT + BATTLE_INITIAL_CONTENT_HEIGHT
+end
+
+local function filtersShown(instance)
+    return not toboolean(tostring(instance:isHidingFilters()))
+end
+
+-- the resize border never goes below the minimum, and a maximized window shorter than it grows
+local function applyBattleMinimumHeight(window, instance)
+    local minHeight = getBattleListMinimumHeight(filtersShown(instance))
+    local border = window:getChildById('bottomResizeBorder')
+    if border then
+        border:setMinimum(minHeight)
+    end
+    if not window:isOn() and window:getHeight() < minHeight then
+        window:setHeight(minHeight)
+    end
+end
+
+-- Keeps the window tall enough for the list (and the filter panel when it is shown). Installed only once per window:
+-- the minimum is computed on each resize and nothing is done while the window is minimized.
+local function guardBattleResize(window, instance)
+    if window.resizeGuarded then
+        return
+    end
+    window.resizeGuarded = true
+    local originalOnResize = window.onResize
+    window.onResize = function(...)
+        if originalOnResize then
+            originalOnResize(...)
+        end
+        if window:isOn() then -- minimized (UIMiniWindow:minimize sets the widget on)
+            return
+        end
+        local minHeight = getBattleListMinimumHeight(filtersShown(instance))
+        if window:getHeight() < minHeight then
+            window:setHeight(minHeight)
+        end
+    end
+end
+
+-- battlelist.qml filterButton: tooltipPrefix = battlelist_configure_menuentry_* (client.en.qm 15.40); the tooltip is
+-- "Show %1" (show_something) while the group is hidden and "Hide %1" (hide_something) while it is shown
+local FILTER_NAMES = {
+    hidePlayers = 'Players',
+    hideKnights = 'Knights',
+    hidePaladins = 'Paladins',
+    hideDruids = 'Druids',
+    hideSorcerers = 'Sorcerers',
+    hideMonks = 'Monks',
+    hideSummons = 'Summons',
+    hideNPCs = 'NPCs',
+    hideMonsters = 'Monsters',
+    hideSkulls = 'Non-Skulled Players',
+    hideParty = 'Party Members',
+    hideMembersOwnGuild = 'Members of Own Guild'
+}
+
+function getFilterTooltip(filterId, hidden)
+    local name = FILTER_NAMES[filterId]
+    if not name then
+        return nil
+    end
+    return tr(hidden and 'Show %s' or 'Hide %s', tr(name))
+end
+
+local function refreshFilterTooltip(button)
+    local text = getFilterTooltip(button:getId(), button:isChecked())
+    if text then
+        button:setTooltip(text)
+    end
+end
+
+-- the tooltip follows every change of the button (click, menu, saved state, clear)
+local function setupFilterTooltips(window)
+    for filterId in pairs(FILTER_NAMES) do
+        local button = window:recursiveGetChildById(filterId)
+        if button then
+            button.onCheckChange = refreshFilterTooltip
+            refreshFilterTooltip(button)
+        end
     end
 end
 
@@ -129,7 +281,8 @@ function BattleListManager:saveInstancesState()
                 windowPos = windowPos,
                 windowSize = windowSize,
                 isHidingFilters = instance:isHidingFilters(),
-                isLocked = isLocked
+                isLocked = isLocked,
+                isPrimary = self.primaryId == id
             }
             instance:saveFilters()
             instance:saveHideButtonStates()
@@ -176,6 +329,9 @@ function BattleListManager:restoreInstancesState()
                 local instance = self:createNewInstance(customName)
                 
                 if instance and instance.window then
+                    if toboolean(tostring(data.isPrimary)) then
+                        self.primaryId = instance.id
+                    end
                     if shouldRestoreSettings and oldSettings then
                         local newSettingsKey = instance:getSettingsKey()
                         local settingsToRestore = tableCopy(oldSettings)
@@ -238,10 +394,57 @@ function BattleListManager:restoreInstancesState()
     
     g_settings.mergeNode('BattleListInstances', {})
     self.isRestoring = false
+    for _, instance in pairs(self.instances) do
+        applyPrimaryLook(instance.window, self:isPrimary(instance))
+    end
 end
 
 function BattleListManager:getMainInstance()
     return self.instances[0]
+end
+
+-- the primary list: the one chosen with "Set as primary battle list", else the main one
+function BattleListManager:getPrimaryInstance()
+    return self.instances[self.primaryId] or self.instances[0]
+end
+
+function BattleListManager:isPrimary(instance)
+    return instance ~= nil and instance == self:getPrimaryInstance()
+end
+
+function BattleListManager:setPrimary(instance)
+    if not instance or not self.instances[instance.id] or self:isPrimary(instance) then
+        return false
+    end
+    local old = self:getPrimaryInstance()
+    self.primaryId = instance.id
+    if old then
+        applyPrimaryLook(old.window, false)
+    end
+    applyPrimaryLook(instance.window, true)
+    if not self.isRestoring then
+        self:saveInstancesState()
+    end
+    return true
+end
+
+-- open battle lists plus the party list: all of them count in the limit
+function BattleListManager:getOpenListCount()
+    local count = 0
+    for _, instance in pairs(self.instances) do
+        if instance.window and instance.window:isVisible() then
+            count = count + 1
+        end
+    end
+    local party = modules.game_partylist
+    if party and party.isPartyListOpen and party.isPartyListOpen() then
+        count = count + 1
+    end
+    return count
+end
+
+function BattleListManager:canOpenMoreLists()
+    return self:getOpenListCount() < MAX_BATTLE_LISTS
 end
 
 function BattleListManager:createNewInstance(customName)
@@ -256,24 +459,6 @@ function BattleListManager:createWindowForInstance(instance)
     local newWindow = g_ui.loadUI('battle')
     instance.window = newWindow
     newWindow:setId('battleWindow_' .. instance.id)
-
-    -- Define resize restriction function
-    local function restrictResize()
-        local originalOnResize = newWindow.onResize
-        newWindow.onResize = function(...)
-            if originalOnResize then
-                originalOnResize(...)
-            end
-            
-            local minHeight = 80
-            if not instance:isHidingFilters() then
-                minHeight = minHeight + 60
-            end
-            if newWindow:getHeight() < minHeight then
-                newWindow:setHeight(minHeight)
-            end
-        end
-    end
 
     -- Change icon for battle list instances (not the main battle list)
     if instance.id ~= 0 then
@@ -325,15 +510,7 @@ function BattleListManager:createWindowForInstance(instance)
     if instance.toggleFilterButton then
         instance.toggleFilterButton.onClick = function()
             instance:toggleFilterPanel()
-            restrictResize()
-            
-            local minHeight = 80
-            if not instance:isHidingFilters() then
-                minHeight = minHeight + 60
-            end
-            if newWindow:getHeight() < minHeight then
-                newWindow:setHeight(minHeight)
-            end
+            applyBattleMinimumHeight(newWindow, instance)
         end
     end
     
@@ -372,42 +549,33 @@ function BattleListManager:createWindowForInstance(instance)
         end
     end
     
+    -- battlelist.qml: a right click outside a creature opens the same configuration menu as the header button
     newWindow.onMousePress = function(widget, mousePos, button)
         if button == MouseRightButton then
-            local menu = g_ui.createWidget('PopupMenu')
-            menu:addOption('Edit Name', function() instance:openEditNameDialog() end)
-            menu:addOption('Create New Battle List', openSecondaryList)
-            if instance.id ~= 0 then
-                menu:addOption('Clear Configurations', function() instance:clearAllConfigurations() end)
-                menu:addOption('Close Battle List', function() instance:destroy(false) end)
-            end
-            menu:display(mousePos)
-            return true
+            return instance:showContextMenu(widget, mousePos, button, true)
         end
         return false
     end
-    
-    newWindow:setContentMinimumHeight(80)
 
-    restrictResize()
+    guardBattleResize(newWindow, instance)
     
     local originalOnMinimize = newWindow.onMinimize
     local originalOnMaximize = newWindow.onMaximize
     
     newWindow.onMinimize = function(...)
         if originalOnMinimize then originalOnMinimize(...) end
-        newWindow.onResize = nil
         instance:applyFilterPanel()
     end
     
     newWindow.onMaximize = function(...)
         if originalOnMaximize then originalOnMaximize(...) end
-        restrictResize()
         instance:applyFilterPanel()
     end
 
     newWindow:setup()
-    
+    applyBattleMinimumHeight(newWindow, instance)
+    setupFilterTooltips(newWindow)
+
     local panel = modules.game_interface.findContentPanelAvailable(newWindow, newWindow:getMinimumHeight())
     if panel then
         panel:addChild(newWindow)
@@ -677,12 +845,9 @@ function BattleListInstance:updateTitle()
         local titleLabel = self.window:recursiveGetChildById('miniwindowTitle')
         if titleLabel then
             local title = self:getName()
-            -- Limit title to 11 characters, replace last 3 with "..." if longer
-            if string.len(title) > 11 then
-                title = string.sub(title, 1, 8) .. "..."
-            end
-            titleLabel:setText(title)
+            setBattleCaption(self.window, title)
         end
+        applyPrimaryLook(self.window, BattleListManager:isPrimary(self))
     end
 end
 
@@ -759,6 +924,7 @@ function BattleListInstance:destroy(saveSettings)
         BattleButtonPool:release(v)
     end
     
+    self:cancelDistanceResort()
     self.binaryTree = {}
     self.battleButtons = {}
     self.settings = nil
@@ -775,6 +941,13 @@ function BattleListInstance:destroy(saveSettings)
     self.hideButtons = nil
     
     BattleListManager.instances[self.id] = nil
+    if self.id ~= 0 and BattleListManager.primaryId == self.id then
+        BattleListManager.primaryId = 0
+        local mainInstance = BattleListManager.instances[0]
+        if mainInstance then
+            applyPrimaryLook(mainInstance.window, true)
+        end
+    end
 end
 
 -- Instance-specific methods
@@ -784,29 +957,52 @@ function BattleListInstance:onFilterButtonClick(button)
     self:checkCreatures()
 end
 
-function BattleListInstance:showContextMenu(widget, mousePos, mouseButton)
+-- onShowConfigurationMenu (battlelist.qml): the header button opens it below the button; atMouse: a right click on
+-- the window opens it where the mouse is
+function BattleListInstance:showContextMenu(widget, mousePos, mouseButton, atMouse)
     local menu = g_ui.createWidget('BattleListSubMenu')
     menu:setGameMenu(true)
     menu:recursiveGetChildById('premiumTag'):setVisible(isFreeAccount())
     for _, choice in ipairs(menu:getChildren()) do
         local choiceId = choice:getId()
-        if choiceId and choiceId ~= 'HorizontalSeparator' then
-            if choiceId == 'editBattleListName' or choiceId == 'openNewBattleList' then
-                choice.onClick = function()
-                    self:onMenuAction(choiceId)
-                    menu:destroy()
-                end
-            else
-                local filterValue = self:getFilter(choiceId)
-                choice:setChecked(filterValue)
+        local filterId = choiceId and choiceId:match('^menu_(.+)$')
+        if filterId then
+            -- checked while the group is shown, as the filter button (buttonShouldBeChecked = !isFilterActive)
+            local button = self.hideButtons and self.hideButtons[filterId]
+            choice:setVisible(button ~= nil)
+            if button then
+                choice:setChecked(not button:isChecked())
                 choice.onCheckChange = function()
-                    self:onMenuAction(choiceId)
+                    button:onClick()
                     menu:destroy()
                 end
             end
+        elseif choiceId == 'makePrimaryBattleList' then
+            -- battlelist_make_primary: only on the lists that are not the primary one
+            choice:setVisible(not BattleListManager:isPrimary(self))
+            choice.onClick = function()
+                self:onMenuAction(choiceId)
+                menu:destroy()
+            end
+        elseif choiceId == 'editBattleListName' or choiceId == 'openNewBattleList' then
+            choice.onClick = function()
+                self:onMenuAction(choiceId)
+                menu:destroy()
+            end
+        elseif BATTLE_FILTERS[choiceId] ~= nil then
+            choice:setChecked(self:getFilter(choiceId))
+            choice.onCheckChange = function()
+                self:onMenuAction(choiceId)
+                menu:destroy()
+            end
         end
     end
-    
+
+    if atMouse then
+        menu:display(mousePos)
+        return true
+    end
+
     local buttonPos = widget:getPosition()
     local buttonSize = widget:getSize()
     local menuWidth = menu:getWidth()
@@ -826,6 +1022,8 @@ function BattleListInstance:onMenuAction(actionId)
         self:openEditNameDialog()
     elseif actionId == 'openNewBattleList' then
         openSecondaryList()
+    elseif actionId == 'makePrimaryBattleList' then
+        BattleListManager:setPrimary(self)
     else
         self:setFilter(actionId)
     end
@@ -903,6 +1101,8 @@ function BattleListInstance:applyFilterPanel()
     separator:setHeight(hidden and 0 or 2)
     separator:setMarginTop(hidden and 0 or 3)
     self.toggleFilterButton:setOn(not hidden)
+    -- battlelist.qml filtersButton: enabled only while the window is maximized
+    self.toggleFilterButton:setEnabled(not window:isOn())
     -- the scrollbar starts right below the header or the filters
     window:getChildById('miniwindowScrollBar'):setMarginTop(hidden and 16 or 64)
 end
@@ -1235,6 +1435,67 @@ function BattleListInstance:reSort(oldSortType, newSortType, oldSortOrder, newSo
     return true
 end
 
+-- Recompute every distance from the local player and re-sort the list
+function BattleListInstance:resortByDistance()
+    self.distanceDirty = false
+    if not self.panel or #self.binaryTree == 0 or self:getSortType() ~= 'distance' then
+        return false
+    end
+    local localPlayer = g_game.getLocalPlayer()
+    local playerPos = localPlayer and localPlayer:getPosition()
+    if not playerPos then
+        return false
+    end
+    for _, v in ipairs(self.binaryTree) do
+        local battleButton = self.battleButtons[v.id]
+        local mob = battleButton and (battleButton.creature or g_map.getCreatureById(v.id))
+        local mobPos = mob and mob:getPosition()
+        if mobPos then
+            local newDistance = getDistanceBetween(playerPos, mobPos)
+            if v.distance ~= newDistance then
+                v.distance = newDistance
+                battleButton.data.distance = newDistance
+            end
+        end
+    end
+    table.sort(self.binaryTree, function(a, b)
+        return BSComparatorSortType(a, b, 'distance', true) == 1
+    end)
+    self:correctBattleButtons()
+    return true
+end
+
+-- One pending re-sort per instance: steps inside the 100 ms window only mark it dirty
+local DISTANCE_RESORT_DELAY = 100
+function BattleListInstance:scheduleDistanceResort()
+    self.distanceDirty = true
+    if self.distanceResortEvent then
+        return
+    end
+    self.distanceResortEvent = scheduleEvent(function()
+        self.distanceResortEvent = nil
+        if self.distanceDirty then
+            self:resortByDistance()
+        end
+    end, DISTANCE_RESORT_DELAY)
+end
+
+-- the attack shortcuts read the order of the rows: a re-sort still pending after a step is done now
+function BattleListInstance:flushDistanceResort()
+    if self.distanceDirty then
+        self:cancelDistanceResort()
+        self:resortByDistance()
+    end
+end
+
+function BattleListInstance:cancelDistanceResort()
+    if self.distanceResortEvent then
+        removeEvent(self.distanceResortEvent)
+        self.distanceResortEvent = nil
+    end
+    self.distanceDirty = false
+end
+
 function BattleListInstance:swap(index, newIndex) -- Swap indexes of a given table
     local highest = newIndex
     local lowest = index
@@ -1282,12 +1543,9 @@ function updateBattleListTitle()
         local titleLabel = battleWindow:recursiveGetChildById('miniwindowTitle')
         if titleLabel then
             local title = getBattleListName()
-            -- Limit title to 11 characters, replace last 3 with "..." if longer
-            if string.len(title) > 11 then
-                title = string.sub(title, 1, 8) .. "..."
-            end
-            titleLabel:setText(title)
+            setBattleCaption(battleWindow, title)
         end
+        applyPrimaryLook(battleWindow, BattleListManager:isPrimary(BattleListManager.instances[0]))
     end
 end
 
@@ -1457,6 +1715,11 @@ function init()
     -- Setup keybind
     Keybind.new("Windows", "Show/hide battle list", "Ctrl+B", "")
     Keybind.bind("Windows", "Show/hide battle list", {{ type = KEY_DOWN, callback = toggle }})
+    -- client.exe 15.40: game actions AttackFirstTarget and OpenSecondaryBattleList (no key in the presets)
+    Keybind.new("Battle List", "Attack First Target", "", "")
+    Keybind.bind("Battle List", "Attack First Target", {{ type = KEY_DOWN, callback = function() attackFirstTarget() end }})
+    Keybind.new("Windows", "Open secondary battle list", "", "")
+    Keybind.bind("Windows", "Open secondary battle list", {{ type = KEY_DOWN, callback = function() openSecondaryBattleList() end }})
 
     -- Setup scrollbar - use default MiniWindow behavior
     local scrollbar = battleWindow:getChildById('miniwindowScrollBar')
@@ -1511,70 +1774,40 @@ function init()
     
     setupHeader(battleWindow)
     
-    battleWindow:setContentMinimumHeight(80)
-    
-    -- Define resize restriction function
-    local function restrictResize()
-        local originalOnResize = battleWindow.onResize
-        battleWindow.onResize = function(...)
-            if originalOnResize then
-                originalOnResize(...)
-            end
-            
-            local minHeight = 80
-            if not mainInstance:isHidingFilters() then
-                minHeight = minHeight + 60
-            end
-            if battleWindow:getHeight() < minHeight then
-                battleWindow:setHeight(minHeight)
-            end
-        end
-    end
-    
     -- Setup toggleFilterButton onClick handler for main instance
     if mainInstance.toggleFilterButton then
         mainInstance.toggleFilterButton.onClick = function()
             mainInstance:toggleFilterPanel()
-            restrictResize()
-            
-            local minHeight = 80
-            if not mainInstance:isHidingFilters() then
-                minHeight = minHeight + 60
-            end
-            if battleWindow:getHeight() < minHeight then
-                battleWindow:setHeight(minHeight)
-            end
+            applyBattleMinimumHeight(battleWindow, mainInstance)
         end
     end
-    restrictResize()
+    guardBattleResize(battleWindow, mainInstance)
     
     local originalOnMinimize = battleWindow.onMinimize
     local originalOnMaximize = battleWindow.onMaximize
     
     battleWindow.onMinimize = function(...)
         if originalOnMinimize then originalOnMinimize(...) end
-        battleWindow.onResize = nil
         mainInstance:applyFilterPanel()
     end
     
     battleWindow.onMaximize = function(...)
         if originalOnMaximize then originalOnMaximize(...) end
-        restrictResize()
         mainInstance:applyFilterPanel()
     end
 
     battleWindow:setup()
+    applyBattleMinimumHeight(battleWindow, mainInstance)
+    setupFilterTooltips(battleWindow)
     mainInstance:applyFilterPanel()
     updatePremiumState(battleWindow)
     updateBattleListTitle()
     connect(LocalPlayer, { onPremiumChange = onPremiumChange })
     
+    -- battlelist.qml: a right click outside a creature opens the same configuration menu as the header button
     battleWindow.onMousePress = function(widget, mousePos, button)
         if button == MouseRightButton then
-            local menu = g_ui.createWidget('PopupMenu')
-            menu:addOption('Edit Name', function() mainInstance:onMenuAction('editBattleListName') end)
-            menu:display(mousePos)
-            return true
+            return mainInstance:showContextMenu(widget, mousePos, button, true)
         end
         return false
     end
@@ -1954,6 +2187,57 @@ function toggleFilterPanel() -- Switching modes of filter panel (hide/show)
     end
 end
 
+-- public API (the party list and the tests use it)
+function openSecondaryBattleList()
+    return openSecondaryList()
+end
+
+function getOpenBattleListCount()
+    return BattleListManager:getOpenListCount()
+end
+
+function canOpenMoreBattleLists()
+    return BattleListManager:canOpenMoreLists()
+end
+
+function getMaxBattleLists()
+    return MAX_BATTLE_LISTS
+end
+
+function getBattleListInstances()
+    return BattleListManager.instances
+end
+
+function getPrimaryBattleList()
+    return BattleListManager:getPrimaryInstance()
+end
+
+function setPrimaryBattleList(instance)
+    return BattleListManager:setPrimary(instance)
+end
+
+-- "Battle List: Attack First Target": the first visible creature of the primary list
+function attackFirstTarget()
+    if not g_game.isOnline() then
+        return false
+    end
+    local primary = BattleListManager:getPrimaryInstance()
+    if not primary or not primary.panel then
+        return false
+    end
+    primary:flushDistanceResort()
+    for _, battleButton in ipairs(primary.panel:getChildren()) do
+        if battleButton:isVisible() and battleButton.creature then
+            -- attacking it again would cancel the attack
+            if g_game.getAttackingCreature() ~= battleButton.creature then
+                g_game.attack(battleButton.creature)
+            end
+            return true
+        end
+    end
+    return false
+end
+
 function attackNext(previous)
     local foundTarget = false
     local firstElement = nil
@@ -1961,12 +2245,12 @@ function attackNext(previous)
     local prevElement = nil
     local nextElement = nil
 
-    local mainInstance = BattleListManager.instances[0]
+    -- the attack shortcuts follow the primary battle list
+    local mainInstance = BattleListManager:getPrimaryInstance()
     if not mainInstance or not mainInstance.panel then
         return
     end
-
-    local children = mainInstance.panel:getChildren()
+    mainInstance:flushDistanceResort()
 
     for _, battleButton in pairs(mainInstance.panel:getChildren()) do
         if battleButton:isVisible() then
@@ -2220,23 +2504,10 @@ function onCreaturePositionChange(creature, newPos, oldPos) -- Update battleButt
                 if oldPos and newPos and newPos.z ~= oldPos.z then
                     rebuildBattleList(instance)
                 elseif oldPos and newPos and (newPos.x ~= oldPos.x or newPos.y ~= oldPos.y) then
-                    -- Distance will change when moving, recalculate and move to correct index
+                    -- Distance changes on every step: mark the list dirty and re-sort once
+                    -- (scheduleDistanceResort), instead of sorting inside each step event
                     if #instance.binaryTree > 0 and sortType == 'distance' then
-                        -- TODO: If the amount of creatures is higher than a given number, instead of using this approach we simply recalculate each 200ms.
-                        for i, v in ipairs(instance.binaryTree) do
-                            local oldDistance = v.distance
-                            local battleButton = instance.battleButtons[v.id]
-                            local mob = battleButton.creature or g_map.getCreatureById(v.id)
-                            local newDistance = getDistanceBetween(newPos, mob:getPosition())
-                            if oldDistance ~= newDistance then
-                                v.distance = newDistance
-                                battleButton.data.distance = newDistance
-                            end
-                        end
-                        table.sort(instance.binaryTree, function(a, b)
-                            return BSComparatorSortType(a, b, 'distance', true) == 1
-                        end)
-                        instance:correctBattleButtons()
+                        instance:scheduleDistanceResort()
                     end
 
                     for i, v in pairs(instance.battleButtons) do
@@ -2624,6 +2895,8 @@ function terminate() -- Terminating the Module (unload)
     toggleFilterButton = nil
 
     Keybind.delete("Windows", "Show/hide battle list")
+    Keybind.delete("Battle List", "Attack First Target")
+    Keybind.delete("Windows", "Open secondary battle list")
     disconnect(LocalPlayer, { onPremiumChange = onPremiumChange })
 
     disconnect(g_game, {

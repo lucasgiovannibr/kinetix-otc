@@ -23,14 +23,12 @@ function g_game.chooseRsa(host)
     if host:ends('.tibia.com') or host:ends('.cipsoft.com') then
         g_game.setRsa(CIPSOFT_RSA)
 
-        if g_app.getOs() == 'windows' then
-            g_game.setCustomOs(OsTypes.Windows)
-        else
-            g_game.setCustomOs(OsTypes.Linux)
-        end
+        -- always the Windows value: with Linux (4) the official RSA block has a layout this client does not write
+        g_game.setCustomOs(OsTypes.Windows)
     else
         if G.currentRsa == CIPSOFT_RSA then
-            g_game.setCustomOs(-1)
+            -- 0 = no custom value (the old -1 became 65535 in the u16 and was sent as the OS)
+            g_game.setCustomOs(OsTypes.None)
         end
         g_game.setRsa(OTSERV_RSA)
     end

@@ -1,10 +1,17 @@
 // Soulseals (Soulpit creature selection), measured on a screenshot of the official client:
 // window 358x412. The window pads its content by 4px (sides) and 17px (title).
 
+// TibiaTableView colours: odd rows alternate-background, even rows (on) item-background, chosen row (checked) selection
 TaskBoardSoulsealRow < UIButton
   size: 292 36
-  background-color: #414141
+  background-color: $tableview-alternate-background
   focusable: false
+
+  $on !checked:
+    background-color: $tableview-item-background
+
+  $checked:
+    background-color: $tableview-selection
 
   UICreature
     id: creature
@@ -41,7 +48,7 @@ TaskBoardSoulsealRow < UIButton
     anchors.left: parent.left
     margin-left: 196
     width: 1
-    background-color: #707070
+    background-color: $color-grey3
     phantom: true
 
   TaskBoardText
@@ -114,7 +121,7 @@ TaskBoardSoulsealWindow < NewMainWindow
         margin-top: 1
         margin-left: 1
         size: 292 15
-        background-color: #363636
+        background-color: $tableview-header-background
 
       UIWidget
         anchors.top: parent.top
@@ -122,7 +129,7 @@ TaskBoardSoulsealWindow < NewMainWindow
         margin-top: 16
         margin-left: 1
         size: 292 1
-        background-color: #707070
+        background-color: $color-grey3
 
       TaskBoardText
         anchors.top: parent.top
@@ -138,7 +145,7 @@ TaskBoardSoulsealWindow < NewMainWindow
         margin-top: 1
         margin-left: 197
         size: 1 15
-        background-color: #707070
+        background-color: $color-grey3
 
       TaskBoardText
         anchors.top: parent.top

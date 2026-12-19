@@ -1,7 +1,5 @@
 -- small helpers: absolute placement, tables and a list that only creates the visible rows
 
-RowColors = { '#484848', '#414141' }
-
 function place(widget, x, y, width, height)
     widget:addAnchor(AnchorTop, 'parent', AnchorTop)
     widget:addAnchor(AnchorLeft, 'parent', AnchorLeft)
@@ -101,7 +99,9 @@ function VirtualList:render()
         local item = self.items[index]
         row:setVisible(item ~= nil)
         if item then
-            row:setBackgroundColor(RowColors[(index - 1) % 2 + 1])
+            -- alternating colours of the table (SocialRow in styles.otui): the even items are "on"
+            row:setOn(index % 2 == 0)
+            row:setChecked(false)
             self.options.render(row, item, index)
         end
     end
@@ -111,11 +111,11 @@ end
 function createTable(parent, x, y, width, height, columns, listOptions)
     local frame = create('SocialTable', parent, x, y, width, height)
     create('SocialHeader', frame, 1, 1, width - 2, 15)
-    create('SocialLine', frame, 1, 16, width - 2, 1)
+    create('SocialHeaderLine', frame, 1, 16, width - 2, 1)
     for index, column in ipairs(columns) do
         label(frame, column.x + 3, 2, column.title, column.width - 4)
         if index > 1 then
-            create('SocialLine', frame, column.x, 1, 1, listOptions.fullColumns and height - 2 or 15)
+            create('SocialColumnLine', frame, column.x - 1, 1, 2, listOptions.fullColumns and height - 2 or 15)
         end
     end
 
@@ -129,7 +129,7 @@ function createTable(parent, x, y, width, height, columns, listOptions)
     if listOptions.fullColumns then
         for index, column in ipairs(columns) do
             if index > 1 then
-                create('SocialLine', frame, column.x, 17, 1, height - 18)
+                create('SocialColumnLine', frame, column.x - 1, 17, 2, height - 18)
             end
         end
     end

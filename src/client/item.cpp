@@ -23,6 +23,7 @@
 #include "item.h"
 
 #include "animator.h"
+#include "creature.h"
 #include "game.h"
 #include "gameconfig.h"
 
@@ -55,12 +56,63 @@ void Item::draw(const Point& dest, const bool drawThings, LightView* lightView)
     // determine animation phase
     const int animationPhase = calculateAnimationPhase();
 
-    internalDraw(animationPhase, dest, m_color, drawThings, false, lightView);
+    // a podium with "Show Floor" off (15.40 item structure: visible = false) draws only what it shows;
+    // ASSUMED(15.40): an empty podium with "Show Floor" off draws nothing on the map
+    const bool onMap = m_position.isMapPosition();
+    const bool podiumOnMap = m_podiumCreature && onMap;
+    if (!onMap || m_podiumVisible) {
+        internalDraw(animationPhase, dest, m_color, drawThings, false, lightView);
 
-    if (isMarked())
-        internalDraw(animationPhase, dest, getMarkedColor(), drawThings, true);
-    else if (isHighlighted())
-        internalDraw(animationPhase, dest, getHighlightColor(), drawThings, true);
+        if (isMarked())
+            internalDraw(animationPhase, dest, getMarkedColor(), drawThings, true);
+        else if (isHighlighted())
+            internalDraw(animationPhase, dest, getHighlightColor(), drawThings, true);
+    }
+
+    if (podiumOnMap && drawThings)
+        drawPodiumVisual(dest);
+}
+
+void Item::setPodiumVisual(const Outfit& outfit, const uint8_t direction, const bool podiumVisible)
+{
+    m_podiumDirection = std::min<uint8_t>(direction, Otc::West);
+    m_podiumVisible = podiumVisible;
+    m_podiumOutfit = outfit; // as the packet sent it; the creature below may show only the mount
+
+    Outfit shown = outfit;
+    if (shown.getId() == 0 && shown.getAuxId() == 0) {
+        if (shown.getMount() == 0) {
+            m_podiumCreature = nullptr; // nothing on the podium
+            return;
+        }
+        // ASSUMED(15.40): only the mount is shown ("Show Outfit" off): draw the mount type with its own colors
+        Outfit mountOnly;
+        mountOnly.setCategory(ThingCategoryCreature);
+        mountOnly.setId(shown.getMount());
+        mountOnly.setHead(shown.getMountHead());
+        mountOnly.setBody(shown.getMountBody());
+        mountOnly.setLegs(shown.getMountLegs());
+        mountOnly.setFeet(shown.getMountFeet());
+        shown = mountOnly;
+    }
+
+    if (!m_podiumCreature)
+        m_podiumCreature = std::make_shared<Creature>();
+    m_podiumCreature->setOutfit(shown, false);
+    m_podiumCreature->setDirection(static_cast<Otc::Direction>(m_podiumDirection));
+}
+
+Outfit Item::getPodiumOutfit() const
+{
+    return m_podiumOutfit;
+}
+
+void Item::drawPodiumVisual(const Point& dest)
+{
+    // what the podium shows stands on top of it, raised by the podium elevation
+    const auto& type = getThingType();
+    const int elevation = type && type->hasElevation() ? type->getElevation() : 0;
+    m_podiumCreature->draw(dest - elevation * g_drawPool.getScaleFactor(), true);
 }
 
 Rect Item::getContentRect()

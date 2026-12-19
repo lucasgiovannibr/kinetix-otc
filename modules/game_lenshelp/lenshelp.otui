@@ -1,0 +1,42 @@
+// Lens help, 15.40 (LenshelpTemplate.qml): TibiaRadiusedSemiTranspartentRectangle 440 wide (lenshelpBackgroundColor
+// #80000000, grey 2 px border, radius 5), content at lenshelpContentMargin 7, caption (LenshelpCaption, red1 with
+// outline) and text (LenshelpContent, white1 with outline, word wrap), marginRelated apart. The radius has no
+// equivalent here: square corners.
+
+// lenshelpBackgroundColor / lenshelpBorderColor ("grey"): tokens $lenshelp-background and $lenshelp-border
+LenshelpBox < UIWidget
+  width: 440
+  background-color: $lenshelp-background
+  border-width: 2
+  border-color: $lenshelp-border
+  padding: 7
+  phantom: true
+  focusable: false
+  visible: false
+  layout:
+    type: verticalBox
+    fit-children: true
+    spacing: 5
+
+  UILabel
+    id: caption
+    font: $font-outline
+    color: $text-lenshelp-caption
+    text-align: left
+    text-wrap: true
+    text-auto-resize: true
+    phantom: true
+
+  UILabel
+    id: content
+    font: $font-outline
+    color: $text-lenshelp-content
+    text-align: topleft
+    text-wrap: true
+    text-auto-resize: true
+    phantom: true
+
+// covers the whole screen while the help mode is on: takes the mouse so the clicks do not reach the interface
+LenshelpOverlay < UIWidget
+  phantom: false
+  focusable: true

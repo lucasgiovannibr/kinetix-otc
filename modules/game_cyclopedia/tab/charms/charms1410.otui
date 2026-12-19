@@ -35,7 +35,7 @@ UIWidget
       margin-top: 22
       margin-left: 223
       size: 92 20
-      text: Unlock
+      !text: tr('Unlock')
       @onClick: modules.game_cyclopedia.Cyclopedia.upgradeCharm()
 
     TibiaCurrencyView
@@ -54,7 +54,7 @@ UIWidget
       margin-top: 70
       margin-left: 223
       size: 92 20
-      text: Clear Charm
+      !text: tr('Clear Charm')
       @onClick: modules.game_cyclopedia.Cyclopedia.clearCharm()
 
     TibiaCurrencyView
@@ -101,7 +101,7 @@ UIWidget
       margin-top: 22
       margin-left: 465
       size: 78 20
-      text: Select Creature
+      !text: tr('Select Creature')
       padding: 0 0 0 0
       @onClick: modules.game_cyclopedia.Cyclopedia.assignCharm()
 
@@ -163,7 +163,7 @@ UIWidget
       margin-left: 7
       size: 100 20
       padding: 0 0 0 0
-      text: Reset all Charms
+      !text: tr('Reset all Charms')
       @onClick: modules.game_cyclopedia.Cyclopedia.resetAllCharms()
 
     TibiaCurrencyView

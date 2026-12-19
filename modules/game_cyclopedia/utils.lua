@@ -563,23 +563,60 @@ function Cyclopedia.formatGold(value)
     return number
 end
 
+-- 0xD7 element value is s16 in 15.40 (client.exe): a reader that still hands over the u16 gives 65526 for -10
+function Cyclopedia.toSignedElement(value)
+    value = tonumber(value) or 100
+    if value >= 32768 then
+        value = value - 65536
+    end
+    return value
+end
+
+-- 0xD7 locations: u16 n + n string16 in 15.40 (client.exe). The list comes in data.locations; an older reader
+-- gives the single data.location. ASSUMED(15.40): one location per line (MonstersDialog.qml shows one text area).
+function Cyclopedia.formatBestiaryLocations(data)
+    if type(data) ~= "table" then
+        return ""
+    end
+    local list = {}
+    if type(data.locations) == "table" then
+        for _, location in ipairs(data.locations) do
+            if type(location) == "string" and location ~= "" then
+                table.insert(list, location)
+            end
+        end
+    elseif type(data.location) == "string" and data.location ~= "" then
+        table.insert(list, data.location)
+    end
+    return table.concat(list, "\n")
+end
+
+-- labels of client.en.qm 15.40: "Sensitive to %1: %2% (%3)" with immune, strong, neutral, weak, gets healed
 function Cyclopedia.calculateCombatValues(percent)
+    percent = Cyclopedia.toSignedElement(percent)
     local values = {}
-    if percent == 0 then
+    if percent < 0 then
+        -- the creature is healed by the element: immune colour, empty bar (MonstersDialog.qml fill <= 1/3)
         values.color = "#AE0F0F"
-        values.tooltip = "0% (immune)"
+        values.tooltip = tr("%s%% (gets healed)", percent)
+    elseif percent == 0 then
+        values.color = "#AE0F0F"
+        values.tooltip = tr("%s%% (immune)", 0)
     elseif percent < 100 then
         values.color = "#E4C00A"
-        values.tooltip = percent .. "% (strong)"
+        values.tooltip = tr("%s%% (strong)", percent)
     elseif percent == 100 then
         values.color = "#FFFFFF"
-        values.tooltip = "100% (neutral)"
+        values.tooltip = tr("%s%% (neutral)", 100)
     else
         values.color = "#18CE18"
-        values.tooltip = percent .. "% (weak)"
+        values.tooltip = tr("%s%% (weak)", percent)
     end
 
-    if percent > 100 then
+    if percent < 0 then
+        -- MonstersDialog.qml draws the fill only with fillPercentage > 0: empty bar
+        values.margin = 65
+    elseif percent > 100 then
         values.margin = 15 + (125 - percent) * 0.28
     else
         values.margin = 22 + (100 - percent) * 0.21

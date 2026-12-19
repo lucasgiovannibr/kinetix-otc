@@ -54,6 +54,8 @@ local function drawPreview(self, preview, item)
         preview.image:setImageSource(item.imageSource)
         preview.image:setVisible(true)
     end
+    -- TaskboardShopOffer.qml elitePromotionPointComponent: icon-difficulty marks the elite offer
+    preview.image.eliteMark:setVisible(item.eliteMark == true)
 end
 
 -- Why an offer cannot be bought, or nil when it can
@@ -105,6 +107,7 @@ function TaskBoardController:eliteShopItems()
             previewType = 'icon',
             imageSource = offer.image,
             imageSize = offer.size,
+            eliteMark = offer.eliteMark,
             backdrop = SHOP_BACKDROP_IMAGES[SHOP_OFFER_TYPE_BONUS_PROMOTION]
         }
         ::continue::
@@ -312,6 +315,7 @@ function TaskBoardController:parseShopItem(raw)
         local defaults = SHOP_BONUS_DEFAULTS[SHOP_OFFER_TYPE_BONUS_PROMOTION] or {}
         data.title = defaults.title and tr(defaults.title) or data.title
         data.imageSource = defaults.image or ""
+        data.imageSize = defaults.size
         data.price = tonumber(raw.nextCost) or 0
         -- sold out the packet stops at the last offer, so the count would read 49
         local purchases = data.bought and PROMOTION_POINT_LIMIT or tonumber(raw.currentPurchases) or 0

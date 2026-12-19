@@ -1,7 +1,10 @@
 -- Texts of the death window, copied from the official 15.40 client.exe strings (death_dialog_*).
 -- [w]...[/w] marks the words the official dialog shows in white; the rest uses the dialog color.
-local TEXT_COLOR = '#c0c0c0' -- TibiaStyle.qml textColors "Dialog" (white5)
-local HIGHLIGHT_COLOR = '#ffffff' -- <font color="white">
+-- colour of a TibiaText* style of the design system (data/styles/components/text.otui), so no hex lives here
+local function styleColor(style, fallback)
+    local node = g_ui.getStyle(style)
+    return node and node.color or fallback
+end
 local LINE_HEIGHT = 14
 
 local OK_CANCEL = 'Simply click on [w]Ok[/w] to resume your journeys in Tibia\nor on [w]Cancel[/w] to get to your character list!'
@@ -25,7 +28,8 @@ local deathTexts = {
 -- known (ASSUMED(15.40)): Canary only sends the types 0 (regular) and 1 (Adventurer's Blessing).
 
 local function toColoredText(text)
-    text = text:gsub('%[w%]', '[color=' .. HIGHLIGHT_COLOR .. ']'):gsub('%[/w%]', '[/color]')
+    -- <font color="white"> of the official text = TibiaStyle textColors "White" (TibiaTextWhite)
+    text = text:gsub('%[w%]', '[color=' .. styleColor('TibiaTextWhite', '#FFFFFF') .. ']'):gsub('%[/w%]', '[/color]')
     return text
 end
 
@@ -106,8 +110,10 @@ function openWindow(deathType, penalty, canUseDeathRedemption)
     local text = getDeathText(deathType, penalty, canUseDeathRedemption)
     local _, lines = text:gsub('\n', '')
     local textLabel = deathController.ui:getChildById('labelText')
-    textLabel:parseColoredText(toColoredText(text), TEXT_COLOR)
-    textLabel:setHeight((lines + 1) * LINE_HEIGHT)
+    -- TibiaStyle.qml textColors "Dialog"
+    textLabel:parseColoredText(toColoredText(text), styleColor('TibiaText', '#C0C0C0'))
+    -- the height follows the font of TibiaText (its line is taller than the 14 px of the old Label font)
+    textLabel:setHeight(math.max((lines + 1) * LINE_HEIGHT, textLabel:getTextSize().height))
     deathController.ui:setHeight(deathController.ui.baseHeight + textLabel:getHeight())
 
     local okButton = deathController.ui:getChildById('buttonOk')

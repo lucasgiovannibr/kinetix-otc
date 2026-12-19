@@ -1,18 +1,17 @@
-// "Retrieve Items" and "Move Items"; everything below the text hangs from the bottom,
-// so only the window height changes with the number of text lines
+// SelectObjectAmountDialog.qml: "Move Items", "Stow Items" and "Retrieve Items", width 245; everything below the
+// text hangs from the bottom, so only the window height changes with the number of text lines
 CountWindow < MainWindow
   id: countWindow
   size: 245 143
   padding: 0
 
-  // hidden field that receives the typed number
-  SpinBox
+  // invisible widget that keeps the keyboard focus: arrows, PageUp/PageDown and typed digits (gameinterface.lua)
+  UIWidget
     id: spinBox
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 30
     size: 1 1
-    opacity: 0
     phantom: true
     focusable: true
 
@@ -28,16 +27,17 @@ CountWindow < MainWindow
     focusable: false
     image-source: /images/ui/item
 
-  Label
+  // official TibiaText with Text.WordWrap
+  TibiaText
     id: message
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 30
     margin-left: 60
-    size: 180 42
+    size: 169 42
     font: Verdana Bold-11px-new
-    color: #c0c0c0
     text-align: topleft
+    text-wrap: true
 
   HorizontalScrollBar
     id: countScrollBar

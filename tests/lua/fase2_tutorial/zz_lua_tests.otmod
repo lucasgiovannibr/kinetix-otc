@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 2 (G10) tutorial offline tests: tutorial hints 7-10/13/14 and 0xDC, world map with the pin, Dawnport popup pages, tutorial overlays and mouse cursor, Player Guide spell lists, lens help lookup (run with tools/run_lua_tests.ps1 -Suite fase2_tutorial, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

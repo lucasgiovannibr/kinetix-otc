@@ -2,7 +2,7 @@ PlayerOptionInfo < Panel
   size: 130 70
   image-source: /images/ui/3pixel-frame-borderimage
   image-border: 3
-  Label
+  TibiaText
     id: playerNameLabel
     anchors.top: parent.top
     anchors.left: parent.left

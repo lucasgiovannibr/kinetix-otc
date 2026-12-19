@@ -9,9 +9,11 @@
 // Recuo: a linha do menu do mapa medida no print (GameMenu: padding 4, texto com text-offset 3) bate com
 // entryPartMargin (2) + espaco de 2 entre as partes da linha. ASSUMED(15.40): o QML nao da o espaco da RowLayout;
 // com ele, o check fica a 4 px da borda da linha e o texto da entrada marcavel a 4 + 12 + 2 = 18.
+// Altura: a linha (e o realce) tem 16 px (Rectangle implicitHeight 16); o espaco de entrySpacingVertical (3) entre as
+// linhas vem do layout do menu (modules/corelib/ui/uipopupmenu.lua), entao o realce nao cobre o vao.
 
 TibiaContextMenuEntry < UIButton
-  height: 19
+  height: 16
   font: $font-outline
   color: $text-context-menu
   text-align: left
@@ -26,7 +28,7 @@ TibiaContextMenuEntry < UIButton
 
 // entrada marcavel: o indicador e a imagem oficial do TibiaCheckBox (12x12; marcado, desmarcado, marcado desativado)
 TibiaContextMenuCheckEntry < UICheckBox
-  height: 19
+  height: 16
   font: $font-outline
   color: $text-context-menu
   text-align: left
@@ -36,7 +38,7 @@ TibiaContextMenuCheckEntry < UICheckBox
   image-clip: 0 0 12 12
   image-rect: 0 0 12 12
   // x = entryPartMargin + 2 (o motor nao aceita token dentro de um par)
-  image-offset: 4 3
+  image-offset: 4 2
 
   $hover !disabled:
     background-color: $context-menu-selected-background

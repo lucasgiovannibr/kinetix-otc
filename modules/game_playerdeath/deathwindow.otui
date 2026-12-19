@@ -4,7 +4,8 @@ MainWindow
   width: 400
   &baseHeight: 85
 
-  Label
+  // death_dialog_* text: TibiaText "Dialog", the highlighted words in TibiaTextWhite (playerdeath.lua)
+  TibiaText
     id: labelText
     anchors.left: parent.left
     anchors.right: parent.right
@@ -12,14 +13,14 @@ MainWindow
     margin-top: 2
     text-wrap: false
 
-  Button
+  TibiaButton
     id: buttonCancel
     !text: tr('Cancel')
     width: 64
     anchors.right: parent.right
     anchors.bottom: parent.bottom
 
-  Button
+  TibiaButton
     id: buttonOk
     !text: tr('Ok')
     width: 64
@@ -27,7 +28,7 @@ MainWindow
     anchors.bottom: parent.bottom
     margin-right: 5
 
-  Button
+  TibiaButton
     id: buttonStore
     !text: tr('Store')
     width: 64

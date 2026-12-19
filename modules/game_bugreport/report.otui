@@ -13,18 +13,14 @@ ReportNotice < ReportLabel
   height: 14
   text-align: topright
 
-// the dark box of lists, texts and read-only fields
-ReportBox < UIWidget
+// the dark box of lists, texts and read-only fields: official sunken 1px frame (1pixel-down-frame of the rcc) over
+// the background of TibiaTextArea/TibiaTextField (#363636)
+ReportBox < TibiaFrame1PixelDown
   anchors.top: parent.top
   anchors.left: parent.left
   margin-left: 16
   width: 513
-  background-color: #363636
-  border-width: 1
-  border-color-top: #161616
-  border-color-left: #161616
-  border-color-right: #757575
-  border-color-bottom: #757575
+  background-color: $textfield-background
 
 ReportScrollBar < VerticalQtScrollBar
   anchors.top: parent.top
@@ -33,24 +29,27 @@ ReportScrollBar < VerticalQtScrollBar
   step: 16
   pixels-scroll: true
 
+// a row of TibiaTableView (TibiaStyle.qml tableView*Color; chosen text TextFieldTextSelected)
 ReportRow < UIButton
-  height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
+  height: $tableview-row-height
+  font: $font-default
+  color: $text-dialog
   text-align: left
   text-offset: 3 0
-  background-color: #484848
+  background-color: $tableview-alternate-background
 
+  // the first row is "alternate" in the engine (it counts from 1): it takes the first colour, as TibiaListRow
   $alternate:
-    background-color: #414141
+    background-color: $tableview-item-background
 
   $checked:
-    background-color: #585858
-    color: #f4f4f4
+    background-color: $tableview-selection
+    color: $text-textfield-selected
 
 // a box with rows, one of them chosen
 ReportList < ReportBox
-  background-color: #414141
+  // TibiaTableView.qml l.43: tableViewBackgroundColor
+  background-color: $tableview-background
   ScrollablePanel
     id: rows
     anchors.top: parent.top
@@ -82,8 +81,8 @@ ReportField < ReportBox
   margin-left: 103
   width: 426
   height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
+  font: $font-default
+  color: $text-dialog
   text-align: left
   text-offset: 4 0
 
@@ -134,7 +133,8 @@ RuleReportWindow < MainWindow
     ReportNotice
       id: reasonError
       margin-top: 374
-      color: #d33c3c
+      // ReportViolationDialog.qml l.231: textColors "Error"
+      color: $text-error
       !text: tr('Please select a reason.')
 
   // ------------------------------------------------------------------ step 2

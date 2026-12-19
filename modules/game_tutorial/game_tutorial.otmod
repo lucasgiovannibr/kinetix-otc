@@ -1,8 +1,8 @@
 Module
   name: game_tutorial
-  description: Vocation Selection
+  description: Vocation Selection, tutorial hints, Dawnport popup and tutorial overlays
   sandboxed: true
   website: https://github.com/mehah/otclient
-  scripts: [ const/vocations, controller/tutorial_controller ]
+  scripts: [ const/vocations, const/translations, controller/tutorial_controller, controller/tutorial_hints, controller/tutorial_overlay, controller/tutorial_popup ]
   @onLoad: TutorialController:init()
   @onUnload: TutorialController:terminate()

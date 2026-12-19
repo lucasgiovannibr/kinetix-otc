@@ -14,7 +14,8 @@ RewardDayContent < UIWidget
     size: 30 30
     phantom: true
 
-  // official colour of the amount, written on the scroll
+  // official colour of the amount, written on the scroll: literal "#35210d" of RewardWallDialog.qml:114,149 (not a
+  // TibiaStyle colour, so no token)
   TibiaText
     id: amount
     anchors.left: parent.left

@@ -12,6 +12,7 @@ local markersCenter = nil   -- camera position they were built around
 local refreshVirtualFloors
 local refreshAssetWidgets
 local refreshAreaNames
+local refreshSubareaBox
 
 local selected = nil        -- subarea clicked on the map
 local stopBlinkingSelection
@@ -29,18 +30,46 @@ local SUBAREA_COLORS = {
 local SELECTED_COLOR = "#ffcc00"
 local HIGHLIGHT_MIN, HIGHLIGHT_MAX = 0.1, 0.6
 local HIGHLIGHT_PERIOD = 1600 -- milliseconds, fade in and out
--- the protocol sends no exploration data: every subarea stays "unexplored" until something
--- calls Cyclopedia.setSubareaState (for a server that provides it)
-local subareaStates = {}
+-- 0xDD CYCLOPEDIAMAPDATA and 0xDB CYLOPEDIAMAPACTION, 15.40 (client.exe 0x1406693f0 and 0x140687a10).
+-- Subtype 0 (minimap marker) stays with the C++ reader; the others are read here. The names of the fields
+-- are ASSUMED(15.40): the client gives only the layout (see Cyclopedia.readMapData).
+local OPCODE_MAP_DATA = 0xDD
+local OPCODE_MAP_ACTION = 0xDB
+local MAP_ACTION_START_DISCOVERING = 0 -- u16 subarea  ASSUMED(15.40)
+local MAP_ACTION_DONATE = 1 -- u16 area, u32 gold (CyclopediaMapDialog.qml donateMoneyForArea)
+local MAP_ACTION_RESET_POINTS = 2 -- u16 subarea  ASSUMED(15.40)
+
+-- what the server told about the exploration of this character
+local exploration
+
+local function resetExploration()
+    exploration = {
+        hasDiscovery = false,  -- subtype 1 arrived: the server supports the exploration
+        areas = {},            -- [area id] = { unknown = u8, percent = 0..2.55 (above 1: not explorable) }
+        complete = {},         -- [subarea id] = true
+        locked = {},           -- [subarea id] = true, cannot be discovered
+        subareas = {},         -- [subarea id] = { complete, total, found = { positions } }
+        activeRaids = {},      -- [x:y:z] = { pos, kind }
+        imminentAreas = {},    -- [area id] = raids
+        imminentSubareas = {}, -- [subarea id] = raids
+        passages = {},         -- [x:y:z] = { pos, subareas = { ids } }
+        creatures = {},        -- [subarea id] = { { race, flag, occurrence } }
+        bestiary = {},         -- [race id] = known
+        donations = nil,       -- { threshold, areas = { [area id] = { won, donated } } }
+        currentArea = 0,
+        exploring = 0
+    }
+end
+resetExploration()
 
 -- Surface View is only available for floors 0-7 (surface and above).
 -- Underground floors (8-15) always use Map View.
 local SEA_FLOOR = 7
 
 local function ensureViewFloorsLoaded()
-    local assetsDir = string.format("/data/things/%d", g_game.getClientVersion())
+    -- assets of the single client version (15.40)
+    local assetsDir = string.format("/data/things/%d", g_game.getFixedClientVersion())
 
-    -- Reset when switching game versions
     if assetsDir ~= loadedAssetsDir then
         g_satelliteMap.clear()
         loadedFloorSet = {}
@@ -107,7 +136,6 @@ local function updateViewMode()
 end
 
 function showMap()
-    g_minimap.saveOtmm('/minimap.otmm')
     UI = g_ui.loadUI("map", contentContainer)
     UI:show()
     -- the widgets of the previous opening died with its UI: forget them before anything refreshes the marks
@@ -123,6 +151,21 @@ function showMap()
     end
     UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.layersSlider.onLayerChange = function(_, layer)
         Cyclopedia.setMapLayer(layer)
+    end
+
+    -- "Subarea" box: Start Discovering / Reset Points of Interest and the donation (0xDB)
+    local subareaBase = UI.InformationBase.ScrollFrame.InternalBase.SubareaBase
+    subareaBase.ResetPointsButton.onClick = Cyclopedia.onSubareaPointsClick
+    subareaBase.DonateButton.onClick = Cyclopedia.onDonateClick
+    -- CyclopediaMapDialog.qml: digits only, at most 9
+    subareaBase.Amount:setMaxLength(9)
+    subareaBase.Amount.onTextChange = function(self, text)
+        local digits = text:gsub('%D', '')
+        if digits ~= text then
+            self:setText(digits)
+            return
+        end
+        refreshSubareaBox()
     end
 
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
@@ -194,7 +237,6 @@ local function buildMarkButtons()
 end
 
 function Cyclopedia.loadMap()
-    local clientVersion = g_game.getClientVersion()
     local minimapWidget = UI.MapBase.minimap
     buildMarkButtons()
 
@@ -207,29 +249,8 @@ function Cyclopedia.loadMap()
         end
     end
 
-    g_minimap.clean()
-
-    local loaded = false
-    local minimapFile = "/minimap.otmm"
-    local dataMinimapFile = "/data" .. minimapFile
-    local versionedMinimapFile = "/minimap" .. clientVersion .. ".otmm"
-
-    if g_resources.fileExists(dataMinimapFile) then
-        loaded = g_minimap.loadOtmm(dataMinimapFile)
-    end
-
-    if not loaded and g_resources.fileExists(versionedMinimapFile) then
-        loaded = g_minimap.loadOtmm(versionedMinimapFile)
-    end
-
-    if not loaded and g_resources.fileExists(minimapFile) then
-        loaded = g_minimap.loadOtmm(minimapFile)
-    end
-
-    if not loaded then
-        print("Minimap couldn't be loaded, file missing?")
-    end
-
+    -- the global g_minimap already holds the map game_minimap loaded and keeps up to date: the Cyclopedia
+    -- only sets up its own widget (floor, zoom, satellite) and never cleans or reloads it
     -- Preserve the zoom declared in the OTUI style — load() overwrites it with the
     -- HUD minimap's saved settings zoom, which we don't want for Cyclopedia.
     local initialZoom = minimapWidget:getZoom()
@@ -303,7 +324,7 @@ function Cyclopedia.loadMap()
         end
     end
 
-    mapData = CyclopediaMapData.get(g_game.getClientVersion())
+    mapData = CyclopediaMapData.get(g_game.getFixedClientVersion())
     markers = {}
     -- keep markers and area names following the camera
     minimapWidget.onCameraPositionChange = function(self, cameraPos, oldPos)
@@ -438,7 +459,7 @@ refreshAssetWidgets = function()
             if area == selected then
                 widget:setColor(SELECTED_COLOR)
             else
-                widget:setColor(SUBAREA_COLORS[area.locked and "locked" or subareaStates[area.id] or "unexplored"])
+                widget:setColor(SUBAREA_COLORS[Cyclopedia.subareaState(area)])
             end
         end
     end
@@ -468,6 +489,18 @@ refreshAssetWidgets = function()
         end
     end
 
+    -- passages sent by the server (0xDD subtype 6), with their own filter button
+    if markEnabled("passage") then
+        for _, passage in pairs(exploration.passages) do
+            if isNear(passage.pos, center) then
+                local widget = addAssetWidget(minimapWidget, "MinimapFlag", passage.pos)
+                widget:setSize({ width = 16, height = 16 })
+                widget:setImageSource("/game_cyclopedia/images/icon-map-passage-idle")
+                widget:setTooltip(Cyclopedia.passageTooltip(passage))
+            end
+        end
+    end
+
     if highlight and not highlight:isDestroyed() then
         highlight:setVisible(highlight.floor == center.z)
         minimapWidget:lowerChild(highlight)
@@ -479,7 +512,14 @@ refreshAreaNames = function()
     if not player or not mapData then
         return
     end
-    local subarea, area = CyclopediaMapData.locate(mapData, player:getPosition())
+    local subarea, area
+    -- the server tells the area of the character (0xDD subtype 10); without it the assets give an estimate
+    local current = exploration.currentArea ~= 0 and mapData.areas[exploration.currentArea]
+    if current then
+        subarea, area = current, current.parent
+    else
+        subarea, area = CyclopediaMapData.locate(mapData, player:getPosition())
+    end
     local areaName = area and area.name or subarea and subarea.name or "-"
     UI.InformationBase.ScrollFrame.InternalBase.NavigationBase.CurrentArea:setText(areaName)
 end
@@ -565,12 +605,8 @@ function Cyclopedia.selectSubarea(pos)
     local areaName = subarea.parent and subarea.parent.name or subarea.name
     base.AreaName:setText(areaName)
     base.SubareaName:setText(subarea.name)
+    refreshSubareaBox()
     showHighlight(subarea)
-    refreshAssetWidgets()
-end
-
-function Cyclopedia.setSubareaState(subareaId, state)
-    subareaStates[subareaId] = SUBAREA_COLORS[state] and state or nil
     refreshAssetWidgets()
 end
 
@@ -684,3 +720,350 @@ function Cyclopedia.setMapLayer(layer)
     local camera = map:getCameraPosition()
     map:setCameraPosition({ x = camera.x, y = camera.y, z = layer })
 end
+
+-- exploration (0xDD subtypes 1 to 11, 0xDB) ------------------------------------------------------------------------
+
+-- colour state of a subarea name
+function Cyclopedia.subareaState(area)
+    if area.locked or exploration.locked[area.id] then
+        return "locked"
+    end
+    if exploration.complete[area.id] then
+        return "complete"
+    end
+    local info = exploration.subareas[area.id]
+    if info and #info.found > 0 then
+        return "inProgress"
+    end
+    return "unexplored"
+end
+
+function Cyclopedia.passageTooltip(passage)
+    local names = {}
+    for _, id in ipairs(passage.subareas) do
+        local area = mapData and mapData.areas[id]
+        names[#names + 1] = area and area.name or tostring(id)
+    end
+    -- the .qm uses %1/%2; tr() runs string.format, so the placeholders are %s here
+    return tr('Passage to: %s', table.concat(names, ', '))
+end
+
+local function setBar(bar, percent, text)
+    bar:setPercent(math.max(0, math.min(100, percent)))
+    bar.label:setText(text)
+end
+
+local function totalGold()
+    local player = g_game.getLocalPlayer()
+    if not player then
+        return 0
+    end
+    return player:getResourceBalance(ResourceTypes.BANK_BALANCE) + player:getResourceBalance(ResourceTypes.GOLD_EQUIPPED)
+end
+
+local function confirm(message, action)
+    local window
+    local function close()
+        if window then
+            window:destroy()
+            window = nil
+        end
+    end
+    local function yes()
+        close()
+        action()
+    end
+    window = displayGeneralBox(tr('Information'), message, {
+        { text = tr('Yes'), callback = yes },
+        { text = tr('No'), callback = close },
+        anchor = AnchorHorizontalCenter
+    }, yes, close)
+end
+
+-- 0xDB: u8 action, u16 id, and the u32 gold of a donation (15.40 client.exe 0x140687a10)
+function Cyclopedia.sendMapAction(action, id, amount)
+    local protocol = g_game.getProtocolGame()
+    if not protocol then
+        return
+    end
+    local msg = OutputMessage.create()
+    msg:addU8(OPCODE_MAP_ACTION)
+    msg:addU8(action)
+    msg:addU16(id)
+    if action == MAP_ACTION_DONATE then
+        msg:addU32(amount)
+    end
+    protocol:send(msg)
+end
+
+-- the "Subarea" box of the selected subarea (CyclopediaMapDialog.qml areaAndSubAreaInfo)
+refreshSubareaBox = function()
+    if not UI or UI:isDestroyed() or not selected then
+        return
+    end
+    local base = UI.InformationBase.ScrollFrame.InternalBase.SubareaBase
+    local subarea = selected
+    local parent = subarea.parent
+
+    -- area progress: percent of the area, above 1 the area is not explorable (the bar is empty)
+    local areaInfo = parent and exploration.areas[parent.id]
+    if areaInfo and areaInfo.percent <= 1 then
+        local percent = math.floor(areaInfo.percent * 100)
+        setBar(base.AreaProgress, percent, percent .. '%')
+    else
+        setBar(base.AreaProgress, 0, '-')
+    end
+
+    -- donations: only with the data of the server (subtype 9)
+    local donations = exploration.donations
+    local donation = donations and parent and donations.areas[parent.id]
+    base.Amount:setEnabled(donation ~= nil)
+    if donation then
+        local threshold = donations.threshold
+        setBar(base.RespawnBar, threshold > 0 and donation.donated * 100 / threshold or 0, comma_value(donation.donated))
+        base.RespawnBar:setTooltip(tr('%s of %s gold donated -', comma_value(donation.donated), comma_value(threshold)) .. '\n' ..
+            tr('Your game world needs to donate at least %s gold', comma_value(threshold)) .. '\n' ..
+            tr('to be able to win the Improved Respawn Rate for this area.'))
+    else
+        setBar(base.RespawnBar, 0, '-')
+        base.RespawnBar:setTooltip('')
+        base.Amount:setText('')
+    end
+    local amount = tonumber(base.Amount:getText()) or 0
+    base.DonateButton:setEnabled(donation ~= nil and amount > 0 and totalGold() >= amount)
+
+    -- points of interest
+    local button = base.ResetPointsButton
+    local info = exploration.subareas[subarea.id]
+    local locked = subarea.locked or exploration.locked[subarea.id] or not subarea.image
+    if exploration.complete[subarea.id] then
+        setBar(base.PointsOfInterest, 100, tr('Complete'))
+        button:setText(tr('Start Discovering'))
+        button:setEnabled(false)
+    elseif locked then
+        setBar(base.PointsOfInterest, 0, tr('Not discoverable.'))
+        button:setText(tr('Start Discovering'))
+        button:setEnabled(false)
+    elseif exploration.exploring == subarea.id and info and info.total > 0 then
+        setBar(base.PointsOfInterest, #info.found * 100 / info.total, #info.found .. '/' .. info.total)
+        button:setText(tr('Reset Points of Interest'))
+        button:setEnabled(true)
+    else
+        setBar(base.PointsOfInterest, 0, '-')
+        button:setText(tr('Start Discovering'))
+        button:setEnabled(exploration.hasDiscovery)
+    end
+end
+
+function Cyclopedia.onSubareaPointsClick()
+    local subarea = selected
+    if not subarea then
+        return
+    end
+    if exploration.exploring == subarea.id then
+        confirm(tr('Do you really want to reset the points of interest for %s? All points of interest you have already discovered for this subarea will be deleted.',
+            subarea.name), function()
+            Cyclopedia.sendMapAction(MAP_ACTION_RESET_POINTS, subarea.id)
+        end)
+        return
+    end
+    local current = exploration.exploring ~= 0 and mapData and mapData.areas[exploration.exploring]
+    local message
+    if current then
+        message = tr('Do you want to generate points of interest for %s? Careful, this will reset all points of interest you have already discovered for %s!',
+            subarea.name, current.name)
+    else
+        message = tr('Do you want to generate points of interest for %s and start discovering it?', subarea.name)
+    end
+    confirm(message, function()
+        Cyclopedia.sendMapAction(MAP_ACTION_START_DISCOVERING, subarea.id)
+    end)
+end
+
+function Cyclopedia.onDonateClick()
+    local subarea = selected
+    local parent = subarea and subarea.parent
+    if not parent then
+        return
+    end
+    local base = UI.InformationBase.ScrollFrame.InternalBase.SubareaBase
+    local amount = tonumber(base.Amount:getText()) or 0
+    if amount <= 0 then
+        return
+    end
+    -- official order: %2 = amount, %1 = area
+    confirm(tr('Do you really want to donate %s gold for %s?', comma_value(amount), parent.name),
+        function()
+            Cyclopedia.sendMapAction(MAP_ACTION_DONATE, parent.id, amount)
+            base.Amount:setText('')
+        end)
+end
+
+local function readPosition(msg)
+    local x = msg:getU16()
+    local y = msg:getU16()
+    return { x = x, y = y, z = msg:getU8() }
+end
+
+local function readIds(msg, count)
+    local list = {}
+    for _ = 1, count do
+        list[#list + 1] = msg:getU16()
+    end
+    return list
+end
+
+-- Reads one 0xDD after its subtype byte, in the order of 15.40 (client.exe 0x1406693f0). The decompiled reader
+-- reads a position (u16 x, u16 y, u8 z) through a second reader in subtypes 2, 5 (per entry) and 6, which the
+-- .txt does not list. Returns nil for a subtype it does not know (nothing is read).
+function Cyclopedia.readMapData(subtype, msg)
+    local data = { subtype = subtype }
+    if subtype == 1 then
+        data.areas = {}
+        for _ = 1, msg:getU16() do
+            -- ASSUMED(15.40): area id, unknown u8, explored percent (the client divides the u8; 100 = 1.0)
+            local id = msg:getU16()
+            local unknown = msg:getU8()
+            data.areas[#data.areas + 1] = { id = id, unknown = unknown, percent = msg:getU8() / 100 }
+        end
+        data.complete = readIds(msg, msg:getU16()) -- ASSUMED(15.40): complete subareas
+        data.locked = readIds(msg, msg:getU16())   -- ASSUMED(15.40): subareas that cannot be discovered
+    elseif subtype == 2 then
+        data.pos = readPosition(msg)
+        data.kind = msg:getU8() -- ASSUMED(15.40)
+    elseif subtype == 3 or subtype == 4 then
+        data.id = msg:getU16()
+        data.raids = msg:getU8() -- ASSUMED(15.40): imminent raids of the area (3) or subarea (4)
+    elseif subtype == 5 then
+        data.id = msg:getU16()
+        data.complete = msg:getU8() ~= 0 -- ASSUMED(15.40)
+        data.total = msg:getU8()         -- ASSUMED(15.40): points of interest of the subarea
+        data.found = {}
+        for _ = 1, msg:getU8() do
+            local pos = readPosition(msg)
+            pos.kind = msg:getU8() -- ASSUMED(15.40)
+            data.found[#data.found + 1] = pos
+        end
+    elseif subtype == 6 then
+        data.pos = readPosition(msg)
+        data.subareas = readIds(msg, msg:getU8())
+    elseif subtype == 7 then
+        data.entries = {}
+        for _ = 1, msg:getU8() do
+            local entry = { id = msg:getU16(), creatures = {} }
+            for _ = 1, msg:getU8() do
+                -- ASSUMED(15.40): race id, bool, occurrence (0 common, 1 varying, 2 rare)
+                local race = msg:getU16()
+                local flag = msg:getU8() ~= 0
+                entry.creatures[#entry.creatures + 1] = { race = race, flag = flag, occurrence = msg:getU8() }
+            end
+            data.entries[#data.entries + 1] = entry
+        end
+    elseif subtype == 8 then
+        data.race = msg:getU16()
+        data.known = msg:getU8() ~= 0 -- ASSUMED(15.40)
+    elseif subtype == 9 then
+        data.threshold = msg:getU64() -- ASSUMED(15.40): gold for the Improved Respawn Rate
+        data.areas = {}
+        for _ = 1, msg:getU8() do
+            local id = msg:getU16()
+            local won = msg:getU8() ~= 0 -- ASSUMED(15.40)
+            data.areas[#data.areas + 1] = { id = id, won = won, donated = msg:getU64() }
+        end
+    elseif subtype == 10 or subtype == 11 then
+        data.id = msg:getU16() -- ASSUMED(15.40): 10 area of the character, 11 subarea being discovered
+    else
+        return nil
+    end
+    return data
+end
+
+local function positionKey(pos)
+    return pos.x .. ':' .. pos.y .. ':' .. pos.z
+end
+
+function Cyclopedia.applyMapData(data)
+    local s = data.subtype
+    if s == 1 then
+        exploration.hasDiscovery = true
+        exploration.areas, exploration.complete, exploration.locked = {}, {}, {}
+        for _, area in ipairs(data.areas) do
+            exploration.areas[area.id] = { unknown = area.unknown, percent = area.percent }
+        end
+        for _, id in ipairs(data.complete) do
+            exploration.complete[id] = true
+        end
+        for _, id in ipairs(data.locked) do
+            exploration.locked[id] = true
+        end
+    elseif s == 2 then
+        exploration.activeRaids[positionKey(data.pos)] = { pos = data.pos, kind = data.kind }
+    elseif s == 3 then
+        exploration.imminentAreas[data.id] = data.raids
+    elseif s == 4 then
+        exploration.imminentSubareas[data.id] = data.raids
+    elseif s == 5 then
+        exploration.subareas[data.id] = { complete = data.complete, total = data.total, found = data.found }
+        exploration.complete[data.id] = data.complete or nil
+    elseif s == 6 then
+        exploration.passages[positionKey(data.pos)] = { pos = data.pos, subareas = data.subareas }
+    elseif s == 7 then
+        for _, entry in ipairs(data.entries) do
+            exploration.creatures[entry.id] = entry.creatures
+        end
+    elseif s == 8 then
+        exploration.bestiary[data.race] = data.known
+    elseif s == 9 then
+        local donations = { threshold = data.threshold, areas = {} }
+        for _, area in ipairs(data.areas) do
+            donations.areas[area.id] = { won = area.won, donated = area.donated }
+        end
+        exploration.donations = donations
+    elseif s == 10 then
+        exploration.currentArea = data.id
+    elseif s == 11 then
+        exploration.exploring = data.id
+    end
+
+    if UI and not UI:isDestroyed() and UI.MapBase then
+        if s == 10 then
+            refreshAreaNames()
+        else
+            refreshSubareaBox()
+            refreshAssetWidgets()
+        end
+    end
+end
+
+function Cyclopedia.getMapExploration()
+    return exploration
+end
+
+-- 0xDD: subtype 0 goes back to the C++ reader (minimap marker); an unknown subtype too (it raises the error there)
+function Cyclopedia.onMapDataPacket(protocol, msg)
+    local subtype = msg:getU8()
+    if subtype == 0 then
+        return false
+    end
+    local data = Cyclopedia.readMapData(subtype, msg)
+    if not data then
+        return false
+    end
+    Cyclopedia.applyMapData(data)
+    return true
+end
+
+function Cyclopedia.registerMapPackets()
+    ProtocolGame.unregisterOpcode(OPCODE_MAP_DATA)
+    ProtocolGame.registerOpcode(OPCODE_MAP_DATA, Cyclopedia.onMapDataPacket)
+end
+
+function Cyclopedia.unregisterMapPackets()
+    ProtocolGame.unregisterOpcode(OPCODE_MAP_DATA)
+end
+
+Cyclopedia.resetMapExploration = resetExploration
+
+-- the data arrives at any time (login, walking), with the tab closed too
+Cyclopedia.registerMapPackets()
+connect(g_game, { onGameStart = resetExploration, onGameEnd = resetExploration })

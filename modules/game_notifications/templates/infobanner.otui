@@ -39,7 +39,8 @@ InfoBannerWindow < UIWidget
       margin-top: 6
       image-source: /game_notifications/assets/images/infobanner/backdrop-infobanner-ornaments
 
-    Label
+    // InfoBannerAnimation.qml: TibiaText with infoBannerCaptionFont and its own colour "#ffe1b5" (not a TibiaStyle role)
+    TibiaText
       id: title
       phantom: true
       anchors.top: parent.top
@@ -51,7 +52,8 @@ InfoBannerWindow < UIWidget
       color: #ffe1b5
       text-align: center
 
-    Label
+    // InfoBannerAnimation.qml: TibiaText (styleType Dialog), AlignHCenter, Text.Wrap, two lines at most
+    TibiaTextWrap
       id: desc
       phantom: true
       anchors.top: parent.top
@@ -59,9 +61,7 @@ InfoBannerWindow < UIWidget
       size: 196 30
       margin-left: 77
       margin-top: 44
-      color: #c0c0c0
       text-align: top
-      text-wrap: true
 
   InfoBannerImage
     id: icon

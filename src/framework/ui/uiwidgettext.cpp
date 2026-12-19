@@ -235,6 +235,29 @@ void UIWidget::updateText()
         m_drawTextColors = m_textColors;
     }
 
+    // elide by pixel width, as the official TibiaTextBase (elide: Text.ElideRight); not with wrap nor auto resize
+    m_textElided = false;
+    if (m_textElide && m_font && !isTextWrap() && m_rect.isValid() && !hasProp(PropTextHorizontalAutoResize)
+        && m_drawText.find('\n') == std::string::npos) {
+        const float scale = std::max<float>(m_fontScale, 1.f);
+        // the offset of left or right aligned text takes room; for centred text it is only a nudge (pressed button)
+        const bool sideAligned = (m_textAlign & (Fw::AlignLeft | Fw::AlignRight)) != 0;
+        const int offset = sideAligned ? std::abs(m_textOffset.x) : 0;
+        const int available = static_cast<int>((getWidth() - offset) / scale);
+        if (m_font->calculateTextRectSize(m_drawText).width() > available) {
+            const std::string& ellipsis = m_textOverflowCharacter;
+            std::string cut = m_drawText;
+            while (!cut.empty() && m_font->calculateTextRectSize(cut + ellipsis).width() > available)
+                cut.pop_back();
+            while (!cut.empty() && cut.back() == ' ')
+                cut.pop_back();
+            // getTextSize keeps measuring the whole text (screens size widgets by it)
+            m_textFullSize = m_font->calculateTextRectSize(m_drawText);
+            m_drawText = cut + ellipsis;
+            m_textElided = true;
+        }
+    }
+
     if (m_font)
         m_font->calculateGlyphsPositions(m_drawText, m_textAlign, m_glyphsPositionsCache, &m_textSize);
 
@@ -364,6 +387,8 @@ void UIWidget::parseTextStyle(const OTMLNodePtr& styleNode)
             setTextOverflowLength(node->value<uint16_t>());
         else if (node->tag() == "text-overflow-character")
             setTextOverflowCharacter(node->value<std::string>());
+        else if (tag == "text-elide")
+            setTextElide(node->value<bool>());
     }
 }
 

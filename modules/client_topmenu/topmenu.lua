@@ -148,6 +148,8 @@ function terminate()
     disconnect(g_app, {
         onFps = updateFps
     })
+    removeEvent(fpsEvent)
+    fpsEvent = nil
 
     topMenu:destroy()
     if PingWidget and not PingWidget:isDestroyed() then
@@ -200,6 +202,17 @@ function online()
             pingImg = PingWidget:recursiveGetChildById('pingIcon')
             pingText = PingWidget:recursiveGetChildById('pingText')
             fpsText = PingWidget:recursiveGetChildById('fpsText')
+            -- the icon is not phantom (it carries the tooltip) and sits on the map: an item dropped on it
+            -- falls on the map, as in the official client (Tooltip.qml only watches the hover)
+            pingImg.onDrop = function(_, widget, mousePos)
+                local map = modules.game_interface.getMapPanel()
+                if map and map.onDrop then
+                    return map:onDrop(widget, mousePos)
+                end
+                return false
+            end
+            -- no answer yet: "Measuring lag..." with the high icon (FpsLatencyIndicator.qml MEASURING_LATENCY)
+            applyLatency(pingImg, pingText, -1)
         end
 
         local pingVisible = showPing
@@ -248,7 +261,7 @@ function updateFps(fps, exactFps)
             end
 
             local midFps = math.floor((fpsMin + fpsMax) / 2)
-            fpsLabel:setTooltip('Min: ' .. fpsMin .. '\nMid: ' .. midFps .. '\nMax: ' .. fpsMax)
+            fpsLabel:setTooltip(tr('Min: %s\nMid: %s\nMax: %s', fpsMin, midFps, fpsMax))
         else
             fpsLabel:removeTooltip()
         end
@@ -258,6 +271,57 @@ function updateFps(fps, exactFps)
     if fpsText and fpsText:isVisible() and g_game.isOnline() then
         fpsText:setText(string.format('%.2f fps', exactFps or fps))
     end
+end
+
+-- FpsLatencyIndicator.qml: state low/medium/high/measuring; measuring uses the high icon
+-- (rcc images/latency/*.png, 15x15)
+LATENCY_IMAGES = {
+    low = '/images/latency/latency-low',
+    medium = '/images/latency/latency-medium',
+    high = '/images/latency/latency-high',
+    measuring = '/images/latency/latency-high'
+}
+-- client.en.qm latency_low/latency_medium/latency_high/latency_measuring
+LATENCY_NAMES = { low = 'Low lag', medium = 'Medium lag', high = 'High lag', measuring = 'Measuring lag...' }
+-- ASSUMED(15.40): the official thresholds are not in the QML; 250 and 500 ms kept from this client
+LATENCY_MEDIUM_MS = 250
+LATENCY_HIGH_MS = 500
+
+function getLatencyState(ping)
+    if not ping or ping < 0 then
+        return 'measuring'
+    elseif ping >= LATENCY_HIGH_MS then
+        return 'high'
+    elseif ping >= LATENCY_MEDIUM_MS then
+        return 'medium'
+    end
+    return 'low'
+end
+
+-- %L2 of latency_text: the number with the thousands separator of the English locale
+local function formatLatency(value)
+    local text = tostring(math.floor(value))
+    local formatted
+    repeat
+        text, formatted = text:gsub('^(%d+)(%d%d%d)', '%1,%2')
+    until formatted == 0
+    return text
+end
+
+-- latency_text '%1 (%L2 ms)' in every state, MEASURING_LATENCY included (FpsLatencyIndicator.qml).
+-- ASSUMED(15.40): while measuring there is no answer yet, so the value shown is 0.
+function getLatencyText(ping)
+    local state = getLatencyState(ping)
+    local value = state == 'measuring' and 0 or ping
+    return tr('%s (%s ms)', tr(LATENCY_NAMES[state]), formatLatency(value))
+end
+
+-- icon, its tooltip and the text show the same thing (FpsLatencyIndicator.qml latencyDisplay.text = latencyTooltip.text)
+function applyLatency(icon, label, ping)
+    local text = getLatencyText(ping)
+    icon:setImageSource(LATENCY_IMAGES[getLatencyState(ping)])
+    icon:setTooltip(text)
+    label:setText(text)
 end
 
 function updatePing(ping)
@@ -282,24 +346,7 @@ function updatePing(ping)
         pingLabel:setText(text)
     end
     if pingText and pingText:isVisible() then
-        local text
-        local imagen
-        if ping < 0 then
-            text = 'High lag (??)'
-            imagen = '/images/ui/high_ping'
-        elseif ping >= 500 then
-            text = 'High lag (' .. ping .. ' ms)'
-            imagen = '/images/ui/high_ping'
-        elseif ping >= 250 then
-            text = 'Medium lag (' .. ping .. ' ms)'
-            imagen = '/images/ui/medium_ping'
-        else
-            text = 'Low lag (' .. ping .. ' ms)'
-            imagen = '/images/ui/low_ping'
-        end
-
-        pingImg:setImageSource(imagen)
-        pingText:setText(text)
+        applyLatency(pingImg, pingText, ping)
     end
 end
 

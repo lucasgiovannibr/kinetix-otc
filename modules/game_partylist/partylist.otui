@@ -11,9 +11,8 @@ PartyListSubMenu < PopupMenu
     id: editName
     !text: tr('Edit Name')
 
-  HorizontalSeparator
-    margin-top: 2
-    margin-bottom: 3
+  // 3 px above from the entry spacing of the menu, 3 below from the separator (ContextMenuTemplate.qml)
+  TibiaContextMenuSeparator
 
   BattleListMenuOption
     id: sortAscByDisplayTime
@@ -69,33 +68,27 @@ MiniWindow
       type: horizontalBox
       spacing: 2
 
+    // tooltips "Show %1" / "Hide %1" set by partylist.lua (battlelist.qml, the same for the party view)
     BattlePlayers
       id: hidePlayers
-      !tooltip: tr('Hide players')
 
     BattleKnights
       id: hideKnights
-      !tooltip: tr('Hide knights')
 
     BattlePaladins
       id: hidePaladins
-      !tooltip: tr('Hide paladins')
 
     BattleDruids
       id: hideDruids
-      !tooltip: tr('Hide druids')
 
     BattleSorcerers
       id: hideSorcerers
-      !tooltip: tr('Hide sorcerers')
 
     BattleMonks
       id: hideMonks
-      !tooltip: tr('Hide monks')
 
     BattleSummons
       id: hideSummons
-      !tooltip: tr('Hide summons')
 
   HorizontalSeparator
     id: filterSeparator

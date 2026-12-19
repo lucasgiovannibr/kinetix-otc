@@ -246,7 +246,7 @@ local function run(finish)
 
     step('try on: search and colours', function()
         local window = store.createTryHirelingWindow('Banker', 1, { head = 1, body = 2, legs = 3, feet = 4 })
-        eq(window.filterPanel:getText(), 'Filter Outfits'); eq(window.outfitLabel:isChecked(), true)
+        eq(window.filterPanel:getText(), tr('Filter Outfits')); eq(window.outfitLabel:isChecked(), true)
         window.search:setText('drag')
         local shown = 0
         for _, child in ipairs(window.list:getChildren()) do

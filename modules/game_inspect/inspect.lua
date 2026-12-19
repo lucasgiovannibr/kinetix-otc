@@ -281,6 +281,11 @@ end
 -- =            Render Engine            =
 -- =============================================*/
 
+-- client.en.qm inspect_inspecting: "You are inspecting: %1"
+function InspectController.inspectingText(name)
+    return tr("You are inspecting: %s", name or "")
+end
+
 local function place(widget, x, y)
     widget:setMarginLeft(x)
     widget:setMarginTop(y)
@@ -356,7 +361,7 @@ function InspectController:renderHeader()
     local name = self:widget('name')
     name:setWidth(right - nameLeft - count * 72)
     place(name, nameLeft, boxTop - 32)
-    name:setText(s.activeName ~= "" and tr("You are inspecting: ") .. s.activeName or tr("You are inspecting:"))
+    name:setText(InspectController.inspectingText(s.activeName))
 
     if not s.isCyclopedia then
         local object = self:widget('object')
@@ -413,8 +418,10 @@ function InspectController:renderInventorySlots()
     local equipment = s.viewState == InspectConst.CYCLOPEDIA_VIEW_INVENTORY
     self:widget('equipment'):setVisible(equipment)
     self:widget('outfit'):setVisible(not equipment)
-    self:widget('previewButton'):setIcon(equipment and InspectConst.CYCLOPEDIA_PLAYER_ICON or
-                                             InspectConst.CYCLOPEDIA_EQUIPMENT_ICON)
+    local preview = self:widget('previewButton')
+    preview:setIcon(equipment and InspectConst.CYCLOPEDIA_PLAYER_ICON or InspectConst.CYCLOPEDIA_EQUIPMENT_ICON)
+    -- InspectPlayerDialog.qml: inspect_player_details_toolitp / inspect_equipment_details_tooltip
+    preview:setTooltip(equipment and tr("Show Character Details") or tr("Show Equipment Details"))
 
     for slotIndex, id in pairs(InspectConst.CYCLOPEDIA_SLOT_WIDGETS) do
         local widget = self:widget(id)
@@ -536,7 +543,7 @@ function InspectController:copyInformation()
     if not s then
         return
     end
-    local lines = {s.activeName ~= "" and tr("You are inspecting: ") .. s.activeName or tr("You are inspecting:")}
+    local lines = {InspectController.inspectingText(s.activeName)}
     for _, d in ipairs(s.activeDesc) do
         if d.detail ~= "" then
             lines[#lines + 1] = d.detail .. ": " .. d.description

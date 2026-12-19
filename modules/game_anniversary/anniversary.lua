@@ -38,7 +38,6 @@ local ICON_INDEX = {
 }
 local ICON_COMBO = 15 -- day with more than one reward, ASSUMED(15.40)
 local CHECKMARK = '/game_rewardwall/images/icon-checkmark'
-local BORDER_CLAIMED, BORDER_AVAILABLE, BORDER_HOVER = '#008000', '#fefe00', '#ffffff'
 local STATE = { LOCKED = 0, AVAILABLE = 1, CLAIMED = 2, EXPIRED = 3 }
 
 local MONTHS = { 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
@@ -115,22 +114,19 @@ local function drawCardState(card, day)
     elseif state == STATE.LOCKED then
         card.stateText:setText(tr('Unlocks in:'))
         card.timer:setText(formatTime(remaining))
-        card.timer:setColor('#f4f4f4')
     elseif state == STATE.AVAILABLE then
         card.stateText:setText(tr('Available for:'))
         card.timer:setText(formatTime(remaining))
-        card.timer:setColor('#4cd44c')
     elseif state == STATE.EXPIRED then
         card.stateText:setText(tr('Expired'))
     else
         card.stateText:setText('')
     end
-    local border = state == STATE.AVAILABLE and BORDER_AVAILABLE or (state == STATE.CLAIMED and BORDER_CLAIMED or nil)
-    if card.hovered then
-        border = BORDER_HOVER
-    end
-    card.outline:setBorderColor(border or '#00000000')
-    card.outline:setBorderWidth(border and 1 or 0)
+    -- colours in anniversary.otui (AnniversaryTimer, AnniversaryOutline)
+    card.timer:setOn(state == STATE.AVAILABLE)
+    card.outline:setOn(state == STATE.AVAILABLE)
+    card.outline:setChecked(state == STATE.CLAIMED)
+    card.hoverOutline:setVisible(card.hovered == true)
 end
 
 -- rows of the official progress bar (measured on the 15.40 prints): grey track and green fill, 18 rows of 1 px
@@ -155,9 +151,8 @@ local function buildTicks()
         local x = math.floor(537 * step / required) -- 537 px between the first and the last mark, as in the official bar
         if step > 0 and step < required then
             -- a dark column and a light one beside it
-            for offset, color in ipairs({ '#282828', '#757575' }) do
-                local line = g_ui.createWidget('UIWidget', bar)
-                line:setBackgroundColor(color)
+            for offset, style in ipairs({ 'AnniversaryTickDark', 'AnniversaryTickLight' }) do
+                local line = g_ui.createWidget(style, bar)
                 line:setSize({ width = 1, height = bar:getHeight() - 1 })
                 line:addAnchor(AnchorTop, 'parent', AnchorTop)
                 line:addAnchor(AnchorLeft, 'parent', AnchorLeft)
@@ -167,10 +162,8 @@ local function buildTicks()
                 table.insert(window.content.ticks, line)
             end
         end
-        local label = g_ui.createWidget('Label', window.content)
+        local label = g_ui.createWidget('TibiaText', window.content)
         label:setText(tostring(step))
-        label:setFont('Verdana Bold-11px')
-        label:setColor('#c0c0c0')
         label:addAnchor(AnchorTop, bar:getId(), AnchorBottom)
         label:addAnchor(AnchorHorizontalCenter, bar:getId(), AnchorLeft)
         label:setTextAutoResize(true)
@@ -327,20 +320,31 @@ end
 
 -- ---------------------------------------------------------------- packet
 
+-- 15.40 (client.exe): the amount is an s32; Lua only has getU32, so fold it back to signed
+local function getS32(msg)
+    local value = msg:getU32()
+    if value >= 2147483648 then
+        value = value - 4294967296
+    end
+    return value
+end
+
 local function readCalendar(msg)
-    local result = { open = msg:getU8() == 1, claims = msg:getU8(), required = msg:getU8(), days = {}, receivedAt = g_clock.seconds() }
+    -- 15.40 (client.exe 140676940): open, isToday and hasTimer are bools read as != 0; needsConfirmation is read as
+    -- == 1 (a byte 2 does not ask for confirmation)
+    local result = { open = msg:getU8() ~= 0, claims = msg:getU8(), required = msg:getU8(), days = {}, receivedAt = g_clock.seconds() }
     for _ = 1, msg:getU8() do
         local day = { rewards = {} }
         for _ = 1, msg:getU8() do
             -- official 15.40 order: s32 amount, u8 unit character, string tooltip, u8 reward type (official numbers)
-            local reward = { amount = msg:getU32(), unit = msg:getU8(), text = msg:getString() }
+            local reward = { amount = getS32(msg), unit = msg:getU8(), text = msg:getString() }
             reward.kind = msg:getU8()
             table.insert(day.rewards, reward)
         end
         day.state = msg:getU8()
         day.needsConfirmation = msg:getU8() == 1
         day.isToday = msg:getU8() ~= 0
-        day.hasTimer = msg:getU8() == 1
+        day.hasTimer = msg:getU8() ~= 0
         day.seconds = day.hasTimer and msg:getU32() or 0
         table.insert(result.days, day)
     end

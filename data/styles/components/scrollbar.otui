@@ -6,6 +6,11 @@
 // repetindo segurando; alca scrollbar-handle-* com pontas de 6 (endCapSize) e no minimo 14 (minimumHandleLength).
 // Ids que o UIScrollBar procura: decrementButton, incrementButton, sliderButton.
 
+// Passo de 20 px (TibiaScrollBar.qml l.12-16) das barras que movem uma area de rolagem sem passo proprio. So dados:
+// lido por UIScrollArea.getPixelStep (modules/corelib/ui/uiscrollarea.lua), nunca criado.
+TibiaScrollBarStep < UIWidget
+  step: $scrollbar-step
+
 TibiaVerticalScrollBar < UIScrollBar
   orientation: vertical
   width: $scrollbar-width

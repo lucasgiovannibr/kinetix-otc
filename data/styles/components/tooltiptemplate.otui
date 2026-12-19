@@ -32,3 +32,31 @@ TibiaTooltipPanel < UIWidget
   phantom: true
   focusable: false
   visible: false
+
+// Dica comum do mouse (Tooltip.qml simpleTextTooltipDelegate): criada e mostrada por modules/corelib/ui/tooltip.lua.
+// Retangulo tooltipBackgroundColor com borda preta de 1, texto tooltipFont/tooltipTextColor a tooltipBorderMargin
+// das bordas. delay, text-margin e restricted-width sao so dados, lidos pelo Lua com g_ui.getStyle (um campo & nao
+// resolve token): atraso, margem e largura maxima.
+TibiaTooltip < UILabel
+  background-color: $tooltip-background
+  border: 1 black
+  font: $tooltip-font
+  color: $tooltip-text
+  // topleft: "left" also centres vertically, and the offset below would push the text to the bottom border
+  text-align: topleft
+  // where the text of the reference sits inside the box (tooltipBorderMargin, 1 px less on the left for the font)
+  text-offset: 3 4
+  phantom: true
+  focusable: false
+  visible: false
+  delay: $tooltip-delay
+  text-margin: $tooltip-border-margin
+  restricted-width: $tooltip-restricted-width
+
+// Caixa da dica com linhas proprias (g_tooltip.displaySpecial): o mesmo retangulo, sem texto
+TibiaTooltipBox < UIWidget
+  background-color: $tooltip-background
+  border: 1 black
+  phantom: true
+  focusable: false
+  visible: false

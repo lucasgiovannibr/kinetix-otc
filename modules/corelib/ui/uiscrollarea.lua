@@ -215,8 +215,30 @@ function UIScrollArea:updateScrollBars()
     OwnScrollBar.updateNeeded(self, scrollHeight)
 end
 
+-- TibiaScrollBar.qml l.12-16: stepSize = 20 / contentHeight, a step of 20 px for the arrows and the wheel. A bar
+-- moving a scroll area counts pixels; when the screen did not give its own step, it takes $scrollbar-step.
+local DEFAULT_PIXEL_STEP = 20
+
+function UIScrollArea.getPixelStep()
+    local style = g_ui.getStyle('TibiaScrollBarStep')
+    local step = style and tonumber(style['&step'] or style.step)
+    return step or DEFAULT_PIXEL_STEP
+end
+
+function UIScrollArea.usePixelStep(scrollbar)
+    if not scrollbar or scrollbar.stepDefined then
+        return
+    end
+    local step = UIScrollArea.getPixelStep()
+    scrollbar.step = step
+    if not scrollbar.incrementDefined then
+        scrollbar.incrementValue = step
+    end
+end
+
 function UIScrollArea:setVerticalScrollBar(scrollbar)
     self.verticalScrollBar = scrollbar
+    UIScrollArea.usePixelStep(scrollbar)
     connect(self.verticalScrollBar, 'onValueChange', function(scrollbar, value)
         local virtualOffset = self:getVirtualOffset()
         virtualOffset.y = value
@@ -228,6 +250,7 @@ end
 
 function UIScrollArea:setHorizontalScrollBar(scrollbar)
     self.horizontalScrollBar = scrollbar
+    UIScrollArea.usePixelStep(scrollbar)
     connect(self.horizontalScrollBar, 'onValueChange', function(scrollbar, value)
         local virtualOffset = self:getVirtualOffset()
         virtualOffset.x = value

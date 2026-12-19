@@ -244,9 +244,14 @@ local function restartBannerRotation()
     end, bannerSeconds * 1000)
 end
 
+-- banner kinds of 0xFC Home (15.40 client.exe, structure 140657960): 1 u8, 2 two strings, 3 u8, 4 u32 offer id,
+-- 5 string. Only kind 4 names an offer; the others keep their fields in bannersHome and do nothing on a click
+-- (ASSUMED(15.40): what the official client does with kinds 1, 2, 3 and 5 was not found)
+local BANNER_KIND_OFFER = 4
+
 local function openBanner()
     local banner = bannersHome[currentIndex]
-    if banner and banner.offerId and banner.offerId > 0 then
+    if banner and banner.bannerType == BANNER_KIND_OFFER and banner.offerId and banner.offerId > 0 then
         g_game.sendRequestStoreOfferById(banner.offerId)
     end
 end
@@ -368,7 +373,91 @@ local function addDescriptionText(container, text, unavailable)
     end
 end
 
-local function renderDescription(panel, text, errorText)
+-- products of a bundle (0xFC: u16 n x {string16 name, Visual}, 15.40 client.exe): the C++ reader hands them over in
+-- product.bundle as { name, type, icon | id | sex, maleOutfitId, femaleOutfitId, head, body, legs, feet }
+-- Visual type: 0 icon, 1 mount, 2 outfit, 3 item, 4 hireling (Otc::GameStoreInfoType_t)
+local function getBundleEntries(product)
+    local entries = product and product.bundle
+    if type(entries) ~= "table" then
+        return {}
+    end
+    return entries
+end
+
+-- the Visual of a bundle entry with the field names of a product, for getProductData
+local function getBundleVisual(entry)
+    local kind = entry.type
+    if kind == 0 then
+        return { icon = entry.icon }
+    elseif kind == 1 then
+        return { mountId = entry.id }
+    elseif kind == 2 then
+        return { outfitId = entry.id, outfitHead = entry.head, outfitBody = entry.body, outfitLegs = entry.legs,
+                 outfitFeet = entry.feet }
+    elseif kind == 3 then
+        return { itemId = entry.id }
+    elseif kind == 4 then
+        return { sex = entry.sex, maleOutfitId = entry.maleOutfitId, femaleOutfitId = entry.femaleOutfitId,
+                 outfitHead = entry.head, outfitBody = entry.body, outfitLegs = entry.legs, outfitFeet = entry.feet }
+    end
+    return {}
+end
+
+-- forward declarations: these are defined further down, with the pictures of the products
+local getProductData, createProductImage
+
+-- StoreOfferPage.qml: below the description, "store_offer_bundle_contents" and one row per product, the 64x64
+-- picture and the name on its right; nothing when the offer is not a bundle
+local BUNDLE_PICTURE_SIZE = 64
+local BUNDLE_ROW_SPACING = 4
+
+local function addBundleContents(container, product)
+    local entries = getBundleEntries(product)
+    if #entries == 0 then
+        return
+    end
+    -- StoreOfferPage.qml: qsTrId("store_offer_bundle_contents") = "This package contains:" (client.en.qm 15.40)
+    local caption = g_ui.createWidget('DescriptionLine', container)
+    caption:setMarginTop(BUNDLE_ROW_SPACING)
+    local captionText = caption:getChildById('text')
+    captionText:setText(tr('This package contains:'))
+    captionText:setHeight(15)
+    caption:setHeight(13)
+
+    for _, entry in ipairs(entries) do
+        local row = g_ui.createWidget('UIWidget', container)
+        row:setId('bundleEntry')
+        row:setHeight(BUNDLE_PICTURE_SIZE)
+        row:setMarginTop(BUNDLE_ROW_SPACING)
+        row:setPhantom(true)
+
+        local picture = g_ui.createWidget('UIWidget', row)
+        picture:setId('picture')
+        picture:setSize({ width = BUNDLE_PICTURE_SIZE, height = BUNDLE_PICTURE_SIZE })
+        picture:addAnchor(AnchorTop, 'parent', AnchorTop)
+        picture:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        picture:setPhantom(true)
+        local data = getProductData(getBundleVisual(entry))
+        if data then
+            createProductImage(picture, data)
+        end
+
+        local name = g_ui.createWidget('UILabel', row)
+        name:setId('name')
+        name:addAnchor(AnchorVerticalCenter, 'parent', AnchorVerticalCenter)
+        name:addAnchor(AnchorLeft, 'picture', AnchorRight)
+        name:addAnchor(AnchorRight, 'parent', AnchorRight)
+        name:setMarginLeft(BUNDLE_ROW_SPACING)
+        name:setHeight(15)
+        name:setTextAlign(AlignLeft)
+        -- same font and colour as the description ("Default" TibiaText)
+        name:setFont(captionText:getFont())
+        name:setColor(captionText:getColor())
+        name:setText(entry.name or '')
+    end
+end
+
+local function renderDescription(panel, text, errorText, product)
     local descPanel = panel:getChildById('descriptionPanel')
     local container = descPanel and descPanel:getChildById('descriptionScrollArea')
     if not container or container:isDestroyed() then return end
@@ -381,6 +470,8 @@ local function renderDescription(panel, text, errorText)
     if text and text ~= "" then
         addDescriptionText(container, text, false)
     end
+
+    addBundleContents(container, product)
 end
 
 local function formatNumberWithCommas(value)
@@ -483,7 +574,7 @@ local function getTryOnKind(product)
     end
 end
 
-local function getProductData(product)
+getProductData = function(product)
     local outfit = product.outfit or {}
     local colors = {
         head = product.outfitHead or outfit.lookHead,
@@ -514,7 +605,7 @@ local function getProductData(product)
     end
 end
 
-local function createProductImage(imageParent, data)
+createProductImage = function(imageParent, data)
     local widget
     if data.VALOR == "item" then
         widget = g_ui.createWidget('UIItem', imageParent)
@@ -834,7 +925,9 @@ end
 local function createSubWidget(parent, subId, subButton)
     local subWidget = g_ui.createWidget("StoreSubCategory", parent)
     subWidget:setId(subId)
-    setImagenHttp(subWidget.Button, subButton.icon, true)
+    if subButton.icon then
+        setImagenHttp(subWidget.Button, subButton.icon, true)
+    end
     subWidget.Button:setText(subButton.text)
     subWidget.open = subButton.open
 
@@ -859,57 +952,20 @@ local function createSubWidget(parent, subId, subButton)
     return subWidget
 end
 
--- "Details" of a history row, answered by the server through an extended opcode:
--- "ok|time|coins|piecePrice|totalPrice|character|description", "none|date" or "wait"
-local HISTORY_DETAILS_OPCODE = 225
-local detailsWindow = nil
-
-local function showTransactionDetails(time, coins, piecePrice, totalPrice, character, description)
-    destroyWindow(detailsWindow)
-    detailsWindow = g_ui.displayUI('style/transactiondetails')
-    detailsWindow.date:setText(convert_timestamp(time))
-    detailsWindow.description:setText(description)
-    detailsWindow.character:setText(character)
-    detailsWindow.coins:setText(formatNumberWithCommas(coins))
-    detailsWindow.piecePrice:setText(formatNumberWithCommas(piecePrice))
-    detailsWindow.totalPrice:setText(formatNumberWithCommas(totalPrice))
-
-    local window = detailsWindow
-    local function close()
-        window:destroy()
-    end
-    window.closeButton.onClick = close
-    window.onEnter = close
-    window.onEscape = close
-    openOverStore(window)
+-- helpers of game_store.lua used by purchasedata.lua (Transaction Details 0xC9/0xCB, the dialogs of 0xE1, the
+-- hireling name of 0xDB/0xEC and 0xE8/0xE9): the dialogs are laid over the Store the same way as the others here
+GameStore.openOverStore = openOverStore
+GameStore.destroyWindow = destroyWindow
+GameStore.showStoreMessage = showStoreMessage
+GameStore.formatNumber = formatNumberWithCommas
+GameStore.convertTimestamp = convert_timestamp
+GameStore.hasStoreDialog = function()
+    return next(storeDialogs) ~= nil
 end
-
-local function onHistoryDetails(protocol, opcode, buffer)
-    -- the History was closed, or another dialog is already open: nothing to show anymore
-    if next(storeDialogs) or not controllerShop.ui:isVisible() then
-        return
-    end
-
-    local time, coins, piecePrice, totalPrice, character, description =
-        buffer:match("^ok|(%d+)|(%d+)|(%d+)|(%d+)|([^|]*)|(.*)$")
-    if time then
-        return showTransactionDetails(tonumber(time), tonumber(coins), tonumber(piecePrice), tonumber(totalPrice),
-            character, description)
-    end
-
-    local firstDate = buffer:match("^none|(.*)$")
-    if firstDate then
-        showStoreMessage(tr('Failed to retrieve Coins History'), firstDate ~= "" and
-            tr('No transaction details available for transactions before %s.', firstDate) or
-            tr('No transaction details available for this transaction.'))
-    end
-end
-
-local function requestHistoryDetails(transactionId)
-    local protocol = g_game.getProtocolGame()
-    if protocol then
-        protocol:sendExtendedOpcode(HISTORY_DETAILS_OPCODE, tostring(transactionId))
-    end
+-- the "Processing purchase" box is closed when the server answers a purchase with a dialog (0xE1, 0xDB)
+GameStore.closeProcessing = function()
+    destroyWindow(processingWindow)
+    processingWindow = nil
 end
 
 local customiseHirelingWindow = nil
@@ -963,7 +1019,7 @@ g_ui.importStyle("style/ui.otui")
 controllerShop:setUI('game_store')
 function controllerShop:onInit()
     controllerShop.ui:hide()
-    ProtocolGame.registerExtendedOpcode(HISTORY_DETAILS_OPCODE, onHistoryDetails)
+    PurchaseData.init()
 
     local combos = controllerShop.ui.panelItem.comboBoxContainer
     for _, name in ipairs({ 'Most Popular First', 'Alphabetically', 'Newest First' }) do
@@ -999,7 +1055,12 @@ function controllerShop:onInit()
         onParseStoreOfferDescriptions = onParseStoreOfferDescriptions,
         onParseStoreError = onParseStoreError,
         onStoreInit = onStoreInit,
-        onStoreDeepLink = onStoreDeepLink
+        onStoreDeepLink = onStoreDeepLink,
+        -- the handler returns the window (tests); a value that is not nil would stop the other handlers of the
+        -- signal (LuaInterface::signalCall), so the event gets a wrapper without return
+        onRequestPurchaseData = function(...)
+            PurchaseData.onRequestPurchaseData(...)
+        end
     })
 end
 
@@ -1016,7 +1077,7 @@ function controllerShop:onGameEnd()
     resetTokens()
     stopBannerRotation()
     destroyWindow(customiseHirelingWindow)
-    destroyWindow(detailsWindow)
+    PurchaseData.closeAll()
     destroyWindow({transferPointsWindow, changeNameWindow, acceptWindow, processingWindow,messageBox})
 
     if controllerShop.ui:isVisible() then
@@ -1028,9 +1089,8 @@ function controllerShop:onTerminate()
     restoreStore = false
     stopBannerRotation()
     destroyWindow(customiseHirelingWindow)
-    ProtocolGame.unregisterExtendedOpcode(HISTORY_DETAILS_OPCODE)
     ProtocolGame.unregisterExtendedOpcode(COSMETIC_TOKEN_OPCODE)
-    destroyWindow(detailsWindow)
+    PurchaseData.terminate()
     destroyWindow({transferPointsWindow, changeNameWindow, acceptWindow, processingWindow,messageBox})
 end
 
@@ -1141,6 +1201,12 @@ function onParseStoreOfferDescriptions(offerId, description)
         id = offerId,
         description = description
     }
+    -- an answer to 0xE8 for the product on screen: show it now
+    local focused = controllerShop.ui and controllerShop.ui.panelItem.listProduct:getFocusedChild()
+    local subOffers = focused and focused.product and focused.product.subOffers
+    if subOffers and subOffers[1] and subOffers[1].id == offerId and description ~= "" then
+        chooseOffert(nil, focused)
+    end
 end
 
 -- page on screen, asked again after a purchase: the player goes back to where the product was bought
@@ -1430,7 +1496,7 @@ function onParseStoreGetHistory(currentPage, pageCount, historyData)
             local button = row:getChildByIndex(4).button
             button:setVisible(true)
             button.onClick = function()
-                requestHistoryDetails(transactionId)
+                PurchaseData.showTransactionDetails(transactionId)
             end
         end
     end
@@ -1498,7 +1564,7 @@ function onParseStoreGetCategories(buttons)
         widget:setId(category.name)
         if category.icons[1] == "icon-store-home.png" then
             widget.Button:setIcon("/game_store/images/icon-store-home")
-        else
+        elseif category.icons[1] then
             setImagenHttp(widget.Button, "13/" .. category.icons[1], true)
         end
 
@@ -1511,7 +1577,7 @@ function onParseStoreGetCategories(buttons)
             for subId, subButton in ipairs(category.subCategories) do
                 createSubWidget(widget, subId, {
                     text = subButton.name,
-                    icon = "13/" .. subButton.icons[1],
+                    icon = subButton.icons[1] and "13/" .. subButton.icons[1] or nil, -- 0xFB may list no icon
                     open = subButton.name
                 })
             end
@@ -1536,6 +1602,7 @@ end
 
 function onParseStoreError(errorMessage)
     destroyWindow(processingWindow)
+    PurchaseData.onStoreError() -- a "Details" still waiting for 0xCB gets the error instead
     local searched = errorMessage:match('^No results found for "(.*)"%.$')
     if searched then
         return showStoreMessage(tr('Information'), tr("There are no search results for '%s'.", searched))
@@ -1800,7 +1867,8 @@ local TOOLTIP_WIDTH = 450
 
 -- breaks a text in lines that fit the tooltip, measured with its font
 local function wrapTooltipText(text)
-    local measure = g_ui.createWidget('Label', g_ui.getRootWidget())
+    -- a hidden TibiaText (design system) only to measure the lines
+    local measure = g_ui.createWidget('TibiaText', g_ui.getRootWidget())
     measure:hide()
     measure:setFont('Verdana Bold-11px-new')
     local lines, line = {}, ""
@@ -1848,7 +1916,9 @@ local function setUnavailableTooltip(offerPanel, button, reasons)
     local overlay = g_ui.createWidget('UIWidget', offerPanel)
     overlay:setId('tooltipOverlay')
     overlay:setFocusable(false)
-    overlay:parseColoreDisplayToolTip("[color=#d33c3c]" .. table.concat(lines, "\n") .. "[/color]")
+    -- TibiaText "Negative" (TibiaStyle.qml textColors), read from the design system style
+    local negative = g_ui.getStyle('TibiaTextNegative')
+    overlay:parseColoreDisplayToolTip("[color=" .. negative.color .. "]" .. table.concat(lines, "\n") .. "[/color]")
     overlay:setOpacity(0)
     for _, edge in ipairs({ AnchorLeft, AnchorRight, AnchorTop, AnchorBottom }) do
         overlay:addAnchor(edge, button:getId(), edge)
@@ -1890,7 +1960,12 @@ function chooseOffert(self, focusedChild)
         description = descriptionInfo.description
     end
 
-    renderDescription(panel, description)
+    -- no description yet: ask the server for it (0xE8), as the 15.40 client does for an offer without one
+    if (description == nil or description == "") and subOffers[1] then
+        PurchaseData.requestOfferDescription(subOffers[1].id)
+    end
+
+    renderDescription(panel, description, nil, product)
 
     local data = getProductData(product)
     local imagePanel = panel:getChildById('image')
@@ -2036,7 +2111,7 @@ function chooseOffert(self, focusedChild)
     if not anyAvailable and unavailableButton then
         renderDescription(panel, description, tr(
             "The product is currently not available for this character. See the %s button tooltip for details.",
-            tr(unavailableButton)))
+            tr(unavailableButton)), product)
     end
 
     layoutBuyArea(panel)

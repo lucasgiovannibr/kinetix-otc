@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 4 base components offline tests: tooltip timing and place, dialog drag strip, text elide, context menu rows, scroll step, combo box options, html.css and base styles (run with tools/run_lua_tests.ps1 -Suite fase4_componentes_base, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

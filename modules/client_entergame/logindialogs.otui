@@ -1,0 +1,304 @@
+// Dialogs of the web login answer (15.40): TwoFactorTextEnterDialog.qml (authenticator, email code with Resend,
+// Trusted Device), the same dialog for "Device Verification Code Required", LoginConfirmationCodeEnterDialog.qml,
+// ReturnerRewardNotificationDialog.qml and CharacterTradeDuePaymentDialog.qml. Texts from client.en.qm. Logic in
+// logindialogs.lua. Spacing: marginUnrelated (10) between blocks, marginRelated (5) inside a block.
+
+LoginDialogButtonRow < UIWidget
+  height: $button-height-default
+  phantom: true
+
+// TwoFactorTextEnterDialog.qml: width max(360, caption), description, field, extra info (email only), Trusted Device
+// with its help, separator, [Resend] ... Ok Cancel
+TwoFactorCodeDialog < TibiaStaticMainDialog
+  width: 360
+  @onEnter: LoginDialogs.submitCode()
+  @onEscape: LoginDialogs.cancelCode()
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
+
+    TibiaColumnLayoutGroup
+      id: inputGroup
+
+      TibiaTextWrap
+        id: descriptionText
+        text-vertical-auto-resize: true
+
+      TibiaTextField
+        id: codeField
+        max-length: 64
+
+      TibiaTextWrap
+        id: additionalInfoText
+        text-vertical-auto-resize: true
+        visible: false
+
+      UIWidget
+        id: trustedDeviceRow
+        height: 14
+        phantom: true
+
+        TibiaTextCheckBox
+          id: trustedDeviceBox
+          // official request_two_factor_trusted_device (15.40)
+          !text: tr('Trusted Device')
+          anchors.left: parent.left
+          anchors.right: trustedDeviceHelp.left
+          anchors.verticalCenter: parent.verticalCenter
+          margin-right: 5
+
+        TibiaGuiHelp
+          id: trustedDeviceHelp
+          // official request_two_factor_trusted_device_help (15.40)
+          !tooltip: tr('Skip two-factor authentication for the next 30 days?')
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+
+    TibiaHorizontalSeparator
+
+    LoginDialogButtonRow
+      id: buttons
+
+      TibiaButton
+        id: resendButton
+        // official request_two_factor_email_code_request_new_code_button_text / _tooltip (15.40)
+        !text: tr('Resend')
+        !tooltip: tr('Click to receive a further email with a new code.')
+        width: $button-width-broad
+        anchors.left: parent.left
+        anchors.top: parent.top
+        visible: false
+        @onClick: LoginDialogs.resendCode()
+
+      TibiaButton
+        id: cancelButton
+        !text: tr('Cancel')
+        anchors.right: parent.right
+        anchors.top: parent.top
+        @onClick: LoginDialogs.cancelCode()
+
+      TibiaButton
+        id: okButton
+        !text: tr('Ok')
+        anchors.right: cancelButton.left
+        anchors.top: parent.top
+        margin-right: 10
+        @onClick: LoginDialogs.submitCode()
+
+// one contact method of LoginConfirmationCodeEnterDialog.qml: TibiaFrame1PixelDown with the method name and the
+// address centred, and Send on the right
+LoginConfirmationMethodRow < TibiaFrame1PixelDown
+  height: 48
+
+  TibiaText
+    id: methodName
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: sendButton.left
+    margin-top: 10
+    text-align: center
+
+  TibiaText
+    id: methodValue
+    anchors.top: methodName.bottom
+    anchors.left: parent.left
+    anchors.right: sendButton.left
+    margin-top: 5
+    text-align: center
+
+  TibiaButton
+    id: sendButton
+    // official send (15.40)
+    !text: tr('Send')
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 10
+
+LoginConfirmationDialog < TibiaStaticMainDialog
+  // official request_login_confirmation_caption (15.40)
+  !text: tr('Login Confirmation')
+  width: 360
+  @onEnter: LoginDialogs.submitConfirmation()
+  @onEscape: LoginDialogs.cancelConfirmation()
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
+
+    TibiaTextWrap
+      // official request_login_confirmation_text (15.40)
+      !text: tr('Due to prolonged inactivity, please confirm your login by choosing a method below:')
+      text-vertical-auto-resize: true
+
+    LoginConfirmationMethodRow
+      id: primaryEmailRow
+
+    LoginConfirmationMethodRow
+      id: secondaryEmailRow
+
+    LoginConfirmationMethodRow
+      id: smsRow
+
+    TibiaTextWrap
+      id: additionalInfoText
+      text-vertical-auto-resize: true
+
+    TibiaTextWrap
+      // official request_confirmation_login_text (15.40)
+      !text: tr('Please enter your login code:')
+      text-vertical-auto-resize: true
+
+    TibiaTextField
+      id: codeField
+      max-length: 64
+      @onTextChange: LoginDialogs.updateConfirmationOk()
+
+    TibiaHorizontalSeparator
+
+    LoginDialogButtonRow
+
+      TibiaButton
+        id: cancelButton
+        !text: tr('Cancel')
+        anchors.right: parent.right
+        anchors.top: parent.top
+        @onClick: LoginDialogs.cancelConfirmation()
+
+      TibiaButton
+        id: okButton
+        !text: tr('Ok')
+        anchors.right: cancelButton.left
+        anchors.top: parent.top
+        margin-right: 10
+        enabled: false
+        @onClick: LoginDialogs.submitConfirmation()
+
+// ReturnerRewardNotificationDialog.qml: width 560, rich text beside the 150 px high illustration, separator, Continue
+ReturnerRewardDialog < TibiaStaticMainDialog
+  // official returner_reward_notification_caption (15.40)
+  !text: tr('Welcome back!')
+  width: 560
+  @onEnter: LoginDialogs.closeReturner()
+  @onEscape: LoginDialogs.closeReturner()
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
+
+    UIWidget
+      id: body
+      height: 150
+      phantom: true
+
+      UIWidget
+        id: illustration
+        // official /images/premium/illustration-welcomeback.png (223x199), sourceSize.height 150
+        image-source: /images/entergame/illustration-welcomeback
+        image-smooth: true
+        size: 168 150
+        anchors.top: parent.top
+        anchors.right: parent.right
+
+      TibiaTextWrap
+        id: returnerText
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: illustration.left
+        anchors.bottom: parent.bottom
+        margin-right: 5
+
+    TibiaHorizontalSeparator
+
+    LoginDialogButtonRow
+
+      TibiaButton
+        // official continue (15.40)
+        !text: tr('Continue')
+        width: $button-width-broad
+        anchors.right: parent.right
+        anchors.top: parent.top
+        @onClick: LoginDialogs.closeReturner()
+
+// one line of the due payments: white name, ": amount", transferable coin, " due before date"
+// (chartrade_duepayment_entry, 15.40)
+// no fit-children: the verticalBox of the list sets the width, and a horizontalBox that also fits its width made the
+// two layouts update each other without end (the client closed when the dialog was drawn)
+DuePaymentEntry < UIWidget
+  height: 14
+  phantom: true
+  layout:
+    type: horizontalBox
+
+  TibiaTextWhite
+    id: characterName
+    text-auto-resize: true
+
+  TibiaText
+    id: dueAmount
+    text-auto-resize: true
+
+  UIWidget
+    id: coin
+    image-source: /images/icons/icon-tibiacointransferable
+    size: 12 12
+    margin-top: 1
+    margin-left: 2
+    margin-right: 2
+
+  TibiaText
+    id: dueDate
+    text-auto-resize: true
+
+// CharacterTradeDuePaymentDialog.qml: width 450, info, list (marginNarrow between lines), "Remind Me Later" line,
+// separator, Close
+CharacterTradeDuePaymentDialog < TibiaStaticMainDialog
+  // official chartrade_duepayment_caption (15.40)
+  !text: tr('Character Auction Won')
+  width: 450
+  @onEnter: LoginDialogs.closeDuePayments()
+  @onEscape: LoginDialogs.closeDuePayments()
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
+
+    TibiaTextWrap
+      id: infoText
+      text-vertical-auto-resize: true
+
+    TibiaColumnLayoutGroup
+      id: entries
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 2
+
+    TibiaMenuOptionCheckBox
+      id: doNotRemindAgainBox
+      // official chartrade_duepayment_donotremindagain (15.40): the key says "do not remind again", the text is
+      // "Remind Me Later"
+      !text: tr('Remind Me Later')
+
+    TibiaHorizontalSeparator
+
+    LoginDialogButtonRow
+
+      TibiaButton
+        // official close (15.40)
+        !text: tr('Close')
+        anchors.right: parent.right
+        anchors.top: parent.top
+        @onClick: LoginDialogs.closeDuePayments()

@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 2 (G5) offline tests: NPC currency, Exiva/VIP, Battle List, Party List, Team Finder, analysers (run with tools/run_lua_tests.ps1 -Suite fase2_social_combate, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

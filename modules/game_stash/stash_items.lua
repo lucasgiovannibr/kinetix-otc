@@ -24,7 +24,9 @@ end
 -- Source: the Delivery Tasks page of the TibiaWiki (saved 2026-12-02, 489 entries), matched by name with the
 -- items of the 15.40 client. Where two client items share a name the right one cannot be told apart by name
 -- (Dung Ball, Inkwell, the two Heads), so both ids are kept; Cookbook and Crown use the Book World / Cloak Of
--- Terror ids. ASSUMED(15.40): the stash packet carries no mark, so the list is the wiki one, not the server one.
+-- Terror ids. The stash packet carries no mark (pacotes 1540 servidor_para_cliente/containers_inventario/0x29_STASH:
+-- u16 count, then u16 id + u32 amount) and StashDialog.qml l.158 reads hideIsDeliveryTaskItem from the C++ controller.
+-- ASSUMED(15.40): the list is the wiki one, not the one the official client builds.
 StashItemGroups.deliveryItems = {}
 for _, id in ipairs({
     811, 813, 818, 819, 820, 824, 825, 826, 827, 828,

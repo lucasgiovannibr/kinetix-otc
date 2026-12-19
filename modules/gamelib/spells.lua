@@ -64,7 +64,7 @@ SpellInfo = {
         ['Energy Field Rune'] = {id = 27, name = 'Energy Field Rune', words = 'adevo grav vis', type = 'Conjure', level = 18, mana = 320, soul = 2, maglevel = 0, icon = '', clientId = 84, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 5, 6}, special = false, source = 3147},
         ['Fire Wall Rune'] = {id = 28, name = 'Fire Wall Rune', words = 'adevo mas grav flam', type = 'Conjure', level = 33, mana = 780, soul = 4, maglevel = 0, icon = '', clientId = 79, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 5, 6}, special = false, source = 3147}, 
         ['Cure Poison'] = {id = 29, name = 'Cure Poison', words = 'exana pox', type = 'Instant', level = 10, mana = 30, soul = 0, maglevel = 0, icon = '', clientId = 9, group = {[2] = 1000}, needTarget = false, parameter = false, range = -1, exhaustion = 6000, premium = false, vocations = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, special = false, source = 0},
-        ['Destroy Field Rune'] = {id = 30, name = 'Destroy Field Rune', words = 'adito grav', type = 'Conjure', level = 17, mana = 120, soul = 2, maglevel = 0, icon = '', clientId = 86, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 3, 5, 6, 7}, special = false, source = 3147}, 
+        ['Destroy Field Rune'] = {id = 30, name = 'Destroy Field Rune', words = 'adito grav', type = 'Conjure', level = 17, mana = 120, soul = 2, maglevel = 0, icon = '', clientId = 86, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 3, 5, 6, 7, 9, 10}, special = false, source = 3147}, 
         ['Cure Poison Rune'] = {id = 31, name = 'Cure Poison Rune', words = 'adana pox', type = 'Conjure', level = 15, mana = 200, soul = 1, maglevel = 0, icon = '', clientId = 88, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {2, 6}, special = false, source = 3147},
         ['Poison Wall Rune'] = {id = 32, name = 'Poison Wall Rune', words = 'adevo mas grav pox', type = 'Conjure', level = 29, mana = 640, soul = 3, maglevel = 0, icon = '', clientId = 67, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 5, 6}, special = false, source = 3147},
         ['Energy Wall Rune'] = {id = 33, name = 'Energy Wall Rune', words = 'adevo mas grav vis', type = 'Conjure', level = 41, mana = 1000, soul = 5, maglevel = 0, icon = '', clientId = 83, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 5, 6}, special = false, source = 3147}, 
@@ -79,7 +79,6 @@ SpellInfo = {
         ['Magic Shield'] = {id = 44, name = 'Magic Shield', words = 'utamo vita', type = 'Instant', level = 14, mana = 50, soul = 0, maglevel = 0, icon = '', clientId = 120, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 14000, premium = false, vocations = {1, 2, 5, 6}, special = false, source = 0}, 
         ['Invisible'] = {id = 45, name = 'Invisible', words = 'utana vid', type = 'Instant', level = 35, mana = 440, soul = 0, maglevel = 0, icon = '', clientId = 93, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 5, 6}, special = false, source = 0},
         -- id 46 - 47?
-        ['Conjure Poisoned Arrow'] = {id = 48, name = 'Conjure Poisoned Arrow', words = 'exevo con pox', type = 'Conjure', level = 16, mana = 130, soul = 2, maglevel = 0, icon = '', clientId = 0, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {3, 7}, special = false, source = 0},
         ['Conjure Explosive Arrow'] = {id = 49, name = 'Conjure Explosive Arrow', words = 'exevo con flam', type = 'Conjure', level = 25, mana = 290, soul = 3, maglevel = 0, icon = '', clientId = 108, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {3, 7}, special = false, source = 0}, 
         ['Soulfire Rune'] = {id = 50, name = 'Soulfire Rune', words = 'adevo res flam', type = 'Conjure', level = 27, mana = 420, soul = 3, maglevel = 0, icon = '', clientId = 66, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {1, 2, 5, 6}, special = false, source = 3147},
         ['Conjure Arrow'] = {id = 51, name = 'Conjure Arrow', words = 'exevo con', type = 'Conjure', level = 13, mana = 100, soul = 1, maglevel = 0, icon = '', clientId = 105, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {3, 7}, special = false, source = 0}, 
@@ -97,8 +96,7 @@ SpellInfo = {
         ['Ultimate Light'] = {id = 75, name = 'Ultimate Light', words = 'utevo vis lux', type = 'Instant', level = 26, mana = 140, soul = 0, maglevel = 0, icon = '', clientId = 112, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {1, 2, 5, 6}, special = false, source = 0},
         ['Magic Rope'] = {id = 76, name = 'Magic Rope', words = 'exani tera', type = 'Instant', level = 9, mana = 20, soul = 0, maglevel = 0, icon = '', clientId = 104, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, special = false, source = 0},
         ['Stalagmite Rune'] = {id = 77, name = 'Stalagmite Rune', words = 'adori tera', type = 'Conjure', level = 24, mana = 350, soul = 2, maglevel = 0, icon = '', clientId = 65, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 5, 6}, special = false, source = 3147}, 
-        ['Disintegrate Rune'] = {id = 78, name = 'Disintegrate Rune', words = 'adito tera', type = 'Conjure', level = 21, mana = 200, soul = 3, maglevel = 0, icon = '', clientId = 87, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {1, 2, 3, 5, 6, 7}, special = false, source = 3147},
-        ['Conjure Bolt'] = {id = 79, name = 'Conjure Bolt', words = 'exevo con mort', type = 'Conjure', level = 17, mana = 140, soul = 2, maglevel = 0, icon = '', clientId = 0, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {3, 7}, special = false, source = 0}, 
+        ['Disintegrate Rune'] = {id = 78, name = 'Disintegrate Rune', words = 'adito tera', type = 'Conjure', level = 21, mana = 200, soul = 3, maglevel = 0, icon = '', clientId = 87, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {1, 2, 3, 5, 6, 7, 9, 10}, special = false, source = 3147},
         ['Berserk'] = {id = 80, name = 'Berserk', words = 'exori', type = 'Instant', level = 35, mana = 125, soul = 0, maglevel = 0, icon = '', clientId = 20, group = {[1] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 4000, premium = true, vocations = {4, 8}, special = false, source = 0},
         ['Levitate'] = {id = 81, name = 'Levitate', words = 'exani hur', type = 'Instant', level = 12, mana = 50, soul = 0, maglevel = 0, icon = '', clientId = 121, group = {[3] = 2000}, needTarget = false, parameter = true, range = -1, exhaustion = 2000, premium = false, vocations = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, special = false, source = 0}, 
         ['Mass Healing'] = {id = 82, name = 'Mass Healing', words = 'exura gran mas res', type = 'Instant', level = 36, mana = 150, soul = 0, maglevel = 0, icon = '', clientId = 8, group = {[2] = 1000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {2, 6}, special = false, source = 0},
@@ -115,13 +113,10 @@ SpellInfo = {
         ['Conjure Wand of Darkness'] = {id = 92, name = 'Conjure Wand of Darkness', words = 'exevo gran mort', type = 'Conjure', level = 41, mana = 250, soul = 0, maglevel = 0, icon = '', clientId = 138, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 1800000, premium = true, vocations = {1, 5}, special = false, source = 0}, 
         ['Challenge'] = {id = 93, name = 'Challenge', words = 'exeta res', type = 'Instant', level = 20, mana = 40, soul = 0, maglevel = 0, icon = '', clientId = 96, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {8}, special = false, source = 0},
         ['Wild Growth Rune'] = {id = 94, name = 'Wild Growth Rune', words = 'adevo grav vita', type = 'Conjure', level = 27, mana = 600, soul = 5, maglevel = 0, icon = '', clientId = 60, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {2, 6}, special = false, source = 3147},
-        ['Conjure Power Bolt'] = {id = 95, name = 'Conjure Power Bolt', words = 'exevo con vis', type = 'Conjure', level = 59, mana = 700, soul = 4, maglevel = 0, icon = '', clientId = 89, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {7}, special = false, source = 0},
         -- id 96 -> 104?
         ['Fierce Berserk'] = {id = 105, name = 'Fierce Berserk', words = 'exori gran', type = 'Instant', level = 90, mana = 360, soul = 0, maglevel = 0, icon = '', clientId = 21, group = {[1] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 6000, premium = true, vocations = {4, 8}, special = false, source = 0},
         ['Groundshaker'] = {id = 106, name = 'Groundshaker', words = 'exori mas', type = 'Instant', level = 33, mana = 200, soul = 0, maglevel = 0, icon = '', clientId = 24, group = {[1] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 8000, premium = true, vocations = {4, 8}, special = false, source = 0},
         ['Whirlwind Throw'] = {id = 107, name = 'Whirlwind Throw', words = 'exori hur', type = 'Instant', level = 28, mana = 40, soul = 0, maglevel = 0, icon = '', clientId = 18, group = {[1] = 2000}, needTarget = true, parameter = false, range = 5, exhaustion = 6000, premium = true, vocations = {4, 8}, special = false, source = 0},
-        ['Conjure Sniper Arrow'] = {id = 108, name = 'Conjure Sniper Arrow', words = 'exevo con hur', type = 'Conjure', level = 24, mana = 160, soul = 3, maglevel = 0, icon = '', clientId = 105, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {3, 7}, special = false, source = 0}, -- no official icon (the spell is not in the official spells.json): shows the Conjure Arrow one
-        ['Conjure Piercing Bolt'] = {id = 109, name = 'Conjure Piercing Bolt', words = 'exevo con grav', type = 'Conjure', level = 33, mana = 180, soul = 3, maglevel = 0, icon = '', clientId = 48, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {3, 7}, special = false, source = 0},
         ['Enchant Spear'] = {id = 110, name = 'Enchant Spear', words = 'exeta con', type = 'Conjure', level = 45, mana = 350, soul = 3, maglevel = 0, icon = '', clientId = 103, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {3, 7}, special = false, source = 3277},
         ['Ethereal Spear'] = {id = 111, name = 'Ethereal Spear', words = 'exori con', type = 'Instant', level = 23, mana = 25, soul = 0, maglevel = 0, icon = '', clientId = 17, group = {[1] = 2000}, needTarget = true, parameter = false, range = 7, exhaustion = 2000, premium = false, vocations = {3, 7}, special = false, source = 0},
         ['Lesser Ethereal Spear'] = {id = 270, name = 'Lesser Ethereal Spear', words = 'exori infir con', type = 'Instant', level = 0, mana = 6, soul = 0, maglevel = 0, icon = '', clientId = 156, group = {[1] = 2000}, needTarget = true, parameter = false, range = 7, exhaustion = 8000, premium = false, vocations = {3, 7}, special = false, source = 0},
@@ -180,9 +175,7 @@ SpellInfo = {
         ["Apprentice's Strike"] = {id = 169, name = "Apprentice's Strike", words = 'exori min flam', type = 'Instant', level = 6, mana = 6, soul = 0, maglevel = 0, icon = '', clientId = 123, group = {[1] = 2000}, needTarget = false, parameter = false, range = 3, exhaustion = 2000, premium = false, vocations = {1, 2, 5, 6}, special = false, source = 0},
         ['Bruise Bane'] = {id = 175, name = 'Bruise Bane', words = 'exura infir ico', type = 'Instant', level = 1, mana = 10, soul = 0, maglevel = 0, icon = '', clientId = 131, group = {[2] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = false, vocations = {4, 8}, special = false, source = 0},
         -- id 171 - 172?
-        ["Magic Patch"] = { id = 172, name = "Magic Patch", words = "exura infir", type = "Instant", level = 1, mana = 6, soul = 0, icon = "magicpatch", group = { [2] = 1000 }, needTarget = false, parameter = false, range = 0, exhaustion = 1000, premium = false, vocations = { 1, 2, 3, 5, 6, 7, 9, 10 } },
         ['Chill Out'] = {id = 173, name = 'Chill Out', words = 'exevo infir frigo hur', type = 'Instant', level = 1, mana = 8, soul = 0, maglevel = 0, icon = '', clientId = 132, group = {[1] = 2000}, needTarget = false, parameter = false, range = 1, exhaustion = 4000, premium = false, vocations = {2, 6}, special = false, source = 0},
-        -- Two id 174?
         ['Magic Patch'] = {id = 174, name = 'Magic Patch', words = 'exura infir', type = 'Instant', level = 1, mana = 6, soul = 0, maglevel = 0, icon = '', clientId = 130, group = {[2] = 1000}, needTarget = false, parameter = false, range = -1, exhaustion = 1000, premium = false, vocations = {1, 2, 3, 5, 6, 7, 9, 10}, special = false, source = 0},
         ['Mud Attack'] = {id = 172, name = 'Mud Attack', words = 'exori infir tera', type = 'Instant', level = 1, mana = 6, soul = 0, maglevel = 0, icon = '', clientId = 133, group = {[1] = 2000}, needTarget = false, parameter = false, range = 3, exhaustion = 2000, premium = false, vocations = {2, 6}, special = false, source = 0},
         -- Two id 175?
@@ -190,7 +183,6 @@ SpellInfo = {
         ['Buzz'] = {id = 177, name = 'Buzz', words = 'exori infir vis', type = 'Instant', level = 1, mana = 6, soul = 0, maglevel = 0, icon = '', clientId = 129, group = {[1] = 2000}, needTarget = false, parameter = false, range = 3, exhaustion = 2000, premium = false, vocations = {1, 5}, special = false, source = 0},
         ['Scorch'] = {id = 178, name = 'Scorch', words = 'exevo infir flam hur', type = 'Instant', level = 1, mana = 8, soul = 0, maglevel = 0, icon = '', clientId = 128, group = {[1] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 4000, premium = false, vocations = {1, 5}, special = false, source = 0},
         -- id 179 - 190?
-        ['Conjure Royal Star'] = {id = 191, name = 'Conjure Royal Star', words = 'exevo gran con grav', type = 'Conjure', level = 150, mana = 1000, soul = 0, maglevel = 0, icon = '', clientId = 0, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 2000, premium = true, vocations = {3, 7}, special = false, source = 0},
         -- id 192 - 193?
         ['Summon Knight Familiar'] = {id = 194, name = 'Summon Knight Familiar', words = 'utevo gran res eq', type = 'Instant', level = 200, mana = 1000, soul = 0, maglevel = 0, icon = '', clientId = 139, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 1800000, premium = true, vocations = {4, 8}, special = false, source = 0},
         ['Summon Paladin Familiar'] = {id = 195, name = 'Summon Paladin Familiar', words = 'utevo gran res sac', type = 'Instant', level = 200, mana = 2000, soul = 0, maglevel = 0, icon = '', clientId = 141, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 1800000, premium = true, vocations = {3, 7}, special = false, source = 0},
@@ -220,7 +212,6 @@ SpellInfo = {
         ['Virtue of Harmony'] = { id = 274, name = 'Virtue of Harmony', words = 'utori virtu', type = 'Instant', level = 20, mana = 210, soul = 0, maglevel = 0, icon = '', clientId = 159, group = {[3] = 2000, [11] = 10000}, needTarget = false, parameter = false, range = -1, exhaustion = 10000, premium = true, vocations = {9, 10}, special = false, source = 0, },
         ['Virtue of Justice'] = { id = 275, name = 'Virtue of Justice', words = 'utito virtu', type = 'Instant', level = 20, mana = 210, soul = 0, maglevel = 0, icon = '', clientId = 160, group = {[3] = 2000, [11] = 10000}, needTarget = false, parameter = false, range = -1, exhaustion = 10000, premium = true, vocations = {9, 10}, special = false, source = 0, }, 
         ['Virtue of Sustain'] = { id = 276, name = 'Virtue of Sustain', words = 'utura tio', type = 'Instant', level = 20, mana = 210, soul = 0, maglevel = 0, icon = '', clientId = 161, group = {[3] = 2000, [11] = 10000}, needTarget = false, parameter = false, range = -1, exhaustion = 10000, premium = true, vocations = {9, 10}, special = false, source = 0, },
-        ['Mentor Other'] = { id = 277, name = 'Mentor Other', words = 'uteta tio', type = 'Instant', level = 150, mana = 110, soul = 0, maglevel = 0, icon = '', clientId = 162, group = { [3] = 2000 }, needTarget = true, parameter = true, range = -1, exhaustion = 2000, premium = false, vocations = {9, 10}, special = false, source = 0, }, 
         ['Enlighten Party'] = { id = 278, name = 'Enlighten Party', words = 'utevo mas sio', type = 'Instant', level = 32, mana = 75, soul = 0, maglevel = 0, icon = '', clientId = 163, group = {[3] = 2000}, needTarget = false, parameter = false, range = -1, exhaustion = 300000, premium = true, vocations = {9, 10}, special = false, source = 0, }, 
         ['Focus Harmony'] = { id = 279, name = 'Focus Harmony', words = 'utevo nia', type = 'Instant', level = 275, mana = 500, soul = 0, maglevel = 0, icon = '', clientId = 164, group = { [3] = 2000 }, needTarget = false, parameter = false, range = -1, exhaustion = 120000, premium = true, vocations = {9, 10}, special = false, source = 0, }, 
         ['Balanced Brawl'] = { id = 280, name = 'Balanced Brawl', words = 'exori mas res', type = 'Instant', level = 175, mana = 80, soul = 0, maglevel = 0, icon = '', clientId = 165, group = { [3] = 2000 }, needTarget = false, parameter = false, range = -1, exhaustion = 10000, premium = true, vocations = {9, 10}, special = false, source = 0, }, 
@@ -291,6 +282,22 @@ SpellGroups = {
     [11] = 'Virtue'
 }
 
+-- Texts shown for each group (client.en.qm, spellcooldown_spell_*); SpellGroups above are only widget ids.
+-- 15.40 (client.exe): group 11 is SPELLGROUP_STANCE, shown as "Stance".
+SpellGroupNames = {
+    [1] = 'Attack',
+    [2] = 'Healing',
+    [3] = 'Support',
+    [4] = 'Special',
+    [5] = 'Conjure',
+    [6] = 'Crippling',
+    [7] = 'Focus',
+    [8] = 'Ultimate Strikes',
+    [9] = 'Great Beams',
+    [10] = 'Bursts of Nature',
+    [11] = 'Stance'
+}
+
 SpellRunesData = {
     [3148] = {id = 30, group = 3, name = 'destroy field rune', exhaustion = 2000},
     [3149] = {id = 55, group = 1, name = 'energybomb rune', exhaustion = 2000},
@@ -332,6 +339,12 @@ SpellRunesData = {
 
 Spells = {}
 
+-- translated text of a group id ('' when unknown)
+function Spells.getGroupName(groupId)
+    local name = SpellGroupNames[groupId]
+    return name and tr(name) or ''
+end
+
 function Spells.getSpellList()
     local spells = {}
     for k, spell in pairs(SpellInfo["Default"]) do
@@ -344,25 +357,51 @@ function Spells.getSpellByName(name)
     return SpellInfo[Spells.getSpellProfileByName(name)][name]
 end
 
-function Spells.getSpellByWords(words)
-    local words = words:lower():trim()
-    for profile, data in pairs(SpellInfo) do
-        for k, spell in pairs(data) do
-            if spell.words == words then
-                return spell, profile, k
+-- SpellInfo is static: index it once by words and by id instead of a linear search
+-- on every cooldown packet (0xA4/0xA5). Each entry is { spell, profile, key }; the first
+-- match wins, as in the old loops. Rebuilt only if SpellInfo is replaced.
+local spellIndex = { source = nil, byWords = {}, byId = {} }
+
+local function getSpellIndex()
+    if spellIndex.source ~= SpellInfo then
+        local byWords, byId = {}, {}
+        for profile, data in pairs(SpellInfo or {}) do
+            if type(data) == 'table' then
+                for k, spell in pairs(data) do
+                    if type(spell) == 'table' then
+                        local entry = { spell, profile, k }
+                        if spell.words and not byWords[spell.words] then
+                            byWords[spell.words] = entry
+                        end
+                        if spell.id and not byId[spell.id] then
+                            byId[spell.id] = entry
+                        end
+                    end
+                end
             end
         end
+        spellIndex = { source = SpellInfo, byWords = byWords, byId = byId }
+    end
+    return spellIndex
+end
+
+-- forget the index (tests or a reloaded SpellInfo)
+function Spells.resetIndex()
+    spellIndex = { source = nil, byWords = {}, byId = {} }
+end
+
+function Spells.getSpellByWords(words)
+    local entry = getSpellIndex().byWords[words:lower():trim()]
+    if entry then
+        return entry[1], entry[2], entry[3]
     end
     return nil
 end
 
 function Spells.getSpellByIcon(iconId)
-    for profile, data in pairs(SpellInfo) do
-        for k, spell in pairs(data) do
-            if spell.id == iconId then
-                return spell, profile, k
-            end
-        end
+    local entry = getSpellIndex().byId[iconId]
+    if entry then
+        return entry[1], entry[2], entry[3]
     end
     return nil
 end
@@ -389,62 +428,34 @@ function Spells.getSpellIconIds()
 end
 
 function Spells.getSpellProfileById(id)
-    for profile, data in pairs(SpellInfo) do
-        for k, spell in pairs(data) do
-            if spell.id == id then
-                return profile
-            end
-        end
-    end
-    return nil
+    local entry = getSpellIndex().byId[id]
+    return entry and entry[2] or nil
 end
 
 function Spells.getSpellProfileByWords(words)
-    for profile, data in pairs(SpellInfo) do
-        for k, spell in pairs(data) do
-            if spell.words == words then
-                return profile
-            end
-        end
-    end
-    return nil
+    local entry = getSpellIndex().byWords[words]
+    return entry and entry[2] or nil
 end
 
 function Spells.getSpellDataByWords(words)
-    for profile, data in pairs(SpellInfo) do
-        for k, spell in pairs(data) do
-            if spell.words == words then
-                return spell
-            end
-        end
-    end
-    return nil
+    local entry = getSpellIndex().byWords[words]
+    return entry and entry[1] or nil
 end
 
+-- 'exiva "name' -> Find Person, 'name'; the words in SpellInfo are lower case
 function Spells.getSpellDataByParamWords(words)
-    for profile, data in pairs(SpellInfo) do
-        for k, spell in pairs(data) do
-            local inputWords = words:lower()
-            local spellWords = spell.words:lower()
-            local quoteStartIndex = inputWords:find('%"')
-
-            if not spell.parameter then
-                if inputWords == spellWords then
-                    return spell, nil
-                end
-            else
-                if quoteStartIndex then
-                    local spellPart = inputWords:sub(1, quoteStartIndex - 1):match("^%s*(.-)%s*$")
-                    local parameter = inputWords:sub(quoteStartIndex + 1)
-                    if spellPart == spellWords then
-                        return spell, parameter
-                    end
-                else
-                    if inputWords == spellWords then
-                        return spell, nil
-                    end
-                end
-            end
+    local index = getSpellIndex().byWords
+    local inputWords = words:lower()
+    local entry = index[inputWords]
+    if entry then
+        return entry[1], nil
+    end
+    local quoteStartIndex = inputWords:find('%"')
+    if quoteStartIndex then
+        local spellPart = inputWords:sub(1, quoteStartIndex - 1):match("^%s*(.-)%s*$")
+        entry = index[spellPart]
+        if entry and entry[1].parameter then
+            return entry[1], inputWords:sub(quoteStartIndex + 1)
         end
     end
     return nil, nil
@@ -485,25 +496,13 @@ function Spells.getSpellFormatedName(words)
 end
 
 function Spells.getSpellNameByWords(words)
-    for profile, data in pairs(SpellInfo) do
-        for k, spell in pairs(data) do
-            if spell.words == words then
-                return k
-            end
-        end
-    end
-    return nil
+    local entry = getSpellIndex().byWords[words]
+    return entry and entry[3] or nil
 end
 
 function Spells.getSpellDataById(spellId)
-    for _, data in pairs(SpellInfo) do
-        for k, spell in pairs(data) do
-            if spell.id == spellId then
-                return spell
-            end
-        end
-    end
-    return nil
+    local entry = getSpellIndex().byId[spellId]
+    return entry and entry[1] or nil
 end
 
 function Spells.getRuneSpellByItem(itemId)
@@ -901,9 +900,9 @@ function Spells.getGroupTexts(info)
     local names, cooldowns = {}, {}
     local groupModTypes = { SpellModification.PrimaryGroupCooldownMilliseconds,
         SpellModification.SecondaryGroupCooldownMilliseconds }
-    for id, name in ipairs(SpellGroups) do
+    for id in ipairs(SpellGroups) do
         if info.group[id] then
-            names[#names + 1] = name
+            names[#names + 1] = Spells.getGroupName(id)
             local modType = groupModTypes[#cooldowns + 1]
             cooldowns[#cooldowns + 1] = Spells.formatCooldown(Spells.applyModification(info, modType, info.group[id]))
         end

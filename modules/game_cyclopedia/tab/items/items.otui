@@ -9,7 +9,7 @@ UIWidget
     anchors.left: parent.left
     margin-top: 0
     margin-left: 0
-    text: Categories:
+    !text: tr('Categories:')
 
   TibiaSunkenRectangle
     id: CategoryFrame
@@ -45,7 +45,7 @@ UIWidget
     margin-top: 107
     margin-left: 0
     size: 47 20
-    text: Level
+    !text: tr('Level')
     @onCheckChange: modules.game_cyclopedia.Cyclopedia.levelFilter(self:isChecked())
 
   ItemsFilterButton
@@ -56,7 +56,7 @@ UIWidget
     margin-top: 107
     margin-left: 52
     size: 47 20
-    text: Voc.
+    !text: tr('Voc.')
     @onCheckChange: modules.game_cyclopedia.Cyclopedia.vocationFilter(self:isChecked())
 
   ItemsFilterButton
@@ -117,7 +117,7 @@ UIWidget
     anchors.left: parent.left
     margin-top: 160
     margin-left: 0
-    text: Items:
+    !text: tr('Items:')
 
   TibiaSunkenRectangle
     id: ItemListBase
@@ -162,7 +162,7 @@ UIWidget
     anchors.left: parent.left
     margin-top: 315
     margin-left: 39
-    text: Search:
+    !text: tr('Search:')
 
   TibiaTextSearchField
     id: SearchEdit
@@ -187,7 +187,7 @@ UIWidget
       anchors.left: parent.left
       margin-top: 4
       margin-left: 20
-      text: Loot Value Source:
+      !text: tr('Loot Value Source:')
 
     ItemsRadio
       id: NpcBuyCheck
@@ -233,7 +233,7 @@ UIWidget
       anchors.left: parent.left
       margin-top: 0
       margin-left: 0
-      text: Basic Item Details:
+      !text: tr('Basic Item Details:')
 
     TibiaSunkenRectangle
       id: DetailsBase
@@ -261,7 +261,7 @@ UIWidget
       anchors.left: parent.left
       margin-top: 178
       margin-left: 0
-      text: Sell To:
+      !text: tr('Sell To:')
 
     ItemsText
       id: BuyLabel
@@ -269,7 +269,7 @@ UIWidget
       anchors.left: parent.left
       margin-top: 178
       margin-left: 226
-      text: Buy From:
+      !text: tr('Buy From:')
 
     TibiaSunkenRectangle
       id: SellBase
@@ -312,21 +312,21 @@ UIWidget
       anchors.left: parent.left
       margin-top: 319
       margin-left: 0
-      text: Average Market Price:
+      !text: tr('Average Market Price:')
 
     ItemsText
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 339
       margin-left: 0
-      text: Prefer Own Loot Value:
+      !text: tr('Prefer Own Loot Value:')
 
     ItemsText
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 359
       margin-left: 0
-      text: Resulting Value:
+      !text: tr('Resulting Value:')
 
     TibiaCurrencyView
       id: MarketGoldPriceBase
@@ -364,7 +364,7 @@ UIWidget
       ItemsHint
         id: hint
         anchors.centerIn: parent
-        text: Type to set
+        !text: tr('Type to set')
         phantom: true
 
     ItemsGoldField

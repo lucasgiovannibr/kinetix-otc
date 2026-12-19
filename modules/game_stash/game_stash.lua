@@ -5,8 +5,6 @@ local COLUMNS = 20
 local ROW_HEIGHT = 37
 local ROWS_PER_BATCH = 13 -- a full viewport plus overscan
 local GOLD_COIN_ID = 3031
-local TOOLTIP_COLOR = '#3f3f3f'
-local TOOLTIP_BEST_COLOR = '#0f8c0f'
 
 -- the lists keep an English key in `data`; what the player reads goes through tr()
 local ALL_WEAPONS = 'Weapons: All'
@@ -15,12 +13,12 @@ local NO_TRADER = 'none'
 local COMBO_ARROW_WIDTH = 30 -- the combo button keeps its text off the arrow
 local OPTION_MARGIN = 6
 
--- names of the market categories, as the lists of the client show them
+-- names of the market categories, as the lists of the client show them (client.en.qm market_category_*)
 local categoryNames = {
     [1] = 'Armors', [2] = 'Amulets', [3] = 'Boots', [4] = 'Containers', [5] = 'Decoration',
     [6] = 'Food', [7] = 'Helmets and Hats', [8] = 'Legs', [9] = 'Others', [10] = 'Potions',
     [11] = 'Rings', [12] = 'Runes', [13] = 'Shields', [14] = 'Tools', [15] = 'Valuables',
-    [16] = 'Weapons: Ammo', [17] = 'Weapons: Axe', [18] = 'Weapons: Clubs',
+    [16] = 'Weapons: Ammo', [17] = 'Weapons: Axes', [18] = 'Weapons: Clubs',
     [19] = 'Weapons: Distance', [20] = 'Weapons: Swords', [21] = 'Weapons: Wands',
     [22] = 'Premium Scrolls', [23] = 'Tibia Coins', [24] = 'Creature Products', [25] = 'Quivers',
     [26] = 'Soul Cores', [27] = 'Weapons: Fist'
@@ -239,11 +237,15 @@ local function showToolTip(entry)
     toolTip:getChildById('npcCoin'):setMarginLeft(valueRight + 4)
     toolTip:getChildById('marketCoin'):setMarginLeft(valueRight + 4)
 
-    -- the higher of the two values is highlighted
-    local npcBest = npcValue > 0 and npcValue >= marketValue
-    local marketBest = marketValue > npcValue
-    npcLabel:setColor(npcBest and TOOLTIP_BEST_COLOR or TOOLTIP_COLOR)
-    marketLabel:setColor(marketBest and TOOLTIP_BEST_COLOR or TOOLTIP_COLOR)
+    -- StashDialog.qml: only for an item traded in the Market; the NPC when it pays strictly more, the Market when
+    -- the NPC buys it and the Market average is higher. Equal values or an item outside the Market: no highlight
+    local thing = g_things.getThingType(entry.id, ThingCategoryItem)
+    local tradeable = thing ~= nil and thing:isMarketable()
+    local npcBest = tradeable and npcValue > marketValue
+    local marketBest = tradeable and npcValue > 0 and marketValue > npcValue
+    -- StashToolTipText $on: PositiveTooltip
+    npcLabel:setOn(npcBest)
+    marketLabel:setOn(marketBest)
 
     toolTip:resize(width, 56)
     toolTip:raise()
@@ -271,8 +273,8 @@ local function openRetrieveWindow(entry)
     blocker:hide()
     window:hide()
     modules.game_interface.openCountWindow({
-        title = tr('Retrieve Items'),
-        message = tr('Set or type the number of\nitems you want to\nretrieve'),
+        -- "Retrieve Items" (SelectObjectAmountDialog.qml, client.en.qm selectamount_retrieve_caption)
+        mode = 'retrieve',
         height = 143,
         modal = true,
         itemId = entry.id,
@@ -307,10 +309,18 @@ local function currentState()
     }
 end
 
-local function reopenWhenClosed(state, getWidget)
+-- tries: how many times (every 200 ms) to look for the window, which may open only when the server answers
+local function reopenWhenClosed(state, getWidget, tries)
+    tries = tries or 1
     stashController:scheduleEvent(function()
         local widget = getWidget()
         if not widget or not widget:isVisible() then
+            if tries > 1 then
+                -- next frame: the controller drops this named event only after the callback returns
+                addEvent(function()
+                    reopenWhenClosed(state, getWidget, tries - 1)
+                end)
+            end
             return
         end
 
@@ -358,20 +368,20 @@ local function showInCyclopedia(name)
     end)
 end
 
+-- as "Show in Market" of the game menu: the item is kept and 0xF5 type 3 is sent; the Market opens with the item when
+-- the server answers (0xF6), never locally
 local function showInMarket(thingType)
     local market = modules.game_market
-    if not market or not market.onShowRedirect then
+    if not market or not market.onRedirect then
         return
     end
     local state = currentState()
     closeWindow()
-    market.onMarketEnter({}, 0, 0, 0)
-    stashController:scheduleEvent(function()
-        market.onShowRedirect(thingType)
-    end, 100, 'stashMarket')
+    market.onRedirect(thingType)
+    -- the Market keeps the item for its REDIRECT_TIMEOUT (5000 ms, t_market.lua): wait as long, 200 ms per try
     reopenWhenClosed(state, function()
         return market.marketWindow
-    end)
+    end, math.ceil((market.REDIRECT_TIMEOUT or 5000) / 200))
 end
 
 function openManageContainers()

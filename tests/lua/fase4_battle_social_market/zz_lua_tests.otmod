@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 4 offline tests, group battle_social_market: Battle List filters/menu/heights, Team Finder texts and buttons, Social and Market colours by style, Market Class/Tier (run with tools/run_lua_tests.ps1 -Suite fase4_battle_social_market, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

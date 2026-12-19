@@ -111,158 +111,6 @@ local skillNames = {
     [SkillId.Fishing]   = { name = "Fishing",            icon = "fishing" }
 }
 
-local infoPopUp = {
-    [eventCategory.CLIENT_EVENT_TYPE_BOUNTY_TASK] = {
-        --type(int), raceId(int)
-        {
-            title = "Bounty Task Completed",
-            description = "Claim your reward for '%s'",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-unlock"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_WEEKLY_TASK] = {
-        --type(int), raceId(int)
-        {
-            title = "Weekly Task Completed",
-            description = "You have finished hunting '%s'",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-weeklytask"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_COSMETIC] = {
-        --type(int), lookType(int), skinName(string), skinType(int)
-        {
-            title = "Outfit Unlocked",
-            description = "You have unlocked '%s'", --skinName
-            hasCreatureId = true,
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-unlock"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_BOSSTIARY] = {
-        --type(int), raceId(int), progressLevel(int)
-        {
-            title = "Bosstiary Progress",
-            description = "You have progressed '%s'",--progressLevel
-            hasRaceId = true,
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-unlock"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_BESTIARY] = {
-        --type(int), raceId(int), progressLevel(int)
-        {
-            title = "Bestiary Progress",
-            description = "You have progressed '%s'", --progressLevel
-            hasRaceId = true,
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-unlock"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_ACHIEVEMENT] = {
-        -- type(int), name(string)
-        {
-            title = "New Achievement",
-            description = "You have earned '%s'", --name
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-achievements"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_TITLE] = {
-        -- type(int), name(string)
-        {
-            title = "Title Gained",
-            description = "You have earned '%s'", --name
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-title"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_PROFICIENCY] = {
-        -- type(int), itemId(int), message(string)
-        {
-            title = "Weapon Proficiency",
-            description = "you have improved '%s'", -- message
-            hasItemId = true,
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-unlock"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_QUEST] = {
-        -- type(int), questName(string), isCompleted(bool)
-        [true] = { -- isCompleted(bool)
-            title = "Quest completed",
-            description = "you have finished '%s'",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-quests"
-        },
-        [false] = { -- isCompleted(bool)
-            title = "Quest started",
-            description = "you have begun '%s'",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-quests"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_LEVEL] = {
-        {
-            title = "Level %d!",
-            description = "You gained hit points, mana, and capacity.",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-levelup"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_SKILL] = {
-        -- type(int), skillId(int), level(int)
-        {
-            title = "%s",
-            description = "your skill has advanced to level %d",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-skill-%s"
-        }
-    },
-    -- textos e ícones do oficial: InfoBannerWrapper.qml / InfoBannerIcon.qml e client.en.qm
-    [eventCategory.CLIENT_EVENT_TYPE_LEADER_MONSTER_KILLED] = {
-        -- type(int), raceId(int), charmPoints(int)
-        {
-            title = "Echo Warden Killed",
-            description = "You have received %d Charm Points.",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-unlock"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_SUBAREA_UNLOCKED] = {
-        -- type(int), subAreaId(int)
-        {
-            title = "Subarea Unlocked",
-            description = '"%s"',
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-pointofinterest"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_AREA_UNLOCKED] = {
-        -- type(int), areaId(int)
-        {
-            title = "Area Unlocked",
-            description = '"%s"',
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-pointofinterest"
-        }
-    },
-    [eventCategory.CLIENT_EVENT_TYPE_SIMPLE] = {
-        -- type(int), eventType(int)  
-        [eventType.CLIENT_EVENT_CAPACITYLIMIT] = {
-            title = "Capacity Limit",
-            description = "Remove items before adding new ones.",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-quests"
-        },
-        [eventType.CLIENT_EVENT_OUTOFAMMO] = {
-            title = "Out of Ammunition",
-            description = "You have no arrow or bolt equipped.",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-hint"
-        },
-        [eventType.CLIENT_EVENT_TARGETTOOCLOSE] = {
-            title = "Target Too Close",
-            description = "You are using a ranged auto-attack at melee distance.",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-hint"
-        },
-        [eventType.CLIENT_EVENT_OUTOFSOULPOINTS] = {
-            title = "Out of Soul Points",
-            description = "You don't have enough soul points to cast this spell.",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-hint"
-        },
-        [eventType.CLIENT_EVENT_TUTORIALCOMPLETE] = {
-            title = "Off to New Shores",
-            description = "Leave the village and set sail to start your real adventure.",
-            img = "/game_notifications/assets/images/nodo/icon-infobanner-offtonewshores"
-        }
-    }
-}
-
 -- LuaFormatter on
 
 -- nome da área ou subárea da Cyclopedia (map-*.dat); nil quando o id não existe
@@ -276,6 +124,200 @@ local function cyclopediaAreaName(areaId)
     return area and area.name ~= '' and area.name or nil
 end
 
+-- Official texts: InfoBannerWrapper.qml (bannerTypeToInfo) and client.en.qm (keys info_banner_*), 15.40 (client.exe).
+-- The .qm uses "%1"/"%2"; here they are "%s" for tr()/string.format.
+local TEXTS = {
+    auto_attack_spamming = { "Attack Stopped", "Only click once to attack your target." },
+    capacity_warning = { "Capacity Limit", "Remove items before adding new ones." },
+    ammunition_depleted = { "Out of Ammunition", "You have no arrow or bolt equipped." },
+    adjacent_target = { "Target Too Close", "You are using a ranged auto-attack at melee distance." },
+    soulpoints_depleted = { "Out of Soul Points", "You don't have enough soul points to cast this spell." },
+    leave_newhaven = { "Off to New Shores", "Leave the village and set sail to start your real adventure." },
+    weekly_task_any_creature_finished = { "Weekly Task", "Completed task: Any creature." },
+    promotion_unlocked = { "Promotion Granted", "You now benefit from various new bonuses." },
+    level_up = { "Level %s", "You gained hit points, mana, and capacity." },
+    promotion_text = "Premium players can now receive a promotion.",
+    skill_up_text = "Your skill has advanced to level %s",
+    bestiary_revealed = { "New Bestiary", 'You have discovered "%s".' },
+    bestiary_stage_unlocked = { "Bestiary Progress", 'You have progressed "%s".' },
+    bosstiary_revealed = { "New Bosstiary", 'You have discovered "%s".' },
+    bosstiary_stage_unlocked = { "Bosstiary Progress", 'You have progressed "%s".' },
+    quest_started = { "Quest started", 'You have begun "%s".' },
+    quest_completed = { "Quest completed", 'You have finished "%s".' },
+    achievement = { "New Achievement", 'You have earned "%s".' },
+    title = { "Title Gained", 'You have earned "%s".' },
+    outfit_unlocked = { "Outfit Unlocked", 'You have unlocked "%s".' },
+    addon_unlocked = { "Addon Unlocked", 'You have unlocked "%s (Addon %s)".' },
+    mount_unlocked = { "Mount Unlocked", 'You have unlocked "%s".' },
+    weapon_proficiency = { "Weapon Proficiency", 'You have improved "%s".' },
+    bounty_task_finished = { "Bounty Task", 'Completed task: "%s".' },
+    weekly_task_specific_creature_finished = { "Weekly Task", 'Completed task: "%s".' },
+    spell_unlocked = { "New Spell Unlocked", 'You have unlocked a new spell: "%s".' },
+    leader_monster_killed = { "Echo Warden Killed", "You have received %d Charm Points." }, -- %d: key of the locales
+    subarea_unlocked = { "Subarea Unlocked", '"%s"' },
+    area_unlocked = { "Area Unlocked", '"%s"' }
+}
+
+-- Icons: InfoBannerIcon.qml (qrc:/images/tutorial/icon-infobanner-*.png of graphics_resources.rcc)
+local ICON_PATH = "/game_notifications/assets/images/nodo/icon-infobanner-"
+local function icon(name)
+    return ICON_PATH .. name
+end
+
+-- Simple events (u8 after the type): eventType of the 0x75 payload that reach Lua (the lower ones take screenshots)
+local simpleBanners = {
+    [eventType.CLIENT_EVENT_ATTACKSTOPPED] = { key = "auto_attack_spamming", icon = "hint" },
+    [eventType.CLIENT_EVENT_CAPACITYLIMIT] = { key = "capacity_warning", icon = "hint" },
+    [eventType.CLIENT_EVENT_OUTOFAMMO] = { key = "ammunition_depleted", icon = "hint" },
+    [eventType.CLIENT_EVENT_TARGETTOOCLOSE] = { key = "adjacent_target", icon = "hint" },
+    [eventType.CLIENT_EVENT_OUTOFSOULPOINTS] = { key = "soulpoints_depleted", icon = "hint" },
+    [eventType.CLIENT_EVENT_TUTORIALCOMPLETE] = { key = "leave_newhaven", icon = "offtonewshores" }
+}
+
+local function info(key, iconName, extraData, ...)
+    local entry = TEXTS[key]
+    return {
+        title = tr(entry[1]),
+        desc = tr(entry[2], ...),
+        img = icon(iconName),
+        extraData = extraData or {}
+    }
+end
+
+local function raceName(raceId)
+    local race = raceId and g_things.getRaceData(raceId)
+    if race and race.name and race.name ~= '' then
+        return race.name:capitalizeWords()
+    end
+    return nil
+end
+
+-- Builds { title, desc, img, extraData } for one 0x75 event as the official bannerTypeToInfo; nil = no banner
+-- (the official returns {} and shows nothing when a name is missing).
+function notificationsController.bannerInfo(eventCat, ...)
+    local args = { ... }
+    if eventCat == eventCategory.CLIENT_EVENT_TYPE_SIMPLE then
+        local entry = simpleBanners[args[1]]
+        return entry and info(entry.key, entry.icon) or nil
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_LEVEL then
+        local level = tonumber(args[1]) or -1
+        -- level 20: promotion text and icon (InfoBannerWrapper.qml / InfoBannerIcon.qml)
+        local result = {
+            title = tr(TEXTS.level_up[1], level),
+            desc = tr(level == 20 and TEXTS.promotion_text or TEXTS.level_up[2]),
+            img = icon(level == 20 and "promotion" or "levelup"),
+            extraData = {}
+        }
+        return result
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_SKILL then
+        local data = skillNames[args[1]]
+        if not data then
+            return nil
+        end
+        return {
+            title = tr(data.name),
+            desc = tr(TEXTS.skill_up_text, tonumber(args[2]) or -1),
+            img = icon("skill-" .. data.icon),
+            extraData = {}
+        }
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_BESTIARY or eventCat == eventCategory.CLIENT_EVENT_TYPE_BOSSTIARY then
+        local prefix = eventCat == eventCategory.CLIENT_EVENT_TYPE_BESTIARY and "bestiary" or "bosstiary"
+        local raceId, stage = args[1], tonumber(args[2]) or 1
+        local name = raceName(raceId) or "unknown"
+        -- stage 1 = revealed, any other = stage unlocked (official); ASSUMED(15.40): the u8 is the stage
+        local key = prefix .. (stage == 1 and "_revealed" or "_stage_unlocked")
+        return info(key, "unlock", { raceId = raceId }, name)
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_QUEST then
+        local completed = args[2] == 1 or args[2] == true
+        return info(completed and "quest_completed" or "quest_started", "quests", nil, args[1] or "unknown")
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_ACHIEVEMENT then
+        if not args[1] or args[1] == '' then
+            return nil
+        end
+        return info("achievement", "achievements", nil, args[1])
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_TITLE then
+        if not args[1] or args[1] == '' then
+            return nil
+        end
+        return info("title", "title", nil, args[1])
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_COSMETIC then
+        -- u16 outfit id, string name, u8 type; ASSUMED(15.40): 0 outfit, 1 addon 1, 2 addon 2, 3 mount
+        local lookType, name, kind = args[1], args[2], tonumber(args[3])
+        if not name or name == '' then
+            return nil
+        end
+        local extraData = { creatureId = lookType, skinType = kind }
+        if kind == skinType.outfit then
+            return info("outfit_unlocked", "unlock", extraData, name)
+        elseif kind == skinType.addon1 or kind == skinType.addon2 then
+            return info("addon_unlocked", "unlock", extraData, name, kind)
+        elseif kind == skinType.mount then
+            return info("mount_unlocked", "unlock", extraData, name)
+        end
+        return nil
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_PROFICIENCY then
+        -- u16 object id, string name (the official shows the object in the icon)
+        if not args[2] or args[2] == '' then
+            return nil
+        end
+        return info("weapon_proficiency", "unlock", { itemId = args[1] }, args[2])
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_BOUNTY_TASK then
+        -- ASSUMED(15.40): the u16 is the race id (the C++ reader calls it taskId; the InfoBannerIcon.qml shows a
+        -- creature through its raceRendererComponent)
+        local name = raceName(args[1])
+        if not name then
+            return nil
+        end
+        return info("bounty_task_finished", "unlock", { raceId = args[1] }, name)
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_WEEKLY_TASK then
+        -- ASSUMED(15.40): race 0 is the "any creature" task (own icon, no creature)
+        if not args[1] or args[1] == 0 then
+            return info("weekly_task_any_creature_finished", "weeklytask")
+        end
+        local name = raceName(args[1])
+        if not name then
+            return nil
+        end
+        return info("weekly_task_specific_creature_finished", "unlock", { raceId = args[1] }, name)
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_SPELL_UNLOCKED then
+        local spell = Spells and Spells.getSpellDataById and Spells.getSpellDataById(args[1])
+        if not spell or not spell.name or spell.name == '' then
+            return nil
+        end
+        return info("spell_unlocked", "unlock", { spellClientId = spell.clientId }, spell.name)
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_LEADER_MONSTER_KILLED then
+        local raceId = args[1]
+        local extraData = {}
+        if raceId and g_things.getRaceData(raceId) then
+            extraData.raceId = raceId
+        end
+        return info("leader_monster_killed", "unlock", extraData, tonumber(args[2]) or 0)
+
+    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_SUBAREA_UNLOCKED or eventCat == eventCategory.CLIENT_EVENT_TYPE_AREA_UNLOCKED then
+        -- the official shows no banner when it does not find the name
+        local name = cyclopediaAreaName(args[1])
+        if not name then
+            g_logger.debug(string.format("Info banner: area %s not found in the Cyclopedia map data.", tostring(args[1])))
+            return nil
+        end
+        local key = eventCat == eventCategory.CLIENT_EVENT_TYPE_AREA_UNLOCKED and "area_unlocked" or "subarea_unlocked"
+        return info(key, "pointofinterest", nil, name)
+    end
+    return nil
+end
+
 notificationsController.event = nil
 notificationsController.state = "idle"
 notificationsController.queue = {}
@@ -286,122 +328,18 @@ function notificationsController:onClientEvent(eventCat, ...)
         g_logger.debug("The server has sent infobaner, but the checkbox in client_options is disabled..")
         return
     end
-    local args = {...}
-    local popupTemplate = nil
-    if eventCat == eventCategory.CLIENT_EVENT_TYPE_SIMPLE then
-        local eventType = args[1]
-        popupTemplate = infoPopUp[eventCat] and infoPopUp[eventCat][eventType]
-
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_QUEST then
-        local isCompleted = args[2] == 1 or args[2] == true
-        popupTemplate = infoPopUp[eventCat] and infoPopUp[eventCat][isCompleted]
-
-    elseif infoPopUp[eventCat] and infoPopUp[eventCat][1] then
-        popupTemplate = infoPopUp[eventCat][1]
-    end
-
-    if not popupTemplate then
-        debugPrint("No infoPopUp found for eventCat:", eventCat)
+    local banner = notificationsController.bannerInfo(eventCat, ...)
+    if not banner then
+        debugPrint("No info banner for eventCat:", eventCat)
         return
     end
-
-    local title = popupTemplate.title
-    local description = popupTemplate.description
-    local img = popupTemplate.img
-
-    local extraData = {}
-
-    if eventCat == eventCategory.CLIENT_EVENT_TYPE_QUEST then
-        local questName = args[1]
-        title = type(title) == 'string' and title:format(questName) or title
-        description = type(description) == 'string' and description:format(questName) or description
-
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_PROFICIENCY then
-        local itemId = args[1]
-        local message = args[2]
-        description = type(description) == 'string' and description:format(message) or description
-        if popupTemplate.hasItemId then
-            extraData.itemId = itemId
-        end
-
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_LEVEL then
-        local level = args[1]
-        title = type(title) == 'string' and title:format(level) or title
-
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_SKILL then
-        local skillId = args[1]
-        local level = args[2]
-        local data = skillNames[skillId] or {
-            name = "Skill",
-            icon = "fist"
-        }
-        title = type(title) == 'string' and title:format(data.name) or title
-        description = type(description) == 'string' and description:format(level) or description
-        img = type(img) == 'string' and img:format(data.icon) or img
-
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_COSMETIC then
-        local lookType = args[1]
-        local skinName = args[2]
-        local skinType = tonumber(args[3])
-        if skinType == 1 then
-            skinName = skinName .. " (Addon 1)"
-        elseif skinType == 2 then
-            skinName = skinName .. " (Addon 2)"
-        end
-        description = type(description) == 'string' and description:format(skinName) or description
-        if popupTemplate.hasCreatureId then
-            extraData.creatureId = lookType
-            extraData.skinType = skinType
-        end
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_BESTIARY or eventCat == eventCategory.CLIENT_EVENT_TYPE_BOSSTIARY then
-        local raceId = args[1]
-        local progressLevel = args[2]
-        description = type(description) == 'string' and description:format(progressLevel) or description
-        if popupTemplate.hasRaceId then
-            extraData.raceId = raceId
-        end
-
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_BOUNTY_TASK or eventCat == eventCategory.CLIENT_EVENT_TYPE_WEEKLY_TASK then
-        local raceId = args[1]
-        local race = g_things.getRaceData(raceId)
-        local name = race and race.name ~= '' and race.name:capitalizeWords() or tr('Unknown')
-        title = tr(title)
-        description = tr(description, name)
-        if eventCat == eventCategory.CLIENT_EVENT_TYPE_BOUNTY_TASK then
-            extraData.raceId = raceId
-        end
-
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_ACHIEVEMENT then
-        local name = args[1]
-        description = type(description) == 'string' and description:format(name) or description
-
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_TITLE then
-        local name = args[1]
-        description = type(description) == 'string' and description:format(name) or description
-
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_LEADER_MONSTER_KILLED then
-        local raceId = args[1]
-        local charmPoints = tonumber(args[2]) or 0
-        title = tr(title)
-        description = tr(description, charmPoints)
-        if g_things.getRaceData(raceId) then
-            extraData.raceId = raceId
-        end
-
-    elseif eventCat == eventCategory.CLIENT_EVENT_TYPE_SUBAREA_UNLOCKED or eventCat == eventCategory.CLIENT_EVENT_TYPE_AREA_UNLOCKED then
-        -- o oficial não mostra o banner quando não encontra o nome
-        local name = cyclopediaAreaName(args[1])
-        if not name then
-            g_logger.debug(string.format("Info banner: area %s not found in the Cyclopedia map data.", tostring(args[1])))
-            return
-        end
-        title = tr(title)
-        description = tr(description, name)
+    -- same type and same data = same banner (compareFunction of InfoBannerWrapper.qml)
+    local parts = { tostring(eventCat) }
+    for i = 1, select('#', ...) do
+        parts[#parts + 1] = tostring((select(i, ...)))
     end
-
-    self:show(title, description, img, DEFAULT_HOLD_MS, extraData)
+    self:show(banner.title, banner.desc, banner.img, DEFAULT_HOLD_MS, banner.extraData, table.concat(parts, '\0'))
 end
-
 -- Show Info Banner turned off: the open banner rolls up and the waiting ones are dropped
 function closeInfoBanners()
     notificationsController.queue = {} -- ASSUMED(15.40): only the open one was seen closing
@@ -455,7 +393,26 @@ function notificationsController:cancelEvent()
     end
 end
 
-function notificationsController:show(title, desc, img, holdMs, extraData)
+-- InfoBannerWrapper.qml (onShowInfoBanner): at most 5 banners counting the open one, and a banner equal to the
+-- open one or to one in the queue is dropped
+local MAX_BANNERS = 5
+
+function notificationsController:show(title, desc, img, holdMs, extraData, key)
+    key = key or table.concat({ tostring(title), tostring(desc), tostring(img) }, '\0')
+    local shown = self.state ~= "idle" and self.currentKey ~= nil
+    if #self.queue >= MAX_BANNERS - (shown and 1 or 0) then
+        debugPrint("Queue full, banner dropped ->", tostring(title))
+        return
+    end
+    if shown and self.currentKey == key then
+        return
+    end
+    for _, queued in ipairs(self.queue) do
+        if queued.key == key then
+            return
+        end
+    end
+
     self:ensure()
     debugPrint("Adding to queue ->", tostring(title))
 
@@ -464,7 +421,8 @@ function notificationsController:show(title, desc, img, holdMs, extraData)
         desc = desc,
         img = img,
         holdMs = holdMs or DEFAULT_HOLD_MS,
-        extraData = extraData or {}
+        extraData = extraData or {},
+        key = key
     })
     if self.state == "idle" then
         self:processNext()
@@ -597,8 +555,20 @@ function notificationsController:fillAppend(extraData)
         else
             create('UICreature'):setOutfit(raceData.outfit)
         end
+    elseif extraData.spellClientId then
+        -- spell icon inside the spell border (spellRendererComponent of InfoBannerIcon.qml)
+        local spellIcon = create('UIWidget')
+        spellIcon:setSize({ width = 32, height = 32 })
+        spellIcon:setImageSource(Spells.getIconFileByProfile('Default'))
+        spellIcon:setImageClip(Spells.getImageClip(extraData.spellClientId, 'Default'))
+        local border = g_ui.createWidget('UIWidget', spellIcon)
+        border:fill('parent')
+        border:setPhantom(true)
+        border:setImageSource('/game_tutorial/assets/images/border-vocationinfo-spells')
     elseif extraData.creatureId then
-        local outfit = { type = extraData.creatureId }
+        -- colors 95, 113, 39, 15 of outfitRendererComponent (InfoBannerIcon.qml); ASSUMED(15.40): the official
+        -- createColorFromEightBitHSV index is the outfit color index
+        local outfit = { type = extraData.creatureId, head = 95, body = 113, legs = 39, feet = 15 }
         if extraData.skinType == skinType.addon1 or extraData.skinType == skinType.addon2 then
             outfit.addons = extraData.skinType
         end
@@ -610,6 +580,7 @@ function notificationsController:processNext()
     self:cancelEvent()
     if #self.queue == 0 then
         debugPrint("Queue empty. Unloading UI.")
+        self.currentKey = nil
         self.state = "idle"
         if self.ui then
             self:destroyUI()
@@ -619,7 +590,9 @@ function notificationsController:processNext()
     end
     self:updateBannerPosition()
     local data = table.remove(self.queue, 1)
+    self.currentKey = data.key
     if not self.ui or self.ui:isDestroyed() then
+        self.currentKey = nil
         self.state = "idle"
         return
     end
@@ -695,6 +668,7 @@ function notificationsController:hideImmediate()
         self.widgets = {}
     end
     self.queue = {}
+    self.currentKey = nil
     self.state = "idle"
     debugPrint("Reset Immediate and Unloaded.")
 end

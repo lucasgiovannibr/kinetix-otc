@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include "outfit.h"
 #include "thing.h"
 #include "framework/core/declarations.h"
 
@@ -94,6 +95,8 @@ public:
     void setObtainContainerFlags(const uint32_t flags) { m_obtainContainerFlags = flags; }
     void setContainerContentCount(const uint32_t count) { m_containerContentCount = count; }
     void setDecoKitItemId(const uint16_t id) { m_decoKitItemId = id; }
+    // podium (show off socket) visual from the item structure: outfit (with its mount), direction, podium visible
+    void setPodiumVisual(const Outfit& outfit, uint8_t direction, bool podiumVisible);
 
     int getCountOrSubType() { return m_countOrSubType; }
     int getSubType();
@@ -109,6 +112,10 @@ public:
     uint32_t getObtainContainerFlags() { return m_obtainContainerFlags; }
     uint32_t getContainerContentCount() { return m_containerContentCount; }
     uint16_t getDecoKitItemId() { return m_decoKitItemId; }
+    Outfit getPodiumOutfit() const;
+    uint8_t getPodiumDirection() const { return m_podiumDirection; }
+    bool isPodiumVisible() const { return m_podiumVisible; }
+    bool hasPodiumVisual() const { return m_podiumCreature != nullptr; }
 
     bool isValid() { return getThingType() != nullptr; }
 
@@ -184,6 +191,7 @@ private:
     ThingType* getThingType() const override;
 
     void internalDraw(int animationPhase, const Point& dest, const Color& color, bool drawThings, bool replaceColorShader, LightView* lightView = nullptr);
+    void drawPodiumVisual(const Point& dest);
 
     uint16_t m_countOrSubType{ 0 };
     uint32_t m_duration{ 0 };
@@ -193,6 +201,8 @@ private:
     uint8_t m_tier{ 0 };
     uint8_t m_phase{ 0 };
     uint16_t m_decoKitItemId{ 0 };
+    uint8_t m_podiumDirection{ Otc::South };
+    bool m_podiumVisible{ true };
     uint32_t m_lootContainerFlags{ 0 };
     uint32_t m_obtainContainerFlags{ 0 };
     uint32_t m_containerContentCount{ 0 };
@@ -203,6 +213,8 @@ private:
 
     bool m_async{ true };
     std::string m_tooltip;
+    CreaturePtr m_podiumCreature; // outfit and mount shown on a podium; null when the podium shows nothing
+    Outfit m_podiumOutfit; // podium outfit (with its mount) as read from the item structure
 
 #ifdef FRAMEWORK_EDITOR
     uint16_t m_serverId{ 0 };

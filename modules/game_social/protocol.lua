@@ -90,7 +90,13 @@ function sendPublishTeam(team)
 end
 
 local function parseTeamList(protocol, msg)
-    local list = { exceeded = msg:getU8() == 1, teams = {} }
+    -- 15.40 (client.exe): u8 exceeded; the u16 count and list follow only when it is 0
+    local exceeded = msg:getU8() ~= 0
+    if exceeded then
+        onTeamList({ exceeded = true, teams = {} })
+        return
+    end
+    local list = { exceeded = false, teams = {} }
     local count = msg:getU16()
     for _ = 1, count do
         local team = {}
@@ -109,57 +115,18 @@ local function parseTeamList(protocol, msg)
     onTeamList(list)
 end
 
-local function readMemberTail(msg, member)
+local function readMember(msg)
+    local member = { id = msg:getU32() }
+    member.name = msg:getString()
     member.level = msg:getU16()
     member.vocation = msg:getU8()
     member.status = msg:getU8()
     return member
 end
 
--- Canary writes the member count over the first byte of the first member
--- (sendLeaderTeamFinder has no skipBytes). Both layouts are read here; in the
--- broken one the first member's id is lost and one byte is left over.
-local function readMembers(msg, members)
-    local count = msg:getU8()
-    if count == 0 then
-        return
-    end
-
-    local head = {}
-    for i = 1, 5 do
-        head[i] = msg:getU8()
-    end
-    -- byte 6 is the high byte of the name length (0) in the correct layout,
-    -- byte 5 is that byte in the broken one
-    local broken = head[5] == 0
-    local first = {}
-    local length
-    if broken then
-        length = head[4]
-    else
-        first.id = head[1] + head[2] * 256 + head[3] * 65536 + head[4] * 16777216
-        length = head[5] + msg:getU8() * 256
-    end
-    local chars = {}
-    for i = 1, length do
-        chars[i] = string.char(msg:getU8())
-    end
-    first.name = table.concat(chars)
-    table.insert(members, readMemberTail(msg, first))
-
-    for _ = 2, count do
-        local member = { id = msg:getU32() }
-        member.name = msg:getString()
-        table.insert(members, readMemberTail(msg, member))
-    end
-
-    if broken then
-        msg:getU8()
-    end
-end
-
 local function parseOwnTeam(protocol, msg)
-    if msg:getU8() == 1 then
+    -- 15.40 (client.exe 1406740e0): u8 reset; when 0: the team, u16 n and n x {u32, string16, u16, u8, u8}
+    if msg:getU8() ~= 0 then
         onOwnTeam(nil)
         return
     end
@@ -172,13 +139,15 @@ local function parseOwnTeam(protocol, msg)
     team.freeSlots = msg:getU16()
     team.startTime = msg:getU32()
     readActivity(msg, team)
-    msg:getU16() -- members listed, leader included
 
-    local leader = { id = msg:getU32(), leader = true }
-    leader.name = msg:getString()
-    readMemberTail(msg, leader)
-    team.members = { leader }
-    readMembers(msg, team.members)
+    -- ASSUMED(15.40): the leader is the first entry of the list (the Canary sends him so)
+    team.members = {}
+    local count = msg:getU16()
+    for i = 1, count do
+        local member = readMember(msg)
+        member.leader = i == 1 or nil
+        table.insert(team.members, member)
+    end
     onOwnTeam(team)
 end
 
@@ -200,4 +169,254 @@ function unregisterTeamFinderProtocol()
     ProtocolGame.unregisterOpcode(OpcodeLeader)
     ProtocolGame.unregisterOpcode(OpcodeMember)
     registered = false
+end
+
+-- friend system ---------------------------------------------------------------
+-- 0x74 FRIENDSYSTEMDATA (server, client.exe 140670500) and 0x81 FRIENDSYSTEMACTION (client, client.exe 140685d20).
+-- Type, action, error and group numbers are the protobuf enums of client.exe 15.40 (FRIENDSYSTEM_*).
+
+local OpcodeFriendData = 0x74
+local OpcodeFriendAction = 0x81
+
+FriendDataType = {
+    Error = 0,
+    InviteNotice = 1,
+    FriendList = 2,
+    InviteList = 3,
+    Blacklist = 4,
+    AccountSearch = 5,
+    BadgeList = 6,
+    FriendshipNotice = 7,
+    Settings = 8,
+}
+
+FriendAction = {
+    LoadFriendList = 0,
+    LoadInviteList = 1,
+    LoadBlacklist = 2,
+    SendInvite = 3,
+    AcceptInvite = 4,
+    DeclineInvite = 5,
+    CancelInvite = 6,
+    AddToBlacklist = 7,
+    RemoveFromBlacklist = 8,
+    RemoveFriend = 9,
+    ChangeFriendGroup = 10,
+    SearchAccount = 11,
+    LoadBadges = 12,
+    ChangeBadgeVisibility = 13,
+    SetCharacterTitle = 14,
+    LoadSettings = 15,
+    ChangeSetting = 16,
+}
+
+FriendError = { NoMainCharacter = 0, Other = 1, AccountSearchNoResults = 2 }
+
+FriendGroup = { NoFriend = 0, Contact = 1, Friend = 2, CloseFriend = 3 }
+
+-- 15.40 (client.exe 1406577c0, called with 1): u16 looktype; colors and addons when not 0
+local function readFriendOutfit(msg)
+    local outfit = { type = msg:getU16(), head = 0, body = 0, legs = 0, feet = 0, addons = 0 }
+    if outfit.type ~= 0 then
+        outfit.head = msg:getU8()
+        outfit.body = msg:getU8()
+        outfit.legs = msg:getU8()
+        outfit.feet = msg:getU8()
+        -- ASSUMED(15.40): p2 (addons) of the visual is 1, as in AddOutfit; the .txt leaves it unknown
+        outfit.addons = msg:getU8()
+    else
+        -- ASSUMED(15.40): the item branch of the visual is read (p3 = 1), as in the Canary AddOutfit
+        outfit.auxType = msg:getU16()
+    end
+    return outfit
+end
+
+local function readBool(msg)
+    return msg:getU8() ~= 0
+end
+
+local readers = {}
+
+-- 15.40 (client.exe): u8 error; a string16 only for FRIENDSYSTEM_ERROR_OTHER
+readers[FriendDataType.Error] = function(msg)
+    local data = { error = msg:getU8() }
+    if data.error == FriendError.Other then
+        data.message = msg:getString()
+    end
+    return data
+end
+
+-- 15.40 (client.exe): u16 n x FriendListEntry
+readers[FriendDataType.FriendList] = function(msg)
+    local list = {}
+    for _ = 1, msg:getU16() do
+        local entry = {}
+        entry.accountId = msg:getU32()
+        entry.characterId = msg:getU32()
+        entry.name = msg:getString()
+        entry.title = msg:getString()
+        entry.vocation = msg:getString()
+        entry.world = msg:getString()
+        entry.level = msg:getU16()
+        entry.outfit = readFriendOutfit(msg)
+        entry.group = msg:getU8()
+        -- ASSUMED(15.40): u32 +0x20 of FriendListEntry, unnamed in the QML; the Canary sends when the friendship began
+        entry.since = msg:getU32()
+        table.insert(list, entry)
+    end
+    return { friends = list }
+end
+
+-- 15.40 (client.exe): u16 n x FriendInviteListEntry
+readers[FriendDataType.InviteList] = function(msg)
+    local received, sent = {}, {}
+    for _ = 1, msg:getU16() do
+        local entry = {}
+        -- ASSUMED(15.40): the bool (+0x2c) splits receivedInvites/sentInvites; 1 = received (the Canary sends so)
+        entry.received = readBool(msg)
+        entry.accountId = msg:getU32()
+        entry.name = msg:getString()
+        entry.title = msg:getString()
+        entry.inviterName = msg:getString()
+        entry.date = msg:getU32()
+        table.insert(entry.received and received or sent, entry)
+    end
+    return { received = received, sent = sent }
+end
+
+-- 15.40 (client.exe): u16 n x {u32 account, string16 main character, u32 date}
+readers[FriendDataType.Blacklist] = function(msg)
+    local list = {}
+    for _ = 1, msg:getU16() do
+        local entry = {}
+        entry.accountId = msg:getU32()
+        entry.name = msg:getString()
+        entry.date = msg:getU32()
+        table.insert(list, entry)
+    end
+    return { blacklist = list }
+end
+
+-- 15.40 (client.exe): FriendAccountSearchResults; names of the bools from FriendsAccountSearchPage.qml
+readers[FriendDataType.AccountSearch] = function(msg)
+    local data = { badges = {}, characters = {} }
+    data.accountId = msg:getU32()
+    -- ASSUMED(15.40): +0x43 isFriendOrInvited, +0x44 isOnBlacklist, +0x40 showAccountInfo (gate of the block below)
+    data.isFriendOrInvited = readBool(msg)
+    data.isOnBlacklist = readBool(msg)
+    data.showAccountInfo = readBool(msg)
+    if data.showAccountInfo then
+        -- ASSUMED(15.40): +0x41 isOnline, +0x4c lastGameLogin (unix time), +0x42 isPremium
+        data.isOnline = readBool(msg)
+        data.lastGameLogin = msg:getU32()
+        data.isPremium = readBool(msg)
+        data.loyaltyTitle = msg:getString()
+        for _ = 1, msg:getU8() do
+            local badge = { id = msg:getU32() }
+            badge.name = msg:getString()
+            table.insert(data.badges, badge)
+        end
+    end
+    for _ = 1, msg:getU8() do
+        local character = {}
+        character.id = msg:getU32()
+        character.name = msg:getString()
+        character.isMain = readBool(msg)
+        character.title = msg:getString()
+        character.vocation = msg:getString()
+        character.world = msg:getString()
+        character.level = msg:getU16()
+        character.isOnline = readBool(msg)
+        character.outfit = readFriendOutfit(msg)
+        table.insert(data.characters, character)
+    end
+    return data
+end
+
+-- 15.40 (client.exe): u8 n x FriendBadgeEntry
+readers[FriendDataType.BadgeList] = function(msg)
+    local list = {}
+    for _ = 1, msg:getU8() do
+        local badge = { id = msg:getU32() }
+        badge.name = msg:getString()
+        badge.description = msg:getString()
+        badge.unlocked = readBool(msg)
+        badge.visible = readBool(msg)
+        table.insert(list, badge)
+    end
+    return { badges = list }
+end
+
+-- 15.40 (client.exe): u8 n x FriendSettingsEntry {u8 group, bool character info, bool account info, bool inspect}
+readers[FriendDataType.Settings] = function(msg)
+    local list = {}
+    for _ = 1, msg:getU8() do
+        local entry = { group = msg:getU8() }
+        entry.showCharacterInfo = readBool(msg)
+        entry.showAccountInfo = readBool(msg)
+        entry.allowInspect = readBool(msg)
+        table.insert(list, entry)
+    end
+    return { settings = list }
+end
+
+-- reads one 0x74 after its opcode; types 1 and 7 (notices) carry nothing more
+function readFriendSystemData(msg)
+    local kind = msg:getU8()
+    local reader = readers[kind]
+    return kind, reader and reader(msg) or {}
+end
+
+-- writes one 0x81 after its opcode (15.40, client.exe 140685d20)
+function writeFriendAction(msg, action, first, second, third, fourth)
+    msg:addU8(action)
+    if action == FriendAction.SendInvite or action == FriendAction.DeclineInvite
+        or action == FriendAction.CancelInvite or action == FriendAction.AddToBlacklist
+        or action == FriendAction.RemoveFromBlacklist or action == FriendAction.RemoveFriend then
+        msg:addU32(first)
+    elseif action == FriendAction.AcceptInvite or action == FriendAction.ChangeFriendGroup then
+        msg:addU32(first)
+        msg:addU8(second)
+    elseif action == FriendAction.SearchAccount then
+        msg:addString(first)
+    elseif action == FriendAction.ChangeBadgeVisibility then
+        msg:addU32(first)
+        msg:addU8(second and 1 or 0)
+    elseif action == FriendAction.SetCharacterTitle then
+        msg:addU8(first)
+    elseif action == FriendAction.ChangeSetting then
+        msg:addU8(first)
+        msg:addU8(second and 1 or 0)
+        msg:addU8(third and 1 or 0)
+        msg:addU8(fourth and 1 or 0)
+    end
+end
+
+function sendFriendAction(action, first, second, third, fourth)
+    send(OpcodeFriendAction, function(msg)
+        writeFriendAction(msg, action, first, second, third, fourth)
+    end)
+end
+
+local function parseFriendSystemData(protocol, msg)
+    local kind, data = readFriendSystemData(msg)
+    onFriendSystemData(kind, data)
+end
+
+local friendRegistered = false
+
+function registerFriendProtocol()
+    if friendRegistered then
+        return
+    end
+    ProtocolGame.registerOpcode(OpcodeFriendData, parseFriendSystemData)
+    friendRegistered = true
+end
+
+function unregisterFriendProtocol()
+    if not friendRegistered then
+        return
+    end
+    ProtocolGame.unregisterOpcode(OpcodeFriendData)
+    friendRegistered = false
 end

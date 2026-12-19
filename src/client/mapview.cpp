@@ -173,7 +173,9 @@ void MapView::drawFloor(const bool updateHover)
         const bool alwaysTransparent = m_floorViewMode == Otc::ALWAYS_WITH_TRANSPARENCY && z < m_cachedFirstVisibleFloor && _camera.coveredUp(cameraPosition.z - z);
 
         const auto& map = m_floors[z].cachedVisibleTiles;
-        std::vector<std::pair<TilePtr, uint32_t>> walking_tiles;
+        // member list reused per floor: clear() keeps the capacity (audit 16-18)
+        auto& walking_tiles = m_walkingTiles;
+        walking_tiles.clear();
 
         for (const auto& tile : map.tiles) {
             uint32_t tileFlags = flags;

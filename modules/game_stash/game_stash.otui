@@ -15,7 +15,7 @@ StashWindow < MainWindow
     size: 243 20
     padding-right: 20
     !placeholder: tr('Type to search')
-    placeholder-color: #707070
+    placeholder-color: $text-disabled
 
     TibiaIconButton
       id: clearButton
@@ -134,19 +134,20 @@ StashComboBoxPopupMenu < ComboBoxPopupMenu
 
 StashComboBoxPopupScrollMenu < ComboBoxPopupScrollMenu
 
+// current option: TibiaComboBox selection colour (TibiaStyle comboBoxSelectionColor) and selected text
 StashComboBoxPopupMenuButton < ComboBoxPopupMenuButton
   height: 15
 
   $on:
-    color: #f4f4f4
-    background-color: #86868750
+    color: $text-textfield-selected
+    background-color: $combobox-selection
 
 StashComboBoxPopupScrollMenuButton < ComboBoxPopupScrollMenuButton
   height: 15
 
   $on:
-    color: #f4f4f4
-    background-color: #86868750
+    color: $text-textfield-selected
+    background-color: $combobox-selection
 
 StashItem < UIItem
   size: 34 34
@@ -155,17 +156,21 @@ StashItem < UIItem
   focusable: false
   image-source: /images/ui/item
   border-width: 0
-  border-color: #ffffff
+  border-color: $color-white4
 
-// hover box with the item values, in the same look as the global tooltip
-StashToolTipText < UILabel
+// hover box with the item values, in the same look as the global tooltip (tooltip text and background tokens);
+// the higher value is in PositiveTooltip (StashDialog.qml slotTooltip), set by setOn
+StashToolTipText < TibiaText
   font: Verdana Bold-11px-new
-  color: #3f3f3f
+  color: $tooltip-text
   text-align: topleft
   anchors.top: parent.top
   anchors.left: parent.left
   height: 14
   phantom: true
+
+  $on:
+    color: $text-positive-tooltip
 
 StashToolTipCoin < UIWidget
   size: 9 9
@@ -175,9 +180,9 @@ StashToolTipCoin < UIWidget
   phantom: true
 
 StashToolTip < UIWidget
-  background-color: #c0c0c0
+  background-color: $tooltip-background
   border-width: 1
-  border-color: #000000
+  border-color: $color-black2
   phantom: true
 
   StashToolTipText

@@ -4,9 +4,15 @@
 -- docs/funcionalidades/market/analise.md.
 marketWindow = nil
 
+-- item list of every category: built from the loaded assets (findThingTypeByAttr), which do not change while the
+-- game runs, so it is built once per session and not again at each 0xF6 (the Canary sends one after every offer
+-- created or accepted)
 local marketItems = {}
+local marketItemsReady = false
 local categoryList = {}
 local depotLockerItems = {}
+-- count of each item in the Locker by "itemId:tier", built once from each 0xF6 (getDepotItemCount reads it)
+local depotCountByKey = {}
 local buyOffers = {}
 local sellOffers = {}
 
@@ -17,10 +23,46 @@ local mainMarket = nil
 
 local lastItemID = 0
 local lastItemTier = 0
+-- own offers shown in My Offers (MarketOwnOffers.qml); the whole list comes in each 0xF9 type 2
+local myBuyOffers = {}
+local mySellOffers = {}
+-- offers sent in 0xF8 accept / 0xF7 cancel, waiting for their answer: the local Canary answers each with a 0xF9 that
+-- carries only that offer (type 3 after an accept, type 2 after a cancel, with amount 0), every other 0xF9 is a whole
+-- list. The Canary may refuse a request (isUIExhausted) without answering, so each request is kept on its own (key
+-- timestamp:counter), only the one answered is taken out, and a request with no answer expires.
+local pendingAccepts = {}
+local pendingCancels = {}
+local PENDING_ANSWER_TIMEOUT = 5000
+
+local function pendingKey(offer)
+    return tostring(offer.timestamp) .. ':' .. tostring(offer.counter)
+end
+
+local function addPending(set, offer)
+    set[pendingKey(offer)] = g_clock.millis()
+end
+
+-- true (and the request is taken out) when the offer answers a pending request; expired requests are dropped
+local function takePending(set, offer)
+    local now = g_clock.millis()
+    for key, at in pairs(set) do
+        if now - at > PENDING_ANSWER_TIMEOUT then
+            set[key] = nil
+        end
+    end
+    local key = pendingKey(offer)
+    if set[key] then
+        set[key] = nil
+        return true
+    end
+    return false
+end
+-- empties the state of the 0xF9 answers (defined with that state, further down)
+local clearAnswerState
 local isSearching = false
 local isRebuildingCategory = false
 -- item of "Show in Market", waiting for the market to open
-local REDIRECT_TIMEOUT = 5000
+REDIRECT_TIMEOUT = 5000 -- read by game_stash, which waits as long for the Market to open
 local redirectItem
 local redirectEvent
 
@@ -44,9 +86,11 @@ local FEE_PER_MILLE = 25
 local FEE_MIN = 20
 local FEE_MAX = 2500000
 
--- colours of TDisplayMarketOffer (MarketOffersView.qml itemDelegate)
-local COLOR_DUBIOUS = '#C87D7D'
-local COLOR_DUBIOUS_SELECTED = '#B01111'
+-- colours of TDisplayMarketOffer (MarketOffersView.qml itemDelegate): styles of t_market.otui, never a hex here
+local function styleColor(styleName)
+    local style = g_ui.getStyle(styleName)
+    return style and style.color
+end
 
 local cache = {
     SCROLL_MARKET_ITEMS = {
@@ -77,6 +121,76 @@ local enableCategories = {17, 18, 19, 20, 21, 27, 32, MarketCategoryWeaponsAxes,
 local enableClassification = {1, 3, 7, 8, 13, 15, 17, 18, 19, 20, 21, 24, 25, 27, 31, 32, MarketCategoryWeaponsAxes,
                               MarketCategoryWeaponsClubs, MarketCategoryWeaponsDistance, MarketCategoryWeaponsSwords,
                               MarketCategoryWeaponsWands, MarketCategoryWeaponsAll}
+
+-- MarketCategorySelection.qml (15.40): the Class combo is enabled only with enableTierAndClassificationSelection
+-- (the category has classified items, or a search is typed) and the Tier combo only with that and
+-- enableTierSelection; the Tier options are availableTiers. ASSUMED(15.40): the C++ controller decides both. Here a
+-- tier can be chosen unless the class is "None" (class 0 has no tier), and the options go up to the highest tier of
+-- the chosen class, as the Exaltation Forge allows (class n -> tier n, class 4 -> tier 10; "All" -> 10).
+local MAX_TIER = 10
+
+function getMarketTierLimit(classFilter)
+    if classFilter == 0 then
+        return nil
+    end
+    if classFilter == nil or classFilter < 0 or classFilter >= 4 then
+        return MAX_TIER
+    end
+    return classFilter
+end
+
+-- fills a combo without firing onOptionChange
+local function refillCombo(combo, texts, current)
+    local handler = combo.onOptionChange
+    combo.onOptionChange = nil
+    combo:clearOptions()
+    for _, text in ipairs(texts) do
+        combo:addOption(text, nil, true)
+    end
+    if current and texts[current] then
+        combo:setCurrentOption(texts[current], true)
+    end
+    combo.onOptionChange = handler
+end
+
+-- the Tier combo follows the chosen class: options 0..limit, disabled without tiers; a tier above the limit goes back
+-- to 0
+function updateMarketTierFilter(enabled)
+    local panel = marketWindow and marketWindow.contentPanel
+    if not panel then
+        return
+    end
+    local limit = getMarketTierLimit(sortButtons["classFilter"])
+    local tierEnabled = enabled and limit ~= nil
+    if not tierEnabled or sortButtons["tierFilter"] > (limit or 0) then
+        sortButtons["tierFilter"] = 0
+    end
+    local texts = {}
+    for i = 0, limit or 0 do
+        table.insert(texts, tr('Tier %s', i)) -- market_filter_tier "Tier %1"
+    end
+    refillCombo(panel.tierFilter, texts, sortButtons["tierFilter"] + 1)
+    panel.tierFilter:setEnabled(tierEnabled)
+end
+
+-- Class combo: All, None, Class 1..4; disabled (only the text greys, as TibiaComboBox) without classified items
+function updateMarketClassFilter(enabled)
+    local panel = marketWindow and marketWindow.contentPanel
+    if not panel then
+        return
+    end
+    if not enabled then
+        sortButtons["classFilter"] = -1
+    end
+    local texts = { tr('All'), tr('None') }
+    for i = 1, 4 do
+        table.insert(texts, tr('Class %s', i))
+    end
+    -- option 1 is "All" (-1), option 2 "None" (class 0), option n + 2 "Class n"
+    refillCombo(panel.classFilter, texts, sortButtons["classFilter"] + 2)
+    panel.classFilter:setEnabled(enabled)
+    updateMarketTierFilter(enabled)
+end
 
 -- categories with the "Buy %1" button that opens the Store on the same category (showStoreDeeplink)
 -- ASSUMED(15.40): the controller decides it in C++; the project had the button only for Potions
@@ -165,7 +279,7 @@ function init()
 
     marketWindow:hide()
     connect(g_game, {
-        onGameEnd = hide,
+        onGameEnd = onMarketGameEnd,
         onGameStart = hide,
         onStoreInit = onStoreInit,
         onMarketEnter = onMarketEnter,
@@ -180,8 +294,10 @@ function init()
 end
 
 function terminate()
+    removeEvent(redirectEvent)
+    redirectEvent, redirectItem = nil, nil
     disconnect(g_game, {
-        onGameEnd = hide,
+        onGameEnd = onMarketGameEnd,
         onGameStart = hide,
         onStoreInit = onStoreInit,
         onMarketEnter = onMarketEnter,
@@ -219,6 +335,7 @@ function hide()
     marketWindow:unlock()
     onClearSearch()
     lastSelectedItem = {}
+    clearAnswerState()
     if modules.game_interface and modules.game_interface.getRootPanel then
         modules.game_interface.getRootPanel():focus()
     end
@@ -390,11 +507,26 @@ function openStoreDeeplink()
     end
 end
 
-function getDepotItemCount(itemId, tier)
+local function depotKey(itemId, tier)
+    return tostring(itemId) .. ':' .. tostring(tier or 0)
+end
+
+-- 0xF6 items are {itemId, tier, count}; the first entry of an item and tier wins, as the old linear search did
+local function setDepotLockerItems(items)
+    depotLockerItems = items or {}
+    depotCountByKey = {}
     for _, data in pairs(depotLockerItems) do
-        if data[1] == itemId and (data[2] or 0) == (tier or 0) then
-            return data[3] or 0
+        local key = depotKey(data[1], data[2])
+        if depotCountByKey[key] == nil then
+            depotCountByKey[key] = data[3] or 0
         end
+    end
+end
+
+function getDepotItemCount(itemId, tier)
+    local count = depotCountByKey[depotKey(itemId, tier)]
+    if count ~= nil then
+        return count
     end
 
     if isTibiaCoin(itemId) then
@@ -411,7 +543,24 @@ local marketHistoryBuy = {}
 local marketHistorySell = {}
 local marketMyOffersBuy = {}
 local marketMyOffersSell = {}
+-- kind of the last offer read; only used when onMarketBrowse comes without the request type
 local lastBrowseKind = 0
+
+-- the offers of one 0xF9 are read one by one (onMarketReadOffer) and used once, in onMarketBrowse
+local function clearReadOffers()
+    marketOffersBuy, marketOffersSell = {}, {}
+    marketHistoryBuy, marketHistorySell = {}, {}
+    marketMyOffersBuy, marketMyOffersSell = {}, {}
+    lastBrowseKind = 0
+end
+
+-- state of the answers: nothing of the last opening is kept for the next one
+clearAnswerState = function()
+    clearReadOffers()
+    myBuyOffers, mySellOffers = {}, {}
+    setDepotLockerItems({})
+    pendingAccepts, pendingCancels = {}, {}
+end
 
 function onMarketReadOffer(action, amount, counter, itemId, playerName, price, state, timestamp, var, itemTier)
     local offer = {
@@ -510,6 +659,7 @@ function configureList()
 
     local types = g_things.findThingTypeByAttr(ThingAttrMarket, ThingCategoryItem)
     if not types then
+        marketItemsReady = false
         return
     end
 
@@ -631,6 +781,26 @@ function configureList()
     table.sort(categoryList, function(a, b)
         return a[2] < b[2]
     end)
+    marketItemsReady = true
+end
+
+-- the next session may load other assets: the list is built again at its first 0xF6
+function resetMarketItems()
+    marketItems = {}
+    categoryList = {}
+    marketItemsReady = false
+end
+
+local function cancelRedirect()
+    -- a 'Show in Market' pending from this session must not open the Market of the next one
+    removeEvent(redirectEvent)
+    redirectEvent, redirectItem = nil, nil
+end
+
+function onMarketGameEnd()
+    cancelRedirect()
+    hide()
+    resetMarketItems()
 end
 
 function onItemListValueChange(scroll, value, delta)
@@ -729,23 +899,7 @@ function onSelectChildCategory(keepFilter)
     if not keepFilter then
         sortButtons["classFilter"] = -1
         sortButtons["tierFilter"] = 0
-
-        if table.contains(enableClassification, categoryId) then
-            marketWindow.contentPanel.classFilter:clearOptions()
-            marketWindow.contentPanel.classFilter:addOption("All", nil, true)
-            marketWindow.contentPanel.classFilter:addOption("None", nil, true)
-            for i = 1, 4 do
-                marketWindow.contentPanel.classFilter:addOption("Class " .. i, nil, true)
-            end
-
-            marketWindow.contentPanel.tierFilter:clearOptions()
-            for i = 0, 10 do
-                marketWindow.contentPanel.tierFilter:addOption("Tier " .. i, nil, true)
-            end
-        else
-            marketWindow.contentPanel.classFilter:clearOptions()
-            marketWindow.contentPanel.tierFilter:clearOptions()
-        end
+        updateMarketClassFilter(table.contains(enableClassification, categoryId))
     end
 
     marketWindow.contentPanel.selectedItem:setItemId(0)
@@ -867,21 +1021,8 @@ function onSearchItem(textField)
         onSelectChildItem(self, selected, oldFocus)
     end
 
-    if sortButtons["classFilter"] == -1 then
-        marketWindow.contentPanel.classFilter:clearOptions()
-        marketWindow.contentPanel.classFilter:addOption("All", nil, true)
-        marketWindow.contentPanel.classFilter:addOption("None", nil, true)
-        for i = 1, 4 do
-            marketWindow.contentPanel.classFilter:addOption("Class " .. i, nil, true)
-        end
-    end
-
-    if sortButtons["tierFilter"] == 0 then
-        marketWindow.contentPanel.tierFilter:clearOptions()
-        for i = 0, 10 do
-            marketWindow.contentPanel.tierFilter:addOption("Tier " .. i, nil, true)
-        end
-    end
+    -- a typed search lists items of every category: Class and Tier can be used
+    updateMarketClassFilter(true)
 
     local tier = sortButtons["tierFilter"] or 0
     -- Search in all categories from 1 to 31 (includes Soul Cores)
@@ -965,18 +1106,10 @@ function onShowRedirect(item)
         onSelectChildItem(self, selected, oldFocus)
     end
 
-    if sortButtons["classFilter"] == -1 then
-        marketWindow.contentPanel.classFilter:clearOptions()
-        marketWindow.contentPanel.classFilter:addOption("All", nil, true)
-        marketWindow.contentPanel.classFilter:addOption("None", nil, true)
-        for i = 1, 4 do
-            marketWindow.contentPanel.classFilter:addOption("Class " .. i, nil, true)
-        end
-    end
-
-    if sortButtons["tierFilter"] == 0 then
-        marketWindow.contentPanel.tierFilter:clearOptions()
-    end
+    -- "Show in Market": no category is chosen, as with a search; Class and Tier start at All / Tier 0
+    sortButtons["classFilter"] = -1
+    sortButtons["tierFilter"] = 0
+    updateMarketClassFilter(true)
 
     -- Search in all categories from 1 to 31 (includes Soul Cores)
     local itemFound = false
@@ -1106,8 +1239,11 @@ function onSortMarketFields(widget, checked)
             sortButtons["oneButton"] = false
         end
     elseif table.contains({'classFilter', 'tierFilter'}, widget:getId()) then
-        if checked > 1 and widget:getId() == "classFilter" then
-            sortButtons["classFilter"] = (checked - 2)
+        if widget:getId() == "classFilter" then
+            -- option 1 is "All" (MarketCategorySelection.qml): no class filter; "None" is class 0, "Class n" is n
+            sortButtons["classFilter"] = checked > 1 and (checked - 2) or -1
+            -- the Tier options follow the class (availableTiers / enableTierSelection)
+            updateMarketTierFilter(widget:isEnabled())
         elseif widget:getId() == "tierFilter" then
             sortButtons["tierFilter"] = checked - 1
         end
@@ -1264,7 +1400,8 @@ end
 function onUpdateChildItem(itemID, tier)
     for _, widget in pairs(marketWindow.contentPanel.itemList:getChildren()) do
         if widget.item:getItem():getId() == itemID and widget.item:getItem():getTier() == tier then
-            local count = itemID == 22118 and getTransferableTibiaCoins() or getDepotItemCount(itemID, tier)
+            -- Tibia Coins (category 23, not a fixed id) show the transferable coins, as before
+            local count = isTibiaCoin(itemID) and getTransferableTibiaCoins() or getDepotItemCount(itemID, tier)
 
             local itemInfo = cache.SCROLL_MARKET_ITEMS.listData[widget.item.itemIndex]
             if itemInfo then
@@ -1281,8 +1418,10 @@ end
 
 -- ------------------------------------------------------------------ market enter (0xF6)
 function onMarketEnter(items, offerCount, balance, vocation)
-    configureList()
-    depotLockerItems = items
+    if not marketItemsReady then
+        configureList()
+    end
+    setDepotLockerItems(items)
     if offerCount and offerCount >= 0 then
         activeOfferCount = offerCount
     end
@@ -1321,8 +1460,10 @@ function onMarketEnter(items, offerCount, balance, vocation)
     category:selectRow(nil)
     category:scrollToTop()
 
-    marketWindow.contentPanel.classFilter:clearOptions()
-    marketWindow.contentPanel.tierFilter:clearOptions()
+    -- no category chosen when the window opens: Class and Tier disabled
+    sortButtons["classFilter"] = -1
+    sortButtons["tierFilter"] = 0
+    updateMarketClassFilter(false)
 
     local itemListScroll = marketWindow:recursiveGetChildById("itemListScroll")
     itemListScroll:setValue(0)
@@ -1377,26 +1518,25 @@ local function mergeOffer(list, update)
     return false
 end
 
-function onMarketBrowse(intOffers, nameOffers)
-    local kind = lastBrowseKind
-    lastBrowseKind = 0
-
-    if kind == MarketRequest.MyHistory or #marketHistoryBuy > 0 or #marketHistorySell > 0 then
-        local buyData, sellData = marketHistoryBuy, marketHistorySell
-        marketHistoryBuy, marketHistorySell = {}, {}
-        onParseMarketHistory(buyData, sellData)
-        return
-    end
-
-    if kind == MarketRequest.MyOffers or #marketMyOffersBuy > 0 or #marketMyOffersSell > 0 then
-        local buyData, sellData = marketMyOffersBuy, marketMyOffersSell
-        marketMyOffersBuy, marketMyOffersSell = {}, {}
-        onParseMyOffers(buyData, sellData)
-        return
-    end
-
+-- 0xF9: requestType is the u8 that always opens the packet (1 history, 2 own offers, 3 offers of an item), even with
+-- no offers; itemId and itemTier come with type 3 (15.40 client.exe, 0xF9_MARKETBROWSE). Without requestType (an
+-- executable that does not pass it) the kind of the offers read decides, as before.
+function onMarketBrowse(intOffers, nameOffers, requestType, itemId, itemTier)
+    local kind = requestType or lastBrowseKind
+    local historyBuy, historySell = marketHistoryBuy, marketHistorySell
+    local ownBuy, ownSell = marketMyOffersBuy, marketMyOffersSell
     local buyData, sellData = marketOffersBuy, marketOffersSell
-    marketOffersBuy, marketOffersSell = {}, {}
+    clearReadOffers()
+
+    if kind == MarketRequest.MyHistory then
+        onParseMarketHistory(historyBuy, historySell)
+        return
+    end
+
+    if kind == MarketRequest.MyOffers then
+        onParseMyOffers(ownBuy, ownSell)
+        return
+    end
 
     if table.empty(lastSelectedItem) then
         return
@@ -1404,7 +1544,22 @@ function onMarketBrowse(intOffers, nameOffers)
 
     local itemID = lastSelectedItem.itemId
     local tier = lastSelectedItem.tier or 0
-    local partial = lastItemID == itemID and lastItemTier == tier and #buyData + #sellData == 1
+    -- an answer for another item or tier (a quick click on the next item) is not shown
+    if itemId and itemId > 0 and (itemId ~= itemID or (itemTier or 0) ~= tier) then
+        return
+    end
+    -- the tier of the offers is the one of the item asked (u8 after the item id in type 3)
+    for _, list in ipairs({ buyData, sellData }) do
+        for _, offer in ipairs(list) do
+            offer.tier, offer.itemTier = tier, tier
+        end
+    end
+
+    -- the whole list replaces the old one (market.qml onMarketRefreshOffers); only the answer the local Canary sends
+    -- to an accept (that offer alone, with the amount left) updates the offer in the list
+    local single = #buyData + #sellData == 1 and (buyData[1] or sellData[1])
+    local partial = single and lastItemID == itemID and takePending(pendingAccepts, single)
+        and lastItemTier == tier
         and ((buyData[1] and mergeOffer(buyOffers, buyData[1])) or (sellData[1] and mergeOffer(sellOffers, sellData[1])))
     if not partial then
         buyOffers = buyData
@@ -1434,7 +1589,8 @@ end
 -- isDubious: with at least 10 transactions on at least 5 days, a buy offer at 75% of the average price or less and a
 -- sell offer at 125% or more are red (client.exe FUN_140528270; manual: "25% above / below the average")
 -- ASSUMED(15.40): which statistics the client uses (here buy offers against the buy statistics and sell offers
--- against the sell statistics, as the manual says "the corresponding average")
+-- against the sell statistics, as the manual says "the corresponding average"). FUN_140528270 reads one statistics
+-- block (item details + 0x2b0) for both kinds of offer; which block it is was not found, so the marker stays.
 local function isDubiousOffer(offer)
     local stats = offer.action == MarketAction.Buy and itemStatistics.buy or itemStatistics.sell
     local days, transactions, total = 0, 0, 0
@@ -1465,7 +1621,7 @@ local function paintDubiousRows(list)
         if row.dubious then
             local selected = row == list:getSelectedRow()
             for _, cell in ipairs(row:getChildren()) do
-                cell:setColor(selected and COLOR_DUBIOUS_SELECTED or COLOR_DUBIOUS)
+                cell:setColor(styleColor(selected and 'MarketDubiousTextSelected' or 'MarketDubiousText'))
             end
         end
     end
@@ -1543,6 +1699,7 @@ local function acceptOffer(selling)
     if not offer or amount <= 0 then
         return
     end
+    addPending(pendingAccepts, offer)
     sendMarketAcceptOffer(offer.timestamp, offer.counter, amount)
     -- offerTableComponent.resetSelection()
     local list = selling and mainMarket.sellOffersList or mainMarket.buyOffersList
@@ -1852,6 +2009,16 @@ function onClearSearch(clearHands)
     if clearHands then
         onClearHandFilter()
     end
+    -- 06-11: Class and Tier only with a classified category or a search (enableTierAndClassificationSelection);
+    -- without both they go back to All / tier 0 and are disabled
+    local categoryId = getSelectedCategoryId()
+    if not categoryId then
+        sortButtons["classFilter"] = -1
+        sortButtons["tierFilter"] = 0
+        updateMarketClassFilter(false)
+    else
+        updateMarketClassFilter(table.contains(enableClassification, categoryId))
+    end
     marketWindow.contentPanel.itemList:updateScrollBars()
 end
 
@@ -1880,16 +2047,20 @@ end
 
 -- details: field number (0xF8) -> text; the table has holes, so the fields are read in the order of the packet
 function onMarketDetail(itemID, details, purchase, sale, tier)
+    -- 0xF8 has the item id and tier (15.40 client.exe): the details of an item that is no longer chosen are dropped
+    if not table.empty(lastSelectedItem) then
+        if lastSelectedItem.itemId ~= itemID or (lastSelectedItem.tier or 0) ~= (tier or 0) then
+            return
+        end
+        itemStatistics = { buy = purchase or {}, sell = sale or {} }
+        refreshOffers()
+    end
+
     local lines = {}
     for i, name in ipairs(MarketDetailNames) do
         if details[i] and #details[i] > 0 then
             table.insert(lines, tr(name) .. details[i])
         end
-    end
-
-    if not table.empty(lastSelectedItem) and lastSelectedItem.itemId == itemID then
-        itemStatistics = { buy = purchase or {}, sell = sale or {} }
-        refreshOffers()
     end
 
     local detailsMarket = marketWindow.contentPanel.detailsMarket
@@ -1911,8 +2082,7 @@ function onRedirect(item)
 end
 
 -- ------------------------------------------------------------------ My Offers and Offer History
-local myBuyOffers = {}
-local mySellOffers = {}
+-- (myBuyOffers and mySellOffers are declared at the top, so hide() can empty them)
 
 -- "Sell Offers (%L1):" / "Buy Offers (%L1):"
 function setOwnOfferCounts(panel, sellCount, buyCount)
@@ -1922,22 +2092,16 @@ end
 
 function onParseMyOffers(buyData, sellData)
     local panel = marketWindow.contentPanel.ownOffers
-    -- one offer coming alone is a cancelled or finished one: it leaves the list
-    local updatedBuy = #buyData == 1 and #sellData == 0
-    local updatedSell = #sellData == 1 and #buyData == 0
+    -- the answer replaces the whole list (MarketOwnOffers.qml); only the answer the local Canary sends to a cancel
+    -- (the cancelled offer alone, with amount 0: game.cpp sets offer.amount = 0 before answering; an active offer
+    -- never comes with 0) takes that offer out of the list
+    local single = #buyData + #sellData == 1 and (buyData[1] or sellData[1])
     local removed = false
-    if updatedBuy then
-        for i, data in ipairs(myBuyOffers) do
-            if sameOffer(data, buyData[1]) then
-                table.remove(myBuyOffers, i)
-                removed = true
-                break
-            end
-        end
-    elseif updatedSell then
-        for i, data in ipairs(mySellOffers) do
-            if sameOffer(data, sellData[1]) then
-                table.remove(mySellOffers, i)
+    if single and single.amount == 0 and takePending(pendingCancels, single) then
+        local list = buyData[1] and myBuyOffers or mySellOffers
+        for i, data in ipairs(list) do
+            if sameOffer(data, single) then
+                table.remove(list, i)
                 removed = true
                 break
             end
@@ -1961,6 +2125,7 @@ function cancelOwnOffer(selling)
     local row = list:getSelectedRow()
     local offer = row and (selling and mySellOffers or myBuyOffers)[row.offerId]
     if offer then
+        addPending(pendingCancels, offer)
         sendMarketCancelOffer(offer.timestamp, offer.counter)
     end
 end

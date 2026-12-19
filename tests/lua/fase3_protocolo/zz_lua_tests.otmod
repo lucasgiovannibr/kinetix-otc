@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 3 protocol offline tests (client and Canary in step): readers 0xC2, 0x2C, 0x2D, 0x03/0x8B icons, 0xA3, 0xCC, 0xD6, 0xD7, 0xD8, 0xB1, 0xDA type 1, 0xA0, 0xC8; writers 0x9F, 0xD3 type 1, 0x2E, 0xCE, 0xE4, 0xB1, 0xE6 (run with tools/run_lua_tests.ps1 -Suite fase3_protocolo, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

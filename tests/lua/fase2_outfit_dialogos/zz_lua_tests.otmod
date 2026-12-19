@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 2 G4 offline tests: podium, Memorial, 0xED box, 0xE3 (run with tools/run_lua_tests.ps1 -Suite fase2_outfit_dialogos, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 5 offline tests, group cpp_motor: drawFloor reuses one walking-tile list per floor (16-18), orphan src/client/shadermanager.cpp gone and the vcxproj lists only files that exist (16-21) (run with tools/run_lua_tests.ps1 -Suite fase5_cpp_motor, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

@@ -135,10 +135,20 @@ ChannelEventFormats = {
 }
 
 MAX_HISTORY = 1000 -- client.exe 15.40: CHAT/maxChatInputHistoryLength, default 1000 (shared with the NPC dialog)
-MAX_LINES = 100
+MAX_LINES = 1000 -- client.exe 15.40: CHAT/maxChatBacklogLength, default 1000
 HELP_CHANNEL = 9
 local LOOT_CHANNEL_ID = 0xFFF0
 local OWNER_CHANNEL_ID = 0xFFFF
+
+-- colours of the design system (data/styles/0-tokens.otui) through the styles of console.otui and chatdialogs.otui
+local function styleValue(styleName, key)
+    local style = g_ui.getStyle(styleName)
+    return style and style[key or 'color']
+end
+-- caption of a chat tab (TibiaTabCaption.qml): Idle, Current, Flash (new entry) and NewMessage
+function tabCaptionColor(mode)
+    return styleValue('ConsoleTabCaption' .. mode)
+end
 
 consolePanel = nil
 consoleContentPanel = nil
@@ -324,6 +334,22 @@ function consoleController:onInit()
         {
           type = KEY_DOWN,
           callback = function() toggleServerMessages() end,
+        }
+      }, gameRootPanel)
+
+    -- client.exe 15.40: game actions ShowExivaOptions and ToggleExiaAllowAll, no key in the official presets
+    Keybind.new("Dialogs", "Open Exiva Options", "", "")
+    Keybind.bind("Dialogs", "Open Exiva Options", {
+        {
+          type = KEY_DOWN,
+          callback = function() requestExivaOptions() end,
+        }
+      }, gameRootPanel)
+    Keybind.new("Misc.", "Allow/disallow all characters to Exiva me", "", "")
+    Keybind.bind("Misc.", "Allow/disallow all characters to Exiva me", {
+        {
+          type = KEY_DOWN,
+          callback = function() toggleExivaAllowAll() end,
         }
       }, gameRootPanel)
 
@@ -525,6 +551,8 @@ function consoleController:onTerminate()
     Keybind.delete("Chat Channel", "Open NPC Channel")
     Keybind.delete("Chat Channel", "Open Loot Channel")
     Keybind.delete("Chat Channel", "Open Help Channel")
+    Keybind.delete("Dialogs", "Open Exiva Options")
+    Keybind.delete("Misc.", "Allow/disallow all characters to Exiva me")
     Keybind.delete("Chat", "Show/hide Show Server messages in current channel")
     Keybind.delete("Chat", "Send current chat line")
     saveCommunicationSettings()
@@ -660,12 +688,12 @@ function onTabChange(tabBar, tab)
     consoleTextEdit:setColor(isNpcTab and SpeakTypesSettings.privatePlayerToNpc.color or consoleTextEdit.defaultColor)
 
     if tab.isOnRedMessage then
-        tab:setColor('#dfdfdfff')
+        tab:setColor(tabCaptionColor('Current'))
         tab.isOnRedMessage = false
     end
 
     if tab.newMessageEvent ~= nil then
-        tab:setColor('#dfdfdfff')
+        tab:setColor(tabCaptionColor('Current'))
         removeEvent(tab.newMessageEvent)
         tab.newMessageEvent = nil
     end
@@ -845,10 +873,10 @@ function addTab(name, focus)
     tab.onHoverChange = function()
         if consoleTabBar:getId() ~= tab then
             if tab.isOnRedMessage then
-                tab:setColor('#f75f5fff')
+                tab:setColor(tabCaptionColor('NewMessage'))
             end
             if tab.newMessageEvent ~= nil then
-                tab:setColor('#dfdfdfff')
+                tab:setColor(tabCaptionColor('Flash'))
             end
         end
     end
@@ -1469,9 +1497,9 @@ local function changeNewNessageColor(tab)
         return
     end
 
-    tab:setColor('#dfdfdfff')
+    tab:setColor(tabCaptionColor('Flash'))
     tab.newMessageEvent = scheduleEvent(function()
-        tab:setColor('#f75f5fff')
+        tab:setColor(tabCaptionColor('NewMessage'))
         tab.isOnRedMessage = true
         tab.newMessageEvent = nil
     end, 1000)
@@ -1736,7 +1764,27 @@ local function stopTabHighlight(tab)
         tab.newMessageEvent = nil
     end
     tab.isOnRedMessage = false
-    tab:setColor(consoleTabBar:getCurrentTab() == tab and '#dfdfdfff' or '#7f7f7fff')
+    tab:setColor(tabCaptionColor(consoleTabBar:getCurrentTab() == tab and 'Current' or 'Idle'))
+end
+
+-- Guild chat: id 0 as Canary opens it, or the guild range 10000-19999 of client.exe 15.40 (0x140575fd0)
+function isGuildChannelTab(tab)
+    local id = tab and tonumber(tab.channelId)
+    return id ~= nil and not tab.npcChat and tab:getText() ~= 'NPCs' and (id == 0 or (id >= 10000 and id < 20000))
+end
+
+-- "Edit guild message" (client.en.qm context_edit_guild_message): 0x9B GUILDMESSAGE is only the opcode
+-- (15.40 client.exe); the server answers 0xAE with the current message, which game_textwindow opens for editing.
+-- ASSUMED(15.40): offered on the guild chat to every member; the server decides who may edit it
+function requestGuildMessage()
+    local protocol = g_game.getProtocolGame()
+    if not protocol then
+        return false
+    end
+    local msg = OutputMessage.create()
+    msg:addU8(ClientOpcodes.ClientGuildMessage)
+    protocol:send(msg)
+    return true
 end
 
 function processChannelTabMenu(tab, mousePos, mouseButton)
@@ -1747,6 +1795,13 @@ function processChannelTabMenu(tab, mousePos, mouseButton)
     local characterName = g_game.getCharacterName()
     local channelName = tab:getText()
     local isOwnPrivateTab = tab.ownerPrivateChannel or (ownPrivateName and channelName == ownPrivateName)
+
+    if isGuildChannelTab(tab) then
+        menu:addOption(tr('Edit guild message'), function()
+            requestGuildMessage()
+        end)
+        addMessageSeparator(menu)
+    end
 
     if isOwnPrivateTab then
         menu:addOption(tr('Invite player'), function()
@@ -2299,13 +2354,14 @@ local function paintChatList(list)
     local focused = list:getFocusedChild()
     for index, child in ipairs(list:getChildren()) do
         if child.editing then
-            child:setBackgroundColor('#363636')
+            child:setBackgroundColor(styleValue('ChatListRowEditing', 'background-color'))
         elseif child == focused then
-            child:setBackgroundColor('#585858')
-            child:setColor('#f4f4f4')
+            child:setBackgroundColor(styleValue('ChatListRowSelected', 'background-color'))
+            child:setColor(styleValue('ChatListRowSelected'))
         else
-            child:setBackgroundColor(index % 2 == 1 and '#484848' or '#414141')
-            child:setColor('#c0c0c0')
+            local row = index % 2 == 1 and 'ChatListRow' or 'ChatListRowAlternate'
+            child:setBackgroundColor(styleValue(row, 'background-color'))
+            child:setColor(styleValue(row))
         end
     end
 end
@@ -2724,12 +2780,14 @@ function consoleController:onGameStart()
     local active = g_game.canExivaOptions()
     local widget = consolePanel:getChildById('exivaOption')
     if widget then
-        widget:setTooltip(
-            active
-                and "Select Characters that can Exiva you"
-                or "Exiva Options are only available on Optional Pvp game worlds"
-        )
+        -- chat_open_exiva_options_tooltip / chat_open_exiva_options_disabled_tooltip (client.en.qm 15.40)
+        widget:setTooltip(active and tr('Select characters that can Exiva you') or
+            tr('Exiva Options are only available on Optional PvP game worlds'))
         widget:setOn(active)
+        -- outside Optional PvP the click shows "Exiva Options Not Available"
+        widget.onClick = function()
+            requestExivaOptions()
+        end
     end
 
     -- Update chat mode when game comes online to ensure proper key binding
@@ -2973,11 +3031,7 @@ function activateReadOnlyMode(channelName)
             tab.newMessageEvent = nil
         end
         if tab.isOnRedMessage then
-            if consoleTabBar:getCurrentTab() == tab then
-                tab:setColor('#dfdfdfff')
-            else
-                tab:setColor('#7f7f7fff')
-            end
+            tab:setColor(tabCaptionColor(consoleTabBar:getCurrentTab() == tab and 'Current' or 'Idle'))
             tab.isOnRedMessage = false
         end
     end

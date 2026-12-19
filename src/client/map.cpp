@@ -37,6 +37,8 @@
 
 #include <framework/core/asyncdispatcher.h>
 #include <framework/core/eventdispatcher.h>
+#include <framework/luaengine/luainterface.h>
+#include "luavaluecasts_client.h"
 #include "framework/graphics/drawpoolmanager.h"
 #include "framework/graphics/painter.h"
 #ifdef FRAMEWORK_SOUND
@@ -237,37 +239,46 @@ void Map::addAnimatedText(const AnimatedTextPtr& txt, const Position& pos) {
         return;
 
     g_textDispatcher.addEvent([=, this] {
-        // this code will stack animated texts of the same color
-        AnimatedTextPtr prevAnimatedText;
-
-        bool merged = false;
-        for (const auto& other : m_animatedTexts) {
-            if (other->getPosition() == pos) {
-                prevAnimatedText = other;
-                if (other->merge(txt)) {
-                    merged = true;
-                    break;
-                }
-            }
-        }
-
-        if (!merged) {
-            if (prevAnimatedText) {
-                Point offset = prevAnimatedText->getOffset();
-                if (const float t = prevAnimatedText->getTimer().ticksElapsed();
-                    t < g_gameConfig.getAnimatedTextDuration() / 4.0) { // didnt move 12 pixels
-                    const int32_t y = 12 - 48 * t / static_cast<float>(g_gameConfig.getAnimatedTextDuration());
-                    offset += Point(0, y);
-                }
-                offset.y = std::min<int32_t>(offset.y, 12);
-                txt->setOffset(offset);
-            }
-            m_animatedTexts.emplace_back(txt);
-        }
-
+        // 15.40 (NumericalEffectsTemplate.qml): each number is its own text, nothing is summed or stacked
         txt->setPosition(pos);
+        m_animatedTexts.emplace_back(txt);
         txt->onAppear();
+        layoutAnimatedTexts(pos);
+
+        g_dispatcher.addEvent([txt, pos] {
+            g_lua.callGlobalField("g_map", "onAddAnimatedText", txt, pos);
+        });
     });
+}
+
+// 15.40 (NumericalEffectsTemplate.qml refreshModel): texts of the tile in order of arrival; the first is centered
+// (x = -width / 2), each next one to the right of the previous with a 2 px gap; once the used width reaches 48 px
+// the rest is not shown until an earlier text goes away
+void Map::layoutAnimatedTexts(const Position& pos) {
+    int completeWidth = 0;
+    bool first = true;
+    int lastRight = 0;
+
+    for (const auto& txt : m_animatedTexts) {
+        if (txt->getPosition() != pos)
+            continue;
+
+        if (completeWidth >= AnimatedText::MAX_LEFT_POSITION_OF_LAST_ELEMENT) {
+            txt->setVisible(false);
+            txt->setOffset({});
+            continue;
+        }
+
+        const int width = txt->getCachedText().getTextSize().width();
+        const int x = first ? -(width / 2) : lastRight + AnimatedText::GAP_BETWEEN_ELEMENTS;
+
+        txt->setVisible(true);
+        txt->setOffset({ x, 0 });
+
+        completeWidth += width + AnimatedText::GAP_BETWEEN_ELEMENTS;
+        lastRight = x + width;
+        first = false;
+    }
 }
 
 ThingPtr Map::getThing(const Position& pos, const int16_t stackPos)
@@ -329,7 +340,9 @@ bool Map::removeAnimatedText(const AnimatedTextPtr& txt) {
     if (it == m_animatedTexts.end())
         return false;
 
+    const auto pos = txt->getPosition();
     m_animatedTexts.erase(it);
+    layoutAnimatedTexts(pos);
     return true;
 }
 

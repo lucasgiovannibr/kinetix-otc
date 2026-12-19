@@ -16,8 +16,6 @@ FlatLabel < UILabel
   $disabled:
     color: #dfdfdf88
 
-MenuLabel < Label
-
 GameLabel < UILabel
   font: verdana-11px-antialised
   color: #dfdfdf

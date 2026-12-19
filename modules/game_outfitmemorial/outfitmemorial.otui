@@ -1,0 +1,39 @@
+// "Memorial": OutfitMemorialDialog.qml of the official client 15.40. Width 500, a column of 400 px with the tab bar,
+// the read-only text (fills the rest), a separator and Close, marginUnrelated (10) apart.
+
+TibiaMainDialog
+  id: outfitMemorialWindow
+  !text: tr('Memorial')
+  size: 500 445
+  @onEscape: modules.game_outfitmemorial.close()
+
+  // buttonImageXOffset: 20; the tabs (Golden Outfit, Royal Costume) are added by outfitmemorial.lua
+  TibiaDialogTabBar
+    id: tabBar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    button-image-x-offset: 20
+
+  TibiaReadOnlyTextArea
+    id: text
+    anchors.top: tabBar.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: separator.top
+    margin-top: $margin-unrelated
+    margin-bottom: $margin-unrelated
+
+  TibiaHorizontalSeparator
+    id: separator
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-bottom: $margin-unrelated
+
+  TibiaButton
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    !text: tr('Close')
+    @onClick: modules.game_outfitmemorial.close()

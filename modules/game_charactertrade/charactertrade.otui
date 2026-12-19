@@ -12,6 +12,11 @@ CharacterTradeText < TibiaText
 CharacterTradeLabel < TibiaText
   text-auto-resize: true
 
+// colour of the texts of the character card while it is locked (pages 1 and 3, or a selector open): TibiaText
+// "Disabled" (TibiaStyle.qml textColors); read by charactertrade.lua (loadColors)
+CharacterTradeDimmedText < TibiaText
+  color: $text-disabled
+
 // text field of the dialog: dark, with a sunken 1px edge (TextQtEdit ties its edge to a padding of 4)
 // campo de texto do design system (data/styles/components/textfield.otui)
 CharacterTradeEdit < TibiaTextField
@@ -56,14 +61,14 @@ CharacterTradeLine < UIWidget
     image-source: /images/icons/icon-yes
     phantom: true
 
-  Label
+  // TibiaText "Dialog" (TibiaStyle.qml textColors)
+  TibiaText
     id: text
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 23
     width: 690
     font: Verdana Bold-11-px-lowspace
-    color: #c0c0c0
     text-wrap: true
     text-auto-resize: true
     text-align: topleft
@@ -124,15 +129,13 @@ CharacterTradeArgument < UIWidget
     image-clip: 0 0 10 10
     phantom: true
 
-  Label
+  TibiaText
     id: text
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 16
     height: 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: left
 
 // a cell of the item selector; the mark is the frame of the chosen one, drawn over the item
@@ -153,18 +156,18 @@ CharacterTradeCell < UIButton
     phantom: true
     visible: false
     border-width: 1
-    border-color: #f4f4f4
+    border-color: $color-white3
 
 // category title of the sales argument selector
+// (CharacterTradeHighlightPicker.qml section.delegate: TibiaText and a separator over the textFieldBackgroundColor
+// of the list, no header rectangle)
 CharacterTradeCategory < UIWidget
   height: 26
-  background-color: #363636
+  background-color: $textfield-background
 
-  Label
+  TibiaText
     id: text
     anchors.fill: parent
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: center
 
   HorizontalSeparator
@@ -176,22 +179,23 @@ CharacterTradeCategory < UIWidget
 // an entry of the sales argument selector
 CharacterTradeEntry < UIButton
   height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
+  font: $font-default
+  color: $text-dialog
   text-align: left
   text-offset: 18 0
-  background-color: #484848
+  // TibiaTableView row colours (TibiaStyle.qml: tableView*Color)
+  background-color: $tableview-item-background
 
   $on:
-    background-color: #414141
+    background-color: $tableview-alternate-background
 
   $hover:
-    background-color: #575757
-    color: #ffffff
+    background-color: $tableview-selection
+    color: $text-white
 
   $checked:
-    background-color: #575757
-    color: #ffffff
+    background-color: $tableview-selection
+    color: $text-white
 
   UIWidget
     id: icon
@@ -221,9 +225,8 @@ CharacterTradeSearch < UIWidget
     anchors.right: parent.right
     margin-left: 6
     padding: 1 20 1 4
+    // placeholder colour and font come from TibiaTextField ($text-disabled, $font-default)
     !placeholder: tr('Type to search')
-    placeholder-color: #6e706f
-    placeholder-font: Verdana Bold-11px
 
   TibiaIconButton
     id: clear
@@ -327,7 +330,7 @@ CharacterTradeWindow < NewMainWindow
         margin-left: 432
         padding: 1 1 1 3
         text-align: right
-        color: #ffffff
+        color: $text-white
         max-length: 9
 
       UIWidget
@@ -350,7 +353,7 @@ CharacterTradeWindow < NewMainWindow
         anchors.top: endLabel.top
         anchors.left: endLabel.right
         margin-left: 4
-        color: #ffffff
+        color: $text-white
 
       CharacterTradeSmallButton
         id: endEdit
@@ -376,7 +379,7 @@ CharacterTradeWindow < NewMainWindow
         margin-top: 1
         margin-left: 10
         margin-right: 8
-        color: #d33c3c
+        color: $text-negative
 
       HorizontalSeparator
         id: line
@@ -489,7 +492,7 @@ CharacterTradeWindow < NewMainWindow
       id: dateSelector
       anchors.fill: parent
 
-      Label
+      TibiaText
         id: hint
         anchors.top: parent.top
         anchors.left: parent.left
@@ -497,7 +500,6 @@ CharacterTradeWindow < NewMainWindow
         margin-top: 12
         height: 29
         font: Verdana Bold-11-px-lowspace
-        color: #c0c0c0
         text-align: top
 
       // TibiaCalendarDatePicker: month line of 20 and the TibiaCalendar inside a frame of 250
@@ -637,8 +639,6 @@ CharacterTradeWindow < NewMainWindow
     anchors.bottom: cancel.bottom
     anchors.right: cancel.left
     margin-right: 6
-    font: cipsoftFont
-    color: #ffffff
     text-offset: 0 2
     !text: tr('Confirm')
     @onClick: modules.game_charactertrade.nextPage()
@@ -646,9 +646,10 @@ CharacterTradeWindow < NewMainWindow
     $pressed:
       text-offset: 1 3
 
+    // font, colour and disabled colour of TibiaButton (buttonFont, Dialog/Disabled). Disabled it is grey:
+    // CharacterTradeDialog.qml l.338 color: isConfirmationButton && enabled ? "blue" : "grey"
     $disabled:
-      color: #dfdfdf88
-      opacity: 0.8
+      image-source: /images/ui/buttons/button-grey-up
 
   Button
     id: previousButton

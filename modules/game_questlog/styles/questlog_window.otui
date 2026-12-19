@@ -1,7 +1,7 @@
 MainWindow
   id: questLogWindow
   size: 783 536
-  text: Quest Log
+  !text: tr('Quest Log')
   padding: 0
   visible: false
   @onEscape: modules.game_questlog.hideWindow()
@@ -38,9 +38,8 @@ MainWindow
       margin-top: 386
       margin-left: 6
       size: 358 20
-      placeholder: Type to search
-      placeholder-color: #a0a0a0
-      placeholder-font: Verdana Bold-11px
+      // placeholder colour and font from TibiaTextField (official placeholderTextColor: textColors Disabled)
+      !placeholder: tr('Type to search')
 
       TibiaIconButton
         id: searchClear
@@ -155,11 +154,12 @@ MainWindow
       anchors.top: parent.top
       size: 86 20
       !text: tr('Quest Tracker')
+      @onSetup: self:growToText()
 
     QtButton
       id: closeButton
       anchors.right: parent.right
       anchors.top: parent.top
       size: 43 20
-      text: Close
+      !text: tr('Close')
 

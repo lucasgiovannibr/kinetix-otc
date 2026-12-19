@@ -46,7 +46,6 @@ local FIXED_FEATURES = {
     GameContainerPagination,
     GameBrowseField,
     GameThingMarks,
-    GamePVPMode,
     GameDoubleSkills,
     GameBaseSkillU16,
     GameCreatureIcons,
@@ -101,7 +100,6 @@ local FIXED_FEATURES = {
     GameEffectSource,
     GameLevelPercentU16,
     GameTaskboard,
-    GameTacticsWithoutFightMode,
     GameWeaponProficiencyShaping,
 }
 

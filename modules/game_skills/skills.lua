@@ -582,7 +582,7 @@ end
 function resetSkillColor(id)
     local skill = skillsWindow:recursiveGetChildById(id)
     local widget = skill:getChildById('value')
-    widget:setColor('#c0c0c0')
+    widget:setColor(UISkillEntry.COLORS.default)
 end
 
 -- nas linhas com barra, o percentual continua no tooltip junto do valor base
@@ -641,7 +641,7 @@ function setSkillValue(id, value)
                 skill:setValueColor(ratio <= 20 and UISkillEntry.COLORS.negative or UISkillEntry.COLORS.default)
             end
             if totalCap > 0 then
-                skill:setTooltip(string.format('You have %s of %s capacity left', comma_value(freeCap), comma_value(totalCap)))
+                skill:setTooltip(tr('You have %s of %s capacity left', comma_value(freeCap), comma_value(totalCap)))
             end
         end
     end
@@ -1043,7 +1043,7 @@ local function getLevelPercentToGo(localPlayer)
 end
 
 local function getPercentToGoTooltip(localPlayer)
-    return string.format('You have %s percent to go', getLevelPercentToGo(localPlayer))
+    return tr('You have %s percent to go', getLevelPercentToGo(localPlayer))
 end
 
 local function getExperienceTooltip(localPlayer)
@@ -1052,15 +1052,15 @@ local function getExperienceTooltip(localPlayer)
         return getPercentToGoTooltip(localPlayer)
     end
 
-    local text = string.format('%s XP for next level', comma_value(expNeeded)) .. '\n' ..
+    local text = tr('%s XP for next level', comma_value(expNeeded)) .. '\n' ..
                      getPercentToGoTooltip(localPlayer)
 
     local expPerHour = math.floor((localPlayer.expSpeed or 0) * 3600)
     if expPerHour > 0 then
         local hoursLeft = expNeeded / expPerHour
         local minutesLeft = math.floor((hoursLeft - math.floor(hoursLeft)) * 60)
-        text = text .. '\n' .. string.format('%s of experience per hour', comma_value(expPerHour)) .. '\n' ..
-                   string.format('Next level in %d hours and %d minutes', math.floor(hoursLeft), minutesLeft)
+        text = text .. '\n' .. tr('%s of experience per hour', comma_value(expPerHour)) .. '\n' ..
+                   tr('Next level in %d hours and %d minutes', math.floor(hoursLeft), minutesLeft)
     end
     return text
 end
@@ -1092,13 +1092,13 @@ end
 
 function onHealthChange(localPlayer, health, maxHealth)
     setSkillValue('health', comma_value(health))
-    setSkillTooltip('health', string.format('You have %s of %s Hit Points left', comma_value(health), comma_value(maxHealth)))
+    setSkillTooltip('health', tr('You have %s of %s Hit Points left', comma_value(health), comma_value(maxHealth)))
     checkAlert('health', health, maxHealth, 30)
 end
 
 function onManaChange(localPlayer, mana, maxMana)
     setSkillValue('mana', comma_value(mana))
-    setSkillTooltip('mana', string.format('You have %s of %s Mana left', comma_value(mana), comma_value(maxMana)))
+    setSkillTooltip('mana', tr('You have %s of %s Mana left', comma_value(mana), comma_value(maxMana)))
     checkAlert('mana', mana, maxMana, 30)
 end
 
@@ -1133,25 +1133,24 @@ local function formatTime(minutes)
     return hours .. ':' .. mins
 end
 
-local function getStaminaTooltip(hours, minutes, stamina)
-    local timeText = string.format('You have %s hours and %s minutes left', hours, minutes)
-    
+-- client.en.qm stamina_left_tooltip / stamina_left_premium_tooltip / stamina_left_malus_tooltip; the %1 is
+-- time_hours_and_minutes ("%1 hours and %2 minutes"). ASSUMED(15.40): the premium text is shown above 40 h to every
+-- account (it says "Premium only") and the malus one from 14 h down, as the bar colours below
+local STAMINA_TEXTS = {
+    time = "%d hours and %d minutes",
+    left = "You have %s left",
+    premium = "You have %s left and receive 50%% more experience (Premium only)",
+    malus = "You have %s left and receive 50%% less experience and no loot",
+}
+
+function getStaminaTooltip(hours, minutes, stamina)
+    local time = tr(STAMINA_TEXTS.time, hours, minutes)
     if stamina > 2400 then
-        local player = g_game.getLocalPlayer()
-        if player:isPremium() then
-            return string.format('You have %s hours and %s minutes left and receive 50%% more\nexperience (Premium only)',
-                                 hours, minutes)
-        else
-            return timeText .. '\n' .. 'You will not gain 50% more experience because you aren\'t premium player, now you receive only 1x experience points'
-        end
-    elseif stamina < 2400 and stamina > 840 then
-        return timeText
-    elseif stamina <= 840 and stamina > 0 then
-        return timeText .. '\n' .. 'You gain only 50% experience and may not gain loot from monsters'
-    elseif stamina == 0 then
-        return timeText .. '\n' .. 'You may not receive experience and loot from monsters'
+        return tr(STAMINA_TEXTS.premium, time)
+    elseif stamina <= 840 then
+        return tr(STAMINA_TEXTS.malus, time)
     end
-    return timeText
+    return tr(STAMINA_TEXTS.left, time)
 end
 
 function onStaminaChange(localPlayer, stamina)
@@ -1179,8 +1178,8 @@ end
 function onOfflineTrainingChange(localPlayer, offlineTrainingTime)
     local percent = 100 * offlineTrainingTime / (12 * 60)
     setSkillValue('offlineTraining', formatTime(offlineTrainingTime))
-    local tooltip = string.format('You have %d hours and %d minutes of offline training time left',
-                                  math.floor(offlineTrainingTime / 60), offlineTrainingTime % 60)
+    local tooltip = tr('You have %d hours and %d minutes of offline training time left',
+                       math.floor(offlineTrainingTime / 60), offlineTrainingTime % 60)
     setSkillPercent('offlineTraining', percent, tooltip)
     setSkillTooltip('offlineTraining', tooltip)
 end
@@ -1195,9 +1194,9 @@ function onRegenerationChange(localPlayer, regenerationTime)
     local alert = 0
     setSkillValue('regenerationTime', fmt)
     if regenerationTime == 0 then
-        setSkillTooltip('regenerationTime', 'You are hungry.\nEat something to regenerate hit points and mana faster over time.')
+        setSkillTooltip('regenerationTime', tr('You are hungry.\nEat something to regenerate hit points and mana faster over time.'))
     else
-        setSkillTooltip('regenerationTime', string.format(
+        setSkillTooltip('regenerationTime', tr(
             'You are regenerating hit points and mana faster for %d minutes and %d seconds', minutes, seconds))
     end
     checkAlert('regenerationTime', regenerationTime, false, alert)
@@ -1219,7 +1218,7 @@ local function getSkillToGoTooltip(percent, exact)
     if exact and exact > 0 and math.floor(exact / 100) == percent then
         done = exact / 100
     end
-    return string.format('You have %.2f percent to go', 100 - done)
+    return tr('You have %.2f percent to go', 100 - done)
 end
 
 function onMagicLevelChange(localPlayer, magiclevel, percent)
@@ -1256,6 +1255,39 @@ function onBaseSkillChange(localPlayer, id, baseLevel)
     setSkillBase('skillId' .. id, localPlayer:getSkillLevel(id), baseLevel)
 end
 
+-- client.en.qm xp_gain_*_tooltip: the default text and one line per active modifier, in the .qm order. The 0xA0
+-- gives the base rate, the low level and Store boost addends, the stamina factor and the boost time; the Daily Reward
+-- boost, the paused state and the Anniversary Calendar bonus are not read yet (ASSUMED(15.40) in the three u16 at the
+-- end of the 0xA0), so those lines are not shown
+local XP_GAIN_TEXTS = {
+    default = "Your current XP gain rate amounts to %d%%.\nYour XP gain rate is calculated as follows:\n- Base XP gain rate: %d%%",
+    lowLevel = "\n- Low level bonus: +%d%% (until level 50)",
+    storeBoostRunning = "\n- Store XP boost: +%d%% (%s h remaining)",
+    huntingBonus = "\n- Stamina bonus: x%s (%s h remaining)",
+    huntingMalus = "\n- Stamina malus: x%s",
+}
+
+function getXpGainTooltip(localPlayer, total, baseRate)
+    local tooltip = tr(XP_GAIN_TEXTS.default, total, baseRate)
+    local lowLevel = ExpRating[ExperienceRate.LOW_LEVEL] or 0
+    if lowLevel > 0 then
+        tooltip = tooltip .. tr(XP_GAIN_TEXTS.lowLevel, lowLevel)
+    end
+    local storeBoost = ExpRating[ExperienceRate.XP_BOOST] or 0
+    if storeBoost > 0 then
+        tooltip = tooltip .. tr(XP_GAIN_TEXTS.storeBoostRunning, storeBoost,
+            formatTimeBySeconds(localPlayer:getStoreExpBoostTime()))
+    end
+    local factor = ExpRating[ExperienceRate.STAMINA_MULTIPLIER] or 100
+    if factor > 100 then
+        tooltip = tooltip .. tr(XP_GAIN_TEXTS.huntingBonus, string.format("%.1f", factor / 100),
+            formatTimeByMinutes(math.max(0, localPlayer:getStamina() - 2340)))
+    elseif factor < 100 then
+        tooltip = tooltip .. tr(XP_GAIN_TEXTS.huntingMalus, string.format("%.1f", factor / 100))
+    end
+    return tooltip
+end
+
 local function updateExperienceRate(localPlayer)
     local baseRate = ExpRating[ExperienceRate.BASE] or 100
     local expRateTotal = baseRate
@@ -1281,41 +1313,18 @@ local function updateExperienceRate(localPlayer)
 
     widget:setText(math.floor(expRateTotal) .. "%")
 
-    local tooltip = string.format("Your current XP gain rate amounts to %d%%.", math.floor(expRateTotal))
-    tooltip = tooltip .. string.format("\nYour XP gain rate is calculated as follows:\n- Base XP gain rate: %d%%", baseRate)
+    xpgainrate:setTooltip(getXpGainTooltip(localPlayer, math.floor(expRateTotal), baseRate))
 
-    if (ExpRating[ExperienceRate.VOUCHER] or 0) > 0 then
-        tooltip = tooltip .. string.format("\n- Voucher: %d%%", ExpRating[ExperienceRate.VOUCHER])
+    -- value styleType of SkillWidgetEntry.qml: ModifierZero, ModifierPositive, ModifierNegative or Dialog
+    local color = UISkillEntry.COLORS.default
+    if expRateTotal == 0 then
+        color = UISkillEntry.COLORS.zero
+    elseif expRateTotal > 100 then
+        color = UISkillEntry.COLORS.positive
+    elseif expRateTotal < 100 then
+        color = UISkillEntry.COLORS.negative
     end
-
-    if (ExpRating[ExperienceRate.XP_BOOST] or 0) > 0 then
-        tooltip = tooltip .. string.format("\n- XP Boost: %d%% (%s h remaining)", ExpRating[ExperienceRate.XP_BOOST],
-            formatTimeBySeconds(localPlayer:getStoreExpBoostTime()))
-    end
-
-    if (ExpRating[ExperienceRate.LOW_LEVEL] or 0) > 0 then
-        tooltip = tooltip .. string.format("\n- Low Level Bonus: %d%%", ExpRating[ExperienceRate.LOW_LEVEL])
-    end
-
-    if staminaMultiplier ~= 100 then
-        tooltip = tooltip .. string.format("\n- Stamina multiplier: x%.1f (%s h remaining)", staminaMultiplier / 100,
-            formatTimeByMinutes(localPlayer:getStamina() - 2340))
-    end
-
-    xpgainrate:setTooltip(tooltip)
-
-    local colors = {
-        [0] = "#ff4a4a",
-        ["greater"] = "#00cc00",
-        ["less"] = "#ff9429",
-        ["equal"] = "#c0c0c0"
-    }
-    
-    local colorKey = expRateTotal == 0 and 0 or 
-                     (expRateTotal > 100 and "greater" or 
-                      (expRateTotal < 100 and "less" or "equal"))
-    
-    widget:setColor(colors[colorKey])
+    widget:setColor(color)
 end
 
 function onExperienceRateChange(localPlayer, type, value)
@@ -1387,7 +1396,7 @@ local function setSkillValueWithTooltips(id, value, tooltip, showPercentage, col
             local sign = percentValue > 0 and "+" or ""
             widget:setText(sign .. percentValue .. "%")
             if percentValue < 0 then
-                widget:setColor("#FF9854")
+                widget:setColor(UISkillEntry.COLORS.negative)
             end
         else
             widget:setText(tostring(value))
@@ -1412,7 +1421,7 @@ function onFlatDamageHealingChange(localPlayer, flatBonus)
         skillsWindow:recursiveGetChildById("separadorOnOffenceInfoChange"):setVisible(true)
     end
     local tooltips = "This flat bonus is the main source of your character's power, added\nto most of the damage and healing values you cause."
-    setSkillValueWithTooltips('damageHealing', flatBonus, tooltips, false)
+    setSkillValueWithTooltips('damageHealing', flatBonus, tr(tooltips), false)
 end
 
 function onAttackInfoChange(localPlayer, attackValue, attackElement)
@@ -1425,7 +1434,7 @@ function onAttackInfoChange(localPlayer, attackValue, attackElement)
         skillsWindow:recursiveGetChildById("separadorOnOffenceInfoChange"):setVisible(true)
     end
     local tooltips = "This is your character's basic attack power whenever you enter a\nfight with a weapon or your fists. It does not apply to any spells\nyou cast. The attack value is calculated from the weapon's attack\nvalue, the corresponding weapon skill, combat tactics, the bonus\nreceived from the Revelation Perks and the player's level. The\nvalue represents the average damage you would inflict on a\ncreature which had no kind of defence or protection."
-    setSkillValueWithTooltips('attackValue', attackValue, tooltips, false)
+    setSkillValueWithTooltips('attackValue', attackValue, tr(tooltips), false)
     local skill = skillsWindow:recursiveGetChildById("attackValue")
     if skill then
         local element = clientCombat[attackElement]
@@ -1461,14 +1470,14 @@ function onImbuementsChange(localPlayer, lifeLeech, manaLeech, critChance, critD
     local function asPercent(value)
         return math.floor((value or 0) * 10000 + 0.5) / 100
     end
-    local critical = string.format('You have a +%s%% chance to cause +%s%% extra damage', asPercent(critChance),
+    local critical = tr('You have a +%s%% chance to cause +%s%% extra damage', asPercent(critChance),
                                    asPercent(critDamage))
     local tooltips = {
-        lifeLeech = string.format('You get +%s%% of the damage dealt as hit points', asPercent(lifeLeech)),
-        manaLeech = string.format('You get +%s%% of the damage dealt as mana', asPercent(manaLeech)),
+        lifeLeech = tr('You get +%s%% of the damage dealt as hit points', asPercent(lifeLeech)),
+        manaLeech = tr('You get +%s%% of the damage dealt as mana', asPercent(manaLeech)),
         critChance = critical,
         critDamage = critical,
-        onslaught = string.format('You have a +%s%% chance to trigger Onslaught, granting you 60%% increased\ndamage for all attacks.',
+        onslaught = tr('You have a +%s%% chance to trigger Onslaught, granting you 60%% increased\ndamage for all attacks.',
                                   asPercent(onslaught))
     }
     
@@ -1512,7 +1521,7 @@ function onCombatAbsorbValuesChange(localPlayer, absorbValues)
         if skill then
                 local value = absorbValues[id]
                 if value ~= nil then
-                    setSkillValueWithTooltips(widgetId, value, false, true, "#44AD25")
+                    setSkillValueWithTooltips(widgetId, value, false, true, UISkillEntry.COLORS.positive)
                 else
                     skill:setVisible(false)
                 end
@@ -1543,14 +1552,14 @@ function onDefenseInfoChange(localPlayer, defense, armor, mantra, mitigation, do
         armor = "This shows how well your armor protects you from all physical\nattacks.",
         mantra = "Mantra is a special bonus stat granted by certain monk equipment.\nIt improves your monk-specific abilities and combat effectiveness.",
         mitigation = "Mitigation reduces most of the damage you take and varies based\non your shielding skill, equipped weapon, chosen combat tactics\nand any mitigation multipliers acquired in your Wheel of Destiny.",
-        dodge = string.format('You have a +%s%% chance to trigger Dodge, which\nwill fully mitigate the damage.',
+        dodge = tr('You have a +%s%% chance to trigger Dodge, which\nwill fully mitigate the damage.',
                               math.floor((dodge or 0) * 10000 + 0.5) / 100)
     }
     
-    setSkillValueWithTooltips('defenceValue', defense, tooltips.defense, false)
-    setSkillValueWithTooltips('armorValue', armor, tooltips.armor, false)
-    setSkillValueWithTooltips('mantraValue', mantra, tooltips.mantra, false)
-    setSkillValueWithTooltips('mitigation', mitigation, tooltips.mitigation, true)
+    setSkillValueWithTooltips('defenceValue', defense, tr(tooltips.defense), false)
+    setSkillValueWithTooltips('armorValue', armor, tr(tooltips.armor), false)
+    setSkillValueWithTooltips('mantraValue', mantra, tr(tooltips.mantra), false)
+    setSkillValueWithTooltips('mitigation', mitigation, tr(tooltips.mitigation), true)
     setSkillValueWithTooltips('dodge', dodge, tooltips.dodge, true)
     setSkillValueWithTooltips('damageReflection', damageReflection, false, true)
 end
@@ -1568,9 +1577,9 @@ function onForgeBonusesChange(localPlayer, momentum, transcendence, amplificatio
     end
     
     local tooltips = {
-        momentum = "During combat, you have a +" .. math.floor(momentum * 10000) / 100 .. "% chance to trigger Momentum,\nwhich reduces all spell cooldowns by 2 seconds.",
-        transcendence = "During combat, you have a +" .. math.floor(transcendence * 10000) / 100 .. "% chance to trigger\nTranscendence, which transforms your character into a vocation-\nspecific avatar for 7 seconds. While in this form, you will benefit\nfrom a 15% damage reduction and guaranteed critical hits that \ndeal an additional 15% damage.",
-        amplification = "Effects of tiered items are amplified by +" .. math.floor(amplification * 10000) / 100 .. "%."
+        momentum = tr("During combat, you have a +%s%% chance to trigger Momentum,\nwhich reduces all spell cooldowns by 2 seconds.", math.floor(momentum * 10000) / 100),
+        transcendence = tr("During combat, you have a +%s%% chance to trigger\nTranscendence, which transforms your character into a vocation-\nspecific avatar for 7 seconds. While in this form, you will benefit\nfrom a 15%% damage reduction and guaranteed critical hits that \ndeal an additional 15%% damage.", math.floor(transcendence * 10000) / 100),
+        amplification = tr("Effects of tiered items are amplified by +%s%%.", math.floor(amplification * 10000) / 100)
     }
 
     setSkillValueWithTooltips('momentum', momentum, tooltips.momentum, true)

@@ -24,6 +24,8 @@ TibiaButton < UIButton
   // Qt: Verdana 8 px centralizada numa linha de 10 px, maiusculas nas linhas 7 a 12 de 20; a fonte bitmap
   // desenha uma linha acima, por isso o 1
   text-offset: 0 1
+  // TibiaTextBase elide: Text.ElideRight (a text wider than the button ends in "...", the whole text as tooltip)
+  text-elide: true
   focusable: false
   click-sound: 2774
 

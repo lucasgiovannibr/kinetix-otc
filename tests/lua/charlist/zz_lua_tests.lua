@@ -766,6 +766,8 @@ step(function()
     end
     EnterGame.show()
     saved.loginHeight = saved.login:getHeight()
+    -- init.lua now has a single server (phase 1, N-1): the window may already open without the server fields
+    saved.loginWasUnique = not saved.login:recursiveGetChildById('serverOptions'):isExplicitlyVisible()
     EnterGame.setUniqueServer('127.0.0.1', 7171, 1540)
 end)
 
@@ -773,7 +775,11 @@ step(function()
     test('unique server: official login window', function()
         assert(not saved.login:recursiveGetChildById('serverOptions'):isExplicitlyVisible(), 'server fields shown')
         eq(saved.login:getWidth(), 280, 'width')
-        assert(saved.login:getHeight() < saved.loginHeight - 100, 'height ' .. saved.login:getHeight())
+        if saved.loginWasUnique then
+            eq(saved.login:getHeight(), saved.loginHeight, 'height (already a single server)')
+        else
+            assert(saved.login:getHeight() < saved.loginHeight - 100, 'height ' .. saved.login:getHeight())
+        end
     end)
     g_app.doScreenshot('wtest_login_unique.png')
 end)

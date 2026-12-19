@@ -30,6 +30,7 @@
 #include <mutex>
 #include <set>
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 
 // NOT THREAD SAFE
@@ -143,6 +144,18 @@ public:
             return;
 
         m_stat = new Stat(0, description, extraDescription);
+        m_timePoint = std::chrono::high_resolution_clock::now();
+    }
+
+    // lazy description: describe() only runs while the stats are recorded, so a paused
+    // g_stats (the default) costs no string formatting per packet or Lua call
+    template<class F> requires std::is_invocable_r_v<std::string, F>
+    AutoStat(int type, F&& describe) :
+        m_type(type) {
+        if (g_stats.isPaused())
+            return;
+
+        m_stat = new Stat(0, describe(), "");
         m_timePoint = std::chrono::high_resolution_clock::now();
     }
 

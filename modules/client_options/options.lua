@@ -29,6 +29,7 @@ local mouseHelpRows = { { 'walk', 'Walk' }, { 'look', 'Look' }, { 'use', 'Use / 
     { 'loot', 'Quick Loot' } }
 
 panels = {
+    basicPanel = nil,
     generalPanel = nil,
     graphicsPanel = nil,
     soundPanel = nil,
@@ -54,8 +55,31 @@ end
 connect(g_app, { onExit = onAppExit })
 
 -- LuaFormatter off
+-- menu of OptionsMenuDialog.qml 79-117: the entries with `basic = true` are the simple menu (Show Advanced Options off),
+-- the others the advanced one. `link` points at a sub entry another module adds (the Shortcuts page is game_mainpanel's
+-- "Control Buttons"); without it the entry stays disabled.
 local buttons = { {
-
+    text = "Options",
+    icon = "/images/icons/icon_options",
+    open = "basicPanel",
+    basic = true
+}, {
+    text = "Hotkeys",
+    icon = "/images/icons/icon_controls",
+    open = "keybindsPanel",
+    callbackFunc = function() setHotkeyPage('general') end,
+    basic = true
+}, {
+    text = "Shortcuts",
+    icon = "/images/icons/icon_interface",
+    link = { "Interface", "Control Buttons" },
+    basic = true
+}, {
+    text = "Help",
+    icon = "/images/icons/icon_help",
+    open = "miscHelp",
+    basic = true
+}, {
     text = "Controls",
     icon = "/images/icons/icon_controls",
     open = "generalPanel",
@@ -271,6 +295,394 @@ local function migrateSoundSettings()
     end
 end
 
+-- "Show Advanced Options" (OptionsMenuDialog.qml 266-276). It is kept apart from the options table: the official
+-- checkbox acts at once and Cancel does not undo it. ASSUMED(15.40): default on, so the full menu of the project stays
+-- as it was; the official default was not read from the client.
+local SHOW_ADVANCED_KEY = 'optionsShowAdvancedOptions'
+local showAdvanced = true
+local syncingAdvanced = false
+
+-- Cancel (OptionsMenuDialog.qml 20-36): the values when the window opened (or at the last Apply). classicControl and
+-- smartLeftClick follow mouseControlMode; the hotkey preset is changed by the hotkey pages, which Cancel does not undo.
+local NOT_REVERTED = { classicControl = true, smartLeftClick = true, listKeybindsPanel = true }
+-- state kept in client_options that is not an option of the sections (profile of client_profiles and the bot, side
+-- panels opened by the arrows of game_interface, maximized window, joystick): Cancel and Reset All leave it alone
+local NOT_OPTIONS = { profile = true, showLeftPanel = true, showLeftExtraPanel = true, showRightExtraPanel = true,
+    openMaximized = true, rightJoystick = true }
+local snapshot = nil
+
+local function takeSnapshot()
+    snapshot = {}
+    for key, obj in pairs(options) do
+        -- not "and/or": a value of false would give the table
+        local value = obj
+        if type(obj) == 'table' then
+            value = obj.value
+        end
+        if value ~= nil and not NOT_REVERTED[key] and not NOT_OPTIONS[key] then
+            snapshot[key] = value
+        end
+    end
+end
+
+-- keys whose value differs from the snapshot, sorted so the restore order is always the same
+function getChangedOptions()
+    local changed = {}
+    if not snapshot then
+        return changed
+    end
+    for key, value in pairs(snapshot) do
+        if getOption(key) ~= value then
+            changed[#changed + 1] = key
+        end
+    end
+    table.sort(changed)
+    return changed
+end
+
+local function restoreSnapshot()
+    if not snapshot then
+        return
+    end
+    for _, key in ipairs(getChangedOptions()) do
+        setOption(key, snapshot[key])
+    end
+end
+
+-- Basic page: controls that mirror state the options table does not hold
+local BAR_BOX_IDS = { 'actionBarShowBottom1', 'actionBarShowBottom2', 'actionBarShowBottom3', 'actionBarShowLeft1',
+    'actionBarShowLeft2', 'actionBarShowLeft3', 'actionBarShowRight1', 'actionBarShowRight2', 'actionBarShowRight3' }
+local syncingBasic = false
+
+function syncBasicMirrors()
+    local basic = panels.basicPanel
+    if not basic or syncingBasic then
+        return
+    end
+    syncingBasic = true
+    local hudArcs = panels.interfaceHUD and panels.interfaceHUD:recursiveGetChildById('showArcsCheckBox')
+    local arcs = basic:recursiveGetChildById('basicShowArcs')
+    if hudArcs and arcs then
+        arcs:setChecked(hudArcs:isChecked())
+    end
+    -- "All" unticked greys the bars (OptionBarCheckBox $on), as on the Action Bars page
+    for _, id in ipairs(BAR_BOX_IDS) do
+        local from = panels.actionbars and panels.actionbars:recursiveGetChildById(id)
+        local to = basic:recursiveGetChildById(id)
+        if from and to then
+            to:setOn(from:isOn())
+        end
+    end
+    local loot = basic:recursiveGetChildById('lootControlMode')
+    if loot then
+        loot:setVisible(getOption('mouseControlMode') == 1)
+    end
+    syncingBasic = false
+end
+
+-- "Show Arcs" of the Basic page drives the box of the HUD page (game_healthcircle owns the arcs)
+function setBasicShowArcs(checked)
+    if syncingBasic then
+        return
+    end
+    local hudArcs = panels.interfaceHUD and panels.interfaceHUD:recursiveGetChildById('showArcsCheckBox')
+    if hudArcs and hudArcs:isChecked() ~= checked then
+        hudArcs:setChecked(checked)
+    end
+    syncBasicMirrors()
+end
+
+function resetBasicPage()
+    resetOptions({ 'mouseControlMode', 'lootControlMode', 'allowAllToInspectPlayer', 'autoChaseOverride',
+        'quickLootAllCorpsesInArea', 'playerHudShowBars', 'allActionBar13', 'allActionBar46', 'allActionBar79',
+        'actionBarShowBottom1',
+        'actionBarShowBottom2', 'actionBarShowBottom3', 'actionBarShowLeft1', 'actionBarShowLeft2', 'actionBarShowLeft3',
+        'actionBarShowRight1', 'actionBarShowRight2', 'actionBarShowRight3', 'framesRarity', 'antialiasingMode',
+        'fullscreen', 'soundMaster' })
+end
+
+local function setupBasicComboBoxes()
+    local basic = panels.basicPanel
+    local mouse = basic:recursiveGetChildById('mouseControlMode')
+    local loot = basic:recursiveGetChildById('lootControlMode')
+    local frames = basic:recursiveGetChildById('framesRarity')
+    local antialiasing = basic:recursiveGetChildById('antialiasingMode')
+
+    -- the same lists and data as the advanced pages, so setOption finds the same value in both
+    mouse:addOption(tr('Regular Controls'), 0)
+    mouse:addOption(tr('Classic Controls'), 1)
+    mouse:addOption(tr('Left Smart-Click'), 2)
+    loot:addOption(tr('Loot: Right'), 0)
+    loot:addOption(tr('Loot: SHIFT+Right'), 1)
+    loot:addOption(tr('Loot: Left'), 2)
+    for _, v in ipairs({ { 'None', 'none' }, { 'Frames', 'frames' }, { 'Corners', 'corners' } }) do
+        frames:addOption(tr(v[1]), v[2])
+    end
+    for k, t in ipairs({ 'None', 'Antialiasing', 'Smooth Retro' }) do
+        antialiasing:addOption(tr(t), k - 1)
+    end
+
+    mouse.onOptionChange = function(comboBox) setOption('mouseControlMode', comboBox:getCurrentOption().data) end
+    loot.onOptionChange = function(comboBox) setOption('lootControlMode', comboBox:getCurrentOption().data) end
+    frames.onOptionChange = function(comboBox) setOption('framesRarity', comboBox:getCurrentOption().data) end
+    antialiasing.onOptionChange = function(comboBox) setOption('antialiasingMode', comboBox:getCurrentOption().data) end
+end
+
+-- Help page (OptionsPageHelp.qml)
+local MANUAL_URL = 'https://www.tibia.com/gameguides/?subtopic=manual' -- 15.40 (client.exe)
+local FAQ_URL = 'https://www.tibia.com/support/?subtopic=faq' -- 15.40 (client.exe)
+
+-- The official buttons open a file dialog (zip). The client has no file dialog: Export writes to backup/ in the
+-- folder of the user files, Import reads the same place.
+local BACKUP_OPTIONS_DIR = '/backup/options'
+local BACKUP_MINIMAP_DIR = '/backup/minimap'
+local PENDING_IMPORT_DIR = '/backup/pending-import'
+local OPTIONS_FILES = { { '/config.otml', 'config.otml' }, { '/settings/clientoptions.json', 'clientoptions.json' } }
+local MINIMAP_FILE = { '/minimap.otmm', 'minimap.otmm' }
+local IMPORT_DONE_KEY = 'optionsImportCompleted'
+
+local infoBox = nil
+
+local function closeInfoBox()
+    if infoBox then
+        infoBox:destroy()
+        infoBox = nil
+    end
+end
+
+local function showInfo(caption, text)
+    closeInfoBox()
+    infoBox = displayGeneralBox(caption, text, { { text = tr('Ok'), callback = closeInfoBox } }, closeInfoBox,
+        closeInfoBox)
+    if modules.game_interface then
+        modules.game_interface.blockInterfaceBehind(infoBox)
+    end
+    return infoBox
+end
+
+-- folder of the user files as the system shows it
+local function systemPath(path)
+    local dir = g_resources.getWriteDir() or ''
+    if dir ~= '' and not dir:match('[/\\]$') then
+        dir = dir .. '/'
+    end
+    return dir .. (path:gsub('^/', ''))
+end
+
+local function copyResource(from, to)
+    if not g_resources.fileExists(from) then
+        return false
+    end
+    local ok, data = pcall(g_resources.readFileContents, from)
+    if not ok or not data then
+        return false
+    end
+    return g_resources.writeFileContents(to, data) and true or false
+end
+
+function refreshHelpPage()
+    local page = panels.miscHelp
+    if not page then
+        return
+    end
+    -- controller.isInGame: Client Help and Compendium only while logged in
+    local online = g_game.isOnline()
+    for _, id in ipairs({ 'clientHelpRow', 'inGameSpacer', 'compendiumRow' }) do
+        local widget = page:recursiveGetChildById(id)
+        if widget then
+            widget:setVisible(online)
+        end
+    end
+end
+
+function showCompendium()
+    if modules.game_compendium and modules.game_compendium.show then
+        modules.game_compendium.show()
+    end
+end
+
+function showRuleViolationsText()
+    return showInfo(tr('Reporting Rule Violations'), tr('To report violations against the Tibia Rules click\non a character or a statement in the chat console.\nSelect the appropriate "Report" option in the menu,\nthen follow the instructions to specify your report.'))
+end
+
+function openManualUrl()
+    g_platform.openUrl(MANUAL_URL)
+end
+
+function openFaqUrl()
+    g_platform.openUrl(FAQ_URL)
+end
+
+local ABOUT_WEBSITE_URL = 'https://www.tibia.com' -- the www.tibia.com button of AboutDialog.qml
+
+-- AboutDialog.qml: caption "Info", the client type, "Version %1", the official website and Ok (Enter and Esc close it)
+function showAboutDialog()
+    closeInfoBox()
+    local dialog = g_ui.loadUI('styles/misc/about', rootWidget)
+    infoBox = dialog
+    local frame = dialog:getChildById('infoFrame')
+    frame:getChildById('clientType'):setText(g_app.getName())
+    frame:getChildById('clientVersion'):setText(tr('Version %s', g_app.getVersion()))
+    local commit = g_app.getBuildCommit and g_app.getBuildCommit() or ''
+    local commitLine = frame:getChildById('buildCommit')
+    commitLine:setText(commit)
+    commitLine:setVisible(commit ~= '')
+    frame:getChildById('buildInfo'):setText(string.format('%s %s', g_app.getBuildCompiler(), g_app.getBuildDate()))
+    frame:getChildById('websiteRow'):getChildById('websiteButton').onClick = function()
+        g_platform.openUrl(ABOUT_WEBSITE_URL)
+    end
+    dialog:getChildById('okButton').onClick = closeInfoBox
+    dialog.onEnter = closeInfoBox
+    dialog.onEscape = closeInfoBox
+    -- the frame fits its lines; the dialog grows to the frame, the separator and Ok. The fit of the frame ends only
+    -- in a later layout pass (its height right after the load is still the old one), so the dialog follows it
+    local okButton = dialog:getChildById('okButton')
+    local function fitDialog()
+        dialog:setHeight(dialog:getPaddingTop() + frame:getHeight() + 10 + 2 + 10 + okButton:getHeight() +
+            dialog:getPaddingBottom())
+    end
+    frame.onGeometryChange = fitDialog
+    frame:getLayout():update()
+    fitDialog()
+    if modules.game_interface then
+        modules.game_interface.blockInterfaceBehind(dialog)
+    end
+    dialog:raise()
+    dialog:focus()
+    return dialog
+end
+
+local function exportFiles(files, dir)
+    g_resources.makeDir(dir)
+    local copied = 0
+    for _, file in ipairs(files) do
+        if copyResource(file[1], dir .. '/' .. file[2]) then
+            copied = copied + 1
+        end
+    end
+    return copied > 0
+end
+
+local function showExportResult(ok, dir)
+    if ok then
+        return showInfo(tr('Info'), tr('Export completed.') .. '\n\n' .. systemPath(dir))
+    end
+    return showInfo(tr('Export Error'), tr('The files could not be written to:') .. '\n' .. systemPath(dir))
+end
+
+function requestExportAllOptions()
+    g_settings.save()
+    return showExportResult(exportFiles(OPTIONS_FILES, BACKUP_OPTIONS_DIR), BACKUP_OPTIONS_DIR)
+end
+
+function requestExportMinimap()
+    -- what is explored in this session is still in memory: write it first, as game_minimap does at logout
+    if g_game.isOnline() then
+        g_minimap.saveOtmm(MINIMAP_FILE[1])
+    end
+    return showExportResult(exportFiles({ MINIMAP_FILE }, BACKUP_MINIMAP_DIR), BACKUP_MINIMAP_DIR)
+end
+
+-- backup files found in backup/, as { from, to } pairs for the import
+local function findBackupFiles()
+    local found = {}
+    for _, file in ipairs(OPTIONS_FILES) do
+        local from = BACKUP_OPTIONS_DIR .. '/' .. file[2]
+        if g_resources.fileExists(from) then
+            found[#found + 1] = { from, file[1], file[2] }
+        end
+    end
+    local minimap = BACKUP_MINIMAP_DIR .. '/' .. MINIMAP_FILE[2]
+    if g_resources.fileExists(minimap) then
+        found[#found + 1] = { minimap, MINIMAP_FILE[1], MINIMAP_FILE[2] }
+    end
+    return found
+end
+
+-- The files go to backup/pending-import and the client restarts: the modules save their own files when they close
+-- (action bars, minimap, settings), so they are put in place on the next start, before those modules load
+-- (applyPendingImport).
+function requestImportAllOptions()
+    local found = findBackupFiles()
+    if #found == 0 then
+        return showInfo(tr('Import Error'), tr('No backup was found in:') .. '\n' .. systemPath('/backup'))
+    end
+    closeInfoBox()
+    local function accept()
+        closeInfoBox()
+        g_resources.makeDir(PENDING_IMPORT_DIR)
+        for _, file in ipairs(found) do
+            copyResource(file[1], PENDING_IMPORT_DIR .. '/' .. file[3])
+        end
+        controller:scheduleEvent(function()
+            g_app.restart()
+        end, 500)
+    end
+    local names = {}
+    for _, file in ipairs(found) do
+        names[#names + 1] = file[3]
+    end
+    infoBox = displayGeneralBox(tr('Import Options/Minimap'),
+        tr('Restore either your minimap files or all your client options as well as per-character configuration files from a previously created backup. Warning! If you restore your client options, all of your current settings will be lost!') ..
+        '\n\n' .. table.concat(names, ', ') .. '\n\n' .. tr('The client will restart afterwards.'), {
+            { text = tr('Cancel'), callback = closeInfoBox },
+            { text = tr('Ok'), callback = accept }
+        }, accept, closeInfoBox)
+    if modules.game_interface then
+        modules.game_interface.blockInterfaceBehind(infoBox)
+    end
+    return infoBox
+end
+
+-- called at the start of the module, before the options are read and before game_actionbar and game_minimap load
+local function applyPendingImport()
+    local applied = false
+    for _, file in ipairs(OPTIONS_FILES) do
+        local pending = PENDING_IMPORT_DIR .. '/' .. file[2]
+        if copyResource(pending, file[1]) then
+            g_resources.deleteFile(pending)
+            applied = true
+            if file[1] == '/config.otml' then
+                g_configs.loadSettings('/config.otml')
+            end
+        end
+    end
+    local pendingMinimap = PENDING_IMPORT_DIR .. '/' .. MINIMAP_FILE[2]
+    if copyResource(pendingMinimap, MINIMAP_FILE[1]) then
+        g_resources.deleteFile(pendingMinimap)
+        applied = true
+    end
+    if applied then
+        g_settings.set(IMPORT_DONE_KEY, true)
+    end
+end
+
+local function showImportDone()
+    if not g_settings.getBoolean(IMPORT_DONE_KEY, false) then
+        return
+    end
+    g_settings.remove(IMPORT_DONE_KEY)
+    showInfo(tr('Info'), tr('Import completed.'))
+end
+
+-- every option of every page except the hotkeys and the action bar contents (optionsmenu_reset_all_options_warning)
+function getResetAllKeys()
+    local keys = {}
+    for key, value in pairs(defaultValues) do
+        if value ~= nil and not NOT_REVERTED[key] and not NOT_OPTIONS[key] then
+            keys[#keys + 1] = key
+        end
+    end
+    table.sort(keys)
+    return keys
+end
+
+function requestResetAllOptions()
+    requestReset(function()
+        resetOptions(getResetAllKeys())
+    end, tr('You are about to reset the options of all sections to their default value. Note, however, that hotkeys and all actions bound to the action bars will not be changed.'))
+end
+
 local function setupComboBox()
     local crosshairCombo = panels.interface:recursiveGetChildById('crosshair')
     local antialiasingModeCombobox = panels.graphicsPanel:recursiveGetChildById('antialiasingMode')
@@ -386,6 +798,40 @@ local function setupComboBox()
         setOption('listKeybindsPanel', option)
     end
     panels.keybindsPanel.presets.list:setCurrentOption(Keybind.currentPreset)
+
+    setupBasicComboBoxes()
+end
+
+-- Saved values of the old slider (10 to 501, 501 = no limit): 501 becomes the box, anything above 200 becomes 200
+-- (OptionsPageGraphics.qml: 10 to 200)
+function migrateFrameRateLimit()
+    if not g_settings.exists('backgroundFrameRate') then
+        return
+    end
+    local saved = g_settings.getNumber('backgroundFrameRate', 200)
+    -- before 13-N1 the box only mirrored backgroundFrameRate == 501 and noFrameLimit was never saved: keep the
+    -- limit the player had (60 stays 60, 501 or 0 stays without a limit)
+    if not g_settings.exists('noFrameLimit') then
+        g_settings.set('noFrameLimit', saved >= 501 or saved <= 0)
+    end
+    -- the slider goes from 10 to 200
+    if saved > 200 then
+        g_settings.set('backgroundFrameRate', 200)
+    elseif saved < 10 then
+        g_settings.set('backgroundFrameRate', 10)
+    end
+end
+
+-- The chat backlog default went from 100 to the official 1000 (CHAT/maxChatBacklogLength): every client saved the old
+-- default at its first start, so a saved 100 is moved once to 1000
+function migrateConsoleMaxLines()
+    if g_settings.getNumber('consoleMaxLinesRevision', 0) >= 1 then
+        return
+    end
+    if g_settings.exists('consoleMaxLines') and g_settings.getNumber('consoleMaxLines', 1000) == 100 then
+        g_settings.set('consoleMaxLines', 1000)
+    end
+    g_settings.set('consoleMaxLinesRevision', 1)
 end
 
 local function setup()
@@ -393,6 +839,8 @@ local function setup()
 
     setupComboBox()
     migrateSoundSettings()
+    migrateFrameRateLimit()
+    migrateConsoleMaxLines()
 
     -- load options
     for k, obj in pairs(options) do
@@ -496,6 +944,9 @@ controller = Controller:new()
 controller:setUI('options')
 
 function controller:onInit()
+    applyPendingImport()
+    showAdvanced = g_settings.getBoolean(SHOW_ADVANCED_KEY, true)
+
     for k, obj in pairs(options) do
         if type(obj) ~= "table" then
             obj = { value = obj }
@@ -513,6 +964,7 @@ function controller:onInit()
     extraWidgets.logoutButton = modules.client_topmenu.addTopRightToggleButton('logoutButton', tr('Exit'),
         '/images/topbuttons/logout', toggle)
 
+    panels.basicPanel = g_ui.loadUI('styles/basic/basic', controller.ui.optionsTabContent)
     panels.generalPanel = g_ui.loadUI('styles/controls/general', controller.ui.optionsTabContent)
     panels.keybindsPanel = g_ui.loadUI('styles/controls/keybinds', controller.ui.optionsTabContent)
 
@@ -542,7 +994,15 @@ function controller:onInit()
 
     self.ui:hide()
 
+    syncingAdvanced = true
+    controller.ui.showAdvancedCheckBox:setChecked(showAdvanced)
+    syncingAdvanced = false
+    -- the frame keeps its 175 px and grows to the left when a translation is longer (the pt text is wider)
+    local advancedBox = controller.ui.showAdvancedCheckBox
+    advancedBox:setWidth(math.max(advancedBox:getWidth(),
+        advancedBox:getTextOffset().x + advancedBox:getTextSize().width + 6))
     configureCharacterCategories()
+    refreshHelpPage()
 
     controller.ui.versionLabel:setText(tr('Version: %s', g_app.getVersion()))
     local locale = modules.client_locales and modules.client_locales.getCurrentLocale()
@@ -551,6 +1011,7 @@ function controller:onInit()
     end
 
     addEvent(setup)
+    scheduleEvent(showImportDone, 1500)
     
     -- Add a special delayed event to update comboboxes after everything is loaded
     scheduleEvent(function()
@@ -622,6 +1083,7 @@ function controller:onTerminate()
     
     -- Disconnect from app exit
     disconnect(g_app, { onExit = onAppExit })
+    closeInfoBox()
     
     extraWidgets.optionsButton:destroy()
     extraWidgets.anthemButton:destroy()
@@ -654,6 +1116,19 @@ function controller:onGameStart()
     g_client.setMissileAlpha(1)
     panels.graphicsEffectsPanel:recursiveGetChildById('spellEffectGroup'):setVisible(true)
     panels.graphicsEffectsPanel:recursiveGetChildById('globalEffectGroup'):setVisible(false)
+    refreshHelpPage()
+    sendClientOptions()
+end
+
+-- 0x2E SETCLIENTOPTIONS on login: the server keeps no copy of "Allow All to Inspect Me" (valid for every character of
+-- this client, help text of the official option), so it is sent again at each game start. ASSUMED(15.40)
+function sendClientOptions()
+    local option = options.allowAllToInspectPlayer
+    option.action(option.value, options, controller, panels, extraWidgets)
+end
+
+function controller:onGameEnd()
+    refreshHelpPage()
 end
 
 function setOption(key, value, force)
@@ -683,26 +1158,26 @@ function setOption(key, value, force)
     end
 
 
-    -- change value for keybind updates
+    -- every page that shows the option follows it (the Basic page repeats controls of the advanced pages)
     for _, panel in pairs(panels) do
         local widget = panel:recursiveGetChildById(key)
         if widget then
             local class = widget:getStyle().__class
             if class == 'UICheckBox' or class == 'UIMenuOptionCheckBox' then
                 widget:setChecked(value)
-            elseif widget:getStyle().__class == 'UIScrollBar' then
+            elseif class == 'UIScrollBar' then
                 widget:setValue(value)
             elseif widget:recursiveGetChildById('valueBar') then
                 widget:recursiveGetChildById('valueBar'):setValue(value)
             elseif widget.setCurrentOptionByData then
                 widget:setCurrentOptionByData(value, true)
             end
-            break
         end
     end
 
     g_settings.set(key, value)
     syncProtocolSoundSettings(key)
+    syncBasicMirrors()
 end
 
 function setupOptionsMainButton()
@@ -732,6 +1207,14 @@ function getOption(key)
 end
 
 function show()
+    if not controller.ui:isVisible() then
+        -- the hotkey dialogs hide the window for a moment and show it again: the snapshot of the first opening stays
+        if not snapshot then
+            takeSnapshot()
+        end
+        refreshHelpPage()
+        syncBasicMirrors()
+    end
     controller.ui:show()
     controller.ui:raise()
     controller.ui:focus()
@@ -766,6 +1249,8 @@ function toggleClearAllBars()
     end
 end
 
+-- closes without undoing and keeps the snapshot (the hotkey dialogs hide the window for a while); the window is left
+-- through okOptions or cancelOptions
 function hide()
     takeMarkedBars()
     controller.ui:hide()
@@ -774,17 +1259,37 @@ function hide()
     end
 end
 
+-- Ok and Apply (OptionsMenuDialog.qml okButtonClicked/applyButtonClicked): the values in force become the ones Cancel
+-- goes back to
 function saveOptions()
     local bars = takeMarkedBars()
     if #bars > 0 then
         modules.game_actionbar.clearActionBars(bars)
     end
     g_settings.save()
+    if controller.ui:isVisible() then
+        takeSnapshot()
+    end
+end
+
+-- Cancel (cancelButtonClicked): every control applies at once as a preview; leaving with Cancel puts the values of
+-- the snapshot back
+function cancelOptions()
+    restoreSnapshot()
+    snapshot = nil
+    hide()
+end
+
+-- Ok (okButtonClicked); Enter does nothing in OptionsMenuDialog.qml (onReturnPressedFunction undefined)
+function okOptions()
+    saveOptions()
+    snapshot = nil
+    hide()
 end
 
 function toggle()
     if controller.ui:isVisible() then
-        hide()
+        cancelOptions()
         return
     end
     if not controller.ui.openedCategory then
@@ -829,15 +1334,11 @@ function updateMouseHelp()
     end
 end
 
--- "No Frame Rate Limit": 501 is the value the framerate option treats as unlimited
+-- "No Frame Rate Limit" is its own option (OptionsPageGraphics.qml noFpsLimitEnabled); kept for old callers
 function setNoFrameLimit(unlimited)
-    local value = options.backgroundFrameRate.value
-    if unlimited and value <= 500 then
-        setOption('backgroundFrameRate', 501)
-    elseif not unlimited and value > 500 then
-        setOption('backgroundFrameRate', 200)
-    end
+    setOption('noFrameLimit', unlimited and true or false)
 end
+
 
 -- Reset button of an options page: back to the shipped values
 local resetBox = nil
@@ -849,9 +1350,9 @@ local function closeResetBox()
     end
 end
 
--- official FUN_14045a4f0: every Reset asks first, Enter is Ok and Esc is Cancel. The official text goes on saying that the
--- Options also have to be left with Ok or Apply; here the options take effect at once, so that part is left out.
--- warning: replaces the text of the section (hotkey pages)
+-- official FUN_14045a4f0: every Reset asks first, Enter is Ok and Esc is Cancel. The reset values are a preview like any
+-- other change: Cancel of the Options window undoes them (optionsmenu_reset_confirmation).
+-- warning: replaces the text of the section (hotkey pages, Reset All Options)
 function requestReset(action, warning)
     closeResetBox()
     local function accept()
@@ -860,7 +1361,8 @@ function requestReset(action, warning)
     end
     warning = warning or tr('You are about to reset all options in the current section to their default value.')
     resetBox = displayGeneralBox(tr('Reset Options'),
-        warning .. '\n\n' .. tr('To confirm these changes, click on "Ok" below.'), {
+        warning .. '\n\n' .. tr('To confirm these changes, click on "Ok" below.') .. ' ' ..
+        tr('In order to save these changes, you also need to leave the Options menu by clicking on "Ok" or "Apply".'), {
             { text = tr('Cancel'), callback = closeResetBox },
             { text = tr('Ok'), callback = accept }
         }, accept, closeResetBox)
@@ -872,6 +1374,28 @@ end
 function resetOptions(keys)
     for _, key in ipairs(keys) do
         setOption(key, defaultValues[key])
+    end
+end
+
+-- Help page "Clear Cache": wipes every saved setting and restarts, so it asks first
+-- (only Yes runs it; No, Enter and Esc keep everything)
+function requestClearCache()
+    closeResetBox()
+    local function accept()
+        closeResetBox()
+        g_settings.clear()
+        controller:scheduleEvent(function()
+            g_app.restart()
+        end, 1000)
+    end
+    resetBox = displayGeneralBox(tr('Clear Cache'),
+        tr('You are about to delete every saved setting of the client. The client will restart afterwards.') ..
+        '\n\n' .. tr('Do you want to continue?'), {
+            { text = tr('Yes'), callback = accept },
+            { text = tr('No'), callback = closeResetBox }
+        }, closeResetBox, closeResetBox)
+    if modules.game_interface then
+        modules.game_interface.blockInterfaceBehind(resetBox)
     end
 end
 
@@ -972,17 +1496,88 @@ local function createSubWidget(parent, subId, subButton)
     return subWidget
 end
 
+-- sub entry `subText` of the category `categoryText`, as another module added it
+local function findSubButton(categoryText, subText)
+    for _, category in ipairs(buttons) do
+        if category.text == categoryText and category.subCategories then
+            for _, sub in ipairs(category.subCategories) do
+                if sub.text == subText then
+                    return sub
+                end
+            end
+        end
+    end
+end
+
 function configureCharacterCategories()
     controller.ui.optionsTabBar:destroyChildren()
+    -- the old category widgets are gone
+    controller.ui.openedCategory = nil
 
-    for id, button in ipairs(buttons) do
+    local id = 0
+    for _, button in ipairs(buttons) do
+        if (button.basic and not showAdvanced) or (not button.basic and showAdvanced) then
+            id = id + 1
+            createCategoryWidget(id, button)
+        end
+    end
+end
+
+function isShowingAdvancedOptions()
+    return showAdvanced
+end
+
+-- "Show Advanced Options": the menu changes at once and the first page of the new menu opens
+-- persist false: only the menu changes, the choice the user made in the box stays saved (a page opened from
+-- another module; in the official client the box changes only by the user's click)
+local persistAdvanced = true
+
+function setShowAdvancedOptions(value, persist)
+    value = value and true or false
+    local box = controller.ui.showAdvancedCheckBox
+    if box:isChecked() ~= value then
+        -- the box calls back here with the same value
+        local previousPersist = persistAdvanced
+        persistAdvanced = persist ~= false
+        box:setChecked(value)
+        persistAdvanced = previousPersist
+        return
+    end
+    if syncingAdvanced or showAdvanced == value then
+        return
+    end
+    showAdvanced = value
+    if persistAdvanced and persist ~= false then
+        g_settings.set(SHOW_ADVANCED_KEY, value)
+    end
+
+    if controller.ui.selectedOption then
+        controller.ui.selectedOption:hide()
+        controller.ui.selectedOption = nil
+    end
+    configureCharacterCategories()
+    local first = controller.ui.optionsTabBar:getChildByIndex(1)
+    if first and controller.ui:isVisible() then
+        first.Button:onClick()
+    end
+end
+
+function createCategoryWidget(id, button)
+    do
         local widget = g_ui.createWidget("OptionsCategory", controller.ui.optionsTabBar)
         widget:setId(id)
         widget.Button.Icon:setIcon(button.icon)
         widget.text = button.text
         widget.Button.Title:setText(tr(button.text))
         widget.open = button.open
-        if button.disabled then
+        widget.callbackFunc = button.callbackFunc
+        widget.link = button.link
+        if button.link then
+            local sub = findSubButton(button.link[1], button.link[2])
+            widget.open = sub and sub.open
+            widget.callbackFunc = sub and sub.callbackFunc
+        end
+        if button.disabled or (button.link and not widget.open) then
             widget.Button:setEnabled(false)
             widget.Button.Arrow:setVisible(true)
             widget:setOpacity(0.5)
@@ -1050,6 +1645,12 @@ function configureCharacterCategories()
             end
 
             controller.ui.openedCategory = parent
+            if parent.callbackFunc then
+                parent.callbackFunc()
+            end
+            if parent.open == 'basicPanel' then
+                syncBasicMirrors()
+            end
         end
     end
 end
@@ -1166,7 +1767,7 @@ function getPanel()
     return controller.ui.optionsTabContent
 end
 
-function openOptionsCategory(category, subcategory)
+function openOptionsCategory(category, subcategory, triedOtherMenu)
     if not controller.ui:isVisible() then
         show()
     end
@@ -1185,6 +1786,25 @@ function openOptionsCategory(category, subcategory)
             end
             return true
         end
+    end
+    -- an entry of the current menu that opens the same page (Shortcuts -> Interface / Control Buttons)
+    for i = 1, controller.ui.optionsTabBar:getChildCount() do
+        local widget = controller.ui.optionsTabBar:getChildByIndex(i)
+        local link = widget and widget.link
+        if link and link[1] == category and link[2] == subcategory and widget.open and widget.Button:isEnabled() then
+            widget.Button:onClick()
+            return true
+        end
+    end
+    -- the page is only in the other menu (e.g. "Interface" while the simple menu is shown): the menu changes, the
+    -- saved choice of the box does not
+    if not triedOtherMenu then
+        local previous = showAdvanced
+        setShowAdvancedOptions(not previous, false)
+        if openOptionsCategory(category, subcategory, true) then
+            return true
+        end
+        setShowAdvancedOptions(previous, false)
     end
     return false
 end

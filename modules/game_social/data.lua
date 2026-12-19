@@ -7,7 +7,8 @@ ActivityNames = { 'Boss', 'Hunt', 'Quest', 'Other' }
 MemberStatus = { None = 0, Pending = 1, Invited = 2, Accepted = 3, Rejected = 4 }
 
 -- in the order of the window (two columns); id is the client vocation without promotion.
--- The team's vocation mask uses 2^id (the server only stores and echoes it).
+-- ASSUMED(15.40): the team's vocation mask uses 2^id (u8 +0x28 of 0x2C; TeamAssemblePage.qml only has one
+-- bool per vocation and the C++ packing was not found in the decompiled client; the server stores and echoes it).
 Vocations = {
     { id = 4, name = 'Druid' },
     { id = 1, name = 'Knight' },
@@ -124,10 +125,13 @@ local function readAssetFile(version, prefix)
     end
 end
 
-local activityCache = {}
+-- single-version client: the lists are read once (docs/referencia/versao-unica.md)
+local activities
 
 -- bosses and quests come from staticdata, hunting areas from the map data
-local function loadActivities(version)
+local function loadActivities()
+    -- the version only names the asset folder (data/things/<version>)
+    local version = g_game.getClientVersion()
     local lists = { [ActivityType.Boss] = {}, [ActivityType.Hunt] = {}, [ActivityType.Quest] = {}, [ActivityType.Other] = {} }
     local seen = {}
 
@@ -184,11 +188,10 @@ local function loadActivities(version)
 end
 
 function getActivities()
-    local version = g_game.getClientVersion()
-    if not activityCache[version] then
-        activityCache[version] = loadActivities(version)
+    if not activities then
+        activities = loadActivities()
     end
-    return activityCache[version]
+    return activities
 end
 
 function activityName(kind, id)

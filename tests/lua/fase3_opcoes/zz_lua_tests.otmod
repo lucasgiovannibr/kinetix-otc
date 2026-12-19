@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 3 offline tests: "Allow All to Inspect Me" sends 0x2E SETCLIENTOPTIONS (checkbox, Cancel, Reset, game start) (run with tools/run_lua_tests.ps1 -Suite fase3_opcoes, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

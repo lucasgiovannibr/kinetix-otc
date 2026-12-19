@@ -42,7 +42,7 @@ TibiaPasswordField < TibiaTextField
 // chama o onTextChange com "". Desativar o campo desativa o botao. Na tela, nunca por outro botao de limpar.
 TibiaTextSearchField < TibiaTextField
   height: $button-height-default
-  placeholder: Type to search
+  !placeholder: tr('Type to search')
   // espaco do botao: 18 + 1 de borda, somado ao rightPadding do campo
   padding-right: 21
 

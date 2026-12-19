@@ -294,6 +294,9 @@ private:
 
     std::vector<TilePtr> m_foregroundTiles;
 
+    // drawFloor scratch list, reused per floor to keep its capacity (no allocation per frame)
+    std::vector<std::pair<TilePtr, uint32_t>> m_walkingTiles;
+
     PainterShaderProgramPtr m_shader;
     PainterShaderProgramPtr m_nextShader;
     PainterShaderProgramPtr m_hdShader;

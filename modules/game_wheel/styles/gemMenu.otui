@@ -156,7 +156,7 @@ AtelierCard < UIButton
     margin-top: 12
     margin-left: 12
     image-source: /images/icons/icon-unlocked
-    tooltip: Click to lock or unlock your gems.
+    !tooltip: tr('Click to lock or unlock your gems.')
     tooltip-delayed: true
     $checked:
       image-source: /images/icons/icon-locked

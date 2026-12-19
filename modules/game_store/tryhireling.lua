@@ -33,9 +33,10 @@ local clipboard = nil
 --   title, listTitle, label, ownedTip   texts of the window
 local function createTryWindow(config)
     local window = g_ui.displayUI('style/tryhireling')
-    window:setText(config.title)
-    window:getChildById('filterPanel'):setText(config.listTitle)
-    window:getChildById('outfitLabel'):setText(config.label)
+    -- the texts of config are keys of the locale
+    window:setText(tr(config.title))
+    window:getChildById('filterPanel'):setText(tr(config.listTitle))
+    window:getChildById('outfitLabel'):setText(tr(config.label))
     local view = window:getChildById('view')
     local preview = view:getChildById('preview')
     local list = window:getChildById('list')
@@ -174,7 +175,7 @@ local function createTryWindow(config)
         end
     end
     search.onTextChange = filter -- the field has its own button that clears it
-    window:getChildById('onlyMine'):setTooltip(config.ownedTip)
+    window:getChildById('onlyMine'):setTooltip(tr(config.ownedTip))
 
     preview:setFloorVisible(true)
     local showFloor = window:getChildById('showFloor')

@@ -1,12 +1,6 @@
 ServerList = {}
 
-function safeDecrypt(text)
-    if not text or text == '' then
-        return ''
-    end
-    local success, result = pcall(g_crypt.decrypt, text)
-    return success and result or ''
-end
+-- decrypting the saved account: EnterGame.safeDecrypt (client_entergame, loaded before this module)
 
 -- private variables
 local serverListWindow = nil
@@ -47,7 +41,7 @@ end
 
 function ServerList.load()
     for host, server in pairs(servers) do
-        ServerList.add(host, server.port, server.protocol, httpLogin, true)
+        ServerList.add(host, server.port, server.protocol, server.httpLogin, true)
     end
 end
 

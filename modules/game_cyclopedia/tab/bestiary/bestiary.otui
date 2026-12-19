@@ -93,7 +93,7 @@ UIWidget
           anchors.left: parent.left
           margin-top: 163
           margin-left: 22
-          text: Track Kills
+          !text: tr('Track Kills')
           @onCheckChange: modules.game_cyclopedia.Cyclopedia.onBestiaryTrackCheckChange(self)
 
       BestiaryText
@@ -103,7 +103,7 @@ UIWidget
         margin-top: 22
         margin-left: 143
         size: 189 13
-        text: Total Kills
+        !text: tr('Total Kills')
         text-align: center
 
       TibiaProgressBar
@@ -337,7 +337,7 @@ UIWidget
         margin-top: 148
         margin-left: 243
         size: 90 20
-        text: Assign Charm
+        !text: tr('Assign Charm')
         enabled: false
 
       QtComboBox
@@ -492,7 +492,7 @@ UIWidget
         margin-top: 72
         margin-left: 343
         size: 200 13
-        text: Location(s):
+        !text: tr('Location(s):')
 
       TibiaFrame1PixelDown
         id: LocationField
@@ -606,5 +606,5 @@ UIWidget
     margin-top: 395
     margin-left: 625
     size: 43 20
-    text: Search
+    !text: tr('Search')
     @onClick: modules.game_cyclopedia.Cyclopedia.BestiarySearch(self:getText())

@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 4 offline tests, group analisadores_cooldown_barras: cooldown bar (CooldownBar.qml), Analytics Selector (AnalyticsSelectorWidget.qml), Hunt Analyser title, TibiaText and tokens in spell list, action button and hotkeys (run with tools/run_lua_tests.ps1 -Suite fase4_analisadores_cooldown_barras, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

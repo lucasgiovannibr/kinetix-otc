@@ -1,0 +1,37 @@
+// Arrival in Thais (hints 7 to 10, the same dialog for every vocation; 15.40 client.exe FUN_1404f5220).
+// TutorialHintDialog.qml without bevel frame: caption, the official hint_07_arrivalmain (550x400, converted from
+// JPEG to PNG without changes), separator and Ok, marginUnrelated (10) apart. Window = picture + 2 * dialogMarginBorder (16) wide and
+// 29 + 400 + 10 + 2 + 10 + 20 + 16 high.
+NewMainWindow
+  id: arrivalMainWindow
+  !text: tr('Arrival in Thais')
+  size: 582 487
+  @onEnter: modules.game_tutorial.closeHintWindows()
+  @onEscape: modules.game_tutorial.closeHintWindows()
+
+  UIWidget
+    id: hintImage
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: $dialog-content-to-frame-margin
+    size: 550 400
+    image-source: /images/game/tutorial/hint_07_arrivalmain
+    phantom: true
+
+  HorizontalSeparator
+    anchors.top: hintImage.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: $margin-unrelated
+    margin-left: $dialog-content-to-frame-margin
+    margin-right: $dialog-content-to-frame-margin
+
+  QtButton
+    id: okButton
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-bottom: $dialog-content-to-frame-margin
+    margin-right: $dialog-content-to-frame-margin
+    size: 43 20
+    !text: tr('Ok')
+    @onClick: modules.game_tutorial.closeHintWindows()

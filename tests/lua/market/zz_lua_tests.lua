@@ -303,7 +303,10 @@ local function run()
         market.onMarketReadOffer(1, 3, 9, SWORD, '', 500, 0, 1700000100, 2, 0)
         market.onMarketBrowse({}, {})
         eq(panel.ownOffers.sellOffersLabel:getText(), 'Sell Offers (1):')
-        eq(panel.ownOffers.sellCancelOffer:getWidth(), 64)
+        -- 64 of the official, wider only when the translation asks for it
+        local cancel = panel.ownOffers.sellCancelOffer
+        assert(cancel:getWidth() == math.max(64, cancel:getTextSize().width + cancel:getPaddingLeft() +
+            cancel:getPaddingRight() + 6), 'cancel width ' .. cancel:getWidth())
         panel.historyButton:onClick()
         eq(market.marketWindow:getText(), 'Offer History')
         market.onMarketReadOffer(0, 3, 9, SWORD, '', 500, 3, 1700000100, 1, 0)

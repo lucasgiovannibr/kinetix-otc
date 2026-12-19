@@ -134,7 +134,7 @@ StoreOfferPanel < UIWidget
     anchors.left: parent.left
     anchors.right: parent.right
     height: 20
-    text: Buy
+    !text: tr('Buy')
 
   TibiaCurrencyView
     id: lblPrice
@@ -257,7 +257,7 @@ StoreHistoryDetailsCell < TibiaTableCell
     id: button
     anchors.fill: parent
     padding: 0
-    text: Details
+    !text: tr('Details')
     visible: false
 
 StoreList < TibiaFrame1PixelDown
@@ -398,7 +398,7 @@ TibiaMainDialog
     anchors.top: btnCoins.top
     anchors.left: parent.left
     margin-left: 673
-    text: History
+    !text: tr('History')
     @onClick: modules.game_store.toggleTransferHistory()
 
   TibiaButton
@@ -407,7 +407,7 @@ TibiaMainDialog
     anchors.top: btnCoins.top
     anchors.left: parent.left
     margin-left: 721
-    text: Close
+    !text: tr('Close')
     @onClick: modules.game_store.toggle()
 
   // ------------------------------------------------------------------ category
@@ -508,7 +508,7 @@ TibiaMainDialog
       margin-top: 171
       margin-left: 412
       size: 144 20
-      text: Try On
+      !text: tr('Try On')
       visible: false
 
     TibiaSunkenRectangle

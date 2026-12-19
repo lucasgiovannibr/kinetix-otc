@@ -548,15 +548,6 @@ function CharacterList.getConnectionErrorText(connecting, message, code)
     return tr('Connection lost'), tr('The connection to the game server was lost.\n\nError: %s.\n\nPlease try again later.', reason)
 end
 
-function onGameUpdateNeeded(signature)
-    CharacterList.destroyLoadBox()
-    errorBox = displayErrorBox(tr('Update needed'), tr('Enter with your account again to update your client.'))
-    errorBox.onOk = function()
-        errorBox = nil
-        CharacterList.showAgain()
-    end
-end
-
 function onShowHiddenCharacters(widget, isChecked)
     if suppressCheckCallbacks then return end
     setShowHiddenCharacters(isChecked)
@@ -610,9 +601,6 @@ function CharacterList.init()
         onSessionEnd = onGameSessionEnd
     })
     connect(g_game, {
-        onUpdateNeeded = onGameUpdateNeeded
-    })
-    connect(g_game, {
         onConnectionError = onGameConnectionError
     })
     connect(g_game, {
@@ -639,9 +627,6 @@ function CharacterList.terminate()
     })
     disconnect(g_game, {
         onSessionEnd = onGameSessionEnd
-    })
-    disconnect(g_game, {
-        onUpdateNeeded = onGameUpdateNeeded
     })
     disconnect(g_game, {
         onConnectionError = onGameConnectionError
@@ -764,8 +749,9 @@ function CharacterList.create(characters, account, otui)
     setCheckedWithoutCallback(autoReconnectCheckbox, g_settings.getBoolean(AUTO_RECONNECT_SETTING, false))
 end
 
--- states of the daily reward (TibiaDailyRewardStatus.qml). 0 = collected, 1 = not collected;
--- ASSUMED(15.40): 2 = deactivated on this game world
+-- states of the daily reward (TibiaDailyRewardStatus.qml): 0 = collected, 1 = not collected, 2 = deactivated on this
+-- game world (order of the TibiaEnums DailyRewardState keys in client.exe 15.40: Collected, NotCollected,
+-- NotAvailable, _AfterLast; texts dailyreward_state_* of client.en.qm)
 local DAILY_REWARD_STATES = {
     [0] = { image = 'icon-dailyrewarddone',
         text = 'Either you have already collected your daily reward or you have not reached the main continent yet.' },

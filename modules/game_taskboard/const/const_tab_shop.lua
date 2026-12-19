@@ -22,7 +22,9 @@ SHOP_BONUS_DEFAULTS = {
     [SHOP_OFFER_TYPE_BONUS_PROMOTION] = {
         title       = "Bonus Promotion Point",
         description = "Earn up to 50 Promotion Points to spend in your Wheel of Destiny.\nAlready purchased %d / 50.",
-        image       = '/game_taskboard/assets/images/icon_tasksystem_promotionpoint'
+        image       = '/game_taskboard/assets/images/icon_tasksystem_promotionpoint',
+        -- TaskboardShopOffer.qml promotionPointComponent: mapWindowPixelPerField (32x32)
+        size        = 32
     }
 }
 
@@ -32,8 +34,11 @@ SHOP_ELITE_OFFERS = {
         name = 'promotion',
         title = 'Bonus Promotion Point (Elite Tasks)',
         description = 'Earn up to 50 Promotion Points to spend in your Wheel of Destiny.\nAlready purchased %d / 50.',
-        image = '/game_taskboard/assets/images/icon-promotionpoint-elite',
-        size = 60
+        -- TaskboardShopOffer.qml elitePromotionPointComponent: the promotion point (32x32) with
+        -- rcc images/taskboard/icon-difficulty.png over its top right corner (drawn by tab_shop.lua)
+        image = '/game_taskboard/assets/images/icon_tasksystem_promotionpoint',
+        size = 32,
+        eliteMark = true
     },
     {
         name = 'talisman',

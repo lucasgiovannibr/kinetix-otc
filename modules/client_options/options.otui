@@ -1,6 +1,8 @@
 // Janela de Opcoes (OptionsMenuDialog.qml, 15.40): 685 de largura, menu de 129 (115 + 2 x (borda 2 + marginRelated)),
 // conteudo de 470 a marginRelated do menu, separador e botoes. Guia: docs/referencia/design-system.md.
 // Fora do oficial, mantidos do projeto: idioma, exportar/importar, versao, Repair e as opcoes do OTClient.
+// Cancel e Escape desfazem o que mudou desde que a janela abriu (ou desde o ultimo Apply); Ok e Apply gravam
+// (OptionsMenuDialog.qml 20-36). "Show Advanced Options" troca o menu simples pelo avancado (79-117).
 
 // ---------------------------------------------------------------- pecas das paginas
 // Uma pagina e um OptionPage com uma OptionPageColumn (ColumnLayout de marginRelated) de linhas com moldura (OptionLine,
@@ -218,10 +220,8 @@ TibiaMainDialog
   size: 685 556
   visible: false
   !text: tr('Options')
-  @onEnter: |
-    modules.client_options.saveOptions()
-    modules.client_options.hide()
-  @onEscape: modules.client_options.hide()
+  // OptionsMenuDialog.qml: onReturnPressedFunction undefined (Enter does nothing); Escape cancels
+  @onEscape: modules.client_options.cancelOptions()
   $mobile:
     size: 500 380
 
@@ -302,7 +302,7 @@ TibiaMainDialog
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     !text: tr('Cancel')
-    @onClick: modules.client_options.hide()
+    @onClick: modules.client_options.cancelOptions()
 
   TibiaButton
     id: applyButton
@@ -318,9 +318,7 @@ TibiaMainDialog
     anchors.bottom: parent.bottom
     margin-right: 6
     !text: tr('Ok')
-    @onClick: |
-      modules.client_options.saveOptions()
-      modules.client_options.hide()
+    @onClick: modules.client_options.okOptions()
 
   TibiaVerticalSeparator
     id: repairSeparator
@@ -336,3 +334,13 @@ TibiaMainDialog
     margin-right: 11
     enabled: false
     !text: tr('Repair')
+
+  // OptionsMenuDialog.qml 266-276: shows the advanced pages in the menu instead of the basic ones
+  TibiaMenuOptionCheckBox
+    id: showAdvancedCheckBox
+    anchors.right: prev.left
+    anchors.verticalCenter: prev.verticalCenter
+    margin-right: $margin-unrelated
+    width: 175
+    !text: tr('Show Advanced Options')
+    @onCheckChange: modules.client_options.setShowAdvancedOptions(self:isChecked())

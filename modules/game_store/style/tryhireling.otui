@@ -108,7 +108,7 @@ TibiaMainDialog
     margin-top: 29
     margin-left: 16
     size: 477 219
-    text: Preview
+    !text: tr('Preview')
 
   TibiaFrame1PixelDown
     anchors.top: parent.top
@@ -122,7 +122,7 @@ TibiaMainDialog
     margin-top: 55
     margin-left: 28
     width: 110
-    text: Show Floor
+    !text: tr('Show Floor')
     checked: true
 
   TibiaFrame1PixelDown
@@ -157,7 +157,7 @@ TibiaMainDialog
     margin-top: 254
     margin-left: 16
     size: 146 167
-    text: Configure
+    !text: tr('Configure')
 
   TryHirelingLabel
     id: nothingToConfigure
@@ -165,14 +165,14 @@ TibiaMainDialog
     margin-left: 18
     width: 142
     text-align: center
-    text: Nothing to configure
+    !text: tr('Nothing to configure')
 
   // ------------------------------------------------------------------ appearance
   TryHirelingPanel
     margin-top: 254
     margin-left: 167
     size: 326 167
-    text: Change Appearance
+    !text: tr('Change Appearance')
 
   // the only way to dress the figure here: always chosen
   TibiaRadioButton
@@ -184,7 +184,7 @@ TibiaMainDialog
     width: 76
     phantom: true
     checked: true
-    text: Outfit:
+    !text: tr('Outfit:')
 
   TibiaButtonBlue
     id: outfitName
@@ -200,18 +200,16 @@ TibiaMainDialog
     icon: /images/icons/icon-tibiastore
     icon-align: center
 
-  // frame of the colours, joined to the selected tab
-  UIWidget
+  // frame of the colours, joined to the selected tab: official raised 1px frame (1pixel-up-frame of the rcc); its top
+  // line lies under the tab bar declared below, so only the sides and the bottom show
+  TibiaFrame1PixelUp
+    id: colorFrame
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 317
     margin-left: 174
     size: 253 96
-    border-width: 1
-    border-width-top: 0
-    border-color-left: #737373
-    border-color-right: #262626
-    border-color-bottom: #262626
+    phantom: true
 
   // background of the tab bar: it closes the top of the frame under the tabs that are not chosen
   TibiaTabBar
@@ -225,25 +223,25 @@ TibiaMainDialog
     id: head
     margin-left: 174
     width: 63
-    text: Head
+    !text: tr('Head')
 
   TryHirelingColorMode
     id: body
     margin-left: 238
     width: 63
-    text: Primary
+    !text: tr('Primary')
 
   TryHirelingColorMode
     id: legs
     margin-left: 302
     width: 62
-    text: Secondary
+    !text: tr('Secondary')
 
   TryHirelingColorMode
     id: feet
     margin-left: 365
     width: 62
-    text: Detail
+    !text: tr('Detail')
 
   TibiaColorSelectionGrid
     id: colors
@@ -267,11 +265,11 @@ TibiaMainDialog
 
     TryHirelingButtonLine
       margin-top: 4
-      text: Copy
+      !text: tr('Copy')
 
     TryHirelingButtonLine
       margin-top: 14
-      text: (all)
+      !text: tr('(all)')
 
   TryHirelingButton
     id: copyColors
@@ -280,17 +278,17 @@ TibiaMainDialog
 
     TryHirelingButtonLine
       margin-top: 4
-      text: Copy
+      !text: tr('Copy')
 
     TryHirelingButtonLine
       margin-top: 14
-      text: (colours)
+      !text: tr('(colours)')
 
   TryHirelingButton
     id: paste
     margin-top: 386
     height: 27
-    text: Paste
+    !text: tr('Paste')
     enabled: false
 
   // dress without colours: checkered cover, as in the other disabled controls
@@ -343,14 +341,14 @@ TibiaMainDialog
     margin-top: 29
     margin-left: 499
     size: 238 50
-    text: Filter Outfits
+    !text: tr('Filter Outfits')
 
   TryHirelingCheck
     id: onlyMine
     margin-top: 55
     margin-left: 505
     width: 88
-    text: Only mine
+    !text: tr('Only mine')
 
   TibiaTextSearchField
     id: search

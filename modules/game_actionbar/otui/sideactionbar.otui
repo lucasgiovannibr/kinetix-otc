@@ -84,7 +84,7 @@ Panel
     layout: verticalBox
     @onGeometryChange: modules.game_actionbar.updateVisibleWidgets()
     scroll-bar: true
-    scroll-bar-step: 37
+    scroll-bar-step: 36
     scroll-bar-anchor: parent
     scroll-bar-hidden: true
     scroll-bar-margin: 0 0 0

@@ -53,6 +53,16 @@ GameMapFrame < TibiaFrame1PixelDown
   focusable: false
   visible: false
 
+// arrows of the sidebar manager (SidebarManager.qml): images of 9x27 (rcc button-sidebar-*)
+SidebarArrowButton < TibiaIconButton
+  size: 9 27
+
+// official Tooltip item over a disabled arrow (SidebarManager.qml: enabled while the button is not)
+SidebarArrowDisabledTip < UIWidget
+  phantom: false
+  focusable: false
+  visible: false
+
 // size of the game window and resize mode, shown on the bottom splitter. The
 // image is one shape that merges with the splitter (row 22 is the splitter top).
 // Only the button takes clicks, so that the splitter can still be dragged
@@ -63,13 +73,11 @@ MapScalePopup < UIWidget
   focusable: false
   visible: false
 
-  UILabel
+  TibiaText
     id: scale
     anchors.top: parent.top
     anchors.left: parent.left
     size: 60 22
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: center
     phantom: true
 
@@ -105,6 +113,7 @@ UIWidget
       anchors.top: parent.top
       anchors.left: parent.left
       !text: tr('Show Top Menu')
+      @onSetup: self:growToText()
       height: 32
       visible: false
 
@@ -388,63 +397,61 @@ UIWidget
     margin-right: 1
     focusable: false
 
-  TibiaImageButton
+  // SidebarManager.qml: the four arrows are TibiaIconButton with the official images (up, down and, while
+  // disabled, disabled) and the official tooltips (client.en.qm sidebar_manager_*)
+  SidebarArrowButton
     id: leftIncreaseSidePanels
     !tooltip: tr('Open new sidebar')
     anchors.left: gameLeftExtraPanel.right
     anchors.top: parent.top
-    image-source: /images/ui/topstats_button_panel
-    image-clip: 27 0 9 27
-    size: 9 27
+    source: /images/sidebar/button-sidebar-left-add
+    source-disabled: /images/sidebar/button-sidebar-left-add-disabled
     @onClick: onIncreaseLeftPanels()
 
-    $hover:
-      image-clip: 27 0 9 27
-    $disabled:
-      image-clip: 36 0 9 27
-
-  TibiaImageButton
+  SidebarArrowButton
     id: leftDecreaseSidePanels
+    !tooltip: tr('Close this sidebar')
     anchors.left: leftIncreaseSidePanels.left
     anchors.top: leftIncreaseSidePanels.bottom
-    image-source: /images/ui/topstats_button_panel
-    image-clip: 36 26 9 27
-    size: 9 27
+    source: /images/sidebar/button-sidebar-left-remove
+    source-disabled: /images/sidebar/button-sidebar-left-remove-disabled
     @onClick: onDecreaseLeftPanels()
 
-    $hover:
-      image-clip: 36 26 9 27
-
-    $disabled:
-      image-clip: 27 27 9 27
-
-  TibiaImageButton
+  SidebarArrowButton
     id: rightIncreaseSidePanels
     !tooltip: tr('Open new sidebar')
     anchors.right: gameRightExtraPanel.left
     anchors.top: parent.top
-    image-source: /images/ui/topstats_button_panel
-    image-clip: 0 0 9 27
-    size: 9 27
+    source: /images/sidebar/button-sidebar-right-add
+    source-disabled: /images/sidebar/button-sidebar-right-add-disabled
     @onClick: onIncreaseRightPanels()
 
-    $hover:
-      image-clip: 0 0 9 27
-
-    $disabled:
-      image-clip: 9 0 9 27
-
-  TibiaImageButton
+  SidebarArrowButton
     id: rightDecreaseSidePanels
+    !tooltip: tr('Close this sidebar')
     anchors.right: rightIncreaseSidePanels.right
     anchors.top: rightIncreaseSidePanels.bottom
-    image-source: /images/ui/topstats_button_panel
-    image-clip: 9 27 9 27
-    size: 9 27
+    source: /images/sidebar/button-sidebar-right-remove
+    source-disabled: /images/sidebar/button-sidebar-right-remove-disabled
     @onClick: onDecreaseRightPanels()
 
-    $hover:
-      image-clip: 9 27 9 27
+  // the "not possible" tooltips, over each arrow while it is disabled (a disabled widget takes no hover)
+  SidebarArrowDisabledTip
+    id: leftIncreaseSidePanelsDisabledTip
+    anchors.fill: leftIncreaseSidePanels
+    !tooltip: tr('Enlarge client or reduce game window to make room for further sidebar')
 
-    $disabled:
-      image-clip: 0 27 9 27
+  SidebarArrowDisabledTip
+    id: leftDecreaseSidePanelsDisabledTip
+    anchors.fill: leftDecreaseSidePanels
+    !tooltip: tr('Last sidebar cannot be closed')
+
+  SidebarArrowDisabledTip
+    id: rightIncreaseSidePanelsDisabledTip
+    anchors.fill: rightIncreaseSidePanels
+    !tooltip: tr('Enlarge client or reduce game window to make room for further sidebar')
+
+  SidebarArrowDisabledTip
+    id: rightDecreaseSidePanelsDisabledTip
+    anchors.fill: rightDecreaseSidePanels
+    !tooltip: tr('Last sidebar cannot be closed')

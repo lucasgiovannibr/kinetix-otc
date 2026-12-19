@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 4 offline tests, group loja_cyclopedia_outros: design system migration (15-4/15-18) of Character Auction, Bug Report, Highscores, Try Hireling, Store, Loot Splitter (run with tools/run_lua_tests.ps1 -Suite fase4_loja_cyclopedia_outros, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

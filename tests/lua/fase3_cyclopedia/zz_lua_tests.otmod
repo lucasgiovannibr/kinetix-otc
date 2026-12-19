@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 3 Cyclopedia offline tests: Bestiary s16 elements, location list, stage 0 without loot, finished races of the 0xD8, Reset all (0xE4 action 3) and Highscores lists, selections and no data (run with tools/run_lua_tests.ps1 -Suite fase3_cyclopedia, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

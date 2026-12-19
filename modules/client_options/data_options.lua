@@ -10,6 +10,15 @@ local soundVolumeChannels = {
     battleSoundCreature = 'Creature'
 }
 
+-- "Frame Rate Limit:" of OptionsPageGraphics.qml: minimumValue 10, maximumValue 200
+local FRAME_RATE_LIMIT_MIN = 10
+local FRAME_RATE_LIMIT_MAX = 200
+
+local function clampFrameRateLimit(value)
+    value = tonumber(value) or FRAME_RATE_LIMIT_MAX
+    return math.max(FRAME_RATE_LIMIT_MIN, math.min(FRAME_RATE_LIMIT_MAX, value))
+end
+
 local function applySoundVolumes(options)
     if not g_sounds then
         return
@@ -126,7 +135,27 @@ local function updateKeyboardDelayWarning(options, panels)
         '/images/icons/show-gui-help-orange')
 end
 
+-- "Allow All to Inspect Me" (OptionsPageGameplay.qml allowAllToInspectPlayer) goes to the server in 0x2E
+-- SETCLIENTOPTIONS: u8 option id, bool value (15.40 client.exe, FUN_140688e60).
+-- ASSUMED(15.40): id 0 is this option and the official client sends it again on every login (onGameStart).
+local CLIENT_OPTION_ALLOW_INSPECT = 0
+
+local function sendAllowAllToInspect(value)
+    if not g_game.isOnline() or type(g_game.sendClientOption) ~= 'function' then
+        return false
+    end
+    g_game.sendClientOption(CLIENT_OPTION_ALLOW_INSPECT, value and true or false)
+    return true
+end
+
 return {
+    -- ASSUMED(15.40): off by default; the official default was not read from the client
+    allowAllToInspectPlayer           = {
+        value = false,
+        action = function(value, options, controller, panels, extraWidgets)
+            sendAllowAllToInspect(value)
+        end
+    },
     vsync                             = {
         value = true,
         action = function(value, options, controller, panels, extraWidgets)
@@ -285,6 +314,9 @@ return {
         end
     },
     returnDisablesChat                = false,
+    -- Quick Loot Nearby Corpses (OptionsPageGameplay.qml quickLootAllCorpsesInArea): the quick loot on a corpse of
+    -- the map sends 0x8F variant 1 when on and 0 when off (game_interface); ASSUMED(15.40): off by default
+    quickLootAllCorpsesInArea         = false,
     smartWalk                         = false,
     autoChaseOverride                 = true,
     -- the Store asks before buying; "Do not show this dialog again!" turns it off
@@ -395,8 +427,9 @@ return {
             end
         end
     },
+    -- client.exe 15.40: CHAT/maxChatBacklogLength, default 1000
     consoleMaxLines                   = {
-        value = 100,
+        value = 1000,
         action = function(value, options, controller, panels, extraWidgets)
             if modules and modules.game_console and modules.game_console.setMaxLines then
                 modules.game_console.setMaxLines(value)
@@ -410,19 +443,25 @@ return {
         end
     },
     openMaximized                     = false,
-    backgroundFrameRate               = {
-        value = 501,
+    -- OptionsPageGraphics.qml l.204-216: "Frame Rate Limit:" from 10 to 200, disabled while "No Frame Rate Limit" is
+    -- checked; only the box turns the limit off
+    noFrameLimit                      = {
+        value = true,
         action = function(value, options, controller, panels, extraWidgets)
-            local v = value
-            if value <= 0 or value >= 501 then
-                v = 0
+            panels.graphicsPanel:recursiveGetChildById('backgroundFrameRate'):setEnabled(not value)
+            local rate = options.backgroundFrameRate
+            rate = type(rate) == 'table' and rate.value or rate
+            g_app.setMaxFps(value and 0 or clampFrameRateLimit(rate))
+        end
+    },
+    backgroundFrameRate               = {
+        value = 200,
+        action = function(value, options, controller, panels, extraWidgets)
+            local unlimited = options.noFrameLimit
+            if type(unlimited) == 'table' then
+                unlimited = unlimited.value
             end
-
-            local widget = panels.graphicsPanel:recursiveGetChildById('backgroundFrameRate')
-            widget:setText(tr('Frame Rate Limit: %s', value >= 501 and tr('off') or value .. 'fps'))
-            widget:setEnabled(v ~= 0)
-            panels.graphicsPanel:recursiveGetChildById('noFrameLimit'):setChecked(v == 0)
-            g_app.setMaxFps(v)
+            g_app.setMaxFps(unlimited and 0 or clampFrameRateLimit(value))
         end
     },
     -- Kept only so g_sounds.setAudioEnabled has a persisted default at client startup;
@@ -749,6 +788,16 @@ return {
         end
     },
     dontStretchShrink                 = {
+        value = false,
+        action = function(value, options, controller, panels, extraWidgets)
+            addEvent(function()
+                modules.game_interface.updateStretchShrink()
+            end)
+        end
+    },
+    -- "Scale Using Only Integral Multiples" (OptionsPageGraphics.qml scaleOnlyByEvenMultiples); the scale itself is
+    -- worked out by game_interface.updateStretchShrink
+    scaleOnlyIntegralMultiples        = {
         value = false,
         action = function(value, options, controller, panels, extraWidgets)
             addEvent(function()

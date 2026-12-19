@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 5 offline tests, group assumed_entrada_interface: ASSUMED(15.40) review of login, options and interface (skill caption fade, party mana colour, daily reward states, charm currency names) and the 0x11 handler removed from the character list (run with tools/run_lua_tests.ps1 -Suite fase5_assumed_entrada_interface, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

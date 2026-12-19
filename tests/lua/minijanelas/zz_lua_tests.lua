@@ -693,7 +693,8 @@ local function run(finish)
         full[50] = { 100050, 0, 1, 1, 1, 1 }
         Cyclopedia.setBestiaryTrackCheck(box, false)
         eq(box:isEnabled(), false, '50 tracked: disabled')
-        assert((box:getTooltip() or ''):find('maximum number of trackable creatures', 1, true), 'official text')
+        eq(box:getTooltip(), tr('You have reached the maximum number of trackable creatures. You have to remove one of ' ..
+            'your currently tracked creatures before you can add another one.'), 'official text')
         Cyclopedia.setBestiaryTrackCheck(box, true)
         eq(box:isEnabled(), true, 'checked stays enabled to untrack')
         box:destroy()
@@ -776,8 +777,8 @@ local function run(finish)
             g_ui.importStyle('/modules/game_cyclopedia/cyclopedia_widgets.otui')
             cyclopedia.trackerMiniWindow = g_ui.createWidget('BestiaryTracker', g_ui.getRootWidget())
             cyclopedia.trackerMiniWindowBosstiary = g_ui.createWidget('BestiaryTracker', g_ui.getRootWidget())
-            cyclopedia.trackerMiniWindow:getChildById('miniwindowTitle'):setText(tr('Bestiary Tracker'))
-            cyclopedia.trackerMiniWindowBosstiary:getChildById('miniwindowTitle'):setText(tr('Bosstiary Tracker'))
+            cyclopedia.trackerMiniWindow:setTranslatedCaption('Bestiary Tracker', 'Bestiary')
+            cyclopedia.trackerMiniWindowBosstiary:setTranslatedCaption('Bosstiary Tracker', 'Bosstiary')
             cyclopedia.trackerMiniWindowBosstiary:getChildById('miniwindowIcon'):setImageSource(
                 '/images/icons/icon-bosstiarytracker-widget')
         end
@@ -991,6 +992,7 @@ local function run(finish)
                 spells:setParent(g_ui.getRootWidget())
                 spells:setPosition({ x = 980, y = 60 })
                 spells:setHeight(330)
+                report('spell list: only the list scrolls', not spells:getChildById('miniwindowScrollBar'):isVisible())
                 local second = spells:recursiveGetChildById('list'):getChildByIndex(2)
                 if second then second:focus() end
                 scheduleEvent(function() g_app.doScreenshot('wtest_minijanelas_spelllist.png') end, 150)

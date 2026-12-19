@@ -3,6 +3,12 @@ UIPopupMenu = extends(UIWidget, 'UIPopupMenu')
 
 local currentMenu
 
+-- ContextMenuTemplate.qml / TibiaStyle.qml l.183-187: entrySpacingVertical 3 between the 16 px entries,
+-- entryPartMargin 2 on both ends of an entry, minAfterEntrySpace 40 between the text and the shortcut
+UIPopupMenu.ENTRY_SPACING = 3
+UIPopupMenu.ENTRY_PART_MARGIN = 2
+UIPopupMenu.MIN_AFTER_ENTRY_SPACE = 40
+
 function UIPopupMenu.create()
     local menu = UIPopupMenu.internalCreate()
     local layout = UIVerticalLayout.create(menu)
@@ -10,6 +16,18 @@ function UIPopupMenu.create()
     menu:setLayout(layout)
     menu.isGameMenu = false
     return menu
+end
+
+-- "entry-spacing" in the style (PopupMenu: $context-menu-entry-spacing-vertical) sets the room between the rows; the
+-- combo box list has none. The class field hides the handlers connected to UIWidget (g_tooltip), so call them.
+function UIPopupMenu:onStyleApply(styleName, styleNode)
+    signalcall(UIWidget.onStyleApply, self, styleName, styleNode)
+    if styleNode['entry-spacing'] ~= nil then
+        local layout = self:getLayout()
+        if layout then
+            layout:setSpacing(tonumber(styleNode['entry-spacing']) or 0)
+        end
+    end
 end
 
 function UIPopupMenu:display(pos)
@@ -49,9 +67,13 @@ function UIPopupMenu:fitEntries()
     for _, child in ipairs(self:getChildren()) do
         local text = child.getText and child:getText() or ''
         if text ~= '' then
-            -- text, its offset and the official minAfterEntrySpace (40) of the context menu
+            -- text, its offset and the official minAfterEntrySpace (40) and entryPartMargin (2) of the context menu
             local entry = child:getTextSize().width + child:getTextOffset().x + child:getMarginLeft() +
-                child:getMarginRight() + 40
+                child:getMarginRight() + UIPopupMenu.MIN_AFTER_ENTRY_SPACE + UIPopupMenu.ENTRY_PART_MARGIN
+            local shortcut = child:getChildren()[1]
+            if shortcut and shortcut.getText and shortcut:getText() ~= '' then
+                entry = entry + shortcut:getTextSize().width
+            end
             width = math.max(width, entry + padding)
         end
     end
@@ -111,20 +133,30 @@ function UIPopupMenu:addOption(optionName, optionCallback, shortcut, disabled)
         optionCallback(self:getPosition())
     end
     optionWidget:setText(optionName)
-    local width = optionWidget:getTextSize().width + optionWidget:getMarginLeft() + optionWidget:getMarginRight() + 15
-
+    local shortcutWidth = 0
     if shortcut then
         local shortcutLabel = g_ui.createWidget(self:getStyleName() .. 'ShortcutLabel', optionWidget)
         shortcutLabel:setText(shortcut)
-        width = width + shortcutLabel:getTextSize().width + shortcutLabel:getMarginLeft() +
-                    shortcutLabel:getMarginRight()
+        shortcutWidth = shortcutLabel:getTextSize().width
     end
     optionWidget:setEnabled(not disabled)
-    self:setWidth(math.max(190, math.max(self:getWidth(), width)))
+    -- ContextMenuTemplate.qml l.13-14, 64-102: the widest entry plus the frame (borderWidth 3 + 1 on each side),
+    -- no fixed minimum
+    self:setWidth(math.max(self:getWidth(), self:getEntryWidth(optionWidget, shortcutWidth)))
+end
+
+-- width of a row: entryPartMargin + [check box] + text (the text offset holds the left part) + minAfterEntrySpace +
+-- shortcut + entryPartMargin, plus the padding of the frame
+function UIPopupMenu:getEntryWidth(entry, shortcutWidth)
+    return entry:getTextOffset().x + entry:getTextSize().width + entry:getMarginLeft() + entry:getMarginRight() +
+        UIPopupMenu.MIN_AFTER_ENTRY_SPACE + (shortcutWidth or 0) + UIPopupMenu.ENTRY_PART_MARGIN +
+        self:getPaddingLeft() + self:getPaddingRight()
 end
 
 function UIPopupMenu:addSeparator()
-    g_ui.createWidget('HorizontalSeparator', self)
+    -- the separator keeps entrySpacingVertical below it (ContextMenuTemplate.qml l.36-40)
+    local style = g_ui.getStyle('TibiaContextMenuSeparator') and 'TibiaContextMenuSeparator' or 'HorizontalSeparator'
+    return g_ui.createWidget(style, self)
 end
 
 function UIPopupMenu:addText(text)
@@ -143,8 +175,7 @@ function UIPopupMenu:addCheckBox(text, checked, callback)
         self:destroy()
         callback(checkBox, checkBox:isChecked())
     end
-    local width = checkBox:getTextSize().width + checkBox:getMarginLeft() + checkBox:getMarginRight() + 30
-    self:setWidth(math.max(self:getWidth(), width))
+    self:setWidth(math.max(self:getWidth(), self:getEntryWidth(checkBox)))
     return checkBox
 end
 

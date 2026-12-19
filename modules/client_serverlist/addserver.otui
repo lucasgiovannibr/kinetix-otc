@@ -6,7 +6,7 @@ MainWindow
   @onEscape: AddServer.hide()
   @onEnter: AddServer.add()
 
-  Label
+  TibiaText
     id: hostLabel
     !text: tr('Host') .. ':'
     anchors.top: parent.top
@@ -20,7 +20,7 @@ MainWindow
     anchors.right: parent.right
     auto-focus: first
 
-  Label
+  TibiaText
     id: portLabel
     !text: tr('Port') .. ':'
     anchors.top: host.bottom

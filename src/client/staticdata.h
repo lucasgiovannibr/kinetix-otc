@@ -414,6 +414,24 @@ struct SubOffer
     std::string parent;       // oldProtocol
 };
 
+// 15.40 (client.exe 140657e70): the look of a Store product or of one entry of a bundle
+struct StoreVisual
+{
+    uint8_t type{ 0 }; // Otc::GameStoreInfoType_t
+    std::string icon; // type 0
+    uint16_t id{ 0 }; // type 1 mount, 2 outfit, 3 item
+    uint8_t sex{ 0 }; // type 4 hireling
+    uint16_t maleOutfitId{ 0 }, femaleOutfitId{ 0 }; // type 4 hireling
+    uint8_t head{ 0 }, body{ 0 }, legs{ 0 }, feet{ 0 }; // types 2 and 4
+};
+
+// 15.40 (official 0xFC): one product inside a bundle offer, a name and its look
+struct StoreBundleEntry
+{
+    std::string name;
+    StoreVisual visual;
+};
+
 struct StoreOffer
 {
     std::string name;
@@ -440,6 +458,7 @@ struct StoreOffer
     uint32_t stateNewUntil;
     bool configurable;
     uint16_t productsCapacity;
+    std::vector<StoreBundleEntry> bundle; // 15.40: the products of a bundle (productsCapacity entries)
 };
 
 struct HomeOffer
@@ -468,14 +487,20 @@ struct HomeOffer
     uint32_t stateNewUntil;
     uint8_t userConfiguration;
     uint16_t productsCapacity;
+    std::vector<StoreBundleEntry> bundle; // 15.40: the products of a bundle (productsCapacity entries)
 };
 
+// 15.40 (client.exe 140657960): string16 image, u8 type and then type 1 u8, 2 string16 + string16, 3 u8,
+// 4 u32 offer id, 5 string16; two u8 at the end. Meaning of the types 1, 2, 3 and 5: ASSUMED(15.40).
 struct Banner
 {
     std::string image;
-    uint8_t bannerType;
-    uint32_t offerId;
-    uint8_t unknownByte1, unknownByte2;
+    uint8_t bannerType{ 0 };
+    uint32_t offerId{ 0 }; // type 4
+    uint8_t value{ 0 }; // types 1 and 3
+    std::string text1; // types 2 and 5
+    std::string text2; // type 2
+    uint8_t unknownByte1{ 0 }, unknownByte2{ 0 };
 };
 
 struct StoreData
@@ -554,6 +579,15 @@ struct CharmData
     uint8_t tier;
 };
 
+// 0xD8 final list entry, 15.40 (client.exe 140665870): u16 race, bool, bool; second bool: u8
+struct BestiaryFinishedMonster
+{
+    uint16_t raceId{ 0 };
+    bool flag{ false }; // ASSUMED(15.40): meaning unknown
+    bool hasValue{ false }; // ASSUMED(15.40): meaning unknown
+    uint8_t value{ 0 }; // ASSUMED(15.40): meaning unknown, only with hasValue
+};
+
 struct BestiaryCharmsData
 {
     uint64_t resetAllCharmsCost;
@@ -561,14 +595,17 @@ struct BestiaryCharmsData
 
     uint32_t points;
     std::vector<CharmData> charms;
-    std::vector<uint16_t> finishedMonsters;
+    std::vector<uint16_t> finishedMonsters; // race ids of finishedMonsterEntries
+    std::vector<BestiaryFinishedMonster> finishedMonsterEntries;
 };
 
 struct BestiaryOverviewMonsters
 {
     uint16_t id;
+    bool flag{ false }; // 15.40 bool (+0x2c) before the progress, ASSUMED(15.40): meaning unknown
     uint8_t currentLevel;
-    uint8_t occurrence;
+    uint8_t occurrence; // first u8 (+0x30) with progress != 0, ASSUMED(15.40): the occurrence
+    uint8_t extra{ 0 }; // second u8 (+0x28) with progress != 0, ASSUMED(15.40): meaning unknown
     uint16_t creatureAnimusMasteryBonus;
 };
 
@@ -592,8 +629,9 @@ struct BestiaryMonsterData
     uint16_t thirdDifficulty;
     uint16_t secondUnlock;
     uint16_t lastProgressKillCount;
-    uint8_t difficulty;
-    uint8_t ocorrence;
+    bool flag{ false }; // 15.40 bool (+0x7c) after the three limits, ASSUMED(15.40): meaning unknown
+    uint8_t difficulty{ 0 };
+    uint8_t ocorrence{ 0 };
     std::vector<LootItem> loot;
     uint16_t charmValue;
     uint8_t attackMode;
@@ -602,8 +640,9 @@ struct BestiaryMonsterData
     uint16_t speed;
     uint16_t armor;
     double mitigation;
-    std::map<uint8_t, uint16_t> combat;
-    std::string location;
+    std::map<uint8_t, int16_t> combat;
+    std::vector<std::string> locations;
+    std::string location; // locations joined with ", " (what the Lua reads today)
 };
 
 struct BosstiaryData
@@ -724,44 +763,6 @@ struct CharacterInfoFamiliar
     std::string name;
     uint8_t type;
     uint32_t isCurrent;
-};
-
-struct DailyRewardItem
-{
-    uint16_t itemId;
-    std::string name;
-    uint32_t weight;
-};
-
-struct DailyRewardBundle
-{
-    uint8_t bundleType;
-    uint16_t itemId;
-    std::string name;
-    uint8_t count;
-};
-
-struct DailyRewardDay
-{
-    uint8_t redeemMode;
-    uint8_t itemsToSelect;
-    std::vector<DailyRewardItem> selectableItems;
-    std::vector<DailyRewardBundle> bundleItems;
-};
-
-struct DailyRewardBonus
-{
-    std::string name;
-    uint8_t id;
-};
-
-struct DailyRewardData
-{
-    uint8_t days;
-    std::vector<DailyRewardDay> freeRewards;
-    std::vector<DailyRewardDay> premiumRewards;
-    std::vector<DailyRewardBonus> bonuses;
-    uint8_t maxUnlockableDragons;
 };
 
 struct ItemInspectionData

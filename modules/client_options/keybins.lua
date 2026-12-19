@@ -9,9 +9,23 @@ local chatModeGroup
 -- which of the three hotkey pages is showing: 'general', 'actionbar' or 'custom'
 local hotkeyPage = 'general'
 -- text of the action cells: $text-white-caption for the category, $text-textfield for the action
-local CATEGORY_COLOR = '#f7f7f7'
-local ACTION_COLOR = '#c0c0c0'
+-- colours of the hotkey table (OptionsPageHotkeys.qml: category in white2, action in TibiaText "Dialog"), from the
+-- KeybindColor* styles of styles/controls/keybinds.otui (tokens of data/styles/0-tokens.otui)
+local function keybindColor(name)
+    local style = g_ui.getStyle('KeybindColor' .. name)
+    return style and style.color
+end
 local actionBarNames = { 'Bottom', 'Bottom', 'Bottom', 'Left', 'Left', 'Left', 'Right', 'Right', 'Right' }
+
+-- the English names are the key of the saved hotkeys (Keybind, row.category and row.action): only the shown text is
+-- translated
+local function keybindName(category, action)
+    return string.format('%s: %s', tr(category), tr(action))
+end
+
+local function actionBarPrefix(barId)
+    return tr(actionBarNames[barId] .. ' Action Bar:')
+end
 
 local function getChatModeName()
     return getChatMode() == CHAT_MODE.ON and 'chatOn' or 'chatOff'
@@ -228,7 +242,7 @@ function editKeybindPrimary(button)
         action = row.action
     }
 
-    setKeyEditName(string.format('%s: %s', keybind.category, keybind.action))
+    setKeyEditName(keybindName(keybind.category, keybind.action))
     keyEditWindow.keyCombo:setText(Keybind.getKeybindKeys(row.category, row.action, getChatMode(), preset).primary)
 
     editKeybind(keybind)
@@ -296,7 +310,7 @@ function editKeybindSecondary(button)
         action = row.action
     }
 
-    setKeyEditName(string.format('%s: %s', keybind.category, keybind.action))
+    setKeyEditName(keybindName(keybind.category, keybind.action))
     keyEditWindow.keyCombo:setText(Keybind.getKeybindKeys(row.category, row.action, getChatMode(), preset).secondary)
 
     editKeybind(keybind)
@@ -362,7 +376,7 @@ end
 
 -- both resets only touch the preset and chat mode shown
 local function getResetTarget()
-    return Keybind.currentPreset, getChatMode() == CHAT_MODE.ON and 'Chat On' or 'Chat Off'
+    return Keybind.currentPreset, getChatMode() == CHAT_MODE.ON and tr('Chat On') or tr('Chat Off')
 end
 
 -- the default of the custom hotkeys is an empty list
@@ -411,8 +425,7 @@ local function editActionBarKey(button)
     local column = button:getParent()
     local row = column:getParent()
     local chatMode = getChatModeName()
-    local name = string.format('%s Action Bar: Action Button %d.%02d', actionBarNames[row.barId], row.barId,
-        row.buttonId)
+    local name = string.format('%s %s %d.%02d', actionBarPrefix(row.barId), tr('Action Button'), row.barId, row.buttonId)
 
     keyEditWindow.keybind = nil
     setKeyEditName(name)
@@ -452,11 +465,11 @@ local function updateActionBarKeybinds()
     local table_ = panels.keybindsPanel.tablePanel.keybinds
     for barId = 1, #actionBarNames do
         for buttonId = 1, 50 do
-            local prefix = string.format('%s Action Bar:', actionBarNames[barId])
+            local prefix = actionBarPrefix(barId)
             local row = table_:addRow({ {
                 coloredText = {
-                    text = string.format('[color=%s]%s[/color] %s %d.%02d', CATEGORY_COLOR, prefix, tr('Action Button'), barId, buttonId),
-                    color = ACTION_COLOR
+                    text = string.format('[color=%s]%s[/color] %s %d.%02d', keybindColor('Category'), prefix, tr('Action Button'), barId, buttonId),
+                    color = keybindColor('Action')
                 },
                 width = 290
             }, {
@@ -469,6 +482,7 @@ local function updateActionBarKeybinds()
             } })
             row.barId = barId
             row.buttonId = buttonId
+            row.englishName = string.format('%s Action Bar: Action Button %d.%02d', actionBarNames[barId], barId, buttonId)
             row:getChildByIndex(2).edit.onClick = editActionBarKey
         end
     end
@@ -676,7 +690,7 @@ local function updateCustomHotkeys()
         local action = row:getChildByIndex(1)
         if itemId then
             action.item:setItemId(itemId)
-            action:setColor('#b0b0ff')
+            action:setColor(keybindColor('Object'))
         else
             action.item:setVisible(false)
             action:setTextOffset('2 0')
@@ -702,14 +716,16 @@ function updateKeybinds()
         table.insert(sortedKeybinds, index)
     end
 
+    -- in the order of the names shown
     table.sort(sortedKeybinds, function(a, b)
         local keybindA = Keybind.defaultKeybinds[a]
         local keybindB = Keybind.defaultKeybinds[b]
+        local categoryA, categoryB = tr(keybindA.category), tr(keybindB.category)
 
-        if keybindA.category ~= keybindB.category then
-            return keybindA.category < keybindB.category
+        if categoryA ~= categoryB then
+            return categoryA < categoryB
         end
-        return keybindA.action < keybindB.action
+        return tr(keybindA.action) < tr(keybindB.action)
     end)
 
 
@@ -757,20 +773,21 @@ function preAddHotkey(action, data)
 end
 
 function addKeybind(category, action, primary, secondary)
-    local rawText = string.format('%s: %s', category, action)
-    local text = string.format('[color=%s]%s:[/color] %s', CATEGORY_COLOR, category, action)
+    local rawText = keybindName(category, action)
+    local categoryColor = keybindColor('Category')
+    local text = string.format('[color=%s]%s:[/color] %s', categoryColor, tr(category), tr(action))
     local tooltip = nil
 
     if rawText:len() > actionNameLimit then
         tooltip = rawText
-        -- 15 and 8 are length of color codes
-        text = text:sub(1, actionNameLimit + 15 + 8) .. '...'
+        -- the colour codes ("[color=...]" and "[/color]") do not count in the limit
+        text = text:sub(1, actionNameLimit + #string.format('[color=%s]', categoryColor) + 8) .. '...'
     end
 
     local row = panels.keybindsPanel.tablePanel.keybinds:addRow({ {
         coloredText = {
             text = text,
-            color = ACTION_COLOR
+            color = keybindColor('Action')
         },
         width = 290
     }, {
@@ -784,6 +801,8 @@ function addKeybind(category, action, primary, secondary)
 
     row.category = category
     row.action = action
+    row.fullName = rawText
+    row.englishName = string.format('%s: %s', category, action)
 
     if tooltip then
         row:setTooltip(tooltip)
@@ -969,7 +988,7 @@ function searchActions(field, text, oldText)
 end
 
 function performeSearchActions()
-    local searchText = panels.keybindsPanel.search.field:getText():trim():lower():gsub("%+", "%%+")
+    local searchText = panels.keybindsPanel.search.field:getText():trim():lower()
 
     local rows = panels.keybindsPanel.tablePanel.keybinds.dataSpace:getChildren()
     if searchText:len() > 0 then
@@ -978,11 +997,14 @@ function performeSearchActions()
         end
 
         for _, row in ipairs(rows) do
-            local actionText = row:getChildByIndex(1):getText():lower()
-            local primaryText = row:getChildByIndex(2):getText():lower()
-            local secondaryText = row:getChildByIndex(3):getText():lower()
-            if actionText:find(searchText) or primaryText:find(searchText) or secondaryText:find(searchText) then
-                row:show()
+            -- the whole name (the cell may be shortened) and the English one, by which many players know the action
+            local texts = { row.fullName or row:getChildByIndex(1):getText(), row.englishName or '',
+                row:getChildByIndex(2):getText(), row:getChildByIndex(3):getText() }
+            for _, text in ipairs(texts) do
+                if text:lower():find(searchText, 1, true) then
+                    row:show()
+                    break
+                end
             end
         end
     else

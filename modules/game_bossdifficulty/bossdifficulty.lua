@@ -4,7 +4,8 @@
 -- 1402e7050 (protobuf -> TBossDifficultySelectionDialogData) and the dialog controller 140146cf0/140343960.
 -- Type 0: u32 selection id (sent back in every 0xC2), bool (0 = this player is the leader), u16 race id,
 -- u16 lowestDifficulty, u16 highestDifficultyOfGroup, u16 personalHighestDifficulty, u32 bad luck bonus x1000, 5 strings.
--- ASSUMED(15.40): the five strings are the names of the players on the lever fields.
+-- The five strings are the names of the players on the lever fields: BossDifficultySelectionDialog.qml (15.40)
+-- shows controller.playerNames[0..4] in the pill labels around the start button.
 
 bossDifficultyController = Controller:new()
 

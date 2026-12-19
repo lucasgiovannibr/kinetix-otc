@@ -46,16 +46,17 @@ TutorialVocations = {
     }
 }
 
-tutorialStep ={
+-- 0xDC hint ids, 15.40 (client.exe FUN_1404f5220, TTutorialHintDialogController)
+tutorialStep = {
     alternativeControls = 1,
     chooseVocation = 2,
     combatBasicKnight = 3,
     combatBasicPaladin = 4,
     combatBasicSorcerer = 5,
     combatBasicDruid = 6,
-    arrivalInThais = 7,
-    --8-10 arrivalInThais
+    arrivalInThais = 7, -- 7 to 10: the same "Arrival in Thais" dialog (hint_07_arrivalmain)
     combatBasicMonk = 11,
+    welcomeToTibia = 13, -- "Welcome to Tibia" banner, Newhaven backdrop, "Journey on" and the world map
     welcomeToTheMainContinent = 13,
-    theWorldAwaits = 14, -- ASSUMED(15.40): hint id of "The World Awaits" not confirmed by an official capture
+    theWorldAwaits = 14 -- "The world awaits" backdrop and "Start"
 }

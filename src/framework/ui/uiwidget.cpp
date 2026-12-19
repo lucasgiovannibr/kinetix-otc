@@ -1254,7 +1254,7 @@ bool UIWidget::setRect(const Rect& rect)
 
                 self->callLuaField("onResize", oldRect, rect);
                 self->onGeometryChange(oldRect, rect);
-            } else if (self->isTextWrap() && self->m_textWrapWidth != rect.width()) {
+            } else if ((self->isTextWrap() || self->m_textElide) && self->m_textWrapWidth != rect.width()) {
                 // The size changed and returned within one frame, but the text
                 // was wrapped at the intermediate width; re-wrap at the final one.
                 self->updateText();
@@ -2006,6 +2006,8 @@ void UIWidget::onGeometryChange(const Rect& oldRect, const Rect& newRect)
 {
     if (isTextWrap() && (oldRect.size() != newRect.size() || m_textWrapWidth != newRect.width()))
         updateText();
+    else if (m_textElide && (oldRect.width() != newRect.width() || m_textWrapWidth != newRect.width()))
+        updateText();
 
     // move children that is outside the parent rect to inside again
     for (const auto& child : m_children) {
@@ -2138,7 +2140,7 @@ bool UIWidget::onDoubleClick(const Point& mousePos)
 
 int UIWidget::getImageTextureWidth() { return m_imageTexture ? m_imageTexture->getWidth() : 0; }
 int UIWidget::getImageTextureHeight() { return m_imageTexture ? m_imageTexture->getHeight() : 0; }
-std::string UIWidget::getStyleName() { return m_style->tag(); }
+std::string UIWidget::getStyleName() { return m_style ? m_style->tag() : std::string(); } // the root has no style
 UIWidgetPtr UIWidget::getHoveredChild()
 {
     const auto& hovered = g_ui.getHoveredWidget();

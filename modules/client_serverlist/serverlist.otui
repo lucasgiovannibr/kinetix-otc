@@ -11,37 +11,36 @@ ServerWidget < UIWidget
   @onFocusChange: self:updateOnStates()
   @onSetup: self:updateOnStates()
 
+  // chosen row: the selection colour of the official lists (TibiaTableView tableViewSelectionColor)
   $focus:
-    background-color: #ffffff22
+    background-color: $tableview-selection
 
-  Label
+  // TibiaText "Dialog"; the chosen row in "White"
+  // long addresses end in "..." before the protocol (the Verdana Bold of TibiaText is wider than the old font)
+  TibiaTextElide
     id: details
-    color: #aaaaaa
     anchors.top: parent.top
     anchors.left: parent.left
-    font: verdana-11px-monochrome
-    text-auto-resize: true
+    anchors.right: protocol.left
+    margin-right: 5
+    height: 14
     background-color: alpha
     text-offset: 2 0
-    text-overflow-length: 38
 
     $on:
-      color: #ffffff
+      color: $text-white
 
-  Label
+  TibiaText
     id: protocol
-    color: #ffffff
-    color: #aaaaaa
     anchors.top: parent.top
     anchors.right: next.left
     margin-right: 5
-    font: verdana-11px-monochrome
     text-auto-resize: true
     background-color: alpha
     &baseText: '(%s)'
 
     $on:
-      color: #ffffff
+      color: $text-white
 
   Button
     id: remove

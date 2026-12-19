@@ -1,39 +1,113 @@
-// Help (OptionsPageHelp.qml): botoes de buttonWidthExtraWide com o "i" na ponta da linha. Os botoes sao os do projeto
+// Help (OptionsPageHelp.qml): duas molduras TibiaFrame1PixelDown com botoes de buttonWidthWidest e o "i" na ponta da
+// linha. Client Help e Compendium so aparecem em jogo (controller.isInGame); a linha vazia entre eles tambem soma um
+// espacamento. O oficial abre um seletor de arquivo (zip); aqui o Export/Import usa a pasta backup/ do diretorio de
+// gravacao (options.lua). Do projeto: Clear Cache, numa terceira moldura.
+
+HelpButton < TibiaButton
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
+  width: $button-width-widest
+
 OptionPage
   OptionPageColumn
     id: column
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
+
     OptionGroup
-      id: linkGroup
+      id: helpGroup
       OptionRow
-        TibiaButton
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          width: $button-width-extra-wide
-          !text: tr('Wiki')
-          @onClick: g_platform.openUrl("https://github.com/mehah/otclient/wiki")
+        id: clientHelpRow
+        HelpButton
+          id: clientHelpButton
+          !text: tr('Client Help')
+          enabled: false
         OptionInfo
-          !tooltip: tr('Opens the wiki of the client in your browser.')
+          !tooltip: tr('The "Client Help" allows you to identify most elements of the interface, including any notable items or areas on the map. If you click on it, your mouse pointer will turn into a magnifying glass. To learn more about an element of the interface, all you need to do is to hover the magnifying glass over it. If there is some information available on the selected element, an info box will be displayed which will provide you with additional information. Any mouse click will stop the "Client Help" and you can continue to play.')
+      UIWidget
+        id: inGameSpacer
+        height: 0
+        phantom: true
+      OptionRow
+        id: compendiumRow
+        HelpButton
+          id: compendiumButton
+          !text: tr('Compendium')
+          @onClick: modules.client_options.showCompendium()
+        OptionInfo
+          !tooltip: tr('This button opens the Compendium dialog. Here you can find short summaries of various Tibia topics, game features and content.')
+      OptionRow
+        HelpButton
+          id: ruleViolationsButton
+          !text: tr('Rule Violations')
+          @onClick: modules.client_options.showRuleViolationsText()
+        OptionInfo
+          !tooltip: tr('Click this button if you like to learn how to report a rule violation.')
+      OptionRow
+        HelpButton
+          id: manualButton
+          !text: tr('Manual')
+          @onClick: modules.client_options.openManualUrl()
+        OptionInfo
+          !tooltip: tr('Clicking this button will open the manual on the Tibia website. The manual offers detailed descriptions concerning nearly all aspects of Tibia, e.g. game play, client interface or system requirements. Whatever information you need about Tibia, it is very likely that you will find it in the manual.')
+      OptionRow
+        HelpButton
+          id: faqButton
+          !text: tr('FAQ')
+          @onClick: modules.client_options.openFaqUrl()
+        OptionInfo
+          !tooltip: tr('This button will bring you to the FAQ section on the Tibia website. Here, a large number of questions concerning important aspects such as gameplay or the account system are answered in a concise and informative way. Some sections specifically cover problems with the client or with internet connections, so the FAQ can also aid you with troubleshooting if you have a technical problem with the game. Of course, the number of problems covered here is limited, but when it comes to finding answers quickly, nothing can beat the FAQ.')
+      OptionRow
+        HelpButton
+          id: infoButton
+          !text: tr('Info')
+          @onClick: modules.client_options.showAboutDialog()
+        OptionInfo
+          !tooltip: tr('Find information regarding client version, licences and copyright')
+
+    OptionGroup
+      id: backupGroup
+      OptionRow
+        HelpButton
+          id: exportAllButton
+          !text: tr('Export All Options')
+          !tooltip: tr('Export all client options to a location of your choice')
+          @onClick: modules.client_options.requestExportAllOptions()
+        OptionInfo
+          !tooltip: tr('Allows you to export all your client settings as well as per-character configuration files to a location of your choice. You can later restore your options using the \'Import All Options\' button below.')
+      OptionRow
+        HelpButton
+          id: exportMinimapButton
+          !text: tr('Export Minimap')
+          !tooltip: tr('Export your minimap to a location of your choice')
+          @onClick: modules.client_options.requestExportMinimap()
+        OptionInfo
+          !tooltip: tr('Allows you to export your minimap files to a location of your choice. You can later restore your minimap using the \'Import Minimap\' button below.')
+      OptionRow
+        HelpButton
+          id: importButton
+          !text: tr('Import Options/Minimap')
+          !tooltip: tr('Import either all client options or your minimap from a backup file')
+          @onClick: modules.client_options.requestImportAllOptions()
+        OptionInfo
+          !tooltip: tr('Restore either your minimap files or all your client options as well as per-character configuration files from a previously created backup. Warning! If you restore your client options, all of your current settings will be lost!')
+      OptionRow
+        HelpButton
+          id: resetAllButton
+          !text: tr('Reset All Options')
+          !tooltip: tr('Reset all options to the default value')
+          @onClick: modules.client_options.requestResetAllOptions()
+        OptionInfo
+          !tooltip: tr('Reset all game preferences to their default values')
+
     OptionGroup
       id: clientGroup
       OptionRow
-        TibiaButton
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          width: $button-width-extra-wide
+        HelpButton
+          id: clearCacheButton
           !text: tr('Clear Cache')
-          @onClick: |
-            g_settings.clear()
-            modules.client_options.controller:scheduleEvent(function()
-              g_app.restart()
-            end, 1000)
+          @onClick: modules.client_options.requestClearCache()
         OptionInfo
           !tooltip: tr('Deletes every saved setting and restarts the client.')
-      OptionRow
-        TibiaButton
-          anchors.left: parent.left
-          anchors.verticalCenter: parent.verticalCenter
-          width: $button-width-extra-wide
-          !text: tr('Change language')
-          @onClick: modules.client_locales.createWindow()
-        OptionInfo
-          !tooltip: tr('Opens the window to choose the language of the client.')

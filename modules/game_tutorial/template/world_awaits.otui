@@ -34,26 +34,24 @@ NewHeadlessWindow
     image-source: /game_tutorial/assets/images/backdrop_popup_theworldawaits
     phantom: true
 
-  // green fill under the golden frame of the button
-  UIWidget
-    id: startFill
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 343
-    margin-left: 176
-    size: 114 27
-    background-color: #0d5214
-    phantom: true
-
-  UIButton
+  // TutorialHintDialog.qml imageButton: TibiaButton color "green", width buttonWidthWider (108), with the
+  // button_startplaying_idle frame drawn startplayingDecorationMargin (6) outside it (frame 120x33 at 173, 340)
+  TibiaButtonGreen
     id: worldAwaitsStartButton
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 340
-    margin-left: 173
-    size: 120 33
-    image-source: /game_tutorial/assets/images/button_startplaying_idle
-    font: cipsoftFont
-    color: #ffffff
+    margin-top: 346
+    margin-left: 179
+    width: $button-width-wider
     !text: tr('Start')
     @onClick: modules.game_tutorial.closeHintWindows()
+
+    UIWidget
+      id: decoration
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: -6
+      margin-left: -6
+      size: 120 33
+      image-source: /game_tutorial/assets/images/button_startplaying_idle
+      phantom: true

@@ -58,6 +58,7 @@ void Game::terminate()
 
 void Game::resetGameStates()
 {
+    restoreServerFeatures();
     m_online = false;
     m_dead = false;
     m_serverBeat = 50;
@@ -67,7 +68,6 @@ void Game::resetGameStates()
     m_mapUpdateTimer = { true, Timer{} };
     setCanReportBugs(false);
     setCanExivaOptions(false);
-    m_fightMode = Otc::FightBalanced;
     m_chaseMode = Otc::DontChase;
     m_pvpMode = Otc::WhiteDove;
     m_safeFight = true;
@@ -122,11 +122,6 @@ void Game::processDisconnect()
     }
 }
 
-void Game::processUpdateNeeded(const std::string_view signature)
-{
-    g_lua.callGlobalField("g_game", "onUpdateNeeded", signature);
-}
-
 void Game::processLoginError(const std::string_view error)
 {
     g_lua.callGlobalField("g_game", "onLoginError", error);
@@ -173,7 +168,7 @@ void Game::processGameStart()
     g_app.resetTargetFps();
 
     // synchronize fight modes with the server
-    m_protocolGame->sendChangeFightModes(m_fightMode, m_chaseMode, m_safeFight, m_pvpMode);
+    m_protocolGame->sendChangeFightModes(m_chaseMode, m_safeFight, m_pvpMode);
 
     m_pingEvent = g_dispatcher.scheduleEvent([] { g_game.ping(); }, m_pingDelay);
 
@@ -225,14 +220,12 @@ void Game::processDeath(const uint8_t deathType, const uint8_t penality, const b
     g_lua.callGlobalField("g_game", "onDeath", deathType, penality, canUseDeathRedemption);
 }
 
-void Game::processPlayerModes(const Otc::FightModes fightMode, const Otc::ChaseModes chaseMode, const bool safeMode, const Otc::PVPModes pvpMode)
+void Game::processPlayerModes(const Otc::ChaseModes chaseMode, const bool safeMode, const Otc::PVPModes pvpMode)
 {
-    m_fightMode = fightMode;
     m_chaseMode = chaseMode;
     m_safeFight = safeMode;
     m_pvpMode = pvpMode;
 
-    g_lua.callGlobalField("g_game", "onFightModeChange", fightMode);
     g_lua.callGlobalField("g_game", "onChaseModeChange", chaseMode);
     g_lua.callGlobalField("g_game", "onSafeFightChange", safeMode);
     g_lua.callGlobalField("g_game", "onPVPModeChange", pvpMode);
@@ -418,9 +411,9 @@ void Game::processOpenOutfitWindow(const Outfit& currentOutfit, const std::vecto
     g_lua.callGlobalField("g_game", "onOpenOutfitWindow", virtualOutfitCreature, outfitList, virtualMountCreature, mountList, familiarList, wingsList, aurasList, effectList, shaderList);
 }
 
-void Game::processOpenNpcTrade(const std::vector<std::tuple<ItemPtr, std::string, uint32_t, uint32_t, uint32_t>>& items)
+void Game::processOpenNpcTrade(const std::vector<std::tuple<ItemPtr, std::string, uint32_t, uint32_t, uint32_t>>& items, const uint16_t currency, const std::string& currencyName)
 {
-    g_lua.callGlobalField("g_game", "onOpenNpcTrade", items);
+    g_lua.callGlobalField("g_game", "onOpenNpcTrade", items, currency, currencyName);
 }
 
 void Game::processPlayerGoods(const uint64_t money, const std::vector<std::tuple<ItemPtr, uint16_t>>& goods)
@@ -480,10 +473,12 @@ void Game::processItemDetail(const ItemInspectionData& data)
     g_lua.callGlobalField("g_game", "onParseItemDetail", data);
 }
 
+// closingValues: the three u16 that end the 0xDA type 1 of 15.40 (ASSUMED(15.40): meaning unknown)
 void Game::processCyclopediaCharacterGeneralStats(const CyclopediaCharacterGeneralStats& stats, const std::vector<std::vector<uint16_t>>& skills,
-                                                const std::vector<std::tuple<uint8_t, uint16_t>>& combats)
+                                                const std::vector<std::tuple<uint8_t, int16_t>>& combats,
+                                                const std::vector<uint16_t>& closingValues)
 {
-    g_lua.callGlobalField("g_game", "onParseCyclopediaCharacterGeneralStats", stats, skills, combats);
+    g_lua.callGlobalField("g_game", "onParseCyclopediaCharacterGeneralStats", stats, skills, combats, closingValues);
 }
 
 void Game::processCyclopediaCharacterCombatStats(const CyclopediaCharacterCombatStats& data, const double mitigation, const std::vector<std::vector<uint16_t>>& additionalSkillsArray,
@@ -813,6 +808,22 @@ void Game::rotate(const ThingPtr& thing)
     m_protocolGame->sendRotateItem(thing->getPosition(), thing->getId(), thing->getStackPos());
 }
 
+void Game::npcGreet(const CreaturePtr& creature)
+{
+    if (!canPerformGameAction() || !creature)
+        return;
+
+    m_protocolGame->sendGreet(creature->getId());
+}
+
+void Game::rewardChestCollect(const ItemPtr& rewardChest)
+{
+    if (!canPerformGameAction() || !rewardChest)
+        return;
+
+    m_protocolGame->sendGatherAll(rewardChest->getPosition(), rewardChest->getId(), rewardChest->getStackPos());
+}
+
 void Game::wrap(const ThingPtr& thing)
 {
     if (!canPerformGameAction() || !thing)
@@ -936,14 +947,6 @@ void Game::close(const ContainerPtr& container)
         return;
 
     m_protocolGame->sendCloseContainer(container->getId());
-}
-
-void Game::refreshContainer(const ContainerPtr& container)
-{
-    if (!canPerformGameAction())
-        return;
-
-    m_protocolGame->sendRefreshContainer(container->getId());
 }
 
 void Game::attack(CreaturePtr creature)
@@ -1166,13 +1169,13 @@ void Game::sendPartyAnalyzerReset()
     m_protocolGame->sendPartyAnalyzerAction(Otc::PartyAnalyzerAction_t::PARTYANALYZERACTION_RESET);
 }
 
-void Game::sendPartyAnalyzerPriceType()
+void Game::sendPartyAnalyzerPriceType(const uint8_t priceType)
 {
     if (!canPerformGameAction())
         return;
 
-    // server just toggles between Market/Leader
-    m_protocolGame->sendPartyAnalyzerAction(Otc::PartyAnalyzerAction_t::PARTYANALYZERACTION_PRICETYPE);
+    // priceType: 0 Market, 1 Leader (the price type the leader wants to use)
+    m_protocolGame->sendPartyAnalyzerAction(Otc::PartyAnalyzerAction_t::PARTYANALYZERACTION_PRICETYPE, {}, priceType);
 }
 
 void Game::sendPartyAnalyzerPriceValue()
@@ -1185,12 +1188,12 @@ void Game::sendPartyAnalyzerPriceValue()
     m_protocolGame->sendPartyAnalyzerAction(Otc::PartyAnalyzerAction_t::PARTYANALYZERACTION_PRICEVALUE);
 }
 
-void Game::sendPartyAnalyzerAction(const uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items)
+void Game::sendPartyAnalyzerAction(const uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items, const uint8_t priceType)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendPartyAnalyzerAction(action, items);
+    m_protocolGame->sendPartyAnalyzerAction(action, items, priceType);
 }
 
 void Game::requestOutfit()
@@ -1207,6 +1210,51 @@ void Game::changeOutfit(const Outfit& outfit, const bool randomMount, const bool
         return;
 
     m_protocolGame->sendChangeOutfit(outfit, randomMount, onFoot);
+}
+
+void Game::changePodiumOutfit(const Outfit& outfit, const Position& pos, const uint16_t itemId, const uint8_t stackpos,
+                              const uint8_t direction, const bool podiumVisible)
+{
+    // the podium comes as the 0xC8 mode 5 gives it (position, item id, stackpos), as the official 0xD3 type 2 sends it
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendChangePodiumOutfit(outfit, pos, itemId, stackpos, std::min<uint8_t>(direction, Otc::West), podiumVisible);
+}
+
+void Game::configureShowOffSocket(const ItemPtr& podium)
+{
+    if (!canPerformGameAction() || !podium)
+        return;
+
+    m_protocolGame->sendConfigureShowOffSocket(podium->getPosition(), podium->getId(), podium->getStackPos());
+}
+
+void Game::changeHirelingOutfit(const Outfit& outfit, const uint32_t hirelingId)
+{
+    // hirelingId is the u32 the 0xC8 mode 3 gave
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendChangeHirelingOutfit(outfit, hirelingId);
+}
+
+void Game::setCreaturePodium(const uint32_t raceId, const Position& pos, const uint16_t itemId, const uint8_t stackpos,
+                             const uint8_t direction, const bool podiumVisible, const bool creatureVisible)
+{
+    // the podium comes as the 0xC2 gives it (position, item id, stackpos)
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendSetCreaturePodium(raceId, pos, itemId, stackpos, std::min<uint8_t>(direction, Otc::West), podiumVisible, creatureVisible);
+}
+
+void Game::sendClientOption(const uint8_t optionId, const bool value)
+{
+    if (!canPerformGameAction())
+        return;
+
+    m_protocolGame->sendClientOption(optionId, value);
 }
 
 void Game::sendTyping(const bool typing)
@@ -1272,21 +1320,8 @@ void Game::setChaseMode(const Otc::ChaseModes chaseMode)
         return;
 
     m_chaseMode = chaseMode;
-    m_protocolGame->sendChangeFightModes(m_fightMode, m_chaseMode, m_safeFight, m_pvpMode);
+    m_protocolGame->sendChangeFightModes(m_chaseMode, m_safeFight, m_pvpMode);
     g_lua.callGlobalField("g_game", "onChaseModeChange", chaseMode);
-}
-
-void Game::setFightMode(const Otc::FightModes fightMode)
-{
-    if (!canPerformGameAction())
-        return;
-
-    if (m_fightMode == fightMode)
-        return;
-
-    m_fightMode = fightMode;
-    m_protocolGame->sendChangeFightModes(m_fightMode, m_chaseMode, m_safeFight, m_pvpMode);
-    g_lua.callGlobalField("g_game", "onFightModeChange", fightMode);
 }
 
 void Game::setSafeFight(const bool on)
@@ -1298,7 +1333,7 @@ void Game::setSafeFight(const bool on)
         return;
 
     m_safeFight = on;
-    m_protocolGame->sendChangeFightModes(m_fightMode, m_chaseMode, m_safeFight, m_pvpMode);
+    m_protocolGame->sendChangeFightModes(m_chaseMode, m_safeFight, m_pvpMode);
     g_lua.callGlobalField("g_game", "onSafeFightChange", on);
 }
 
@@ -1312,7 +1347,7 @@ void Game::setPVPMode(const Otc::PVPModes pvpMode)
         return;
 
     m_pvpMode = pvpMode;
-    m_protocolGame->sendChangeFightModes(m_fightMode, m_chaseMode, m_safeFight, m_pvpMode);
+    m_protocolGame->sendChangeFightModes(m_chaseMode, m_safeFight, m_pvpMode);
     g_lua.callGlobalField("g_game", "onPVPModeChange", pvpMode);
 }
 
@@ -1421,19 +1456,6 @@ void Game::editList(const uint32_t id, const uint8_t doorId, const std::string_v
     m_protocolGame->sendEditList(id, doorId, text);
 }
 
-void Game::reportBug(const std::string_view comment)
-{
-    if (!canPerformGameAction())
-        return;
-
-    m_protocolGame->sendBugReport(comment);
-}
-
-void Game::debugReport(const std::string_view a, const std::string_view b, const std::string_view c, const std::string_view d)
-{
-    m_protocolGame->sendDebugReport(a, b, c, d);
-}
-
 void Game::requestQuestLog()
 {
     if (!canPerformGameAction())
@@ -1483,12 +1505,12 @@ void Game::mount(const bool mount)
     m_protocolGame->sendMountStatus(mount);
 }
 
-void Game::requestItemInfo(const ItemPtr& item, const uint8_t index)
+void Game::requestItemInfo(const ItemPtr& item)
 {
-    if (!canPerformGameAction())
+    if (!canPerformGameAction() || !item)
         return;
 
-    m_protocolGame->sendRequestItemInfo(item->getId(), item->getSubType(), index);
+    m_protocolGame->sendRequestItemInfo({ { item->getId(), static_cast<uint8_t>(item->getSubType()) } });
 }
 
 void Game::answerModalDialog(const uint32_t dialog, const uint8_t button, const uint8_t choice)
@@ -1613,7 +1635,7 @@ void Game::openStore(const uint8_t serviceType, const std::string_view category)
     m_protocolGame->sendOpenStore(serviceType, category);
 }
 
-void Game::transferCoins(const std::string_view recipient, const uint16_t amount)
+void Game::transferCoins(const std::string_view recipient, const uint32_t amount)
 {
     if (!canPerformGameAction())
         return;
@@ -1678,9 +1700,31 @@ void Game::setProtocolVersion(const uint16_t version)
 
     m_protocolVersion = version;
 
-    Proto::buildMessageModesMap(version);
+    Proto::buildMessageModesMap();
 
     g_lua.callGlobalField("g_game", "onProtocolVersionChange", version);
+}
+
+void Game::setServerFeature(const Otc::GameFeature feature, const bool enabled)
+{
+    if (feature >= Otc::LastGameFeature)
+        return;
+
+    if (!m_serverFeatureMask.test(feature)) {
+        m_serverFeatureMask.set(feature);
+        m_featuresBeforeServer.set(feature, m_features.test(feature));
+    }
+    m_features.set(feature, enabled);
+}
+
+void Game::restoreServerFeatures()
+{
+    for (size_t i = 0; i < m_serverFeatureMask.size(); ++i) {
+        if (m_serverFeatureMask.test(i))
+            m_features.set(i, m_featuresBeforeServer.test(i));
+    }
+    m_serverFeatureMask.reset();
+    m_featuresBeforeServer.reset();
 }
 
 void Game::setClientVersion(const uint16_t version)
@@ -1695,6 +1739,8 @@ void Game::setClientVersion(const uint16_t version)
         throw Exception("Client version {} not supported", version);
 
     m_features.reset();
+    m_serverFeatureMask.reset();
+    m_featuresBeforeServer.reset();
 
     m_clientVersion = version;
 
@@ -1754,13 +1800,14 @@ Otc::OperatingSystem_t Game::getOs()
     if (m_clientCustomOs > Otc::CLIENTOS_NONE)
         return m_clientCustomOs;
 
-    if (g_app.getOs() == "windows")
-        return Otc::CLIENTOS_OTCLIENT_WINDOWS;
-
+    // The client no longer names itself OTClient here (10/11/12): it sends the official value and tells the
+    // Canary it is the OTClient after the login (ProtocolGame::sendOtcrHello).
     if (g_app.getOs() == "mac")
-        return Otc::CLIENTOS_OTCLIENT_MAC;
+        return Otc::CLIENTOS_NEW_MAC;
 
-    return Otc::CLIENTOS_OTCLIENT_LINUX;
+    // Windows and Linux: the official Linux value (4) changes the RSA block layout of the 0x0A, which this client
+    // does not write, so Linux sends the Windows value too.
+    return Otc::CLIENTOS_NEW_WINDOWS;
 }
 
 void Game::leaveMarket()
@@ -2164,13 +2211,26 @@ void Game::requestHighscore(const uint8_t action, const uint8_t category, const 
     m_protocolGame->sendHighscoreInfo(action, category, vocation, world, worldType, battlEye, page, totalPages);
 }
 
-void Game::processHighscore(const std::string_view serverName, const std::string_view world, const uint8_t worldType, const uint8_t battlEye,
-                            const std::vector<std::tuple<uint32_t, std::string>>& vocations,
+// ASSUMED(15.40): the s8 after the world types is the selected BattlEye type (indexOfSelectedBattlEyeType of the QML)
+// g_game.onProcessHighscores(worlds, selectedWorld, worldTypes, selectedBattlEye, vocations, categories, page, totalPages,
+//                             entries, lastUpdate, selectedVocation, selectedCategory, showTitleColumn, unknownS8, unknownU8)
+void Game::processHighscore(const std::vector<std::string>& worlds, const std::string_view selectedWorld,
+                            const std::vector<uint8_t>& worldTypes, const int8_t selectedBattlEye,
+                            const std::vector<std::tuple<int32_t, std::string>>& vocations,
                             const std::vector<std::tuple<uint8_t, std::string>>& categories,
                             const uint16_t page, const uint16_t totalPages,
-                            const std::vector<std::tuple<uint32_t, std::string, std::string, uint8_t, std::string, uint16_t, uint8_t, uint64_t>>& highscores, const uint32_t entriesTs)
+                            const std::vector<std::tuple<uint32_t, std::string, std::string, uint8_t, std::string, uint16_t, bool, uint64_t>>& highscores,
+                            const uint32_t entriesTs, const int32_t selectedVocation, const uint8_t selectedCategory, const bool showTitleColumn,
+                            const int8_t unknownS8, const uint8_t unknownU8)
 {
-    g_lua.callGlobalField("g_game", "onProcessHighscores", serverName, world, worldType, battlEye, vocations, categories, page, totalPages, highscores, entriesTs);
+    g_lua.callGlobalField("g_game", "onProcessHighscores", worlds, selectedWorld, worldTypes, selectedBattlEye, vocations, categories,
+                          page, totalPages, highscores, entriesTs, selectedVocation, selectedCategory, showTitleColumn, unknownS8, unknownU8);
+}
+
+// 0xB1 with status != 0: nothing else comes (no highscores available)
+void Game::processHighscoreNoData()
+{
+    g_lua.callGlobalField("g_game", "onProcessHighscoresNoData");
 }
 
 void Game::requestBless()
@@ -2266,12 +2326,12 @@ void Game::requestBestiarySearch(const uint16_t raceId)
     m_protocolGame->sendRequestBestiarySearch(raceId);
 }
 
-void Game::requestSendBuyCharmRune(const uint8_t runeId, const uint8_t action, const uint16_t raceId)
+void Game::requestSendBuyCharmRune(const uint8_t action, const uint8_t charmId, const uint16_t raceId)
 {
     if (!canPerformGameAction())
         return;
 
-    m_protocolGame->sendBuyCharmRune(runeId, action, raceId);
+    m_protocolGame->sendBuyCharmRune(action, charmId, raceId);
 }
 
 void Game::requestSendCharacterInfo(const uint32_t playerId, const Otc::CyclopediaCharacterInfoType_t characterInfoType, const uint16_t entriesPerPage, const uint16_t page)
@@ -2393,13 +2453,6 @@ void Game::sendApplyWheelVessels(const std::vector<uint16_t>& slotPoints, const 
     if (!canPerformGameAction())
         return;
     m_protocolGame->sendApplyWheelVessels(slotPoints, vessels);
-}
-
-void Game::sendApplyWheelPoints(const std::vector<uint16_t>& slotPoints,uint16_t greenGem,uint16_t redGem,uint16_t acquaGem,uint16_t purpleGem)
-{
-    if (!canPerformGameAction())
-        return;
-    m_protocolGame->sendApplyWheelPoints(slotPoints, greenGem, redGem, acquaGem, purpleGem);
 }
 
 void Game::sendWeaponProficiencyAction(const uint8_t actionType, const uint16_t itemId)

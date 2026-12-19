@@ -6,7 +6,11 @@ local hasList = false
 local filters
 local selectedLeader
 
-local UpToMinutes = { 0, 15, 30, 45, 60, 90, 120 }
+-- TeamJoinPage.qml jitterTimeModel: "and up to" 0min, 15min, 30min, 1h, 2h, 3h, 6h, 12h "later"
+JitterTimes = {
+    { '0min', 0 }, { '15min', 15 }, { '30min', 30 }, { '1h', 60 }, { '2h', 120 }, { '3h', 180 }, { '6h', 360 },
+    { '12h', 720 },
+}
 
 local function defaultFilters()
     local player = g_game.getLocalPlayer()
@@ -42,14 +46,14 @@ end
 
 function formatStartTime(time)
     if time == 0 or time <= os.time() then
-        return 'Immediately'
+        return tr('Immediately') -- teamfinder_start_time_immediately
     end
     return os.date('%a %H:%M', time)
 end
 
 function formatLevels(minLevel, maxLevel)
     if minLevel == 0 and maxLevel == 0 then
-        return 'Any'
+        return tr('Any') -- any
     end
     if maxLevel == 0 then
         return minLevel .. '+'
@@ -65,7 +69,7 @@ local function formatVocations(mask)
         end
     end
     if #names == 0 or #names == #Vocations then
-        return 'All Vocations'
+        return tr('All Vocations')
     end
     return table.concat(names, ', ')
 end
@@ -137,52 +141,59 @@ local function applyFilters(keepPosition)
     end
     ui.list:setItems(list, keepPosition)
 
-    if not premium then
-        ui.empty:setText('')
-    elseif #list > 0 then
-        ui.empty:setText('')
-    elseif not hasList then
-        ui.empty:setText(tr('Waiting for the server...'))
+    -- TeamJoinPage.qml: with no team on the list, teamfinder_no_teams (premium) or the no-premium icon and
+    -- teamfinder_no_teams_no_premium (ui.noPremium / ui.noPremiumText)
+    if premium and #list == 0 then
+        ui.empty:setText(tr('Currently no one is assembling a team. Assemble your own team!'))
     else
-        ui.empty:setText(tr('No teams found.'))
+        ui.empty:setText('')
     end
 end
 
-local function openTeamMenu(team)
-    local menu = g_ui.createWidget('PopupMenu')
-    menu:setGameMenu(true)
+-- the team of the local player (he is its leader): no join/leave button (TeamJoinPage.qml !model.isLeader)
+local function isOwnTeam(team)
     local player = g_game.getLocalPlayer()
-    if player and player:getName() == team.leader then
-        menu:addOption(tr('Edit Team'), function()
-            selectTab('assemble')
-        end)
-    elseif team.status == MemberStatus.None then
-        menu:addOption(tr('Request to Join'), function()
-            sendJoinTeam(team.leaderId)
-        end)
-    else
-        menu:addOption(team.status == MemberStatus.Pending and tr('Withdraw Request') or tr('Leave Team'), function()
-            sendLeaveTeam(team.leaderId)
-        end)
-    end
-    menu:addSeparator()
-    menu:addOption(tr('Message to %s', team.leader), function()
-        g_game.openPrivateChannel(team.leader)
-    end)
-    menu:addOption(tr('Copy Name'), function()
-        g_window.setClipboardText(team.leader)
-    end)
-    menu:display()
+    return player ~= nil and player:getName() == team.leader
 end
 
+-- TeamJoinPage.qml status column: the edit button shows on the chosen row, not on the own team and not after a
+-- rejection; it calls controller.onJoinLeaveTeamClicked(teamId, status): join when not in the team, else leave.
+-- ASSUMED(15.40): the C++ acts at once (no menu); its texts are temfinder_join "Join Team" / temfinder_leave
+-- "Leave Team" (client.en.qm), used here as the tooltip of the button.
+function canJoinOrLeave(team, isSelected)
+    return isSelected == true and not isOwnTeam(team) and team.status ~= MemberStatus.Rejected
+end
+
+function joinLeaveText(status)
+    return status == MemberStatus.None and tr('Join Team') or tr('Leave Team')
+end
+
+function onJoinLeaveTeamClicked(team)
+    if team.status == MemberStatus.None then
+        sendJoinTeam(team.leaderId)
+    else
+        sendLeaveTeam(team.leaderId)
+    end
+end
+
+-- TibiaTeamFinderStatus.qml: icon-pending / icon-invite / icon-yes / icon-no with teamfinder_state_* tooltips
 local StatusIcons = {
-    [MemberStatus.Pending] = { 'icon-pending', 8, 13, 'Your request is pending.' },
-    [MemberStatus.Invited] = { 'icon-invite', 11, 13, 'You are invited to this team.' },
-    [MemberStatus.Accepted] = { '/images/icons/icon-yes', 12, 9, 'You are a member of this team.' },
-    [MemberStatus.Rejected] = { '/images/icons/icon-no', 12, 9, 'Your request was rejected.' },
+    [MemberStatus.Pending] = { 'icon-pending', 8, 13, 'Pending' },
+    [MemberStatus.Invited] = { 'icon-invite', 11, 13, 'Invited' },
+    [MemberStatus.Accepted] = { '/images/icons/icon-yes', 12, 9, 'Accepted' },
+    [MemberStatus.Rejected] = { '/images/icons/icon-no', 12, 9, 'Rejected' },
 }
 
-function setStatusIcon(widget, status, tooltips)
+function getStatusTooltip(status)
+    local icon = StatusIcons[status]
+    return icon and tr(icon[4]) or nil
+end
+
+function getStatusIcon(status)
+    return StatusIcons[status]
+end
+
+function setStatusIcon(widget, status)
     local icon = StatusIcons[status]
     widget:setVisible(icon ~= nil)
     if not icon then
@@ -191,18 +202,18 @@ function setStatusIcon(widget, status, tooltips)
     widget:setImageSource(socialImage(icon[1]))
     widget:setSize({ width = icon[2], height = icon[3] })
     widget:setPhantom(false)
-    widget:setTooltip(tooltips and tooltips[status] or tr(icon[4]))
+    widget:setTooltip(tr(icon[4]))
 end
 
 -- lines between the columns of a filled row
 function createRowLines(row, positions)
     for _, x in ipairs(positions) do
-        create('SocialLine', row, x, 0, 1, 16)
+        create('SocialColumnLine', row, x - 1, 0, 2, 16)
     end
 end
 
 local function createRow(row)
-    row.kind = label(row, 3, 1, '')
+    row.kind = label(row, 3, 1, '', nil, 'SocialKindText')
     row.activity = label(row, 40, 1, '', 168)
     row.level = label(row, 213, 1, '', 76, 'SocialCenterText')
     row.size = label(row, 293, 1, '', 61, 'SocialCenterText')
@@ -233,19 +244,18 @@ local function renderRow(row, team)
     setStatusIcon(row.status, team.status)
 
     local isSelected = selectedLeader == team.leaderId
-    if isSelected then
-        row:setBackgroundColor('#585858')
-    end
+    row:setChecked(isSelected)
     for _, cell in ipairs({ row.kind, row.activity, row.level, row.size, row.vocations, row.start, row.leader }) do
-        cell:setColor(isSelected and '#f4f4f4' or '#c0c0c0')
+        cell:setOn(isSelected)
     end
-    row.kind:setColor('#f4f4f4')
     row.onClick = function()
         selectedLeader = team.leaderId
         ui.list:render()
     end
+    row.edit:setVisible(canJoinOrLeave(team, isSelected))
+    row.edit:setTooltip(joinLeaveText(team.status))
     row.edit.onClick = function()
-        openTeamMenu(team)
+        onJoinLeaveTeamClicked(team)
     end
 end
 
@@ -301,7 +311,8 @@ function createStartTime(parent, x, y, onChange)
     function control.setEnabled(enabled)
         control.hour:setEnabled(enabled)
         control.minute:setEnabled(enabled)
-        control.info:setColor(enabled and '#c0c0c0' or '#707070')
+        -- TibiaText: textColors.Disabled while the time cannot be chosen
+        control.info:setEnabled(enabled)
     end
 
     function control.reset()
@@ -379,8 +390,8 @@ local function createFilters(panel)
 
     label(box, 364, 80, tr('and up to'))
     ui.upTo = create('ComboBox', box, 426, 76, 70, 20)
-    for _, minutes in ipairs(UpToMinutes) do
-        ui.upTo:addOption(minutes .. 'min', minutes)
+    for _, entry in ipairs(JitterTimes) do
+        ui.upTo:addOption(tr(entry[1]), entry[2])
     end
     ui.upTo.onOptionChange = function(_, _, minutes)
         filters.upTo = minutes
@@ -426,14 +437,16 @@ Tabs.join = {
     create = function(panel)
         createFilters(panel)
 
+        -- TeamJoinPage.qml columns: teamfinder_activity, level, teamfinder_size, teamfinder_vocations,
+        -- teamfinder_start_time, teamfinder_leader, status
         local columns = {
-            { x = 0, width = 211, title = 'Activity' },
-            { x = 211, width = 80, title = 'Level' },
-            { x = 291, width = 65, title = 'Size' },
-            { x = 356, width = 100, title = 'Vocations' },
-            { x = 456, width = 90, title = 'Start Time' },
-            { x = 546, width = 100, title = 'Leader' },
-            { x = 646, width = 61, title = 'Status' },
+            { x = 0, width = 211, title = tr('Activity') },
+            { x = 211, width = 80, title = tr('Level') },
+            { x = 291, width = 65, title = tr('Size') },
+            { x = 356, width = 100, title = tr('Vocations') },
+            { x = 456, width = 90, title = tr('Start Time') },
+            { x = 546, width = 100, title = tr('Leader') },
+            { x = 646, width = 61, title = tr('Status') },
         }
         ui.frame, ui.list, ui.empty = createTable(panel, 15, 144, 720, 215, columns,
             { rowStyle = 'SocialRow', rowHeight = 16, render = renderRow })
@@ -470,10 +483,14 @@ Tabs.join = {
 }
 
 function onTeamList(list)
+    -- the official 0x2D carries nothing after the exceeded byte: no new list, so the one on screen stays
+    if list.exceeded then
+        if modules.game_textmessage then
+            modules.game_textmessage.displayFailureMessage(tr('You are sending requests too fast.'))
+        end
+        return
+    end
     teams = list.teams
     hasList = true
     applyFilters(true)
-    if list.exceeded and modules.game_textmessage then
-        modules.game_textmessage.displayFailureMessage(tr('You are sending requests too fast.'))
-    end
 end

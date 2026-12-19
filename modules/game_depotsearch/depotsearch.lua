@@ -12,8 +12,6 @@ local DEPOT_POSITION = 0x20
 local INBOX_POSITION = 0x21
 local SLOT_TWO_HANDS = 0
 local SLOT_ONE_HAND = 6
-local NAME_COLOR = '#c0c0c0'
-local EMPTY_COLOR = '#707070'
 local ALL_TRADERS = 'All Traders'
 local ACTIVE_BORDER = 2
 local WATCH_DELAY = 30
@@ -316,7 +314,8 @@ local function renderRows()
             setItemFrame(row.item, tier)
             row.count:setText(tostring(count))
             row.name:setText(entry.name)
-            row.name:setColor(count > 0 and NAME_COLOR or EMPTY_COLOR)
+            -- TibiaText: Dialog colour, Disabled colour when there is none of it
+            row.name:setEnabled(count > 0)
             row.item:setOpacity(count > 0 and 1 or 0.5)
             row:setOn(selected ~= nil and selected.entry.id == entry.id)
         end
@@ -510,6 +509,11 @@ end
 
 -- keyboard focus: the side panels do not take focus, so the keys are grabbed while the window is in use
 
+local function activeBorderColor()
+    local style = g_ui.getStyle('DepotSearchActiveBorder')
+    return style and style['border-color'] or 'white'
+end
+
 local function setActive(value)
     if not window then
         active = false
@@ -523,7 +527,7 @@ local function setActive(value)
     active = value
     if value then
         window:setBorderWidth(ACTIVE_BORDER)
-        window:setBorderColor('#ffffff')
+        window:setBorderColor(activeBorderColor())
         focusSearch(edit)
         edit:grabKeyboard()
     else
@@ -615,8 +619,8 @@ end
 
 local function retrieveFromStash(itemId, amount)
     modules.game_interface.openCountWindow({
-        title = tr('Retrieve Items'),
-        message = tr('Set or type the number of\nitems you want to\nretrieve'),
+        -- "Retrieve Items" (SelectObjectAmountDialog.qml, client.en.qm selectamount_retrieve_caption)
+        mode = 'retrieve',
         height = 143,
         itemId = itemId,
         count = amount,
@@ -743,8 +747,7 @@ end
 local function clearCategory()
     category = nil
     for _, label in ipairs(widgetOf('categoryList'):getChildren()) do
-        label:setOn(false)
-        label:setBackgroundColor(label.baseColor)
+        label:setChecked(false)
     end
 end
 
@@ -810,18 +813,14 @@ local function setupCategories()
     end
     table.insert(options, { id = ALL_WEAPONS, name = 'Weapons: All' })
 
-    for index, option in ipairs(options) do
+    for _, option in ipairs(options) do
         local label = g_ui.createWidget('DepotSearchCategory', list)
         label:setText(option.name)
-        if index % 2 == 1 then
-            label:setBackgroundColor('#484848')
-        end
-        label.baseColor = index % 2 == 1 and '#484848' or '#414141'
+        -- row colours and the chosen one come from DepotSearchCategory < TibiaListRow ($alternate, $checked)
         label.onClick = function(self)
             clearCategory()
             category = option.id
-            self:setOn(true)
-            self:setBackgroundColor('#585858')
+            self:setChecked(true)
             -- the category and the text take the place of each other
             widgetOf('searchEdit'):clearText()
             removeEvent(searchEvent)

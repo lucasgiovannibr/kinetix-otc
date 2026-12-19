@@ -90,16 +90,34 @@ function coloredPerkText(parts)
 end
 
 -- tooltip of a perk: plain text or colored parts (g_tooltip.parseColoreDisplay reads "[color=#rrggbb]text[/color]")
+-- every text of the panels and tooltips goes through here when it is drawn: the tables stay in English, which is also
+-- the key the lists are grouped by. Their plain "%" signs are escaped, because tr() formats the text
+function wheelText(text)
+    if type(text) ~= 'string' or not text:find('%a%a') then
+        return text
+    end
+    local indent, spell = text:match('^(%s*)Aug%. (.+)$')
+    if spell then
+        return indent .. tr('Aug. %s', spell)
+    end
+    local name
+    indent, name = text:match('^(  )(%u.*)$') -- resistances under "Resistances:"
+    if name then
+        return indent .. tr(name)
+    end
+    return tr((text:gsub('%%', '%%%%')))
+end
+
 function setPerkTooltip(widget, tooltip)
     if type(tooltip) ~= 'table' then
         widget:parseColoreDisplayToolTip(nil)
-        widget:setTooltip(tooltip)
+        widget:setTooltip(wheelText(tooltip))
         return
     end
     local out = {}
     for i = 1, #tooltip, 2 do
         local color = tooltip[i + 1] == 'white' and '#ffffff' or tooltip[i + 1]
-        table.insert(out, '[color=' .. color .. ']' .. tooltip[i] .. '[/color]')
+        table.insert(out, '[color=' .. color .. ']' .. wheelText(tooltip[i]) .. '[/color]')
     end
     widget:setTooltip(nil)
     widget:parseColoreDisplayToolTip(table.concat(out))
@@ -146,7 +164,7 @@ local function spellText(index, forTooltip)
     local attribute = WheelConsts[bonus.conviction]
     local filled = WheelOfDestiny.pointInvested[index] >= bonus.maxPoints
     local t = {}
-    addColored(t, 'Augmented ' .. spell[1] .. '\n', forTooltip and TOOLTIP or (filled and ACTIVE or INACTIVE))
+    addColored(t, tr('Augmented %s', spell[1]) .. '\n', forTooltip and TOOLTIP or (filled and ACTIVE or INACTIVE))
     for stage = 1, 2 do
         local on = unlocked(attribute, stage == 2)
         local color = forTooltip and (on and 'white' or TOOLTIP) or (on and ACTIVE or INACTIVE)
@@ -155,14 +173,14 @@ local function spellText(index, forTooltip)
         else -- white: the icon keeps its own colours
             addColored(t, AUGMENT_ICONS[stage][on and 'on' or 'off'], '#ffffff')
         end
-        addColored(t, ': ' .. (forTooltip and wrap(spell[stage + 1], 60) or spell[stage + 1]) .. (stage == 1 and '\n' or ''), color)
+        addColored(t, ': ' .. (forTooltip and wrap(wheelText(spell[stage + 1]), 60) or wheelText(spell[stage + 1])) .. (stage == 1 and '\n' or ''), color)
     end
     return t
 end
 
 local function specialText(index)
     local special = GemPerks.SPECIALS[WheelOfDestiny.vocationId][specialNumber(WheelBonus[index - 1].conviction)]
-    return special[1] .. '\n' .. wrap(special[2], 31)
+    return special[1] .. '\n' .. wrap(wheelText(special[2]), 31)
 end
 
 local function masteryText(index)
@@ -225,7 +243,7 @@ function GemPerks.install()
                 perks[key] = entry
             elseif filled and special and special <= 2 then
                 local text = GemPerks.SPECIALS[vocation][special]
-                perks[WheelConvictionOrder[bonus.conviction]] = { perk = text[1], tooltip = wrap(text[2], 40) }
+                perks[WheelConvictionOrder[bonus.conviction]] = { perk = text[1], tooltip = wrap(wheelText(text[2]), 40) }
             end
         end
         return perks

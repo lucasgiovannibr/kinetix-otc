@@ -1,6 +1,12 @@
 -- "Customise Character": outfit, mount, familiar and presets of the character, as OutfitDialog.qml and outfitdialog.js of
 -- the official client 15.40. Wings, aura, effects and shader are not official: they only appear when the server sends
 -- them.
+-- The same window is "Customise Podium" when 0xC8 comes with mode 5 (ConfigureShowOffSocket of the QML): outfit, mount
+-- and presets only; Configure has Outfit, Addon 1, Addon 2, Mount and Podium; the arrows turn the figure on the
+-- podium and Ok sends 0xD3 type 2 (g_game.changePodiumOutfit) instead of changing the character.
+-- With 0xC8 mode 3 (HirelingSelectOutfit of the QML) it is "Customise Hireling": the outfit line alone, Show Floor alone
+-- in Preview, "Nothing to configure" in Configure, Close instead of Cancel; Ok sends 0xD3 type 1 with the id of the
+-- hireling (g_game.changeHirelingOutfit).
 
 -- how the character has an outfit or mount (TibiaEnums.OutfitType...); only OWNED can be worn
 local OWNED, IN_STORE, GOLDEN, ROYAL = 0, 1, 2, 3
@@ -16,6 +22,20 @@ local COLOR_PARTS = { "head", "body", "legs", "feet" }
 local MOUNT_COLORS = { head = "mountHead", body = "mountBody", legs = "mountLegs", feet = "mountFeet" }
 local COLOR_COUNT = 133
 local DEFAULT_SHADER = "Outfit - Default"
+-- 0xC8 mode of the podium window, 15.40 (client.exe): u16 x, u16 y, u8 z, u16 item, u8 stackpos, bool visible,
+-- bool show outfit, u8 direction come after the list of mode 4
+local MODE_PODIUM = 5
+-- socketID of OutfitDialog.qml: the podium drawn under the figure while "Podium" is ticked
+local PODIUM_SOCKET_ID = 35973
+-- lines of "Change Appearance" in the podium window (configureDialogByDialogMode, ConfigureShowOffSocket)
+local PODIUM_CATEGORIES = { outfit = true, mount = true, preset = true }
+-- 0xC8 mode of the hireling window, 15.40 (client.exe): u32 after the bool mounted (r9 +0x78 in the .txt, unnamed),
+-- ASSUMED(15.40) to be the hireling id
+local MODE_HIRELING = 3
+-- lines of "Change Appearance" for a hireling (HirelingSelectOutfit: OutfitOptionType.Outfits only)
+local HIRELING_CATEGORIES = { outfit = true }
+-- checks of the character window that HirelingSelectOutfit leaves out (upper: Show Floor only; lower: none)
+local HIRELING_HIDDEN_CHECKS = { "movement", "showOutfit", "showFamiliar", "addon1", "addon2", "mountShown", "randomMount" }
 local PRESET_NAME_LENGTH = 60
 
 -- the lines of "Change Appearance", in order; "data" is the list of the server
@@ -47,6 +67,9 @@ local selected = "outfit"
 local colorMode = "head"
 local selectedPreset = nil -- position in settings.presets: the one Rename, Save and Delete act on
 local mountState = {} -- told by the server just before the window opens
+local windowMode = nil -- 0xC8 mode and podium data, told by the server just before the window opens
+local podium = nil -- the podium being customised (mode 5), nil for the character
+local hireling = nil -- {id = u32 of 0xC8 mode 3} while a hireling is customised, nil otherwise
 local updating = false
 local renameBox = nil
 local clipboardEvent = nil
@@ -175,6 +198,41 @@ local function applyAttached(creature)
     end
 end
 
+-- the podium under the figure (socketID of OutfitPreviewPanel.qml): on the tile of the feet, the figure raised by the
+-- elevation of the podium
+local function updateSocket(view)
+    local socket = view:getChildById("podiumSocket")
+    if not socket then
+        socket = g_ui.createWidget("UIItem", view)
+        socket:setId("podiumSocket")
+        socket:setPhantom(true)
+        socket:addAnchor(AnchorTop, "parent", AnchorTop)
+        socket:addAnchor(AnchorLeft, "parent", AnchorLeft)
+        socket:setItemId(PODIUM_SOCKET_ID)
+        view:moveChildToIndex(socket, 2) -- over the floor, under the figures
+    end
+    local shown = checks.podiumShown:isChecked()
+    socket:setVisible(shown)
+    if not shown then
+        return
+    end
+    local scale = view.previewScale or 1
+    local tile = 32 * scale
+    local item = socket:getItem()
+    local size = math.max(32, item and item:getExactSize() or 32) * scale
+    local creature = view.creature
+    local left, top = creature:getMarginLeft() + 2 * tile, creature:getMarginTop() + 2 * tile
+    socket:setSize({ width = size, height = size })
+    socket:setMarginLeft(left - size)
+    socket:setMarginTop(top - size)
+    local thing = g_things.getThingType(PODIUM_SOCKET_ID, ThingCategoryItem)
+    local elevation = (thing and thing:getElevation() or 0) * scale
+    if elevation > 0 then
+        creature:setMarginLeft(creature:getMarginLeft() - elevation)
+        creature:setMarginTop(creature:getMarginTop() - elevation)
+    end
+end
+
 local function updatePreview()
     local view = get("view")
     local mount = checks.mountShown:isChecked() and tempOutfit.mount or 0
@@ -187,10 +245,11 @@ local function updatePreview()
             outfit[part] = tempOutfit[field]
         end
     end
+    -- setPreview places the figures, and onFiguresPlaced (set in create) puts the podium under them
     view:setPreview(outfit.type > 0 and outfit or nil, checks.showFamiliar:isChecked() and tempOutfit.familiar or 0)
 
     local creature = view.creature:getCreature()
-    if not creature then
+    if not creature or hireling then
         return
     end
     if g_game.getFeature(GameWingsAurasEffectsShader) then
@@ -264,14 +323,26 @@ local function updateConfigure()
         check:setEnabled(has)
         setChecked(check, has and hasAddon(wantedAddons, flag))
     end
+    if podium then
+        -- the podium alone is shown when neither the outfit nor the mount is (checkThatEitherOutfitOrMountOrSocketAreSet)
+        checks.showOutfit:setEnabled(true)
+        local neither = not showOutfit and not checks.mountShown:isChecked()
+        if neither then
+            setChecked(checks.podiumShown, true)
+        end
+        checks.podiumShown:setEnabled(not neither)
+        return
+    end
     -- the outfit or the mount is always on screen
     checks.showOutfit:setEnabled(checks.mountShown:isChecked())
 end
 
 -- an outfit or a mount that is only being tried cannot be worn (checkIfCustomizationCanBeConfirmed)
 local function canConfirm()
-    return isOwned("outfits", tempOutfit.type)
-        and (not checks.mountShown:isChecked() or isOwned("mounts", tempOutfit.mount))
+    -- on a podium an outfit that is not owned can stay off (checkIfCustomizationCanBeConfirmed)
+    local outfitOk = isOwned("outfits", tempOutfit.type) or
+        (podium ~= nil and entryOf("outfits", tempOutfit.type) ~= nil and not checks.showOutfit:isChecked())
+    return outfitOk and (not checks.mountShown:isChecked() or isOwned("mounts", tempOutfit.mount))
 end
 
 --------------------------------------------------------------------------- colours
@@ -720,9 +791,16 @@ local function fitHeight(lineCount, checkCount)
 end
 
 local function createRows()
-    local lineCount, checkCount = 0, 4
+    -- Configure: Addon 1, Addon 2, Mount and Random Mount; on a podium Outfit, Addon 1, Addon 2, Mount and Podium
+    local lineCount, checkCount = 0, hireling and 0 or podium and 5 or 4
     for _, category in ipairs(CATEGORIES) do
-        if not category.data or category.id == "outfit" or hasAny(category.data) then
+        local allowed
+        if hireling then
+            allowed = HIRELING_CATEGORIES[category.id]
+        else
+            allowed = not podium or PODIUM_CATEGORIES[category.id]
+        end
+        if allowed and (not category.data or category.id == "outfit" or hasAny(category.data)) then
             local row = g_ui.createWidget("OutfitRow", get("rows"))
             row:setId(category.id)
             row.radio:setText(tr(category.label))
@@ -779,13 +857,27 @@ local function createChecks()
         end)
     end
 
-    bindCheck("showOutfit", true)
+    if podium then
+        -- ConfigureShowOffSocket: Show Floor alone in Preview; the outfit check is "Outfit" in Configure
+        for _, id in ipairs({ "movement", "showOutfit", "showFamiliar", "randomMount" }) do
+            setChecked(get(id), false)
+            get(id):setVisible(false)
+        end
+        view:setMoving(false)
+        bindCheck("podiumOutfit", podium.showOutfit):setVisible(true)
+        checks.showOutfit = checks.podiumOutfit
+    else
+        bindCheck("showOutfit", true)
+    end
     bindCheck("mountShown", hasAny("mounts") and mountState.mounted, function(checked)
-        if not checked then
+        if not checked and not podium then
             setChecked(checks.showOutfit, true)
         end
     end):setEnabled(hasAny("mounts"))
-    bindCheck("randomMount", mountState.random)
+    bindCheck("randomMount", mountState.random and not podium)
+    if podium then
+        bindCheck("podiumShown", podium.visible):setVisible(true)
+    end
 
     for _, category in ipairs(CATEGORIES) do
         if category.check and rows[category.id] then
@@ -793,6 +885,17 @@ local function createChecks()
                 settings[category.check] = checked
             end)
         end
+    end
+
+    -- HirelingSelectOutfit: Preview has Show Floor alone, Configure has no check ("outfit_no_configuration"); the
+    -- outfit is always shown, without movement, familiar or mount
+    get("noConfiguration"):setVisible(hireling ~= nil)
+    if hireling then
+        for _, id in ipairs(HIRELING_HIDDEN_CHECKS) do
+            setChecked(checks[id], id == "showOutfit")
+            get(id):setVisible(false)
+        end
+        view:setMoving(false)
     end
 end
 
@@ -832,9 +935,12 @@ function create(currentOutfit, outfitList, creatureMount, mountList, familiarLis
     if ignoreNextOutfitWindow and g_clock.millis() < ignoreNextOutfitWindow + 1000 then
         return
     end
-    local state = mountState
+    local state, mode = mountState, windowMode
     destroy()
     mountState = state
+    windowMode = nil
+    podium = mode and mode.mode == MODE_PODIUM and mode or nil
+    hireling = mode and mode.mode == MODE_HIRELING and { id = tonumber(mode.modeValue) or 0 } or nil
 
     loadSettings()
     if not settings or not settings.presets then
@@ -873,6 +979,14 @@ function create(currentOutfit, outfitList, creatureMount, mountList, familiarLis
 
     window = g_ui.displayUI("outfitwindow")
     selected, colorMode, selectedPreset = "outfit", "head", nil
+    if podium then
+        window:setText(tr("Customise Podium"))
+        get("view"):setLookDirection(podium.direction)
+    elseif hireling then
+        -- hireling_select_outfit_caption; the second button is "close" in every mode but SelectOutfit
+        window:setText(tr("Customise Hireling"))
+        get("cancelButton"):setText(tr("Close"))
+    end
     clipboardText, clipboardData = nil, nil
 
     createRows()
@@ -882,11 +996,17 @@ function create(currentOutfit, outfitList, creatureMount, mountList, familiarLis
     get("search").onTextChange = filterList
 
     local view = get("view")
+    -- the layout of the window comes later (deferred): each new placement of the figures moves the podium too
+    view.onFiguresPlaced = podium and function(panel)
+        if podium and checks.podiumShown then
+            updateSocket(panel)
+        end
+    end or nil
     view:setFloorVisible(settings.showFloor == true)
     showCategory("outfit")
     checkClipboard()
     refresh()
-    view:setMoving(settings.movement == true)
+    view:setMoving(settings.movement == true and not podium and not hireling)
     clipboardEvent = cycleEvent(checkClipboard, 500)
 end
 
@@ -904,16 +1024,35 @@ function destroy()
     checks, rows = {}, {}
     ServerData = {}
     mountState = {}
+    podium = nil
+    hireling = nil
 end
 
 local function onMountState(mounted, random)
     mountState = { mounted = mounted, random = random }
 end
 
+-- 0xC8 mode (0 character, 3 hireling with its u32 id in modeValue, 4 info, 5 podium) and the podium fields, before
+-- onOpenOutfitWindow
+local function onWindowMode(mode, modeValue, modeList, podiumPos, itemId, stackpos, visible, showOutfit, direction)
+    windowMode = {
+        mode = mode,
+        modeValue = modeValue,
+        modeList = modeList,
+        pos = podiumPos,
+        itemId = itemId,
+        stackpos = stackpos,
+        visible = visible == true,
+        showOutfit = showOutfit == true,
+        direction = tonumber(direction) or Directions.South
+    }
+end
+
 function init()
     connect(g_game, {
         onOpenOutfitWindow = create,
         onOutfitWindowMountState = onMountState,
+        onOutfitWindowMode = onWindowMode,
         onGameEnd = destroy
     })
 end
@@ -922,6 +1061,7 @@ function terminate()
     disconnect(g_game, {
         onOpenOutfitWindow = create,
         onOutfitWindowMountState = onMountState,
+        onOutfitWindowMode = onWindowMode,
         onGameEnd = destroy
     })
     destroy()
@@ -1021,7 +1161,51 @@ function accept()
     if not window or not canConfirm() then
         return
     end
+    if podium then
+        sendPodium()
+        return
+    end
+    if hireling then
+        sendHireling()
+        return
+    end
     -- the mount is sent even on foot: the last argument says that it is only chosen
     g_game.changeOutfit(table.copy(tempOutfit), checks.randomMount:isChecked(), not checks.mountShown:isChecked())
+    destroy()
+end
+
+-- Ok of "Customise Podium": 0xD3 type 2 with the look of the podium, its direction and whether it is shown
+-- (sendEnteredDataToController: an outfit or mount that is off goes as 0)
+function sendPodium()
+    if not g_game.changePodiumOutfit then
+        g_logger.error("[game_outfit] g_game.changePodiumOutfit is missing: the podium was not changed")
+        return
+    end
+    local outfit = table.copy(tempOutfit)
+    if not checks.showOutfit:isChecked() then
+        -- tempOutfitPreset: only the outfit id and the addons go as 0; the colors are copied from the preview
+        outfit.type, outfit.addons = 0, 0
+    end
+    if not checks.mountShown:isChecked() then
+        outfit.mount = 0
+    end
+    outfit.familiar = 0
+    g_game.changePodiumOutfit(outfit, podium.pos, podium.itemId, podium.stackpos, get("view"):getLookDirection(),
+        checks.podiumShown:isChecked())
+    destroy()
+end
+
+-- Ok of "Customise Hireling": 0xD3 type 1, 15.40 (client.exe): u16 looktype, u8 head, body, legs, feet, u8 addons,
+-- u32 (unnamed in 0xD3_SETOUTFIT.txt); ASSUMED(15.40): the same u32 the 0xC8 mode 3 brought, the hireling id;
+-- a hireling has no mount nor familiar
+function sendHireling()
+    if not g_game.changeHirelingOutfit then
+        g_logger.error("[game_outfit] g_game.changeHirelingOutfit is missing: the hireling was not changed")
+        return
+    end
+    local outfit = table.copy(tempOutfit)
+    outfit.mount = 0
+    outfit.familiar = 0
+    g_game.changeHirelingOutfit(outfit, hireling.id)
     destroy()
 end

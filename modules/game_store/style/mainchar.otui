@@ -1,0 +1,46 @@
+// "Select your new main character": MainCharacterChangeDialog.qml of the 15.40 client (650 wide), opened by 0xE1
+// type 4. Table of 200 with Character, World (150), Vocation (115) and Level (45); with no row, only the text
+// maincharacterchange_message_nocharacteravailable. Texts from client.en.qm. Logic in purchasedata.lua.
+TibiaMainDialog
+  id: mainCharacterWindow
+  width: 650
+  !text: tr('Select your new main character')
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
+
+    TibiaTableView
+      id: characterTable
+      height: 200
+
+    TibiaText
+      id: emptyText
+      height: 14
+      text-align: center
+      !text: tr("You don't have a character which you could choose as new main character.")
+
+    TibiaHorizontalSeparator
+
+    StoreDialogButtonRow
+      id: buttons
+
+      TibiaButton
+        id: cancelButton
+        anchors.right: parent.right
+        anchors.top: parent.top
+        width: $button-width-broad
+        !text: tr('Cancel')
+
+      // blue while a character is chosen, grey otherwise
+      StoreBuyButton
+        id: buyButton
+        anchors.right: cancelButton.left
+        anchors.top: parent.top
+        margin-right: 10
+        width: $button-width-broad
+        enabled: false
+        !text: tr('Buy Now')

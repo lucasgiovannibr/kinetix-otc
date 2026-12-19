@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 5 containers and quick loot offline tests: drop marker timer only while a container is open and a drag runs, no Game connect, 0xC0 does not resend 0x91, game end hides Manage Containers, ASSUMED(15.40) sources (run with tools/run_lua_tests.ps1 -Suite fase5_containers_loot, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

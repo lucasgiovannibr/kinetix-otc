@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 3 part 2 offline tests, group par_protocolo (client and Canary in step): OTClient hello after 0x17 and official OS (01-7), readers 0xE1 types 2/4/6 (07-6), 0xAE (05-5), 0x75 types 3/7/8/9/10/11/12/13/14/15/16 (14-15); opcode names 0xE8/0xE9/0xCA/0xCE (07-10) (run with tools/run_lua_tests.ps1 -Suite fase3b_par, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

@@ -93,12 +93,94 @@ local function walkEvent()
     end
 end
 
+-- true while the buttons are being set from the game state: their callbacks must not send anything back
+local syncingCombatControls = false
+
+local PVP_MODE_BOXES = {
+    [PVPWhiteDove] = 'whiteDoveBox',
+    [PVPWhiteHand] = 'whiteHandBox',
+    [PVPYellowHand] = 'yellowHandBox',
+    [PVPRedFist] = 'redFistBox'
+}
+
+-- CombatControls.qml buttonSecureMode: tooltipText combatpanel_secure_mode_on, tooltipTextChecked _off (client.en.qm)
+SECURE_MODE_TOOLTIPS = {
+    on = 'Secure Mode On: You are able to attack only those players\nyour expert mode allows. You risk skulls and protection zone\nblocks depending on your active expert mode.',
+    off = 'Secure Mode Off: You are able to attack someone by targeting,\nregardless of your expert mode. You risk white, red and black\nskulls as well as a protection zone block.'
+}
+
+local function setPvpIcon(pvpAllowed)
+    -- official icons: white hand = secure mode, red fist = PvP allowed
+    inventoryController.ui.onPanel.pvp.icon:setImageSource(pvpAllowed and '/images/game/combatmodes/icon-normal-mode' or
+        '/images/game/combatmodes/icon-secure-mode')
+    -- the button is checked while secure mode is off
+    local tooltip = tr(pvpAllowed and SECURE_MODE_TOOLTIPS.off or SECURE_MODE_TOOLTIPS.on)
+    for _, panel in ipairs({ inventoryController.ui.onPanel, inventoryController.ui.offPanel }) do
+        if panel.pvp then
+            panel.pvp:setTooltip(tooltip)
+        end
+    end
+end
+
+-- CombatControls.qml buttonExpert: enabled only where the server allows Expert Mode (Open PvP, 2nd bool of 0x17);
+-- elsewhere it stays in place, disabled with rcc button-expert-disabled, and unchecked (onEnabledChanged), so the
+-- hand buttons stay hidden. Unchecking here only mirrors the state: nothing is sent.
+function applyExpertModeAvailability(available)
+    local ui = inventoryController.ui
+    if not ui then
+        return
+    end
+    for _, panel in ipairs({ ui.onPanel, ui.offPanel }) do
+        local expert = panel.expert
+        if expert then
+            expert:show()
+            expert:setEnabled(available and true or false)
+            if not available and expert:isChecked() then
+                syncingCombatControls = true
+                local ok, err = pcall(expert.setChecked, expert, false)
+                syncingCombatControls = false
+                assert(ok, err)
+            end
+        end
+    end
+end
+
+-- Shows the secure mode and the PvP mode the game has now (0xA7 at login and on change, LastCombatControls, own
+-- clicks), without sending them again.
+local function syncCombatControls()
+    if syncingCombatControls or not inventoryController.ui then
+        return
+    end
+    syncingCombatControls = true
+    local ok, err = pcall(function()
+        local pvpAllowed = not g_game.isSafeFight()
+        for _, panel in ipairs({ inventoryController.ui.onPanel, inventoryController.ui.offPanel }) do
+            if panel.pvp and panel.pvp:isChecked() ~= pvpAllowed then
+                panel.pvp:setChecked(pvpAllowed)
+            end
+        end
+        setPvpIcon(pvpAllowed)
+
+        if pvpModeRadioGroup then
+            local box = inventoryController.ui.onPanel[PVP_MODE_BOXES[g_game.getPVPMode()] or 'whiteDoveBox']
+            if box and pvpModeRadioGroup:getSelectedWidget() ~= box then
+                pvpModeRadioGroup:selectWidget(box, true)
+            end
+        end
+    end)
+    syncingCombatControls = false
+    if not ok then
+        g_logger.error('inventory: syncCombatControls: ' .. tostring(err))
+    end
+end
+
 local function combatEvent()
     if g_game.getChaseMode() == ChaseOpponent then
         selectPosture('follow', true)
     else
         selectPosture('stand', true)
     end
+    syncCombatControls()
 end
 
 local function inventoryEvent(player, slot, item, oldItem)
@@ -128,6 +210,10 @@ local function inventoryEvent(player, slot, item, oldItem)
     local slotPanel, toggler = getSlotInfo(ui)
 
     slotPanel.item:setItem(item)
+    -- loot/obtain container and wrapped item marker, as in the container slots (inventory.qml ContainerSlot)
+    if modules.game_containers and modules.game_containers.updateSlotMarker then
+        modules.game_containers.updateSlotMarker(slotPanel.item, item)
+    end
     toggler:setEnabled(not item)
     slotPanel.item:setWidth(34)
     slotPanel.item:setHeight(34)
@@ -163,6 +249,113 @@ local function onSoulChange(localPlayer, soul)
     end
 end
 
+-- ------------------------------------------------------------------ capacity warning (inventory.qml)
+
+CAPACITY_WARNING_INTERVAL = 2 * 60 -- TWO_MINUTES, in seconds
+CAPACITY_WARNING_WIDTH = 176 -- TibiaStyle.sidebarWidth
+CAPACITY_WARNING_TEXT1 = 'Capacity exceeded.\nYou cannot loot items that are too heavy' -- inventory_capacity_warning1
+CAPACITY_WARNING_TEXT2 = 'Sell or drop items to free up capacity' -- inventory_capacity_warning2
+
+local capacityWarning = nil
+local capacityWarningEvent = nil
+local lastCapacityWarning = 0 -- 0: not shown in this session
+local lastFreeCapacity = nil
+
+function getCapacityWarning()
+    return capacityWarning
+end
+
+local function capacityWarningField()
+    local ui = getInventoryUi()
+    return ui and (ui.capacityPanel or ui.soulAndCapacity)
+end
+
+-- under the capacity box, kept inside the game window (the official repositions it every 100 ms)
+local function placeCapacityWarning()
+    local field = capacityWarningField()
+    if not capacityWarning or not field then
+        return
+    end
+    local root = capacityWarning:getParent()
+    local x = math.max(0, math.min(field:getX(), root:getWidth() - capacityWarning:getWidth()))
+    local y = math.max(0, math.min(field:getY() + field:getHeight(), root:getHeight() - capacityWarning:getHeight()))
+    UITooltipTemplate.moveTo(capacityWarning, x, y)
+end
+
+local function setCapacityWarningText(text)
+    local field = capacityWarningField()
+    if not capacityWarning or not field then
+        return
+    end
+    capacityWarning:showUnder(field, tr(text), CAPACITY_WARNING_WIDTH)
+    placeCapacityWarning()
+end
+
+function hideCapacityWarning()
+    if capacityWarningEvent then
+        removeEvent(capacityWarningEvent)
+        capacityWarningEvent = nil
+    end
+    if capacityWarning then
+        capacityWarning:destroy()
+        capacityWarning = nil
+    end
+end
+
+-- onShowCapacityWarning: at most once every two minutes; the first click shows the second text, the next one closes
+function showCapacityWarning()
+    local now = g_clock.seconds()
+    if lastCapacityWarning > 0 and lastCapacityWarning + CAPACITY_WARNING_INTERVAL >= now then
+        return false
+    end
+    local field = capacityWarningField()
+    if not field then
+        return false
+    end
+    lastCapacityWarning = now
+    hideCapacityWarning()
+
+    capacityWarning = g_ui.createWidget('CapacityWarningTooltip', g_ui.getRootWidget())
+    capacityWarning:setId('capacityWarning')
+    capacityWarning.isFirstCapacityWarning = true
+    capacityWarning.onClick = function(self)
+        if self.isFirstCapacityWarning then
+            self.isFirstCapacityWarning = false
+            setCapacityWarningText(CAPACITY_WARNING_TEXT2)
+        else
+            hideCapacityWarning()
+        end
+        return true
+    end
+    setCapacityWarningText(CAPACITY_WARNING_TEXT1)
+    capacityWarningEvent = cycleEvent(placeCapacityWarning, 100)
+    return true
+end
+
+-- onGamesessionDisconnected
+function resetCapacityWarning()
+    lastCapacityWarning = 0
+    lastFreeCapacity = nil
+    hideCapacityWarning()
+end
+
+-- ASSUMED(15.40): the trigger of onShowCapacityWarning is in client.exe; here it is the free capacity reaching 0
+-- and the "too heavy" cancel messages of looting and moving (Canary: "... too heavy for you to carry.")
+function checkCapacityWarning(freeCapacity)
+    local wasFree = lastFreeCapacity == nil or lastFreeCapacity > 0
+    lastFreeCapacity = freeCapacity
+    if freeCapacity <= 0 and wasFree then
+        return showCapacityWarning()
+    end
+    return false
+end
+
+function onCapacityTextMessage(mode, text)
+    if type(text) == 'string' and text:find('too heavy for you to carry', 1, true) then
+        showCapacityWarning()
+    end
+end
+
 local function onFreeCapacityChange(player, freeCapacity)
     if not player then
         return
@@ -170,6 +363,9 @@ local function onFreeCapacityChange(player, freeCapacity)
 
     if not freeCapacity then
         return
+    end
+    if g_game.isOnline() then
+        checkCapacityWarning(freeCapacity)
     end
     -- whole number, as the official client; the box fits 4 digits, so from 10000 on it is shortened ("50k")
     freeCapacity = math.floor(freeCapacity)
@@ -330,6 +526,7 @@ function inventoryController:onInit()
         onSoulChange = onSoulChange,
         onFreeCapacityChange = onFreeCapacityChange
     })
+    registerCombatKeybinds()
 end
 
 function inventoryController:onGameStart()
@@ -339,7 +536,6 @@ function inventoryController:onGameStart()
         local lastCombatControls = g_settings.getNode('LastCombatControls')
         if not table.empty(lastCombatControls) then
             if lastCombatControls[char] then
-                g_game.setFightMode(lastCombatControls[char].fightMode)
                 g_game.setChaseMode(lastCombatControls[char].chaseMode)
                 g_game.setSafeFight(lastCombatControls[char].safeFight)
                 if lastCombatControls[char].pvpMode then
@@ -348,39 +544,27 @@ function inventoryController:onGameStart()
             end
         end
     end
+    syncCombatControls()
     -- LocalPlayer events are registered in onInit (see note there).
     inventoryController:registerEvents(g_game, {
         onWalk = walkEvent,
         onAutoWalk = walkEvent,
         onChaseModeChange = combatEvent,
         onSafeFightChange = combatEvent,
-        onPVPModeChange = combatEvent
+        onPVPModeChange = combatEvent,
+        onTextMessage = onCapacityTextMessage
     }):execute()
 
     inventoryShrink = g_settings.getBoolean('mainpanel_shrink_inventory')
     refreshInventorySizes()
     refreshInventory_panel()
 
-    local elements = {
-        {inventoryController.ui.offPanel.blessings, inventoryController.ui.onPanel.blessings},
-        {inventoryController.ui.offPanel.expert, inventoryController.ui.onPanel.expert}
-    }
-    
-    local showBlessings = true
-    -- Expert Mode exists only in Open PvP: the server says so in the 2nd bool of 0x17 (since 10.73 the official
-    -- client hides it in the other world types).
+    inventoryController.ui.offPanel.blessings:show()
+    inventoryController.ui.onPanel.blessings:show()
+    -- Expert Mode exists only in Open PvP: the server says so in the 2nd bool of 0x17; the button stays visible and
+    -- disabled in the other world types (CombatControls.qml enabled: exportModeButtonEnable)
     local showPVPMode = g_game.getExpertPvpMode()
-    
-    for i, elementGroup in ipairs(elements) do
-        local show = (i == 1 and showBlessings) or (i > 1 and showPVPMode)
-        for _, element in ipairs(elementGroup) do
-            if show then
-                element:show()
-            else
-                element:hide()
-            end
-        end
-    end
+    applyExpertModeAvailability(showPVPMode)
     inventoryController.ui.onPanel.purseButton:setVisible(true)
 
     -- the hand buttons are only shown while expert mode is on
@@ -402,6 +586,7 @@ end
 
 function inventoryController:onGameEnd()
     monkMirrorItem = nil
+    resetCapacityWarning()
 
     local lastCombatControls = g_settings.getNode('LastCombatControls')
     if not lastCombatControls then
@@ -411,7 +596,6 @@ function inventoryController:onGameEnd()
     if player then
         local char = g_game.getCharacterName()
         lastCombatControls[char] = {
-            fightMode = g_game.getFightMode(),
             chaseMode = g_game.getChaseMode(),
             safeFight = g_game.isSafeFight()
         }
@@ -422,6 +606,8 @@ function inventoryController:onGameEnd()
 end
 
 function inventoryController:onTerminate()
+    hideCapacityWarning()
+    unregisterCombatKeybinds()
     if iconTopMenu then
         iconTopMenu:destroy()
         iconTopMenu = nil
@@ -436,6 +622,9 @@ function inventoryController:onTerminate()
 end
 
 function onSetSafeFight(self, checked)
+    if syncingCombatControls then
+        return
+    end
     if not checked then
         inventoryController.ui.onPanel.pvp:setChecked(false)
         inventoryController.ui.offPanel.pvp:setChecked(false)
@@ -443,9 +632,7 @@ function onSetSafeFight(self, checked)
         inventoryController.ui.onPanel.pvp:setChecked(true)  
         inventoryController.ui.offPanel.pvp:setChecked(true)  
       end
-    -- official icons: white hand = secure mode, red fist = PvP allowed
-    inventoryController.ui.onPanel.pvp.icon:setImageSource(checked and '/images/game/combatmodes/icon-normal-mode' or
-        '/images/game/combatmodes/icon-secure-mode')
+    setPvpIcon(checked)
     g_game.setSafeFight(not checked)
     if not checked then
         g_game.cancelAttack()
@@ -480,10 +667,18 @@ function expertMode(self, checked)
     ui.whiteHandBox:setVisible(checked)
     ui.yellowHandBox:setVisible(checked)
     ui.redFistBox:setVisible(checked)
+
+    -- 15.40 (client.exe), CombatControls.qml: turning Expert Mode off asks for the dove (0xA0 with PvP mode 0)
+    if checked == false and not syncingCombatControls then
+        g_game.setPVPMode(PVPWhiteDove)
+        if pvpModeRadioGroup then
+            pvpModeRadioGroup:selectWidget(ui.whiteDoveBox, true)
+        end
+    end
 end
 
 function onSetPVPMode(self, selectedPVPButton)
-    if selectedPVPButton == nil then
+    if selectedPVPButton == nil or syncingCombatControls then
         return
     end
 
@@ -500,6 +695,67 @@ function onSetPVPMode(self, selectedPVPButton)
         pvpMode = PVPRedFist
     end
     g_game.setPVPMode(pvpMode)
+end
+
+-- ------------------------------------------------------------------ combat hotkeys
+-- client.en.qm: "Combat: Toggle Secure Mode", "PvP Mode: Set to Dove|White Hand|Yellow Hand|Red Fist" (no default key).
+-- They press the same buttons, so the request is the usual 0xA0 of the combat controls.
+
+COMBAT_KEYBINDS = {
+    { category = 'Combat', action = 'Toggle Secure Mode', callback = function() toggleSecureMode() end },
+    { category = 'PvP Mode', action = 'Set to Dove', callback = function() setPvpModeHotkey(PVPWhiteDove) end },
+    { category = 'PvP Mode', action = 'Set to White Hand', callback = function() setPvpModeHotkey(PVPWhiteHand) end },
+    { category = 'PvP Mode', action = 'Set to Yellow Hand', callback = function() setPvpModeHotkey(PVPYellowHand) end },
+    { category = 'PvP Mode', action = 'Set to Red Fist', callback = function() setPvpModeHotkey(PVPRedFist) end }
+}
+
+function toggleSecureMode()
+    if not g_game.isOnline() or not inventoryController.ui then
+        return false
+    end
+    local button = getInventoryUi().pvp
+    if not button or not button:isEnabled() then
+        return false
+    end
+    -- onSetSafeFight sends it, keeps both panels in step and cancels the attack when secure mode comes back
+    button:setChecked(not button:isChecked())
+    return true
+end
+
+-- ASSUMED(15.40): the PvP modes exist only where Expert Mode does (Open PvP, 2nd bool of 0x17); a hand or the fist
+-- turns Expert Mode on first, as the hand buttons are only shown with it
+function setPvpModeHotkey(mode)
+    if not g_game.isOnline() or not g_game.getExpertPvpMode() or not pvpModeRadioGroup then
+        return false
+    end
+    local onPanel = inventoryController.ui.onPanel
+    local box = onPanel[PVP_MODE_BOXES[mode] or '']
+    if not box then
+        return false
+    end
+    if mode ~= PVPWhiteDove and not onPanel.expert:isChecked() then
+        onPanel.expert:setChecked(true)
+    end
+    if pvpModeRadioGroup:getSelectedWidget() ~= box then
+        pvpModeRadioGroup:selectWidget(box) -- onSetPVPMode sends the mode
+    end
+    return true
+end
+
+function registerCombatKeybinds()
+    for _, keybind in ipairs(COMBAT_KEYBINDS) do
+        Keybind.new(keybind.category, keybind.action, '', '')
+        Keybind.bind(keybind.category, keybind.action, { {
+            type = KEY_DOWN,
+            callback = keybind.callback
+        } })
+    end
+end
+
+function unregisterCombatKeybinds()
+    for _, keybind in ipairs(COMBAT_KEYBINDS) do
+        Keybind.delete(keybind.category, keybind.action)
+    end
 end
 
 function changeInventorySize()

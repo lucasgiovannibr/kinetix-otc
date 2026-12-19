@@ -85,7 +85,7 @@ MainWindow
     size: 43 20
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    text: Close
+    !text: tr('Close')
     @onClick: toggle()
   TibiaButton
     id: BackButton
@@ -132,4 +132,5 @@ MainWindow
     anchors.left: prev.right
     margin-left: 5
     !text: tr('Bestiary Tracker')
+    @onSetup: self:growToText()
     @onClick: modules.game_cyclopedia.Cyclopedia.toggleBestiaryTracker()

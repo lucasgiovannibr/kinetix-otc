@@ -1,5 +1,34 @@
 // Anniversary Calendar, rebuilt from the screenshots of the official 15.40 client (window 934x591).
 
+// Countdown of a day: Default (#F4F4F4) until it unlocks; green while it can be claimed (on)
+AnniversaryTimer < DarkField
+  color: $text-default
+
+  $on:
+    // measured on the official 15.40 prints; no TibiaStyle colour has this value
+    color: #4cd44c
+
+AnniversaryOutline < UIWidget
+  border-width: 0
+  phantom: true
+
+  // yellow and green measured on the official 15.40 prints (no TibiaStyle colour has these values)
+  $on:
+    border-width: 1
+    border-color: #fefe00
+
+  $checked:
+    border-width: 1
+    border-color: #008000
+
+// mark of every 5 claims on the progress bar: a dark column and a light one beside it (measured on the 15.40 prints)
+AnniversaryTickDark < UIWidget
+  background-color: #282828
+  phantom: true
+
+AnniversaryTickLight < AnniversaryTickDark
+  background-color: #757575
+
 // One day of the calendar: date in the title, reward, state and the Claim button
 AnniversaryCard < TitledBox
   size: 286 178
@@ -25,16 +54,14 @@ AnniversaryCard < TitledBox
     size: 32 32
     phantom: true
 
-  Label
+  TibiaText
     id: amount
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 24
     margin-left: 52
-    font: Verdana Bold-11px
-    color: #c0c0c0
 
-  Label
+  TibiaText
     id: text
     anchors.top: parent.top
     anchors.left: parent.left
@@ -43,19 +70,15 @@ AnniversaryCard < TitledBox
     width: 178
     text-wrap: true
     text-auto-resize: true
-    font: Verdana Bold-11px
-    color: #c0c0c0
 
-  Label
+  TibiaText
     id: stateText
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     margin-bottom: 10
     margin-left: 12
-    font: Verdana Bold-11px
-    color: #c0c0c0
 
-  DarkField
+  AnniversaryTimer
     id: timer
     anchors.bottom: parent.bottom
     anchors.left: stateText.right
@@ -75,11 +98,18 @@ AnniversaryCard < TitledBox
     icon-size: 14 8
     !text: tr('Claim')
 
-  UIWidget
+  // border of the card: on = can be claimed, checked = claimed (anniversary.lua sets the state, never the colour)
+  AnniversaryOutline
     id: outline
     anchors.fill: parent
-    border-width: 0
-    phantom: true
+
+  // white border while the mouse is over the card
+  AnniversaryOutline
+    id: hoverOutline
+    anchors.fill: parent
+    border-width: 1
+    border-color: $color-white4
+    visible: false
 
 NewMainWindow
   id: anniversaryWindow
@@ -91,7 +121,7 @@ NewMainWindow
     id: content
     anchors.fill: parent
 
-    Label
+    TibiaText
       id: intro
       anchors.top: parent.top
       anchors.left: parent.left
@@ -100,17 +130,13 @@ NewMainWindow
       width: 900
       text-wrap: true
       text-auto-resize: true
-      font: Verdana Bold-11px
-      color: #c0c0c0
 
-    Label
+    TibiaText
       id: progressLabel
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 62
       margin-left: 11
-      font: Verdana Bold-11px
-      color: #c0c0c0
       !text: tr('Progress:')
 
     // official splittedBar: TibiaProgressBar on progressbar-grey-18px with progressbar-green-large

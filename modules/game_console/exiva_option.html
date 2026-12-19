@@ -1,23 +1,18 @@
 <style>
-  .exiva-window { width: 420px; height: 480px; }
-  .exiva-radio { display: block; width: 100%; height: 14px; --text-offset: 16 -1; color: #c0c0c0; }
-  .sunkenBorder { --border-width-top: 1; --border-color-top: #141414; --border-width-left: 1; --border-color-left: #141414; --border-width-bottom: 1; --border-color-bottom: #747474; --border-width-right: 1; --border-color-right: #747474; }
+  /* ExivaOptionsDialog.qml l.11: width 450 */
+  /* 450 is the whole dialog: the window adds its 2 x 16 border (dialogMarginBorder) to the content width */
+  .exiva-window { width: 418px; height: 480px; }
+  /* TibiaRadioButton: TibiaText "Dialog" (tokens of data/styles/0-tokens.otui) */
+  .exiva-radio { display: block; width: 100%; height: 14px; --text-offset: 16 -1; color: $text-dialog; }
   .exiva-radio + .exiva-radio { margin-top: 5px; }
   .exiva-groups { margin-top: 5px; margin-left: 17px; display: block; height: 411px;}
-  .exiva-row { height: 22px; width: 401px; display: block; margin-top: 6px; }
+  /* TibiaMenuOptionCheckBox (data/styles/components/menuoptioncheckbox.otui): 22 px line in TibiaFrame1PixelDown */
+  .exiva-row { height: 22px; width: 401px; display: block; margin-top: 5px; } /* spacing marginRelated (QML l.105) */
   .exiva-row:first-child { margin-top: 0; }
-  .exiva-checkbox {
-    display: block;
-    width: 100%;
-    margin-left: 4px;
-    margin-top: 5px;
-    --text-offset: 16 -2;
-    --text-auto-resize: false;
-  }
   .exiva-label {
     display: block;
     margin-top: 5px;
-    margin-left: 18px;
+    margin-left: 17px; /* paragraphIndentation (QML l.162/197) */
     --text-auto-resize: true;
   }
   /* === MULTILINE TEXT AREAS === */
@@ -36,9 +31,10 @@
 
   /* === FOOTER BUTTONS === */
   .exiva-footer { display: block; height: 22px; }
+  /* TibiaButton: 20 high (no vertical padding), text centred */
   .exiva-footer button {
-    margin-right: 5px; width: 25px; display: block; 
-    float: right; --font: cipsoftFont;
+    margin-right: 5px; width: 25px; height: 20px; display: block;
+    float: right; --font: cipsoftFont; --text-align: center;
   }
 </style>
 
@@ -52,33 +48,23 @@
 
   <div class="exiva-groups">
 
-    <div class="exiva-row sunkenBorder">
-      <input id="membersOfGuildCheckBox" class="exiva-checkbox" type="checkbox" text="Members of my guild" />
-    </div>
-    <div class="exiva-row sunkenBorder">
-      <input id="membersOfPartyCheckBox" class="exiva-checkbox" type="checkbox" text="Members of my party" />
-    </div>
-    <div class="exiva-row sunkenBorder">
-      <input id="allVipCheckBox" class="exiva-checkbox" type="checkbox" text="All characters on my VIP list" />
-    </div>
-    <div class="exiva-row sunkenBorder">
-      <input id="charWhiteListCheckBox" class="exiva-checkbox" type="checkbox"
-        text="All characters on the Exiva Character Whitelist below" />
-    </div>
+    <TibiaMenuOptionCheckBox id="membersOfGuildCheckBox" class="exiva-row" text="Members of my guild"></TibiaMenuOptionCheckBox>
+    <TibiaMenuOptionCheckBox id="membersOfPartyCheckBox" class="exiva-row" text="Members of my party"></TibiaMenuOptionCheckBox>
+    <TibiaMenuOptionCheckBox id="allVipCheckBox" class="exiva-row" text="All characters on my VIP list"></TibiaMenuOptionCheckBox>
+    <TibiaMenuOptionCheckBox id="charWhiteListCheckBox" class="exiva-row"
+      text="All characters on the Exiva Character Whitelist below"></TibiaMenuOptionCheckBox>
 
-    <label id="charWhiteListLabel" class="exiva-label">Exiva Character Whitelist: Enter one name per line.</label>
+    <TibiaText id="charWhiteListLabel" class="exiva-label">Exiva Character Whitelist: Enter one name per line.</TibiaText>
     <MultilineTextEdit id="charWhiteListTextEdit" class="exiva-textarea"></MultilineTextEdit>
 
-    <div class="exiva-row sunkenBorder" style="margin-top: 7px;">
-      <input id="guildWhiteListCheckBox" class="exiva-checkbox" type="checkbox"
-        text="All members of guilds on the Exiva Guild Whitelist below" />
-    </div>
+    <TibiaMenuOptionCheckBox id="guildWhiteListCheckBox" class="exiva-row" style="margin-top: 7px;"
+      text="All members of guilds on the Exiva Guild Whitelist below"></TibiaMenuOptionCheckBox>
 
-    <label id="guildWhiteListLabel" class="exiva-label">Exiva Guild Whitelist: Enter one name per line.</label>
+    <TibiaText id="guildWhiteListLabel" class="exiva-label">Exiva Guild Whitelist: Enter one name per line.</TibiaText>
     <MultilineTextEdit id="guildWhiteListTextEdit" class="exiva-textarea "></MultilineTextEdit>
 
-    <label id="noteLabel" class="exiva-label" style="width: 85%">Note! During a guild war, all members of the participating&#10;guilds can
-      use Exiva on each other.</label>
+    <TibiaText id="noteLabel" class="exiva-label" style="width: 85%">Note! During a guild war, all members of the participating&#10;guilds can
+      use Exiva on each other.</TibiaText>
 
   </div>
 

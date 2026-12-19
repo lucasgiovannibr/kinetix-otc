@@ -1070,6 +1070,10 @@ protected:
     float m_fontScale{ 1.f };
 
     uint16_t m_textOverflowLength{ 0 };
+    // elide by pixel width (official TibiaTextBase elide: Text.ElideRight)
+    bool m_textElide{ false };
+    bool m_textElided{ false };
+    Size m_textFullSize;
     CoordsBufferPtr m_textUnderline;
     int m_strokeWidth{ 0 };
     Color m_strokeColor{ Color::black };	
@@ -1143,6 +1147,10 @@ public:
     void setFontScale(const float scale) { m_fontScale = scale; m_textCachedScreenCoords = {}; updateText(); }
     void setTextOverflowLength(uint16_t length) { m_textOverflowLength = length; updateText(); }
     void setTextOverflowCharacter(std::string character) { m_textOverflowCharacter = character; updateText(); }
+    void setTextElide(const bool elide) { if (m_textElide == elide) return; m_textElide = elide; updateText(); }
+    bool isTextElide() const { return m_textElide; }
+    // true when the drawn text was cut to fit the width (TibiaText.qml: truncated)
+    bool isTextElided() const { return m_textElided; }
     void setLineHeight(std::string height);
     const auto& getLineHeight() { return m_lineHeight; }
 
@@ -1152,7 +1160,8 @@ public:
     Point getTextOffset() { return m_textOffset; }
     bool isTextWrap() { return hasProp(PropTextWrap); }
     std::string getFont();
-    Size getTextSize() { return m_textSize; }
+    // size of the whole text, also when it is drawn elided
+    Size getTextSize() { return m_textElided ? m_textFullSize : m_textSize; }
     Size getRealTextSize() const { return m_realTextSize; }
     std::string getTextByPos(const Point& mousePos);
 

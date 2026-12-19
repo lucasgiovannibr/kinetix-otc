@@ -49,13 +49,16 @@ public:
 
     void httpLogin(const std::string& host, const std::string& path,
                    uint16_t port, const std::string& email,
-                    const std::string& password, int request_id, bool httpLogin, const std::string& token);
+                    const std::string& password, int request_id, bool httpLogin, const std::string& fields);
 
     void cancel();
 
     enum Result : int { Success = 200, Error = -1 };
 
 private:
+    // Sends EnterGame.loginFailed with the "invalid response" text (status -1) on the main thread.
+    void postInvalidResponse(int request_id);
+
     struct HttpResponse {
         bool connected{ false };
         int status{ Error };
@@ -69,17 +72,19 @@ private:
                                 const std::string& path, uint16_t port,
                                 const std::string& email,
                                 const std::string& password,
-                                const std::string& token);
+                                const std::string& fields);
 
     HttpResponse loginHttpJson(const std::string& host,
                                const std::string& path, uint16_t port,
                                const std::string& email,
                                const std::string& password,
-                               const std::string& token);
+                               const std::string& fields);
 
     std::string characters;
     std::string worlds;
     std::string session;
     std::string errorMessage;
+    // JSON of the last error answer (errorCode != 0), handed to EnterGame.loginFailed
+    std::string errorBody;
     std::atomic<bool> cancelled;
 };

@@ -83,6 +83,10 @@ end
 
 -- the outline of the whole container is the TibiaObjectDropArea of the window; this marks the slot
 local function updateDropMarker()
+    -- container.qml reacts to containsDrag only: with nothing dragged there is no slot to mark
+    if not g_ui.getDraggingWidget() then
+        return markDropSlot(nil)
+    end
     local target
     for _, container in pairs(g_game.getContainers()) do
         local area = container.window and container.window:getChildById('dropArea')
@@ -101,6 +105,35 @@ local function updateDropMarker()
         hovered:setBorderWidth(0)
     end
     markDropSlot(slot, target:isUnlocked() and '#ffffff' or '#ff0000')
+end
+
+-- the marker only runs while a container window is open: none in the login screen or after the game ends
+local function startDropMarker()
+    if not markerEvent then
+        markerEvent = cycleEvent(updateDropMarker, 30)
+    end
+end
+
+local function stopDropMarker()
+    if markerEvent then
+        removeEvent(markerEvent)
+        markerEvent = nil
+    end
+    markDropSlot(nil)
+end
+
+local function hasContainerWindow()
+    for _, container in pairs(g_game.getContainers()) do
+        if container.window then
+            return true
+        end
+    end
+    return false
+end
+
+local function onGameEnd()
+    closeSortConfirm()
+    stopDropMarker()
 end
 
 function init()
@@ -133,31 +166,21 @@ function init()
         onSizeChange = onContainerChangeSize,
         onUpdateItem = onContainerUpdateItem
     })
-    connect(Game, {
-        onGameEnd = clean()
-    })
-
-    markerEvent = cycleEvent(updateDropMarker, 30)
-    connect(g_game, { onGameEnd = closeSortConfirm })
+    connect(g_game, { onGameEnd = onGameEnd })
     initSorting()
     reloadContainers()
 end
 
 function terminate()
-    removeEvent(markerEvent)
-    markerEvent = nil
-    disconnect(g_game, { onGameEnd = closeSortConfirm })
+    stopDropMarker()
+    disconnect(g_game, { onGameEnd = onGameEnd })
     terminateSorting()
     closeSortConfirm()
-    markDropSlot(nil)
     disconnect(Container, {
         onOpen = onContainerOpen,
         onClose = onContainerClose,
         onSizeChange = onContainerChangeSize,
         onUpdateItem = onContainerUpdateItem
-    })
-    disconnect(Game, {
-        onGameEnd = clean()
     })
 end
 
@@ -450,8 +473,9 @@ local function categoryList(flags)
 end
 
 -- the managed container marker (loot or obtain container) and the one of wrapped items, at the
--- bottom right of the slot or at its top right when the slot shows a count (ContainerSlot.qml)
-local function updateSlotMarker(itemWidget, item)
+-- bottom right of the slot or at its top right when the slot shows a count (ContainerSlot.qml).
+-- Public: the inventory slots use it too (inventory.qml builds them from the same ContainerSlot)
+function updateSlotMarker(itemWidget, item)
     local marker = itemWidget:getChildById('slotMarker')
     local tooltip, image
     if item then
@@ -466,7 +490,8 @@ local function updateSlotMarker(itemWidget, item)
             end
             local obtain = categoryList(item:getObtainContainerFlags())
             if #obtain > 0 then
-                -- ASSUMED(15.40): both lists in one tooltip when the container is used for both
+                -- ContainerSlot.qml l.336 has one managedContainerTooltip per slot and client.en.qm two captions
+                -- (loot_/obtain_categories_tooltip_caption). ASSUMED(15.40): both lists in that one tooltip, loot first
                 table.insert(parts, tr('Obtain container for:') .. '\n' .. table.concat(obtain, '\n'))
             end
             if #parts > 0 then
@@ -705,6 +730,7 @@ local function keepSmallestHeight(containerWindow)
 end
 
 function onContainerOpen(container, previousContainer)
+    startDropMarker()
     local containerWindow
     -- the server sends the whole container again when items are moved into it (and on page
     -- changes): the window the player sized stays as it is
@@ -969,6 +995,9 @@ end
 
 function onContainerClose(container)
     destroy(container)
+    if not hasContainerWindow() then
+        stopDropMarker()
+    end
 end
 
 function onContainerChangeSize(container, size)

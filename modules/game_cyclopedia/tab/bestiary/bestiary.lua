@@ -113,7 +113,7 @@ end
 
 -- the server sends the Animus Mastery bonus as (multiplier - 1) * 1000: 20 is 2%
 local function animusTooltip(bonus, points)
-    return string.format("The Animus Mastery for this creature is unlocked.\nIt yields 2%% bonus experience points, " ..
+    return tr("The Animus Mastery for this creature is unlocked.\nIt yields 2%% bonus experience points, " ..
         "plus an additional 0.1%% for every 10 Animus Masteries unlocked, up to a maximum of 4%%.\n" ..
         "You currently benefit from %s%% bonus experience points due to having unlocked %d Animus Masteries.",
         tostring(bonus / 10), points)
@@ -206,6 +206,10 @@ end
 
 function Cyclopedia.onBestiaryEntryChanged(raceId)
     changedRaces[raceId] = true
+    -- a finished entry gives charm points and Canary sends no balance with it
+    if Cyclopedia.scheduleBalanceRefresh then
+        Cyclopedia.scheduleBalanceRefresh()
+    end
     -- several kills of a party come together: one request
     if not refreshEvent then
         refreshEvent = scheduleEvent(refreshChangedEntries, 300)
@@ -383,6 +387,28 @@ function Cyclopedia.CreateCreatureItems(data)
     end
 end
 
+-- loot of the 0xD7 grouped by difficulty; stage 0 brings no loot block (0xD7 of 15.40, client.exe)
+function Cyclopedia.groupBestiaryLoot(data)
+    local lootData = {}
+    for _, value in ipairs(type(data) == "table" and data.loot or {}) do
+        local difficulty = value.diffculty or value.difficulty or 0
+        local loot = {
+            name = value.name,
+            id = value.itemId,
+            type = value.type,
+            difficulty = difficulty,
+            stackable = value.amount == 1
+        }
+
+        if not lootData[difficulty] then
+            lootData[difficulty] = {}
+        end
+
+        table.insert(lootData[difficulty], loot)
+    end
+    return lootData
+end
+
 function Cyclopedia.loadBestiarySelectedCreature(data)
     local occurence = {
         [0] = 1,
@@ -395,8 +421,10 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
     local formattedName = raceData.name:capitalizeWords()
 
     UI.ListBase.CreatureInfo:setText(formattedName)
-    Cyclopedia.SetBestiaryDiamonds(occurence[data.ocorrence])
-    Cyclopedia.SetBestiaryStars(data.difficulty)
+    -- 0xD7 of 15.40 (client.exe): stars, occurrence and loot only come with a stage != 0
+    local known = (data.currentLevel or 0) ~= 0
+    Cyclopedia.SetBestiaryDiamonds(known and occurence[data.ocorrence] or 0)
+    Cyclopedia.SetBestiaryStars(known and data.difficulty or 0)
     UI.ListBase.CreatureInfo.LeftBase.Sprite:setOutfit(raceData.outfit)
     UI.ListBase.CreatureInfo.LeftBase.Sprite:getCreature():setStaticWalking(1000)
 
@@ -408,7 +436,7 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
 
     local fullText = ""
     if data.killCounter >= data.lastProgressKillCount then
-        fullText = " (fully unlocked)"
+        fullText = tr(" (fully unlocked)")
     end
 
     UI.ListBase.CreatureInfo.ProgressBorder1:setTooltip(string.format("%s / %s%s", comma_value(data.killCounter),
@@ -456,7 +484,7 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
                     math.min(charm.tier, 3))
             end
         end
-        slot:setTooltip(charm and charm.tooltip or slotNames[id])
+        slot:setTooltip(charm and charm.tooltip or tr(slotNames[id]))
         slot.onClick = function()
             info.CharmMajor:setOn(false)
             info.CharmMinor:setOn(false)
@@ -514,13 +542,15 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
             widget:setTooltip(text)
         end
     end
-    setInfoTooltip("Difficulty: " .. (difficulties[data.difficulty] or "?"), "StarBase", "StarFill")
-    setInfoTooltip("Occurrence: " .. (occurrences[occurence[data.ocorrence]] or "?"), "DiamondBase", "DiamondFill")
-    setInfoTooltip(attackTooltips[attack] or "", "SubTextLabel")
-    setInfoTooltip("Creature casts spells or uses spells", "SpellIcon")
-    setInfoTooltip("Charm Points (if fully unlocked)", "BonusIcon", "BonusValue")
+    setInfoTooltip(tr("Difficulty: %s", known and difficulties[data.difficulty] and tr(difficulties[data.difficulty]) or "?"), "StarBase", "StarFill")
+    local occurrence = known and occurrences[occurence[data.ocorrence]]
+    setInfoTooltip(tr("Occurrence: %s", occurrence and tr(occurrence) or "?"), "DiamondBase",
+        "DiamondFill")
+    setInfoTooltip(attackTooltips[attack] and tr(attackTooltips[attack]) or "", "SubTextLabel")
+    setInfoTooltip(tr("Creature casts spells or uses spells"), "SpellIcon")
+    setInfoTooltip(tr("Charm Points (if fully unlocked)"), "BonusIcon", "BonusValue")
     for i, text in ipairs({ "Hit Points", "Experience", "Speed", "Armor", "Mitigation" }) do
-        setInfoTooltip(text, "Icon" .. i, "Value" .. i)
+        setInfoTooltip(tr(text), "Icon" .. i, "Value" .. i)
     end
 
     local resists = {"PhysicalProgress", "FireProgress", "EarthProgress", "EnergyProgress", "IceProgress",
@@ -528,11 +558,12 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
 
     if not table.empty(data.combat) then
         for i = 1, 8 do
-            local combat = Cyclopedia.calculateCombatValues(data.combat[i])
+            -- s16 in 15.40 (client.exe): a negative value is "gets healed", not "weak"
+            local combat = Cyclopedia.calculateCombatValues(data.combat[i] or 100)
             UI.ListBase.CreatureInfo[resists[i]].Fill:setMarginRight(combat.margin)
             UI.ListBase.CreatureInfo[resists[i]].Fill:setBackgroundColor(combat.color)
-            UI.ListBase.CreatureInfo[resists[i]]:setTooltip(string.format("Sensitive to %s : %s", string.gsub(
-                resists[i], "Progress", ""):lower(), combat.tooltip))
+            UI.ListBase.CreatureInfo[resists[i]]:setTooltip(tr("Sensitive to %s: %s",
+                tr((resists[i]:gsub("Progress", ""):lower())), combat.tooltip))
         end
     else
         for i = 1, 8 do
@@ -541,25 +572,8 @@ function Cyclopedia.loadBestiarySelectedCreature(data)
         end
     end
 
-    local lootData = {}
-    for _, value in ipairs(data.loot) do
-        local loot = {
-            name = value.name,
-            id = value.itemId,
-            type = value.type,
-            difficulty = value.diffculty,
-            stackable = value.amount == 1
-        }
-
-        if not lootData[value.diffculty] then
-            lootData[value.diffculty] = {}
-        end
-
-        table.insert(lootData[value.diffculty], loot)
-    end
-
-    Cyclopedia.CreateCreatureItems(lootData)
-    UI.ListBase.CreatureInfo.LocationField.Textlist.Text:setText(data.location)
+    Cyclopedia.CreateCreatureItems(Cyclopedia.groupBestiaryLoot(data))
+    UI.ListBase.CreatureInfo.LocationField.Textlist.Text:setText(Cyclopedia.formatBestiaryLocations(data))
 
     -- the bonus tells the mastery is unlocked (a single mastery is a valid count)
     if (data.AnimusMasteryBonus or 0) > 0 then

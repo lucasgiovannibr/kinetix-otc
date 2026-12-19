@@ -2,7 +2,8 @@
 * {
   height: auto;
   width: auto;
-  color: white;
+  /* TibiaText styleType "Dialog" (TibiaStyle textColors Dialog = white5 #C0C0C0) */
+  color: $text-dialog;
   background-color: alpha;
   opacity: 1;
   rotate: 0;
@@ -21,15 +22,28 @@
   --image-color: white;
 }
 
+/* UIItem and UIMinimap draw with the widget colour as a tint: they keep white, else the Dialog colour of the
+   rule above darkens the item to 75% */
+uiitem,
+uiminimap {
+  color: white;
+}
+
 /* === Form controls === */
+/* TibiaButton: buttonHeightDefault 20, at least buttonWidthDefault 43; the text moves 1 px when pressed through the
+   OTUI component (button.otui), so the padding does not change with the state */
 button {
   display: inline-block;
   text-align: center !important;
-  padding: 5 10 5 10;
-}
-
-button > :pressed {
-  padding: 8 10;
+  /* <button>Ok</button> puts the text in a child text node, which is always drawn at the top of the button: the 5 px
+     on top keep it in the middle of the 20 px (a button with its own *text / text= is centred by --text-align) */
+  padding: 5 5;
+  min-width: 43;
+  min-height: 20;
+  /* the own text in the middle of the button on both axes, as the OTUI TibiaButton */
+  --text-align: center;
+  /* TibiaButton text (button.otui $button-text, white): not the Dialog colour of the base rule */
+  color: $button-text;
 }
 
 input[type="password"] {
@@ -40,21 +54,28 @@ input[type="password"] {
 input {
   box-sizing: border-box;
   width: 80;
-  height: 20;
+  /* TibiaStyle textFieldHeight 16 */
+  height: 16;
   padding: 1 2;
 }
 
+/* TibiaTextField disabled: the text in textColors Disabled, no fading */
 input:disabled {
-  color: #c0c0c0ff;
-  opacity: 0.5;
+  color: $text-disabled;
 }
 
+/* TibiaCheckBox / TibiaRadioButton: 12 x 12 indicator (images/skin/classic/checkbox-* and radiobutton-*) */
 input[type="checkbox"],
 input[type="radio"] {
-  width: 14;
-  height: 14;
+  width: 12;
+  height: 12;
   padding: 0;
   margin: 0;
+}
+
+/* the engine makes both a QtCheckBox (TibiaCheckBox); the radio takes the circle strip, same frames per state */
+input[type="radio"] {
+  --image-source: /images/ui/checkboxcircle;
 }
 
 textarea {
@@ -301,8 +322,12 @@ strike {
   font: Verdana-Strikethrough-11px;
 }
 
+/* TibiaClickableLink: TibiaText (same colour as the text) in defaultLinkFont = Verdana Bold 11 underlined
+   (TibiaStyle.qml l.107-108). There is no underlined Verdana Bold-11px in data/fonts yet: the link keeps the
+   family, size and weight of the text and the underline stays pending (docs/referencia/design-system.md) */
 a {
-  color: #3c9cff;
+  color: $text-dialog;
+  font: $font-default;
 }
 
 /* === Hidden elements === */

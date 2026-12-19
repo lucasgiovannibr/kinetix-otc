@@ -2,8 +2,6 @@
 -- Opens when the server sends the Soulpit data. The list keeps only the visible rows as widgets.
 local ROW_HEIGHT = 36
 local LIST_HEIGHT = 186
-local ROW_COLORS = { '#414141', '#484848' }
-local ROW_SELECTED = '#585858'
 local CATEGORIES = { 'All', 'Harmless', 'Trivial', 'Easy', 'Medium', 'Hard', 'Challenging' }
 
 -- Creatures whose soul core item has another name (same list as the server)
@@ -300,7 +298,9 @@ function TaskBoardController:renderSoulsealRows()
                 end
             end
             local selected = entry.raceId == self.soulsealRaceId
-            row:setBackgroundColor(selected and ROW_SELECTED or ROW_COLORS[(position - 1) % 2 + 1])
+            -- colours in soulseals.otui (TaskBoardSoulsealRow): even rows on, the chosen one checked
+            row:setOn(position % 2 == 0)
+            row:setChecked(selected)
         else
             row.raceId = nil
         end

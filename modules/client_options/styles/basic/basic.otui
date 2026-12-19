@@ -1,0 +1,184 @@
+// Basic (OptionsPageBasic.qml): pagina "Options" do menu simples, com quatro molduras de titulo (Gameplay, Interface,
+// Graphics, Sound). Os controles usam o mesmo id da opcao que o da pagina avancada: setOption atualiza os dois.
+// "Show Arcs" nao e opcao do client_options (e do game_healthcircle): basicShowArcs repassa para a caixa da pagina HUD.
+// Rotulo de 150 (__comboBoxLabelWidth) e combos de 150 (comboboxOptionsWidth); RowLayout de marginRelated.
+
+BasicSection < TibiaPanel2PixelUpFilledWithCaption
+
+BasicSectionColumn < TibiaColumnLayout
+  fit-parent-extra: 2
+
+BasicLabel < OptionText
+  anchors.left: parent.left
+  anchors.verticalCenter: parent.verticalCenter
+
+BasicComboBox < OptionComboBox
+  width: $combobox-options-width
+  margin-left: 155
+
+OptionPage
+  OptionPageColumn
+    id: column
+
+    BasicSection
+      id: gameplaySection
+      !caption: tr('Gameplay')
+      BasicSectionColumn
+        OptionRow
+          BasicLabel
+            !text: tr('Mouse Preset:')
+          BasicComboBox
+            id: mouseControlMode
+          BasicComboBox
+            id: lootControlMode
+            margin-left: 310
+            visible: false
+          OptionInfo
+            !tooltip: tr('Here you can select one of three preset mouse controls:\n\n- Classic Controls:\nwalk: left-click on field\nlook at objects: click left and right mouse button simultaneously\nuse/attack target: right-click on target\nopen context menu: Ctrl + click on target with any mouse button\nquick looting:  use "Loot" dropdown menu to select which mouse button is used to loot corpses\n\n- Regular Controls:\nwalk: left-click on field\nlook at objects: Shift + click on target with any mouse button\nuse/attack target: Ctrl + click on target with any mouse button\nopen context menu: right-click on object/character\nquick looting: Shift + right-click on corpse\n\n- Left Smart-Click:\nwalk: left-click on field\nlook at objects: left-click on object/character\nuse/attack target or say "Hi" to an NPC: left-click on target\nopen context menu: right-click on object/character\nquick looting: Alt + left-click on corpse')
+        OptionLine
+          id: allowAllToInspectPlayer
+          !text: tr('Allow All to Inspect Me')
+          !gui-help: tr('Check this box to allow other players to see details about your character, such as your equipped items, guild, outfit or active preys. Keep in mind that the permission to let others inspect you is valid for all your characters using this client.')
+        OptionLine
+          id: autoChaseOverride
+          !text: tr('Auto Chase Off')
+          !gui-help: tr('This option will only work if you have selected the movement mode "Chase Opponent".\nIf "Auto Chase Off" is enabled, your character will stop chasing an opponent whenever you move manually, i.e. if you press a cursor key or click somewhere on the game window. Deselecting this option will cause your character to resume the chase as soon as you stop moving them manually.')
+        OptionLine
+          id: quickLootAllCorpsesInArea
+          !text: tr('Quick Loot Nearby Corpses')
+          !gui-help: tr("If \"Quick Loot Nearby Corpses\" is enabled, your character will loot up to 30 monster corpses per field, including the field you're standing on and the adjacent fields. If disabled, only the top corpse on the targeted field will be quick looted.")
+
+    BasicSection
+      id: interfaceSection
+      !caption: tr('Interface')
+      BasicSectionColumn
+        OptionRow
+          height: 14
+          BasicLabel
+            !text: tr('HUD Style:')
+          OptionInlineCheckBox
+            id: playerHudShowBars
+            !text: tr('Show Bars')
+            margin-left: 155
+            // room for the translations ("Mostrar barras"): at 75 the next box covered the text
+            width: 110
+          TibiaTextCheckBox
+            id: basicShowArcs
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            !text: tr('Show Arcs')
+            margin-left: 275
+            width: 75
+            @onCheckChange: modules.client_options.setBasicShowArcs(self:isChecked())
+          OptionInfo
+            !tooltip: tr('- Arcs: Your mana and health bar are displayed left and right of your character.\n- Bars: Your mana and health bar are displayed below your character\'s name.')
+        OptionGroup
+          id: showActionBarsGroup
+          OptionRow
+            height: 14
+            BasicLabel
+              !text: tr('Show Bottom Action Bars:')
+            OptionInlineCheckBox
+              id: allActionBar13
+              !text: tr('All')
+              margin-left: 190
+              width: 62
+            OptionBarCheckBox
+              id: actionBarShowBottom1
+              !text: tr('Bar 1')
+              margin-left: 258
+              width: 66
+            OptionBarCheckBox
+              id: actionBarShowBottom2
+              !text: tr('Bar 2')
+              margin-left: 328
+              width: 66
+            OptionBarCheckBox
+              id: actionBarShowBottom3
+              !text: tr('Bar 3')
+              margin-left: 398
+              width: 66
+            OptionInfo
+              !tooltip: tr('Tick the action bar(s) you like to have displayed in your interface. There will be no action bars displayed if you decide not to tick any.')
+          OptionRow
+            height: 14
+            BasicLabel
+              !text: tr('Show Left Action Bars:')
+            OptionInlineCheckBox
+              id: allActionBar46
+              !text: tr('All')
+              margin-left: 190
+              width: 62
+            OptionBarCheckBox
+              id: actionBarShowLeft1
+              !text: tr('Bar 1')
+              margin-left: 258
+              width: 66
+            OptionBarCheckBox
+              id: actionBarShowLeft2
+              !text: tr('Bar 2')
+              margin-left: 328
+              width: 66
+            OptionBarCheckBox
+              id: actionBarShowLeft3
+              !text: tr('Bar 3')
+              margin-left: 398
+              width: 66
+          OptionRow
+            height: 14
+            BasicLabel
+              !text: tr('Show Right Action Bars:')
+            OptionInlineCheckBox
+              id: allActionBar79
+              !text: tr('All')
+              margin-left: 190
+              width: 62
+            OptionBarCheckBox
+              id: actionBarShowRight1
+              !text: tr('Bar 1')
+              margin-left: 258
+              width: 66
+            OptionBarCheckBox
+              id: actionBarShowRight2
+              !text: tr('Bar 2')
+              margin-left: 328
+              width: 66
+            OptionBarCheckBox
+              id: actionBarShowRight3
+              !text: tr('Bar 3')
+              margin-left: 398
+              width: 66
+        OptionRow
+          BasicLabel
+            !text: tr('Colourise Loot Value:')
+          BasicComboBox
+            id: framesRarity
+          OptionInfo
+            !tooltip: tr('If you select Frames or Corners, your loot will be marked with different colours in loot messages, containers and the Bestiary.\n\nThe colour depends on the loot value, which can be determined in the Items Cyclopedia, either using the NPC Value, the Market Value or your own preferred value.')
+
+    BasicSection
+      id: graphicsSection
+      !caption: tr('Graphics')
+      BasicSectionColumn
+        OptionRow
+          BasicLabel
+            !text: tr('Antialiasing Mode:')
+          BasicComboBox
+            id: antialiasingMode
+          OptionInfo
+            !tooltip: tr('If you select "Antialiasing", the Tibia graphics will appear in a smoother look. However, if you are a fan of retro games, you should choose "None" to enjoy a pixelated old-school look.\n"Smooth Retro" combines the other two modes - it is offering a smooth pixelated look.')
+        OptionLine
+          id: fullscreen
+          !text: tr('Full Screen Mode')
+          !gui-help: tr('You can play Tibia both in a full screen mode and in a windowed mode. In full screen mode, Tibia will take up the whole screen, while it is possible to modify the client\'s size if the windowed mode is activated. You can toggle between the two modes by using this option. Alternatively, pressing the shortcut Ctrl+Shift+F will have the same effect.')
+
+    BasicSection
+      id: soundSection
+      !caption: tr('Sound')
+      BasicSectionColumn
+        OptionFramedVolume
+          id: soundMaster
+          !label: tr('Master Volume:')
+
+  OptionResetButton
+    @onReset: modules.client_options.resetBasicPage()

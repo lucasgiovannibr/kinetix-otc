@@ -2,6 +2,10 @@
 HighscoreText < TibiaText
   height: 16
 
+// the line of the own character (TibiaStyle.qml textColors VipOnline); read by game_highscore.lua
+HighscoreOwnText < HighscoreText
+  color: $text-vip-online
+
 HighscoreButton < Button
   size: 43 20
   text-offset: 0 2
@@ -77,6 +81,17 @@ HighScoreData < UIWidget
     margin-left: 472
     width: 40
     text-align: center
+
+  // HighscorePage.qml loyaltyColumn: shown only when the page has loyalty titles
+  HighscoreText
+    id: loyalty
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: -1
+    margin-left: 443
+    width: 140
+    text-align: center
+    visible: false
 
   HighscoreText
     id: points
@@ -215,7 +230,7 @@ MainWindow
       margin-top: 1
       margin-left: 1
       size: 666 15
-      background-color: #363636
+      background-color: $tableview-header-background
 
     UIWidget
       anchors.top: parent.top
@@ -223,7 +238,9 @@ MainWindow
       margin-top: 16
       margin-left: 1
       size: 666 1
-      background-color: #737373
+      // bright line of the official separator (horizontal-line-bright of the rcc)
+      image-source: /images/ui/horizontal_line_bright
+      image-repeated: true
 
     HighscoreText
       anchors.top: parent.top
@@ -242,6 +259,7 @@ MainWindow
       width: 224
       !text: tr('Character')
       height: 15
+      id: headerName
 
     HighscoreText
       anchors.top: parent.top
@@ -252,6 +270,7 @@ MainWindow
       text-align: center
       !text: tr('Vocation')
       height: 15
+      id: headerVoc
 
     HighscoreText
       anchors.top: parent.top
@@ -262,6 +281,7 @@ MainWindow
       text-align: center
       !text: tr('Game World')
       height: 15
+      id: headerWorld
 
     HighscoreText
       anchors.top: parent.top
@@ -272,6 +292,19 @@ MainWindow
       text-align: center
       !text: tr('Level')
       height: 15
+      id: headerLevel
+
+    HighscoreText
+      id: headerLoyalty
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 444
+      width: 140
+      text-align: center
+      !text: tr('Loyalty Title')
+      height: 15
+      visible: false
 
     HighscoreText
       id: scoreHeader
@@ -284,6 +317,17 @@ MainWindow
       !text: tr('Points')
       height: 15
 
+  HighscoreText
+    id: noData
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 312
+    margin-left: 17
+    width: 666
+    text-align: center
+    !text: tr('No highscores available.')
+    visible: false
+
   Panel
     id: data
     anchors.top: parent.top
@@ -294,50 +338,55 @@ MainWindow
     layout:
       type: verticalBox
 
-  UIWidget
+  // column lines: TibiaVerticalSeparator (dark + bright, 2 px) as HighscoreColumnContent.qml; one pixel to the left
+  // so the bright line stays on the column measured before
+  TibiaVerticalSeparator
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 153
-    margin-left: 59
-    size: 1 336
-    background-color: #737373
-    phantom: true
+    margin-left: 58
+    height: 336
 
-  UIWidget
+  TibiaVerticalSeparator
     anchors.top: parent.top
     anchors.left: parent.left
+    id: sepName
     margin-top: 153
-    margin-left: 286
-    size: 1 336
-    background-color: #737373
-    phantom: true
+    margin-left: 285
+    height: 336
 
-  UIWidget
+  TibiaVerticalSeparator
     anchors.top: parent.top
     anchors.left: parent.left
+    id: sepVoc
     margin-top: 153
-    margin-left: 404
-    size: 1 336
-    background-color: #737373
-    phantom: true
+    margin-left: 403
+    height: 336
 
-  UIWidget
+  TibiaVerticalSeparator
     anchors.top: parent.top
     anchors.left: parent.left
+    id: sepWorld
     margin-top: 153
-    margin-left: 490
-    size: 1 336
-    background-color: #737373
-    phantom: true
+    margin-left: 489
+    height: 336
 
-  UIWidget
+  TibiaVerticalSeparator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    id: sepLevel
+    margin-top: 153
+    margin-left: 531
+    height: 336
+
+  TibiaVerticalSeparator
+    id: sepLoyalty
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 153
-    margin-left: 532
-    size: 1 336
-    background-color: #737373
-    phantom: true
+    margin-left: 602
+    height: 336
+    visible: false
 
   HighscoreButton
     id: ownRankButton
@@ -345,7 +394,7 @@ MainWindow
     anchors.left: parent.left
     margin-top: 495
     margin-left: 105
-    width: 100
+    size: 100 20
     !text: tr('Show Own Rank')
     @onClick: modules.game_highscore.showOwnRank()
 
@@ -409,7 +458,7 @@ MainWindow
     margin-top: 497
     margin-left: 394
     width: 290
-    color: #909090
+    color: $text-caption
 
   HorizontalSeparator
     anchors.top: parent.top

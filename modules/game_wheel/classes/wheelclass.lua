@@ -273,7 +273,7 @@ function WheelOfDestiny.onWheelClick(position)
   wheelPanel.borderSelectedWheel:setImageSource(WheelButtons[index].borderImageBase)
 
   local bonus = WheelBonus[index - 1]
-  wheelOfDestinyWindow.selection.tabContent.information1:setTooltip(ConvictionTooltip)
+  wheelOfDestinyWindow.selection.tabContent.information1:setTooltip(tr(ConvictionTooltip))
   wheelOfDestinyWindow.selection.tabContent.information1:parseColoreDisplayToolTip(nil)
 
   WheelOfDestiny.setSliceProgress(pointInvested, bonus.maxPoints)
@@ -483,7 +483,44 @@ function WheelOfDestiny.removePoint(index, points)
   end
 end
 
+-- Caption of the window, as SkillWheelDialog.qml builds it (client.en.qm 15.40): another player's wheel gets
+-- skill_wheel_dialog_caption_name_prefix ("%1's "), the local preview gets skill_wheel_dialog_caption_preview_postfix.
+function WheelOfDestiny.getCaption(isLocalPlayer, isPreview, playerName)
+  local prefix, postfix = "", ""
+  if not isLocalPlayer then
+    prefix = tr("%s's ", playerName or "")
+  elseif isPreview then
+    postfix = tr(" - Preview")
+  end
+  return prefix .. tr("Wheel of Destiny") .. postfix
+end
+
+-- the 0x5F names the owner of the wheel by id (u32): only the local player's wheel can be changed
+function WheelOfDestiny.isOwnWheel(playerId)
+  local player = g_game.getLocalPlayer()
+  return player ~= nil and playerId == player:getId()
+end
+
+function WheelOfDestiny.canChange()
+  return WheelOfDestiny.isLocalPlayer ~= false
+end
+
 function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements)
+  WheelOfDestiny.isLocalPlayer = WheelOfDestiny.isOwnWheel(playerId)
+  -- ASSUMED(15.40): SkillWheelDialog.qml takes isPreview from wheelPageController (C++), whose source field in the
+  -- 0x5F is not found yet; canView 0 cannot be it (with canView 0 the rest of the packet is absent and the wheel
+  -- does not open), so no wheel is a preview until that field is known
+  WheelOfDestiny.isPreview = false
+  local ownerName = ""
+  if not WheelOfDestiny.isLocalPlayer then
+    local creature = g_map.getCreatureById(playerId)
+    ownerName = creature and creature:getName() or ""
+    changeState = 0 -- another player's wheel is read only
+  end
+  if wheelWindow then
+    wheelWindow:setText(WheelOfDestiny.getCaption(WheelOfDestiny.isLocalPlayer, WheelOfDestiny.isPreview, ownerName))
+  end
+
   if not table.isIn({1, 2, 3, 4, 5}, vocationId) then
     local cancelFunc = function()
       if openWheel then
@@ -733,18 +770,31 @@ end
 -- Ok, Apply and Reset only work while there is something to send or to undo; Close is always enabled.
 -- The tooltip is the official text (client.en.qm 15.40, skill_wheel_dialog_no_changes).
 -- ASSUMED(15.40): Reset undoes the changes not applied yet (it is not a "remove all points" button).
+-- SkillWheelDialog.qml only shows that Reset calls controller.onResetClicked() and is enabled by
+-- wheelPageController.canBeDecreased; what the C++ resets was not found.
 function WheelOfDestiny.updateFooterButtons()
   if not wheelWindow then
     return
   end
-  local allowed = WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2
+  local isLocal = WheelOfDestiny.canChange()
+  local allowed = isLocal and (WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2)
   local changed = allowed and WheelOfDestiny.hasPendingChanges()
   local hint = (allowed and not changed) and tr("You haven't made any changes in the Wheel of Destiny.") or ''
+  -- SkillWheelDialog.qml: Ok, Apply and Reset only for the local player outside the preview
+  local showButtons = isLocal and not WheelOfDestiny.isPreview
   for _, id in ipairs({'ok', 'apply', 'reset'}) do
     local button = wheelWindow:getChildById(id)
     if button then
+      button:setVisible(showButtons)
       button:setEnabled(changed)
       button:setTooltip(hint)
+    end
+  end
+  -- the balances are the local player's (visible: root.isLocalPlayer)
+  for _, id in ipairs({'moneyPanel', 'lesserFragmentPanel', 'greaterFragmentPanel'}) do
+    local panel = wheelWindow:getChildById(id)
+    if panel then
+      panel:setVisible(isLocal)
     end
   end
   local close = wheelWindow:getChildById('close')
@@ -927,7 +977,7 @@ function WheelOfDestiny.configureConvictionPerk()
 
   for _, i in pairs(convictions) do
     local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.convictionPerks.tabContent)
-    widget.perk:setText(i.perk)
+    widget.perk:setText(wheelText(i.perk))
     if i.stringPoint then
       widget.value:setText(i.stringPoint)
     else
@@ -957,6 +1007,17 @@ local function vesselValueText(data)
   return (number < 0 and "-" or "+") .. text .. (percent and "%" or "")
 end
 
+-- shortens the name of a PerksPanel line with "..." when it would reach its value
+local function fitPerkName(widget, hasValue)
+  local free = widget:getWidth() - (hasValue and widget.value:getTextSize().width + 4 or 0) - 15
+  local name = widget.perk:getText()
+  local cut = #name
+  while widget.perk:getTextSize().width > free and cut > 4 do
+    cut = cut - 1
+    widget.perk:setText(name:sub(1, cut) .. "...")
+  end
+end
+
 function WheelOfDestiny.configureVessels()
   GemVessels.rebuildBonuses()
   local container = wheelOfDestinyWindow.vessels.tabContent
@@ -970,7 +1031,7 @@ function WheelOfDestiny.configureVessels()
     widget:setHeight(16)
 
     if not data.text or data.text == "" then
-      data.text = "(Unknown)"
+      data.text = "Unknown"
     end
 
     local valueText = vesselValueText(data)
@@ -980,14 +1041,8 @@ function WheelOfDestiny.configureVessels()
     end
 
     -- the name takes what the value and the help icon leave free, and is shortened only if it does not fit
-    local free = widget:getWidth() - (valueText and widget.value:getTextSize().width + 6 or 0) - 16
-    local name = data.fullText or data.text
-    widget.perk:setText(name)
-    local cut = #name
-    while widget.perk:getTextSize().width > free and cut > 4 do
-      cut = cut - 1
-      widget.perk:setText(name:sub(1, cut) .. "...")
-    end
+    widget.perk:setText(wheelText(data.fullText or data.text))
+    fitPerkName(widget, valueText ~= nil)
 
     if data.tooltip then
       widget.info:setVisible(true)
@@ -1092,7 +1147,7 @@ function WheelOfDestiny.configureSummary()
 
   if damage > 0 then
     local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
-    widget.perk:setText("Damage and Healing")
+    widget.perk:setText(tr("Damage and Healing"))
     widget.value:setText("+" .. damage)
     widget.info:setVisible(false)
     g_ui.createWidget("HorizontalSeparator", wheelOfDestinyWindow.summary.tabContent)
@@ -1112,7 +1167,7 @@ function WheelOfDestiny.configureSummary()
   for _, t in ipairs(f_table) do
     repeat
     local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
-    widget.perk:setText(t)
+    widget.perk:setText(wheelText(t))
     widget.info:setVisible(false)
     if t == "Hit Points" then
       widget.value:setText((health > 0 and "+" or "") .. health)
@@ -1122,7 +1177,7 @@ function WheelOfDestiny.configureSummary()
       widget.value:setText((cap > 0 and "+" or "") .. cap)
     elseif t == "Mitigation Mult." then
       widget.value:setText(string.format("%.2f%%", mitigation))
-      widget.info:setTooltip('Increase your mitigation multiplicatively.')
+      widget.info:setTooltip(tr('Increases your mitigation multiplicatively.'))
       widget.info:setVisible(true)
     elseif t == "Life Leech" then
       local lifeleech = convictions[WheelConvictionOrder["lifeleech"]]
@@ -1170,7 +1225,7 @@ function WheelOfDestiny.configureSummary()
       break
     end
 
-    widget.perk:setText(c.perk)
+    widget.perk:setText(wheelText(c.perk))
     if t == "skill" then
       widget.value:setText(c.stringPoint)
     else
@@ -1205,7 +1260,7 @@ function WheelOfDestiny.configureSummary()
       break
     end
 
-    widget.perk:setText(c.perk)
+    widget.perk:setText(wheelText(c.perk))
     widget.value:setText(c.stringPoint)
     setPerkTooltip(widget.info, c.tooltip)
     widget.info:setVisible(true)
@@ -1221,7 +1276,7 @@ function WheelOfDestiny.configureSummary()
     end
 
     local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
-    widget.perk:setText(data.text)
+    widget.perk:setText(wheelText(data.text))
     if data.value == -1 then
       widget.value:setVisible(false)
     end
@@ -1361,7 +1416,7 @@ function WheelOfDestiny.configureSummary()
     end
 
     local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
-    widget.perk:setText(data.text)
+    widget.perk:setText(wheelText(data.text))
     if data.value == -1 then
       widget.value:setVisible(false)
     end
@@ -1397,7 +1452,7 @@ function WheelOfDestiny.configureSummary()
     end
 
     local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
-    widget.perk:setText(data.text)
+    widget.perk:setText(wheelText(data.text))
     if data.value == -1 then
       widget.value:setVisible(false)
     end
@@ -1440,7 +1495,7 @@ function WheelOfDestiny.configureSummary()
       widget:destroy()
       break
     end
-    widget.perk:setText(c.perk)
+    widget.perk:setText(wheelText(c.perk))
     widget.value:setText(c.stringPoint)
     setPerkTooltip(widget.info, c.tooltip)
     widget.info:setVisible(true)
@@ -1452,6 +1507,11 @@ function WheelOfDestiny.configureSummary()
     g_ui.createWidget("HorizontalSeparator", wheelOfDestinyWindow.summary.tabContent)
   end
 
+  for _, widget in ipairs(wheelOfDestinyWindow.summary.tabContent:getChildren()) do
+    if widget.perk then
+      fitPerkName(widget, widget.value:isExplicitlyVisible())
+    end
+  end
 end
 
 function WheelOfDestiny.create(playerId, canView, changeState, vocationId, points, scrollPoints, pointInvested, usedPromotionScrolls, equipedGems, atelierGems, basicUpgraded, supremeUpgraded, earnedFromAchievements)
@@ -1476,7 +1536,7 @@ function WheelOfDestiny.create(playerId, canView, changeState, vocationId, point
   if WheelOfDestiny.vocationId == 0 then
     local player = g_game.getLocalPlayer()
     if player then
-      WheelOfDestiny.vocationId = translateWheelVocation[player:getVocation()]
+      WheelOfDestiny.vocationId = translateWheelVocation(player:getVocation())
     end
   end
 
@@ -1592,6 +1652,10 @@ end
 
 
 function onWheelOfDestinyApply(close, ignoreprotocol)
+  -- SkillWheelDialog.qml onApplyPressedFunction: only the local player's wheel is applied
+  if not WheelOfDestiny.canChange() then
+    return
+  end
   if not ignoreprotocol then
     local vessels = normalizeEquipedGems(WheelOfDestiny.equipedGems)
     if WheelOfDestiny.currentPreset then
@@ -1674,7 +1738,7 @@ function WheelOfDestiny.onWheelPassiveClick(domain)
   -- the icon follows the text ("More details: (i)")
   wheelOfDestinyWindow.selection.tabContent.information1:setMarginRight(details:getWidth() - details:getTextSize().width - 5 -
     wheelOfDestinyWindow.selection.tabContent.information1:getWidth())
-  wheelOfDestinyWindow.selection.tabContent.information:setTooltip("To unlock a Revelation Perk, you need to distribute promotion \npoints in the corresponding domain.\nTo unlock stage 1 of a Revelation Perk, you need 250 promotion \npoints. Stage 2 requires 500 promotion points. As soon as you have \ndistributed 1000 promotion points, stage 3 is unlocked.\nRevelation Mastery, which can be found on some gems, provides \nadditional points to unlock Revelation Perks.\n\nUnlocked Revelation Perks grant a bonus to all damage and \nhealing:\n* Stage 1 grants a bonus of +4 damage and healing\n* Stage 2 increases this bonus to +9\n* Stage 3 increases this bonus to +20")
+  wheelOfDestinyWindow.selection.tabContent.information:setTooltip(tr("To unlock a Revelation Perk, you need to distribute promotion \npoints in the corresponding domain.\nTo unlock stage 1 of a Revelation Perk, you need 250 promotion \npoints. Stage 2 requires 500 promotion points. As soon as you have \ndistributed 1000 promotion points, stage 3 is unlocked.\nRevelation Mastery, which can be found on some gems, provides \nadditional points to unlock Revelation Perks.\n\nUnlocked Revelation Perks grant a bonus to all damage and \nhealing:\n* Stage 1 grants a bonus of +4 damage and healing\n* Stage 2 increases this bonus to +9\n* Stage 3 increases this bonus to +20"))
 
   local passive = WheelOfDestiny.passivePoints[domain]
   local maximum = 250
@@ -1704,7 +1768,7 @@ function WheelOfDestiny.onWheelPassiveClick(domain)
 
   -- SkillWheelLargePerkInformation.qml: name and text as tall as they need, lit from stage 1 on (currentLevel > 0)
   local perkText = wheelOfDestinyWindow.selection.tabContent.dedication
-  perkText:setText(m1)
+  perkText:setText(wheelText(m1))
   perkText:setHeight(perkText:getTextSize().height)
   perkText:setOn(passive >= 250)
   setPerkTooltip(wheelOfDestinyWindow.selection.tabContent.information1, m2)
@@ -1761,7 +1825,7 @@ function WheelOfDestiny.configureRevelationPerks()
     -- the name gives way to the value (a translated stage can be wider than "Locked")
     local nameWidth = math.min(REVELATION_NAME_WIDTH, 200 - 18 - row.value:getTextSize().width - 5)
     WheelOfDestiny.setShortText(row, perk.name, nameWidth)
-    row.info:setTooltip((getPassiveInfo(perk.domain)))
+    row.info:setTooltip(tr((getPassiveInfo(perk.domain))))
   end
 end
 
@@ -1782,23 +1846,71 @@ function WheelOfDestiny.setShortText(label, text, maxWidth)
   label:setTooltip(text)
 end
 
-function WheelOfDestiny.setupPointsTooltip()
-  local modCount = #Workshop.getFragmentList()
-  local tooltip = tr(WheelPointTooltip, WheelOfDestiny.levelPoints, WheelOfDestiny.extraGemPoints, modCount > 0 and modCount or 69, WheelOfDestiny.scrollPoints)
-  if WheelOfDestiny.scrollPoints > 0 then
-    tooltip = tooltip .. "\nYou have received bonus promotion points by using the following items: "
-    for k, v in pairs(WheelOfDestiny.usedPromotionScrolls) do
-      local item = Item.create(k)
-      local marketData = item:getMarketData()
-      if marketData then
-        tooltip = tooltip .. "\n" .. string.format("%s (%s points)", marketData.name, v)
-      end
+-- name of a promotion scroll for the tooltip (market name, as the official list)
+function WheelOfDestiny.getBonusItemName(itemId)
+  local ok, item = pcall(Item.create, itemId)
+  if ok and item then
+    local marketData = item:getMarketData()
+    if marketData and marketData.name and marketData.name ~= "" then
+      return marketData.name
     end
   end
+  return tostring(itemId)
+end
 
-  if WheelOfDestiny.fromAchievementType and WheelOfDestiny.fromAchievementType > 0 then
-    tooltip = tooltip .. "\nYou were rewarded 10 bonus promotion points for earning the achievement \"Path of Insight\"."
+-- used promotion scrolls as { itemId, points }: the 0x5F of 15.40 (client.exe) sends a u8 of points after each
+-- scroll id; the points come in WheelOfDestiny.bonusScrollItemPoints, by position or by item id
+function WheelOfDestiny.getBonusItems()
+  local items = {}
+  local pointsList = WheelOfDestiny.bonusScrollItemPoints or {}
+  -- the C++ hands the points as a list of {itemId, points} pairs (vector<tuple<u16, u8>>)
+  local byId = {}
+  for _, pair in ipairs(pointsList) do
+    if type(pair) == 'table' and pair[1] then
+      byId[pair[1]] = pair[2]
+    end
   end
+  for index, entry in ipairs(WheelOfDestiny.usedPromotionScrolls or {}) do
+    local itemId, points
+    if type(entry) == 'table' then
+      itemId, points = entry[1] or entry.itemId, entry[2] or entry.points
+    else
+      itemId = entry
+      points = byId[itemId] or (type(pointsList[index]) == 'number' and pointsList[index]) or 0
+    end
+    if itemId then
+      table.insert(items, { itemId = itemId, points = tonumber(points) or 0 })
+    end
+  end
+  return items
+end
+
+-- tooltip of the promotion points, as SkillWheelPage.qml (promotionPointsText.tooltipText) builds it
+function WheelOfDestiny.buildPointsTooltip(levelPoints, modPoints, maxModPoints, bonusPoints, hasInsight, items, huntingPoints)
+  local tooltip = tr(WheelPointTooltip, levelPoints or 0, modPoints or 0, maxModPoints or 0, bonusPoints or 0)
+  local itemLines = {}
+  for _, item in ipairs(items or {}) do
+    table.insert(itemLines, tr(WheelPointItemTooltip, WheelOfDestiny.getBonusItemName(item.itemId), item.points))
+  end
+  tooltip = tooltip .. ((hasInsight or #itemLines > 0) and ":" or ".")
+  if hasInsight then
+    tooltip = tooltip .. tr(WheelPointShrinesTooltip)
+  end
+  if #itemLines > 0 then
+    tooltip = tooltip .. tr(WheelPointItemsTooltip, table.concat(itemLines, "\n"))
+  end
+  if (huntingPoints or 0) > 0 then
+    tooltip = tooltip .. tr(WheelPointHuntingTaskTooltip, huntingPoints)
+  end
+  return tooltip
+end
+
+function WheelOfDestiny.setupPointsTooltip()
+  local modCount = #Workshop.getFragmentList()
+  local tooltip = WheelOfDestiny.buildPointsTooltip(WheelOfDestiny.levelPoints, WheelOfDestiny.extraGemPoints,
+    modCount > 0 and modCount or 69, WheelOfDestiny.scrollPoints,
+    WheelOfDestiny.fromAchievementType and WheelOfDestiny.fromAchievementType > 0,
+    WheelOfDestiny.getBonusItems(), WheelOfDestiny.huntingTaskPoints)
 
   wheelOfDestinyWindow.selection.pointsDesc:setTooltip(tooltip)
   wheelOfDestinyWindow.selection.points:setTooltip(tooltip)

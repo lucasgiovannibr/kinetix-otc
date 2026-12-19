@@ -33,8 +33,12 @@
 #include <framework/core/asyncdispatcher.h>
 #include <framework/core/eventdispatcher.h>
 #include <framework/core/logger.h>
+#include <framework/core/resourcemanager.h>
 #include <nlohmann/json.hpp>
 #include <cctype>
+#include <climits>
+#include <cstdlib>
+#include <filesystem>
 #include <spdlog/spdlog.h>
 
 #ifdef __EMSCRIPTEN__
@@ -45,6 +49,45 @@ using json = nlohmann::json;
 
 namespace {
     constexpr std::string_view s_redacted = "***";
+
+#ifndef __EMSCRIPTEN__
+    // Absolute path of the CA list used to verify the HTTPS login server. Looks next to the work dir and the binary
+    // (the process may start in another directory); when the file only lives inside the packed data (Android APK),
+    // copies it to the write dir. Returns an empty string, with a warning, when it is not found.
+    std::string findCaCertPath()
+    {
+        static const std::string fileName = "cacert.pem";
+        std::vector<std::filesystem::path> candidates;
+        if (const auto workDir = g_resources.getWorkDir(); !workDir.empty())
+            candidates.emplace_back(std::filesystem::path(workDir) / fileName);
+        if (const auto binary = g_resources.getBinaryPath(); !binary.empty())
+            candidates.emplace_back(std::filesystem::path(binary).parent_path() / fileName);
+        candidates.emplace_back(std::filesystem::current_path() / fileName);
+
+        std::error_code ec;
+        for (const auto& candidate : candidates) {
+            if (std::filesystem::is_regular_file(candidate, ec))
+                return candidate.string();
+        }
+
+        try {
+            if (g_resources.fileExists("/" + fileName)) {
+                const auto contents = g_resources.readFileContents("/" + fileName);
+                const auto writeDir = g_resources.getWriteDir();
+                if (!contents.empty() && !writeDir.empty()) {
+                    const auto target = std::filesystem::path(writeDir) / fileName;
+                    if (std::filesystem::is_regular_file(target, ec) || g_resources.writeFileContents("/" + fileName, contents))
+                        return target.string();
+                }
+            }
+        } catch (const std::exception& e) {
+            g_logger.warning("cacert.pem could not be extracted: {}", e.what());
+        }
+
+        g_logger.warning("cacert.pem not found, HTTPS login cannot verify the server");
+        return {};
+    }
+#endif
     constexpr std::size_t s_maxSanitizedBodySize = 2048;
 
     std::string toLowerCopy(const std::string_view value)
@@ -70,6 +113,7 @@ namespace {
         const auto lowered = toLowerCopy(key);
         return lowered.find("password") != std::string::npos
             || lowered.find("token") != std::string::npos
+            || lowered.find("code") != std::string::npos
             || lowered.find("session") != std::string::npos;
     }
 
@@ -145,6 +189,53 @@ namespace {
             return fmt::format("[unparsed-body] {}", truncateBodyForLog(body));
         }
     }
+
+    // "errorCode" of the login answer as an int; a text holding a number is accepted, anything else gives fallback.
+    int readErrorCode(const json& body, const int fallback)
+    {
+        if (!body.is_object()) {
+            return fallback;
+        }
+        const auto it = body.find("errorCode");
+        if (it == body.end()) {
+            return fallback;
+        }
+        if (it->is_number_integer()) {
+            return it->get<int>();
+        }
+        if (it->is_number_float()) {
+            const auto value = it->get<double>();
+            return value >= INT_MIN && value <= INT_MAX ? static_cast<int>(value) : fallback;
+        }
+        if (it->is_string()) {
+            const auto& text = it->get_ref<const std::string&>();
+            char* end = nullptr;
+            const long value = std::strtol(text.c_str(), &end, 10);
+            return end != text.c_str() && value >= INT_MIN && value <= INT_MAX ? static_cast<int>(value) : fallback;
+        }
+        return fallback;
+    }
+
+    // Body of the web login: the keys built by Lua (EnterGame.buildLoginFields: stayloggedin, token, emailcode,
+    // deviceverificationcode, trusteddevicetoken, clienttype, clientversion, operatingsystem, assetversion and the
+    // login confirmation keys; 15.40, client.exe) plus email, password and type, which always win.
+    json buildLoginBody(const std::string& email, const std::string& password, const std::string& fields)
+    {
+        json body = json::object();
+        if (!fields.empty()) {
+            try {
+                auto parsed = json::parse(fields);
+                if (parsed.is_object())
+                    body = std::move(parsed);
+            } catch (...) {
+                g_logger.warning("Login request fields are not a JSON object; sending only email and password");
+            }
+        }
+        body["email"] = email;
+        body["password"] = password;
+        body["type"] = "login";
+        return body;
+    }
 }
 
 LoginHttp::LoginHttp() {
@@ -152,6 +243,7 @@ LoginHttp::LoginHttp() {
     this->worlds.clear();
     this->session.clear();
     this->errorMessage.clear();
+    this->errorBody.clear();
     this->cancelled.store(false);
 }
 
@@ -219,41 +311,49 @@ std::string LoginHttp::getSession() { return this->session; }
 
 void LoginHttp::httpLogin(const std::string& host, const std::string& path,
                           uint16_t port, const std::string& email,
-                          const std::string& password, int request_id, bool httpLogin, const std::string& token) {
+                          const std::string& password, int request_id, bool httpLogin, const std::string& fields) {
+    // The tasks hold a shared_ptr: Lua may drop its reference before the answer arrives.
+    const auto self = static_self_cast<LoginHttp>();
 #ifndef __EMSCRIPTEN__
-    this->errorMessage.clear();
+    self->errorMessage.clear();
+    self->errorBody.clear();
     g_asyncDispatcher->detach_task(
-        [this, host, path, port, email, password, token, request_id, httpLogin] {
-        if (cancelled.load()) return;
-        HttpResponse result = httpLogin
-            ? this->loginHttpJson(host, path, port, email, password, token)
-            : this->loginHttpsJson(host, path, port, email, password, token);
-        if (!httpLogin && (!result || result.status != Success)) {
-            if (cancelled.load()) return;
-            result = loginHttpJson(host, path, port, email, password, token);
-        }
+        [self, host, path, port, email, password, fields, request_id, httpLogin] {
+        if (self->cancelled.load()) return;
+        // An exception that leaves a pool task terminates the client (the worker runs it without try).
+        try {
+            // 15.40 (client.exe) logs in over HTTPS only; plain HTTP only when asked, never as a fallback
+            // that would resend the password in the clear.
+            const HttpResponse result = httpLogin
+                ? self->loginHttpJson(host, path, port, email, password, fields)
+                : self->loginHttpsJson(host, path, port, email, password, fields);
 
-        if (result && result.status == Success && parseJsonResponse(result.body)) {
-            g_dispatcher.addEvent([this, request_id] {
-                if (cancelled.load()) return;
-                g_lua.callGlobalField("EnterGame", "loginSuccess", request_id,
-                this->getSession(), this->getWorldList(),
-                this->getCharacterList());
-            });
-        } else {
+            if (result && result.status == Success && self->parseJsonResponse(result.body)) {
+                g_dispatcher.addEvent([self, request_id] {
+                    if (self->cancelled.load()) return;
+                    g_lua.callGlobalField("EnterGame", "loginSuccess", request_id,
+                    self->getSession(), self->getWorldList(),
+                    self->getCharacterList());
+                });
+                return;
+            }
+
             int status = 0;
-            std::string msg = "";
+            std::string msg;
             if (result) {
                 status = result.status;
-                if (!this->errorMessage.empty()) {
-                    msg = this->errorMessage;
+                if (!self->errorMessage.empty()) {
+                    msg = self->errorMessage;
                 }
                 try {
                     const auto body = json::parse(result.body);
                     if (msg.empty()) {
-                        msg = body.value("errorMessage", "");
+                        const auto it = body.find("errorMessage");
+                        if (it != body.end() && it->is_string()) {
+                            msg = it->get<std::string>();
+                        }
                     }
-                    status = body.value("errorCode", status);
+                    status = readErrorCode(body, status);
                 } catch (...) {
                 }
                 if (msg.empty()) {
@@ -264,109 +364,116 @@ void LoginHttp::httpLogin(const std::string& host, const std::string& path,
                         } else {
                             msg += " - Unknown status";
                         }
-                    } else if (!this->errorMessage.empty()) {
-                        msg = this->errorMessage;
                     } else {
                         msg = "Invalid response received from server (expected JSON).";
                     }
                 }
             } else {
                 status = -1;
-                if (this->errorMessage.length() == 0) {
-                    msg = "Failed to connect to login server.";
-                } else {
-                    msg = this->errorMessage;
-                }
+                msg = self->errorMessage.empty() ? "Failed to connect to login server." : self->errorMessage;
             }
 
-            g_dispatcher.addEvent([this, request_id, status, msg] {
-                if (cancelled.load()) return;
+            // the whole error answer (haspendingcode, showresendbutton, emailcoderequestsuccessful...) for the dialogs
+            const std::string errorBody = self->errorBody;
+            g_dispatcher.addEvent([self, request_id, status, msg, errorBody] {
+                if (self->cancelled.load()) return;
                 g_lua.callGlobalField("EnterGame", "loginFailed", request_id, msg,
-                status);
+                status, errorBody);
             });
+        } catch (const std::exception& e) {
+            g_logger.warning("Login request failed: {}", e.what());
+            self->postInvalidResponse(request_id);
+        } catch (...) {
+            g_logger.warning("Login request failed with an unknown exception");
+            self->postInvalidResponse(request_id);
         }
     });
 #else
-    this->errorMessage.clear();
+    self->errorMessage.clear();
+    self->errorBody.clear();
     g_asyncDispatcher->detach_task(
-        [this, host, path, port, email, password, token, request_id, httpLogin] {
-        if (cancelled.load()) return;
-        const auto doRequest = [&](bool useHttp) -> LoginHttp::HttpResponse {
-            emscripten_fetch_attr_t attr;
-            emscripten_fetch_attr_init(&attr);
-            strcpy(attr.requestMethod, "POST");
-            static const char* const headers[] = {
-                "Content-Type", "application/json; charset=utf-8",
-                0,
-            };
-            attr.requestHeaders = headers;
-            attr.attributes = EMSCRIPTEN_FETCH_LOAD_TO_MEMORY | EMSCRIPTEN_FETCH_SYNCHRONOUS;
+        [self, host, path, port, email, password, fields, request_id, httpLogin] {
+        if (self->cancelled.load()) return;
+        try {
+            const auto doRequest = [&](bool useHttp) -> LoginHttp::HttpResponse {
+                emscripten_fetch_attr_t attr;
+                emscripten_fetch_attr_init(&attr);
+                strcpy(attr.requestMethod, "POST");
+                static const char* const headers[] = {
+                    "Content-Type", "application/json; charset=utf-8",
+                    0,
+                };
+                attr.requestHeaders = headers;
+                attr.attributes = EMSCRIPTEN_FETCH_LOAD_TO_MEMORY | EMSCRIPTEN_FETCH_SYNCHRONOUS;
 
-            json body = {
-                {"email", email},
-                {"password", password},
-                {"stayloggedin", true},
-                {"type", "login"}
-            };
+                const json body = buildLoginBody(email, password, fields);
 
-            if (!token.empty()) {
-                body["token"] = token;
-                body["authenticatorToken"] = token;
-            }
+                std::string bodyStr = body.dump(1);
+                attr.requestData = bodyStr.data();
+                attr.requestDataSize = bodyStr.length();
 
-            std::string bodyStr = body.dump(1);
-            attr.requestData = bodyStr.data();
-            attr.requestDataSize = bodyStr.length();
+                const auto scheme = useHttp ? "http://" : "https://";
+                std::string url = scheme + (host.length() > 0 ? host : "127.0.0.1") + ":" + std::to_string(port) + path;
+                emscripten_fetch_t* fetch = emscripten_fetch(&attr, url.c_str());
 
-            const auto scheme = useHttp ? "http://" : "https://";
-            std::string url = scheme + (host.length() > 0 ? host : "127.0.0.1") + ":" + std::to_string(port) + path;
-            emscripten_fetch_t* fetch = emscripten_fetch(&attr, url.c_str());
-
-            HttpResponse response;
-            if (fetch) {
-                response.connected = true;
-                response.status = static_cast<int>(fetch->status);
-                response.body.assign(fetch->data, fetch->numBytes);
-                emscripten_fetch_close(fetch);
-            } else {
-                response.status = -1;
-                if (this->errorMessage.empty()) {
-                    this->errorMessage = "Failed to connect to login server.";
+                HttpResponse response;
+                if (fetch) {
+                    response.connected = true;
+                    response.status = static_cast<int>(fetch->status);
+                    response.body.assign(fetch->data, fetch->numBytes);
+                    emscripten_fetch_close(fetch);
+                } else {
+                    response.status = -1;
+                    if (self->errorMessage.empty()) {
+                        self->errorMessage = "Failed to connect to login server.";
+                    }
                 }
+                return response;
+            };
+
+            // 15.40 (client.exe) logs in over HTTPS only; no plain HTTP fallback.
+            HttpResponse result = doRequest(httpLogin);
+
+            if (self->cancelled.load()) return;
+            if (result && result.status == Success && !self->parseJsonResponse(result.body)) {
+                result.status = -1;
             }
-            return response;
-        };
+            if (result && result.status == Success) {
+                g_dispatcher.addEvent([self, request_id] {
+                    if (self->cancelled.load()) return;
+                    g_lua.callGlobalField("EnterGame", "loginSuccess", request_id,
+                    self->getSession(), self->getWorldList(),
+                    self->getCharacterList());
+                });
+            } else {
+                const int status = result ? result.status : -1;
+                const std::string msg = self->errorMessage.empty() ? "Unknown error" : self->errorMessage;
+                const std::string errorBody = self->errorBody;
 
-        HttpResponse result = httpLogin ? doRequest(true) : doRequest(false);
-        if (!httpLogin && (!result || result.status != Success) && !cancelled.load()) {
-            result = doRequest(true);
-        }
-
-        if (cancelled.load()) return;
-        if (result && result.status == Success && !parseJsonResponse(result.body)) {
-            result.status = -1;
-        }
-        if (result && result.status == Success) {
-            g_dispatcher.addEvent([this, request_id] {
-                if (cancelled.load()) return;
-                g_lua.callGlobalField("EnterGame", "loginSuccess", request_id,
-                this->getSession(), this->getWorldList(),
-                this->getCharacterList());
-            });
-        } else {
-            int status = 0;
-            std::string msg = "";
-            status = result ? result.status : -1;
-            msg = this->errorMessage.length() == 0 ? "Unknown error" : this->errorMessage;
-
-            g_dispatcher.addEvent([this, request_id, status, msg] {
-                if (cancelled.load()) return;
-                g_lua.callGlobalField("EnterGame", "loginFailed", request_id, msg,
-                status);
-            });
+                g_dispatcher.addEvent([self, request_id, status, msg, errorBody] {
+                    if (self->cancelled.load()) return;
+                    g_lua.callGlobalField("EnterGame", "loginFailed", request_id, msg,
+                    status, errorBody);
+                });
+            }
+        } catch (const std::exception& e) {
+            g_logger.warning("Login request failed: {}", e.what());
+            self->postInvalidResponse(request_id);
+        } catch (...) {
+            g_logger.warning("Login request failed with an unknown exception");
+            self->postInvalidResponse(request_id);
         }
     });
 #endif
+}
+
+void LoginHttp::postInvalidResponse(const int request_id) {
+    const auto self = static_self_cast<LoginHttp>();
+    g_dispatcher.addEvent([self, request_id] {
+        if (self->cancelled.load()) return;
+        g_lua.callGlobalField("EnterGame", "loginFailed", request_id,
+        std::string{ "Invalid response received from server (expected JSON)." }, -1, std::string{});
+    });
 }
 
 LoginHttp::HttpResponse LoginHttp::loginHttpsJson(const std::string& host,
@@ -374,27 +481,24 @@ LoginHttp::HttpResponse LoginHttp::loginHttpsJson(const std::string& host,
                                                   const uint16_t port,
                                                   const std::string& email,
                                                   const std::string& password,
-                                                  const std::string& token) {
+                                                  const std::string& fields) {
     httplib::SSLClient client(host, port);
 
     client.set_logger(
         [this](const auto& req, const auto& res) { LoginHttp::Logger(req, res); });
 
-    client.set_ca_cert_path("./cacert.pem");
-    client.enable_server_certificate_verification(false);
-    client.enable_server_hostname_verification(false);
-
-    json body = {
-        {"email", email},
-        {"password", password},
-        {"stayloggedin", true},
-        {"type", "login"}
-    };
-
-    if (!token.empty()) {
-        body["token"] = token;
-        body["authenticatorToken"] = token;
+    // Verify the server certificate and host name against the bundled CA list (absolute path: the process may
+    // not run from the client folder).
+    const auto caCertPath = findCaCertPath();
+    if (caCertPath.empty()) {
+        this->errorMessage = "Failed to connect to server (HTTPS): cacert.pem not found, the server cannot be verified.";
+        return {};
     }
+    client.set_ca_cert_path(caCertPath);
+    client.enable_server_certificate_verification(true);
+    client.enable_server_hostname_verification(true);
+
+    const json body = buildLoginBody(email, password, fields);
 
     const httplib::Headers headers = { {"User-Agent", "Mozilla/5.0"} };
 
@@ -424,22 +528,13 @@ LoginHttp::HttpResponse LoginHttp::loginHttpJson(const std::string& host,
                                                  const uint16_t port,
                                                  const std::string& email,
                                                  const std::string& password,
-                                                 const std::string& token) {
+                                                 const std::string& fields) {
     httplib::Client client(host, port);
     client.set_logger(
         [this](const auto& req, const auto& res) { LoginHttp::Logger(req, res); });
 
     const httplib::Headers headers = { {"User-Agent", "Mozilla/5.0"} };
-    json body = {
-        {"email", email},
-        {"password", password},
-        {"stayloggedin", true},
-        {"type", "login"}
-    };
-
-    if (!token.empty()) {
-        body["token"] = token;
-    }
+    const json body = buildLoginBody(email, password, fields);
 
     httplib::Result response =
         client.Post(path, headers, body.dump(), "application/json");
@@ -473,9 +568,14 @@ bool LoginHttp::parseJsonResponse(const std::string& body) {
         return false;
     }
 
-    if (responseJson.contains("errorCode") && responseJson["errorCode"].get<int>() != 0) {
-        this->errorMessage = responseJson.value("errorMessage", "Authenticator token required.");
-        g_logger.debug("Error code: {}, message: {}", responseJson["errorCode"].get<int>(), this->errorMessage);
+    // errorCode may come as a number, a text or null: reading it must never throw.
+    const int errorCode = readErrorCode(responseJson, 0);
+    if (errorCode != 0) {
+        const auto it = responseJson.find("errorMessage");
+        this->errorMessage = it != responseJson.end() && it->is_string()
+            ? it->get<std::string>() : std::string{ "Authenticator token required." };
+        this->errorBody = responseJson.dump();
+        g_logger.debug("Error code: {}, message: {}", errorCode, this->errorMessage);
         return false;
     }
 

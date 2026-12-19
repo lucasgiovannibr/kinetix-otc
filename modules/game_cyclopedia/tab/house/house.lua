@@ -256,6 +256,12 @@ local function registerPackets()
     end
 end
 
+-- Called when the game ends: without the Lua handlers the C++ readers of 0xC3 and 0xC7 take the packets again.
+function Cyclopedia.unregisterHousePackets()
+    ProtocolGame.unregisterOpcode(OPCODE_AUCTION_MESSAGE)
+    ProtocolGame.unregisterOpcode(OPCODE_HOUSE_LIST)
+end
+
 -- preview --------------------------------------------------------------------------------------------
 local function clearPreview()
     for _, widget in ipairs(preview.widgets) do

@@ -6,7 +6,7 @@ VipDialogWindow
   id: editVipWindow
   size: 285 419
 
-  Label
+  TibiaText
     id: nameLabel
     anchors.top: parent.top
     anchors.left: parent.left
@@ -15,8 +15,6 @@ VipDialogWindow
     margin-left: 16
     margin-right: 16
     height: 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: left
 
   HorizontalSeparator
@@ -27,15 +25,13 @@ VipDialogWindow
     margin-left: 16
     margin-right: 16
 
-  Label
+  TibiaText
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 58
     margin-left: 16
     height: 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: left
     !text: tr('Select a type:')
 
@@ -51,15 +47,13 @@ VipDialogWindow
       type: horizontalBox
       spacing: $margin-related
 
-  Label
+  TibiaText
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 102
     margin-left: 16
     height: 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: left
     !text: tr('Enter a short description:')
 
@@ -108,7 +102,7 @@ VipDialogWindow
     margin-left: 16
     margin-right: 16
 
-  Label
+  TibiaText
     id: groupsLabel
     anchors.top: parent.top
     anchors.left: parent.left
@@ -116,8 +110,6 @@ VipDialogWindow
     margin-top: 224
     margin-left: 16
     height: 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: left
     !text: tr('Member of the following groups:')
 

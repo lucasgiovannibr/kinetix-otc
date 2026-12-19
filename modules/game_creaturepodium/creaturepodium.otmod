@@ -1,0 +1,12 @@
+Module
+  name: game_creaturepodium
+  description: Customise Podium of a creature (Podium of Tenacity and of Vigour): 0xC2 and 0x9F, as ConfigureCreaturePodiumDialog.qml
+  author: otclient
+  sandboxed: true
+  scripts: [ creaturepodium ]
+  autoload: true
+  autoload-priority: 1200
+  dependencies:
+    - game_interface
+  @onLoad: init()
+  @onUnload: terminate()

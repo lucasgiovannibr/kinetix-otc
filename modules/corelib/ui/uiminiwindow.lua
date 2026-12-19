@@ -159,16 +159,42 @@ function UIMiniWindow.setHeaderButtonColor(button, color)
     })
 end
 
+-- elide of the official caption, by the real width; a translation too long gives way to its short form
+function UIMiniWindow.fitCaption(self, title)
+    local width = title:getWidth()
+    if width <= 0 then
+        title:setText(self.captionText)
+    elseif title:setElidedText(self.captionText, width) and self.captionShort then
+        title:setElidedText(self.captionShort, width)
+    end
+end
+
+-- short (optional): the text shown when the first one does not fit
+function UIMiniWindow:setCaption(text, short)
+    self.captionText = text
+    self.captionShort = short
+    UIMiniWindow.applyCaption(self)
+end
+
+-- caption by its English text, e.g. setTranslatedCaption('Bestiary Tracker', 'Bestiary'). The short one is used only
+-- when the client is translated: in English the official text ends in "..."
+function UIMiniWindow:setTranslatedCaption(key, shortKey)
+    local text = tr(key)
+    UIMiniWindow.setCaption(self, text, text ~= key and shortKey and tr(shortKey) or nil)
+end
+
 function UIMiniWindow.applyCaption(self)
     if not self or not self.getChildById then
         return
     end
     local title = self:getChildById('miniwindowTitle')
-    if title and self.captionText then
-        title:setText(self.captionText)
-    end
     if title and self.captionMarginRight then
         title:setMarginRight(self.captionMarginRight)
+    end
+    if title and self.captionText then
+        UIMiniWindow.fitCaption(self, title)
+        -- the width comes with the layout, after the buttons of the window are placed
+        title.onGeometryChange = function() UIMiniWindow.fitCaption(self, title) end
     end
     local icon = self:getChildById('miniwindowIcon')
     if icon and self.captionIcon then

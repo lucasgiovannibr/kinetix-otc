@@ -911,6 +911,9 @@ void Application::registerLuaFunctions()
     g_lua.bindClassMemberFunction<UIWidget>("hasEventListener", &UIWidget::hasEventListener);
     g_lua.bindClassMemberFunction<UIWidget>("setTextOverflowLength", &UIWidget::setTextOverflowLength);
     g_lua.bindClassMemberFunction<UIWidget>("setTextOverflowCharacter", &UIWidget::setTextOverflowCharacter);
+    g_lua.bindClassMemberFunction<UIWidget>("setTextElide", &UIWidget::setTextElide);
+    g_lua.bindClassMemberFunction<UIWidget>("isTextElide", &UIWidget::isTextElide);
+    g_lua.bindClassMemberFunction<UIWidget>("isTextElided", &UIWidget::isTextElided);
 
     // UILayout
     g_lua.registerClass<UILayout>();

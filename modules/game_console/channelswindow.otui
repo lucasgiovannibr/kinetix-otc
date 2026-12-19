@@ -3,7 +3,7 @@ ChatDialogWindow
   size: 250 286
   focus-child: openPrivateChannelWith
   @onEscape: self:destroy()
-  @onSetup: self:getChildById('title'):setText('Open Channel')
+  @onSetup: self:getChildById('title'):setText(tr('Open Channel'))
 
   ChatDialogLabel
     anchors.top: parent.top
@@ -11,7 +11,7 @@ ChatDialogWindow
     anchors.right: parent.right
     margin-top: 28
     margin-left: 16
-    !text: 'Select a channel:'
+    !text: tr('Select a channel:')
 
   ChatDialogList
     id: channelList
@@ -30,7 +30,7 @@ ChatDialogWindow
     anchors.right: parent.right
     margin-top: 204
     margin-left: 16
-    !text: 'Open a private message channel:'
+    !text: tr('Open a private message channel:')
 
   TextEdit
     id: openPrivateChannelWith
@@ -50,7 +50,7 @@ ChatDialogWindow
 
   ChatDialogButton
     id: buttonCancel
-    !text: 'Cancel'
+    !text: tr('Cancel')
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 251
@@ -59,7 +59,7 @@ ChatDialogWindow
 
   ChatDialogButton
     id: buttonOpen
-    !text: 'Open'
+    !text: tr('Open')
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 251

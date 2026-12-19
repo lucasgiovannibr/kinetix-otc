@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 4 (interface, inventory, depot) offline tests: Manage Containers confirmation and tooltips, Stash categories, amount window keys and texts, Store inbox button, combat tooltips and disabled Expert, sidebar arrows, design system tokens (run with tools/run_lua_tests.ps1 -Suite fase4_interface_inventario_depot, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

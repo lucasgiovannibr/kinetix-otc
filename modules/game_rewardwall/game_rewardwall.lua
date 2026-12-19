@@ -610,6 +610,10 @@ local function onServerError(_, message)
         removeEvent(claimTimeoutEvent)
         claimTimeoutEvent = nil
     end
+    -- the generic box of game_resultdialog is skipped for this message
+    if modules.game_resultdialog and modules.game_resultdialog.markHandled then
+        modules.game_resultdialog.markHandled(message)
+    end
     showInfoBox(tr('Reward Wall'), message)
 end
 

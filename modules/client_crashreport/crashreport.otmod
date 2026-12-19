@@ -1,0 +1,13 @@
+Module
+  name: client_crashreport
+  description: Error Report dialog after a crash of the last session (CrashReportDialog.qml, 15.40)
+  author: OTClient Redemption
+  website: https://github.com/mehah/otclient
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1000
+  dependencies:
+    - client_entergame
+  scripts: [ crashreport ]
+  @onLoad: init()
+  @onUnload: terminate()

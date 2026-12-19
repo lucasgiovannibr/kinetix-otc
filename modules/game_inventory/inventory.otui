@@ -1,11 +1,16 @@
+// CombatControls.qml tooltips (client.en.qm combatpanel_*_mode)
 WhiteDoveBox < CombatBox
   image-source: /images/game/combatmodes/whitedovemode
+  !tooltip: tr('Dove Mode: You are only able to defend yourself against aggressors.\nBe wary, if you use spells that affect also other characters you may get a red or black skull.')
 WhiteHandBox < CombatBox
   image-source: /images/game/combatmodes/whitehandmode
+  !tooltip: tr('White Hand Mode: You are able to defend yourself and your\ngroup against aggressors. You risk getting a yellow skull.\nBe wary, in certain situations you may even get a red or black skull.')
 YellowHandBox < CombatBox
   image-source: /images/game/combatmodes/yellowhandmode
+  !tooltip: tr('Yellow Hand Mode: You are able to attack any skulled player.\nYou risk getting a yellow skull and a protection zone block.')
 RedFistBox < CombatBox
   image-source: /images/game/combatmodes/redfistmode
+  !tooltip: tr('Red Fist Mode: You are able to attack and block anyone. You risk\nwhite, red and black skulls as well as a protection zone block.')
 SafeFightBox < CombatBox
   image-source: /images/game/combatmodes/safefight
 
@@ -23,17 +28,25 @@ ChaseModeBox < UICheckBox
   $checked:
     image-clip: 20 20 20 20
 
-// Stop, PvP: the 9-grid button of the official skin (skin/classic/button-9grid-*)
+// Stop, PvP: the 9-grid button of the official skin (skin/classic/button-9grid-*); text of TibiaButton
+// (CombatControls.qml), textColors Dialog. The cipsoftFont-wide atlas is white (not painted like cipsoftFont),
+// so the colour is $text-dialog itself and not the $button-text white
 MainPanelButton < UIButton
   image-source: /images/ui/buttons/button-9grid-idle
   image-border: 2
   font: cipsoftFont-wide
-  color: #d0d0d0
+  color: $text-dialog
   text-offset: 0 1
 
   $pressed:
     image-source: /images/ui/buttons/button-9grid-pressed
     text-offset: 1 2
+
+// inventory.qml capacityWarningTooltip: tooltip balloon with MessageCritical text (red2), clickable
+// (1st click shows the second text, 2nd click closes), at most sidebarWidth (176) wide
+CapacityWarningTooltip < TibiaTooltipTemplate
+  color: $text-message-critical
+  phantom: false
 
 ConditionWidget < UIWidget
   size: 10 10
@@ -82,25 +95,21 @@ TibiaSidebarPanel
       $pressed !disabled:
         image-clip: 12 0 12 12
 
-    UIButton
+    // inventory.qml: TibiaIconButton with rcc button-store-inbox-up/-down (34x12), client.en.qm
+    // inventory_store_inbox_button_tooltip
+    TibiaIconButton
       id: purseButton
-      image-source: /images/inventory/purse
-      !tooltip: tr('Open purse')
+      source: /images/inventory/button-store-inbox
+      !tooltip: tr('Open the Store inbox')
       anchors.left: backpack.left
-      anchors.bottom: backpack.top   
+      anchors.bottom: backpack.top
       size: 34 12
-      image-clip: 0 0 34 12
       margin-bottom: 3
       @onClick: |
         local purse = g_game.getLocalPlayer():getInventoryItem(InventorySlotPurse)
         if purse then
             g_game.use(purse)
         end
-
-      $on:
-        image-clip: 0 12 34 12
-      $pressed:
-        image-clip: 0 12 34 12
 
     TopToggleButton
       id: standPosture
@@ -110,6 +119,7 @@ TibiaSidebarPanel
       anchors.top: changeSize.top
       margin-right: 7
       size: 20 20
+      !tooltip: tr('Stand while fighting')
       @onClick: |
         selectPosture('stand')
 
@@ -127,6 +137,7 @@ TibiaSidebarPanel
       anchors.top: standPosture.bottom
       margin-top: 4
       size: 20 20
+      !tooltip: tr('Chase opponent')
       @onClick: |
         selectPosture('follow')
 
@@ -138,6 +149,7 @@ TibiaSidebarPanel
     TibiaIconButton
       id: expert
       source: /data/images/inventory/button-expert
+      !tooltip: tr('Toggle expert pvp settings')
       source-disabled: /data/images/inventory/button-expert-disabled
       checkable: true
       anchors.right: standPosture.right
@@ -164,7 +176,7 @@ TibiaSidebarPanel
         id: label
         text: PvP
         font: cipsoftFont
-        color: #d0d0d0
+        color: $button-text
         text-auto-resize: true
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
@@ -303,6 +315,7 @@ TibiaSidebarPanel
       margin-top: 3
       &slotPosition: {x = 65535, y = 10, z = 0}
 
+    // inventory.qml soulOrCapacityComponent: caption and value are TibiaText in styleType InventoryOverlay
     UIWidget
       id: soulPanel
       image-source: /images/inventory/containerslot
@@ -314,23 +327,23 @@ TibiaSidebarPanel
       anchors.top: ring.bottom
       margin-top: 3
 
-      Label
+      TibiaText
         !text: tr('Soul') .. ':'
         text.align: center
         font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        color: #c0c0c0ff
+        color: $text-inventory-overlay
         margin-top: -1
 
-      Label
+      TibiaText
         id: soul
         !text: '100000'
         font: verdana-11px-antialised
         text-align: center
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        color: #c0c0c0ff
+        color: $text-inventory-overlay
 
     UIWidget
       id: capacityPanel
@@ -343,23 +356,23 @@ TibiaSidebarPanel
       anchors.top: tools.bottom
       margin-top: 3
 
-      Label
+      TibiaText
         !text: tr('Cap') .. ':'
         text.align: center
         font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        color: #c0c0c0ff
+        color: $text-inventory-overlay
         margin-top: -1
 
-      Label
+      TibiaText
         id: capacity
         !text: '10000'
         font: verdana-11px-antialised
         text-align: center
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        color: #c0c0c0ff
+        color: $text-inventory-overlay
 
   UIWidget
     id: offPanel
@@ -391,18 +404,18 @@ TibiaSidebarPanel
       margin-left: 4
       size: 30 44
 
-      Label
+      TibiaText
         !text: tr('Cap') .. ':'
         text.align: center
         font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
         margin-left: 1
         anchors.top: parent.top
-        color: #c0c0c0ff
+        color: $text-inventory-overlay
         margin-top: -1
         height: 10
 
-      Label
+      TibiaText
         id: capacity
         !text: '10000'
         font: verdana-11px-antialised
@@ -411,20 +424,20 @@ TibiaSidebarPanel
         margin-left: 1
         anchors.top: parent.top
         margin-top: 7
-        color: #c0c0c0ff
+        color: $text-inventory-overlay
 
-      Label
+      TibiaText
         !text: tr('Soul') .. ':'
         text.align: center
         font: Verdana-8px
         anchors.horizontalCenter: parent.horizontalCenter
         margin-left: 1
         anchors.top: parent.top
-        color: #c0c0c0ff
+        color: $text-inventory-overlay
         margin-top: 21
         height: 10
 
-      Label
+      TibiaText
         id: soul
         !text: '100000'
         font: verdana-11px-antialised
@@ -433,7 +446,7 @@ TibiaSidebarPanel
         margin-left: 1
         anchors.top: parent.top
         margin-top: 29
-        color: #c0c0c0ff
+        color: $text-inventory-overlay
 
       // shrunk inventory: an object dropped here is equipped or stored by the server
       TibiaObjectDropArea
@@ -448,6 +461,7 @@ TibiaSidebarPanel
       anchors.top: changeSize.top
       margin-left: 48
       size: 20 20
+      !tooltip: tr('Stand while fighting')
       @onClick: |
         selectPosture('stand')
 
@@ -465,6 +479,7 @@ TibiaSidebarPanel
       anchors.top: standPosture.top
       margin-left: 1
       size: 20 20
+      !tooltip: tr('Chase opponent')
       @onClick: |
         selectPosture('follow')
 
@@ -484,6 +499,7 @@ TibiaSidebarPanel
     TibiaIconButton
       id: expert
       source: /data/images/inventory/button-expert-small
+      !tooltip: tr('Toggle expert pvp settings')
       source-disabled: /data/images/inventory/button-expert-small-disabled
       anchors.left: changeSize.left
       anchors.bottom: soulAndCapacity.bottom

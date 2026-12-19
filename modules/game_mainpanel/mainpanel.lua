@@ -38,8 +38,62 @@ local CONTROL_BUTTON_NAMES = {
     ForgeButton = 'Exaltation Forge',
     ProficiencyButton = 'Weapon Proficiency',
     controButtons = 'Manage Control Buttons',
-    highscore = 'Highscores'
+    highscore = 'Highscores',
+    -- client.en.qm optionsmenu_buttonbar_button_lenshelp / _player_guide
+    lensHelpButton = 'Lenshelp',
+    playerGuideButton = 'Player Guide'
 }
+
+-- Button bar tooltips (ButtonBarPanel.qml tooltipText / tooltipTextChecked, texts from client.en.qm
+-- buttonbar_*_tooltip): { closed, open }. A button without the second text only opens a dialog.
+BUTTON_BAR_TOOLTIPS = {
+    skillsButton = { 'Open skills window', 'Close skills window' },
+    battleButton = { 'Open battle list', 'Close battle list' },
+    partyListButton = { 'Open party list', 'Close party list' },
+    vipListButton = { 'Open VIP list', 'Close VIP list' },
+    spelllistButton = { 'Open spell list', 'Close spell list' },
+    unjustifiedPointsButton = { 'Open unjustified points window', 'Close unjustified points window' },
+    QuestLogTracker = { 'Open quest tracker window', 'Close quest tracker window' },
+    trackerButton = { 'Open Bestiary tracker window', 'Close Bestiary tracker window' },
+    bosstiarytrackerButton = { 'Open Bosstiary tracker window', 'Close Bosstiary tracker window' },
+    taskboardTrackerButton = { 'Open Kill Tracker window', 'Close Kill Tracker window' },
+    analyzerButton = { 'Open analytics selector window', 'Close analytics selector window' },
+    imbuementTrackerButton = { 'Open imbuement tracker window', 'Close imbuement tracker window' },
+    playerGuideButton = { 'Open Player Guide widget', 'Close Player Guide widget' },
+    questLogButton = { 'Open quest log' },
+    CyclopediaButton = { 'Open Tibia Cyclopedia' },
+    bossSlot = { 'Open Boss Slots dialog' },
+    bosstiary = { 'Open Bosstiary dialog' },
+    ForgeButton = { 'Open Exaltation Forge' },
+    highscore = { 'Open highscores dialog' },
+    rewardWall = { 'Open reward wall' },
+    socialButton = { 'Open Social dialog' },
+    wheelButton = { 'Open Wheel of Destiny' },
+    ProficiencyButton = { 'Open Weapon Proficiency' },
+    taskHuntButton = { 'Open Task Board' },
+    preyButton = { 'Open prey dialog' },
+    compendiumButton = { 'Open compendium' },
+    lensHelpButton = { 'Activate client help' },
+    controButtons = { 'Click to manage your shortcuts.' },
+    optionsMainButton = { 'Open options' },
+    logoutButton = { 'Leave the game' }
+}
+
+-- official tooltip of a button bar button for its state (nil: not a button of the official bar)
+function buttonBarTooltip(id, on)
+    local texts = BUTTON_BAR_TOOLTIPS[id]
+    if not texts then
+        return nil
+    end
+    return tr((on and texts[2]) or texts[1])
+end
+
+local function applyButtonBarTooltip(button)
+    local tooltip = buttonBarTooltip(button:getId(), button:isOn())
+    if tooltip then
+        button:setTooltip(tooltip)
+    end
+end
 
 local function controlButtonName(id, tooltip)
     -- other buttons: the tooltip without its shortcut
@@ -341,6 +395,17 @@ local function createButton(id, description, image, callback, special, front, in
 
     button:setId(id)
     button:setTooltip(description)
+    if BUTTON_BAR_TOOLTIPS[id] then
+        -- the module that owns the button only calls setOn: the tooltip follows the state (open / close)
+        if not button.rawSetOn then
+            button.rawSetOn = button.setOn
+            button.setOn = function(widget, on)
+                widget:rawSetOn(on)
+                applyButtonBarTooltip(widget)
+            end
+        end
+        applyButtonBarTooltip(button)
+    end
     button:setSize('20 20')
     button:setImageSource(image)
     button:setImageClip('0 0 20 20')
@@ -397,11 +462,120 @@ local function setStoreButtonFlag(button, id, source, visible, left)
     flag:setVisible(visible)
 end
 
+local function getStoreButton()
+    local ui = optionsController.ui
+    return ui and ui.onPanel and ui.onPanel.store and ui.onPanel.store:getChildById('Store shop')
+end
+
+-- StoreButton.qml: while "highlighted", the golden frame (TibiaRectangleHighlight) and ButtonHighlightAnimation.qml:
+-- the frames of animations/button-store-animation (106x20 each, stretched over the button as the QML Image) show for
+-- 50 ms (0 to 2) and 20 ms (3 to 9), then nothing for 20 ms and a pause of 5000 ms; 3 times (highlightLoops), then
+-- 30000 ms (pauseBetweenLoops), forever
+local STORE_HIGHLIGHT_IMAGE = '/images/game/mainpanel/button-store-animation'
+local STORE_HIGHLIGHT_FRAME_WIDTH = 106
+local STORE_HIGHLIGHT_FRAME_HEIGHT = 20
+STORE_HIGHLIGHT_STEPS = { { 0, 50 }, { 1, 50 }, { 2, 50 }, { 3, 20 }, { 4, 20 }, { 5, 20 }, { 6, 20 }, { 7, 20 },
+    { 8, 20 }, { 9, 20 } }
+local STORE_HIGHLIGHT_LOOPS = 3
+local STORE_HIGHLIGHT_HIDDEN = 20
+local STORE_PAUSE_BETWEEN_HIGHLIGHTS = 5000
+local STORE_PAUSE_BETWEEN_LOOPS = 30000
+local storeHighlightEvent
+
+-- pause after the frames of the highlight number "done" (1, 2, 3, ...)
+function getStoreHighlightPause(done)
+    local pause = STORE_HIGHLIGHT_HIDDEN + STORE_PAUSE_BETWEEN_HIGHLIGHTS
+    if done % STORE_HIGHLIGHT_LOOPS == 0 then
+        pause = pause + STORE_PAUSE_BETWEEN_LOOPS
+    end
+    return pause
+end
+
+local function ensureStoreHighlight(button)
+    local frame = button:getChildById('storeHighlightFrame')
+    if not frame then
+        frame = g_ui.createWidget('TibiaRectangleHighlight', button)
+        frame:setId('storeHighlightFrame')
+        frame:hide()
+    end
+    local animation = button:getChildById('storeHighlightAnimation')
+    if not animation then
+        animation = g_ui.createWidget('TibiaSpriteAnimation', button)
+        animation:setId('storeHighlightAnimation')
+        animation:fill('parent')
+        animation:setImageSource(STORE_HIGHLIGHT_IMAGE)
+        -- the frames are 106 wide and the button 108: the clip is the frame, drawn over the whole button
+        animation.setFrame = function(widget, index)
+            widget.frame = index
+            widget:setImageClip({ x = index * STORE_HIGHLIGHT_FRAME_WIDTH, y = 0, width = STORE_HIGHLIGHT_FRAME_WIDTH,
+                height = STORE_HIGHLIGHT_FRAME_HEIGHT })
+        end
+        animation:hide()
+    end
+    -- the "new" and "sale" flags stay on top, as the Images after ButtonHighlightAnimation in the QML
+    for _, id in ipairs({ 'flagNew', 'flagSale' }) do
+        local flag = button:getChildById(id)
+        if flag then
+            flag:raise()
+        end
+    end
+    return frame, animation
+end
+
+local function stopStoreHighlightEvent()
+    if storeHighlightEvent then
+        removeEvent(storeHighlightEvent)
+        storeHighlightEvent = nil
+    end
+end
+
+function isStoreButtonHighlighted()
+    local button = getStoreButton()
+    return button ~= nil and button.storeHighlighted == true
+end
+
+function setStoreButtonHighlighted(highlighted)
+    highlighted = highlighted == true
+    local button = getStoreButton()
+    if not button or (button.storeHighlighted == true) == highlighted then
+        return
+    end
+    button.storeHighlighted = highlighted
+    local frame, animation = ensureStoreHighlight(button)
+    stopStoreHighlightEvent()
+    animation:stop()
+    animation:hide()
+    frame:setVisible(highlighted)
+    if not highlighted then
+        return
+    end
+
+    local done = 0
+    local function highlightOnce()
+        storeHighlightEvent = nil
+        if animation:isDestroyed() then
+            return
+        end
+        animation:show()
+        animation:play(STORE_HIGHLIGHT_STEPS, {
+            onEnd = function(widget)
+                widget:hide()
+                done = done + 1
+                storeHighlightEvent = scheduleEvent(highlightOnce, getStoreHighlightPause(done))
+            end
+        })
+    end
+    highlightOnce()
+end
+
 function onStoreButtonIndicators(isSale, isNew)
-    local button = optionsController.ui and optionsController.ui.onPanel.store:getChildById('Store shop')
+    local button = getStoreButton()
     if not button then
         return
     end
+    -- ASSUMED(15.40): the trigger of storeButtonController.highlighted is not in the QML nor in the 0x19 reader of
+    -- client.exe (which only has onHighlightStoreButtonEnds); the "new" flag of the 0x19 turns it on
+    setStoreButtonHighlighted(isNew)
     setStoreButtonFlag(button, 'flagNew', '/game_store/images/button-store-new', isNew, true)
     setStoreButtonFlag(button, 'flagSale', '/game_store/images/button-store-sale', isSale, false)
 end
@@ -411,6 +585,7 @@ function toggleStore()
 end
 
 function optionsController:onTerminate()
+    stopStoreHighlightEvent()
     if refreshEvent then
         removeEvent(refreshEvent)
         refreshEvent = nil

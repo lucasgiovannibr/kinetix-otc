@@ -42,17 +42,25 @@ public:
 
     void onAppear();
 
+    // 15.40 (NumericalEffectsTemplate.qml): numbers on the same tile sit side by side, rising at most 20 px
+    static constexpr int MAX_LEFT_POSITION_OF_LAST_ELEMENT = 48;
+    static constexpr int MAX_VERTICAL_OFFSET = 20;
+    static constexpr int GAP_BETWEEN_ELEMENTS = 2;
+
     void setColor(const int color) { m_color = Color::from8bit(color); }
     void setText(const std::string_view text) { m_cachedText.setText(text); }
+    // x: left edge relative to the tile center, set by Map (side by side layout); y is not used
     void setOffset(const Point& offset) { m_offset = offset; }
+    void setVisible(const bool visible) { m_visible = visible; }
 
     Color getColor() { return m_color; }
     const CachedText& getCachedText() const { return m_cachedText; }
     Point getOffset() { return m_offset; }
     Timer getTimer() const { return m_animationTimer; }
     std::string getText() { return m_cachedText.getText(); }
-
-    bool merge(const AnimatedTextPtr& other);
+    bool isVisible() const { return m_visible; }
+    // share of the lifetime already elapsed, from 0 to 1
+    float getProgress() const;
     Position getPosition() const { return m_position; }
     void setPosition(const Position& position) { m_position = position; }
 
@@ -64,4 +72,6 @@ private:
     CachedText m_cachedText;
     Point m_offset;
     Position m_position;
+    bool m_visible{ true };
+    uint16_t m_duration{ 0 };
 };

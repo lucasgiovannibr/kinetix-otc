@@ -7,15 +7,14 @@
 KillTrackerSection < UIWidget
   height: 55
 
-  Label
+  // section caption: TibiaText styleType Dialog (KillTrackerWidget.qml:45)
+  TibiaText
     id: title
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
     margin-left: 2
     height: 13
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: topleft
     phantom: true
 

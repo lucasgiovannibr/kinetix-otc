@@ -1,31 +1,64 @@
-SpellGroupIcon < UIWidget
+// Cooldown bar (CooldownBar.qml, TibiaStyle.qml COOLDOWNBAR). Each spell group and each spell on cooldown is the
+// delegate iconWithProgressBarShadedWhenOnCooldown: a BorderImage skin/classic/button-textured-up (rcc, the same file
+// as /images/ui/buttons/button-textured-up) of icon + 2 by icon + 4, the icon at 1 px, and under it a bar with a black
+// background and a white fill that shrinks from remaining/total to 0. Without cooldown a black rectangle with
+// opacityOfCooldownBarIconOverlay 0.7 covers the icon. Height cooldownBarHeight 24, spacing marginCooldownBar 3.
+// The fill is animated by cooldown.lua against g_clock.millis(); the overlay holds the tooltip. Tokens (0-tokens.otui):
+// $margin-cooldown-bar, $cooldown-bar-height, $cooldown-bar-icon-overlay-opacity.
+
+// icon + border: the frame is the image, the spell picture is the icon (icon-rect 1 1 20 20)
+CooldownBarIcon < UIWidget
   size: 22 24
-  image-rect: 1 1 20 20
-  image-source: /images/game/spells/spellgroup-icons-20x20
-  image-color: #505050
-  background-color: black
-  border-width: 1
-  border-color-top: #737373
-  border-color-left: #737373
-  border-color-right: #272727
-  border-color-bottom: #272727
+  image-source: /images/ui/buttons/button-textured-up
+  image-border: 1
+  icon-rect: 1 1 20 20
   focusable: false
+  phantom: true
+
+// shade, bar and tooltip over a CooldownBarIcon (ids read by cooldown.lua: shade, barBackground, barFill)
+CooldownBarOverlay < UIWidget
+  focusable: false
+  phantom: false
+
+  UIWidget
+    id: shade
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 1
+    size: 20 20
+    background-color: $color-black2
+    opacity: $cooldown-bar-icon-overlay-opacity
+    phantom: true
+
+  UIWidget
+    id: barBackground
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin: 1
+    height: 2
+    background-color: $color-black2
+    phantom: true
+
+    UIWidget
+      id: barFill
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      width: 0
+      background-color: $color-white4
+      phantom: true
+
+SpellGroupIcon < CooldownBarIcon
+  icon-source: /images/game/spells/spellgroup-icons-20x20
   margin-top: 1
-  $on:
-    image-color: white
 
-
-SpellIcon < UIWidget
-  size: 20 20
-  image-size: 20 20
-  focusable: false
+// a single spell: only shown while its cooldown lasts (cooldown.lua creates and destroys it)
+SpellIcon < CooldownBarIcon
   $!first:
-    margin-left: 5
+    margin-left: $margin-cooldown-bar
 
-SpellProgressRect < UIProgressRect
-  background: #585858AA
-  percent: 100
-  focusable: false
+SpellProgressRect < CooldownBarOverlay
 
 GroupCooldownParticles < UIParticles
   effect: groupcooldown-effect
@@ -39,13 +72,15 @@ Panel
   anchors.right: parent.right
   focusable: false
   phantom: true
+  // RowLayout spacing marginCooldownBar (3): an anchor on prev.right starts at the last pixel of prev (x + w - 1),
+  // so the gap of 3 px is margin-left 4 (the SpellIcon of the horizontalBox keeps $!first margin-left 3)
   Panel
     id:contentsPanel2
     anchors.fill: parent
     margin-left: 4
     SpellGroupIcon
       id: groupIconAttack
-      image-clip: 0 0 20 20
+      icon-clip: 0 0 20 20
       anchors.top: parent.top
       anchors.left: parent.left
 
@@ -56,7 +91,7 @@ Panel
 
     SpellGroupIcon
       id: groupIconHealing
-      image-clip: 20 0 20 20
+      icon-clip: 20 0 20 20
       anchors.top: parent.top
       anchors.left: groupIconAttack.right
       margin-left: 4
@@ -68,7 +103,7 @@ Panel
 
     SpellGroupIcon
       id: groupIconSupport
-      image-clip: 40 0 20 20
+      icon-clip: 40 0 20 20
       anchors.top: parent.top
       anchors.left: groupIconHealing.right
       margin-left: 4
@@ -80,7 +115,7 @@ Panel
 
     SpellGroupIcon
       id: groupIconSpecial
-      image-clip: 60 0 20 20
+      icon-clip: 60 0 20 20
       anchors.top: parent.top
       anchors.left: groupIconSupport.right
       margin-left: 4
@@ -92,7 +127,7 @@ Panel
 
     SpellGroupIcon
       id: groupIconCrippling
-      image-clip: 100 0 20 20
+      icon-clip: 100 0 20 20
       anchors.top: parent.top
       anchors.left: groupIconSpecial.right
       margin-left: 4
@@ -104,7 +139,7 @@ Panel
 
     SpellGroupIcon
       id: groupIconFocus
-      image-clip: 120 0 20 20
+      icon-clip: 120 0 20 20
       anchors.top: parent.top
       anchors.left: groupIconCrippling.right
       margin-left: 4
@@ -116,7 +151,7 @@ Panel
 
     SpellGroupIcon
       id: groupIconUltimateStrikes
-      image-clip: 140 0 20 20
+      icon-clip: 140 0 20 20
       anchors.top: parent.top
       anchors.left: groupIconFocus.right
       margin-left: 4
@@ -124,11 +159,11 @@ Panel
     SpellProgressRect
       id: progressRectUltimateStrikes
       anchors.fill: groupIconUltimateStrikes
-      !tooltip: tr('Ultimate Strike')
+      !tooltip: tr('Ultimate Strikes')
 
     SpellGroupIcon
       id: groupIconGreatBeams
-      image-clip: 160 0 20 20
+      icon-clip: 160 0 20 20
       anchors.top: parent.top
       anchors.left: groupIconUltimateStrikes.right
       margin-left: 4
@@ -140,7 +175,7 @@ Panel
 
     SpellGroupIcon
       id: groupIconBurstsOfNature
-      image-clip: 180 0 20 20
+      icon-clip: 180 0 20 20
       anchors.top: parent.top
       anchors.left: groupIconGreatBeams.right
       margin-left: 4
@@ -152,7 +187,7 @@ Panel
 
     SpellGroupIcon
       id: groupIconVirtue
-      image-clip: 200 0 20 20
+      icon-clip: 200 0 20 20
       anchors.top: parent.top
       anchors.left: groupIconBurstsOfNature.right
       margin-left: 4
@@ -160,26 +195,25 @@ Panel
     SpellProgressRect
       id: progressRectVirtue
       anchors.fill: groupIconVirtue
-      !tooltip: tr('Virtue')
+      !tooltip: tr('Stance')
 
-    VerticalSeparator
+    // TibiaVerticalSeparator with Layout.maximumHeight cooldownBarHeight and rotation 180
+    TibiaVerticalSeparator
       id: separator
       anchors.top: parent.top
       anchors.left: prev.right
-      margin-left: 3
-      margin-top: 2
-      height: 22
+      margin-left: 4
+      margin-top: 1
+      height: $cooldown-bar-height
+      rotation: 180
 
     Panel
-      height: 22
+      height: $cooldown-bar-height
       id: cooldownPanel
-      margin-top: 4
-      margin-bottom: 5
+      margin-top: 1
+      margin-left: 4
       anchors.top: parent.top
-      anchors.bottom: parent.bottom
       anchors.left: prev.right
       anchors.right: parent.right
       layout:
         type: horizontalBox
-
-

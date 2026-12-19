@@ -206,7 +206,7 @@ int LuaObject::luaCallLuaField(const std::string_view field, const T&... args)
         return -1;
     }
 
-    AutoStat s(STATS_LUA, getClassName() + ":" + std::string{ field });
+    AutoStat s(STATS_LUA, [&] { return getClassName() + ":" + std::string{ field }; });
 
     // note that the field must be retrieved from this object lua value
     // to force using the __index metamethod of it's metatable

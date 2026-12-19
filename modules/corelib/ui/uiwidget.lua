@@ -31,6 +31,15 @@ function UIWidget:setElidedText(text, maxWidth)
     return length < #text
 end
 
+-- A button keeps its official width when the text fits (always in English) and grows when a translation needs more
+-- room, instead of ending in "...". Use it where there is free space beside the button: @onSetup: self:growToText()
+function UIWidget:growToText()
+    local needed = self:getTextSize().width + self:getPaddingLeft() + self:getPaddingRight() + 6
+    if needed > self:getWidth() then
+        self:setWidth(needed)
+    end
+end
+
 function UIWidget:setTitle(title)
     self:setText(title)
     self:setTextAlign(AlignTopCenter)

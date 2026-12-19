@@ -108,7 +108,13 @@ local function onCreatureUpdate(creature)
     end
 end
 
+local updateCycle -- defined after startCycle/stopCycle
+
 local function onCreatureCandidate(creature)
+    -- joining or leaving the party changes the local player's shield: start or stop the refresh cycle
+    if creature:isLocalPlayer() and updateCycle then
+        updateCycle()
+    end
     if isCandidate(creature) then
         track(creature)
         scheduleRefresh()
@@ -378,14 +384,31 @@ local function stopCycle()
     refreshEvent = nil
 end
 
+local function isInParty()
+    local player = g_game.getLocalPlayer()
+    return player ~= nil and isPartyShield(player:getShield())
+end
+
+-- The 500 ms cycle only runs while the list is visible and the player is in a party;
+-- out of a party one last refresh empties the list and the cycle stops
+updateCycle = function()
+    if window and window:isVisible() and g_game.isOnline() and isInParty() then
+        startCycle()
+    else
+        if cycle then
+            stopCycle()
+        end
+        -- also when the list comes back after the player left the party while it was hidden (no cycle then)
+        if window and window:isVisible() then
+            refresh()
+        end
+    end
+end
+
 -- window ---------------------------------------------------------------------
 
 local function updateTitle()
-    local title = config.name or tr('Party List')
-    if #title > 14 then
-        title = title:sub(1, 11) .. '...'
-    end
-    window:getChildById('miniwindowTitle'):setText(title)
+    window:setCaption(config.name or tr('Party List'))
 end
 
 local function applyFilterPanel()
@@ -462,7 +485,15 @@ local function setupWindow()
 
     for _, id in ipairs(FILTERS) do
         local button = filterPanel:getChildById(id)
+        -- battlelist.qml (also the party view): "Show %1" while the group is hidden, "Hide %1" while it is shown
+        button.onCheckChange = function(widget)
+            local text = modules.game_battle.getFilterTooltip(widget:getId(), widget:isChecked())
+            if text then
+                widget:setTooltip(text)
+            end
+        end
         button:setChecked(config.filters[id])
+        button.onCheckChange(button)
         button.onClick = function()
             button:setChecked(not button:isChecked())
             config.filters[id] = button:isChecked()
@@ -487,6 +518,14 @@ local function setupWindow()
         return true
     end
 
+    -- hidden without onClose (e.g. its panel was hidden): stop the cycle; shown again: restart it
+    window.onVisibilityChange = function(widget, visible)
+        UIMiniWindow.onVisibilityChange(widget, visible)
+        if updateCycle then
+            updateCycle()
+        end
+    end
+
     window:setContentMinimumHeight(60)
     -- the filter row is outside contentsPanel, so minimizing does not hide it
     window.onMinimize = applyFilterPanel
@@ -502,7 +541,7 @@ function onOpen()
     end
     if g_game.isOnline() then
         -- the window is not marked visible yet inside onOpen
-        addEvent(startCycle)
+        addEvent(updateCycle)
     end
 end
 
@@ -514,12 +553,51 @@ function onClose()
     removeAllRows()
 end
 
-function toggle()
-    if toggleButton:isOn() then
-        window:close()
-        return
-    end
+-- tests only (tests/lua/fase5_battle_party_magias): the window and whether the 500 ms cycle runs
+function getWindow()
+    return window
+end
 
+function isCycleRunning()
+    return cycle ~= nil
+end
+
+function isPartyListOpen()
+    return window ~= nil and window:getParent() ~= nil and window:isVisible()
+end
+
+-- ASSUMED(15.40): the refusal texts are shown as a failure (status) message
+local function showPartyListMessage(text)
+    if modules.game_textmessage then
+        modules.game_textmessage.displayFailureMessage(text)
+    end
+end
+
+local function hasPremium()
+    local player = g_game.getLocalPlayer()
+    return player ~= nil and player:isPremium()
+end
+
+-- the party list needs Premium Time (battlelist_party_lenshelp, buttonbar_lenshelp_party) and counts in the limit
+-- of battle lists (battlelist_party_can_not_open_more), client.en.qm 15.40
+function canOpenPartyList(silent)
+    if not hasPremium() then
+        if not silent then
+            showPartyListMessage(tr('You need to have Premium Time to use this feature.'))
+        end
+        return false
+    end
+    local battle = modules.game_battle
+    if battle and battle.canOpenMoreBattleLists and not battle.canOpenMoreBattleLists() then
+        if not silent then
+            showPartyListMessage(tr('You cannot open the party list if there are too many battle lists open. Close a battle list first.'))
+        end
+        return false
+    end
+    return true
+end
+
+local function openWindow()
     if not window:getParent() then
         local container = modules.game_interface.findContentPanelAvailable(window, window:getMinimumHeight())
         if not container then
@@ -528,6 +606,40 @@ function toggle()
         container:addChild(window)
     end
     window:open()
+end
+
+function toggle()
+    if toggleButton:isOn() then
+        window:close()
+        return
+    end
+    if not canOpenPartyList() then
+        toggleButton:setOn(false)
+        return
+    end
+    openWindow()
+end
+
+-- the list left open in the last session waits for the Premium Time (0x9F comes after the game start)
+local reopenWhenPremium = false
+
+local function closeSilently()
+    window:close(true)
+    window:setVisible(false)
+    toggleButton:setOn(false)
+end
+
+function onPremiumChange(localPlayer, premium)
+    if premium then
+        if reopenWhenPremium then
+            reopenWhenPremium = false
+            if canOpenPartyList(true) then
+                openWindow()
+            end
+        end
+    elseif toggleButton:isOn() then
+        closeSilently() -- the Premium Time ended
+    end
 end
 
 -- BattleMonks hides itself when it is created offline
@@ -551,16 +663,19 @@ end
 function onGameStart()
     applyMonkButton()
     window:setupOnStart()
-    -- closed unless the character left it open
+    -- closed unless the character left it open; open only with Premium Time and within the limit of lists
+    reopenWhenPremium = false
     if window:getSettings('closed') ~= false then
-        window:close(true)
-        window:setVisible(false)
-        toggleButton:setOn(false)
+        closeSilently()
+    elseif not canOpenPartyList(true) then
+        reopenWhenPremium = not hasPremium()
+        closeSilently()
     end
     scanSpectators()
 end
 
 function onGameEnd()
+    reopenWhenPremium = false
     stopCycle()
     removeAllRows()
     tracked = {}
@@ -583,6 +698,7 @@ function init()
 
     connect(Creature, creatureEvents)
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    connect(LocalPlayer, { onPremiumChange = onPremiumChange })
 
     if g_game.isOnline() then
         onGameStart()
@@ -592,6 +708,7 @@ end
 function terminate()
     disconnect(Creature, creatureEvents)
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
+    disconnect(LocalPlayer, { onPremiumChange = onPremiumChange })
     Keybind.delete('Windows', 'Show/hide party list')
 
     stopCycle()

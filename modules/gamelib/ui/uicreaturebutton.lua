@@ -192,7 +192,8 @@ function UICreatureButton:setLifeBarPercent(percent)
     self:refreshBars()
 end
 
--- Party List: mana bar (nil hides it). ASSUMED(15.40): the QML default "blue" (#0000FF)
+-- Party List: mana bar (nil hides it). Colour "blue" (#0000FF): default of BattleListEntry.qml l.23, which
+-- battlelist.qml l.282-283 never binds; grey3 (#707070) out of the shared XP range (l.171).
 local MANA_COLOR, OUT_OF_RANGE_COLOR = '#0000FF', '#707070'
 
 function UICreatureButton:setManaPercent(percent)

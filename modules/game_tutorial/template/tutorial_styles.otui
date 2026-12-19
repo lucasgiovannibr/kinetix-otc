@@ -1,0 +1,57 @@
+// Styles of the tutorial overlays (controller/tutorial_overlay.lua), 15.40 QML.
+
+// TutorialMouseCursor: one 40x40 picture of tutorial-mouse-hint-icons (clip set by the controller) and the outlined
+// text under it (TibiaText, Outline in lenshelpCaptionOutlineColor). Placed by margins inside its parent.
+TutorialMouseCursor < UIWidget
+  size: 40 40
+  anchors.top: parent.top
+  anchors.left: parent.left
+  phantom: true
+  focusable: false
+  visible: false
+
+  UILabel
+    id: cursorText
+    anchors.top: parent.bottom
+    anchors.horizontalCenter: parent.horizontalCenter
+    font: $font-outline
+    color: $text-lenshelp-content
+    text-auto-resize: true
+    phantom: true
+
+// TutorialOverlayTemplate hint box: TibiaRadiusedSemiTranspartentRectangle in tutorialBackgroundColor (#AA00A000),
+// grey 2 px border, caption in LenshelpCaption (red1) and text in LenshelpContent (white1), both outlined, content
+// 7 px from the border (lenshelpContentMargin). The engine has no corner radius: square corners.
+// tokens $tutorial-background and $lenshelp-border (0-tokens.otui)
+TutorialHintBox < UIWidget
+  background-color: $tutorial-background
+  border-width: 2
+  border-color: $lenshelp-border
+  phantom: true
+  focusable: false
+
+  UILabel
+    id: caption
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 7
+    margin-left: 7
+    font: $font-outline
+    color: $text-lenshelp-caption
+    text-auto-resize: true
+
+  UILabel
+    id: text
+    anchors.top: caption.bottom
+    anchors.left: parent.left
+    margin-top: 5
+    margin-left: 7
+    font: $font-outline
+    color: $text-lenshelp-content
+    text-wrap: true
+    text-auto-resize: true
+
+// TutorialOverlayMouseFilterTemplate: transparent, takes every mouse event outside the marked widget
+TutorialMouseFilter < UIWidget
+  focusable: false
+  phantom: false

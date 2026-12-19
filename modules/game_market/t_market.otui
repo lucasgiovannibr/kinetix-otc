@@ -1,3 +1,11 @@
+// text of a dubious offer (MarketOffersView.qml itemDelegate: "#C87D7D", selected "#B01111", literal colours of the
+// QML, not TibiaStyle ones); read by t_market.lua (paintDubiousRows)
+MarketDubiousText < UIWidget
+  color: #C87D7D
+
+MarketDubiousTextSelected < UIWidget
+  color: #B01111
+
 // linha da lista de itens (delegate de MarketCategorySelection.qml): 36 de altura, fundo transparente, a escolhida em
 // tableViewSelectionColor; sem nenhum item no Locker, o slot fica a 50% e o nome na cor Disabled. Estados postos por
 // updateItemRow / setItemRowCount (t_market.lua): $on = escolhida; slot e nome desativados = sem item.
@@ -474,6 +482,7 @@ MarketMainWindow < Panel
       anchors.right: parent.right
       width: 64
       !text: tr('Cancel Offer')
+      @onSetup: self:growToText()
       enabled: false
 
     TibiaText
@@ -497,6 +506,7 @@ MarketMainWindow < Panel
       margin-top: 10
       width: 64
       !text: tr('Cancel Offer')
+      @onSetup: self:growToText()
       enabled: false
 
     TibiaText
@@ -625,6 +635,7 @@ MarketMainWindow < Panel
     margin-right: 5
     size: 75 20
     !text: tr('Offer History')
+    @onSetup: self:growToText()
     visible: false
 
   TibiaButton

@@ -54,11 +54,7 @@ local questLogCache = {
 }
 
 -- const
-local COLORS = {
-    BASE_1 = "#484848",
-    BASE_2 = "#414141",
-    SELECTED = "#585858"
-}
+-- row colours live in styles/game_questlog.otui (QuestLogLabel): even rows are "on", the chosen row "checked"
 local file = "/settings/questtracking.json"
 local settingsDirectory = "/settings/"
 
@@ -241,6 +237,50 @@ local function deferredSave()
         saveTimer = nil
         save()
     end, 500)
+end
+
+-- Hidden and pinned quest lines, by quest id, kept per character in questtracking.json (settings.questLogFlags).
+-- ASSUMED(15.40): the official client keeps them across 0xF0 refreshes and sessions
+-- (QuestlogDialog.qml: model.isHidden / model.isPinned, controller.setHidden / setPinned).
+local function getQuestFlags()
+    if not ensureQuestTrackerState() then
+        return nil
+    end
+    if type(settings.questLogFlags) ~= "table" then
+        settings.questLogFlags = {}
+    end
+    local flags = settings.questLogFlags[namePlayer]
+    if type(flags) ~= "table" then
+        flags = {}
+        settings.questLogFlags[namePlayer] = flags
+    end
+    if type(flags.hidden) ~= "table" then
+        flags.hidden = {}
+    end
+    if type(flags.pinned) ~= "table" then
+        flags.pinned = {}
+    end
+    return flags
+end
+
+function hasQuestFlag(kind, questId)
+    local flags = getQuestFlags()
+    return flags ~= nil and table.find(flags[kind], tonumber(questId)) ~= nil
+end
+
+local function setQuestFlag(kind, questId, value)
+    local flags = getQuestFlags()
+    local id = tonumber(questId)
+    if not flags or not id then
+        return
+    end
+    while table.find(flags[kind], id) do
+        table.removevalue(flags[kind], id)
+    end
+    if value then
+        table.insert(flags[kind], id)
+    end
+    deferredSave()
 end
 
 local sortFunctions = {
@@ -460,7 +500,6 @@ end
 local function resetItemCategorySelection(list)
     for _, child in pairs(list:getChildren()) do
         child:setChecked(false)
-        child:setBackgroundColor(child.BaseColor)
         if child.iconShow then
             child.iconShow:setVisible(child.isHiddenQuestLog)
         end
@@ -470,14 +509,13 @@ local function resetItemCategorySelection(list)
     end
 end
 
-local function createQuestItem(parent, id, text, color, icon)
+local function createQuestItem(parent, id, text, alternate, icon)
     local item = g_ui.createWidget("QuestLogLabel", parent)
     item:setId(id)
     item:setText(text)
-    item:setBackgroundColor(color)
+    item:setOn(alternate)
     item:setPhantom(false)
     item:setFocusable(true)
-    item.BaseColor = color
     item.isPinned = false
     item.isComplete = false
     if icon then
@@ -499,14 +537,12 @@ local function updateQuestCounter()
 end
 
 local function recolorVisibleItems()
-    local categoryColor = COLORS.BASE_1
     local visibleIndex = 0
 
     for _, item in pairs(questLogCache.items) do
         if item:isVisible() then
             visibleIndex = visibleIndex + 1
-            item:setBackgroundColor(visibleIndex % 2 == 1 and COLORS.BASE_1 or COLORS.BASE_2)
-            item.BaseColor = item:getBackgroundColor()
+            item:setOn(visibleIndex % 2 == 0)
         end
     end
 end
@@ -548,7 +584,6 @@ local function setupQuestItemClickHandler(item, isQuestList)
         local list = isQuestList and UITextList.questLogList or UITextList.questLogLine
         resetItemCategorySelection(list)
         self:setChecked(true)
-        self:setBackgroundColor(COLORS.SELECTED)
         if isQuestList then
             g_game.requestQuestLine(self:getId())
             self.iconShow:setVisible(true)
@@ -587,8 +622,9 @@ local function setupQuestItemClickHandler(item, isQuestList)
         function item.iconPin:onClick(mousePos)
             local parent = self:getParent()
             parent.isPinned = not parent.isPinned
+            setQuestFlag("pinned", parent:getId(), parent.isPinned)
             if parent.isPinned then
-                self:setImageColor("#00ff00")
+                self:setOn(true)
                 local list = UITextList.questLogList
                 list:removeChild(parent)
                 list:insertChild(1, parent)
@@ -597,7 +633,7 @@ local function setupQuestItemClickHandler(item, isQuestList)
                 table.insert(questLogCache.items, 1, parent)
                 recolorVisibleItems()
             else
-                self:setImageColor("#ffffff")
+                self:setOn(false)
                 self:setVisible(false)
                 sortQuestList(UITextList.questLogList, questLogController.currentSortOrder or "Alphabetically (A-Z)")
             end
@@ -607,38 +643,19 @@ local function setupQuestItemClickHandler(item, isQuestList)
         function item.iconShow:onClick(mousePos, mouseButton)
             local parent = self:getParent()
             parent.isHiddenQuestLog = not parent.isHiddenQuestLog
-            if parent.isHiddenQuestLog then
-                questLogCache.hidden = questLogCache.hidden + 1
-                self:setIcon('/game_questlog/images/icon-show-small-off')
-                if not UICheckBox.showShidden:isChecked() then
-                    parent:setVisible(false)
-                    questLogCache.visible = questLogCache.visible - 1
-                end
-            else
-                questLogCache.hidden = questLogCache.hidden - 1
-                self:setIcon('/game_questlog/images/icon-show-small-on')
-                if UICheckBox.showShidden:isChecked() then
-                    parent:setVisible(false)
-                    questLogCache.visible = questLogCache.visible - 1
-                else
-                    local isCompleted = parent.isComplete
-                    local shouldBeVisible = UICheckBox.showComplete:isChecked() or not isCompleted
-                    parent:setVisible(shouldBeVisible)
-                    if shouldBeVisible then
-                        questLogCache.visible = questLogCache.visible + 1
-                    end
-                end
-            end
-
+            setQuestFlag("hidden", parent:getId(), parent.isHiddenQuestLog)
+            questLogCache.hidden = questLogCache.hidden + (parent.isHiddenQuestLog and 1 or -1)
+            self:setIcon(parent.isHiddenQuestLog and '/game_questlog/images/icon-show-small-off' or
+                '/game_questlog/images/icon-show-small-on')
+            -- the filters (search, show completed, show hidden) decide what stays visible
+            filterQuestList()
             if parent.iconShow then
-                parent.iconShow:setVisible(parent.isHiddenQuestLog)
+                parent.iconShow:setVisible(parent.isHiddenQuestLog or parent:isChecked())
             end
             if parent.iconPin then
-                parent.iconPin:setVisible(parent.isPinned)
+                parent.iconPin:setVisible(parent.isPinned or parent:isChecked())
             end
-
             updateQuestCounter()
-            recolorVisibleItems()
             return true
         end
     end
@@ -731,13 +748,7 @@ local function showQuestTracker()
     trackerMiniWindow = g_ui.createWidget('QuestLogTracker')
     
     -- Set up the miniwindow title and icon
-    local titleWidget = trackerMiniWindow:getChildById('miniwindowTitle')
-    if titleWidget then
-        titleWidget:setText('Quest Tracker')
-    else
-        -- Fallback to old method if miniwindowTitle doesn't exist
-        trackerMiniWindow:setText('Quest Tracker')
-    end
+    trackerMiniWindow:setTranslatedCaption('Quest Tracker', 'Quests')
     
     local iconWidget = trackerMiniWindow:getChildById('miniwindowIcon')
     if iconWidget then
@@ -890,15 +901,29 @@ local function onQuestLog(questList)
         visible = #questList
     }
 
-    local categoryColor = COLORS.BASE_1
+    local alternate = false
     for _, data in pairs(questList) do
         local id, questName, questCompleted = unpack(data)
         local icon = questCompleted and "/images/icons/icon-yes" or ""
-        local itemCat = createQuestItem(UITextList.questLogList, id, questName, categoryColor, icon)
+        local itemCat = createQuestItem(UITextList.questLogList, id, questName, alternate, icon)
         setupQuestItemClickHandler(itemCat, true)
-        categoryColor = categoryColor == COLORS.BASE_1 and COLORS.BASE_2 or COLORS.BASE_1
+        -- a new 0xF0 keeps what the player hid or pinned
+        itemCat.isHiddenQuestLog = hasQuestFlag("hidden", id)
+        itemCat.isPinned = hasQuestFlag("pinned", id)
+        if itemCat.isHiddenQuestLog then
+            questLogCache.hidden = questLogCache.hidden + 1
+            itemCat.iconShow:setIcon('/game_questlog/images/icon-show-small-off')
+            itemCat.iconShow:setVisible(true)
+        end
+        if itemCat.isPinned then
+            itemCat.iconPin:setOn(true)
+            itemCat.iconPin:setVisible(true)
+        end
+        alternate = not alternate
     end
-    sortQuestList(UITextList.questLogList, "Alphabetically (A-Z)")
+    -- keep the order and the filters the player chose
+    sortQuestList(UITextList.questLogList, questLogController.currentSortOrder or "Alphabetically (A-Z)")
+    filterQuestList()
     updateQuestCounter()
 end
 
@@ -911,13 +936,13 @@ local function onQuestLine(questId, questMissions)
     UICheckBox.showInQuestTracker:setChecked(false)
     isUpdatingCheckbox = false
     
-    local categoryColor = COLORS.BASE_1
+    local alternate = false
     for _, data in pairs(questMissions) do
         local missionName, missionDescription, missionId = unpack(data)
-        local itemCat = createQuestItem(UITextList.questLogLine, missionId, missionName, categoryColor)
+        local itemCat = createQuestItem(UITextList.questLogLine, missionId, missionName, alternate)
         itemCat.description = missionDescription
         setupQuestItemClickHandler(itemCat, false)
-        categoryColor = categoryColor == COLORS.BASE_1 and COLORS.BASE_2 or COLORS.BASE_1
+        alternate = not alternate
     end
     
     -- Auto-select the first mission but prevent checkbox updates during this automatic selection
@@ -1348,10 +1373,10 @@ local function setupWindow()
     local ui = questLogController.ui
     local filter = ui:recursiveGetChildById('comboBoxFilter')
     for _, option in ipairs({ 'Alphabetically (A-Z)', 'Alphabetically (Z-A)', 'Completed on Top', 'Completed on Bottom' }) do
-        filter:addOption(option)
+        filter:addOption(tr(option), option)
     end
-    filter.onOptionChange = function(_, text)
-        questLogController:onFilterQuestLog({ text = text })
+    filter.onOptionChange = function(_, _, option)
+        questLogController:onFilterQuestLog({ text = option })
     end
 
     local search = ui:recursiveGetChildById('textEditSearchQuest')
@@ -1394,7 +1419,6 @@ function questLogController:onInit()
     UITextList.questLogList = questLogController.ui.panelQuestLog.areaPanelQuestList.questList
     UITextList.questLogLine = questLogController.ui.panelQuestLineSelected.ScrollAreaQuestList.questList
     UITextList.questLogInfo = questLogController.ui.panelQuestLineSelected.panelQuestInfo.questList
-    UITextList.questLogInfo:setBackgroundColor('#363636')
 
     UITextEdit.search = questLogController.ui.panelQuestLog.textEditSearchQuest
     UIlabel.numberQuestComplete = questLogController.ui:recursiveGetChildById("lblCompleteNumber")

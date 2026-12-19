@@ -1,9 +1,12 @@
 controllerModal = Controller:new()
 
+-- ServerModalDialog.qml: width 245; TibiaTableView minimumRows 3, maximumRows 10, lineHeight 16, paddingBottomAndTop 2
 local MINIMUM_WIDTH_OLD = 245
 local MAXIMUM_WIDTH = 600
-local MINIMUM_CHOICES = 4
+local MINIMUM_CHOICES = 3
 local MAXIMUM_CHOICES = 10
+local CHOICE_LINE_HEIGHT = 16
+local CHOICE_LIST_PADDING = 2
 local BASE_HEIGHT = 40
 local MAX_CHOICE_TEXT = 28
 
@@ -100,12 +103,20 @@ local function calculateAndSetWidth(ui, messageLabel, buttonsWidth, message)
     return calculatedWidth
 end
 
-local function calculateChoicesHeight(choiceList, choices, labelHeight)
-    if #choices == 0 or not labelHeight then
+-- height of the choice list: max(minimumRows, min(rows, maximumRows)) * lineHeight + paddingBottomAndTop
+function modalChoiceListHeight(count)
+    if not count or count <= 0 then
         return 0
     end
-    local visibleChoices = math.min(MAXIMUM_CHOICES, math.max(MINIMUM_CHOICES, #choices))
-    local additionalHeight = visibleChoices * labelHeight + choiceList:getPaddingTop() + choiceList:getPaddingBottom()
+    local visibleChoices = math.min(MAXIMUM_CHOICES, math.max(MINIMUM_CHOICES, count))
+    return visibleChoices * CHOICE_LINE_HEIGHT + CHOICE_LIST_PADDING
+end
+
+local function calculateChoicesHeight(choiceList, choices)
+    local additionalHeight = modalChoiceListHeight(#choices)
+    if additionalHeight == 0 then
+        return 0
+    end
     choiceList:setHeight(additionalHeight)
     return additionalHeight
 end
@@ -134,7 +145,6 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
     local firstChoiceWidget = nil
     ui:setTitle(title)
     messageLabel:html(message)
-    local labelHeight = nil
     local buttonsWidth = 0
     local choicesCount = #choices
     if choicesCount > 0 then
@@ -151,9 +161,6 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
                 choiceWidget.choiceIndex = i
                 if #choiceName > MAX_CHOICE_TEXT then
                     choiceWidget:setTooltip(choiceName)
-                end
-                if not labelHeight then
-                    labelHeight = choiceWidget:getHeight()
                 end
                 choiceWidget.onClick = function()
                     selectChoiceWidget(choiceList, choiceWidget, MouseFocusReason)
@@ -214,7 +221,7 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
         return false
     end
     calculateAndSetWidth(ui, messageLabel, buttonsWidth, message)
-    local additionalHeight = calculateChoicesHeight(choiceList, choices, labelHeight)
+    local additionalHeight = calculateChoicesHeight(choiceList, choices)
     controllerModal:scheduleEvent(function()
         applyFinalHeight(ui, messageLabel, additionalHeight)
         ui:show()

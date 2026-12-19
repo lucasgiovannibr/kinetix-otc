@@ -2,8 +2,11 @@ local UI = nil
 
 function showBossSlot()
     UI = g_ui.loadUI("boss_slots", contentContainer)
+    -- leaving the tab destroys it: drop the pending refresh
+    UI.onDestroy = function()
+        Cyclopedia.cancelBossSlotsRefresh()
+    end
     UI:show()
-    UI.RightBase.LockLabel:setText("Unlocks at 1500 Boss Points")
     g_game.requestBossSlootInfo()
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
     controllerCyclopedia.ui.GoldBase:setVisible(true)
@@ -54,8 +57,14 @@ function Cyclopedia.loadBossSlots(data)
     UI.TopBase.InfoLabel:setText(string.format("Equipment Loot Bonus: %d%% Next: %d%%", data.currentBonus,
         data.nextBonus))
 
-    UI.MainLabel:setText(string.format("Equipment loot bonus: %d%%\nKill bonus: %dx", data.todaySlotData.lootBonus,
-        data.todaySlotData.killBonus))
+    -- the boosted slot data only comes when that slot is unlocked (0x62 of 15.40, client.exe)
+    local today = data.todaySlotData
+    if today then
+        UI.MainLabel:setText(string.format("%s\n%s", tr("Equipment loot bonus: %d%%", today.lootBonus),
+            tr("Kill bonus: %dx", today.killBonus)))
+    else
+        UI.MainLabel:setText("")
+    end
 
     Cyclopedia.setBosstiarySlotsProgress(data.playerPoints, data.totalPointsNextBonus)
 
@@ -68,11 +77,13 @@ function Cyclopedia.loadBossSlots(data)
         name = name:sub(1, -2)
         UI.MidTitle:setText("Boosted Boss: " .. name:trim() .. "...")
     end
-    Cyclopedia.setBossProgress(UI.BoostedProgress, data.todaySlotData.bossRace, data.todaySlotData.killCount)
-    UI.TypeIcon:setImageSource(ICONS[data.todaySlotData.bossRace])
-
-    local tooltip = Cyclopedia.bossCategoryTooltip(data.todaySlotData.bossRace)
-    UI.TypeIcon:setTooltip(tooltip)
+    if today then
+        Cyclopedia.setBossProgress(UI.BoostedProgress, today.bossRace, today.killCount)
+        UI.TypeIcon:setImageSource(ICONS[today.bossRace])
+        UI.TypeIcon:setTooltip(Cyclopedia.bossCategoryTooltip(today.bossRace))
+    end
+    UI.BoostedProgress:setVisible(today ~= nil)
+    UI.TypeIcon:setVisible(today ~= nil)
     -- UI.TypeIcon:setTooltipAlign(AlignTopLeft)
 
     for i, unlockData in ipairs(data.bossesUnlockedData) do
@@ -91,15 +102,12 @@ function Cyclopedia.loadBossSlots(data)
         table.insert(Cyclopedia.BossSlots.UnlockBosses, data_t)
     end
 
-    if Cyclopedia.BossSlots.UnlockBosses then
-        table.sort(Cyclopedia.BossSlots.UnlockBosses, function(a, b)
-            return a.name < b.name
-        end)
+    table.sort(Cyclopedia.BossSlots.UnlockBosses, function(a, b)
+        return a.name < b.name
+    end)
 
-        if data.isSlotOneUnlocked or data.isSlotTwoUnlocked then
-            Cyclopedia.BossSlotChangeSlot(data, unlockedBosses)
-        end
-    end
+    -- both slots are always drawn: a locked one says how to unlock it
+    Cyclopedia.BossSlotChangeSlot(data, unlockedBosses)
 end
 
 function Cyclopedia.BossSlotChangeSlot(data, unlockedBosses)
@@ -116,25 +124,45 @@ function Cyclopedia.BossSlotChangeSlot(data, unlockedBosses)
     }}
 
     for _, slotInfo in ipairs(slots) do
-        if slotInfo.isUnlocked then
-            local widget = UI[SLOTS[slotInfo.slotNumber]]
-
-            if slotInfo.slotData then
-                Cyclopedia.setActiveSlot(widget, slotInfo.slotNumber, slotInfo.slotData, data, slotInfo.bossId)
-            else
-                -- an unlocked slot always offers the list, even when no boss can be chosen yet
-                Cyclopedia.setLockedSlot(widget, slotInfo.slotNumber, unlockedBosses)
-            end
+        local widget = UI[SLOTS[slotInfo.slotNumber]]
+        if not slotInfo.isUnlocked then
+            -- 0x62 of 15.40 (client.exe): a locked slot sends, in place of the boss id, the boss points it needs
+            Cyclopedia.setEmptySlot(widget, slotInfo.slotNumber, slotInfo.bossId)
+        elseif slotInfo.slotData then
+            Cyclopedia.setActiveSlot(widget, slotInfo.slotNumber, slotInfo.slotData, data, slotInfo.bossId)
+        else
+            -- an unlocked slot always offers the list, even when no boss can be chosen yet
+            Cyclopedia.setLockedSlot(widget, slotInfo.slotNumber, unlockedBosses)
         end
     end
 end
 
-function Cyclopedia.setEmptySlot(widget, slot, bossIdSlotTwo)
+-- a centered text that wraps inside the slot instead of growing past its frame
+local function setWrappedText(label, text, width)
+    label:setTextAutoResize(false)
+    label:setTextWrap(true)
+    label:setWidth(width)
+    label:setTextVerticalAutoResize(true)
+    label:setText(text)
+end
+
+local function setSingleLineText(label, text)
+    label:setTextWrap(false)
+    label:setTextAutoResize(true)
+    label:setText(text)
+end
+
+-- BossSlotNotActive.qml: "Unlocks at %1 Boss Points" when the packet gives the points, otherwise the text of
+-- the first slot (a boss at the Prowess level unlocks it)
+function Cyclopedia.setEmptySlot(widget, slot, unlockBossPoints)
     widget.LockLabel:setVisible(true)
     widget.SelectBoss:setVisible(false)
     widget.ActivedBoss:setVisible(false)
-    widget:setText(string.format("Slot %d: Locked", slot))
-    widget.LockLabel:setText(string.format("Unlocks at %d Boss Points", bossIdSlotTwo))
+    widget:setText(tr("Slot %d: Locked", slot))
+    unlockBossPoints = tonumber(unlockBossPoints) or 0
+    local text = unlockBossPoints > 0 and tr("Unlocks at %d Boss Points", unlockBossPoints) or
+        tr("Unlocks if you reach the Prowess level for any boss")
+    setWrappedText(widget.LockLabel, text, 200)
 end
 
 function Cyclopedia.setLockedSlot(widget, slot, unlockedBosses)
@@ -190,9 +218,16 @@ function Cyclopedia.updateBossSlotPrices()
     end
 end
 
--- the server does not send the slots again after a choice or a removal
+function Cyclopedia.cancelBossSlotsRefresh()
+    removeEvent(Cyclopedia.bossSlotsRefreshEvent)
+    Cyclopedia.bossSlotsRefreshEvent = nil
+end
+
+-- the server does not send the slots again after a choice or a removal; one pending 0xAF at a time
 function Cyclopedia.refreshBossSlots()
-    scheduleEvent(function()
+    Cyclopedia.cancelBossSlotsRefresh()
+    Cyclopedia.bossSlotsRefreshEvent = scheduleEvent(function()
+        Cyclopedia.bossSlotsRefreshEvent = nil
         if UI and not UI:isDestroyed() then
             Cyclopedia.BossSlots.UnlockBosses = {}
             g_game.requestBossSlootInfo()
@@ -215,7 +250,14 @@ function Cyclopedia.setActiveSlot(widget, slot, slotData, data, bossId)
     widget.ActivedBoss.TypeIcon:setTooltip(tooltip)
     widget.ActivedBoss.Sprite:setOutfit(raceData.outfit)
     widget.ActivedBoss.Sprite:getCreature():setStaticWalking(1000)
-    widget.ActivedBoss.EquipmentLabel:setText(string.format("Equipment loot bonus: %d%%", slotData.lootBonus))
+    -- ConfiguredBossSlot.qml: a boss that is boosted today is set to inactive in its slot
+    if (tonumber(slotData.inactive) or 0) ~= 0 then
+        setWrappedText(widget.ActivedBoss.EquipmentLabel,
+            tr("The boss in this slot has been set to inactive because it is boosted today. You can remove this boss from this slot for free."),
+            200)
+    else
+        setSingleLineText(widget.ActivedBoss.EquipmentLabel, tr("Equipment loot bonus: %d%%", slotData.lootBonus))
+    end
     widget.ActivedBoss.Value:setText(comma_value(slotData.removePrice))
 
     widget.ActivedBoss.removePrice = slotData.removePrice

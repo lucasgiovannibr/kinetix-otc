@@ -5,8 +5,9 @@ HotkeyListLabel < UILabel
   focusable: true
   phantom: false
 
+  // selected row: the white veil over the light TextList (the opaque #585858 of the table would be darker than it)
   $focus:
-    background-color: #ffffff22
+    background-color: $list-selection-overlay
 
 MainWindow
   id: hotkeysWindow
@@ -16,7 +17,7 @@ MainWindow
   @onEnter: modules.game_hotkeys.ok()
   @onEscape: modules.game_hotkeys.cancel()
 
-  Label
+  TibiaText
     id: currentHotkeysLabel
     !text: tr('Current hotkeys') .. ':'
     anchors.left: parent.left
@@ -63,7 +64,7 @@ MainWindow
     margin-top: 8
     @onClick: modules.game_hotkeys.removeHotkey()
 
-  Label
+  TibiaText
     id: hotKeyActionLabel
     !text: tr('Hotkey Action') .. ':'
     enable: false
@@ -81,7 +82,7 @@ MainWindow
     margin-top: 2
     mouse-scroll: false
 
-  Label
+  TibiaText
     id: hotKeyTextLabel
     !text: tr('Edit hotkey text') .. ':'
     enable: false
@@ -211,7 +212,7 @@ HotkeyAssignWindow < MainWindow
   size: 360 143
   @onEscape: self:destroy()
 
-  Label
+  TibiaText
     !text: tr('Please, press the key you wish to add onto your hotkeys manager')
     anchors.left: parent.left
     anchors.right: parent.right
@@ -219,7 +220,7 @@ HotkeyAssignWindow < MainWindow
     text-auto-resize: true
     text-align: left
 
-  Label
+  TibiaText
     id: comboPreview
     !text: tr('Current hotkey to add: %s', 'none')
     anchors.horizontalCenter: parent.horizontalCenter

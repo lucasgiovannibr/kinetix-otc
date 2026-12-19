@@ -99,7 +99,7 @@ Panel
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    step: 37
+    step: 36
     pixels-scroll: true
     visible: false
 

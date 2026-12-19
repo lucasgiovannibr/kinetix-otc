@@ -1,103 +1,126 @@
-// "Transaction Details" of a Market sale (600x196): the single transaction of MarketCoinTransactionDetails.qml
-StoreDetailsLabel < TibiaText
-  anchors.top: parent.top
-  anchors.left: parent.left
-  margin-left: 154
-  size: 112 14
-  text-align: left
+// "Transaction Details": MarketCoinTransactionDetails.qml of the 15.40 client (600 wide), asked by 0xC9 and filled by
+// 0xCB. Three states of the Loader: waiting (data_loading_wait and the loading image), one transaction (6 rows) and an
+// offer sold in parts (6 rows, "History" and a table of 560x150). Texts from client.en.qm (transaction_details_*).
+// Logic in purchasedata.lua (showTransactionDetails, fillTransactionDetails).
 
-StoreDetailsValue < TibiaText
-  anchors.top: parent.top
-  anchors.left: parent.left
-  margin-left: 270
+// one row of the grid (GridLayout, columnSpacing 10): label and TibiaBalanceTextWithIcon / text
+StoreDetailsRow < UIWidget
   height: 14
-  text-auto-resize: true
-
-StoreDetailsCoin < UIWidget
-  anchors.top: prev.top
-  anchors.left: prev.right
-  margin-left: 5
-  size: 12 12
   phantom: true
+
+  TibiaText
+    id: label
+    anchors.top: parent.top
+    anchors.left: parent.left
+    text-auto-resize: true
+
+  TibiaText
+    id: value
+    anchors.top: parent.top
+    anchors.left: parent.left
+    text-auto-resize: true
+
+  UIWidget
+    id: coin
+    anchors.left: value.right
+    anchors.verticalCenter: value.verticalCenter
+    margin-left: 5
+    image-auto-resize: true
+    phantom: true
+    visible: false
+
+// separator, text, separator (headline of the history and of the waiting state)
+StoreDetailsHeadline < UIWidget
+  height: 14
+  phantom: true
+
+  TibiaText
+    id: text
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    text-auto-resize: true
+
+  TibiaHorizontalSeparator
+    anchors.right: text.left
+    anchors.verticalCenter: text.verticalCenter
+    margin-right: 5
+    width: 100
+
+  TibiaHorizontalSeparator
+    anchors.left: text.right
+    anchors.verticalCenter: text.verticalCenter
+    margin-left: 5
+    width: 100
 
 TibiaMainDialog
   id: storeDetailsWindow
+  width: 600
   !text: tr('Transaction Details')
-  size: 600 196
-  padding: 0
 
-  StoreDetailsLabel
-    margin-top: 26
-    !text: tr('Date:')
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
 
-  StoreDetailsValue
-    id: date
-    margin-top: 26
+    // waiting for 0xCB
+    TibiaColumnLayoutGroup
+      id: waiting
 
-  StoreDetailsLabel
-    margin-top: 44
-    !text: tr('Description:')
+      StoreDetailsHeadline
+        id: waitingHeadline
+        margin-top: 5
+        margin-bottom: 5
 
-  StoreDetailsValue
-    id: description
-    margin-top: 44
+      UIWidget
+        id: loadingRow
+        height: 32
+        phantom: true
 
-  StoreDetailsLabel
-    margin-top: 62
-    !text: tr('Character:')
+        UIWidget
+          anchors.top: parent.top
+          anchors.horizontalCenter: parent.horizontalCenter
+          size: 32 32
+          image-source: /images/ui/dynamic-image-loading
+          phantom: true
 
-  StoreDetailsValue
-    id: character
-    margin-top: 62
+    // the 6 rows (one transaction or an offer sold in parts)
+    UIWidget
+      id: grid
+      height: 109
+      phantom: true
+      visible: false
 
-  StoreDetailsLabel
-    margin-top: 80
-    !text: tr('Sold Tibia Coins:')
+    StoreDetailsHeadline
+      id: historyHeadline
+      visible: false
+      margin-top: 5
+      margin-bottom: 5
 
-  StoreDetailsValue
-    id: coins
-    margin-top: 80
+    UIWidget
+      id: historyRow
+      height: 150
+      phantom: true
+      visible: false
 
-  StoreDetailsCoin
-    image-source: /images/icons/icon-tibiacointransferable
+      TibiaTableView
+        id: historyTable
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        size: 560 150
+        row-height: 15
 
-  StoreDetailsLabel
-    margin-top: 98
-    !text: tr('Piece Price:')
+    TibiaHorizontalSeparator
+      margin-top: 5
+      margin-bottom: 5
 
-  StoreDetailsValue
-    id: piecePrice
-    margin-top: 98
+    StoreDialogButtonRow
+      id: buttons
 
-  StoreDetailsCoin
-    image-source: /images/icons/icon-goldcoin
-    size: 9 9
-    margin-top: 2
-
-  StoreDetailsLabel
-    margin-top: 116
-    !text: tr('Received Gold:')
-
-  StoreDetailsValue
-    id: totalPrice
-    margin-top: 116
-
-  StoreDetailsCoin
-    image-source: /images/icons/icon-goldcoin
-    size: 9 9
-    margin-top: 2
-
-  TibiaHorizontalSeparator
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 146
-    margin-left: 15
-    width: 570
-
-  TibiaButton
-    id: closeButton
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 162
-    margin-left: 541
-    !text: tr('Close')
+      TibiaButton
+        id: closeButton
+        anchors.right: parent.right
+        anchors.top: parent.top
+        width: $button-width-default
+        !text: tr('Close')

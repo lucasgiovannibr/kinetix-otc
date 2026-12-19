@@ -67,7 +67,7 @@ ContainerWindow < MiniWindow
     margin: 2 2 6 3
     visible: false
 
-    Label
+    TibiaText
       id: pageLabel
       anchors.top: parent.top
       anchors.horizontalCenter: parent.horizontalCenter
@@ -75,7 +75,6 @@ ContainerWindow < MiniWindow
       margin-left: -1
       text-auto-resize: true
       font: Verdana Bold-11px-new
-      color: #c0c0c0
 
     PageButton
       id: prevPageButton
@@ -122,10 +121,8 @@ NestedConfirmWindow < MainWindow
   size: 400 114
   padding: 0
 
-  Label
+  TibiaText
     id: message
-    font: Verdana Bold-11px
-    color: #c0c0c0
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 29
@@ -159,7 +156,7 @@ NestedConfirmWindow < MainWindow
       margin-left: 5
       size: 212 15
       image-rect: 0 0 12 12
-      text: Do not show this dialog again!
+      !text: tr('Do not show this dialog again!')
 
   Button
     id: yesButton
@@ -171,7 +168,7 @@ NestedConfirmWindow < MainWindow
     padding: 0
     opacity: 1
     text-offset: 0 1
-    text: Yes
+    !text: tr('Yes')
 
   Button
     id: noButton
@@ -183,7 +180,7 @@ NestedConfirmWindow < MainWindow
     padding: 0
     opacity: 1
     text-offset: 0 1
-    text: No
+    !text: tr('No')
 
 ContainersSubMenu < PopupMenu
   id: containersSubMenu
@@ -214,9 +211,8 @@ ContainersSubMenu < PopupMenu
     id: sortDescByStackSize
     !text: tr('Sort Descending by Stack Size')
 
-  HorizontalSeparator
-    margin-top: 2
-    margin-bottom: 4
+  // 3 px above from the entry spacing of the menu, 3 below from the separator (ContextMenuTemplate.qml)
+  TibiaContextMenuSeparator
 
   ContainersSubMenuOption
     id: sortContainersFirst
@@ -230,9 +226,8 @@ ContainersSubMenu < PopupMenu
     id: useManualSortMode
     !text: tr('Use Manual Sort Mode')
 
-  HorizontalSeparator
-    margin-top: 2
-    margin-bottom: 3
+  // 3 px above from the entry spacing of the menu, 3 below from the separator (ContextMenuTemplate.qml)
+  TibiaContextMenuSeparator
 
   ContainersListOption
     id: moveToObtainContainers

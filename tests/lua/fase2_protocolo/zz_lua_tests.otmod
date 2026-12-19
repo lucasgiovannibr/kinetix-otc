@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 2 (G1) protocol offline tests: readers 0xAF, 0xB0, 0x7A, 0x5F and the podium item, writers 0xEE, 0x86, 0xD3 type 2 and 0xFF (run with tools/run_lua_tests.ps1 -Suite fase2_protocolo, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

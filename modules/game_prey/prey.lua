@@ -36,9 +36,9 @@ local FREE_REROLL = 20 * 60  -- minutes between free list rerolls
 local SERVER_MESSAGE = 20 -- code of the message dialogs sent by the server
 
 local IMAGES = '/images/game/prey/official/'
-local TEXT_COLOR = '#c0c0c0'
-local RED = '#d33c3c'
-local BLUE = '#1b7fd0'
+-- styles of the description lines (prey.otui); the colours are there, never here
+local WARNING = 'PreyDescriptionWarning'
+local LINK = 'PreyDescriptionLink'
 
 local BONUS = {
     [PREY_BONUS_DAMAGE_BOOST] = { name = 'Damage Boost', image = 'damage-boost',
@@ -137,7 +137,7 @@ local function wrapLines(measure, text, width)
     return lines
 end
 
--- a line is a string (wrapped paragraph) or { text, color, onClick, stars }.
+-- a line is a string (wrapped paragraph) or { text, style, onClick, stars }.
 -- "" inside a text is replaced by the wildcard icon.
 local function showHelp(lines)
     if not preyWindow then
@@ -151,8 +151,7 @@ local function showHelp(lines)
     measure:setTextAutoResize(true)
 
     local function addLabel(text, line)
-        local label = g_ui.createWidget('PreyDescription', box)
-        label:setColor(line.color or TEXT_COLOR)
+        local label = g_ui.createWidget(line.style or 'PreyDescription', box)
         label:setTextAlign(AlignTopLeft)
 
         local icons = {}
@@ -318,7 +317,7 @@ local function pickHelp(slot)
     if getWildcards() < PICK_COST then
         return { {
             text = tr('Go to the Store to get more Prey Wildcards.'),
-            color = BLUE,
+            style = LINK,
             onClick = openWildcardStore
         }, tr('You do not have enough Prey Wildcards to choose a creature directly from all possible creatures.') }
     end
@@ -341,9 +340,9 @@ local function autoRerollHelp()
         tr('to expire. This will also extend the hunting time of your active prey creature for another 2 hours.'),
         ' ',
         { text = tr('Beware! Each time the Automatic Bonus Reroll is triggered, %d of your Prey Wildcards \1 will be',
-            BONUS_COST), color = RED },
+            BONUS_COST), style = WARNING },
         { text = tr('consumed. If there are not enough Prey Wildcards \1 left, this function will be deactivated.'),
-            color = RED } }
+            style = WARNING } }
 end
 
 local function lockPreyHelp()
@@ -351,8 +350,8 @@ local function lockPreyHelp()
         tr('prey is about to expire its hunting time is simply extended by another 2 hours.'),
         ' ',
         { text = tr('Beware! Each time the Lock Prey is triggered, %d of your Prey Wildcards \1 will be consumed. If there',
-            LOCK_COST), color = RED },
-        { text = tr('are not enough Prey Wildcards \1 left, this function will be deactivated.'), color = RED } }
+            LOCK_COST), style = WARNING },
+        { text = tr('are not enough Prey Wildcards \1 left, this function will be deactivated.'), style = WARNING } }
 end
 
 local function unlockPermanentHelp()
@@ -454,7 +453,8 @@ end
 
 -- ---------------------------------------------------------------- rendering
 
-local function setPrice(widget, value, icon, color, old)
+-- low: the balance does not reach the price (value in red, prey.otui PreyPrice)
+local function setPrice(widget, value, icon, low, old)
     local content = widget:getChildById('content')
     local oldLabel, label = content:getChildById('old'), content:getChildById('value')
     local iconWidget = content:getChildById('icon')
@@ -465,7 +465,7 @@ local function setPrice(widget, value, icon, color, old)
     oldLabel:setWidth(old and oldLabel:getTextSize().width or 0)
     label:setMarginLeft(old and 6 or 0)
     label:setText(value)
-    label:setColor(color or TEXT_COLOR)
+    label:setOn(low == true)
 
     local iconWidth = 0
     if icon == 'gold' then
@@ -535,7 +535,7 @@ local function renderRerollButtons(slot, widget)
     if free then
         setPrice(child(widget, 'listPrice'), '0', 'gold', nil, shortPrice(rerollPrice))
     else
-        setPrice(child(widget, 'listPrice'), shortPrice(rerollPrice), 'gold', not affordable and RED)
+        setPrice(child(widget, 'listPrice'), shortPrice(rerollPrice), 'gold', not affordable)
     end
 
     -- pick a creature from the whole list
@@ -548,7 +548,7 @@ local function renderRerollButtons(slot, widget)
     if selecting then
         child(widget, 'pickSpecific'):getChildById('card'):setMarginTop(3)
     end
-    setPrice(child(widget, 'pickPrice'), tostring(PICK_COST), 'wildcard', wildcards < PICK_COST and RED)
+    setPrice(child(widget, 'pickPrice'), tostring(PICK_COST), 'wildcard', wildcards < PICK_COST)
 
     setCard(child(widget, 'bonusReroll'), 'prey-bonus-reroll', 35, 52,
         data.state == 'active' and wildcards >= BONUS_COST, function()
@@ -556,9 +556,9 @@ local function renderRerollButtons(slot, widget)
                 g_game.preyAction(slot, PREY_ACTION_BONUSREROLL, 0)
             end)
         end)
-    setPrice(child(widget, 'bonusPrice'), tostring(BONUS_COST), 'wildcard', wildcards < BONUS_COST and RED)
-    setPrice(child(widget, 'autoPrice'), tostring(BONUS_COST), 'wildcard', wildcards < BONUS_COST and RED)
-    setPrice(child(widget, 'lockPrice'), tostring(LOCK_COST), 'wildcard', wildcards < LOCK_COST and RED)
+    setPrice(child(widget, 'bonusPrice'), tostring(BONUS_COST), 'wildcard', wildcards < BONUS_COST)
+    setPrice(child(widget, 'autoPrice'), tostring(BONUS_COST), 'wildcard', wildcards < BONUS_COST)
+    setPrice(child(widget, 'lockPrice'), tostring(LOCK_COST), 'wildcard', wildcards < LOCK_COST)
 end
 
 local function renderOptions(slot, widget)
@@ -775,13 +775,20 @@ local function setupSlotHelp(slot)
     setHelp(child(widget, 'autoReroll'):getChildById('check'), autoRerollHelp)
     setHelp(child(widget, 'lockPrey'):getChildById('check'), lockPreyHelp)
 
-    local unlocks = { unlockPermanent = { 'prey-unlock-permanently', 154 },
-        unlockTemporary = { 'prey-unlock-temporarily', 148 } }
+    local unlocks = { unlockPermanent = { 'prey-unlock-permanently', 154, 'Unlock permanently' },
+        unlockTemporary = { 'prey-unlock-temporarily', 148, 'Unlock temporarily' } }
     for id, image in pairs(unlocks) do
         local button = child(widget, id)
         local label = button:getChildById('label')
         label:setImageSource(IMAGES .. image[1])
         label:setSize({ width = image[2], height = 16 })
+        local text = tr(image[3])
+        if text ~= image[3] then
+            label:setVisible(false)
+            local translated = button:getChildById('translated')
+            translated:setText(text)
+            translated:setVisible(true)
+        end
         button.onClick = function()
             openStoreAt(function()
                 if id == 'unlockPermanent' then
@@ -950,6 +957,10 @@ end
 -- the server refuses an action with a message dialog; without this the click seems to do nothing
 local function onServerError(code, message)
     if code == SERVER_MESSAGE and preyWindow and preyWindow:isVisible() then
+        -- the generic box of game_resultdialog is skipped for this message
+        if modules.game_resultdialog and modules.game_resultdialog.markHandled then
+            modules.game_resultdialog.markHandled(message)
+        end
         showMessage(tr('Prey'), message)
     end
 end

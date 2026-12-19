@@ -4,12 +4,19 @@ Workshop.__index = Workshop
 fragmentList = {}
 currentWorkshopPage = 1
 
-local function matchText(text, search)
+local function matchText(search, text)
 	if not text or not search then
 		return false
 	end
 	
 	return text:lower():find(search:lower(), 1, true) ~= nil
+end
+
+-- name and effect of a mod, in the language of the client and in English (players know the mods by it)
+local function matchesSearch(search, data)
+	local english = (data.desc or "") .. "\n" .. (data.tooltip or "")
+	local shown = wheelText(data.desc or "") .. "\n" .. Workshop.getBonusDescription(data)
+	return matchText(search, english) or matchText(search, shown)
 end
 
 function Workshop.getFragmentList()
@@ -147,10 +154,10 @@ function Workshop.showFragmentList(startUp, nextPage, selectCurrent, searchText,
 
 	if startUp then
 		fragmentWindow:recursiveGetChildById('searchText'):clearText(true)
-		sortBox:setCurrentOption("All", false)
+		sortBox:setCurrentOptionByData("All", false)
 	end
 
-	if sortBox:getCurrentOption().text ~= "All" then
+	if sortBox:getCurrentOption().data ~= "All" then
 		currentModList = Workshop.getSortList(sortBox:getCurrentOption(), equippedBasic, equippedSupreme, searchText)
 		maxPages = math.ceil(#currentModList / 30)
 		modCount = #currentModList
@@ -295,7 +302,7 @@ function Workshop.onSelectChild(list, selected)
     local maxTier = isSupreme and supremeTier or basicTier
     local modID = selected.cache.modID
     local imageClipSize = isSupreme and 35 or 30
-    fragmentWindow:recursiveGetChildById("modDesc"):setText(selected.cache.desc or "")
+    fragmentWindow:recursiveGetChildById("modDesc"):setText(wheelText(selected.cache.desc or ""))
 
     for i = 0, 3 do
 		local basicWidget = fragmentWindow:recursiveGetChildById("basicMod" .. i)
@@ -432,7 +439,7 @@ end
 function Workshop.getBonusDescription(modInfo, relativeTier)
 	local description = ""
 	if modInfo.desc and modInfo.showDesc then
-		description = tr("%s\n", modInfo.desc)
+		description = wheelText(modInfo.desc) .. "\n"
 	end
 
 	local targetTier = modInfo.supreme and WheelOfDestiny.supremeModsUpgrade[modInfo.modID] or WheelOfDestiny.basicModsUpgrade[modInfo.modID]
@@ -471,7 +478,7 @@ function Workshop.getBonusDescription(modInfo, relativeTier)
 			if targetTier == 0 then
 				local str = modInfo.tooltip
 				local result = str:gsub("\n.*", "")
-				return result
+				return tr(result)
 			end
 			return tr(modInfo.tooltip, bonusII)
 		end
@@ -529,7 +536,7 @@ function Workshop.getSideBonusDescription(data, targetTier)
 			if targetTier == 0 then
 				local str = data.tooltip
 				local result = str:gsub("\n.*", "")
-				return result
+				return tr(result)
 			end
 			return tr(data.tooltip, bonusII)
 		end
@@ -630,13 +637,13 @@ end
 
 function Workshop.getSortList(sortOption, equippedBasic, equippedSupreme, text)
     local tmpList = {}
-    local sortText = sortOption.text
+    local sortText = sortOption.data
 	local gradesText = { ["Grade II"] = 1, ["Grade III"] = 2, ["Grade IV"] = 3 }
 
     for _, data in pairs(fragmentList) do
 		repeat
 		-- Only apply text filter if text is not empty
-		if text and not string.empty(text) and not matchText(text, data.tooltip) then
+		if text and not string.empty(text) and not matchesSearch(text, data) then
 			break
 		end
 
@@ -675,7 +682,7 @@ end
 function Workshop.searchModifications(text)
 	local tmpList = {}
     for _, data in pairs(fragmentList) do
-		if matchText(text, data.tooltip) then
+		if matchesSearch(text, data) then
         	table.insert(tmpList, data)
 		end
     end

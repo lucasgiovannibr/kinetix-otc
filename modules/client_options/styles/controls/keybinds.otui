@@ -1,4 +1,17 @@
 // General Hotkeys, Action Bar Hotkeys e Custom Hotkeys (OptionsPageHotkeys.qml): a mesma pagina, o conteudo vem de keybins.lua, que acha os controles pelo id
+// Cores da tabela, lidas por keybins.lua (keybindColor): categoria em white2 e acao em TibiaText "Dialog"
+// (OptionsPageHotkeys.qml l.377-390)
+KeybindColorCategory < UIWidget
+  color: $color-white2
+
+KeybindColorAction < UIWidget
+  color: $text-dialog
+
+// ASSUMED(15.40): a hotkey that uses an object comes from descriptionColor of client.exe (not in the QML); the light
+// blue is the project's
+KeybindColorObject < UIWidget
+  color: #B0B0FF
+
 // Celulas da tabela de atalhos (TibiaTableView): texto, e o botao de editar na linha escolhida
 KeybindsTableColumn < TibiaTableCell
 

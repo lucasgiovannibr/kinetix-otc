@@ -44,7 +44,6 @@ protected:
     void processPing();
     void processPingBack();
 
-    static void processUpdateNeeded(std::string_view signature);
     static void processLoginError(std::string_view error);
     static void processLoginAdvice(std::string_view message);
     static void processLoginWait(std::string_view message, uint8_t time);
@@ -61,7 +60,7 @@ protected:
     void processAttackCancel(uint32_t seq);
     void processWalkCancel(Otc::Direction direction);
 
-    void processPlayerModes(Otc::FightModes fightMode, Otc::ChaseModes chaseMode, bool safeMode, Otc::PVPModes pvpMode);
+    void processPlayerModes(Otc::ChaseModes chaseMode, bool safeMode, Otc::PVPModes pvpMode);
 
     // message related
     static void processTextMessage(Otc::MessageMode mode, std::string_view text, uint16_t channelId);
@@ -104,7 +103,7 @@ protected:
                                 const std::vector<std::tuple<uint16_t, std::string>>& shaderList);
 
     // npc trade
-    static void processOpenNpcTrade(const std::vector<std::tuple<ItemPtr, std::string, uint32_t, uint32_t, uint32_t>>& items);
+    static void processOpenNpcTrade(const std::vector<std::tuple<ItemPtr, std::string, uint32_t, uint32_t, uint32_t>>& items, uint16_t currency, const std::string& currencyName);
     static void processPlayerGoods(uint64_t money, const std::vector<std::tuple<ItemPtr, uint16_t>>& goods);
     static void processCloseNpcTrade();
 
@@ -129,7 +128,8 @@ protected:
     // cyclopedia
     static void processItemDetail(const ItemInspectionData& data);
     static void processCyclopediaCharacterGeneralStats(const CyclopediaCharacterGeneralStats& stats, const std::vector<std::vector<uint16_t>>& skills,
-                                                    const std::vector<std::tuple<uint8_t, uint16_t>>& combats);
+                                                    const std::vector<std::tuple<uint8_t, int16_t>>& combats,
+                                                    const std::vector<uint16_t>& closingValues);
     static void processCyclopediaCharacterCombatStats(const CyclopediaCharacterCombatStats& data, double mitigation,
                                                     const std::vector<std::vector<uint16_t>>& additionalSkillsArray,
                                                     const std::vector<std::vector<uint16_t>>& forgeSkillsArray, const std::vector<uint16_t>& perfectShotDamageRangesArray,
@@ -176,6 +176,8 @@ public:
     void move(const ThingPtr& thing, const Position& toPos, int count);
     void moveToParentContainer(const ThingPtr& thing, int count);
     void rotate(const ThingPtr& thing);
+    void npcGreet(const CreaturePtr& creature);
+    void rewardChestCollect(const ItemPtr& rewardChest);
     void wrap(const ThingPtr& thing);
     void use(const ThingPtr& thing);
     void useWith(const ItemPtr& item, const ThingPtr& toThing);
@@ -188,7 +190,6 @@ public:
     int open(const ItemPtr& item, const ContainerPtr& previousContainer);
     void openParent(const ContainerPtr& container);
     void close(const ContainerPtr& container);
-    void refreshContainer(const ContainerPtr& container);
 
     // attack/follow related
     void attack(CreaturePtr creature);
@@ -224,13 +225,19 @@ public:
     void partyLeave();
     void partyShareExperience(bool active);
     void sendPartyAnalyzerReset();
-    void sendPartyAnalyzerPriceType();
-    void sendPartyAnalyzerPriceValue(); // For action 3, will get items from cyclopedia
-    void sendPartyAnalyzerAction(uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items = {});
+    void sendPartyAnalyzerPriceType(uint8_t priceType);
+    void sendPartyAnalyzerPriceValue(); // action 2 (PRICEVALUE): u16 count + {u16 item, u64 price}
+    void sendPartyAnalyzerAction(uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items = {}, uint8_t priceType = 0);
 
     // outfit related
     void requestOutfit();
     void changeOutfit(const Outfit& outfit, bool randomMount = false, bool onFoot = false);
+    // podium (0xD3 type 2): outfit id 0 hides the outfit, mount 0 hides the mount
+    void changePodiumOutfit(const Outfit& outfit, const Position& pos, uint16_t itemId, uint8_t stackpos, uint8_t direction, bool podiumVisible);
+    void configureShowOffSocket(const ItemPtr& podium);
+    void changeHirelingOutfit(const Outfit& outfit, uint32_t hirelingId);
+    void setCreaturePodium(uint32_t raceId, const Position& pos, uint16_t itemId, uint8_t stackpos, uint8_t direction, bool podiumVisible, bool creatureVisible);
+    void sendClientOption(uint8_t optionId, bool value);
 
     void sendTyping(bool typing);
 
@@ -241,11 +248,9 @@ public:
     void editVipGroups(Otc::GroupsEditInfoType_t action, uint8_t groupId, std::string_view groupName);
     // fight modes related
     void setChaseMode(Otc::ChaseModes chaseMode);
-    void setFightMode(Otc::FightModes fightMode);
     void setSafeFight(bool on);
     void setPVPMode(Otc::PVPModes pvpMode);
     Otc::ChaseModes getChaseMode() { return m_chaseMode; }
-    Otc::FightModes getFightMode() { return m_fightMode; }
     bool isSafeFight() { return m_safeFight; }
     Otc::PVPModes getPVPMode() { return m_pvpMode; }
 
@@ -274,8 +279,6 @@ public:
     // rule violations (only gms)
 
     // reports
-    void reportBug(std::string_view comment);
-    void debugReport(std::string_view a, std::string_view b, std::string_view c, std::string_view d);
 
     // questlog related
     void requestQuestLog();
@@ -287,7 +290,7 @@ public:
     void mount(bool mount);
 
     // 910 only
-    void requestItemInfo(const ItemPtr& item, uint8_t index);
+    void requestItemInfo(const ItemPtr& item);
 
     // >= 970 modal dialog
     void answerModalDialog(uint32_t dialog, uint8_t button, uint8_t choice);
@@ -309,7 +312,7 @@ public:
     void sendRequestStoreOfferById(const uint32_t offerId, const uint8_t sortOrder, const uint8_t serviceType);
     void sendRequestStoreSearch(const std::string_view searchText, const uint8_t sortOrder, const uint8_t serviceType);
     void openStore(uint8_t serviceType = 0, std::string_view category = "");
-    void transferCoins(std::string_view recipient, uint16_t amount);
+    void transferCoins(std::string_view recipient, uint32_t amount);
     void openTransactionHistory(uint8_t entriesPerPage);
 
     void ping();
@@ -323,13 +326,18 @@ public:
     void disableFeature(const Otc::GameFeature feature) { m_features.set(feature, false); }
     void setFeature(const Otc::GameFeature feature, const bool enabled) { m_features.set(feature, enabled); }
     bool getFeature(const Otc::GameFeature feature) { return m_features.test(feature); }
+    // 0x43 (Canary answer to the OTCR hello): the change lasts only for this session; restoreServerFeatures puts back
+    // the value each feature had before, so the next login starts in the official 15.40 format again.
+    void setServerFeature(Otc::GameFeature feature, bool enabled);
+    void restoreServerFeatures();
 
     void setProtocolVersion(uint16_t version);
     int getProtocolVersion() { return m_protocolVersion; }
 
     bool isUsingProtobuf() {
 #ifdef FRAMEWORK_PROTOBUF
-        return getProtocolVersion() >= 1281 && !getFeature(Otc::GameLoadSprInsteadProtobuf);
+        // no protocol version yet (before the assets are found, or after a failed load) means no protobuf assets
+        return m_protocolVersion != 0 && !getFeature(Otc::GameLoadSprInsteadProtobuf);
 #else
         return false;
 #endif
@@ -469,11 +477,16 @@ public:
 
     // highscore related
     void requestHighscore(uint8_t action, uint8_t category, uint32_t vocation, std::string_view world, uint8_t worldType, uint8_t battlEye, uint16_t page, uint8_t totalPages);
-    void processHighscore(std::string_view serverName, std::string_view world, uint8_t worldType, uint8_t battlEye,
-                          const std::vector<std::tuple<uint32_t, std::string>>& vocations,
+    // 0xB1 of 15.40: see ProtocolGame::parseHighscores for the order handed to g_game.onProcessHighscores
+    void processHighscore(const std::vector<std::string>& worlds, std::string_view selectedWorld,
+                          const std::vector<uint8_t>& worldTypes, int8_t selectedBattlEye,
+                          const std::vector<std::tuple<int32_t, std::string>>& vocations,
                           const std::vector<std::tuple<uint8_t, std::string>>& categories,
                           uint16_t page, uint16_t totalPages,
-                          const std::vector<std::tuple<uint32_t, std::string, std::string, uint8_t, std::string, uint16_t, uint8_t, uint64_t>>& highscores, uint32_t entriesTs);
+                          const std::vector<std::tuple<uint32_t, std::string, std::string, uint8_t, std::string, uint16_t, bool, uint64_t>>& highscores,
+                          uint32_t entriesTs, int32_t selectedVocation, uint8_t selectedCategory, bool showTitleColumn,
+                          int8_t unknownS8, uint8_t unknownU8);
+    void processHighscoreNoData();
 
     void requestBless();
 
@@ -491,7 +504,7 @@ public:
     void requestBestiary();
     void requestBestiaryOverview(std::string_view catName, bool search = false, std::vector<uint16_t> raceIds = {});
     void requestBestiarySearch(uint16_t raceId);
-    void requestSendBuyCharmRune(uint8_t runeId, uint8_t action, uint16_t raceId);
+    void requestSendBuyCharmRune(uint8_t action, uint8_t charmId, uint16_t raceId);
     void requestSendCharacterInfo(uint32_t playerId, Otc::CyclopediaCharacterInfoType_t characterInfoType, uint16_t entriesPerPage = 0, uint16_t page = 0);
     void requestSendCyclopediaHouseAuction(Otc::CyclopediaHouseAuctionType_t type, uint32_t houseId, uint32_t timestamp = 0, uint64_t bidValue = 0, std::string_view name = "");
     void requestBosstiaryInfo();
@@ -509,7 +522,6 @@ public:
     //whell of destiny 
     void openWheel(uint32_t playerId);
     void sendApplyWheelVessels(const std::vector<uint16_t>& slotPoints, const std::vector<int32_t>& vessels);
-    void sendApplyWheelPoints(const std::vector<uint16_t>& slotPoints,uint16_t greenGem,uint16_t redGem,uint16_t acquaGem,uint16_t purpleGem);
     void gemAction(uint8_t actionType, uint16_t param, uint8_t pos);
 
     void updateMapLatency() {
@@ -529,7 +541,6 @@ private:
     CreaturePtr m_followingCreature;
     ProtocolGamePtr m_protocolGame;
     Timer m_dashTimer;
-    Otc::FightModes m_fightMode{ Otc::FightBalanced };
     Otc::ChaseModes m_chaseMode{ Otc::DontChase };
     Otc::PVPModes m_pvpMode{ Otc::WhiteDove };
     Otc::OperatingSystem_t m_clientCustomOs{ Otc::CLIENTOS_NONE };
@@ -572,6 +583,8 @@ private:
     std::string m_worldName;
     std::string m_clientSignature;
     std::bitset<Otc::LastGameFeature> m_features;
+    std::bitset<Otc::LastGameFeature> m_serverFeatureMask;
+    std::bitset<Otc::LastGameFeature> m_featuresBeforeServer;
 
     stdext::map<int, ContainerPtr> m_containers;
     stdext::map<int, Vip> m_vips;

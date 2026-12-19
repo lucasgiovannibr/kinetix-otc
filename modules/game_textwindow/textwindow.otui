@@ -42,7 +42,8 @@ TextWindow < MainWindow
     phantom: true
     visible: false
 
-  Label
+  // TibiaText styleType Dialog (white5)
+  TibiaText
     id: description
     anchors.top: parent.top
     anchors.left: parent.left
@@ -51,7 +52,6 @@ TextWindow < MainWindow
     width: 238
     height: 39
     font: Verdana Bold-11-px-lowspace
-    color: #c0c0c0
     text-align: left
     text-wrap: true
 
@@ -70,7 +70,7 @@ TextWindow < MainWindow
       size: 32 32
       image-source: /images/skin/warning-triangle
 
-    Label
+    TibiaText
       id: warningText
       anchors.top: parent.top
       anchors.bottom: parent.bottom
@@ -81,7 +81,7 @@ TextWindow < MainWindow
       margin-bottom: -4
       margin-left: 43
       font: Verdana Bold-11-px-lowspace
-      color: #d33c3c
+      color: $text-message-critical
       text-align: left
       text-wrap: true
       !text: tr('Beware of hacking! Do not follow any links in this letter!')
@@ -101,7 +101,7 @@ TextWindow < MainWindow
       anchors.left: parent.left
       margin-left: 10
 
-    Label
+    TibiaText
       id: warningText
       anchors.top: parent.top
       anchors.bottom: parent.bottom
@@ -112,7 +112,7 @@ TextWindow < MainWindow
       margin-bottom: -4
       margin-left: 43
       font: Verdana Bold-11-px-lowspace
-      color: #ff9854
+      color: $text-message-warning
       text-align: left
       text-wrap: true
       !text: tr('Traded character: This character has been transferred from another account within the last 30 days. Be careful since this usually means that the character is now used by another player.')
@@ -163,3 +163,14 @@ TextWindow < MainWindow
     margin-left: 254
     width: 43
     !text: tr('Cancel')
+
+// ShowSpellBookDialog.qml (15.40 client.exe): the same 313 px frame, item row, text box and separator; on the
+// button row "Magical Archive" (Layout.preferredWidth 100) on the left and Ok on the right
+SpellBookWindow < TextWindow
+  id: spellBookWindow
+
+  TextWindowButton
+    id: magicalArchiveButton
+    margin-left: 16
+    width: 100
+    !text: tr('Magical Archive')

@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 5 offline tests, group cpp_protocolo: 0xCD without Item per entry, lazy AutoStat, direct opcode lookup, removed features/opcodes/fight mode/old wheel and daily reward parsers, 0xF9 own offers, 0xA0 writer, meta.lua (run with tools/run_lua_tests.ps1 -Suite fase5_cpp_protocolo, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

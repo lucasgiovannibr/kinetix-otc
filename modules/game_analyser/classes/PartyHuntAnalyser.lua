@@ -9,6 +9,11 @@ local function setStringColor(textString, text, color)
     return textString .. "[color=" .. color .. "]" .. text .. "[/color]"
 end
 
+-- text colour of the member tooltip: styleType "Dark" (TibiaStyle textColors, token $text-dark via TibiaTextDark)
+local function darkTextColor()
+    return g_ui.getStyle('TibiaTextDark').color
+end
+
 -- Helper function to get table size
 local function table_size(t)
     if not t then return 0 end
@@ -233,11 +238,12 @@ function PartyHuntAnalyser:updateWindow(updateMembers, ignoreVisible)
 		widget.healing:setText(comma_value(data[6]))
 
 		local tooltipMessage = ""
-		tooltipMessage = setStringColor(tooltipMessage, tr("Loot: %s ", comma_value(data[3])), "#3f3f3f")
+		local dark = darkTextColor()
+		tooltipMessage = setStringColor(tooltipMessage, tr("Loot: %s ", comma_value(data[3])), dark)
 		tooltipMessage = setStringColor(tooltipMessage, "$\n", "yellow")
-		tooltipMessage = setStringColor(tooltipMessage, tr("Supplies: %s ", comma_value(data[4])), "#3f3f3f")
+		tooltipMessage = setStringColor(tooltipMessage, tr("Supplies: %s ", comma_value(data[4])), dark)
 		tooltipMessage = setStringColor(tooltipMessage, "$\n", "yellow")
-		tooltipMessage = setStringColor(tooltipMessage, tr("Balance: %s ", comma_value(playerBalance)), "#3f3f3f")
+		tooltipMessage = setStringColor(tooltipMessage, tr("Balance: %s ", comma_value(playerBalance)), dark)
 		tooltipMessage = setStringColor(tooltipMessage, "$", "yellow")
 		widget.balanceTooltip.parseColoreDisplay = tooltipMessage
 	end
@@ -463,8 +469,9 @@ function onPartyHuntExtra(mousePosition)
 			PartyHuntAnalyser.lastResetTime = g_clock.millis()
 			g_game.sendPartyAnalyzerReset() 
 		return end)
+		local nextPriceType = PartyHuntAnalyser.lootType == PriceTypeEnum.Market and PriceTypeEnum.Leader or PriceTypeEnum.Market
 		menu:addOption(tr('Use %s Prices', lootType), function()
-			g_game.sendPartyAnalyzerPriceType()
+			g_game.sendPartyAnalyzerPriceType(nextPriceType)
 		return end)
 		menu:addSeparator()
 	end
@@ -617,8 +624,16 @@ function PartyState:performUpdate()
             PartyHuntAnalyser.membersName[localId] = localPlayer:getName()
         end
         
+        -- the shield of the own character can come before its position (creature data of the login): try
+        -- again after the debounce instead of asking the spectators of no position
+        local localPos = localPlayer:getPosition()
+        if not localPos then
+            self:scheduleUpdate()
+            return
+        end
+
         -- Get current visible party members
-        local spectators = g_map.getSpectators(localPlayer:getPosition(), false)
+        local spectators = g_map.getSpectators(localPos, false)
         local visiblePartyMembers = {}
         local newMembersFound = false
         

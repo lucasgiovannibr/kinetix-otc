@@ -240,6 +240,7 @@ private:
     };
 
     void removeUnawareThings();
+    void layoutAnimatedTexts(const Position& pos);
 
     uint16_t getBlockIndex(const Position& pos) { return ((pos.y / BLOCK_SIZE) * (65536 / BLOCK_SIZE)) + (pos.x / BLOCK_SIZE); }
 

@@ -77,9 +77,23 @@ function init()
 
 	g_stats.resetSleepTime()
 	lastSleepTimeReset = g_clock.micros()
+end
 
-	updateEvent = scheduleEvent(update, 2000)
-	monitorEvent = scheduleEvent(monitor, 1000)
+-- Timers only run while the window is shown (Fase 5, audit 16-20).
+local function startUpdates()
+	if not updateEvent then
+		updateEvent = scheduleEvent(update, 20)
+	end
+	if not monitorEvent then
+		monitorEvent = scheduleEvent(monitor, 1000)
+	end
+end
+
+local function stopUpdates()
+	removeEvent(updateEvent)
+	updateEvent = nil
+	removeEvent(monitorEvent)
+	monitorEvent = nil
 end
 
 function terminate()
@@ -88,13 +102,13 @@ function terminate()
 
 	Keybind.delete("Debug", "Toggle Stats")
 
-	removeEvent(updateEvent)
-	removeEvent(monitorEvent)
+	stopUpdates()
 
 	g_stats.pause()
 end
 
 function onClose()
+	stopUpdates()
 	debugInfoButton:setOn(false)
 	g_stats.pause()
 end
@@ -105,6 +119,7 @@ end
 
 function toggle()
 	if debugInfoButton:isOn() then
+		stopUpdates()
 		debugInfoWindow:hide()
 		debugInfoButton:setOn(false)
 		g_stats.pause()
@@ -114,6 +129,7 @@ function toggle()
 		debugInfoWindow:raise()
 		debugInfoWindow:focus()
 		debugInfoButton:setOn(true)
+		startUpdates()
 	end
 end
 
@@ -126,15 +142,15 @@ function monitor()
 	end
 	table.insert(fps, g_app.getFps())
 	table.insert(ping, g_game.getPing())
-	monitorEvent = scheduleEvent(monitor, 1000)
+	monitorEvent = debugInfoWindow:isVisible() and scheduleEvent(monitor, 1000) or nil
 end
 
 function update()
-	updateEvent = scheduleEvent(update, 20)
-
+	updateEvent = nil
 	if not debugInfoWindow:isVisible() then
 		return
 	end
+	updateEvent = scheduleEvent(update, 20)
 
 	iter = (iter + 1) % 8 -- some functions are slow (~5ms), it will avoid lags
 	if iter == 0 then

@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 4 offline tests, group "tarefas_recompensas": elite Promotion Point icon (10-8) and the design system migration (15-4/15-18) of Task Board, Prey, Imbuing, Anniversary Calendar, Reward Wall and Quest Log (run with tools/run_lua_tests.ps1 -Suite fase4_tarefas_recompensas, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

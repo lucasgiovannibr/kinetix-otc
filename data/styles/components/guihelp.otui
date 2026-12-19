@@ -10,6 +10,8 @@ TibiaGuiHelp < UIWidget
   height: $gui-help-size
   image-source: /images/icons/show-gui-help-grey
   focusable: false
+  // guiHelpDelay 0: the help opens at once
+  tooltip-delay: 0
 
 TibiaGuiHelpOrange < TibiaGuiHelp
   image-source: /images/icons/show-gui-help-orange

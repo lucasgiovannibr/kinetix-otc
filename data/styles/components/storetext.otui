@@ -1,0 +1,17 @@
+// Store icon and text of the blue unlock buttons ("Unlock permanently", "Unlock temporarily"). The official buttons use
+// a picture with the English text inside it: this one takes its place when the client has the text in another language.
+// The widget is as wide as the icon and the text, so it only needs to be centred.
+TibiaStoreText < UIWidget
+  height: 16
+  font: $font-default
+  color: $text-dialog
+  text-offset: 11 1
+  phantom: true
+  @onTextChange: self:setWidth(self:getTextSize().width + 24)
+
+  UIWidget
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    size: 19 16
+    image-source: /images/icons/icon-tibiastore
+    phantom: true

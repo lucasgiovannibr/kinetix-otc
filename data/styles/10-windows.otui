@@ -2,33 +2,19 @@
 // StaticMainWindow sao os nomes antigos de TibiaDialog, TibiaMainDialog, TibiaStaticDialog e TibiaStaticMainDialog.
 Window < TibiaDialog
 
-HeadlessWindow < UIWindow
-  image-source: /images/ui/window_headless
-  image-border: 5
-  padding: 5
-
 MainWindow < Window
   anchors.centerIn: parent
 
 WindowHigh < Window
   image-source: /images/ui/window-high
   image-border: 5
+  // other frame, without the 17 px caption strip: moves from any free spot
+  &dragByHeader: false
 
-MainWindowHigh < WindowHigh
-  anchors.centerIn: parent
-  
 StaticWindow < TibiaStaticDialog
 
 StaticMainWindow < StaticWindow
   anchors.centerIn: parent
-
-UpdaterMainWindow < StaticWindow
-  size: 138 90
-  image-source: /images/ui/3pixel-frame-borderimage
-  padding-top: 3
-  padding-left: 3
-  padding-right: 3
-  padding-bottom: 3
 
 // moldura e titulo do TibiaDialog, mas o conteudo comeca na borda de dentro (17 em cima, 4 dos lados): as telas
 // NewMainWindow foram medidas nos prints e posicionam o conteudo com as proprias margens
@@ -46,31 +32,17 @@ NewHeadlessWindow < UIWindow
 NewMainWindow < NewWindow
   anchors.centerIn: parent
 
-NewStaticWindow < NewWindow
-  &static: true
-
-NewStaticMainWindow < NewStaticWindow
-  anchors.centerIn: parent
-
-WindowCyclopedia < NewWindow
-
-// sem recuo: o pódio ocupa a janela inteira
-WindowPodium < NewWindow
-  padding: 0
-
 ActionAssignWindow < MainWindow
   id: assignWindow
   size: 400 215
 
-  Label
+  TibiaText
     id: chatMode
     anchors.top: parent.top
     anchors.left: parent.left
     margin-left: 130
     text-auto-resize: true
     text: Mode: "Chat On"
-    font: Verdana Bold-11px
-    color: #c0c0c0
 
   FlatLabel
     id: display
@@ -80,10 +52,10 @@ ActionAssignWindow < MainWindow
     height: 33
     margin-top: 10
     text-align: center
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    font: $font-default
+    color: $text-dialog
 
-  Label
+  TibiaText
     id: desc
     anchors.top: prev.bottom
     anchors.left: parent.left
@@ -93,10 +65,8 @@ ActionAssignWindow < MainWindow
     text-auto-resize: true 
     text-wrap: true
     text: Click "Ok" to assign the hotkey. Click "Clear" to remove the hotkey from "
-    font: Verdana Bold-11px
-    color: #c0c0c0
 
-  Label
+  TibiaTextWarning
     id: warning
     anchors.top: prev.bottom
     anchors.left: parent.left
@@ -104,9 +74,7 @@ ActionAssignWindow < MainWindow
     margin-top: 8
     margin-left: 5
     text-auto-resize: true
-    text: This hotkey is already in use and will be overwritten.
-    color: #f75f5f
-    font: Verdana Bold-11px
+    !text: tr('This hotkey is already in use and will be overwritten.')
     visible: false
 
   HorizontalSeparator
@@ -120,7 +88,7 @@ ActionAssignWindow < MainWindow
     anchors.right: parent.right
     anchors.bottom: parent.bottom
     size: 45 21
-    text: Close
+    !text: tr('Close')
     @onClick: self:getParent():destroy()
 
   Button
@@ -129,7 +97,7 @@ ActionAssignWindow < MainWindow
     margin-right: 5
     anchors.bottom: parent.bottom
     size: 45 21
-    text: Clear
+    !text: tr('Clear')
 
   Button
     id: buttonOk
@@ -137,78 +105,4 @@ ActionAssignWindow < MainWindow
     margin-right: 5
     anchors.bottom: parent.bottom
     size: 45 21
-    text: Ok
-
-WindowPanel < Panel
-  image-source: /images/ui/dialog-frame-borderimage
-  padding-top: 3
-  padding-left: 7
-  padding-bottom: 7
-  padding-right: 7  
-  image-border: 4
-  image-border-top: 17
-
-TransparentWindow < UIWindow
-  font: verdana-11px-antialised
-  size: 200 200
-  color: #8f8f8f
-  text-offset: 0 2
-  text-align: top
-
-RulesWindow < NewHeadlessWindow
-  anchors.centerIn: parent
-  size: 450 345
-  UIWidget
-    size: 145 56
-    anchors.top: parent.top
-    anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: -33
-    image-source: /images/game/tutorial/backdrop_crest
-    phantom: true
-  Panel
-    id: contentPanel
-    anchors.fill: parent
-    margin: 15 13 17 13
-    TextList
-      id: rules
-      anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.bottom: separator.top
-      margin-top: 10
-      margin-bottom: 10
-      text-align: center
-      padding: 1
-      focusable: false
-      background-color: #484848
-    
-    HorizontalSeparator
-      id: separator
-      anchors.bottom: next.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-bottom: 10
-    Button
-      id: next
-      anchors.bottom: parent.bottom
-      anchors.right: parent.right
-      !text: tr('Next')
-      size: 43 20
-      enabled: false
-    Button
-      id: close
-      anchors.bottom: parent.bottom
-      anchors.right: prev.left
-      margin-right: 5
-      !text: tr('Close')
-      size: 43 20
-    CheckBox
-      id: termCondition
-      width: 100
-      anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      text-offset: 16 -2
-      !text: tr('I agree with the Terms and Conditions.')
-      !tooltip: tr('I have read and I agree to the Extended Terms and Conditions.')
-      margin-bottom: 5
-      text-auto-resize: true
+    !text: tr('Ok')

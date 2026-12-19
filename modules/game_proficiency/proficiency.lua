@@ -533,7 +533,7 @@ function updateTopBarProficiency()
             bg:show()
             local expInLevel = exp - currentLevelExp
             local expNeeded = nextLevelExp - currentLevelExp
-            bg:setTooltip(string.format("Proficiency Progress: %s / %s", tostring(expInLevel), tostring(expNeeded)))
+            bg:setTooltip(tr("Proficiency Progress: %s / %s", tostring(expInLevel), tostring(expNeeded)))
         end
 
         -- Show/hide highlight based on unused perk
@@ -2966,7 +2966,9 @@ function WeaponProficiency:fillOptionsDialog(filter)
         local high = ShapedPerks.getPerk(x, ShapedPerks.MAX_RANK)
         local name, textLow = ProficiencyData:getBonusNameAndTooltip(low)
         local _, textHigh = ProficiencyData:getBonusNameAndTooltip(high)
-        if filter == '' or (name .. ' ' .. textLow):lower():find(filter, 1, true) then
+        -- the English name is searched too: players know the perks by it
+        local english = low.TextName or PerkTextData[low.Type] and PerkTextData[low.Type].name or ''
+        if filter == '' or (name .. ' ' .. textLow .. ' ' .. english):lower():find(filter, 1, true) then
             local row = list:addRow({
                 {style = 'ProficiencyOptionPerkCell'},
                 {style = 'ProficiencyOptionEffectCell'},

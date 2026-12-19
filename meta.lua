@@ -258,6 +258,19 @@ function g_things.isOtbLoaded() end
 --------------------------------
 
 ---* FRAMEWORK_EDITOR
+
+---@param file string
+---@return boolean
+function g_things.resolveProficienciesFile(file) end
+
+function g_things.getProficiencyThings() end
+
+---@param id integer
+---@return string
+function g_things.getCyclopediaItemName(id) end
+
+---@return string
+function g_things.getProficienciesFile() end
 ---@class g_houses
 g_houses = {}
 
@@ -393,6 +406,11 @@ function g_map.addStaticText(txt, pos) end
 ---@param txt AnimatedText
 ---@param pos Position | string
 function g_map.addAnimatedText(txt, pos) end
+
+---Signal (connect): a damage, healing or experience number was added to the map, after the tile layout ran
+---@param txt AnimatedText
+---@param pos Position
+function g_map.onAddAnimatedText(txt, pos) end
 
 ---@param pos Position | string
 ---@param stackPos integer
@@ -737,9 +755,6 @@ function g_game.safeLogout() end
 ---@return boolean
 function g_game.walk(direction, isKeyDown) end
 
----@param scheduleLastWalk boolean
-function g_game.setScheduleLastWalk(scheduleLastWalk) end
-
 ---@param dirs integer[]
 ---@param startPos Position | string
 function g_game.autoWalk(dirs, startPos) end
@@ -771,6 +786,14 @@ function g_game.moveToParentContainer(thing, count) end
 
 ---@param thing Thing
 function g_game.rotate(thing) end
+
+---Greet an NPC (0xEE GREET, 15.40): the server says "hi" (and "trade"/"sail" when the NPC offers it).
+---@param creature Creature
+function g_game.npcGreet(creature) end
+
+---"Collect all" of the reward chest (0xFF GATHER_ALL, 15.40).
+---@param rewardChest Item
+function g_game.rewardChestCollect(rewardChest) end
 
 ---@param thing Thing
 function g_game.wrap(thing) end
@@ -804,9 +827,6 @@ function g_game.openParent(container) end
 
 ---@param container Container
 function g_game.close(container) end
-
----@param container Container
-function g_game.refreshContainer(container) end
 
 ---@param creature Creature
 function g_game.attack(creature) end
@@ -883,10 +903,56 @@ function g_game.partyShareExperience(active) end
 
 function g_game.requestOutfit() end
 
+function g_game.sendPartyAnalyzerReset() end
+
+---@param priceType integer 0 Market, 1 Leader (PriceTypeEnum)
+function g_game.sendPartyAnalyzerPriceType(priceType) end
+
+function g_game.sendPartyAnalyzerPriceValue() end
+
 ---@param outfit Outfit
 ---@param randomMount? boolean the server picks one of the owned mounts (12.81+)
 ---@param onFoot? boolean the mount of the outfit is only chosen, not ridden
 function g_game.changeOutfit(outfit, randomMount, onFoot) end
+
+---Dress a podium (0xD3 type 2, 15.40). Outfit id 0 hides the outfit ("Show Outfit" off), mount 0 hides the mount.
+---@param outfit Outfit
+---@param pos Position podium position (from the 0xC8 mode 5)
+---@param itemId integer podium item id (from the 0xC8 mode 5)
+---@param stackpos integer podium stack position (from the 0xC8 mode 5)
+---@param direction integer 0 north, 1 east, 2 south, 3 west
+---@param podiumVisible boolean false = "Show Floor" off
+function g_game.changePodiumOutfit(outfit, pos, itemId, stackpos, direction, podiumVisible) end
+
+---"Customise Podium" (0x86 CONFIGURE_SHOW_OFF_SOCKET, 15.40): the server answers with the podium outfit window.
+---@param podium Item
+function g_game.configureShowOffSocket(podium) end
+
+---Dress a hireling (0xD3 type 1, 15.40): u16 looktype, 4 colors, addons, u32 hireling id.
+---@param outfit Outfit
+---@param hirelingId integer the u32 the 0xC8 mode 3 gave (onOutfitWindowMode)
+function g_game.changeHirelingOutfit(outfit, hirelingId) end
+
+---Configure a creature podium (0x9F SETCREATUREPODIUMCONFIGURATION, 15.40).
+---@param raceId integer race chosen (0 = none)
+---@param pos Position podium position (from the 0xC2)
+---@param itemId integer podium item id (from the 0xC2)
+---@param stackpos integer podium stack position (from the 0xC2)
+---@param direction integer 0 north, 1 east, 2 south, 3 west
+---@param podiumVisible boolean false = "Show Floor" off
+---@param creatureVisible boolean false = creature hidden
+function g_game.setCreaturePodium(raceId, pos, itemId, stackpos, direction, podiumVisible, creatureVisible) end
+
+---0x2E SETCLIENTOPTIONS (15.40): u8 option id, bool value. Option 0 is "Allow All to Inspect Me" (ASSUMED(15.40)).
+---@param optionId integer
+---@param value boolean
+function g_game.sendClientOption(optionId, value) end
+
+---0xE4 (15.40): action 0 unlock, 1 assign to raceId, 2 upgrade, 3 remove all; charm only with action ~= 3, race only with action 1.
+---@param action integer
+---@param charmId integer
+---@param raceId integer
+function g_game.BuyCharmRune(action, charmId, raceId) end
 
 ---@param name string
 function g_game.addVip(name) end
@@ -903,9 +969,6 @@ function g_game.editVip(playerId, description, iconId, notifyLogin) end
 ---@param chaseMode integer
 function g_game.setChaseMode(chaseMode) end
 
----@param fightMode integer
-function g_game.setFightMode(fightMode) end
-
 ---@param pvpMode integer
 function g_game.setPVPMode(pvpMode) end
 
@@ -914,9 +977,6 @@ function g_game.setSafeFight(on) end
 
 ---@return integer
 function g_game.getChaseMode() end
-
----@return integer
-function g_game.getFightMode() end
 
 --- Expert Mode buttons allowed by the server (2nd bool of 0x17; Open PvP only).
 ---@return boolean
@@ -1001,15 +1061,6 @@ function g_game.acceptTrade() end
 
 function g_game.rejectTrade() end
 
----@param comment string
-function g_game.reportBug(comment) end
-
----@param a string
----@param b string
----@param c string
----@param d string
-function g_game.debugReport(a, b, c, d) end
-
 ---@param id number
 ---@param text string
 function g_game.editText(id, text) end
@@ -1031,8 +1082,7 @@ function g_game.equipItem(item) end
 function g_game.mount(mount) end
 
 ---@param item Item
----@param index integer
-function g_game.requestItemInfo(item, index) end
+function g_game.requestItemInfo(item) end
 
 function g_game.ping() end
 
@@ -1167,9 +1217,6 @@ function g_game.sortContainer(container, criterion, containersFirst, nested) end
 ---@param container Container
 ---@param nested boolean
 function g_game.moveContainerContentToManaged(container, nested) end
-
----@return integer
-function g_game.getLastWalkDir() end
 
 ---@param offerId integer
 ---@param productType integer
@@ -1314,13 +1361,6 @@ function g_game.imbuementDurations(isOpen) end
 ---@param playerId integer
 function g_game.openWheel(playerId) end
 
----@param wheelPoints table<integer, integer>
----@param greenGem integer
----@param redGem integer
----@param acquaGem integer
----@param purpleGem integer
-function g_game.sendApplyWheelPoints(wheelPoints, greenGem, redGem, acquaGem, purpleGem) end
-
 ---15.40 wheel save. `vessels` has eight entries; -1 is an empty vessel.
 ---@param wheelPoints integer[]
 ---@param vessels integer[]
@@ -1346,6 +1386,198 @@ function g_game.openContainerQuickLoot(action, category, pos, itemId, stackpos, 
 --------------------------------
 --------- g_gameConfig ---------
 --------------------------------
+
+---@param file string
+function g_game.playRecord(file) end
+
+---@param action integer
+---@param groupId integer
+---@param groupName string
+function g_game.editVipGroups(action, groupId, groupName) end
+
+---@param itemId integer
+---@param tier integer
+function g_game.equipItemId(itemId, tier) end
+
+---@return boolean
+function g_game.canExivaOptions() end
+
+---@param allowAll boolean
+---@param allowOwnGuild boolean
+---@param allowOwnParty boolean
+---@param allowVipList boolean
+---@param allowPlayerWhitelist boolean
+---@param allowGuildWhitelist boolean
+---@param characterWhiteList table
+---@param removeCharacter table
+---@param guildWhiteList table
+---@param removeGuild table
+function g_game.sendExivaOptions(allowAll, allowOwnGuild, allowOwnParty, allowVipList, allowPlayerWhitelist, allowGuildWhitelist, characterWhiteList, removeCharacter, guildWhiteList, removeGuild) end
+
+---@return integer
+function g_game.getRecivedPacketsCount() end
+
+---@return integer
+function g_game.getRecivedPacketsSize() end
+
+---@param searchText string
+---@param sortOrder integer
+---@param serviceType integer
+function g_game.sendRequestStoreSearch(searchText, sortOrder, serviceType) end
+
+---@param offerId integer
+---@param sortOrder integer
+---@param serviceType integer
+function g_game.sendRequestStoreOfferById(offerId, sortOrder, serviceType) end
+
+function g_game.sendRequestStorePremiumBoost() end
+
+---@param serviceType integer
+function g_game.sendRequestUsefulThings(serviceType) end
+
+function g_game.sendRequestStoreHome() end
+
+---@param actionType integer
+---@param value? integer 0
+function g_game.bountyTaskAction(actionType, value) end
+
+---@param actionType integer
+---@param value? integer 0
+function g_game.weeklyTaskAction(actionType, value) end
+
+function g_game.taskHuntingShopRequest() end
+
+---@param offerIndex integer
+function g_game.taskHuntingShopPurchase(offerIndex) end
+
+---@param pathIndex integer
+function g_game.bountyTalismanUpgrade(pathIndex) end
+
+---@param actionType integer
+---@param slot integer
+---@param raceId integer
+function g_game.bountyPreferredAction(actionType, slot, raceId) end
+
+---@param raceId integer
+function g_game.soulsealFightAction(raceId) end
+
+function g_game.openPortableForgeRequest() end
+
+---@param actionType integer
+---@param convergence? boolean false
+---@param firstItemid? integer 0
+---@param firstItemTier? integer 0
+---@param secondItemId? integer 0
+---@param improveChance? boolean false
+---@param tierLoss? boolean false
+function g_game.forgeRequest(actionType, convergence, firstItemid, firstItemTier, secondItemId, improveChance, tierLoss) end
+
+---@param page integer
+function g_game.sendForgeBrowseHistoryRequest(page) end
+
+---@param itemId integer
+---@param pos Position
+---@param stackpos integer
+function g_game.selectImbuementItem(itemId, pos, stackpos) end
+
+function g_game.selectImbuementScroll() end
+
+function g_game.requestBless() end
+
+---@param pos Position
+function g_game.sendGmTeleport(pos) end
+
+---@param position Position
+function g_game.inspectionNormalObject(position) end
+
+---@param inspectionType integer
+---@param itemId integer
+---@param itemCount integer
+function g_game.inspectionObject(inspectionType, itemId, itemCount) end
+
+---@param creatureId integer
+---@param tab integer
+function g_game.inspectCharacter(creatureId, tab) end
+
+function g_game.requestBestiary() end
+
+---@param catName string
+---@param search? boolean false
+---@param raceIds? table {}
+function g_game.requestBestiaryOverview(catName, search, raceIds) end
+
+---@param raceId integer
+function g_game.requestBestiarySearch(raceId) end
+
+---@param playerId integer
+---@param characterInfoType integer
+---@param entriesPerPage? integer 0
+---@param page? integer 0
+function g_game.requestCharacterInfo(playerId, characterInfoType, entriesPerPage, page) end
+
+function g_game.requestBosstiaryInfo() end
+
+function g_game.requestBossSlootInfo() end
+
+---@param action integer
+---@param raceId integer
+function g_game.requestBossSlotAction(action, raceId) end
+
+---@param raceId integer
+---@param status boolean
+function g_game.sendStatusTrackerBestiary(raceId, status) end
+
+---@param type integer
+---@param houseId integer
+---@param timestamp? integer 0
+---@param bidValue? integer 0
+---@param name? string ""
+function g_game.sendCyclopediaHouseAuction(type, houseId, timestamp, bidValue, name) end
+
+function g_game.getWalkMaxSteps() end
+
+---@param v integer
+function g_game.setWalkMaxSteps(v) end
+
+function g_game.sendOpenRewardWall() end
+
+function g_game.requestOpenRewardHistory() end
+
+---@param bonusShrine integer
+---@param items table
+function g_game.requestGetRewardDaily(bonusShrine, items) end
+
+---@param missionIds table
+---@param autoTrackNewQuests boolean
+---@param autoUntrackCompletedQuests boolean
+function g_game.sendRequestTrackerQuestLog(missionIds, autoTrackNewQuests, autoUntrackCompletedQuests) end
+
+---@param actionType integer
+---@param param integer
+---@param pos integer
+function g_game.gemAction(actionType, param, pos) end
+
+---@param actionType integer
+---@param itemId? integer 0
+function g_game.sendWeaponProficiencyAction(actionType, itemId) end
+
+---@param itemId integer
+---@param levels table
+---@param perkPositions table
+function g_game.sendWeaponProficiencyApply(itemId, levels, perkPositions) end
+
+---@param actionType integer
+---@param itemId integer
+---@param level integer
+---@param perkPosition integer
+---@param option? integer 0
+function g_game.sendWeaponProficiencyShaping(actionType, itemId, level, perkPosition, option) end
+
+---@param skillType integer
+function g_game.sendStartOfflineTraining(skillType) end
+
+---@param vocationClientId integer
+function g_game.sendTutorialChangeVocation(vocationClientId) end
 
 ---@class g_gameConfig
 g_gameConfig = {}
@@ -1380,6 +1612,15 @@ function g_gameConfig.getWidgetTextFontName() end
 ----------- g_client -----------
 --------------------------------
 
+---@return boolean
+function g_gameConfig.isUseCropSizeForUIDraw() end
+
+---@return boolean
+function g_gameConfig.isExtendedViewUI() end
+
+---@param version integer
+function g_gameConfig.setLastSupportedVersion(version) end
+
 ---@class g_client
 g_client = {}
 
@@ -1392,6 +1633,18 @@ function g_client.setMissileAlpha(v) end
 --------------------------------
 ------ g_attachedEffects -------
 --------------------------------
+
+---@param v number
+function g_client.setOwnSpellEffectAlpha(v) end
+
+---@param v number
+function g_client.setOtherPlayerSpellEffectAlpha(v) end
+
+---@param v number
+function g_client.setCreatureSpellEffectAlpha(v) end
+
+---@param v number
+function g_client.setBossAreaCreatureEffectAlpha(v) end
 
 ---@class g_attachedEffects
 g_attachedEffects = {}
@@ -1451,6 +1704,65 @@ function ProtocolGame:takeTestSent() end
 ---@param onFoot boolean
 function ProtocolGame:sendChangeOutfit(outfit, randomMount, onFoot) end
 
+---0xD3 type 2 (podium); g_game.changePodiumOutfit is the one to use, this one is for tests (setTestCapture).
+---@param outfit Outfit
+---@param position Position
+---@param itemId integer
+---@param stackpos integer
+---@param direction integer
+---@param podiumVisible boolean
+function ProtocolGame:sendChangePodiumOutfit(outfit, position, itemId, stackpos, direction, podiumVisible) end
+
+---0x86 CONFIGURE_SHOW_OFF_SOCKET; use g_game.configureShowOffSocket in game code.
+---@param position Position
+---@param itemId integer
+---@param stackpos integer
+function ProtocolGame:sendConfigureShowOffSocket(position, itemId, stackpos) end
+
+---0xD3 type 1 (hireling); g_game.changeHirelingOutfit is the one to use, this one is for tests (setTestCapture).
+---@param outfit Outfit
+---@param hirelingId integer
+function ProtocolGame:sendChangeHirelingOutfit(outfit, hirelingId) end
+
+---0x9F; g_game.setCreaturePodium is the one to use, this one is for tests (setTestCapture).
+---@param raceId integer
+---@param position Position
+---@param itemId integer
+---@param stackpos integer
+---@param direction integer
+---@param podiumVisible boolean
+---@param creatureVisible boolean
+function ProtocolGame:sendSetCreaturePodium(raceId, position, itemId, stackpos, direction, podiumVisible, creatureVisible) end
+
+---0x2E; g_game.sendClientOption is the one to use, this one is for tests (setTestCapture).
+---@param optionId integer
+---@param value boolean
+function ProtocolGame:sendClientOption(optionId, value) end
+
+---0xCE INSPECTPLAYER; g_game.inspectCharacter is the one to use, this one is for tests (setTestCapture).
+---@param creatureId integer
+---@param tab integer the u32 goes only with tabs 1 to 5
+function ProtocolGame:sendInspectCharacter(creatureId, tab) end
+
+---0xE4; g_game.BuyCharmRune is the one to use, this one is for tests (setTestCapture).
+---@param action integer
+---@param charmId integer
+---@param raceId integer
+function ProtocolGame:sendBuyCharmRune(action, charmId, raceId) end
+
+---0xB1 C->S; g_game.requestHighscore is the one to use, this one is for tests (setTestCapture).
+function ProtocolGame:sendHighscoreInfo(action, category, vocation, world, worldType, battlEye, page, totalPages) end
+
+---0xEE GREET; use g_game.npcGreet in game code.
+---@param creatureId integer
+function ProtocolGame:sendGreet(creatureId) end
+
+---0xFF GATHER_ALL; use g_game.rewardChestCollect in game code.
+---@param position Position
+---@param itemId integer
+---@param stackpos integer
+function ProtocolGame:sendGatherAll(position, itemId, stackpos) end
+
 ---0x9D GETTEXTFORREPORT; use g_game.requestTextForReport in game code.
 ---@param position Position
 ---@param itemId integer
@@ -1495,6 +1807,12 @@ function ProtocolGame:sendSeekInContainer(containerId, index, category) end
 ---@param toPos Position
 ---@param count integer
 function ProtocolGame:sendMove(fromPos, thingId, stackpos, toPos, count) end
+
+--- 0xA0 SETTACTICS: chase mode, secure mode, pvp mode (15.40 has no fight mode)
+---@param chaseMode integer
+---@param safeFight boolean
+---@param pvpMode integer
+function ProtocolGame:sendChangeFightModes(chaseMode, safeFight, pvpMode) end
 
 --------------------------------
 ---------- Container -----------
@@ -1752,6 +2070,9 @@ function Thing:isTopEffect() end
 ---@return boolean
 function Thing:isLyingCorpse() end
 
+---@return boolean
+function Thing:isPodium() end
+
 ---@return integer
 function Thing:getDefaultAction() end
 
@@ -1777,6 +2098,43 @@ function Thing:getExactSize(layer, xPattern, yPattern, zPattern, animationPhase)
 --------------------------------
 
 ---* FRAMEWORK_EDITOR
+
+---@param aniamte boolean
+function Thing:setAnimate(aniamte) end
+
+---@return table
+function Thing:getNpcSaleData() end
+
+---@return integer
+function Thing:getMeanPrice() end
+
+---@return integer
+function Thing:getCyclopediaType() end
+
+---@return integer
+function Thing:getProficiencyId() end
+
+---@return integer
+function Thing:getFormerObjectTypeId() end
+
+---@return number
+function Thing:getScaleFactor() end
+
+---@param v number
+---@param ms? integer 0
+function Thing:setScaleFactor(v, ms) end
+
+---@return boolean
+function Thing:canAnimate() end
+
+---@return boolean
+function Thing:isAmmo() end
+
+---@return boolean
+function Thing:hasExpireStop() end
+
+---@return boolean
+function Thing:hasWearout() end
 ---@class House
 House = {}
 
@@ -2132,6 +2490,38 @@ function Creature:canShoot(distance) end
 --------------------------------
 
 ---* FRAMEWORK_EDITOR
+
+---@return integer
+function Creature:getManaPercent() end
+
+function Creature:getIcons() end
+
+---@param filename string
+---@param clip Rect
+---@param count integer
+function Creature:setIconsTexture(filename, clip, count) end
+
+---@return table
+function Creature:getPaperdolls() end
+
+---@param obj Paperdoll
+function Creature:attachPaperdoll(obj) end
+
+---@param id integer
+---@return boolean
+function Creature:detachPaperdollById(id) end
+
+---@param id integer
+---@return Paperdoll
+function Creature:getPaperdollById(id) end
+
+function Creature:clearPaperdolls() end
+
+---@param vocation integer
+function Creature:setVocation(vocation) end
+
+---@return integer
+function Creature:getVocation() end
 ---@class ItemType
 ItemType = {}
 
@@ -2396,6 +2786,269 @@ function ItemType:exportImage(fileName) end
 ------------- Item -------------
 --------------------------------
 
+---@return integer
+function ThingType:getId() end
+
+---@return integer
+function ThingType:getClothSlot() end
+
+function ThingType:getCategory() end
+
+---@return Size
+function ThingType:getSize() end
+
+---@return integer
+function ThingType:getWidth() end
+
+---@return integer
+function ThingType:getHeight() end
+
+---@return Point
+function ThingType:getDisplacement() end
+
+---@return integer
+function ThingType:getDisplacementX() end
+
+---@return integer
+function ThingType:getDisplacementY() end
+
+---@return integer
+function ThingType:getRealSize() end
+
+---@return integer
+function ThingType:getLayers() end
+
+---@return integer
+function ThingType:getNumPatternX() end
+
+---@return integer
+function ThingType:getNumPatternY() end
+
+---@return integer
+function ThingType:getNumPatternZ() end
+
+---@return integer
+function ThingType:getAnimationPhases() end
+
+---@return integer
+function ThingType:getGroundSpeed() end
+
+---@return integer
+function ThingType:getMaxTextLength() end
+
+function ThingType:getLight() end
+
+---@return integer
+function ThingType:getMinimapColor() end
+
+---@return integer
+function ThingType:getLensHelp() end
+
+---@return integer
+function ThingType:getElevation() end
+
+---@return boolean
+function ThingType:isGround() end
+
+---@return boolean
+function ThingType:isGroundBorder() end
+
+---@return boolean
+function ThingType:isOnBottom() end
+
+---@return boolean
+function ThingType:isOnTop() end
+
+---@return boolean
+function ThingType:isContainer() end
+
+---@return boolean
+function ThingType:isStackable() end
+
+---@return boolean
+function ThingType:isForceUse() end
+
+---@return boolean
+function ThingType:isMultiUse() end
+
+---@return boolean
+function ThingType:isWritable() end
+
+---@return boolean
+function ThingType:isChargeable() end
+
+---@return boolean
+function ThingType:isWritableOnce() end
+
+---@return boolean
+function ThingType:isFluidContainer() end
+
+---@return boolean
+function ThingType:isSplash() end
+
+---@return boolean
+function ThingType:isNotWalkable() end
+
+---@return boolean
+function ThingType:isNotMoveable() end
+
+---@return boolean
+function ThingType:blockProjectile() end
+
+---@return boolean
+function ThingType:isNotPathable() end
+
+---@param var boolean
+function ThingType:setPathable(var) end
+
+---@return boolean
+function ThingType:isPickupable() end
+
+---@return boolean
+function ThingType:isHangable() end
+
+---@return boolean
+function ThingType:isHookSouth() end
+
+---@return boolean
+function ThingType:isHookEast() end
+
+---@return boolean
+function ThingType:isRotateable() end
+
+---@return boolean
+function ThingType:hasLight() end
+
+---@return boolean
+function ThingType:isDontHide() end
+
+---@return boolean
+function ThingType:isTranslucent() end
+
+---@return boolean
+function ThingType:hasDisplacement() end
+
+---@return boolean
+function ThingType:hasElevation() end
+
+---@return boolean
+function ThingType:hasFloorChange() end
+
+---@return boolean
+function ThingType:isLyingCorpse() end
+
+---@return boolean
+function ThingType:isAnimateAlways() end
+
+---@return boolean
+function ThingType:hasMiniMapColor() end
+
+---@return boolean
+function ThingType:hasLensHelp() end
+
+---@return boolean
+function ThingType:isFullGround() end
+
+---@return boolean
+function ThingType:isIgnoreLook() end
+
+---@return boolean
+function ThingType:isCloth() end
+
+---@return boolean
+function ThingType:isMarketable() end
+
+function ThingType:getMarketData() end
+
+---@return table
+function ThingType:getNpcSaleData() end
+
+---@return integer
+function ThingType:getMeanPrice() end
+
+---@return boolean
+function ThingType:isUsable() end
+
+---@return boolean
+function ThingType:isWrapable() end
+
+---@return boolean
+function ThingType:isUnwrapable() end
+
+---@return boolean
+function ThingType:isTopEffect() end
+
+function ThingType:getSprites() end
+
+---@param attr any
+---@return boolean
+function ThingType:hasAttribute(attr) end
+
+---@return integer
+function ThingType:getClassification() end
+
+---@return boolean
+function ThingType:hasWearOut() end
+
+---@return boolean
+function ThingType:hasClockExpire() end
+
+---@return boolean
+function ThingType:hasExpire() end
+
+---@return boolean
+function ThingType:hasExpireStop() end
+
+---@return boolean
+function ThingType:isPodium() end
+
+---@return boolean
+function ThingType:isReportable() end
+
+function ThingType:getDefaultAction() end
+
+---@return string
+function ThingType:getName() end
+
+---@return string
+function ThingType:getDescription() end
+
+---@return boolean
+function ThingType:isAmmo() end
+
+---@return boolean
+function ThingType:isDualWield() end
+
+---@return boolean
+function ThingType:hasSkillWheelGem() end
+
+---@return integer
+function ThingType:getSkillWheelGemQualityId() end
+
+---@return integer
+function ThingType:getSkillWheelGemVocationId() end
+
+---@return integer
+function ThingType:getCyclopediaType() end
+
+---@return integer
+function ThingType:getProficiencyId() end
+
+---@return integer
+function ThingType:getWeaponType() end
+
+---@return integer
+function ThingType:getMinimumLevel() end
+
+---@return integer
+function ThingType:getImbueSlots() end
+
+---@return table
+function ThingType:getRestrictVocation() end
+
+---@param fileName string
+function ThingType:exportImage(fileName) end
+
 ---@class Item : Thing
 Item = {}
 
@@ -2420,6 +3073,22 @@ function Item:getContainerContentCount() end
 --- the item wrapped in a decoration kit, 0 for others
 ---@return integer
 function Item:getDecoKitItemId() end
+
+--- outfit shown on a podium (map item structure, 15.40), with its mount; empty when it shows nothing
+---@return Outfit
+function Item:getPodiumOutfit() end
+
+--- direction of what a podium shows: 0 north, 1 east, 2 south, 3 west
+---@return integer
+function Item:getPodiumDirection() end
+
+--- false when the podium itself is hidden ("Show Floor" off)
+---@return boolean
+function Item:isPodiumVisible() end
+
+--- true when the podium shows an outfit, an item or a mount
+---@return boolean
+function Item:hasPodiumVisual() end
 
 ---@param count integer
 function Item:setCount(count) end
@@ -2551,6 +3220,48 @@ function Item:setTeleportDestination(pos) end
 ------------ Effect ------------
 --------------------------------
 
+---@param tier integer
+function Item:setTier(tier) end
+
+---@return integer
+function Item:getDurationTime() end
+
+---@return integer
+function Item:getTier() end
+
+---@return integer
+function Item:getCharges() end
+
+---@param ... any
+function Item:getNpcSaleData(...) end
+
+---@param ... any
+function Item:getMeanPrice(...) end
+
+---@return integer
+function Item:getCyclopediaType() end
+
+---@return integer
+function Item:getProficiencyId() end
+
+---@return integer
+function Item:getFormerObjectTypeId() end
+
+---@return integer
+function Item:getWeaponType() end
+
+---@return integer
+function Item:getMinimumLevel() end
+
+---@return integer
+function Item:getImbueSlots() end
+
+---@return table
+function Item:getRestrictVocation() end
+
+---@param ... any
+function Item:isDualWield(...) end
+
 ---@class Effect : Thing
 Effect = {}
 
@@ -2567,6 +3278,12 @@ function Effect:setPatternDirection(dx, dy) end
 --------------------------------
 ----------- Missile ------------
 --------------------------------
+
+---@param permanent boolean
+function Effect:setPermanent(permanent) end
+
+---@return boolean
+function Effect:isPermanent() end
 
 ---@class Missile : Thing
 Missile = {}
@@ -2692,6 +3409,22 @@ function AttachedEffect:move(fromPosition, toPosition) end
 ---------- StaticText ----------
 --------------------------------
 
+---@param minHeight integer
+---@param height integer
+---@param speed integer
+function AttachedEffect:setPulse(minHeight, height, speed) end
+
+---@param start integer
+---@param end_ integer
+---@param speed integer
+function AttachedEffect:setFade(start, end_, speed) end
+
+---@param v boolean
+function AttachedEffect:setFollowOwner(v) end
+
+---@return boolean
+function AttachedEffect:isFollowingOwner() end
+
 ---@class StaticText
 StaticText = {}
 
@@ -2730,6 +3463,14 @@ function AnimatedText:getOffset() end
 
 ---@return Color
 function AnimatedText:getColor() end
+
+---False while the text waits its turn (15.40: the texts of a tile use at most 48 px; the rest shows when one goes away)
+---@return boolean
+function AnimatedText:isVisible() end
+
+---Animation progress, from 0 (just appeared) to 1 (end of its duration)
+---@return number
+function AnimatedText:getProgress() end
 
 --------------------------------
 ------------ Player ------------
@@ -2943,6 +3684,47 @@ function LocalPlayer:getTotalMoney() end
 ------------ Tile --------------
 --------------------------------
 
+---@return boolean
+function LocalPlayer:isWalkLocked() end
+
+---@param manaShield integer
+---@param maxManaShield integer
+function LocalPlayer:setManaShield(manaShield, maxManaShield) end
+
+---@return integer
+function LocalPlayer:getManaShield() end
+
+---@return integer
+function LocalPlayer:getMaxManaShield() end
+
+---@return integer
+function LocalPlayer:getStoreExpBoostTime() end
+
+---@return integer
+function LocalPlayer:getBaseCapacity() end
+
+---@param itemId integer
+---@param tier integer
+---@return boolean
+function LocalPlayer:hasEquippedItemId(itemId, tier) end
+
+---@param itemId integer
+---@param tier integer
+---@return integer
+function LocalPlayer:getInventoryCount(itemId, tier) end
+
+---@param direction integer
+function LocalPlayer:preWalk(direction) end
+
+---@return boolean
+function LocalPlayer:isServerWalking() end
+
+---@return integer
+function LocalPlayer:getHarmony() end
+
+---@return boolean
+function LocalPlayer:isSerene() end
+
 ---@class Tile : AttachableObject
 Tile = {}
 
@@ -3091,6 +3873,13 @@ function Tile:hasFlag(flag) end
 ----------- UIItem -------------
 --------------------------------
 
+---@param elevation? integer 1
+---@return boolean
+function Tile:hasElevation(elevation) end
+
+---@return boolean
+function Tile:hasFloorChange() end
+
 ---@class UIItem : UIWidget
 UIItem = {}
 
@@ -3153,6 +3942,21 @@ function UIItem:isItemVisible() end
 ---------- UISprite ------------
 --------------------------------
 
+---@param value boolean
+function UIItem:setShowDuration(value) end
+
+---@param value boolean
+function UIItem:setShowCharges(value) end
+
+---@return integer
+function UIItem:getItemCountOrSubType() end
+
+---@param direction integer
+function UIItem:setFlipDirection(direction) end
+
+---@return integer
+function UIItem:getFlipDirection() end
+
 ---@class UISprite : UIWidget
 UISprite = {}
 
@@ -3214,6 +4018,9 @@ function UICreature:isCentered() end
 --------------------------------
 ------------ UIMap -------------
 --------------------------------
+
+---@param dir integer
+function UICreature:setDirection(dir) end
 
 ---@class UIMap : UIWidget
 UIMap = {}
@@ -3388,6 +4195,17 @@ function UIMap:clearTiles() end
 ---------- UIMinimap -----------
 --------------------------------
 
+---@param pos Position
+---@return Point
+function UIMap:getTilePoint(pos) end
+
+---@param pos Position
+---@return Rect
+function UIMap:getTileRect(pos) end
+
+---@param enable boolean
+function UIMap:setCursorAnimations(enable) end
+
 ---@class UIMinimap : UIWidget
 UIMinimap = {}
 
@@ -3461,6 +4279,27 @@ function UIMinimap:centerInPosition(anchoredWidget, hookedPosition) end
 ------- UIArcProgressBar -------
 --------------------------------
 
+---@param pos Position
+function UIMinimap:setCameraPosition(pos) end
+
+---@param enabled boolean
+function UIMinimap:setSatelliteMode(enabled) end
+
+---@param enabled boolean
+function UIMinimap:setUseStaticMinimap(enabled) end
+
+---@return boolean
+function UIMinimap:isUseStaticMinimap() end
+
+---@return boolean
+function UIMinimap:isSatelliteMode() end
+
+---@param opacity number
+function UIMinimap:setFloorSeparatorOpacity(opacity) end
+
+---@return number
+function UIMinimap:getFloorSeparatorOpacity() end
+
 ---@class UIArcProgressBar : UIWidget
 UIArcProgressBar = {}
 
@@ -3519,6 +4358,31 @@ function UIProgressRect:getPercent() end
 ----------- UIGraph ------------
 --------------------------------
 
+function UIProgressRect:stop() end
+
+---@param duration integer
+function UIProgressRect:setDuration(duration) end
+
+function UIProgressRect:start() end
+
+---@param showTime boolean
+function UIProgressRect:showTime(showTime) end
+
+---@param showProgress boolean
+function UIProgressRect:showProgress(showProgress) end
+
+---@return integer
+function UIProgressRect:getTimeElapsed() end
+
+---@return integer
+function UIProgressRect:getDuration() end
+
+---@param percentReverse boolean
+function UIProgressRect:setPercentReverse(percentReverse) end
+
+---@return boolean
+function UIProgressRect:isPercentReverse() end
+
 ---@class UIGraph : UIWidget
 UIGraph = {}
 
@@ -3546,6 +4410,35 @@ function UIGraph:setShowLabels(show) end
 --------------------------------
 ------ UIMapAnchorLayout -------
 --------------------------------
+
+---@return integer
+function UIGraph:createGraph() end
+
+---@return integer
+function UIGraph:getGraphsCount() end
+
+---@param value boolean
+function UIGraph:setShowInfo(value) end
+
+---@param index integer
+---@param color Color
+function UIGraph:setLineColor(index, color) end
+
+---@param index integer
+---@param text string
+function UIGraph:setInfoText(index, text) end
+
+---@param index integer
+---@param color Color
+function UIGraph:setInfoLineColor(index, color) end
+
+---@param index integer
+---@param color Color
+function UIGraph:setTextBackground(index, color) end
+
+---@param index integer
+---@param visible boolean
+function UIGraph:setGraphVisible(index, visible) end
 
 ---@class UIMapAnchorLayout : UIAnchorLayout
 UIMapAnchorLayout = {}
@@ -3639,6 +4532,12 @@ function g_platform.openDir(path, now) end
 --------------------------------
 ------------- g_app ------------
 --------------------------------
+
+---@return number
+function g_platform.getMemoryUsage() end
+
+---@return boolean
+function g_platform.isBrowser() end
 
 ---@class g_app
 g_app = {}
@@ -3774,6 +4673,15 @@ function g_app.saveScreenshotWithBacklog(baseFile, area) end
 ----------- g_crypt ------------
 --------------------------------
 
+---@return integer
+function g_app.getGraphicsFps() end
+
+---@return integer
+function g_app.getProcessingFps() end
+
+---@param v number
+function g_app.setHUDScale(v) end
+
 ---@class g_crypt
 g_crypt = {}
 
@@ -3807,6 +4715,18 @@ function g_crypt.rsaGetSize() end
 --------------------------------
 ----------- g_clock ------------
 --------------------------------
+
+---@return string
+function g_crypt.getMachineUUID() end
+
+---@param decoded_string string
+---@param upperCase boolean
+---@return string
+function g_crypt.crc32(decoded_string, upperCase) end
+
+---@param decoded_string string
+---@return string
+function g_crypt.sha256(decoded_string) end
 
 ---@class g_clock
 g_clock = {}
@@ -3860,6 +4780,8 @@ function g_configs.create(file) end
 ----------- g_logger -----------
 --------------------------------
 
+function g_configs.saveSettings() end
+
 ---@class g_logger
 g_logger = {}
 
@@ -3911,10 +4833,10 @@ function LoginHttp.create() end
 ---@param port integer
 ---@param email string
 ---@param password string
----@param token string
 ---@param requestId integer
 ---@param httpLogin boolean
-function LoginHttp:httpLogin(host, path, port, email, password, token, requestId, httpLogin) end
+---@param fields string JSON object with the other keys of the 15.40 login request (EnterGame.buildLoginFields)
+function LoginHttp:httpLogin(host, path, port, email, password, requestId, httpLogin, fields) end
 
 --------------------------------
 ------------ g_http ------------
@@ -4009,6 +4931,9 @@ function g_modules.enableAutoReload() end
 --------- g_dispatcher ---------
 --------------------------------
 
+---@return boolean
+function g_modules.isAutoReloadEnabled() end
+
 ---@class g_dispatcher
 g_dispatcher = {}
 
@@ -4029,6 +4954,23 @@ function g_dispatcher.cycleEvent(callback, delay) end
 --------------------------------
 --------- g_resources ----------
 --------------------------------
+
+---@param function_ string
+---@return Event
+function g_dispatcher.addEventEx(function_) end
+
+---@param function_ string
+---@return ScheduledEvent
+function g_dispatcher.scheduleEventEx(function_) end
+
+---@param function_ string
+---@return ScheduledEvent
+function g_dispatcher.cycleEventEx(function_) end
+
+function g_dispatcher.deferEvent() end
+
+---@param function_ string
+function g_dispatcher.deferEventEx(function_) end
 
 ---@class g_resources
 g_resources = {}
@@ -4164,6 +5106,60 @@ function g_resources.decompressArchive(dataOrPath) end
 ------------ Config ------------
 --------------------------------
 
+---@param fileName string
+---@return boolean
+function g_resources.fileExistsInWorkDir(fileName) end
+
+---@param fileName string
+---@return string
+function g_resources.readFileContentsFromWorkDir(fileName) end
+
+---@param path string
+---@return string
+function g_resources.fileSha256(path) end
+
+---@param path string
+---@return string
+function g_resources.fileSha256InWorkDir(path) end
+
+---@param path string
+---@param destinationPath string
+---@param decompressLzma boolean
+---@return boolean
+function g_resources.writeDownloadedFile(path, destinationPath, decompressLzma) end
+
+---@param path string
+---@param destinationPath string
+---@param decompressLzma boolean
+---@return boolean
+function g_resources.writeDownloadedFileToWorkDir(path, destinationPath, decompressLzma) end
+
+---@param path string
+---@param destinationPath string
+---@param entryPrefix string
+---@param stripPrefix boolean
+---@return boolean
+function g_resources.extractDownloadedArchive(path, destinationPath, entryPrefix, stripPrefix) end
+
+---@param path string
+---@param destinationPath string
+---@param entryPrefix string
+---@param stripPrefix boolean
+---@return boolean
+function g_resources.extractDownloadedArchiveToWorkDir(path, destinationPath, entryPrefix, stripPrefix) end
+
+---@param path string
+---@param destinationPath string
+---@param entryPrefix string
+---@param stripPrefix boolean
+---@return boolean
+function g_resources.extractDownloadedZip(path, destinationPath, entryPrefix, stripPrefix) end
+
+---@param fileName string
+---@param data string
+---@return boolean
+function g_resources.writeFileContentsToWorkDir(fileName, data) end
+
 ---@class Config
 Config = {}
 
@@ -4220,6 +5216,8 @@ function Config:getFileName() end
 --------------------------------
 ------------ Module ------------
 --------------------------------
+
+function Config:clear() end
 
 ---@class Module
 Module = {}
@@ -4433,6 +5431,12 @@ function g_window.getDisplayDensity() end
 ----------- g_mouse ------------
 --------------------------------
 
+function g_window.setSystemCursor() end
+
+---@param key any
+---@param delay integer
+function g_window.setKeyDelay(key, delay) end
+
 ---@class g_mouse
 g_mouse = {}
 
@@ -4461,6 +5465,16 @@ function g_mouse.isPressed(mouseButton) end
 --------------------------------
 ---------- g_graphics ----------
 --------------------------------
+
+---@param useNative boolean
+function g_mouse.setUseNativeCursor(useNative) end
+
+---@return boolean
+function g_mouse.isUsingNativeCursor() end
+
+---@param name string
+---@return integer
+function g_mouse.getCursorId(name) end
 
 ---@class g_graphics
 g_graphics = {}
@@ -4584,6 +5598,9 @@ function g_fonts.fontExists(fontName) end
 --------- g_particles ----------
 --------------------------------
 
+---@param ... any
+function g_fonts.importFontWithSize(...) end
+
 ---@class g_particles
 g_particles = {}
 
@@ -4645,6 +5662,9 @@ function g_shaders.clear() end
 --------------------------------
 ----------- UIWidget -----------
 --------------------------------
+
+---@param name string
+function g_shaders.setupTextShader(name) end
 
 ---@class UIWidget
 UIWidget = {}
@@ -5601,6 +6621,18 @@ function UIWidget:getText() end
 ---@return string
 function UIWidget:getDrawText() end
 
+---Cut the text by pixel width with the ellipsis when it does not fit (OTUI: text-elide)
+---@param elide boolean
+function UIWidget:setTextElide(elide) end
+
+---@return boolean
+function UIWidget:isTextElide() end
+
+---True when the drawn text was cut to fit the width
+---@return boolean
+function UIWidget:isTextElided() end
+
+
 ---@return integer
 function UIWidget:getTextAlign() end
 
@@ -5651,6 +6683,130 @@ function UIWidget:setBorderDrawOrder(order) end
 --------------------------------
 ----------- UILayout -----------
 --------------------------------
+
+---@param index integer
+function UIWidget:removeChildByIndex(index) end
+
+---@param id string
+function UIWidget:setWidgetId(id) end
+
+---@param disabled boolean
+function UIWidget:setDisabled(disabled) end
+
+---@param soundId integer
+function UIWidget:setClickSound(soundId) end
+
+---@param soundType integer
+---@param soundId integer
+function UIWidget:addSound(soundType, soundId) end
+
+---@param soundType integer
+function UIWidget:removeSound(soundType) end
+
+---@param type any
+function UIWidget:setDisplay(type) end
+
+function UIWidget:getDisplay() end
+
+---@param v boolean
+function UIWidget:setConditionIf(v) end
+
+---@param draggable boolean
+function UIWidget:setDraggable(draggable) end
+
+---@return boolean
+function UIWidget:isEffectivelyVisible() end
+
+---@return table
+function UIWidget:getAnchors() end
+
+---@param anchorType any
+function UIWidget:getAnchorType(anchorType) end
+
+---@param pos Point
+---@return UIWidget
+function UIWidget:getNearestChild(pos) end
+
+function UIWidget:getReverseChildren() end
+
+---@param v integer
+function UIWidget:setTop(v) end
+
+---@param v integer
+function UIWidget:setBottom(v) end
+
+---@param v integer
+function UIWidget:setRight(v) end
+
+---@param v integer
+function UIWidget:setLeft(v) end
+
+---@param placement string
+function UIWidget:setPlacement(placement) end
+
+---@return integer
+function UIWidget:getIconWidth() end
+
+---@param fontName string
+---@param fontSize? integer 12
+---@param strokeWidth? integer 0
+---@param strokeColor? Color Color::black
+function UIWidget:setTTFFont(fontName, fontSize, strokeWidth, strokeColor) end
+
+---@param strokeWidth integer
+---@param strokeColor? Color Color::black
+function UIWidget:setStroke(strokeWidth, strokeColor) end
+
+---@param html string
+---@return UIWidget
+function UIWidget:append(html) end
+
+---@param queryString string
+---@return UIWidget
+function UIWidget:prepend(queryString) end
+
+---@param index integer
+---@param html string
+---@return UIWidget
+function UIWidget:insert(index, html) end
+
+---@param html string
+---@return UIWidget
+function UIWidget:html(html) end
+
+---@param html string
+---@return integer
+function UIWidget:remove(html) end
+
+function UIWidget:getHtmlId() end
+
+---@param selector string
+---@return table
+function UIWidget:querySelectorAll(selector) end
+
+---@param selector string
+---@return UIWidget
+function UIWidget:querySelector(selector) end
+
+---@param mousePos Point
+---@return string
+function UIWidget:getTextByPos(mousePos) end
+
+---@param event any
+function UIWidget:setEventListener(event) end
+
+---@param event any
+function UIWidget:removeEventListener(event) end
+
+---@param event any
+---@return boolean
+function UIWidget:hasEventListener(event) end
+
+---@param length integer
+function UIWidget:setTextOverflowLength(length) end
+
+---@param character string
+function UIWidget:setTextOverflowCharacter(character) end
 
 ---@class UILayout
 UILayout = {}
@@ -5959,6 +7115,9 @@ function UITextEdit:isMultiline() end
 ----------- UIQrCode -----------
 --------------------------------
 
+---@param text string
+function UITextEdit:paste(text) end
+
 ---@class UIQrCode : UIWidget
 UIQrCode = {}
 
@@ -6027,6 +7186,11 @@ function UIParticles:addEffect(name) end
 --------------------------------
 ------------ Server ------------
 --------------------------------
+
+---@param name string
+function UIParticles:setEffect(name) end
+
+function UIParticles:clearEffects() end
 
 ---@class Server
 Server = {}
@@ -6344,6 +7508,16 @@ function g_sounds.getAudioFileNameById(audioFileId) end
 --------------------------------
 
 ---* FRAMEWORK_SOUND
+
+function g_sounds.getDebugSnapshot() end
+
+---@param enable boolean
+function g_sounds.setAudioEnabled(enable) end
+
+function g_sounds.toggleDebugMode() end
+
+---@return boolean
+function g_sounds.isDebugMode() end
 ---@class SoundSource
 SoundSource = {}
 
@@ -6456,3 +7630,344 @@ function SoundChannel:isEnabled() end
 
 ---@return integer
 function SoundChannel:getId() end
+
+---@class g_satelliteMap
+g_satelliteMap = {}
+
+---@param dir string
+---@return integer
+function g_satelliteMap.loadDirectory(dir) end
+
+---@param dir string
+---@param floorMin integer
+---@param floorMax integer
+---@return integer
+function g_satelliteMap.loadFloors(dir, floorMin, floorMax) end
+
+function g_satelliteMap.clear() end
+
+---@param floor integer
+---@return boolean
+function g_satelliteMap.hasChunksForFloor(floor) end
+
+---@param floor integer
+---@return boolean
+function g_satelliteMap.hasChunksForView(floor) end
+
+---@param floor integer
+---@return boolean
+function g_satelliteMap.hasMinimapChunksForFloor(floor) end
+
+---@class g_paperdolls
+g_paperdolls = {}
+
+---@param id integer
+---@return Paperdoll
+function g_paperdolls.getById(id) end
+
+---@param id integer
+---@param thingId integer
+---@return Paperdoll
+function g_paperdolls.register(id, thingId) end
+
+---@param id integer
+function g_paperdolls.remove(id) end
+
+function g_paperdolls.clear() end
+
+---@class g_stats
+g_stats = {}
+
+---@return integer
+function g_stats.types() end
+
+---@param type integer
+---@param limit integer
+---@param pretty boolean
+---@return string
+function g_stats.get(type, limit, pretty) end
+
+---@param type integer
+function g_stats.clear(type) end
+
+function g_stats.clearAll() end
+
+function g_stats.pause() end
+
+function g_stats.resume() end
+
+---@param type integer
+---@param limit integer
+---@param minTime integer
+---@param pretty boolean
+---@return string
+function g_stats.getSlow(type, limit, minTime, pretty) end
+
+---@param type integer
+function g_stats.clearSlow(type) end
+
+---@return integer
+function g_stats.getSleepTime() end
+
+function g_stats.resetSleepTime() end
+
+---@param limit integer
+---@param pretty boolean
+---@return string
+function g_stats.getWidgetsInfo(limit, pretty) end
+
+---@class g_proxy
+g_proxy = {}
+
+---@param host string
+---@param port integer
+---@param priority integer
+function g_proxy.addProxy(host, port, priority) end
+
+---@param host string
+---@param port integer
+function g_proxy.removeProxy(host, port) end
+
+function g_proxy.clear() end
+
+---@param value integer
+function g_proxy.setMaxActiveProxies(value) end
+
+---@return table
+function g_proxy.getProxies() end
+
+---@return table
+function g_proxy.getProxiesDebugInfo() end
+
+---@return integer
+function g_proxy.getPing() end
+
+---@class g_atlas
+g_atlas = {}
+
+---@return string
+function g_atlas.getStats() end
+
+---@class g_html
+g_html = {}
+
+---@param moduleName string
+---@param htmlPath string
+---@param parent UIWidget
+---@return integer
+function g_html.load(moduleName, htmlPath, parent) end
+
+---@param id integer
+function g_html.destroy(id) end
+
+---@param style string
+function g_html.addGlobalStyle(style) end
+
+---@param htmlId integer
+---@return UIWidget
+function g_html.getRootWidget(htmlId) end
+
+---@param html string
+---@param parent UIWidget
+---@param htmlId integer
+---@return UIWidget
+function g_html.createWidgetFromHTML(html, parent, htmlId) end
+
+---@class Paperdoll
+Paperdoll = {}
+
+---@return Paperdoll
+function Paperdoll:clone() end
+
+---@return integer
+function Paperdoll:getId() end
+
+---@return number
+function Paperdoll:getSpeed() end
+
+---@param onTop boolean
+function Paperdoll:setOnTop(onTop) end
+
+---@param speed number
+function Paperdoll:setSpeed(speed) end
+
+---@param opacity number
+function Paperdoll:setOpacity(opacity) end
+
+---@param x integer
+---@param y integer
+function Paperdoll:setOffset(x, y) end
+
+---@param direction integer
+---@param x integer
+---@param y integer
+---@param onTop? boolean true
+function Paperdoll:setDirOffset(direction, x, y, onTop) end
+
+---@param direction integer
+---@param onTop boolean
+function Paperdoll:setOnTopByDir(direction, onTop) end
+
+---@param name string
+function Paperdoll:setShader(name) end
+
+---@param s number
+function Paperdoll:setSizeFactor(s) end
+
+---@param priority integer
+function Paperdoll:setPriority(priority) end
+
+---@return boolean
+function Paperdoll:canDrawOnUI() end
+
+---@param canDraw boolean
+function Paperdoll:setCanDrawOnUI(canDraw) end
+
+---@param s boolean
+function Paperdoll:setOnlyAddon(s) end
+
+---@param addons integer
+function Paperdoll:setAddons(addons) end
+
+---@param addon integer
+---@return integer
+function Paperdoll:hasAddon(addon) end
+
+---@param addon integer
+function Paperdoll:setAddon(addon) end
+
+---@param addon integer
+function Paperdoll:removeAddon(addon) end
+
+function Paperdoll:reset() end
+
+---@param c integer
+function Paperdoll:setColor(c) end
+
+---@param c integer
+function Paperdoll:setHeadColor(c) end
+
+---@param c integer
+function Paperdoll:setBodyColor(c) end
+
+---@param c integer
+function Paperdoll:setLegsColor(c) end
+
+---@param c integer
+function Paperdoll:setFeetColor(c) end
+
+---@return integer
+function Paperdoll:getHeadColor() end
+
+---@return integer
+function Paperdoll:getBodyColor() end
+
+---@return integer
+function Paperdoll:getLegsColor() end
+
+---@return integer
+function Paperdoll:getFeetColor() end
+
+---@param outfit any
+function Paperdoll:setColorByOutfit(outfit) end
+
+---@param x integer
+---@param y integer
+function Paperdoll:setMountOffset(x, y) end
+
+---@param direction integer
+---@param onTop boolean
+function Paperdoll:setMountOnTopByDir(direction, onTop) end
+
+---@param direction integer
+---@param x integer
+---@param y integer
+---@param onTop? boolean true
+function Paperdoll:setMountDirOffset(direction, x, y, onTop) end
+
+---@param b boolean
+function Paperdoll:setUseMountPattern(b) end
+
+---@param b boolean
+function Paperdoll:setShowOnMount(b) end
+
+---@class UIEffect : UIWidget
+UIEffect = {}
+
+---@param id integer
+function UIEffect:setEffectId(id) end
+
+---@param visible boolean
+function UIEffect:setEffectVisible(visible) end
+
+---@param effect Effect
+function UIEffect:setEffect(effect) end
+
+---@param virt boolean
+function UIEffect:setVirtual(virt) end
+
+function UIEffect:clearEffect() end
+
+---@return integer
+function UIEffect:getEffectId() end
+
+function UIEffect:getEffect() end
+
+---@return boolean
+function UIEffect:isVirtual() end
+
+---@return boolean
+function UIEffect:isEffectVisible() end
+
+function UIEffect.create() end
+
+---@class UIMissile : UIWidget
+UIMissile = {}
+
+---@param id integer
+function UIMissile:setMissileId(id) end
+
+---@param visible boolean
+function UIMissile:setMissileVisible(visible) end
+
+---@param missile Missile
+function UIMissile:setMissile(missile) end
+
+---@param virt boolean
+function UIMissile:setVirtual(virt) end
+
+function UIMissile:clearMissile() end
+
+---@return integer
+function UIMissile:getMissileId() end
+
+function UIMissile:getMissile() end
+
+---@return boolean
+function UIMissile:isVirtual() end
+
+---@return boolean
+function UIMissile:isMissileVisible() end
+
+---@param dir integer
+function UIMissile:setDirection(dir) end
+
+---@return integer
+function UIMissile:getDirection() end
+
+function UIMissile.create() end
+
+---@class WebConnection
+WebConnection = {}
+
+---@return integer
+function WebConnection:getIp() end
+
+-- global functions bound in src/framework/luafunctions.cpp
+
+---@param force boolean
+function setDrawViewportEdge(force) end
+
+function isDrawingViewportEdge() end
+
+function invalidateEventCache() end

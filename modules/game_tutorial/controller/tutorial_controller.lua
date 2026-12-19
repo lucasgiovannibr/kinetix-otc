@@ -217,6 +217,12 @@ end
 -- =           Controller Methods                =
 -- =============================================*/
 
+function TutorialController:onInit()
+    -- styles of the tutorial cursor, hint box and mouse filter (controller/tutorial_overlay.lua)
+    g_ui.importStyle("/game_tutorial/template/tutorial_styles")
+    installTutorialTranslations()
+end
+
 function TutorialController:onGameStart()
     self:registerEvents(g_game, {
         onTutorialHint = function(...)
@@ -237,29 +243,44 @@ end
 -- =            Packet Handlers                  =
 -- =============================================*/
 
-local COMBAT_BASICS = {
-    [3] = "hint_03_vocationknight",
-    [4] = "hint_04_vocationpaladin",
-    [5] = "hint_05_vocationsorcerer",
-    [6] = "hint_06_vocationdruid",
-    [11] = "hint_11_vocationmonk"
+-- 0xDC TUTORIALHINT (u8 id). What TTutorialHintDialogController fills for each id, 15.40 (client.exe FUN_1404f5220):
+-- caption, image, and for 13 and 14 the banner, the button text and the bevel frame (13 also the world map).
+-- Ids outside this table (0, 12, 15+) open nothing in the official client either; 2 is the vocation choice.
+TutorialController.HINTS = {
+    [1] = { template = "alternative_controls" },
+    [3] = { template = "combat_basics", image = "hint_03_vocationknight" },
+    [4] = { template = "combat_basics", image = "hint_04_vocationpaladin" },
+    [5] = { template = "combat_basics", image = "hint_05_vocationsorcerer" },
+    [6] = { template = "combat_basics", image = "hint_06_vocationdruid" },
+    [7] = { template = "arrival_main" },
+    [8] = { template = "arrival_main" },
+    [9] = { template = "arrival_main" },
+    [10] = { template = "arrival_main" },
+    [11] = { template = "combat_basics", image = "hint_11_vocationmonk" },
+    [13] = { template = "welcome_to_tibia", map = true },
+    [14] = { template = "world_awaits" }
 }
 
 function TutorialController:onTutorialHint(id)
-    if id == tutorialStep.alternativeControls then
-        self:showHintWindow("alternative_controls")
-    elseif id == tutorialStep.chooseVocation then
+    if id == tutorialStep.chooseVocation then
         self:setTutorialStep(self.goalRibbon and 2 or self.WELCOME_STEP)
         self:show()
-    elseif id == tutorialStep.theWorldAwaits then
-        self:showHintWindow("world_awaits")
-    elseif COMBAT_BASICS[id] then
-        self:showHintWindow("combat_basics", function(window)
-            window:recursiveGetChildById("hintImage"):setImageSource("/images/game/tutorial/" .. COMBAT_BASICS[id])
-        end)
-    else
-        print("[game_tutorial] unexpected tutorial hint: " .. tostring(id))
+        return
     end
+    local hint = self.HINTS[id]
+    if not hint then
+        g_logger.debug("[game_tutorial] tutorial hint without dialog: " .. tostring(id))
+        return
+    end
+    self.lastHintId = id
+    self:showHintWindow(hint.template, function(window)
+        if hint.image then
+            window:recursiveGetChildById("hintImage"):setImageSource("/images/game/tutorial/" .. hint.image)
+        end
+        if hint.map then
+            self:setupWorldMap(window)
+        end
+    end)
 end
 
 -- /*=============================================
@@ -279,7 +300,8 @@ function TutorialController:show()
     end
 end
 
--- Small OTUI windows (Alternative Controls, Combat Basics, The World Awaits): one open at a time
+-- Small OTUI windows of the hints (Alternative Controls, Combat Basics, Arrival in Thais, Welcome to Tibia, The World
+-- Awaits): one open at a time
 function TutorialController:showHintWindow(name, setup)
     closeHintWindows()
     local window = g_ui.loadUI("/game_tutorial/template/" .. name, g_ui.getRootWidget())
@@ -296,6 +318,9 @@ function TutorialController:showHintWindow(name, setup)
 end
 
 function closeHintWindows()
+    if TutorialController.releaseWorldMap then
+        TutorialController:releaseWorldMap()
+    end
     for _, window in ipairs(hintWindows) do
         if not window:isDestroyed() then
             window:destroy()
@@ -317,6 +342,12 @@ end
 
 function TutorialController:hide()
     closeHintWindows()
+    if self.closeDawnportPopup then
+        self:closeDawnportPopup()
+    end
+    if self.removeAllTutorialMarkers then
+        self:removeAllTutorialMarkers()
+    end
     self.selectedVocation = nil
     self.animTokens = {}
     self.vocationWidgets = {}

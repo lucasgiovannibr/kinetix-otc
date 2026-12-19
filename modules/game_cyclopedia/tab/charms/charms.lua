@@ -671,6 +671,23 @@ function Cyclopedia.getAssignedCharms(raceId)
     return assigned
 end
 
+-- 0xD8 of 15.40 (client.exe) ends with u16 n {u16 raceId, bool, bool, [u8]}. The Lua keeps a plain list of
+-- race ids; an entry handed over as a table ({raceId = ...} or {raceId, ...}) is reduced to its race id.
+function Cyclopedia.getFinishedRaceIds(charmsData)
+    local list = {}
+    for _, entry in ipairs(type(charmsData) == "table" and charmsData.finishedMonsters or {}) do
+        local raceId = entry
+        if type(entry) == "table" then
+            raceId = entry.raceId or entry[1]
+        end
+        raceId = tonumber(raceId)
+        if raceId and raceId > 0 then
+            table.insert(list, raceId)
+        end
+    end
+    return list
+end
+
 function Cyclopedia.loadCharms(charmsData)
     -- kept even when the Charms tab is closed: the Bestiary shows the assigned charms
     Cyclopedia.Charms.Data = charmsData
@@ -684,8 +701,9 @@ function Cyclopedia.loadCharms(charmsData)
     UI.CharmsPoints = charmsData.points
     UI.resetAllCharmsCost = charmsData.resetAllCharmsCost
 
+    local finishedRaceIds = Cyclopedia.getFinishedRaceIds(charmsData)
     local raceIdNamePairs = {}
-    for _, raceId in ipairs(charmsData.finishedMonsters) do
+    for _, raceId in ipairs(finishedRaceIds) do
         local raceData = g_things.getRaceData(raceId)
         local raceName = raceData.name ~= "" and raceData.name or string.format("unnamed_%d", raceId)
         table.insert(raceIdNamePairs, {
@@ -717,9 +735,9 @@ function Cyclopedia.loadCharms(charmsData)
 
     loadModernCharms(charmsData, formattedData)
     -- the charm list does not say which creatures are completed: the bestiary search does
-    if #charmsData.finishedMonsters > 0 then
+    if #finishedRaceIds > 0 then
         Cyclopedia.Charms.waitingProgress = true
-        g_game.requestBestiaryOverview("", true, charmsData.finishedMonsters)
+        g_game.requestBestiaryOverview("", true, finishedRaceIds)
     end
 end
 
@@ -767,6 +785,11 @@ function Cyclopedia.clearCharm()
     end
 end
 
+-- 0xE4 of 15.40 (client.exe): action 3 carries neither charm nor race, only the action byte goes out
+function Cyclopedia.sendResetAllCharms()
+    g_game.BuyCharmRune(3, 0, 0)
+end
+
 function Cyclopedia.resetAllCharms()
     if not UI or not UI.resetAllCharmsCost then
         return
@@ -777,7 +800,7 @@ function Cyclopedia.resetAllCharms()
         comma_value(UI.resetAllCharmsCost))
 
     local yesCallback = function()
-        g_game.BuyCharmRune(3, -58, 0)
+        Cyclopedia.sendResetAllCharms()
         if UI.displayGeneralBox then
             UI.displayGeneralBox:destroy()
             UI.displayGeneralBox = nil

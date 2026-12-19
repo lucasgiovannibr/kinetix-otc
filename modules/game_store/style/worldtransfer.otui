@@ -1,0 +1,117 @@
+// "Set Up a Character World Transfer": CharacterWorldTransferDialog.qml of the 15.40 client (450 wide, blocks
+// marginUnrelated apart), opened by 0xE1 type 2. Page 1: conditions and target world; page 2: notes, checkbox and
+// "Buy Now". Texts from client.en.qm (characterworldtransfer_*). Logic in purchasedata.lua.
+
+TibiaMainDialog
+  id: worldTransferWindow
+  width: 450
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
+
+    TibiaText
+      id: characterName
+      height: 14
+
+    // page 1
+    TibiaTextWrap
+      id: restriction
+      text-vertical-auto-resize: true
+      !text: tr('The following conditions must be met before you can purchase a Character World Transfer.')
+
+    TibiaColumnLayoutGroup
+      id: conditions
+
+    TibiaTextWrap
+      id: transferState
+      text-vertical-auto-resize: true
+
+    UIWidget
+      id: worldRow
+      height: $combobox-height
+      phantom: true
+
+      TibiaText
+        id: selectWorldLabel
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        text-auto-resize: true
+        !text: tr('Target world:')
+
+      TibiaComboBox
+        id: worldBox
+        anchors.left: selectWorldLabel.right
+        anchors.right: worldHelp.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 5
+        margin-right: 5
+
+      TibiaGuiHelp
+        id: worldHelp
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        !tooltip: tr('You are only shown game worlds to which you can transfer your character.')
+
+    TibiaTextWrap
+      id: lockedExplanation
+      text-vertical-auto-resize: true
+      opacity: 0
+      !text: tr('The selected game world is locked. This means you can move there, but you cannot leave this game world as long as it is locked. Game worlds may also be permanently locked.')
+
+    // page 2
+    TibiaText
+      id: targetWorld
+      height: 14
+
+    TibiaTextWrap
+      id: confirmation
+      text-vertical-auto-resize: true
+      !text: tr('Please read the following notes before purchasing the Character World Transfer:')
+
+    TibiaColumnLayoutGroup
+      id: notes
+
+    TibiaTextCheckBox
+      id: finalCheck
+      !text: tr('I understand and wish to proceed')
+
+    TibiaHorizontalSeparator
+
+    StoreDialogButtonRow
+      id: buttons
+
+      TibiaButton
+        id: cancelButton
+        anchors.right: parent.right
+        anchors.top: parent.top
+        width: $button-width-broad
+        !text: tr('Cancel')
+
+      // page 1: grey "Next" (textStyle Dialog); page 2: blue "Buy Now" while it can be clicked, grey otherwise
+      TibiaButton
+        id: nextButton
+        anchors.right: cancelButton.left
+        anchors.top: parent.top
+        margin-right: 10
+        width: $button-width-broad
+        !text: tr('Next')
+
+      StoreBuyButton
+        id: buyButton
+        anchors.right: cancelButton.left
+        anchors.top: parent.top
+        margin-right: 10
+        width: $button-width-broad
+        !text: tr('Buy Now')
+
+      TibiaButton
+        id: backButton
+        anchors.right: buyButton.left
+        anchors.top: parent.top
+        margin-right: 10
+        width: $button-width-broad
+        !text: tr('Back')

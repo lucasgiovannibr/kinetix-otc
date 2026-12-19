@@ -25,6 +25,10 @@ function quickLootController:onInit()
     quickLootController:registerEvents(g_game, {
         onQuickLootContainers = QuickLoot.start
     })
+    -- hotkey QuickLootAreaAtPlayer of the official ("Loot: Quick Loot Nearby Corpses", client.en.qm). It sends 0x8F
+    -- with only the variant byte (pacotes 1540 cliente_para_servidor/containers_inventario/0x8F_QUICKLOOT: variants
+    -- other than 0 and 1 end after it); ASSUMED(15.40): the variant is 2, the one the Canary reads as "loot around
+    -- the player" (parseQuickLoot); the value the official hotkey writes is not in the packet dump
     Keybind.new("Loot", "Quick Loot Nearby Corpses", "Alt+Q", "")
     Keybind.bind("Loot", "Quick Loot Nearby Corpses", {
       {
@@ -37,6 +41,9 @@ end
 
 function quickLootController:onTerminate()
     Keybind.delete("Loot", "Quick Loot Nearby Corpses")
+    if QuickLoot.closeClearConfirm then
+        QuickLoot.closeClearConfirm()
+    end
     TargetSelection.cancel(QuickLoot.onItemChosen)
 
     QuickLoot = {}
@@ -55,15 +62,39 @@ end
 
 function quickLootController:onGameEnd()
     QuickLoot.save()
-    QuickLoot.toggle()
-    if quickLootController.ui:isVisible() then
-        quickLootController.ui:hide()
+    -- toggle() here showed the closed window at logout: the game end only hides it
+    QuickLoot.hide()
+    -- a confirmation or an item choice left open must not act on the next character's list
+    if QuickLoot.closeClearConfirm then
+        QuickLoot.closeClearConfirm()
     end
+    TargetSelection.cancel(QuickLoot.onItemChosen)
 end
 
 local UNASSIGNED = 31
 -- bullet of the font code page
 local BULLET = string.char(149) .. " "
+
+-- client.en.qm managecontainer_confirm_clear_blacklist_* (filter 1, skipped) and _whitelist_* (filter 2, accepted)
+local CLEAR_CONFIRM = {
+    [1] = {
+        caption = 'Confirm Clearing of Skipped Loot List',
+        text = 'You are about to delete all objects from your Skipped Loot List.\nIf you click on "Ok", you will loot all dropped items and gold when using the quick loot function.'
+    },
+    [2] = {
+        caption = 'Confirm Clearing of Accepted Loot List',
+        text = 'You are about to delete all objects from your Accepted Loot List.\nIf you click on "Ok", you will loot all dropped items and gold when using the quick loot function.'
+    }
+}
+
+-- ManageLootContainerDialog.qml tooltips (client.en.qm managecontainer_*)
+local CLEAR_TOOLTIP = 'Remove the loot container from the category "%s".'
+local SELECT_TOOLTIP = 'Select a loot container for the category "%s".'
+local PREMIUM_TOOLTIP = 'This loot category is only available for Premium accounts.'
+local REMOVE_TOOLTIP = {
+    [1] = 'Remove from Skipped Loot List',
+    [2] = 'Remove from Accepted Loot List'
+}
 
 function QuickLoot.Define()
     -- free accounts only loot into the unassigned containers: the other categories show the premium
@@ -79,36 +110,63 @@ function QuickLoot.Define()
         info.premium:setOn(not premium)
         if premium then
             info.title:setText("")
-            info.first:setText("Select containers for your loot!")
-            info.second:setText("Refine your Quick Looting by setting objects on your skipped loot or accepted loot list!")
+            info.first:setText(tr("Select containers for your loot!"))
+            info.second:setText(tr("Refine your Quick Looting by setting objects on your skipped loot or accepted loot list!"))
         else
-            info.title:setText("Get Premium:")
-            info.first:setText(BULLET .. "To loot in all assigned containers!")
+            info.title:setText(tr("Get Premium:"))
+            info.first:setText(BULLET .. tr("To loot in all assigned containers!"))
             info.second:setText(BULLET ..
-                "To refine your Quick Looting by setting items on your skipped loot or accepted loot list!")
+                tr("To refine your Quick Looting by setting items on your skipped loot or accepted loot list!"))
         end
 
         for _, row in ipairs(ui.containers.list:getChildren()) do
             local locked = not premium and tonumber(row:getId()) ~= UNASSIGNED
             for _, suffix in ipairs({ "", "2" }) do
                 row["item" .. suffix].Lock:setVisible(locked)
-                local remove = row["removeBag" .. suffix]
-                remove:setEnabled(not locked)
+            end
+            QuickLoot.updateClearButtons(row)
+        end
+    end
+
+    -- ManageLootContainerDialog.qml: each clear button is enabled while its column has a container
+    -- (enabled: modelData.isLootContainerSet / isObtainContainerSet), whatever the account
+    function QuickLoot.updateClearButtons(row)
+        for _, suffix in ipairs({ "", "2" }) do
+            local slot, clear = row["item" .. suffix], row["removeBag" .. suffix]
+            if slot and clear and slot.getItemId then
+                local enabled = slot:getItemId() ~= 0
+                clear:setEnabled(enabled)
+                if clear.disabledOverlay then
+                    clear.disabledOverlay:setVisible(not enabled)
+                end
             end
         end
     end
 
-    function QuickLoot.filter(widget, isChecked)
-        widget:setChecked(true)
+    -- tooltips of a category row, with the category name in one line
+    function QuickLoot.setRowTooltips(row, categoryName)
+        local name = categoryName:gsub("\n", " ")
+        row.categoryName = name
+        for _, suffix in ipairs({ "", "2" }) do
+            row["removeBag" .. suffix]:setTooltip(tr(CLEAR_TOOLTIP, name))
+            row["selectBag" .. suffix]:setTooltip(tr(SELECT_TOOLTIP, name))
+            row["item" .. suffix].Lock:setTooltip(tr(PREMIUM_TOOLTIP))
+        end
+    end
 
-        isChecked = true
+    -- marks the list on the screen and shows its items; sends nothing (0xC0 comes back after every 0x90 and must
+    -- not resend the 0x91: ManageLootContainerDialog.qml only asks when the player switches the list)
+    function QuickLoot.applyFilterUi(widget)
+        widget:setChecked(true)
 
         local accepted = quickLootController.ui.filters.accepted
         local skipped = quickLootController.ui.filters.skipped
-        local add_text = string.format("Add to %s Loot List", widget:getId():gsub("^%l", string.upper))
-        local clear_text = string.format("Clear %s Loot List", widget:getId():gsub("^%l", string.upper))
+        -- whole keys, so the texts can be translated (managecontainer_*_list, client.en.qm)
+        local isSkipped = widget == skipped
+        local add_text = tr(isSkipped and 'Add to Skipped Loot List' or 'Add to Accepted Loot List')
+        local clear_text = tr(isSkipped and 'Clear Skipped Loot List' or 'Clear Accepted Loot List')
 
-        if widget == skipped and isChecked then
+        if widget == skipped then
             quickLootController.ui.filters.accepted:setChecked(false)
             quickLootController.ui.filters.add:setText(add_text)
             quickLootController.ui.filters.clear:setText(clear_text)
@@ -116,7 +174,7 @@ function QuickLoot.Define()
             QuickLoot.data.filter = 1
         end
 
-        if widget == accepted and isChecked then
+        if widget == accepted then
             quickLootController.ui.filters.skipped:setChecked(false)
             quickLootController.ui.filters.add:setText(add_text)
             quickLootController.ui.filters.clear:setText(clear_text)
@@ -124,9 +182,14 @@ function QuickLoot.Define()
             QuickLoot.data.filter = 2
         end
 
+        QuickLoot.loadFilterItems()
+    end
+
+    -- click on Skipped/Accepted: the screen changes and the server gets the chosen list (0x91)
+    function QuickLoot.filter(widget, isChecked)
+        QuickLoot.applyFilterUi(widget)
         g_game.requestQuickLootBlackWhiteList(getFilter(QuickLoot.data.filter),
             #QuickLoot.data.loots[QuickLoot.data.filter], QuickLoot.data.loots[QuickLoot.data.filter])
-        QuickLoot.loadFilterItems()
     end
 
     function QuickLoot.lootExists(itemId, filter)
@@ -152,12 +215,40 @@ function QuickLoot.Define()
             QuickLoot.loadFilterItems()
         end
     end
-    function QuickLoot.clearFilterItems()
+    -- empties the current list without asking (the confirmation below calls it on "Ok")
+    function QuickLoot.doClearFilterItems()
         QuickLoot.data.loots[QuickLoot.data.filter] = {}
 
         g_game.requestQuickLootBlackWhiteList(getFilter(QuickLoot.data.filter),
             #QuickLoot.data.loots[QuickLoot.data.filter], QuickLoot.data.loots[QuickLoot.data.filter])
         QuickLoot.loadFilterItems()
+    end
+
+    function QuickLoot.closeClearConfirm()
+        if QuickLoot.clearConfirm and not QuickLoot.clearConfirm:isDestroyed() then
+            QuickLoot.clearConfirm:destroy()
+        end
+        QuickLoot.clearConfirm = nil
+    end
+
+    -- official requestClearItemBlackWhitelist asks first (client.en.qm managecontainer_confirm_clear_*): "Ok" empties
+    -- the list, "Cancel" keeps it
+    function QuickLoot.clearFilterItems()
+        QuickLoot.closeClearConfirm()
+        local texts = CLEAR_CONFIRM[QuickLoot.data.filter] or CLEAR_CONFIRM[1]
+        local accept = function()
+            QuickLoot.closeClearConfirm()
+            QuickLoot.doClearFilterItems()
+        end
+        local cancel = function()
+            QuickLoot.closeClearConfirm()
+        end
+        -- the first button sits on the right: Cancel right, Ok left of it (TibiaMessageDialog)
+        QuickLoot.clearConfirm = displayGeneralBox(tr(texts.caption), tr(texts.text), {
+            { text = tr('Cancel'), callback = cancel },
+            { text = tr('Ok'), callback = accept }
+        }, accept, cancel)
+        return QuickLoot.clearConfirm
     end
 
     function QuickLoot.removeLootList(itemId, filter)
@@ -256,69 +347,74 @@ function QuickLoot.Define()
             end
         end
 
-        QuickLoot.loadFilterItems()
-
         local filter = {
             [1] = "skipped",
             [2] = "accepted"
         }
 
-        QuickLoot.filter(quickLootController.ui.filters[filter[QuickLoot.data.filter]], true)
+        -- only the screen: the 0x91 goes at the game start and on the player's click (applyFilterUi loads the list)
+        QuickLoot.applyFilterUi(quickLootController.ui.filters[filter[QuickLoot.data.filter]])
         local list = quickLootController.ui.containers.list
         list:getLayout():disableUpdates()
         list:destroyChildren()
 
+        -- the 0xC0 value only marks the box: the 0x90 action 3 goes on the player's click
+        QuickLoot.applyingServerState = true
         quickLootController.ui.fallbackPanel.checkbox:setChecked(fallback)
+        QuickLoot.applyingServerState = false
         -- LuaFormatter off
+		-- categories 25 (Quivers) and 27 (Weapons: Fist) as in the official list (Canary ObjectCategory_t);
+		-- the row colours alternate by position (QuickLootRow $on)
 		local slotBags = {
-			{ color = "#484848", name = "Unassigned", type = 31 },
-			{ color = "#414141", name = "Gold", type = 30 },
-			{ color = "#484848", name = "Armors", type = 1 },
-			{ color = "#414141", name = "Amulets", type = 2  },
-			{ color = "#484848", name = "Boots", type = 3 },
-			{ color = "#414141", name = "Containers", type = 4 },
-			{ color = "#484848", name = "Creature\nProducts", type = 24 },
-			{ color = "#414141", name = "Decoration", type = 5 },
-			{ color = "#484848", name = "Food", type = 6 },
-			{ color = "#414141", name = "Helmets\nand Hats", type =7 },
-			{ color = "#484848", name = "Legs", type = 8 },
-			{ color = "#414141", name = "Others", type = 9 },
-
-			{ color = "#414141", name = "Potions", type = 10 },
-			{ color = "#484848", name = "Rings", type = 11 },
-			{ color = "#414141", name = "Runes", type = 12 },
-			{ color = "#484848", name = "Shields", type = 13 },
-			{ color = "#414141", name = "Tools", type = 14 },
-			{ color = "#484848", name = "Valuables", type = 15 },
-			{ color = "#414141", name = "Weapons:\nAmmo", type = 16 },
-			{ color = "#484848", name = "Weapons:\nAxes", type = 17 },
-			{ color = "#414141", name = "Weapons:\nClubs", type = 18 },
-			{ color = "#484848", name = "Weapons:\nDistance", type = 19 },
-			{ color = "#414141", name = "Weapons:\nSwords", type = 20 },
-			{ color = "#484848", name = "Weapons:\nWands", type = 21 },
-			--{ color = "#414141", name = "Quivers" , type = 25 },
-
+			{ name = "Unassigned", type = 31 },
+			{ name = "Gold", type = 30 },
+			{ name = "Armors", type = 1 },
+			{ name = "Amulets", type = 2 },
+			{ name = "Boots", type = 3 },
+			{ name = "Containers", type = 4 },
+			{ name = "Creature\nProducts", type = 24 },
+			{ name = "Decoration", type = 5 },
+			{ name = "Food", type = 6 },
+			{ name = "Helmets\nand Hats", type = 7 },
+			{ name = "Legs", type = 8 },
+			{ name = "Others", type = 9 },
+			{ name = "Potions", type = 10 },
+			{ name = "Quivers", type = 25 },
+			{ name = "Rings", type = 11 },
+			{ name = "Runes", type = 12 },
+			{ name = "Shields", type = 13 },
+			{ name = "Tools", type = 14 },
+			{ name = "Valuables", type = 15 },
+			{ name = "Weapons:\nAmmo", type = 16 },
+			{ name = "Weapons:\nAxes", type = 17 },
+			{ name = "Weapons:\nClubs", type = 18 },
+			{ name = "Weapons:\nDistance", type = 19 },
+			{ name = "Weapons:\nFist", type = 27 },
+			{ name = "Weapons:\nSwords", type = 20 },
+			{ name = "Weapons:\nWands", type = 21 },
 		}
 		-- LuaFormatter on
 
-        for _, slot in ipairs(slotBags) do
+        for index, slot in ipairs(slotBags) do
             local widget = g_ui.createWidget("QuicklootBagLabel", list)
             local id = slot.type and slot.type or 0
 
             widget:setId(id)
-            widget:setBackgroundColor(slot.color)
-            widget.label:setText(slot.name)
+            widget.label:setText(tr(slot.name))
+            QuickLoot.setRowTooltips(widget, tr(slot.name))
 
             for _, container in pairs(lootContainers) do
                 if container[1] == id then
-                    local lootContainerId = container[3]
-                    local obtainerContainerId = container[2]
+                    -- 0xC0 brings u16 loot and then u16 obtain: { category, loot, obtain }
+                    local lootContainerId = container[2]
+                    local obtainerContainerId = container[3]
 
-                    widget.item:setItemId(lootContainerId)
-                    widget.item2:setItemId(obtainerContainerId)
+                    widget.item2:setItemId(lootContainerId) -- Loot column
+                    widget.item:setItemId(obtainerContainerId) -- Obtain column
                     break
                 end
             end
+            QuickLoot.updateClearButtons(widget)
         end
         list:getLayout():enableUpdates()
         list:getLayout():update()
@@ -330,7 +426,7 @@ function QuickLoot.Define()
         list:destroyChildren()
 
         local search = quickLootController.ui.search:getText():lower()
-        local color = "#484848"
+        local removeTooltip = tr(REMOVE_TOOLTIP[QuickLoot.data.filter] or REMOVE_TOOLTIP[1])
 
         for _, itemId in ipairs(QuickLoot.data.loots[QuickLoot.data.filter]) do
             local name = g_things.getThingType(itemId, ThingCategoryItem):getName()
@@ -342,11 +438,9 @@ function QuickLoot.Define()
                 local widget = g_ui.createWidget("QuicLootIgnoreItem", list)
 
                 widget:setId(itemId)
-                widget:setBackgroundColor(color)
                 widget.label:setText(name)
                 widget.item:setItemId(itemId)
-
-                color = color == "#484848" and "#414141" or "#484848"
+                widget.removeBag:setTooltip(removeTooltip)
             end
         end
     end
@@ -361,6 +455,9 @@ function QuickLoot.Define()
     end
 
     function QuickLoot.fallback(widget, isChecked)
+        if QuickLoot.applyingServerState then
+            return
+        end
         g_game.openContainerQuickLoot(3, nil, {}, nil, nil, isChecked)
     end
 
@@ -407,7 +504,14 @@ function QuickLoot.Define()
             g_game.openContainerQuickLoot(QuickLoot.actionsId, QuickLoot.lastSelectBag:getId(),
                 item:getPosition(), item:getId(), item:getStackPos())
         end
-        QuickLoot.lastSelectBag.item:setItem(item)
+        -- the item goes to the column the choice started from: Select 0 is the Loot column (item2), the other the
+        -- Obtain column (item)
+        if QuickLoot.actionsId == 0 then
+            QuickLoot.lastSelectBag.item2:setItem(item)
+        else
+            QuickLoot.lastSelectBag.item:setItem(item)
+        end
+        QuickLoot.updateClearButtons(QuickLoot.lastSelectBag)
         quickLootController.ui:show()
     end
 
@@ -427,6 +531,7 @@ function QuickLoot.Define()
         else
             self:getParent().item:setItem(nil)
         end
+        QuickLoot.updateClearButtons(self:getParent())
         g_game.openContainerQuickLoot(self.borrar, self:getParent():getId(), {}, nil, nil, nil)
     end
 

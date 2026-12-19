@@ -131,15 +131,7 @@ function controllerCyclopedia:onGameStart()
     if not trackerMiniWindow then
         trackerMiniWindow = g_ui.createWidget('BestiaryTracker', modules.game_interface.getRightPanel())
 
-        -- Set the title with length limit like in containers
-        local titleWidget = trackerMiniWindow:getChildById('miniwindowTitle')
-        if titleWidget then
-            local title = tr('Bestiary Tracker')
-            if title:len() > 12 then
-                title = title:sub(1, 12) .. "..."
-            end
-            titleWidget:setText(title)
-        end
+        trackerMiniWindow:setTranslatedCaption('Bestiary Tracker', 'Bestiary')
 
         -- header (CreatureTrackerWidget.qml): "+" opens the Bestiary, menu sorts; the frame shows and places
         -- them (header-buttons in cyclopedia_widgets.otui)
@@ -184,15 +176,7 @@ function controllerCyclopedia:onGameStart()
     if not trackerMiniWindowBosstiary then
         trackerMiniWindowBosstiary = g_ui.createWidget('BestiaryTracker', modules.game_interface.getRightPanel())
         
-        -- Set the title with length limit like in containers
-        local titleWidgetBosstiary = trackerMiniWindowBosstiary:getChildById('miniwindowTitle')
-        if titleWidgetBosstiary then
-            local title = tr('Bosstiary Tracker')
-            if title:len() > 12 then
-                title = title:sub(1, 12) .. "..."
-            end
-            titleWidgetBosstiary:setText(title)
-        end
+        trackerMiniWindowBosstiary:setTranslatedCaption('Bosstiary Tracker', 'Bosstiary')
 
         -- Set the icon for Bosstiary Tracker
         local iconWidgetBosstiary = trackerMiniWindowBosstiary:getChildById('miniwindowIcon')
@@ -280,6 +264,13 @@ function controllerCyclopedia:onGameEnd()
     end
 
     Cyclopedia.unregisterBestiaryPackets()
+    -- handlers of the Character and Houses tabs are installed when the tab opens; drop them here as well
+    if Cyclopedia.unregisterCharacterPackets then
+        Cyclopedia.unregisterCharacterPackets()
+    end
+    if Cyclopedia.unregisterHousePackets then
+        Cyclopedia.unregisterHousePackets()
+    end
     Keybind.delete("Windows", "Show/hide Bosstiary Tracker")
     Keybind.delete("Windows", "Show/hide Bestiary Tracker")
 end
@@ -323,8 +314,19 @@ function controllerCyclopedia:onTerminate()
         Cyclopedia.Items.terminate()
     end
     
+    Cyclopedia.stopWatchingBalances()
+    if Cyclopedia.cancelBossSlotsRefresh then
+        Cyclopedia.cancelBossSlotsRefresh()
+    end
     onTerminateCharm()
     Cyclopedia.unregisterBestiaryPackets()
+    -- handlers of the Character and Houses tabs are installed when the tab opens; drop them here as well
+    if Cyclopedia.unregisterCharacterPackets then
+        Cyclopedia.unregisterCharacterPackets()
+    end
+    if Cyclopedia.unregisterHousePackets then
+        Cyclopedia.unregisterHousePackets()
+    end
 end
 
 function hide()
@@ -334,6 +336,9 @@ function hide()
     resetCyclopediaTabs()
     controllerCyclopedia.ui:hide()
     Cyclopedia.stopWatchingBalances()
+    if Cyclopedia.cancelBossSlotsRefresh then
+        Cyclopedia.cancelBossSlotsRefresh()
+    end
     if CyclopediaButton then
         CyclopediaButton:setOn(false)
     end
@@ -393,30 +398,72 @@ function toggleBack()
 end
 
 -- Canary answers the 0xED request (sent by preyRequest) with every resource balance
+local lastBalanceRequest = nil
 function Cyclopedia.requestBalances()
     if g_game.isOnline() then
+        lastBalanceRequest = g_clock.millis()
         g_game.preyRequest()
     end
 end
 
--- the server does not push the balance when gold is picked up, so it is asked again while the window is open
+-- The balance is asked once when the window opens (TibiaCurrentBalanceView.qml has no polling).
+-- Bank and NPC trades already push 0xEE; picking up gold only sends stats and a finished Bestiary entry only
+-- sends 0xD9 (Canary IOBestiary::addCharmPoints sends no balance), so a change of free capacity or a changed
+-- Bestiary entry asks again while the window is visible: one request pending, at least 500 ms after the change
+-- and at least 1000 ms after the previous request (never more than the old 1 s polling).
+local BALANCE_REFRESH_DELAY = 500
+local BALANCE_MIN_INTERVAL = 1000
 local balanceEvent = nil
+local watchingCapacity = false
+local onBalanceCapacityChange
+
+local function isCyclopediaVisible()
+    local ui = controllerCyclopedia.ui
+    return ui and not ui:isDestroyed() and ui:isVisible() and g_game.isOnline()
+end
+
 local function stopWatchingBalances()
     removeEvent(balanceEvent)
     balanceEvent = nil
+    if watchingCapacity then
+        disconnect(LocalPlayer, { onFreeCapacityChange = onBalanceCapacityChange })
+        watchingCapacity = false
+    end
+end
+
+onBalanceCapacityChange = function()
+    if balanceEvent then
+        return
+    end
+    if not isCyclopediaVisible() then
+        return stopWatchingBalances()
+    end
+    local delay = BALANCE_REFRESH_DELAY
+    if lastBalanceRequest then
+        delay = math.max(delay, BALANCE_MIN_INTERVAL - (g_clock.millis() - lastBalanceRequest))
+    end
+    balanceEvent = scheduleEvent(function()
+        balanceEvent = nil
+        if not isCyclopediaVisible() then
+            return stopWatchingBalances()
+        end
+        Cyclopedia.requestBalances()
+    end, delay)
 end
 
 local function watchBalances()
     stopWatchingBalances()
-    balanceEvent = cycleEvent(function()
-        local ui = controllerCyclopedia.ui
-        if not ui or ui:isDestroyed() or not ui:isVisible() or not g_game.isOnline() then
-            return stopWatchingBalances()
-        end
-        Cyclopedia.requestBalances()
-    end, 1000)
+    Cyclopedia.requestBalances()
+    connect(LocalPlayer, { onFreeCapacityChange = onBalanceCapacityChange })
+    watchingCapacity = true
 end
 
+-- also used by the Bestiary when an entry changes (charm points earned)
+Cyclopedia.scheduleBalanceRefresh = onBalanceCapacityChange
+-- tests only: the pending balance request
+Cyclopedia._balanceEvent = function()
+    return balanceEvent
+end
 Cyclopedia.watchBalances = watchBalances
 Cyclopedia.stopWatchingBalances = stopWatchingBalances
 
@@ -424,7 +471,6 @@ Cyclopedia.stopWatchingBalances = stopWatchingBalances
 Cyclopedia.ROSE_PIXELS = 10
 
 function SelectWindow(type, isBackButtonPress)
-    Cyclopedia.requestBalances()
     if previousType then
         if not isBackButtonPress then
             table.insert(tabStack, previousType)

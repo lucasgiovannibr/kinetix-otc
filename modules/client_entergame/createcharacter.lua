@@ -318,10 +318,10 @@ function CreateCharacter.submit()
 end
 
 -- ASSUMED(15.40): the official client reloads the list after creating; here the login is sent again with the
--- data still in the login window.
+-- data of the last login (EnterGame.reloadCharacterList; the password field may already be empty).
 function CreateCharacter.reloadCharacterList()
-    if EnterGame and EnterGame.doLogin then
+    if EnterGame and EnterGame.reloadCharacterList then
         CharacterList.hide(false)
-        EnterGame.doLogin()
+        EnterGame.reloadCharacterList()
     end
 end

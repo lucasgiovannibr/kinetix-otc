@@ -5,11 +5,11 @@ local extendedJSONData = {}
 local maxPacketSize = 65000
 
 function ProtocolGame:onOpcode(opcode, msg)
-    for i, callback in pairs(opcodeCallbacks) do
-        if i == opcode then
-            -- a handler returns false to leave the packet to the engine (without reading it)
-            return callback(self, msg) ~= false
-        end
+    -- direct lookup: runs for every packet
+    local callback = opcodeCallbacks[opcode]
+    if callback then
+        -- a handler returns false to leave the packet to the engine (without reading it)
+        return callback(self, msg) ~= false
     end
     return false
 end

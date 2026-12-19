@@ -25,6 +25,8 @@ TibiaComboBox < UIComboBox
   icon-source: /images/ui/buttons/button-dropdown-20x20-idle
   icon-align: right
   mouse-scroll: true
+  // popupMaxHeight: a taller list opens with a scroll bar (modules/corelib/ui/uicombobox.lua)
+  popup-max-height: $combobox-popup-max-height
   focusable: false
   change-cursor-image: false
 

@@ -510,15 +510,14 @@ Panel
       margin-left: 6
       @onOptionChange: modules.game_wheel.Workshop.showFragmentList(false, false, false)
       @onSetup: |
-        self:addOption("All")
-        self:addOption("Basic Mods")
-        self:addOption("Supreme Mods")
-        self:addOption("In-Vessel Mods")
-        self:addOption("Grade I")
-        self:addOption("Grade II")
-        self:addOption("Grade III")
-        self:addOption("Grade IV")
-        self:setCurrentOption("All")
+        self:addOption(tr("All"), "All")
+        self:addOption(tr("Basic Mods"), "Basic Mods")
+        self:addOption(tr("Supreme Mods"), "Supreme Mods")
+        self:addOption(tr("In-Vessel Mods"), "In-Vessel Mods")
+        self:addOption(tr("Grade I"), "Grade I")
+        self:addOption(tr("Grade II"), "Grade II")
+        self:addOption(tr("Grade III"), "Grade III")
+        self:addOption(tr("Grade IV"), "Grade IV")
     Panel
       id: pagesPanel
       size: 280 20

@@ -4,8 +4,13 @@
 ImbuingText < TibiaText
   phantom: true
 
+// count or cost the player cannot pay: on (main.lua), textColors CurrencyLowBalance
+ImbuingAmountText < ImbuingText
+  $on:
+    color: $text-currency-low-balance
+
 ImbuingTitle < ImbuingText
-  color: #909090
+  color: $text-caption
   anchors.top: parent.top
   anchors.horizontalCenter: parent.horizontalCenter
   margin-top: 2
@@ -25,8 +30,9 @@ ImbuingBlockedPanel < UIWidget
   anchors.left: parent.left
   margin-left: 15
   border-width: 1
-  border-color-top: #727272
-  border-color-left: #727272
+  // light edge grey2; the dark edge was measured on the official prints (no TibiaStyle colour has it)
+  border-color-top: $color-grey2
+  border-color-left: $color-grey2
   border-color-right: #2b2b2b
   border-color-bottom: #2b2b2b
 
@@ -45,7 +51,7 @@ ImbuingValueBox < UIWidget
   image-border: 1
 
 ImbuingValue < ImbuingValueBox
-  ImbuingText
+  ImbuingAmountText
     id: value
     anchors.fill: parent
     text-align: center
@@ -53,7 +59,7 @@ ImbuingValue < ImbuingValueBox
 
 // Cost with the gold coin right after the number.
 ImbuingCost < ImbuingValueBox
-  ImbuingText
+  ImbuingAmountText
     id: value
     anchors.top: parent.top
     anchors.bottom: parent.bottom
@@ -70,7 +76,8 @@ ImbuingCost < ImbuingValueBox
     image-source: /images/icons/icon-goldcoin
     phantom: true
 
-// Raised button. "$on" is the pressed look of the selected option.
+// Raised button. "$on" is the pressed look of the selected option. Bevel colours measured on the official prints
+// (no TibiaStyle colour has these values).
 ImbuingButton < UIButton
   background-color: alpha
   border-width: 1
@@ -184,7 +191,7 @@ ImbuementChoice < ImbuementCell
   anchors.left: parent.left
 
   $on:
-    border-color: #ffffff
+    border-color: $color-white4
 
 ImbuementSlotCell < ImbuementCell
   anchors.top: parent.top

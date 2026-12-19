@@ -1,64 +1,69 @@
-// "Blessings"; positions measured on the reference, relative to the window
-BlessText < TibiaText
-  font: Verdana Bold-11-px-lowspace
-  height: 13
+// "Blessings" (qml/BlessingsDialog.qml): width 615, frames in a column with marginUnrelated between them.
+// The height of the death penalty frame follows its lines, and the window follows it (blessing.lua relayout).
 
-BlessPanel < TibiaFrame2PixelUpFilledWithCaption
-
-// one scroll of the record with its amount below
+// one blessing (BlessingsDialog.qml l.53-120): 66x66 backdrop-dark-grey with TibiaFrame1PixelDown, the icon at 1,1,
+// the dither over it without charges, then marginNarrow and the charges (TibiaCurrencyView) or the Store button
 BlessEntry < UIWidget
   size: 66 88
 
-  // phantom: the tooltip of the entry then shows over the picture too
-  UIWidget
-    id: icon
+  TibiaFrame1PixelDownBackdrop
+    id: slot
     anchors.top: parent.top
     anchors.left: parent.left
     size: 66 66
-    phantom: true
 
-  UIWidget
+    // rcc images/blessings/blessings-icons.png: 9 frames of 64x64, clipped by blessing.lua
+    UIWidget
+      id: icon
+      anchors.fill: parent
+      margin: 1
+      image-source: /game_blessing/images/blessings-icons
+      image-clip: 0 0 64 64
+      phantom: true
+
+    DitherCover
+      id: dither
+
+  TibiaCurrencyView
     id: count
+    anchors.top: slot.bottom
+    anchors.left: parent.left
+    margin-top: $margin-narrow
+    width: 66
+
+  // rcc images/button-store-small-up/-down.png (66x20)
+  TibiaIconButton
+    id: store
+    anchors.top: slot.bottom
+    anchors.left: parent.left
+    margin-top: $margin-narrow
+    size: 66 20
+    source-up: /game_blessing/images/button-store-small-up
+    source-down: /game_blessing/images/button-store-small-down
+    visible: false
+
+// one line of the death penalty (l.181-196): bullet, marginRelated, the wrapped text
+BlessPenaltyLine < TibiaTextWrap
+  text-vertical-auto-resize: true
+  // bullet (8) + marginRelated (5)
+  text-offset: 13 0
+
+  TibiaText
+    id: bullet
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 68
-    size: 66 20
-    image-source: /game_blessing/images/blessingContainer
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-align: center
+    size: 8 13
     phantom: true
 
-BlessHistoryRow < UIWidget
-  height: 16
+// premium status button (l.137-157): TibiaButton premiumStateButtonWidth x Height; without Premium blue with
+// imbuing-icon-nopremium and enabled (opens the Store); with Premium grey, checked and disabled, imbuing-icon-premium
+// the premium button of the design system with the icons of BlessingsDialog.qml (no tooltip there)
+BlessPremiumButton < TibiaPremiumStateButton
+  icon-source: /game_blessing/images/imbuing-icon-nopremium
+  !tooltip: ''
 
-  BlessText
-    id: date
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 2
-    margin-left: 5
-    width: 140
-
-  UIWidget
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    margin-left: 150
-    width: 1
-    background-color: #737373
-
-  BlessText
-    id: event
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    margin-top: 2
-    margin-left: 156
-
-BlessButton < Button
-  size: 43 20
-  text-offset: 0 2
+  $on:
+    icon-source: /game_blessing/images/imbuing-icon-premium
 
 Window
   id: blessingsWindow
@@ -68,190 +73,117 @@ Window
   anchors.centerIn: parent
   @onEscape: modules.game_blessing.hide()
 
-  BlessPanel
+  // blessings_dialog_inventory_header; height = 66 + marginNarrow + 20 + captionHeight + 2 * marginUnrelated
+  TibiaFrame2PixelUpFilledWithCaption
     id: record
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 29
-    margin-left: 16
+    margin-left: $dialog-margin-border
     size: 583 125
     !text: tr('Record of Blessings')
 
+    // RowLayout spacing marginRelated, centred, topMargin marginUnrelated + captionHeight
     UIWidget
       id: entries
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.horizontalCenter: parent.horizontalCenter
       margin-top: 27
-      margin-left: 10
-      size: 563 88
+      height: 88
       layout:
         type: horizontalBox
         spacing: 5
+        fit-children: true
 
-  BlessPanel
+  // blessings_dialog_promotion_header; height = captionHeight + 37 + 2 * marginUnrelated
+  TibiaFrame2PixelUpFilledWithCaption
     id: promotion
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 164
-    margin-left: 16
+    anchors.top: record.bottom
+    anchors.left: record.left
+    margin-top: $margin-unrelated
     size: 583 74
     !text: tr('Promotion and Premium Status')
 
-    BlessText
+    // Text.Wrap, AlignVCenter, between the left edge and the button
+    TibiaTextWrap
       id: status
       anchors.top: parent.top
+      anchors.bottom: parent.bottom
       anchors.left: parent.left
-      margin-top: 33
-      margin-left: 10
-      size: 428 26
-      text-align: topLeft
-      text-wrap: true
+      anchors.right: premium.left
+      margin-top: 27
+      margin-bottom: $margin-unrelated
+      margin-left: $margin-unrelated
+      margin-right: $margin-unrelated
+      text-align: left
 
-    UIButton
+    BlessPremiumButton
       id: premium
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.right: parent.right
       margin-top: 27
-      margin-left: 445
-      size: 128 37
-      image-source: /game_blessing/images/premium-only
+      margin-right: $margin-unrelated
       @onClick: modules.game_blessing.BlessingController:onClickSendStore()
 
-  BlessPanel
+  // blessings_dialog_death_penalty_header; height = lines + captionHeight + 2 * marginUnrelated
+  TibiaFrame2PixelUpFilledWithCaption
     id: penalty
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 248
-    margin-left: 16
+    anchors.top: promotion.bottom
+    anchors.left: record.left
+    margin-top: $margin-unrelated
     size: 583 121
     !text: tr('Effect on Death Penalty')
 
-    BlessText
-      id: fightRulesBullet
+    // ColumnLayout spacing marginNarrow
+    UIWidget
+      id: lines
       anchors.top: parent.top
       anchors.left: parent.left
-      margin-top: 26
-      margin-left: 9
-      width: 8
+      anchors.right: parent.right
+      margin-top: 27
+      margin-left: $margin-unrelated
+      margin-right: $margin-unrelated
+      layout:
+        type: verticalBox
+        spacing: 2
+        fit-children: true
 
-    BlessText
-      id: fightRules
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 26
-      margin-left: 22
-      size: 556 26
-      text-align: topLeft
-
-    BlessText
-      id: expLossBullet
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 54
-      margin-left: 9
-      width: 8
-
-    BlessText
-      id: expLoss
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 54
-      margin-left: 22
-      size: 556 13
-      text-align: topLeft
-
-    BlessText
-      id: containerLossBullet
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 69
-      margin-left: 9
-      width: 8
-
-    BlessText
-      id: containerLoss
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 69
-      margin-left: 22
-      size: 556 26
-      text-align: topLeft
-
-    BlessText
-      id: equipmentLossBullet
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 97
-      margin-left: 9
-      width: 8
-
-    BlessText
-      id: equipmentLoss
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 97
-      margin-left: 22
-      size: 556 13
-      text-align: topLeft
-
-  BlessPanel
+  // blessings_dialog_history_header: TibiaTableView, columns Date 150 and Event 395, bar always on
+  TibiaFrame2PixelUpFilledWithCaption
     id: history
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 29
-    margin-left: 16
+    anchors.top: record.top
+    anchors.left: record.left
     size: 583 340
     !text: tr('History')
     visible: false
 
-    TibiaSunkenRectangle
-      anchors.top: parent.top
-      anchors.left: parent.left
-      margin-top: 22
-      margin-left: 6
-      size: 571 312
+    TibiaTableView
+      id: table
+      anchors.fill: parent
+      margin-top: 27
+      margin-left: $margin-unrelated
+      margin-right: $margin-unrelated
+      margin-bottom: $margin-unrelated
 
-      BlessHistoryRow
-        id: header
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        margin: 1 13 0 1
-        background-color: #363636
-
-      ScrollablePanel
-        id: rows
-        anchors.fill: parent
-        margin: 18 13 1 1
-        vertical-scrollbar: historyBar
-        layout:
-          type: verticalBox
-        margin-right: 1
-        scroll-bar: true
-        scroll-bar-step: 32
-        scroll-bar-margin: -17 0 0
-
-  HorizontalSeparator
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 378
-    margin-left: 16
+  TibiaHorizontalSeparator
+    id: separator
+    anchors.top: penalty.bottom
+    anchors.left: record.left
+    margin-top: $margin-unrelated
     width: 583
 
-  BlessButton
-    id: historyButton
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 391
-    margin-left: 508
-    text: History
-    @onClick: modules.game_blessing.BlessingController:showHistory()
-
-  BlessButton
+  TibiaButton
     id: closeButton
-    anchors.top: parent.top
-    anchors.left: parent.left
-    margin-top: 391
-    margin-left: 556
-    text: Close
+    anchors.top: separator.bottom
+    anchors.right: separator.right
+    margin-top: $margin-unrelated
+    !text: tr('Close')
     @onClick: modules.game_blessing.hide()
+
+  TibiaButton
+    id: historyButton
+    anchors.top: closeButton.top
+    anchors.right: closeButton.left
+    margin-right: $margin-related
+    !text: tr('History')
+    @onClick: modules.game_blessing.BlessingController:showHistory()

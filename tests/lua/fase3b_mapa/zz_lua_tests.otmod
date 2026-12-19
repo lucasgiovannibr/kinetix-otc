@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 3 part 2 Cyclopedia Map offline tests: 0xDD subtypes 1 to 11 read in the order the Canary writes them (data/libs/systems/cyclopedia_map.lua), subtype 0 left to the C++ reader, exploration state and colours, 0xDB actions (run with tools/run_lua_tests.ps1 -Suite fase3b_mapa, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

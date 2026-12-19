@@ -45,7 +45,7 @@ local function creature(dx, dy, kind, name, marks)
     protocol:parseTestBuffer(b8(0x6A) .. b16(HERE.x + dx) .. b16(HERE.y + dy) .. b8(HERE.z) .. b8(1) .. b16(0x61) ..
         b32(0) .. b32(id) .. b8(kind) .. master .. b16(#name) .. name .. b8(70) .. b8(2) ..
         b16(128) .. b8(1) .. b8(2) .. b8(3) .. b8(4) .. b8(0) .. b16(0) .. b8(0) .. b8(0) .. b16(100) ..
-        (marks.icon and b8(1) .. b8(marks.icon) .. b8(0) .. b16(3) or b8(0)) ..
+        (marks.icon and b8(1) .. b8(marks.icon) .. b8(0) .. b16(3) .. b8(0) or b8(0)) .. b8(0) .. -- icons {u8, u8, u16, bool}, extra list (15.40)
         b8(marks.skull or 0) .. b8(marks.shield or 0) .. b8(marks.emblem or 0) .. b8(kind) .. master ..
         (kind == 0 and b8(1) or '') .. b8(marks.npc or 0) .. b8(255) .. b8(0) .. b8(1))
     return g_map.getCreatureById(id)

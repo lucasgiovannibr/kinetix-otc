@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 5 offline tests, group estilos_imagens: dead styles gone and live ones kept, statsbar and token duplicates, 0-vars trimmed, unused images and particles moved out, new tokens for cooldown, lens help, tutorial and XP Analyser (run with tools/run_lua_tests.ps1 -Suite fase5_estilos_imagens, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

@@ -3,7 +3,7 @@ VipDialogWindow
   id: vipNameWindow
   size: 360 121
 
-  Label
+  TibiaText
     id: question
     anchors.top: parent.top
     anchors.left: parent.left
@@ -12,8 +12,6 @@ VipDialogWindow
     margin-left: 16
     margin-right: 16
     height: 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: left
 
   TextEdit

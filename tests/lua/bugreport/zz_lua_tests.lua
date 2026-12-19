@@ -86,7 +86,7 @@ local function run(finish)
         w('next').onClick()
         eq(w('detailsPage'):isVisible(), true, 'step 2')
         eq(w('translation'):isVisible(), true, 'translation box')
-        eq(w('step'):getText(), 'Step 2 of 3:\nAdd details on the statement report.')
+        eq(w('step'):getText(), tr('Step %d of 3:', 2) .. '\n' .. tr('Add details on the statement report.'))
         eq(w('next'):isEnabled(), false, 'empty comment')
         w('translation'):getChildById('input'):setText('compre ouro')
         w('comment'):getChildById('input'):setText('seen twice')
@@ -201,13 +201,14 @@ local function run(finish)
         sent = {}
         w('reasons'):getChildById('rows'):getChildren()[9].onClick()
         w('next').onClick()
-        eq(w('step'):getText(), 'Step 2 of 3:\nAdd details on the text report.')
+        eq(w('step'):getText(), tr('Step %d of 3:', 2) .. '\n' .. tr('Add details on the text report.'))
         w('comment'):getChildById('input'):setText('on a blackboard')
         w('next').onClick()
         eq(w('statementTitle'):getText(), tr('Text:'))
         eq(w('statementView'):getChildById('input'):getText(), 'cheap gold at example')
         eq(w('name'):getText(), 'Dan')
-        eq(w('step'):getText():find('Please verify your Text report', 1, true) ~= nil, true, 'summary text')
+        eq(w('step'):getText():find(tr('Please verify your %s report. If everything is correct, click on "Send" to forward the report ' ..
+            'to customer support.', 'Text'), 1, true) ~= nil, true, 'summary text')
         w('send').onClick()
         local comment = 'on a blackboard'
         eq(sent[1], b8(0xF2) .. b8(4) .. b8(7) .. bstr('Dan') .. bstr(comment) .. bstr('') .. b32(880042))
@@ -482,6 +483,7 @@ local function run(finish)
             local record = b16(97) .. b32(0) .. b32(id) .. b8(2) .. bstr('Npc ' .. icon) ..
                 b8(100) .. b8(2) .. outfit .. b8(0) .. b8(0) .. b16(100) ..
                 b8(0) ..            -- creature icons
+                b8(0) ..            -- extra list after the icons (15.40)
                 b8(0) .. b8(0) ..   -- skull, shield
                 b8(0) ..            -- emblem
                 b8(2) ..            -- creature type: NPC

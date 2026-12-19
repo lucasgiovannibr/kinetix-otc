@@ -1,0 +1,303 @@
+// Dawnport tutorial popup, 15.40 DawnportTutorialPopup.qml: no caption (crest), banner_tutorialpopup01, a 1 px frame
+// with the three caption strips (I Vocations, II Combat, III Loot and Gold; the current one on top) and three pages:
+// the five vocation cards, the three Combat cards (TutorialAnimationCombat: Attack, Heal, XP) and the three Loot cards
+// (TutorialAnimationLoot: Looting, Selling 368 px wide, Bank). Back / Next, Ok on the last page.
+// Pages are 925 px wide (5 cards of 179+2 px, 5 px apart) and 361 px high; 14 px dialog border.
+// The official cards run a small world map (TutorialWorldmapCombat/Loot) under the mouse cursor; here the scene is a
+// sunken box with the creature or items and the tutorial mouse cursor (controller/tutorial_popup.lua).
+
+// the border and separator lines are literal QML colours of DawnportTutorialPopup.qml ("#646464", "#767676"), not
+// TibiaStyle roles: tokens $dawnport-caption-line and $dawnport-caption-line-right
+DawnportCaptionStrip < UIWidget
+  size: 848 38
+  phantom: true
+
+  UIWidget
+    id: leftBorderLine
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-top: -1
+    width: 1
+    background-color: $dawnport-caption-line
+    visible: false
+
+  UILabel
+    id: numberLeft
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    width: 37
+    font: Verdana Bold-13px
+    color: $text-tutorial-caption
+    text-align: center
+
+  UIWidget
+    id: separatorLine
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-top: -1
+    width: 1
+    background-color: $dawnport-caption-line
+
+  UILabel
+    id: caption
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: separatorLine.right
+    anchors.right: parent.right
+    margin-left: 6
+    font: Verdana Bold-13px
+    color: $text-tutorial-caption
+    text-align: left
+
+  UILabel
+    id: numberRight
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    width: 37
+    font: Verdana Bold-13px
+    color: $text-tutorial-caption
+    text-align: center
+
+  UIWidget
+    id: rightBorderLine
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    width: 1
+    background-color: $dawnport-caption-line-right
+    visible: false
+
+// VocationCardWithBanner: 1 px frame, backdrop 179x359, text 45 px from the top (White, defaultTightFont), banner
+// 12 px above the card
+DawnportVocationCard < TibiaFrame1PixelDown
+  size: 181 361
+
+  UIWidget
+    id: backdrop
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin: 1
+    size: 179 359
+    phantom: true
+
+  UILabel
+    id: vocationText
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 45
+    font: $font-default
+    color: $text-white
+    text-align: top
+    text-wrap: true
+    text-auto-resize: true
+    phantom: true
+
+  UIWidget
+    id: banner
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: -12
+    size: 168 57
+    phantom: true
+
+// CombatCardWithBanner / LootCardWithBanner: 1 px frame, banner 12 px above, then (5 px margins) the animation and the
+// text (at least 68 px, word wrap, markdown bullets)
+DawnportAnimationCard < TibiaFrame1PixelDown
+  height: 361
+
+  UIWidget
+    id: banner
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: -12
+    phantom: true
+
+  TibiaSunkenRectangle
+    id: scene
+    anchors.top: banner.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: cardText.top
+    margin: 5
+    clipping: true
+    phantom: true
+
+  UILabel
+    id: cardText
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin: 5
+    height: 68
+    font: $font-default-lines
+    color: $text-dialog
+    text-align: topleft
+    text-wrap: true
+    phantom: true
+
+NewHeadlessWindow
+  id: dawnportTutorialPopup
+  size: 953 523
+  @onEnter: modules.game_tutorial.TutorialController:dawnportNext()
+  @onEscape: modules.game_tutorial.TutorialController:closeDawnportPopup()
+
+  UIWidget
+    id: crest
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: -33
+    size: 145 56
+    image-source: /images/game/tutorial/backdrop_crest
+    phantom: true
+
+  UIWidget
+    id: banner
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 14
+    size: 299 44
+    image-source: /game_tutorial/assets/images/banner_tutorialpopup01
+    phantom: true
+
+  TibiaFrame1PixelDown
+    id: captionFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 63
+    margin-left: 14
+    size: 925 40
+
+    DawnportCaptionStrip
+      id: stripLoot
+      anchors.top: parent.top
+      anchors.right: parent.right
+      margin-top: 1
+      margin-right: 1
+      image-source: /images/game/tutorial/backdrop_loot
+
+    DawnportCaptionStrip
+      id: stripCombat
+      anchors.top: parent.top
+      anchors.horizontalCenter: parent.horizontalCenter
+      margin-top: 1
+      image-source: /images/game/tutorial/backdrop_combat
+
+    DawnportCaptionStrip
+      id: stripVocations
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 1
+      image-source: /images/game/tutorial/backdrop_vocations
+
+  UIWidget
+    id: pageVocations
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 116
+    margin-left: 14
+    size: 925 361
+    layout:
+      type: horizontalBox
+      spacing: 5
+
+    DawnportVocationCard
+      id: cardKnight
+    DawnportVocationCard
+      id: cardSorcerer
+    DawnportVocationCard
+      id: cardDruid
+    DawnportVocationCard
+      id: cardPaladin
+    DawnportVocationCard
+      id: cardMonk
+
+  UIWidget
+    id: pageCombat
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 116
+    margin-left: 14
+    size: 925 361
+    visible: false
+
+    DawnportAnimationCard
+      id: attackCard
+      anchors.top: parent.top
+      anchors.left: parent.left
+      width: 305
+
+    DawnportAnimationCard
+      id: healCard
+      anchors.top: parent.top
+      anchors.left: attackCard.right
+      margin-left: 5
+      width: 305
+
+    DawnportAnimationCard
+      id: xpCard
+      anchors.top: parent.top
+      anchors.left: healCard.right
+      anchors.right: parent.right
+      margin-left: 5
+
+  UIWidget
+    id: pageLoot
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 116
+    margin-left: 14
+    size: 925 361
+    visible: false
+
+    DawnportAnimationCard
+      id: lootingCard
+      anchors.top: parent.top
+      anchors.left: parent.left
+      width: 273
+
+    DawnportAnimationCard
+      id: sellingCard
+      anchors.top: parent.top
+      anchors.left: lootingCard.right
+      margin-left: 5
+      width: 368
+
+    DawnportAnimationCard
+      id: bankCard
+      anchors.top: parent.top
+      anchors.left: sellingCard.right
+      anchors.right: parent.right
+      margin-left: 5
+
+  HorizontalSeparator
+    id: separator
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 482
+    margin-left: 14
+    margin-right: 14
+
+  QtButton
+    id: nextButton
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    margin-bottom: 14
+    margin-right: 14
+    !text: tr('Next')
+    @onClick: modules.game_tutorial.TutorialController:dawnportNext()
+
+  QtButton
+    id: backButton
+    anchors.bottom: parent.bottom
+    anchors.right: nextButton.left
+    margin-bottom: 14
+    margin-right: 5
+    !text: tr('Back')
+    @onClick: modules.game_tutorial.TutorialController:dawnportBack()

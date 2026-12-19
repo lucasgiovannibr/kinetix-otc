@@ -1,15 +1,21 @@
 // "Trade" with another player, measured from the official client: own offer on the left,
 // counteroffer on the right, one scrollbar for both
 
-TradeName < Label
+// TibiaText "Dialog" in playerTradeSmallFont (= buttonFont, smallFont): the small font with the colour of the
+// design system (its texture is already grey, see $font-small-dialog in data/styles/0-tokens.otui)
+TradeText < TibiaText
+  font: $font-small
+  color: $font-small-dialog
+
+  $disabled:
+    color: $font-small-disabled
+
+TradeName < TradeText
   anchors.top: parent.top
   anchors.left: parent.left
   margin-top: 16
   height: 9
   width: 70
-  font: cipsoftFont
-  // the font itself is light grey: white keeps it as bright as the official one
-  color: #ffffff
   text-align: left
 
 TradeOffer < Panel
@@ -95,18 +101,16 @@ TradeWindow < MiniWindow
     TradeLine
       margin-top: 55
 
-    Label
+    // statusText of playertrade.qml: player_trade_wait_for_offer, then player_trade_wait_for_partner after Accept
+    TradeText
       id: waiting
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 60
       margin-left: 8
       size: 108 22
-      font: cipsoftFont
-      color: #ffffff
       text-align: center
-      text-wrap: true
-      !text: tr('Please wait for a counteroffer')
+      !text: tr('Please wait for a\ncounteroffer')
 
     TradeButton
       id: acceptButton
@@ -114,9 +118,11 @@ TradeWindow < MiniWindow
       margin-left: 78
       visible: false
       !text: tr('Accept')
+      !tooltip: tr('Accept offer')
 
     TradeButton
       id: rejectButton
       margin-top: 59
       margin-left: 126
       !text: tr('Cancel')
+      !tooltip: tr('Cancel offer')

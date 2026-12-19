@@ -9,7 +9,7 @@
     .goalBannerLeft { width: 64px; left: 0; --image-clip: 0 0 64 44; }
     .goalBannerMid { width: 372px; left: 64px; --image-clip: 64 0 16 44; --image-repeated: true; }
     .goalBannerRight { width: 64px; left: 436px; --image-clip: 235 0 64 44; }
-    .goalBannerText { width: 500px; height: 16px; position: absolute; top: 23px; left: 0; color: #e6e6e6; font: Verdana Bold-11px; --text-align: center; }
+    .goalBannerText { width: 500px; height: 16px; position: absolute; top: 23px; left: 0; color: $text-tutorial-caption; font: $font-default; --text-align: center; }
 
     /* Vocation Selection Step */
     .vocationSelectionList { width: 925px; height: 361px; position: absolute; top: 35px; left: 7px; display: flex; flex-direction: row; gap: 5px; }
@@ -18,8 +18,9 @@
     .vocationInteractionOverlay { width: 181px; height: 361px; position: absolute; top: 0; left: 0; background-color: alpha; }
     .vocationTitleBanner {  width:100%; height: 57px; position: absolute; pointer-events: none; }
     .vocationPrimaryDescription, .vocationSecondaryDescription { width: 181px; position: absolute; left: 0; text-align: center; pointer-events: none; }
-    .vocationPrimaryDescription { height: 16px; top: 62px; color: #ffffff; font: Verdana Bold-11px; }
-    .vocationSecondaryDescription { height: 28px; top: 88px; color: #ffffff; font: Verdana Bold-11px-13line; --text-align: top; text-wrap: true; white-space: pre-wrap; }
+    /* VocationSelectionPopup.qml vocationText: TibiaText styleType "White" */
+    .vocationPrimaryDescription { height: 16px; top: 62px; color: $text-white; font: $font-default; }
+    .vocationSecondaryDescription { height: 28px; top: 88px; color: $text-white; font: $font-default-lines; --text-align: top; text-wrap: true; white-space: pre-wrap; }
 
     /* Vocation Details (Animated) */
     .vocationDetailsMask { width: 179px; height: 227px; position: absolute; left: 1px; bottom: -4px; overflow: hidden; pointer-events: none; }
@@ -34,8 +35,15 @@
     .selectionActionButtonContainer, .confirmationButtonContainer { width: 120px; height: 33px; position: absolute; left: 18px; --image-source: /game_tutorial/assets/images/button_startplaying_idle; }
     .selectionActionButtonContainer { bottom: 20px; }
     .confirmationButtonContainer { bottom: 0px; }
-    .actionButton { width: 88px; height: -10px; position: absolute; top: 3px; left: 3px; color: #ffffff; font: cipsoftFont; text-align: center; --image-color:green; }
-    .actionButton:checked { --image-color:#4b4a4a; color:#6F6E6E; --border-width-top: 1; --border-color-top: black; --border-width-left: 1; --border-color-left: black; --border-width-bottom: 1; --border-color-bottom: #747474; --border-width-right: 1; --border-color-right: #747474; --padding: 1 1 1 1;}
+    /* VocationSelectionPopup.qml: TibiaButton color "green" (official button-green images); checked (confirm
+       open) is color "darkgrey" and disabled: button-darkgrey-down, text in textColors Disabled */
+    /* the button fills the 120x33 frame inside startplayingDecorationMargin 6 / BottomMargin 7: 108x20 at (6, 6);
+       9-slice of 1 px like TibiaButtonGreen */
+    .actionButton { width: 108px; height: 20px; padding: 0; min-width: 0; min-height: 0; position: absolute; top: 6px; left: 6px;
+        color: $button-text; font: $button-font; text-align: center; --text-align: center;
+        --image-source: /images/ui/buttons/button-green-up; --image-border: 1; }
+    .actionButton:pressed { --image-source: /images/ui/buttons/button-green-down; }
+    .actionButton:checked { --image-source: /images/ui/buttons/button-darkgrey-down; color: $font-small-disabled; }
 
     /* Selection State */
     .vocationSelectionHighlight { width: 181px; height: 361px; position: absolute; top: 0; left: 0; pointer-events: none; }

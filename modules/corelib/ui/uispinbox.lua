@@ -131,26 +131,78 @@ function UISpinBox:onTextChange(text, oldText)
         self:setCursorPos(formattedPos)
         signalcall(self.onValueChange, self, number)
     else
+        self:cancelCorrection()
         if text:len() == 0 then
+            -- empty stays empty while typing (TibiaIntField); the value is the minimum
             self:setValue(self.minimum)
             return
         end
 
         local number = tonumber(text)
         if not number then
-            self:setText(number)
-            return
-        else
-            if number < self.minimum then
-                self:setText(self.minimum)
-                return
-            elseif number > self.maximum then
-                self:setText(self.maximum)
-                return
+            -- invalid text goes back to the previous one (once: an invalid previous text does not loop)
+            if not self.revertingText then
+                self.revertingText = true
+                self:setText(oldText or '')
+                self.revertingText = false
             end
+            return
+        end
+
+        if number > self.maximum and self.minimum >= 0 and self:isFocused() then
+            -- TibiaIntField (IntValidator, bottom >= 0): a number above the top is Invalid, so the key is refused and
+            -- the text never goes past the maximum
+            if not self.revertingText then
+                self.revertingText = true
+                self:setText(oldText or '')
+                self.revertingText = false
+            end
+            return
+        end
+
+        if number < self.minimum or number > self.maximum then
+            if self:isFocused() then
+                -- TibiaIntField: below the minimum is Intermediate, fixed 250 ms after the last key (or on focus loss)
+                self.correctionEvent = scheduleEvent(function()
+                    self.correctionEvent = nil
+                    if not self:isDestroyed() then
+                        self:applyCorrection()
+                    end
+                end, UISpinBox.correctionDelay)
+            else
+                self:applyCorrection()
+            end
+            return
         end
 
         self:setValue(number)
+    end
+end
+
+-- TibiaStyle.searchDelay of TibiaIntField.qml
+UISpinBox.correctionDelay = 250
+
+function UISpinBox:cancelCorrection()
+    if self.correctionEvent then
+        removeEvent(self.correctionEvent)
+        self.correctionEvent = nil
+    end
+end
+
+-- empty text becomes the minimum, out of range is clamped to the limits
+function UISpinBox:applyCorrection()
+    self:cancelCorrection()
+    if self.formattedMode then
+        return
+    end
+    local text = self:getText()
+    local number = tonumber(text)
+    if text:len() == 0 or not number then
+        self:setText(tostring(self.minimum))
+    elseif number < self.minimum then
+        self:setText(tostring(self.minimum))
+    elseif number > self.maximum then
+        self:setText(tostring(self.maximum))
     end
 end
 
@@ -159,10 +211,15 @@ function UISpinBox:onValueChange(value)
 end
 
 function UISpinBox:onFocusChange(focused)
-    if not focused then
+    if focused then
+        -- TibiaIntField selects the whole text on focus
+        self:selectAll()
+    elseif self.formattedMode then
         if self:getText():len() == 0 then
             self:setText(self.minimum)
         end
+    else
+        self:applyCorrection()
     end
 end
 

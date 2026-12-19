@@ -309,6 +309,7 @@ function UIScrollBar:onStyleApply(styleName, styleNode)
             self.defaultSlider = value
         elseif name == 'increment' then
             self.incrementValue = value
+            self.incrementDefined = true
         elseif name == 'inverted-view' then
             self.invertedView = value
         elseif name == 'ctrl-increment' then
@@ -412,8 +413,10 @@ function UIScrollBar:setMouseScroll(scroll)
     self.mouseScroll = scroll
 end
 
+-- a step given by the screen (style "step" or code) wins over the 20 px of a scroll area (UIScrollArea.usePixelStep)
 function UIScrollBar:setStep(step)
     self.step = step
+    self.stepDefined = true
 end
 
 function UIScrollBar:setOrientation(orientation)

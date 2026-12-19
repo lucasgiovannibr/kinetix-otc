@@ -128,6 +128,9 @@
 &frame-4pixel-content-margin: 9
 // TibiaFrame2PixelUpFilledWithCaption: faixa do titulo e inicio do conteudo (captionHeight + marginRelated)
 &frame-caption-height: 17
+// sunken 1 px frame (TibiaFrame1PixelDown look): dark top/left edge, light bottom/right edge
+&frame-sunken-dark: #161616
+&frame-sunken-light: #747474
 &frame-caption-content-top: 22
 // TibiaPanel2PixelUpFilledWithCaption: captionHeight + innerMargin em cima, innerMargin nos lados e embaixo
 &panel-caption-padding: 22 5 5 5
@@ -184,11 +187,15 @@
 // item da lista: leftPadding marginRelated (5), tambem por text-offset
 &combobox-item-text-offset: 5 0
 &combobox-item-height: 17
+// TibiaComboBox.qml popupMaxHeight: taller lists scroll
+&combobox-popup-max-height: 400
 
 // Barra de rolagem (TibiaScrollBar): TibiaStyle.scrollBarWidth 12; alca com pontas de 6 (endCapSize) e no minimo 14
 &scrollbar-width: 12
 &scrollbar-handle-cap: 6
 &scrollbar-handle-minimum: 14
+// TibiaScrollBar.qml l.12-16: stepSize = 20 / contentHeight, a step of 20 px for arrows and wheel
+&scrollbar-step: 20
 
 // Controle deslizante (TibiaSliderWithButtons): largura preferida 175, alca de 12 (passos Shift 10, Ctrl 100 no UIScrollBar)
 &slider-width-default: 175
@@ -225,10 +232,8 @@
 &textfield-selection-text: $text-textfield-selected
 &textfield-selection: #808080
 
-// Mini janela da barra lateral (TibiaSidebarWidget)
-&sidebar-width: 176
+// Mini janela da barra lateral (TibiaSidebarWidget); sidebar-width e widget-border-width no bloco acima
 &widget-header-height: 15
-&widget-border-width: 4
 // widgetHeaderLineHeight + widgetBorderWidth
 &widget-minimized-height: 19
 &widget-button-size: 12
@@ -251,6 +256,9 @@
 &tableview-item-background: #484848
 &tableview-alternate-background: #414141
 &tableview-selection: #585858
+// selection of a list drawn over the light grey of the old TextList (Hotkeys Manager, no official QML): a white veil,
+// so it stays lighter than that background
+&list-selection-overlay: #FFFFFF22
 // Calendario (TibiaCalendarDay): cabecalho da semana (calendarDayCaptionHeight) e linha de evento
 // (calendarEventEntryHeight). Os fundos sao os da tabela: cabecalho, item, alternado e selecao
 &calendar-day-caption-height: 14
@@ -267,6 +275,10 @@
 &tooltip-text: $text-dark
 &tooltip-border-margin: 4
 &tooltip-restricted-width: 450
+// TibiaStyle.tooltipDelay: time with the mouse still before the box opens (Tooltip.qml delayInMs)
+&tooltip-delay: 500
+// tooltipFont = defaultTextFont with 13 px lines; the bitmap font measured against the official prints
+&tooltip-font: Verdana Bold-11px-new
 
 // Slot de container e da action bar
 &container-slot-size: 34
@@ -307,10 +319,10 @@
 &currency-view-content-margin: 3
 // Dialogo (TibiaDialog): moldura dialogFrameWidith 4, faixa do titulo dialogHeaderLineHeight 17, conteudo a
 // dialogContentToFrameMargin 12 da moldura -> 16 dos lados e embaixo (dialogMarginBorder), 29 em cima
-&dialog-frame-width: 4
-&dialog-header-line-height: 17
-&dialog-margin-border: 16
 &dialog-content-top: 29
+// dialogMaxWidth/Height = clientMinWidth/Height (1020 x 650) - 2 * marginUnrelated
+&dialog-max-width: 1000
+&dialog-max-height: 630
 // Linha de opcao (TibiaMenuOptionCheckBox): altura optionLineFrameHeight; caixa a 5 px da esquerda
 &option-line-height: 22
 &option-line-checkbox-margin: 5
@@ -370,3 +382,23 @@
 
 // Fundo de slot (Cyclopedia)
 &slot-background: #404040
+
+// Barra de cooldown (CooldownBar.qml; TibiaStyle.qml l.328-333: marginCooldownBar, opacityOfCooldownBarIconOverlay,
+// cooldownBarHeight)
+&margin-cooldown-bar: 3
+&cooldown-bar-height: 24
+&cooldown-bar-icon-overlay-opacity: 0.7
+
+// Lens help e caixa do tutorial (TibiaRadiusedSemiTranspartentRectangle.qml; TibiaStyle.qml l.386-395). O QML da a cor
+// em #AARRGGBB; aqui fica #RRGGBBAA. lenshelpBorderColor "grey" do Qt = #808080
+&lenshelp-background: #00000080
+&lenshelp-border: #808080
+&tutorial-background: #00A000AA
+
+// Faixas de titulo do popup de Dawnport: cores literais do DawnportTutorialPopup.qml (l.284 e 306 linha da esquerda
+// e separador, l.332 linha da direita)
+&dawnport-caption-line: #646464
+&dawnport-caption-line-right: #767676
+
+// Barra fina do ProgressWidget.qml (XP Analyser): progressbarColor "green" do Qt = #008000
+&progress-widget-bar: #008000

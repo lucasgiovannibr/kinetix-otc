@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 4 offline tests: Blessings, Inspect, Skills, Health Info and Death window on the design system (run with tools/run_lua_tests.ps1 -Suite fase4_jogador_status, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

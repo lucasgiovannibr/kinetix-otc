@@ -1,8 +1,5 @@
-MarketMaxAmount = 2000
-MarketMaxAmountStackable = 64000
-MarketMaxPrice = 999999999
-MarketMaxOffers = 100
-
+-- Market enums shared by game_market and game_depotsearch (15.40 only: the 0xFFFE/0xFFFF requests of old
+-- protocols and the unused tables were removed in phase 5, see docs/referencia/versao-unica.md)
 MarketAction = {
     Buy = 0,
     Sell = 1
@@ -11,25 +8,7 @@ MarketAction = {
 MarketRequest = {
     MyHistory = 1,
     MyOffers = 2,
-    BrowseItem = 3,
-    OldMyOffers = 0xFFFE,
-    OldMyHistory = 0xFFFF
-}
-
-MarketOfferState = {
-    Active = 0,
-    Cancelled = 1,
-    Expired = 2,
-    Accepted = 3,
-    AcceptedEx = 255
-}
-
-MarketOfferStateString = {
-    [0] = 'active',
-    [1] = 'cancelled',
-    [2] = 'expired',
-    [3] = 'accepted',
-    [255] = 'acceptedEx'
+    BrowseItem = 3
 }
 
 MarketCategory = {
@@ -60,36 +39,12 @@ MarketCategory = {
     CreatureProducts = 24,
     Quivers = 25,
     SoulCores = 26,
-	FistWeapons = 27,
+    FistWeapons = 27,
     MetaWeapons = 255
 }
 
 MarketCategory.First = MarketCategory.Armors
 MarketCategory.Last = MarketCategory.FistWeapons
-
-MarketCategoryWeapons = {
-    [MarketCategory.Ammunition] = {
-        slots = {255}
-    },
-    [MarketCategory.Axes] = {
-        slots = {255, InventorySlotOther, InventorySlotLeft}
-    },
-    [MarketCategory.Clubs] = {
-        slots = {255, InventorySlotOther, InventorySlotLeft}
-    },
-    [MarketCategory.DistanceWeapons] = {
-        slots = {255, InventorySlotOther, InventorySlotLeft}
-    },
-    [MarketCategory.Swords] = {
-        slots = {255, InventorySlotOther, InventorySlotLeft}
-    },
-    [MarketCategory.WandsRods] = {
-        slots = {255, InventorySlotOther, InventorySlotLeft}
-    },
-	[MarketCategory.FistWeapons] = {
-        slots = {255, InventorySlotOther, InventorySlotLeft}
-    }
-}
 
 MarketCategoryStrings = {
     [0] = 'All',
@@ -129,73 +84,3 @@ function getMarketCategoryName(id)
     end
 end
 
-function getMarketCategoryId(name)
-    local id = table.find(MarketCategoryStrings, name)
-    if id then
-        return id
-    end
-end
-
-MarketItemDescriptionStrings = {
-    [1] = 'Armor',
-    [2] = 'Attack',
-    [3] = 'Container',
-    [4] = 'Defense',
-    [5] = 'Description',
-    [6] = 'Use Time',
-    [7] = 'Combat',
-    [8] = 'Min Level',
-    [9] = 'Min Magic Level',
-    [10] = 'Vocation',
-    [11] = 'Rune',
-    [12] = 'Ability',
-    [13] = 'Charges',
-    [14] = 'Weapon Type',
-    [15] = 'Weight',
-    [16] = 'Augment',
-    [17] = 'Imbuing Slots',
-    [18] = 'Magic Shield',
-    [19] = 'Cleave',
-    [20] = 'Reflection',
-    [21] = 'Perfect Show',
-    [22] = 'Upgrade Classification',
-    [23] = 'Tier',
-    [24] = 'Elemental Bond',
-    [25] = 'Mantra',
-    [26] = 'Imbuement Effect',
-}
-
-function getMarketDescriptionName(id)
-    if table.haskey(MarketItemDescriptionStrings, id) then
-        return MarketItemDescriptionStrings[id]
-    end
-end
-
-MarketSlotFilters = {
-    [InventorySlotOther] = 'Two-Handed',
-    [InventorySlotLeft] = 'One-Handed',
-    [255] = 'Any'
-}
-
-MarketFilters = {
-    Vocation = 1,
-    Level = 2,
-    Depot = 3,
-    SearchAll = 4
-}
-
-MarketFilters.First = MarketFilters.Vocation
-MarketFilters.Last = MarketFilters.Depot
-
-function getMarketSlotFilterId(name)
-    local id = table.find(MarketSlotFilters, name)
-    if id then
-        return id
-    end
-end
-
-function getMarketSlotFilterName(id)
-    if table.haskey(MarketSlotFilters, id) then
-        return MarketSlotFilters[id]
-    end
-end

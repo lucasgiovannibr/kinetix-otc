@@ -1,38 +1,3 @@
-PingWidget < UIWidget
-  UIWidget
-    id: panelPingFps
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    height: 110
-    focusable: false
-    UIWidget
-      id:imgPing
-      image-source: /images/ui/up
-      anchors.left: parent.left
-      anchors.top: prev.bottom
-      focusable: false
-    Label
-      id: lblping
-      height: 12
-      width: 33
-      margin-left: 2
-      anchors.left: Img_ping.right
-      text-horizontal-auto-resize: true
-      text-auto-resize: true
-      focusable: false
-      font: verdana-11px-rounded
-    Label
-      id: lblfps
-      height: 12
-      anchors.left: lblping.left
-      anchors.top: prev.bottom
-      text-horizontal-auto-resize: true
-      text-auto-resize: true
-      text-align: center
-      focusable: false
-      font: verdana-11px-rounded
-      
 TopMenuPanel 
   id: topMenu
   anchors.top: parent.top
@@ -67,7 +32,7 @@ TopMenuPanel
       anchors.left: parent.left
       size: 11 14
 
-    Label
+    TibiaText
       id: topLeftOnlinePlayersLabel
       !text: '- ' .. tr('players online')
       anchors.left: prev.right
@@ -97,7 +62,7 @@ TopMenuPanel
       margin-top: 11
       size: 11 7
 
-    Label
+    TibiaText
       id: topLeftDiscordStreamersLabel
       !text: '-'
       anchors.left: prev.right
@@ -127,7 +92,7 @@ TopMenuPanel
       margin-top: 5
       size: 11 7
 
-    Label
+    TibiaText
       id: topLeftYoutubeStreamersLabel
       !text: '-'
       anchors.left: prev.right
@@ -143,7 +108,7 @@ TopMenuPanel
       margin-bottom: 7
       size: 11 7
 
-    Label
+    TibiaText
       id: topLeftYoutubeViewersLabel
       !text: '-'
       anchors.left: prev.right
@@ -166,7 +131,7 @@ TopMenuPanel
     anchors.left: leftButtonsPanel.right
 
   TopMenuPingLabel
-    color: white
+    color: $text-white
     id: pingLabel
     text-auto-resize: true
     anchors.top: fpsLabel.bottom

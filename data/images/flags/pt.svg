@@ -1,1 +1,40 @@
-<svg class="w-5 h-3.5 rounded-sm" viewBox="0 0 640 480" xmlns="http://www.w3.org/2000/svg"><g stroke-width="1pt"><rect width="640" height="480" fill="#229e45"></rect><g fill="#f8e509"><path d="M320 75L590 240 320 405 50 240z"></path></g><circle cx="320" cy="240" r="80" fill="#2b49a3"></circle><path fill="#fff" d="M246 206c46 4 94 28 125 66-43-19-90-28-125-16v-50z"></path></g></svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Camada_1" xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 480">
+  <!-- Generator: Adobe Illustrator 31.0.1, SVG Export Plug-In . SVG Version: 2.1.5 Build 8)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: #fff;
+      }
+
+      .st1 {
+        fill: none;
+      }
+
+      .st2 {
+        fill: #302681;
+      }
+
+      .st3 {
+        fill: #ffcb00;
+      }
+
+      .st4 {
+        fill: #009440;
+      }
+
+      .st5 {
+        clip-path: url(#clippath);
+      }
+    </style>
+    <clipPath id="clippath">
+      <circle class="st1" cx="320" cy="240" r="120"/>
+    </clipPath>
+  </defs>
+  <rect class="st4" width="640" height="480"/>
+  <path class="st3" d="M35.43,240l284.57,181.71,284.57-181.71L320,58.29,35.43,240Z"/>
+  <circle class="st2" cx="320" cy="240" r="120"/>
+  <g class="st5">
+    <path class="st0" d="M-40,480c0-160.95,130.48-291.43,291.43-291.43s291.43,130.48,291.43,291.43h-17.15c0-151.48-122.8-274.29-274.28-274.29S-22.86,328.52-22.86,480H-40Z"/>
+  </g>
+</svg>

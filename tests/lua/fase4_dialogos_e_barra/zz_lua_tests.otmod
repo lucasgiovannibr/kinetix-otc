@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 4 (dialogs and button bar) offline tests: server modal dialog list (3-10 rows of 16, official list colours, no red hover), button bar tooltips open/close by state, Label and hex colours of the dialogs, notifications, NPC trade, tutorial, Compendium and lens help moved to TibiaText and tokens (run with tools/run_lua_tests.ps1 -Suite fase4_dialogos_e_barra, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

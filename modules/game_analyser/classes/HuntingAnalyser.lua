@@ -42,20 +42,6 @@ local function tokformat(value)
     return formatLargeNumber(value)
 end
 
--- Function to calculate raw XP from modified XP (removing all rate bonuses)
-local function calculateRawXP(modifiedExp)
-    if not modules.game_skills then
-        return modifiedExp  -- Fallback if skills module not available
-    end
-    
-    local totalMultiplier = modules.game_skills.getTotalExpRateMultiplier()
-    if totalMultiplier > 0 then
-        return math.floor(modifiedExp / totalMultiplier)
-    else
-        return modifiedExp
-    end
-end
-
 local valueInSeconds = function(t)
     local d = 0
     local time = 0
@@ -554,9 +540,8 @@ function HuntingAnalyser:setDamageTicks(value) HuntingAnalyser.damageTicks = val
 
 -- updaters
 function HuntingAnalyser:addRawXPGain(value) 
-	-- Calculate the actual raw XP by removing rate modifiers
-	local actualRawXP = calculateRawXP(value)
-	HuntingAnalyser.rawXPGain = HuntingAnalyser.rawXPGain + actualRawXP
+	-- 0xAF already brings the raw experience (before the bonuses): no rate is taken out here
+	HuntingAnalyser.rawXPGain = HuntingAnalyser.rawXPGain + value
 	HuntingAnalyser:updateWindow()
 end
 

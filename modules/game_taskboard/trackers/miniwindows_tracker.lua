@@ -410,6 +410,7 @@ function TaskBoardController:initTracker()
 
     g_ui.importStyle('/modules/game_taskboard/trackers/styles/kill_tracker.otui')
     killTracker = g_ui.createWidget('TaskBoardKillTracker')
+    killTracker:setTranslatedCaption('Kill Tracker', 'Kills')
     killTracker:setup()
 
     -- one pixel inwards, so the frame stays visible around the buttons and the scrollbar

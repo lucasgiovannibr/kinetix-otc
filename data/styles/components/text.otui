@@ -12,6 +12,12 @@ TibiaText < UILabel
   $disabled:
     color: $text-disabled
 
+// TibiaText com elide ElideRight (TibiaTextBase.qml l.14): o texto que passa da largura termina em "..." e, se o widget
+// nao for phantom, mostra o texto inteiro como dica (TibiaText.qml l.23). Use em rotulos de largura fixa. Nao fica no
+// TibiaText base: muitos rotulos tem a largura do primeiro texto e sondas medem getTextSize (ver o guia).
+TibiaTextElide < TibiaText
+  text-elide: true
+
 // TibiaText com wrapMode Text.Wrap: texto que quebra na largura, com as linhas a 13 px (defaultTextLineHeight)
 TibiaTextWrap < TibiaText
   font: $font-default-lines

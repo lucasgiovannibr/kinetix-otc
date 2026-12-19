@@ -17,7 +17,8 @@ CurrencyDetails = {
     InstantRewardAccess = { '/game_rewardwall/images/instant-reward-access-icon', 'Instant Reward Access' },
     CosmeticToken = { '/images/icons/icon-cosmetic-token', 'Cosmetic Tokens' },
     DailyRewardJoker = { '/game_rewardwall/images/icon-daily-reward-joker', 'Daily Reward Jokers' },
-    -- ASSUMED(15.40): the .qm text of these two was not read cleanly; the name is the item's
+    -- client.en.qm currency_view_monster_bonus_points_tooltip / currency_view_minor_charm_echoes_tooltip: the name,
+    -- then a blank line and one sentence ("Earned by ..."); only the name is used here
     MonsterBonusPoints = { '/game_cyclopedia/images/charms/charm-points', 'Charm Points' },
     MinorCharmEchoes = { '/game_cyclopedia/images/minor-charm-echoes', 'Minor Charm Echoes' },
     BankGoldCoin = { '/game_cyclopedia/images/houses/icon-bankaccount', 'Gold stored in your bank' },

@@ -18,6 +18,12 @@ local REPORT_TYPE_HIRELING = 3
 local REPORT_TYPE_TEXT = 4
 local MAX_TEXT_LENGTH = 300
 
+-- colour of a TibiaText* style of the design system (data/styles/components/text.otui), so no hex lives here
+local function roleColor(style)
+    local node = g_ui.getStyle(style)
+    return node and node.color
+end
+
 -- code: ReportReason_t of Canary.
 -- Names: captions, codes and order of client.exe 15.40 (FUN_1406b0410); the explanations are the
 -- official ones, word by word (client.en.qm, keys *_name_example)
@@ -360,7 +366,8 @@ local function updateDetails()
     local notice = widget('commentLeft')
     notice:setText(empty and tr('Please enter a comment.') or
         tr('%d characters left', MAX_TEXT_LENGTH - #comment))
-    notice:setColor(empty and '#d33c3c' or '#c0c0c0')
+    -- ReportViolationDialog.qml l.313: textColors "Error" or "Dialog", read from the design system styles
+    notice:setColor(roleColor(empty and 'TibiaTextError' or 'TibiaText'))
     widget('next'):setEnabled(not empty)
 end
 

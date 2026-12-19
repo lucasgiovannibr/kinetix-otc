@@ -47,6 +47,10 @@ local function info(type, a, b)
     end
 end
 
+local function elementName(id)
+    return ELEMENTS[id] and tr(ELEMENTS[id]) or "?"
+end
+
 local function percentText(value, sign)
     local number = math.floor(value * 10000 + 0.5) / 100
     return (sign and number >= 0 and "+" or "") .. number .. "%"
@@ -65,7 +69,7 @@ local function updateCharacterBox()
     local box = UI.CharacterBox
     box:setText(player:getName())
     box.Outfit:setOutfit(player:getOutfit())
-    box.Info:setText(string.format("Level %d\n%s", player:getLevel(), player:getVocationNameByClientId()))
+    box.Info:setText(tr("Level %d", player:getLevel()) .. "\n" .. (player:getVocationNameByClientId()))
     local title = ""
     for _, entry in ipairs(state.titles.list) do
         if entry.id == state.titles.current then
@@ -105,7 +109,7 @@ local selectView, buildMenu
 local function menuButton(parent, entry, selected, arrow)
     local button = g_ui.createWidget("CharMenuButton", parent)
     button:setId(entry.key)
-    button:setText(entry.text)
+    button:setText(tr(entry.text))
     button.Icon:setImageSource(ICONS .. entry.icon)
     button:setOn(selected)
     if selected then
@@ -153,6 +157,18 @@ local SLOTS = {
 }
 
 local renderInspection
+
+-- labels of the character details, which the server sends in English; any other one (item details) stays as it came
+local DETAIL_LABELS = {
+    ["Character Title"] = true, ["Level"] = true, ["Vocation"] = true, ["Loyalty Title"] = true, ["Married to"] = true
+}
+local function detailLabel(key)
+    local slot = key:match("^Active Prey (%d+)$")
+    if slot then
+        return tr("Active Prey %s", slot)
+    end
+    return DETAIL_LABELS[key] and tr(key) or key
+end
 
 -- image of an empty slot
 local EMPTY_SLOTS = {
@@ -218,13 +234,13 @@ function renderInspection()
         return
     end
     local view = UI.Inspect
-    view.InspectLabel:setText("You are inspecting: " .. player:getName())
+    view.InspectLabel:setText(tr("You are inspecting: %s", player:getName()))
     view.BigOutfit:setOutfit(player:getOutfit())
 
     local selected = state.inspectionSlot and state.inspectionItems and state.inspectionItems[state.inspectionSlot]
     local rows = state.inspection
     if selected then
-        view.InspectLabel:setText("You are inspecting: " .. selected.name)
+        view.InspectLabel:setText(tr("You are inspecting: %s", selected.name))
         rows = {}
         for _, d in ipairs(selected.descriptions or {}) do
             table.insert(rows, { key = d.detail or d.key or d[1], value = d.description or d.value or d[2] })
@@ -243,7 +259,7 @@ function renderInspection()
     list:destroyChildren()
     for _, entry in ipairs(rows) do
         local row = g_ui.createWidget("CharDetailRow", list)
-        row.Title:setText(entry.key .. ":")
+        row.Title:setText(detailLabel(entry.key or "") .. ":")
         row.Value:setText(entry.value)
         local height = math.max(14, row.Value:getTextSize().height)
         row.Value:setHeight(height + 2)
@@ -287,7 +303,7 @@ local function buildStats()
         row:addAnchor(AnchorRight, "parent", AnchorRight)
         row:setMarginTop(spec[3])
         row:setHeight(spec[4] and 20 or 14)
-        row.Name:setText(spec[2])
+        row.Name:setText(tr(spec[2]))
         row.Value:setText("-")
         if row.Bar then
             row.Bar:setVisible(spec[4] == true)
@@ -313,7 +329,7 @@ local function buildStats()
     for index, spec in ipairs(SKILLS) do
         local row = g_ui.createWidget("CharSkillRow", skills)
         row:setId("skill" .. index)
-        row.Name:setText(spec[1])
+        row.Name:setText(tr(spec[1]))
         row.Value:setText("-")
         row.Icon:setImageClip({ x = spec[3] * 9, y = 0, width = 9, height = 9 })
         row.Bar:setPercent(0)
@@ -353,7 +369,7 @@ local function setSkill(index, level, base, percent)
         row:removeTooltip()
     end
     row.Bar:setPercent(math.floor(percent))
-    row.Bar:setTooltip(string.format("You have %s percent to go", 100 - percent))
+    row.Bar:setTooltip(tr("You have %s percent to go", 100 - percent))
 end
 
 local function loadStats(data, skills)
@@ -362,7 +378,7 @@ local function loadStats(data, skills)
         return
     end
     setRow("level", comma_value(data.level), data.levelPercent, "#c00000",
-        string.format("You have %s percent to go", 100 - data.levelPercent))
+        tr("You have %s percent to go", 100 - data.levelPercent))
     setRow("experience", comma_value(player:getExperience()))
     local rate = data.baseExpGain + data.XpBoostPercent
     if data.staminaMinutes >= 180 then
@@ -378,7 +394,7 @@ local function loadStats(data, skills)
         math.floor(data.regenerationCondition % 3600 / 60)))
     setRow("stamina", clock(data.staminaMinutes), 100 * data.staminaMinutes / 2520,
         data.staminaMinutes > 2400 and "#00ff00" or (data.staminaMinutes > 840 and "#ffa500" or "#c00000"),
-        "You have " .. clock(data.staminaMinutes) .. " left")
+        tr("You have %s left", clock(data.staminaMinutes)))
     setRow("trainer", clock(data.offlineTrainingTime), 100 * data.offlineTrainingTime / 720, "#c00000")
 
     setSkill(1, data.magicLevel, data.baseMagicLevel, data.magicLevelPercent / 100)
@@ -394,9 +410,9 @@ local function loadBadges(showAccountInformation, online, premium, loyaltyTitle,
     if not alive() then
         return
     end
-    state.loyaltyTitle = loyaltyTitle ~= "" and loyaltyTitle or "None"
-    setRow("accountStatus", premium == 1 and "premium" or "free").Value:setOn(premium == 1)
-    setRow("accountOnline", online == 1 and "online" or "offline").Value:setOn(online == 1)
+    state.loyaltyTitle = loyaltyTitle ~= "" and loyaltyTitle or tr("None")
+    setRow("accountStatus", premium == 1 and tr("premium") or tr("free")).Value:setOn(premium == 1)
+    setRow("accountOnline", online == 1 and tr("online") or tr("offline")).Value:setOn(online == 1)
     setRow("loyalty", state.loyaltyTitle)
 
     local list = UI.Stats.Right.Badges.list
@@ -499,46 +515,45 @@ local function loadOffence(data)
         return
     end
     resetColumns()
-    stat("Left", "Flat Damage and Healing", comma_value(data.flatDamage or 0))
+    stat("Left", tr("Flat Damage and Healing"), comma_value(data.flatDamage or 0))
     line("Left")
-    local attack = stat("Left", "Attack Value", comma_value(data.weaponAttack or 0), data.weaponElement)
-    attack.Name:setText("Attack Value")
-    from("Left", data.weaponFlatModifier, "from Flat Bonus")
-    from("Left", data.weaponDamage, "from Equipment")
-    from("Left", data.weaponSkillLevel, "from " .. (SKILL_NAMES[data.weaponSkillType] or "Fighting Skill"))
-    from("Left", data.weaponSkillModifier, "from Offensive Tactics")
+    stat("Left", tr("Attack Value"), comma_value(data.weaponAttack or 0), data.weaponElement)
+    from("Left", data.weaponFlatModifier, tr("from Flat Bonus"))
+    from("Left", data.weaponDamage, tr("from Equipment"))
+    from("Left", data.weaponSkillLevel, tr("from " .. (SKILL_NAMES[data.weaponSkillType] or "Fighting Skill")))
+    from("Left", data.weaponSkillModifier, tr("from Offensive Tactics"))
     if (data.weaponElementDamage or 0) > 0 then
-        percentBlock("Left", "Converted Damage", data.weaponElementDamage,
-            { { data.weaponElementDamage, "to " .. (ELEMENTS[data.weaponElementType] or "?") } })
+        percentBlock("Left", tr("Converted Damage"), data.weaponElementDamage,
+            { { data.weaponElementDamage, tr("to %s", elementName(data.weaponElementType)) } })
     end
-    percentBlock("Left", "Life Leech", data.lifeLeechTotal)
-    percentBlock("Left", "Mana Leech", data.manaLeechTotal)
-    percentBlock("Left", "Onslaught", data.onslaught,
-        { { data.onslaughtBase, "from Equipment" }, { data.onslaughtBonus, "from Amplification" },
-            { data.onslaughtReward, "from Reward of the Month" } })
+    percentBlock("Left", tr("Life Leech"), data.lifeLeechTotal)
+    percentBlock("Left", tr("Mana Leech"), data.manaLeechTotal)
+    percentBlock("Left", tr("Onslaught"), data.onslaught,
+        { { data.onslaughtBase, tr("from Equipment") }, { data.onslaughtBonus, tr("from Amplification") },
+            { data.onslaughtReward, tr("from Reward of the Month") } })
     if (data.lifeGainHit or 0) > 0 or (data.manaGainHit or 0) > 0 then
         line("Left")
-        stat("Left", "Life Gain on Hit", tostring(data.lifeGainHit or 0))
-        stat("Left", "Mana Gain on Hit", tostring(data.manaGainHit or 0))
+        stat("Left", tr("Life Gain on Hit"), tostring(data.lifeGainHit or 0))
+        stat("Left", tr("Mana Gain on Hit"), tostring(data.manaGainHit or 0))
     end
 
-    stat("Right", "Critical Hit:")
-    indented("Right", "Chance", percentText(data.critChanceTotal or 0, true))
-    indented("Right", "Extra Damage", percentText(data.critDamageTotal or 0, true))
-    percentBlock("Right", "Cleave", data.cleavePercent)
-    percentBlock("Right", "Armor Penetration", data.armorPenetration)
+    stat("Right", tr("Critical Hit:"))
+    indented("Right", tr("Chance"), percentText(data.critChanceTotal or 0, true))
+    indented("Right", tr("Extra Damage"), percentText(data.critDamageTotal or 0, true))
+    percentBlock("Right", tr("Cleave"), data.cleavePercent)
+    percentBlock("Right", tr("Armor Penetration"), data.armorPenetration)
     if data.elementalPierce and #data.elementalPierce > 0 then
         line("Right")
-        stat("Right", "Elemental Pierce:")
+        stat("Right", tr("Elemental Pierce:"))
         for _, entry in ipairs(data.elementalPierce) do
-            indented("Right", ELEMENTS[entry.element] or "?", percentText(entry.value, true), entry.element)
+            indented("Right", elementName(entry.element), percentText(entry.value, true), entry.element)
         end
     end
     if data.weaponAccuracy and #data.weaponAccuracy > 0 then
         line("Right")
-        stat("Right", "Distance Accuracy:")
+        stat("Right", tr("Distance Accuracy:"))
         for _, entry in ipairs(data.weaponAccuracy) do
-            indented("Right", "Range " .. entry.range, percentText(entry.chance or 0))
+            indented("Right", tr("Range %s", entry.range), percentText(entry.chance or 0))
         end
     end
 end
@@ -548,32 +563,32 @@ local function loadDefence(data)
         return
     end
     resetColumns()
-    stat("Left", "Defence Value", comma_value(data.defense or 0))
-    from("Left", data.defenseEquipment, "from Equipment")
-    from("Left", data.shieldingSkill, "from Shielding")
-    from("Left", data.defenseWheel, "from Wheel")
+    stat("Left", tr("Defence Value"), comma_value(data.defense or 0))
+    from("Left", data.defenseEquipment, tr("from Equipment"))
+    from("Left", data.shieldingSkill, tr("from Shielding"))
+    from("Left", data.defenseWheel, tr("from Wheel"))
     line("Left")
-    stat("Left", "Armor Value", comma_value(data.armor or 0))
-    percentBlock("Left", "Mitigation", data.mitigation, {
-        { data.mitigationBase, "from Base" }, { data.mitigationEquipment, "from Defence" },
-        { data.mitigationShield, "from Shielding" }, { data.mitigationWheel, "from Wheel" }
+    stat("Left", tr("Armor Value"), comma_value(data.armor or 0))
+    percentBlock("Left", tr("Mitigation"), data.mitigation, {
+        { data.mitigationBase, tr("from Base") }, { data.mitigationEquipment, tr("from Defence") },
+        { data.mitigationShield, tr("from Shielding") }, { data.mitigationWheel, tr("from Wheel") }
     })
-    percentBlock("Left", "Dodge", data.dodgeTotal, {
-        { data.dodgeBase, "from Equipment" }, { data.dodgeBonus, "from Amplification" },
-        { data.dodgeWheel, "from Wheel" }, { data.dodgeReward, "from Reward of the Month" }
+    percentBlock("Left", tr("Dodge"), data.dodgeTotal, {
+        { data.dodgeBase, tr("from Equipment") }, { data.dodgeBonus, tr("from Amplification") },
+        { data.dodgeWheel, tr("from Wheel") }, { data.dodgeReward, tr("from Reward of the Month") }
     })
     if (data.magicShieldCapacity or 0) > 0 then
         line("Left")
-        stat("Left", "Magic Shield Capacity", comma_value(data.magicShieldCapacity))
+        stat("Left", tr("Magic Shield Capacity"), comma_value(data.magicShieldCapacity))
     end
     if (data.reflectPhysical or 0) > 0 then
         line("Left")
-        stat("Left", "Reflect Physical", comma_value(data.reflectPhysical))
+        stat("Left", tr("Reflect Physical"), comma_value(data.reflectPhysical))
     end
 
-    stat("Right", "Damage Reduction:")
+    stat("Right", tr("Damage Reduction:"))
     for _, entry in ipairs(data.resistances or {}) do
-        local row = indented("Right", ELEMENTS[entry.element] or "?", percentText(entry.value, true), entry.element)
+        local row = indented("Right", elementName(entry.element), percentText(entry.value, true), entry.element)
         -- official: negative orange, anything else green
         row.Value:setOn(entry.value >= 0)
         row.Value:setChecked(entry.value < 0)
@@ -585,20 +600,20 @@ local function loadMisc(data)
         return
     end
     resetColumns()
-    percentBlock("Left", "Momentum", data.momentumTotal, {
-        { data.momentumBase, "from Equipment" }, { data.momentumBonus, "from Amplification" },
-        { data.momentumWheel, "from Wheel" }, { data.momentumReward, "from Reward of the Month" }
+    percentBlock("Left", tr("Momentum"), data.momentumTotal, {
+        { data.momentumBase, tr("from Equipment") }, { data.momentumBonus, tr("from Amplification") },
+        { data.momentumWheel, tr("from Wheel") }, { data.momentumReward, tr("from Reward of the Month") }
     })
     -- 15.40: the second and third groups of the packet are Transcendence and Amplification
-    percentBlock("Left", "Transcendence", data.dodgeTotal, {
-        { data.dodgeBase, "from Equipment" }, { data.dodgeBonus, "from Amplification" },
-        { data.dodgeReward, "from Reward of the Month" }
+    percentBlock("Left", tr("Transcendence"), data.dodgeTotal, {
+        { data.dodgeBase, tr("from Equipment") }, { data.dodgeBonus, tr("from Amplification") },
+        { data.dodgeReward, tr("from Reward of the Month") }
     })
-    percentBlock("Left", "Amplification", data.damageReflectionTotal, {
-        { data.damageReflectionBase, "from Equipment" }, { data.damageReflectionReward, "from Reward of the Month" }
+    percentBlock("Left", tr("Amplification"), data.damageReflectionTotal, {
+        { data.damageReflectionBase, tr("from Equipment") }, { data.damageReflectionReward, tr("from Reward of the Month") }
     })
     line("Left")
-    local blessings = stat("Left", "Blessings",
+    local blessings = stat("Left", tr("Blessings"),
         string.format("%d/%d", data.haveBlesses or 0, data.totalBlesses or 0))
     blessings.Value:setMarginRight(22)
     blessings.Icon:setSize({ width = 12, height = 12 })
@@ -620,10 +635,10 @@ local function loadMisc(data)
             return
         end
         line("Right")
-        stat("Right", header)
+        stat("Right", tr(header))
         for _, augment in ipairs(list) do
             local spell = Spells.getSpellDataById(augment.spellId)
-            indented("Right", spell and spell.name or ("Spell " .. augment.spellId))
+            indented("Right", spell and spell.name or tr("Spell %s", augment.spellId))
         end
     end
     augments(data.weaponProficiencyAugments, "Proficiency Augments:")
@@ -648,12 +663,16 @@ local PVP_STATUS = {
 local function buildHistory(kind)
     local history = UI.History.Table
     history:clearData()
-    history:setColumns(HISTORY[kind].columns)
+    local columns = {}
+    for _, column in ipairs(HISTORY[kind].columns) do
+        table.insert(columns, { text = tr(column.text), width = column.width })
+    end
+    history:setColumns(columns)
 end
 
 local function updatePaging()
     local view = UI.History
-    view.Page:setText(string.format("Page %d / %d", state.history.page, state.history.pages))
+    view.Page:setText(tr("Page %d / %d", state.history.page, state.history.pages))
     view.Previous:setEnabled(state.history.page > 1)
     view.Next:setEnabled(state.history.page < state.history.pages)
 end
@@ -692,7 +711,7 @@ local function achievementData(id)
     local fixed = ACHIEVEMENTS[id] or {}
     return {
         id = id,
-        name = unlocked and unlocked.name or fixed.name or ("Achievement " .. id),
+        name = unlocked and unlocked.name or fixed.name or tr("Achievement %s", id),
         description = unlocked and unlocked.description or fixed.description or "",
         grade = unlocked and unlocked.grade or fixed.grade or 1,
         secret = (unlocked and unlocked.secret) or fixed.secret == true,
@@ -731,7 +750,7 @@ local function renderAchievements()
         end
     end
 
-    view.Points:setText("Achievement Points: " .. data.points)
+    view.Points:setText(tr("Achievement Points: %s", data.points))
     view.Grades:destroyChildren()
     for grade = 1, 4 do
         local row = g_ui.createWidget("UIWidget", view.Grades)
@@ -749,7 +768,7 @@ local function renderAchievements()
         label:addAnchor(AnchorTop, "parent", AnchorTop)
         label:addAnchor(AnchorLeft, "parent", AnchorLeft)
         label:setMarginLeft(48)
-        label:setText(string.format("Grade %d: %d", grade, grades[grade]))
+        label:setText(tr("Grade %d: %d", grade, grades[grade]))
     end
     setCount(view.Regular, regular, totalRegular)
     setCount(view.Secret, secret, totalSecret)
@@ -915,19 +934,19 @@ local function loadStore(xpBoost, rewardXpBoost, blessings, preySlots, wildcards
     end
     UI.Store.list:destroyChildren()
     local function yesNo(value)
-        return value and value ~= 0 and "Yes" or "No"
+        return value and value ~= 0 and tr("Yes") or tr("No")
     end
     local function time(seconds)
         return string.format("%02d:%02d", math.floor(seconds / 3600), math.floor(seconds % 3600 / 60))
     end
 
-    local box = section("XP Boosts", 2)
-    storeRow(box, "Remaining Store XP Boost Time:", time(xpBoost))
-    storeRow(box, "Remaining Daily Reward XP Boost Time:", time(rewardXpBoost))
+    local box = section(tr("XP Boosts"), 2)
+    storeRow(box, tr("Remaining Store XP Boost Time:"), time(xpBoost))
+    storeRow(box, tr("Remaining Daily Reward XP Boost Time:"), time(rewardXpBoost))
 
     local half = math.ceil(#blessings / 2)
-    box = section("Blessings", nil, 47 + half * 15)
-    storeRow(box, "Available Blessings:")
+    box = section(tr("Blessings"), nil, 47 + half * 15)
+    storeRow(box, tr("Available Blessings:"))
     for index = 1, half do
         local row = storeRow(box, string.format("   %dx %s", blessings[index][2], blessings[index][1]))
         row:setHeight(15)
@@ -941,19 +960,19 @@ local function loadStore(xpBoost, rewardXpBoost, blessings, preySlots, wildcards
         end
     end
 
-    box = section("Prey", 2)
-    storeRow(box, "Permanent Prey Slots:", preySlots .. "x")
-    storeRow(box, "Prey Wildcards:", wildcards .. "x")
-    box = section("Task Board", 1)
-    storeRow(box, "Permanent Weekly Task Expansion:", yesNo(weeklyExpansion))
-    box = section("Daily Reward", 1)
-    storeRow(box, "Instant Reward Access:", instantRewards .. "x")
-    box = section("Charms", 1)
-    storeRow(box, "Charm Expansion:", yesNo(charmExpansion))
-    box = section("Hirelings", 1)
-    storeRow(box, "Purchased Hirelings:", tostring(hirelings))
+    box = section(tr("Prey"), 2)
+    storeRow(box, tr("Permanent Prey Slots:"), preySlots .. "x")
+    storeRow(box, tr("Prey Wildcards:"), wildcards .. "x")
+    box = section(tr("Task Board"), 1)
+    storeRow(box, tr("Permanent Weekly Task Expansion:"), yesNo(weeklyExpansion))
+    box = section(tr("Daily Reward"), 1)
+    storeRow(box, tr("Instant Reward Access:"), instantRewards .. "x")
+    box = section(tr("Charms"), 1)
+    storeRow(box, tr("Charm Expansion:"), yesNo(charmExpansion))
+    box = section(tr("Hirelings"), 1)
+    storeRow(box, tr("Purchased Hirelings:"), tostring(hirelings))
     if houseItems and #houseItems > 0 then
-        box = section("House Items", #houseItems)
+        box = section(tr("House Items"), #houseItems)
         for _, item in ipairs(houseItems) do
             storeRow(box, item[2], item[3] .. "x")
         end
@@ -1060,7 +1079,8 @@ local function readCharacterInfo(protocol, msg)
             local entry = { timestamp = msg:getU32(), text = msg:getString() }
             if kind == 4 then
                 local status = msg:getU8()
-                entry.status = PVP_STATUS[status] or { text = tostring(status) }
+                local known = PVP_STATUS[status]
+                entry.status = { text = known and tr(known.text) or tostring(status), style = known and known.style }
             end
             table.insert(entries, entry)
         end
@@ -1124,13 +1144,14 @@ local function radioGroup(parent, ids, selected, onChange)
     select(selected)
 end
 
+-- the options are known by their English text (data); only the label is translated
 local function combo(widget, options, current, onChange)
     for _, option in ipairs(options) do
-        widget:addOption(option)
+        widget:addOption(tr(option), option)
     end
-    widget:setCurrentOption(current, true)
-    widget.onOptionChange = function(_, text)
-        onChange(text)
+    widget:setCurrentOptionByData(current, true)
+    widget.onOptionChange = function(_, _, option)
+        onChange(option)
     end
 end
 
@@ -1153,13 +1174,13 @@ local function setupControls()
         renderAchievements()
     end)
     combo(achievements.Sort, { "Alphabetically", "By Grade", "By Unlock Date" }, state.achievementSort,
-        function(text)
-            state.achievementSort = text
+        function(option)
+            state.achievementSort = option
             renderAchievements()
         end)
 
     local items = UI.Items
-    items.List:setColumns({ { text = "Name", width = 350 }, { text = "Amount" } })
+    items.List:setColumns({ { text = tr("Name"), width = 350 }, { text = tr("Amount") } })
     for _, id in ipairs({ "inventory", "depot", "inbox", "stash", "store" }) do
         local check = items.Filters[id]
         check:setChecked(state.itemFilters[id] == true)
@@ -1188,7 +1209,25 @@ local function setupControls()
         state.titleFilter = id
         renderTitles()
     end)
-    titles.List:setColumns({ { text = "Name" }, { text = "Permanent", width = 80 }, { text = "Unlocked", width = 80 } })
+    -- official places of the filters (50, 148 and 234); a longer translation pushes the next ones to the right
+    local function rightOf(...)
+        local right = 0
+        for _, id in ipairs({ ... }) do
+            right = math.max(right, titles[id]:getMarginLeft() + 15 + titles[id]:getTextSize().width)
+        end
+        return right + 6
+    end
+    local function place(left, ...)
+        for _, id in ipairs({ ... }) do
+            titles[id]:setMarginLeft(left)
+        end
+    end
+    place(math.max(50, rightOf("all")), "permanent", "temporary")
+    place(math.max(148, rightOf("permanent", "temporary")), "unlocked", "locked")
+    local searchLeft = math.max(234, rightOf("unlocked", "locked"))
+    place(searchLeft, "Search")
+    titles.Search:setWidth(487 - searchLeft)
+    titles.List:setColumns({ { text = tr("Name") }, { text = tr("Permanent"), shortText = tr("Perm."), width = 80 }, { text = tr("Unlocked"), width = 80 } })
     titles.List.onSelectionChange = function(_, row, previous)
         if previous and not previous:isDestroyed() then
             previous:getChildByIndex(3).help:setVisible(false)
@@ -1202,6 +1241,11 @@ local function setupControls()
         state.titleSearch = text
         renderTitles()
     end
+end
+
+-- Called when the game ends: without the Lua handler the C++ reader of 0xDA takes the packet again.
+function Cyclopedia.unregisterCharacterPackets()
+    ProtocolGame.unregisterOpcode(OPCODE_CHARACTER_INFO)
 end
 
 local function showModern()

@@ -5,25 +5,22 @@
 SpellListInfo < UIWidget
   height: 12
 
-  Label
+  // caption: TibiaText "Dialog"; value: TibiaText "Default" (SpellList.qml)
+  TibiaText
     id: caption
     anchors.top: parent.top
     anchors.left: parent.left
     width: 78
     height: 13
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: right
 
-  Label
+  TibiaTextDefault
     id: value
     anchors.top: parent.top
     anchors.left: caption.right
     anchors.right: parent.right
     margin-left: 6
     height: 13
-    font: Verdana Bold-11px
-    color: #f4f4f4
     text-align: left
     phantom: false
 
@@ -59,6 +56,8 @@ SpellListWindow < MiniWindow
     margin-left: 4
     margin-right: 4
     margin-bottom: 6
+    // only the list scrolls: the window's own bar would cover the search field
+    scroll-bar-hidden: true
 
     TextEdit
       id: search
@@ -66,9 +65,8 @@ SpellListWindow < MiniWindow
       anchors.left: parent.left
       anchors.right: parent.right
       height: 18
-      placeholder: Type to search
-      placeholder-color: #707070
-      placeholder-font: Verdana Bold-11px
+      // placeholder colour and font come from TibiaTextField ($text-disabled, $font-default)
+      !placeholder: tr('Type to search')
 
       TibiaIconButton
         id: searchClear
@@ -105,12 +103,10 @@ SpellListWindow < MiniWindow
       HorizontalSeparator
         height: 2
 
-      Label
+      TibiaTextDefault
         id: name
         height: 12
         margin-top: 1
-        font: Verdana Bold-11px
-        color: #f4f4f4
         text-align: center
 
       // two lines: long formulas wrap
@@ -118,7 +114,7 @@ SpellListWindow < MiniWindow
         id: formula
         height: 25
 
-        Label
+        TibiaTextDefault
           id: value2
           anchors.top: parent.top
           anchors.left: caption.right
@@ -126,8 +122,6 @@ SpellListWindow < MiniWindow
           margin-top: 12
           margin-left: 6
           height: 13
-          font: Verdana Bold-11px
-          color: #f4f4f4
           text-align: left
       SpellListInfo
         id: vocation

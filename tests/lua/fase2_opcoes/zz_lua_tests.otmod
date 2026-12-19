@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 2 G8 offline tests: Options Basic page and Show Advanced Options, Help page, Cancel that undoes, integral scale option (run with tools/run_lua_tests.ps1 -Suite fase2_opcoes, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

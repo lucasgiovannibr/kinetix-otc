@@ -2,7 +2,7 @@ ChatDialogWindow
   id: communicationWindow
   size: 573 363
   @onEscape: self:destroy()
-  @onSetup: self:getChildById('title'):setText('Edit Ignore List and Whitelist')
+  @onSetup: self:getChildById('title'):setText(tr('Edit Ignore List and Whitelist'))
 
   ChatDialogFrame
     anchors.top: parent.top
@@ -13,7 +13,7 @@ ChatDialogWindow
 
     ChatDialogCheckBox
       id: checkboxUseIgnoreList
-      !text: 'Activate Ignore List'
+      !text: tr('Activate Ignore List')
 
   ChatDialogLabel
     anchors.top: parent.top
@@ -21,7 +21,7 @@ ChatDialogWindow
     margin-top: 62
     margin-left: 16
     width: 265
-    !text: 'Characters you wish to ignore:'
+    !text: tr('Characters you wish to ignore:')
 
   ChatDialogList
     id: ignoreList
@@ -43,11 +43,11 @@ ChatDialogWindow
 
     ChatDialogCheckBox
       id: ignorePermanent
-      !text: 'Ignore Permanently'
+      !text: tr('Ignore Permanently')
 
   ChatDialogButton
     id: ignoreAdd
-    !text: 'Add'
+    !text: tr('Add')
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 201
@@ -55,7 +55,7 @@ ChatDialogWindow
 
   ChatDialogButton
     id: ignoreDelete
-    !text: 'Delete'
+    !text: tr('Delete')
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 201
@@ -67,7 +67,7 @@ ChatDialogWindow
     margin-top: 232
     margin-left: 16
     width: 265
-    !text: 'Global settings for ignoring messages:'
+    !text: tr('Global settings for ignoring messages:')
 
   ChatDialogFrame
     anchors.top: parent.top
@@ -78,7 +78,7 @@ ChatDialogWindow
 
     ChatDialogCheckBox
       id: checkboxIgnoreYelling
-      !text: 'Ignore Yelling'
+      !text: tr('Ignore Yelling')
 
   ChatDialogFrame
     anchors.top: parent.top
@@ -89,7 +89,7 @@ ChatDialogWindow
 
     ChatDialogCheckBox
       id: checkboxIgnorePrivateMessages
-      !text: 'Ignore Private Messages'
+      !text: tr('Ignore Private Messages')
 
   ChatDialogFrame
     anchors.top: parent.top
@@ -100,7 +100,7 @@ ChatDialogWindow
 
     ChatDialogCheckBox
       id: checkboxUseWhiteList
-      !text: 'Activate Whitelist'
+      !text: tr('Activate Whitelist')
 
   ChatDialogLabel
     anchors.top: parent.top
@@ -108,7 +108,7 @@ ChatDialogWindow
     margin-top: 62
     margin-left: 291
     width: 266
-    !text: 'Characters you allow to message you:'
+    !text: tr('Characters you allow to message you:')
 
   ChatDialogList
     id: whiteList
@@ -130,11 +130,11 @@ ChatDialogWindow
 
     ChatDialogCheckBox
       id: whitelistPermanent
-      !text: 'Allow Permanently'
+      !text: tr('Allow Permanently')
 
   ChatDialogButton
     id: whitelistAdd
-    !text: 'Add'
+    !text: tr('Add')
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 201
@@ -142,7 +142,7 @@ ChatDialogWindow
 
   ChatDialogButton
     id: whitelistDelete
-    !text: 'Delete'
+    !text: tr('Delete')
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 201
@@ -154,7 +154,7 @@ ChatDialogWindow
     margin-top: 232
     margin-left: 291
     width: 266
-    !text: 'Global settings for allowing messages:'
+    !text: tr('Global settings for allowing messages:')
 
   ChatDialogFrame
     anchors.top: parent.top
@@ -165,7 +165,7 @@ ChatDialogWindow
 
     ChatDialogCheckBox
       id: checkboxAllowVIPs
-      !text: 'Allow VIPs to message you'
+      !text: tr('Allow VIPs to message you')
 
   HorizontalSeparator
     anchors.top: parent.top
@@ -177,7 +177,7 @@ ChatDialogWindow
 
   ChatDialogButton
     id: buttonSave
-    !text: 'Ok'
+    !text: tr('Ok')
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 327
@@ -185,7 +185,7 @@ ChatDialogWindow
 
   ChatDialogButton
     id: buttonCancel
-    !text: 'Cancel'
+    !text: tr('Cancel')
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 327

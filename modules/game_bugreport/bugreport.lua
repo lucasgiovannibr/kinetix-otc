@@ -6,7 +6,8 @@ HOTKEY = 'Ctrl+Z'
 
 local CLIENT_BUG_REPORT = 230
 local BUG_CATEGORY_MAP = 0
-local MAX_BUG_LENGTH = 1000
+local BUG_CATEGORY_TYPO = 1
+local MAX_BUG_LENGTH = 1024 -- BugReportDialog.qml: maximumLength 1024
 
 -- BugReportType_t of Canary
 local CATEGORIES = {
@@ -68,7 +69,8 @@ function onGameEnd()
     bugReportWindow:hide()
 end
 
--- written here because g_game.reportBug sends neither the category nor the position
+-- written here (there is no C++ sender). 0xE6 BUGREPORT, 15.40 (client.exe 1406865a0): u8 category, string16 text; category 0 (Map): position;
+-- category 1 (Typo): string16, string16
 function doReport()
     local protocol = g_game.getProtocolGame()
     local comment = input():getText():trim()
@@ -86,6 +88,11 @@ function doReport()
         msg:addU16(position.x)
         msg:addU16(position.y)
         msg:addU8(position.z)
+    elseif category == BUG_CATEGORY_TYPO then
+        -- ASSUMED(15.40): the wrong text and its correction; BugReportDialog.qml has no fields for them, so
+        -- both go empty (the text of the report is in the comment)
+        msg:addString('')
+        msg:addString('')
     end
     protocol:send(msg)
     bugReportWindow:hide()

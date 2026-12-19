@@ -1,26 +1,24 @@
 // each row is a TibiaSkillEntry (data/styles/components/skillentry.otui); the click on a row with a bar
 // shows or hides the bar (skills.lua)
 
+// SkillWidgetEntry.qml l.184-208 (xpButtonSeparatorComponent): 16 high with the button, a TibiaHorizontalSeparator
+// through the middle and the TibiaIconButton centred on it (rcc images/button-store-storexp-up/-down.png, 78x14)
 XpBoostButton < UIWidget
-  height: 17
-  HorizontalSeparator
+  height: 16
+  TibiaHorizontalSeparator
     id: leftSeparator
-    anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 9
-  UIWidget
+    anchors.verticalCenter: parent.verticalCenter
+  TibiaIconButton
     id: xpBoostButton
-    image-source: /images/ui/button-storexp-noborder-idle
-    tooltip: Increase your experience gain with a temporary XP Boost!
-    anchors.horizontalCenter: parent.horizontalCenter
-    anchors.top: parent.top
-    margin-top: 2
+    size: 78 14
+    source: /images/ui/button-store-storexp
+    !tooltip: tr('Increase your experience gain with a temporary XP Boost!')
+    anchors.centerIn: parent
     @onClick: |
       modules.game_store.toggle()
       g_game.sendRequestStorePremiumBoost()
-    $pressed:
-      image-source: /images/ui/button-storexp-pressed
 
 MiniWindow
   caption-icon: /images/topbuttons/skills
@@ -355,55 +353,54 @@ SkillsListSubMenu < PopupMenu
 
   SkillsListOption
     id: resetExperienceCounter
-    text: Reset Experience Counter
+    !text: tr('Reset Experience Counter')
 
-  HorizontalSeparator
-    margin-top: 2
-    margin-bottom: 2
+  // 3 px above from the entry spacing of the menu, 3 below from the separator (ContextMenuTemplate.qml)
+  TibiaContextMenuSeparator
 
   SkillsSubMenuOption
     id: showLevel
-    text: Level
+    !text: tr('Level')
 
   SkillsSubMenuOption
     id: showStamina
-    text: Stamina
+    !text: tr('Stamina')
 
   SkillsSubMenuOption
     id: showOfflineTraining
-    text: Offline Training
+    !text: tr('Offline Training')
 
   SkillsSubMenuOption
     id: showMagic
-    text: Magic
+    !text: tr('Magic')
 
   SkillsSubMenuOption
     id: showFist
-    text: Fist
+    !text: tr('Fist')
 
   SkillsSubMenuOption
     id: showClub
-    text: Club
+    !text: tr('Club')
 
   SkillsSubMenuOption
     id: showSword
-    text: Sword
+    !text: tr('Sword')
 
   SkillsSubMenuOption
     id: showAxe
-    text: Axe
+    !text: tr('Axe')
 
   SkillsSubMenuOption
     id: showDistance
-    text: Distance
+    !text: tr('Distance')
   
   SkillsSubMenuOption
     id: showShielding
-    text: Shielding
+    !text: tr('Shielding')
 
   SkillsSubMenuOption
     id: showFishing
-    text: Fishing
+    !text: tr('Fishing')
 
   HorizontalSeparator
     id: HorizontalSeparator
@@ -412,21 +409,20 @@ SkillsListSubMenu < PopupMenu
 
   SkillsSubMenuOption
     id: showOffenceStats
-    text: Offence Stats
+    !text: tr('Offence Stats')
 
   SkillsSubMenuOption
     id: showDefenceStats
-    text: Defence Stats
+    !text: tr('Defence Stats')
 
   SkillsSubMenuOption
     id: showMiscStats
-    text: Misc. Stats
+    !text: tr('Misc. Stats')
   
-  HorizontalSeparator
+  // 3 px above from the entry spacing of the menu, 3 below from the separator (ContextMenuTemplate.qml)
+  TibiaContextMenuSeparator
     id: HorizontalSeparator
-    margin-top: 3
-    margin-bottom: 3
   
   SkillsSubMenuOption
     id: showAllSkillBars
-    text: Show all Skill Bars
+    !text: tr('Show all Skill Bars')

@@ -1,22 +1,23 @@
 EnterGame = {}
 
-function safeDecrypt(text)
+-- the only copy: client_serverlist depends on this module, so it is loaded first
+function EnterGame.safeDecrypt(text)
     if not text or text == '' then
         return ''
     end
     local success, result = pcall(g_crypt.decrypt, text)
     return success and result or ''
 end
+local safeDecrypt = EnterGame.safeDecrypt
 
 -- private variables
 local loadBox
 local enterGame
 local motdWindow
 local enterGameButton
-local protocolLogin
 local motdEnabled = true
-local tokenWindow
 local authErrorBox
+local welcomeDialog
 local hasAttemptedAuthenticator = false
 
 -- gives the focus to a widget inside panels: every ancestor must be the focused child of its parent
@@ -113,25 +114,6 @@ local function onError(protocol, message, errorCode)
         loadBox = nil
     end
 
-    if errorCode == 6 then
-        if hasAttemptedAuthenticator then
-            if authErrorBox then
-              authErrorBox:destroy()
-            end
-            authErrorBox = displayErrorBox(tr('Authentication Failed'), tr('The token you entered is incorrect.'))
-            connect(authErrorBox, {
-              onOk = function()
-                authErrorBox = nil
-                EnterGame.showAuthenticatorInput()
-              end
-            })
-        else
-            EnterGame.showAuthenticatorInput()
-        end
-
-        return
-    end
-
     if not errorCode then
         EnterGame.clearAccountFields()
     end
@@ -141,15 +123,6 @@ local function onError(protocol, message, errorCode)
     connect(errorBox, {
         onOk = EnterGame.show
     })
-end
-
-local function onMotd(protocol, motd)
-    G.motdNumber = tonumber(motd:sub(0, motd:find('\n')))
-    G.motdMessage = motd:sub(motd:find('\n') + 1, #motd)
-end
-
-local function onSessionKey(protocol, sessionKey)
-    G.sessionKey = sessionKey
 end
 
 local function onCharacterList(protocol, characters, account, otui)
@@ -166,23 +139,29 @@ local function onCharacterList(protocol, characters, account, otui)
     end
     g_settings.set('httpLogin', httpLogin)
 
+    -- official remember_email (gamewindow.qml) keeps only the e-mail. The password is kept only for "Auto login"
+    -- (not in the official client), which cannot log in without it
+    g_settings.remove('password')
     if enterGame:recursiveGetChildById('rememberEmailBox'):isChecked() then
-        local account = g_crypt.encrypt(G.account)
-        local password = g_crypt.encrypt(G.password)
-
-        g_settings.set('account', account)
-        g_settings.set('password', password)
+        local autoLogin = enterGame:recursiveGetChildById('autoLoginBox'):isChecked()
+        g_settings.set('account', g_crypt.encrypt(G.account))
 
         ServerList.setServerAccount(G.host, G.account)
-        ServerList.setServerPassword(G.host, G.password)
-        ServerList.setServerAutologin(G.host, enterGame:recursiveGetChildById('autoLoginBox'):isChecked())
+        ServerList.setServerPassword(G.host, autoLogin and G.password or '')
+        ServerList.setServerAutologin(G.host, autoLogin)
 
-        g_settings.set('autologin', enterGame:recursiveGetChildById('autoLoginBox'):isChecked())
+        g_settings.set('autologin', autoLogin)
         ServerList.save()
+        if not autoLogin then
+            enterGame:recursiveGetChildById('accountPasswordTextEdit'):clearText()
+        end
     else
         -- reset server list account/password
         ServerList.setServerAccount(G.host, '')
         ServerList.setServerPassword(G.host, '')
+        ServerList.setServerAutologin(G.host, false)
+        g_settings.set('autologin', false)
+        ServerList.save()
 
         EnterGame.clearAccountFields()
     end
@@ -192,9 +171,11 @@ local function onCharacterList(protocol, characters, account, otui)
         loadBox = nil
     end
 
+    -- ", Preview" goes to the label only: worldName is also the first line sent to the game server (Protocol::onConnect)
     for _, characterInfo in pairs(characters) do
+        characterInfo.worldLabel = characterInfo.worldName
         if characterInfo.previewState and characterInfo.previewState ~= PreviewState.Default then
-            characterInfo.worldName = characterInfo.worldName .. ', Preview'
+            characterInfo.worldLabel = characterInfo.worldName .. ', Preview'
         end
     end
 
@@ -214,24 +195,6 @@ local function onCharacterList(protocol, characters, account, otui)
             })
             CharacterList.hide()
         end
-    end
-end
-
-local function onUpdateNeeded(protocol, signature)
-    if loadBox then
-        loadBox:destroy()
-        loadBox = nil
-    end
-
-    if EnterGame.updateFunc then
-        local continueFunc = EnterGame.show
-        local cancelFunc = EnterGame.show
-        EnterGame.updateFunc(signature, continueFunc, cancelFunc)
-    else
-        local errorBox = displayErrorBox(tr('Update needed'), tr('Your client needs updating, try redownloading it.'))
-        connect(errorBox, {
-            onOk = EnterGame.show
-        })
     end
 end
 
@@ -287,15 +250,28 @@ function EnterGame.init()
     -- single-version client: no selector, the version is fixed in gamelib/game.lua
     local clientVersion = g_game.getFixedClientVersion()
 
+    -- only fills the port field; the login is always the web one (see EnterGame.doLogin)
     if not port or port == 0 then
         port = 7171
     end
 
     local servers = g_settings.getNode("ServerList") or {}
+    -- older versions kept the password with "Remember Email": only "Auto login" keeps it now
+    local purged = false
+    for _, data in pairs(servers) do
+        if type(data) == 'table' and data.autologin ~= true and data.password and data.password ~= '' then
+            data.password = ''
+            purged = true
+        end
+    end
+    if purged then
+        g_settings.setNode('ServerList', servers)
+    end
+    g_settings.remove('password')
     local serverData = servers[host] or {}
     if serverData and serverData.account then
         EnterGame.setAccountName(serverData.account)
-        EnterGame.setPassword(serverData.password)
+        EnterGame.setPassword(serverData.autologin == true and serverData.password or '')
         enterGame:recursiveGetChildById('rememberEmailBox'):setChecked(true)
     else
         EnterGame.setAccountName('')
@@ -316,9 +292,10 @@ function EnterGame.init()
             local password = enterGame:recursiveGetChildById('accountPasswordTextEdit'):getText()
 
             if checked and #account > 0 then
+                local autoLogin = enterGame:recursiveGetChildById('autoLoginBox'):isChecked() or false
                 ServerList.setServerAccount(host, account)
-                ServerList.setServerPassword(host, password)
-                ServerList.setServerAutologin(host, enterGame:recursiveGetChildById('autoLoginBox'):isChecked() or false)
+                ServerList.setServerPassword(host, autoLogin and password or '')
+                ServerList.setServerAutologin(host, autoLogin)
                 g_settings.set('host', host)
             else
                 ServerList.setServerAccount(host, '')
@@ -328,6 +305,20 @@ function EnterGame.init()
 
             ServerList.save()
             g_configs.saveSettings()
+        end
+    })
+
+    -- "Auto login" off: the stored password goes away at once
+    connect(enterGame:recursiveGetChildById('autoLoginBox'), {
+        onCheckChange = function(self, checked)
+            if checked or not ServerList then
+                return
+            end
+            local host = enterGame:recursiveGetChildById('serverHostTextEdit'):getText()
+            ServerList.setServerPassword(host, '')
+            ServerList.setServerAutologin(host, false)
+            g_settings.set('autologin', false)
+            ServerList.save()
         end
     })
 
@@ -396,7 +387,11 @@ function EnterGame.showServerList()
 end
 
 function EnterGame.firstShow()
-    EnterGame.show()
+    if EnterGame.shouldShowWelcome() then
+        EnterGame.showWelcome()
+    else
+        EnterGame.show()
+    end
 
     local host = g_settings.get('host')
     local servers = g_settings.getNode('ServerList') or {}
@@ -437,6 +432,11 @@ function EnterGame.terminate()
         enterGame = nil
     end
 
+    if welcomeDialog then
+        welcomeDialog:destroy()
+        welcomeDialog = nil
+    end
+
     if motdWindow then
         motdWindow:destroy()
         motdWindow = nil
@@ -447,10 +447,8 @@ function EnterGame.terminate()
         loadBox = nil
     end
 
-    if protocolLogin then
-        protocolLogin:cancelLogin()
-        protocolLogin = nil
-    end
+    G.loginHttp = nil
+    LoginDialogs.terminate()
 
     EnterGame = nil
 end
@@ -577,6 +575,9 @@ function EnterGame.show()
         return
     end
 
+    if welcomeDialog then
+        welcomeDialog:hide()
+    end
     enterGame:show()
     enterGame:raise()
     enterGame:focus()
@@ -585,6 +586,54 @@ end
 
 function EnterGame.hide()
     enterGame:hide()
+end
+
+-- Welcome panel (showCreateAccountOption of gamewindow.qml:464-530): Login or Create New Account.
+-- ASSUMED(15.40): shown on the first screen when the account service is configured and no e-mail is remembered
+function EnterGame.shouldShowWelcome()
+    local service = Services and Services.createAccount
+    if not service or service == '' then
+        return false
+    end
+    return #enterGame:recursiveGetChildById('accountNameTextEdit'):getText() == 0
+end
+
+function EnterGame.showWelcome()
+    if g_game.isOnline() or CharacterList.isVisible() or loadBox then
+        return
+    end
+    if not welcomeDialog then
+        welcomeDialog = g_ui.createWidget('LoginWelcomeDialog', rootWidget)
+    end
+    enterGame:hide()
+    welcomeDialog:show()
+    welcomeDialog:raise()
+    welcomeDialog:focus()
+end
+
+function EnterGame.isWelcomeVisible()
+    return welcomeDialog ~= nil and welcomeDialog:isVisible()
+end
+
+-- official controller.goToLogin
+function EnterGame.goToLogin()
+    EnterGame.show()
+end
+
+-- official controller.goToCreateNewAccount: the Start Your Journey window, as the "Create New Account" button
+function EnterGame.goToCreateNewAccount()
+    EnterGame.show()
+    enterGame:recursiveGetChildById('btnCreateNewAccount'):disable()
+    createWidgetAccount()
+end
+
+-- official clearLoginMask (gamewindow.qml:93-99), on Escape: the password always, the e-mail only when it is not
+-- remembered
+function EnterGame.clearLoginMask()
+    if not enterGame:recursiveGetChildById('rememberEmailBox'):isChecked() then
+        enterGame:recursiveGetChildById('accountNameTextEdit'):clearText()
+    end
+    enterGame:recursiveGetChildById('accountPasswordTextEdit'):clearText()
 end
 
 function EnterGame.openWindow()
@@ -675,15 +724,127 @@ function EnterGame.tryHttpLogin(clientVersion, httpLogin)
         end
     end
 
+    -- the scheme of the address decides; without one, the HTTP box. The C++ no longer retries an HTTPS
+    -- failure over plain HTTP (15.40 logs in over HTTPS only)
     if httpsScheme or G.port == 443 then
         httpLogin = false
+    elseif G.host:find("^http://") then
+        httpLogin = true
     end
 
-    math.randomseed(os.time())
-    G.requestId = math.random(1)
+    -- a new id per request: a late answer of an earlier (cancelled) request no longer matches
+    G.lastRequestId = (G.lastRequestId or 0) + 1
+    G.requestId = G.lastRequestId
 
-    local http = LoginHttp.create()
-    http:httpLogin(host, path, G.port, G.account, G.password, G.requestId, httpLogin, G.authenticatorToken)
+    -- the one-shot keys of this request (codes of the dialogs, Resend) are kept for reading the answer
+    G.lastLoginExtra = G.loginExtra or {}
+    G.loginExtra = nil
+    local fields = EnterGame.buildLoginFields(G.lastLoginExtra)
+
+    -- kept until the answer: the request runs in another thread and must not lose its object
+    G.loginHttp = LoginHttp.create()
+    G.loginHttp:httpLogin(host, path, G.port, G.account, G.password, G.requestId, httpLogin == true,
+        json.encode(fields))
+end
+
+-- ASSUMED(15.40): the values of clienttype, clientversion, operatingsystem and assetversion are not in client.exe
+-- (only the keys); "Client" is the ClientType of the official account creation request.
+local function getOperatingSystem()
+    local os = g_platform and g_platform.getOSName and g_platform.getOSName() or ''
+    return os ~= '' and os or 'Windows'
+end
+
+-- Keys of the 15.40 web login request (client.exe): stayloggedin, token, emailcode, emailcoderequest,
+-- deviceverificationcode, trusteddevicetoken, clienttype, clientversion, operatingsystem, assetversion and the
+-- loginconfirmation* keys. email, password and type are added by the C++ (LoginHttp::httpLogin).
+-- extra: one-shot values of the dialogs (logindialogs.lua)
+function EnterGame.buildLoginFields(extra)
+    extra = extra or {}
+    local version = g_game.getFixedClientVersion()
+    local fields = {
+        stayloggedin = G.stayLogged == true,
+        clienttype = 'Client',
+        clientversion = string.format('%d.%02d', math.floor(version / 100), version % 100),
+        operatingsystem = getOperatingSystem(),
+        assetversion = tostring(version),
+    }
+    local token = extra.authenticatorToken or G.authenticatorToken
+    if token and token ~= '' then
+        fields.token = token
+    end
+    if extra.emailCode and extra.emailCode ~= '' then
+        fields.emailcode = extra.emailCode
+    end
+    if extra.emailCodeRequest then
+        fields.emailcoderequest = true
+    end
+    if extra.deviceVerificationCode and extra.deviceVerificationCode ~= '' then
+        fields.deviceverificationcode = extra.deviceVerificationCode
+    end
+    local trusted = EnterGame.getTrustedDeviceToken(G.host, G.account)
+    if trusted ~= '' then
+        fields.trusteddevicetoken = trusted
+    end
+    if extra.loginConfirmationToken and extra.loginConfirmationToken ~= '' then
+        fields.loginconfirmationtoken = extra.loginConfirmationToken
+    end
+    if extra.loginConfirmationCodeRequest then
+        fields.loginconfirmationcoderequest = true
+    end
+    if extra.loginConfirmationMethod then
+        fields.loginconfirmationmethod = extra.loginConfirmationMethod
+    end
+    if extra.loginConfirmationCode and extra.loginConfirmationCode ~= '' then
+        fields.loginconfirmationcode = extra.loginConfirmationCode
+    end
+    return fields
+end
+
+-- Trusted Device (request_two_factor_trusted_device, 15.40): only the token the service gave is kept, per server and
+-- e-mail, ciphered like the remembered e-mail; never the password
+local function trustedDeviceKey(host, account)
+    return tostring(host or '') .. '|' .. tostring(account or ''):lower()
+end
+
+function EnterGame.getTrustedDeviceToken(host, account)
+    if not account or account == '' then
+        return ''
+    end
+    local node = g_settings.getNode('trustedDevices') or {}
+    return safeDecrypt(node[trustedDeviceKey(host, account)])
+end
+
+function EnterGame.setTrustedDeviceToken(host, account, token)
+    if not account or account == '' then
+        return
+    end
+    local node = g_settings.getNode('trustedDevices') or {}
+    node[trustedDeviceKey(host, account)] = token and token ~= '' and g_crypt.encrypt(token) or nil
+    g_settings.setNode('trustedDevices', node)
+end
+
+-- a new request with the values of a login dialog (code, Resend, confirmation method); the e-mail and the password
+-- are read from the login window again, as the official client resends the whole login
+function EnterGame.retryLogin(extra)
+    extra = extra or {}
+    if extra.authenticatorToken then
+        hasAttemptedAuthenticator = true
+        G.authenticatorToken = extra.authenticatorToken
+    end
+    G.loginExtra = extra
+    G.account = enterGame:recursiveGetChildById('accountNameTextEdit'):getText()
+    G.password = enterGame:recursiveGetChildById('accountPasswordTextEdit'):getText()
+    G.host = enterGame:recursiveGetChildById('serverHostTextEdit'):getText()
+    G.port = tonumber(enterGame:recursiveGetChildById('serverPortTextEdit'):getText())
+    EnterGame.tryHttpLogin(g_game.getFixedClientVersion(), enterGame:recursiveGetChildById('httpLoginBox'):isChecked())
+end
+
+-- the dialogs were cancelled: nothing of the second factor goes to the next login
+function EnterGame.clearSecondFactor()
+    hasAttemptedAuthenticator = false
+    G.authenticatorToken = nil
+    G.loginExtra = nil
+    G.trustedDeviceRequested = nil
 end
 
 function printTable(t)
@@ -702,6 +863,7 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
     if G.requestId ~= requestId then
         return
     end
+    G.loginHttp = nil -- the request is over
 
     -- Update the existing loadBox message or create new one if it doesn't exist
     if loadBox then
@@ -717,25 +879,25 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
         end
     })
 
-    if tokenWindow then
-        tokenWindow:destroy()
-        tokenWindow = nil
-    end
-
     local worlds = {}
     for _, world in ipairs(json.decode(jsonWorlds)) do
         worlds[world.id] = {
             name = world.name,
             ip = world.externaladdressprotected,
             port = world.externalportprotected,
-            previewState = world.previewstate == 1,
+            -- PreviewState number (0 default, 1 inactive, 2 active) of the web login
+            previewState = tonumber(world.previewstate) or PreviewState.Default,
             pvptype = world.pvptype,
+            -- 15.40 (client.exe) world keys
+            location = world.location,
+            restrictedStore = world.restrictedstore == true,
+            antiCheatProtection = world.anticheatprotection == true,
         }
     end
 
     local characters = {}
     for index, character in ipairs(json.decode(jsonCharacters)) do
-        local world = worlds[character.worldid]
+        local world = worlds[character.worldid] or { name = '' }
         characters[index] = {
             name = character.name,
             level = character.level,
@@ -752,14 +914,19 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
             worldName = world.name,
             worldIp = world.ip,
             worldPort = world.port,
-            previewState = world.previewstate,
+            previewState = world.previewState,
             pvptype = world.pvptype,
+            -- 15.40 (client.exe) character and world keys
+            isMale = character.ismale ~= false,
+            tutorial = character.tutorial == true,
+            worldLocation = world.location,
+            restrictedStore = world.restrictedStore,
         }
     end
 
     local session = json.decode(jsonSession)
 
-    local premiumUntil = tonumber(session.premiumuntil)
+    local premiumUntil = tonumber(session.premiumuntil) or 0
 
     -- session.status: "active", "frozen" or "suspended" (official login service)
     local sessionStatus = tostring(session.status or ''):lower()
@@ -773,23 +940,87 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
         premDays = math.floor((premiumUntil - os.time()) / 86400),
         subStatus = isPremium and SubscriptionStatus.Premium or SubscriptionStatus.Free,
         recoverySetupComplete = session.recoverysetupcomplete ~= false,
-        sessionKey = session.sessionkey
+        sessionKey = session.sessionkey,
+        -- 15.40 (client.exe) session keys
+        isReturner = session.isreturner == true,
+        showRewardNews = session.showrewardnews == true,
+        loginEmail = session.loginemail,
     }
 
     -- set session key
     G.sessionKey = session.sessionkey
 
+    -- Trusted Device: keep the token only when the box was checked (or after a device verification code)
+    local extra = G.lastLoginExtra or {}
+    if session.trusteddevicetoken and session.trusteddevicetoken ~= '' and
+        (G.trustedDeviceRequested or extra.deviceVerificationCode) then
+        EnterGame.setTrustedDeviceToken(G.host, G.account, session.trusteddevicetoken)
+    end
+    G.trustedDeviceRequested = nil
+    G.lastLoginExtra = nil
+
     onCharacterList(nil, characters, account)
+    LoginDialogs.showAfterLogin(session)
 end
 
 -- Official text when the login service does not answer (login_failed_error_message, 15.40); the technical
 -- reason goes to the log. A message sent by the service (errorMessage) is shown as it is.
 local LOGIN_FAILED_TEXT = 'Login failed. Tibia might currently be down for maintenance. Please try again later.'
 
-function EnterGame.loginFailed(requestId, msg, result)
+function EnterGame.loginFailed(requestId, msg, result, errorBody)
     if G.requestId ~= requestId then
         return
     end
+    G.loginHttp = nil -- the request is over
+
+    -- second factor, device verification and login confirmation (15.40): the whole error answer comes as JSON
+    local body = {}
+    if type(errorBody) == 'string' and errorBody ~= '' then
+        local ok, decoded = pcall(json.decode, errorBody)
+        if ok and type(decoded) == 'table' then
+            body = decoded
+        end
+    end
+    local kind = LoginDialogs.classifyError(result, body)
+    if kind then
+        local extra = G.lastLoginExtra or {}
+        G.lastLoginExtra = nil
+        if loadBox then
+            loadBox:destroy()
+            loadBox = nil
+        end
+        if kind == 'loginConfirmation' then
+            LoginDialogs.showLoginConfirmation(body)
+        elseif kind == 'email' then
+            local info = ''
+            if extra.emailCodeRequest then
+                info = LoginDialogs.resendReply(body)
+            elseif extra.emailCode then
+                info = tostring(body.errorMessage or msg)
+            end
+            LoginDialogs.showCode('email', { additionalInfo = info, showResend = body.showresendbutton ~= false })
+        elseif kind == 'device' then
+            LoginDialogs.showCode('device', {
+                additionalInfo = extra.deviceVerificationCode and tostring(body.errorMessage or msg) or ''
+            })
+        elseif hasAttemptedAuthenticator and extra.authenticatorToken then
+            if authErrorBox then
+                authErrorBox:destroy()
+            end
+            authErrorBox = displayErrorBox(tr('Authentication Failed'), tr('The token you entered is incorrect.'))
+            connect(authErrorBox, {
+                onOk = function()
+                    authErrorBox = nil
+                    LoginDialogs.showCode('authenticator')
+                end
+            })
+        else
+            LoginDialogs.showCode('authenticator')
+        end
+        return
+    end
+    G.lastLoginExtra = nil
+
     msg = tostring(msg or '')
     if result == -1 or msg == '' or msg:find('^HTTP %d') or msg:find('^Invalid response') then
         g_logger.warning('[EnterGame] login service failed: ' .. msg)
@@ -819,7 +1050,7 @@ function EnterGame.doLogin()
     g_settings.set('host', G.host)
     g_settings.set('port', G.port)
 
-    if clientVersion >= 1281 and modules.client_assets and modules.client_assets.ensureClientVersion and
+    if modules.client_assets and modules.client_assets.ensureClientVersion and
         (not modules.client_assets.isEnabled or modules.client_assets.isEnabled()) and
         not modules.client_assets.isClientVersionInstalled(clientVersion) then
         modules.client_assets.ensureClientVersion(clientVersion, function(success, message)
@@ -838,46 +1069,22 @@ function EnterGame.doLogin()
 
     EnterGame.hide()
 
-    if clientVersion >= 1281 and G.port ~= 7171 then
-        EnterGame.tryHttpLogin(clientVersion, httpLogin)
-    else
-        protocolLogin = ProtocolLogin.create()
-        protocolLogin.onLoginError = onError
-        protocolLogin.onMotd = onMotd
-        protocolLogin.onSessionKey = onSessionKey
-        protocolLogin.onCharacterList = onCharacterList
-        protocolLogin.onUpdateNeeded = onUpdateNeeded
+    -- 15.40 has only the web login (no binary login on port 7171), whatever the port field holds
+    EnterGame.tryHttpLogin(clientVersion, httpLogin)
+end
 
-        -- official loginwait_caption / loginwait_text (15.40)
-        loadBox = displayCancelBox(tr('Connecting'), tr('Your character list is being loaded. Please wait.'))
-
-        connect(loadBox, {
-            onCancel = function(msgbox)
-                loadBox = nil
-                protocolLogin:cancelLogin()
-                EnterGame.show()
-            end
-        })
-
-        g_game.setClientVersion(clientVersion)
-        g_game.setProtocolVersion(g_game.getClientProtocolVersion(clientVersion))
-        g_game.chooseRsa(G.host)
-
-        if modules.game_things.isLoaded() then
-            protocolLogin:login(G.host, G.port, G.account, G.password, G.authenticatorToken, G.stayLogged)
-        else
-            if loadBox then
-                loadBox:destroy()
-                loadBox = nil
-            end
-
-            local errorBox = displayErrorBox(tr("Login Error"), string.format("Things are not loaded, please put spr and dat in things/%d/<here>.", clientVersion))
-            connect(errorBox, {
-               onOk = EnterGame.show
-            })
-            return
-        end
+-- the character list again with the data of the last login (after Create a new Character). The password field may
+-- be empty by now (Remember Email without Auto login clears it), so nothing is read from the login window
+function EnterGame.reloadCharacterList()
+    if g_game.isOnline() then
+        return
     end
+    if not G.account or G.account == '' or not G.password or G.password == '' or not G.host then
+        EnterGame.doLogin()
+        return
+    end
+    EnterGame.hide()
+    EnterGame.tryHttpLogin(g_game.getFixedClientVersion(), enterGame:recursiveGetChildById('httpLoginBox'):isChecked())
 end
 
 function EnterGame.displayMotd()
@@ -990,47 +1197,9 @@ function EnterGame.disableMotd()
     motdEnabled = false
 end
 
--- TwoFactorTextEnterDialog.qml without "Trusted Device", which the login service does not have
+-- TwoFactorTextEnterDialog.qml (authenticator), with Trusted Device (logindialogs.lua)
 function EnterGame.showAuthenticatorInput()
-    if tokenWindow then
-        tokenWindow:destroy()
-    end
-
-    local function onOk(token)
-        tokenWindow = nil
-        if not token or #token == 0 then
-            if authErrorBox then
-                authErrorBox:destroy()
-            end
-            authErrorBox = displayErrorBox(tr('Error'), tr('Token is required.'))
-            connect(authErrorBox, {
-                onOk = function()
-                    authErrorBox = nil
-                    EnterGame.showAuthenticatorInput()
-                end
-            })
-            return
-        end
-
-        hasAttemptedAuthenticator = true
-        G.account = enterGame:recursiveGetChildById('accountNameTextEdit'):getText()
-        G.password = enterGame:recursiveGetChildById('accountPasswordTextEdit'):getText()
-        G.host = enterGame:recursiveGetChildById('serverHostTextEdit'):getText()
-        G.port = tonumber(enterGame:recursiveGetChildById('serverPortTextEdit'):getText())
-        G.authenticatorToken = token
-        EnterGame.tryHttpLogin(g_game.getFixedClientVersion(),
-            enterGame:recursiveGetChildById('httpLoginBox'):isChecked())
-    end
-
-    local function onCancel()
-        tokenWindow = nil
-        hasAttemptedAuthenticator = false
-        G.authenticatorToken = nil
-        EnterGame.show()
-    end
-
-    tokenWindow = displayInputBox(tr('Two-Factor Authentication'), tr('Please enter a new, valid token:'), onOk, onCancel,
-        '', 8)
+    LoginDialogs.showCode('authenticator')
 end
 
 function EnterGame.doLoginWithToken()
@@ -1045,13 +1214,9 @@ function EnterGame.doLoginWithToken()
 end
 
 function EnterGame.destroyToken()
-    if tokenWindow then
-      if tokenWindow.destroy then
-        tokenWindow:destroy()
-      end
-      tokenWindow = nil
-      hasAttemptedAuthenticator = false
-      G.authenticatorToken = nil
+    if LoginDialogs.isCodeVisible() then
+        LoginDialogs.closeCode()
+        EnterGame.clearSecondFactor()
     end
 end
 

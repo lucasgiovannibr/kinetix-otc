@@ -95,10 +95,6 @@ DirectionString = {
     [NorthWest] = "North West"
 }
 
-FightOffensive = 1
-FightBalanced = 2
-FightDefensive = 3
-
 DontChase = 0
 ChaseOpponent = 1
 
@@ -135,7 +131,6 @@ GameExtendedClientPing = 25
 GameDoubleHealth = 28
 GameDoubleSkills = 29
 GameChangeMapAwareRange = 30
-GameMapMovePosition = 31
 GameAttackSeq = 32
 GameBlueNpcNameColor = 33
 GameDiagonalAnimatedText = 34
@@ -154,7 +149,6 @@ GameMessageLevel = 46
 GameNewFluids = 47
 GamePlayerStateU16 = 48
 GameNewOutfitProtocol = 49
-GamePVPMode = 50
 GameWritableDate = 51
 GameAdditionalVipInfo = 52
 GameBaseSkillU16 = 53
@@ -239,7 +233,6 @@ GameEffectSource = 132
 GameNpcWindowRedesign = 133
 GameTaskboard = 134
 GameProficiency = 135
-GameTacticsWithoutFightMode = 136
 GameManaShield = 137
 GameWeaponProficiencyShaping = 138
 
@@ -339,13 +332,13 @@ CIPSOFT_RSA = '1321277432058722840622950990822933849527763264961655079678763618'
 -- set to the latest Tibia.pic signature to make otclient compatible with official tibia
 PIC_SIGNATURE = 0x56C5DDE7
 
+-- first u16 of the 0x0A (src/client/const.h OperatingSystem_t). ASSUMED(15.40): 4 Linux, 5 Windows, 6 Mac.
+-- The client no longer sends the OTClient values (10/11/12): it tells the server after the login (0x32 "OTCR").
 OsTypes = {
-    Linux = 1,
-    Windows = 2,
-    Flash = 3,
-    OtclientLinux = 10,
-    OtclientWindows = 11,
-    OtclientMac = 12
+    None = 0,
+    Linux = 4,
+    Windows = 5,
+    Mac = 6
 }
 
 PathFindResults = {

@@ -26,6 +26,8 @@ TibiaDialog < UIWindow
   padding-bottom: $dialog-margin-border
   // som de abrir janela usado pelo projeto
   display-sound: 2785
+  // arrasta so pela faixa do titulo (mouseAreaDrag, dialogHeaderLineHeight): modules/corelib/ui/uiwindow.lua
+  &dragByHeader: true
 
 TibiaMainDialog < TibiaDialog
   anchors.centerIn: parent
@@ -56,3 +58,10 @@ TibiaDialogHeaderDragon < TibiaSpriteAnimation
   // conta da area interna: -29 ($dialog-content-top) - 70 + 2
   margin-top: -97
   @onSetup: self:play(DialogDragonSteps, { loop = true })
+
+// So dados, lidos por modules/corelib/ui/uiwindow.lua (nunca criado): faixa de arrastar e tamanho maximo do dialogo
+// (dialogMaxWidth/Height). O limite so vale numa janela com "&limitToDialogMax: true".
+TibiaDialogLimits < UIWidget
+  header-height: $dialog-header-line-height
+  dialog-max-width: $dialog-max-width
+  dialog-max-height: $dialog-max-height

@@ -1,17 +1,3 @@
-MarketSellStatus = {
-    [0] = "Active",
-    [1] = "Cancelled",
-    [2] = "Expired",
-    [3] = "Accepted"
-}
-
-MarketBuyStatus = {
-    [0] = "Active",
-    [1] = "Cancelled",
-    [2] = "Expired",
-    [3] = "Accepted"
-}
-
 -- captions of the 26 texts of 0xF8, in the order of the packet (official texts market_stats_*)
 MarketDetailNames = {
     "Armor: ",

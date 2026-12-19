@@ -1,197 +1,6 @@
-StatsBarDarkBackground < UIWidget
-  UIWidget
-    anchors.fill: parent
-    image-source: /images/ui/containerslot
-    image-border: 3
-
-StatsBarNoBackground < UIWidget
-  UIWidget
-    anchors.fill: parent
-
-StatsHorizontalBarGrade < UIWidget
-  UIWidget
-    id: grade_border_1
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    background-color: #ffffffff
-    height: 1
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_border_2
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    background-color: #ffffffff
-    height: 1
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_border_3
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    anchors.top: parent.top
-    background-color: #ffffffff
-    width: 1
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_border_4
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    anchors.top: parent.top
-    background-color: #ffffffff
-    width: 1
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_left_1
-    anchors.left: parent.left
-    anchors.top: parent.top
-    image-source: /images/bars/marker_top
-    size: 7 11
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_left_2
-    anchors.left: parent.left
-    anchors.top: parent.top
-    image-source: /images/bars/marker_top
-    size: 7 11
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_right_1
-    anchors.right: parent.right
-    anchors.top: parent.top
-    image-source: /images/bars/marker_top
-    size: 7 11
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_right_2
-    anchors.right: parent.right
-    anchors.top: parent.top
-    image-source: /images/bars/marker_top
-    size: 7 11
-    visible: false
-    phantom: false
-
-StatsVerticalLeftBarGrade < UIWidget
-  UIWidget
-    id: grade_border_1
-    anchors.top: parent.top
-    anchors.left: parent.left
-    anchors.right: parent.right
-    background-color: #ffffffff
-    height: 1
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_border_2
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    anchors.right: parent.right
-    background-color: #ffffffff
-    height: 1
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_border_3
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    anchors.top: parent.top
-    background-color: #ffffffff
-    width: 1
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_border_4
-    anchors.bottom: parent.bottom
-    anchors.right: parent.right
-    anchors.top: parent.top
-    background-color: #ffffffff
-    width: 1
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_top_1
-    anchors.left: parent.left
-    anchors.top: parent.top
-    image-source: /images/bars/marker_left
-    size: 11 7
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_top_2
-    anchors.left: parent.left
-    anchors.top: parent.top
-    image-source: /images/bars/marker_left
-    size: 11 7
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_bottom_1
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    image-source: /images/bars/marker_left
-    size: 11 7
-    visible: false
-    phantom: false
-
-  UIWidget
-    id: grade_bottom_2
-    anchors.left: parent.left
-    anchors.bottom: parent.bottom
-    image-source: /images/bars/marker_left
-    size: 11 7
-    visible: false
-    phantom: false
-
 InvManaBar < UIStatsBar
   size: 10 30
   image-border: 1
-
-StatsBarUp < UIStatsBar
-  StatsBarDarkBackground
-    anchors.fill: parent
-    phantom: true
-
-  UIWidget
-    id: bar
-    width: 1
-    anchors.left: parent.left
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    margin: 1
-    image-repeated: true
-
-  StatsHorizontalBarGrade
-    id: horizontalGrade
-    anchors.fill: parent
-    visible: false
-
-  Label
-    id: text
-    anchors.verticalCenter: parent.verticalCenter
-    anchors.horizontalCenter: parent.horizontalCenter
-    text-align: center
-    visible: false
-    !text: '9999999999/9999999999'
 
 StatsBarTopWithShrink < UIWidget
   UIWidget
@@ -372,7 +181,7 @@ ManaShieldText < UIWidget
 
 HarmonyIcon < UIWidget
   size: 13 13
-  !tooltip: 'Harmoney'
+  !tooltip: tr('Harmony')
   image-source: /images/game/vocations/monk/icon-combopoint-empty
   $on:
     image-source: /images/game/vocations/monk/icon-combopoint-filled
@@ -423,7 +232,7 @@ MonkStats < UIWidget
     margin-left: 3
     margin-top: 1
     size: 13 13
-    !tooltip: 'Serene'
+    !tooltip: tr('Serene')
     image-source: /images/game/vocations/monk/icon-serene-off
     $on:
       image-source: /images/game/vocations/monk/icon-serene-on
@@ -483,7 +292,7 @@ TopStatsBarLargeOnTop < UIWidget
       image-source: /images/ui/button-grey-qt
       image-clip: 0 0 98 40
       image-border: 2
-      !tooltip: 'Proficiency Tree'
+      !tooltip: tr('Proficiency Tree')
       size: 20 20
       margin-left: 0
       anchors.centerIn: parent
@@ -1268,7 +1077,7 @@ TopStatsBarLargeOnBottom < UIWidget
       image-source: /images/ui/button-grey-qt
       image-clip: 0 0 98 40
       image-border: 2
-      !tooltip: 'Proficiency Tree'
+      !tooltip: tr('Proficiency Tree')
       size: 20 20
       margin-left: 0
       anchors.centerIn: parent

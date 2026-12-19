@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 5 offline tests, group assumed_sistemas_loja: single Team Finder activity cache, ASSUMED(15.40) review of Store, Social and game systems, official Store bundle caption (run with tools/run_lua_tests.ps1 -Suite fase5_assumed_sistemas_loja, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

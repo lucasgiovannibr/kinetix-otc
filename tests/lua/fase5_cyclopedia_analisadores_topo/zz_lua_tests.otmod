@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 5 offline tests, group cyclopedia_analisadores_topo: Cyclopedia balance without polling (0xED once, capacity debounce), one pending 0xAF of the Boss Slots, analyser timers cancelled, fpsEvent of the top menu (run with tools/run_lua_tests.ps1 -Suite fase5_cyclopedia_analisadores_topo, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

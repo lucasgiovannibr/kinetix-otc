@@ -16,6 +16,9 @@ local eventSchedulerCalendar
 local scheduledEvents
 -- month shown in the calendar, counted from the current one
 local calendarMonthOffset = 0
+-- TibiaBreathingHighlight of the two login columns and its timer
+local breathingHighlight
+local breathEvent
 
 local boostedWindow
 local monsterOutfit
@@ -26,16 +29,12 @@ local bossImage
 local CREATURE_BONUS_TEXT = "Today's boosted creature: %s\n\nBoosted creatures yield more experience\npoints, carry more loot than usual and\nrespawn at a faster rate."
 local BOSS_BONUS_TEXT = "Today's boosted boss: %s\n\nBoosted bosses contain more loot and\ncount more kills for your Bosstiary."
 
+-- gamewindow.qml hint area before the web answers: caption hint_area_title, text default_hint (client.en.qm)
 local default_info = {
-    -- hint 1
     {
-        image = "images/randomhint",
-        Title = "Enabling Boosted Creature Panel",
-        description = "Boosted creatures panel requires configuring a webservice (init.lua) and having the assets of the selected client version installed.\n\nFor more hints, visit:\t\t https://github.com/mehah/otclient/wiki"
+        Title = 'Hint',
+        description = 'The best way to stay informed about Tibia is to check the latest news on www.tibia.com regularly.'
     },
-
-    -- hint 2
-    -- {image = "image of label", Title = "title", description = "your hint here"},
 }
 
 function init()
@@ -59,6 +58,7 @@ function init()
     upcomingScheduleEvent = bottomMenu:recursiveGetChildById('upcomingScheduleEvent')
     activeScheduleEvent:setDay({ today = true, visibleMonth = true })
     upcomingScheduleEvent:setDay({})
+    breathingHighlight = bottomMenu:recursiveGetChildById('breathingHighlight')
     boostedWindow = bottomMenu:recursiveGetChildById('boostedWindow')
     monsterOutfit = boostedWindow:recursiveGetChildById('creature')
     bossOutfit = boostedWindow:recursiveGetChildById('boss')
@@ -67,7 +67,7 @@ function init()
     if default_info then
         math.randomseed(os.time())
         local randomItem = default_info[math.random(1, #default_info)]
-        setHint({ title = tr(randomItem.Title), text = tr(randomItem.description), image = randomItem.image })
+        setHint({ title = tr(randomItem.Title), text = tr(randomItem.description) })
         monsterOutfit:setVisible(false)
         bossOutfit:setVisible(false)
 
@@ -87,12 +87,15 @@ function init()
 end
 
 function terminate()
+    stopBreathing()
+    breathingHighlight = nil
     bottomMenu:destroy()
     bottomMenu = nil
     calendarWindow:destroy()
 end
 
 function hide()
+    stopBreathing()
     bottomMenu:hide()
     bottomMenu:lower()
 
@@ -213,7 +216,7 @@ function setHint(hint)
         description:setMarginLeft(textLeft)
 
         -- the text edit only measures what is visible, so a hidden label does the measuring
-        local probe = g_ui.createWidget('Label', rootWidget)
+        local probe = g_ui.createWidget('TibiaText', rootWidget)
         probe:setVisible(false)
         probe:setFont(description:getFont())
         probe:setWidth(panel:getWidth() - textLeft)
@@ -436,6 +439,78 @@ function getLoginEvents(now)
     return active, upcoming
 end
 
+-- official newEventToday. ASSUMED(15.40): an active event that started at the last server save (today after it, or
+-- yesterday before it)
+function isNewEventToday(now)
+    local today, saved = dayKey(now), isAfterServerSave(now)
+    local yesterday = dayKey(noonOf(now) - 86400)
+    for _, event in ipairs(scheduledEvents or {}) do
+        local firstKey, lastKey = dayKey(event.first), dayKey(event.last)
+        local startedNow = saved and firstKey == today or not saved and firstKey == yesterday
+        local ended = lastKey < today or lastKey == today and saved
+        if startedNow and not ended then
+            return true
+        end
+    end
+    return false
+end
+
+-- TibiaBreathingHighlight.qml: the border goes from transparent to white in 2 s and back in 2 s (ColorAnimation,
+-- Easing.OutQuad), 10 times. Gives the alpha (0 to 1) after elapsed ms, and true once it is over
+local BREATH_DURATION = 2000
+local BREATH_LOOPS = 10
+local BREATH_STEP = 40
+
+function getBreathAlpha(elapsed)
+    local cycle = BREATH_DURATION * 2
+    if elapsed < 0 or elapsed >= cycle * BREATH_LOOPS then
+        return 0, elapsed >= 0
+    end
+    local t = elapsed % cycle
+    if t < BREATH_DURATION then
+        local p = t / BREATH_DURATION
+        return p * (2 - p), false
+    end
+    local p = (t - BREATH_DURATION) / BREATH_DURATION
+    return 1 - p * (2 - p), false
+end
+
+local function setBreathAlpha(alpha)
+    if breathingHighlight and not breathingHighlight:isDestroyed() then
+        -- ColorAnimation of TibiaBreathingHighlight.qml goes from "transparent" (#00000000) to "white": the RGB
+        -- channels rise with the alpha
+        local v = math.floor(alpha * 255 + 0.5)
+        breathingHighlight:setBorderColor(string.format('#%02x%02x%02x%02x', v, v, v, v))
+    end
+end
+
+function stopBreathing()
+    if breathEvent then
+        removeEvent(breathEvent)
+        breathEvent = nil
+    end
+    setBreathAlpha(0)
+end
+
+function startBreathing()
+    stopBreathing()
+    if not breathingHighlight then
+        return
+    end
+    local start = g_clock.millis()
+    breathEvent = cycleEvent(function()
+        local alpha, finished = getBreathAlpha(g_clock.millis() - start)
+        setBreathAlpha(alpha)
+        if finished then
+            stopBreathing()
+        end
+    end, BREATH_STEP)
+end
+
+function isBreathing()
+    return breathEvent ~= nil
+end
+
 function reloadEventsSchedulerCurrentPage()
     local today = os.date('*t')
     -- os.time takes care of months outside 1..12
@@ -487,6 +562,12 @@ function reloadEventsSchedulerCalender()
     data.today, data.visibleMonth = true, true
     activeScheduleEvent:setDay(data)
     upcomingScheduleEvent:setDay(dayData(upcoming))
+
+    if isNewEventToday(os.time()) and bottomMenu:isVisible() then
+        startBreathing()
+    else
+        stopBreathing()
+    end
 
     if calendarWindow:isVisible() then
         reloadEventsSchedulerCurrentPage()

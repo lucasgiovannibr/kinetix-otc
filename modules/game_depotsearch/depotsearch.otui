@@ -7,18 +7,13 @@ DepotSearchText < TibiaText
 DepotSearchFrame < TibiaFrame1PixelDown
   phantom: true
 
-// labels are phantom by default, these have to receive the click
-DepotSearchCategory < TibiaText
+// category rows: the list row of the design system (alternates by position, the chosen one is checked);
+// they receive the click
+DepotSearchCategory < TibiaListRow
   phantom: false
   height: 16
-  text-align: left
   text-offset: 2 -1
-  background-color: #414141
   focusable: false
-
-  $on:
-    color: #f4f4f4
-    background-color: #585858
 
 DepotSearchCombo < ComboBox
   size: 77 20
@@ -30,13 +25,14 @@ DepotSearchToggle < Button
   text-offset: 0 1
   focusable: false
 
-  // measured on the original; the opacity of the base style stayed after enabling again
+  // button text over the painted smallFont (tokens $font-small-dialog / $font-small-disabled); the opacity of the
+  // base style stayed after enabling again
   $!disabled:
-    color: #ffffff
+    color: $font-small-dialog
     opacity: 1
 
   $disabled:
-    color: #929292
+    color: $font-small-disabled
     opacity: 1
 
 DepotSearchRow < UIWidget
@@ -45,7 +41,7 @@ DepotSearchRow < UIWidget
   background-color: alpha
 
   $on:
-    background-color: #585858
+    background-color: $tableview-selection
 
   UIItem
     id: item
@@ -105,7 +101,7 @@ DepotSearchStashSlot < UIItem
 
 // retrieves everything of the open tab
 DepotSearchRetrieve < Button
-  text: Retrieve Items
+  !text: tr('Retrieve Items')
   size: 86 20
   padding: 0
   text-offset: 0 1
@@ -163,7 +159,7 @@ DepotSearchWindow < MiniWindow
         margin-left: 4
         margin-right: 4
         height: 60
-        background-color: #414141
+        background-color: $tableview-alternate-background
         phantom: true
         margin-top: 1
 
@@ -196,7 +192,7 @@ DepotSearchWindow < MiniWindow
       DepotSearchToggle
         id: levelButton
         !tooltip: tr('Restrict list to objects that match your level')
-        text: Level
+        !text: tr('Level')
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 88
@@ -205,7 +201,7 @@ DepotSearchWindow < MiniWindow
       DepotSearchToggle
         id: vocationButton
         !tooltip: tr('Restrict list to objects that match your vocation')
-        text: Voc.
+        !text: tr('Voc.')
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 88
@@ -249,7 +245,7 @@ DepotSearchWindow < MiniWindow
 
       CheckBox
         id: lockerOnly
-        text: Show Locker only
+        !text: tr('Show Locker only')
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 140
@@ -257,7 +253,7 @@ DepotSearchWindow < MiniWindow
         size: 160 12
 
       DepotSearchText
-        text: Items:
+        !text: tr('Items:')
         anchors.top: parent.top
         anchors.left: parent.left
         margin-top: 160
@@ -302,7 +298,7 @@ DepotSearchWindow < MiniWindow
         margin-top: -1
         margin-left: 5
         margin-right: 5
-        color: #dfdfdf
+        color: $color-white1
 
       DepotSearchTab
         id: depotTab
@@ -433,7 +429,7 @@ DepotSearchWindow < MiniWindow
           text-align: topright
 
       DepotSearchText
-        text: Search:
+        !text: tr('Search:')
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         margin-left: 44
@@ -451,8 +447,8 @@ DepotSearchWindow < MiniWindow
         padding: 1 3
         padding-right: 16
         max-length: 29
-        placeholder: Type to search
-        placeholder-color: #707070
+        !placeholder: tr('Type to search')
+        placeholder-color: $text-disabled
         placeholder-font: Verdana Bold-11px
 
         TibiaIconButton
@@ -506,3 +502,7 @@ DepotSearchWindow < MiniWindow
     margin-left: 4
     margin-bottom: 4
     phantom: true
+
+// white border of the window while it has the keyboard (read by depotsearch.lua)
+DepotSearchActiveBorder < UIWidget
+  border-color: $color-white4

@@ -40,3 +40,57 @@ DescriptionLine < UIWidget
     margin-left: 2
     phantom: true
     visible: false
+
+// rows of the dialogs opened by 0xE1 (worldtransfer.otui, mainchar.otui, purchasedata.lua)
+// one condition of page 1: icon-yes / icon-no and its text
+StoreWorldTransferCondition < UIWidget
+  height: 13
+  phantom: true
+
+  UIWidget
+    id: icon
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-top: 2
+    size: 12 9
+    phantom: true
+
+  TibiaTextWrap
+    id: text
+    anchors.top: parent.top
+    anchors.left: icon.right
+    anchors.right: parent.right
+    margin-left: 5
+    text-vertical-auto-resize: true
+
+// one note of page 2: a bullet and its text
+StoreWorldTransferNote < UIWidget
+  height: 13
+  phantom: true
+
+  // official "&bull;" (RichText): drawn as a dot in the text colour, the font has no bullet glyph
+  UIWidget
+    id: bullet
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-top: 5
+    margin-left: 1
+    size: 4 4
+    background-color: $text-dialog
+    phantom: true
+
+  TibiaTextWrap
+    id: text
+    anchors.top: parent.top
+    anchors.left: bullet.right
+    anchors.right: parent.right
+    margin-left: 6
+    text-vertical-auto-resize: true
+
+    // "on": characterworldtransfer_departure_platform, <font color='#FF9854'> (styleType MessageWarning)
+    $on:
+      color: $text-message-warning
+
+StoreDialogButtonRow < UIWidget
+  height: $button-height-default
+  phantom: true

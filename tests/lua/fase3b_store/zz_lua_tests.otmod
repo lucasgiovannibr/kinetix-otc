@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 3 part 2 offline tests, group store: Transaction Details (0xC9/0xCB), 0xE1 types 2/4/6, 0xE9, hireling name (0xDB/0xEC) and 0xE8 (run with tools/run_lua_tests.ps1 -Suite fase3b_store, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

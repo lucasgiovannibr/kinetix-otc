@@ -185,7 +185,10 @@ local function matchesSearch(gem, text)
         return true
     end
     for _, mod in ipairs(gemMods(gem)) do
-        if modText(mod):lower():find(text, 1, true) then
+        -- the English text is searched too: players know the mods by it
+        local data = Workshop.getDataByBonus(mod.id, mod.supreme)
+        local english = data and (data.desc or '') .. ' ' .. (data.tooltip or '') or ''
+        if (modText(mod) .. ' ' .. english):lower():find(text, 1, true) then
             return true
         end
     end
@@ -680,10 +683,10 @@ local function drawRevelation()
             table.insert(reasons, tr(GemStaticTooltips[1]))
         end
         if WheelOfDestiny.changeState ~= 1 then
-            table.insert(reasons, GemStaticTooltips[2])
+            table.insert(reasons, tr(GemStaticTooltips[2]))
         end
         if #(WheelOfDestiny.atelierGems or {}) >= MAX_GEMS then
-            table.insert(reasons, GemStaticTooltips[3])
+            table.insert(reasons, tr(GemStaticTooltips[3]))
         end
 
         local button = row:getChildById('button')

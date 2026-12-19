@@ -6,8 +6,6 @@ local SLOT_X = 10
 local MAIN_SLOT_Y = 39
 local EXTRA_SLOT_Y = 114
 local EXTRA_SLOT_STEP = 79
-local ROW_COLORS = { '#484848', '#414141' }
-local ROW_SELECTED = '#585858'
 local IMAGES = '/game_taskboard/assets/images/'
 
 local HELP_PREFERRED = 'Will be rolled 5 times more often.'
@@ -279,7 +277,9 @@ function TaskBoardController:renderMonsterRows()
                 end
             end
             local selected = monster.raceId == self.selectedRaceId
-            row:setBackgroundColor(selected and ROW_SELECTED or ROW_COLORS[(position - 1) % 2 + 1])
+            -- colours in taskboard.otui (TaskBoardMonsterRow): even rows on, the chosen one checked
+            row:setOn(position % 2 == 0)
+            row:setChecked(selected)
         end
     end
     -- scheduling again drops the previous wait, so nothing loads while scrolling goes on

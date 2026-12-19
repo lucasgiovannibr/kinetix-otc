@@ -1,115 +1,247 @@
 -- @docclass
 g_tooltip = {}
 
--- the look of the reference: light grey box with a black border, 13px lines of bold text
-local FONT = 'Verdana Bold-11px-new'
-local BACKGROUND = '#c0c0c0ff'
-local TEXT_COLOR = '#3f3f3fff'
-local BORDER_COLOR = '#000000ff'
--- space around the text, border included
-local PADDING = 4
+-- Official Tooltip.qml (15.40): the box waits delayInMs (TibiaStyle.tooltipDelay 500) with the mouse still, opens
+-- above the mouse point (y - height) moved to fit the window, hides when the mouse moves (hideOnPositionChange) or a
+-- button is pressed (onMouseButtonPressed) and comes back after a new delay. Look and sizes come from the
+-- TibiaTooltip style (data/styles/components/tooltiptemplate.otui), which reads the $tooltip-* tokens.
+
+-- fallbacks for when the style is not loaded yet (TibiaStyle.qml l.189-194, 411)
+local DEFAULT_DELAY = 500
+local DEFAULT_MARGIN = 4
+local DEFAULT_RESTRICTED_WIDTH = 450
+-- how often the watcher looks at the mouse while a tooltip is pending or shown
+local WATCH_INTERVAL = 25
 
 -- private variables
 local toolTipLabel
 local SpecialToolTipLabel
 local currentHoveredWidget
+local watchEvent
+local lastMousePos
+local timerStart -- g_clock.millis() when the delay started; nil when the timer is stopped
+local shownWidget -- the widget whose tooltip is on screen (nil for a direct g_tooltip.display)
 
--- private functions
+local function ensureLabels()
+    if toolTipLabel and not toolTipLabel:isDestroyed() then
+        return toolTipLabel
+    end
+    if not rootWidget then
+        return nil
+    end
+    if g_ui.getStyle('TibiaTooltip') then
+        toolTipLabel = g_ui.createWidget('TibiaTooltip', rootWidget)
+        SpecialToolTipLabel = g_ui.createWidget('TibiaTooltipBox', rootWidget)
+    else
+        toolTipLabel = g_ui.createWidget('UILabel', rootWidget)
+        toolTipLabel:setBackgroundColor('#C0C0C0')
+        toolTipLabel:setColor('#3F3F3F')
+        toolTipLabel:setBorderColor('#000000')
+        toolTipLabel:setBorderWidth(1)
+        toolTipLabel:setTextAlign(AlignLeft)
+        toolTipLabel:setTextOffset({ x = DEFAULT_MARGIN - 1, y = DEFAULT_MARGIN })
+        SpecialToolTipLabel = g_ui.createWidget('UIWidget', rootWidget)
+        SpecialToolTipLabel:setBackgroundColor('#C0C0C0')
+        SpecialToolTipLabel:setBorderColor('#000000')
+        SpecialToolTipLabel:setBorderWidth(1)
+    end
+    toolTipLabel:setId('toolTip')
+    toolTipLabel:setPhantom(true)
+    toolTipLabel:setFocusable(false)
+    toolTipLabel:hide()
+    SpecialToolTipLabel:setId('specialToolTip')
+    SpecialToolTipLabel:setPhantom(true)
+    SpecialToolTipLabel:setFocusable(false)
+    SpecialToolTipLabel:hide()
+    return toolTipLabel
+end
+
+-- data keys of the TibiaTooltip style (a & field does not take a token, so they are plain keys read here)
+local styleValues
+local function styleValue(key, default)
+    if not styleValues then
+        -- not cached while the styles are not loaded yet
+        styleValues = g_ui.getStyle('TibiaTooltip')
+    end
+    local value = styleValues and tonumber(styleValues[key])
+    return value or default
+end
+
+-- tooltipDelay (ms) from the style; a widget may ask for its own (TibiaGuiHelp: guiHelpDelay 0)
+function g_tooltip.getDelay(widget)
+    if widget and widget.tooltipDelay then
+        return tonumber(widget.tooltipDelay) or DEFAULT_DELAY
+    end
+    return styleValue('delay', DEFAULT_DELAY)
+end
+
+function g_tooltip.getBorderMargin()
+    return styleValue('text-margin', DEFAULT_MARGIN)
+end
+
+function g_tooltip.getRestrictedWidth()
+    return styleValue('restricted-width', DEFAULT_RESTRICTED_WIDTH)
+end
+
+-- widest text line inside the box: tooltipRestrictedWidth - 2 * tooltipBorderMargin (Tooltip.qml recalculateContent)
+local function maxTextWidth()
+    return g_tooltip.getRestrictedWidth() - 2 * g_tooltip.getBorderMargin()
+end
+
 -- resizeToText would also count the text offset, leaving the right side wider
 local function resizeToolTip()
+    local margin = g_tooltip.getBorderMargin()
+    toolTipLabel:setTextWrap(false)
     local size = toolTipLabel:getTextSize()
-    toolTipLabel:resize(size.width + 2 * PADDING, size.height + 2 * PADDING)
+    local limit = maxTextWidth()
+    if size.width > limit then
+        toolTipLabel:setWidth(limit + toolTipLabel:getTextOffset().x)
+        toolTipLabel:setTextWrap(true)
+        size = toolTipLabel:getTextSize()
+    end
+    toolTipLabel:resize(size.width + 2 * margin, size.height + 2 * margin)
 end
 
-local function moveToolTip(first)
-    if not first and (not toolTipLabel:isVisible() or toolTipLabel:getOpacity() < 0.1) then
+-- Tooltip.qml calculateDelegatePositionCallback: the mouse point with y - height, then
+-- recalculatePointToFitDelegateIntoWindow
+function g_tooltip.calculatePosition(mousePos, size, windowSize)
+    local pos = { x = mousePos.x, y = mousePos.y - size.height }
+    pos.x = math.max(0, math.min(pos.x, windowSize.width - size.width))
+    pos.y = math.max(0, math.min(pos.y, windowSize.height - size.height))
+    return pos
+end
+
+local function placeAtMouse(widget)
+    widget:setPosition(g_tooltip.calculatePosition(g_window.getMousePosition(), widget:getSize(), g_window.getSize()))
+end
+
+local function hasTooltip(widget)
+    if widget.tooltip or widget.specialtooltip or widget.parseColoreDisplay then
+        return true
+    end
+    -- TibiaText.qml: a cut text shows the whole text as its tooltip
+    return widget.isTextElided ~= nil and widget:isTextElided()
+end
+
+local function hideBoxes()
+    if toolTipLabel and not toolTipLabel:isDestroyed() then
+        toolTipLabel:hide()
+    end
+    if SpecialToolTipLabel and not SpecialToolTipLabel:isDestroyed() then
+        SpecialToolTipLabel:hide()
+    end
+    shownWidget = nil
+end
+
+local function isShown()
+    return (toolTipLabel and not toolTipLabel:isDestroyed() and toolTipLabel:isVisible()) or
+        (SpecialToolTipLabel and not SpecialToolTipLabel:isDestroyed() and SpecialToolTipLabel:isVisible()) or false
+end
+
+local function showFor(widget)
+    if widget.tooltip then
+        g_tooltip.display(widget.tooltip)
+    elseif widget.specialtooltip then
+        g_tooltip.displaySpecial(widget.specialtooltip)
+    elseif widget.parseColoreDisplay then
+        g_tooltip.parseColoreDisplay(widget.parseColoreDisplay)
+    elseif widget.isTextElided and widget:isTextElided() then
+        g_tooltip.display(widget:getText())
+    end
+    shownWidget = widget
+end
+
+local function stopWatch()
+    if watchEvent then
+        removeEvent(watchEvent)
+        watchEvent = nil
+    end
+    timerStart = nil
+end
+
+-- one step of the official timers; `now` and `mousePos` may be given by tests
+function g_tooltip.tick(now, mousePos, pressed)
+    local widget = currentHoveredWidget
+    if not widget or widget:isDestroyed() then
+        stopWatch()
+        hideBoxes()
+        currentHoveredWidget = nil
+        return
+    end
+    now = now or g_clock.millis()
+    mousePos = mousePos or g_window.getMousePosition()
+    if pressed == nil then
+        pressed = g_mouse.isPressed(MouseLeftButton) or g_mouse.isPressed(MouseRightButton) or
+            g_mouse.isPressed(MouseMidButton)
+    end
+    local delay = g_tooltip.getDelay(widget)
+
+    -- onMouseButtonPressed: hide and stop the timer until the mouse moves again
+    if pressed then
+        if shownWidget == widget then
+            hideBoxes()
+        end
+        timerStart = nil
+        lastMousePos = mousePos
         return
     end
 
-    local pos = g_window.getMousePosition()
-    local windowSize = g_window.getSize()
-    local labelSize = toolTipLabel:getSize()
-
-    pos.x = pos.x + 1
-    pos.y = pos.y + 1
-
-    if windowSize.width - (pos.x + labelSize.width) < 10 then
-        pos.x = pos.x - labelSize.width - 3
-    else
-        pos.x = pos.x + 10
+    -- onContainsCheck: a new position hides the box (hideOnPositionChange, only with a delay) and restarts the timer
+    if not lastMousePos or lastMousePos.x ~= mousePos.x or lastMousePos.y ~= mousePos.y then
+        lastMousePos = mousePos
+        if shownWidget == widget then
+            if delay > 0 then
+                hideBoxes()
+                timerStart = now
+            end
+        else
+            timerStart = now
+        end
     end
 
-    if windowSize.height - (pos.y + labelSize.height) < 10 then
-        pos.y = pos.y - labelSize.height - 3
-    else
-        pos.y = pos.y + 10
+    if shownWidget ~= widget and timerStart and now - timerStart >= delay then
+        timerStart = nil
+        showFor(widget)
     end
-
-    toolTipLabel:setPosition(pos)
 end
-local function moveSpecialToolTip(first)
-    if not first and (not SpecialToolTipLabel:isVisible() or SpecialToolTipLabel:getOpacity() < 0.1) then
-        return
+
+local function startWatch(widget)
+    currentHoveredWidget = widget
+    lastMousePos = g_window.getMousePosition()
+    timerStart = g_clock.millis()
+    if g_tooltip.getDelay(widget) == 0 then
+        timerStart = nil
+        showFor(widget)
     end
-
-    local pos = g_window.getMousePosition()
-    local windowSize = g_window.getSize()
-    local labelSize = SpecialToolTipLabel:getSize()
-
-    pos.x = pos.x + 1
-    pos.y = pos.y + 1
-
-    if windowSize.width - (pos.x + labelSize.width) < 10 then
-        pos.x = pos.x - labelSize.width - 3
-    else
-        pos.x = pos.x + 10
+    if not watchEvent then
+        watchEvent = cycleEvent(function() g_tooltip.tick() end, WATCH_INTERVAL)
     end
-
-    if windowSize.height - (pos.y + labelSize.height) < 10 then
-        pos.y = pos.y - labelSize.height - 3
-    else
-        pos.y = pos.y + 10
-    end
-
-    SpecialToolTipLabel:setPosition(pos)
 end
 
 local function onWidgetDestroy(widget)
     if widget == currentHoveredWidget then
-        if widget.tooltip or widget.parseColoreDisplay then
-            g_tooltip.hide()
-        end
-        if widget.specialtooltip then
-            g_tooltip.hideSpecial()
-        end
+        stopWatch()
+        hideBoxes()
         currentHoveredWidget = nil
     end
 end
 
 local function onWidgetHoverChange(widget, hovered)
     if hovered then
-        if widget.tooltip and not g_mouse.isPressed() then
-            g_tooltip.display(widget.tooltip)
-            currentHoveredWidget = widget
-        elseif widget.specialtooltip and not g_mouse.isPressed() then
-            g_tooltip.displaySpecial(widget.specialtooltip)
-            currentHoveredWidget = widget
-        elseif widget.parseColoreDisplay and not g_mouse.isPressed() then
-            g_tooltip.parseColoreDisplay(widget.parseColoreDisplay)
-            currentHoveredWidget = widget
-        end
-    else
-        if widget == currentHoveredWidget then
-            if widget.tooltip or widget.parseColoreDisplay then
-                g_tooltip.hide()
+        if hasTooltip(widget) then
+            if currentHoveredWidget and currentHoveredWidget ~= widget then
+                hideBoxes()
             end
-            if widget.specialtooltip then
-                g_tooltip.hideSpecial()
-            end
-            currentHoveredWidget = nil
+            startWatch(widget)
         end
+    elseif widget == currentHoveredWidget then
+        -- onHoverLeave
+        stopWatch()
+        hideBoxes()
+        currentHoveredWidget = nil
     end
 end
+g_tooltip.onHoverChange = onWidgetHoverChange
 
 local function onWidgetStyleApply(widget, styleName, styleNode)
     if styleNode.tooltip then
@@ -117,6 +249,9 @@ local function onWidgetStyleApply(widget, styleName, styleNode)
     end
     if styleNode.specialtooltip then
         widget.specialtooltip = {{header = '', info = styleNode.specialtooltip}}
+    end
+    if styleNode['tooltip-delay'] ~= nil then
+        widget.tooltipDelay = tonumber(styleNode['tooltip-delay'])
     end
 
     local tooltipWidget = widget:getChildById('toolTipWidget')
@@ -152,30 +287,6 @@ function g_tooltip.init()
         onHoverChange = onWidgetHoverChange,
         onDestroy = onWidgetDestroy
     })
-
-    addEvent(function()
-        toolTipLabel = g_ui.createWidget('UILabel', rootWidget)
-        toolTipLabel:setId('toolTip')
-        toolTipLabel:setBackgroundColor(BACKGROUND)
-        toolTipLabel:setFont(FONT)
-        toolTipLabel:setTextAlign(AlignLeft)
-        toolTipLabel:setColor(TEXT_COLOR)
-        toolTipLabel:setBorderColor(BORDER_COLOR)
-        toolTipLabel:setBorderWidth(1)
-        -- where the text of the reference sits inside the box
-        toolTipLabel:setTextOffset({ x = PADDING - 1, y = 4 })
-        toolTipLabel:hide()
-        toolTipLabel:setPhantom(true)
-    end)
-
-    addEvent(function()
-        SpecialToolTipLabel = g_ui.createWidget('UIWidget', rootWidget)
-        SpecialToolTipLabel:setBackgroundColor(BACKGROUND)
-        SpecialToolTipLabel:setBorderColor(BORDER_COLOR)
-        SpecialToolTipLabel:setBorderWidth(1)
-        SpecialToolTipLabel:hide()
-        SpecialToolTipLabel:setPhantom(true)
-    end)
 end
 
 function g_tooltip.terminate()
@@ -185,69 +296,78 @@ function g_tooltip.terminate()
         onDestroy = onWidgetDestroy
     })
 
+    stopWatch()
     currentHoveredWidget = nil
-    toolTipLabel:destroy()
-    toolTipLabel = nil
+    if toolTipLabel then
+        toolTipLabel:destroy()
+        toolTipLabel = nil
+    end
+    if SpecialToolTipLabel then
+        SpecialToolTipLabel:destroy()
+        SpecialToolTipLabel = nil
+    end
 
     g_tooltip = nil
+end
+
+function g_tooltip.isShown()
+    return isShown()
+end
+
+function g_tooltip.getLabel()
+    return ensureLabels()
+end
+
+function g_tooltip.getSpecialLabel()
+    ensureLabels()
+    return SpecialToolTipLabel
 end
 
 function g_tooltip.display(text)
     if not text then
         return
     end
-    
-    -- Convert to string if not already
+
     if type(text) ~= "string" then
         text = tostring(text)
     end
-    
-    if text:len() == 0 then
-        return
-    end
-    
-    if not toolTipLabel then
+
+    if text:len() == 0 or not ensureLabels() then
         return
     end
 
+    SpecialToolTipLabel:hide()
     toolTipLabel:setText(text)
     resizeToolTip()
     toolTipLabel:show()
     toolTipLabel:raise()
-    toolTipLabel:enable()
-    g_effects.fadeIn(toolTipLabel, 100)
-    moveToolTip(true)
-
-    connect(rootWidget, {
-        onMouseMove = moveToolTip
-    })
+    placeAtMouse(toolTipLabel)
 end
 
 function g_tooltip.parseColoreDisplay(text)
-    if text == nil or text:len() == 0 then
-        return
-    end
-    if not toolTipLabel then
+    if text == nil or text:len() == 0 or not ensureLabels() then
         return
     end
 
+    SpecialToolTipLabel:hide()
     toolTipLabel:parseColoredText(text)
     resizeToolTip()
     toolTipLabel:show()
     toolTipLabel:raise()
-    toolTipLabel:enable()
-    g_effects.fadeIn(toolTipLabel, 100)
-    moveToolTip(true)
-
-    connect(rootWidget, {
-        onMouseMove = moveToolTip
-    })
+    placeAtMouse(toolTipLabel)
 end
 
 function g_tooltip.displaySpecial(special)
-    if not SpecialToolTipLabel then
+    if not ensureLabels() then
         return
     end
+    toolTipLabel:hide()
+
+    -- font, colour and margins of the plain tooltip (TibiaTooltip style)
+    local FONT = toolTipLabel:getFont()
+    local TEXT_COLOR = toolTipLabel:getColor()
+    local PADDING = g_tooltip.getBorderMargin()
+    local MAX_TEXT = maxTextWidth()
 
     -- same box as the plain tooltip, with each header underlined
     -- entries: { header, info }, a table row { cells = { { text, left | right } }, height },
@@ -273,8 +393,8 @@ function g_tooltip.displaySpecial(special)
         label:setTextAlign(AlignTopLeft)
         label:setText(text)
         local size = label:getTextSize()
-        if size.width > 445 then
-            label:setWidth(445)
+        if size.width > MAX_TEXT then
+            label:setWidth(MAX_TEXT)
             label:setTextWrap(true)
             size = label:getTextSize()
         end
@@ -323,8 +443,8 @@ function g_tooltip.displaySpecial(special)
         value:setText(info)
         local left = labelColumn + 5
         local size = value:getTextSize()
-        if left + size.width > 445 then
-            value:setWidth(445 - left)
+        if left + size.width > MAX_TEXT then
+            value:setWidth(MAX_TEXT - left)
             value:setTextWrap(true)
             size = value:getTextSize()
         end
@@ -364,28 +484,25 @@ function g_tooltip.displaySpecial(special)
     SpecialToolTipLabel:resize(width, height)
     SpecialToolTipLabel:show()
     SpecialToolTipLabel:raise()
-    SpecialToolTipLabel:enable()
-    g_effects.fadeIn(SpecialToolTipLabel, 100)
-    moveSpecialToolTip(true)
-
-    connect(rootWidget, {
-        onMouseMove = moveSpecialToolTip
-    })
+    placeAtMouse(SpecialToolTipLabel)
 end
 
 function g_tooltip.hide()
-    g_effects.fadeOut(toolTipLabel, 100)
-
-    disconnect(rootWidget, {
-        onMouseMove = moveToolTip
-    })
+    if toolTipLabel and not toolTipLabel:isDestroyed() then
+        toolTipLabel:hide()
+    end
+    if shownWidget and not (SpecialToolTipLabel and SpecialToolTipLabel:isVisible()) then
+        shownWidget = nil
+    end
 end
 
 function g_tooltip.hideSpecial()
-    g_effects.fadeOut(SpecialToolTipLabel, 100)
-    disconnect(rootWidget, {
-        onMouseMove = moveSpecialToolTip
-    })
+    if SpecialToolTipLabel and not SpecialToolTipLabel:isDestroyed() then
+        SpecialToolTipLabel:hide()
+    end
+    if shownWidget and not (toolTipLabel and toolTipLabel:isVisible()) then
+        shownWidget = nil
+    end
 end
 
 -- @docclass UIWidget @{

@@ -47,8 +47,10 @@ OptionPage
         id: fullscreen
         !text: tr('Full Screen Mode')
         !gui-help: tr('You can play Tibia both in a full screen mode and in a windowed mode. In full screen mode, Tibia will take up the whole screen, while it is possible to modify the client\'s size if the windowed mode is activated. You can toggle between the two modes by using this option. Alternatively, pressing the shortcut Ctrl+Shift+F will have the same effect.')
-      UnavailableCheck
+      OptionCheck
+        id: scaleOnlyIntegralMultiples
         !text: tr('Scale Using Only Integral Multiples')
+        !gui-help: tr('Enable this option to use only integral multiples as scale factor (e.g. 50%%, 100%%, 200%%) when scaling the game window. This way you keep the original pixelated look of Tibia when you do not use Antialiasing.')
       OptionCheck
         id: dontStretchShrink
         !text: tr('Don\'t Stretch/Shrink Game Window')
@@ -71,11 +73,13 @@ OptionPage
         id: noFrameLimit
         !text: tr('No Frame Rate Limit')
         !gui-help: tr('If you check this option, the client will try to produce as many frames as possible. If you find your computer\'s performance is bad when running Tibia, you should rather try to set a frame rate limit.')
-        @onCheckChange: modules.client_options.setNoFrameLimit(self:isChecked())
+      // OptionsPageGraphics.qml l.204-216: 10 to 200, disabled while "No Frame Rate Limit" is checked
       OptionSubSlider
         id: backgroundFrameRate
+        !label: tr('Frame Rate Limit:')
+        !gui-help: tr('By using this slider, you can modify the preset frame rate limit from 10 to 200 fps (frames per second). If you find your computer\'s performance is bad when running Tibia, you should try reducing the frame rate. Note that this function is not available if you have checked "No Frame Rate Limit".')
         &minimumScrollValue: 10
-        &maximumScrollValue: 501
+        &maximumScrollValue: 200
       OptionRow
         height: 14
         OptionText
@@ -138,4 +142,4 @@ OptionPage
         !text: tr('Async Texture Loading')
         !gui-help: tr('Loads textures asynchronously and uses less memory.')
   OptionResetButton
-    @onReset: modules.client_options.resetOptions({ 'antialiasingMode', 'hdMode', 'fullscreen', 'dontStretchShrink', 'limitVisibleDimension', 'vsync', 'backgroundFrameRate', 'showFps', 'optimizeFps', 'floorViewMode', 'floorFading', 'drawEffectOnTop', 'floatingEffect', 'forceEffectOptimization', 'asyncTxtLoading', 'showPing' })
+    @onReset: modules.client_options.resetOptions({ 'antialiasingMode', 'hdMode', 'fullscreen', 'scaleOnlyIntegralMultiples', 'dontStretchShrink', 'limitVisibleDimension', 'vsync', 'noFrameLimit', 'backgroundFrameRate', 'showFps', 'optimizeFps', 'floorViewMode', 'floorFading', 'drawEffectOnTop', 'floatingEffect', 'forceEffectOptimization', 'asyncTxtLoading', 'showPing' })

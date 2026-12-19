@@ -2,7 +2,7 @@
 ChatDialogWindow < MainWindow
   padding: 0
 
-  Label
+  TibiaTextCaption
     id: title
     anchors.top: parent.top
     anchors.left: parent.left
@@ -11,8 +11,6 @@ ChatDialogWindow < MainWindow
     margin-left: 4
     margin-right: 4
     height: 14
-    font: Verdana Bold-11px
-    color: #909090
     text-align: center
     phantom: true
 
@@ -24,13 +22,9 @@ ChatDialogLabel < TibiaText
   height: 14
   text-align: left
 
-// sunken 1px frame around a checkbox
-ChatDialogFrame < UIWidget
-  height: 22
-  border-width: 1
-  border-color: #262626
-  border-color-right: #686868
-  border-color-bottom: #686868
+// sunken 1px frame around a checkbox (TibiaFrame1PixelDown, as the line of TibiaMenuOptionCheckBox)
+ChatDialogFrame < TibiaFrame1PixelDown
+  height: $option-line-height
   focusable: false
 
 ChatDialogCheckBox < QtCheckBox
@@ -44,7 +38,7 @@ ChatDialogCheckBox < QtCheckBox
 
 
 ChatDialogList < TextList
-  background-color: #404040
+  background-color: $tableview-background
   padding: 1
   padding-right: 1
   focusable: false
@@ -55,6 +49,22 @@ ChatListEntry < TibiaText
   text-offset: 2 0
   focusable: true
   phantom: false
+
+// rows of the lists (TibiaTableView colours), read by console.lua (paintChatList): striped, the chosen one lighter
+ChatListRow < UIWidget
+  color: $text-dialog
+  background-color: $tableview-item-background
+
+ChatListRowAlternate < UIWidget
+  color: $text-dialog
+  background-color: $tableview-alternate-background
+
+ChatListRowSelected < UIWidget
+  color: $text-default
+  background-color: $tableview-selection
+
+ChatListRowEditing < UIWidget
+  background-color: $textfield-background
 
 // row being typed after "Add"
 // campo de texto do design system (data/styles/components/textfield.otui), com a cor de valor de lista

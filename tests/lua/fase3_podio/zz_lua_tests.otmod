@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 3 offline tests: Customise Podium of a creature (0xC2/0x9F, items 02-4 and 16-1) and the menu option on every podium (run with tools/run_lua_tests.ps1 -Suite fase3_podio, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

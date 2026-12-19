@@ -3,8 +3,33 @@ SocialText < TibiaText
   height: 13
   phantom: true
 
+  // text of the chosen table row (styleData.selected: TextFieldTextSelected); setOn by the Lua
+  $on:
+    color: $text-textfield-selected
+
+// styleType "Caption"
 SocialTitleText < SocialText
-  color: #909090
+  color: $text-caption
+
+// type of an activity in the tables (TeamJoinPage/TeamAssemblePage: styleType "WhiteCaption")
+SocialKindText < SocialText
+  color: $text-white-caption
+
+  $on:
+    color: $text-white-caption
+
+// character name of the account search: styleType "VipOnline" when online, else "Dialog"
+// (FriendsAccountSearchPage.qml); setOn(online) by the Lua
+SocialVipNameText < SocialText
+  $on:
+    color: $text-vip-online
+
+// online status of the account search: textColors VipOnline / VipOffline; setOn(online) by the Lua
+SocialOnlineStatusText < SocialText
+  color: $text-vip-offline
+
+  $on:
+    color: $text-vip-online
 
 SocialCenterText < SocialText
   text-align: center
@@ -16,6 +41,17 @@ SocialButton < Button
   size: 43 20
   text-offset: 0 2
 
+// icon button of the account search; disabled it is covered by the TibiaDisabledOverlay
+// (FriendsAccountSearchPage.qml l.588-599), shown by tab_friends.lua
+SocialSearchButton < SocialButton
+  icon-color: white
+
+  TibiaDisabledOverlay
+    id: disabledOverlay
+    anchors.fill: parent
+    margin: 1
+    visible: false
+
 SocialPanel < UIWidget
 
 // titled box
@@ -25,23 +61,29 @@ SocialRaised < TibiaFrame2PixelUpFilled
 
 SocialSunken < TibiaFrame1PixelDown
 
+// TibiaTableView: background tableViewBackgroundColor, header tableViewHeaderColor
 SocialTable < SocialSunken
-  background-color: #414141
+  background-color: $tableview-background
 
 SocialHeader < UIWidget
-  background-color: #363636
+  background-color: $tableview-header-background
   phantom: true
 
-SocialLine < UIWidget
-  background-color: #737373
+// lines of the tables: between the columns the official TibiaVerticalSeparator (FriendsBadgesPage.qml, dark + bright,
+// 2 px; widgets.lua puts it 1 px to the left so the bright line stays on the measured column); under the header the
+// bright line of the TibiaHorizontalSeparator (horizontal_line_bright of the rcc)
+SocialColumnLine < TibiaVerticalSeparator
+
+SocialHeaderLine < UIWidget
+  image-source: /images/ui/horizontal_line_bright
+  image-repeated: true
   phantom: true
 
 SocialClip < UIWidget
   clipping: true
 
-SocialEmpty < UIWidget
-  font: Verdana Bold-11px
-  color: #c0c0c0
+// text over an empty table (TibiaText centred)
+SocialEmpty < TibiaText
   text-align: center
   phantom: true
 
@@ -64,7 +106,7 @@ SocialSearchEdit < TibiaTextSearchField
 // the name of the friend search: its button at the right is the search, not the clear one
 SocialNameEdit < TibiaTextField
   width: 50
-  placeholder: Type to search
+  !placeholder: tr('Type to search')
 
 SocialInfo < TibiaGuiHelp
 
@@ -74,13 +116,28 @@ SocialIcon < UIWidget
 // official TibiaPremiumStateButton of the Team Finder (shown only without premium)
 SocialPremiumButton < TibiaPremiumStateButton
 
+// row of a table: the list row of the design system. VirtualList reuses the rows, so the alternation by position
+// ($alternate) is cancelled and the even items are "on" (tableViewAlternateColor); the chosen row is checked
+SocialRow < TibiaListRow
+  height: 16
+  background-color: $tableview-item-background
+
+  $alternate:
+    background-color: $tableview-item-background
+
+  $on:
+    background-color: $tableview-alternate-background
+
+  // after $on, so that a chosen even row shows the selection
+  $checked:
+    background-color: $tableview-selection
+
 // row of the activity list: bold type, then the name
-SocialActivityRow < UIWidget
+SocialActivityRow < SocialRow
   focusable: false
 
-  SocialText
+  SocialKindText
     id: kind
-    color: #f4f4f4
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 2
@@ -92,8 +149,6 @@ SocialActivityRow < UIWidget
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 5
-
-SocialRow < UIWidget
 
 SocialWindow < MainWindow
   id: socialWindow

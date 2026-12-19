@@ -31,7 +31,7 @@ UIWidget
       anchors.top: parent.top
       margin-right: 10
       margin-top: 26
-      !tooltip: ('Whenever you defat a creature, it drops a set of loot with a\ncertain chance. The equipment loot bonus shows your chance to\nget a second set of loot, but limited to equipment.')
+      !tooltip: tr('Whenever you defeat a creature, it drops a set of loot with a\ncertain chance. The equipment loot bonus shows your chance to\nget a second set of loot, but limited to equipment.')
     TibiaText
       id: InfoLabel
       anchors.right: InfoIcon.left

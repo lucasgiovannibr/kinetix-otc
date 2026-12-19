@@ -1,10 +1,10 @@
 // Combat Basics (hints 3 to 6 and 11, one per vocation). The picture is the official hint_NN_vocation<name>
 // (banner, strengths, "How to play" and spells already inside it); setImageSource is called from the controller.
-// Window measured on the official 15.40 print (about 430x470).
+// Window of TutorialHintDialog.qml: picture + 2 * dialogMarginBorder (16) wide and 29 + 400 + 10 + 2 + 10 + 20 + 16 high.
 NewMainWindow
   id: combatBasicsWindow
   !text: tr('Combat Basics')
-  size: 430 470
+  size: 432 487
   @onEnter: modules.game_tutorial.closeHintWindows()
   @onEscape: modules.game_tutorial.closeHintWindows()
 
@@ -12,7 +12,7 @@ NewMainWindow
     id: hintImage
     anchors.top: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    margin-top: 28
+    margin-top: $dialog-content-to-frame-margin
     size: 400 400
     phantom: true
 
@@ -20,16 +20,16 @@ NewMainWindow
     anchors.top: hintImage.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    margin-top: 7
-    margin-left: 14
-    margin-right: 14
+    margin-top: $margin-unrelated
+    margin-left: $dialog-content-to-frame-margin
+    margin-right: $dialog-content-to-frame-margin
 
   QtButton
     id: okButton
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    margin-bottom: 14
-    margin-right: 14
-    size: 44 18
+    margin-bottom: $dialog-content-to-frame-margin
+    margin-right: $dialog-content-to-frame-margin
+    size: 43 20
     !text: tr('Ok')
     @onClick: modules.game_tutorial.closeHintWindows()

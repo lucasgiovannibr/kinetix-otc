@@ -1,152 +1,78 @@
-BattleIcon < UIButton
-  size: 20 20
-  image-source: /images/options/button_empty
-  // sunken while its entries are shown, raised once they are hidden (checked)
-  image-clip: 20 0 20 20
-  image-border: 3
+// battlelist.qml filterButton: TibiaButton grey of iconButtonSize, checkable; "checked" there means the group is
+// shown (buttonShouldBeChecked = !isFilterActive), so the button is down while the group is shown. Here the widget is
+// checked while the group is hidden (battle.lua), so the images are swapped: down normally, up when checked.
+BattleIcon < TibiaButton
+  width: $icon-button-size
+  height: $icon-button-size
+  padding: 0
   checkable: true
+  image-source: /images/ui/buttons/button-grey-down
 
-  $pressed:
-    image-clip: 0 0 20 20
+  // TibiaButton.qml l.70-75: the image moves 1 px right and down while the button is down (pressed or the
+  // official "checked", here our normal state)
+  icon-align: center
+  icon-offset: 1 1
 
   $checked:
-    image-clip: 0 0 20 20
+    image-source: /images/ui/buttons/button-grey-up
+    icon-offset: 0 0
 
-  $hover !disabled:
-    image-color: #ffffffcc
-
-  $disabled:
-    image-color: #ffffff88
-
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
+  $pressed:
+    image-source: /images/ui/buttons/button-grey-down
+    icon-offset: 1 1
 
 BattlePlayers < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-players
+  icon-source: /images/game/battle/icon-battlelist-players
 
 BattleNPCs < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-npc
+  icon-source: /images/game/battle/icon-battlelist-npc
 
 BattleMonsters < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-monster
+  icon-source: /images/game/battle/icon-battlelist-monster
 
 BattleSkulls < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-skull
+  icon-source: /images/game/battle/icon-battlelist-skull
 
 BattleParty < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-party
+  icon-source: /images/game/battle/icon-battlelist-party
 
 BattleKnights < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-knight
+  icon-source: /images/game/battle/icon-battlelist-knight
 
 BattlePaladins < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-paladin
+  icon-source: /images/game/battle/icon-battlelist-paladin
 
 BattleDruids < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-druid
+  icon-source: /images/game/battle/icon-battlelist-druid
 
 BattleSorcerers < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-sorcerer
+  icon-source: /images/game/battle/icon-battlelist-sorcerer
 
 BattleMonks < BattleIcon
   @onSetup: |
     self:setVisible(true)
   
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-monk
+  icon-source: /images/game/battle/icon-battlelist-monk
 
 BattleSummons < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-summon
+  icon-source: /images/game/battle/icon-battlelist-summon
 
 BattleMembersOwnGuild < BattleIcon
-  UIWidget
-    id: iconWidget
-    anchors.centerIn: parent
-    image-color: white
-    focusable: false
-    phantom: true
-    image-source: /images/game/battle/icon-battlelist-own-guild
+  icon-source: /images/game/battle/icon-battlelist-own-guild
 
 MiniWindow
   caption-icon: /images/game/battle/icon-battlelist
   !caption: tr('Battle List')
   header-buttons: additionalButton contextMenuButton toggleFilterButton
   id: battleWindow
-  height: 166
+  // battlelist.qml initialContentHeight 75 + header and bottom border (19); battle.lua raises it to the minimum
+  height: 94
   image-smooth: false
   @onOpen: onOpen()
   @onClose: onClose()
   &save: true
    
+  // filter buttons: the tooltip ("Show %1" / "Hide %1") is set by battle.lua (battlelist.qml tooltipPrefix)
   Panel
     id: filterPanel
     anchors.top: parent.top
@@ -164,62 +90,50 @@ MiniWindow
 
     BattlePlayers
       id: hidePlayers
-      !tooltip: tr('Hide players')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattleKnights
       id: hideKnights
-      !tooltip: tr('Hide knights')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattlePaladins
       id: hidePaladins
-      !tooltip: tr('Hide paladins')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattleDruids
       id: hideDruids
-      !tooltip: tr('Hide druids')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattleSorcerers
       id: hideSorcerers
-      !tooltip: tr('Hide sorcerers')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattleMonks
       id: hideMonks
-      !tooltip: tr('Hide monks')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattleSummons
       id: hideSummons
-      !tooltip: tr('Hide summons')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattleNPCs
       id: hideNPCs
-      !tooltip: tr('Hide Npcs')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattleMonsters
       id: hideMonsters
-      !tooltip: tr('Hide monsters')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattleSkulls
       id: hideSkulls
-      !tooltip: tr('Hide non-skull players')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattleParty
       id: hideParty
-      !tooltip: tr('Hide party members')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
     BattleMembersOwnGuild
       id: hideMembersOwnGuild
-      !tooltip: tr('Hide own guild members')
       @onClick: modules.game_battle.onFilterButtonClick(self)
 
   HorizontalSeparator
@@ -273,21 +187,26 @@ BattleListSubMenu < PopupMenu
     id: openNewBattleList
     !text: tr('Open secondary battle list')
 
-    Label
+    // context_premium_feature (client.en.qm 15.40): "(Premium feature)" in #1872c3 = blue2, the menu font
+    TibiaText
       id: premiumTag
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
       margin-right: 0
-      font: verdana-11px-rounded
-      color: #1872c3
+      font: $font-outline
+      color: $color-blue2
       text-auto-resize: true
       !text: tr('(Premium feature)')
       phantom: true
       visible: false
 
-  HorizontalSeparator
-    margin-top: 2
-    margin-bottom: 3
+  BattleListMenuButton
+    id: makePrimaryBattleList
+    !text: tr('Set as primary battle list')
+
+  // 3 px above from the entry spacing of the menu, 3 below from the separator (ContextMenuTemplate.qml)
+  TibiaContextMenuSeparator
+    id: sortSeparator
 
   BattleListMenuOption
     id: sortAscByDisplayTime
@@ -320,3 +239,69 @@ BattleListSubMenu < PopupMenu
   BattleListMenuOption
     id: sortDescByName
     !text: tr('Sort Descending by Name')
+
+  // ASSUMED(15.40): the configuration menu is built in C++ (onShowConfigurationMenu); its entries come from the
+  // battlelist_configure_menuentry_* texts. Here the groups follow the sort entries; checked = the group is shown
+  // 3 px above from the entry spacing of the menu, 3 below from the separator (ContextMenuTemplate.qml)
+  TibiaContextMenuSeparator
+    id: filterSeparator
+
+  BattleListMenuOption
+    id: menu_hidePlayers
+    !text: tr('Players')
+
+  BattleListMenuOption
+    id: menu_hideKnights
+    !text: tr('Knights')
+
+  BattleListMenuOption
+    id: menu_hidePaladins
+    !text: tr('Paladins')
+
+  BattleListMenuOption
+    id: menu_hideDruids
+    !text: tr('Druids')
+
+  BattleListMenuOption
+    id: menu_hideSorcerers
+    !text: tr('Sorcerers')
+
+  BattleListMenuOption
+    id: menu_hideMonks
+    !text: tr('Monks')
+
+  BattleListMenuOption
+    id: menu_hideSummons
+    !text: tr('Summons')
+
+  BattleListMenuOption
+    id: menu_hideNPCs
+    !text: tr('NPCs')
+
+  BattleListMenuOption
+    id: menu_hideMonsters
+    !text: tr('Monsters')
+
+  BattleListMenuOption
+    id: menu_hideSkulls
+    !text: tr('Non-Skulled Players')
+
+  BattleListMenuOption
+    id: menu_hideParty
+    !text: tr('Party Members')
+
+  BattleListMenuOption
+    id: menu_hideMembersOwnGuild
+    !text: tr('Members of Own Guild')
+
+// colours read by battle.lua (no hex in the Lua): the highlighted caption of the primary list
+// (battlelist.qml highlightCaption, WidgetCaptionHighilght = white1), the "(Premium feature)" mark
+// (context_premium_feature #1872c3) and the text of the tooltip (tooltip-text)
+BattleListPrimaryCaption < UIWidget
+  color: $text-widget-caption-highlight
+
+BattleListPremiumMark < UIWidget
+  color: $color-blue2
+
+BattleListTooltipText < UIWidget
+  color: $tooltip-text

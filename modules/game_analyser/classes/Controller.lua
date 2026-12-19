@@ -14,6 +14,16 @@ if not ControllerAnalyser then
 end
 
 
+-- cancels the timers of startEvent (called again on the next login)
+function ControllerAnalyser:stopEvent()
+	for _, key in ipairs({ "event250", "event1000", "event2000", "eventGraph" }) do
+		if ControllerAnalyser[key] then
+			ControllerAnalyser[key]:cancel()
+			ControllerAnalyser[key] = nil
+		end
+	end
+end
+
 function ControllerAnalyser:startEvent()
 	if HuntingAnalyser then
 		HuntingAnalyser.session = os.time()
@@ -40,10 +50,7 @@ function ControllerAnalyser:startEvent()
 		PartyHuntAnalyser.session = os.time()
 	end
 
-	if ControllerAnalyser.eventGraph then ControllerAnalyser.eventGraph:cancel() end
-	if ControllerAnalyser.event250 then ControllerAnalyser.event250:cancel() end
-	if ControllerAnalyser.event1000 then ControllerAnalyser.event1000:cancel() end
-	if ControllerAnalyser.event2000 then ControllerAnalyser.event2000:cancel() end
+	ControllerAnalyser:stopEvent()
 
     ControllerAnalyser.event250 = cycleEvent(function()
         if g_game.isOnline() then

@@ -1,0 +1,11 @@
+Module
+  name: game_outfitmemorial
+  description: Memorial of the Golden Outfit and Royal Costume owners (0xB0), as OutfitMemorialDialog.qml
+  sandboxed: true
+  scripts: [ outfitmemorial ]
+  autoload: true
+  autoload-priority: 1200
+  dependencies:
+    - game_interface
+  @onLoad: init()
+  @onUnload: terminate()

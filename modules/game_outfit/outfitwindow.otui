@@ -1,5 +1,6 @@
 // "Customise Character": OutfitDialog.qml, OutfitDialogLayout.qml, OutfitSelection.qml and OutfitPresetSelection.qml of
-// the official client 15.40. The height of "Change Appearance" follows its lines (outfit.lua, fitHeight).
+// the official client 15.40. The height of "Change Appearance" follows its lines (outfit.lua, fitHeight). The same window
+// is "Customise Podium" for the 0xC8 mode 5 and "Customise Hireling" for the mode 3.
 
 // titled panel with the content 5 px inside its 2 px border (TibiaPanelWithCaption, collapsible: false)
 OutfitPanel < TibiaFrame2PixelUpFilledWithCaption
@@ -255,6 +256,12 @@ TibiaMainDialog
       id: configureChecks
       anchors.fill: parent
 
+      // "Outfit" (outfit_caption) and "Podium" (show_socket_caption) only in "Customise Podium" (outfit.lua)
+      TibiaMenuOptionCheckBox
+        id: podiumOutfit
+        !text: tr('Outfit')
+        visible: false
+
       TibiaMenuOptionCheckBox
         id: addon1
         !text: tr('Addon %d', 1)
@@ -270,6 +277,19 @@ TibiaMainDialog
       TibiaMenuOptionCheckBox
         id: randomMount
         !text: tr('Random Mount')
+
+      TibiaMenuOptionCheckBox
+        id: podiumShown
+        !text: tr('Podium')
+        visible: false
+
+      // "Customise Hireling" has no check here: outfit_no_configuration, centred and wrapped (OutfitDialog.qml)
+      TibiaTextWrap
+        id: noConfiguration
+        height: 26
+        text-align: top
+        !text: tr('Nothing to configure')
+        visible: false
 
   // ------------------------------------------------------------------ appearance
   OutfitPanel

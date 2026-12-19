@@ -80,20 +80,9 @@ if ENABLE_SERVERS then
             port = 7175,
             httpLogin = true,
             useAuthenticator = false
-        },
-
-        -- External server
-        ---
-        -- Configuration for external server ip.net.
-        -- @class table
-        -- @name ip_net
-        -- @field port TCP port used for connection
-        -- @field httpLogin Indicates if the server allows HTTP login
-        --
-        ["ip.net"] = {
-            port = 7171,
-            httpLogin = false
         }
+        -- 15.40 has only the web login: every entry is the address of a login service
+        -- (http:// or https://), never a host with the old binary login on port 7171.
     }
 end
 

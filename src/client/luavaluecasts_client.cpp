@@ -513,6 +513,47 @@ int push_luavalue(const SubOffer& subOffer) {
     return 1;
 }
 
+// 15.40 (official 0xFC): the products of a bundle, a list of {name, type, icon | id | sex, maleOutfitId,
+// femaleOutfitId, head, body, legs, feet}
+static void pushStoreBundle(const std::vector<StoreBundleEntry>& bundle) {
+    g_lua.createTable(bundle.size(), 0);
+    for (size_t i = 0; i < bundle.size(); ++i) {
+        const auto& entry = bundle[i];
+        const auto& visual = entry.visual;
+        g_lua.createTable(0, 11);
+        g_lua.pushString(entry.name);
+        g_lua.setField("name");
+        g_lua.pushInteger(visual.type);
+        g_lua.setField("type");
+        if (visual.type == Otc::GameStoreInfoType_t::SHOW_NONE) {
+            g_lua.pushString(visual.icon);
+            g_lua.setField("icon");
+        } else if (visual.type == Otc::GameStoreInfoType_t::SHOW_MOUNT || visual.type == Otc::GameStoreInfoType_t::SHOW_ITEM ||
+                   visual.type == Otc::GameStoreInfoType_t::SHOW_OUTFIT) {
+            g_lua.pushInteger(visual.id);
+            g_lua.setField("id");
+        } else if (visual.type == Otc::GameStoreInfoType_t::SHOW_HIRELING) {
+            g_lua.pushInteger(visual.sex);
+            g_lua.setField("sex");
+            g_lua.pushInteger(visual.maleOutfitId);
+            g_lua.setField("maleOutfitId");
+            g_lua.pushInteger(visual.femaleOutfitId);
+            g_lua.setField("femaleOutfitId");
+        }
+        if (visual.type == Otc::GameStoreInfoType_t::SHOW_OUTFIT || visual.type == Otc::GameStoreInfoType_t::SHOW_HIRELING) {
+            g_lua.pushInteger(visual.head);
+            g_lua.setField("head");
+            g_lua.pushInteger(visual.body);
+            g_lua.setField("body");
+            g_lua.pushInteger(visual.legs);
+            g_lua.setField("legs");
+            g_lua.pushInteger(visual.feet);
+            g_lua.setField("feet");
+        }
+        g_lua.rawSeti(i + 1);
+    }
+}
+
 int push_luavalue(const StoreOffer& offer) {
     g_lua.createTable(0, 20);
     g_lua.pushString(offer.name);
@@ -579,6 +620,8 @@ int push_luavalue(const StoreOffer& offer) {
     g_lua.setField("stateNewUntil");
     g_lua.pushInteger(offer.productsCapacity);
     g_lua.setField("productsCapacity");
+    pushStoreBundle(offer.bundle);
+    g_lua.setField("bundle");
 
     return 1;
 }
@@ -648,18 +691,26 @@ int push_luavalue(const HomeOffer& homeOffer) {
     g_lua.setField("userConfiguration");
     g_lua.pushInteger(homeOffer.productsCapacity);
     g_lua.setField("productsCapacity");
+    pushStoreBundle(homeOffer.bundle);
+    g_lua.setField("bundle");
 
     return 1;
 }
 
 int push_luavalue(const Banner& banner) {
-    g_lua.createTable(0, 5);
+    g_lua.createTable(0, 8);
     g_lua.pushString(banner.image);
     g_lua.setField("image");
     g_lua.pushInteger(banner.bannerType);
     g_lua.setField("bannerType");
     g_lua.pushInteger(banner.offerId);
     g_lua.setField("offerId");
+    g_lua.pushInteger(banner.value);
+    g_lua.setField("value");
+    g_lua.pushString(banner.text1);
+    g_lua.setField("text1");
+    g_lua.pushString(banner.text2);
+    g_lua.setField("text2");
     g_lua.pushInteger(banner.unknownByte1);
     g_lua.setField("unknownByte1");
     g_lua.pushInteger(banner.unknownByte2);
@@ -772,6 +823,8 @@ int push_luavalue(const BestiaryMonsterData& data) {
     g_lua.setField("secondUnlock");
     g_lua.pushInteger(data.lastProgressKillCount);
     g_lua.setField("lastProgressKillCount");
+    g_lua.pushBoolean(data.flag);
+    g_lua.setField("flag"); // 15.40 bool after the three limits, ASSUMED(15.40): meaning unknown
     g_lua.pushInteger(data.difficulty);
     g_lua.setField("difficulty");
     g_lua.pushInteger(data.ocorrence);
@@ -810,6 +863,12 @@ int push_luavalue(const BestiaryMonsterData& data) {
         g_lua.setField("combat");
         g_lua.pushString(data.location);
         g_lua.setField("location");
+        g_lua.createTable(data.locations.size(), 0);
+        for (size_t i = 0; i < data.locations.size(); ++i) {
+            g_lua.pushString(data.locations[i]);
+            g_lua.rawSeti(i + 1);
+        }
+        g_lua.setField("locations");
     }
 
     return 1;
@@ -865,17 +924,38 @@ int push_luavalue(const BestiaryCharmsData& charmData) {
         g_lua.rawSeti(i + 1);
     }
     g_lua.setField("finishedMonsters");
+
+    // 15.40 entries of the final list: { raceId, flag, hasValue, value } (flag, hasValue and value ASSUMED(15.40))
+    g_lua.createTable(charmData.finishedMonsterEntries.size(), 0);
+    for (size_t i = 0; i < charmData.finishedMonsterEntries.size(); ++i) {
+        const auto& entry = charmData.finishedMonsterEntries[i];
+        g_lua.createTable(0, 4);
+        g_lua.pushInteger(entry.raceId);
+        g_lua.setField("raceId");
+        g_lua.pushBoolean(entry.flag);
+        g_lua.setField("flag");
+        g_lua.pushBoolean(entry.hasValue);
+        g_lua.setField("hasValue");
+        g_lua.pushInteger(entry.value);
+        g_lua.setField("value");
+        g_lua.rawSeti(i + 1);
+    }
+    g_lua.setField("finishedMonsterEntries");
     return 1;
 }
 
 int push_luavalue(const BestiaryOverviewMonsters& monster) {
-    g_lua.createTable(0, 3);
+    g_lua.createTable(0, 6);
     g_lua.pushInteger(monster.id);
     g_lua.setField("id");
+    g_lua.pushBoolean(monster.flag);
+    g_lua.setField("flag"); // ASSUMED(15.40): meaning unknown
     g_lua.pushInteger(monster.currentLevel);
     g_lua.setField("currentLevel");
     g_lua.pushInteger(monster.occurrence);
     g_lua.setField("occurrence");
+    g_lua.pushInteger(monster.extra);
+    g_lua.setField("extra"); // ASSUMED(15.40): meaning unknown
     g_lua.pushInteger(monster.creatureAnimusMasteryBonus);
     g_lua.setField("creatureAnimusMasteryBonus");
     return 1;
@@ -1472,89 +1552,6 @@ int push_luavalue(const SoundDebugSnapshot& snapshot) {
     return 1;
 }
 #endif // FRAMEWORK_SOUND
-
-int push_luavalue(const DailyRewardItem& item) {
-    g_lua.createTable(0, 3);
-    g_lua.pushInteger(item.itemId);
-    g_lua.setField("itemId");
-    g_lua.pushString(item.name);
-    g_lua.setField("name");
-    g_lua.pushInteger(item.weight);
-    g_lua.setField("weight");
-    return 1;
-}
-
-int push_luavalue(const DailyRewardBundle& bundle) {
-    g_lua.createTable(0, 4);
-    g_lua.pushInteger(bundle.bundleType);
-    g_lua.setField("bundleType");
-    g_lua.pushInteger(bundle.itemId);
-    g_lua.setField("itemId");
-    g_lua.pushString(bundle.name);
-    g_lua.setField("name");
-    g_lua.pushInteger(bundle.count);
-    g_lua.setField("count");
-    return 1;
-}
-
-int push_luavalue(const DailyRewardDay& day) {
-    g_lua.createTable(0, 4);
-    g_lua.pushInteger(day.redeemMode);
-    g_lua.setField("redeemMode");
-    g_lua.pushInteger(day.itemsToSelect);
-    g_lua.setField("itemsToSelect");
-    g_lua.createTable(day.selectableItems.size(), 0);
-    for (size_t i = 0; i < day.selectableItems.size(); ++i) {
-        push_luavalue(day.selectableItems[i]);
-        g_lua.rawSeti(i + 1);
-    }
-    g_lua.setField("selectableItems");
-
-    g_lua.createTable(day.bundleItems.size(), 0);
-    for (size_t i = 0; i < day.bundleItems.size(); ++i) {
-        push_luavalue(day.bundleItems[i]);
-        g_lua.rawSeti(i + 1);
-    }
-    g_lua.setField("bundleItems");
-
-    return 1;
-}
-
-int push_luavalue(const DailyRewardData& data) {
-    g_lua.createTable(0, 5);
-    g_lua.pushInteger(data.days);
-    g_lua.setField("days");
-
-    g_lua.createTable(data.freeRewards.size(), 0);
-    for (size_t i = 0; i < data.freeRewards.size(); ++i) {
-        push_luavalue(data.freeRewards[i]);
-        g_lua.rawSeti(i + 1);
-    }
-    g_lua.setField("freeRewards");
-
-    g_lua.createTable(data.premiumRewards.size(), 0);
-    for (size_t i = 0; i < data.premiumRewards.size(); ++i) {
-        push_luavalue(data.premiumRewards[i]);
-        g_lua.rawSeti(i + 1);
-    }
-    g_lua.setField("premiumRewards");
-
-    g_lua.createTable(data.bonuses.size(), 0);
-    for (size_t i = 0; i < data.bonuses.size(); ++i) {
-        g_lua.createTable(0, 2);
-        g_lua.pushString(data.bonuses[i].name);
-        g_lua.setField("name");
-        g_lua.pushInteger(data.bonuses[i].id);
-        g_lua.setField("id");
-        g_lua.rawSeti(i + 1);
-    }
-    g_lua.setField("bonuses");
-
-    g_lua.pushInteger(data.maxUnlockableDragons);
-    g_lua.setField("maxUnlockableDragons");
-
-    return 1;
-}
 
 int push_luavalue(const CyclopediaCharacterOffenceStats& data)
 {

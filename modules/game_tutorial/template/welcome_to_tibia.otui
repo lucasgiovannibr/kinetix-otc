@@ -1,0 +1,101 @@
+// Welcome to Tibia (hint 13; 15.40 client.exe FUN_1404f5220 and TutorialHintDialog.qml). No caption: crest and the
+// banner banner_tutorialpopup_welcometotibia; a 1 px bevel frame holds the Newhaven backdrop (454x419) with the green
+// "Journey on" button (left 163, bottom 33, buttonWidthWider, start-playing decoration 6 px around it) and, to its
+// right, the world map with the "you are here" pin. The map pane is as wide as it is high and starts 49 px under the
+// backdrop (Layout.leftMargin -49, z -1). Drag moves the map, the wheel zooms 0.25x to 1x (controller).
+// Window: 14 px dialog border around the 875x421 frame, the frame 67 px from the top as in The World Awaits.
+NewHeadlessWindow
+  id: welcomeToTibiaWindow
+  size: 903 505
+  @onEnter: modules.game_tutorial.closeHintWindows()
+  @onEscape: modules.game_tutorial.closeHintWindows()
+
+  UIWidget
+    id: crest
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: -33
+    size: 145 56
+    image-source: /images/game/tutorial/backdrop_crest
+    phantom: true
+
+  UIWidget
+    id: banner
+    anchors.top: parent.top
+    anchors.horizontalCenter: parent.horizontalCenter
+    margin-top: 14
+    size: 320 44
+    image-source: /images/game/tutorial/banner_tutorialpopup_welcometotibia
+    phantom: true
+
+  UIWidget
+    id: content
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 67
+    margin-left: 14
+    size: 875 421
+    phantom: true
+
+    // world map: drawn first so the backdrop covers its first 49 px
+    UIWidget
+      id: mapViewport
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 406
+      size: 468 419
+      clipping: true
+      background-color: $color-black2
+
+      UIWidget
+        id: mapImage
+        anchors.top: parent.top
+        anchors.left: parent.left
+        phantom: true
+
+      UIWidget
+        id: youAreHerePin
+        anchors.top: parent.top
+        anchors.left: parent.left
+        size: 126 41
+        image-source: /images/game/tutorial/overlay_pin
+        phantom: true
+        visible: false
+
+    UIWidget
+      id: art
+      anchors.top: parent.top
+      anchors.left: parent.left
+      margin-top: 1
+      margin-left: 1
+      size: 454 419
+      image-source: /images/game/tutorial/backdrop_popup_welcometonewhaven
+      phantom: true
+
+    // TutorialHintDialog.qml imageButton: TibiaButton color "green", width buttonWidthWider (108), with the
+    // button_startplaying_idle frame drawn startplayingDecorationMargin (6) outside it (frame 120x33 at 157, 359)
+    TibiaButtonGreen
+      id: journeyOnButton
+      anchors.top: art.top
+      anchors.left: art.left
+      margin-top: 365
+      margin-left: 163
+      width: $button-width-wider
+      !text: tr('Journey on')
+      @onClick: modules.game_tutorial.closeHintWindows()
+
+      UIWidget
+        id: decoration
+        anchors.top: parent.top
+        anchors.left: parent.left
+        margin-top: -6
+        margin-left: -6
+        size: 120 33
+        image-source: /images/game/tutorial/button_startplaying_idle
+        phantom: true
+
+    TibiaFrame1PixelDown
+      id: contentFrame
+      anchors.fill: parent
+      phantom: true

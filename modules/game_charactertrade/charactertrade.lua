@@ -7,9 +7,22 @@ local MAX_ARGUMENTS = 5 -- cMAXIMUM_HIGHLIGHT_COUNT: Store items and text highli
 local SELECTOR_CELLS = 1000 -- cells drawn at once in the item selector
 local ANSWER_TIMEOUT = 10000
 
-local COLOR_TEXT = '#c0c0c0'
-local COLOR_HIGHLIGHT = '#f4f4f4'
-local COLOR_ERROR = '#d33c3c'
+-- text colours by official role (TibiaStyle.qml textColors), read from the design system styles (the TibiaText*
+-- components and data/styles/0-tokens.otui), so that no hex lives here; filled by loadColors() in init()
+local COLOR_TEXT, COLOR_WHITE, COLOR_DIMMED, COLOR_PRICE_INVALID
+
+local function roleColor(style)
+    local node = g_ui.getStyle(style)
+    return node and node.color
+end
+
+local function loadColors()
+    COLOR_TEXT = roleColor('TibiaText')                  -- Dialog
+    COLOR_WHITE = roleColor('TibiaTextWhite')            -- White
+    COLOR_DIMMED = roleColor('CharacterTradeDimmedText') -- Disabled
+    -- CharacterTradeCharacterOverview.qml l.172: an unacceptable price is TibiaStyle.red1 (Warning)
+    COLOR_PRICE_INVALID = roleColor('TibiaTextWarning')
+end
 
 -- official texts (client.en.qm); the translation is looked up when drawing
 local HINT_CONDITIONS =
@@ -65,7 +78,7 @@ local function formatEnd(timestamp)
 end
 
 local function white(text)
-    return '[color=#ffffff]' .. tostring(text) .. '[/color]'
+    return '[color=' .. COLOR_WHITE .. ']' .. tostring(text) .. '[/color]'
 end
 
 local function balance(resource)
@@ -189,7 +202,8 @@ local function drawConditions()
         return
     end
     for _, condition in ipairs(state.base.conditions) do
-        addLine(rows, condition[2] and 'yes' or 'no', condition[1], condition[2] and COLOR_TEXT or COLOR_HIGHLIGHT)
+        -- CharacterTradeNotifications.qml: the text is always Dialog, only the icon tells the state
+        addLine(rows, condition[2] and 'yes' or 'no', condition[1], COLOR_TEXT)
     end
 end
 
@@ -209,7 +223,7 @@ local function drawCharacter()
     local editable = state.page == 2 and not state.selecting
     content:setEnabled(editable)
     -- opacity does not reach the children: each text and icon is dimmed on its own
-    local dimmed = '#777777'
+    local dimmed = COLOR_DIMMED
     if not base then
         return
     end
@@ -253,7 +267,7 @@ local function drawCharacter()
             row.icon:setImageClip(categoryClip(chosen.category))
             row.text:setMarginLeft(30)
             row.text:setText(chosen.text)
-            row.text:setColor(editable and '#ffffff' or dimmed)
+            row.text:setColor(editable and COLOR_WHITE or dimmed)
         else
             row.button:setIcon('/images/ui/miniwindow/icon-add-small')
             row.button:setTooltip(editable and tr('Select an outstanding feature of your character') or nil)
@@ -274,14 +288,14 @@ local function drawCharacter()
         content.price:setText(state.price and tostring(state.price) or '', true)
     end
     local problem = priceProblem()
-    content.price:setColor(problem and COLOR_ERROR or (editable and '#ffffff' or dimmed))
+    content.price:setColor(problem and COLOR_PRICE_INVALID or (editable and COLOR_WHITE or dimmed))
     content.price:setTooltip(tr('The starting price must be equal or higher than %d', base.minimumBid))
     content.endText:setText(state.endTime and formatEnd(state.endTime) or '')
     -- the official client repeats the moment in the time of its servers (CEST); this client does not know the
     -- time zone of the server, so it shows UTC
     content.endServer:setText(state.endTime and os.date('!%Y-%m-%d, %H:%M', state.endTime) .. ' UTC' or '')
     setProblem(problem or endProblem(state.endTime))
-    content.endText:setColor(editable and '#ffffff' or dimmed)
+    content.endText:setColor(editable and COLOR_WHITE or dimmed)
     content.endServer:setColor(editable and COLOR_TEXT or dimmed)
     content.priceLabel:setColor(editable and COLOR_TEXT or dimmed)
     content.endLabel:setColor(editable and COLOR_TEXT or dimmed)
@@ -301,7 +315,7 @@ local function drawSummary()
     end
 
     for _, message in ipairs(summary.errors) do
-        addLine(rows, 'no', message, COLOR_ERROR)
+        addLine(rows, 'no', message, COLOR_TEXT)
     end
 
     -- the official client leaves the page empty when the fee is 0
@@ -897,7 +911,7 @@ function show()
         end
         state.price = tonumber(digits)
         local problem = priceProblem()
-        widget:setColor(problem and COLOR_ERROR or '#ffffff')
+        widget:setColor(problem and COLOR_PRICE_INVALID or COLOR_WHITE)
         setProblem(problem or endProblem(state.endTime))
         drawFooter()
     end
@@ -958,6 +972,7 @@ local gameEvents = {
 function init()
     state = newState()
     g_ui.importStyle('charactertrade')
+    loadColors()
     connect(g_game, gameEvents)
 end
 

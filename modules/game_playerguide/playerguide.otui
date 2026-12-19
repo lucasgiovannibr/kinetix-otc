@@ -1,0 +1,146 @@
+// Player Guide (15.40 PlayerGuideWidget.qml): TibiaSidebarWidget "Player Guide" with icon-playerguide-widget,
+// minContentHeight 200 and a scroll view with three views:
+//   level up (15 s after a level up, TPlayerGuideWidgetController timer): playerguide-icon-levelup with the level
+//     5 px above its bottom (white1), then, with new spells, a separator (marginWide sides, marginNarrow top),
+//     "Newly available spells:" and the rows, "New learnable spells:" and the rows (icon 32, name, 2 px apart)
+//   unlocked entries: "Recently unlocked:" with a two-line button, separator, "Other unlocks:" and one button per
+//     entry (news entries of the Player Guide; no source in this client yet, see playerguide.lua)
+// Rows of spells: PlayerGuideSpellRow.
+
+PlayerGuideSpellRow < UIWidget
+  height: 32
+  margin-top: 2
+  phantom: true
+
+  UIWidget
+    id: icon
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+    size: 32 32
+    phantom: true
+
+  TibiaText
+    id: name
+    anchors.left: icon.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+    text-align: left
+    phantom: true
+
+PlayerGuideTitle < TibiaText
+  color: $color-white1
+  margin-left: 2
+  margin-top: 10
+  text-auto-resize: true
+
+MiniWindow
+  id: playerGuideWindow
+  !caption: tr('Player Guide')
+  caption-icon: /game_playerguide/images/icon-playerguide-widget
+  header-buttons: none
+  height: 220
+  @onOpen: modules.game_playerguide.onMiniWindowOpen()
+  @onClose: modules.game_playerguide.onMiniWindowClose()
+  &save: true
+
+  // no fit-children here: the contents are anchored to the mini window (its height is set by it) and a
+  // fit-children layout fights those anchors in an endless relayout (client never shows its window)
+  MiniWindowContents
+    layout: verticalBox
+
+    UIWidget
+      id: levelUpImage
+      height: 75
+      margin-top: 15
+      phantom: true
+      visible: false
+
+      UIWidget
+        id: levelUpIcon
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        size: 81 75
+        image-source: /game_playerguide/images/playerguide-icon-levelup
+        phantom: true
+
+        TibiaText
+          id: levelUpLevel
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.bottom: parent.bottom
+          margin-bottom: 5
+          color: $color-white1
+          text-align: center
+
+    HorizontalSeparator
+      id: autoSeparator
+      margin-top: 2
+      margin-left: 15
+      margin-right: 15
+      visible: false
+
+    PlayerGuideTitle
+      id: autoTitle
+      !text: tr('Newly available spells:')
+      visible: false
+
+    UIWidget
+      id: autoList
+      phantom: true
+      visible: false
+      layout:
+        type: verticalBox
+        fit-children: true
+
+    PlayerGuideTitle
+      id: manualTitle
+      !text: tr('New learnable spells:')
+      visible: false
+
+    UIWidget
+      id: manualList
+      phantom: true
+      visible: false
+      layout:
+        type: verticalBox
+        fit-children: true
+
+    TibiaText
+      id: recentTitle
+      margin-top: 10
+      margin-left: 5
+      !text: tr('Recently unlocked:')
+      visible: false
+
+    TibiaButton
+      id: recentButton
+      height: 45
+      margin-left: 5
+      margin-right: 5
+      margin-top: 10
+      text-wrap: true
+      font: $font-default
+      visible: false
+      @onClick: modules.game_playerguide.showLatestUnlockedEntry()
+
+    HorizontalSeparator
+      id: previousSeparator
+      margin: 5
+      visible: false
+
+    TibiaText
+      id: previousTitle
+      margin-left: 5
+      !text: tr('Other unlocks:')
+      visible: false
+
+    UIWidget
+      id: previousList
+      phantom: true
+      visible: false
+      layout:
+        type: verticalBox
+        fit-children: true
+        spacing: 5

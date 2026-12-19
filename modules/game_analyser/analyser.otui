@@ -1,11 +1,18 @@
+// AnalyticsSelectorWidget.qml: each analyser is a checkable TibiaButton (grey) that fills the width; checked (setOn)
+// while its window is open
+AnalyticsSelectorButton < TibiaButton
+  anchors.left: parent.left
+  anchors.right: parent.right
+
 MiniWindow
   caption-icon: /images/icons/icon-analyticsselector-widget
   !caption: tr('Analytics Selector')
   id: analyserMiniWindow
   &type: 'analyticsSelector'
   !text: tr('Analytics Selector')
-  height: 237
-  max-height: 237
+  // 20 (header and top margin) + 9 buttons of buttonHeightDefault 20 + 8 x marginNarrow 2 + 13 at the bottom
+  height: 229
+  max-height: 229
   @onClose: modules.game_analyser.hide();
   @onOpen: modules.game_analyser.onOpen();
   &save: true
@@ -16,147 +23,89 @@ MiniWindow
     anchors.fill: parent
     margin: 20 9 5 9
 
-    TibiaImageButton
+    // ColumnLayout of AnalyticsSelectorWidget.qml: spacing marginNarrow; texts cyclopedia_open_* (client.en.qm)
+    // cyclopedia_open_hunting_session_analyser
+    AnalyticsSelectorButton
       id: huntingButton
-      size: 148 20
+      !text: tr('Hunting Session Analyser')
       anchors.top: parent.top
-      anchors.left: parent.left
-      image-source: /images/game/analyzer/huntingButton
-      image-clip: 0 0 158 20
-      $hover !on:
-        image-clip: 0 0 158 20
-      $pressed:
-        image-clip: 0 20 158 20
-      $on:
-        image-clip: 0 20 158 20
       @onClick: toggleAnalysers('huntingButton')
 
-    TibiaImageButton
-      id: lootButton
-      size: 148 20
-      anchors.top: prev.bottom
+    // without Premium: the same place, blue, no text, the image cyclopedia-hunting-session-premium (rcc) and the
+    // tooltip cyclopedia_hunting_analyser_premium_only; it does not open the analyser (analyser.lua)
+    TibiaButtonBlue
+      id: huntingPremiumButton
+      anchors.top: huntingButton.top
       anchors.left: parent.left
+      anchors.right: parent.right
+      icon: /modules/game_analyser/images/cyclopedia-hunting-session-premium
+      !tooltip: tr('The Hunting Session Analyser is available for players with a Premium account. Premium time can be obtained from the Store.')
+      visible: false
+
+    // spacing marginNarrow (2) between the buttons: an anchor on prev.bottom starts at the last pixel of prev
+    // (y + h - 1), so the gap of 2 px is margin-top 3
+    // cyclopedia_open_loot_analyser
+    AnalyticsSelectorButton
+      id: lootButton
+      !text: tr('Loot Analyser')
+      anchors.top: huntingButton.bottom
       margin-top: 3
-      image-source: /images/game/analyzer/lootButton
-      image-clip: 0 0 158 20
-      $hover !on:
-        image-clip: 0 0 158 20
-      $pressed:
-        image-clip: 0 20 158 20
-      $on:
-        image-clip: 0 20 158 20
       @onClick: toggleAnalysers('lootButton')
 
-    TibiaImageButton
+    // cyclopedia_open_waste_analyser
+    AnalyticsSelectorButton
       id: supplyButton
-      size: 148 20
+      !text: tr('Supply Analyser')
       anchors.top: prev.bottom
-      anchors.left: parent.left
       margin-top: 3
-      image-source: /images/game/analyzer/supplyButton
-      image-clip: 0 0 158 20
-      $hover !on:
-        image-clip: 0 0 158 20
-      $pressed:
-        image-clip: 0 20 158 20
-      $on:
-        image-clip: 0 20 158 20
       @onClick: toggleAnalysers('supplyButton')
 
-    TibiaImageButton
+    // cyclopedia_open_impact_analyser
+    AnalyticsSelectorButton
       id: impactButton
-      size: 148 20
+      !text: tr('Impact Analyser')
       anchors.top: prev.bottom
-      anchors.left: parent.left
       margin-top: 3
-      image-source: /images/game/analyzer/impactButton
-      image-clip: 0 0 158 20
-      $hover !on:
-        image-clip: 0 0 158 20
-      $pressed:
-        image-clip: 0 20 158 20
-      $on:
-        image-clip: 0 20 158 20
       @onClick: toggleAnalysers('impactButton')
 
-    TibiaImageButton
+    // cyclopedia_open_damageinput_analyser
+    AnalyticsSelectorButton
       id: damageButton
-      size: 148 20
+      !text: tr('Damage Input Analyser')
       anchors.top: prev.bottom
-      anchors.left: parent.left
       margin-top: 3
-      image-source: /images/game/analyzer/damageButton
-      image-clip: 0 0 158 20
-      $hover !on:
-        image-clip: 0 0 158 20
-      $pressed:
-        image-clip: 0 20 158 20
-      $on:
-        image-clip: 0 20 158 20
       @onClick: toggleAnalysers('damageButton')
 
-    TibiaImageButton
+    // cyclopedia_open_progress_analyser
+    AnalyticsSelectorButton
       id: xpButton
-      size: 148 20
+      !text: tr('XP Analyser')
       anchors.top: prev.bottom
-      anchors.left: parent.left
       margin-top: 3
-      image-source: /images/game/analyzer/xpButton
-      image-clip: 0 0 158 20
-      $hover !on:
-        image-clip: 0 0 158 20
-      $pressed:
-        image-clip: 0 20 158 20
-      $on:
-        image-clip: 0 20 158 20
       @onClick: toggleAnalysers('xpButton')
 
-    TibiaImageButton
+    // cyclopedia_open_loot_tracker
+    AnalyticsSelectorButton
       id: dropButton
-      size: 148 20
+      !text: tr('Drop Tracker')
       anchors.top: prev.bottom
-      anchors.left: parent.left
       margin-top: 3
-      image-source: /images/game/analyzer/dropButton
-      image-clip: 0 0 158 20
-      $hover !on:
-        image-clip: 0 0 158 20
-      $pressed:
-        image-clip: 0 20 158 20
-      $on:
-        image-clip: 0 20 158 20
       @onClick: toggleAnalysers('dropButton')
 
-    TibiaImageButton
+    // cyclopedia_open_party_hunt_analyser
+    AnalyticsSelectorButton
       id: partyButton
-      size: 148 20
+      !text: tr('Party Hunt Analyser')
       anchors.top: prev.bottom
-      anchors.left: parent.left
       margin-top: 3
-      image-source: /images/game/analyzer/partyButton
-      image-clip: 0 0 158 20
-      $hover !on:
-        image-clip: 0 0 158 20
-      $pressed:
-        image-clip: 0 20 158 20
-      $on:
-        image-clip: 0 20 158 20
       @onClick: toggleAnalysers('partyButton')
 
-    TibiaImageButton
+    // cyclopedia_open_boss_tracker
+    AnalyticsSelectorButton
       id: bossButton
-      size: 148 20
+      !text: tr('Boss Cooldowns')
       anchors.top: prev.bottom
-      anchors.left: parent.left
       margin-top: 3
-      image-source: /images/game/analyzer/bossButton
-      image-clip: 0 0 158 20
-      $hover !on:
-        image-clip: 0 0 158 20
-      $pressed:
-        image-clip: 0 20 158 20
-      $on:
-        image-clip: 0 20 158 20
       @onClick: toggleAnalysers('bossButton')
 
   ResizeBorder
@@ -165,7 +114,7 @@ MiniWindow
     anchors.left: parent.left
     anchors.right: parent.right
     height: 3
-    minimum: 247
-    maximum: 247
+    minimum: 229
+    maximum: 229
     margin-left: 3
     margin-right: 3

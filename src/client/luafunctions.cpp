@@ -271,6 +271,8 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "move", &Game::move, &g_game);
     g_lua.bindSingletonFunction("g_game", "moveToParentContainer", &Game::moveToParentContainer, &g_game);
     g_lua.bindSingletonFunction("g_game", "rotate", &Game::rotate, &g_game);
+    g_lua.bindSingletonFunction("g_game", "npcGreet", &Game::npcGreet, &g_game);
+    g_lua.bindSingletonFunction("g_game", "rewardChestCollect", &Game::rewardChestCollect, &g_game);
     g_lua.bindSingletonFunction("g_game", "wrap", &Game::wrap, &g_game);
     g_lua.bindSingletonFunction("g_game", "use", &Game::use, &g_game);
     g_lua.bindSingletonFunction("g_game", "useWith", &Game::useWith, &g_game);
@@ -280,7 +282,6 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "open", &Game::open, &g_game);
     g_lua.bindSingletonFunction("g_game", "openParent", &Game::openParent, &g_game);
     g_lua.bindSingletonFunction("g_game", "close", &Game::close, &g_game);
-    g_lua.bindSingletonFunction("g_game", "refreshContainer", &Game::refreshContainer, &g_game);
     g_lua.bindSingletonFunction("g_game", "attack", &Game::attack, &g_game);
     g_lua.bindSingletonFunction("g_game", "cancelAttack", &Game::cancelAttack, &g_game);
     g_lua.bindSingletonFunction("g_game", "follow", &Game::follow, &g_game);
@@ -311,16 +312,19 @@ void Client::registerLuaFunctions()
 
     g_lua.bindSingletonFunction("g_game", "requestOutfit", &Game::requestOutfit, &g_game);
     g_lua.bindSingletonFunction("g_game", "changeOutfit", &Game::changeOutfit, &g_game);
+    g_lua.bindSingletonFunction("g_game", "changePodiumOutfit", &Game::changePodiumOutfit, &g_game);
+    g_lua.bindSingletonFunction("g_game", "configureShowOffSocket", &Game::configureShowOffSocket, &g_game);
+    g_lua.bindSingletonFunction("g_game", "changeHirelingOutfit", &Game::changeHirelingOutfit, &g_game);
+    g_lua.bindSingletonFunction("g_game", "setCreaturePodium", &Game::setCreaturePodium, &g_game);
+    g_lua.bindSingletonFunction("g_game", "sendClientOption", &Game::sendClientOption, &g_game);
     g_lua.bindSingletonFunction("g_game", "addVip", &Game::addVip, &g_game);
     g_lua.bindSingletonFunction("g_game", "removeVip", &Game::removeVip, &g_game);
     g_lua.bindSingletonFunction("g_game", "editVip", &Game::editVip, &g_game);
     g_lua.bindSingletonFunction("g_game", "editVipGroups", &Game::editVipGroups, &g_game);
     g_lua.bindSingletonFunction("g_game", "setChaseMode", &Game::setChaseMode, &g_game);
-    g_lua.bindSingletonFunction("g_game", "setFightMode", &Game::setFightMode, &g_game);
     g_lua.bindSingletonFunction("g_game", "setPVPMode", &Game::setPVPMode, &g_game);
     g_lua.bindSingletonFunction("g_game", "setSafeFight", &Game::setSafeFight, &g_game);
     g_lua.bindSingletonFunction("g_game", "getChaseMode", &Game::getChaseMode, &g_game);
-    g_lua.bindSingletonFunction("g_game", "getFightMode", &Game::getFightMode, &g_game);
     g_lua.bindSingletonFunction("g_game", "getPVPMode", &Game::getPVPMode, &g_game);
     g_lua.bindSingletonFunction("g_game", "getUnjustifiedPoints", &Game::getUnjustifiedPoints, &g_game);
     g_lua.bindSingletonFunction("g_game", "getOpenPvpSituations", &Game::getOpenPvpSituations, &g_game);
@@ -333,8 +337,6 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "inspectTrade", &Game::inspectTrade, &g_game);
     g_lua.bindSingletonFunction("g_game", "acceptTrade", &Game::acceptTrade, &g_game);
     g_lua.bindSingletonFunction("g_game", "rejectTrade", &Game::rejectTrade, &g_game);
-    g_lua.bindSingletonFunction("g_game", "reportBug", &Game::reportBug, &g_game);
-    g_lua.bindSingletonFunction("g_game", "debugReport", &Game::debugReport, &g_game);
     g_lua.bindSingletonFunction("g_game", "editText", &Game::editText, &g_game);
     g_lua.bindSingletonFunction("g_game", "editList", &Game::editList, &g_game);
     g_lua.bindSingletonFunction("g_game", "requestQuestLog", &Game::requestQuestLog, &g_game);
@@ -472,7 +474,6 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_game", "requestGetRewardDaily", &Game::requestGetRewardDaily, &g_game);
     g_lua.bindSingletonFunction("g_game", "sendRequestTrackerQuestLog", &Game::sendRequestTrackerQuestLog, &g_game);
     g_lua.bindSingletonFunction("g_game", "openWheel", &Game::openWheel, &g_game);
-    g_lua.bindSingletonFunction("g_game", "sendApplyWheelPoints", &Game::sendApplyWheelPoints, &g_game);
     g_lua.bindSingletonFunction("g_game", "sendApplyWheelVessels", &Game::sendApplyWheelVessels, &g_game);
     g_lua.bindSingletonFunction("g_game", "gemAction", &Game::gemAction, &g_game);
     g_lua.bindSingletonFunction("g_game", "sendWeaponProficiencyAction", &Game::sendWeaponProficiencyAction, &g_game);
@@ -530,12 +531,23 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<ProtocolGame>("takeTestSent", &ProtocolGame::takeTestSent);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendRequestTrackerQuestLog", &ProtocolGame::sendRequestTrackerQuestLog);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendChangeOutfit", &ProtocolGame::sendChangeOutfit);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendChangePodiumOutfit", &ProtocolGame::sendChangePodiumOutfit);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendConfigureShowOffSocket", &ProtocolGame::sendConfigureShowOffSocket);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendChangeHirelingOutfit", &ProtocolGame::sendChangeHirelingOutfit);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendSetCreaturePodium", &ProtocolGame::sendSetCreaturePodium);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendClientOption", &ProtocolGame::sendClientOption);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendInspectCharacter", &ProtocolGame::sendInspectCharacter);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendBuyCharmRune", &ProtocolGame::sendBuyCharmRune);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendHighscoreInfo", &ProtocolGame::sendHighscoreInfo);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendGreet", &ProtocolGame::sendGreet);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendGatherAll", &ProtocolGame::sendGatherAll);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendGetTextForReport", &ProtocolGame::sendGetTextForReport);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendCharacterTradeConfigurationAction", &ProtocolGame::sendCharacterTradeConfigurationAction);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendSortContainer", &ProtocolGame::sendSortContainer);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendMoveContainerContentToManaged", &ProtocolGame::sendMoveContainerContentToManaged);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendSeekInContainer", &ProtocolGame::sendSeekInContainer);
     g_lua.bindClassMemberFunction<ProtocolGame>("sendMove", &ProtocolGame::sendMove);
+    g_lua.bindClassMemberFunction<ProtocolGame>("sendChangeFightModes", &ProtocolGame::sendChangeFightModes);
 
     g_lua.registerClass<Container>();
     g_lua.bindClassMemberFunction<Container>("getItem", &Container::getItem);
@@ -619,6 +631,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Thing>("isUnwrapable", &Thing::isUnwrapable);
     g_lua.bindClassMemberFunction<Thing>("isTopEffect", &Thing::isTopEffect);
     g_lua.bindClassMemberFunction<Thing>("isLyingCorpse", &Thing::isLyingCorpse);
+    g_lua.bindClassMemberFunction<Thing>("isPodium", &Thing::isPodium);
     g_lua.bindClassMemberFunction<Thing>("getDefaultAction", &Thing::getDefaultAction);
     g_lua.bindClassMemberFunction<Thing>("getClassification", &Thing::getClassification);
     g_lua.bindClassMemberFunction<Thing>("getCyclopediaType", &Thing::getCyclopediaType);
@@ -895,6 +908,10 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<Item>("getObtainContainerFlags", &Item::getObtainContainerFlags);
     g_lua.bindClassMemberFunction<Item>("getContainerContentCount", &Item::getContainerContentCount);
     g_lua.bindClassMemberFunction<Item>("getDecoKitItemId", &Item::getDecoKitItemId);
+    g_lua.bindClassMemberFunction<Item>("getPodiumOutfit", &Item::getPodiumOutfit);
+    g_lua.bindClassMemberFunction<Item>("getPodiumDirection", &Item::getPodiumDirection);
+    g_lua.bindClassMemberFunction<Item>("isPodiumVisible", &Item::isPodiumVisible);
+    g_lua.bindClassMemberFunction<Item>("hasPodiumVisual", &Item::hasPodiumVisual);
 
     g_lua.bindClassMemberFunction<Item>("isStackable", &Item::isStackable);
     g_lua.bindClassMemberFunction<Item>("isMarketable", &Item::isMarketable);
@@ -1039,6 +1056,8 @@ void Client::registerLuaFunctions()
     g_lua.bindClassMemberFunction<AnimatedText>("getText", &AnimatedText::getText);
     g_lua.bindClassMemberFunction<AnimatedText>("getOffset", &AnimatedText::getOffset);
     g_lua.bindClassMemberFunction<AnimatedText>("getColor", &AnimatedText::getColor);
+    g_lua.bindClassMemberFunction<AnimatedText>("isVisible", &AnimatedText::isVisible);
+    g_lua.bindClassMemberFunction<AnimatedText>("getProgress", &AnimatedText::getProgress);
 
     g_lua.registerClass<Player, Creature>();
     g_lua.registerClass<Npc, Creature>();

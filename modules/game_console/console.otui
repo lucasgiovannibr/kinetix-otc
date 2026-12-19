@@ -9,7 +9,7 @@ InviteNameWindow < NewMainWindow
     anchors.fill: parent
     margin: 12 12 12 13
 
-    Label
+    TibiaText
       id: nameLabel
       anchors.top: parent.top
       anchors.left: parent.left
@@ -57,7 +57,7 @@ ExcludeNameWindow < NewMainWindow
     anchors.fill: parent
     margin: 12 12 12 13
 
-    Label
+    TibiaText
       id: nameLabel
       anchors.top: parent.top
       anchors.left: parent.left
@@ -101,8 +101,8 @@ ConsoleLabel < UITextEdit
   margin-left: 2
   text-wrap: true
   text-auto-resize: true
-  selection-color: #f4f4f4ff
-  selection-background-color: #808080ff
+  selection-color: $textfield-selection-text
+  selection-background-color: $textfield-selection
   change-cursor-image: false
   cursor-visible: false
   editable: false
@@ -116,8 +116,6 @@ ConsolePhantomLabel < UILabel
   color: yellow
   text-wrap: true
   text-auto-resize: true
-  selection-color: #111416
-  selection-background-color: #999999
 
 ConsoleTabBar < MoveableTabBar
   height: 28
@@ -146,13 +144,27 @@ ConsoleTabBarPanel < MoveableTabBarPanel
     scroll-bar-step: 14
     scroll-bar-margin: 4 4 4
 
+// caption colours of a chat tab (TibiaTabCaption.qml highlightMode: none, current, flash new entry, new entry), read by
+// console.lua (tabCaptionColor)
+ConsoleTabCaptionIdle < UIWidget
+  color: $text-tab-caption-idle
+
+ConsoleTabCaptionCurrent < UIWidget
+  color: $text-tab-caption-current
+
+ConsoleTabCaptionFlash < UIWidget
+  color: $text-tab-caption-flash
+
+ConsoleTabCaptionNewMessage < UIWidget
+  color: $text-tab-caption-new-message
+
 // channel tab of the official chat (channelTabList): console-tab-passive / console-tab-active (the same images as
-// TibiaTabButton) with chatTabWidth 96; the caption is the outlined Verdana Bold 11 of TibiaTabCaption, #7F7F7F idle,
-// #DFDFDF current and #F75F5F with a new message (the last two are set by console.lua)
+// TibiaTabButton) with chatTabWidth 96; the caption is the outlined Verdana Bold 11 of TibiaTabCaption, idle and
+// current here, flash and new message set by console.lua
 ConsoleTabBarButton < UIButton
   size: 96 18
   image-source: /images/ui/console-tab-passive
-  color: #7f7f7fff
+  color: $text-tab-caption-idle
   text-offset: 0 -1
   font: verdana-11px-rounded-chat
   anchors.top: parent.top
@@ -165,7 +177,7 @@ ConsoleTabBarButton < UIButton
 
   $checked:
     image-source: /images/ui/console-tab-active
-    color: #dfdfdfff
+    color: $text-tab-caption-current
 
 Panel
   id: consolePanel
@@ -419,7 +431,7 @@ Panel
     margin-top: -2
     size: 96 18
     icon: /images/game/console/readOnly
-    color: #dfdfdfff
+    color: $text-tab-caption-current
     font: verdana-11px-rounded
     padding: 5
     tab-spacing: 0
@@ -427,7 +439,7 @@ Panel
     padding-left: 20
     padding-right: 20
     $checked:
-      color: #dfdfdfff
+      color: $text-tab-caption-current
 
   UIButton
     id: sayModeButton
@@ -460,8 +472,8 @@ Panel
     placeholder-font: Verdana Bold-11px
     shift-navigation: true
     max-length: 255
-    placeholder:  "Type here to chat"
-    placeholder-color: #707070
+    !placeholder:  tr('Type here to chat')
+    placeholder-color: $text-disabled
     @onTextChange: onTextChange(self:getText())
 
   TopToggleButton
@@ -471,8 +483,8 @@ Panel
     margin-bottom: 3
     margin-right: 3
     size: 66 18
-    color: #ffffffff
-    font: cipsoftFont
+    color: $font-small-dialog
+    font: $font-small
     !text: tr('Chat Off')
     &isChecked: false
     @onClick: toggleChat()

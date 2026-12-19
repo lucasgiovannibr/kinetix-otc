@@ -276,7 +276,7 @@ Panel
         margin-top: 1
         margin-left: 1
         image-clip: 0 0 174 34
-        tooltip: Information
+        !tooltip: tr('Information')
         tooltip-delayed: true
         $pressed !checked:
           image-clip: 0 0 174 34
@@ -293,7 +293,7 @@ Panel
         margin-right: 1
         margin-top: 1
         image-clip: 0 0 174 34
-        tooltip: Manage Presets
+        !tooltip: tr('Manage Presets')
         tooltip-delayed: true
 
         $pressed !checked:
@@ -499,7 +499,7 @@ Panel
     TibiaImageButton
       id: summaryButton
       size: 14 14
-      tooltip: Show a summary in which bonuses are grouped by source.
+      !tooltip: tr('Show a summary in which bonuses are grouped by source.')
       anchors.top: parent.top
       anchors.right: parent.right
       margin-right: 2
@@ -540,7 +540,7 @@ Panel
     TibiaImageButton
       id: summaryButton
       size: 14 14
-      tooltip: Show a summary in which all values are added up and displayed, regardless of their source.
+      !tooltip: tr('Show a summary in which all values are added up and displayed, regardless of their source.')
       anchors.top: parent.top
       anchors.right: parent.right
       margin-right: 2

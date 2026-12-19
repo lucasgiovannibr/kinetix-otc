@@ -884,7 +884,7 @@ SupremeGemDescription = {
 	[46] = {text = "ÿ Aug. Hell's Core\n+6% Base Damage", tooltip = "+%s%% Base Damage"},
 	[47] = {text = "ý Aug. Hell's Core\n+12% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
 	[48] = {text = "ÿ Aug. Energy Wave\n5% Base Damage", tooltip = "+%s%% Base Damage"},
-	[49] = {text = "ý Aug. Energy Wave\n+12% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%nchance (non-cumulative) for a critical hit."},
+	[49] = {text = "ý Aug. Energy Wave\n+12% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
 	[50] = {text = "ÿ Aug. Great Fire Wave\n5% Base Damage", tooltip = "+%s%% Base Damage"},
 	[51] = {text = "ý Aug. Great Fire Wave\n+10% Critical Extra Damage", tooltip = "Adds %s%% critical extra damage for this spell and grant a 10%%\nchance (non-cumulative) for a critical hit."},
 	[52] = {text = "ÿ Aug. Rage of the Skies\n+8% Base Damage", tooltip = "+%s%% Base Damage"},

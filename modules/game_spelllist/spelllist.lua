@@ -147,15 +147,23 @@ local function updateInfo(spellName)
         level = { tr('Min Level'), tostring(info.level) },
         premium = { tr('Premium'), info.premium and tr('Yes') or tr('No') }
     }
+    -- GridLayout of the official: the first column is as wide as its longest label and the values take the rest
+    local captionWidth = 0
+    for id, data in pairs(rows) do
+        local caption = panel:getChildById(id):getChildById('caption')
+        caption:setText(data[1] .. ':')
+        captionWidth = math.max(captionWidth, caption:getTextSize().width + 2)
+    end
+    local valueWidth = panel:getWidth() - captionWidth - 10
     for id, data in pairs(rows) do
         local row = panel:getChildById(id)
         local value = row:getChildById('value')
-        row:getChildById('caption'):setText(data[1] .. ':')
+        row:getChildById('caption'):setWidth(captionWidth)
         if id == 'formula' then
             local second = row:getChildById('value2')
-            fitTwoLines(value, second, data[2], panel:getWidth() - 88)
+            fitTwoLines(value, second, data[2], valueWidth)
         else
-            Spells.fitText(value, data[2], panel:getWidth() - 88)
+            Spells.fitText(value, data[2], valueWidth)
         end
         value:setTooltip(value:getText() ~= data[2] and data[2] or '')
     end
@@ -381,12 +389,6 @@ local function createWindow()
     createRows()
     spelllistWindow:setContentMinimumHeight(240)
     spelllistWindow:setup()
-    -- only the list scrolls: the window's own scrollbar stays hidden, also after maximizing
-    local windowScrollBar = spelllistWindow:getChildById('miniwindowScrollBar')
-    windowScrollBar:hide()
-    spelllistWindow.onMaximize = function()
-        windowScrollBar:hide()
-    end
     spelllistWindow:close(true)
 end
 

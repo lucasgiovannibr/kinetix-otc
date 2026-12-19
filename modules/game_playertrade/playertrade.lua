@@ -62,9 +62,13 @@ function createTrade()
         end
     end
 
+    -- playertrade.qml l.172-186: after Accept the button goes away and the status text asks to wait for the partner
     child('acceptButton').onClick = function(button)
         g_game.acceptTrade()
-        button:disable()
+        button:setVisible(false)
+        local waiting = child('waiting')
+        waiting:setText(tr('Please wait for\nyour partner to accept.'))
+        waiting:setVisible(true)
     end
     child('rejectButton').onClick = function()
         g_game.rejectTrade()
@@ -92,12 +96,13 @@ function fillTrade(name, items, counter)
     end
     offer:setHeight(math.max(1, math.ceil(#items / 2)) * 35 - 1)
 
-    -- the counteroffer is here: it can be accepted or rejected
+    -- the counteroffer is here: it can be accepted or rejected (playertrade.qml l.176, l.201-202)
     if counter then
         child('waiting'):setVisible(false)
         child('acceptButton'):setVisible(true)
         child('acceptButton'):enable()
         child('rejectButton'):setText(tr('Reject'))
+        child('rejectButton'):setTooltip(tr('Reject offer'))
     end
 end
 

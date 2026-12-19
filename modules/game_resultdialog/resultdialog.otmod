@@ -1,0 +1,11 @@
+Module
+  name: game_resultdialog
+  description: Generic box of the server result dialog (0xED), as TibiaMessageDialog.qml of the official client
+  sandboxed: true
+  scripts: [ resultdialog ]
+  autoload: true
+  autoload-priority: 1200
+  dependencies:
+    - game_interface
+  @onLoad: init()
+  @onUnload: terminate()

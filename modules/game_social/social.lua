@@ -144,6 +144,7 @@ end
 
 local function onGameStart()
     registerTeamFinderProtocol()
+    registerFriendProtocol()
     button = modules.game_mainpanel.addToggleButton('socialButton', tr('Open Social dialog'),
         '/game_social/images/button-social', toggle, false)
     button:setOn(false)
@@ -154,10 +155,7 @@ local function onGameEnd()
     resetTabs()
     destroyWindow()
     unregisterTeamFinderProtocol()
-end
-
-local function onBadges(showAccountInformation, online, premium, loyaltyTitle, badges)
-    Tabs.badges.setUnlocked(badges)
+    unregisterFriendProtocol()
 end
 
 local function onPremiumChange()
@@ -171,7 +169,6 @@ function init()
     connect(g_game, {
         onGameStart = onGameStart,
         onGameEnd = onGameEnd,
-        onParseCyclopediaCharacterBadges = onBadges,
     })
     connect(LocalPlayer, { onPremiumChange = onPremiumChange })
     if g_game.isOnline() then
@@ -183,7 +180,6 @@ function terminate()
     disconnect(g_game, {
         onGameStart = onGameStart,
         onGameEnd = onGameEnd,
-        onParseCyclopediaCharacterBadges = onBadges,
     })
     disconnect(LocalPlayer, { onPremiumChange = onPremiumChange })
     onGameEnd()

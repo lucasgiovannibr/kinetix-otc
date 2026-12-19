@@ -26,14 +26,6 @@
 
 namespace Proto
 {
-    enum LoginServerOpts
-    {
-        LoginServerError = 10,
-        LoginServerMotd = 20,
-        LoginServerUpdateNeeded = 30,
-        LoginServerCharacterList = 100
-    };
-
     enum ItemOpcode
     {
         StaticText = 96,
@@ -44,12 +36,14 @@ namespace Proto
 
     enum GameServerOpcodes : uint8_t
     {
-        GameServerSessionCreatureData = 3, /* Unused */
-        GameServerSessionDumpStart = 4, /* Unused */
+        GameServerKeyframeBegin = 1, // 0x01 KEYFRAMEBEGIN (15.40, opcode only)
+        GameServerKeyframeEnd = 2, // 0x02 KEYFRAMEEND (15.40, opcode only)
+        GameServerSessionCreatureData = 3, // 0x03 CREATUREDATA (15.40)
+        GameServerSessionDumpStart = 4, // 0x04 SESSIONDUMPSTART (15.40)
+        GameServerSessionDumpMarker = 5, // 0x05 SESSIONDUMPMARKER (15.40)
         GameServerLoginOrPendingState = 10,
         GameServerSecondaryLogin = 11,
         GameServerEnterGame = 15,
-        GameServerUpdateNeeded = 17,
         GameServerLoginError = 20,
         GameServerLoginAdvice = 21,
         GameServerLoginWait = 22,
@@ -131,14 +125,14 @@ namespace Proto
         GameServerTextForReport = 129,
         GameServerAmbient = 130,
         GameServerGraphicalEffect = 131,
-        GameServerTextEffect = 132,
+        GameServerRemoveGraphicalEffect = 132, // 0x84 REMOVEGRAPHICALEFFECT (INDICE.md)
         GameServerMissleEffect = 133, // Anthem on 13.x
         GameServerItemClasses = 134,
         GameServerTrappers = 135, // GameServerOpenForge = 135,
         GameServerBrowseForgeHistory = 136,
         GameServerCloseForgeWindow = 137,
         GameServerForgeResult = 138,
-        GameServerCreatureData = 139,
+        GameServerCreatureUpdate = 139, // 0x8B CREATUREUPDATE (INDICE.md)
         GameServerCreatureHealth = 140,
         GameServerCreatureLight = 141,
         GameServerCreatureOutfit = 142,
@@ -173,9 +167,9 @@ namespace Proto
         GameServerChannels = 171,
         GameServerOpenChannel = 172,
         GameServerOpenPrivateChannel = 173,
-        GameServerEditGuildMessage = 174, // not handled by this client
+        GameServerEditGuildMessage = 174, // 0xAE EDITGUILDMESSAGE (15.40): string16, current guild message
         GameServerExperienceTracker = 175,
-        GameServerOutfitMemorial = 176, // not handled by this client
+        GameServerOutfitMemorial = 176, // 0xB0 Golden Outfit / Royal Costume memorial (15.40 client.exe)
         GameServerHighscores = 177,
         GameServerOpenOwnChannel = 178,
         GameServerCloseChannel = 179,
@@ -187,19 +181,20 @@ namespace Proto
         GameServerBestiaryRefreshTracker = 185,
         GameServerTaskHuntingBasicData = 186, // SoulSealsWindow 1520
         GameServerTaskHuntingData = 187,
+        GameServerStop = 188, // 0xBC STOP (15.40, opcode only)
         GameServerBosstiaryCooldownTimer = 189,
         GameServerFloorChangeUp = 190,
         GameServerFloorChangeDown = 191,
         GameServerLootContainers = 192,
         GameServerMonkData = 193,
+        GameServerConfigureCreaturePodium = 194, // 0xC2 CONFIGURECREATUREPODIUM (15.40)
         GameServerCyclopediaHouseAuctionMessage = 195,
         GameServerWeaponProficiencyInfo = 196, // TournamentInformation = 196
-        GameServerTournamentLeaderboard = 197, /* Unused */
         GameServerGemAtelierResponse = 197, // 0xC5, 15.40
         GameServerCyclopediaHousesInfo = 198,
         GameServerCyclopediaHouseList = 199,
         GameServerChooseOutfit = 200,
-        GameServerExivaSuppressed = 201, /* Unused */
+        GameServerExivaSuppressed = 201, // 0xC9 (15.40, opcode only)
         GameServerExivaRestrictions = 202,
         GameServerTransactionDetails = 203, /* Unused */
         GameServerSendUpdateImpactTracker = 204,
@@ -225,8 +220,8 @@ namespace Proto
         GameServerStoreError = 224,
         GameServerRequestPurchaseData = 225,
         GameServerSendOpenRewardWall = 226,
-        GameServerSendCloseRewardWall = 227, /* Unused */
-        GameServerSendDailyReward = 228,
+        GameServerSendCloseRewardWall = 227, // 0xE3 (15.40, opcode only)
+        GameServerSendDailyReward = 228, // 0xE4: read in Lua (game_rewardwall registers the opcode)
         GameServerSendRewardHistory = 229,
         GameServerSendPreyFreeRerolls = 230, // GameServerSendBosstiaryEntryChanged = 230,
         GameServerSendPreyTimeLeft = 231,
@@ -245,7 +240,7 @@ namespace Proto
         GameServerItemInfo = 244,
         GameServerPlayerInventory = 245,
         GameServerMarketEnter = 246,
-        GameServerMarketLeave = 247, /* Unused */
+        GameServerMarketLeave = 247, // 0xF7 (15.40, opcode only)
         GameServerMarketDetail = 248,
         GameServerMarketBrowse = 249,
         GameServerModalDialog = 250,
@@ -267,6 +262,7 @@ namespace Proto
         ClientDepotSearchRetrieve = 41,
         ClientBestiaryTrackerStatus = 42,
         ClientPartyAnalyzerAction = 43,
+        ClientSetClientOptions = 46, // 0x2E SETCLIENTOPTIONS (15.40): u8 option id, bool value
 
         // all in game opcodes must be equal or greater than 50
         ClientFirstGameOpcode = 50,
@@ -316,6 +312,7 @@ namespace Proto
         ClientUseItemWith = 131,
         ClientUseOnCreature = 132,
         ClientRotateItem = 133,
+        ClientConfigureShowOffSocket = 134, // 0x86 Customise Podium (15.40 client.exe)
         ClientCloseContainer = 135,
         ClientUpContainer = 136,
         ClientEditText = 137,
@@ -336,10 +333,11 @@ namespace Proto
         ClientJoinChannel = 152,
         ClientLeaveChannel = 153,
         ClientOpenPrivateChannel = 154,
-        ClientGuildMessage = 155, // not sent by this client
-        ClientEditGuildMessage = 156, // not sent by this client
+        ClientGuildMessage = 155,     // 0x9B GUILDMESSAGE (15.40): opcode only, asks for the 0xAE
+        ClientEditGuildMessage = 156, // 0x9C EDITGUILDMESSAGE (15.40): string16 new guild message
         ClientGetTextForReport = 157,
         ClientCloseNpcChannel = 158,
+        ClientSetCreaturePodium = 159, // 0x9F SETCREATUREPODIUMCONFIGURATION (15.40)
         ClientChangeFightModes = 160,
         ClientAttack = 161,
         ClientFollow = 162,
@@ -365,11 +363,11 @@ namespace Proto
         ClientForgeEnter = 191,
         ClientForgeBrowseHistory = 192,
         ClientUpdateTile = 201, /* Unused */
-        ClientRefreshContainer = 202, // > 11.00 ClientExivaRestrictions 
+        ClientExivaRestrictions = 202, // 0xCA (15.40)
         ClientBrowseField = 203,
         ClientSeekInContainer = 204,
         ClientInspectionObject = 205,
-        ClientInspectionCharacter = 206,
+        ClientInspectPlayer = 206, // 0xCE INSPECTPLAYER (15.40)
         ClientRequestBless = 207,
         ClientRequestTrackerQuestLog = 208,
         ClientRequestOutfit = 210,
@@ -392,9 +390,11 @@ namespace Proto
         ClientCyclopediaRequestCharacterInfo = 229,
         ClientBugReport = 230,
         ClientWheelGemAction = 231, // 0xE7
-        ClientDebugReport = 232,
+        ClientGetOfferDescription = 232, // 0xE8 GETOFFERDESCRIPTION (15.40): u32 offer id
+        ClientStoreEvent = 233,          // 0xE9 STOREEVENT (15.40)
         ClientPreyAction = 235,
         ClientPreyRequest = 237,
+        ClientGreet = 238, // 0xEE greet an NPC: u32 creature id (15.40 client.exe)
         ClientTransferCoins = 239,
         ClientRequestQuestLog = 240,
         ClientRequestQuestLine = 241,
@@ -410,7 +410,8 @@ namespace Proto
         ClientRequestStoreOffers = 251,
         ClientBuyStoreOffer = 252,
         ClientOpenTransactionHistory = 253,
-        ClientRequestTransactionHistory = 254
+        ClientRequestTransactionHistory = 254,
+        ClientGatherAll = 255 // 0xFF Collect all (reward chest, 15.40 client.exe)
     };
 
     enum CreatureType
@@ -434,7 +435,7 @@ namespace Proto
         NpcEndId = 0xffffffff
     };
 
-    void buildMessageModesMap(int version);
+    void buildMessageModesMap();
     Otc::MessageMode translateMessageModeFromServer(uint8_t mode);
     uint8_t translateMessageModeToServer(Otc::MessageMode mode);
 }

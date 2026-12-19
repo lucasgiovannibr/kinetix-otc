@@ -51,9 +51,29 @@ void ProtocolGame::sendExtendedOpcode(const uint8_t opcode, const std::string& b
         msg->addU8(opcode);
         msg->addString(buffer);
         send(msg);
+    } else if (m_pendingExtendedOpcodes.size() < 32) {
+        // The OTCR hello only goes after the 0x17, so the 0x0F (game start) arrives before the enable answer:
+        // keep what the modules send in onGameStart and send it when the 0x32 opcode 0 arrives.
+        m_pendingExtendedOpcodes.emplace_back(opcode, buffer);
     } else {
         g_logger.error("Unable to send extended opcode {}, extended opcodes are not enabled", opcode);
     }
+}
+
+// The client sends the official OS in the 0x0A; this tells the Canary it is the OTClient, so it turns on the OTCR
+// extensions (answer 0x43 features and 0x32 opcode 0). ASSUMED(15.40): project extension, not an official packet;
+// an official server ignores it. Written directly: the extended opcodes are only on after that answer.
+void ProtocolGame::sendOtcrHello()
+{
+    if (m_otcrHelloSent)
+        return;
+    m_otcrHelloSent = true;
+
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientExtendedOpcode);
+    msg->addU8(0);
+    msg->addString("OTCR");
+    send(msg);
 }
 
 void ProtocolGame::sendLoginPacket(const uint32_t challengeTimestamp, const uint8_t challengeRandom)
@@ -569,7 +589,9 @@ void ProtocolGame::sendTalk(const Otc::MessageMode mode, const uint16_t channelI
     }
 
     msg->addString(message);
-    // aimed positions only exist for the crosshair (1) and cursor (2) options
+    // ASSUMED(15.40): u8 aim option after the text and, for the crosshair (1) and cursor (2) options, the aimed
+    // position (u16 x, u16 y, u8 z). The official 0x96 writer was not found in client.exe (pacotes 1540 lists the
+    // TALK as "opcode only"; only the protobuf builder FUN_14071e170 is decompiled). The Canary reads the same.
     const bool withPosition = (aimOption == 1 || aimOption == 2) && aimPosition.isValid();
     msg->addU8(withPosition || (aimOption != 1 && aimOption != 2) ? aimOption : 0);
     if (withPosition)
@@ -615,18 +637,11 @@ void ProtocolGame::sendCloseNpcChannel()
     send(msg);
 }
 
-void ProtocolGame::sendChangeFightModes(const Otc::FightModes fightMode, const Otc::ChaseModes chaseMode, const bool safeFight, const Otc::PVPModes pvpMode)
+void ProtocolGame::sendChangeFightModes(const Otc::ChaseModes chaseMode, const bool safeFight, const Otc::PVPModes pvpMode)
 {
+    // 15.40 0xA0 SETTACTICS: chase, secure, pvp mode; no fight mode (qml/CombatControls.qml has none)
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientChangeFightModes);
-
-    msg->addU8(chaseMode);
-    msg->addU8(safeFight);
-    msg->addU8(pvpMode);
-    send(msg);
-    return;
-
-    msg->addU8(fightMode);
     msg->addU8(chaseMode);
     msg->addU8(safeFight);
     msg->addU8(pvpMode);
@@ -706,16 +721,20 @@ void ProtocolGame::sendShareExperience(const bool active)
     send(msg);
 }
 
-void ProtocolGame::sendPartyAnalyzerAction(const uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items)
+void ProtocolGame::sendPartyAnalyzerAction(const uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items, const uint8_t priceType)
 {
+    // 15.40 (client.exe): u8 action; 1: u8; 2: u16 count + count x {u16 item, u64 price}
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientPartyAnalyzerAction); // 43
     msg->addU8(action);
 
-    // Only add items data for PARTYANALYZERACTION_PRICEVALUE (action 3)
-    if (action == 3) { // PARTYANALYZERACTION_PRICEVALUE
-        msg->addU16(static_cast<uint16_t>(items.size()));
-        for (const auto& [itemId, price] : items) {
+    if (action == Otc::PARTYANALYZERACTION_PRICETYPE) {
+        msg->addU8(priceType); // ASSUMED(15.40): requested price type (0 Market, 1 Leader)
+    } else if (action == Otc::PARTYANALYZERACTION_PRICEVALUE) {
+        const auto count = std::min(items.size(), static_cast<size_t>(std::numeric_limits<uint16_t>::max()));
+        msg->addU16(static_cast<uint16_t>(count));
+        for (size_t i = 0; i < count; ++i) {
+            const auto& [itemId, price] = items[i];
             msg->addU16(itemId);
             msg->addU64(price);
         }
@@ -736,6 +755,7 @@ void ProtocolGame::sendInviteToOwnChannel(const std::string_view name)
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientInviteToOwnChannel);
     msg->addString(name);
+    msg->addU16(0); // ASSUMED(15.40): field +0x20, always written by client.exe
     send(msg);
 }
 
@@ -744,6 +764,7 @@ void ProtocolGame::sendExcludeFromOwnChannel(const std::string_view name)
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientExcludeFromOwnChannel);
     msg->addString(name);
+    msg->addU16(0); // ASSUMED(15.40): field +0x20, always written by client.exe
     send(msg);
 }
 
@@ -763,14 +784,6 @@ void ProtocolGame::sendCancelAttackAndFollow()
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientCancelAttackAndFollow);
-    send(msg);
-}
-
-void ProtocolGame::sendRefreshContainer(const uint8_t containerId)
-{
-    const auto& msg = std::make_shared<OutputMessage>();
-    msg->addU8(Proto::ClientRefreshContainer);
-    msg->addU8(containerId);
     send(msg);
 }
 
@@ -801,8 +814,10 @@ void ProtocolGame::sendRequestTrackerQuestLog(const std::vector<uint16_t>& missi
 
 void ProtocolGame::sendRequestOutfit()
 {
+    // 15.40 (client.exe): u8 type; 1/3: u16; 2: u32
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientRequestOutfit);
+    msg->addU8(0); // ASSUMED(15.40): type 0 = own character outfit window (1/3/2 not used)
     send(msg);
 }
 
@@ -848,6 +863,115 @@ void ProtocolGame::sendChangeOutfit(const Outfit& outfit, const bool randomMount
         msg->addString(outfit.getShader()); // shader
     }
 
+    send(msg);
+}
+
+// 0xD3 type 2 (podium), 15.40 (client.exe): u16 looktype (0 = outfit hidden), u8 head, body, legs, feet, u8 addons,
+// position, u16 item, u8 stackpos, u16 mount (0 = mount hidden), u8 x4 mount colors, u8 direction, u8 podium visible
+void ProtocolGame::sendChangePodiumOutfit(const Outfit& outfit, const Position& pos, const uint16_t itemId, const uint8_t stackpos,
+                                          const uint8_t direction, const bool podiumVisible)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientChangeOutfit);
+    msg->addU8(0x02); // podium
+
+    msg->addU16(outfit.getId());
+    msg->addU8(outfit.getHead());
+    msg->addU8(outfit.getBody());
+    msg->addU8(outfit.getLegs());
+    msg->addU8(outfit.getFeet());
+    msg->addU8(outfit.getAddons());
+
+    // ASSUMED(15.40): the official .txt marks 0xD3 "revisar" and does not transcribe the podium position; the Canary
+    // reads getPosition here
+    addPosition(msg, pos);
+    msg->addU16(itemId);
+    msg->addU8(stackpos);
+
+    msg->addU16(outfit.getMount());
+    msg->addU8(outfit.getMountHead());
+    msg->addU8(outfit.getMountBody());
+    msg->addU8(outfit.getMountLegs());
+    msg->addU8(outfit.getMountFeet());
+
+    msg->addU8(direction);
+    msg->addU8(podiumVisible ? 1 : 0);
+    send(msg);
+}
+
+// 0x86 CONFIGURE_SHOW_OFF_SOCKET (Customise Podium), 15.40 (client.exe): u16 item (+0x18), u8 stackpos
+void ProtocolGame::sendConfigureShowOffSocket(const Position& pos, const uint16_t itemId, const uint8_t stackpos)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientConfigureShowOffSocket);
+    addPosition(msg, pos); // ASSUMED(15.40): the .txt does not transcribe the position (as in 0x8F/0xFF); the Canary reads it
+    msg->addU16(itemId);
+    msg->addU8(stackpos);
+    send(msg);
+}
+
+// 0xD3 type 1 (hireling), 15.40 (client.exe 140685340): u8 1, u16 looktype, u8 head, body, legs, feet, u8 addons,
+// u32 (ASSUMED(15.40): the hireling id the 0xC8 mode 3 gave; the Canary hireling module reads it so)
+void ProtocolGame::sendChangeHirelingOutfit(const Outfit& outfit, const uint32_t hirelingId)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientChangeOutfit);
+    msg->addU8(0x01); // hireling
+    msg->addU16(outfit.getId());
+    msg->addU8(outfit.getHead());
+    msg->addU8(outfit.getBody());
+    msg->addU8(outfit.getLegs());
+    msg->addU8(outfit.getFeet());
+    msg->addU8(outfit.getAddons());
+    msg->addU32(hirelingId);
+    send(msg);
+}
+
+// 0x9F SETCREATUREPODIUMCONFIGURATION, 15.40 (client.exe 1406856c0): u32 race, position (as in 0x8F/0x90/0xE6),
+// u16 item, u8 stackpos, u8 direction, bool podium visible, bool creature visible
+void ProtocolGame::sendSetCreaturePodium(const uint32_t raceId, const Position& pos, const uint16_t itemId, const uint8_t stackpos,
+                                         const uint8_t direction, const bool podiumVisible, const bool creatureVisible)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientSetCreaturePodium);
+    msg->addU32(raceId);
+    addPosition(msg, pos); // ASSUMED(15.40): the .txt does not transcribe the position helper; the Canary reads it here
+    msg->addU16(itemId);
+    msg->addU8(stackpos);
+    msg->addU8(direction);
+    msg->addU8(podiumVisible ? 1 : 0);
+    msg->addU8(creatureVisible ? 1 : 0);
+    send(msg);
+}
+
+// 0x2E SETCLIENTOPTIONS, 15.40 (client.exe 140688e60): u8 option id, bool value
+// ASSUMED(15.40): option 0 is "Allow All to Inspect Me", the only server option of the options pages
+void ProtocolGame::sendClientOption(const uint8_t optionId, const bool value)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientSetClientOptions);
+    msg->addU8(optionId);
+    msg->addU8(value ? 1 : 0);
+    send(msg);
+}
+
+// 0xEE GREET, 15.40 (client.exe): u32 creature id (+0x18)
+void ProtocolGame::sendGreet(const uint32_t creatureId)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientGreet);
+    msg->addU32(creatureId);
+    send(msg);
+}
+
+// 0xFF GATHER_ALL (reward chest "Collect all"), 15.40 (client.exe): u16 item (+0x18), u8 stackpos
+void ProtocolGame::sendGatherAll(const Position& pos, const uint16_t itemId, const uint8_t stackpos)
+{
+    const auto& msg = std::make_shared<OutputMessage>();
+    msg->addU8(Proto::ClientGatherAll);
+    addPosition(msg, pos); // ASSUMED(15.40): the .txt does not transcribe the position (as in 0x8F/0x86); the Canary reads it
+    msg->addU16(itemId);
+    msg->addU8(stackpos);
     send(msg);
 }
 
@@ -916,15 +1040,6 @@ void ProtocolGame::sendEditVipGroups(const Otc::GroupsEditInfoType_t action, con
     send(msg);
 }
 
-void ProtocolGame::sendBugReport(const std::string_view comment)
-{
-    const auto& msg = std::make_shared<OutputMessage>();
-    msg->addU8(Proto::ClientBugReport);
-    msg->addU8(3); // category
-    msg->addString(comment);
-    send(msg);
-}
-
 void ProtocolGame::sendWheelGemAction(uint8_t actionType, uint16_t param, uint8_t pos)
 {
     const auto& msg = std::make_shared<OutputMessage>();
@@ -961,17 +1076,6 @@ void ProtocolGame::sendWheelGemAction(uint8_t actionType, uint16_t param, uint8_
     ));
 }
 
-void ProtocolGame::sendDebugReport(const std::string_view a, const std::string_view b, const std::string_view c, const std::string_view d)
-{
-    const auto& msg = std::make_shared<OutputMessage>();
-    msg->addU8(Proto::ClientDebugReport);
-    msg->addString(a);
-    msg->addString(b);
-    msg->addString(c);
-    msg->addString(d);
-    send(msg);
-}
-
 void ProtocolGame::sendRequestQuestLog()
 {
     const auto& msg = std::make_shared<OutputMessage>();
@@ -987,13 +1091,19 @@ void ProtocolGame::sendRequestQuestLine(const uint16_t questId)
     send(msg);
 }
 
-void ProtocolGame::sendRequestItemInfo(const uint16_t itemId, const uint8_t subType, const uint8_t index)
+void ProtocolGame::sendRequestItemInfo(const std::vector<std::pair<uint16_t, uint8_t>>& items)
 {
+    // 15.40 (client.exe 140686a10) 0xF3: u8 count + count x {u16 itemId, u8 data}; the count is always written,
+    // so an empty list sends the opcode and u8 0
+    const auto count = std::min(items.size(), static_cast<size_t>(std::numeric_limits<uint8_t>::max()));
+
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientRequestItemInfo);
-    msg->addU8(subType);
-    msg->addU16(itemId);
-    msg->addU8(index);
+    msg->addU8(static_cast<uint8_t>(count));
+    for (size_t i = 0; i < count; ++i) {
+        msg->addU16(items[i].first);
+        msg->addU8(items[i].second); // ASSUMED(15.40): data = item subtype
+    }
     send(msg);
 }
 
@@ -1084,12 +1194,14 @@ void ProtocolGame::sendRequestBestiary()
     send(msg);
 }
 
+// 0xCE INSPECTPLAYER, 15.40 (client.exe 140684d80): u8 type; types 1 to 5: u32 creature id
 void ProtocolGame::sendInspectCharacter(const uint32_t creatureId, const uint8_t tab)
 {
     const auto& msg = std::make_shared<OutputMessage>();
-    msg->addU8(Proto::ClientInspectionCharacter);
+    msg->addU8(Proto::ClientInspectPlayer);
     msg->addU8(tab);
-    msg->addU32(creatureId);
+    if (tab >= 1 && tab <= 5)
+        msg->addU32(creatureId);
     send(msg);
 }
 
@@ -1117,13 +1229,16 @@ void ProtocolGame::sendRequestBestiarySearch(const uint16_t raceId)
     send(msg);
 }
 
-void ProtocolGame::sendBuyCharmRune(const uint8_t runeId, const uint8_t action, const uint16_t raceId)
+// 0xE4 MONSTERBONUSEFFECTACTION, 15.40 (client.exe 140685c20): u8 action; action != 3: u8 charm; action == 1: u16 race
+void ProtocolGame::sendBuyCharmRune(const uint8_t action, const uint8_t charmId, const uint16_t raceId)
 {
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientCyclopediaSendBuyCharmRune);
-    msg->addU8(runeId);
     msg->addU8(action);
-    msg->addU16(raceId);
+    if (action != 3)
+        msg->addU8(charmId);
+    if (action == 1)
+        msg->addU16(raceId);
     send(msg);
 }
 
@@ -1334,12 +1449,13 @@ void ProtocolGame::sendOpenStore(const uint8_t serviceType, const std::string_vi
     send(msg);
 }
 
-void ProtocolGame::sendTransferCoins(const std::string_view recipient, const uint16_t amount)
+void ProtocolGame::sendTransferCoins(const std::string_view recipient, const uint32_t amount)
 {
+    // 15.40 (client.exe) 0xEF: string16 recipient, u32 amount
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientTransferCoins);
     msg->addString(recipient);
-    msg->addU32(amount); // the server receive in unit32
+    msg->addU32(amount);
     send(msg);
 }
 
@@ -1448,14 +1564,18 @@ void ProtocolGame::sendPreyAction(const uint8_t slot, const uint8_t actionType, 
 
 void ProtocolGame::sendPreyRequest()
 {
+    // 15.40 (client.exe) 0xED: u8 requested resource type
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientPreyRequest);
+    msg->addU8(0x0A); // ASSUMED(15.40): resource type asked by the Prey window
     send(msg);
 }
 
 void ProtocolGame::sendOpenPortableForge() {
+    // 15.40 (client.exe) 0xED: u8 requested resource type
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientPreyRequest);
+    msg->addU8(0x46); // ASSUMED(15.40): resource type asked by the Forge window
     send(msg);
 }
 
@@ -1469,17 +1589,22 @@ void ProtocolGame::sendForgeRequest(Otc::ForgeAction_t actionType, bool converge
         msg->addU16(firstItemid);
         msg->addU8(firstItemTier);
         msg->addU16(secondItemId);
-        msg->addU8(static_cast<uint8_t>(improveChance));
-        msg->addU8(static_cast<uint8_t>(tierLoss));
+        // 15.40 (client.exe): core bools only in a plain fusion (no Convergence)
+        if (actionType == Otc::ForgeAction_t::FUSION && !convergence) {
+            msg->addU8(static_cast<uint8_t>(improveChance));
+            msg->addU8(static_cast<uint8_t>(tierLoss));
+        }
     }
 
     send(msg);
 }
 
 void ProtocolGame::sendForgeBrowseHistoryRequest(uint16_t page) {
+    // 15.40 (client.exe) 0xC0: u16, u8 page
     const auto& msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientForgeBrowseHistory);
-    msg->addU8(page);
+    msg->addU16(0); // ASSUMED(15.40): field +0x18 of unknown meaning
+    msg->addU8(static_cast<uint8_t>(std::clamp<uint16_t>(page, 0, std::numeric_limits<uint8_t>::max())));
     send(msg);
 }
 
@@ -1495,8 +1620,7 @@ void ProtocolGame::sendExivaRestrictions(
         return;
 
     const auto& msg = std::make_shared<OutputMessage>();
-    // Opcode 202 is ClientExivaRestrictions in protocol > 11.00
-    msg->addU8(Proto::ClientRefreshContainer);
+    msg->addU8(Proto::ClientExivaRestrictions);
 
     msg->addU8(allowAll ? 1 : 0);
     msg->addU8(allowOwnGuild ? 1 : 0);
@@ -1712,6 +1836,7 @@ void ProtocolGame::sendHighscoreInfo(const uint8_t action, const uint8_t categor
     msg->addU32(vocation);
     msg->addString(world);
     msg->addU8(worldType);
+    msg->addU8(0); // ASSUMED(15.40): 15.40 (client.exe 140687dc0) writes 3 u8 after the world; meaning unknown
     msg->addU8(battlEye);
     // only the list of entries (action 0) has a page; asking for the own rank (1) the server answers
     // with the page where the character is, and would read these bytes as the lines per page
@@ -1738,8 +1863,7 @@ void ProtocolGame::sendTaskBoardAction(const uint8_t option, const uint16_t valu
             msg->addU8(static_cast<uint8_t>(std::clamp<uint16_t>(value, 0, std::numeric_limits<uint8_t>::max())));
             break;
         case Otc::TASK_BOARD_OPTION_HUNTING_SHOP_BUY_OFFER:
-            msg->addU8(static_cast<uint8_t>(std::clamp<uint16_t>(value, 0, std::numeric_limits<uint8_t>::max())));
-            msg->addU8(static_cast<uint8_t>(std::clamp<uint16_t>(extraValue, 0, std::numeric_limits<uint8_t>::max())));
+            msg->addU16(value); // 15.40 (client.exe): offer as u16
             break;
         case Otc::TASK_BOARD_OPTION_PREFERRED_UNLOCK:
             break;
@@ -1779,8 +1903,10 @@ void ProtocolGame::sendQuickLoot(const uint8_t variant, const Position& pos, con
     const auto msg = std::make_shared<OutputMessage>();
     msg->addU8(Proto::ClientSendQuickLoot);
     msg->addU8(variant);
-    addPosition(msg, pos);
-    if (variant != 2) {
+    // 15.40 (client.exe 140686d00): only variants 0 and 1 carry the target: position (TWorldMapCoordinate, written
+    // before the u16 +0x18), u16 item id, u8 stack position; the others end here. The Canary reads the same.
+    if (variant == 0 || variant == 1) {
+        addPosition(msg, pos);
         msg->addU16(itemId);
         msg->addU8(stackpos);
     }
@@ -1891,56 +2017,4 @@ void ProtocolGame::sendApplyWheelVessels(const std::vector<uint16_t>& slotPoints
         }
     }
     send(msg);
-}
-
-void ProtocolGame::sendApplyWheelPoints(const std::vector<uint16_t>& slotPoints,
-                                        uint16_t greenGem, uint16_t redGem,
-                                        uint16_t acquaGem, uint16_t purpleGem)
-{
-    const auto& msg = std::make_shared<OutputMessage>();
-    msg->addU8(Proto::ClientSaveWheel); // 0x62 (ClientSaveWheel)
-    g_logger.debug("[Wheel C++ Send] sendApplyWheelPoints iniciado");
-
-    // Envia pontos por slot (36 slots válidos)
-    for (int i = 0; i < 36; ++i) {
-        uint16_t value = (i < static_cast<int>(slotPoints.size())) ? slotPoints[i] : 0;
-        msg->addU16(value);
-        g_logger.debug(fmt::format("  [Slot {:02d}] pontos={}", i, value));
-    }
-
-    // Gem Green
-    msg->addU8(greenGem != UINT16_MAX ? 1 : 0);
-    if (greenGem != UINT16_MAX) msg->addU16(greenGem);
-    g_logger.debug(fmt::format("[Gem Green C++] hasGem={} gemId={}", greenGem != UINT16_MAX, greenGem));
-
-    // Gem Red
-    msg->addU8(redGem != UINT16_MAX ? 1 : 0);
-    if (redGem != UINT16_MAX) msg->addU16(redGem);
-    g_logger.debug(fmt::format("[Gem Red C++] hasGem={} gemId={}", redGem != UINT16_MAX, redGem));
-
-    // Gem Acqua
-    msg->addU8(acquaGem != UINT16_MAX ? 1 : 0);
-    if (acquaGem != UINT16_MAX) msg->addU16(acquaGem);
-    g_logger.debug(fmt::format("[Gem Acqua C++] hasGem={} gemId={}", acquaGem != UINT16_MAX, acquaGem));
-
-    // Gem Purple
-    msg->addU8(purpleGem != UINT16_MAX ? 1 : 0);
-    if (purpleGem != UINT16_MAX) msg->addU16(purpleGem);
-    g_logger.debug(fmt::format("[Gem Purple C++] hasGem={} gemId={}", purpleGem != UINT16_MAX, purpleGem));
-    
-    msg->addU8(0);
-    g_logger.debug(fmt::format(
-        "[Wheel C++ Send] Enviando apply: {} slots, gems(G={} R={} A={} P={})",
-        slotPoints.size(), greenGem, redGem, acquaGem, purpleGem));
-
-    g_logger.debug("[Wheel C++ Send] Enviando pacote de ApplyWheelPoints...");
-    std::ostringstream oss;
-    const auto& buffer = msg->getBuffer();
-    const size_t length = msg->getMessageSize(); // usa o método existente
-    for (size_t i = 0; i < length; ++i) {
-        oss << fmt::format("{:02X} ", static_cast<uint8_t>(buffer[i]));
-    }
-    g_logger.debug(fmt::format("[WheelDebugHex] Pacote completo ({} bytes): {}", length, oss.str()));
-    send(msg);
-    g_logger.debug("[Wheel C++ Send] Pacote enviado com sucesso.");
 }

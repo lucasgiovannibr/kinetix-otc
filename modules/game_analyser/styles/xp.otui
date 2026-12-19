@@ -99,12 +99,9 @@ MiniWindow
       text-auto-resize: true
 
     // SlimProgressbar do ProgressWidget.qml: progressbarColor "green" (verde do Qt, #008000), fundo transparente
-    TibiaSlimProgressBar
+    TibiaSlimProgressBarTransparent
       id: percent
-      fill-color: #008000
-      background-color: alpha
-      border-width: 1
-      border-color: black
+      fill-color: $progress-widget-bar
       anchors.left: parent.left
       anchors.right: parent.right
       anchors.top: prev.bottom

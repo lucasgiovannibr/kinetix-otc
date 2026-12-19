@@ -42,7 +42,7 @@ function WheelOfDestiny.showNewPreset(createPreset)
 
   newPresetWindow.contentPanel.presetName:clearText()
   newPresetWindow.contentPanel.presetCode:clearText()
-  newPresetWindow.contentPanel.copyPreset:setText(string.format("Copy preset '%s'", WheelOfDestiny.currentPreset.presetName))
+  newPresetWindow.contentPanel.copyPreset:setText(tr("Copy preset '%s'", WheelOfDestiny.currentPreset.presetName))
 end
 
 function WheelOfDestiny.onImportConfig(base64Data)
@@ -187,7 +187,7 @@ function WheelOfDestiny.onExportPreset()
     return false
   end
 
-  exportCodeWindow = displayGeneralBox('Copy to Clipboard', tr("Copy export code or URL of the planner to clipboard."),
+  exportCodeWindow = displayGeneralBox(tr('Copy to Clipboard'), tr("Copy export code or URL of the planner to clipboard."),
     {
       { text=tr('Code'), callback=codeButton },
       { text=tr('URL'), callback=urlButton },
@@ -195,40 +195,23 @@ function WheelOfDestiny.onExportPreset()
     })
 end
 
+-- quick copy button of the footer (SkillWheelDialog.qml requestCopyExportCodeToClipboarClicked): the code of the
+-- wheel as it is now, through the same path as the preset export, so it imports back to the same wheel
 function WheelOfDestiny.onExportConfig()
-  local totalPoints = WheelOfDestiny.points + (WheelOfDestiny.extraGemPoints + WheelOfDestiny.scrollPoints)
-  local pointInvested = WheelOfDestiny.pointInvested or {}
-  local dataParts = {}
-
-  local packedHeader = string.pack_custom("I2", totalPoints)
-  if not packedHeader or packedHeader == "" then
-      return ""
+  local preset = {
+    availablePoints = (WheelOfDestiny.points or 0) + (WheelOfDestiny.extraGemPoints or 0) + (WheelOfDestiny.scrollPoints or 0),
+    pointInvested = WheelOfDestiny.pointInvested or {},
+    equipedGems = WheelOfDestiny.equipedGems
+  }
+  local code = WheelOfDestiny.getExportCode(preset, WheelOfDestiny.vocationId)
+  if code ~= "" then
+    g_window.setClipboardText(code)
   end
-
-  table.insert(dataParts, packedHeader)
-  for _, value in ipairs(pointInvested) do
-      local packedValue = string.pack_custom("I1", value)
-      if packedValue and packedValue ~= "" then
-          table.insert(dataParts, packedValue)
-      end
-  end
-
-  -- gem of each vessel; 255 marks an empty one (gem id 0 is valid)
-  for _, gemID in ipairs(normalizeEquipedGems(WheelOfDestiny.equipedGems)) do
-    table.insert(dataParts, string.pack_custom("I1", gemID < 0 and 255 or gemID))
-  end
-
-  local data = table.concat(dataParts)
-  if not data or data == "" then
-      return ""
-  end
-
-  local base64Data = base64.encode(data)
-  local formatedString = string.format("%s%s", getVocationSt(WheelOfDestiny.vocationId), base64Data)
-  g_window.setClipboardText(formatedString)
+  return code
 end
 
-function WheelOfDestiny.getExportCode(preset)
+-- vocationId (optional): the wheel vocation (1 to 5) of the code; without it, the local player's
+function WheelOfDestiny.getExportCode(preset, vocationId)
   if not preset or table.empty(preset) then
     return ""
   end
@@ -286,11 +269,14 @@ function WheelOfDestiny.getExportCode(preset)
   end
 
   local base64Data = base64.encode(data)
-  local player = g_game.getLocalPlayer()
-  if not player then
-    return ""
+  local currentVocation = (vocationId and vocationId ~= 0) and vocationId or nil
+  if not currentVocation then
+    local player = g_game.getLocalPlayer()
+    if not player then
+      return ""
+    end
+    currentVocation = translateWheelVocation(player:getVocation())
   end
-  local currentVocation = translateWheelVocation(player:getVocation())
   return string.format("%s%s", getVocationSt(currentVocation), base64Data)
 end
 
@@ -330,7 +316,7 @@ function WheelOfDestiny.onEditCode(text)
 	local validate = WheelOfDestiny.validadeImportCode(text)
 	if not string.empty(validate) then
       newPresetWindow.contentPanel.importTooltip:setVisible(true)
-      newPresetWindow.contentPanel.importTooltip:setTooltip(validate)
+      newPresetWindow.contentPanel.importTooltip:setTooltip(tr(validate))
       newPresetWindow.contentPanel.ok:setEnabled(false)
       return
   end
@@ -565,10 +551,10 @@ function WheelOfDestiny.onDeletePreset()
     WheelOfDestiny.saveWheelPresets()
   end
 
-  local message = string.format("Do you really  want to delete the preset '%s'?", WheelOfDestiny.currentPreset.presetName)
-  deletePresetWindow = displayGeneralBox("Delete Preset", message, {
-    { text="Yes", callback=yesOption },
-    { text="No", callback=noOption }
+  local message = tr("Do you really want to delete the preset '%s'?", WheelOfDestiny.currentPreset.presetName)
+  deletePresetWindow = displayGeneralBox(tr("Delete Preset"), message, {
+    { text=tr("Yes"), callback=yesOption },
+    { text=tr("No"), callback=noOption }
   })
 end
 
@@ -699,10 +685,10 @@ function WheelOfDestiny.onPreparePresetClick(list, selection, oldSelection)
     return false
   end
 
-  local message = string.format("You have not saved the changes you made to preset '%s'.\nDo you want to save your current changes and active the preset?", WheelOfDestiny.currentPreset.presetName)
-  checkSavePresetWindow = displayGeneralBox("Save?", message, {
-    { text="Yes", callback=yesOption },
-    { text="No", callback=noOption }
+  local message = tr("You have not saved the changes you made to preset '%s'.\nDo you want to save your current changes and activate the preset?", WheelOfDestiny.currentPreset.presetName)
+  checkSavePresetWindow = displayGeneralBox(tr("Save?"), message, {
+    { text=tr("Yes"), callback=yesOption },
+    { text=tr("No"), callback=noOption }
   })
 end
 

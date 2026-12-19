@@ -84,8 +84,12 @@ local function getDescription(imbuement)
         return text
     end
 
-    local condition = EQUIPPED_ICONS[getBaseIcon(imbuement)] and tr('equipped') or tr('fighting')
-    return string.format('%s Lasts for %s while %s.', text, formatDuration(imbuement.duration), condition)
+    -- whole sentences: the two conditions need different words in the other languages
+    local duration = formatDuration(imbuement.duration)
+    if EQUIPPED_ICONS[getBaseIcon(imbuement)] then
+        return string.format('%s %s', text, tr('Lasts for %s while equipped.', duration))
+    end
+    return string.format('%s %s', text, tr('Lasts for %s while fighting.', duration))
 end
 
 local function sortImbuements(imbuements)
@@ -120,7 +124,8 @@ end
 local function setCost(widget, cost)
     local value = child(widget, 'value')
     value:setText(comma_value(cost))
-    value:setColor(getBalance() < cost and '#d33c3c' or '#c0c0c0')
+    -- red when the gold does not reach the cost (t_imbui.otui ImbuingAmountText)
+    value:setOn(getBalance() < cost)
 end
 
 local function setActionButton(button, name, enabled)
@@ -402,7 +407,7 @@ local function layoutImbuePanel(imbuement)
 
         local count = child(child(widget, 'count'), 'value')
         count:setText(owned .. '/' .. needed)
-        count:setColor(enough and '#c0c0c0' or '#d33c3c')
+        count:setOn(not enough)
 
         local requirement = enough and 'The imbuement you have selected requires %s.' or
             'The imbuement requires %s. Unfortunately you do not own the needed amount.'

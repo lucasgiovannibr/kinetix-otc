@@ -49,7 +49,8 @@ function WorldSelection.getBattleEyeText(world)
     if since > 0 then
         return tr('Protected since %s.', formatMonthYear(since))
     end
-    -- ASSUMED(15.40): the official text for a world without BattlEye was not found in client.en.qm
+    -- ASSUMED(15.40): the official text for a world without BattlEye was not found in client.en.qm; next to the
+    -- world keys client.exe only holds initially_protected and create_account_dialog_protected_since_format
     return tr('Unprotected')
 end
 

@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 3 Wheel offline tests: 0x5F Monk quest bool and Hunting Task Shop u16, promotion points tooltip (run with tools/run_lua_tests.ps1 -Suite fase3_roda, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

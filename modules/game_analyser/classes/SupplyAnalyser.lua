@@ -260,7 +260,7 @@ function SupplyAnalyser:updateWindow(updateScroll, ignoreVisible)
 			widget:setItemCount(count)
 			local itemPtr = Item.create(itemId, 1)
 			local value = getCurrentPrice(itemPtr)
-			widget:setTooltip(string.format("%s (Value: %sgp, Sum: %sgp)", getItemServerName(itemId), formatMoney(value, ","), formatMoney(value * count, ",")))
+			widget:setTooltip(tr("%s (Value: %sgp, Sum: %sgp)", getItemServerName(itemId), formatMoney(value, ","), formatMoney(value * count, ",")))
 			
 			numOfItems = numOfItems + 1
 			if numOfItems == 4 then
@@ -374,7 +374,7 @@ function SupplyAnalyser:updateWidget(itemId)
 	widget:setItemCount(count)
 
 	local value = getCurrentPrice(itemPtr)
-	widget:setTooltip(string.format("%s (Value: %sgp, Sum: %sgp)", getItemServerName(itemId), formatMoney(value, ","), formatMoney(value * count, ",")))
+	widget:setTooltip(tr("%s (Value: %sgp, Sum: %sgp)", getItemServerName(itemId), formatMoney(value, ","), formatMoney(value * count, ",")))
 end
 
 function SupplyAnalyser:decreaseWidget(itemId)
@@ -390,7 +390,7 @@ function SupplyAnalyser:decreaseWidget(itemId)
 	local itemPtr = Item.create(itemId, 1)
 	local value = getCurrentPrice(itemPtr)
 	widget:setItemCount(count)
-	widget:setTooltip(string.format("%s (Value: %sgp, Sum: %sgp)", getItemServerName(itemId), formatMoney(value, ","), formatMoney(value * count, ",")))
+	widget:setTooltip(tr("%s (Value: %sgp, Sum: %sgp)", getItemServerName(itemId), formatMoney(value, ","), formatMoney(value * count, ",")))
 end
 
 function SupplyAnalyser:addSuppliesItems(itemId)

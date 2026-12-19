@@ -1,0 +1,557 @@
+-- Phase 2, group G10 (docs/projeto/auditoria-2026-12-17): offline tests of the tutorial, Player Guide and lens help.
+--   14-20 0xDC tutorial hints: 7-10 "Arrival in Thais", 13 "Welcome to Tibia" with the world map and the pin,
+--         14 "The World Awaits" (15.40 client.exe TTutorialHintDialogController); map helpers (base64, JPEG size,
+--         zoom and pan clamp, world position on the map picture)
+--   14-21 Dawnport popup: pages Vocations, Combat and Loot and Gold, Back/Next/Ok, caption strips
+--   14-22 tutorial overlays: marker found by widget id, hint box places, mouse filter, mouse trail steps, plain text
+--   14-16 Player Guide: new spells of the vocation for a level up, split into available / learnable, level-up view
+--   14-17 lens help: widget id / parent / style / prefix lookup, map object ids (also cut to a byte), plain text
+--   powershell -File tools\run_lua_tests.ps1 -Suite fase2_tutorial
+-- Each result goes to the log as "LUATEST PASS|FAIL <name>". Nothing here talks to a real server.
+
+local passed, failed = 0, 0
+
+local function report(name, ok, detail)
+    if ok then
+        passed = passed + 1
+        g_logger.info('LUATEST PASS ' .. name)
+    else
+        failed = failed + 1
+        g_logger.info('LUATEST FAIL ' .. name .. ' ' .. tostring(detail or ''))
+    end
+end
+
+local function test(name, fn)
+    local ok, err = pcall(fn)
+    report(name, ok, err)
+end
+
+local function eq(actual, expected, label)
+    if actual ~= expected then
+        error((label or 'value') .. ': expected ' .. tostring(expected) .. ', got ' .. tostring(actual), 2)
+    end
+end
+
+local function near(actual, expected, label)
+    if math.abs(actual - expected) > 0.001 then
+        error((label or 'value') .. ': expected ' .. tostring(expected) .. ', got ' .. tostring(actual), 2)
+    end
+end
+
+local function withStubs(target, stubs, fn)
+    local originals = {}
+    for k, v in pairs(stubs) do
+        originals[k] = target[k]
+        target[k] = v
+    end
+    local ok, err = pcall(fn)
+    for k, _ in pairs(stubs) do
+        target[k] = originals[k]
+    end
+    assert(ok, err)
+end
+
+local function b8(v) return string.char(v % 256) end
+
+local function root()
+    return g_ui.getRootWidget()
+end
+
+local function tutorial()
+    local module = modules.game_tutorial
+    assert(module and module.TutorialController, 'game_tutorial not loaded')
+    return module.TutorialController
+end
+
+-- --------------------------------------------------------------------- 14-20 hints
+
+local function testHints()
+    local T = tutorial()
+
+    test('hints table arrival 7-10', function()
+        for id = 7, 10 do
+            eq(T.HINTS[id] and T.HINTS[id].template, 'arrival_main', 'hint ' .. id)
+        end
+    end)
+
+    test('hints table 13 and 14', function()
+        eq(T.HINTS[13].template, 'welcome_to_tibia', 'hint 13')
+        eq(T.HINTS[13].map, true, 'hint 13 map')
+        eq(T.HINTS[14].template, 'world_awaits', 'hint 14')
+        eq(T.HINTS[11].image, 'hint_11_vocationmonk', 'hint 11 monk')
+        eq(T.HINTS[12], nil, 'hint 12 opens nothing')
+    end)
+
+    test('hint 8 opens Arrival in Thais', function()
+        T:onTutorialHint(8)
+        local window = root():getChildById('arrivalMainWindow')
+        assert(window, 'arrivalMainWindow not created')
+        eq(window:getText(), 'Arrival in Thais', 'caption')
+        local image = window:recursiveGetChildById('hintImage')
+        assert(image, 'hintImage missing')
+        closeHintWindowsForTest()
+        eq(root():getChildById('arrivalMainWindow'), nil, 'closed')
+    end)
+
+    test('hint 13 opens Welcome to Tibia', function()
+        T:onTutorialHint(13)
+        local window = root():getChildById('welcomeToTibiaWindow')
+        assert(window, 'welcomeToTibiaWindow not created')
+        assert(window:recursiveGetChildById('journeyOnButton'), 'Journey on button')
+        assert(window:recursiveGetChildById('youAreHerePin'), 'pin')
+        eq(T.lastHintId, 13, 'last hint')
+        closeHintWindowsForTest()
+        eq(root():getChildById('welcomeToTibiaWindow'), nil, 'closed')
+    end)
+
+    test('hint 12 opens nothing', function()
+        local before = root():getChildCount()
+        T:onTutorialHint(12)
+        eq(root():getChildCount(), before, 'root children')
+    end)
+
+    test('0xDC reads one byte', function()
+        local calls = {}
+        local handlers = {
+            onTutorialHint = function(id) table.insert(calls, id) end,
+            onChangeWorldTime = function(hour, minute) table.insert(calls, 'time ' .. hour .. ':' .. minute) end
+        }
+        connect(g_game, handlers, true)
+        local protocol = ProtocolGame.create()
+        protocol.onOpcode = function() return false end
+        local ok, err = pcall(function()
+            protocol:parseTestBuffer(b8(0xDC) .. b8(13) .. b8(0xEF) .. b8(10) .. b8(20))
+        end)
+        disconnect(g_game, handlers)
+        assert(ok, err)
+        eq(calls[1], 13, 'hint id')
+        eq(calls[2], 'time 10:20', 'sentinel after the hint')
+    end)
+
+    test('base64 vectors', function()
+        eq(T.base64Encode('Man'), 'TWFu', 'Man')
+        eq(T.base64Encode('Ma'), 'TWE=', 'Ma')
+        eq(T.base64Encode('M'), 'TQ==', 'M')
+        eq(T.base64Encode(''), '', 'empty')
+        eq(T.base64Encode('\255\254\253'), '//79', 'high bytes')
+    end)
+
+    test('jpeg size', function()
+        -- SOI, APP0 (length 4), SOF0: length 17, precision 8, height 2592, width 2784
+        local data = '\255\216' .. '\255\224\0\4\0\0' .. '\255\192\0\17\8' .. '\10\32' .. '\10\224' .. string.rep('\0', 12)
+        local width, height = T.jpegSize(data)
+        eq(width, 2784, 'width')
+        eq(height, 2592, 'height')
+        eq(T.jpegSize('not a jpeg'), nil, 'not a jpeg')
+    end)
+
+    test('world map position', function()
+        local fit = T.MAP_FIT
+        local point = T.worldToMapImage({ x = fit.originX, y = fit.originY, z = 7 })
+        near(point.x, fit.mapX, 'origin x')
+        near(point.y, fit.mapY, 'origin y')
+        local moved = T.worldToMapImage({ x = fit.originX + 100, y = fit.originY - 100, z = 7 })
+        near(moved.x, fit.mapX + 100 * fit.scaleX, 'x')
+        near(moved.y, fit.mapY - 100 * fit.scaleY, 'y')
+    end)
+
+    test('map scale and pan clamp', function()
+        local state = { imageWidth = 2784, imageHeight = 2592, viewWidth = 468, viewHeight = 419 }
+        T.scaleAndMove(state, 5, 100, 100)
+        eq(state.scale, 1, 'max scale')
+        eq(state.panX, 0, 'pan x kept inside')
+        eq(state.panY, 0, 'pan y kept inside')
+        T.scaleAndMove(state, 1, -99999, -99999)
+        eq(state.panX, 468 - 2784, 'pan x right edge')
+        eq(state.panY, 419 - 2592, 'pan y bottom edge')
+        T.scaleAndMove(state, 0.01, 0, 0)
+        eq(state.scale, 0.25, 'min scale')
+        -- 2784 * 0.25 = 696 > 468, 2592 * 0.25 = 648 > 419: still clamped, not centred
+        eq(state.panX, 0, 'pan x at min')
+        local small = { imageWidth = 400, imageHeight = 300, viewWidth = 468, viewHeight = 419 }
+        T.scaleAndMove(small, 1, -50, -50)
+        eq(small.panX, 34, 'small picture centred x')
+        near(small.panY, 59.5, 'small picture centred y')
+    end)
+
+    test('map zoom keeps the point', function()
+        local state = { imageWidth = 2784, imageHeight = 2592, viewWidth = 468, viewHeight = 419 }
+        T.scaleAndMove(state, 0.5, -300, -300)
+        local mx, my = 200, 150
+        local wx = (mx - state.panX) / state.scale
+        local wy = (my - state.panY) / state.scale
+        assert(T.zoomAt(state, mx, my, 1), 'zoom in')
+        near((mx - state.panX) / state.scale, wx, 'world x under the mouse')
+        near((my - state.panY) / state.scale, wy, 'world y under the mouse')
+        T.scaleAndMove(state, 1, state.panX, state.panY)
+        eq(T.zoomAt(state, mx, my, 1), false, 'no zoom past the maximum')
+    end)
+end
+
+-- --------------------------------------------------------------------- 14-21 Dawnport popup
+
+local function testDawnportPopup()
+    local T = tutorial()
+
+    test('dawnport popup pages', function()
+        local popup = T:showDawnportPopup()
+        assert(popup, 'popup not created')
+        local ok, err = pcall(function()
+            eq(T:getDawnportPage(), 0, 'first page')
+            eq(popup:getChildById('pageVocations'):isVisible(), true, 'vocations visible')
+            eq(popup:getChildById('pageCombat'):isVisible(), false, 'combat hidden')
+            eq(popup:getChildById('backButton'):isEnabled(), false, 'back disabled')
+            eq(popup:getChildById('nextButton'):getText(), 'Next', 'next text')
+            local knight = popup:recursiveGetChildById('cardKnight'):getChildById('vocationText')
+            eq(knight:getText(), 'Resilient Melee Fighter\n\nSword, Axe and Club', 'knight text')
+
+            T:dawnportNext()
+            eq(T:getDawnportPage(), 1, 'second page')
+            eq(popup:getChildById('pageCombat'):isVisible(), true, 'combat visible')
+            eq(popup:getChildById('backButton'):isEnabled(), true, 'back enabled')
+            local attack = popup:recursiveGetChildById('attackCard'):getChildById('cardText'):getText()
+            eq(attack:sub(1, 2), '\149 ', 'bullet (cp1252 0x95) instead of "- "')
+
+            T:dawnportNext()
+            eq(T:getDawnportPage(), 2, 'third page')
+            eq(popup:getChildById('nextButton'):getText(), 'Ok', 'ok on the last page')
+            eq(popup:getChildById('pageLoot'):isVisible(), true, 'loot visible')
+            -- the current strip is on top
+            local frame = popup:getChildById('captionFrame')
+            eq(frame:getLastChild():getId(), 'stripLoot', 'loot strip on top')
+
+            T:dawnportBack()
+            eq(T:getDawnportPage(), 1, 'back to combat')
+            eq(frame:getLastChild():getId(), 'stripCombat', 'combat strip on top')
+            T:setDawnportPage(2)
+            T:dawnportNext()
+        end)
+        local closed = T:getDawnportPopup() == nil
+        T:closeDawnportPopup()
+        assert(ok, err)
+        eq(closed, true, 'Ok closes the popup')
+    end)
+
+    test('markdown bullets', function()
+        eq(T.markdownBullets('- a\n- b\nc - d'), '\149 a\n\149 b\nc - d', 'bullets')
+    end)
+end
+
+-- --------------------------------------------------------------------- 14-22 overlays
+
+local function testOverlays()
+    local T = tutorial()
+
+    test('hint box places', function()
+        local rect = { x = 100, y = 100, width = 50, height = 20 }
+        local size = { width = 30, height = 10 }
+        local p = T.hintBoxPosition(rect, size, nil, 15)
+        eq(p.x, 110, 'topCenter x')
+        eq(p.y, 75, 'topCenter y')
+        p = T.hintBoxPosition(rect, size, 'rightCenter', 25)
+        eq(p.x, 175, 'rightCenter x')
+        eq(p.y, 105, 'rightCenter y')
+        p = T.hintBoxPosition(rect, size, 'bottomLeft', 15)
+        eq(p.x, 100, 'bottomLeft x')
+        eq(p.y, 135, 'bottomLeft y')
+        p = T.hintBoxPosition(rect, size, 'leftTop', 15)
+        eq(p.x, 55, 'leftTop x')
+        eq(p.y, 100, 'leftTop y')
+    end)
+
+    test('mouse trail steps', function()
+        local drag = T.mouseTrailSteps('draganddrop', { x = 0, y = 0 }, { x = 10, y = 10 })
+        assert(drag and #drag > 0, 'drag steps')
+        local sawDrag, sawMove, sawDrop = false, false, false
+        for _, step in ipairs(drag) do
+            if step[1] == 'press' and step[2] == TutorialCursorTextForTest().Drag then sawDrag = true end
+            if step[1] == 'move' and step[2].x == 10 then sawMove = true end
+            if step[1] == 'text' and step[2] == TutorialCursorTextForTest().Drop then sawDrop = true end
+        end
+        assert(sawDrag and sawMove and sawDrop, 'drag, move and drop')
+        assert(T.mouseTrailSteps('multiuse', { x = 0, y = 0 }, { x = 5, y = 5 }), 'multiuse steps')
+        eq(T.mouseTrailSteps('other', { x = 0, y = 0 }, { x = 5, y = 5 }), nil, 'unknown type')
+    end)
+
+    test('marker by widget id', function()
+        local target = g_ui.createWidget('UIWidget', root())
+        target:setId('zzTutorialTarget')
+        target:setRect({ x = 300, y = 300, width = 40, height = 40 })
+        local ok, err = pcall(function()
+            local before = root():getChildCount()
+            local overlay = T:addTutorialMarker('zzTutorialTarget',
+                { caption = 'Caption', text = '<p>One</p><p>Two</p>', blockInput = true })
+            assert(overlay, 'overlay')
+            eq(overlay.target, target, 'target found by id')
+            assert(overlay.marker, 'marker')
+            assert(overlay.box, 'hint box')
+            eq(overlay.box:getChildById('text'):getText(), 'One\n\nTwo', 'plain text')
+            assert(#overlay.filters >= 1, 'mouse filters')
+            eq(#T:getTutorialMarkers(), 1, 'one overlay')
+            eq(T:addTutorialMarker('zzNoSuchWidget'), nil, 'missing target')
+            T:removeAllTutorialMarkers()
+            eq(#T:getTutorialMarkers(), 0, 'removed')
+            eq(root():getChildCount(), before, 'widgets removed')
+        end)
+        T:removeAllTutorialMarkers()
+        target:destroy()
+        assert(ok, err)
+    end)
+
+    test('plain text', function()
+        eq(T.plainText('a<br>b<br/>c'), 'a\nb\nc', 'breaks')
+        eq(T.plainText('<b>x</b>&nbsp;y'), 'x y', 'tags')
+    end)
+end
+
+-- --------------------------------------------------------------------- 14-16 Player Guide
+
+local function testPlayerGuide()
+    local P = modules.game_playerguide
+    assert(P and P.getNewSpells, 'game_playerguide not loaded')
+
+    test('player guide new spells', function()
+        -- 1 = sorcerer: Light (8) is for every vocation, Light Healing (8) for sorcerers too
+        local spells = P.getNewSpells(1, 7, 8)
+        local names = {}
+        for _, info in ipairs(spells) do
+            names[info.name] = true
+            assert(info.level == 8, 'only level 8: ' .. info.name)
+        end
+        assert(names['Light'], 'Light')
+        assert(names['Light Healing'], 'Light Healing')
+        eq(#P.getNewSpells(1, 8, 8), 0, 'no level up, no spells')
+        -- 4 = knight: no Light Healing
+        for _, info in ipairs(P.getNewSpells(4, 7, 8)) do
+            assert(info.name ~= 'Light Healing', 'knight without Light Healing')
+        end
+    end)
+
+    test('player guide split', function()
+        local spells = { { id = 1, name = 'A', level = 8 }, { id = 2, name = 'B', level = 8 } }
+        withStubs(Spells, { isUnlocked = function(info) return info.id == 1 end }, function()
+            local auto, manual = P.splitSpells(spells)
+            eq(#auto, 1, 'available')
+            eq(auto[1].name, 'A', 'available name')
+            eq(#manual, 1, 'learnable')
+            eq(manual[1].name, 'B', 'learnable name')
+        end)
+        withStubs(Spells, { isUnlocked = function() return nil end }, function()
+            local auto, manual = P.splitSpells(spells)
+            eq(#auto, 2, 'without 0x2E all available')
+            eq(#manual, 0, 'nothing learnable')
+        end)
+    end)
+
+    test('player guide level up view', function()
+        local window = P.playerGuideWindow
+        assert(window, 'window')
+        withStubs(Spells, { isUnlocked = function(info) return info.name ~= 'Light Healing' end }, function()
+            P.showLevelUp(8, P.getNewSpells(1, 7, 8))
+        end)
+        eq(P.getView(), 'levelup', 'view')
+        local contents = window:getChildById('contentsPanel')
+        eq(contents:recursiveGetChildById('levelUpLevel'):getText(), '8', 'level')
+        eq(contents:recursiveGetChildById('levelUpImage'):isVisible(), true, 'picture')
+        eq(contents:recursiveGetChildById('manualList'):getChildCount(), 1, 'learnable rows')
+        assert(contents:recursiveGetChildById('autoList'):getChildCount() >= 1, 'available rows')
+        eq(contents:recursiveGetChildById('recentTitle'):isVisible(), false, 'entries hidden')
+        P.offline()
+    end)
+
+    test('player guide level change filter', function()
+        local shown = {}
+        withStubs(P, { showLevelUp = function(level) table.insert(shown, level) end }, function()
+            local fake = {
+                isLocalPlayer = function() return true end,
+                getVocation = function() return 1 end
+            }
+            -- login value and level loss do nothing
+            P.onLevelChange(fake, 8, 0, 0)
+            P.onLevelChange(fake, 7, 0, 8)
+        end)
+        eq(#shown, 0, 'no level up view')
+    end)
+
+    test('player guide level up: 7 -> 8 shows level 8 with the new spells of the vocation', function()
+        local shownLevel, shownSpells, delay
+        withStubs(P, {
+            showLevelUp = function(level, spells) shownLevel, shownSpells = level, spells end,
+            -- runs the delayed view at once and keeps the delay
+            scheduleEvent = function(fn, ms) delay = ms; fn(); return nil end
+        }, function()
+            local fake = {
+                isLocalPlayer = function() return true end,
+                getVocation = function() return 3 end -- Sorcerer (client id 3)
+            }
+            P.onLevelChange(fake, 8, 0, 7)
+        end)
+        eq(shownLevel, 8, 'level shown')
+        eq(delay, 500, 'shown after 500 ms')
+        local names = {}
+        for _, info in ipairs(shownSpells or {}) do names[info.name] = true end
+        assert(names['Light'], 'Light learnt at level 8')
+    end)
+end
+
+-- --------------------------------------------------------------------- 14-17 lens help
+
+local function testLensHelp()
+    local L = modules.game_lenshelp
+    assert(L and L.lensHelpFindEntry, 'game_lenshelp not loaded')
+
+    test('lens help object ids', function()
+        eq(L.lensHelpObjectKey(1100), 'ladder', '1100')
+        eq(L.lensHelpObjectKey(1100 % 256), 'ladder', '1100 cut to a byte')
+        eq(L.lensHelpObjectKey(1000 % 256), 'creatures', '1000 cut to a byte')
+        eq(L.lensHelpObjectKey(1112), 'book', '1112')
+        eq(L.lensHelpObjectKey(0), nil, 'no lens help')
+        -- the low bytes of the 16 ids do not collide
+        local seen = {}
+        for id in pairs(L.LensHelpObjects) do
+            assert(not seen[id % 256], 'low byte collision ' .. id)
+            seen[id % 256] = true
+        end
+    end)
+
+    test('lens help widget lookup', function()
+        local window = g_ui.createWidget('UIWidget', root())
+        window:setId('skillWindow')
+        local inner = g_ui.createWidget('UIWidget', window)
+        local leaf = g_ui.createWidget('UIWidget', inner)
+        local panel = g_ui.createWidget('UIWidget', root())
+        panel:setId('mainoptionspanel')
+        local store = g_ui.createWidget('UIWidget', panel)
+        store:setId('store')
+        local lonelyStore = g_ui.createWidget('UIWidget', root())
+        lonelyStore:setId('store')
+        local bar = g_ui.createWidget('UIWidget', root())
+        bar:setId('actionbar.3')
+        -- the Skills window has its own "capacity" and "soul" lines: the inventory help is only for the inventory
+        local skillCapacity = g_ui.createWidget('UIWidget', window)
+        skillCapacity:setId('capacity')
+        local inventory = g_ui.createWidget('UIWidget', root())
+        inventory:setId('maininventorypanel')
+        local inventoryCapacity = g_ui.createWidget('UIWidget', inventory)
+        inventoryCapacity:setId('capacity')
+        local ok, err = pcall(function()
+            local entry = L.lensHelpFindEntry(leaf)
+            assert(entry, 'parent walk')
+            eq(entry[2], 'skills_lensehelp', 'skills text key')
+            local caption, text = L.lensHelpText(entry)
+            eq(caption, tr('Skills'), 'caption')
+            assert(text and #text > 20 and not text:find('<', 1, true), 'plain text')
+            eq(L.lensHelpFindEntry(store)[2], 'store_button_lenshelp', 'store in the main panel')
+            eq(L.lensHelpFindEntry(lonelyStore), nil, 'store elsewhere')
+            eq(L.lensHelpFindEntry(bar)[2], 'actionbar_lenshelp', 'action bar prefix')
+            eq(L.lensHelpFindEntry(skillCapacity)[2], 'skills_lensehelp', 'capacity of the Skills window')
+            eq(L.lensHelpFindEntry(inventoryCapacity)[2], 'inventory_capacity_lenshelp', 'capacity of the inventory')
+        end)
+        inventory:destroy()
+        window:destroy()
+        panel:destroy()
+        lonelyStore:destroy()
+        bar:destroy()
+        assert(ok, err)
+    end)
+
+    test('lens help every key has a text', function()
+        for id, entry in pairs(L.LensHelpWidgets) do
+            assert(L.LensHelpTexts[entry[1]], 'caption of ' .. id)
+            assert(L.LensHelpTexts[entry[2]], 'text of ' .. id)
+        end
+        for _, key in pairs(L.LensHelpObjects) do
+            assert(L.LensHelpTexts['lenshelp_' .. key .. '_title'], 'title of ' .. key)
+            assert(L.LensHelpTexts['lenshelp_' .. key .. '_text'], 'text of ' .. key)
+        end
+        eq(L.LensHelpTexts['buttonbar_lenshelp_tooltip'], 'Activate client help', 'button tooltip')
+    end)
+
+    test('lens help plain text', function()
+        eq(L.lensHelpPlainText('<p>A</p> <p>B<br>C</p>'), 'A\n\nB\nC', 'paragraphs')
+        eq(L.lensHelpPlainText("x <img src='/images/a.png'> y"), 'x y', 'images removed')
+        eq(L.lensHelpPlainText('<p>one\n two</p>\n<p>three</p>'), 'one two\n\nthree', 'source line breaks are spaces')
+    end)
+
+    test('lens help in Portuguese', function()
+        for key, text in pairs(L.LensHelpLocalizedTexts.pt) do
+            assert(L.LensHelpTexts[key], 'not an official key: ' .. key)
+            assert(not text:find('<') and not text:find('&'), 'markup in ' .. key)
+        end
+        local missing = {}
+        local function check(entry)
+            for i = 1, 2 do
+                if entry[i] ~= 'buttonbar_lenshelp_caption' and not L.LensHelpLocalizedTexts.pt[entry[i]] then
+                    missing[#missing + 1] = entry[i]
+                end
+            end
+        end
+        for _, entry in pairs(L.LensHelpWidgets) do check(entry) end
+        for _, entry in pairs(L.LensHelpStyles) do check(entry) end
+        for _, prefix in ipairs(L.LensHelpPrefixes) do check(prefix[2]) end
+        for _, key in pairs(L.LensHelpObjects) do check({ 'lenshelp_' .. key .. '_title', 'lenshelp_' .. key .. '_text' }) end
+        eq(table.concat(missing, ' '), '', 'keys without Portuguese text')
+    end)
+
+    test('lens help mode', function()
+        local before = g_mouse.isCursorChanged and g_mouse.isCursorChanged()
+        L.startLensHelp()
+        local ok, err = pcall(function()
+            eq(L.isLensHelpActive(), true, 'active')
+        end)
+        L.stopLensHelp()
+        assert(ok, err)
+        eq(L.isLensHelpActive(), false, 'stopped')
+        if g_mouse.isCursorChanged then
+            eq(g_mouse.isCursorChanged(), before, 'cursor back')
+        end
+    end)
+end
+
+-- helpers that reach the sandboxed globals of game_tutorial
+function closeHintWindowsForTest()
+    local env = modules.game_tutorial
+    if env.closeHintWindows then
+        env.closeHintWindows()
+    end
+end
+
+function TutorialCursorTextForTest()
+    return modules.game_tutorial.TutorialCursorText
+end
+
+local function run(finish)
+    g_game.setClientVersion(g_game.getFixedClientVersion())
+    g_game.setProtocolVersion(1540)
+    modules.client_locales.setLocale('en')
+
+    local suites = {
+        { 'hints', testHints },
+        { 'dawnport popup', testDawnportPopup },
+        { 'overlays', testOverlays },
+        { 'player guide', testPlayerGuide },
+        { 'lens help', testLensHelp }
+    }
+    for _, suite in ipairs(suites) do
+        local ok, err = pcall(suite[2])
+        if not ok then
+            report('setup ' .. suite[1], false, err)
+        end
+    end
+    finish()
+end
+
+function init()
+    scheduleEvent(function()
+        local ok, err = pcall(run, function()
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            scheduleEvent(function() g_app.exit() end, 300)
+        end)
+        if not ok then
+            failed = failed + 1
+            g_logger.info('LUATEST FAIL setup ' .. tostring(err))
+            g_logger.warning(string.format('LUATEST SUMMARY passed=%d failed=%d', passed, failed))
+            scheduleEvent(function() g_app.exit() end, 300)
+        end
+    end, 3000)
+end

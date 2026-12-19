@@ -40,20 +40,6 @@ local function tokformat(value)
     return formatLargeNumber(value)
 end
 
--- Function to calculate raw XP from modified XP (removing all rate bonuses)
-local function calculateRawXP(modifiedExp)
-    if not modules.game_skills then
-        return modifiedExp  -- Fallback if skills module not available
-    end
-    
-    local totalMultiplier = modules.game_skills.getTotalExpRateMultiplier()
-    if totalMultiplier > 0 then
-        return math.floor(modifiedExp / totalMultiplier)
-    else
-        return modifiedExp
-    end
-end
-
 if not XPAnalyser then
 	XPAnalyser = {
 		launchTime = 0,
@@ -384,9 +370,8 @@ end
 
 -- updaters
 function XPAnalyser:addRawXPGain(value) 
-	-- Calculate the actual raw XP by removing rate modifiers
-	local actualRawXP = calculateRawXP(value)
-	XPAnalyser.rawXPGain = XPAnalyser.rawXPGain + actualRawXP
+	-- 0xAF already brings the raw experience (before the bonuses): no rate is taken out here
+	XPAnalyser.rawXPGain = XPAnalyser.rawXPGain + value
 	XPAnalyser:updateGraphics()
 	XPAnalyser:updateWindow()
 end
@@ -402,13 +387,13 @@ function XPAnalyser:updateTooltip()
 	if not player then
 		return
 	end
-	local text = "Raw XP Gain: " .. formatMoney(XPAnalyser.rawXPGain, ",")
-	text = text .. "\nXP Gain: " .. formatMoney(XPAnalyser.xpGain, ",")
-	text = text .. "\nCurrent Raw XP Per Hour: " .. formatMoney(XPAnalyser.rawXpHour, ",")
-	text = text .. "\nCurrent XP Per Hour: " .. formatMoney(XPAnalyser.xpHour, ",")
-	text = text .. "\nTarget XP Per Hour: " .. formatMoney(XPAnalyser.target, ",")
-	text = text .. "\n" .. formatMoney(expToAdvance(player:getLevel(), player:getExperience()), ",") .. " XP until next level."
-	text = text .. "\nYou have " .. 100 - player:getLevelPercent() .. " percent to go."
+	local text = tr("Raw XP Gain: %s", formatMoney(XPAnalyser.rawXPGain, ","))
+	text = text .. "\n" .. tr("XP Gain: %s", formatMoney(XPAnalyser.xpGain, ","))
+	text = text .. "\n" .. tr("Current Raw XP Per Hour: %s", formatMoney(XPAnalyser.rawXpHour, ","))
+	text = text .. "\n" .. tr("Current XP Per Hour: %s", formatMoney(XPAnalyser.xpHour, ","))
+	text = text .. "\n" .. tr("Target XP Per Hour: %s", formatMoney(XPAnalyser.target, ","))
+	text = text .. "\n" .. tr("%s XP until next level.", formatMoney(expToAdvance(player:getLevel(), player:getExperience()), ","))
+	text = text .. "\n" .. tr("You have %s percent to go.", 100 - player:getLevelPercent())
 
 	XPAnalyser.window:setTooltip(text)
 end

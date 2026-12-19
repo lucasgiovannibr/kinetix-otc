@@ -32,6 +32,8 @@ public:
     void login(std::string_view accountName, std::string_view accountPassword, std::string_view host, uint16_t port, std::string_view characterName, std::string_view authenticatorToken, std::string_view sessionKey);
 
     void sendExtendedOpcode(uint8_t opcode, const std::string& buffer);
+    // OTClient hello (project extension, not in 15.40): 0x32 opcode 0 "OTCR", once, after the 0x17
+    void sendOtcrHello();
     void sendLoginPacket(uint32_t challengeTimestamp, uint8_t challengeRandom);
     void sendEnterGame();
     void sendLogout();
@@ -83,7 +85,7 @@ public:
     void sendLeaveChannel(uint16_t channelId);
     void sendOpenPrivateChannel(std::string_view receiver);
     void sendCloseNpcChannel();
-    void sendChangeFightModes(Otc::FightModes fightMode, Otc::ChaseModes chaseMode, bool safeFight, Otc::PVPModes pvpMode);
+    void sendChangeFightModes(Otc::ChaseModes chaseMode, bool safeFight, Otc::PVPModes pvpMode);
     void sendAttack(uint32_t creatureId, uint32_t seq);
     void sendFollow(uint32_t creatureId, uint32_t seq);
     void sendJoinAggression(uint32_t creatureId);
@@ -93,27 +95,31 @@ public:
     void sendPassLeadership(uint32_t creatureId);
     void sendLeaveParty();
     void sendShareExperience(bool active);
-    void sendPartyAnalyzerAction(uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items = {});
+    void sendPartyAnalyzerAction(uint8_t action, const std::vector<std::tuple<uint16_t, uint64_t>>& items = {}, uint8_t priceType = 0);
     void sendOpenOwnChannel();
     void sendInviteToOwnChannel(std::string_view name);
     void sendExcludeFromOwnChannel(std::string_view name);
     void sendCancelAttackAndFollow();
-    void sendRefreshContainer(uint8_t containerId);
     void sendRequestBless();
     void sendRequestTrackerQuestLog(const std::vector<uint16_t>& missionIds, bool autoTrackNewQuests, bool autoUntrackCompletedQuests);
     void sendRequestOutfit();
     void sendTyping(bool typing);
     void sendChangeOutfit(const Outfit& outfit, bool randomMount, bool onFoot);
+    void sendChangePodiumOutfit(const Outfit& outfit, const Position& pos, uint16_t itemId, uint8_t stackpos, uint8_t direction, bool podiumVisible);
+    void sendConfigureShowOffSocket(const Position& pos, uint16_t itemId, uint8_t stackpos);
+    void sendChangeHirelingOutfit(const Outfit& outfit, uint32_t hirelingId);
+    void sendSetCreaturePodium(uint32_t raceId, const Position& pos, uint16_t itemId, uint8_t stackpos, uint8_t direction, bool podiumVisible, bool creatureVisible);
+    void sendClientOption(uint8_t optionId, bool value);
+    void sendGreet(uint32_t creatureId);
+    void sendGatherAll(const Position& pos, uint16_t itemId, uint8_t stackpos);
     void sendMountStatus(bool mount);
     void sendAddVip(std::string_view name);
     void sendRemoveVip(uint32_t playerId);
     void sendEditVip(uint32_t playerId, std::string_view description, uint32_t iconId, bool notifyLogin, const std::vector<uint8_t>& groupIDs = {});
     void sendEditVipGroups(Otc::GroupsEditInfoType_t action, uint8_t groupId, std::string_view groupName);
-    void sendBugReport(std::string_view comment);
-    void sendDebugReport(std::string_view a, std::string_view b, std::string_view c, std::string_view d);
     void sendRequestQuestLog();
     void sendRequestQuestLine(uint16_t questId);
-    void sendRequestItemInfo(uint16_t itemId, uint8_t subType, uint8_t index);
+    void sendRequestItemInfo(const std::vector<std::pair<uint16_t, uint8_t>>& items);
     void sendAnswerModalDialog(uint32_t dialog, uint8_t button, uint8_t choice);
     void sendBrowseField(const Position& position);
     void sendSeekInContainer(uint8_t containerId, uint16_t index, uint8_t storeInboxCategory);
@@ -128,7 +134,7 @@ public:
     void sendRequestStoreOfferById(uint32_t offerId, uint8_t sortOrder = 0, uint8_t serviceType = 0);
     void sendRequestStoreSearch(const std::string_view searchText, uint8_t sortOrder = 0, uint8_t serviceType = 0);
     void sendOpenStore(uint8_t serviceType, std::string_view category);
-    void sendTransferCoins(std::string_view recipient, uint16_t amount);
+    void sendTransferCoins(std::string_view recipient, uint32_t amount);
     void sendOpenTransactionHistory(uint8_t entriesPerPage);
     void sendMarketLeave();
     void sendMarketBrowse(uint8_t browseId, uint16_t browseType, uint8_t tier = 0);
@@ -170,7 +176,7 @@ public:
     void sendRequestBestiary();
     void sendRequestBestiaryOverview(std::string_view catName, bool search = false, std::vector<uint16_t> raceIds = {});
     void sendRequestBestiarySearch(uint16_t raceId);
-    void sendBuyCharmRune(uint8_t runeId, uint8_t action, uint16_t raceId);
+    void sendBuyCharmRune(uint8_t action, uint8_t charmId, uint16_t raceId);
     void sendCyclopediaRequestCharacterInfo(uint32_t playerId, Otc::CyclopediaCharacterInfoType_t characterInfoType, uint16_t entriesPerPage, uint16_t page);
     void sendCyclopediaHouseAuction(Otc::CyclopediaHouseAuctionType_t type, uint32_t houseId, uint32_t timestamp, uint64_t bidValue, std::string_view name);
     void sendRequestBosstiaryInfo();
@@ -190,7 +196,6 @@ public:
 
     // Wheel of Destiny
     void sendOpenWheel(uint32_t playerId);
-    void sendApplyWheelPoints(const std::vector<uint16_t>& slotPoints,uint16_t greenGem,uint16_t redGem,uint16_t acquaGem,uint16_t purpleGem);
     void sendWheelGemAction(const uint8_t actionType, const uint16_t param, const uint8_t pos);
     void sendApplyWheelVessels(const std::vector<uint16_t>& slotPoints, const std::vector<int32_t>& vessels);
 
@@ -249,7 +254,6 @@ private:
     void parseLogin(const InputMessagePtr& msg) const;
     void parseSecondaryLogin(const InputMessagePtr& msg);
     void parseTextForReport(const InputMessagePtr& msg);
-    void parseUpdateNeeded(const InputMessagePtr& msg);
     void parseLoginError(const InputMessagePtr& msg);
     void parseLoginAdvice(const InputMessagePtr& msg);
     void parseLoginWait(const InputMessagePtr& msg);
@@ -293,7 +297,8 @@ private:
     void parseForgeResult(const InputMessagePtr& msg);
     void parseOpenForge(const InputMessagePtr& msg);
     void setCreatureVocation(const InputMessagePtr& msg, const uint32_t creatureId) const;
-    void addCreatureIcon(const InputMessagePtr& msg, const uint32_t creatureId) const;
+    void addCreatureIcon(const InputMessagePtr& msg, uint32_t creatureId, bool withExtraList) const;
+    void readCreatureIconExtras(const InputMessagePtr& msg) const;
     void parseBrowseForgeHistory(const InputMessagePtr& msg);
     void parseCloseForgeWindow(const InputMessagePtr& msg);
     void parseCreatureData(const InputMessagePtr& msg);
@@ -335,6 +340,7 @@ private:
     void parseQuestTracker(const InputMessagePtr& msg);
     void parseKillTracker(const InputMessagePtr& msg);
     void parseOpenOutfitWindow(const InputMessagePtr& msg) const;
+    void parseConfigureCreaturePodium(const InputMessagePtr& msg);
     void parseExivaRestrictions(const InputMessagePtr& msg);
     void parseVipAdd(const InputMessagePtr& msg);
     void parseVipState(const InputMessagePtr& msg);
@@ -390,6 +396,7 @@ private:
     void parseBestiaryTracker(const InputMessagePtr& msg);
     void parseTaskHuntingBasicData(const InputMessagePtr& msg);
     void parseExperienceTracker(const InputMessagePtr& msg);
+    void parseOutfitMemorial(const InputMessagePtr& msg);
     void parseLootContainers(const InputMessagePtr& msg);
     void parseMonkData(const InputMessagePtr& msg);
     void parseCyclopediaHouseAuctionMessage(const InputMessagePtr& msg);
@@ -417,7 +424,6 @@ private:
     void parseCyclopediaCharacterInfo(const InputMessagePtr& msg);
     void parseDailyRewardCollectionState(const InputMessagePtr& msg);
     void parseOpenRewardWall(const InputMessagePtr& msg);
-    void parseDailyReward(const InputMessagePtr& msg);
     void parseRewardHistory(const InputMessagePtr& msg);
     void parsePreyTimeLeft(const InputMessagePtr& msg);
     void parsePreyData(const InputMessagePtr& msg);
@@ -458,7 +464,6 @@ private:
     void parseCreatureShader(const InputMessagePtr& msg);
     void parseMapShader(const InputMessagePtr& msg);
     void parseOpenWheelWindow(const InputMessagePtr& msg);
-    void parseOpenWheelWindowVessels(const InputMessagePtr& msg);
     void parseGemAtelierResponse(const InputMessagePtr& msg);
 
     void parseAttachedPaperdoll(const InputMessagePtr& msg);
@@ -486,6 +491,9 @@ private:
     PaperdollPtr getPaperdoll(const InputMessagePtr& msg) const;
 
     bool m_enableSendExtendedOpcode{ false };
+    // extended opcodes asked before the Canary answered the OTCR hello (0x32 opcode 0); sent when it arrives
+    std::vector<std::pair<uint8_t, std::string>> m_pendingExtendedOpcodes;
+    bool m_otcrHelloSent{ false };
     bool m_gameInitialized{ false };
     bool m_testCapture{ false };
     std::string m_testSent;
@@ -493,7 +501,6 @@ private:
     bool m_firstRecv{ true };
     bool m_record{ false };
 
-    ticks_t m_lastPartyAnalyzerCall{ 0 };
     int m_recivedPackeds = 0;
     int m_recivedPackedsSize = 0;
 

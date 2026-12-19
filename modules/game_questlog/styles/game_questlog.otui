@@ -2,18 +2,25 @@
 QuestFont < TibiaText
   text-auto-resize: true
 
+// row of the quest and mission lists (TibiaTableView colours): odd rows item-background, even rows "on"
+// (alternate-background), the chosen row "checked" (selection). game_questlog.lua sets the states, never the colours
 QuestLogLabel < UIWidget
   height: 16
-  font: Verdana Bold-11px
-  color: #c0c0c0
+  font: $font-default
+  color: $text-dialog
+  background-color: $tableview-item-background
   text-align: left
   text-offset: 16 0
   focusable: true
   icon-align: left
   icon-offset: 1 0
 
+  $on !checked:
+    background-color: $tableview-alternate-background
+
   $checked:
-    color: #f4f4f4
+    color: $text-default
+    background-color: $tableview-selection
 
   CheckBoxButton
     id: iconPin
@@ -24,6 +31,9 @@ QuestLogLabel < UIWidget
     padding: 0
     icon-source: /game_questlog/images/icon-pin
     visible: false
+    image-color: $color-white4
+    // pinned quest (game_questlog.lua: iconPin:setOn): the checked TibiaButton, sunken (button-grey-down of the
+    // TibiaButton $on), as QuestlogDialog.qml l.206-222 (buttonShouldBeChecked: isPinned); no colour of its own
 
   CheckBoxButton
     id: iconShow
@@ -44,7 +54,7 @@ QuestLogList < Panel
     id: questList
     anchors.fill: parent
     padding: 1
-    background-color: #404040
+    background-color: $tableview-background
     vertical-scrollbar: listScrollBar
     scroll-bar: true
     scroll-bar-step: 16
@@ -56,6 +66,7 @@ QuestLogInfo < Panel
     id: questList
     anchors.fill: parent
     focusable: false
+    background-color: $textfield-background
     vertical-scrollbar: infoScrollBar
     scroll-bar-step: 16
 
@@ -65,8 +76,8 @@ QuestLogPanel < UIWidget
   image-source: /images/ui/widget-borderimage
   image-border: 4
   image-border-top: 15
-  font: Verdana Bold-11px
-  color: #909090
+  font: $font-default
+  color: $text-caption
   text-align: top
   text-offset: 0 0
 

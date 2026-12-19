@@ -35,7 +35,8 @@ ActionButton < UIButton
       id: gray
       anchors.fill: parent
       visible: false
-    Label
+    // TibiaText with styleType ActionButtonOverlay (TibiaStyle textColors): font and colour of the action bar
+    TibiaText
       id: text
       size: 30 27
       anchors.fill: prev
@@ -55,7 +56,7 @@ ActionButton < UIButton
         anchors.fill: parent
         visible: false
 
-  Label
+  TibiaText
     id: hotkeyLabel
     anchors.top: parent.top
     anchors.right: parent.right
@@ -69,7 +70,7 @@ ActionButton < UIButton
     color: $action-button-overlay-text
 
   // spell parameters, centred at the bottom
-  Label
+  TibiaText
     id: parameterText
     anchors.left: parent.left
     anchors.right: parent.right

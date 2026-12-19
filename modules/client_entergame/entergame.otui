@@ -6,12 +6,68 @@ LoginRow < UIWidget
   height: $button-height-default
   phantom: true
 
+// Painel Welcome (showCreateAccountOption, gamewindow.qml:464-530): largura 260, altura pelo conteudo, botoes de 36
+// com a fonte do texto (defaultTextFont) e o "or" entre dois separadores, tudo a marginRelated. Aberto por
+// EnterGame.showWelcome; Login mostra a janela abaixo e Create New Account o Start Your Journey.
+LoginWelcomeDialog < TibiaStaticMainDialog
+  id: welcomeDialog
+  // official welcome_caption (15.40)
+  !text: tr('Welcome')
+  width: 260
+
+  TibiaColumnLayout
+    id: content
+
+    TibiaButton
+      id: goToLoginButton
+      // official login (15.40)
+      !text: tr('Login')
+      height: 36
+      font: $font-default
+      @onClick: EnterGame.goToLogin()
+
+    UIWidget
+      id: orRow
+      height: 14
+      phantom: true
+
+      TibiaText
+        id: orText
+        // official or (15.40)
+        !text: tr('or')
+        text-auto-resize: true
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        margin-top: -1
+
+      TibiaHorizontalSeparator
+        anchors.left: parent.left
+        anchors.right: orText.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 5
+
+      TibiaHorizontalSeparator
+        anchors.left: orText.right
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 5
+
+    TibiaButton
+      id: goToCreateNewAccountButton
+      // official create_account (15.40)
+      !text: tr('Create New Account')
+      height: 36
+      font: $font-default
+      @onClick: EnterGame.goToCreateNewAccount()
+
 TibiaStaticMainDialog
   id: enterGame
   // official caption of the login window (journey_onwards_caption, 15.40)
   !text: tr('Journey Onwards')
   width: 280
   @onEnter: EnterGame.doLogin()
+  // official Keys.onEscapePressed: clearLoginMask (gamewindow.qml:140-143)
+  @onEscape: EnterGame.clearLoginMask()
   @onSetup: EnterGame.setupWindow(self)
 
   TibiaColumnLayout
@@ -53,6 +109,8 @@ TibiaStaticMainDialog
       TibiaPasswordField
         id: accountPasswordTextEdit
         height: $button-height-default
+        // official passwordLength (TibiaStyle.qml:244)
+        max-length: 29
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top

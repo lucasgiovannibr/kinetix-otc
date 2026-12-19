@@ -6,15 +6,32 @@ local ExivaData = {
   allowVipList         = false,
   allowCharacterWhiteList = false,
   allowGuildWhiteList  = false,
-  characterWhiteList   = {},
+  characterWhiteList   = {}, -- last list received from the server
+  addCharacter         = {}, -- diff sent by the last Apply
   removeCharacter      = {},
   guildWhiteList       = {},
+  addGuild             = {},
   removeGuild          = {}
 }
 -- LuaFormatter on
 
 local W = {}
 local radioAllowType = nil
+
+-- ExivaOptionsDialog.qml: the group under the radios is enabled only with "Allow only groups selected below" (l.106),
+-- and each whitelist box only while its own option is checked (l.175, l.210)
+local function updateEnabled()
+    if not radioAllowType or not W.allowOnly then
+        return
+    end
+    local enabled = radioAllowType:getSelectedWidget() == W.allowOnly
+    local groupWidgets = {W.guild, W.party, W.vip, W.charBox, W.guildBox, W.charLabel, W.guildLabel, W.note}
+    for _, w in ipairs(groupWidgets) do
+        w:setEnabled(enabled)
+    end
+    W.charText:setEnabled(enabled and W.charBox:isChecked())
+    W.guildText:setEnabled(enabled and W.guildBox:isChecked())
+end
 
 local function syncUI()
     if not consoleController.ui or not radioAllowType or not W.allowOnly then
@@ -28,58 +45,88 @@ local function syncUI()
     W.guildBox:setChecked(ExivaData.allowGuildWhiteList)
     W.charText:setText(table.concat(ExivaData.characterWhiteList, "\n"))
     W.guildText:setText(table.concat(ExivaData.guildWhiteList, "\n"))
+    updateEnabled()
 end
 
-local function onAllowTypeChange(_, selectedWidget)
-    local enabled = selectedWidget == W.allowOnly
-    local groupWidgets = {W.guild, W.party, W.vip, W.charBox, W.charText, W.guildBox, W.guildText, W.charLabel,
-                          W.guildLabel, W.note}
-    for _, w in ipairs(groupWidgets) do
-        w:setEnabled(enabled)
+local function onAllowTypeChange()
+    updateEnabled()
+end
+
+-- Names are case-insensitive in Tibia: compare them in lower case.
+local function nameKey(name)
+    return name:lower()
+end
+
+-- Every name of `list` that is not in `other` (by key), keeping the order of `list`.
+local function missingFrom(list, other)
+    local lookup = {}
+    for _, v in ipairs(other) do
+        lookup[nameKey(v)] = true
     end
-end
-
-local function parseWhiteList(text, oldList)
-    local newList, count = {}, 0
-    local overflow = false
-    for line in text:gmatch("[^\r\n]+") do
-        if count >= 200 then
-            overflow = true
-            break
+    local result = {}
+    for _, v in ipairs(list) do
+        if not lookup[nameKey(v)] then
+            result[#result + 1] = v
         end
-        newList[#newList + 1] = line
-        count = count + 1
     end
-    if overflow then
+    return result
+end
+
+-- (current U added) - removed: 0xCA brings the whole list at login and only the changes after each Apply.
+-- ASSUMED(15.40): the official dialog keeps the list it last received and merges the added/removed blocks into it.
+local function mergeWhiteList(current, added, removed)
+    local removedLookup = {}
+    for _, v in ipairs(removed or {}) do
+        removedLookup[nameKey(v)] = true
+    end
+    local result, seen = {}, {}
+    local function push(v)
+        local key = nameKey(v)
+        if not seen[key] and not removedLookup[key] then
+            seen[key] = true
+            result[#result + 1] = v
+        end
+    end
+    for _, v in ipairs(current or {}) do
+        push(v)
+    end
+    for _, v in ipairs(added or {}) do
+        push(v)
+    end
+    return result
+end
+
+-- ExivaOptionsDialog.qml l.178/l.213: each box holds at most 2200 characters (the whole 0xCA must fit in one message)
+EXIVA_WHITELIST_MAX_LENGTH = 2200
+
+-- Lines of the text box and the diff against the last list received from the server.
+local function parseWhiteList(text, oldList)
+    if #text > EXIVA_WHITELIST_MAX_LENGTH then
         return nil, nil, true
     end
-    local lookup = {}
-    for _, v in ipairs(newList) do
-        lookup[v] = true
+    local newList = {}
+    for line in text:gmatch("[^\r\n]+") do
+        newList[#newList + 1] = line
     end
-    local removed = {}
-    for _, v in ipairs(oldList) do
-        if not lookup[v] then
-            removed[#removed + 1] = v
-        end
-    end
-    return newList, removed, false
+    -- ASSUMED(15.40): Apply sends as "added" only the new names and as "removed" only the ones taken out
+    return missingFrom(newList, oldList), missingFrom(oldList, newList), false
 end
 
 local function collectData()
-    local newChars, removedChars, errChars = parseWhiteList(W.charText:getText(), ExivaData.characterWhiteList)
+    local addedChars, removedChars, errChars = parseWhiteList(W.charText:getText(), ExivaData.characterWhiteList)
     if errChars then
-        return false, "Character whitelist exceeds the maximum allowed 200 lines."
+        return false, "Character whitelist exceeds the maximum allowed 2200 characters."
     end
 
-    local newGuilds, removedGuilds, errGuilds = parseWhiteList(W.guildText:getText(), ExivaData.guildWhiteList)
+    local addedGuilds, removedGuilds, errGuilds = parseWhiteList(W.guildText:getText(), ExivaData.guildWhiteList)
     if errGuilds then
-        return false, "Guild whitelist exceeds the maximum allowed 200 lines."
+        return false, "Guild whitelist exceeds the maximum allowed 2200 characters."
     end
 
-    ExivaData.characterWhiteList = newChars
+    -- the lists themselves change only when the server answers with 0xCA (it drops unknown names)
+    ExivaData.addCharacter = addedChars
     ExivaData.removeCharacter = removedChars
-    ExivaData.guildWhiteList = newGuilds
+    ExivaData.addGuild = addedGuilds
     ExivaData.removeGuild = removedGuilds
     ExivaData.allowGuildMember = W.guild:isChecked()
     ExivaData.allowPartyMember = W.party:isChecked()
@@ -94,7 +141,91 @@ end
 local function sendExiva()
     g_game.sendExivaOptions(ExivaData.allowAllExiva, ExivaData.allowGuildMember, ExivaData.allowPartyMember,
         ExivaData.allowVipList, ExivaData.allowCharacterWhiteList, ExivaData.allowGuildWhiteList,
-        ExivaData.characterWhiteList, ExivaData.removeCharacter, ExivaData.guildWhiteList, ExivaData.removeGuild)
+        ExivaData.addCharacter, ExivaData.removeCharacter, ExivaData.addGuild, ExivaData.removeGuild)
+end
+
+-- Exiva Options exist only on Optional PvP worlds: elsewhere the button and the shortcuts show
+-- exivaoptions_only_optional_pvp_caption / _text (client.en.qm 15.40)
+function showExivaOptionsNotAvailable()
+    displayInfoBox(tr('Exiva Options Not Available'), tr('Exiva Options are only available on Optional PvP game worlds.'))
+end
+
+-- the chat button and "Dialogs: Open Exiva Options" (ShowExivaOptions)
+function requestExivaOptions()
+    if not g_game.isOnline() then
+        return
+    end
+    if not g_game.canExivaOptions() then
+        showExivaOptionsNotAvailable()
+        return
+    end
+    consoleController:openWindow()
+end
+
+function isOnExivaWhitelist(name)
+    if not name or name == "" then
+        return false
+    end
+    local key = nameKey(name)
+    for _, v in ipairs(ExivaData.characterWhiteList) do
+        if nameKey(v) == key then
+            return true
+        end
+    end
+    return false
+end
+
+-- one-name changes from the VIP menu (context_add/remove_vip_to/from_exiva_whitelist): the same 0xCA the
+-- dialog sends, with the current flags and only this name in the added or removed block
+local function sendWhiteListChange(added, removed)
+    ExivaData.addCharacter, ExivaData.removeCharacter = added, removed
+    ExivaData.addGuild, ExivaData.removeGuild = {}, {}
+    sendExiva()
+    ExivaData.addCharacter, ExivaData.removeCharacter = {}, {}
+end
+
+function addToExivaWhitelist(name)
+    if not g_game.canExivaOptions() or not name or name == "" or isOnExivaWhitelist(name) then
+        return false
+    end
+    sendWhiteListChange({ name }, {})
+    return true
+end
+
+function removeFromExivaWhitelist(name)
+    if not g_game.canExivaOptions() or not isOnExivaWhitelist(name) then
+        return false
+    end
+    sendWhiteListChange({}, { name })
+    return true
+end
+
+-- "Misc.: Allow/disallow all characters to Exiva me" (ToggleExiaAllowAll)
+function toggleExivaAllowAll()
+    if not g_game.isOnline() then
+        return false
+    end
+    if not g_game.canExivaOptions() then
+        showExivaOptionsNotAvailable()
+        return false
+    end
+    ExivaData.allowAllExiva = not ExivaData.allowAllExiva
+    sendWhiteListChange({}, {})
+    if consoleController.ui then
+        syncUI()
+    end
+    local text = ExivaData.allowAllExiva and
+        tr('You are now allowing all characters to use the spell Exiva on your character.') or
+        tr('You no longer allow all characters to use the spell Exiva on your character.')
+    -- ASSUMED(15.40): shown as a game message (screen and Server Log)
+    if modules.game_textmessage then
+        modules.game_textmessage.displayGameMessage(text)
+    end
+    return true
+end
+
+function isExivaAllowAll()
+    return ExivaData.allowAllExiva
 end
 
 function consoleController:openWindow()
@@ -125,6 +256,10 @@ function consoleController:openWindow()
     group:addWidget(W.allowOnly)
     group.onSelectionChange = onAllowTypeChange
     radioAllowType = group
+    W.charText:setMaxLength(EXIVA_WHITELIST_MAX_LENGTH)
+    W.guildText:setMaxLength(EXIVA_WHITELIST_MAX_LENGTH)
+    connect(W.charBox, { onCheckChange = updateEnabled })
+    connect(W.guildBox, { onCheckChange = updateEnabled })
     syncUI()
     self.ui:raise()
     self.ui:focus()
@@ -136,6 +271,12 @@ function consoleController:closeWindowExiva()
     end
     W = {}
     radioAllowType = nil
+    if not g_game.isOnline() then
+        -- game over (onGameEnd): the next login sends the whole list again, nothing may be merged into it
+        ExivaData.characterWhiteList, ExivaData.guildWhiteList = {}, {}
+        ExivaData.addCharacter, ExivaData.removeCharacter = {}, {}
+        ExivaData.addGuild, ExivaData.removeGuild = {}, {}
+    end
 end
 
 function consoleController:toggle()
@@ -173,10 +314,11 @@ function onReceiveExivaOptions(allowAllExiva, allowGuildMember, allowPartyMember
     ExivaData.allowVipList = allowVipList
     ExivaData.allowCharacterWhiteList = allowCharacterWhiteList
     ExivaData.allowGuildWhiteList = allowGuildWhiteList
-    ExivaData.characterWhiteList = characterWhiteList
-    ExivaData.removeCharacter = removeCharacter
-    ExivaData.guildWhiteList = guildWhiteList
-    ExivaData.removeGuild = removeGuild
+    -- 15.40 (client.exe): the 0xCA lists are "added" and "removed" blocks, merged into the current list
+    ExivaData.characterWhiteList = mergeWhiteList(ExivaData.characterWhiteList, characterWhiteList, removeCharacter)
+    ExivaData.guildWhiteList = mergeWhiteList(ExivaData.guildWhiteList, guildWhiteList, removeGuild)
+    ExivaData.addCharacter, ExivaData.removeCharacter = {}, {}
+    ExivaData.addGuild, ExivaData.removeGuild = {}, {}
     if consoleController.ui then
         syncUI()
     end

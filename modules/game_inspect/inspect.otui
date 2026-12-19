@@ -1,5 +1,5 @@
-// "Inspect Character" (700x404), measured from the official client. Inspecting a single object
-// uses the same pieces in a narrower window (the positions are set in inspect.lua).
+// "Inspect Character" (qml/InspectPlayerDialog.qml, width 700) and "Inspect Object" (qml/InspectObjectDialog.qml,
+// width 450 + 2 * dialogMarginBorder): the same pieces, the positions are set in inspect.lua (const/inspect_const.lua).
 
 // equipment slot: the item is drawn at 2x; the white border marks the one being described
 InspectSlot < Item
@@ -11,7 +11,7 @@ InspectSlot < Item
   virtual: true
   draggable: false
   border-width: 0
-  border-color: #ffffff
+  border-color: $color-white4
 
 InspectImbuement < UIWidget
   anchors.top: parent.top
@@ -20,8 +20,8 @@ InspectImbuement < UIWidget
   size: 66 66
   visible: false
 
-// the small buttons under the slots
-InspectViewButton < Button
+// the small buttons under the slots (InspectPlayerDialog.qml: TibiaButton inspectObjectSpriteOuterSize / 2 square)
+InspectViewButton < TibiaButton
   anchors.top: parent.top
   anchors.left: parent.left
   margin-top: 313
@@ -29,35 +29,31 @@ InspectViewButton < Button
   padding: 0
   text-offset: 0 0
 
-InspectFooterButton < Button
+// footer TibiaButton; Proficiency and Cyclopedia are buttonWidthBroad (64)
+InspectFooterButton < TibiaButton
   anchors.top: parent.top
   anchors.left: parent.left
-  height: 20
-  padding: 0
 
 // one "Name: value" line; the value wraps and the row grows with it
 InspectDetailRow < UIWidget
   height: 20
 
-  Label
+  TibiaText
     id: key
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 3
     size: 152 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: topright
 
-  Label
+  // the text is the width of the list less the bar (12) and marginRelated, as the official inspectObjectViews
+  TibiaText
     id: value
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 3
     margin-left: 160
     size: 268 14
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: topleft
     text-wrap: true
 
@@ -134,14 +130,17 @@ InspectWindow < MainWindow
     phantom: true
     visible: false
 
+  // tooltip inspect_player_details_toolitp / inspect_equipment_details_tooltip, set by inspect.lua
   InspectViewButton
     id: previewButton
     margin-left: 86
 
+  // rcc images/icon-skillwheel-large.png (same file as button_wheel)
   InspectViewButton
     id: wheelButton
     margin-left: 121
     icon: /game_cyclopedia/images/button_wheel
+    !tooltip: tr('Show Wheel of Destiny')
 
   // ------------------------------------------------------------------ header
   InspectSlot
@@ -150,14 +149,12 @@ InspectWindow < MainWindow
     margin-left: 16
     visible: false
 
-  // up to two lines, resting 4px above the box
-  Label
+  // up to two lines, resting 4px above the box (inspect_inspecting, AlignBottom, Text.Wrap)
+  TibiaText
     id: name
     anchors.top: parent.top
     anchors.left: parent.left
     size: 450 28
-    font: Verdana Bold-11px
-    color: #c0c0c0
     text-align: bottomleft
     text-wrap: true
 
@@ -171,19 +168,15 @@ InspectWindow < MainWindow
     id: imbuement3
 
   // ------------------------------------------------------------------ descriptions
-  UIWidget
+  // TibiaTextArea of the official dialogs: textFieldBackgroundColor under a TibiaFrame1PixelDown
+  TibiaFrame1PixelDown
     id: box
     anchors.top: parent.top
     anchors.left: parent.left
     size: 450 299
-    background-color: #363636
-    border-width: 1
-    border-color-top: #161616
-    border-color-left: #161616
-    border-color-right: #757575
-    border-color-bottom: #757575
+    background-color: $textfield-background
 
-  ScrollablePanel
+  TibiaScrollView
     id: details
     anchors.top: box.top
     anchors.bottom: box.bottom
@@ -192,16 +185,16 @@ InspectWindow < MainWindow
     margin-top: 3
     margin-bottom: 1
     margin-left: 1
+    margin-right: 1
     vertical-scrollbar: detailsScroll
+    phantom: false
     layout:
       type: verticalBox
-    margin-right: 1
-    scroll-bar: true
     scroll-bar-step: 20
     scroll-bar-margin: -2 0 0
 
   // ------------------------------------------------------------------ footer
-  HorizontalSeparator
+  TibiaHorizontalSeparator
     id: separator
     anchors.top: parent.top
     anchors.left: parent.left
@@ -209,31 +202,29 @@ InspectWindow < MainWindow
     margin-left: 16
     width: 668
 
-  UIButton
+  // rcc images/button-copytoclipboard-up/-down.png (TibiaIconButton, inspect_copy_information)
+  TibiaIconButton
     id: copyButton
     anchors.top: parent.top
     anchors.left: parent.left
     margin-top: 368
     margin-left: 16
     size: 20 20
-    image-source: /images/game/wheel/change_preset_icon
-    image-clip: 0 0 20 20
+    source: /game_inspect/images/button-copytoclipboard
     !tooltip: tr('Copy information')
-
-    $pressed:
-      image-clip: 0 20 20 20
 
   InspectFooterButton
     id: proficiencyButton
     width: 64
     !text: tr('Proficiency')
+    !tooltip: tr('Open Weapon Proficiency dialog to view more information.')
 
   InspectFooterButton
     id: cyclopediaButton
     width: 64
     !text: tr('Cyclopedia')
+    !tooltip: tr('Open the Character tab of the Cyclopedia to view more information.')
 
   InspectFooterButton
     id: closeButton
-    width: 43
     !text: tr('Close')

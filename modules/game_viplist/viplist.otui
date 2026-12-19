@@ -1,6 +1,9 @@
+// vipwidget.qml: TibiaText with the styleType of the state (VipOnline, VipOffline, VipPending,
+// VipExerciseWeaponTraining, VipHighlight); the colour of each state is in the VipName* styles below
 VipListLabel < UIWidget
   height: 16
-  font: Verdana Bold-11px
+  font: $font-default
+  color: $text-vip-offline
   text-align: left
   text-offset: 17 0
   image-source: /images/game/viplist/icons
@@ -14,15 +17,15 @@ VipGroupHeader < UIWidget
   margin-top: 4
   focusable: false
 
-  Label
+  // TibiaText styleType "VipGroup" (vipwidget.qml)
+  TibiaText
     id: name
     anchors.top: parent.top
     anchors.left: parent.left
     anchors.right: parent.right
     margin-left: -1
     height: 14
-    font: Verdana Bold-11px
-    color: #f8f8f8
+    color: $text-vip-group
     text-align: left
     phantom: true
 
@@ -32,12 +35,26 @@ VipGroupHeader < UIWidget
     anchors.right: parent.right
     margin-top: 16
 
-// menus of the list: 19px per entry and 8px per separator, as wide as the reference
+// colour of a VIP name by state (TibiaStyle.textColors), read by viplist.lua
+VipNameOnline < UIWidget
+  color: $text-vip-online
+
+VipNameOffline < UIWidget
+  color: $text-vip-offline
+
+VipNamePending < UIWidget
+  color: $text-vip-pending
+
+VipNameTraining < UIWidget
+  color: $text-vip-exercise-weapon-training
+
+VipNameHighlight < UIWidget
+  color: $text-vip-highlight
+
+// menus of the list: entries of 16px plus the 3px spacing of the PopupMenu (19px step), as in the reference
 VipPopupMenu < PopupMenu
 
 VipPopupMenuButton < PopupMenuButton
-  size: 0 19
-  height: 19
 
 // shared look of the Ok / Cancel buttons of the VIP windows
 VipDialogButton < QtButton
@@ -49,7 +66,7 @@ VipDialogWindow < FloatingInputWindow
   padding: 0
   visible: true
 
-  Label
+  TibiaTextCaption
     id: title
     anchors.top: parent.top
     anchors.left: parent.left
@@ -58,8 +75,6 @@ VipDialogWindow < FloatingInputWindow
     margin-left: 4
     margin-right: 4
     height: 14
-    font: Verdana Bold-11px
-    color: #909090
     text-align: center
     phantom: true
 

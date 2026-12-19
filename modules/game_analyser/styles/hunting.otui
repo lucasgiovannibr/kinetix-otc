@@ -1,9 +1,10 @@
 MiniWindow
   caption-icon: /images/icons/icon-huntingsessionanalyser-widget
-  !caption: tr('Hunting Analyser')
+  // huntinganalyser_caption (client.en.qm)
+  !caption: tr('Hunt Analyser')
   id: huntingAnalyserMiniWindow
   &type: 'huntingSessionAnalyser'
-  !text: tr('Hunting Analyser')
+  !text: tr('Hunt Analyser')
   height: 225
   @onExtra: modules.game_analyser.onHuntingExtra(g_window.getMousePosition())
   &save: true

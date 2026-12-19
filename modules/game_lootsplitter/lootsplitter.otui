@@ -14,7 +14,8 @@ NewHeadlessWindow
     id: contentPanel
     anchors.fill: parent
     margin: 15 13 17 13
-    Label
+    // TibiaText "Dialog" of the design system (TibiaStyle.qml defaultTextFont, textColors.Dialog)
+    TibiaText
       id: nameLabel0
       anchors.top: parent.top
       anchors.left: parent.left
@@ -22,8 +23,6 @@ NewHeadlessWindow
       margin-left: 95
       !text: tr('Hunt Session Log')
       text-wrap: true
-      font: Verdana Bold-11px
-      color: #C0C0C0
       text-auto-resize: true
       visible: false
     TextEdit
@@ -59,15 +58,13 @@ NewHeadlessWindow
       @onClick: onGenerateButtonClick()
 
 
-    Label
+    TibiaText
       id: nameLabel1
       anchors.top: parent.top
       anchors.left: parent.left
       margin-top: 5
       !text: tr('Hunt Session Result')
       text-wrap: true
-      font: Verdana Bold-11px
-      color: #C0C0C0
       text-auto-resize: true
     MultilineTextEdit
       id: resultLogContent

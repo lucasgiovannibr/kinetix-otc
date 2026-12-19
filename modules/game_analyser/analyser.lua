@@ -7,9 +7,8 @@ end
 openedWindows = {}
 cancelNextRelease = nil
 
--- Party member tracking
-partyMemberCheckEvent = nil
-local lastPartyMembers = {}
+-- height of the Analytics Selector (analyser.otui): the content of AnalyticsSelectorWidget.qml never scrolls
+SELECTOR_HEIGHT = 229
 
 local analyserWindows = {
   huntingButton = 'styles/hunting',
@@ -178,22 +177,32 @@ function init()
   connect(LocalPlayer, {
     onExperienceChange = onExperienceChange,
     onLevelChange = onLevelChange,
-    onPartyMembersChange = onPartyMembersChange
+    onPartyMembersChange = onPartyMembersChange,
+    onPremiumChange = onPremiumChange
   })
 
   connect(Creature, {
       onShieldChange = onShieldChange,
   })
-  
-  -- Set up party member tracking as backup (less frequent since shield changes trigger it)
-  if partyMemberCheckEvent then
-    partyMemberCheckEvent:cancel()
-  end
-  partyMemberCheckEvent = cycleEvent(checkPartyMembersChange, 5000) -- Every 5 seconds as backup
+  updatePremiumState()
 
+  -- client.exe 15.40: game action PartyHuntAnalyserWidget ("Windows: Show/hide party hunt analyser"), no key
+  Keybind.new("Windows", "Show/hide party hunt analyser", "", "")
+  Keybind.bind("Windows", "Show/hide party hunt analyser", {
+    { type = KEY_DOWN, callback = function() togglePartyHuntAnalyser() end }
+  })
+end
+
+function togglePartyHuntAnalyser()
+  if not g_game.isOnline() or not openedWindows['partyButton'] then
+    return false
+  end
+  toggleAnalysers('partyButton')
+  return true
 end
 
 function terminate()
+  Keybind.delete("Windows", "Show/hide party hunt analyser")
   if analyserButton then
     analyserButton:destroy()
     analyserButton = nil
@@ -228,19 +237,24 @@ function terminate()
   disconnect(LocalPlayer, {
     onExperienceChange = onExperienceChange,
     onLevelChange = onLevelChange,
-    onPartyMembersChange = onPartyMembersChange
+    onPartyMembersChange = onPartyMembersChange,
+    onPremiumChange = onPremiumChange
   })
 
   disconnect(Creature, {
       onShieldChange = onShieldChange,
   })
-  
-  -- Clean up party member tracking
-  if partyMemberCheckEvent then
-    partyMemberCheckEvent:cancel()
-    partyMemberCheckEvent = nil
-  end
 
+  stopAnalyserEvents()
+end
+
+-- timers of the analysers run only while online (started again by startNewSession)
+function stopAnalyserEvents()
+  ControllerAnalyser:stopEvent()
+  if PartyHuntAnalyser.event then
+    PartyHuntAnalyser.event:cancel()
+    PartyHuntAnalyser.event = nil
+  end
 end
 
 function startNewSession(login)
@@ -290,9 +304,43 @@ function startNewSession(login)
   ControllerAnalyser:startEvent()
 end
 
+-- AnalyticsSelectorWidget.qml: without Premium the Hunting Session Analyser button is blue, without text, with the
+-- image cyclopedia-hunting-session-premium and the tooltip cyclopedia_hunting_analyser_premium_only
+-- offline there is no account to check: the normal button stays
+function hasHuntingAnalyserAccess()
+  local player = g_game.getLocalPlayer()
+  if not g_game.isOnline() or not player then
+    return true
+  end
+  return player:isPremium()
+end
+
+-- premium: optional, for the offline tests; nil reads the local player
+function updatePremiumState(premium)
+  if not analyserMiniWindow then
+    return
+  end
+  if premium == nil then
+    premium = hasHuntingAnalyserAccess()
+  end
+  local premiumButton = analyserMiniWindow:recursiveGetChildById('huntingPremiumButton')
+  local button = analyserMiniWindow:recursiveGetChildById('huntingButton')
+  if button then
+    button:setVisible(premium)
+  end
+  if premiumButton then
+    premiumButton:setVisible(not premium)
+  end
+end
+
+function onPremiumChange(localPlayer, premium)
+  updatePremiumState()
+end
+
 function onlineAnalyser()
   local benchmark = g_clock.millis()
   startNewSession(true)
+  updatePremiumState()
 
   loadGainAndWastConfigJson()
 end
@@ -315,6 +363,7 @@ function offlineAnalyser()
     pcall(function() saveGainAndWastConfigJson() end)
   end
   BossCooldown.cooldown = {}
+  stopAnalyserEvents()
 end
 
 function toggle()
@@ -343,7 +392,7 @@ function hide()
 end
 
 function onOpen()
-  analyserMiniWindow:setHeight(237)
+  analyserMiniWindow:setHeight(SELECTOR_HEIGHT)
   analyserMiniWindow.isOpen = true
 end
 
@@ -357,6 +406,10 @@ function toggleAnalysers(buttonId)
   local buttonWidget = analyserMiniWindow:recursiveGetChildById(buttonId)
   local widget = openedWindows[buttonId]
   if not widget then
+    return
+  end
+  -- the Hunting Session Analyser only opens with Premium (cyclopedia_hunting_analyser_premium_only); closing is free
+  if buttonId == 'huntingButton' and not widget:isVisible() and not analyserMiniWindow:recursiveGetChildById('huntingButton'):isExplicitlyVisible() then
     return
   end
 
@@ -400,33 +453,35 @@ function toggleAnalysers(buttonId)
   end
 end
 
+-- the total experience only starts the session and keeps the last value; the gains come from 0xAF
+-- (onUpdateExperience), so nothing is counted twice
 function onExperienceChange(localPlayer, value)
-  -- This function is called when the player's total experience changes
-  -- We should track the experience progression here
-  
-  -- Calculate XP gain BEFORE setting up start exp
-  local previousExp = XPAnalyser.lastExp
-  
-  -- Setup start experience if this is the first time
   HuntingAnalyser:setupStartExp(value)
   XPAnalyser:setupStartExp(value)
-  
-  -- Calculate XP gain from experience change using the previous value
-  -- Only calculate gain if we have a previous value and current value is higher
-  if previousExp and previousExp > 0 and value > previousExp then
-    local gain = value - previousExp
-    HuntingAnalyser:addRawXPGain(gain)
-    HuntingAnalyser:addXpGain(gain)
-    XPAnalyser:addRawXPGain(gain)
-    XPAnalyser:addXpGain(gain)
-  end
-  
-  -- Update the last experience for next comparison
   XPAnalyser.lastExp = value
   HuntingAnalyser.lastExp = value
 end
 
+-- 0xAF XPCHANGED, 15.40 (client.exe): s64 raw experience (before the bonuses, "Raw XP Gain") and s64 final
+-- experience ("XP Gain") of each change; a loss comes as a negative final value
 function onUpdateExperience(rawExp, exp)
+  rawExp, exp = tonumber(rawExp) or 0, tonumber(exp) or 0
+  if rawExp == 0 and exp == 0 then
+    return
+  end
+  local player = g_game.getLocalPlayer()
+  if player then
+    HuntingAnalyser:setupStartExp(player:getExperience())
+    XPAnalyser:setupStartExp(player:getExperience())
+  end
+  if rawExp ~= 0 then
+    HuntingAnalyser:addRawXPGain(rawExp)
+    XPAnalyser:addRawXPGain(rawExp)
+  end
+  if exp ~= 0 then
+    HuntingAnalyser:addXpGain(exp)
+    XPAnalyser:addXpGain(exp)
+  end
 end
 
 function onLootStats(item, name)
@@ -569,12 +624,6 @@ function onPartyMembersChange(self, members)
   PartyHuntAnalyser.onPartyMembersChange(self, members)
 end
 
--- Simplified party checking - no longer needed as PartyState handles everything
-function checkPartyMembersChange()
-  -- This function is now redundant as PartyState manages all party tracking
-  -- Keeping it for compatibility but it does nothing
-end
-
 function onBossCooldown(cooldown)
   BossCooldown:setupCooldown(cooldown)
 end
@@ -599,9 +648,8 @@ function moveAnalyser(panel, height, minimzed)
     analyserMiniWindow:setHeight(height)
     analyserMiniWindow:minimize()
   else
-    -- Hardcoded height
-    if height < 237 then
-      height = 237
+    if height < SELECTOR_HEIGHT then
+      height = SELECTOR_HEIGHT
     end
 
     analyserMiniWindow:maximize()

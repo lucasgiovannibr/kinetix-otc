@@ -5,6 +5,7 @@
 --   panel:setFloorVisible(bool), panel:setMoving(bool)
 --   panel:setLookDirection(Directions.X), panel:getLookDirection(), panel:rotate(steps)
 --   panel.creature:getCreature()         to add effects after setPreview
+--   panel.onFiguresPlaced(panel)         called after each placement of the figures (setPreview, size change)
 
 UIOutfitPreviewPanel = extends(UIWidget, 'UIOutfitPreviewPanel')
 
@@ -54,6 +55,10 @@ function UIOutfitPreviewPanel:placeFigures()
         widget:setSize(size)
         widget:setMarginLeft(x)
         widget:setMarginTop(top)
+    end
+    -- whoever adds something placed by the figures (the podium socket of the outfit window) moves it here
+    if self.onFiguresPlaced then
+        self:onFiguresPlaced()
     end
 end
 

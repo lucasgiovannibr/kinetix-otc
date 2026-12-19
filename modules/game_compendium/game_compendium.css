@@ -4,7 +4,8 @@
   height: 617px;
   font: $var-cip-font-new;
   display: block;
-  color: $var-text-cip-color-grey;
+  /* colours are the tokens of the design system (data/styles/0-tokens.otui): TibiaText Caption */
+  color: $text-caption;
 }
 
 .category-panel {
@@ -14,14 +15,12 @@
   padding-right: 2px;
   padding-top: 2px;
   margin-bottom: 10px;
-  --border-width-top: 1;
-  --border-color-top: black;
-  --border-width-left: 1;
-  --border-color-left: black;
-  --border-width-bottom: 1;
-  --border-color-bottom: #747474;
-  --border-width-right: 1;
-  --border-color-right: #747474;
+  /* TibiaFrame1PixelDown: the official 1pixel-down-frame image (transparent centre) */
+  --image-source: /images/ui/1pixel-down-frame;
+  --image-border: 1;
+  /* a transparent 1 px border keeps the space of the frame: the scroll bar of the overflow stays inside it */
+  --border-width: 1;
+  --border-color: alpha;
 }
 
 .middle-section {
@@ -46,7 +45,7 @@
   margin-right: 0px;
   margin-bottom: 5px;
   float: right;
-  color: $var-text-cip-color;
+  color: $text-dialog;
 }
 
 .content-area {
@@ -55,14 +54,12 @@
   padding: 10px 15px 15px 15px;
   overflow: scroll;
   text-align: left;
-  --border-width-top: 1;
-  --border-color-top: black;
-  --border-width-left: 1;
-  --border-color-left: black;
-  --border-width-bottom: 1;
-  --border-color-bottom: #747474;
-  --border-width-right: 1;
-  --border-color-right: #747474;
+  /* TibiaFrame1PixelDown: the official 1pixel-down-frame image (transparent centre) */
+  --image-source: /images/ui/1pixel-down-frame;
+  --image-border: 1;
+  /* a transparent 1 px border keeps the space of the frame: the scroll bar of the overflow stays inside it */
+  --border-width: 1;
+  --border-color: alpha;
 }
 
 .content-area p {

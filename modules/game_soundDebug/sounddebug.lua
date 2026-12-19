@@ -460,6 +460,20 @@ local function setupWidgets()
   clearVisuals()
 end
 
+-- The update loop only runs while the window is shown (Fase 5, audit 16-20/13-22).
+local function stopUpdates()
+  if updateEvent then
+    removeEvent(updateEvent)
+    updateEvent = nil
+  end
+end
+
+local function startUpdates()
+  if not updateEvent then
+    updateEvent = scheduleEvent(update, 80)
+  end
+end
+
 local function onVisibilityChange(visible)
   if visible then
     setupWidgets()
@@ -467,7 +481,9 @@ local function onVisibilityChange(visible)
     soundDebugWindow:raise()
     soundDebugWindow:focus()
     soundDebugButton:setOn(true)
+    startUpdates()
   else
+    stopUpdates()
     if soundDebugWindow then
       soundDebugWindow:hide()
     end
@@ -500,8 +516,6 @@ function init()
     onGameEnd = clearVisuals,
     onGameStart = syncOverlayVisibility
   })
-
-  updateEvent = scheduleEvent(update, 80)
 end
 
 function terminate()
@@ -512,7 +526,7 @@ function terminate()
 
   Keybind.delete('Debug', 'Toggle Sound Debug')
 
-  removeEvent(updateEvent)
+  stopUpdates()
 
   if widgetsInitialized then
     clearVisuals()
@@ -1089,11 +1103,11 @@ local function updateSpatialField(snapshot)
 end
 
 function update()
-  updateEvent = scheduleEvent(update, isDebugVisible() and 80 or 250)
-
+  updateEvent = nil
   if not isDebugVisible() then
     return
   end
+  updateEvent = scheduleEvent(update, 80)
 
   if not g_sounds then
     return

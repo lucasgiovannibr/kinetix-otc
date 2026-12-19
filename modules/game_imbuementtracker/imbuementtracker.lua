@@ -102,8 +102,14 @@ function onMiniWindowOpen()
 end
 
 function onMiniWindowClose()
+    local wasOn = imbuementTrackerButton ~= nil and imbuementTrackerButton:isOn()
     if imbuementTrackerButton then
         imbuementTrackerButton:setOn(false)
+    end
+    -- closed by the X: stop the tracking on the server too (0x60 with bool false, 15.40 client.exe);
+    -- toggle() turns the button off first and sends it by itself
+    if wasOn and g_game.isOnline() then
+        g_game.imbuementDurations(false)
     end
 end
 

@@ -435,7 +435,7 @@ CharAchievementSecret < TibiaTextWarning
   height: 14
   margin-left: 10
   text-auto-resize: true
-  text: Secret
+  !text: tr('Secret')
 
 CharBoostButton < TibiaButtonBlue
   anchors.top: parent.top
@@ -446,7 +446,7 @@ CharBoostButton < TibiaButtonBlue
   font: $font-default
   color: $text-dialog
   text-offset: 8 0
-  text: XP Boost
+  !text: tr('XP Boost')
 
   UIWidget
     anchors.left: parent.left
@@ -661,7 +661,7 @@ UIWidget
         anchors.horizontalCenter: parent.horizontalCenter
         margin-top: 3
         margin-right: 1
-        text: Skills
+        !text: tr('Skills')
 
       UIWidget
         id: Skills
@@ -677,7 +677,7 @@ UIWidget
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         margin-top: 253
-        text: Account Badges
+        !text: tr('Account Badges')
 
       CharScroll
         id: Badges
@@ -745,7 +745,7 @@ UIWidget
       anchors.left: parent.left
       margin-top: 385
       size: 86 20
-      text: Previous
+      !text: tr('Previous')
 
     CharLabel
       id: Page
@@ -759,7 +759,7 @@ UIWidget
       anchors.right: parent.right
       margin-top: 385
       size: 86 20
-      text: Next
+      !text: tr('Next')
 
   // ---- Achievements ----------------------------------------------------------------------------------
   UIWidget
@@ -802,7 +802,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 10
         margin-left: 4
-        text: All
+        !text: tr('All')
 
       CharRadio
         id: locked
@@ -810,7 +810,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 28
         margin-left: 4
-        text: Locked
+        !text: tr('Locked')
 
       CharRadio
         id: accomplished
@@ -818,14 +818,14 @@ UIWidget
         anchors.left: parent.left
         margin-top: 46
         margin-left: 4
-        text: Accomplished
+        !text: tr('Accomplished')
 
     CharLabel
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.right: Sort.left
       margin-top: 3
-      margin-left: 315
-      text: Sort
+      margin-right: 6
+      !text: tr('Sort')
 
     CharCombo
       id: Sort
@@ -836,10 +836,10 @@ UIWidget
 
     CharLabel
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.right: Regular.left
       margin-top: 27
-      margin-left: 293
-      text: Regular
+      margin-right: 6
+      !text: tr('Regular')
 
     CharCount
       id: Regular
@@ -851,10 +851,10 @@ UIWidget
 
     CharLabel
       anchors.top: parent.top
-      anchors.left: parent.left
+      anchors.right: Secret.left
       margin-top: 52
-      margin-left: 299
-      text: Secret
+      margin-right: 6
+      !text: tr('Secret')
 
     CharCount
       id: Secret
@@ -893,7 +893,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 7
         margin-left: 7
-        text: Inventory
+        !text: tr('Inventory')
 
       CharCheck
         id: depot
@@ -901,7 +901,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 7
         margin-left: 122
-        text: Depot
+        !text: tr('Depot')
 
       CharCheck
         id: inbox
@@ -909,7 +909,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 7
         margin-left: 201
-        text: Inbox
+        !text: tr('Inbox')
 
       CharCheck
         id: stash
@@ -917,7 +917,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 25
         margin-left: 122
-        text: Stash
+        !text: tr('Stash')
 
       CharCheck
         id: store
@@ -925,7 +925,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 25
         margin-left: 201
-        text: Store Inbox
+        !text: tr('Store Inbox')
 
       CharSearch
         id: Search
@@ -948,7 +948,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 3
         margin-left: 142
-        text: show as list
+        !text: tr('show as list')
 
       CharRadio
         id: grid
@@ -956,7 +956,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 3
         margin-left: 254
-        text: show as grid
+        !text: tr('show as grid')
 
     CharTable
       id: List
@@ -1011,7 +1011,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 11
         margin-left: 7
-        text: Outfits
+        !text: tr('Outfits')
 
       CharRadio
         id: mounts
@@ -1019,7 +1019,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 11
         margin-left: 86
-        text: Mounts
+        !text: tr('Mounts')
 
       CharRadio
         id: familiars
@@ -1027,7 +1027,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 11
         margin-left: 169
-        text: Familiars
+        !text: tr('Familiars')
 
       CharCombo
         id: Show
@@ -1084,7 +1084,7 @@ UIWidget
       anchors.top: parent.top
       anchors.left: parent.left
       size: 494 49
-      text: Your Current Character Title
+      !text: tr('Your Current Character Title')
 
       CharLabel
         id: Current
@@ -1120,7 +1120,7 @@ UIWidget
       anchors.left: parent.left
       margin-top: 54
       size: 494 361
-      text: Available Character Titles
+      !text: tr('Available Character Titles')
 
       CharRadio
         id: all
@@ -1128,7 +1128,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 21
         margin-left: 7
-        text: All
+        !text: tr('All')
 
       CharRadio
         id: permanent
@@ -1136,7 +1136,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 21
         margin-left: 50
-        text: Permanent
+        !text: tr('Permanent')
 
       CharRadio
         id: temporary
@@ -1144,7 +1144,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 39
         margin-left: 50
-        text: Temporary
+        !text: tr('Temporary')
 
       CharRadio
         id: unlocked
@@ -1152,7 +1152,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 21
         margin-left: 148
-        text: Unlocked
+        !text: tr('Unlocked')
 
       CharRadio
         id: locked
@@ -1160,7 +1160,7 @@ UIWidget
         anchors.left: parent.left
         margin-top: 39
         margin-left: 148
-        text: Locked
+        !text: tr('Locked')
 
       CharSearch
         id: Search

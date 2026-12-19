@@ -4,7 +4,10 @@ player = nil --localplayer
 -- @array
 passiveData = {
     cooldown = 0,
-    max = 0
+    max = 0,
+    canDecay = false,
+    abilityId = 0,
+    receivedAt = 0
 }
 hotkeyItemList = {} --[ItemPtr, desc]
 spellListData = {} -- [[SpellsIdLearn]]
@@ -451,18 +454,33 @@ local function addPendingMultiButton(button)
     end
 end
 
+-- spell of a multi action, kept per action table until its text changes, so a cooldown
+-- packet does not parse the words of every multi action button again
+local multiActionSpellCache = setmetatable({}, { __mode = 'k' })
+function getMultiActionSpell(actionData)
+    local text = actionData["chatText"]
+    local cached = multiActionSpellCache[actionData]
+    if not cached or cached.text ~= text then
+        cached = { text = text, spell = Spells.getSpellDataByParamWords(text:lower()) or false }
+        multiActionSpellCache[actionData] = cached
+    end
+    return cached.spell or nil
+end
+
 function onSpellCooldown(spellId, delay)
+    local cooldownStart = g_clock.millis()
+    -- keep the state even with both cooldown options off, so turning one back on
+    -- mid-cooldown still shows it (toggleCooldownOption)
+    spellCooldownCache[spellId] = {
+        exhaustion = delay,
+        startTime = cooldownStart
+    }
     local showProgress = modules.client_options.getOption("graphicalCooldown")
     local showTime = modules.client_options.getOption("cooldownSecond")
     if not showProgress and not showTime then
         return true
     end
-    local cooldownStart = g_clock.millis()
     local isRune = Spells.isRuneSpell(spellId)
-    spellCooldownCache[spellId] = {
-        exhaustion = delay,
-        startTime = cooldownStart
-    }
 
     for _, actionbar in pairs(activeActionBars) do
         for _, button in pairs(actionbar.tabBar:getChildren()) do
@@ -470,7 +488,7 @@ function onSpellCooldown(spellId, delay)
             if cache and cache.multiActions and not table.empty(cache.multiActions) then
                 for _, actionData in pairs(cache.multiActions) do
                     if actionData and actionData["chatText"] then
-                        local spellData = Spells.getSpellDataByParamWords(actionData["chatText"]:lower())
+                        local spellData = getMultiActionSpell(actionData)
                         if spellData and spellData.id == spellId then
                             addPendingMultiButton(button)
                             if scheduleMultiActionCooldownEvent then
@@ -539,7 +557,7 @@ function onSpellGroupCooldown(groupId, delay)
             if cache and cache.multiActions and not table.empty(cache.multiActions) then
                 for _, actionData in pairs(cache.multiActions) do
                     if actionData and actionData["chatText"] then
-                        local spellData = Spells.getSpellDataByParamWords(actionData["chatText"]:lower())
+                        local spellData = getMultiActionSpell(actionData)
                         if spellData and
                             (Spells.getCooldownByGroup(spellData, groupId) or
                                 Spells.getCooldownBySecondaryGroup(spellData, groupId)) then
@@ -601,10 +619,15 @@ function onSpellGroupCooldown(groupId, delay)
 end
 
 --- Handles passive ability data updates
-function onPassiveData(currentCooldown, maxCooldown, canDecay)
+-- 0x5E type 0 as in 15.40 (client.exe): u8 ability id, u8 type, u32 current, u32 max,
+-- bool canDecay (false = timer paused, e.g. in a protection zone)
+function onPassiveData(currentCooldown, maxCooldown, canDecay, abilityId)
     passiveData = {
-        cooldown = currentCooldown,
-        max = maxCooldown
+        cooldown = tonumber(currentCooldown) or 0,
+        max = tonumber(maxCooldown) or 0,
+        canDecay = canDecay == true or (type(canDecay) == "number" and canDecay ~= 0),
+        abilityId = tonumber(abilityId) or 0,
+        receivedAt = g_clock.millis()
     }
     updateActionPassive()
 end
@@ -612,8 +635,9 @@ end
 --- Handles spell list changes
 function onSpellsChange(player, list)
     spellListData = {}
+    -- 0x9F sends spell ids (0 = not learned), not icon ids
     for _, spellId in pairs(list) do
-        local spell = Spells.getSpellByClientId(spellId)
+        local spell = spellId ~= 0 and Spells.getSpellByIcon(spellId) or nil
         if spell then
             spellListData[tostring(spell.id)] = spell
         end
@@ -744,13 +768,23 @@ end
 
 --- Toggles cooldown display options
 function toggleCooldownOption()
+    local anyOn = modules.client_options.getOption("graphicalCooldown") or
+        modules.client_options.getOption("cooldownSecond")
     for _, actionbar in pairs(activeActionBars) do
         for _, button in pairs(actionbar.tabBar:getChildren()) do
-            if button.cooldown and button.cooldown:getPercent() < 100 then
+            local cache = button.cache
+            if cache and cache.isPassive then
+                updateActionPassive(button)
+            elseif button.cooldown and button.cooldown:getPercent() < 100 then
                  local remaining = button.cooldown:getDuration() - button.cooldown:getTimeElapsed()
                  if remaining > 0 then
-                     updateCooldown(button, remaining) 
+                     updateCooldown(button, remaining)
                  end
+            elseif anyOn and cache and cache.isSpell and cache.spellID then
+                -- cooldown received while both options were off
+                checkRemainSpellCooldown(button, cache.spellID)
+            elseif anyOn and cache and cache.isRuneSpell and cache.spellData then
+                checkRemainSpellCooldown(button, cache.spellData.id)
             end
         end
     end

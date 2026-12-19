@@ -1,4 +1,5 @@
-LocalesMainLabel < Label
+// project screen (no official counterpart): TibiaText with a larger font of its own
+LocalesMainLabel < TibiaText
   font: sans-bold-16px
 
 LocalesButton < UIWidget
@@ -10,7 +11,7 @@ LocalesButton < UIWidget
 
 UIWindow
   id: localesWindow
-  background-color: #000000
+  background-color: $color-black2
   opacity: 0.90
   clipping: true
   anchors.fill: parent

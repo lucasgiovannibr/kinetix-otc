@@ -13,7 +13,8 @@ function init()
     if g_platform.isMobile() then
         g_window.setMinimumSize({ width = 640, height = 360 })
     else
-        local minSize = { width = 1020, height = 644 }
+        -- TibiaStyle.qml clientMinWidth 1020, clientMinHeight 650
+        local minSize = { width = 1020, height = 650 }
         if isX11 then
             minSize.width = math.max(1, math.min(minSize.width, displaySize.width))
             minSize.height = math.max(1, math.min(minSize.height, displaySize.height))
@@ -23,7 +24,8 @@ function init()
 
     -- window size
     local hasSavedWindowSize = g_settings.exists('window-size')
-    local size = { width = 1020, height = 644 }
+    -- clientwindow.qml opens at the minimum size (1020x650)
+    local size = { width = 1020, height = 650 }
     size = g_settings.getSize('window-size', size)
     if shouldScaleLegacySavedMetrics and hasSavedWindowSize then
         size = {

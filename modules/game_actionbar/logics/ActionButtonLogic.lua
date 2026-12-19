@@ -862,18 +862,93 @@ function removeCooldown(button)
     end
 end
 
-function updateCooldown(button, timeMs)
+-- the progress widget always runs 0 -> 100; startPercent maps it into
+-- startPercent -> 100, for a cooldown that is already partly elapsed
+local function remapCooldownProgress(widget, percent)
+    local startPercent = widget.startPercent
+    if startPercent and startPercent > 0 then
+        widget:setPercent(startPercent + percent * (100 - startPercent) / 100)
+    end
+end
+
+function updateCooldown(button, timeMs, startPercent)
+    button.cooldown.startPercent = startPercent
+    if not button.cooldown.onProgressUpdate then
+        button.cooldown.onProgressUpdate = remapCooldownProgress
+    end
     button.cooldown:showTime(modules.client_options.getOption("cooldownSecond"))
     button.cooldown:showProgress(modules.client_options.getOption("graphicalCooldown"))
     button.cooldown:setDuration(timeMs)
     button.cooldown:start()
 end
 
-function updateActionPassive(button)
-    if not modules.client_options.getOption("graphicalCooldown") and
-        not modules.client_options.getOption("cooldownSecond") then
-        return true
+-- same text as UIProgressRect::updateProgressText
+function formatCooldownText(remainingMs)
+    if remainingMs <= 0 then
+        return ""
     end
+    local seconds = remainingMs / 1000
+    if seconds >= 10 then
+        return string.format("%.0fs", seconds)
+    elseif seconds >= 1 then
+        return string.format("%.1fs", seconds)
+    end
+    return string.format("%.2fs", seconds)
+end
+
+-- remaining passive cooldown in ms: a decaying timer kept running since the 0x5E arrived
+function getPassiveRemaining()
+    local remaining = (passiveData.cooldown or 0) * 1000
+    if passiveData.canDecay and passiveData.receivedAt then
+        remaining = remaining - (g_clock.millis() - passiveData.receivedAt)
+    end
+    return math.max(remaining, 0)
+end
+
+-- 15.40 (client.exe): the passive shows current/max; canDecay false freezes it there,
+-- canDecay true runs it from current/max down to 0 in "current" seconds
+local function applyPassiveCooldown(button)
+    local cache = button.cache
+    if cache.removeCooldownEvent then
+        removeEvent(cache.removeCooldownEvent)
+        cache.removeCooldownEvent = nil
+    end
+
+    local maxMs = (passiveData.max or 0) * 1000
+    local remaining = getPassiveRemaining()
+    if maxMs <= 0 or remaining <= 0 then
+        removeCooldown(button)
+        return
+    end
+
+    local startPercent = math.max(0, math.min(100, (1 - remaining / maxMs) * 100))
+    if not passiveData.canDecay then
+        local showTime = modules.client_options.getOption("cooldownSecond")
+        button.cooldown.startPercent = nil
+        button.cooldown:stop()
+        button.cooldown:showTime(showTime)
+        button.cooldown:showProgress(modules.client_options.getOption("graphicalCooldown"))
+        button.cooldown:setPercent(startPercent)
+        button.cooldown:setText(showTime and formatCooldownText(remaining) or "")
+        return
+    end
+
+    updateCooldown(button, remaining, startPercent)
+    cache.removeCooldownEvent = scheduleEvent(function()
+        removeCooldown(button)
+    end, remaining)
+end
+
+-- both cooldown options off: nothing of the cooldown is drawn
+local function hidePassiveCooldown(button)
+    button.cooldown:showTime(false)
+    button.cooldown:showProgress(false)
+end
+
+function updateActionPassive(button)
+    -- the state is already in passiveData; with both options off only the drawing is skipped
+    local draw = modules.client_options.getOption("graphicalCooldown") or
+        modules.client_options.getOption("cooldownSecond")
 
     if not button then
         for _, actionbar in pairs(activeActionBars) do
@@ -881,35 +956,25 @@ function updateActionPassive(button)
                 local cache = button.cache
                 if cache and cache.isPassive then
                     button.item.text.gray:setVisible(passiveData.max == 0)
-                    if cache.cooldownEvent == nil then
-                        updateCooldown(button, passiveData.cooldown * 1000)
-                        if cache.removeCooldownEvent then
-                            removeEvent(cache.removeCooldownEvent)
-                            cache.removeCooldownEvent = nil
-                        end
-                        cache.removeCooldownEvent = scheduleEvent(function()
-                            removeCooldown(button)
-                        end, passiveData.cooldown * 1000)
+                    if not draw then
+                        hidePassiveCooldown(button)
+                    elseif cache.cooldownEvent == nil then
+                        applyPassiveCooldown(button)
                     end
                 end
             end
         end
         return true
-    else
-        if button.cache.isPassive then
-            button.item.text.gray:setVisible(passiveData.max == 0)
-        end
     end
 
-    if passiveData.max > 0 then
-        if button.cache.removeCooldownEvent then
-            removeEvent(button.cache.removeCooldownEvent)
-            button.cache.removeCooldownEvent = nil
-        end
-        updateCooldown(button, passiveData.cooldown * 1000)
-        button.cache.removeCooldownEvent = scheduleEvent(function()
-            removeCooldown(button)
-        end, passiveData.cooldown * 1000)
+    if not button.cache or not button.cache.isPassive then
+        return true
+    end
+    button.item.text.gray:setVisible(passiveData.max == 0)
+    if draw then
+        applyPassiveCooldown(button)
+    else
+        hidePassiveCooldown(button)
     end
 end
 

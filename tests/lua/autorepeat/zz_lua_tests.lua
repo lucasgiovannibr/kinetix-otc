@@ -133,7 +133,13 @@ local function run()
         local invested = {}
         for id = 1, 36 do invested[id] = 0 end
         invested[15] = slice or 0
-        W.onDestinyWheel(1, 1, state, 1, points, 0, invested, {}, {}, {}, {}, {}, 0)
+        -- offline there is no local player: the wheel of player 1 is taken as the own one (only the own wheel
+        -- can be changed, SkillWheelDialog.qml isLocalPlayer)
+        local isOwnWheel = W.isOwnWheel
+        W.isOwnWheel = function() return true end
+        local ok, err = pcall(W.onDestinyWheel, 1, 1, state, 1, points, 0, invested, {}, {}, {}, {}, {}, 0)
+        W.isOwnWheel = isOwnWheel
+        assert(ok, err)
         W.clickIndex = 15
         W.checkManagerPointsButtons(15)
     end

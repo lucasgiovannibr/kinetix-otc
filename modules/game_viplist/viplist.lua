@@ -4,15 +4,29 @@ addVipWindow = nil
 editVipWindow = nil
 addGroupWindow = nil
 
-local STATE_COLORS = {
-    [VipState.Offline] = '#f86060',
-    [VipState.Online] = '#60f860',
-    [VipState.Pending] = '#f8a830',
-    [VipState.Training] = '#b070f8'
+-- styleType of a VIP name by state (vipwidget.qml); the colours are the tokens of the VipName* styles (viplist.otui)
+local STATE_STYLES = {
+    [VipState.Offline] = 'VipNameOffline',
+    [VipState.Online] = 'VipNameOnline',
+    [VipState.Pending] = 'VipNamePending',
+    [VipState.Training] = 'VipNameTraining'
 }
--- a VIP that has just logged in is white for a moment
-local JUST_LOGGED_COLOR = '#f8f8f8'
+-- a VIP that has just logged in is highlighted for a moment (styleType "VipHighlight")
+local JUST_LOGGED_STYLE = 'VipNameHighlight'
 local JUST_LOGGED_TIME = 1000
+
+local function styleColor(styleName)
+    local style = g_ui.getStyle(styleName)
+    return style and style.color
+end
+
+-- colour of the name of a VIP (vipwidget.qml: VipHighlight first, then the state)
+function getVipNameColor(vip)
+    if vip.justLogged then
+        return styleColor(JUST_LOGGED_STYLE)
+    end
+    return styleColor(STATE_STYLES[vip.state] or STATE_STYLES[VipState.Offline])
+end
 
 local STATE_NAMES = {
     [VipState.Offline] = 'Offline',
@@ -172,7 +186,10 @@ local function createVipWidget(parent, vip)
     label.vipId = vip.id
     label:setText(vip.name)
     label:setImageClip(torect((vip.iconId * 12) .. ' 0 12 12'))
-    label:setColor(vip.justLogged and JUST_LOGGED_COLOR or STATE_COLORS[vip.state] or STATE_COLORS[VipState.Offline])
+    local color = getVipNameColor(vip)
+    if color then
+        label:setColor(color)
+    end
     label:setTooltip(vipTooltip(vip))
     label.onMousePress = onVipListLabelMousePress
     label.onDoubleClick = function()
@@ -669,6 +686,20 @@ function onVipListLabelMousePress(widget, mousePos, mouseButton)
             g_game.openPrivateChannel(name)
         end)
     end
+    -- context_add_vip_to_exiva_whitelist / context_remove_vip_from_exiva_whitelist (client.en.qm 15.40),
+    -- only on Optional PvP worlds. ASSUMED(15.40): position in the menu
+    local console = modules.game_console
+    if g_game.canExivaOptions() and console and console.isOnExivaWhitelist then
+        if console.isOnExivaWhitelist(name) then
+            menu:addOption(tr('Remove %s from Exiva whitelist', name), function()
+                console.removeFromExivaWhitelist(name)
+            end)
+        else
+            menu:addOption(tr('Add %s to Exiva whitelist', name), function()
+                console.addToExivaWhitelist(name)
+            end)
+        end
+    end
     addNewOptions(menu)
 
     if modules.game_console.getOwnPrivateTab() then
@@ -756,7 +787,9 @@ function createAddGroupWindow()
         return
     end
 
-    addGroupWindow = createNameWindow(tr('Add VIP Group'), tr('Please enter a group name:'), MAX_GROUP_NAME_LENGTH,
+    -- add_new_vip_group_caption (client.en.qm 15.40), with the groups the 0xD4 still allows
+    addGroupWindow = createNameWindow(tr('Add VIP group (User-Created groups left: %s)', groupsLeft),
+        tr('Please enter a group name:'), MAX_GROUP_NAME_LENGTH,
         function(name)
             g_game.editVipGroups(1, 0, name)
         end, destroyAddGroupWindow)
@@ -764,7 +797,8 @@ end
 
 function createEditGroupWindow(groupName, groupId)
     closeWindows()
-    addGroupWindow = createNameWindow(tr('Edit VIP Group'), tr('Please enter a group name:'), MAX_GROUP_NAME_LENGTH,
+    -- edit_vip_group_caption (client.en.qm 15.40)
+    addGroupWindow = createNameWindow(tr('Edit VIP group'), tr('Please enter a group name:'), MAX_GROUP_NAME_LENGTH,
         function(name)
             if name ~= groupName then
                 g_game.editVipGroups(2, groupId, name)

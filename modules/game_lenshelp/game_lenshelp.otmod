@@ -1,0 +1,11 @@
+Module
+  name: game_lenshelp
+  description: Lens help, the client help mode (15.40 LenshelpTemplate.qml)
+  sandboxed: true
+  scripts: [ lenshelp_texts, lenshelp_texts_pt, translations, lenshelp ]
+  autoload: true
+  autoload-priority: 1200
+  dependencies:
+    - game_interface
+  @onLoad: init()
+  @onUnload: terminate()

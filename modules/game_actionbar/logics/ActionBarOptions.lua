@@ -145,6 +145,16 @@ function resizeLockButtons()
     end
 end
 
+-- ActionBar.qml (TibiaStyle.qml: actionBarSlotSize 34, actionBarSlotMargin 2; tokens action-bar-slot-size and
+-- action-bar-slot-margin): numVisibleSlots = floor((availableSpace + margin) / (size + margin))
+local SLOT_SIZE = 34
+local SLOT_MARGIN = 2
+SLOT_STEP = SLOT_SIZE + SLOT_MARGIN
+
+function getVisibleSlotCount(dimension)
+    return math.max(1, math.floor(((dimension or 0) + SLOT_MARGIN) / SLOT_STEP))
+end
+
 -- arrows at the ends of the bar: disabled when there is nothing more in that direction
 local function setScrollButtons(actionBar, prevEnabled, nextEnabled)
     actionBar.prevPanel.prev:setEnabled(prevEnabled)
@@ -159,7 +169,7 @@ function updateVisibleWidgets()
             local tabBar = actionBar.tabBar
             local children = tabBar:getChildren()
             local dimension = actionBar.isVertical and tabBar:getHeight() or tabBar:getWidth()
-            local visibleCount = math.max(1, math.floor(dimension / 36))
+            local visibleCount = getVisibleSlotCount(dimension)
             local firstIndex = actionBar.firstVisibleIndex or 1
             local totalChildren = #children
             
@@ -238,7 +248,7 @@ function moveActionButtons(widget)
     local children = tabBar:getChildren()
     local reverseChildren = tabBar.getReverseChildren and tabBar:getReverseChildren() or {}
     local dimension = actionBar.isVertical and tabBar:getHeight() or tabBar:getWidth()
-    local visibleCount = math.max(1, math.floor(dimension / 36))
+    local visibleCount = getVisibleSlotCount(dimension)
     if dir == "next" then
         local firstVisible = getFirstVisibleButton(actionBar)
         if not firstVisible then
@@ -251,7 +261,7 @@ function moveActionButtons(widget)
         end
         firstVisible:setVisible(false)
         nextInvisible:setVisible(true)
-        scroll:increment(36)
+        scroll:increment(SLOT_STEP)
         actionBar.firstVisibleIndex = tabBar:getChildIndex(firstVisible) + 1
         actionBar.lastVisibleIndex = tabBar:getChildIndex(nextInvisible)
     elseif dir == "prev" then
@@ -262,7 +272,7 @@ function moveActionButtons(widget)
         end
         prevInvisible:setVisible(true)
         lastVisible:setVisible(false)
-        scroll:decrement(36)
+        scroll:decrement(SLOT_STEP)
         actionBar.firstVisibleIndex = tabBar:getChildIndex(prevInvisible)
         actionBar.lastVisibleIndex = tabBar:getChildIndex(lastVisible) - 1
     elseif dir == "first" then

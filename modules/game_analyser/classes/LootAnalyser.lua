@@ -246,7 +246,7 @@ function LootAnalyser:updateWindow(updateScroll, ignoreVisible)
 				widget:setItemId(itemId)
 			end
 			widget:setItemCount(info.count)
-			widget:setTooltip(string.format("%s (Count: %s, Value: %dgp, Sum: %dgp)", string.capitalize(info.name), formatLargeNumber(info.count), info.basePrice, info.basePrice * info.count))
+			widget:setTooltip(tr("%s (Count: %s, Value: %dgp, Sum: %dgp)", string.capitalize(info.name), formatLargeNumber(info.count), info.basePrice, info.basePrice * info.count))
 			numOfItems = numOfItems + 1
 			if numOfItems == 4 then
 				numOfItems = 0

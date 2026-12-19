@@ -1,0 +1,140 @@
+// CrashReportDialog.qml (15.40): width 620; description; "Minimum Necessary Data:" with help and a read-only box
+// (120); comment; "Full Error Report:" with help, legal text, character, read-only box (100); separator;
+// Send Full Report (buttonWidthWider) and Cancel. Texts from client.en.qm (crashreport_dialog_*).
+
+CrashReportCaptionRow < UIWidget
+  height: 14
+  phantom: true
+
+CrashReportDialog < TibiaStaticMainDialog
+  // official crashreport_dialog_caption (15.40)
+  !text: tr('Error Report')
+  width: 620
+  @onEscape: modules.client_crashreport.sendReport(false)
+
+  TibiaColumnLayout
+    id: content
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 10
+
+    TibiaTextWrap
+      // official crashreport_dialog_description (15.40)
+      !text: tr('Oh no, your client crashed at your last gaming session! Luckily a detailed error report has been created. Please send this report and help us to avoid such scenarios in the future!\nIf you cancel this dialog only the absolute minimum of necessary data will be sent.')
+      text-vertical-auto-resize: true
+
+    TibiaColumnLayoutGroup
+
+      CrashReportCaptionRow
+
+        TibiaText
+          // official crashreport_dialog_basic_report_caption (15.40)
+          !text: tr('Minimum Necessary Data:')
+          text-auto-resize: true
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+
+        TibiaGuiHelp
+          // official crashreport_dialog_basic_report_description (15.40); here nothing is sent to CipSoft
+          !tooltip: tr("The data shown in the box below is always reported to CipSoft - also if you cancel this dialog. This data is used to improve the client's stability. If you like to help us to reduce the number of client crashes even further, please add a comment and also send a full report.")
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+
+      // holder with anchors: the text area puts its scroll bar beside it by anchors, which a verticalBox parent
+      // does not take
+      UIWidget
+        height: 120
+        phantom: true
+
+        TibiaReadOnlyTextArea
+          id: minimalInformation
+          anchors.fill: parent
+
+      TibiaTextWrap
+        // official crashreport_dialog_user_comment (15.40)
+        !text: tr('Please tell us what you were doing just before the crash:')
+        text-vertical-auto-resize: true
+
+      TibiaTextField
+        id: commentText
+        max-length: 1024
+        // official enter_comment (15.40)
+        !placeholder: tr('Please enter a comment.')
+
+    TibiaColumnLayoutGroup
+
+      CrashReportCaptionRow
+
+        TibiaText
+          // official crashreport_dialog_full_report_caption (15.40)
+          !text: tr('Full Error Report:')
+          text-auto-resize: true
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+
+        TibiaGuiHelp
+          // official crashreport_dialog_full_report_description (15.40)
+          !tooltip: tr('The full report contains the minimum necessary data, the detailed error report and the last log messages. Whenever possible, please opt for the full report and add a comment. This extra information will help us a great deal to lower the number of crashes.')
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+
+      TibiaTextWrap
+        // official crashreport_dialog_full_report_legal_info (15.40)
+        !text: tr('By sending the extended report, you share technical information about your system (e.g. operating system version, hardware ID, graphics driver, drive and display data). This data is used solely to analyse and fix client crashes and is not linked to your account data. Sending it is voluntary.')
+        text-vertical-auto-resize: true
+
+      UIWidget
+        id: characterRow
+        height: 20
+        phantom: true
+        visible: false
+
+        TibiaText
+          id: characterCaption
+          // official character (15.40) + ":"
+          !text: tr('Character') .. ':'
+          text-auto-resize: true
+          anchors.left: parent.left
+          anchors.verticalCenter: parent.verticalCenter
+
+        TibiaTextField
+          id: characterNameField
+          editable: false
+          anchors.left: characterCaption.right
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          margin-left: 5
+
+      // holder with anchors: the text area puts its scroll bar beside it by anchors, which a verticalBox parent
+      // does not take
+      UIWidget
+        height: 100
+        phantom: true
+
+        TibiaReadOnlyTextArea
+          id: logMessages
+          anchors.fill: parent
+
+    TibiaHorizontalSeparator
+
+    UIWidget
+      height: $button-height-default
+      phantom: true
+
+      TibiaButton
+        id: cancelButton
+        !text: tr('Cancel')
+        anchors.right: parent.right
+        anchors.top: parent.top
+        @onClick: modules.client_crashreport.sendReport(false)
+
+      TibiaButton
+        id: sendButton
+        // official crashreport_dialog_send_full_report (15.40)
+        !text: tr('Send Full Report')
+        width: $button-width-wider
+        anchors.right: cancelButton.left
+        anchors.top: parent.top
+        margin-right: 5
+        @onClick: modules.client_crashreport.sendReport(true)

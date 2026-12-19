@@ -119,12 +119,6 @@ int push_luavalue(const SoundDebugSnapshot& snapshot);
 // task board
 int push_luavalue(const TaskBoardSoulsealEntryData& entry);
 
-// rewardWall
-int push_luavalue(const DailyRewardItem& item);
-int push_luavalue(const DailyRewardBundle& bundle);
-int push_luavalue(const DailyRewardDay& day);
-int push_luavalue(const DailyRewardData& data);
-
 // forge
 int push_luavalue(const ForgeOpenData& data);
 int push_luavalue(const ForgeTransferData& data);

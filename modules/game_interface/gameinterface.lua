@@ -59,16 +59,30 @@ function updateSidePanelButtons()
         return
     end
 
-    leftIncreaseSidePanels:setEnabled(not modules.client_options.getOption('showLeftExtraPanel'))
+    setSidebarArrowEnabled(leftIncreaseSidePanels, not modules.client_options.getOption('showLeftExtraPanel'))
     if g_platform.isMobile() then
-        leftDecreaseSidePanels:setEnabled(false)
+        setSidebarArrowEnabled(leftDecreaseSidePanels, false)
     else
-        leftDecreaseSidePanels:setEnabled(
+        setSidebarArrowEnabled(leftDecreaseSidePanels,
             modules.client_options.getOption('showLeftPanel') or
             modules.client_options.getOption('showLeftExtraPanel'))
     end
-    rightIncreaseSidePanels:setEnabled(not modules.client_options.getOption('showRightExtraPanel'))
-    rightDecreaseSidePanels:setEnabled(modules.client_options.getOption('showRightExtraPanel'))
+    setSidebarArrowEnabled(rightIncreaseSidePanels, not modules.client_options.getOption('showRightExtraPanel'))
+    setSidebarArrowEnabled(rightDecreaseSidePanels, modules.client_options.getOption('showRightExtraPanel'))
+end
+
+-- SidebarManager.qml: a disabled arrow shows the official "not possible" tooltip, kept on the widget over it
+-- (<id>DisabledTip in gameinterface.otui), visible only while the arrow is shown and disabled
+function setSidebarArrowEnabled(button, enabled)
+    if not button then
+        return
+    end
+    button:setEnabled(enabled and true or false)
+    local parent = button:getParent()
+    local tip = parent and parent:getChildById(button:getId() .. 'DisabledTip')
+    if tip then
+        tip:setVisible(not enabled and button:isExplicitlyVisible())
+    end
 end
 
 -- Single entry point used by the client_options side panel options and by the
@@ -514,8 +528,35 @@ function tryLogout(prompt)
     end
 end
 
+-- TibiaStyle.qml: mapWindowUnscaledHeight = 11 fields x 32 px, mapWindowUnscaledWidth = 15 x 32
+MAP_UNSCALED_HEIGHT = 11 * 32
+MAP_UNSCALED_WIDTH = 15 * 32
+
+-- "Scale Using Only Integral Multiples" (MapWindowPane.qml calculateMaximumHeight): the largest whole multiple
+-- of the unscaled map height that fits in the width (map aspect) and in the height, never under half of it.
+-- width and height are the drawn map area (without the border); unscaledWidth/Height default to 15 x 11 fields
+function getIntegralMapHeight(width, height, unscaledWidth, unscaledHeight)
+    unscaledWidth = unscaledWidth or MAP_UNSCALED_WIDTH
+    unscaledHeight = unscaledHeight or MAP_UNSCALED_HEIGHT
+    local maxHeight = math.min(height, math.floor(width * unscaledHeight / unscaledWidth))
+    maxHeight = math.floor(maxHeight / unscaledHeight) * unscaledHeight
+    return math.max(unscaledHeight / 2, maxHeight)
+end
+
+-- what the integral scale took from the game window and gave to the chat; given back before each new calculation
+-- (MapWindowPane.qml recalculateMaximumHeight starts again from the whole pane every time)
+integralExtraMargin = 0
+
+local function giveBackIntegralMargin()
+    if integralExtraMargin ~= 0 then
+        bottomSplitter:setMarginBottom(bottomSplitter:getMarginBottom() - integralExtraMargin)
+        integralExtraMargin = 0
+    end
+end
+
 function updateStretchShrink()
     if modules.client_options.getOption('dontStretchShrink') and not alternativeView then
+        giveBackIntegralMargin()
         gameMapPanel:setVisibleDimension({
             width = 15,
             height = 11
@@ -523,6 +564,28 @@ function updateStretchShrink()
 
         -- Set gameMapPanel size to height = 11 * 32 + 2
         bottomSplitter:setMarginBottom(bottomSplitter:getMarginBottom() + (gameMapPanel:getHeight() - 32 * 11) - 10)
+    elseif not alternativeView and modules.client_options.getOption('scaleOnlyIntegralMultiples') then
+        -- the game window shrinks to the height of a whole map multiple; the chat takes the rest.
+        -- UIMap draws inside the padding minus its 1 px border (updateMapSize), as __completeBorderSize in the QML
+        local available = gameMapPanel:getHeight() + integralExtraMargin
+        local pad = gameMapPanel.getPaddingRect and gameMapPanel:getPaddingRect() or
+            { width = gameMapPanel:getWidth(), height = gameMapPanel:getHeight() }
+        local chrome = gameMapPanel:getHeight() - pad.height + 2 -- padding and border around the drawn map
+        local unscaledWidth, unscaledHeight
+        if gameMapPanel.getVisibleDimension then
+            local dimension = gameMapPanel:getVisibleDimension()
+            if dimension and dimension.width > 0 and dimension.height > 0 then
+                unscaledWidth, unscaledHeight = dimension.width * 32, dimension.height * 32
+            end
+        end
+        local target = getIntegralMapHeight(pad.width - 2, available - chrome, unscaledWidth, unscaledHeight) + chrome
+        local extra = math.max(0, available - target)
+        if extra ~= integralExtraMargin then
+            bottomSplitter:setMarginBottom(bottomSplitter:getMarginBottom() - integralExtraMargin + extra)
+            integralExtraMargin = extra
+        end
+    else
+        giveBackIntegralMargin()
     end
     -- Update action bar layout when window geometry changes
     if modules.game_actionbar and modules.game_actionbar.updateVisibleWidgetsExternal then
@@ -669,6 +732,70 @@ local function fitThingMenu(menu)
     menu:setWidth(textWidth + shortcutWidth + 14)
 end
 
+-- 'Talk' and Alt+click on an NPC: 15.40 (client.exe) sends GREET (0xEE, u32 creature id), not "hi" in the chat
+function greetNpc(npc)
+    if not npc then
+        return
+    end
+    if g_game.npcGreet then
+        g_game.npcGreet(npc)
+    else
+        g_game.talk('hi') -- executable without the GREET binding
+    end
+end
+
+-- Reward Chest of the depot (Canary ITEM_REWARD_CHEST). ASSUMED(15.40): the exact test of 140686f00.c was not extracted
+REWARD_CHEST_ITEM_ID = 19250
+
+-- true when the item lies inside an open corpse (a container whose own item is a lying corpse)
+function isItemInsideCorpse(item)
+    local parent = item and item:getParentContainer()
+    local containerItem = parent and parent:getContainerItem()
+    return containerItem ~= nil and containerItem:isLyingCorpse()
+end
+
+-- 0x8F variant of the quick loot on a corpse of the map (mouse shortcut): "Quick Loot Nearby Corpses" of the Options
+-- (OptionsPageGameplay.qml quickLootAllCorpsesInArea) on = 1 (all corpses), off = 0 (only the top corpse, as the
+-- help text of the option says). ASSUMED(15.40): the option is not in the 0x8F layout; the variant carries it.
+function quickLootMapVariant()
+    return modules.client_options.getOption('quickLootAllCorpsesInArea') and 1 or 0
+end
+
+-- Item options of the official context menu that need a 15.40 request: Customise Podium (0x86),
+-- Collect all (0xFF on the Reward Chest), Loot (0x8F variant 0) and Loot corpse (0x8F variant 1)
+-- Customise Podium on every podium: the server answers 0xC8 mode 5 (outfit window, Podium of Renown) or 0xC2
+-- (Configure Podium of a creature, modules/game_creaturepodium) for the Podium of Tenacity and of Vigour
+function addItemRequestOptions(menu, useThing)
+    if useThing.isPodium and useThing:isPodium() and g_game.configureShowOffSocket then
+        menu:addOption(tr('Customise Podium'), function()
+            g_game.configureShowOffSocket(useThing)
+        end)
+    end
+    if useThing:getId() == REWARD_CHEST_ITEM_ID and g_game.rewardChestCollect then
+        menu:addOption(tr('Collect all'), function()
+            g_game.rewardChestCollect(useThing)
+        end)
+    end
+
+    if not modules.game_quickloot then
+        return
+    end
+    local position = useThing:getPosition()
+    local onMap = position and position.x ~= 0xffff
+    local corpseOnMap = onMap and useThing:isLyingCorpse()
+    -- ASSUMED(15.40): 'Loot' shows for an item inside a corpse and for a corpse on the ground
+    if corpseOnMap or isItemInsideCorpse(useThing) then
+        menu:addOption(tr('Loot'), function()
+            g_game.sendQuickLoot(0, useThing)
+        end)
+    end
+    if corpseOnMap then
+        menu:addOption(tr('Loot corpse'), function()
+            g_game.sendQuickLoot(1, useThing)
+        end)
+    end
+end
+
 function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
     if not g_game.isOnline() then
         return
@@ -770,11 +897,7 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 g_game.browseField(useThing:getPosition())
             end)
         end
-        if useThing:isLyingCorpse() and modules.game_quickloot and useThing:getPosition().x ~= 0xffff then
-            menu.addOption(menu, tr("Loot corpse"), function()
-                g_game.sendQuickLoot(1, useThing)
-            end)
-        end
+        addItemRequestOptions(menu, useThing)
     end
 
     -- Minimap marks: right after the thing options, before the creature ones (as in the official client)
@@ -896,7 +1019,7 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             if creatureThing:getPosition().z == localPosition.z then
                 if creatureThing:isNpc() then
                     menu:addOption(tr('Talk'), function()
-                        g_game.talk("hi")
+                        greetNpc(creatureThing)
                     end, shortcut)
                 elseif g_game.getAttackingCreature() ~= creatureThing then
                     menu:addOption(tr('Attack'), function()
@@ -1067,17 +1190,20 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
         local quickLoot = modules.game_quickloot.QuickLoot
         menu.addSeparator(menu)
 
+        -- project extra (the official menu has no entry for it): named as the window, client.en.qm
+        -- managecontainer_caption
         if lookThing:isContainer() then
-            menu.addOption(menu, tr("Manage Loot Containers"), function()
+            menu.addOption(menu, tr("Manage Containers"), function()
                 quickLoot.toggle()
             end)
         end
 
+        -- client.en.qm context_add_to_loot_blackwhitelist / context_remove_from_loot_blackwhitelist
         local lootExists = quickLoot.lootExists(lookThing:getId())
-        local optionText = lootExists and "Remove from" or "Add to"
+        local optionText = lootExists and "Remove from Loot List" or "Add to Loot List"
         local actionFunction = lootExists and quickLoot.removeLootList or quickLoot.addLootList
 
-        menu.addOption(menu, tr(optionText .. " loot list"), function()
+        menu.addOption(menu, tr(optionText), function()
             actionFunction(lookThing:getId())
         end)
     end
@@ -1133,7 +1259,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                 if playerPos.z == npcPos.z then
                     local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
                     if dist <= 3 then
-                        g_game.talk("hi")
+                        greetNpc(creatureThing)
                         return true
                     end
                 end
@@ -1212,7 +1338,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                 if playerPos.z == npcPos.z then
                     local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
                     if dist <= 3 then
-                        g_game.talk("hi")
+                        greetNpc(creatureThing)
                         return true
                     end
                 end
@@ -1260,7 +1386,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                         return true
                     elseif modules.game_quickloot then
                         -- For containers in the world (not inside another container), quickloot
-                        g_game.sendQuickLoot(1, useThing)
+                        g_game.sendQuickLoot(quickLootMapVariant(), useThing)
                         return true
                     end
                 elseif useThing:isMultiUse() then
@@ -1364,7 +1490,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             return true
         elseif creatureThing and creatureThing:isNpc() and g_keyboard.isAltPressed() and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
-            g_game.talk("hi")
+            greetNpc(creatureThing)
             return true
         elseif attackCreature and not attackCreature:isNpc() and g_keyboard.isAltPressed() and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
@@ -1394,7 +1520,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
                         if dist <= 3 then
-                            g_game.talk("hi")
+                            greetNpc(creatureThing)
                             return true
                         end
                     end
@@ -1424,7 +1550,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                             return true
                         elseif modules.game_quickloot then
                             -- For containers in the world, quickloot
-                            g_game.sendQuickLoot(1, useThing)
+                            g_game.sendQuickLoot(quickLootMapVariant(), useThing)
                             return true
                         else
                             g_game.open(useThing)
@@ -1479,7 +1605,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
                         if dist <= 3 then
-                            g_game.talk("hi")
+                            greetNpc(creatureThing)
                             return true
                         end
                     end
@@ -1515,7 +1641,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             if mouseButton == MouseRightButton and keyboardModifiers == KeyboardShiftModifier then
                 if useThing and (useThing:isContainer() or useThing:isLyingCorpse()) then
                     if modules.game_quickloot then
-                        g_game.sendQuickLoot(1, useThing)
+                        g_game.sendQuickLoot(quickLootMapVariant(), useThing)
                         return true
                     end
                 end
@@ -1543,7 +1669,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                             g_game.open(useThing)
                             return true
                         elseif modules.game_quickloot then
-                            g_game.sendQuickLoot(1, useThing)
+                            g_game.sendQuickLoot(quickLootMapVariant(), useThing)
                             return true
                         else
                             g_game.open(useThing)
@@ -1568,7 +1694,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     if playerPos.z == npcPos.z then
                         local dist = math.max(math.abs(playerPos.x - npcPos.x), math.abs(playerPos.y - npcPos.y))
                         if dist <= 3 then
-                            g_game.talk("hi")
+                            greetNpc(creatureThing)
                             return true
                         end
                     end
@@ -1627,7 +1753,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             return true
         elseif creatureThing and creatureThing:isNpc() and g_keyboard.isAltPressed() and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
-            g_game.talk("hi")
+            greetNpc(creatureThing)
             return true
         elseif attackCreature and not attackCreature:isNpc() and g_keyboard.isAltPressed() and
             (mouseButton == MouseLeftButton or mouseButton == MouseRightButton) then
@@ -1693,7 +1819,8 @@ function blockInterfaceBehind(window)
     return blocker
 end
 
--- the single "number of items" window: "Move Items" everywhere and "Retrieve Items" in the stash
+-- the single "number of items" window (SelectObjectAmountDialog.qml): "Move Items", "Stow Items" and
+-- "Retrieve Items"
 function closeCountWindow()
     if countWindow and not countWindow:isDestroyed() then
         countWindow:destroy()
@@ -1701,20 +1828,83 @@ function closeCountWindow()
     countWindow = nil
 end
 
---- options: itemId, count and onAccept(amount); optional title, message, height,
---- modal (blocks the rest of the interface) and onClose()
+-- SelectObjectAmountDialog.qml keyPressCollectTimer: digits typed less than 500 ms apart make one number
+COUNT_KEY_COLLECT_DELAY = 500
+
+-- client.en.qm selectamount_<mode>_caption and selectamount_set_desired_number with selectamount_<mode>
+local COUNT_WINDOW_MODES = {
+    move = { caption = 'Move Items', verb = 'move' },
+    stow = { caption = 'Stow Items', verb = 'stow' },
+    retrieve = { caption = 'Retrieve Items', verb = 'retrieve' }
+}
+
+--- caption and message of the window for a mode ('move', 'stow' or 'retrieve')
+function getCountWindowTexts(mode)
+    local texts = COUNT_WINDOW_MODES[mode] or COUNT_WINDOW_MODES.move
+    return tr(texts.caption), tr('Set or type the number of items you want to %s', tr(texts.verb))
+end
+
+local function hasModifier(modifiers, flag)
+    return bit.band(modifiers or 0, flag) ~= 0
+end
+
+--- SelectObjectAmountDialog.qml Keys.onPressed: Left/Right move 1, times 10 with Shift and times 100 with Ctrl;
+--- PageUp/PageDown move 10 whatever the modifiers. nil for any other key.
+function getCountWindowStep(keyCode, modifiers)
+    if keyCode == KeyPageUp then
+        return 10
+    elseif keyCode == KeyPageDown then
+        return -10
+    end
+    local step
+    if keyCode == KeyLeft then
+        step = -1
+    elseif keyCode == KeyRight then
+        step = 1
+    else
+        return nil
+    end
+    if hasModifier(modifiers, KeyboardShiftModifier) then
+        step = step * 10
+    end
+    if hasModifier(modifiers, KeyboardCtrlModifier) or hasModifier(modifiers, KeyboardPrimaryModifier) then
+        step = step * 100
+    end
+    return step
+end
+
+--- digit of a number key (top row or keypad); the official takes them only without modifiers
+function getCountWindowDigit(keyCode, modifiers)
+    local blocked = KeyboardCtrlModifier + KeyboardAltModifier + KeyboardShiftModifier + KeyboardPrimaryModifier
+    if bit.band(modifiers or 0, blocked) ~= 0 then
+        return nil
+    end
+    if keyCode >= Key0 and keyCode <= Key9 then
+        return keyCode - Key0
+    elseif keyCode >= KeyNumpad0 and keyCode <= KeyNumpad9 then
+        return keyCode - KeyNumpad0
+    end
+    return nil
+end
+
+--- options: itemId, count and onAccept(amount); optional mode ('move' by default, 'stow', 'retrieve') or title and
+--- message, height, modal (blocks the rest of the interface) and onClose()
 function openCountWindow(options)
     closeCountWindow()
 
     local widget = g_ui.createWidget('CountWindow', rootWidget)
     countWindow = widget
-    widget:setText(options.title or tr('Move Items'))
+    local caption, message = getCountWindowTexts(options.mode)
+    widget:setText(options.title or caption)
     widget:setHeight(options.height or 130)
-    widget:getChildById('message'):setText(options.message or tr('Set or type the number of\nitems you want to move'))
+    widget:getChildById('message'):setText(options.message or message)
 
     local hotkeyBlock = modules.game_hotkeys and modules.game_hotkeys.createHotkeyBlock('stackable_item_dialog')
+    local keySequence, keyEvent = '', nil
     connect(widget, {
         onDestroy = function()
+            removeEvent(keyEvent)
+            keyEvent = nil
             if hotkeyBlock then
                 hotkeyBlock.release()
                 hotkeyBlock = nil
@@ -1730,7 +1920,8 @@ function openCountWindow(options)
 
     local item = widget:getChildById('item')
     local scrollbar = widget:getChildById('countScrollBar')
-    local spinbox = widget:getChildById('spinBox')
+    -- the widget that keeps the keyboard focus (id kept from the old hidden spin box)
+    local keys = widget:getChildById('spinBox')
 
     local function showAmount(value)
         item:setItemCount(math.min(value, 100))
@@ -1742,29 +1933,30 @@ function openCountWindow(options)
     scrollbar:setMaximum(options.count)
     scrollbar:setMinimum(1)
     scrollbar:setValue(options.count)
-
-    spinbox:setMaximum(options.count)
-    spinbox:setMinimum(0)
-    spinbox:setValue(0)
-    spinbox:hideButtons()
-    spinbox:focus()
-
-    local function onTyped(_, value)
-        scrollbar:setValue(value)
-    end
-    spinbox.onValueChange = onTyped
     scrollbar.onValueChange = function(_, value)
         showAmount(value)
-        spinbox.onValueChange = nil
-        spinbox:setValue(value)
-        spinbox.onValueChange = onTyped
     end
+    keys:focus()
 
-    local steps = { Up = 1, Down = -1, Right = 1, Left = -1, PageUp = 10, PageDown = -10 }
-    for key, step in pairs(steps) do
-        g_keyboard.bindKeyPress(key, function()
+    keys.onKeyPress = function(_, keyCode, modifiers)
+        local step = getCountWindowStep(keyCode, modifiers)
+        if step then
             scrollbar:setValue(scrollbar:getValue() + step)
-        end, spinbox)
+            return true
+        end
+        local digit = getCountWindowDigit(keyCode, modifiers)
+        if not digit then
+            return false
+        end
+        -- official addPressedKey: the sequence restarts the timer and the number is clamped to the range
+        keySequence = keySequence .. digit
+        removeEvent(keyEvent)
+        keyEvent = scheduleEvent(function()
+            keySequence = ''
+            keyEvent = nil
+        end, COUNT_KEY_COLLECT_DELAY)
+        scrollbar:setValue(math.min(options.count, math.max(1, tonumber(keySequence) or 1)))
+        return true
     end
 
     local function accept()
@@ -1787,6 +1979,7 @@ function stashItem(item)
     end
 
     openCountWindow({
+        mode = 'stow',
         itemId = itemId,
         count = count,
         onAccept = function(amount)
@@ -2475,6 +2668,8 @@ function applyExtendedViewLayout(extendedView)
         modules.client_topmenu.extendedView(extendedView)
         modules.game_mainpanel.toggleExtendedViewButtons(extendedView)
     end)
+    -- the "not possible" tooltips follow the arrows being hidden or shown
+    updateSidePanelButtons()
 end
 
 function toggleInternalFocus()

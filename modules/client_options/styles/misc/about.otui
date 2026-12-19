@@ -1,0 +1,74 @@
+// About ("Info") of the Help page: AboutDialog.qml (15.40 client.exe). TibiaDialog of width 250, caption "Info";
+// a TibiaFrame1PixelDown with the centred lines (marginRelated apart, marginUnrelated inside), a separator and Ok on the
+// right. The lines are the data of this client: the CipSoft copyright and the Qt 6 notes of the official do not apply
+// to it, so they are left out; "Official Website" keeps the official button. Height set by options.lua.
+
+AboutLine < TibiaText
+  text-align: center
+  text-auto-resize: false
+  height: 13
+
+TibiaMainDialog
+  id: aboutDialog
+  !text: tr('Info')
+  width: 250
+  height: 200
+
+  TibiaFrame1PixelDown
+    id: infoFrame
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    padding: 10
+    layout:
+      type: verticalBox
+      fit-children: true
+      spacing: 5
+
+    AboutLine
+      id: clientType
+    AboutLine
+      id: clientVersion
+    AboutLine
+      id: buildCommit
+    AboutLine
+      id: buildInfo
+
+    TibiaHorizontalSeparator
+      id: websiteSeparator
+      margin-top: 5
+      margin-bottom: 5
+
+    UIWidget
+      id: websiteRow
+      height: 20
+      phantom: true
+
+      TibiaText
+        id: websiteLabel
+        anchors.left: parent.left
+        anchors.right: websiteButton.left
+        anchors.verticalCenter: parent.verticalCenter
+        text-align: center
+        !text: tr('Official Website')
+
+      TibiaButton
+        id: websiteButton
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: $button-width-wide
+        text: www.tibia.com
+
+  TibiaHorizontalSeparator
+    id: bottomSeparator
+    anchors.top: infoFrame.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 10
+
+  TibiaButton
+    id: okButton
+    anchors.top: bottomSeparator.bottom
+    anchors.right: parent.right
+    margin-top: 10
+    !text: tr('Ok')

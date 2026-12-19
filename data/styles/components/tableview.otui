@@ -54,6 +54,8 @@ TibiaTableCell < UILabel
   font: $font-default
   text-align: left
   text-offset: 2 0
+  // TibiaTextBase elide: Text.ElideRight
+  text-elide: true
   color: $text-textfield
   focusable: false
   phantom: true
@@ -70,6 +72,13 @@ TibiaTableCell < UILabel
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.right: parent.right
+
+// cell of a warning line (TibiaStyle.red1, e.g. a lost blessing in the Blessings history): stays red when chosen
+TibiaTableCellWarning < TibiaTableCell
+  color: $text-warning
+
+  $checked:
+    color: $text-warning
 
 TibiaTableRow < UITableRow
   height: $tableview-row-height

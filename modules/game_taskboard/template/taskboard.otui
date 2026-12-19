@@ -7,11 +7,12 @@
 TaskBoardWell < UIWidget
   image-source: /images/ui/background-dark
   image-repeated: true
+  // sunken 1px bevel measured on the official prints: the tokens of DarkField
   border-width: 1
-  border-color-top: #161616
-  border-color-left: #161616
-  border-color-right: #747474
-  border-color-bottom: #747474
+  border-color-top: $frame-sunken-dark
+  border-color-left: $frame-sunken-dark
+  border-color-right: $frame-sunken-light
+  border-color-bottom: $frame-sunken-light
 
 TaskBoardText < TibiaText
   height: 15
@@ -23,7 +24,7 @@ TaskBoardCentered < TaskBoardText
 
 TaskBoardTopLeft < UIWidget
   font: Verdana Bold-11-px-lowspace
-  color: #c0c0c0
+  color: $text-dialog
   text-align: topLeft
   phantom: true
 
@@ -35,15 +36,15 @@ TaskBoardHelp < TibiaGuiHelp
 // Not derived from Button: its image tiles a 41px centre, which shows seams on wide buttons.
 // Here the window texture runs under a 1px bevel.
 TaskBoardButton < UIButton
-  font: cipsoftFont
-  color: #ffffff
+  font: $button-font
+  color: $button-text
   size: 43 20
   text-offset: 0 1
   image-source: /images/ui/background
   image-repeated: true
   border-width: 1
-  border-color-top: #747474
-  border-color-left: #747474
+  border-color-top: $frame-sunken-light
+  border-color-left: $frame-sunken-light
   border-color-right: #272727
   border-color-bottom: #272727
   click-sound: 2774
@@ -51,13 +52,13 @@ TaskBoardButton < UIButton
   $pressed !disabled:
     border-color-top: #272727
     border-color-left: #272727
-    border-color-right: #747474
-    border-color-bottom: #747474
+    border-color-right: $frame-sunken-light
+    border-color-bottom: $frame-sunken-light
     text-offset: 1 2
 
   $disabled:
     font: cipsoftFont-alpha
-    color: #6f6f6f
+    color: $text-disabled
     change-cursor-image: false
 
 // Price or balance: the value ends where the currency icon starts
@@ -80,8 +81,8 @@ TaskBoardPrice < DarkField
     margin-right: 2
     anchors.top: parent.top
     anchors.bottom: parent.bottom
-    font: Verdana Bold-11px
-    color: #c0c0c0
+    font: $font-default
+    color: $text-dialog
     text-align: right
     text-offset: 0 1
     phantom: true
@@ -112,6 +113,16 @@ TaskBoardPreview < DarkField
     size: 64 64
     phantom: true
     visible: false
+
+    // TaskboardShopOffer.qml elitePromotionPointComponent: rcc icon-difficulty (28x30) at the top right
+    UIWidget
+      id: eliteMark
+      anchors.top: parent.top
+      anchors.right: parent.right
+      size: 28 30
+      image-source: /game_taskboard/assets/images/icon-difficulty
+      phantom: true
+      visible: false
 
 // ---------------------------------------------------------------- Bounty tasks
 
@@ -333,12 +344,12 @@ TaskBoardTalisman < UIWidget
     size: 108 20
     // cipsoft letters 1px apart and with a readable "%", as in the official button
     font: cipsoftFont-wide
-    color: #c0c0c0
+    color: $text-dialog
     text-offset: 0 1
 
     $disabled:
       font: cipsoftFont-wide
-      color: #6f6f6f
+      color: $text-disabled
 
   TaskBoardPrice
     id: cost
@@ -546,7 +557,12 @@ TaskBoardKillCard < TitledBox
     margin-top: 39
     margin-left: 79
     width: 60
-    color: #d33c3c
+    color: $text-negative
+
+    // every item of a delivery task can be delivered (tab_weekly.lua setProgress); green measured on the official
+    // 15.40 prints (no TibiaStyle colour has this value)
+    $on:
+      color: #3cd33c
 
   TaskBoardCentered
     id: of
@@ -595,22 +611,10 @@ TaskBoardUnlock < TibiaButtonBlue
     size: 154 16
     image-source: /game_taskboard/assets/images/prey-unlock-permanently
 
-  UIWidget
+  TibiaStoreText
     id: translated
     anchors.centerIn: parent
-    height: 16
-    font: Verdana Bold-11px
-    color: #c0c0c0
-    text-offset: 11 1
-    phantom: true
     visible: false
-
-    UIWidget
-      anchors.left: parent.left
-      anchors.verticalCenter: parent.verticalCenter
-      size: 19 16
-      image-source: /images/icons/icon-tibiastore
-      phantom: true
 
 TaskBoardThreshold < TaskBoardCentered
   anchors.top: parent.top
@@ -817,7 +821,7 @@ TaskBoardWeeklyPanel < UIWidget
       margin-top: 85
       margin-left: 11
       width: 148
-      color: #dfdfdf
+      color: $color-white1
 
   // Difficulty selection: dims the tab and blocks what is under it
   TibiaDisabledOverlay
@@ -993,12 +997,21 @@ TaskBoardShopPanel < UIWidget
 
 // ---------------------------------------------------------------- Preferred List
 
+// TibiaTableView colours: odd rows item-background, even rows (on) alternate-background, chosen row (checked)
+// selection; modal_preferred.lua sets the states
 TaskBoardMonsterRow < UIButton
   size: 244 36
-  font: Verdana Bold-11px
-  color: #c0c0c0
-  background-color: #484848
+  font: $font-default
+  color: $text-dialog
+  background-color: $tableview-item-background
   focusable: false
+
+  $on !checked:
+    background-color: $tableview-alternate-background
+
+  $checked:
+    background-color: $tableview-selection
+
   // a creature never draws outside its row
   clipping: true
 

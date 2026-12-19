@@ -7,13 +7,13 @@ function showBosstiary()
     UI.FilterBase.BaneIcon:setTooltip(Cyclopedia.bossCategoryTooltip(0))
     UI.FilterBase.ArchfoeIcon:setTooltip(Cyclopedia.bossCategoryTooltip(1))
     UI.FilterBase.NemesisIcon:setTooltip(Cyclopedia.bossCategoryTooltip(2))
-    UI.StarBase.Info1:setTooltip("Once you have reached the Prowess level, you can assign the boss\nto a boss slot.")
+    UI.StarBase.Info1:setTooltip(tr("Once you have reached the Prowess level, you can assign the boss\nto a boss slot."))
     -- UI.StarBase.Info1:setTooltipAlign(AlignTopLeft)
     UI.StarBase.Info2:setTooltip(
-        "Once you have reached the Expertise Level, you can display the\nboss on a Podium of Vigour.")
+        tr("Once you have reached the Expertise Level, you can display the\nboss on a Podium of Vigour."))
     -- UI.StarBase.Info2:setTooltipAlign(AlignTopLeft)
     UI.StarBase.Info3:setTooltip(
-        "Once you have reached the Mastery Level, youl will receive an\nadditional 25% loot bonus when the boss is assigned to a boss slot.")
+        tr("Once you have reached the Mastery Level, you will receive an\nadditional 25%% loot bonus when the boss is assigned to a boss slot."))
     -- UI.StarBase.Info3:setTooltipAlign(AlignTopLeft)
     controllerCyclopedia.ui.CharmsBase:setVisible(false)
     controllerCyclopedia.ui.GoldBase:setVisible(false)
@@ -55,7 +55,7 @@ local CATEGORY_TOOLTIPS = {
 
 -- also used by the Boss Slots tab
 function Cyclopedia.bossCategoryTooltip(category)
-    return CATEGORY_TOOLTIPS[category] or ""
+    return CATEGORY_TOOLTIPS[category] and tr(CATEGORY_TOOLTIPS[category]) or ""
 end
 
 local BOSSTIARY_TRACKER_OVERRIDE_TTL = 5000
@@ -309,7 +309,7 @@ function Cyclopedia.setBossProgress(widget, category, kills)
         goals.PROWESS, goals.EXPERTISE, goals.MASTERY)
     widget.ProgressValue:setText(kills)
 
-    local full = kills >= goals.MASTERY and "(fully unlocked)" or ""
+    local full = kills >= goals.MASTERY and tr("(fully unlocked)") or ""
     widget.ProgressBorder1:setTooltip(string.format(" %d / %d %s", kills, goals.PROWESS, full))
     widget.ProgressBorder2:setTooltip(string.format(" %d / %d %s", kills, goals.EXPERTISE, full))
     widget.ProgressBorder3:setTooltip(string.format(" %d / %d %s", kills, goals.MASTERY, full))

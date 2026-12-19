@@ -27,9 +27,12 @@ namespace Otc
     enum OperatingSystem_t : uint16_t
     {
         CLIENTOS_NONE = 0,
-        CLIENTOS_OTCLIENT_LINUX = 10,
-        CLIENTOS_OTCLIENT_WINDOWS = 11,
-        CLIENTOS_OTCLIENT_MAC = 12,
+        // 15.40 (client.exe 140653ff0): the first u16 of the 0x0A comes from an internal table that the static
+        // reading does not resolve. ASSUMED(15.40): 4 Linux, 5 Windows, 6 Mac (the values the Canary names
+        // CLIENTOS_NEW_*). With 4 the official RSA block carries 4 strings (140683b90), not the 2 this client writes.
+        CLIENTOS_NEW_LINUX = 4,
+        CLIENTOS_NEW_WINDOWS = 5,
+        CLIENTOS_NEW_MAC = 6,
     };
 
     enum Operation : uint8_t
@@ -205,13 +208,6 @@ namespace Otc
         FluidInk,
         FluidCandy,
         FluidChocolate
-    };
-
-    enum FightModes : uint8_t
-    {
-        FightOffensive = 1,
-        FightBalanced = 2,
-        FightDefensive = 3
     };
 
     enum ChaseModes : uint8_t
@@ -584,7 +580,6 @@ namespace Otc
         GameDoubleHealth = 28,
         GameDoubleSkills = 29,
         GameChangeMapAwareRange = 30,
-        GameMapMovePosition = 31,
         GameAttackSeq = 32,
         GameBlueNpcNameColor = 33,
         GameDiagonalAnimatedText = 34,
@@ -603,7 +598,6 @@ namespace Otc
         GameNewFluids = 47,
         GamePlayerStateU16 = 48,
         GameNewOutfitProtocol = 49,
-        GamePVPMode = 50,
         GameWritableDate = 51,
         GameAdditionalVipInfo = 52,
         GameBaseSkillU16 = 53,
@@ -690,7 +684,6 @@ namespace Otc
         GameNpcWindowRedesign = 133,
         GameTaskboard = 134,
         GameProficiency = 135,
-        GameTacticsWithoutFightMode = 136,
         GameManaShield = 137,
         GameWeaponProficiencyShaping = 138, // 15.40: shaped perks (0xC4 second list, 0xBB offers, actions 4-9)
         LastGameFeature
@@ -894,9 +887,7 @@ namespace Otc
     {
         MARKETREQUEST_OWN_HISTORY = 1,
         MARKETREQUEST_OWN_OFFERS = 2,
-        MARKETREQUEST_ITEM_BROWSE = 3,
-        OLD_MARKETREQUEST_MY_OFFERS = 0xFFFE,
-        OLD_MARKETREQUEST_MY_HISTORY = 0xFFFF,
+        MARKETREQUEST_ITEM_BROWSE = 3, // 15.40 0xF9 MARKETBROWSE: u8 type 1/2/3
     };
 
     enum MarketOfferState : uint8_t

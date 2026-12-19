@@ -13,17 +13,17 @@ RaisedBox < TibiaFrame2PixelUpFilled
 // Sunken 1px frame (lists, previews, slots); no background of its own
 SunkenBox < TibiaFrame1PixelDown
 
-// Dark textured field of values, prices and balances, with a sunken 1px edge
+// Dark textured field of values, prices and balances, with a sunken 1px edge (dark top/left, light bottom/right)
 DarkField < UIWidget
   image-source: /images/ui/backdrop-dark-grey
   image-repeated: true
   border-width: 1
-  border-color-top: #161616
-  border-color-left: #161616
-  border-color-right: #747474
-  border-color-bottom: #747474
-  font: Verdana Bold-11px
-  color: #c0c0c0
+  border-color-top: $frame-sunken-dark
+  border-color-left: $frame-sunken-dark
+  border-color-right: $frame-sunken-light
+  border-color-bottom: $frame-sunken-light
+  font: $font-default
+  color: $text-dialog
   text-align: center
 
 // Checkered cover of a disabled control; the 1px margin keeps its edge visible

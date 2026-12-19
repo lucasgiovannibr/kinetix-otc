@@ -1,6 +1,9 @@
-PingFpsLine < UIWidget
-  height: 14
-  font: verdana-11px-rounded
+// FpsLatencyIndicator.qml: two rows (spacing 0); icon 15x15 (images/latency/*), then the text at marginRelated (5).
+// Texts are TibiaCachedOutlineText "Default": defaultTextFont with outline, colour textColors.Default.
+PingFpsLine < TibiaText
+  height: 15
+  font: $font-outline
+  color: $text-default
   text-align: left
   phantom: true
   focusable: false
@@ -12,28 +15,38 @@ Panel
   phantom: true
   focusable: false
 
+  // not phantom: the icon carries the latency tooltip (FpsLatencyIndicator.qml latencyTooltip)
   UIWidget
     id: pingIcon
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 0
     margin-left: 4
-    size: 17 17
-    phantom: true
+    size: 15 15
+    image-source: /images/latency/latency-high
+    phantom: false
     focusable: false
+
+    // optimized-connection-stability.png drawn over the icon, centred (shown only when the connection is optimized)
+    UIWidget
+      id: pingStabilityIcon
+      anchors.centerIn: parent
+      size: 15 15
+      image-source: /images/latency/optimized-connection-stability
+      visible: false
+      phantom: true
+      focusable: false
 
   // a hidden line leaves no gap: the FPS moves up when the lag is off
   Panel
     anchors.top: parent.top
     anchors.left: parent.left
-    margin-top: 1
-    margin-left: 26
-    size: 150 29
+    margin-left: 24
+    size: 150 30
     phantom: true
     focusable: false
     layout:
       type: verticalBox
-      spacing: 1
+      spacing: 0
 
     PingFpsLine
       id: pingText

@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 3 part 2 offline tests, group "eventos_dialogos": Info Banners (14-15), Quick Loot Nearby Corpses (13-14), About (01-14), Spellbook (12-7) and guild message (05-5) (run with tools/run_lua_tests.ps1 -Suite fase3b_eventos, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

@@ -185,7 +185,9 @@ end
 
 -- Ok button and Enter: send the changes, if any, and close.
 function okWheel()
-  if WheelOfDestiny.hasPendingChanges() and (WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2) then
+  -- SkillWheelDialog.qml okButton: only the local player's wheel is applied
+  if WheelOfDestiny.canChange() and WheelOfDestiny.hasPendingChanges() and
+      (WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2) then
     onWheelOfDestinyApply(true)
   else
     hide()
@@ -195,7 +197,7 @@ end
 -- Close button and Escape: with changes not applied yet, asks before closing (official text,
 -- client.en.qm 15.40, skill_wheel_warning_closing_without_saving).
 function closeWheel()
-  local canApply = WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2
+  local canApply = WheelOfDestiny.canChange() and (WheelOfDestiny.changeState == 1 or WheelOfDestiny.changeState == 2)
   if not canApply or not WheelOfDestiny.hasPendingChanges() then
     hide()
     return

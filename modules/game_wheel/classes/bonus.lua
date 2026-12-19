@@ -1,6 +1,13 @@
 -- official text (client.en.qm 15.40): level points, points from mods, maximum from mods, bonus points
 WheelPointTooltip = "From level 51 onwards, you receive one promotion point with each level, of which you currently have %s.\n\nFor each fully enhanced mod, you receive another promotion point. This currently gives you %s out of a maximum of %s points.\n\nCertain rare items, special game accomplishments, and rewards in the Hunting Task Shop can also earn you bonus promotion points, of which you currently have %s"
 
+-- the parts that follow the header, as SkillWheelPage.qml adds them (client.en.qm 15.40,
+-- skill_wheel_skill_promotion_points_bonus_*_tooltip and _hunting_task_shop_tooltip; <br> and &nbsp; as plain text)
+WheelPointShrinesTooltip = "\n- You were rewarded 10 bonus promotion points for earning the achievement \"Path of Insight\"."
+WheelPointItemsTooltip = "\n- You have received bonus promotion points by using the following items:\n%s"
+WheelPointItemTooltip = "   - %s (%s points)"
+WheelPointHuntingTaskTooltip = "\n- You purchased %s bonus promotion point(s) in the Hunting Task Shop."
+
 ConvictionTooltip = "The Conviction Perk is unlocked when the maximum number of\npromotion points for this slice has been assigned.\n\nMost Conviction Perks can be found more than once within the\nWheel of Destiny. When they are unlocked, their effect adds up."
 
 -- colored text as { text, color, text, color, ... }: coloredPerkText and setPerkTooltip (perks.lua) draw it. Local,
@@ -135,15 +142,15 @@ function getDedicationBonus(index)
 	end
 
 	if bonus.dedication ==  "capacity" then
-		return string.format("+%d Capacity", points * vocationAttribute)
+		return tr("+%d Capacity", points * vocationAttribute)
 	elseif bonus.dedication ==  "mana" then
-		return string.format("+%d Mana", points * vocationAttribute)
+		return tr("+%d Mana", points * vocationAttribute)
 	elseif bonus.dedication ==  "health" then
-		return string.format("+%d Hit Points", points * vocationAttribute)
+		return tr("+%d Hit Points", points * vocationAttribute)
 	elseif bonus.dedication ==  "mitigation" then
-		return string.format("%.2f%% Mitigation Multiplier", points * attribute)
+		return tr("%.2f%% Mitigation Multiplier", points * attribute)
 	elseif bonus.dedication ==  "lifemana" then
-		return string.format("+%d Hit Points\n+%d Mana", points * attribute["life"][vocation], points * attribute["mana"][vocation])
+		return tr("+%d Hit Points\n+%d Mana", points * attribute["life"][vocation], points * attribute["mana"][vocation])
 	end
 
 	return ""
@@ -164,15 +171,15 @@ function getDedicationTooltip(index)
 	end
 
 	if bonus.dedication == "capacity" then
-		return string.format("Per promotion point:\n+%d Capacity", vocationAttribute)
+		return tr("Per promotion point:\n+%d Capacity", vocationAttribute)
 	elseif bonus.dedication == "mana" then
-		return string.format("Per promotion point:\n+%d Mana", vocationAttribute)
+		return tr("Per promotion point:\n+%d Mana", vocationAttribute)
 	elseif bonus.dedication == "health" then
-		return string.format("Per promotion point:\n+%d Hit Points", vocationAttribute)
+		return tr("Per promotion point:\n+%d Hit Points", vocationAttribute)
 	elseif bonus.dedication == "mitigation" then
-		return string.format("Increases your mitigation multiplicatively.\n\n%.2f%% Mitigation Multiplier", attribute)
+		return tr("Increases your mitigation multiplicatively.\n\n%.2f%% Mitigation Multiplier", attribute)
 	elseif bonus.dedication == "lifemana" then
-		return string.format("Per promotion point:\n+%d Hit Points\n+%d Mana", attribute["life"][vocation], attribute["mana"][vocation])
+		return tr("Per promotion point:\n+%d Hit Points\n+%d Mana", attribute["life"][vocation], attribute["mana"][vocation])
 	end
 	return ""
 end
@@ -248,18 +255,18 @@ function getConvictionBonus(index, fullMessage)
 		return tr(GemVessels.MASTERY_TEXT)
 	elseif bonus.conviction == "skill" then
 		if vocation == KNIGHT then
-			return string.format("+%d Weapon Skill Boost\nApplies to sword, axe and club\nfighting", attribute)
+			return tr("+%d Weapon Skill Boost\nApplies to sword, axe and club\nfighting", attribute)
 		elseif vocation == PALADIN then
-			return string.format("+%d Distance Skill Boost", attribute)
+			return tr("+%d Distance Skill Boost", attribute)
 		elseif vocation == SORCERER or vocation == DRUID then
-			return string.format("+%d Magic Skill Boost", attribute)
+			return tr("+%d Magic Skill Boost", attribute)
 		elseif vocation == MONK then
-			return string.format("+%d Fist Fighting Skill Boost", attribute)
+			return tr("+%d Fist Fighting Skill Boost", attribute)
 		end
 	elseif bonus.conviction == "lifeleech" then
-		return string.format("+%.2f%% Life Leech", attribute)
+		return tr("+%.2f%% Life Leech", attribute)
 	elseif bonus.conviction == "manaleech" then
-		return string.format("+%.2f%% Mana Leech", attribute)
+		return tr("+%.2f%% Mana Leech", attribute)
 	elseif bonus.conviction == "spell_1" then
 		if vocation == KNIGHT then
 			local t = {}
@@ -1446,7 +1453,7 @@ function getPassiveInfo(domain)
 		setStringColor(message, "/", "#3F3F3F")
 		setStringColor(message, "25%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
 		setStringColor(message, "/", "#3F3F3F")
-		setStringColor(message, "30% ", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
+		setStringColor(message, "30%", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
 		setStringColor(message, " of\nyour maximum hit points. Only after that is the damage applied.\nIn addition, all your spell cooldowns are reduced by 60 seconds.\n\nCooldown: ", "#3F3F3F")
 		setStringColor(message, "30h", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
 		setStringColor(message, "/", "#3F3F3F")
@@ -1463,13 +1470,13 @@ function getPassiveInfo(domain)
 			setStringColor(message, "/", "#3F3F3F")
 			setStringColor(message, "3", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
 			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "4\n ", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
+			setStringColor(message, "4\n", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
 			setStringColor(message, "nearby enemies. Deals ", "#3F3F3F")
 			setStringColor(message, "100%", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
 			setStringColor(message, "/", "#3F3F3F")
 			setStringColor(message, "125%", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
 			setStringColor(message, "/", "#3F3F3F")
-			setStringColor(message, "150%  ", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
+			setStringColor(message, "150% ", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
 			setStringColor(message, "additional damage to\ntargets with less than 30% of their hit points.\nCooldown: ", "#3F3F3F")
 			setStringColor(message, "18", currentUnlocked(1) and "#ffffff" or "#3F3F3F")
 			setStringColor(message, "/", "#3F3F3F")
@@ -1570,7 +1577,7 @@ function getPassiveInfo(domain)
 			setStringColor(message, "28", currentUnlocked(2) and "#ffffff" or "#3F3F3F")
 			setStringColor(message, "/", "#3F3F3F")
 			setStringColor(message, "24", currentUnlocked(3) and "#ffffff" or "#3F3F3F")
-			setStringColor(message, "seconds", "#3F3F3F")
+			setStringColor(message, " seconds", "#3F3F3F")
 			m1 = "Divine Empowerment\nThis support spell creates a\nfield that increases your dealt\ndamage."
 			m2 = message
 		elseif vocation == SORCERER then
@@ -1830,11 +1837,6 @@ function getVesselBonus()
 				local number = getBonusValueUpgrade(k.bonusID, k.gemID, k.supreme, true)
 				local tooltip = bonus.tooltip
 				bonusName = bonusName:gsub("Aug. ", "")
-				if vocation == 5 then -- Monk
-					if bonusName == "Greater Flurry of Blows" then
-						tooltip = string.format("+%d%% Base Damage", number) -- Example adjustment
-					end
-				end
 				local existingBonus = findBonusByText(bonusName)
 
 				if existingBonus then

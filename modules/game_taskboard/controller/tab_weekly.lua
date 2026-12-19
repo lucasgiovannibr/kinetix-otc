@@ -5,8 +5,6 @@ local CARDS_PER_ROW = 3
 local MAX_ROWS = 3
 local TITLE_WIDTH = 137
 
-local COLOR_MISSING = '#d33c3c'
-local COLOR_READY = '#3cd33c'
 
 local HELP_SOULSEALS = 'You receive %d Soulseal for each completed task. Soulseals can be\nused in the Soulpit. Click the obelisk there, then your character to\nopen a menu where you can select a creature you want to\nchallenge on your own.'
 
@@ -151,7 +149,6 @@ local function addUnlockButton(self, box, taskCount)
     if label ~= 'Unlock permanently' then
         button.picture:setVisible(false)
         button.translated:setText(label)
-        button.translated:setWidth(button.translated:getTextSize().width + 24)
         button.translated:setVisible(true)
     end
     button.onClick = function()
@@ -159,10 +156,11 @@ local function addUnlockButton(self, box, taskCount)
     end
 end
 
-local function setProgress(card, current, total, done, color)
+-- ready: every item can be delivered (the count turns green; colours in taskboard.otui TaskBoardKillCard)
+local function setProgress(card, current, total, done, ready)
     card.current:setText(current)
     card.total:setText(total)
-    card.current:setColor(color)
+    card.current:setOn(ready == true)
     card.current:setVisible(not done)
     card.of:setVisible(not done)
     card.total:setVisible(not done)
@@ -188,7 +186,7 @@ function TaskBoardController:renderKillTasks()
             self:setPreviewOutfit(card.preview, task.outfit)
         end
 
-        setProgress(card, task.current, task.total, task.finished, COLOR_MISSING)
+        setProgress(card, task.current, task.total, task.finished, false)
     end
 
     if self.weeklyHdr.extraSlot ~= true then
@@ -215,7 +213,7 @@ function TaskBoardController:renderDeliveryTasks()
         card.current:setMarginTop(27)
         card.of:setMarginTop(42)
         card.total:setMarginTop(57)
-        setProgress(card, item.current, item.total, item.delivered, item.canDeliver and COLOR_READY or COLOR_MISSING)
+        setProgress(card, item.current, item.total, item.delivered, item.canDeliver)
 
         card.deliver:setVisible(not item.delivered)
         card.deliver:setEnabled(item.canDeliver)
@@ -496,17 +494,15 @@ function TaskBoardController:showDeliveryItemMenu(itemId, itemName, mousePos)
     end)
     menu:addOption(tr('Show in Market'), function()
         local market = modules.game_market
-        if not market or not market.onShowRedirect then
+        if not market or not market.onRedirect then
             return
         end
         local thingType = g_things.getThingType(itemId, ThingCategoryItem)
         if not thingType then
             return
         end
-        market.onMarketEnter({}, 0, 0, 0)
-        TaskBoardController:scheduleEvent(function()
-            market.onShowRedirect(thingType)
-        end, 100, "showDeliveryItemMarket")
+        -- 0xF5 type 3; the Market opens with the item when the server answers (0xF6), never locally
+        market.onRedirect(thingType)
     end)
     menu:display(mousePos)
 end

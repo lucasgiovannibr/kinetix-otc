@@ -1,89 +1,60 @@
-// entrada do menu de contexto: visual oficial em TibiaContextMenuEntry (components/contextmenu.otui)
-PopupMenuButton < TibiaContextMenuEntry
-  height: 18
-  size: 0 21
-
-PopupMenuShortcutLabel < Label
-  font: verdana-11px-antialised
+// (estas duas ficam aqui e nao em components/contextmenu.otui: herdam TibiaText e TibiaHorizontalSeparator, que
+// carregam depois dele)
+// atalho da entrada (TibiaCachedOutlineText com o styleType da entrada), alinhado a direita a entryPartMargin (2)
+TibiaContextMenuShortcut < TibiaText
+  font: $font-outline
+  color: $text-context-menu
   text-align: right
   anchors.fill: parent
   margin-right: 2
   margin-left: 5
 
-PopupMenuSeparator < UIWidget
-  margin-left: 3
-  margin-right: 3
-  margin-bottom: 1
-  image-source: /images/ui/horizontal_line_bright
-  height: 1
-  phantom: true
+  $disabled:
+    color: $text-disabled
 
+// separador entre grupos de entradas: TibiaHorizontalSeparator com bottomMargin entrySpacingVertical (3)
+TibiaContextMenuSeparator < TibiaHorizontalSeparator
+  margin-bottom: $context-menu-entry-spacing-vertical
+
+// entrada do menu de contexto: visual oficial em TibiaContextMenuEntry (components/contextmenu.otui)
+PopupMenuButton < TibiaContextMenuEntry
+
+PopupMenuShortcutLabel < TibiaContextMenuShortcut
+
+// ContextMenuTemplate.qml: TibiaFrame3PixelFilled, content at contentStartMargin (borderWidth 3 + 1)
 PopupMenu < UIPopupMenu
   width: 80
   image-source: /images/ui/3pixel-frame-borderimage
   image-border: 4
-  padding: 3
+  padding: 4
+  // entrySpacingVertical between the 16 px rows (read by modules/corelib/ui/uipopupmenu.lua)
+  entry-spacing: $context-menu-entry-spacing-vertical
 
-PopupScrollMenuButton < UIButton
-  height: 18
-  size: 0 21
-  text-offset: 4 0
+// loose text row of UIPopupMenu:addText: a row of the vertical layout, so no anchors (TibiaContextMenuShortcut
+// fills its entry with anchors and cannot be a row)
+PopupScrollMenuShortcutLabel < TibiaText
+  font: $font-outline
+  color: $text-context-menu
   text-align: left
-  font: verdana-11px-antialised
-
-  color: #aaaaaa
-  background-color: alpha
-
-  $hover !disabled:
-    color: #ffffff
-    background-color: #ffffff44
-    image-clip: 0 40 20 20
-
-  $disabled:
-    color: #555555
-
-PopupScrollMenuShortcutLabel < Label
-  font: verdana-11px-antialised
-  text-align: right
-  anchors.fill: parent
+  height: 16
   margin-right: 2
   margin-left: 5
 
-PopupScrollMenuSeparator < UIWidget
-  margin-left: 3
-  margin-right: 3
-  margin-bottom: 1
-  image-source: /images/ui/horizontal_line_bright
-  height: 1
-  phantom: true
-
-PopupScrollMenu < UIPopupScrollMenu
-  width: 50
-  image-source: /images/ui/3pixel-frame-borderimage
-  image-border: 4
-  padding: 3
-
 PopupMenuCheckBox < TibiaContextMenuCheckEntry
 
-// right click on the map, battle and party lists: 20px rows, as in the official client
+// right click on the map, battle and party lists. Rows of 16 px with 3 px between them (ContextMenuTemplate.qml);
+// an older print of the map menu measured a 20 px step against the official 19 (16 + 3): the QML wins
 GameMenu < PopupMenu
-  padding: 4
 
 GameMenuButton < PopupMenuButton
-  height: 20
-  size: 0 20
   text-offset: 3 0
 
 GameMenuShortcutLabel < PopupMenuShortcutLabel
-  font: verdana-11px-rounded
 
-// right click on the status bars: 19px rows, as in the official client
+// right click on the status bars: same rows as every context menu
 StatusBarMenu < PopupMenu
 
 StatusBarMenuButton < PopupMenuButton
-  height: 19
-  size: 0 19
   text-offset: 2 0
 
 StatusBarMenuCheckBox < PopupMenuCheckBox
-  height: 19

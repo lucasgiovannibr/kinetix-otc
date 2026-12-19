@@ -1,0 +1,8 @@
+Module
+  name: zz_lua_tests
+  description: Phase 5 offline tests (translations): every literal tr() key of modules/ and mods/ has a pt entry, pt.lua stays cp1252, %s/%d kept in order, Phase 4 leftovers translated (run with tools/run_lua_tests.ps1 -Suite fase5_traducoes, never shipped)
+  sandboxed: false
+  autoload: true
+  autoload-priority: 9999
+  scripts: [ zz_lua_tests ]
+  @onLoad: init()

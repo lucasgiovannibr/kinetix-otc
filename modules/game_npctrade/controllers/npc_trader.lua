@@ -11,13 +11,15 @@ function controllerNpcTrader:onOpenNpcTrade(items, currencyId, currencyName)
         controllerNpcTrader.buyItems = {}
         controllerNpcTrader.sellItems = {}
         controllerNpcTrader.currencyId = currencyId or controllerNpcTrader.DEFAULT_CURRENCY_ID
-        controllerNpcTrader.currencyName = currencyName or controllerNpcTrader.DEFAULT_CURRENCY_NAME
+        controllerNpcTrader.currencyName = controllerNpcTrader:resolveCurrencyName(controllerNpcTrader.currencyId,
+            currencyName)
     else
         if currencyId then
             controllerNpcTrader.currencyId = currencyId
         end
-        if currencyName then
-            controllerNpcTrader.currencyName = currencyName
+        if currencyId or currencyName then
+            controllerNpcTrader.currencyName = controllerNpcTrader:resolveCurrencyName(controllerNpcTrader.currencyId,
+                currencyName)
         end
     end
 
@@ -583,6 +585,46 @@ function controllerNpcTrader:formatPriceAndWeight(item)
     return tr('Price %s, %s oz', comma_value(item.price), comma_value(string.format('%.2f', tonumber(item.weight) or 0)))
 end
 
+-- 0x7A (15.40, client.exe): u16 currency, string16 currency name. An empty name (Canary sends "") falls
+-- back to the item name of the currency type.
+function controllerNpcTrader:resolveCurrencyName(currencyId, currencyName)
+    if currencyName and currencyName ~= "" then
+        return currencyName
+    end
+    currencyId = currencyId or controllerNpcTrader.DEFAULT_CURRENCY_ID
+    if currencyId == controllerNpcTrader.DEFAULT_CURRENCY_ID then
+        return controllerNpcTrader.DEFAULT_CURRENCY_NAME
+    end
+    local thingType = g_things.getThingType(currencyId, ThingCategoryItem)
+    local name = thingType and thingType:getMarketData().name or ""
+    if name == "" and thingType and thingType.getName then
+        name = thingType:getName() or ""
+    end
+    if name == "" then
+        return tr('unknown')
+    end
+    return name
+end
+
+-- amount of a non-gold currency the player carries: the custom currency resource (type 2, sent with the
+-- goods), else the count of the currency item in the last 0x7B goods list
+-- ASSUMED(15.40): resource 2 holds the custom currency stock (Canary RESOURCE_INVENTORY_CURRENCY_CUSTOM)
+function controllerNpcTrader:getCurrencyStock()
+    local player = g_game.getLocalPlayer()
+    local stock = player and player:getResourceBalance(ResourceTypes.NPC_TRADE) or 0
+    if stock > 0 then
+        return stock
+    end
+    local total = 0
+    local prefix = tostring(self.currencyId) .. "_"
+    for key, count in pairs(self.playerItems or {}) do
+        if key:sub(1, #prefix) == prefix then
+            total = total + count
+        end
+    end
+    return total
+end
+
 function controllerNpcTrader:isGoldCurrency()
     return (self.currencyId or controllerNpcTrader.DEFAULT_CURRENCY_ID) == controllerNpcTrader.DEFAULT_CURRENCY_ID
 end
@@ -614,6 +656,7 @@ function controllerNpcTrader:getOkTooltip()
     if not self.selectedItem or (self.amount or 0) <= 0 then
         return selling and tr('Please select an item you want to sell') or tr('Please select an item you want to buy')
     end
+    -- gold_coin_short for gold, the currency name otherwise (NpcTrade.qml tradeCurrencyName)
     local currency = self:isGoldCurrency() and tr('gold') or (self.currencyName or '')
     return tr(selling and 'Sell %dx %s for %s %s' or 'Buy %dx %s for %s %s', self.amount, self.selectedItem.name,
         comma_value(self.totalPrice), currency)
@@ -786,6 +829,9 @@ function controllerNpcTrader:updateOkButtonTutorialMarker()
 end
 
 function controllerNpcTrader:getPlayerMoney()
+    if not self:isGoldCurrency() then
+        return self:getCurrencyStock()
+    end
     if self.playerMoney ~= nil then
         return self.playerMoney
     end

@@ -29,6 +29,12 @@
 #include "framework/core/graphicalapplication.h"
 #include "framework/graphics/fontmanager.h"
 
+namespace
+{
+    // SpeechBubbleTemplate.qml: maximumWidth (mapWindowHeightInFields - 2) * mapWindowPixelPerField (TibiaStyle: 11, 32)
+    constexpr int SPEECH_BUBBLE_MAX_WIDTH = (11 - 2) * 32;
+}
+
 StaticText::StaticText()
 {
     m_cachedText.setFont(g_gameConfig.getStaticTextFont());
@@ -154,5 +160,5 @@ void StaticText::compose()
     }
 
     m_cachedText.setText(text);
-    m_cachedText.wrapText(275);
+    m_cachedText.wrapText(SPEECH_BUBBLE_MAX_WIDTH);
 }
