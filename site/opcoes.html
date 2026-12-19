@@ -35,14 +35,16 @@
 <li><a class="item" href="cyclopedia.html"><img class="icone" src="imagens/icones/cyclopedia.png" alt="">Cyclopedia</a></li>
 <li><a class="item" href="prey.html"><img class="icone" src="imagens/icones/prey.png" alt="">Prey e Task Board</a></li>
 <li><a class="item" href="recompensa.html"><img class="icone" src="imagens/icones/recompensa.png" alt="">Recompensas e calendário</a></li>
+<li><a class="item" href="eventos.html"><img class="icone" src="imagens/icones/eventos.png" alt="">Agenda de eventos</a></li>
 <li><a class="item" href="boss.html"><img class="icone" src="imagens/icones/boss.png" alt="">Dificuldade de boss</a></li>
 <li><a class="item" href="pvp.html"><img class="icone" src="imagens/icones/pvp.png" alt="">Combate e PvP</a></li>
 </ul>
 <h2>Interface</h2>
 <ul>
+<li><a class="item" href="painel.html"><img class="icone" src="imagens/icones/painel.png" alt="">Painel e janelas do jogo</a></li>
 <li><a class="item" href="chat.html"><img class="icone" src="imagens/icones/chat.png" alt="">Chat, falas e Exiva</a></li>
 <li><a class="item" href="mini-janelas.html"><img class="icone" src="imagens/icones/mini-janelas.png" alt="">Mini janelas</a></li>
-<li><a class="item" href="opcoes.html" aria-current="page"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#telas">O que tem em cada tela</a></li><li><a href="#mira">Mira de magias</a></li><li><a href="#tipos-de-mira">Qual magia aceita qual mira</a></li><li><a href="#modo-hd">Modo HD</a></li><li><a href="#cores">O que as cores querem dizer</a></li><li><a href="#ligacoes">Ligação com outros sistemas</a></li><li><a href="#testar">O que falta testar em jogo</a></li></ul></li>
+<li><a class="item" href="opcoes.html" aria-current="page"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#telas">O que tem em cada tela</a></li><li><a href="#mira">Mira de magias</a></li><li><a href="#tipos-de-mira">Qual magia aceita qual mira</a></li><li><a href="#modo-hd">Modo HD</a></li><li><a href="#cores">O que as cores querem dizer</a></li><li><a href="#desempenho">Desempenho</a></li><li><a href="#ligacoes">Ligação com outros sistemas</a></li><li><a href="#testar">O que falta testar em jogo</a></li></ul></li>
 <li><a class="item" href="npc.html"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a></li>
 <li><a class="item" href="social.html"><img class="icone" src="imagens/icones/social.png" alt="">Social</a></li>
 <li><a class="item" href="tutorial.html"><img class="icone" src="imagens/icones/tutorial.png" alt="">Tutorial e ajuda</a></li>
@@ -66,9 +68,8 @@
 <div class="listas">
 <div class="lista painel feito"><h2>Feito <span>12</span></h2>
 <ul>
-<li>Menu simples, com o que mais se usa, e menu completo, com todas as páginas.</li>
-<li>HUD do seu personagem separado do HUD das outras criaturas.</li>
-<li>Arcos de vida e mana em três tamanhos, com distância e opacidade ajustáveis.</li>
+<li>Menu simples e menu completo, com todas as páginas.</li>
+<li>HUD do seu personagem separado do HUD das criaturas, com arcos de vida e mana em três tamanhos.</li>
 <li>Condições especiais escolhidas uma a uma, no HUD, na barra ou nos dois.</li>
 <li>Filtros de mensagens separados para o chat e para a janela do jogo.</li>
 <li>Nove barras de ação: três embaixo, três à esquerda e três à direita.</li>
@@ -76,11 +77,12 @@
 <li>Volumes separados para música, ambiente, itens, eventos, batalha e interface.</li>
 <li>Capturas de tela por atalho ou automáticas, em 17 tipos de evento.</li>
 <li>Mira de magias, escolhida em cada botão da barra de ação.</li>
-<li>Modo HD, um recurso próprio deste projeto.</li>
 <li>Exportar e importar as suas opções e o minimapa.</li>
+<li>Modo HD, um recurso próprio deste projeto.</li>
+<li>Jogo mais leve: desenho mais rápido, menos memória e sem travar com o limite de quadros desligado.</li>
 </ul></div>
 <div class="coluna">
-<div class="lista painel falta"><h2>Falta <span>7</span></h2>
+<div class="lista painel falta"><h2>Falta <span>8</span></h2>
 <ul>
 <li>Testar em jogo as páginas de HUD, chat, janela do jogo, som e capturas.</li>
 <li>Fazer o servidor respeitar a opção Permitir que todos me inspecionem.</li>
@@ -89,6 +91,7 @@
 <li>Alguns sons de party, raid e avisos do sistema ainda dependem do servidor.</li>
 <li>Baixar ou segurar a música durante o combate.</li>
 <li>Escolher onde salvar o arquivo ao exportar. Hoje ele vai para uma pasta fixa.</li>
+<li>Publicar o cliente para Linux, macOS, Android e navegador. O código já foi preparado, mas hoje só a versão para Windows é usada e testada.</li>
 </ul></div>
 <div class="lista painel diferente"><h2>Diferente do oficial <span>3</span></h2>
 <ul>
@@ -113,6 +116,8 @@
 <div class="grade tres"><div class="painel bloco ficha "><div class="moldura"><img class="" src="capturas/opcoes/hd-sem.png" alt="Demon ampliado com antialiasing, de aparência embaçada" width="270" height="270" loading="lazy"></div><div class="topo"><div><h3>Sem o Modo HD</h3></div></div><p>Com o antialiasing comum, o desenho ampliado fica embaçado.</p></div><div class="painel bloco ficha "><div class="moldura"><img class="" src="capturas/opcoes/hd-com.png" alt="O mesmo Demon com o Modo HD, mais nítido" width="270" height="270" loading="lazy"></div><div class="topo"><div><h3>Com o Modo HD</h3></div></div><p>O mesmo desenho, mais nítido.</p></div><div class="painel bloco ficha "><div class="topo"><div><h3>O que ele não faz</h3></div></div><p>Não cria detalhes novos e não muda nomes, barras nem janelas. Se o mapa não estiver ampliado, não há diferença.</p></div><div class="painel bloco ficha "><div class="topo"><div><h3>Desempenho</h3></div></div><p>Ainda não foi medido em computador fraco. Se o jogo ficar lento, desligue.</p></div></div></section>
 <section id="cores"><h2>O que as cores querem dizer</h2>
 <div class="grade tres"><div class="painel bloco ficha vermelho"><div class="topo"><div><h3>Alvo em vermelho</h3></div></div><p>A criatura que você está atacando.</p></div><div class="painel bloco ficha "><div class="topo"><div><h3>Alvo em verde</h3></div></div><p>A criatura que você está seguindo.</p></div><div class="painel bloco ficha cinza"><div class="topo"><div><h3>Opção apagada</h3></div></div><p>Não pode ser mudada agora, porque depende de outra opção ou ainda não foi feita.</p></div><div class="painel bloco ficha "><div class="topo"><div><h3>Moldura dourada no botão</h3></div></div><p>Magia nova que acabou de entrar na barra de ação.</p></div></div></section>
+<section id="desempenho"><h2>Desempenho</h2><p class="intro">Estas melhorias valem sempre, sem precisar ligar nada. Foram medidas no Windows, em uma sessão simulada.</p>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/tempo.png" alt="" width="20" height="30" loading="lazy"></div><div><h3>Quadros por segundo</h3><strong>Mais estável</strong></div></div><p>O limite escolhido é respeitado com mais precisão. Sem limite, o jogo não trava mais depois de um tempo.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/stash.png" alt="" width="32" height="32" loading="lazy"></div><div><h3>Memória</h3><strong>Menor uso</strong></div></div><p>As imagens que não aparecem há um minuto saem da memória. Criaturas paradas carregam só o que é mostrado.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/opcoes-interface.png" alt="" width="39" height="30" loading="lazy"></div><div><h3>Interface</h3><strong>Menos trabalho</strong></div></div><p>Janelas e botões só são redesenhados quando algo muda neles.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/login-aviso.png" alt="" width="44" height="44" loading="lazy"></div><div><h3>Fechar o jogo</h3><strong>Fecha de verdade</strong></div></div><p>O programa não fica mais preso em segundo plano ao ser fechado com o personagem andando.</p></div></div></section>
 <section id="ligacoes"><h2>Ligação com outros sistemas</h2>
 <div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/opcoes-interface.png" alt="" width="39" height="30" loading="lazy"></div><div><h3><a href="mini-janelas.html">Janelas laterais</a></h3></div></div><p>A página Botões de Controle escolhe os botões que abrem as janelas laterais.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/opcoes-controles.png" alt="" width="39" height="27" loading="lazy"></div><div><h3><a href="pvp.html">PvP</a></h3></div></div><p>As molduras de PvP no mapa são ligadas na página Janela do Jogo.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/opcoes-ajuda.png" alt="" width="39" height="39" loading="lazy"></div><div><h3><a href="tutorial.html">Tutorial e ajuda</a></h3></div></div><p>A página Ajuda abre o Compendium, o manual e as perguntas frequentes.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/social-amigos.png" alt="" width="30" height="30" loading="lazy"></div><div><h3><a href="social.html">Social</a></h3></div></div><p>Reportar um defeito tem atalho próprio: Ctrl+Z.</p></div></div></section>
 <section id="testar"><h2>O que falta testar em jogo</h2>

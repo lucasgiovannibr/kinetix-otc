@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel e janelas do jogo | Kinetix OTC</title>
+<meta name="description" content="O painel da direita, com minimapa, vida, equipamento e botões, e as janelas do dia a dia: bênçãos, Highscores, inspeção, troca e morte.">
+<link rel="icon" href="imagens/marca.png">
+<link rel="stylesheet" href="estilo.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="menu">
+<div class="barra"><a class="marca" href="index.html"><img src="imagens/marca.png" alt="">Kinetix OTC</a>
+<button class="abrir" type="button" aria-expanded="false" aria-controls="links">Menu</button></div>
+<nav class="links" id="links" aria-label="Sistemas">
+<h2>Comércio e itens</h2>
+<ul>
+<li><a class="item" href="market.html"><img class="icone" src="imagens/icones/market.png" alt="">Market</a></li>
+<li><a class="item" href="store.html"><img class="icone" src="imagens/icones/store.png" alt="">Store</a></li>
+<li><a class="item" href="locker.html"><img class="icone" src="imagens/icones/locker.png" alt="">Locker e Stash</a></li>
+<li><a class="item" href="forge.html"><img class="icone" src="imagens/icones/forge.png" alt="">Exaltation Forge</a></li>
+<li><a class="item" href="imbuements.html"><img class="icone" src="imagens/icones/imbuements.png" alt="">Imbuements</a></li>
+</ul>
+<h2>Personagem</h2>
+<ul>
+<li><a class="item" href="personagem.html"><img class="icone" src="imagens/icones/personagem.png" alt="">Personagem na tela</a></li>
+<li><a class="item" href="login.html"><img class="icone" src="imagens/icones/login.png" alt="">Login e conta</a></li>
+<li><a class="item" href="roda.html"><img class="icone" src="imagens/icones/roda.png" alt="">Roda do Destino</a></li>
+<li><a class="item" href="proficiencia.html"><img class="icone" src="imagens/icones/proficiencia.png" alt="">Proficiência de armas</a></li>
+<li><a class="item" href="outfits.html"><img class="icone" src="imagens/icones/outfits.png" alt="">Outfits e pódios</a></li>
+</ul>
+<h2>Aventura</h2>
+<ul>
+<li><a class="item" href="cyclopedia.html"><img class="icone" src="imagens/icones/cyclopedia.png" alt="">Cyclopedia</a></li>
+<li><a class="item" href="prey.html"><img class="icone" src="imagens/icones/prey.png" alt="">Prey e Task Board</a></li>
+<li><a class="item" href="recompensa.html"><img class="icone" src="imagens/icones/recompensa.png" alt="">Recompensas e calendário</a></li>
+<li><a class="item" href="eventos.html"><img class="icone" src="imagens/icones/eventos.png" alt="">Agenda de eventos</a></li>
+<li><a class="item" href="boss.html"><img class="icone" src="imagens/icones/boss.png" alt="">Dificuldade de boss</a></li>
+<li><a class="item" href="pvp.html"><img class="icone" src="imagens/icones/pvp.png" alt="">Combate e PvP</a></li>
+</ul>
+<h2>Interface</h2>
+<ul>
+<li><a class="item" href="painel.html" aria-current="page"><img class="icone" src="imagens/icones/painel.png" alt="">Painel e janelas do jogo</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#janelas">Janelas do dia a dia</a></li><li><a href="#bencaos">Bênçãos</a></li><li><a href="#highscores">Highscores</a></li><li><a href="#atalhos">Atalhos do minimapa</a></li><li><a href="#teste-em-jogo">O que falta testar em jogo</a></li></ul></li>
+<li><a class="item" href="chat.html"><img class="icone" src="imagens/icones/chat.png" alt="">Chat, falas e Exiva</a></li>
+<li><a class="item" href="mini-janelas.html"><img class="icone" src="imagens/icones/mini-janelas.png" alt="">Mini janelas</a></li>
+<li><a class="item" href="opcoes.html"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a></li>
+<li><a class="item" href="npc.html"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a></li>
+<li><a class="item" href="social.html"><img class="icone" src="imagens/icones/social.png" alt="">Social</a></li>
+<li><a class="item" href="tutorial.html"><img class="icone" src="imagens/icones/tutorial.png" alt="">Tutorial e ajuda</a></li>
+</ul>
+<h2>Projeto</h2>
+<ul>
+<li><a class="item" href="falta.html">O que falta</a></li>
+<li><a class="item" href="index.html#novidades">Novidades</a></li>
+<li><a class="item" href="https://github.com/lucasgiovannibr/kinetix-otc">Código no GitHub</a></li>
+</ul>
+</nav></header>
+<div class="pagina">
+<main>
+<div class="cabeca"><div class="largura linha"><div class="nicho"><img class="icone" src="imagens/icones/painel.png" alt=""></div>
+<div><h1>Painel e janelas do jogo</h1><p>O painel da direita, com minimapa, vida, equipamento e botões, e as janelas do dia a dia: bênçãos, Highscores, inspeção, troca e morte.</p></div></div></div>
+<div class="largura">
+<div class="aviso painel offline"><p>O painel foi medido e comparado com o cliente oficial. As janelas foram testadas fora do jogo, com dados simulados.</p><span>Atualizado em 19 de dezembro de 2026</span></div>
+<div class="galeria painel"><figure><a href="capturas/painel/highscores.png"><img src="capturas/painel/highscores.png" alt="Highscores: Os filtros em cima e a sua linha em verde. Os nomes da imagem são de teste."></a><figcaption><strong>Highscores.</strong> <span>Os filtros em cima e a sua linha em verde. Os nomes da imagem são de teste.</span></figcaption></figure>
+<div class="miniaturas"><a href="capturas/painel/highscores.png" data-titulo="Highscores" data-legenda="Os filtros em cima e a sua linha em verde. Os nomes da imagem são de teste." aria-current="true"><img src="capturas/painel/highscores.png" alt="" loading="lazy">Highscores</a><a href="capturas/painel/bencaos.png" data-titulo="Bênçãos" data-legenda="Quantas você tem de cada uma e o que perde se morrer."><img src="capturas/painel/bencaos.png" alt="" loading="lazy">Bênçãos</a><a href="capturas/painel/inspecionar.png" data-titulo="Inspecionar objeto" data-legenda="Os dados do item, com atalhos para a proficiência e a Cyclopedia."><img src="capturas/painel/inspecionar.png" alt="" loading="lazy">Inspecionar objeto</a><a href="capturas/painel/morte.png" data-titulo="Janela de morte" data-legenda="O que aconteceu e as três saídas. O texto ainda está em inglês."><img src="capturas/painel/morte.png" alt="" loading="lazy">Janela de morte</a></div></div>
+<section id="situacao"><h2>Situação</h2>
+<div class="listas">
+<div class="lista painel feito"><h2>Feito <span>12</span></h2>
+<ul>
+<li>Painel da direita com as medidas do cliente oficial.</li>
+<li>Minimapa com zoom, andares, rosa dos ventos e atalhos de teclado.</li>
+<li>Marcas no minimapa com 40 símbolos e descrição, as mesmas da Cyclopedia.</li>
+<li>Marcas guardadas no mesmo formato do cliente oficial.</li>
+<li>Inventário que pode ser minimizado para ganhar espaço.</li>
+<li>Botões que você escolhe e põe na ordem que quiser.</li>
+<li>Moldura dourada no botão que tem novidade.</li>
+<li>Bênçãos com o efeito na morte, o histórico e o atalho para a Store.</li>
+<li>Highscores com filtros e a sua posição.</li>
+<li>Inspeção de item e do seu personagem.</li>
+<li>Troca entre jogadores com os avisos de espera.</li>
+<li>Janela de morte com atalho para a bênção Death Redemption.</li>
+</ul></div>
+<div class="coluna">
+<div class="lista painel falta"><h2>Falta <span>5</span></h2>
+<ul>
+<li>Testar em jogo as janelas desta página.</li>
+<li>Inspecionar outro jogador. O servidor só responde sobre o seu próprio personagem.</li>
+<li>Traduzir os textos da morte, parte dos textos das bênçãos e as vocações e categorias dos Highscores, que ainda aparecem em inglês.</li>
+<li>Abrir a Store direto na bênção escolhida. Hoje ela abre na categoria das bênçãos.</li>
+<li>Dar espaço ao texto da janela de quantidade, que em português fica cortado.</li>
+</ul></div>
+<div class="lista painel diferente"><h2>Diferente do oficial <span>2</span></h2>
+<ul>
+<li>O filtro BattlEye dos Highscores só tem a opção Todos os mundos.</li>
+<li>O aviso Capacidade excedida aparece quando a capacidade livre chega a zero. Falta confirmar o momento exato no oficial.</li>
+</ul></div>
+</div></div></section>
+<section id="como-funciona"><h2>Como funciona</h2><p class="intro">O painel da direita tem quatro blocos: minimapa, vida e mana, inventário e botões. Você pode arrastar cada bloco para cima ou para baixo, e a ordem fica guardada.</p>
+<div class="grade"><div class="painel bloco passo"><div><h3>Andar pelo minimapa</h3><ol class="passos"><li>Clique em um ponto para o personagem ir até lá, se ele não estiver longe demais.</li><li>Arraste para olhar em volta.</li><li>Use a lupa para o zoom e a barra ao lado para trocar de andar.</li><li>O último botão abre o mapa da Cyclopedia.</li></ol></div><div class="moldura"><img class="" src="capturas/painel/minimapa.png" alt="Minimapa com rosa dos ventos, zoom e andares" width="176" height="118" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Marcar um lugar</h3><ol class="passos"><li>Clique com o botão direito no minimapa.</li><li>Escolha um símbolo e escreva uma descrição curta.</li><li>Para editar ou apagar, clique com o botão direito na marca.</li></ol></div><div class="moldura"><img class="" src="capturas/painel/marca.png" alt="Janela Editar marca com os 40 símbolos" width="285" height="218" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Usar o inventário</h3><ol class="passos"><li>Arraste um item até o lugar do corpo.</li><li>Cap mostra quanto você ainda pode carregar. 31k quer dizer 31 mil.</li><li>O botão de menos, no canto, deixa o inventário pequeno.</li><li>Ao lado estão os botões de lutar parado, seguir o alvo, modo de combate e Parar.</li></ol></div><div class="moldura"><img class="" src="capturas/painel/inventario.png" alt="Vida, mana e equipamento do personagem" width="176" height="192" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Escolher os botões</h3><ol class="passos"><li>O botão com três linhas mostra ou esconde os atalhos.</li><li>Com eles escondidos, uma moldura dourada avisa que algum tem novidade.</li><li>Nas Opções, em Botões de Controle, você escolhe quais aparecem e em que ordem.</li></ol></div><div class="moldura"><img class="" src="capturas/painel/botoes.png" alt="Botão Store e os atalhos do painel" width="176" height="162" loading="lazy"></div></div></div></section>
+<section id="janelas"><h2>Janelas do dia a dia</h2>
+<div class="grade duas"><div class="painel bloco"><div class="moldura"><img class="" src="capturas/painel/quantidade.png" alt="Janela Mover Itens com 87 moedas" width="245" height="130" loading="lazy"></div><h3>Quantidade</h3><p>Abre quando você move parte de uma pilha de itens.</p><ul class="pontos"><li>Arraste a barra ou digite o número.</li><li>As setas mudam de 1 em 1, com Shift de 10 em 10 e com Ctrl de 100 em 100.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/painel/troca.png" alt="Troca de uma espada e um escudo por crystal coins" width="176" height="100" loading="lazy"></div><h3>Troca entre jogadores</h3><p>À esquerda fica a sua oferta, à direita a do outro.</p><ul class="pontos"><li>O botão Aceitar só aparece depois da contraproposta.</li><li>Depois de aceitar, a janela avisa que está esperando o outro.</li><li>Rejeitar ou fechar cancela a troca.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/painel/inspecionar.png" alt="Dados de uma Fire Sword" width="482" height="328" loading="lazy"></div><h3>Inspecionar</h3><p>Mostra os dados de um item ou do seu personagem.</p><ul class="pontos"><li>O ícone no canto copia as informações.</li><li>Proficiência abre os perks da arma.</li><li>Cyclopedia abre a página do item.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/painel/morte.png" alt="Janela Você morreu com os botões Store, Ok e Cancelar" width="400" height="250" loading="lazy"></div><h3>Morte</h3><p>Diz o que aconteceu e o que fazer.</p><ul class="pontos"><li>Ok volta ao jogo e Cancelar vai para a lista de personagens.</li><li>Store volta ao jogo já na página das bênçãos.</li><li>Se faltaram bênçãos, ela lembra da Death Redemption, que devolve parte da perda.</li></ul></div></div></section>
+<section id="bencaos"><h2>Bênçãos</h2><p class="intro">As bênçãos diminuem o que você perde ao morrer. A janela abre pelo ícone no inventário ou pela Cyclopedia.</p>
+<div class="grade"><div class="painel bloco passo"><div><h3>Ver o que você tem</h3><ol class="passos"><li>Cada quadro é uma bênção. Passe o mouse para ver o nome.</li><li>O número mostra quantas você tem e, entre parênteses, quantas vieram da Store.</li><li>Quadro apagado é bênção que falta, com o atalho para a Store.</li></ol></div><div class="moldura"><img class="" src="capturas/painel/passo-bencaos.png" alt="Oito bênçãos, três delas faltando" width="615" height="156" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Saber o que se perde</h3><ol class="passos"><li>O quadro de baixo mostra a redução da perda contra jogadores e contra monstros.</li><li>Ele também mostra a chance de perder a mochila e os itens.</li><li>Com red skull ou black skull, você perde todos os itens.</li><li>O botão Histórico lista as bênçãos que entraram e saíram.</li></ol></div><div class="moldura"><img class="" src="capturas/painel/passo-penalidade.png" alt="Quadro com a redução da perda ao morrer, ainda em inglês" width="588" height="120" loading="lazy"></div></div></div></section>
+<section id="highscores"><h2>Highscores</h2><p class="intro">O ranking do servidor, com página, botão para a sua posição e filtro por vocação.</p>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/recompensa-xp.png" alt="" width="25" height="22" loading="lazy"></div><div><h3>Experiência</h3><strong>Pontos</strong></div></div><p>Quem tem mais experiência.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/eventos-skill.png" alt="" width="36" height="36" loading="lazy"></div><div><h3>Skills</h3><strong>Nível</strong></div></div><p>Uma lista para cada skill de arma, shielding, fishing e magic level.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/tarefa.png" alt="" width="28" height="25" loading="lazy"></div><div><h3><a href="prey.html">Bounty Points</a></h3><strong>Pontos ganhos</strong></div></div><p>Quem mais ganhou pontos de Bounty Tasks.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-lista.png" alt="" width="44" height="34" loading="lazy"></div><div><h3><a href="prey.html">Weekly Tasks</a></h3><strong>Tarefas feitas</strong></div></div><p>Quem completou mais tarefas semanais.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/pvp-punho.png" alt="" width="40" height="40" loading="lazy"></div><div><h3><a href="pvp.html">Drome Score</a></h3><strong>Pontuação</strong></div></div><p>O resultado no Tibiadrome.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/painel-lupa.png" alt="" width="39" height="39" loading="lazy"></div><div><h3>A sua linha</h3><strong>Em verde</strong></div></div><p>O botão Ver minha posição leva direto à página em que você está.</p></div></div></section>
+<section id="atalhos"><h2>Atalhos do minimapa</h2><p class="intro">São as teclas padrão. Você pode trocá-las nas Opções.</p>
+<div class="painel quadro"><table class="comparacao"><thead><tr><th scope="col">Tecla</th><th scope="col">O que faz</th></tr></thead><tbody>
+<tr><td data-coluna="Tecla">Alt + setas</td><td data-coluna="O que faz">Move o minimapa</td></tr>
+<tr><td data-coluna="Tecla">Alt + End</td><td data-coluna="O que faz">Aproxima</td></tr>
+<tr><td data-coluna="Tecla">Alt + Home</td><td data-coluna="O que faz">Afasta</td></tr>
+<tr><td data-coluna="Tecla">Alt + PageUp</td><td data-coluna="O que faz">Sobe um andar</td></tr>
+<tr><td data-coluna="Tecla">Alt + PageDown</td><td data-coluna="O que faz">Desce um andar</td></tr>
+</tbody></table></div></section>
+<section id="teste-em-jogo"><h2>O que falta testar em jogo</h2><p class="intro">Com o servidor ligado, ainda é preciso:</p>
+<div class="painel bloco"><ul class="pontos largos"><li>Morrer com e sem bênçãos e usar os três botões da janela de morte.</li><li>Comprar uma bênção e ver o número mudar.</li><li>Trocar itens entre dois personagens, aceitando e rejeitando.</li><li>Criar, editar e apagar marcas, sair e entrar de novo.</li><li>Abrir cada categoria dos Highscores e procurar a sua posição.</li><li>Passar da capacidade e conferir o aviso.</li></ul></div></section>
+</div>
+</main>
+<footer><p class="largura">Projeto de fãs, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p></footer>
+</div>
+</body>
+</html>
