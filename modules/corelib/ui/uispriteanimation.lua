@@ -19,6 +19,12 @@ function UISpriteAnimation.create()
     return widget
 end
 
+-- The interface is only redrawn 10 times per second and setImageClip, show and hide do not ask for more: frames shorter than
+-- 100 ms would be skipped. setBackgroundColor, with the same color, asks for a redraw right away.
+local function requestRedraw(widget)
+    widget:setBackgroundColor(widget:getBackgroundColor())
+end
+
 function UISpriteAnimation:setFrame(frame)
     self.frame = frame
     local width, height = self:getWidth(), self:getHeight()
@@ -62,12 +68,16 @@ function UISpriteAnimation:play(steps, options)
             if options.onEnd then
                 options.onEnd(self)
             end
+            if not self:isDestroyed() then
+                requestRedraw(self)
+            end
             return
         end
         if index == 1 and options.onStart then
             options.onStart(self)
         end
         self:setFrame(step[1])
+        requestRedraw(self)
         self.animationEvent = scheduleEvent(nextStep, step[2])
     end
     nextStep()
