@@ -38,10 +38,16 @@ void EventDispatcher::init() {
 
 void EventDispatcher::shutdown()
 {
+    // The clock is stopped here, so an event that adds itself again until some time goes by never ends
+    // (the step of a walking character, for instance): run what is pending, and what it adds, a limited number of times.
+    static constexpr int MAX_ROUNDS = 100;
+    int rounds = 0;
     do {
         executeEvents();
         mergeEvents();
-    } while (!m_eventList.empty());
+    } while (!m_eventList.empty() && ++rounds < MAX_ROUNDS);
+
+    m_eventList.clear();
 
     m_scheduledEventList.clear();
     m_deferEventList.clear();
