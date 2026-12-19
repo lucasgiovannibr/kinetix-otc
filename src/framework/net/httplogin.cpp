@@ -476,6 +476,8 @@ void LoginHttp::postInvalidResponse(const int request_id) {
     });
 }
 
+// the browser sends the request with emscripten_fetch (httpLogin) and verifies the certificate by itself
+#ifndef __EMSCRIPTEN__
 LoginHttp::HttpResponse LoginHttp::loginHttpsJson(const std::string& host,
                                                   const std::string& path,
                                                   const uint16_t port,
@@ -555,6 +557,8 @@ LoginHttp::HttpResponse LoginHttp::loginHttpJson(const std::string& host,
 
     return { true, response->status, response->reason, response->body };
 }
+
+#endif
 
 bool LoginHttp::parseJsonResponse(const std::string& body) {
     if (cancelled.load()) return false;
