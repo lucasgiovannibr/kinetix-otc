@@ -71,7 +71,7 @@ step(function()
             eq(box:getHeight(), 22, id .. ' height')
             eq(box:getImageSource(), '/images/ui/1pixel-down-frame', id .. ' frame')
         end
-        eq(w('membersOfGuildCheckBox'):getText(), 'Members of my guild', 'text')
+        eq(w('membersOfGuildCheckBox'):getText(), tr('Members of my guild'), 'text')
     end)
     test('15-4 Exiva captions are TibiaText and the radios use $text-dialog', function()
         for _, id in ipairs({ 'charWhiteListLabel', 'guildWhiteListLabel', 'noteLabel' }) do

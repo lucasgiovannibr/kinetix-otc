@@ -228,6 +228,32 @@ function isExivaAllowAll()
     return ExivaData.allowAllExiva
 end
 
+-- exivaoptions_* (client.en.qm 15.40): the HTML holds the English texts, written here in the chosen language
+local function translateWindow(controller)
+    local texts = {
+        allowAllCheckBox = tr('Allow all characters to use Exiva on me'),
+        allowOnlyCheckBox = tr('Allow only groups selected below to use Exiva on me'),
+        membersOfGuildCheckBox = tr('Members of my guild'),
+        membersOfPartyCheckBox = tr('Members of my party'),
+        allVipCheckBox = tr('All characters on my VIP list'),
+        charWhiteListCheckBox = tr('All characters on the Exiva Character Whitelist below'),
+        charWhiteListLabel = tr('Exiva Character Whitelist: Enter one name per line.'),
+        guildWhiteListCheckBox = tr('All members of guilds on the Exiva Guild Whitelist below'),
+        guildWhiteListLabel = tr('Exiva Guild Whitelist: Enter one name per line.'),
+        noteLabel = tr('Note! During a guild war, all members of the participating\nguilds can use Exiva on each other.'),
+        btnOk = tr('Ok'),
+        btnApply = tr('Apply'),
+        btnClose = tr('Close'),
+    }
+    for id, text in pairs(texts) do
+        local widget = controller:findWidget('#' .. id)
+        -- a text written between the tags is a child of the element; the one of the attribute is its own
+        local node = widget:getText() == '' and widget:getFirstChild() or widget
+        node:setText(text)
+    end
+    controller.ui:setText(tr('Exiva Options'))
+end
+
 function consoleController:openWindow()
     if self.ui then
         self.ui:raise()
@@ -235,6 +261,7 @@ function consoleController:openWindow()
         return
     end
     self:loadHtml("exiva_option.html")
+    translateWindow(self)
     -- LuaFormatter off
     W = {
         allowAll          = self:findWidget('#allowAllCheckBox'),
