@@ -1,5 +1,5 @@
 -- Market enums shared by game_market and game_depotsearch (15.40 only: the 0xFFFE/0xFFFF requests of old
--- protocols and the unused tables were removed in phase 5, see docs/referencia/versao-unica.md)
+-- protocols and the unused tables were removed in phase 5)
 MarketAction = {
     Buy = 0,
     Sell = 1

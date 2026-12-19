@@ -1,4 +1,4 @@
--- Phase 4, group "interface_inventario_depot" (docs/projeto/auditoria-2026-12-17): offline tests of the visual fixes.
+-- Phase 4, group "interface_inventario_depot" (audit of 2026-12-17): offline tests of the visual fixes.
 --   04-8   Manage Containers: confirmation before clearing a loot list, tooltips of the row buttons, clear button
 --          enabled by the container of its column, official fallback tooltip, item menu texts
 --   04-12  Stash: "Weapons: Axes" and the other market category names

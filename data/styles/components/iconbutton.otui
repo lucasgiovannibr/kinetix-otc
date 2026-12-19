@@ -1,5 +1,5 @@
 // Design system: botao de icone. Espelha o TibiaIconButton do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: Button so com a imagem de fundo (Image fillMode Pad, padding 0, focusPolicy NoFocus): sourceDown
 // pressionado ou marcado (sourceChecked = sourceDown), sourceUp no resto; sem imagem de desativado; tooltip

@@ -2,7 +2,7 @@
 // esquerda no estilo "Dialog", valor a direita (cor por estado: ModifierPositive, ModifierNegative, ModifierZero ou
 // Dialog) e, nas variantes com barra, a SlimProgressbar de 5 px com fundo transparente e borda preta de 1 px (com o
 // icone de 9x9 a 5 px da barra). Quando o valor muda, a legenda pisca de WhiteCaption para Dialog (1500 ms).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Campos (&) lidos no Lua (modules/corelib/ui/uiskillentry.lua): &skillName (legenda), &nameMargin (recuo da legenda,
 // 10 nas sublinhas do Critical Hit), &valueMargin (folga a direita do valor), &iconSource (icone), &barTop (topo da

@@ -1,5 +1,5 @@
 // Design system: abas. Espelha o TibiaTabBar e o TibiaTabButton do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (QML): TabBar sem espaco entre as abas, fundo grey3 (#707070). TabButton de largura tabWidth (64),
 // BorderImage console-tab-passive (console-tab-active na escolhida) com borda 2 e centro repetido; texto

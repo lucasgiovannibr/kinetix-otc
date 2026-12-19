@@ -1,6 +1,5 @@
 // Screenshots (OptionsPageScreenshots.qml do client.exe 15.40), pagina da janela de Opcoes. OptionPage,
 // OptionPageColumn, OptionText e OptionResetButton vem do client_options. Logica: controllers/screenshot.lua.
-// Guia: docs/funcionalidades/capturas-de-tela/analise.md
 
 // um evento da lista; o Lua cria um por evento dentro de firstColumn (8) e secondColumn (9)
 // sem ancoras: a coluna e um verticalBox, que ja estica a largura de cada item

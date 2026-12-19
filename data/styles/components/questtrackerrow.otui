@@ -1,5 +1,5 @@
 // Design system: linha do Quest Tracker. Espelha o delegate do questtrackerwidget.qml do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (ColumnLayout, spacing 0): a partir da 2a linha, 10 px com o TibiaHorizontalSeparator no meio; nome da
 // quest line (WhiteCaption, #F7F7F7) e o pin (TibiaButton 12x12 com icon-pin.png, marcavel, visivel so com o mouse

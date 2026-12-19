@@ -1,5 +1,5 @@
 // Design system: pilha vertical. Faz o papel do ColumnLayout do QML numa janela ou moldura cuja altura segue o
-// conteudo. Guia: docs/referencia/design-system.md.
+// conteudo.
 //
 // Os filhos ocupam a largura toda, um embaixo do outro, com `spacing` entre eles (marginRelated por padrao); filho
 // escondido nao ocupa lugar, como no QML. Com `fit-parent: true` a altura do pai acompanha: recuos do pai mais

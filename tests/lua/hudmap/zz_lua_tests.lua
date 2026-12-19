@@ -1,5 +1,5 @@
--- HUD on the map offline tests: the boxes of the own character and of the other creatures (docs/funcionalidades/hud/
--- analise.md), with a simulated session, so the map is really drawn. No server.
+-- HUD on the map offline tests: the boxes of the own character and of the other creatures,
+-- with a simulated session, so the map is really drawn. No server.
 --   powershell -File tools\run_lua_tests.ps1 -Suite hudmap
 -- The captures wtest_hudmap_*.png show the map of each case; the pixels are checked by eye.
 
@@ -309,7 +309,7 @@ step(function() options.toggle(); local tab = options.controller.ui.optionsTabBa
     tab.Button:onClick(); tab:getChildById('1').Button:onClick()
     options.setOption('creatureHudEnabled', false) end)
 shot('page')
--- frames, target highlight, loot glow and melee swing (docs/funcionalidades/opcoes-interface/analise.md, section 14)
+-- frames, target highlight, loot glow and melee swing
 local dragon, knight, oldMark
 local function mark(creature, type, value) protocol:parseTestBuffer(b8(0x93) .. b32(creature:getId()) .. b8(type) .. b8(value)) end
 step(function()

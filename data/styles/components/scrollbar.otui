@@ -1,5 +1,5 @@
 // Design system: barra de rolagem. Espelha o TibiaScrollBar do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (QML): largura TibiaStyle.scrollBarWidth (12); trilho skin/classic/scrollbar-texture-* repetido
 // (TibiaTiledImage); botoes TibiaButton de 12 com scrollbar-button{up,down,left,right}-up e -down apertado,

@@ -1,5 +1,5 @@
 // Store window (780x537): StoreDialog.qml of the 15.40 client. Positions are measured from the window itself, as in the
-// reference; frames, texts, buttons and the table are components of the design system (docs/referencia/design-system.md).
+// reference; frames, texts, buttons and the table are components of the design system.
 
 // colour of the name and amounts of a product by its state (styleType StoreColorNew/Sale/Timed), put by setStyle
 StoreColorNew < UIWidget

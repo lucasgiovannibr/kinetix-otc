@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imbuements | Kinetix OTC</title>
+<meta name="description" content="Encantamentos temporários para os equipamentos, aplicados no Imbuement Shrine. Uma janela lateral mostra quanto tempo resta em cada um.">
+<link rel="icon" href="imagens/marca.png">
+<link rel="stylesheet" href="estilo.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="menu">
+<div class="barra"><a class="marca" href="index.html"><img src="imagens/marca.png" alt="">Kinetix OTC</a>
+<button class="abrir" type="button" aria-expanded="false" aria-controls="links">Menu</button></div>
+<nav class="links" id="links" aria-label="Sistemas">
+<h2>Comércio e itens</h2>
+<ul>
+<li><a class="item" href="market.html"><img class="icone" src="imagens/icones/market.png" alt="">Market</a></li>
+<li><a class="item" href="store.html"><img class="icone" src="imagens/icones/store.png" alt="">Store</a></li>
+<li><a class="item" href="locker.html"><img class="icone" src="imagens/icones/locker.png" alt="">Locker e Stash</a></li>
+<li><a class="item" href="forge.html"><img class="icone" src="imagens/icones/forge.png" alt="">Exaltation Forge</a></li>
+<li><a class="item" href="imbuements.html" aria-current="page"><img class="icone" src="imagens/icones/imbuements.png" alt="">Imbuements</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#telas">O que tem em cada tela</a></li><li><a href="#qualidades">As três qualidades</a></li><li><a href="#regras">Regras</a></li><li><a href="#cores">O que as cores do tempo querem dizer</a></li><li><a href="#ligacoes">Ligação com outros sistemas</a></li><li><a href="#teste-em-jogo">O que falta testar em jogo</a></li></ul></li>
+</ul>
+<h2>Personagem</h2>
+<ul>
+<li><a class="item" href="personagem.html"><img class="icone" src="imagens/icones/personagem.png" alt="">Personagem na tela</a></li>
+<li><a class="item" href="login.html"><img class="icone" src="imagens/icones/login.png" alt="">Login e conta</a></li>
+<li><a class="item" href="roda.html"><img class="icone" src="imagens/icones/roda.png" alt="">Roda do Destino</a></li>
+<li><a class="item" href="proficiencia.html"><img class="icone" src="imagens/icones/proficiencia.png" alt="">Proficiência de armas</a></li>
+<li><a class="item" href="outfits.html"><img class="icone" src="imagens/icones/outfits.png" alt="">Outfits e pódios</a></li>
+</ul>
+<h2>Aventura</h2>
+<ul>
+<li><a class="item" href="cyclopedia.html"><img class="icone" src="imagens/icones/cyclopedia.png" alt="">Cyclopedia</a></li>
+<li><a class="item" href="prey.html"><img class="icone" src="imagens/icones/prey.png" alt="">Prey e Task Board</a></li>
+<li><a class="item" href="recompensa.html"><img class="icone" src="imagens/icones/recompensa.png" alt="">Recompensas e calendário</a></li>
+<li><a class="item" href="boss.html"><img class="icone" src="imagens/icones/boss.png" alt="">Dificuldade de boss</a></li>
+<li><a class="item" href="pvp.html"><img class="icone" src="imagens/icones/pvp.png" alt="">Combate e PvP</a></li>
+</ul>
+<h2>Interface</h2>
+<ul>
+<li><a class="item" href="chat.html"><img class="icone" src="imagens/icones/chat.png" alt="">Chat, falas e Exiva</a></li>
+<li><a class="item" href="mini-janelas.html"><img class="icone" src="imagens/icones/mini-janelas.png" alt="">Mini janelas</a></li>
+<li><a class="item" href="opcoes.html"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a></li>
+<li><a class="item" href="npc.html"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a></li>
+<li><a class="item" href="social.html"><img class="icone" src="imagens/icones/social.png" alt="">Social</a></li>
+<li><a class="item" href="tutorial.html"><img class="icone" src="imagens/icones/tutorial.png" alt="">Tutorial e ajuda</a></li>
+</ul>
+<h2>Projeto</h2>
+<ul>
+<li><a class="item" href="falta.html">O que falta</a></li>
+<li><a class="item" href="index.html#novidades">Novidades</a></li>
+<li><a class="item" href="https://github.com/lucasgiovannibr/kinetix-otc">Código no GitHub</a></li>
+</ul>
+</nav></header>
+<div class="pagina">
+<main>
+<div class="cabeca"><div class="largura linha"><div class="nicho"><img class="icone" src="imagens/icones/imbuements.png" alt=""></div>
+<div><h1>Imbuements</h1><p>Encantamentos temporários para os equipamentos, aplicados no Imbuement Shrine. Uma janela lateral mostra quanto tempo resta em cada um.</p></div></div></div>
+<div class="largura">
+<div class="aviso painel offline"><p>A versão atual foi testada só fora do jogo, com dados simulados. Falta aplicar e remover imbuements com o servidor.</p><span>Atualizado em 19 de dezembro de 2026</span></div>
+<div class="galeria painel"><figure><a href="capturas/imbuements/santuario.png"><img src="capturas/imbuements/santuario.png" alt="Imbuement Shrine: Item escolhido, seus três espaços e os imbuements que ele aceita."></a><figcaption><strong>Imbuement Shrine.</strong> <span>Item escolhido, seus três espaços e os imbuements que ele aceita.</span></figcaption></figure>
+<div class="miniaturas"><a href="capturas/imbuements/santuario.png" data-titulo="Imbuement Shrine" data-legenda="Item escolhido, seus três espaços e os imbuements que ele aceita." aria-current="true"><img src="capturas/imbuements/santuario.png" alt="" loading="lazy">Imbuement Shrine</a><a href="capturas/imbuements/ativo.png" data-titulo="Imbuement ativo" data-legenda="Tempo restante e o preço para remover."><img src="capturas/imbuements/ativo.png" alt="" loading="lazy">Imbuement ativo</a><a href="capturas/imbuements/acompanhamento.png" data-titulo="Janela de acompanhamento" data-legenda="Equipamento em uso e o tempo de cada imbuement."><img src="capturas/imbuements/acompanhamento.png" alt="" loading="lazy">Janela de acompanhamento</a></div></div>
+<section id="situacao"><h2>Situação</h2>
+<div class="listas">
+<div class="lista painel feito"><h2>Feito <span>9</span></h2>
+<ul>
+<li>Escolher o item pelo Imbuement Shrine e ver todos os espaços dele.</li>
+<li>Escolher entre as qualidades Basic, Intricate e Powerful.</li>
+<li>Ver os materiais que você tem e os que faltam, além do preço em gold.</li>
+<li>Aplicar o imbuement, com uma pergunta antes de gastar.</li>
+<li>Remover um imbuement ativo pagando uma taxa.</li>
+<li>Aplicar um imbuement em um scroll em branco.</li>
+<li>Janela lateral com o tempo de cada imbuement em uso.</li>
+<li>Tempo em vermelho, amarelo ou cinza conforme o que resta.</li>
+<li>Filtro da janela lateral por tempo restante e por itens sem imbuement.</li>
+</ul></div>
+<div class="coluna">
+<div class="lista painel falta"><h2>Falta <span>4</span></h2>
+<ul>
+<li>Testar tudo em jogo, com o servidor.</li>
+<li>Levar à Store quando a qualidade pede Premium. Hoje o botão só fica desligado.</li>
+<li>Contar o tempo na janela lateral sem esperar o servidor. Hoje o número só muda quando ele manda a atualização.</li>
+<li>Traduzir o que ainda aparece em inglês: nomes das qualidades, o título ao aplicar e as opções de filtro da janela lateral.</li>
+</ul></div>
+<div class="lista painel diferente"><h2>Diferente do oficial <span>3</span></h2>
+<ul>
+<li>O jeito de escrever o tempo na janela lateral é nosso. Ainda precisa ser comparado com o oficial.</li>
+<li>Clicar no item da janela lateral não faz nada. No oficial, o item responde ao clique.</li>
+<li>Ainda não sabemos se o relógio da janela lateral corre sozinho no oficial ou só muda quando o servidor avisa.</li>
+</ul></div>
+</div></div></section>
+<section id="como-funciona"><h2>Como funciona</h2><p class="intro">Um imbuement é um bônus que dura 20 horas de uso. Ele ocupa um espaço do item e custa materiais, chamados astral sources, e gold.</p>
+<div class="grade"><div class="painel bloco passo"><div><h3>Escolher o item</h3><ol class="passos"><li>Use o Imbuement Shrine.</li><li>Clique em Escolher item e aponte para o equipamento.</li><li>O item aparece com os seus espaços, até três.</li><li>Clique no espaço que quer usar.</li></ol></div><div class="moldura"><img class="" src="capturas/imbuements/passo-item.png" alt="Magic Sword com três espaços vazios" width="420" height="82" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Aplicar um imbuement</h3><ol class="passos"><li>Escolha a qualidade.</li><li>Escolha o imbuement. A lista mostra só os que o item aceita.</li><li>Confira os materiais e o preço. O que falta aparece em vermelho.</li><li>Clique no botão de aplicar e confirme.</li></ol></div><div class="moldura"><img class="" src="capturas/imbuements/passo-qualidade.png" alt="Três qualidades e quatro imbuements para escolher" width="464" height="146" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Remover um imbuement</h3><ol class="passos"><li>Clique no espaço ocupado.</li><li>Veja o tempo que ainda resta.</li><li>Clique no botão de remover. O preço está embaixo dele.</li><li>Confirme para liberar o espaço.</li></ol></div><div class="moldura"><img class="" src="capturas/imbuements/passo-remover.png" alt="Tempo restante de 10 horas e preço de 15.000 gold para remover" width="558" height="128" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Usar um scroll em branco</h3><ol class="passos"><li>Na mesma janela, clique em Imbuir scroll. É preciso ter Premium.</li><li>Escolha o imbuement.</li><li>Confira os materiais e o preço.</li><li>Confirme para gravar o imbuement no scroll.</li></ol></div><div class="moldura"><img class="" src="capturas/imbuements/passo-botoes.png" alt="Botões Escolher item e Imbuir scroll" width="210" height="82" loading="lazy"></div></div></div></section>
+<section id="telas"><h2>O que tem em cada tela</h2>
+<div class="grade duas"><div class="painel bloco"><div class="moldura"><img class="" src="capturas/imbuements/passo-encaixe.png" alt="Magic Sword com um espaço ocupado e dois livres" width="420" height="82" loading="lazy"></div><h3>Espaço ocupado</h3><p>Mostra o imbuement que já está no item.</p><ul class="pontos"><li>O desenho do imbuement no lugar do espaço vazio.</li><li>Com o mouse, o nome dele.</li><li>Os outros espaços continuam livres para usar.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/imbuements/acompanhamento.png" alt="Armadura com um espaço vazio e um imbuement com 2 horas restantes" width="176" height="152" loading="lazy"></div><h3>Janela de acompanhamento</h3><p>Fica na barra lateral e mostra o que você está usando.</p><ul class="pontos"><li>Cabeça, armadura, as duas mãos, pés e mochila.</li><li>O tempo aparece em cima de cada imbuement.</li><li>O menu esconde ou mostra itens pelo tempo restante.</li><li>Abre pelo botão Rastreador de Imbuements do painel.</li></ul></div></div></section>
+<section id="qualidades"><h2>As três qualidades</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/imbuements-basic.png" alt="" width="32" height="36" loading="lazy"></div><div><h3>Basic</h3><strong>conta Free</strong></div></div><p>A mais simples. Qualquer conta pode aplicar.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/imbuements-intricate.png" alt="" width="36" height="18" loading="lazy"></div><div><h3>Intricate</h3><strong>Premium</strong></div></div><p>A do meio. Pede conta Premium.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/imbuements-powerful.png" alt="" width="28" height="9" loading="lazy"></div><div><h3>Powerful</h3><strong>Premium</strong></div></div><p>A mais forte. Pede conta Premium.</p></div></div></section>
+<section id="regras"><h2>Regras</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/tempo.png" alt="" width="20" height="30" loading="lazy"></div><div><h3>Duração</h3><strong>20 horas</strong></div></div><p>Conta só o tempo de uso, e não o tempo do relógio.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/imbuements-encaixe.png" alt="" width="44" height="44" loading="lazy"></div><div><h3>Espaços</h3><strong>até 3 por item</strong></div></div><p>Cada espaço recebe um imbuement.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/imbuements-tracker.png" alt="" width="36" height="36" loading="lazy"></div><div><h3>Quando o tempo corre</h3><strong>depende do tipo</strong></div></div><p>Uns gastam enquanto você luta. Outros gastam enquanto o item está equipado.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/imbuements-aplicar.png" alt="" width="44" height="43" loading="lazy"></div><div><h3>Aplicar</h3><strong>materiais e gold</strong></div></div><p>O botão só liga quando você tem tudo o que é pedido.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/imbuements-remover.png" alt="" width="44" height="43" loading="lazy"></div><div><h3>Remover</h3><strong>taxa em gold</strong></div></div><p>O espaço fica livre e o imbuement se perde.</p></div></div></section>
+<section id="cores"><h2>O que as cores do tempo querem dizer</h2><p class="intro">Valem para a janela de acompanhamento.</p>
+<div class="grade tres"><div class="painel bloco ficha cinza"><div class="topo"><div><h3>Cinza</h3><strong>mais de 3 horas</strong></div></div><p>Ainda há bastante tempo.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/tempo.png" alt="" width="20" height="30" loading="lazy"></div><div><h3>Amarelo</h3><strong>de 1 a 3 horas</strong></div></div><p>Bom momento para juntar os materiais.</p></div><div class="painel bloco ficha vermelho"><div class="topo"><div><h3>Vermelho</h3><strong>menos de 1 hora</strong></div></div><p>Está perto de acabar.</p></div></div></section>
+<section id="ligacoes"><h2>Ligação com outros sistemas</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/locker-stash.png" alt="" width="32" height="32" loading="lazy"></div><div><h3><a href="locker.html">Stash</a></h3></div></div><p>O filtro de fontes astrais mostra os materiais que você tem guardados.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/forge-fusion.png" alt="" width="28" height="26" loading="lazy"></div><div><h3><a href="forge.html">Exaltation Forge</a></h3></div></div><p>Item com imbuement não entra em fusão nem em transferência.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/mercado.png" alt="" width="29" height="30" loading="lazy"></div><div><h3><a href="market.html">Market</a></h3></div></div><p>Os detalhes de um item mostram quantos espaços de imbuement ele tem.</p></div></div></section>
+<section id="teste-em-jogo"><h2>O que falta testar em jogo</h2><p class="intro">As janelas passaram nos testes com dados simulados. Com o servidor ligado, ainda é preciso:</p>
+<div class="painel bloco"><ul class="pontos largos"><li>Aplicar um imbuement de cada qualidade, com e sem Premium.</li><li>Remover um imbuement e conferir o preço cobrado.</li><li>Gravar um imbuement em um scroll em branco.</li><li>Conferir se os materiais e o gold saem certos.</li><li>Acompanhar o tempo lutando, parado e em área protegida.</li><li>Fechar o jogo com a janela lateral aberta e ver se ela volta preenchida.</li></ul></div></section>
+</div>
+</main>
+<footer><p class="largura">Projeto de fãs, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p></footer>
+</div>
+</body>
+</html>

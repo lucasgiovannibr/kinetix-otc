@@ -2,7 +2,7 @@
 -- 11-25 (marker on the vocation mask) and 16-12 (review of the ASSUMED(15.40) of Store, Social and game systems).
 --   powershell -File tools\run_lua_tests.ps1 -Suite fase5_assumed_sistemas_loja
 -- Each result goes to the log as "LUATEST PASS|FAIL <name>". Sources: TibiaMessageDialog.qml,
--- BossDifficultySelectionDialog.qml, StoreOfferPage.qml, client.en.qm (15.40), docs/referencia/versao-unica.md.
+-- BossDifficultySelectionDialog.qml, StoreOfferPage.qml, client.en.qm (15.40).
 
 local passed, failed = 0, 0
 

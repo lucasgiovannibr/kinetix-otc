@@ -1,5 +1,5 @@
 // Design system: entradas do menu de contexto. Espelha o menu de contexto do client.exe 15.40 (QML 0x1798ea0).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: moldura TibiaFrame3PixelFilled (aqui o PopupMenu, 3pixel-frame-borderimage); cada entrada e uma linha
 // (RowLayout) com entryPartMargin (2), um TibiaCheckBox (so se a entrada for marcavel), o texto

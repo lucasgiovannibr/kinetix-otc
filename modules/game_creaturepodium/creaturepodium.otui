@@ -1,6 +1,6 @@
 // "Customise Podium" of a creature: ConfigureCreaturePodiumDialog.qml and BossOutfitSelection.qml of the official client
 // 15.40 (754 wide). Texts from client.en.qm (configure_boss_podium_*). Frames, checks, search field, list and buttons are
-// components of the design system (docs/referencia/design-system.md); the content starts at (16, 29) of the window.
+// components of the design system; the content starts at (16, 29) of the window.
 // Height: 246 of the row + 5 + separator 2 + 5 + button 20, plus 29 on top and 16 below.
 
 // a check inside its sunken frame (TibiaFrame1PixelDown with a TibiaCheckBox, leftMargin marginRelated)

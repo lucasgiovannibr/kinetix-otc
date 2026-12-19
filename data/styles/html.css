@@ -324,7 +324,7 @@ strike {
 
 /* TibiaClickableLink: TibiaText (same colour as the text) in defaultLinkFont = Verdana Bold 11 underlined
    (TibiaStyle.qml l.107-108). There is no underlined Verdana Bold-11px in data/fonts yet: the link keeps the
-   family, size and weight of the text and the underline stays pending (docs/referencia/design-system.md) */
+   family, size and weight of the text and the underline stays pending */
 a {
   color: $text-dialog;
   font: $font-default;

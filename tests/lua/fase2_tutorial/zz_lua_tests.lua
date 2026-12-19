@@ -1,4 +1,4 @@
--- Phase 2, group G10 (docs/projeto/auditoria-2026-12-17): offline tests of the tutorial, Player Guide and lens help.
+-- Phase 2, group G10 (audit of 2026-12-17): offline tests of the tutorial, Player Guide and lens help.
 --   14-20 0xDC tutorial hints: 7-10 "Arrival in Thais", 13 "Welcome to Tibia" with the world map and the pin,
 --         14 "The World Awaits" (15.40 client.exe TTutorialHintDialogController); map helpers (base64, JPEG size,
 --         zoom and pan clamp, world position on the map picture)

@@ -1,5 +1,5 @@
 // Design system: mini janela da barra lateral. Espelha o TibiaSidebarWidget do client.exe 15.40 (24 telas: skills,
-// battle, VIP, containers, analisadores, trackers...). Guia: docs/referencia/design-system.md. Nao copie estas
+// battle, VIP, containers, analisadores, trackers...). Nao copie estas
 // linhas numa tela: herde o componente (ou o nome antigo MiniWindow).
 //
 // Oficial: largura sidebarWidth 176; BorderImage /images/skin/classic/widget-borderimage.png com bordas 4/15/4/4

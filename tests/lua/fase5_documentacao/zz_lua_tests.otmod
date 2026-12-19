@@ -1,8 +1,0 @@
-Module
-  name: zz_lua_tests
-  description: Phase 5 offline tests, group documentacao: what the updated documents and the new catalog cards say matches the code (run with tools/run_lua_tests.ps1 -Suite fase5_documentacao, never shipped)
-  sandboxed: false
-  autoload: true
-  autoload-priority: 9999
-  scripts: [ zz_lua_tests ]
-  @onLoad: init()

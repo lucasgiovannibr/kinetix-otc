@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dificuldade de boss | Kinetix OTC</title>
+<meta name="description" content="Janela que abre ao puxar a alavanca de um boss. O líder escolhe o nível da luta: quanto mais alto, mais difícil e com mais loot.">
+<link rel="icon" href="imagens/marca.png">
+<link rel="stylesheet" href="estilo.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="menu">
+<div class="barra"><a class="marca" href="index.html"><img src="imagens/marca.png" alt="">Kinetix OTC</a>
+<button class="abrir" type="button" aria-expanded="false" aria-controls="links">Menu</button></div>
+<nav class="links" id="links" aria-label="Sistemas">
+<h2>Comércio e itens</h2>
+<ul>
+<li><a class="item" href="market.html"><img class="icone" src="imagens/icones/market.png" alt="">Market</a></li>
+<li><a class="item" href="store.html"><img class="icone" src="imagens/icones/store.png" alt="">Store</a></li>
+<li><a class="item" href="locker.html"><img class="icone" src="imagens/icones/locker.png" alt="">Locker e Stash</a></li>
+<li><a class="item" href="forge.html"><img class="icone" src="imagens/icones/forge.png" alt="">Exaltation Forge</a></li>
+<li><a class="item" href="imbuements.html"><img class="icone" src="imagens/icones/imbuements.png" alt="">Imbuements</a></li>
+</ul>
+<h2>Personagem</h2>
+<ul>
+<li><a class="item" href="personagem.html"><img class="icone" src="imagens/icones/personagem.png" alt="">Personagem na tela</a></li>
+<li><a class="item" href="login.html"><img class="icone" src="imagens/icones/login.png" alt="">Login e conta</a></li>
+<li><a class="item" href="roda.html"><img class="icone" src="imagens/icones/roda.png" alt="">Roda do Destino</a></li>
+<li><a class="item" href="proficiencia.html"><img class="icone" src="imagens/icones/proficiencia.png" alt="">Proficiência de armas</a></li>
+<li><a class="item" href="outfits.html"><img class="icone" src="imagens/icones/outfits.png" alt="">Outfits e pódios</a></li>
+</ul>
+<h2>Aventura</h2>
+<ul>
+<li><a class="item" href="cyclopedia.html"><img class="icone" src="imagens/icones/cyclopedia.png" alt="">Cyclopedia</a></li>
+<li><a class="item" href="prey.html"><img class="icone" src="imagens/icones/prey.png" alt="">Prey e Task Board</a></li>
+<li><a class="item" href="recompensa.html"><img class="icone" src="imagens/icones/recompensa.png" alt="">Recompensas e calendário</a></li>
+<li><a class="item" href="boss.html" aria-current="page"><img class="icone" src="imagens/icones/boss.png" alt="">Dificuldade de boss</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#regras">Regras principais</a></li><li><a href="#niveis">O que muda em cada nível</a></li><li><a href="#recompensas">Recompensas por nível</a></li><li><a href="#teste-em-jogo">O que falta testar em jogo</a></li></ul></li>
+<li><a class="item" href="pvp.html"><img class="icone" src="imagens/icones/pvp.png" alt="">Combate e PvP</a></li>
+</ul>
+<h2>Interface</h2>
+<ul>
+<li><a class="item" href="chat.html"><img class="icone" src="imagens/icones/chat.png" alt="">Chat, falas e Exiva</a></li>
+<li><a class="item" href="mini-janelas.html"><img class="icone" src="imagens/icones/mini-janelas.png" alt="">Mini janelas</a></li>
+<li><a class="item" href="opcoes.html"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a></li>
+<li><a class="item" href="npc.html"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a></li>
+<li><a class="item" href="social.html"><img class="icone" src="imagens/icones/social.png" alt="">Social</a></li>
+<li><a class="item" href="tutorial.html"><img class="icone" src="imagens/icones/tutorial.png" alt="">Tutorial e ajuda</a></li>
+</ul>
+<h2>Projeto</h2>
+<ul>
+<li><a class="item" href="falta.html">O que falta</a></li>
+<li><a class="item" href="index.html#novidades">Novidades</a></li>
+<li><a class="item" href="https://github.com/lucasgiovannibr/kinetix-otc">Código no GitHub</a></li>
+</ul>
+</nav></header>
+<div class="pagina">
+<main>
+<div class="cabeca"><div class="largura linha"><div class="nicho"><img class="icone" src="imagens/icones/boss.png" alt=""></div>
+<div><h1>Dificuldade de boss</h1><p>Janela que abre ao puxar a alavanca de um boss. O líder escolhe o nível da luta: quanto mais alto, mais difícil e com mais loot.</p></div></div></div>
+<div class="largura">
+<div class="aviso painel parcial"><p>A luta, os níveis e as recompensas foram testados em jogo em 5 de dezembro de 2026, com um boss emprestado só para o teste. Depois disso a janela foi refeita, e a versão nova só foi conferida fora do jogo.</p><span>Atualizado em 19 de dezembro de 2026</span></div>
+<div class="galeria painel"><figure><a href="capturas/boss/janela.png"><img src="capturas/boss/janela.png" alt="Janela do líder: Nível escolhido, modificadores, grupo e Iniciar luta. A criatura e as porcentagens são dados de teste."></a><figcaption><strong>Janela do líder.</strong> <span>Nível escolhido, modificadores, grupo e Iniciar luta. A criatura e as porcentagens são dados de teste.</span></figcaption></figure>
+<div class="miniaturas"><a href="capturas/boss/janela.png" data-titulo="Janela do líder" data-legenda="Nível escolhido, modificadores, grupo e Iniciar luta. A criatura e as porcentagens são dados de teste." aria-current="true"><img src="capturas/boss/janela.png" alt="" loading="lazy">Janela do líder</a><a href="capturas/boss/nivel.png" data-titulo="Escolha do nível" data-legenda="Campo com quatro botões, dificuldade máxima do grupo e a sua, e o bônus de azar."><img src="capturas/boss/nivel.png" alt="" loading="lazy">Escolha do nível</a><a href="capturas/boss/grupo.png" data-titulo="Grupo" data-legenda="Os cinco lugares da luta em volta do botão Iniciar luta."><img src="capturas/boss/grupo.png" alt="" loading="lazy">Grupo</a></div></div>
+<section id="situacao"><h2>Situação</h2>
+<div class="listas">
+<div class="lista painel feito"><h2>Feito <span>11</span></h2>
+<ul>
+<li>Janela aberta pela alavanca para todos que estão nos lugares da luta.</li>
+<li>Escolha do nível só pelo líder, digitando ou com os botões de mínimo, menos, mais e máximo.</li>
+<li>Lista de modificadores que muda junto com o nível.</li>
+<li>Dificuldade máxima do grupo e dificuldade máxima pessoal.</li>
+<li>Liberação de níveis mais altos a cada vitória.</li>
+<li>Nível 0, para aprender a luta sem ganhar loot.</li>
+<li>Mais dano recebido, mais vida nos monstros e mais loot conforme o nível.</li>
+<li>Títulos e itens extras nos níveis certos de cada boss.</li>
+<li>Bônus de azar, que aumenta a chance de uma peça Moonsilver enquanto ela não cai.</li>
+<li>Ranking de maior dificuldade vencida contra Phosphorus nos Highscores.</li>
+<li>Aviso de quem ainda está em espera, com a luta bloqueada até resolver.</li>
+</ul></div>
+<div class="coluna">
+<div class="lista painel falta"><h2>Falta <span>6</span></h2>
+<ul>
+<li>Criar no servidor as salas de Mimar Haffar, Maior Domus e Phosphorus. Sem elas, nenhum boss usa este sistema hoje.</li>
+<li>Fazer as mecânicas especiais dos níveis 10 e 25, que dependem dessas salas.</li>
+<li>Fazer a janela do item Banner&#x27;s Nemesis.</li>
+<li>Incluir os achievements dessas lutas.</li>
+<li>Traduzir os modificadores: o servidor envia esses textos em inglês.</li>
+<li>Repetir o teste em jogo com a janela nova.</li>
+</ul></div>
+<div class="lista painel diferente"><h2>Diferente do oficial <span>5</span></h2>
+<ul>
+<li>O aviso de jogador em espera dentro da janela é nosso. No oficial, a espera provavelmente é barrada já na alavanca.</li>
+<li>O quanto o bônus de azar cresce a cada vitória é estimado.</li>
+<li>A vida, os ataques e parte do loot dos bosses são aproximados.</li>
+<li>Os níveis liberados contam separadamente para cada boss. Falta comparar com o oficial.</li>
+<li>O efeito de um jogador cancelar, que hoje fecha a janela para todos, ainda precisa ser comparado.</li>
+</ul></div>
+</div></div></section>
+<section id="como-funciona"><h2>Como funciona</h2><p class="intro">A luta não começa na alavanca. Ela abre a janela, e o líder decide o nível antes de todos entrarem.</p>
+<div class="grade"><div class="painel bloco passo"><div><h3>Abrir a janela</h3><ol class="passos"><li>Cada jogador fica em um dos lugares marcados no chão. Cabem até cinco.</li><li>O líder puxa a alavanca.</li><li>A janela abre para todos que estão nos lugares.</li><li>Se alguém sair do lugar ou desconectar, ela fecha para todos.</li></ol></div><div class="moldura"><img class="" src="capturas/boss/grupo.png" alt="Cinco lugares do grupo e o botão Iniciar luta" width="808" height="150" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Escolher o nível</h3><ol class="passos"><li>Só o líder muda o nível. Os outros veem a escolha dele.</li><li>Use os botões ou digite o número.</li><li>Um número acima do máximo volta para o maior nível liberado.</li><li>O máximo do grupo é o do jogador que liberou menos níveis.</li></ol></div><div class="moldura"><img class="" src="capturas/boss/nivel.png" alt="Campo de nível com quatro botões" width="303" height="316" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Conferir e iniciar</h3><ol class="passos"><li>Leia os modificadores: em vermelho o que atrapalha, em verde o que você ganha.</li><li>Veja se alguém está com a borda vermelha, o sinal de que ainda está em espera.</li><li>O líder clica em Iniciar luta.</li><li>Cancelar fecha a janela para o grupo inteiro.</li></ol></div><div class="moldura"><img class="" src="capturas/boss/efeitos.png" alt="Lista de modificadores, com os textos ainda em inglês" width="503" height="316" loading="lazy"></div></div></div></section>
+<section id="regras"><h2>Regras principais</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/boss-pedestal.png" alt="" width="42" height="44" loading="lazy"></div><div><h3>Primeiro nível</h3><strong>1</strong></div></div><p>O nível 1 já vem liberado para todos. É a luta normal, sem modificador de dano ou de vida.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/boss-iniciar.png" alt="" width="32" height="31" loading="lazy"></div><div><h3>Liberar mais níveis</h3><strong>+3</strong></div></div><p>Vencer libera até três níveis acima do que você venceu. Venceu o 4, pode tentar até o 7.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/boss-fogo.png" alt="" width="23" height="28" loading="lazy"></div><div><h3>Nível de treino</h3><strong>0</strong></div></div><p>Você recebe metade do dano, mas não ganha loot nem progresso na Bosstiary. Ainda dá para morrer.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/boss-espera.png" alt="" width="32" height="31" loading="lazy"></div><div><h3>Espera</h3></div></div><p>Se alguém do grupo estiver em espera, o botão Iniciar luta fica desligado.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/boss-pedestal.png" alt="" width="42" height="44" loading="lazy"></div><div><h3>Líder</h3></div></div><p>Só o líder escolhe o nível e inicia a luta. Os outros acompanham pela janela.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/boss-pro.png" alt="" width="36" height="36" loading="lazy"></div><div><h3>Bônus de azar</h3></div></div><p>Cada vitória sem peça Moonsilver aumenta a chance na próxima. Quando a peça cai, o bônus volta ao início.</p></div></div></section>
+<section id="niveis"><h2>O que muda em cada nível</h2><p class="intro">A cada nível acima do 1, o grupo recebe mais 10% de dano, os monstros têm mais 5% de vida e o loot aumenta 2%.</p>
+<div class="painel quadro"><table class="numeros larga"><thead><tr><th scope="col">Nível</th><th scope="col">Dano recebido</th><th scope="col">Vida dos monstros</th><th scope="col">Loot</th></tr></thead><tbody>
+<tr><td data-coluna="Nível">1</td><td data-coluna="Dano recebido">normal</td><td data-coluna="Vida dos monstros">normal</td><td data-coluna="Loot">normal</td></tr>
+<tr><td data-coluna="Nível">2</td><td data-coluna="Dano recebido">+10%</td><td data-coluna="Vida dos monstros">+5%</td><td data-coluna="Loot">+2%</td></tr>
+<tr><td data-coluna="Nível">5</td><td data-coluna="Dano recebido">+40%</td><td data-coluna="Vida dos monstros">+20%</td><td data-coluna="Loot">+8%</td></tr>
+<tr><td data-coluna="Nível">10</td><td data-coluna="Dano recebido">+90%</td><td data-coluna="Vida dos monstros">+45%</td><td data-coluna="Loot">+18%</td></tr>
+<tr><td data-coluna="Nível">20</td><td data-coluna="Dano recebido">+190%</td><td data-coluna="Vida dos monstros">+95%</td><td data-coluna="Loot">+38%</td></tr>
+<tr><td data-coluna="Nível">25</td><td data-coluna="Dano recebido">+240%</td><td data-coluna="Vida dos monstros">+120%</td><td data-coluna="Loot">+48%</td></tr>
+</tbody></table></div></section>
+<section id="recompensas"><h2>Recompensas por nível</h2><p class="intro">Títulos e itens que entram nos níveis mais altos. Ainda não dá para ganhá-los, porque falta a sala de cada boss.</p>
+<div class="painel quadro"><table class="comparacao larga"><thead><tr><th scope="col">Recompensa</th><th scope="col">Mimar Haffar</th><th scope="col">Maior Domus</th><th scope="col">Phosphorus</th></tr></thead><tbody>
+<tr><td data-coluna="Recompensa">Título do nível 1</td><td data-coluna="Mimar Haffar">Lamp Breaker</td><td data-coluna="Maior Domus">Pit Fighter</td><td data-coluna="Phosphorus">Light Reaver</td></tr>
+<tr><td data-coluna="Recompensa">Radiant attire scraps</td><td data-coluna="Mimar Haffar">nível 5</td><td data-coluna="Maior Domus">nível 7</td><td data-coluna="Phosphorus">nível 5</td></tr>
+<tr><td data-coluna="Recompensa">Cloud in a Bottle</td><td data-coluna="Mimar Haffar">nível 10</td><td data-coluna="Maior Domus">nível 10</td><td data-coluna="Phosphorus">nível 10</td></tr>
+<tr><td data-coluna="Recompensa">Título do nível 20</td><td data-coluna="Mimar Haffar">Djinn Dominator</td><td data-coluna="Maior Domus">Armor Breaker</td><td data-coluna="Phosphorus">Eclipse Bringer</td></tr>
+<tr><td data-coluna="Recompensa">Auric moon sigil</td><td data-coluna="Mimar Haffar">não tem</td><td data-coluna="Maior Domus">não tem</td><td data-coluna="Phosphorus">nível 25</td></tr>
+</tbody></table></div></section>
+<section id="teste-em-jogo"><h2>O que falta testar em jogo</h2><p class="intro">Precisa de pelo menos dois personagens e de um boss com sala no servidor.</p>
+<div class="painel bloco"><ul class="pontos largos"><li>Abrir a janela nova pela alavanca com mais de um jogador.</li><li>Usar os quatro botões e digitar um nível acima do máximo.</li><li>Conferir se o grupo fica preso ao menor nível liberado.</li><li>Sair do lugar, desconectar e cancelar, vendo se a janela fecha para todos.</li><li>Tentar iniciar com um jogador em espera.</li><li>Vencer e ver se os níveis seguintes foram liberados.</li><li>Jogar no nível 0 e confirmar que não vem loot.</li></ul></div></section>
+</div>
+</main>
+<footer><p class="largura">Projeto de fãs, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p></footer>
+</div>
+</body>
+</html>

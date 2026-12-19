@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Locker e Stash | Kinetix OTC</title>
+<meta name="description" content="Onde os itens ficam guardados: depot, Stash, inbox e mochilas. Inclui a busca dentro do Locker e o quick loot.">
+<link rel="icon" href="imagens/marca.png">
+<link rel="stylesheet" href="estilo.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="menu">
+<div class="barra"><a class="marca" href="index.html"><img src="imagens/marca.png" alt="">Kinetix OTC</a>
+<button class="abrir" type="button" aria-expanded="false" aria-controls="links">Menu</button></div>
+<nav class="links" id="links" aria-label="Sistemas">
+<h2>Comércio e itens</h2>
+<ul>
+<li><a class="item" href="market.html"><img class="icone" src="imagens/icones/market.png" alt="">Market</a></li>
+<li><a class="item" href="store.html"><img class="icone" src="imagens/icones/store.png" alt="">Store</a></li>
+<li><a class="item" href="locker.html" aria-current="page"><img class="icone" src="imagens/icones/locker.png" alt="">Locker e Stash</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#lugares">O que tem dentro do Locker</a></li><li><a href="#telas">O que tem em cada tela</a></li><li><a href="#quick-loot">Quick loot</a></li><li><a href="#limites">Regras e limites</a></li><li><a href="#ligacoes">Ligação com outros sistemas</a></li><li><a href="#teste-em-jogo">O que falta testar em jogo</a></li></ul></li>
+<li><a class="item" href="forge.html"><img class="icone" src="imagens/icones/forge.png" alt="">Exaltation Forge</a></li>
+<li><a class="item" href="imbuements.html"><img class="icone" src="imagens/icones/imbuements.png" alt="">Imbuements</a></li>
+</ul>
+<h2>Personagem</h2>
+<ul>
+<li><a class="item" href="personagem.html"><img class="icone" src="imagens/icones/personagem.png" alt="">Personagem na tela</a></li>
+<li><a class="item" href="login.html"><img class="icone" src="imagens/icones/login.png" alt="">Login e conta</a></li>
+<li><a class="item" href="roda.html"><img class="icone" src="imagens/icones/roda.png" alt="">Roda do Destino</a></li>
+<li><a class="item" href="proficiencia.html"><img class="icone" src="imagens/icones/proficiencia.png" alt="">Proficiência de armas</a></li>
+<li><a class="item" href="outfits.html"><img class="icone" src="imagens/icones/outfits.png" alt="">Outfits e pódios</a></li>
+</ul>
+<h2>Aventura</h2>
+<ul>
+<li><a class="item" href="cyclopedia.html"><img class="icone" src="imagens/icones/cyclopedia.png" alt="">Cyclopedia</a></li>
+<li><a class="item" href="prey.html"><img class="icone" src="imagens/icones/prey.png" alt="">Prey e Task Board</a></li>
+<li><a class="item" href="recompensa.html"><img class="icone" src="imagens/icones/recompensa.png" alt="">Recompensas e calendário</a></li>
+<li><a class="item" href="boss.html"><img class="icone" src="imagens/icones/boss.png" alt="">Dificuldade de boss</a></li>
+<li><a class="item" href="pvp.html"><img class="icone" src="imagens/icones/pvp.png" alt="">Combate e PvP</a></li>
+</ul>
+<h2>Interface</h2>
+<ul>
+<li><a class="item" href="chat.html"><img class="icone" src="imagens/icones/chat.png" alt="">Chat, falas e Exiva</a></li>
+<li><a class="item" href="mini-janelas.html"><img class="icone" src="imagens/icones/mini-janelas.png" alt="">Mini janelas</a></li>
+<li><a class="item" href="opcoes.html"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a></li>
+<li><a class="item" href="npc.html"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a></li>
+<li><a class="item" href="social.html"><img class="icone" src="imagens/icones/social.png" alt="">Social</a></li>
+<li><a class="item" href="tutorial.html"><img class="icone" src="imagens/icones/tutorial.png" alt="">Tutorial e ajuda</a></li>
+</ul>
+<h2>Projeto</h2>
+<ul>
+<li><a class="item" href="falta.html">O que falta</a></li>
+<li><a class="item" href="index.html#novidades">Novidades</a></li>
+<li><a class="item" href="https://github.com/lucasgiovannibr/kinetix-otc">Código no GitHub</a></li>
+</ul>
+</nav></header>
+<div class="pagina">
+<main>
+<div class="cabeca"><div class="largura linha"><div class="nicho"><img class="icone" src="imagens/icones/locker.png" alt=""></div>
+<div><h1>Locker e Stash</h1><p>Onde os itens ficam guardados: depot, Stash, inbox e mochilas. Inclui a busca dentro do Locker e o quick loot.</p></div></div></div>
+<div class="largura">
+<div class="aviso painel offline"><p>A versão atual foi testada só fora do jogo, com dados simulados. Falta o teste com o servidor, principalmente guardar e retirar itens de verdade.</p><span>Atualizado em 19 de dezembro de 2026</span></div>
+<div class="galeria painel"><figure><a href="capturas/locker/busca.png"><img src="capturas/locker/busca.png" alt="Busca no Locker: Filtros em cima, itens encontrados no meio e o campo de busca embaixo."></a><figcaption><strong>Busca no Locker.</strong> <span>Filtros em cima, itens encontrados no meio e o campo de busca embaixo.</span></figcaption></figure>
+<div class="miniaturas"><a href="capturas/locker/busca.png" data-titulo="Busca no Locker" data-legenda="Filtros em cima, itens encontrados no meio e o campo de busca embaixo." aria-current="true"><img src="capturas/locker/busca.png" alt="" loading="lazy">Busca no Locker</a><a href="capturas/locker/resultado.png" data-titulo="Resultado da busca" data-legenda="Onde o item está: depot, Stash ou inbox, com a quantidade em cada um."><img src="capturas/locker/resultado.png" alt="" loading="lazy">Resultado da busca</a><a href="capturas/locker/containers.png" data-titulo="Mochilas e Store inbox" data-legenda="Containers abertos na barra lateral."><img src="capturas/locker/containers.png" alt="" loading="lazy">Mochilas e Store inbox</a></div></div>
+<section id="situacao"><h2>Situação</h2>
+<div class="listas">
+<div class="lista painel feito"><h2>Feito <span>12</span></h2>
+<ul>
+<li>Abrir o Locker com o Depot Chest, o Stash, a Inbox e o Market.</li>
+<li>Buscar um item ao mesmo tempo no depot, no Stash e na inbox, pela lupa do Locker.</li>
+<li>Retirar o item direto do resultado da busca, mantendo tempo restante, cargas e imbuements.</li>
+<li>Lupa disponível sempre que você está ao lado de um locker em área protegida.</li>
+<li>Limite do depot de 2.000 objetos na conta Free e 15.000 na Premium.</li>
+<li>Stash com busca, categorias, filtro por NPC comprador e 12 formas de ordenar.</li>
+<li>Guardar no Stash um item, todos os itens daquele tipo ou o conteúdo de uma mochila.</li>
+<li>Ordenar mochilas por nome, peso, validade ou quantidade, também com as mochilas de dentro.</li>
+<li>Escolher um container de loot para cada categoria de item, incluindo quivers e armas de punho.</li>
+<li>Quick loot com lista de itens ignorados ou de itens aceitos.</li>
+<li>Filtrar a Store inbox por categoria.</li>
+<li>Aviso de capacidade excedida quando o personagem não aguenta mais peso.</li>
+</ul></div>
+<div class="coluna">
+<div class="lista painel falta"><h2>Falta <span>4</span></h2>
+<ul>
+<li>Testar tudo em jogo, com o servidor.</li>
+<li>Traduzir o que ainda aparece em inglês: as categorias da busca, parte das categorias do Stash, a lista de NPCs, a página da Store inbox e as perguntas de confirmação ao guardar, ordenar ou mover o conteúdo de mochilas.</li>
+<li>Mostrar o sinal de que a mochila tem mais páginas do que as já contadas, como no oficial.</li>
+<li>Criar o atalho de teclado que abre a janela Gerenciar Containers.</li>
+</ul></div>
+<div class="lista painel diferente"><h2>Diferente do oficial <span>5</span></h2>
+<ul>
+<li>Nosso Depot Chest tem 20 caixas. O manual do Tibia fala em 17.</li>
+<li>As fontes oficiais não concordam sobre o limite de 15.000: o manual conta só o depot e o texto do jogo soma depot e Stash. Nós contamos só o depot.</li>
+<li>No resultado da busca, o botão Retirar Itens fica acima da lista, e não embaixo.</li>
+<li>As mochilas têm um cadeado, que trava a posição e o tamanho da janela. Ele não existe no oficial.</li>
+<li>As listas de fontes astrais e de itens de entrega do Stash foram montadas por nós e ainda precisam ser comparadas com o oficial.</li>
+</ul></div>
+</div></div></section>
+<section id="como-funciona"><h2>Como funciona</h2><p class="intro">O Locker é o armário do depot. Pare em frente a um deles e use-o para abrir. O depot é o mesmo em qualquer cidade.</p>
+<div class="grade"><div class="painel bloco passo"><div><h3>Achar um item guardado</h3><ol class="passos"><li>Abra o Locker e clique na lupa, no alto da janela.</li><li>Escolha uma categoria ou digite parte do nome em Procurar. Uma coisa limpa a outra.</li><li>Use nível, vocação, uma ou duas mãos, classe e tier para encurtar a lista.</li><li>Marque Só itens do Locker para esconder o que você não tem.</li><li>Escolha o item e aperte Enter para ver onde ele está.</li></ol></div><div class="moldura"><img class="" src="capturas/locker/busca.png" alt="Busca por sword no Locker, com os filtros e a lista de espadas" width="176" height="367" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Retirar o item</h3><ol class="passos"><li>Veja as três abas: depot, Stash e inbox. A aba sem nada fica apagada.</li><li>Clique em Retirar Itens, ou arraste o item para a mochila.</li><li>O que não couber na mochila continua guardado.</li><li>Mochilas não saem por esse botão. Abra o lugar onde ela está pelo menu do item.</li></ol></div><div class="moldura"><img class="" src="capturas/locker/resultado.png" alt="Resultado da busca por gold coin, com 5 no depot e 2 no Stash" width="176" height="367" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Guardar no Stash</h3><ol class="passos"><li>Fique ao lado do locker.</li><li>Clique com o botão direito no item e escolha Guardar no Stash.</li><li>Para guardar tudo de uma vez, escolha Guardar todos os itens deste tipo.</li><li>Em uma mochila, escolha Guardar conteúdo do container. Os itens vão e a mochila fica.</li></ol></div></div><div class="painel bloco passo"><div><h3>Organizar a mochila</h3><ol class="passos"><li>Abra o menu no alto da mochila.</li><li>Escolha a ordem: nome, peso, validade ou quantidade, crescente ou decrescente.</li><li>Marque Containers primeiro para deixar as mochilas no começo.</li><li>Marque Ordenar containers aninhados para arrumar também as mochilas de dentro.</li></ol></div><div class="moldura"><img class="" src="capturas/locker/backpack.png" alt="Mochila com outra mochila e 50 gold coins" width="176" height="66" loading="lazy"></div></div></div></section>
+<section id="lugares"><h2>O que tem dentro do Locker</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/locker-depot.png" alt="" width="31" height="24" loading="lazy"></div><div><h3>Depot Chest</h3><strong>caixas</strong></div></div><p>Guarda os itens em caixas separadas. Cada objeto ou pilha conta um, mesmo dentro de uma mochila.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/locker-stash.png" alt="" width="32" height="32" loading="lazy"></div><div><h3>Stash</h3><strong>sem ocupar caixa</strong></div></div><p>Junta itens iguais em um só lugar. Aceita itens que se vendem no Market.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/locker-inbox.png" alt="" width="30" height="25" loading="lazy"></div><div><h3>Inbox</h3><strong>só sai item</strong></div></div><p>Recebe cartas, encomendas, compras do Market e itens de casa perdida.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/mercado.png" alt="" width="29" height="30" loading="lazy"></div><div><h3><a href="market.html">Market</a></h3><strong>compra e venda</strong></div></div><p>Abre o mercado entre jogadores.</p></div></div></section>
+<section id="telas"><h2>O que tem em cada tela</h2>
+<div class="grade duas"><div class="painel bloco"><h3>Stash</h3><p>Todos os itens empilhados, com busca e ordem à sua escolha.</p><ul class="pontos"><li>Categorias do Market, além de fontes astrais e itens de entrega.</li><li>Filtro por NPC, para ver só o que ele compra.</li><li>Ordem por nome, quantidade, valor no Market ou valor no NPC.</li><li>Com o mouse no item, os dois valores aparecem e o melhor fica em verde.</li><li>Um item abre direto no Market.</li></ul></div><div class="painel bloco"><h3>Retirar do Stash</h3><p>A mesma janela de quantidade vale para mover, guardar e retirar.</p><ul class="pontos"><li>Setas mudam de 1 em 1. Com Shift, 10. Com Ctrl, 100.</li><li>Page Up e Page Down mudam de 10 em 10.</li><li>Também dá para digitar o número.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/locker/store-inbox.png" alt="Store inbox aberta, com a página 1 de 1" width="176" height="90" loading="lazy"></div><h3>Mochilas e Store inbox</h3><p>Cada container é uma janela na barra lateral.</p><ul class="pontos"><li>Ao arrastar um item, o contorno fica branco se ele cabe ali e vermelho se não pode entrar.</li><li>Um sinal no canto mostra as mochilas escolhidas para loot.</li><li>A Store inbox tem páginas e filtro por categoria.</li></ul></div><div class="painel bloco"><h3>Gerenciar Containers</h3><p>Diz para onde vai cada tipo de loot.</p><ul class="pontos"><li>Loot: a mochila que recebe os itens ao pegar o loot.</li><li>Obtain: a mochila usada ao mover o conteúdo de outra.</li><li>Container principal de reserva: usado quando os outros não servem.</li><li>Lista de itens ignorados ou de itens aceitos.</li></ul></div></div></section>
+<section id="quick-loot"><h2>Quick loot</h2><p class="intro">Pega o loot sem abrir o corpo e separa cada item na mochila escolhida.</p>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/locker-loot.png" alt="" width="28" height="36" loading="lazy"></div><div><h3>Um item</h3><strong>Loot</strong></div></div><p>Pega só o item ou o corpo em que você clicou.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/locker-busca.png" alt="" width="39" height="39" loading="lazy"></div><div><h3>Corpos próximos</h3><strong>até 30 por campo</strong></div></div><p>Vale para o campo em que você está e os vizinhos. Liga e desliga nas Opções; o atalho é Alt+Q.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/locker-loot.png" alt="" width="28" height="36" loading="lazy"></div><div><h3>Loot ignorado</h3></div></div><p>Pega tudo, menos o que está na lista.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/tarefa.png" alt="" width="28" height="25" loading="lazy"></div><div><h3>Loot aceito</h3></div></div><p>Pega só o que está na lista.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/premium.png" alt="" width="22" height="19" loading="lazy"></div><div><h3>Categorias</h3><strong>Premium</strong></div></div><p>Conta Free usa só o container de loot sem categoria.</p></div></div></section>
+<section id="limites"><h2>Regras e limites</h2>
+<div class="painel quadro"><table class="comparacao"><thead><tr><th scope="col">O quê</th><th scope="col">Como é</th></tr></thead><tbody>
+<tr><td data-coluna="O quê">Depot na conta Free</td><td data-coluna="Como é">2.000 objetos</td></tr>
+<tr><td data-coluna="O quê">Depot na conta Premium</td><td data-coluna="Como é">15.000 objetos</td></tr>
+<tr><td data-coluna="O quê">Depot cheio</td><td data-coluna="Como é">Não entra mais nada, mas você ainda arruma e retira</td></tr>
+<tr><td data-coluna="O quê">Usar o Stash</td><td data-coluna="Como é">No nosso servidor, só conta Premium</td></tr>
+<tr><td data-coluna="O quê">O que o Stash não aceita</td><td data-coluna="Como é">Item da Store, com tier, usado em parte ou com imbuement</td></tr>
+<tr><td data-coluna="O quê">Retirar do Stash</td><td data-coluna="Como é">Precisa de capacidade livre; sai só o que você consegue carregar</td></tr>
+<tr><td data-coluna="O quê">Retirar mochila pela busca</td><td data-coluna="Como é">Não pode; é preciso abrir o lugar onde ela está</td></tr>
+</tbody></table></div></section>
+<section id="ligacoes"><h2>Ligação com outros sistemas</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/mercado.png" alt="" width="29" height="30" loading="lazy"></div><div><h3><a href="market.html">Market</a></h3></div></div><p>Ao lado do locker, o menu do item tem Ver no Market.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/imbuements-aplicar.png" alt="" width="44" height="43" loading="lazy"></div><div><h3><a href="imbuements.html">Imbuements</a></h3></div></div><p>O filtro de fontes astrais mostra os materiais de imbuement guardados.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/locker-store-inbox.png" alt="" width="34" height="12" loading="lazy"></div><div><h3>Store inbox</h3></div></div><p>As compras da Store chegam nela. O botão fica no inventário.</p></div></div></section>
+<section id="teste-em-jogo"><h2>O que falta testar em jogo</h2><p class="intro">Tudo passou nos testes com dados simulados. Com o servidor ligado, ainda é preciso:</p>
+<div class="painel bloco"><ul class="pontos largos"><li>Abrir o Locker em várias cidades e conferir se a lupa aparece.</li><li>Retirar pela busca um anel usado em parte e um item com imbuement, e ver se nada se perde.</li><li>Guardar e retirar do Stash com a mochila cheia e com pouca capacidade.</li><li>Encher o depot com uma conta Free e conferir o limite.</li><li>Ordenar mochilas e mover o conteúdo para os containers de Obtain.</li><li>Usar o quick loot com as duas listas e com mochilas diferentes por categoria.</li><li>Trocar de página e de filtro na Store inbox.</li></ul></div></section>
+</div>
+</main>
+<footer><p class="largura">Projeto de fãs, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p></footer>
+</div>
+</body>
+</html>

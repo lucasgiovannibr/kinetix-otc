@@ -8,8 +8,8 @@
 --     default), cursor position (2) or target (3).
 --   * "position" spells (crossHairTarget of the official spells.json): crosshair (1, default), cursor position (2),
 --     target, or the caster without one (3), or the caster (4).
--- Source: spells.json and AssignSpellActionDialog.qml inside client.exe 15.40 (copies in
--- PARSE-CLIENT/dados-protocolo/recursos-exe-1540); option texts from client.en.qm. Not checked against captured traffic.
+-- Source: spells.json and AssignSpellActionDialog.qml inside client.exe 15.40;
+-- option texts from client.en.qm. Not checked against captured traffic.
 -- A spell typed in the chat (or cast by an old hotkey) uses the default option of the spell: a crosshair spell opens the
 -- crosshair (observed by the user in the official game, 2026-12-05).
 -- Clients before 15.40 have no option in the TALK: the position of the "position" spells goes by extended opcode 228

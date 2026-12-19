@@ -1,5 +1,5 @@
 // Design system: caixa de marcar. Espelha o TibiaCheckBox do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (QML): indicador = imagem de 12x12 de skin/classic (checkbox-unchecked, -checked, -checked-disabled;
 // desmarcado usa a mesma imagem ativo ou desativado), spacing = labelMargin entre o indicador e o texto,

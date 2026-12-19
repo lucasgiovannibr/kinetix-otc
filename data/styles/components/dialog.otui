@@ -1,5 +1,5 @@
 // Design system: janela de dialogo. Espelha o TibiaDialog do client.exe 15.40 (82 telas).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: TibiaDialogFrameWithCaption = BorderImage /images/skin/classic/dialog-frame-borderimage.png, bordas
 // 4 (17 em cima), repetida (o centro ja traz a textura de background.png); titulo TibiaText "Caption" (#909090)

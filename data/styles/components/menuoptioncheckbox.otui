@@ -1,5 +1,5 @@
 // Design system: linha de opcao marcavel. Espelha o TibiaMenuOptionCheckBox do client.exe 15.40 (88 usos).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: FocusScope de altura optionLineFrameHeight (22) com TibiaFrame1PixelDownWithGuiHelp (o "i" centrado
 // na vertical) e, a 5 px da esquerda, um TibiaCheckBox; um clique em qualquer ponto da moldura alterna. O "i"

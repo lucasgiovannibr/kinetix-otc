@@ -22,7 +22,7 @@ TibiaSidebarPanel
       size: 12 11
 
     // EnergyBar.qml: TibiaText "Dialog" (sideBarPanelRightSideWith); the font is the one measured on the official
-    // prints (docs/funcionalidades/painel-principal/medidas.md)
+    // prints
     TibiaText
       id: text
       !text: '155'
@@ -74,7 +74,7 @@ TibiaSidebarPanel
       size: 12 11
 
     // EnergyBar.qml: TibiaText "Dialog" (sideBarPanelRightSideWith); the font is the one measured on the official
-    // prints (docs/funcionalidades/painel-principal/medidas.md)
+    // prints
     TibiaText
       id: text
       !text: '60'

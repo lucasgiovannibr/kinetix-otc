@@ -1,5 +1,5 @@
 // Design system: rosa dos ventos do mapa. Espelha o TibiaMinimapRose.qml do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: uma Image de 43x43 (automap-rose-<direcao>, idle no resto) que acende a direcao enquanto o MOUSE ESTA EM
 // CIMA; atras dela a faixa do ceu (timedisplay-scroll, 124x31, repetida) na posicao da hora do jogo, e na frente o

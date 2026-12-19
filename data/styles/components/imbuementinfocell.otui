@@ -1,5 +1,5 @@
 // Design system: celula de imbuement. Espelha o ImbuementInfoLayout do client.exe 15.40 (Imbuement Tracker).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: containerSlotSize (34) quadrado; BorderImage de borda 1 repetida, /images/1pixel-down-frame.png com
 // imbuement e /images/1pixel-up-frame.png sem; o icone image://imbuement-icons/<id> a 1 px da borda; o tempo

@@ -1,6 +1,6 @@
 -- Phase 3 offline tests, audit 2026-12-17 item 09-9 (u16 of the Hunting Task Shop in the 0x5F).
 -- The 0x5F goes through ProtocolGame:parseTestBuffer with the bytes exactly as the local Canary now writes them
--- (D:/OT SERVER/meu-server/canary/canary-main/src/creatures/players/components/wheel/player_wheel.cpp,
+-- (src/creatures/players/components/wheel/player_wheel.cpp,
 -- PlayerWheel::sendOpenWheelWindow with OfficialSkillWheelPayload):
 --   1752 u8 0x5F | 1754 u32 player id | 1755 u8 can use | 1761 u8 options | 1762 u8 vocation
 --   1764 u16 points | 1765 u16 extra points | 1767 36 x u16 slot points

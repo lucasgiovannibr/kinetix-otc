@@ -1,5 +1,5 @@
 -- Capturas de tela: pagina "Screenshots" das Opcoes (OptionsPageScreenshots.qml) e o TScreenshotManager do
--- client.exe 15.40. Guia: docs/funcionalidades/capturas-de-tela/analise.md
+-- client.exe 15.40.
 --
 -- Quem dispara cada evento no oficial:
 --   servidor, 0x75 GameEvent tipo 1 (simples): BossDefeated, DeathPvE, DeathPvP, PlayerKillAssist, PlayerKill,

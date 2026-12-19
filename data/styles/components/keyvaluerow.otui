@@ -1,5 +1,5 @@
 // Design system: linha "rotulo: valor". Espelha o TibiaKeyValueRowLayout do client.exe 15.40 (detalhes das casas).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: RowLayout com spacing marginRelated (5): rotulo "Caption" com largura fixa e texto a direita (keyTextWidth) ou
 // com a largura dele, valor "Dialog" e, quando ha, a moeda. Altura 15 = linha de 13 do Qt + marginNarrow (2), o

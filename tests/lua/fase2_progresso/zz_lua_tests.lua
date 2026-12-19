@@ -1,4 +1,4 @@
--- Phase 2, group G6 (docs/projeto/auditoria-2026-12-17): offline tests.
+-- Phase 2, group G6 (audit of 2026-12-17): offline tests.
 --   10-5  Quest Log: hidden and pinned quest lines survive a new 0xF0, with the chosen order and filters
 --   09-8  Wheel of another player: caption "%1's Wheel of Destiny", read only, Apply does nothing
 --   09-9  promotion points tooltip: scrolls with their points, Path of Insight and Hunting Task Shop

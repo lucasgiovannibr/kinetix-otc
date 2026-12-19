@@ -1,5 +1,5 @@
 // Design system: botao de opcao. Espelha o TibiaRadioButton do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (QML): indicador = imagem de 12x12 de skin/classic (radiobutton-unchecked, -checked,
 // -checked-disabled; desmarcado usa a mesma imagem ativo ou desativado), spacing = labelMargin, padding 0,

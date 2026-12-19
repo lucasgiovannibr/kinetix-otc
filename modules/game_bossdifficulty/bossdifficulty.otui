@@ -1,6 +1,6 @@
 // Boss Difficulty Selection: BossDifficultySelectionDialog.qml of the 15.40 client (840 wide), checked against the two
-// official prints. Frames, texts, buttons and lists are components of the design system
-// (docs/referencia/design-system.md); the margins start at the content area of the window (16, 29).
+// official prints. Frames, texts, buttons and lists are components of the design system;
+// the margins start at the content area of the window (16, 29).
 
 // One line of the modifier lists: icon (red minus or green plus) at the top and a text that wraps
 BossDifficultyLine < UIWidget

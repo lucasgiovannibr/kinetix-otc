@@ -1,6 +1,6 @@
 // Reward Wall (Daily Reward). Mirrors RewardWallDialog.qml of client.exe 15.40: two captioned frames (Daily Rewards and
-// Reward Streak Bonus), the History table that takes their place, and the balances. Guide:
-// docs/funcionalidades/daily-reward/analise.md. The seven days are created by game_rewardwall.lua.
+// Reward Streak Bonus), the History table that takes their place, and the balances.
+// The seven days are created by game_rewardwall.lua.
 
 // Icon, amount and Premium banner of a day. The same content is drawn in the sunken frame and in the button.
 RewardDayContent < UIWidget

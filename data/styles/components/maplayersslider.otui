@@ -1,5 +1,5 @@
 // Design system: controle de andares do mapa. Espelha o TibiaMapLayersSlider.qml do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: 20x67, 16 andares (0 no alto, 15 embaixo) de 4 em 4 px. Clicar acima do 7 sobe um andar, abaixo desce um;
 // arrastar (4 px) leva direto ao andar sob o mouse; a roda sobe e desce. Andar fora de minimo/maximo fica cinza; sem

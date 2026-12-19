@@ -1,6 +1,5 @@
 -- Special conditions of the character: the 36 entries of the HUD options page, in the official order.
 -- Order, default visibility, texts and icons come from the 15.40 client (FUN_1401fb7b0, FUN_1405b6520, client.en.qm).
--- See docs/funcionalidades/hud/analise.md.
 --
 -- Each entry is active by one of:
 --   bits   bits of 0xA2, the first active one gives the icon of the group

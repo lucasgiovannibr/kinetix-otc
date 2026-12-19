@@ -1,5 +1,5 @@
 // Design system: icone de ajuda. Espelha o TibiaGuiHelp do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: Image /images/skin/classic/show-gui-help-<color>.png (color "grey" por padrao; "orange" e "red" para
 // aviso) com um Tooltip que cobre o icone (mouseOverHelp, delayInMs guiHelpDelay 0, maxWidth

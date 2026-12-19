@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proficiência de armas | Kinetix OTC</title>
+<meta name="description" content="Cada arma ganha experiência própria e libera perks. Depois, até dois perks da arma podem ser trocados por outros e melhorados com dust.">
+<link rel="icon" href="imagens/marca.png">
+<link rel="stylesheet" href="estilo.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="menu">
+<div class="barra"><a class="marca" href="index.html"><img src="imagens/marca.png" alt="">Kinetix OTC</a>
+<button class="abrir" type="button" aria-expanded="false" aria-controls="links">Menu</button></div>
+<nav class="links" id="links" aria-label="Sistemas">
+<h2>Comércio e itens</h2>
+<ul>
+<li><a class="item" href="market.html"><img class="icone" src="imagens/icones/market.png" alt="">Market</a></li>
+<li><a class="item" href="store.html"><img class="icone" src="imagens/icones/store.png" alt="">Store</a></li>
+<li><a class="item" href="locker.html"><img class="icone" src="imagens/icones/locker.png" alt="">Locker e Stash</a></li>
+<li><a class="item" href="forge.html"><img class="icone" src="imagens/icones/forge.png" alt="">Exaltation Forge</a></li>
+<li><a class="item" href="imbuements.html"><img class="icone" src="imagens/icones/imbuements.png" alt="">Imbuements</a></li>
+</ul>
+<h2>Personagem</h2>
+<ul>
+<li><a class="item" href="personagem.html"><img class="icone" src="imagens/icones/personagem.png" alt="">Personagem na tela</a></li>
+<li><a class="item" href="login.html"><img class="icone" src="imagens/icones/login.png" alt="">Login e conta</a></li>
+<li><a class="item" href="roda.html"><img class="icone" src="imagens/icones/roda.png" alt="">Roda do Destino</a></li>
+<li><a class="item" href="proficiencia.html" aria-current="page"><img class="icone" src="imagens/icones/proficiencia.png" alt="">Proficiência de armas</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#arma">A evolução da arma</a></li><li><a href="#acoes">O que dá para fazer com um perk</a></li><li><a href="#refinar">Quanto custa refinar</a></li><li><a href="#efeitos">Exemplos de efeito</a></li><li><a href="#regras">Regras</a></li><li><a href="#teste-em-jogo">O que falta testar em jogo</a></li></ul></li>
+<li><a class="item" href="outfits.html"><img class="icone" src="imagens/icones/outfits.png" alt="">Outfits e pódios</a></li>
+</ul>
+<h2>Aventura</h2>
+<ul>
+<li><a class="item" href="cyclopedia.html"><img class="icone" src="imagens/icones/cyclopedia.png" alt="">Cyclopedia</a></li>
+<li><a class="item" href="prey.html"><img class="icone" src="imagens/icones/prey.png" alt="">Prey e Task Board</a></li>
+<li><a class="item" href="recompensa.html"><img class="icone" src="imagens/icones/recompensa.png" alt="">Recompensas e calendário</a></li>
+<li><a class="item" href="boss.html"><img class="icone" src="imagens/icones/boss.png" alt="">Dificuldade de boss</a></li>
+<li><a class="item" href="pvp.html"><img class="icone" src="imagens/icones/pvp.png" alt="">Combate e PvP</a></li>
+</ul>
+<h2>Interface</h2>
+<ul>
+<li><a class="item" href="chat.html"><img class="icone" src="imagens/icones/chat.png" alt="">Chat, falas e Exiva</a></li>
+<li><a class="item" href="mini-janelas.html"><img class="icone" src="imagens/icones/mini-janelas.png" alt="">Mini janelas</a></li>
+<li><a class="item" href="opcoes.html"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a></li>
+<li><a class="item" href="npc.html"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a></li>
+<li><a class="item" href="social.html"><img class="icone" src="imagens/icones/social.png" alt="">Social</a></li>
+<li><a class="item" href="tutorial.html"><img class="icone" src="imagens/icones/tutorial.png" alt="">Tutorial e ajuda</a></li>
+</ul>
+<h2>Projeto</h2>
+<ul>
+<li><a class="item" href="falta.html">O que falta</a></li>
+<li><a class="item" href="index.html#novidades">Novidades</a></li>
+<li><a class="item" href="https://github.com/lucasgiovannibr/kinetix-otc">Código no GitHub</a></li>
+</ul>
+</nav></header>
+<div class="pagina">
+<main>
+<div class="cabeca"><div class="largura linha"><div class="nicho"><img class="icone" src="imagens/icones/proficiencia.png" alt=""></div>
+<div><h1>Proficiência de armas</h1><p>Cada arma ganha experiência própria e libera perks. Depois, até dois perks da arma podem ser trocados por outros e melhorados com dust.</p></div></div></div>
+<div class="largura">
+<div class="aviso painel offline"><p>As janelas atuais só foram testadas fora do jogo, com dados simulados. Uma versão anterior passou por um teste em jogo no começo de dezembro, mas as janelas foram refeitas depois disso.</p><span>Atualizado em 19 de dezembro de 2026</span></div>
+<div class="galeria painel"><figure><a href="capturas/proficiencia/janela.png"><img src="capturas/proficiencia/janela.png" alt="Proficiência de Arma: Arma com maestria e um perk já modificado, no rank 2."></a><figcaption><strong>Proficiência de Arma.</strong> <span>Arma com maestria e um perk já modificado, no rank 2.</span></figcaption></figure>
+<div class="miniaturas"><a href="capturas/proficiencia/janela.png" data-titulo="Proficiência de Arma" data-legenda="Arma com maestria e um perk já modificado, no rank 2." aria-current="true"><img src="capturas/proficiencia/janela.png" alt="" loading="lazy">Proficiência de Arma</a><a href="capturas/proficiencia/inicio.png" data-titulo="Arma no começo" data-legenda="Arma com o nível 1 liberado e os outros ainda fechados."><img src="capturas/proficiencia/inicio.png" alt="" loading="lazy">Arma no começo</a><a href="capturas/proficiencia/moldar.png" data-titulo="Moldar" data-legenda="As quatro ações de um perk modificado, com os preços."><img src="capturas/proficiencia/moldar.png" alt="" loading="lazy">Moldar</a><a href="capturas/proficiencia/remodelar.png" data-titulo="Remodelar" data-legenda="O perk atual e as três opções para trocar."><img src="capturas/proficiencia/remodelar.png" alt="" loading="lazy">Remodelar</a><a href="capturas/proficiencia/opcoes.png" data-titulo="Opções" data-legenda="Lista de todos os perks possíveis, com o efeito no rank 0 e no rank 10."><img src="capturas/proficiencia/opcoes.png" alt="" loading="lazy">Opções</a></div></div>
+<section id="situacao"><h2>Situação</h2>
+<div class="listas">
+<div class="lista painel feito"><h2>Feito <span>10</span></h2>
+<ul>
+<li>Lista de armas com busca e filtros por categoria, nível, vocação e uma ou duas mãos.</li>
+<li>Barra de experiência da arma, com o que falta para o próximo nível.</li>
+<li>Escolher os perks de cada nível liberado.</li>
+<li>Modificar até dois perks por arma.</li>
+<li>Refinar, maximizar, remodelar e limpar um perk modificado.</li>
+<li>Lista com todas as opções de perk e o efeito de cada uma.</li>
+<li>Aviso quando os perks estão inativos porque você não cumpre os requisitos da arma.</li>
+<li>Motivo explicado quando um botão está desligado.</li>
+<li>Aviso antes de perder um perk modificado.</li>
+<li>Abrir a janela direto pelo menu de uma arma.</li>
+</ul></div>
+<div class="coluna">
+<div class="lista painel falta"><h2>Falta <span>3</span></h2>
+<ul>
+<li>Testar as janelas atuais em jogo, com o servidor.</li>
+<li>Fazer o Lunar Ascension Orb cair de alguma criatura. O servidor já tem o item, mas ainda não tem os monstros que dão ele.</li>
+<li>Traduzir os nomes das categorias de arma, que ainda aparecem em inglês.</li>
+</ul></div>
+<div class="lista painel diferente"><h2>Diferente do oficial <span>3</span></h2>
+<ul>
+<li>O efeito dos ranks 1 a 9 é uma estimativa entre o rank 0 e o rank 10. Uma imagem do jogo oficial mostrou valor diferente para pelo menos um perk.</li>
+<li>Quais perks cada arma pode sortear segue a vocação da arma. Essa regra ainda precisa ser comparada com o oficial.</li>
+<li>O servidor cobra o dust da remodelagem assim que mostra as opções. Falta conferir se o oficial faz igual.</li>
+</ul></div>
+</div></div></section>
+<section id="como-funciona"><h2>Como funciona</h2><p class="intro">Cada arma evolui separada das outras. Quanto mais criaturas você derrota com ela, mais níveis abre. Cada nível traz perks para escolher.</p>
+<div class="grade"><div class="painel bloco passo"><div><h3>Escolher a arma</h3><ol class="passos"><li>Abra a Proficiência de Arma pelo botão do painel ou pelo menu da arma.</li><li>Escolha a categoria ou digite o nome em Buscar.</li><li>Use Nível, Voc., 1H e 2H para encurtar a lista.</li><li>Clique na arma para ver os níveis dela.</li></ol></div><div class="moldura"><img class="" src="capturas/proficiencia/passo-arma.png" alt="Lista de armas com filtros, categoria e busca" width="204" height="333" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Escolher os perks</h3><ol class="passos"><li>Cada coluna é um nível. Só dá para escolher nos níveis liberados.</li><li>Clique no perk que você quer naquele nível.</li><li>Leia o efeito na parte de baixo.</li><li>Clique em Aplicar. Para trocar depois, vá a uma protection zone.</li></ol></div><div class="moldura"><img class="" src="capturas/proficiencia/passo-perks.png" alt="Três níveis liberados, com um perk escolhido em cada um" width="325" height="423" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Modificar e moldar</h3><ol class="passos"><li>Selecione um perk já salvo e clique em Modificar. O bônus vira outro, sorteado.</li><li>O botão passa a ser Moldar.</li><li>Use Refinar para subir um rank por vez.</li><li>Use Maximizar para ir direto ao rank 10, com um Lunar Ascension Orb.</li></ol></div><div class="moldura"><img class="" src="capturas/proficiencia/passo-moldar.png" alt="Perk no rank 2 e os botões Refinar, Maximizar, Remodelar e Limpar" width="470" height="256" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Remodelar</h3><ol class="passos"><li>Clique em Remodelar e confirme o gasto de dust.</li><li>Compare o perk atual com as três opções novas.</li><li>Clique em Substituir na opção que preferir.</li><li>Se nenhuma agradar, clique em Manter.</li></ol></div><div class="moldura"><img class="" src="capturas/proficiencia/passo-remodelar.png" alt="Perk atual ao lado de uma das opções novas" width="425" height="335" loading="lazy"></div></div></div></section>
+<section id="arma"><h2>A evolução da arma</h2>
+<div class="grade duas"><div class="painel bloco"><div class="moldura"><img class="" src="capturas/proficiencia/arma-nivel1.png" alt="Arma com 10.341 de 25.000 de experiência" width="204" height="151" loading="lazy"></div><h3>Arma no começo</h3><p>A arma tem só o primeiro nível liberado.</p><ul class="pontos"><li>Mostra a experiência atual e quanto falta para o próximo nível.</li><li>Os níveis fechados aparecem com cadeado.</li><li>Os perks que você ainda não tem ficam em cinza.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/proficiencia/arma-maestria.png" alt="Arma com a experiência cheia e maestria alcançada" width="204" height="151" loading="lazy"></div><h3>Arma com maestria</h3><p>A arma chegou ao fim da barra de experiência.</p><ul class="pontos"><li>Todos os níveis e perks ficam liberados.</li><li>A moldura da arma muda.</li><li>A maestria abre a segunda modificação de perk.</li></ul></div></div></section>
+<section id="acoes"><h2>O que dá para fazer com um perk</h2><p class="intro">Todas estas ações só funcionam em protection zone.</p>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/proficiencia-modificar.png" alt="" width="40" height="40" loading="lazy"></div><div><h3>Modificar</h3><strong>250 ou 1.000 dust</strong></div></div><p>Troca o bônus por outro, sorteado. O primeiro custa 250 e pede o nível 3 da arma. O segundo custa 1.000 e pede maestria.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/proficiencia-moldar.png" alt="" width="40" height="40" loading="lazy"></div><div><h3>Refinar</h3><strong>125 a 800 dust</strong></div></div><p>Sobe um rank. O máximo é 10.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/proficiencia-orbe.png" alt="" width="36" height="33" loading="lazy"></div><div><h3>Maximizar</h3><strong>1 orbe</strong></div></div><p>Leva o perk direto ao rank 10 com um Lunar Ascension Orb.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/proficiencia-remodelar.png" alt="" width="39" height="39" loading="lazy"></div><div><h3>Remodelar</h3><strong>250 dust</strong></div></div><p>Mostra três perks diferentes, no mesmo rank do atual. Você troca ou mantém.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/proficiencia-limpar.png" alt="" width="20" height="32" loading="lazy"></div><div><h3>Limpar</h3><strong>Grátis</strong></div></div><p>Devolve o perk original. Tudo o que foi refinado se perde.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/proficiencia-lista.png" alt="" width="24" height="24" loading="lazy"></div><div><h3>Ver as opções</h3><strong>Lista</strong></div></div><p>O botão do pergaminho mostra todos os perks que podem sair.</p></div></div></section>
+<section id="refinar"><h2>Quanto custa refinar</h2><p class="intro">O preço sobe a cada rank. Levar um perk do rank 0 ao 10 custa 4.625 dust.</p>
+<div class="painel quadro"><table class="numeros"><thead><tr><th scope="col">Rank novo</th><th scope="col">Dust</th><th scope="col">Total gasto</th></tr></thead><tbody>
+<tr><td data-coluna="Rank novo">1</td><td data-coluna="Dust">125</td><td data-coluna="Total gasto">125</td></tr>
+<tr><td data-coluna="Rank novo">2</td><td data-coluna="Dust">200</td><td data-coluna="Total gasto">325</td></tr>
+<tr><td data-coluna="Rank novo">3</td><td data-coluna="Dust">275</td><td data-coluna="Total gasto">600</td></tr>
+<tr><td data-coluna="Rank novo">4</td><td data-coluna="Dust">350</td><td data-coluna="Total gasto">950</td></tr>
+<tr><td data-coluna="Rank novo">5</td><td data-coluna="Dust">425</td><td data-coluna="Total gasto">1.375</td></tr>
+<tr><td data-coluna="Rank novo">6</td><td data-coluna="Dust">500</td><td data-coluna="Total gasto">1.875</td></tr>
+<tr><td data-coluna="Rank novo">7</td><td data-coluna="Dust">575</td><td data-coluna="Total gasto">2.450</td></tr>
+<tr><td data-coluna="Rank novo">8</td><td data-coluna="Dust">650</td><td data-coluna="Total gasto">3.100</td></tr>
+<tr><td data-coluna="Rank novo">9</td><td data-coluna="Dust">725</td><td data-coluna="Total gasto">3.825</td></tr>
+<tr><td data-coluna="Rank novo">10</td><td data-coluna="Dust">800</td><td data-coluna="Total gasto">4.625</td></tr>
+</tbody></table></div></section>
+<section id="efeitos"><h2>Exemplos de efeito</h2><p class="intro">Alguns dos perks que podem sair ao modificar, com os valores publicados na TibiaWiki.</p>
+<div class="painel quadro"><table class="comparacao"><thead><tr><th scope="col">Perk</th><th scope="col">Rank 0</th><th scope="col">Rank 10</th></tr></thead><tbody>
+<tr><td data-coluna="Perk">Dano contra uma classe do Bestiário</td><td data-coluna="Rank 0">+0,5%</td><td data-coluna="Rank 10">+2,5%</td></tr>
+<tr><td data-coluna="Perk">Penetração de armadura</td><td data-coluna="Rank 0">+4%</td><td data-coluna="Rank 10">+10%</td></tr>
+<tr><td data-coluna="Perk">Dano crítico extra em ataques automáticos</td><td data-coluna="Rank 0">+3%</td><td data-coluna="Rank 10">+20%</td></tr>
+<tr><td data-coluna="Perk">Chance de crítico em ataques automáticos</td><td data-coluna="Rank 0">+0,5%</td><td data-coluna="Rank 10">+2,5%</td></tr>
+<tr><td data-coluna="Perk">Vida ao acertar</td><td data-coluna="Rank 0">+2</td><td data-coluna="Rank 10">+12</td></tr>
+<tr><td data-coluna="Perk">Vida ao matar</td><td data-coluna="Rank 0">+10</td><td data-coluna="Rank 10">+50</td></tr>
+<tr><td data-coluna="Perk">Mana ao matar</td><td data-coluna="Rank 0">+4</td><td data-coluna="Rank 10">+24</td></tr>
+<tr><td data-coluna="Perk">Chance de crítico de uma magia</td><td data-coluna="Rank 0">+1%</td><td data-coluna="Rank 10">+3%</td></tr>
+</tbody></table></div></section>
+<section id="regras"><h2>Regras</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/proficiencia-maestria.png" alt="" width="36" height="40" loading="lazy"></div><div><h3>Perks modificados</h3><strong>até 2 por arma</strong></div></div><p>O segundo só abre depois da maestria.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/proficiencia-cadeado.png" alt="" width="21" height="33" loading="lazy"></div><div><h3>Trocar de perk</h3><strong>Protection zone</strong></div></div><p>Um nível sem perk escolhido pode ser preenchido em qualquer lugar.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/proficiencia-dust.png" alt="" width="36" height="24" loading="lazy"></div><div><h3><a href="forge.html">Dust</a></h3><strong>Mesmo da Forge</strong></div></div><p>O limite de dust também é o da Exaltation Forge.</p></div></div></section>
+<section id="teste-em-jogo"><h2>O que falta testar em jogo</h2><p class="intro">As janelas passaram nos testes com dados simulados. Com o servidor ligado, ainda é preciso:</p>
+<div class="painel bloco"><ul class="pontos largos"><li>Ganhar experiência com uma arma e ver a barra subir.</li><li>Modificar, refinar, maximizar, remodelar e limpar um perk.</li><li>Sair do jogo, voltar e conferir se os perks continuam iguais.</li><li>Conferir se o efeito do perk modificado aparece no combate.</li><li>Tentar mudar um perk fora de protection zone.</li><li>Conferir os perks das armas Moonsilver e Stellar.</li></ul></div></section>
+</div>
+</main>
+<footer><p class="largura">Projeto de fãs, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p></footer>
+</div>
+</body>
+</html>

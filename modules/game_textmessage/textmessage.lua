@@ -1,5 +1,5 @@
--- Where each mode of the 0xB4 goes (client.exe 15.40, FUN_14026c630; table in
--- docs/funcionalidades/opcoes-interface/analise.md). consoleOption: the option of the Console page that filters it;
+-- Where each mode of the 0xB4 goes (client.exe 15.40, FUN_14026c630).
+-- consoleOption: the option of the Console page that filters it;
 -- without one, it is always in the console. channel: it goes to the chat channel of the packet.
 MessageSettings = {
     none = {},

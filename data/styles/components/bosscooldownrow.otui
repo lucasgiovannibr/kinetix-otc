@@ -1,5 +1,5 @@
 // Design system: linha do Boss Cooldowns. Espelha o delegate do BossTrackingWidget.qml do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: OutfitAppearanceInstanceRenderer 32x32 (outfit, ou o item quando outfitIsObject, encolhido para caber) e
 // uma coluna (spacing 2) com o nome (TibiaText "Default", cortado pela largura) e o cooldown: com cooldown no estilo

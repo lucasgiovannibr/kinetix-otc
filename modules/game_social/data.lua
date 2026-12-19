@@ -125,7 +125,7 @@ local function readAssetFile(version, prefix)
     end
 end
 
--- single-version client: the lists are read once (docs/referencia/versao-unica.md)
+-- single-version client: the lists are read once
 local activities
 
 -- bosses and quests come from staticdata, hunting areas from the map data

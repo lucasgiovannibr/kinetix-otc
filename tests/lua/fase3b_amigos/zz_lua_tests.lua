@@ -2,7 +2,7 @@
 --   powershell -File tools\run_lua_tests.ps1 -Suite fase3b_amigos
 -- Each result goes to the log as "LUATEST PASS|FAIL <name>".
 -- The 0x74 bytes below are built exactly as the new Canary writes them
--- (D:\OT SERVER\meu-server\canary\canary-main\data\libs\systems\friends.lua, function and line given in each case),
+-- (data\libs\systems\friends.lua, function and line given in each case),
 -- and the 0x81 bytes are checked against the order FriendSystem.parseAction (friends.lua:760) reads them.
 
 local passed, failed = 0, 0

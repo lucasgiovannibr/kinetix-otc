@@ -1,4 +1,4 @@
-// Old global variables still read by styles and screens (design system: docs/referencia/design-system.md).
+// Old global variables still read by styles and screens (design system).
 // New code uses the tokens of 0-tokens.otui. Users: 10-labels.otui, 41-treeview.otui,
 // game_compendium.css, game_wheel/styles/wheelMenu.otui.
 &var-font: verdana-11px-antialised

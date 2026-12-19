@@ -1,6 +1,6 @@
 -- Create a new Character (official CreateCharacterDialog, 15.40), opened from Select Character.
 -- Requests go to the account creation service (Services.createAccount) with the official JSON bodies,
--- taken from client.exe (docs/funcionalidades/login-e-conta/analise.md, section 2.5):
+-- taken from client.exe:
 --   {"type":"getaccountcreationstatus"}                       -> Worlds, RecommendedWorld
 --   {"Type":"CheckCharacterName","CharacterName"}             -> IsAvailable, errorCode, errorMessage
 --   {"Type":"GenerateCharacterName"}                          -> GeneratedName

@@ -1,5 +1,5 @@
 // Design system: escolha de data. Espelha o TibiaDatePicker do client.exe 15.40 (saida e transferencia de casa).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 // Logica em modules/corelib/ui/uitibiadatepicker.lua, que tambem poe as partes lado a lado e calcula a largura.
 //
 // Oficial: RowLayout de espaco marginNarrow com ano (70), "-", mes (50), "-" e dia (50), tres TibiaComboBox.

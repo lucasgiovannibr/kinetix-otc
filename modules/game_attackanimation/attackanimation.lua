@@ -1,5 +1,4 @@
 -- Melee attack animation (official option "Show Melee Attack Animation").
--- See docs/funcionalidades/animacao-de-ataque/analise.md
 
 -- 0x93 type 3 says who was hit and with what: client.exe 15.40 (FUN_1406e3940) draws the swing on the creature, turned
 -- away from the own character. Canary never sends it, so without it the swing is worked out from the damage message.

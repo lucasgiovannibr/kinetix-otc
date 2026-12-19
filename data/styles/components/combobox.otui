@@ -1,5 +1,5 @@
 // Design system: combo box. Espelha o TibiaComboBox do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (QML): fundo skin/classic/button-9grid-idle.png (pressionado ou lista aberta: -pressed), borda de
 // 1 px e miolo repetido; seta button-dropdown-20x20-idle/-pressed a direita, largura = altura; texto TibiaText

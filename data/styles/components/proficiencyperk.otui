@@ -1,5 +1,5 @@
 // Design system: icone de bonus da Proficiencia de armas. Espelha o TibiaProficiencyPerk do client.exe 15.40
-// (QML 0x1c598c0). Guia: docs/referencia/design-system.md. Lua em corelib/ui/uiproficiencyperk.lua.
+// (QML 0x1c598c0). Lua em corelib/ui/uiproficiencyperk.lua.
 //
 // Quadro de 96 (proficiencyPerkSize 48 x proficiencyPerkScaleFactor 2), com tudo centrado: imagem oficial de 32
 // ampliada 2x sem suavizar, moldura de 38, brilho de 40. Selo de augment, cadeado e rank ficam centrados na quina

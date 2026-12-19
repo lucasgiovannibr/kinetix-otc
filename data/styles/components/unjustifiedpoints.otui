@@ -1,5 +1,5 @@
 // Design system: barra e caveira da janela Unjustified Points. Espelham TibiaUnjustifiedPointsProgressBar e
-// TibiaUnjustifiedPointsSkull do client.exe 15.40. Guia: docs/referencia/design-system.md.
+// TibiaUnjustifiedPointsSkull do client.exe 15.40.
 // Lua em modules/corelib/ui/uitibiaunjustifiedpoints.lua.
 
 // 71x5, o tamanho da imagem. Cor por mortes que faltam para a caveira: mais de 2 verde, 2 amarela, 1 ou 0 vermelha.

@@ -1,5 +1,5 @@
 // Design system: SpinBox. Espelha o TibiaSpinBox do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (QML): linha sem espaco com [ir ao minimo][menos][campo TibiaIntField de 50, numero a direita]
 // [mais][ir ao maximo]. Botoes TibiaButton de 20 com icone icon-arrowskiptoend e icon-arrow (os da direita

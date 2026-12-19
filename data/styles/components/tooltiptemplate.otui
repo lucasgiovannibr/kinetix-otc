@@ -1,6 +1,5 @@
 // Design system: balao fixo. Espelha o TooltipTemplate do client.exe 15.40, o balao que uma tela mostra embaixo de um
 // campo (e-mail invalido, Caps Lock, senhas diferentes, erro do nome). A dica comum do mouse continua no g_tooltip.
-// Guia: docs/referencia/design-system.md.
 //
 // Oficial: Rectangle tooltipBackgroundColor com borda preta de 1, texto tooltipFont/tooltipTextColor a tooltipBorderMargin
 // (4) das bordas, quebrado em clientWidth e largura do proprio texto. Filho direto da janela; no Lua:

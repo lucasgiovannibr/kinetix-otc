@@ -1,5 +1,5 @@
 -- Phase 3 part 2 Cyclopedia Map offline tests (08-12). The bytes of each 0xDD are the ones the new Canary writes in
--- D:/OT SERVER/meu-server/canary/canary-main/data/libs/systems/cyclopedia_map.lua (function named in each test), in the
+-- data/libs/systems/cyclopedia_map.lua (function named in each test), in the
 -- official 15.40 order (client.exe 0x1406693f0; pacotes 1540/servidor_para_cliente/cyclopedia/0xDD_CYCLOPEDIAMAPDATA.txt;
 -- position = u16 x, u16 y, u8 z). 0xDB: client.exe 0x140687a10.
 --   powershell -File tools\run_lua_tests.ps1 -Suite fase3b_mapa

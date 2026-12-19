@@ -1,4 +1,4 @@
--- Phase 2, group G3 (docs/projeto/auditoria-2026-12-17): offline tests of the game interface fixes.
+-- Phase 2, group G3 (audit of 2026-12-17): offline tests of the game interface fixes.
 --   05-3  'Talk' and Alt+click on an NPC send GREET (g_game.npcGreet), not "hi" in the chat
 --   04-6  'Loot' (0x8F variant 0) for an item inside a corpse and for a corpse on the ground, before 'Loot corpse'
 --   14-6  'Customise Podium' on a podium (0x86)

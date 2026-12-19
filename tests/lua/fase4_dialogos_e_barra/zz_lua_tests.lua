@@ -1,4 +1,4 @@
--- Phase 4, group "dialogos_e_barra" (docs/projeto/auditoria-2026-12-17): offline tests.
+-- Phase 4, group "dialogos_e_barra" (audit of 2026-12-17): offline tests.
 --   14-12 server modal dialog (ServerModalDialog.qml): list of 3 to 10 rows of 16 (+2), official TibiaTableView
 --         colours (#484848/#414141, selection #585858, TextFieldText / TextFieldTextSelected), no red hover
 --   14-19 button bar tooltips (ButtonBarPanel.qml, client.en.qm buttonbar_*_tooltip): open / close by the on state

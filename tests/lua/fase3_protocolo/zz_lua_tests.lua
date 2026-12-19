@@ -1,6 +1,6 @@
 -- Phase 3 offline tests, audit 2026-12-17, group "protocolo_par" (client protocolgame and Canary protocolgame together).
 -- Readers (server -> client) go through ProtocolGame:parseTestBuffer with the bytes exactly as the corrected Canary
--- writes them (each test names the Canary function and line, D:/OT SERVER/meu-server/canary/canary-main) or, where
+-- writes them (each test names the Canary function and line) or, where
 -- the Canary cannot send a case, as the official 15.40 .txt (pacotes 1540) lays it out. Every packet is followed by a
 -- 0xEF world time "sentinel": when the reader takes the right number of bytes the sentinel arrives with its values.
 -- Writers (client -> server) are captured with setTestCapture/takeTestSent and compared byte by byte.

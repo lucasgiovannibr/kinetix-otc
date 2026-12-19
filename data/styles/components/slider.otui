@@ -1,5 +1,5 @@
 // Design system: controle deslizante. Espelha o TibiaSliderWithButtons do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (QML): linha sem espaco [seta esquerda][TibiaStyledSlider][seta direita]. Setas
 // skin/classic/slider-button{left,right}-up (-down apertada), que repetem segurando, com a dica

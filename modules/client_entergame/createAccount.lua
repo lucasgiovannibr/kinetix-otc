@@ -2,7 +2,7 @@
 -- Two stages (official accountCreationStage): formPage (account + character) and worldPage (shared WorldSelectionPanel
 -- of worldselection.otui). The third official stage, RecaptchaV2, is not supported.
 -- Requests go to Services.createAccount with the official JSON bodies taken from client.exe
--- (docs/funcionalidades/login-e-conta/analise.md, section 2.3).
+-- (read from the 15.40 client).
 
 local window = nil
 local worldPanel = nil

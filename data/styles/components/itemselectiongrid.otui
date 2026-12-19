@@ -1,5 +1,5 @@
 // Design system: grade de escolher itens. Espelha o TibiaItemSelectionGrid.qml do client.exe 15.40 (Forge e Proficiency).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: a caixa do TibiaSunkenRectangle (moldura e fundo tableViewBackgroundColor), barra sempre visivel e ContainerSlots de 34 em passo
 // de 37 (containerSlotsMargin 3). O item escolhido leva uma borda branca de 1 px por FORA do slot (36x36).

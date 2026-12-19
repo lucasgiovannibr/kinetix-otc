@@ -1,5 +1,5 @@
 // Janela de Opcoes (OptionsMenuDialog.qml, 15.40): 685 de largura, menu de 129 (115 + 2 x (borda 2 + marginRelated)),
-// conteudo de 470 a marginRelated do menu, separador e botoes. Guia: docs/referencia/design-system.md.
+// conteudo de 470 a marginRelated do menu, separador e botoes.
 // Fora do oficial, mantidos do projeto: idioma, exportar/importar, versao, Repair e as opcoes do OTClient.
 // Cancel e Escape desfazem o que mudou desde que a janela abriu (ou desde o ultimo Apply); Ok e Apply gravam
 // (OptionsMenuDialog.qml 20-36). "Show Advanced Options" troca o menu simples pelo avancado (79-117).

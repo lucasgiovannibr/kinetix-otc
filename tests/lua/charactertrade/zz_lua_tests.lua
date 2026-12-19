@@ -1,5 +1,5 @@
 -- Character Auction protocol offline tests: the 0x80 packets go through the C++ reader and the 0x76 packets are
--- checked byte by byte against the layout read from the official 15.40 client (docs/funcionalidades/character-auction/plano.md).
+-- checked byte by byte against the layout read from the official 15.40 client.
 --   powershell -File tools\run_lua_tests.ps1 -Suite charactertrade
 -- Each result goes to the log as "LUATEST PASS|FAIL <name>". Nothing here talks to a real server.
 

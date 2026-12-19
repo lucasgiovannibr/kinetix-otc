@@ -1,7 +1,6 @@
 -- Market (0xF6 enter, 0xF8 detail, 0xF9 browse, 0xF7 leave; client 0xF4 to 0xF8). Montagem e regras tiradas do
 -- QML oficial do 15.40 (market.qml, MarketOffersView, MarketCategorySelection, MarketDetailsView, MarketOwnOffers,
--- MarketHistoryView) e do controlador C++ do client.exe (TDisplayMarketOffer). Guia:
--- docs/funcionalidades/market/analise.md.
+-- MarketHistoryView) e do controlador C++ do client.exe (TDisplayMarketOffer).
 marketWindow = nil
 
 -- item list of every category: built from the loaded assets (findThingTypeByAttr), which do not change while the

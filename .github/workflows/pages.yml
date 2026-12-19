@@ -1,15 +1,11 @@
----
-# Publishes the documentation pages (docs/catalogo/) to GitHub Pages.
-# The pages are generated locally (tools/gen_catalogo.py) and committed; this workflow only assembles and deploys them.
-name: Docs Pages
+# Publishes the project site (site/) to GitHub Pages. The pages are ready-made: this workflow only deploys them.
+name: Pages
 
 on:
   push:
     branches: [main]
     paths:
-      - "docs/catalogo/**"
-      - "docs/funcionalidades/**/*.png"
-      - "tools/publicar_catalogo.py"
+      - "site/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -24,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy docs
+    name: Deploy site
     # only in the fork that owns the pages, never in upstream or other forks
     if: github.repository == 'lucasgiovannibr/kinetix-otc'
     runs-on: ubuntu-latest
@@ -35,13 +31,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Assemble site
-        run: python3 tools/publicar_catalogo.py _site
-
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: site
 
       - name: Deploy to GitHub Pages
         id: deployment

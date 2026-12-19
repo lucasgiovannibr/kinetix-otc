@@ -1,4 +1,4 @@
--- Design system (docs/referencia/design-system.md): tokens, variaveis antigas e componentes carregam antes dos
+-- Design system: tokens, variaveis antigas e componentes carregam antes dos
 -- outros estilos, porque os estilos herdam deles.
 local PRELOADED_STYLES = { '/styles/0-tokens.otui', '/styles/0-vars.otui' }
 local COMPONENTS_DIR = 'styles/components'

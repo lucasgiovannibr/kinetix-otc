@@ -1,5 +1,5 @@
 // Design system: linha da Battle List. Espelha o BattleListEntry.qml do client.exe 15.40 (linha de 22 px).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (GridLayout, columnSpacing 2): caixa de 20x20 com o outfit 18x18 e molduras concentricas de 1 px, uma por
 // estado (vermelho atacado, verde seguido, branco sob o mouse; a externa e a primeira); nome "Dialog" cortado a

@@ -1,7 +1,7 @@
 // Design system: linha do Bestiary/Bosstiary Tracker e a barra de 3 etapas. Espelham o delegate do
 // CreatureTrackerWidget.qml e o CreatureUnlockProgress.qml do client.exe 15.40.
 // Os arquivos de components/ sao lidos em ordem alfabetica: o nome comeca com "tracker" para vir depois de
-// progressbar.otui (TibiaProgressBarSegmented). Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// progressbar.otui (TibiaProgressBarSegmented). Nao copie estas linhas numa tela: herde o componente.
 
 // CreatureUnlockProgress: 3 TibiaProgressBar lado a lado com 1 px entre elas, altura 14 (progressBarSmallHeight),
 // laranja em andamento e verde com tudo completo. O numero de abates fica so no centro da barra do meio, com

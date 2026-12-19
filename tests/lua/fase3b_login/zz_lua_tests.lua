@@ -1,6 +1,6 @@
 -- Phase 3 part 2, group "login_web" (01-5, 01-6, 01-13, 01-14 Crash Report, 07-15, 10-9), offline:
 --   powershell -File tools\run_lua_tests.ps1 -Suite fase3b_login
--- The answers below are the JSON the site writes (D:\OT SERVER\WEBSITE\app\Http\Controllers\Api\
+-- The answers below are the JSON the site writes (app\Http\Controllers\Api\
 -- ClientLoginController.php): emailCodeError (line 255), deviceError (line 265), session with
 -- charactertradepayments (lines 297-307, 344), returnernotification (line 336) and trusteddevicetoken (line 350),
 -- worlds with restrictedstore (line 175; 'istournamentworld' is not in the client.exe 15.40 and is not read). LoginHttp.create is a fake: nothing is sent.

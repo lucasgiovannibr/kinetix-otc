@@ -6,7 +6,6 @@
 --   qml/DawnportTutorialPopup.qml l.284, 306, 332 (caption lines); qml/ProgressWidget.qml l.112 ("green")
 --   powershell -File tools\run_lua_tests.ps1 -Suite fase5_estilos_imagens
 -- Each result goes to the log as "LUATEST PASS|FAIL <name>". Nothing here talks to a server.
--- Files moved out are listed in D:/OT SERVER/backup/fase5-2026-12-18/LISTA-estilos_imagens.md.
 
 local passed, failed = 0, 0
 

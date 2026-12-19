@@ -1,5 +1,5 @@
-// Weapon Proficiency. Mirrors WeaponProficiencyDialog.qml of client.exe 15.40. Guide:
-// docs/funcionalidades/proficiencia/reshape.md. The columns of the perks are created by proficiency.lua.
+// Weapon Proficiency. Mirrors WeaponProficiencyDialog.qml of client.exe 15.40.
+// The columns of the perks are created by proficiency.lua.
 // An anchor to the edge of a sibling starts on its border pixel: the margins between siblings are the official ones
 // (marginNarrow 2, marginRelated 5, marginUnrelated 10) plus 1.
 

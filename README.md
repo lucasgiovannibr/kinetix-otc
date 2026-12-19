@@ -15,15 +15,15 @@ Cliente alternativo de Tibia para OTServ, com as janelas do jogo refeitas para f
 | **Manutenção** | Lucas Giovanni ([@lucasgiovannibr](https://github.com/lucasgiovannibr)) |
 
 <p>
-  <img src="docs/catalogo/capturas/login/select-character.png" height="300" alt="Janela Select Character"/>
-  <img src="docs/catalogo/capturas/forge/fusao.png" height="300" alt="Exaltation Forge, aba de fusão"/>
+  <img src="site/capturas/login/personagens.png" height="300" alt="Janela Select Character"/>
+  <img src="site/capturas/forge/fusao.png" height="300" alt="Exaltation Forge, aba de fusão"/>
 </p>
 
 Capturas do próprio cliente, tiradas pela suíte de testes offline.
 
 ## Sumário
 
-- [Documentação](#documentação)
+- [Site do projeto](#site-do-projeto)
 - [O que este fork tem](#o-que-este-fork-tem)
 - [Começo rápido](#começo-rápido)
 - [Configuração](#configuração)
@@ -33,59 +33,19 @@ Capturas do próprio cliente, tiradas pela suíte de testes offline.
 - [Contribuindo](#contribuindo)
 - [Créditos e licença](#créditos-e-licença)
 
-## Documentação
-
-A documentação é lida em **páginas HTML**, com menu e busca:
+## Site do projeto
 
 **[lucasgiovannibr.github.io/kinetix-otc](https://lucasgiovannibr.github.io/kinetix-otc/)**
 
-As mesmas páginas estão no repositório, para ler sem internet a partir do clone:
+Uma página para cada sistema do jogo, em linguagem de jogador: como usar, o que está feito, o que falta e o que ainda é diferente do oficial. A página [O que falta](https://lucasgiovannibr.github.io/kinetix-otc/falta.html) junta todas as pendências.
 
-```powershell
-start docs\catalogo\index.html
-```
-
-| Seção das páginas | O que traz |
-|---|---|
-| **Telas** | Uma ficha por janela: controles, regras, estados, pacotes, capturas e a situação em relação ao cliente oficial |
-| **Funcionalidades** | Uma pasta por sistema do jogo: como funciona, o que falta, roteiro de teste em jogo |
-| **Referência** | Como o cliente é: arquitetura, motor, protocolo, módulos Lua, interface, design system |
-| **Práticas** | Como trabalhar: build, receitas, padrões de tela, design visual |
-| **Projeto** | Pendências da 15.40, ambiente local, auditorias |
-| **Skills** | Regras e checklists usados pelos agentes de código |
-
-As páginas são **geradas**; ninguém edita `.html` à mão. A fonte são os `.md` de `docs/` e as fichas JSON de `docs/catalogo/dados/`:
-
-```powershell
-python tools/gen_catalogo.py
-```
-
-```powershell
-python tools/check_docs.py
-```
-
-Quem preferir ler no GitHub encontra o mesmo conteúdo em texto:
-
-| Assunto | Documento |
-|---|---|
-| Índice de tudo | [docs/README.md](docs/README.md) |
-| Arquitetura, boot e threads | [arquitetura](docs/referencia/arquitetura.md) |
-| Login, pacotes e opcodes | [protocolo-rede](docs/referencia/protocolo-rede.md) |
-| Módulos Lua e bindings | [lua-e-modulos](docs/referencia/lua-e-modulos.md) |
-| Interface (OTUI, HTML/CSS) | [interface](docs/referencia/interface.md) |
-| Design system (tokens e componentes `Tibia*`) | [design-system](docs/referencia/design-system.md) |
-| Qual módulo faz o quê | [catalogo-modulos](docs/referencia/catalogo-modulos.md) |
-| Regra do cliente de versão única | [versao-unica](docs/referencia/versao-unica.md) |
-| Compilação, testes e CI | [build-e-testes](docs/praticas/build-e-testes.md) |
-| Receitas para funcionalidade nova | [receitas](docs/praticas/receitas.md) |
-| O que falta da 15.40 | [pendencias-1540](docs/projeto/pendencias-1540.md) |
-| Como escrever e manter a documentação | [COMO-MANTER](docs/COMO-MANTER.md) · [páginas HTML](docs/catalogo/README.md) |
+As mesmas páginas estão em `site/`. Para ler sem internet, abra `site/index.html` no navegador.
 
 ## O que este fork tem
 
 ### Versão única
 
-O cliente fala **só a 15.40**. Não há seletor de versão, e o código novo não leva condição por versão. A versão fica em `FIXED_CLIENT_VERSION`, em [modules/gamelib/game.lua](modules/gamelib/game.lua). Regras e histórico da limpeza: [versao-unica](docs/referencia/versao-unica.md).
+O cliente fala **só a 15.40**. Não há seletor de versão, e o código novo não leva condição por versão. A versão fica em `FIXED_CLIENT_VERSION`, em [modules/gamelib/game.lua](modules/gamelib/game.lua).
 
 ### Telas refeitas ou revisadas
 
@@ -99,7 +59,7 @@ O cliente fala **só a 15.40**. Não há seletor de versão, e o código novo n�
 | Itens e comércio | Containers (com ordenação), Search Locker, Stash, Manage Containers, Store com Cosmetic Tokens, Market, inspect |
 | Sistemas | Cyclopedia, Prey, Task Board, Exaltation Forge, Imbuement, Daily Reward, calendário de aniversário, Blessings, Quest Log, Highscores, Social |
 
-O estado de cada módulo, inclusive o que ainda não funciona, está no [catálogo de módulos](docs/referencia/catalogo-modulos.md). O que falta para fechar a 15.40 está em [pendencias-1540](docs/projeto/pendencias-1540.md).
+O estado de cada sistema, inclusive o que ainda não funciona, está no [site do projeto](#site-do-projeto).
 
 ### Como as telas são conferidas
 
@@ -125,7 +85,7 @@ O estado de cada módulo, inclusive o que ainda não funciona, está no [catálo
 | Ordenação de containers, Team Finder e outros ajustes da 15.40 | Alterações do [fork do Canary](https://github.com/lucasgiovannibr/canary) |
 | Imagens da Store | Endereço que o servidor envia no login (`coinImagesURL` no `config.lua` dele) |
 | Painel do login, dicas, criação de conta | Um site que responda aos endereços de `Services` no [init.lua](init.lua) |
-| Friend List, Invitations e Search da janela Social | Só interface: o Canary não implementa |
+| Lista de amigos, convites e busca da janela Social | Alterações do [fork do Canary](https://github.com/lucasgiovannibr/canary); o Canary original não implementa |
 
 ## Começo rápido
 
@@ -209,9 +169,9 @@ cmake --build --preset windows-release
 
 O executável sai em `build/windows-release/bin/`. Sem `TOGGLE_BIN_FOLDER=ON`, ele é gravado na raiz do projeto e substitui o `otclient.exe` existente.
 
-O script [tools/build_local.cmd](tools/build_local.cmd) faz os dois passos, mas tem os caminhos do Visual Studio e do vcpkg fixos: ajuste-os para a sua máquina.
+O script [tools/build_local.cmd](tools/build_local.cmd) faz os dois passos. Ele usa o `VCPKG_ROOT` definido ou a pasta `vcpkg` na raiz do mesmo disco; o caminho do Visual Studio é fixo, ajuste-o para a sua máquina.
 
-Guias: [build e testes](docs/praticas/build-e-testes.md) · [CMake](docs/building/windows-%28cmake%29.md) · [solução do Visual Studio](docs/building/windows-%28visual-studio-solution%29.md) (`vc18/otclient.sln`)
+Guias: [CMake](docs/building/windows-%28cmake%29.md) · [solução do Visual Studio](docs/building/windows-%28visual-studio-solution%29.md) (`vc18/otclient.sln`)
 
 ### Outras plataformas
 
@@ -231,7 +191,7 @@ Para reaproveitar o cache do vcpkg entre presets e worktrees, veja o [cache de b
 
 ### Suítes offline em Lua
 
-As telas são testadas sem servidor: a suíte abre o cliente, simula jogador e pacotes, confere o resultado e grava as capturas usadas na documentação. Há uma pasta por suíte em `tests/lua/`.
+As telas são testadas sem servidor: a suíte abre o cliente, simula jogador e pacotes, confere o resultado e grava as capturas das telas. Há uma pasta por suíte em `tests/lua/`.
 
 ```powershell
 powershell -File tools\run_lua_tests.ps1 -Suite forge
@@ -257,7 +217,7 @@ ctest --test-dir build/windows-tests --output-on-failure
 
 ### CI
 
-Os workflows de `.github/workflows/` vêm do projeto original: compilam para Windows, Linux, macOS, Android, Web e Docker, conferem a sintaxe dos arquivos Lua e rodam análise estática. As suítes offline não rodam no CI. O workflow `pages.yml`, deste fork, publica as páginas da documentação.
+Os workflows de `.github/workflows/` vêm do projeto original: compilam para Windows, Linux, macOS, Android, Web e Docker, conferem a sintaxe dos arquivos Lua e rodam análise estática. As suítes offline não rodam no CI. O workflow `pages.yml`, deste fork, publica o site do projeto.
 
 ## Estrutura do projeto
 
@@ -269,9 +229,10 @@ Os workflows de `.github/workflows/` vêm do projeto original: compilam para Win
 | `mods/` | Módulos extras (bot, perfis, botões) |
 | `data/` | Imagens, fontes, estilos, idiomas, partículas e assets |
 | `data/styles/` | Design system: tokens e componentes `Tibia*` |
-| `docs/` | Documentação em texto (`.md`) e as páginas geradas em `docs/catalogo/` |
+| `site/` | Site do projeto (páginas HTML prontas) |
+| `docs/` | Guias de compilação e de formatos, do projeto original |
 | `tests/` | Testes em C++ e suítes offline em `tests/lua/` |
-| `tools/` | Build local, gerador e verificador da documentação, execução das suítes |
+| `tools/` | Build local, execução das suítes e geradores de dados |
 | `android/`, `browser/` | Ports para Android e WebAssembly |
 | `vc18/` | Solução do Visual Studio |
 | `records/` | Gravações de sessão `.cam` ([como usar](records/README.md)) |
@@ -286,7 +247,6 @@ O `mods/game_bot` permite automação no cliente. Se o seu servidor não aceita 
 - `GameFeature` nova só para opção que se liga e desliga, em `src/client/const.h` **e** em `modules/gamelib/const.lua`, com o mesmo número.
 - Chamadas OpenGL só na thread principal (`g_mainDispatcher`).
 - Mudanças no download de assets seguem as regras do [AGENTS.md](AGENTS.md).
-- Ao mudar uma tela, atualize a ficha dela; ao mudar um documento, rode `python tools/gen_catalogo.py`.
 - Estilo definido em `.editorconfig`.
 
 Problemas do cliente em geral, sem relação com as mudanças deste fork: [issues do projeto original](https://github.com/opentibiabr/otclient/issues).

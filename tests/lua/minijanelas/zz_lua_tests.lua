@@ -1,4 +1,4 @@
--- Sidebar mini windows offline tests (docs/funcionalidades/mini-janelas/analise.md, step 1):
+-- Sidebar mini windows offline tests:
 --   * 0xD0 TRACKQUESTFLAGS sent byte by byte as the official 15.40 (ends in the two bools, no extra byte);
 --   * 0x5D IMBUEMENTDURATIONS through the C++ reader with slot 0 empty and slot 1 imbued: the imbuement shows;
 --   * header buttons declared in the frame (header-buttons): which show and where (step 4);

@@ -1,5 +1,5 @@
 // Design system: previa do personagem. Espelha o OutfitPreviewPanel do client.exe 15.40 (janelas de outfit, "Try" da
-// Store, presets). Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Store, presets). Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (QML): piso do objeto 429 atras, montaria e personagem no meio e o familiar dois pisos a direita (com ele, o
 // personagem anda um piso para a esquerda). `preview-scale: 2` (scaleFactor) e a janela; os presets usam 1.

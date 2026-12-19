@@ -1,5 +1,5 @@
 // Design system: texto. Espelha o TibiaText do client.exe 15.40 (Text com styleType, padrao "Dialog").
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: font defaultTextFont (Verdana 11 px negrito), color = textColors[styleType] e textColors.Disabled
 // quando desativado, elide ElideRight. Cada estilo abaixo e um styleType; os demais papeis estao nos tokens

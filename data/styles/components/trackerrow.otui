@@ -1,6 +1,6 @@
 // Design system: linha de rastreador com criatura, icone, nome e barra fina. Espelha a linha do KillTrackerWidget.qml
 // do client.exe 15.40 (altura 22 contando o espaco entre linhas; aqui 19 + 3 de espaco, medidas do print oficial).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial (RowLayout, spacing 2): caixa 22x22 com a criatura de 18x18 no centro (ou a imagem substituta); icone de
 // 15x15 (bonus da presa, bounty points, task tokens); coluna com o nome (TibiaText, corta com "...") e embaixo a

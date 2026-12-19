@@ -1,5 +1,5 @@
 // Design system: molduras e separadores. Espelham os TibiaFrame* e TibiaHorizontal/VerticalSeparator do
-// client.exe 15.40. Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// client.exe 15.40. Nao copie estas linhas numa tela: herde o componente.
 //
 // As molduras nao poem padding: o conteudo fica a marginsToContent da borda de fora, que a tela aplica com
 // margens ($frame-1pixel-content-margin etc. nos tokens) ou com padding na instancia.

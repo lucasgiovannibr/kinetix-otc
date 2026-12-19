@@ -1,5 +1,5 @@
 // HD Mode (project feature): contour filter for the enlarged map. The colours of the sprites never change.
-// Loaded by MapView::loadHDShader; analysis in docs/funcionalidades/modo-hd/analise.md.
+// Loaded by MapView::loadHDShader.
 uniform sampler2D u_Tex0;
 uniform float u_Opacity;
 varying vec2 v_TexCoord;

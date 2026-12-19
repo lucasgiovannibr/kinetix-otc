@@ -1,4 +1,4 @@
--- Phase 1, group G5 (docs/projeto/auditoria-2026-12-17): offline tests of the Lua interface fixes.
+-- Phase 1, group G5 (audit of 2026-12-17): offline tests of the Lua interface fixes.
 --   11-4  0x2D team list: the u16 and the list only follow when the first byte is 0
 --   11-6  combat controls: Expert Mode off asks for the dove; PvP and hand buttons follow the game state
 --   11-17 battle list: the onResize guard is installed once per window

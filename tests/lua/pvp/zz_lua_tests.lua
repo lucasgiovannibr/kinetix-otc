@@ -1,4 +1,4 @@
--- PvP offline tests (B1 of docs/funcionalidades/combate-pvp): 0xB7, 0xB8 and 0x93 go through the C++ reader, and the
+-- PvP offline tests: 0xB7, 0xB8 and 0x93 go through the C++ reader, and the
 -- Unjustified Points widget is checked against the official 15.40 texts and colour rule.
 --   powershell -File tools\run_lua_tests.ps1 -Suite pvp
 -- Each result goes to the log as "LUATEST PASS|FAIL <name>". Nothing here talks to a real server.

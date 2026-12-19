@@ -1,6 +1,6 @@
 // Design system: campo de texto. Espelha o TibiaTextField do client.exe 15.40.
 // Medidas, cores e estados vem do QML oficial; valores so por token (data/styles/0-tokens.otui).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 //   TibiaTextField          campo de uma linha (o padrao)
 //   TibiaPasswordField      igual, com o texto escondido

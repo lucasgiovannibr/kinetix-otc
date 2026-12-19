@@ -1,5 +1,5 @@
 // Design system: caixa de valor com moeda. Espelha o TibiaCurrencyView do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: Item 104x20 (currencyViewWidth x currencyViewHeight) com TibiaFrame1PixelDown e, 1 px para dentro,
 // backdrop-dark-grey repetido; numa linha o preco (TibiaText "Dialog", vermelho "CurrencyLowBalance" quando

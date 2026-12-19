@@ -1,6 +1,6 @@
 // Design system: calendario. Espelha o TibiaCalendarDay, o TibiaCalendarDayCaption e o Calendar em volta deles no
 // client.exe 15.40 (janela Event Schedule, tela de login e TibiaCalendarDatePicker).
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 // Logica em modules/corelib/ui/uitibiacalendar.lua.
 //
 // TibiaCalendarDay: separador em cima e a direita por dentro da celula. Fundo: selecionado ou hoje #585858, mes

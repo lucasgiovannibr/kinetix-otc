@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exaltation Forge | Kinetix OTC</title>
+<meta name="description" content="Janela para aumentar o tier dos itens, passar o tier de um item para outro e converter dust, slivers e exalted cores.">
+<link rel="icon" href="imagens/marca.png">
+<link rel="stylesheet" href="estilo.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="menu">
+<div class="barra"><a class="marca" href="index.html"><img src="imagens/marca.png" alt="">Kinetix OTC</a>
+<button class="abrir" type="button" aria-expanded="false" aria-controls="links">Menu</button></div>
+<nav class="links" id="links" aria-label="Sistemas">
+<h2>Comércio e itens</h2>
+<ul>
+<li><a class="item" href="market.html"><img class="icone" src="imagens/icones/market.png" alt="">Market</a></li>
+<li><a class="item" href="store.html"><img class="icone" src="imagens/icones/store.png" alt="">Store</a></li>
+<li><a class="item" href="locker.html"><img class="icone" src="imagens/icones/locker.png" alt="">Locker e Stash</a></li>
+<li><a class="item" href="forge.html" aria-current="page"><img class="icone" src="imagens/icones/forge.png" alt="">Exaltation Forge</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#telas">O que tem em cada tela</a></li><li><a href="#materiais">O que se gasta</a></li><li><a href="#custos">Dust e chance em cada modo</a></li><li><a href="#classificacao">Até onde cada item vai</a></li><li><a href="#bonus">O que o tier dá</a></li><li><a href="#sorte">Bônus que a fusão pode dar</a></li><li><a href="#teste-em-jogo">O que falta testar em jogo</a></li></ul></li>
+<li><a class="item" href="imbuements.html"><img class="icone" src="imagens/icones/imbuements.png" alt="">Imbuements</a></li>
+</ul>
+<h2>Personagem</h2>
+<ul>
+<li><a class="item" href="personagem.html"><img class="icone" src="imagens/icones/personagem.png" alt="">Personagem na tela</a></li>
+<li><a class="item" href="login.html"><img class="icone" src="imagens/icones/login.png" alt="">Login e conta</a></li>
+<li><a class="item" href="roda.html"><img class="icone" src="imagens/icones/roda.png" alt="">Roda do Destino</a></li>
+<li><a class="item" href="proficiencia.html"><img class="icone" src="imagens/icones/proficiencia.png" alt="">Proficiência de armas</a></li>
+<li><a class="item" href="outfits.html"><img class="icone" src="imagens/icones/outfits.png" alt="">Outfits e pódios</a></li>
+</ul>
+<h2>Aventura</h2>
+<ul>
+<li><a class="item" href="cyclopedia.html"><img class="icone" src="imagens/icones/cyclopedia.png" alt="">Cyclopedia</a></li>
+<li><a class="item" href="prey.html"><img class="icone" src="imagens/icones/prey.png" alt="">Prey e Task Board</a></li>
+<li><a class="item" href="recompensa.html"><img class="icone" src="imagens/icones/recompensa.png" alt="">Recompensas e calendário</a></li>
+<li><a class="item" href="boss.html"><img class="icone" src="imagens/icones/boss.png" alt="">Dificuldade de boss</a></li>
+<li><a class="item" href="pvp.html"><img class="icone" src="imagens/icones/pvp.png" alt="">Combate e PvP</a></li>
+</ul>
+<h2>Interface</h2>
+<ul>
+<li><a class="item" href="chat.html"><img class="icone" src="imagens/icones/chat.png" alt="">Chat, falas e Exiva</a></li>
+<li><a class="item" href="mini-janelas.html"><img class="icone" src="imagens/icones/mini-janelas.png" alt="">Mini janelas</a></li>
+<li><a class="item" href="opcoes.html"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a></li>
+<li><a class="item" href="npc.html"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a></li>
+<li><a class="item" href="social.html"><img class="icone" src="imagens/icones/social.png" alt="">Social</a></li>
+<li><a class="item" href="tutorial.html"><img class="icone" src="imagens/icones/tutorial.png" alt="">Tutorial e ajuda</a></li>
+</ul>
+<h2>Projeto</h2>
+<ul>
+<li><a class="item" href="falta.html">O que falta</a></li>
+<li><a class="item" href="index.html#novidades">Novidades</a></li>
+<li><a class="item" href="https://github.com/lucasgiovannibr/kinetix-otc">Código no GitHub</a></li>
+</ul>
+</nav></header>
+<div class="pagina">
+<main>
+<div class="cabeca"><div class="largura linha"><div class="nicho"><img class="icone" src="imagens/icones/forge.png" alt=""></div>
+<div><h1>Exaltation Forge</h1><p>Janela para aumentar o tier dos itens, passar o tier de um item para outro e converter dust, slivers e exalted cores.</p></div></div></div>
+<div class="largura">
+<div class="aviso painel offline"><p>A janela foi aberta em jogo em 13 de dezembro de 2026 e os defeitos vistos ali foram corrigidos. A versão atual foi testada só fora do jogo, com dados simulados.</p><span>Atualizado em 19 de dezembro de 2026</span></div>
+<div class="galeria painel"><figure><a href="capturas/forge/fusao.png"><img src="capturas/forge/fusao.png" alt="Fusão: Item escolhido, custos, chance de sucesso e o botão que faz a fusão."></a><figcaption><strong>Fusão.</strong> <span>Item escolhido, custos, chance de sucesso e o botão que faz a fusão.</span></figcaption></figure>
+<div class="miniaturas"><a href="capturas/forge/fusao.png" data-titulo="Fusão" data-legenda="Item escolhido, custos, chance de sucesso e o botão que faz a fusão." aria-current="true"><img src="capturas/forge/fusao.png" alt="" loading="lazy">Fusão</a><a href="capturas/forge/transferir.png" data-titulo="Transferir" data-legenda="Passa o tier de um item para outro da mesma classificação."><img src="capturas/forge/transferir.png" alt="" loading="lazy">Transferir</a><a href="capturas/forge/conversao.png" data-titulo="Conversão" data-legenda="Troca de dust e slivers e aumento do limite de dust."><img src="capturas/forge/conversao.png" alt="" loading="lazy">Conversão</a><a href="capturas/forge/historico.png" data-titulo="Histórico" data-legenda="O que você já fez na Forge, com data e resultado."><img src="capturas/forge/historico.png" alt="" loading="lazy">Histórico</a><a href="capturas/forge/resultado.png" data-titulo="Resultado" data-legenda="Janela que mostra se a fusão deu certo."><img src="capturas/forge/resultado.png" alt="" loading="lazy">Resultado</a></div></div>
+<section id="situacao"><h2>Situação</h2>
+<div class="listas">
+<div class="lista painel feito"><h2>Feito <span>11</span></h2>
+<ul>
+<li>Fusão comum, com a chance de sucesso e o risco de perder tier na tela.</li>
+<li>Gastar exalted cores para melhorar a chance ou reduzir a perda.</li>
+<li>Fusão por Convergência.</li>
+<li>Transferência de tier, comum e por Convergência.</li>
+<li>Converter dust em slivers e slivers em exalted cores.</li>
+<li>Aumentar o limite de dust de 20 em 20.</li>
+<li>Custos em vermelho quando falta saldo.</li>
+<li>Explicação de cada parte ao passar o mouse.</li>
+<li>Resultado com animação e aviso dos bônus da fusão.</li>
+<li>Histórico com várias páginas.</li>
+<li>Textos da janela em português.</li>
+</ul></div>
+<div class="coluna">
+<div class="lista painel falta"><h2>Falta <span>5</span></h2>
+<ul>
+<li>Testar tudo em jogo, com o servidor.</li>
+<li>Modo só de consulta, quando a Forge é aberta longe dela. No oficial, a janela avisa que é preciso ir até a Exaltation Forge.</li>
+<li>Reconhecer o bônus que enche o dust até o limite.</li>
+<li>Mostrar o ícone da moeda no meio das frases de ajuda e de bônus.</li>
+<li>Traduzir os detalhes do histórico, que o servidor manda em inglês.</li>
+</ul></div>
+<div class="lista painel diferente"><h2>Diferente do oficial <span>3</span></h2>
+<ul>
+<li>O histórico mostra Fusão e Transferir mesmo quando a ação foi por Convergência.</li>
+<li>O limite máximo de dust é 4.600 no nosso servidor. O número é uma estimativa, porque não achamos o valor oficial.</li>
+<li>No nosso servidor, o prêmio da fusão chega antes de a animação do resultado terminar. Ainda não sabemos se no oficial é assim.</li>
+</ul></div>
+</div></div></section>
+<section id="como-funciona"><h2>Como funciona</h2><p class="intro">O tier é um nível extra do item e dá bônus em combate. Para subir o tier, você usa a Exaltation Forge e gasta outro item, dust, gold e, se quiser, exalted cores.</p>
+<div class="grade"><div class="painel bloco passo"><div><h3>Fundir dois itens</h3><ol class="passos"><li>Tenha dois itens iguais, com o mesmo tier e sem imbuement.</li><li>Na aba Fusão, escolha o item na lista.</li><li>Confira os custos. O que faltar aparece em vermelho.</li><li>Clique no botão com os dois itens para tentar.</li></ol></div><div class="moldura"><img class="" src="capturas/forge/passo-fusao.png" alt="Fusão pronta, com o item de tier 1 e o resultado de tier 2" width="468" height="313" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Melhorar a chance</h3><ol class="passos"><li>Melhorar para 65% aumenta a chance de sucesso, que começa em 50%.</li><li>Reduzir para 50% dá uma chance de o segundo item não perder tier se a fusão falhar.</li><li>Cada opção custa um exalted core. Dá para usar as duas.</li><li>Clique de novo para desistir da opção.</li></ol></div><div class="moldura"><img class="" src="capturas/forge/passo-chance.png" alt="Perda de tier reduzida para 50%, em verde" width="468" height="121" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Transferir o tier</h3><ol class="passos"><li>Na aba Transferir, escolha à esquerda o item que vai perder o tier.</li><li>Escolha à direita o item que vai receber.</li><li>Os dois precisam ter a mesma classificação.</li><li>O item da esquerda é consumido. Ele precisa ter pelo menos tier 2, e o outro recebe um tier a menos.</li></ol></div><div class="moldura"><img class="" src="capturas/forge/tela-transferir.png" alt="Aba Transferir, com as duas listas e os requisitos" width="468" height="230" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Conseguir exalted cores</h3><ol class="passos"><li>Na aba Conversão, troque 60 dust por 3 slivers.</li><li>Troque 50 slivers por 1 exalted core.</li><li>Se o dust bater no limite, gaste dust para aumentar esse limite.</li></ol></div><div class="moldura"><img class="" src="capturas/forge/tela-conversao.png" alt="Três conversões: dust, slivers e limite de dust" width="468" height="255" loading="lazy"></div></div></div></section>
+<section id="telas"><h2>O que tem em cada tela</h2>
+<div class="grade duas"><div class="painel bloco"><div class="moldura"><img class="" src="capturas/forge/tela-convergencia.png" alt="Fusão por Convergência, que pede 130 dust" width="468" height="230" loading="lazy"></div><h3>Convergência</h3><p>Um modo mais caro e sem risco, só para itens de classificação 4.</p><ul class="pontos"><li>A fusão sempre dá certo.</li><li>Os dois itens podem ser diferentes, desde que sejam da mesma parte do corpo e do mesmo tier.</li><li>Não há bônus na fusão.</li><li>Na transferência, o tier passa inteiro.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/forge/resultado.png" alt="Resultado de uma fusão que falhou" width="400" height="211" loading="lazy"></div><h3>Resultado</h3><p>Abre depois de cada fusão ou transferência.</p><ul class="pontos"><li>As setas se enchem antes de mostrar o resultado.</li><li>Sucesso em verde, falha em vermelho.</li><li>Se houver bônus, ele aparece em seguida.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/forge/tela-historico.png" alt="Linhas do histórico, com os detalhes em inglês" width="468" height="136" loading="lazy"></div><h3>Histórico</h3><p>Tudo o que você fez na Forge.</p><ul class="pontos"><li>Data e hora, ação e detalhes.</li><li>Botões para a página anterior e a próxima.</li></ul></div><div class="painel bloco"><h3>Conversão</h3><p>Pode ser aberta pelo botão Abrir Exaltation Forge do painel.</p><ul class="pontos"><li>Três trocas lado a lado.</li><li>Saldo de gold, dust, slivers e exalted cores embaixo da janela.</li></ul></div></div></section>
+<section id="materiais"><h2>O que se gasta</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/forge-dust.png" alt="" width="36" height="24" loading="lazy"></div><div><h3>Dust</h3></div></div><p>Usado em toda fusão e transferência. Há um limite de quanto você pode juntar.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/forge-sliver.png" alt="" width="36" height="36" loading="lazy"></div><div><h3>Slivers</h3><strong>50 por core</strong></div></div><p>Vêm do dust e viram exalted cores.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/forge-core.png" alt="" width="36" height="36" loading="lazy"></div><div><h3>Exalted cores</h3></div></div><p>Melhoram a fusão comum e são exigidos na transferência.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/gold.png" alt="" width="36" height="36" loading="lazy"></div><div><h3>Gold</h3></div></div><p>O preço aparece embaixo do botão, antes de você confirmar.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/forge-fusion.png" alt="" width="28" height="26" loading="lazy"></div><div><h3>Segundo item</h3></div></div><p>É consumido se a fusão der certo. Se falhar, perde um tier ou some, quando já estava sem tier.</p></div></div></section>
+<section id="custos"><h2>Dust e chance em cada modo</h2><p class="intro">Valores usados hoje no nosso servidor.</p>
+<div class="painel quadro"><table class="numeros"><thead><tr><th scope="col">Ação</th><th scope="col">Dust</th><th scope="col">Chance de sucesso</th></tr></thead><tbody>
+<tr><td data-coluna="Ação">Fusão</td><td data-coluna="Dust">100</td><td data-coluna="Chance de sucesso">50%, ou 65% com um exalted core</td></tr>
+<tr><td data-coluna="Ação">Fusão por Convergência</td><td data-coluna="Dust">130</td><td data-coluna="Chance de sucesso">100%</td></tr>
+<tr><td data-coluna="Ação">Transferência</td><td data-coluna="Dust">100</td><td data-coluna="Chance de sucesso">Não há sorteio</td></tr>
+<tr><td data-coluna="Ação">Transferência por Convergência</td><td data-coluna="Dust">160</td><td data-coluna="Chance de sucesso">Não há sorteio</td></tr>
+</tbody></table></div></section>
+<section id="classificacao"><h2>Até onde cada item vai</h2><p class="intro">A classificação do item define o tier máximo.</p>
+<div class="painel quadro"><table class="numeros"><thead><tr><th scope="col">Classificação</th><th scope="col">Tier máximo</th></tr></thead><tbody>
+<tr><td data-coluna="Classificação">Sem classificação</td><td data-coluna="Tier máximo">Não sobe</td></tr>
+<tr><td data-coluna="Classificação">1</td><td data-coluna="Tier máximo">1</td></tr>
+<tr><td data-coluna="Classificação">2</td><td data-coluna="Tier máximo">2</td></tr>
+<tr><td data-coluna="Classificação">3</td><td data-coluna="Tier máximo">3</td></tr>
+<tr><td data-coluna="Classificação">4</td><td data-coluna="Tier máximo">10</td></tr>
+</tbody></table></div></section>
+<section id="bonus"><h2>O que o tier dá</h2><p class="intro">Quanto maior o tier, maior a chance de o efeito acontecer.</p>
+<div class="painel bloco"><ul class="pontos largos"><li>Armas: chance de causar 60% a mais de dano.</li><li>Armaduras: chance de anular todo o dano de um ataque.</li><li>Elmos: chance de reduzir os cooldowns durante o combate.</li><li>Calças: chance de ativar Transcendence, que transforma o personagem em avatar por alguns segundos.</li><li>Botas: aumentam os efeitos dos outros itens com tier.</li></ul></div></section>
+<section id="sorte"><h2>Bônus que a fusão pode dar</h2><p class="intro">Às vezes a fusão comum traz uma surpresa boa. A janela mostra qual foi:</p>
+<div class="painel bloco"><ul class="pontos largos"><li>O dust, os exalted cores ou o gold não são gastos.</li><li>O segundo item só perde um tier, em vez de ser consumido.</li><li>Você fica com o segundo item e o tier dele.</li><li>Os dois itens ganham um tier.</li><li>O item ganha dois tiers de uma vez.</li></ul></div></section>
+<section id="teste-em-jogo"><h2>O que falta testar em jogo</h2><p class="intro">A versão atual passou nos testes com dados simulados. Com o servidor ligado, ainda é preciso:</p>
+<div class="painel bloco"><ul class="pontos largos"><li>Fazer uma fusão comum com e sem exalted cores.</li><li>Fazer uma fusão e uma transferência por Convergência.</li><li>Transferir o tier entre dois itens.</li><li>Fazer as três conversões e conferir o saldo.</li><li>Abrir um histórico com várias páginas.</li><li>Ver um resultado com bônus.</li><li>Conferir se os itens aparecem no lugar certo dentro do botão.</li></ul></div></section>
+</div>
+</main>
+<footer><p class="largura">Projeto de fãs, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p></footer>
+</div>
+</body>
+</html>

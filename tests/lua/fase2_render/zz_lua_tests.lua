@@ -1,4 +1,4 @@
--- Phase 2, group G2 (docs/projeto/auditoria-2026-12-17): offline tests of the map render fixes.
+-- Phase 2, group G2 (audit of 2026-12-17): offline tests of the map render fixes.
 --   02-9  numbers of the same tile side by side, as NumericalEffectsTemplate.qml (15.40): nothing is summed or
 --         stacked; the first is centered (x = -width / 2), each next one 2 px to the right of the previous; once
 --         the used width reaches 48 px the rest waits hidden (offset 0,0) until an earlier number goes away

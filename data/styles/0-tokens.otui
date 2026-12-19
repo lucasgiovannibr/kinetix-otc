@@ -1,7 +1,7 @@
 // Design system: tokens oficiais do cliente 15.40.
-// Fonte: TibiaStyle.qml do client.exe 15.40 (D:\OT SERVER\PARSE-CLIENT\dados-protocolo\recursos-exe-1540\TibiaStyle.qml).
+// Fonte: TibiaStyle.qml do client.exe 15.40.
 // Cada token leva o nome oficial em kebab-case, com o prefixo do grupo. Valor novo so entra aqui se vier do
-// oficial; medida de uma tela so fica na tela (ou no componente dela). Guia: docs/referencia/design-system.md.
+// oficial; medida de uma tela so fica na tela (ou no componente dela).
 // Carregado antes de todos os estilos (modules/client_styles/styles.lua). Uso: `color: $text-dialog`.
 
 // ---------------------------------------------------------------------------------------------------------

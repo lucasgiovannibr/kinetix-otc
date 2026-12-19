@@ -1,5 +1,5 @@
 // Design system: botoes. Espelham o TibiaButton e o Button do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // TibiaButton (QML): fundo Optimized1PixelBorderImage com /images/skin/classic/button-<cor>-up.png e
 // -down.png (cor padrao "grey"), borda de 1 px; a imagem de baixo vale para pressionado e marcado.

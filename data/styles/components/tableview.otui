@@ -1,5 +1,5 @@
 // Design system: tabela. Espelha o TibiaTableView do client.exe 15.40 (46 usos), feito sobre o TableView antigo
-// do Qt. Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// do Qt. Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: moldura TibiaFrame1PixelDown com fundo tableViewBackgroundColor (#404040); cabecalho de 16
 // (tableViewHeaderHeight) em #363636, texto TibiaText a marginNarrow (2) da esquerda, separador horizontal embaixo

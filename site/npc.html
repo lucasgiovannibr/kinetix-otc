@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversa com NPC | Kinetix OTC</title>
+<meta name="description" content="A janela que abre ao falar com um NPC, com botões de resposta, palavras clicáveis e a troca de itens ao lado.">
+<link rel="icon" href="imagens/marca.png">
+<link rel="stylesheet" href="estilo.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="menu">
+<div class="barra"><a class="marca" href="index.html"><img src="imagens/marca.png" alt="">Kinetix OTC</a>
+<button class="abrir" type="button" aria-expanded="false" aria-controls="links">Menu</button></div>
+<nav class="links" id="links" aria-label="Sistemas">
+<h2>Comércio e itens</h2>
+<ul>
+<li><a class="item" href="market.html"><img class="icone" src="imagens/icones/market.png" alt="">Market</a></li>
+<li><a class="item" href="store.html"><img class="icone" src="imagens/icones/store.png" alt="">Store</a></li>
+<li><a class="item" href="locker.html"><img class="icone" src="imagens/icones/locker.png" alt="">Locker e Stash</a></li>
+<li><a class="item" href="forge.html"><img class="icone" src="imagens/icones/forge.png" alt="">Exaltation Forge</a></li>
+<li><a class="item" href="imbuements.html"><img class="icone" src="imagens/icones/imbuements.png" alt="">Imbuements</a></li>
+</ul>
+<h2>Personagem</h2>
+<ul>
+<li><a class="item" href="personagem.html"><img class="icone" src="imagens/icones/personagem.png" alt="">Personagem na tela</a></li>
+<li><a class="item" href="login.html"><img class="icone" src="imagens/icones/login.png" alt="">Login e conta</a></li>
+<li><a class="item" href="roda.html"><img class="icone" src="imagens/icones/roda.png" alt="">Roda do Destino</a></li>
+<li><a class="item" href="proficiencia.html"><img class="icone" src="imagens/icones/proficiencia.png" alt="">Proficiência de armas</a></li>
+<li><a class="item" href="outfits.html"><img class="icone" src="imagens/icones/outfits.png" alt="">Outfits e pódios</a></li>
+</ul>
+<h2>Aventura</h2>
+<ul>
+<li><a class="item" href="cyclopedia.html"><img class="icone" src="imagens/icones/cyclopedia.png" alt="">Cyclopedia</a></li>
+<li><a class="item" href="prey.html"><img class="icone" src="imagens/icones/prey.png" alt="">Prey e Task Board</a></li>
+<li><a class="item" href="recompensa.html"><img class="icone" src="imagens/icones/recompensa.png" alt="">Recompensas e calendário</a></li>
+<li><a class="item" href="boss.html"><img class="icone" src="imagens/icones/boss.png" alt="">Dificuldade de boss</a></li>
+<li><a class="item" href="pvp.html"><img class="icone" src="imagens/icones/pvp.png" alt="">Combate e PvP</a></li>
+</ul>
+<h2>Interface</h2>
+<ul>
+<li><a class="item" href="chat.html"><img class="icone" src="imagens/icones/chat.png" alt="">Chat, falas e Exiva</a></li>
+<li><a class="item" href="mini-janelas.html"><img class="icone" src="imagens/icones/mini-janelas.png" alt="">Mini janelas</a></li>
+<li><a class="item" href="opcoes.html"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a></li>
+<li><a class="item" href="npc.html" aria-current="page"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#botoes">Os botões de resposta</a></li><li><a href="#troca">A troca por dentro</a></li><li><a href="#opcoes">Opções da troca</a></li><li><a href="#janela">A janela</a></li><li><a href="#teste-em-jogo">O que falta testar em jogo</a></li></ul></li>
+<li><a class="item" href="social.html"><img class="icone" src="imagens/icones/social.png" alt="">Social</a></li>
+<li><a class="item" href="tutorial.html"><img class="icone" src="imagens/icones/tutorial.png" alt="">Tutorial e ajuda</a></li>
+</ul>
+<h2>Projeto</h2>
+<ul>
+<li><a class="item" href="falta.html">O que falta</a></li>
+<li><a class="item" href="index.html#novidades">Novidades</a></li>
+<li><a class="item" href="https://github.com/lucasgiovannibr/kinetix-otc">Código no GitHub</a></li>
+</ul>
+</nav></header>
+<div class="pagina">
+<main>
+<div class="cabeca"><div class="largura linha"><div class="nicho"><img class="icone" src="imagens/icones/npc.png" alt=""></div>
+<div><h1>Conversa com NPC</h1><p>A janela que abre ao falar com um NPC, com botões de resposta, palavras clicáveis e a troca de itens ao lado.</p></div></div></div>
+<div class="largura">
+<div class="aviso painel offline"><p>Testado só fora do jogo, com NPCs e falas simulados. Falta seguir o roteiro com o servidor ligado.</p><span>Atualizado em 19 de dezembro de 2026</span></div>
+<div class="galeria painel"><figure><a href="capturas/npc/troca.png"><img src="capturas/npc/troca.png" alt="Conversa com troca: As falas à esquerda e os itens que o NPC vende à direita."></a><figcaption><strong>Conversa com troca.</strong> <span>As falas à esquerda e os itens que o NPC vende à direita.</span></figcaption></figure>
+<div class="miniaturas"><a href="capturas/npc/troca.png" data-titulo="Conversa com troca" data-legenda="As falas à esquerda e os itens que o NPC vende à direita." aria-current="true"><img src="capturas/npc/troca.png" alt="" loading="lazy">Conversa com troca</a><a href="capturas/npc/conversa.png" data-titulo="Só conversa" data-legenda="Sem a troca aberta, a janela fica mais estreita."><img src="capturas/npc/conversa.png" alt="" loading="lazy">Só conversa</a><a href="capturas/npc/venda.png" data-titulo="Vender ao NPC" data-legenda="Três peças escolhidas, com o preço total antes de vender."><img src="capturas/npc/venda.png" alt="" loading="lazy">Vender ao NPC</a><a href="capturas/npc/aviso.png" data-titulo="Aviso de quantidade" data-legenda="Aparece quando a compra ou a venda passa de 100 itens."><img src="capturas/npc/aviso.png" alt="" loading="lazy">Aviso de quantidade</a></div></div>
+<section id="situacao"><h2>Situação</h2>
+<div class="listas">
+<div class="lista painel feito"><h2>Feito <span>11</span></h2>
+<ul>
+<li>Janela própria para a conversa, com o nome e a figura do NPC.</li>
+<li>Palavras azuis que respondem ao NPC com um clique.</li>
+<li>Botões para responder sim, não e tchau, negociar, usar o banco e viajar.</li>
+<li>Conversa com mais de um NPC na mesma janela, sem perder o texto.</li>
+<li>Compra e venda ao lado da conversa, com busca, ordenação e barra de quantidade.</li>
+<li>Aviso antes de negociar mais de 100 itens, que pode ser desligado.</li>
+<li>Troca em outra moeda, com o nome dela e quanto você tem.</li>
+<li>Fechar no X encerra a conversa também para o NPC.</li>
+<li>Atalhos de texto vão para o NPC enquanto a janela está aberta.</li>
+<li>Janela que muda de tamanho e lembra o lugar onde ficou.</li>
+<li>Janela e troca em português.</li>
+</ul></div>
+<div class="coluna">
+<div class="lista painel falta"><h2>Falta <span>2</span></h2>
+<ul>
+<li>Testar tudo em jogo, com o servidor.</li>
+<li>As falas continuam em inglês, porque vêm do servidor. As palavras que o NPC entende também são em inglês.</li>
+</ul></div>
+<div class="lista painel diferente"><h2>Diferente do oficial <span>2</span></h2>
+<ul>
+<li>A moldura branca que mostra a troca em uso pode continuar acesa depois de alguns cliques fora dela. No oficial, qualquer clique fora da troca já a desliga.</li>
+<li>Ainda precisamos comparar o que acontece ao clicar em vários botões seguidos, quando o servidor recusa uma das falas.</li>
+</ul></div>
+</div></div></section>
+<section id="como-funciona"><h2>Como funciona</h2><p class="intro">Diga hi perto de um NPC e a janela abre. A conversa continua sendo a mesma do Tibia, com palavras em inglês. A janela só deixa as respostas a um clique. A conversa também fica guardada na aba NPCs do chat.</p>
+<div class="grade"><div class="painel bloco passo"><div><h3>Conversar</h3><ol class="passos"><li>Diga hi perto do NPC.</li><li>Clique em uma palavra azul para perguntar sobre ela.</li><li>Use os botões de baixo para respostas prontas, como sim e tchau.</li><li>Se preferir, digite na linha de baixo e aperte Enter.</li></ol></div><div class="moldura"><img class="" src="capturas/npc/passo-falar.png" alt="Fala do NPC Quentin, com as palavras trade e mail em azul" width="370" height="110" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Comprar do NPC</h3><ol class="passos"><li>Clique em trade na fala ou no botão de troca.</li><li>Escolha o item na lista. Os apagados são os que você não pode comprar agora.</li><li>Ajuste a quantidade pela barra ou digite o número.</li><li>Confira o preço total e clique em Comprar, embaixo.</li></ol></div><div class="moldura"><img class="" src="capturas/npc/passo-comprar.png" alt="Lista de itens à venda, com preço e peso" width="187" height="147" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Vender ao NPC</h3><ol class="passos"><li>Clique em Vender, no topo da troca.</li><li>Escolha o item. A quantidade já começa no máximo que você carrega.</li><li>Diminua, se quiser ficar com parte.</li><li>Confira o preço total e clique em Vender, embaixo.</li></ol></div><div class="moldura"><img class="" src="capturas/npc/passo-vender.png" alt="Venda de 3 cordas por 24 gold" width="187" height="86" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Encerrar</h3><ol class="passos"><li>Clique no botão de tchau, diga bye ou feche no X.</li><li>Se você se afastar, a janela fecha sozinha.</li><li>O chat volta ao modo em que estava antes da conversa.</li></ol></div></div></div></section>
+<section id="botoes"><h2>Os botões de resposta</h2><p class="intro">Cada NPC mostra só os botões que servem para ele. O botão diz a palavra por você.</p>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-sim.png" alt="" width="23" height="16" loading="lazy"></div><div><h3>Sim e não</h3><strong>yes / no</strong></div></div><p>Respondem a uma pergunta do NPC.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-tchau.png" alt="" width="20" height="23" loading="lazy"></div><div><h3>Tchau</h3><strong>bye</strong></div></div><p>Encerra a conversa.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-troca.png" alt="" width="24" height="24" loading="lazy"></div><div><h3>Negociar</h3><strong>trade</strong></div></div><p>Abre a lista de compra e venda.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-pocoes.png" alt="" width="29" height="29" loading="lazy"></div><div><h3>Poções</h3><strong>potions</strong></div></div><p>Abre a lista de poções, nos NPCs que separam a loja.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-equipamento.png" alt="" width="30" height="30" loading="lazy"></div><div><h3>Equipamento</h3><strong>equipment</strong></div></div><p>Abre a lista de equipamentos, nos NPCs que separam a loja.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-viajar.png" alt="" width="23" height="28" loading="lazy"></div><div><h3>Viajar</h3><strong>sail</strong></div></div><p>Pede a viagem ao capitão do barco.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-depositar.png" alt="" width="32" height="29" loading="lazy"></div><div><h3>Depositar tudo</h3><strong>deposit all</strong></div></div><p>Guarda no banco todo o gold que você carrega.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-sacar.png" alt="" width="29" height="28" loading="lazy"></div><div><h3>Sacar</h3><strong>withdraw</strong></div></div><p>Começa um saque no banco.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-saldo.png" alt="" width="26" height="29" loading="lazy"></div><div><h3>Saldo</h3><strong>balance</strong></div></div><p>Pergunta quanto você tem no banco.</p></div></div></section>
+<section id="troca"><h2>A troca por dentro</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-pocoes.png" alt="" width="29" height="29" loading="lazy"></div><div><h3>Itens que empilham</h3><strong>até 10.000</strong></div></div><p>Por troca. A barra anda de um em um até 50 e depois em passos maiores.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-equipamento.png" alt="" width="30" height="30" loading="lazy"></div><div><h3>Outros itens</h3><strong>até 100</strong></div></div><p>Por troca, como armas e ferramentas.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/login-aviso.png" alt="" width="44" height="44" loading="lazy"></div><div><h3>Mais de 100 itens</h3><strong>pede confirmação</strong></div></div><p>Marque a caixa do aviso para ele não aparecer mais.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/npc-gold.png" alt="" width="36" height="36" loading="lazy"></div><div><h3>Dinheiro</h3><strong>bolsa e banco</strong></div></div><p>Passe o mouse em Gold para ver quanto está com você e quanto está no banco.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/store-token.png" alt="" width="36" height="36" loading="lazy"></div><div><h3>Outra moeda</h3><strong>Estoque</strong></div></div><p>Alguns NPCs cobram em outra moeda. O nome dela aparece no topo e Estoque mostra quanto você tem.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/locker-busca.png" alt="" width="39" height="39" loading="lazy"></div><div><h3>Olhar um item</h3><strong>botão direito</strong></div></div><p>Abre o menu para olhar ou inspecionar o item antes de comprar.</p></div></div></section>
+<section id="opcoes"><h2>Opções da troca</h2><p class="intro">Ficam no botão de menu, no canto de cima da janela. O cliente lembra o que você escolheu.</p>
+<div class="painel quadro"><table class="comparacao"><thead><tr><th scope="col">Opção</th><th scope="col">Ao comprar</th><th scope="col">Ao vender</th></tr></thead><tbody>
+<tr><td data-coluna="Opção">Ordenar por nome</td><td data-coluna="Ao comprar">Sim, é o padrão</td><td data-coluna="Ao vender">Sim</td></tr>
+<tr><td data-coluna="Opção">Ordenar por preço</td><td data-coluna="Ao comprar">Sim</td><td data-coluna="Ao vender">Sim</td></tr>
+<tr><td data-coluna="Opção">Ordenar por peso</td><td data-coluna="Ao comprar">Sim</td><td data-coluna="Ao vender">Não</td></tr>
+<tr><td data-coluna="Opção">Ordenar por quantidade</td><td data-coluna="Ao comprar">Não</td><td data-coluna="Ao vender">Sim, é o padrão</td></tr>
+<tr><td data-coluna="Opção">Comprar em shopping bags</td><td data-coluna="Ao comprar">Sim, só com gold</td><td data-coluna="Ao vender">Não</td></tr>
+<tr><td data-coluna="Opção">Ignorar a capacidade</td><td data-coluna="Ao comprar">Sim</td><td data-coluna="Ao vender">Não</td></tr>
+<tr><td data-coluna="Opção">Vender o que está equipado</td><td data-coluna="Ao comprar">Não</td><td data-coluna="Ao vender">Sim</td></tr>
+<tr><td data-coluna="Opção">Mostrar a busca</td><td data-coluna="Ao comprar">Sim</td><td data-coluna="Ao vender">Sim</td></tr>
+<tr><td data-coluna="Opção">Desligar o aviso de muitos itens</td><td data-coluna="Ao comprar">Sim</td><td data-coluna="Ao vender">Sim</td></tr>
+</tbody></table></div></section>
+<section id="janela"><h2>A janela</h2>
+<div class="grade duas"><div class="painel bloco"><div class="moldura"><img class="" src="capturas/npc/tela-dois.png" alt="Título Quentin e Sam com a figura de vários NPCs" width="396" height="68" loading="lazy"></div><h3>Mais de um NPC</h3><p>Se você cumprimenta outro NPC durante a conversa, ele entra na mesma janela.</p><ul class="pontos"><li>O título mostra os nomes, e a figura vira um grupo.</li><li>Os botões passam a ser os do último NPC que entrou.</li><li>O texto anterior continua na janela.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/npc/aviso.png" alt="Aviso ao comprar 150 itens" width="398" height="112" loading="lazy"></div><h3>Aviso de quantidade</h3><p>Evita gastar demais por engano.</p><ul class="pontos"><li>Aparece em compra e em venda.</li><li>A caixa Não mostrar esta janela novamente desliga o aviso.</li><li>Dá para ligar de novo no menu da troca.</li></ul></div><div class="painel bloco"><h3>Lugar e tamanho</h3><p>Você ajusta uma vez e ela abre igual nas próximas conversas.</p><ul class="pontos"><li>Arraste pelo título para mudar de lugar.</li><li>Puxe o canto de baixo, à direita, para mudar o tamanho.</li><li>Ao clicar fora, a janela fica um pouco transparente.</li></ul></div><div class="painel bloco"><h3>Teclado e chat</h3><p>O que você escreve na janela também entra no histórico do chat.</p><ul class="pontos"><li>Shift com seta para cima ou para baixo repete o que você já digitou.</li><li>O botão direito em uma fala abre o menu para copiar.</li><li>Você pode escolher uma tecla para abrir a aba NPCs nas opções de atalhos.</li></ul></div></div></section>
+<section id="teste-em-jogo"><h2>O que falta testar em jogo</h2><p class="intro">A janela passou nos testes com dados simulados. Com o servidor ligado, ainda é preciso:</p>
+<div class="painel bloco"><ul class="pontos largos"><li>Falar com um NPC comum, um comerciante, um banqueiro e um barqueiro e usar os botões de cada um.</li><li>Conversar com dois NPCs ao mesmo tempo.</li><li>Comprar e vender, inclusive mais de 100 itens de uma vez.</li><li>Negociar com um NPC que usa outra moeda.</li><li>Fechar no X e conferir que o NPC encerrou a conversa.</li><li>Usar um atalho de texto com a janela aberta.</li><li>Sair do jogo, entrar de novo e ver se a janela abre no mesmo lugar e tamanho.</li></ul></div></section>
+</div>
+</main>
+<footer><p class="largura">Projeto de fãs, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p></footer>
+</div>
+</body>
+</html>

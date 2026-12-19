@@ -1,5 +1,5 @@
 // Design system: botao de escolha de icone. Espelha o TibiaIconSelectionButton do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: Button checkable de 16x16 com a moldura button-textured-up, ou button-textured-down enquanto
 // pressionado ou marcado, e o icone centralizado e deslocado por iconOffset. Nao tem estado desativado.

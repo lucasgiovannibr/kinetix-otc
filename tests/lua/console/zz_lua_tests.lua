@@ -1,5 +1,5 @@
 -- Console offline tests: where each message of the 0xB4 and 0xAA goes (through the C++ reader), the options of the
--- Console and Game Window pages and the lines already written (docs/funcionalidades/opcoes-interface/analise.md), no server.
+-- Console and Game Window pages and the lines already written, no server.
 --   powershell -File tools\run_lua_tests.ps1 -Suite console
 
 local passed, failed = 0, 0

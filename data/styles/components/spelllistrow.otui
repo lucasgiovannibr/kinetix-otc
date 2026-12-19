@@ -1,5 +1,5 @@
 // Design system: linha de magia. Espelha o delegate do SpellList.qml do client.exe 15.40, o mesmo da Spell List, do
-// Magical Archive e do Assign Spell. Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde.
+// Magical Archive e do Assign Spell. Nao copie estas linhas numa tela: herde.
 //
 // Oficial: icone 32x32 (com TibiaDisabledOverlay quando nao se pode lancar), duas linhas de texto (nome e formula),
 // #F4F4F4 (TextFieldTextSelected) na linha atual e #C0C0C0 (TextFieldText) nas outras; destaque da linha atual

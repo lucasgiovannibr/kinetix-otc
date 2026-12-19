@@ -1,5 +1,5 @@
 -- Special conditions offline tests: 0xA2 and 0xA9 through the C++ reader, the filter shared by the map and the
--- status bars, icons, texts and the list of the HUD options page (docs/funcionalidades/hud/analise.md), no server.
+-- status bars, icons, texts and the list of the HUD options page, no server.
 --   powershell -File tools\run_lua_tests.ps1 -Suite hud
 
 local passed, failed = 0, 0

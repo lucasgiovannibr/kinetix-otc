@@ -1,5 +1,5 @@
 // Design system: barra de progresso. Espelha o TibiaProgressBar do client.exe 15.40.
-// Guia: docs/referencia/design-system.md. Nao copie estas linhas numa tela: herde o componente.
+// Nao copie estas linhas numa tela: herde o componente.
 //
 // Oficial: frameSource 1pixel-down-frame (borda 1), backgroundSource backdrop-dark-grey repetido, fillSource
 // progressbar-<cor>-large (1x18, esticada) ou -small (1x12), fillOffset 1, fillPercentage. Alturas

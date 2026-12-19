@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prey e Task Board | Kinetix OTC</title>
+<meta name="description" content="Bônus contra uma criatura escolhida, tarefas de caça e de entrega, a loja de pontos e o registro das suas quests.">
+<link rel="icon" href="imagens/marca.png">
+<link rel="stylesheet" href="estilo.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="menu">
+<div class="barra"><a class="marca" href="index.html"><img src="imagens/marca.png" alt="">Kinetix OTC</a>
+<button class="abrir" type="button" aria-expanded="false" aria-controls="links">Menu</button></div>
+<nav class="links" id="links" aria-label="Sistemas">
+<h2>Comércio e itens</h2>
+<ul>
+<li><a class="item" href="market.html"><img class="icone" src="imagens/icones/market.png" alt="">Market</a></li>
+<li><a class="item" href="store.html"><img class="icone" src="imagens/icones/store.png" alt="">Store</a></li>
+<li><a class="item" href="locker.html"><img class="icone" src="imagens/icones/locker.png" alt="">Locker e Stash</a></li>
+<li><a class="item" href="forge.html"><img class="icone" src="imagens/icones/forge.png" alt="">Exaltation Forge</a></li>
+<li><a class="item" href="imbuements.html"><img class="icone" src="imagens/icones/imbuements.png" alt="">Imbuements</a></li>
+</ul>
+<h2>Personagem</h2>
+<ul>
+<li><a class="item" href="personagem.html"><img class="icone" src="imagens/icones/personagem.png" alt="">Personagem na tela</a></li>
+<li><a class="item" href="login.html"><img class="icone" src="imagens/icones/login.png" alt="">Login e conta</a></li>
+<li><a class="item" href="roda.html"><img class="icone" src="imagens/icones/roda.png" alt="">Roda do Destino</a></li>
+<li><a class="item" href="proficiencia.html"><img class="icone" src="imagens/icones/proficiencia.png" alt="">Proficiência de armas</a></li>
+<li><a class="item" href="outfits.html"><img class="icone" src="imagens/icones/outfits.png" alt="">Outfits e pódios</a></li>
+</ul>
+<h2>Aventura</h2>
+<ul>
+<li><a class="item" href="cyclopedia.html"><img class="icone" src="imagens/icones/cyclopedia.png" alt="">Cyclopedia</a></li>
+<li><a class="item" href="prey.html" aria-current="page"><img class="icone" src="imagens/icones/prey.png" alt="">Prey e Task Board</a><ul class="sub"><li><a href="#situacao">Situação</a></li><li><a href="#como-funciona">Como funciona</a></li><li><a href="#regras-prey">Regras do Prey</a></li><li><a href="#task-board">O que tem no Task Board</a></li><li><a href="#tipos-bounty">Tipos de Bounty e moedas</a></li><li><a href="#dificuldades">Dificuldades</a></li><li><a href="#multiplicador">Multiplicador da semana</a></li><li><a href="#ligacoes">Ligação com outros sistemas</a></li><li><a href="#teste-em-jogo">O que falta testar em jogo</a></li></ul></li>
+<li><a class="item" href="recompensa.html"><img class="icone" src="imagens/icones/recompensa.png" alt="">Recompensas e calendário</a></li>
+<li><a class="item" href="boss.html"><img class="icone" src="imagens/icones/boss.png" alt="">Dificuldade de boss</a></li>
+<li><a class="item" href="pvp.html"><img class="icone" src="imagens/icones/pvp.png" alt="">Combate e PvP</a></li>
+</ul>
+<h2>Interface</h2>
+<ul>
+<li><a class="item" href="chat.html"><img class="icone" src="imagens/icones/chat.png" alt="">Chat, falas e Exiva</a></li>
+<li><a class="item" href="mini-janelas.html"><img class="icone" src="imagens/icones/mini-janelas.png" alt="">Mini janelas</a></li>
+<li><a class="item" href="opcoes.html"><img class="icone" src="imagens/icones/opcoes.png" alt="">Opções</a></li>
+<li><a class="item" href="npc.html"><img class="icone" src="imagens/icones/npc.png" alt="">Conversa com NPC</a></li>
+<li><a class="item" href="social.html"><img class="icone" src="imagens/icones/social.png" alt="">Social</a></li>
+<li><a class="item" href="tutorial.html"><img class="icone" src="imagens/icones/tutorial.png" alt="">Tutorial e ajuda</a></li>
+</ul>
+<h2>Projeto</h2>
+<ul>
+<li><a class="item" href="falta.html">O que falta</a></li>
+<li><a class="item" href="index.html#novidades">Novidades</a></li>
+<li><a class="item" href="https://github.com/lucasgiovannibr/kinetix-otc">Código no GitHub</a></li>
+</ul>
+</nav></header>
+<div class="pagina">
+<main>
+<div class="cabeca"><div class="largura linha"><div class="nicho"><img class="icone" src="imagens/icones/prey.png" alt=""></div>
+<div><h1>Prey e Task Board</h1><p>Bônus contra uma criatura escolhida, tarefas de caça e de entrega, a loja de pontos e o registro das suas quests.</p></div></div></div>
+<div class="largura">
+<div class="aviso painel offline"><p>Prey, Task Board e Quest Log foram testados só fora do jogo, com dados simulados. Falta o teste com o servidor.</p><span>Atualizado em 19 de dezembro de 2026</span></div>
+<div class="galeria painel"><figure><a href="capturas/prey/prey.png"><img src="capturas/prey/prey.png" alt="Prey: Três slots: uma presa ativa, uma lista para escolher e um slot bloqueado."></a><figcaption><strong>Prey.</strong> <span>Três slots: uma presa ativa, uma lista para escolher e um slot bloqueado.</span></figcaption></figure>
+<div class="miniaturas"><a href="capturas/prey/prey.png" data-titulo="Prey" data-legenda="Três slots: uma presa ativa, uma lista para escolher e um slot bloqueado." aria-current="true"><img src="capturas/prey/prey.png" alt="" loading="lazy">Prey</a><a href="capturas/prey/bounty.png" data-titulo="Tarefas Bounty" data-legenda="Três tarefas para escolher e, embaixo, as melhorias do talismã."><img src="capturas/prey/bounty.png" alt="" loading="lazy">Tarefas Bounty</a><a href="capturas/prey/semanais.png" data-titulo="Tarefas Semanais" data-legenda="Abates à esquerda, entregas à direita e o progresso da semana."><img src="capturas/prey/semanais.png" alt="" loading="lazy">Tarefas Semanais</a><a href="capturas/prey/loja.png" data-titulo="Loja de Tarefas de Caça" data-legenda="Ofertas pagas com os pontos das tarefas."><img src="capturas/prey/loja.png" alt="" loading="lazy">Loja de Tarefas de Caça</a><a href="capturas/prey/quest-log.png" data-titulo="Quest Log" data-legenda="Quests à esquerda e as missões da quest escolhida à direita."><img src="capturas/prey/quest-log.png" alt="" loading="lazy">Quest Log</a></div></div>
+<section id="situacao"><h2>Situação</h2>
+<div class="listas">
+<div class="lista painel feito"><h2>Feito <span>11</span></h2>
+<ul>
+<li>Prey com três slots: escolher entre 9 criaturas ou na lista completa, trocar a lista e trocar o bônus.</li>
+<li>Troca automática de bônus e Travar presa, para o tempo se renovar sozinho.</li>
+<li>Tarefas Bounty com quatro dificuldades, tarefas prata, ouro e platina e o modo Elite.</li>
+<li>Talismã Bounty com quatro bônus para melhorar.</li>
+<li>Lista de Preferidas, para atrair criaturas que você quer e evitar as que não quer.</li>
+<li>Tarefas semanais de abate e de entrega, com multiplicador de recompensa.</li>
+<li>Loja com itens, montarias, outfits e Pontos de Promoção para a Wheel of Destiny.</li>
+<li>Luta na Soul Pit paga com Soulseals.</li>
+<li>Rastreador de abates com a presa, a Bounty e as semanais. Clicar em uma linha abre a janela certa.</li>
+<li>Quest Log com busca, ordem, quests fixadas e ocultas. As escolhas ficam salvas por personagem.</li>
+<li>Rastreador de Quests ao lado do jogo, com limite de 5 missões na conta Free e 20 na Premium.</li>
+</ul></div>
+<div class="coluna">
+<div class="lista painel falta"><h2>Falta <span>4</span></h2>
+<ul>
+<li>Testar tudo em jogo, com o servidor.</li>
+<li>Esconder as criaturas que o servidor não aceita. Na Lista de Preferidas e na janela de Soulseals, algumas aparecem e são recusadas com uma mensagem.</li>
+<li>Traduzir o menu do Rastreador de Quests, que ainda está em inglês.</li>
+<li>Traduzir o que vem do servidor: nomes e textos das missões e nomes de algumas ofertas da loja.</li>
+</ul></div>
+<div class="lista painel diferente"><h2>Diferente do oficial <span>4</span></h2>
+<ul>
+<li>O cartão da Bounty sempre mostra 1 Reroll Token de recompensa. Falta confirmar se alguma tarefa dá mais no oficial.</li>
+<li>O ritmo com que sobe a chance de tarefas prata, ouro e platina é escolha nossa. Os limites seguem o que se conhece do Tibia.</li>
+<li>O botão do Task Board acende quando uma tarefa semanal termina com a janela fechada. Não confirmamos se o oficial faz isso.</li>
+<li>Falta comparar com o oficial o que a opção Mostrar ocultas do Quest Log exibe. Aqui ela mostra só as ocultas.</li>
+</ul></div>
+</div></div></section>
+<section id="como-funciona"><h2>Como funciona</h2><p class="intro">O Prey dá um bônus contra uma criatura. O Task Board paga por abates e entregas. Dá para usar os dois ao mesmo tempo.</p>
+<div class="grade"><div class="painel bloco passo"><div><h3>Ativar uma presa</h3><ol class="passos"><li>Abra o Prey e olhe um slot com a lista de 9 criaturas.</li><li>Clique na criatura e confirme.</li><li>Não gostou da lista? Troque com gold ou use a troca grátis.</li><li>Com Prey Wildcards dá para escolher entre todas as criaturas.</li></ol></div><div class="moldura"><img class="" src="capturas/prey/passo-escolher.png" alt="Slot com nove criaturas para escolher" width="219" height="330" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Melhorar o bônus</h3><ol class="passos"><li>O bônus tem de 1 a 10 estrelas.</li><li>A carta de bônus custa 1 wildcard e aumenta as estrelas até chegar a 10.</li><li>Marque Troca auto. de bônus para trocar e renovar no fim do tempo.</li><li>Marque Travar presa para manter criatura e bônus.</li></ol></div><div class="moldura"><img class="" src="capturas/prey/passo-bonus.png" alt="Presa demon ativa com bônus de dano e dez estrelas" width="219" height="330" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Fazer uma Bounty</h3><ol class="passos"><li>No Task Board, escolha a dificuldade e uma das três tarefas.</li><li>Mate a quantidade pedida da criatura.</li><li>Volte e clique em Resgatar recompensa.</li><li>Para receber outras três, use Trocar tarefas. Isso gasta 1 Reroll Token e apaga o progresso.</li></ol></div><div class="moldura"><img class="" src="capturas/prey/passo-bounty.png" alt="Tarefa de 400 demons com a recompensa" width="301" height="260" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Fazer as tarefas semanais</h3><ol class="passos"><li>Escolha a dificuldade da semana. Ela depende do seu nível.</li><li>Cace as criaturas e junte os itens pedidos.</li><li>Nas entregas, clique em Entregar e confirme.</li><li>Quanto mais tarefas prontas, maior o multiplicador.</li></ol></div><div class="moldura"><img class="" src="capturas/prey/passo-abates.png" alt="Três tarefas de abate, uma delas concluída" width="466" height="234" loading="lazy"></div></div><div class="painel bloco passo"><div><h3>Acompanhar uma quest</h3><ol class="passos"><li>Abra o Quest Log e escolha a quest.</li><li>Escolha a missão para ler o que fazer.</li><li>Marque Mostrar no rastreador de quests para ver a missão enquanto joga.</li><li>Use o alfinete para deixar a quest no topo e o olho para ocultá-la.</li></ol></div><div class="moldura"><img class="" src="capturas/prey/passo-quest.png" alt="Lista de quests com The Inquisition escolhida" width="374" height="449" loading="lazy"></div></div></div></section>
+<section id="regras-prey"><h2>Regras do Prey</h2><p class="intro">São as regras usadas pelo nosso servidor.</p>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/tempo.png" alt="" width="20" height="30" loading="lazy"></div><div><h3>Duração</h3><strong>2 horas</strong></div></div><p>O tempo só corre enquanto você ganha experiência.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-lista.png" alt="" width="44" height="34" loading="lazy"></div><div><h3>Trocar a lista</h3><strong>nível x 200 gold</strong></div></div><p>Há uma troca grátis por slot a cada 20 horas.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-escolher.png" alt="" width="35" height="44" loading="lazy"></div><div><h3>Escolher na lista completa</h3><strong>5 wildcards</strong></div></div><p>São cobrados ao abrir a lista.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-bonus.png" alt="" width="30" height="44" loading="lazy"></div><div><h3>Trocar o bônus</h3><strong>1 wildcard</strong></div></div><p>Com 10 estrelas, só o tipo de bônus muda.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-wildcard.png" alt="" width="36" height="36" loading="lazy"></div><div><h3>Travar presa</h3><strong>5 wildcards</strong></div></div><p>Cobrados cada vez que o tempo acaba. A troca automática de bônus custa 1.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-presa.png" alt="" width="29" height="29" loading="lazy"></div><div><h3>Slots</h3><strong>até 3</strong></div></div><p>O segundo exige Premium. O terceiro é comprado uma vez na Store.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-dano.png" alt="" width="39" height="39" loading="lazy"></div><div><h3>Bônus de dano</h3><strong>até 25%</strong></div></div><p>Mais dano contra a criatura.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-defesa.png" alt="" width="24" height="30" loading="lazy"></div><div><h3>Bônus de defesa</h3><strong>até 30%</strong></div></div><p>Menos dano recebido da criatura.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-xp.png" alt="" width="30" height="20" loading="lazy"></div><div><h3>Bônus de XP ou de loot</h3><strong>até 40%</strong></div></div><p>Mais experiência ou mais chance de loot.</p></div></div></section>
+<section id="task-board"><h2>O que tem no Task Board</h2>
+<div class="grade duas"><div class="painel bloco"><div class="moldura"><img class="" src="capturas/prey/tela-talisma.png" alt="Dois bônus do talismã e o custo para subir" width="455" height="87" loading="lazy"></div><h3>Talismã Bounty</h3><p>Equipe o talismã para ganhar bônus contra a criatura da sua Bounty.</p><ul class="pontos"><li>Dano, roubo de vida, loot e progresso no Bestiário.</li><li>Cada bônus sobe com Bounty Points.</li><li>O talismã é vendido nos joalheiros por 5.000 gold.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/prey/tela-entrega.png" alt="Entrega de moedas, com o botão Entregar" width="465" height="234" loading="lazy"></div><h3>Tarefas de entrega</h3><p>Itens que você leva em vez de caçar.</p><ul class="pontos"><li>A quantidade se atualiza quando você pega ou guarda o item.</li><li>O item pode ser procurado no Market.</li><li>O botão azul leva à Store para liberar mais tarefas.</li></ul></div><div class="painel bloco"><div class="moldura"><img class="" src="capturas/prey/tela-loja.png" alt="Oferta de Ponto de Promoção por 200 pontos" width="300" height="147" loading="lazy"></div><h3>Loja</h3><p>Onde se gastam os pontos das tarefas.</p><ul class="pontos"><li>Itens, outfits e montarias.</li><li>Até 50 Pontos de Promoção para a Wheel of Destiny e mais 50 com pontos de Elite.</li><li>Quando não dá para comprar, o botão fica apagado e diz o motivo.</li></ul></div><div class="painel bloco"><h3>Lista de Preferidas</h3><p>Para influenciar o sorteio das Bounties.</p><ul class="pontos"><li>Uma criatura preferida é sorteada 5 vezes mais. Uma evitada não sai.</li><li>Escolher é grátis. Limpar uma vaga custa 10 Bounty Points.</li><li>As vagas extras custam 300, 600, 900 e 1.200 Bounty Points.</li></ul></div></div></section>
+<section id="tipos-bounty"><h2>Tipos de Bounty e moedas</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-prata.png" alt="" width="33" height="43" loading="lazy"></div><div><h3>Prata</h3></div></div><p>Tarefa especial com recompensa maior que a comum.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-ouro.png" alt="" width="33" height="43" loading="lazy"></div><div><h3>Ouro</h3></div></div><p>Mais rara e mais valiosa que a prata.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-platina.png" alt="" width="33" height="43" loading="lazy"></div><div><h3>Platina</h3></div></div><p>A mais rara de todas.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-elite.png" alt="" width="28" height="30" loading="lazy"></div><div><h3>Elite</h3><strong>dobro de XP</strong></div></div><p>As criaturas da tarefa causam 75% mais dano e recebem 25% menos. A tarefa também dá Elite Bounty Points.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-reroll-token.png" alt="" width="36" height="36" loading="lazy"></div><div><h3>Reroll Token</h3><strong>até 10</strong></div></div><p>Ganha 1 por dia e 1 por Bounty concluída. Uma oferta de Elite sobe o limite para 20.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-soulseal.png" alt="" width="24" height="36" loading="lazy"></div><div><h3>Soulseal</h3><strong>1 por tarefa semanal</strong></div></div><p>Paga uma luta contra a criatura que você escolher na Soul Pit.</p></div></div></section>
+<section id="dificuldades"><h2>Dificuldades</h2><p class="intro">Na Bounty, a dificuldade define as criaturas sorteadas. Na semana, ela depende do nível e muda os pontos de cada tarefa de abate. Cada entrega vale 75 pontos em qualquer dificuldade.</p>
+<div class="painel quadro"><table class="comparacao larga"><thead><tr><th scope="col">Dificuldade</th><th scope="col">Criaturas na Bounty</th><th scope="col">Nível mínimo na semana</th><th scope="col">Pontos por abate concluído</th></tr></thead><tbody>
+<tr><td data-coluna="Dificuldade">Iniciante</td><td data-coluna="Criaturas na Bounty">Fáceis</td><td data-coluna="Nível mínimo na semana">8</td><td data-coluna="Pontos por abate concluído">25</td></tr>
+<tr><td data-coluna="Dificuldade">Adepto</td><td data-coluna="Criaturas na Bounty">Fáceis e médias</td><td data-coluna="Nível mínimo na semana">30</td><td data-coluna="Pontos por abate concluído">50</td></tr>
+<tr><td data-coluna="Dificuldade">Perito</td><td data-coluna="Criaturas na Bounty">Médias e difíceis</td><td data-coluna="Nível mínimo na semana">150</td><td data-coluna="Pontos por abate concluído">100</td></tr>
+<tr><td data-coluna="Dificuldade">Mestre</td><td data-coluna="Criaturas na Bounty">Difíceis e desafiadoras</td><td data-coluna="Nível mínimo na semana">400</td><td data-coluna="Pontos por abate concluído">110</td></tr>
+</tbody></table></div></section>
+<section id="multiplicador"><h2>Multiplicador da semana</h2><p class="intro">O multiplicador aumenta os Hunting Task Points conforme você conclui tarefas. A semana tem 12 tarefas, ou 18 com a expansão da Store.</p>
+<div class="painel quadro"><table class="numeros"><thead><tr><th scope="col">Tarefas feitas</th><th scope="col">Multiplicador</th></tr></thead><tbody>
+<tr><td data-coluna="Tarefas feitas">0 a 3</td><td data-coluna="Multiplicador">x1</td></tr>
+<tr><td data-coluna="Tarefas feitas">4 a 7</td><td data-coluna="Multiplicador">x2</td></tr>
+<tr><td data-coluna="Tarefas feitas">8 a 11</td><td data-coluna="Multiplicador">x3</td></tr>
+<tr><td data-coluna="Tarefas feitas">12 a 15</td><td data-coluna="Multiplicador">x5</td></tr>
+<tr><td data-coluna="Tarefas feitas">16 a 18</td><td data-coluna="Multiplicador">x8</td></tr>
+</tbody></table></div></section>
+<section id="ligacoes"><h2>Ligação com outros sistemas</h2>
+<div class="grade tres"><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/mercado.png" alt="" width="29" height="30" loading="lazy"></div><div><h3><a href="market.html">Market</a></h3></div></div><p>O item de uma entrega abre direto no Market.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-loja.png" alt="" width="23" height="22" loading="lazy"></div><div><h3><a href="roda.html">Wheel of Destiny</a></h3></div></div><p>Os Pontos de Promoção comprados na loja são gastos na Wheel.</p></div><div class="painel bloco ficha "><div class="topo"><div class="nicho"><img class="" src="imagens/figuras/prey-wildcard.png" alt="" width="36" height="36" loading="lazy"></div><div><h3><a href="recompensa.html">Recompensa diária</a></h3></div></div><p>Os dias 2 e 6 dão Prey Wildcards.</p></div></div></section>
+<section id="teste-em-jogo"><h2>O que falta testar em jogo</h2><p class="intro">Com o servidor ligado, ainda é preciso:</p>
+<div class="painel bloco"><ul class="pontos largos"><li>Prey: lista, wildcards, troca de bônus, troca automática e Travar presa até o tempo acabar.</li><li>Fazer uma Bounty do começo ao fim, comum e de Elite.</li><li>Melhorar os quatro bônus do talismã e conferir o efeito em combate.</li><li>Usar a Lista de Preferidas e destravar uma vaga.</li><li>Concluir abates e entregas da semana e conferir os pontos.</li><li>Comprar na loja, com saldo e sem saldo.</li><li>Lutar na Soul Pit com Soulseals.</li><li>Fixar e ocultar quests, fechar e abrir o Quest Log, e seguir uma missão no rastreador.</li></ul></div></section>
+</div>
+</main>
+<footer><p class="largura">Projeto de fãs, sem ligação com a CipSoft. Tibia é marca da CipSoft GmbH.</p></footer>
+</div>
+</body>
+</html>
