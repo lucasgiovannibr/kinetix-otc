@@ -22,6 +22,7 @@
 
 #include "drawpool.h"
 
+#include "animatedtexture.h"
 #include "painter.h"
 #include "textureatlas.h"
 #include "coordsbuffer.h"
@@ -56,6 +57,9 @@ void DrawPool::add(const Color& color, const TexturePtr& texture, DrawMethod&& m
     Texture* textureAtlas = nullptr;
 
     if (texture) {
+        if (texture->isAnimatedTexture())
+            static_cast<AnimatedTexture*>(texture.get())->setDrawn();
+
         if (!method.src.isValid() && (!coordsBuffer || coordsBuffer->size() == 0)) {
             resetOnlyOnceParameters();
             return; // invalid draw: texture has no source rect and no vertex coordinates
@@ -156,6 +160,7 @@ bool DrawPool::updateHash(const DrawMethod& method, const Texture* texture, cons
             if (!method.b.isNull()) stdext::hash_union(hash, method.b.hash());
             if (!method.c.isNull()) stdext::hash_union(hash, method.c.hash());
         } else if (method.type == DrawMethodType::BOUNDING_RECT) {
+            if (method.dest.isValid()) stdext::hash_union(hash, method.dest.hash());
             if (method.intValue) stdext::hash_combine(hash, method.intValue);
         } else {
             if (method.dest.isValid()) stdext::hash_union(hash, method.dest.hash());

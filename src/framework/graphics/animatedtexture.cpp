@@ -37,6 +37,8 @@ AnimatedTexture::AnimatedTexture(const Size& size, const std::vector<ImagePtr>& 
     setProp(hasMipMaps, buildMipmaps);
 
     m_framesDelay = std::move(framesDelay);
+    if (!m_framesDelay.empty())
+        m_shortestDelay = *std::ranges::min_element(m_framesDelay);
     m_numPlays = numPlays;
     m_animTimer.restart();
 }
@@ -71,6 +73,8 @@ void AnimatedTexture::setRepeat(bool repeat)
 }
 
 TexturePtr AnimatedTexture::get(uint32_t& frame, Timer& timer) {
+    m_drawnIndividually.store(true, std::memory_order_relaxed);
+
     if (timer.ticksElapsed() >= m_framesDelay[frame]) {
         timer.restart();
 
@@ -100,6 +104,16 @@ void AnimatedTexture::create() {
 
 void AnimatedTexture::update()
 {
+    const auto repaint = [this] {
+        g_drawPool.repaint(isOnMap() ? DrawPoolType::MAP : DrawPoolType::FOREGROUND);
+    };
+
+    if (m_drawnIndividually.load(std::memory_order_relaxed) && m_individualTimer.ticksElapsed() >= m_shortestDelay) {
+        m_drawnIndividually.store(false, std::memory_order_relaxed);
+        m_individualTimer.restart();
+        repaint();
+    }
+
     if (!m_animTimer.running())
         return;
 
@@ -118,7 +132,6 @@ void AnimatedTexture::update()
 
     m_id = getCurrentFrame()->getId();
 
-    if (isOnMap())
-        g_drawPool.repaint(DrawPoolType::MAP);
-    else g_drawPool.repaint(DrawPoolType::FOREGROUND);
+    if (m_drawn.exchange(false, std::memory_order_relaxed))
+        repaint();
 }

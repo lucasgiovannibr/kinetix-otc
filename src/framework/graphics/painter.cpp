@@ -166,7 +166,7 @@ void Painter::clear(const Color& color)
 
 void Painter::clearRect(const Color& color, const Rect& rect)
 {
-    const auto& oldClipRect = m_clipRect;
+    const Rect oldClipRect = m_clipRect; // a copy: setClipRect changes the member
     setClipRect(rect);
     glClearColor(color.rF(), color.gF(), color.bF(), color.aF());
     glClear(GL_COLOR_BUFFER_BIT);

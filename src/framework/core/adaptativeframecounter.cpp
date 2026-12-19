@@ -21,18 +21,23 @@
  */
 
 #include "adaptativeframecounter.h"
-#include <framework/graphics/drawpool.h>
 
 bool AdaptativeFrameCounter::update()
 {
     const auto maxFps = m_targetFps == 0 ? m_maxFps : std::clamp<uint16_t>(m_targetFps, 1, std::max<uint16_t>(m_maxFps, m_targetFps));
     if (maxFps > 0) {
-        const int32_t sleepPeriod = (getMaxPeriod(maxFps) - 1000) - m_timer.elapsed_micros();
-        if (sleepPeriod > 0)
-            stdext::microsleep(std::min<int32_t>(sleepPeriod, DrawPool::FPS1 * 1000));
-    }
+        // Each frame has a fixed deadline, one period after the previous one, so waking up a little late
+        // is made up for in the next frame and the average stays on the limit.
+        const ticks_t period = getMaxPeriod(maxFps);
+        const ticks_t now = stdext::micros();
+        if (m_nextFrame > now + period || now > m_nextFrame + period)
+            m_nextFrame = now; // limit changed, or the frame took too long to be made up for
 
-    m_timer.restart();
+        if (m_nextFrame > now)
+            stdext::precisesleep(m_nextFrame - now);
+
+        m_nextFrame += period;
+    }
 
     ++m_fpsCount;
 

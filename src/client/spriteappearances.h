@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <framework/core/timer.h>
 #include <framework/graphics/declarations.h>
 #include <framework/luaengine/luaobject.h>
 
@@ -68,11 +69,14 @@ enum class SpriteLayout
     SIZE_384_384 = 35
 };
 
+using SpriteSheetData = std::shared_ptr<uint8_t[]>;
+
 enum class SpriteLoadState
 {
     NONE,
     LOADING,
-    LOADED
+    LOADED,
+    FAILED // missing or broken file: not tried again
 };
 
 class SpriteSheet
@@ -96,9 +100,17 @@ public:
     int lastId = 0;
 
     SpriteLayout spriteLayout = SpriteLayout::SIZE_32_32;
-    std::atomic<SpriteLoadState> m_loadingState = SpriteLoadState::NONE;
-    std::unique_ptr<uint8_t[]> data;
     std::string file;
+
+private:
+    // Guarded by SpriteAppearances::m_sheetCacheMutex. The pixels are dropped when the sheet is not used for a while,
+    // so whoever reads them keeps the pointer returned by SpriteAppearances::getSheetData.
+    SpriteLoadState m_loadingState = SpriteLoadState::NONE;
+    SpriteSheetData m_data;
+    Timer m_lastUse;
+    std::list<std::shared_ptr<SpriteSheet>>::iterator m_cachePosition;
+
+    friend class SpriteAppearances;
 };
 
 //@bindsingleton g_spriteAppearances
@@ -116,16 +128,19 @@ public:
     void setPath(const std::string& path) { m_path = path; }
     std::string getPath() const { return m_path; }
 
-    bool loadSpriteSheet(const SpriteSheetPtr& sheet) const;
+    // Pixels of the sheet, opening its file when needed. Null when it failed, or when another thread is opening it (isLoading).
+    SpriteSheetData getSheetData(const SpriteSheetPtr& sheet, bool& isLoading);
+
+    // Drops the pixels of the sheets that were not used lately.
+    void releaseIdleSheets();
+
     void saveSheetToFileBySprite(int id, const std::string& file);
     void saveSheetToFile(const SpriteSheetPtr& sheet, const std::string& file);
-    SpriteSheetPtr getSheetBySpriteId(int id, bool load = true) {
-        bool isLoading = false;
-        return getSheetBySpriteId(id, isLoading, load);
-    }
-    SpriteSheetPtr getSheetBySpriteId(int id, bool& isLoading, bool load = true);
+    SpriteSheetPtr getSheetBySpriteId(int id) const;
 
     void addSpriteSheet(const SpriteSheetPtr& sheet) { m_sheets.emplace_back(sheet); }
+    // Must be called after the last addSpriteSheet: getSheetBySpriteId searches the sorted list.
+    void sortSpriteSheets();
 
     ImagePtr getSpriteImage(int id) {
         bool isLoading = false;
@@ -135,8 +150,14 @@ public:
     void saveSpriteToFile(int id, const std::string& file);
 
 private:
+    SpriteSheetData loadSpriteSheet(const SpriteSheetPtr& sheet) const;
+    void releaseOldestSheet();
+
     uint32_t m_spritesCount{ 0 };
     std::vector<SpriteSheetPtr> m_sheets;
+
+    std::mutex m_sheetCacheMutex;
+    std::list<SpriteSheetPtr> m_sheetCache; // sheets with pixels in memory, the last used first
     std::string m_path;
 };
 

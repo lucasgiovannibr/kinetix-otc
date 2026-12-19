@@ -1095,6 +1095,7 @@ void X11Window::showMouse()
 
 void X11Window::hideMouse()
 {
+    requestCursor(CURSOR_OTHER);
     g_mainDispatcher.addEvent([&] {
         if (m_cursor != X11None)
             restoreMouseCursorNow();
@@ -1118,9 +1119,17 @@ void X11Window::hideMouse()
 
 void X11Window::setMouseCursor(int cursorId)
 {
-    g_mainDispatcher.addEvent([&, cursorId] {
-        if (cursorId >= (int)m_cursors.size() || cursorId < 0)
+    if (!requestCursor(cursorId))
+        return;
+
+    g_mainDispatcher.addEvent([this, cursorId] {
+        if (!isCursorRequested(cursorId))
+            return; // replaced by a newer request
+
+        if (cursorId >= (int)m_cursors.size() || cursorId < 0) {
+            requestCursor(CURSOR_OTHER);
             return;
+        }
 
         // Same cursor requested again: keep the animation running.
         if (m_currentCursorId == cursorId && m_cursor != X11None)
@@ -1145,8 +1154,10 @@ void X11Window::setMouseCursor(int cursorId)
 
 void X11Window::setSystemCursor(const std::string& cursorName)
 {
+    requestCursor(CURSOR_OTHER);
+
     g_mainDispatcher.addEvent([this, cursorName] {
-        if (m_display == nullptr || m_window == 0)
+        if (m_display == nullptr || m_window == 0 || !isCursorRequested(CURSOR_OTHER))
             return;
 
         if (m_cursor != X11None)
@@ -1178,8 +1189,12 @@ void X11Window::setSystemCursor(const std::string& cursorName)
 
 void X11Window::restoreMouseCursor()
 {
-    g_mainDispatcher.addEvent([&] {
-        restoreMouseCursorNow();
+    if (!requestCursor(CURSOR_DEFAULT))
+        return;
+
+    g_mainDispatcher.addEvent([this] {
+        if (isCursorRequested(CURSOR_DEFAULT))
+            restoreMouseCursorNow();
     });
 }
 

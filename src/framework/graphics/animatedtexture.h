@@ -46,6 +46,10 @@ public:
     void setOnMap(const bool v) { m_onMap = v; }
 
     void update();
+
+    // Called by whoever draws the texture. A texture that nobody draws does not repaint the interface.
+    void setDrawn() { m_drawn.store(true, std::memory_order_relaxed); }
+
     void restart() { m_animTimer.restart(); m_currentPlay = 0; m_currentFrame = 0; }
 
     bool isAnimatedTexture() const override { return true; }
@@ -64,4 +68,11 @@ private:
     uint32_t m_numPlays{ 0 };
 
     Timer m_animTimer;
+
+    std::atomic_bool m_drawn{ false };
+
+    // widgets that keep their own frame (see get)
+    std::atomic_bool m_drawnIndividually{ false };
+    uint16_t m_shortestDelay{ 0 };
+    Timer m_individualTimer;
 };

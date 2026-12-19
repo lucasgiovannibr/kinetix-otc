@@ -113,9 +113,9 @@ void LightView::draw(const Rect& dest, const Rect& src)
 
         updateCoords(dest, src);
 
+        // this pool has no framebuffer, so the state left by the previous pool is still active
+        g_painter->resetState();
         g_painter->setCompositionMode(CompositionMode::MULTIPLY);
-        g_painter->resetTransformMatrix();
-        g_painter->resetColor();
         g_painter->setTexture(m_texture);
         g_painter->drawCoords(m_coords);
     });

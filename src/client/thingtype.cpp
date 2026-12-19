@@ -86,7 +86,7 @@ void ThingType::unserializeAppearance(const uint16_t clientId, const ThingCatego
             const int groupPhases = std::max<int>(1, spritesPhases.size());
             m_animationPhases += groupPhases;
 
-            if (const auto& sheet = g_spriteAppearances.getSheetBySpriteId(spriteInfo.sprite_id(0), false)) {
+            if (const auto& sheet = g_spriteAppearances.getSheetBySpriteId(spriteInfo.sprite_id(0))) {
                 m_size = sheet->getSpriteSize() / g_gameConfig.getSpriteSize();
             }
 
@@ -788,7 +788,14 @@ void ThingType::draw(const Point& dest, const int layer, const int xPattern, con
     // this line fixes a bug that makes them disappear while moving
     int animationFrameId = animationPhase % m_animationPhases;
 
-    const auto& texture = getTexture(animationFrameId);
+    const auto* loadedTexture = &getTexture(animationFrameId);
+    if (!*loadedTexture && isCreature() && m_textureData[0].source) {
+        // the walking phases are only loaded on the first step (see getTexture): stand still until they are ready
+        animationFrameId = 0;
+        loadedTexture = &m_textureData[0].source;
+    }
+
+    const auto& texture = *loadedTexture;
     if (!texture) {
         // Reset any pending onlyOnce state to prevent stale opacity/shader
         // from affecting subsequent draws when texture is still loading
@@ -850,8 +857,13 @@ const TexturePtr& ThingType::getTexture(const int animationPhase)
             return textureData.source;
         }
 
-        auto action = [this] {
-            for (int_fast8_t i = -1; ++i < m_animationPhases;)
+        // An outfit with addons and mount takes about 2 MB per phase, kept in memory until the phase is drawn,
+        // so a creature that only stands does not load the walking phases.
+        const int standingPhases = isCreature() ? getIdleAnimationPhases() : 0;
+        const int phases = animationPhase < standingPhases ? standingPhases : m_animationPhases;
+
+        auto action = [this, phases] {
+            for (int i = 0; i < phases; ++i)
                 loadTexture(i);
             m_loading.store(false, std::memory_order_release);
         };
@@ -908,7 +920,7 @@ void ThingType::loadTexture(const int animationPhase)
 
                             if (!spriteImage) {
                                 g_logger.error("Failed to fetch sprite id {} for thing {} ({}, {}), layer {}, pattern {}x{}x{}, frame {}", spriteId, m_name, m_id, categoryName(m_category), l, x, y, z, animationPhase);
-                                return;
+                                continue; // the rest of the texture is kept, so the same error does not come back on every draw
                             }
 
                             // verifies that the first block in the lower right corner is transparent.
@@ -984,7 +996,7 @@ void ThingType::loadTexture(const int animationPhase)
     if (m_opaque == -1)
         m_opaque = !fullImage->hasTransparentPixel();
 
-    textureData.source = std::make_shared<Texture>(fullImage, true, false);
+    textureData.source = std::make_shared<Texture>(fullImage);
     textureData.source->allowAtlasCache();
 }
 

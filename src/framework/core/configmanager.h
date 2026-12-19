@@ -26,9 +26,9 @@
 
 struct GraphicsConfig
 {
-    uint16_t maxAtlasSize = 8192;
-    int16_t  mapAtlasSize = 0;
-    int16_t foregroundAtlasSize = 2048;
+    int maxAtlasSize = 8192;
+    int mapAtlasSize = 0;
+    int foregroundAtlasSize = 2048;
 };
 
 struct FontConfig

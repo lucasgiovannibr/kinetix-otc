@@ -145,6 +145,14 @@ protected:
 
     void updateUnmaximizedCoords();
 
+    // The map asks for its cursor on every turn of its loop, so only a change may be queued: otherwise the main
+    // queue grows faster than it is emptied, the picture freezes and the memory keeps rising.
+    static constexpr int CURSOR_DEFAULT = -1;
+    static constexpr int CURSOR_OTHER = -2; // system cursor, hidden or unknown: the next request always applies
+    bool requestCursor(const int cursorId) { return m_requestedCursorId.exchange(cursorId) != cursorId; }
+    bool isCursorRequested(const int cursorId) const { return m_requestedCursorId.load() == cursorId; }
+    std::atomic_int m_requestedCursorId{ CURSOR_DEFAULT };
+
     void processKeyDown(Fw::Key keyCode);
     void processKeyUp(Fw::Key keyCode);
     void releaseAllKeys();

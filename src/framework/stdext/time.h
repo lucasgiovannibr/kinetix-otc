@@ -31,6 +31,8 @@ namespace stdext
     ticks_t micros();
     void millisleep(size_t ms);
     void microsleep(size_t us);
+    // Sleeps with the best resolution the system offers (the normal sleep is rounded up to 1 ms or more on Windows).
+    void precisesleep(size_t us);
 
     struct timer
     {

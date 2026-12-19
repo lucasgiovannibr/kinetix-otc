@@ -41,14 +41,15 @@ void DrawPoolManager::init(const uint16_t spriteSize)
     if (spriteSize != 0)
         m_spriteSize = spriteSize;
 
-    auto mapAtlasSize = g_configs.getPublicConfig().graphics.mapAtlasSize;
-    auto foregroundAtlasSize = g_configs.getPublicConfig().graphics.foregroundAtlasSize;
+    // An atlas grows in layers when it is full, so the automatic size does not need to be the largest texture
+    // of the graphics card: 8192 takes 256 MB per layer and draws as fast as 4096 (64 MB).
+    constexpr int AUTO_ATLAS_SIZE = 4096;
+    const auto getAtlasSize = [](const int size) {
+        return std::min<int>(size == 0 ? AUTO_ATLAS_SIZE : size, g_graphics.getMaxTextureSize());
+    };
 
-    if (mapAtlasSize == 0)
-        mapAtlasSize = g_graphics.getMaxTextureSize();
-
-    if (foregroundAtlasSize == 0)
-        foregroundAtlasSize = g_graphics.getMaxTextureSize();
+    const int mapAtlasSize = getAtlasSize(g_configs.getPublicConfig().graphics.mapAtlasSize);
+    const int foregroundAtlasSize = getAtlasSize(g_configs.getPublicConfig().graphics.foregroundAtlasSize);
 
     auto atlasMap = mapAtlasSize > 0 ? std::make_shared<TextureAtlas>(Fw::TextureAtlasType::MAP, mapAtlasSize) : nullptr;
     auto atlasForeground = foregroundAtlasSize > 0 ? std::make_shared<TextureAtlas>(Fw::TextureAtlasType::FOREGROUND, foregroundAtlasSize, true) : nullptr;

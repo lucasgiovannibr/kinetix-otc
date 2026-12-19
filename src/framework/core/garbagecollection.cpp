@@ -23,6 +23,7 @@
 #include "garbagecollection.h"
 
 #include "client/const.h"
+#include "client/spriteappearances.h"
 #include "client/thingtype.h"
 #include "client/thingtypemanager.h"
 #include "framework/graphics/declarations.h"
@@ -38,8 +39,10 @@ constexpr uint32_t THINGTYPE_TIME = 2 * 1000; // 2seg
 Timer lua_timer, texture_timer, drawpool_timer, thingtype_timer;
 
 void GarbageCollection::poll() {
-    if (canCheck(thingtype_timer, THINGTYPE_TIME))
+    if (canCheck(thingtype_timer, THINGTYPE_TIME)) {
         thingType();
+        g_spriteAppearances.releaseIdleSheets();
+    }
 
     if (canCheck(texture_timer, TEXTURE_TIME))
         texture();
@@ -68,7 +71,8 @@ void GarbageCollection::texture() {
 void GarbageCollection::thingType() {
     static constexpr uint16_t
         IDLE_TIME = 60 * 1000, // Maximum time it can be idle, default 60 seconds.
-        AMOUNT_PER_CHECK = 500; // maximum number of objects to be checked.
+        AMOUNT_PER_CHECK = 4000, // maximum number of objects to be checked: there are more than 50 thousand, and a full turn should take less than a minute.
+        UNLOAD_PER_CHECK = 500; // maximum number of objects to be unloaded, their textures are all deleted in the same frame.
 
     static uint8_t category{ ThingLastCategory };
     static size_t index = 0;
@@ -79,15 +83,17 @@ void GarbageCollection::thingType() {
     const auto& thingTypes = g_things.m_thingTypes[category];
     const size_t limit = std::min<size_t>(index + AMOUNT_PER_CHECK, thingTypes.size());
 
-    while (index < limit) {
+    uint16_t unloaded = 0;
+    while (index < limit && unloaded < UNLOAD_PER_CHECK) {
         auto& thing = thingTypes[index];
         if (thing->hasTexture() && thing->getLastTimeUsage().ticksElapsed() > IDLE_TIME) {
             thing->unload();
+            ++unloaded;
         }
         ++index;
     }
 
-    if (limit == thingTypes.size()) {
+    if (index >= thingTypes.size()) {
         index = 0;
         ++category;
     }

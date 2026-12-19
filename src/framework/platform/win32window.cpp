@@ -879,6 +879,7 @@ void WIN32Window::showMouse()
 
 void WIN32Window::hideMouse()
 {
+    requestCursor(CURSOR_OTHER);
     ShowCursor(false);
 }
 
@@ -942,12 +943,19 @@ int WIN32Window::internalLoadMouseCursor(const ImagePtr& image, const Point& hot
 
 void WIN32Window::setMouseCursor(int cursorId)
 {
-    g_mainDispatcher.addEvent([&, cursorId] {
-        if (cursorId >= static_cast<int>(m_cursors.size()) || cursorId < 0)
-            return;
+    if (!requestCursor(cursorId))
+        return;
 
-        // The map asks for the same cursor on every mouse move; restarting here
-        // would keep animated cursors stuck on their first frame.
+    g_mainDispatcher.addEvent([this, cursorId] {
+        if (!isCursorRequested(cursorId))
+            return; // replaced by a newer request
+
+        if (cursorId >= static_cast<int>(m_cursors.size()) || cursorId < 0) {
+            requestCursor(CURSOR_OTHER);
+            return;
+        }
+
+        // restarting on the same cursor would keep animated cursors stuck on their first frame
         if (m_currentCursorId != cursorId) {
             m_currentCursorId = cursorId;
             m_cursorFrame = 0;
@@ -962,8 +970,11 @@ void WIN32Window::setMouseCursor(int cursorId)
 
 void WIN32Window::restoreMouseCursor()
 {
+    if (!requestCursor(CURSOR_DEFAULT))
+        return;
+
     g_mainDispatcher.addEvent([this] {
-        if (m_cursor) {
+        if (m_cursor && isCursorRequested(CURSOR_DEFAULT)) {
             m_currentCursorId = -1; // stop animating the previous cursor
             m_cursor = nullptr;
             SetCursor(m_defaultCursor);
@@ -974,7 +985,12 @@ void WIN32Window::restoreMouseCursor()
 
 void WIN32Window::setSystemCursor(const std::string& cursorName)
 {
+    requestCursor(CURSOR_OTHER);
+
     g_mainDispatcher.addEvent([this, cursorName] {
+        if (!isCursorRequested(CURSOR_OTHER))
+            return;
+
         LPCTSTR cursorId = IDC_ARROW;
         
         if (cursorName == "arrow" || cursorName == "default") {

@@ -32,7 +32,7 @@ class AdaptativeFrameCounter
 public:
     AdaptativeFrameCounter() : m_interval(stdext::millis()) {}
 
-    void init() { m_timer.restart(); }
+    void init() { m_nextFrame = 0; }
     bool update();
 
     uint16_t getFps() const { return m_fps; }
@@ -67,5 +67,5 @@ private:
 
     uint32_t m_interval{};
 
-    stdext::timer m_timer;
+    ticks_t m_nextFrame{};
 };
