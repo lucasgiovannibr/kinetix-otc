@@ -43,7 +43,7 @@ void DrawPoolManager::init(const uint16_t spriteSize)
 
     // An atlas grows in layers when it is full, so the automatic size does not need to be the largest texture
     // of the graphics card: 8192 takes 256 MB per layer and draws as fast as 4096 (64 MB).
-    constexpr int AUTO_ATLAS_SIZE = 4096;
+    static constexpr int AUTO_ATLAS_SIZE = 4096;
     const auto getAtlasSize = [](const int size) {
         return std::min<int>(size == 0 ? AUTO_ATLAS_SIZE : size, g_graphics.getMaxTextureSize());
     };
