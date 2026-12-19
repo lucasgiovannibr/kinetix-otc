@@ -36,7 +36,24 @@ foreach ($file in @("config.otml", "minimap.otmm", "minimap\minimapmarkers.bin",
 }
 try {
     $p = Start-Process (Join-Path $root $Exe) -WorkingDirectory $root -PassThru
-    if (-not $p.WaitForExit(90000)) { $p.Kill(); Write-Host "TIMEOUT"; $timeout = $true }
+    # a suite that logs "LUATEST WINDOW minimize" (or restore) gets its window minimized: without a game on the screen the
+    # texts of the map are only handled then, and the client has no function to minimize itself
+    Add-Type -Namespace OtcTests -Name Win -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);'
+    $window = [IntPtr]::Zero
+    $asked = 0
+    $limit = (Get-Date).AddSeconds(90)
+    while (-not $p.WaitForExit(150)) {
+        if ((Get-Date) -gt $limit) { $p.Kill(); Write-Host "TIMEOUT"; $timeout = $true; break }
+        $p.Refresh()
+        if ($window -eq [IntPtr]::Zero) { $window = $p.MainWindowHandle }
+        $requests = @(Get-Content $logFile -ErrorAction SilentlyContinue | Where-Object { $_ -match "LUATEST WINDOW (minimize|restore)" })
+        if ($requests.Count -lt $asked) { $asked = 0 }
+        if ($requests.Count -gt $asked) {
+            $asked = $requests.Count
+            $command = if ($requests[-1] -match "minimize") { 6 } else { 9 }
+            [OtcTests.Win]::ShowWindow($window, $command) | Out-Null
+        }
+    }
 } finally {
     Remove-Item $mod -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item $pages -Recurse -Force -ErrorAction SilentlyContinue

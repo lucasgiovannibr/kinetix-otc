@@ -200,7 +200,7 @@ function takeScreenshot(eventFile)
 
     -- oficial: screenshot_saved, mensagem de status (branca embaixo do mapa e no Server Log)
     local message = tr("Screenshot for event %s has been saved to location '%s'.", eventFile, screenshotDirectory())
-    modules.game_textmessage.displayMessage(MessageModes.Status, message)
+    modules.game_textmessage.displayLocalMessage(message)
 end
 
 -- dispara a captura automatica de um evento, se a captura automatica e o evento estiverem marcados

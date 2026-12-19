@@ -477,8 +477,8 @@ local function openRuleReport(reportType, targetName, statement, statementId)
     end
 
     if lastReportTime and os.time() - lastReportTime < REPORT_WAIT then
-        modules.game_textmessage.displayStatusMessage(tr('Report failed. Please wait a few minutes before you ' ..
-            'report again as your previous report is currently still processed.'))
+        modules.game_textmessage.displayLocalMessage(tr('Report failed. Please wait a few minutes before you ' ..
+            'report again as your previous report is currently still processed.'), true)
         return
     end
 

@@ -57,7 +57,7 @@ local function where(text)
     return table.concat(out, ',')
 end
 local function screen(text)
-    for _, id in ipairs({ 'lowCenterLabel', 'middleCenterLabel', 'highCenterLabel', 'statusLabel', 'privateLabel' }) do
+    for _, id in ipairs({ 'lowCenterLabel', 'middleCenterLabel', 'highCenterLabel', 'statusLabel', 'privateLabel', 'broadcastLabel' }) do
         local label = textmessage.messagesPanel:recursiveGetChildById(id)
         if label:isVisible() and label:getText():find(text, 1, true) then return id end
     end
@@ -75,13 +75,16 @@ local function filters(value)
     for _, key in ipairs(FILTERS) do options.setOption(key, value) end
 end
 
-local online, serverTabs, texts
+local online, serverTabs, texts, addStaticText
 local SERVER_LOG = tr('Server Log')
 local LOCAL_CHAT = tr('Local Chat')
 
 step(function()
     g_game.setClientVersion(g_game.getFixedClientVersion())
     if EnterGame and EnterGame.hide then EnterGame.hide() end
+    for _, name in ipairs({ 'client_background', 'client_bottommenu' }) do
+        if modules[name] and modules[name].hide then modules[name].hide() end
+    end
     modules.game_interface.show()
     g_game.loginWorld('a', 'b', 'Test', '127.0.0.1', 1, 'Tester', '', '', '')
     online = g_game.isOnline
@@ -104,6 +107,7 @@ step(function()
     console.consoleTabBar:selectTab(console.defaultTab)
     -- the map is not there: keeps what would be written on it
     texts = {}
+    addStaticText = g_map.addStaticText
     g_map.addStaticText = function(text) texts[#texts + 1] = text end
 end)
 
@@ -120,7 +124,8 @@ step(function()
             { 43, pos() .. b32(0) .. b8(0), 'no', 'no' }, { 44, '', SERVER_LOG, 'highCenterLabel' },
             { 48, '', SERVER_LOG, 'no' }, { 49, '', SERVER_LOG, 'middleCenterLabel' },
             { 50, '', SERVER_LOG, 'middleCenterLabel' }, { 51, '', SERVER_LOG, 'middleCenterLabel' },
-            { 54, '', 'no', 'middleCenterLabel' }
+            { 54, '', 'no', 'statusLabel' },
+            { 40, '', 'no', 'no' }
         }) do
             local text = 'filtered mode ' .. row[1] .. '.'
             message(row[1], text, row[2])
@@ -158,10 +163,10 @@ step(function()
         message(31, 'Loot of a rat: two.'); eq(where('a rat: two'), tr('Loot'), 'Info off, channel open')
         options.setOption('showLootMessagesOnScreen', false)
         message(31, 'Loot of a rat: three.'); eq(screen('a rat: three'), 'no', 'loot hidden')
-        textmessage.displayMessage(MessageModes.ValuableLoot, 'Valuable rat'); eq(screen('Valuable rat'), 'no', 'valuable hidden')
+        textmessage.displayMessage(MessageModes.ValuableLoot, 'Valuable rat'); eq(screen('Valuable rat'), 'statusLabel', 'no option hides it')
         options.setOption('showLootMessagesOnScreen', true)
-        textmessage.displayMessage(MessageModes.ValuableLoot, 'Valuable cat'); eq(screen('Valuable cat'), 'statusLabel', 'valuable shown')
         console.removeTab(tab)
+        textmessage.displayMessage(MessageModes.ValuableLoot, 'Valuable dog'); eq(where('Valuable dog'), SERVER_LOG, 'Info off, valuable')
         options.setOption('showInfoMessagesInConsole', true)
         message(31, 'Loot of a rat: four.'); eq(where('a rat: four'), SERVER_LOG, 'Info on, channel closed')
     end)
@@ -173,6 +178,113 @@ step(function()
         talk(8, 'Tutor', 50, 'highlight', b16(5)); eq(color(last(console.getTab('Trade'))), '#f0b400', 'channel highlight')
         talk(7, 'Ann', 8, 'yellow', b16(5)); eq(color(last(console.getTab('Trade'))), '#f0f000', 'channel')
     end)
+end)
+
+-- the colour each part of a line is drawn with: the pairs "position, colour" of the engine are not bound to Lua, so
+-- the text given to setColoredText is compared
+local LOOT = 'Loot of a demon: {1|zero}, {2|grey}, {3|green}, {4|blue}, {5|purple}, {6|yellow}. (active prey bonus)'
+local PRICES = { 0, 999, 1000, 99999, 100000, 1000000 }
+local lootValue, frames
+step(function()
+    frames = options.getOption('framesRarity')
+    lootValue = ItemsDatabase.getLootValue
+    ItemsDatabase.getLootValue = function(id) return PRICES[id] or 0 end
+    test('loot: colour by value, white text; the whole line green with Colourise Loot Value at None', function()
+        for _, value in ipairs({ 'frames', 'corners' }) do
+            options.setOption('framesRarity', value)
+            message(22, 'look before ' .. value)
+            message(31, LOOT)
+            local label = last(console.serverTab)
+            eq(label.coloredData, 'Loot of a demon: {zero, #f0f0f0}, {grey, #aaaaaa}, {green, #00f000}, {blue, #20a0ff}, ' ..
+                '{purple, #ff68ff}, {yellow, #f0f000}. (active prey bonus)', value)
+            eq(color(label), '#f0f0f0', value .. ', text')
+            eq(color(textmessage.messagesPanel:recursiveGetChildById('highCenterLabel')), '#f0f0f0', 'screen after a look')
+        end
+        options.setOption('framesRarity', 'none')
+        message(31, LOOT)
+        local label = last(console.serverTab)
+        eq(label:getText(), 'Loot of a demon: zero, grey, green, blue, purple, yellow. (active prey bonus)', 'none')
+        eq(label.coloredData, nil, 'none, no parts'); eq(color(label), '#00f000', 'none, line')
+        eq(color(textmessage.messagesPanel:recursiveGetChildById('highCenterLabel')), '#00f000', 'none, screen')
+    end)
+    test('Valuable Loot: #f0b400, white commas between coloured items, one colour with None', function()
+        local tracker = modules.game_analyser.DropTrackerAnalyser or DropTrackerAnalyser
+        local tracked = tracker.trackedItems
+        tracker.trackedItems = {}
+        for _, id in ipairs({ 3031, 3035 }) do
+            tracker.trackedItems[id] = { monsterDrop = {}, recordStartTimestamp = 0, dropCount = 0, persistent = true }
+        end
+        local drops = { Item.create(3031, 1), Item.create(3035, 1) }
+        local update = tracker.updateWindow
+        tracker.updateWindow = function() end
+        options.setOption('framesRarity', 'frames')
+        tracker:checkMonsterKilled('Demon', { type = 35 }, drops)
+        local label = last(console.serverTab)
+        eq(color(label), '#f0b400', 'base'); assert(label.coloredData:find('}{, , #f0f0f0}{', 1, true), label.coloredData)
+        local text = label:getText()
+        options.setOption('framesRarity', 'none')
+        tracker:checkMonsterKilled('Demon', { type = 35 }, drops)
+        label = last(console.serverTab)
+        eq(label:getText(), text, 'same words'); eq(color(label), '#f0b400', 'none, base')
+        assert(not label.coloredData:find('#'), 'none, no parts'); g_logger.info('LUATEST TEXT ' .. text)
+        tracker.trackedItems, tracker.updateWindow = tracked, update
+    end)
+    test('what the client itself writes: always in the Server Log, white, with the four filters off', function()
+        filters(false)
+        local function wrote(text, target)
+            eq(where(text), SERVER_LOG, text); eq(color(last(console.serverTab)), '#f0f0f0', text)
+            eq(screen(text), target, text .. ' on the screen')
+        end
+        local preset = Keybind.currentPreset
+        local other = Keybind.presets[1] ~= preset and Keybind.presets[1] or Keybind.presets[2]
+        eq(Keybind.selectPreset(other), true, 'preset')
+        wrote(tr("Switched to hotkey preset '%s'.", other), 'statusLabel')
+        Keybind.selectPreset(preset)
+        local banners = modules.game_notifications.notificationsController
+        local shown = options.getOption('showInfoBanner')
+        options.setOption('showInfoBanner', false)
+        for _, row in ipairs({ { 9, 'Attack Stopped', 'Only click once to attack your target.' },
+            { 15, 'Weekly Task', 'Completed task: Any creature.' },
+            { 16, 'Promotion Granted', 'You now benefit from various new bonuses.' } }) do
+            banners:onClientEvent(1, row[1])
+            wrote(tr(row[2]) .. '. ' .. tr(row[3]), 'no')
+        end
+        banners:onClientEvent(4, 20)
+        wrote(tr('Level %s', 20) .. '. ' .. tr('Premium players can now receive a promotion.'), 'no')
+        local count = buffer(console.serverTab):getChildCount()
+        banners:onClientEvent(4, 21); eq(buffer(console.serverTab):getChildCount(), count, 'level 21 is not logged')
+        options.setOption('showInfoBanner', shown)
+        local vips = modules.game_viplist
+        vips.onAddVip(987654, 'Vip Tester', VipState.Offline, '', 0, true, {})
+        vips.onVipStateChange(987654, VipState.Online)
+        wrote(tr('%s has logged in.', 'Vip Tester'), 'statusLabel')
+        count = buffer(console.serverTab):getChildCount()
+        vips.onVipStateChange(987654, VipState.Offline)
+        eq(buffer(console.serverTab):getChildCount(), count, 'who leaves is not said')
+        console.saveChannelMessages(console.getTab('Trade'), 'W', 'C', 'Wtest Trade')
+        local file = 'W - C - Wtest Trade.txt'
+        wrote(tr("Channel %s appended to '%s'.", 'Wtest Trade', file), 'no')
+        assert(g_resources.readFileContents('/' .. file):find(tr('Channel %s saved %s', 'Wtest Trade', ''), 1, true), 'header')
+        g_resources.deleteFile('/' .. file)
+        filters(true)
+    end)
+    options.setOption('framesRarity', 'frames')
+    options.setOption('showTimestampsInConsole', true)
+    console.consoleTabBar:selectTab(console.serverTab)
+    message(31, LOOT .. ' ' .. LOOT .. ' ' .. LOOT)
+    message(22, 'You see ' .. string.rep('a long description of an item, ', 8))
+    local label = last(console.serverTab)
+    test('a wrapped line keeps its text (copy and save) and grows', function()
+        assert(label:getHeight() > 14, 'one line: ' .. label:getWidth())
+        assert(not label:getText():find('\n'), 'line break in the text')
+    end)
+end)
+step(function() g_app.doScreenshot('wtest_server_log.png') end)
+step(function()
+    ItemsDatabase.getLootValue = lootValue
+    options.setOption('framesRarity', frames)
+    options.setOption('showTimestampsInConsole', false)
+    console.consoleTabBar:selectTab(console.defaultTab)
 end)
 
 step(function()
@@ -460,6 +572,371 @@ step(function()
 end)
 step(function() g_app.doScreenshot('wtest_console_page.png') end)
 
+-- ---------------------------------------------------------------- the chat itself (client.exe 15.40)
+local panel, bar, sent
+local function keyOf(category, action, mode)
+    return Keybind.getKeybindKeys(category, action, mode or CHAT_MODE.ON, nil, true).primary
+end
+local function visibleLabels()
+    local out = {}
+    for _, id in ipairs({ 'highCenterLabel', 'middleCenterLabel', 'lowCenterLabel', 'privateLabel', 'broadcastLabel', 'statusLabel' }) do
+        local label = textmessage.messagesPanel:recursiveGetChildById(id)
+        if label:isVisible() then out[#out + 1] = id .. '=' .. label:getText() end
+    end
+    return table.concat(out, ' ')
+end
+local function openChannel(id, name, joined)
+    local names = ''
+    for _, who in ipairs(joined or {}) do names = names .. str(who) end
+    protocol:parseTestBuffer(b8(0xAC) .. b16(id) .. str(name) .. b16(#(joined or {})) .. names .. b16(0))
+end
+local function menuTexts()
+    local out = {}
+    for _, child in ipairs(rootWidget:getChildren()) do
+        if child:getStyleName() == 'StatusBarMenu' then
+            for _, option in ipairs(child:recursiveGetChildren()) do
+                local text = option:getText()
+                if text and #text > 0 then out[#out + 1] = text end
+            end
+            child:destroy()
+        end
+    end
+    return table.concat(out, '|')
+end
+
+step(function()
+    options.hide()
+    panel, bar = console.consolePanel, console.consoleTabBar
+    test('official keys of the chat and of the game window', function()
+        for _, row in ipairs({ { 'Misc.', 'Clear oldest message from Game Window', 'Alt+W' },
+            { 'Chat Channel', 'Open Help Channel', 'Ctrl+T' }, { 'Chat Channel', 'Show Default Channel', 'Alt+D' },
+            { 'Dialogs', 'Open Ignore List', 'Ctrl+I' }, { 'Chat Channel', 'Open Channel List', 'Ctrl+O' },
+            { 'Chat Channel', 'Close Current Channel', 'Ctrl+E' } }) do
+            eq(keyOf(row[1], row[2]), row[3], row[2]); eq(keyOf(row[1], row[2], CHAT_MODE.OFF), row[3], row[2] .. ', off')
+        end
+        for _, action in ipairs({ 'Set to Chat Off', 'Set to Chat On', 'Set to Chat On*' }) do
+            assert(Keybind.getAction('Chat Mode', action), action)
+        end
+    end)
+    test('centre of the window: one text at a time; the status line is apart and lasts 5 s', function()
+        textmessage.clearMessages()
+        message(30, 'status'); message(19, 'white'); message(22, 'green')
+        eq(visibleLabels(), 'highCenterLabel=green statusLabel=status', 'green over white')
+        message(18, 'red')
+        eq(visibleLabels(), 'lowCenterLabel=red statusLabel=status', 'red over green')
+        eq(textmessage.calculateVisibleTime(('x'):rep(40)), 5000, '(40 + 60) * 50')
+    end)
+    test('private messages on the screen wait for their turn, nine at most', function()
+        textmessage.clearMessages()
+        for i = 1, 12 do textmessage.displayPrivateMessage('Ann', 'm' .. i) end
+        eq(visibleLabels(), 'privateLabel=Ann:\nm1', 'first')
+        textmessage.clearMessages()
+        textmessage.displayPrivateMessage('Ann', 'one'); textmessage.displayPrivateMessage('Bob', 'two')
+    end)
+end)
+-- the texts of the map are only handled with a game on the screen, or with the window minimized: the runner does it
+step(function() g_logger.warning('LUATEST WINDOW minimize') end)
+local waited = 0
+step(function()
+    waited = waited + 1
+    if g_window.isVisible() and waited < 20 then return 'again' end
+    textmessage.clearMessages()
+    textmessage.displayPrivateMessage('Ann', 'one'); textmessage.displayPrivateMessage('Bob', 'two')
+end)
+step(function()
+    message(19, 'centre')
+    textmessage.clearOldestMessage()
+end)
+step(function()
+    test('Alt+W: the oldest goes, one for each press, and the next private message takes its place', function()
+        eq(visibleLabels(), 'middleCenterLabel=centre privateLabel=Bob:\ntwo', 'first press')
+    end)
+    textmessage.clearOldestMessage()
+end)
+step(function()
+    test('Alt+W, second press', function() eq(visibleLabels(), 'privateLabel=Bob:\ntwo', 'the centre was older') end)
+    textmessage.clearMessages()
+    message(30, 'status')
+    textmessage.clearOldestMessage()
+end)
+local bubble
+step(function()
+    test('Alt+W never removes the status line', function() eq(visibleLabels(), 'statusLabel=status', 'status') end)
+    textmessage.clearMessages()
+    bubble = StaticText.create()
+    bubble:addMessage('Ann', MessageModes.Say, 'said first'); bubble:addMessage('Ann', MessageModes.Say, 'said second')
+    addStaticText(bubble, { x = 100, y = 100, z = 7 })
+end)
+step(function()
+    message(19, 'after the speech')
+    textmessage.clearOldestMessage()
+end)
+step(function()
+    test('Alt+W: what was said on the map goes before a newer text of the centre', function()
+        eq(bubble:getText():find('said first') ~= nil, false, 'first line gone: ' .. bubble:getText())
+        assert(bubble:getText():find('said second'), 'second line stays: ' .. bubble:getText())
+        eq(visibleLabels(), 'middleCenterLabel=after the speech', 'centre stays')
+    end)
+    g_logger.warning('LUATEST WINDOW restore')
+end)
+
+step(function()
+    sent = {}
+    g_game.talkChannel = function(mode, id, text) sent[#sent + 1] = table.concat({ 'channel', mode, id or 'nil', text }, ' ') end
+    g_game.talkPrivate = function(mode, name, text) sent[#sent + 1] = 'private ' .. name .. ' ' .. text end
+    g_game.inviteToOwnChannel = function(name) sent[#sent + 1] = 'invite ' .. name end
+    g_game.excludeFromOwnChannel = function(name) sent[#sent + 1] = 'exclude ' .. name end
+    local modes = console.SpeakTypesSettings
+    local function says(text, tab)
+        sent = {}
+        console.sendMessage(text, tab)
+        return table.concat(sent, ',')
+    end
+    test('commands: #s #w #y #b #c #i #x, *Name* and the closed ones', function()
+        local trade = console.getTab('Trade')
+        eq(says('#y hello', trade), 'channel ' .. modes.yell.speakType .. ' 0 hello', '#y')
+        eq(says('#W hello', trade), 'channel ' .. modes.whisper.speakType .. ' 0 hello', '#W')
+        eq(says('#s hello', trade), 'channel ' .. modes.say.speakType .. ' 0 hello', '#s')
+        eq(says('#b hello', trade), 'channel ' .. modes.broadcast.speakType .. ' 0 hello', '#b')
+        eq(says('#c hello', trade), 'channel ' .. modes.channelRed.speakType .. ' 5 hello', '#c')
+        eq(says('#c hello', console.defaultTab), '', '#c in the Local Chat'); eq(screen(tr('This is not a chat channel.')), 'statusLabel', 'notice')
+        eq(says('hello', trade), 'channel ' .. modes.channelYellow.speakType .. ' 5 hello', 'plain')
+        eq(says('*Ann* hi', trade), 'private Ann hi', 'private'); eq(console.consoleTextEdit:getText(), '*Ann* ', 'kept to go on')
+        console.consoleTextEdit:clearText()
+        eq(says('#i Ann', trade), '', '#i without a channel of my own')
+        protocol:parseTestBuffer(b8(0xB2) .. b16(0xFFFF) .. str('My Channel') .. b16(1) .. str('Ann') .. b16(0))
+        assert(find(console.getTab('My Channel'), tr('Channel participants: %s.', 'Ann')), 'participants of my channel')
+        eq(says('#i Bob', trade), 'invite Bob', '#i'); eq(says('#x Bob', trade), 'exclude Bob', '#x')
+    end)
+    test('a message with the e-mail of the account is not sent', function()
+        local account = G.account
+        G.account = 'Someone@Example.com'
+        eq(says('write to someone@example.com', console.defaultTab), '', 'held')
+        local box
+        for _, child in ipairs(rootWidget:getChildren()) do
+            if child.title and child.title:getText() == tr('Account Data Warning') then box = child end
+        end
+        assert(box, 'warning'); box:destroy()
+        G.account = account
+    end)
+    test('volume button: only where the text goes to the Local Chat; back to normal elsewhere', function()
+        local volume = panel:getChildById('sayModeButton')
+        bar:selectTab(console.defaultTab); eq(volume:isVisible(), true, 'Local Chat')
+        eq(volume:getTooltip(), tr('Adjust chat distance'), 'tooltip')
+        local normal = color(console.consoleTextEdit)
+        console.sayModeChange(3)
+        bar:selectTab(console.getTab('Trade'))
+        eq(volume:isVisible(), false, 'channel'); eq(volume.sayMode, 2, 'normal')
+        eq(color(console.consoleTextEdit), '#a0a0ff', 'colour of the line')
+        bar:selectTab(console.openLootTab() or console.getTab(tr('Loot'))); eq(volume:isVisible(), true, 'Loot')
+        bar:selectTab(console.serverTab); eq(volume:isVisible(), true, 'Server Log')
+        eq(color(console.consoleTextEdit), normal, 'colour back')
+    end)
+    test('channel opened and closed by the server: participants, introduction, notice', function()
+        openChannel(7, 'Help', { 'Ann', 'Bob' })
+        local tab = console.getTab('Help')
+        eq(last(tab):getText(), tr('Channel participants: %s.', 'Ann, Bob'), 'participants')
+        eq(color(last(tab)), '#f0f0f0', 'white')
+        eq(buffer(tab):getChildCount(), 2, 'two lines'); assert(buffer(tab):getFirstChild():getText():find('Help', 1, true) or
+            buffer(tab):getFirstChild():getText():find('help channel', 1, true), 'introduction')
+        protocol:parseTestBuffer(b8(0xB3) .. b16(7))
+        tab = console.getTab('Help')
+        assert(tab, 'the tab stays'); eq(color(last(tab)), '#f86060', 'red')
+        eq(says('anyone?', tab), '', 'nothing is sent'); eq(screen(tr('This is not a chat channel.')), 'statusLabel', 'notice')
+        openChannel(7, 'Help'); eq(says('anyone?', console.getTab('Help')):find('7 anyone') ~= nil, true, 'joined again')
+        console.removeTab('Help')
+    end)
+    test('enter and leave messages can be hidden; the menu offers it in the guild chat', function()
+        local guild = console.getTab('Guild')
+        local function enter(name) protocol:parseTestBuffer(b8(0xF3) .. b16(0) .. str(name) .. b8(0)) end
+        g_settings.set('console_show_join_leave', true)
+        console.processChannelTabMenu(guild, { x = 100, y = 100 }, MouseRightButton)
+        assert(menuTexts():find(tr('Hide enter and leave messages'), 1, true), 'Hide')
+        enter('Seen'); assert(find(guild, 'Seen'), 'shown')
+        g_settings.set('console_show_join_leave', false)
+        enter('Unseen'); eq(find(guild, 'Unseen'), nil, 'hidden')
+        console.processChannelTabMenu(guild, { x = 100, y = 100 }, MouseRightButton)
+        assert(menuTexts():find(tr('Show enter and leave messages'), 1, true), 'Show')
+        g_settings.set('console_show_join_leave', true)
+        console.processChannelTabMenu(console.getTab('Trade'), { x = 100, y = 100 }, MouseRightButton)
+        eq(menuTexts():find(tr('Hide enter and leave messages'), 1, true), nil, 'not in a public channel')
+    end)
+    test('ignore list: whitelist and VIPs only spare; off, nobody is ignored; the button blinks', function()
+        local settings = { console.isUsingIgnoreList, console.isUsingWhiteList, console.isIgnored, console.isWhitelisted,
+            console.isIgnoringYelling, console.isIgnoringPrivate, console.isAllowingVIPs }
+        local on = {}
+        console.isUsingIgnoreList = function() return on.list end
+        console.isUsingWhiteList = function() return on.white end
+        console.isIgnored = function(name) return name == 'Bad' end
+        console.isWhitelisted = function(name) return name == 'Friend' end
+        console.isIgnoringYelling = function() return on.yell end
+        console.isIgnoringPrivate = function() return on.private end
+        console.isAllowingVIPs = function() return false end
+        on = { white = true, yell = true, private = true }
+        eq(console.shouldIgnore('Bad', true, true), false, 'list off')
+        on = { list = true, white = true }
+        eq(console.shouldIgnore('Bad'), true, 'ignored'); eq(console.shouldIgnore('Ann'), false, 'stranger')
+        on = { list = true, white = true, yell = true, private = true }
+        eq(console.shouldIgnore('Ann', true), true, 'yell'); eq(console.shouldIgnore('Ann', false, true), true, 'private')
+        eq(console.shouldIgnore('Ann'), false, 'plain'); eq(console.shouldIgnore('Friend', true, true), false, 'whitelisted')
+        on = { list = true }
+        talk(1, 'Bad', 8, 'dropped line', pos()); eq(where('dropped line'), '', 'not written')
+        eq(panel:getChildById('ignoreButton'):getImageSource():find('ignore%-up%-flash') ~= nil, true, 'blink')
+        console.isUsingIgnoreList, console.isUsingWhiteList, console.isIgnored, console.isWhitelisted,
+            console.isIgnoringYelling, console.isIgnoringPrivate, console.isAllowingVIPs = unpack(settings)
+    end)
+    test('a gamemaster: red, in the Server Log and from the middle of the window down, one at a time', function()
+        textmessage.clearMessages()
+        talk(13, 'GM Ann', 2, 'server save soon', '')
+        local line = find(console.getTab(SERVER_LOG), 'server save soon')
+        assert(line, 'Server Log'); eq(color(line), '#f86060', 'colour')
+        assert(line:getText():find('GM Ann'), 'name')
+        talk(13, 'GM Ann', 2, 'second one', '')
+        eq(visibleLabels(), 'broadcastLabel=GM Ann:\nserver save soon', 'the first one')
+        message(22, 'You see a wall.'); textmessage.displayPrivateMessage('Bob', 'hi')
+    end)
+    test('0xC9: the button of the Exiva Options blinks', function()
+        protocol:parseTestBuffer(b8(0xC9))
+        assert(panel:getChildById('exivaOption').flashEvent, 'blinking')
+    end)
+    test('a yell is written in capitals', function()
+        talk(3, 'Ann', 80, 'look out', pos()); assert(find(console.defaultTab, 'LOOK OUT'), 'capitals')
+    end)
+    test('double click: the word under the mouse', function()
+        local function word(text, at)
+            local first, final = console.findWord(text, at)
+            return first and text:sub(first + 1, final)
+        end
+        eq(word('Ann [80]: look out', 12), 'look', 'middle'); eq(word('Ann [80]: look out', 0), 'Ann', 'start')
+        eq(word('Ann [80]: look out', 17), 'out', 'end'); eq(word('Ann [80]: look out', 3), nil, 'space')
+        eq(word('Ann', 3), nil, 'past the end'); eq(word('Ann', -1), nil, 'out of the line')
+        bar:selectTab(console.defaultTab)
+    end)
+end)
+step(function()
+    test('double click on a line selects and can be copied', function()
+        local label = last(console.defaultTab)
+        local at = label:getPosition()
+        assert(label.onDoubleClick(label, { x = at.x + 8, y = at.y + 6 }), 'word')
+        eq(buffer(console.defaultTab).selectionText, 'Ann', 'selected')
+    end)
+    test('the chat in two: equal halves, a line to drag, at least 100 px each', function()
+        console.activateReadOnlyMode('Trade')
+    end)
+end)
+step(function()
+    local left, right = panel:getChildById('consoleContentPanel'), panel:getChildById('readOnlyPanel')
+    local splitter = panel:getChildById('readOnlySplitter')
+    test('the two halves', function()
+        eq(splitter:isVisible(), true, 'line'); eq(right:isVisible(), true, 'right')
+        assert(math.abs(left:getWidth() - right:getWidth()) <= 8, left:getWidth() .. ' x ' .. right:getWidth())
+        assert(left:getX() + left:getWidth() <= splitter:getX() + 1, 'left ends at the line')
+        assert(right:getX() >= splitter:getX() + splitter:getWidth() - 1, 'right begins after it')
+        eq(splitter:canUpdateMargin(0), 106, 'right side, 100 px')
+        eq(splitter:canUpdateMargin(99999), panel:getWidth() - 104, 'left side, 100 px')
+        talk(7, 'Bob', 80, 'in the read-only tab', b16(5))
+        local line = right:getChildById('panel'):getLastChild()
+        eq(line:getText(), 'Bob [80]: in the read-only tab', 'line'); assert(line.onMouseRelease and line.onDragMove, 'menu and selection')
+    end)
+    test('read-only tab: the menu of its channel; without a channel, all of them', function()
+        local button = panel:getChildById('readOnlyButton')
+        eq(button:getTooltip(), tr('Drop a channel tab here to open the read-only channel tab.'), 'tooltip')
+        button.onMousePress(button, { x = 100, y = 100 }, MouseLeftButton)
+        local texts = menuTexts()
+        assert(texts:find(tr('Close Read-Only Tab'), 1, true), texts); assert(texts:find(tr('Save Window'), 1, true), texts)
+    end)
+end)
+step(function()
+    test('where each text of the game window is', function()
+        textmessage.clearMessages()
+        talk(13, 'GM Ann', 2, 'server save soon', ''); message(22, 'You see a wall.'); textmessage.displayPrivateMessage('Bob', 'hi')
+    end)
+    protocol:parseTestBuffer(b8(0xC9))
+end)
+step(function()
+    test('private ends at a quarter, the centre at the middle, the gamemaster begins there', function()
+        local window = textmessage.messagesPanel
+        local function edge(id, side) local r = window:recursiveGetChildById(id):getRect(); return (side == 'top' and r.y or r.y + r.height) - window:getY() end
+        local height = window:getHeight()
+        assert(math.abs(edge('privateLabel') - height / 4) <= 3, 'private ' .. edge('privateLabel') .. ' of ' .. height)
+        assert(math.abs(edge('highCenterLabel') - height / 2) <= 4, 'centre ' .. edge('highCenterLabel') .. ' of ' .. height)
+        assert(math.abs(edge('broadcastLabel', 'top') - height / 2) <= 3, 'gamemaster ' .. edge('broadcastLabel', 'top') .. ' of ' .. height)
+    end)
+end)
+step(function() g_app.doScreenshot('wtest_console_split.png') end)
+step(function()
+    test('closing the channel closes its read-only tab', function()
+        console.removeTab('Trade')
+        eq(panel:getChildById('readOnlyPanel'):isVisible(), false, 'closed')
+        eq(panel:getChildById('readOnlySplitter'):isVisible(), false, 'line')
+        local button = panel:getChildById('readOnlyButton')
+        button.onMousePress(button, { x = 100, y = 100 }, MouseRightButton)
+        local texts = menuTexts()
+        assert(texts:find(tr('Show %s', LOCAL_CHAT), 1, true) and texts:find(tr('Show %s', SERVER_LOG), 1, true), texts)
+        bar:selectTab(console.defaultTab)
+        for i = 1, 20 do console.addChannel('Room ' .. i, 100 + i) end
+        bar:selectTab(console.defaultTab)
+    end)
+end)
+step(function()
+    local before, after = panel:getChildById('prevChannelButton'), panel:getChildById('nextChannelButton')
+    test('arrows: only with tabs out of sight, they scroll without choosing, and tell of new messages', function()
+        eq(before:isVisible(), false, 'nothing to the left'); eq(after:isVisible(), true, 'more to the right')
+        eq(bar:getTabs()[#bar:getTabs()]:getText(), 'Room 20', 'order kept')
+        after:onClick()
+        eq(before:isVisible(), true, 'scrolled'); eq(bar:getCurrentTab(), console.defaultTab, 'same channel')
+        before:onClick(); eq(before:isVisible(), false, 'back')
+        talk(7, 'Bob', 80, 'far away', b16(120))
+        assert(after:getImageSource():find('right%-flash%-up'), after:getImageSource())
+    end)
+end)
+step(function()
+    test('0xC9: one second later the button is back to normal', function()
+        local button = panel:getChildById('exivaOption')
+        eq(button.flashEvent, nil, 'blinking'); eq(button:getIconClip().width, 12, 'icon')
+    end)
+end)
+step(function()
+    test('first login: Help, World Chat, English Chat and Loot; not again later', function()
+        local join, exiva, offered = g_game.joinChannel, g_game.canExivaOptions, g_settings.getNode('helpChannelOffered')
+        local joined = {}
+        g_game.joinChannel = function(id) joined[#joined + 1] = id end
+        g_game.canExivaOptions = function() return false end
+        local saved = g_settings.getNode('lastChannelsOpen')
+        g_settings.setNode('lastChannelsOpen', { nobody = { Help = 7 } })
+        g_settings.setNode('helpChannelOffered', { nobody = true })
+        local ok, err = pcall(function()
+            console.consoleController:__onGameStart()
+            local first = table.concat(joined, ',')
+            joined = {}
+            console.consoleController:__onGameStart()
+            eq(table.concat(joined, ','), '', 'second login')
+            eq(first, '7,3,4', 'first login')
+            assert(console.getChannelTab(console.LOOT_CHANNEL_ID or 0) or console.getTab(tr('Loot')), 'loot')
+            eq(panel:getChildById('exivaOption'):isEnabled(), false, 'exiva button outside Optional PvP')
+        end)
+        g_game.joinChannel, g_game.canExivaOptions = join, exiva
+        g_settings.setNode('helpChannelOffered', offered or {})
+        g_settings.setNode('lastChannelsOpen', saved or {})
+        if not ok then error(err, 0) end
+    end)
+end)
+step(function() g_app.doScreenshot('wtest_console_tabs.png') end)
+step(function() end)
+step(function()
+    local after = panel:getChildById('nextChannelButton')
+    test('arrows: red after the flash, normal once read', function()
+        assert(after:getImageSource():find('right%-update%-up'), after:getImageSource())
+        bar:selectTab(console.getTab('Room 20'))
+        eq(bar:getCurrentTab():isVisible(), true, 'chosen tab in sight')
+        eq(after:isVisible(), false, 'last one'); assert(panel:getChildById('prevChannelButton'):isVisible(), 'left')
+        bar:selectNextTab(); eq(bar:getCurrentTab(), bar:getTabs()[1], 'Tab goes round to the first')
+        eq(bar:getCurrentTab():isVisible(), true, 'and shows it')
+        for i = 1, 20 do console.removeTab('Room ' .. i) end
+        eq(after:isVisible(), false, 'all in sight again')
+    end)
+end)
+
 step(function()
     g_settings.setList('console_server_message_tabs', serverTabs)
     options.hide()
@@ -475,6 +952,7 @@ function init()
         if steps[i] then
             local ok, err = pcall(steps[i])
             if not ok then report('step ' .. i, false, err) end
+            if ok and err == 'again' then i = i - 1 end
             scheduleEvent(nextStep, 500)
         end
     end

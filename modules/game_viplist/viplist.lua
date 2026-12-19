@@ -481,12 +481,9 @@ function onVipStateChange(id, state)
     end
     scheduleRedraw()
 
-    if vip.notify then
-        if vip.justLogged then
-            modules.game_textmessage.displayFailureMessage(tr('%s has logged in.', vip.name))
-        elseif state == VipState.Offline and previous ~= VipState.Offline then
-            modules.game_textmessage.displayFailureMessage(tr('%s has logged out.', vip.name))
-        end
+    -- the official client says who enters, in the status line and in the Server Log, and not who leaves
+    if vip.notify and vip.justLogged then
+        modules.game_textmessage.displayLocalMessage(tr('%s has logged in.', vip.name), true)
     end
 end
 

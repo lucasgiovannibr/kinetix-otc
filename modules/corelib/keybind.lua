@@ -522,6 +522,10 @@ function Keybind.selectPreset(presetName)
     Keybind.bindHotkey(hotkey.hotkeyId, Keybind.chatMode)
   end
 
+  if modules.game_textmessage and modules.game_textmessage.displayLocalMessage then
+    modules.game_textmessage.displayLocalMessage(tr("Switched to hotkey preset '%s'.", presetName), true)
+  end
+
   return true
 end
 

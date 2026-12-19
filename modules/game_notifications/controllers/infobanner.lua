@@ -79,7 +79,9 @@ local eventType = {
     CLIENT_EVENT_TARGETTOOCLOSE = 12,
     CLIENT_EVENT_OUTOFSOULPOINTS = 13,
     CLIENT_EVENT_TUTORIALCOMPLETE = 14,
-    CLIENT_EVENT_LAST = 15
+    CLIENT_EVENT_WEEKLYTASKANYCREATURE = 15,
+    CLIENT_EVENT_PROMOTION = 16,
+    CLIENT_EVENT_LAST = 17
 }
 
 local skinType = {
@@ -171,7 +173,9 @@ local simpleBanners = {
     [eventType.CLIENT_EVENT_OUTOFAMMO] = { key = "ammunition_depleted", icon = "hint" },
     [eventType.CLIENT_EVENT_TARGETTOOCLOSE] = { key = "adjacent_target", icon = "hint" },
     [eventType.CLIENT_EVENT_OUTOFSOULPOINTS] = { key = "soulpoints_depleted", icon = "hint" },
-    [eventType.CLIENT_EVENT_TUTORIALCOMPLETE] = { key = "leave_newhaven", icon = "offtonewshores" }
+    [eventType.CLIENT_EVENT_TUTORIALCOMPLETE] = { key = "leave_newhaven", icon = "offtonewshores" },
+    [eventType.CLIENT_EVENT_WEEKLYTASKANYCREATURE] = { key = "weekly_task_any_creature_finished", icon = "weeklytask" },
+    [eventType.CLIENT_EVENT_PROMOTION] = { key = "promotion_unlocked", icon = "promotion" }
 }
 
 local function info(key, iconName, extraData, ...)
@@ -323,12 +327,21 @@ notificationsController.state = "idle"
 notificationsController.queue = {}
 notificationsController.widgets = {}
 
+-- the hints and level 20 also go to the Server Log, as "Caption. Text", even without the banner (FUN_1402ea170)
+local function isLogged(eventCat, value)
+    return eventCat == eventCategory.CLIENT_EVENT_TYPE_SIMPLE or
+        (eventCat == eventCategory.CLIENT_EVENT_TYPE_LEVEL and tonumber(value) == 20)
+end
+
 function notificationsController:onClientEvent(eventCat, ...)
+    local banner = notificationsController.bannerInfo(eventCat, ...)
+    if banner and isLogged(eventCat, ...) then
+        modules.game_textmessage.displayLocalMessage(banner.title .. '. ' .. banner.desc)
+    end
     if not modules.client_options.getOption("showInfoBanner") then
         g_logger.debug("The server has sent infobaner, but the checkbox in client_options is disabled..")
         return
     end
-    local banner = notificationsController.bannerInfo(eventCat, ...)
     if not banner then
         debugPrint("No info banner for eventCat:", eventCat)
         return

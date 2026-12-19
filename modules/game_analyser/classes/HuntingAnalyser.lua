@@ -867,7 +867,7 @@ function HuntingAnalyser:saveToFile()
 	local filepath = filename
 
 	g_resources.writeFileContents(filepath, text)
-	modules.game_textmessage.displayStatusMessage(tr('Hunting Session data has been saved to location \'%s\'', filename))
+	modules.game_textmessage.displayLocalMessage(tr('Hunting Session data has been saved to location \'%s\'.', filename))
 end
 
 function HuntingAnalyser:saveToJson()
@@ -915,7 +915,7 @@ function HuntingAnalyser:saveToJson()
 		return g_logger.error("Something went wrong, file is above 100MB, won't be saved")
 	end
 	g_resources.writeFileContents(filepath, result)
-	modules.game_textmessage.displayStatusMessage(tr('Hunting Session data has been saved to location \'%s\'', filename))
+	modules.game_textmessage.displayLocalMessage(tr('Hunting Session data has been saved to location \'%s\'.', filename))
 
 end
 

@@ -299,8 +299,6 @@ function DropTrackerAnalyser:updateWindow(ignoreVisible)
 end
 
 function DropTrackerAnalyser:sendDropedItems(consoleMessage)
-    -- Now that textmessage.lua handles colored formatting for ValuableLoot,
-    -- we can use the same colored message for both screen and console
     if g_game.isOnline() then
         modules.game_textmessage.displayMessage(MessageModes.ValuableLoot, consoleMessage)
         -- captura automatica "Valuable Loot": loot marcado no Drop Tracker (game_notifications)
@@ -349,31 +347,19 @@ function DropTrackerAnalyser:checkMonsterKilled(monsterName, monsterOutfit, drop
 	end
 
 	if #dropedItems ~= 0 then
-		local consoleMessage = "{Valuable loot:, #f0b400}"
-		
-		local first = true
-		for _, itemId in pairs(dropedItems) do
+		local names = {}
+		for _, itemId in ipairs(dropedItems) do
 			local name = getItemServerName(itemId)
-			-- Ensure we have valid data before processing
 			if not name or name == "" then
 				name = "Unknown Item"
 			end
-			if not itemId or itemId == 0 then
-				itemId = 0
-			end
-			
-			if not first then
-				consoleMessage = consoleMessage .. "{,, #f0b400}"
-			else
-				first = false
-			end
-			
-			-- Use the server loot message format that ItemsDatabase.setColorLootMessage expects
-			consoleMessage = consoleMessage .. "{ , #f0b400}{" .. itemId .. "|" .. name .. "}"
+			-- the loot format of the server, which ItemsDatabase.setColorLootMessage paints by value
+			names[#names + 1] = "{" .. itemId .. "|" .. name .. "}"
 		end
 
-		consoleMessage = consoleMessage .. "{ dropped by " .. monsterName .. "!, #f0b400}"
-		
+		-- white commas between coloured items (client.exe 15.40, FUN_1402d71e0)
+		local separator = ItemsDatabase.isLootColoured() and "{, , " .. TextColors.white .. "}" or ", "
+		local consoleMessage = tr("Valuable loot: %s dropped by %s!", table.concat(names, separator), monsterName)
 		DropTrackerAnalyser:sendDropedItems(consoleMessage)
 	end
 
