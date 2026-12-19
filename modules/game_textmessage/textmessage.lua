@@ -46,10 +46,6 @@ MessageSettings = {
         consoleTab = 'Server Log',
         screenTarget = 'highCenterLabel'
     },
-    screenWhite = {
-        color = TextColors.white,
-        screenTarget = 'middleCenterLabel'
-    },
     serverLog = {
         color = TextColors.white,
         consoleTab = 'Server Log'
@@ -148,11 +144,15 @@ MessageSettings = {
         consoleOption = 'showInfoMessagesInConsole',
         colored = true
     },
+    -- Colourise Loot Value at None: the whole line is green (FUN_14026df90)
+    lootPlain = {
+        color = TextColors.green
+    },
+    -- Drop Tracker: no option filters it (FUN_1402d71e0)
     valuableLoot = {
-        color = TextColors.white,
+        color = TextColors.channelHighlight,
         consoleTab = 'Loot',
         screenTarget = 'statusLabel',
-        consoleOption = 'showInfoMessagesInConsole',
         colored = true
     }
 }
@@ -166,8 +166,8 @@ MessageTypes = {
     [MessageModes.BarkLow] = MessageSettings.consoleOrange,
     [MessageModes.BarkLoud] = MessageSettings.consoleOrange,
     [MessageModes.BarkLogged] = MessageSettings.consoleOrange,
-    -- client.exe 15.40: white on the screen, never in the console. ASSUMED(15.40): in the middle, as the Game messages
-    [MessageModes.ScreenOnly] = MessageSettings.screenWhite,
+    -- white in the status line, never in the console
+    [MessageModes.ScreenOnly] = MessageSettings.statusSmall,
     [MessageModes.Failure] = MessageSettings.statusSmall,
     [MessageModes.Login] = MessageSettings.bottomWhite,
     [MessageModes.Game] = MessageSettings.centerWhite,
@@ -206,7 +206,8 @@ MessageTypes = {
     [MessageModes.Guild] = MessageSettings.channelWhite,
     [MessageModes.Party] = MessageSettings.channelWhite,
     [MessageModes.PartyManagement] = MessageSettings.partyManagement,
-    [MessageModes.TutorialHint] = MessageSettings.statusSmall,
+    -- the 0xB4 reader of the official client does nothing with it; the hints come in the 0xDC
+    [MessageModes.TutorialHint] = MessageSettings.none,
     [MessageModes.BeyondLast] = MessageSettings.highNotice,
     [MessageModes.Report] = MessageSettings.notice,
     [MessageModes.GameHighlight] = MessageSettings.centerRed,
@@ -226,7 +227,6 @@ local ScreenOptions = {
     [MessageModes.Potion] = 'showPotionMessagesOnScreen',
     [MessageModes.HotkeyUse] = 'showHotkeyUsageOnScreen',
     [MessageModes.Loot] = 'showLootMessagesOnScreen',
-    [MessageModes.ValuableLoot] = 'showLootMessagesOnScreen',
     [MessageModes.BoostedCreature] = 'showBoostedCreatureOnScreen',
     [MessageModes.OfflineTrainning] = 'showOfflineTrainingOnScreen',
     [MessageModes.Transaction] = 'showStoreMessagesOnScreen'
@@ -240,7 +240,10 @@ function init()
     end
 
     connect(g_game, 'onGameEnd', clearMessages)
+    g_map.onClearScreenText = clearOldestScreenText
     messagesPanel = g_ui.loadUI('textmessage', modules.game_interface.getRootPanel())
+    messagesPanel.onGeometryChange = placePrivateLabel
+    placePrivateLabel()
 end
 
 function terminate()
@@ -249,14 +252,26 @@ function terminate()
     end
 
     disconnect(g_game, 'onGameEnd', clearMessages)
+    g_map.onClearScreenText = nil
     clearMessages()
     messagesPanel:destroy()
     messagesPanel = nil
 end
 
+-- How long a text stays on the screen (client.exe 15.40): (characters + 60) * 50 ms; the status line always 5 s
+local STATUS_TIME = 5000
+
 function calculateVisibleTime(text)
-    return math.max(#text * 50, 4000)
+    return (#text + 60) * 50
 end
+
+-- The centre of the window holds one text at a time, whichever of the three labels it uses
+local CENTER_LABELS = { 'highCenterLabel', 'middleCenterLabel', 'lowCenterLabel' }
+
+-- Private messages and the announcements of a gamemaster wait for their turn, each kind in its own line; with more
+-- than this many waiting, the first ones are dropped
+local MAX_WAITING = 9
+local waiting = { privateLabel = {}, broadcastLabel = {} }
 
 -- The tab of a guild, party or channel management message. ASSUMED(15.40): what the official client does with the
 -- channel closed was not seen; here the line goes to the Server Log, so that nothing is lost.
@@ -285,6 +300,84 @@ function isShownOnScreen(mode, name)
     return not option or getOption(option)
 end
 
+local function getLabel(id)
+    return messagesPanel:recursiveGetChildById(id)
+end
+
+local function hideLabel(label)
+    removeEvent(label.hideEvent)
+    label.hideEvent = nil
+    label.shownAt = nil
+    label:setVisible(false)
+end
+
+local function showLabel(label, time, onHide)
+    label:setVisible(true)
+    removeEvent(label.hideEvent)
+    label.shownAt = g_clock.millis()
+    label.hideEvent = scheduleEvent(function()
+        hideLabel(label)
+        if onHide then
+            onHide()
+        end
+    end, time)
+end
+
+local function showOnScreen(target, text, color, colored)
+    if table.contains(CENTER_LABELS, target) then
+        for _, id in ipairs(CENTER_LABELS) do
+            hideLabel(getLabel(id))
+        end
+    end
+    local label = getLabel(target)
+    -- the colour goes first: setColoredText paints the parts without one with it
+    label:setColor(color)
+    if colored then
+        label:setColoredText(text)
+    else
+        label:setText(text)
+    end
+    showLabel(label, target == 'statusLabel' and STATUS_TIME or calculateVisibleTime(label:getText()))
+end
+
+local function showNextWaiting(id)
+    local message = table.remove(waiting[id], 1)
+    if not message then
+        return
+    end
+    local label = getLabel(id)
+    label:setText(message.text)
+    label:setColor(message.color)
+    showLabel(label, message.time, function() showNextWaiting(id) end)
+end
+
+-- "Name:" and the text below. client.exe 15.40: shown at once, it stays twice as long as after a wait
+local function waitForTurn(id, name, message, color, time)
+    if not g_game.isOnline() then
+        return
+    end
+    local busy = getLabel(id).shownAt ~= nil
+    if #waiting[id] >= MAX_WAITING then
+        table.remove(waiting[id], 1)
+    end
+    table.insert(waiting[id], { text = name .. ':\n' .. message, color = color, time = busy and time or time * 2 })
+    if not busy then
+        showNextWaiting(id)
+    end
+end
+
+-- A message the client itself writes in the Server Log: white, and no option of the Console page filters it
+-- (TGameActionAddTextMessage). onScreen: also in the status line
+function displayLocalMessage(text, onScreen)
+    if not g_game.isOnline() then
+        return
+    end
+    modules.game_console.addText(text, MessageSettings.serverLog, tr('Server Log'))
+    if onScreen and isShownOnScreen(MessageModes.Status) then
+        showOnScreen('statusLabel', text, TextColors.white)
+    end
+end
+
 function displayMessage(mode, text, channelId)
     if not g_game.isOnline() then
         return
@@ -305,12 +398,17 @@ function displayMessage(mode, text, channelId)
 
     local isLoot = msgtype == MessageSettings.loot or msgtype == MessageSettings.valuableLoot
     local console = modules.game_console
+    local lineType = msgtype
     if isLoot then
+        if msgtype == MessageSettings.loot and not ItemsDatabase.isLootColoured() then
+            lineType = MessageSettings.lootPlain
+        end
+        text = ItemsDatabase.setColorLootMessage(text)
         -- an open Loot channel gets every loot message, even without Show Info Messages (FUN_14026df90)
         local lootTab = tr(msgtype.consoleTab)
         local isOpen = console.getTab(lootTab) ~= nil
-        if isOpen or modules.client_options.getOption(msgtype.consoleOption) then
-            console.addText(ItemsDatabase.setColorLootMessage(text), msgtype, isOpen and lootTab or tr('Server Log'))
+        if isOpen or not msgtype.consoleOption or modules.client_options.getOption(msgtype.consoleOption) then
+            console.addText(text, lineType, isOpen and lootTab or tr('Server Log'))
         end
     elseif msgtype.channel then
         console.addText(text, msgtype, getMessageTab(mode, channelId))
@@ -320,44 +418,58 @@ function displayMessage(mode, text, channelId)
     end
 
     if msgtype.screenTarget and isShownOnScreen(mode) then
-        local label = messagesPanel:recursiveGetChildById(msgtype.screenTarget)
-        if isLoot then
-            label:setColoredText(ItemsDatabase.setColorLootMessage(text))
-        else
-            label:setText(text)
-            label:setColor(msgtype.color)
-        end
-
-        label:setVisible(true)
-        removeEvent(label.hideEvent)
-        label.hideEvent = scheduleEvent(function()
-            label:setVisible(false)
-        end, calculateVisibleTime(text))
+        showOnScreen(msgtype.screenTarget, text, lineType.color, lineType.colored)
     end
 end
 
-function displayPrivateMessage(text)
-    if not g_game.isOnline() or not isShownOnScreen(MessageModes.PrivateFrom) then
-        return
+-- client.exe 15.40: one at a time. A message that finds none on the screen stays (characters + 60) * 50 ms, one that
+-- has to wait stays half of it
+function displayPrivateMessage(name, message)
+    if isShownOnScreen(MessageModes.PrivateFrom) then
+        waitForTurn('privateLabel', name, message, MessageSettings.private.color, calculateVisibleTime(message) / 2)
     end
-    
-    local msgtype = MessageSettings.private
-    if not msgtype or not msgtype.screenTarget then
-        return
+end
+
+-- what a gamemaster tells everybody, or only this character: in red, from the middle of the window down
+function displayGamemasterMessage(name, message)
+    if isShownOnScreen(MessageModes.GamemasterBroadcast) then
+        waitForTurn('broadcastLabel', name, message, TextColors.red, calculateVisibleTime(message))
     end
-    
-    local label = messagesPanel:recursiveGetChildById(msgtype.screenTarget)
+end
+
+-- client.exe 15.40: a private message ends at a quarter of the height of the window
+function placePrivateLabel()
+    getLabel('privateLabel'):setMarginBottom(-math.floor(messagesPanel:getHeight() / 4))
+end
+
+-- the oldest text a key press may remove: the one in the centre or the private message, never the status line
+local function getOldestLabel()
+    local oldest
+    for _, id in ipairs({ 'highCenterLabel', 'middleCenterLabel', 'lowCenterLabel', 'privateLabel', 'broadcastLabel' }) do
+        local label = getLabel(id)
+        if label.shownAt and (not oldest or label.shownAt < oldest.shownAt) then
+            oldest = label
+        end
+    end
+    return oldest
+end
+
+-- "Clear oldest message from Game Window": removes at once the oldest text of the window, be it said on the map or
+-- written on the screen (client.exe 15.40, FUN_140270650)
+function clearOldestMessage()
+    local label = getOldestLabel()
+    g_map.clearOldestText(label and label.shownAt or -1)
+end
+
+function clearOldestScreenText()
+    local label = getOldestLabel()
     if not label then
         return
     end
-    
-    label:setText(text)
-    label:setColor(msgtype.color)
-    label:setVisible(true)
-    removeEvent(label.hideEvent)
-    label.hideEvent = scheduleEvent(function()
-        label:setVisible(false)
-    end, calculateVisibleTime(text))
+    hideLabel(label)
+    if waiting[label:getId()] then
+        showNextWaiting(label:getId())
+    end
 end
 
 function displayStatusMessage(text)
@@ -377,10 +489,10 @@ function displayBroadcastMessage(text)
 end
 
 function clearMessages()
-    for _i, child in pairs(messagesPanel:recursiveGetChildren()) do
+    waiting = { privateLabel = {}, broadcastLabel = {} }
+    for _, child in pairs(messagesPanel:recursiveGetChildren()) do
         if child:getId():match('Label') then
-            child:hide()
-            removeEvent(child.hideEvent)
+            hideLabel(child)
         end
     end
 end

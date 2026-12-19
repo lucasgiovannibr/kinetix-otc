@@ -121,6 +121,7 @@ public:
 
     void clean();
     void cleanDynamicThings();
+    void clearOldestText(ticks_t screenTime);
     void cleanTexts() { m_animatedTexts.clear(); m_staticTexts.clear(); }
 
     // thing related

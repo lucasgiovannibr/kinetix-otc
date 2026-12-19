@@ -324,9 +324,9 @@ void Game::processChannelList(const std::vector<std::tuple<uint16_t, std::string
     g_lua.callGlobalField("g_game", "onChannelList", channelList);
 }
 
-void Game::processOpenChannel(const uint16_t channelId, const std::string_view name)
+void Game::processOpenChannel(const uint16_t channelId, const std::string_view name, const std::vector<std::string>& participants)
 {
-    g_lua.callGlobalField("g_game", "onOpenChannel", channelId, name);
+    g_lua.callGlobalField("g_game", "onOpenChannel", channelId, name, participants);
 }
 
 void Game::processOpenPrivateChannel(const std::string_view name)
@@ -334,9 +334,9 @@ void Game::processOpenPrivateChannel(const std::string_view name)
     g_lua.callGlobalField("g_game", "onOpenPrivateChannel", name);
 }
 
-void Game::processOpenOwnPrivateChannel(const uint16_t channelId, const std::string_view name)
+void Game::processOpenOwnPrivateChannel(const uint16_t channelId, const std::string_view name, const std::vector<std::string>& participants)
 {
-    g_lua.callGlobalField("g_game", "onOpenOwnPrivateChannel", channelId, name);
+    g_lua.callGlobalField("g_game", "onOpenOwnPrivateChannel", channelId, name, participants);
 }
 
 void Game::processCloseChannel(const uint16_t channelId)

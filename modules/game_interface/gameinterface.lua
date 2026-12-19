@@ -272,14 +272,12 @@ function bindKeys()
         }
     }, gameRootPanel)
 
-    Keybind.new("UI", "Clear All Texts", "Ctrl+W", "")
-    Keybind.bind("UI", "Clear All Texts", {
+    -- client.exe 15.40: game action ClearOldestMessage, one message for each press
+    Keybind.new("Misc.", "Clear oldest message from Game Window", "Alt+W", "")
+    Keybind.bind("Misc.", "Clear oldest message from Game Window", {
         {
             type = KEY_DOWN,
-            callback = function()
-                g_map.cleanTexts()
-                modules.game_textmessage.clearMessages()
-            end,
+            callback = function() modules.game_textmessage.clearOldestMessage() end,
         }
     }, gameRootPanel)
 
@@ -321,7 +319,7 @@ function terminate()
     gameRootPanel:destroy()
     Keybind.delete("Movement", "Stop All Actions")
     Keybind.delete("Misc", "Logout")
-    Keybind.delete("UI", "Clear All Texts")
+    Keybind.delete("Misc.", "Clear oldest message from Game Window")
 end
 
 function onGameStart()

@@ -440,6 +440,9 @@ function g_map.cleanTile(pos) end
 
 function g_map.cleanTexts() end
 
+---@param screenTime integer when the oldest text on the screen appeared, -1 without one
+function g_map.clearOldestText(screenTime) end
+
 ---@param pos Position | string
 ---@return Tile | nil
 function g_map.getTile(pos) end
@@ -3438,6 +3441,9 @@ function StaticText:addMessage(name, mode, text) end
 
 ---@param text string
 function StaticText:setText(text) end
+
+---@return string
+function StaticText:getText() end
 
 ---@param fontName string
 function StaticText:setFont(fontName) end

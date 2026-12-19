@@ -78,20 +78,36 @@ bool StaticText::addMessage(const std::string_view name, const Otc::MessageMode 
         m_updateEvent = nullptr;
     }
 
-    int delay = std::max<int>(g_gameConfig.getStaticDurationPerCharacter() * text.length(), g_gameConfig.getMinStatictextDuration());
-    if (isYell())
-        delay *= 2;
+    // client.exe 15.40: (characters + 60) * 50 ms for what is said around, yells included; what an NPC says stays
+    // 4 s and 4000/256 ms more per character
+    const int length = static_cast<int>(text.length());
+    int delay = m_mode == Otc::MessageNpcFrom || m_mode == Otc::MessageNpcFromStartBlock
+        ? 4000 + length * 4000 / 256
+        : g_gameConfig.getMinStatictextDuration() + length * g_gameConfig.getStaticDurationPerCharacter();
 
     if (g_app.mustOptimize())
         delay /= 2;
 
-    m_messages.emplace_back(text, g_clock.millis() + delay);
+    const ticks_t now = g_clock.millis();
+    m_messages.emplace_back(Message{ .text = std::string{ text }, .start = now, .expiration = now + delay });
     compose();
 
     if (!m_updateEvent)
         scheduleUpdate();
 
     return true;
+}
+
+void StaticText::removeOldestMessage()
+{
+    if (m_messages.empty())
+        return;
+
+    if (m_updateEvent) {
+        m_updateEvent->cancel();
+        m_updateEvent = nullptr;
+    }
+    update();
 }
 
 void StaticText::update()
@@ -108,7 +124,7 @@ void StaticText::update()
 
 void StaticText::scheduleUpdate()
 {
-    const int delay = std::max<int>(m_messages.front().second - g_clock.millis(), 0);
+    const int delay = std::max<int>(m_messages.front().expiration - g_clock.millis(), 0);
     m_updateEvent = g_dispatcher.scheduleEvent([self = asStaticText()] {
         self->m_updateEvent = nullptr;
         self->update();
@@ -153,7 +169,7 @@ void StaticText::compose()
     }
 
     for (uint32_t i = 0; i < m_messages.size(); ++i) {
-        text += m_messages[i].first;
+        text += m_messages[i].text;
 
         if (i < m_messages.size() - 1)
             text += "\n";

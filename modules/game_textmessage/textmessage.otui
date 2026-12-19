@@ -16,7 +16,9 @@ Panel
       type: verticalBox
       fit-children: true
     width: 303
-    anchors.centerIn: parent
+    // client.exe 15.40: the text of the centre ends at the middle of the window
+    anchors.bottom: parent.verticalCenter
+    anchors.horizontalCenter: parent.horizontalCenter
 
     TextMessageLabel
       id: highCenterLabel
@@ -27,11 +29,16 @@ Panel
 
   TextMessageLabel
     id: privateLabel
-    anchors.top: parent.top
-    anchors.bottom: centerTextMessagePanel.top
+    // a negative margin, set by textmessage.lua, takes it down to a quarter of the height
+    anchors.bottom: parent.top
     anchors.horizontalCenter: parent.horizontalCenter
-    text-auto-resize: false
     width: 290
+
+  TextMessageLabel
+    id: broadcastLabel
+    anchors.top: parent.verticalCenter
+    anchors.horizontalCenter: parent.horizontalCenter
+    width: 303
 
   TextMessageLabel
     id: statusLabel

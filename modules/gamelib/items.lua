@@ -4,8 +4,8 @@ ItemsDatabase = {}
 
 ItemsDatabase.rarityColors = {
     ["yellow"] = TextColors.yellow,
-    ["purple"] = TextColors.purple or '#c07cff', -- TextColors has no purple
-    ["blue"] = TextColors.blue,
+    ["purple"] = TextColors.lootPurple,
+    ["blue"] = TextColors.lootBlue,
     ["green"] = TextColors.green,
     ["grey"] = TextColors.grey,
 }
@@ -198,7 +198,17 @@ function ItemsDatabase.getColorForRarity(rarity)
     return ItemsDatabase.rarityColors[rarity] or TextColors.white
 end
 
+-- Colourise Loot Value (Options > Interface): with None the loot messages have no colour per item
+function ItemsDatabase.isLootColoured()
+    local option = modules.client_options.getOption('framesRarity')
+    return option == 'frames' or option == 'corners'
+end
+
+-- "{id|name}" of the server -> "{name, colour}" of setColoredText, or only the name with Colourise Loot Value at None
 function ItemsDatabase.setColorLootMessage(text)
+    if not ItemsDatabase.isLootColoured() then
+        return (text:gsub('{%d+|(.-)}', '%1'))
+    end
     local function coloringLootName(match)
         local id, itemName = match:match("(%d+)|(.+)")
         if not id or not itemName then
@@ -224,7 +234,7 @@ function ItemsDatabase.setColorLootMessage(text)
             return itemName
         end
     end
-    return text:gsub("{(.-)}", coloringLootName)
+    return (text:gsub("{(.-)}", coloringLootName))
 end
 
 function ItemsDatabase.getTierClip(tier)

@@ -148,9 +148,9 @@ function init()
 
     terminalWindow.onDoubleClick = popWindow
 
-    terminalButton = modules.client_topmenu.addTopRightToggleButton('terminalButton', tr('Terminal') .. ' (Ctrl + T)',
+    terminalButton = modules.client_topmenu.addTopRightToggleButton('terminalButton', tr('Terminal') .. ' (Ctrl + Alt + T)',
                                                           '/images/topbuttons/terminal', toggle)
-    Keybind.new("Misc.", "Toggle Terminal", "Ctrl+T", "")
+    Keybind.new("Misc.", "Toggle Terminal", "Ctrl+Alt+T", "")
     Keybind.bind("Misc.", "Toggle Terminal", {{
         type = KEY_DOWN,
         callback = toggle

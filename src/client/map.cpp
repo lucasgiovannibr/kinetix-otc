@@ -233,6 +233,30 @@ void Map::addStaticText(const StaticTextPtr& txt, const Position& pos) {
     });
 }
 
+// "Clear oldest message from Game Window" (client.exe 15.40): one message goes, the oldest among what is said on the map
+// and the texts Lua keeps on the screen. screenTime: when the oldest of those appeared, -1 without one; when it is the
+// oldest, g_map.onClearScreenText removes it.
+void Map::clearOldestText(const ticks_t screenTime) {
+    g_textDispatcher.addEvent([=, this] {
+        StaticTextPtr oldest;
+        ticks_t oldestTime = screenTime;
+        for (const auto& text : m_staticTexts) {
+            const auto time = text->getOldestMessageTime();
+            if (time >= 0 && (oldestTime < 0 || time < oldestTime)) {
+                oldest = text;
+                oldestTime = time;
+            }
+        }
+
+        g_dispatcher.addEvent([oldest, screenTime] {
+            if (oldest)
+                oldest->removeOldestMessage();
+            else if (screenTime >= 0)
+                g_lua.callGlobalField("g_map", "onClearScreenText");
+        });
+    });
+}
+
 // "Show Textual Effects": only the damage and experience numbers; what is said has its own options (Lua)
 void Map::addAnimatedText(const AnimatedTextPtr& txt, const Position& pos) {
     if (!g_app.isDrawingTexts())

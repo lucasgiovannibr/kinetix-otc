@@ -42,13 +42,16 @@ public:
     bool hasText() { return m_cachedText.hasText(); }
 
     Otc::MessageMode getMessageMode() const { return m_mode; }
-    std::string getFirstMessage() { return m_messages.empty() ? "" : m_messages[0].first; }
+    std::string getFirstMessage() { return m_messages.empty() ? "" : m_messages[0].text; }
 
     bool isYell() const { return m_mode == Otc::MessageYell || m_mode == Otc::MessageMonsterYell || m_mode == Otc::MessageBarkLoud; }
 
     void setText(std::string_view text);
     void setFont(std::string_view fontName);
     bool addMessage(std::string_view name, Otc::MessageMode mode, std::string_view text);
+    void removeOldestMessage();
+    // when the oldest message still on the map appeared; -1 without one
+    ticks_t getOldestMessageTime() const { return m_messages.empty() ? -1 : m_messages.front().start; }
 
     StaticTextPtr asStaticText() { return static_self_cast<StaticText>(); }
 
@@ -59,11 +62,18 @@ public:
     void setPosition(const Position& position) { m_position = position; }
 
 private:
+    struct Message
+    {
+        std::string text;
+        ticks_t start;
+        ticks_t expiration;
+    };
+
     void update();
     void scheduleUpdate();
     void compose();
 
-    std::deque<std::pair<std::string, ticks_t>> m_messages;
+    std::deque<Message> m_messages;
     std::string m_name;
     Otc::MessageMode m_mode{ Otc::MessageNone };
     Color m_color{ Color::white };

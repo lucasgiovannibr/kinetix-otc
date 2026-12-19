@@ -34,7 +34,7 @@ game
     effect-ticks-per-frame: 75
     missile-ticks-per-frame: 75
     animated-text-duration: 1000
-    static-duration-per-character: 60
+    static-duration-per-character: 50
     min-static-text-duration: 3000
 
 font

@@ -180,6 +180,7 @@ filters = {}
 local readOnlyButton = nil
 local readOnlyPanel = nil
 local activeactiveReadOnlyTabName = ""
+local readOnlySplitter = nil
 local readOnlyModeEnabled = false
 local inviteNameWindow = nil
 local excludeNameWindow = nil
@@ -210,6 +211,7 @@ function consoleController:onInit()
         onOpenOwnPrivateChannel = onOpenOwnPrivateChannel,
         onCloseChannel = onCloseChannel,
         onReceiveExivaOptions = onReceiveExivaOptions,
+        onExivaSuppressed = onExivaSuppressed,
         onChannelEvent = onChannelEvent
     })
     gameBottomPanel = modules.game_interface.getBottomPanel()
@@ -239,11 +241,8 @@ function consoleController:onInit()
         end
 
         local tab = consoleTabBar:getCurrentTab()
-        if not tab then
-            return false
-        end
-
-        local selection = tab.tabPanel:getChildById('consoleBuffer').selectionText
+        local selection = tab and tab.tabPanel:getChildById('consoleBuffer').selectionText or
+            readOnlyPanel:getChildById('panel').selectionText
         if not selection then
             return false
         end
@@ -261,14 +260,12 @@ function consoleController:onInit()
   
     g_keyboard.bindKeyDown('Enter', switchChatOnCall, consolePanel)
     g_keyboard.bindKeyDown('Escape', disableChatOnCall, consolePanel)
-    g_keyboard.bindKeyPress('Ctrl+A', function()
-        consoleTextEdit:clearText()
-    end, consolePanel)
 
     -- apply buttom functions after loaded
     consoleTabBar:setNavigation(consolePanel:getChildById('prevChannelButton'),
         consolePanel:getChildById('nextChannelButton'))
     consoleTabBar.onTabChange = onTabChange
+    consoleTabBar.onTabsScrolled = updateNavigationHighlight
 
     -- tibia like hotkeys
     local gameRootPanel = modules.game_interface.getRootPanel()
@@ -353,36 +350,88 @@ function consoleController:onInit()
         }
       }, gameRootPanel)
 
-    Keybind.new("Chat Channel", "Open Help Channel", "Ctrl+H", "")
-    Keybind.bind("Chat Channel", "Open Help Channel", {
-        {
-          type = KEY_DOWN,
-          callback = openHelp,
-        }
-      }, consolePanel)
+    -- the other chat actions, with the keys of the official presets (client.exe 15.40)
+    for _, entry in ipairs(CHAT_KEYBINDS) do
+        Keybind.new(entry[1], entry[2], entry[3], "")
+        Keybind.bind(entry[1], entry[2], { { type = KEY_DOWN, callback = entry[4] } }, gameRootPanel)
+    end
 
     -- toggle WASD
     consoleToggleChat = consolePanel:getChildById('toggleChat')
     -- clicking the field with the chat off turns it on, ready to type
     connect(consoleTextEdit, {
         onMousePress = function(_, _, mouseButton)
-            if mouseButton == MouseLeftButton and consoleToggleChat.isChecked then
+            if mouseButton ~= MouseLeftButton then
+                return
+            end
+            clearOtherSelections()
+            if consoleToggleChat.isChecked then
                 toggleChat()
             end
         end
     })
     readOnlyButton = consolePanel:getChildById("readOnlyButton")
     readOnlyPanel = consolePanel:getChildById("readOnlyPanel")
-    function readOnlyButton.onMousePress(tab, mousePos, mouseButton)
-		if mouseButton == MouseRightButton then
-			onReadOnlyMouseClick()
-			return true
-		end
-	end
+    -- client.exe 15.40: either button opens the menu
+    function readOnlyButton.onMousePress(_, mousePos, mouseButton)
+        if mouseButton == MouseRightButton or mouseButton == MouseLeftButton then
+            onReadOnlyMouseClick(mousePos)
+            return true
+        end
+    end
+    readOnlySplitter = consolePanel:getChildById('readOnlySplitter')
+    readOnlySplitter.canUpdateMargin = function(self, margin)
+        if self:isPressed() then
+            self.dragged = true
+        end
+        return limitReadOnlySplitter(margin)
+    end
     consoleTabBar:setDropTarget(readOnlyButton, function(target, draggedWidget)
         activateReadOnlyMode(draggedWidget:getText())
     end)
     load()
+end
+
+-- Chat On, Chat Off or Chat On* (temporary: back to Chat Off after one message)
+function setChatMode(enabled, temporary)
+    if not g_game.isOnline() then
+        return
+    end
+    if isChatEnabled() ~= enabled then
+        walkAfterSend = enabled and temporary or false
+        toggleChat()
+    elseif enabled and walkAfterSend ~= (temporary or false) then
+        walkAfterSend = temporary or false
+        consoleToggleChat:setText(walkAfterSend and (tr('Chat On') .. '*') or tr('Chat On'))
+    end
+end
+
+CHAT_KEYBINDS = {
+    { "Chat Channel", "Open Help Channel", "Ctrl+T", function() openHelp() end },
+    { "Chat Channel", "Open Server Channel", "", function() consoleTabBar:selectTab(serverTab) end },
+    { "Chat Channel", "Show Default Channel", "Alt+D", function() consoleTabBar:selectTab(defaultTab) end },
+    { "Chat Mode", "Set to Chat Off", "", function() setChatMode(false) end },
+    { "Chat Mode", "Set to Chat On", "", function() setChatMode(true) end },
+    { "Chat Mode", "Set to Chat On*", "", function() setChatMode(true, true) end },
+    { "Dialogs", "Open Ignore List", "Ctrl+I", function() onClickIgnoreButton() end }
+}
+
+-- one selection in the whole chat: selecting in one place drops what was selected in the others.
+-- consoleBuffer: where the selection begins, nil for the line being typed
+function clearOtherSelections(consoleBuffer)
+    local current = getCurrentTab()
+    local buffers = { readOnlyPanel:getChildById('panel') }
+    if current then
+        buffers[2] = current.tabPanel:getChildById('consoleBuffer')
+    end
+    for _, buffer in ipairs(buffers) do
+        if buffer ~= consoleBuffer and buffer.selection then
+            clearSelection(buffer)
+        end
+    end
+    if consoleBuffer and consoleTextEdit:hasSelection() then
+        consoleTextEdit:clearSelection()
+    end
 end
 
 function clearSelection(consoleBuffer)
@@ -486,12 +535,10 @@ function switchChat(enabled)
 
     if enabled then
         unbindMovingKeys()
-        consoleToggleChat:setTooltip(tr('Disable chat mode, allow to walk using WASD'))
         Keybind.setChatMode(CHAT_MODE.ON)
     else
         walkAfterSend = false -- leaving chat -> clear temporary state (covers manual button toggle too)
         bindMovingKeys()
-        consoleToggleChat:setTooltip(tr('Enable chat mode'))
         Keybind.setChatMode(CHAT_MODE.OFF)
     end
 
@@ -550,7 +597,9 @@ function consoleController:onTerminate()
     Keybind.delete("Chat Channel", "Open Channel List")
     Keybind.delete("Chat Channel", "Open NPC Channel")
     Keybind.delete("Chat Channel", "Open Loot Channel")
-    Keybind.delete("Chat Channel", "Open Help Channel")
+    for _, entry in ipairs(CHAT_KEYBINDS) do
+        Keybind.delete(entry[1], entry[2])
+    end
     Keybind.delete("Dialogs", "Open Exiva Options")
     Keybind.delete("Misc.", "Allow/disallow all characters to Exiva me")
     Keybind.delete("Chat", "Show/hide Show Server messages in current channel")
@@ -582,6 +631,7 @@ function consoleController:onTerminate()
         readOnlyPanel:destroy()
         readOnlyPanel = nil
     end
+    readOnlySplitter = nil
 
     if consolePanel then
         consolePanel:destroy()
@@ -645,7 +695,7 @@ function setMaxLines(value)
         return
     end
 
-    for _, tab in pairs(consoleTabBar.tabs) do
+    for _, tab in ipairs(consoleTabBar:getTabs()) do
         local consoleBuffer = tab.tabPanel:getChildById('consoleBuffer')
         if consoleBuffer and consoleBuffer:getChildCount() > MAX_LINES then
             clearSelection(consoleBuffer)
@@ -679,13 +729,17 @@ function onTabChange(tabBar, tab)
 
     updateServerMessagesButton(tab)
 
-    -- by the name: npcChat is only set after the new tab is selected
-    local isNpcTab = tab.npcChat or tab:getText() == 'NPCs'
-    consolePanel:getChildById('sayModeButton'):setVisible(not isNpcTab)
+    -- client.exe 15.40 (ChatInput.qml, writeToLocalChat): only the tabs that write in the Local Chat have the button of
+    -- the volume, which goes back to normal in the others; there the text being typed has another colour
+    local isLocal = writesToLocalChat(tab)
+    consolePanel:getChildById('sayModeButton'):setVisible(isLocal)
+    if not isLocal then
+        sayModeChange(2)
+    end
     if not consoleTextEdit.defaultColor then
         consoleTextEdit.defaultColor = consoleTextEdit:getColor()
     end
-    consoleTextEdit:setColor(isNpcTab and SpeakTypesSettings.privatePlayerToNpc.color or consoleTextEdit.defaultColor)
+    consoleTextEdit:setColor(isLocal and consoleTextEdit.defaultColor or SpeakTypesSettings.privatePlayerToNpc.color)
 
     if tab.isOnRedMessage then
         tab:setColor(tabCaptionColor('Current'))
@@ -696,6 +750,33 @@ function onTabChange(tabBar, tab)
         tab:setColor(tabCaptionColor('Current'))
         removeEvent(tab.newMessageEvent)
         tab.newMessageEvent = nil
+    end
+    updateNavigationHighlight()
+end
+
+-- The Server Log and the Loot channel have nobody to talk to: what is typed there is said around the character.
+-- By the name too: a new tab is selected before it gets its id
+function writesToLocalChat(tab)
+    return tab == defaultTab or tab == serverTab or tab.channelId == LOOT_CHANNEL_ID or tab:getText() == tr('Loot')
+end
+
+-- The arrows beside the tabs show that a tab out of sight has something new: flashing as it arrives, then red
+function updateNavigationHighlight()
+    if not consolePanel then
+        return
+    end
+    for id, side in pairs({ prevChannelButton = { 'left', consoleTabBar.preTabs },
+        nextChannelButton = { 'right', consoleTabBar.postTabs } }) do
+        local suffix = ''
+        for _, tab in ipairs(side[2]) do
+            if tab.newMessageEvent then
+                suffix = '-flash'
+                break
+            elseif tab.isOnRedMessage then
+                suffix = '-update'
+            end
+        end
+        consolePanel:getChildById(id):setSource('/images/ui/console-button' .. side[1] .. suffix)
     end
 end
 
@@ -724,6 +805,11 @@ function clear()
     for _, channelName in pairs(channels) do
         local tab = consoleTabBar:getTab(channelName)
         if tab and tab ~= defaultTab and tab ~= serverTab and not tab.npcChat then
+            consoleTabBar:removeTab(tab)
+        end
+    end
+    for _, tab in ipairs(consoleTabBar:getTabs()) do
+        if tab.closedByServer then
             consoleTabBar:removeTab(tab)
         end
     end
@@ -871,7 +957,7 @@ function addTab(name, focus)
     end
 
     tab.onHoverChange = function()
-        if consoleTabBar:getId() ~= tab then
+        if consoleTabBar:getCurrentTab() ~= tab then
             if tab.isOnRedMessage then
                 tab:setColor(tabCaptionColor('NewMessage'))
             end
@@ -912,6 +998,7 @@ function removeTab(tab)
         g_game.closeNpcChannel()
     end
 
+    closeReadOnlyOf(tab)
     if getCurrentTab() == tab then
         consoleTabBar:selectTab(defaultTab)
     end
@@ -943,6 +1030,7 @@ function addChannel(name, id)
     local focus = not table.find(ignoredChannels, id)
     local tab = addTab(name, focus)
     tab.channelId = id
+    tab.closedByServer = nil
     return tab
 end
 
@@ -975,12 +1063,13 @@ local function writeLine(label)
     elseif speaktype.colored then
         label.coloredData = text
     end
+    -- the colour goes first: setColoredText paints the parts without one with it
+    label:setColor(speaktype.color)
     if label.coloredData then
         label:setColoredText(label.coloredData)
     else
         label:setText(text)
     end
-    label:setColor(speaktype.color)
 end
 
 -- a line in a tab or in the read-only panel; the words of an NPC are clickable
@@ -1010,7 +1099,7 @@ function refreshLines()
         return
     end
     local buffers = { readOnlyPanel:getChildById('panel') }
-    for _, tab in pairs(consoleTabBar.tabs) do
+    for _, tab in ipairs(consoleTabBar:getTabs()) do
         buffers[#buffers + 1] = tab.tabPanel:getChildById('consoleBuffer')
     end
     for _, buffer in ipairs(buffers) do
@@ -1502,7 +1591,9 @@ local function changeNewNessageColor(tab)
         tab:setColor(tabCaptionColor('NewMessage'))
         tab.isOnRedMessage = true
         tab.newMessageEvent = nil
+        updateNavigationHighlight()
     end, 1000)
+    updateNavigationHighlight()
 end
 
 function onConsoleTextClicked(widget, text)
@@ -1546,23 +1637,50 @@ function onConsoleTextHovered(widget, text, hovered)
     end
 end
 
+-- the word at a position of a text (0 is before the first character): where it begins and ends
+function findWord(text, pos)
+    if pos < 0 or not text:find('^[%w_\128-\255]', pos + 1) then
+        return nil
+    end
+    local first = pos
+    while first > 0 and text:find('^[%w_\128-\255]', first) do
+        first = first - 1
+    end
+    local _, last = text:find('^[%w_\128-\255]+', pos + 1)
+    return first, last
+end
+
 -- statement: { id, text } of what a player said, kept on the row for Report Statement
 -- Right-click menu (processMessageMenu) and mouse selection of one console line. Also used by the
 -- NPC dialog with a stand-in tab: { npcChat = true, tabPanel = <has getChildById('consoleBuffer')> }.
 function bindMessageLabel(label, consoleBuffer, tab, creatureName)
     consoleBuffer.onMouseRelease = function(self, mousePos, mouseButton)
-        processMessageMenu(mousePos, mouseButton, nil, nil, nil, tab)
+        processMessageMenu(mousePos, mouseButton, nil, nil, nil, tab, consoleBuffer)
     end
 
     label.onMouseRelease = function(self, mousePos, mouseButton)
         if mouseButton == MouseRightButton then
-            processMessageMenu(mousePos, mouseButton, creatureName, self:getText(), self, tab)
+            processMessageMenu(mousePos, mouseButton, creatureName, self:getText(), self, tab, consoleBuffer)
         end
     end
     label.onMousePress = function(self, mousePos, button)
         if button == MouseLeftButton then
             clearSelection(consoleBuffer)
+            clearOtherSelections(consoleBuffer)
         end
+    end
+    -- client.exe 15.40 (ChatOutput.qml): a double click selects the word
+    label.onDoubleClick = function(self, mousePos)
+        local first, last = findWord(self:getText(), self:getTextPos(mousePos))
+        if not first then
+            return false
+        end
+        clearSelection(consoleBuffer)
+        self:setSelection(first, last)
+        local index = consoleBuffer:getChildIndex(self)
+        consoleBuffer.selection = { first = index, last = index }
+        consoleBuffer.selectionText = self:getSelection()
+        return true
     end
     label.onDragEnter = function(self, mousePos)
         clearSelection(consoleBuffer)
@@ -1664,7 +1782,7 @@ function addTabText(text, speaktype, tab, creatureName, quiet, statement)
     local consoleBuffer = consoleTabBar:getTabPanel(tab):getChildById('consoleBuffer')
     local label = createLine(consoleBuffer, line, speaktype, creatureName)
     if readOnlyModeEnabled and activeactiveReadOnlyTabName == tab:getText() then
-        createLine(readOnlyPanel:getChildById('panel'), line, speaktype, creatureName)
+        addReadOnlyLine(tab, line, speaktype, creatureName, statement)
     end
     if not quiet and consoleTabBar:getCurrentTab() ~= tab then
         if not (readOnlyModeEnabled and activeactiveReadOnlyTabName == tab:getText()) then
@@ -1758,6 +1876,17 @@ function mirrorServerMessage(text, speaktype, creatureName)
     end
 end
 
+-- "Show enter and leave messages": one choice for all the channels, on by default (client.exe 15.40,
+-- consoleShowJoinLeaveMessages); the menu offers it in the guild and the team finder channels
+function isShowingJoinLeave()
+    return g_settings.getBoolean('console_show_join_leave', true)
+end
+
+local function hasJoinLeaveOption(tab)
+    local id = tonumber(tab.channelId)
+    return isGuildChannelTab(tab) or (id ~= nil and id >= 20000 and id < 30000)
+end
+
 local function stopTabHighlight(tab)
     if tab.newMessageEvent then
         removeEvent(tab.newMessageEvent)
@@ -1765,6 +1894,7 @@ local function stopTabHighlight(tab)
     end
     tab.isOnRedMessage = false
     tab:setColor(tabCaptionColor(consoleTabBar:getCurrentTab() == tab and 'Current' or 'Idle'))
+    updateNavigationHighlight()
 end
 
 -- Guild chat: id 0 as Canary opens it, or the guild range 10000-19999 of client.exe 15.40 (0x140575fd0)
@@ -1809,6 +1939,14 @@ function processChannelTabMenu(tab, mousePos, mouseButton)
         end)
         menu:addOption(tr('Exclude player'), function()
             showOwnChannelPlayerWindow('exclude')
+        end)
+        addMessageSeparator(menu)
+    end
+
+    if hasJoinLeaveOption(tab) then
+        local showing = isShowingJoinLeave()
+        menu:addOption(showing and tr('Hide enter and leave messages') or tr('Show enter and leave messages'), function()
+            g_settings.set('console_show_join_leave', not showing)
         end)
         addMessageSeparator(menu)
     end
@@ -1862,7 +2000,8 @@ function processChannelTabMenu(tab, mousePos, mouseButton)
     menu:display(mousePos)
 end
 
-function processMessageMenu(mousePos, mouseButton, creatureName, text, label, tab)
+-- consoleBuffer: where the line is, when it is not in the tab itself (the read-only tab)
+function processMessageMenu(mousePos, mouseButton, creatureName, text, label, tab, consoleBuffer)
     if mouseButton ~= MouseRightButton then
         return
     end
@@ -1903,7 +2042,7 @@ function processMessageMenu(mousePos, mouseButton, creatureName, text, label, ta
         addMessageSeparator(menu)
     end
 
-    local consoleBuffer = tab.tabPanel:getChildById('consoleBuffer')
+    consoleBuffer = consoleBuffer or tab.tabPanel:getChildById('consoleBuffer')
     local selection = consoleBuffer.selectionText
     if selection and #selection > 0 then
         menu:addOption(tr('Copy'), function()
@@ -1977,6 +2116,32 @@ function removeFilter(filter)
     table.removevalue(filters, filter)
 end
 
+local CHAT_COMMANDS = { s = 'say', w = 'whisper', y = 'yell', b = 'broadcast' }
+
+local function addToHistory(message)
+    currentMessageIndex = 0
+    if #messageHistory == 0 or messageHistory[#messageHistory] ~= message then
+        table.insert(messageHistory, message)
+        if #messageHistory > MAX_HISTORY then
+            table.remove(messageHistory, 1)
+        end
+    end
+end
+
+-- client.exe 15.40: a message with the e-mail of the account is not sent; a warning opens instead
+local accountWarningBox
+local function hasAccountData(message)
+    local account = G and G.account
+    if not account or not account:find('@', 1, true) or not message:lower():find(account:lower(), 1, true) then
+        return false
+    end
+    if accountWarningBox and not accountWarningBox:isDestroyed() then
+        accountWarningBox:destroy()
+    end
+    accountWarningBox = displayInfoBox(tr('Account Data Warning'), tr('Warning!\nNever give your password to anybody or tell anybody which email address is assigned to your Tibia account!\nCipSoft members will never ask you for your account data.\nPeople asking for your account data are trying to hack you!'))
+    return true
+end
+
 function sendMessage(message, tab)
     local tab = tab or getCurrentTab()
     if not tab then
@@ -1987,6 +2152,10 @@ function sendMessage(message, tab)
         if func(message) then
             return true
         end
+    end
+
+    if hasAccountData(message) then
+        return
     end
 
     -- when talking on server log, the message goes to default channel
@@ -2002,45 +2171,35 @@ function sendMessage(message, tab)
     local chatCommandSayMode
     local chatCommandPrivate
     local chatCommandPrivateReady
-    local chatCommandMessage
 
-    -- player used yell command
-    chatCommandMessage = message:match('^%#[y|Y] (.*)')
-    if chatCommandMessage ~= nil then
-        chatCommandSayMode = 'yell'
-        channel = 0
-        message = chatCommandMessage
-    end
-
-    -- player used whisper
-    chatCommandMessage = message:match('^%#[w|W] (.*)')
-    if chatCommandMessage ~= nil then
-        chatCommandSayMode = 'whisper'
-        message = chatCommandMessage
-        channel = 0
-    end
-
-    -- player say
-    chatCommandMessage = message:match('^%#[s|S] (.*)')
-    if chatCommandMessage ~= nil then
-        chatCommandSayMode = 'say'
-        message = chatCommandMessage
-        channel = 0
-    end
-
-    -- player red talk on channel
-    chatCommandMessage = message:match('^%#[c|C] (.*)')
-    if chatCommandMessage ~= nil then
-        chatCommandSayMode = 'channelRed'
-        message = chatCommandMessage
-    end
-
-    -- player broadcast
-    chatCommandMessage = message:match('^%#[b|B] (.*)')
-    if chatCommandMessage ~= nil then
-        chatCommandSayMode = 'broadcast'
-        message = chatCommandMessage
-        channel = 0
+    -- client.exe 15.40: "#" and a letter, then the text; what follows the letter up to the space is ignored and an
+    -- unknown letter is only dropped. #s, #w and #y always go to the Local Chat
+    local letter, rest = message:match('^%s*#(%S)%S*%s+(.*)$')
+    if letter then
+        letter = letter:lower()
+        message = rest:trim()
+        if letter == 'i' or letter == 'x' then
+            if getOwnPrivateTab() and #message > 0 then
+                if letter == 'i' then
+                    g_game.inviteToOwnChannel(message)
+                else
+                    g_game.excludeFromOwnChannel(message)
+                end
+            end
+            addToHistory(originalMessage)
+            return
+        elseif letter == 'c' then
+            if not tonumber(tab.channelId) or tab.channelId == LOOT_CHANNEL_ID then
+                modules.game_textmessage.displayFailureMessage(tr('This is not a chat channel.'))
+                return
+            end
+            chatCommandSayMode = 'channelRed'
+        else
+            chatCommandSayMode = CHAT_COMMANDS[letter]
+            if chatCommandSayMode then
+                channel = 0
+            end
+        end
     end
 
     local findIni, findEnd, chatCommandInitial, chatCommandPrivate, chatCommandEnd, chatCommandMessage = message:find(
@@ -2061,13 +2220,11 @@ function sendMessage(message, tab)
         return
     end
 
-    -- add new command to history
-    currentMessageIndex = 0
-    if #messageHistory == 0 or messageHistory[#messageHistory] ~= originalMessage then
-        table.insert(messageHistory, originalMessage)
-        if #messageHistory > MAX_HISTORY then
-            table.remove(messageHistory, 1)
-        end
+    addToHistory(originalMessage)
+
+    if tab.closedByServer and not chatCommandSayMode and not chatCommandPrivateReady then
+        modules.game_textmessage.displayFailureMessage(tr('This is not a chat channel.'))
+        return
     end
 
     local speaktypedesc
@@ -2225,9 +2382,53 @@ local function playChatSound(speaktype, name, channelId)
     end
 end
 
+-- client.exe 15.40 (TWhiteBlacklist): everything depends on "Use Ignorelist"; the whitelist, and the VIPs when allowed,
+-- only spare who is in it
+function shouldIgnore(name, isYell, isPrivate)
+    if not isUsingIgnoreList() or name == g_game.getCharacterName() then
+        return false
+    end
+    local localPlayer = g_game.getLocalPlayer()
+    if isUsingWhiteList() and (isWhitelisted(name) or (isAllowingVIPs() and localPlayer and localPlayer:hasVip(name))) then
+        return false
+    end
+    return (isIgnored(name) or (isYell and isIgnoringYelling()) or (isPrivate and isIgnoringPrivate())) and true or false
+end
+
+-- the button of the ignore list blinks when a message is dropped. For 1 s from the last one
+function flashIgnoreButton()
+    local button = consolePanel:getChildById('ignoreButton')
+    button.sourceUp = '/images/ui/console-buttonignore-up-flash'
+    button:updateIconSource()
+    removeEvent(button.flashEvent)
+    button.flashEvent = scheduleEvent(function()
+        button.flashEvent = nil
+        if not button:isDestroyed() then
+            button:setSource('/images/ui/console-buttonignore')
+        end
+    end, 1000)
+end
+
+-- 0xC9: the Exiva Options of this character kept someone from finding them; the button blinks for 1 s
+function onExivaSuppressed()
+    local button = consolePanel:getChildById('exivaOption')
+    button:setIcon('/images/ui/icon-exiva-flash')
+    removeEvent(button.flashEvent)
+    button.flashEvent = scheduleEvent(function()
+        button.flashEvent = nil
+        if not button:isDestroyed() then
+            button:setIcon(button:isEnabled() and '/images/ui/icon-exiva' or '/images/ui/icon-exiva-disabled')
+        end
+    end, 1000)
+end
+
 function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
-    if mode == MessageModes.GamemasterBroadcast then
-        modules.game_textmessage.displayBroadcastMessage(name .. ': ' .. message)
+    -- client.exe 15.40: what a gamemaster says to everybody or in private goes, in red, to the Server Log and to the
+    -- channels that show the server messages, and to the game window
+    if mode == MessageModes.GamemasterBroadcast or mode == MessageModes.GamemasterPrivateFrom then
+        addText(newLine(message, name, level), SpeakTypesSettings.broadcast, tr('Server Log'), name,
+            { id = statementId or 0, text = message })
+        modules.game_textmessage.displayGamemasterMessage(name, message)
         return
     end
 
@@ -2244,16 +2445,14 @@ function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
         return
     end
 
-    local localPlayer = g_game.getLocalPlayer()
-    if name ~= g_game.getCharacterName() and isUsingIgnoreList() and not (isUsingWhiteList()) or
-        (isUsingWhiteList() and not (isWhitelisted(name)) and not (isAllowingVIPs() and localPlayer:hasVip(name))) then
-        if mode == MessageModes.Yell and isIgnoringYelling() then
-            return
-        elseif speaktype.private and isIgnoringPrivate() and not isNpcMode then
-            return
-        elseif isIgnored(name) then
-            return
-        end
+    if not isNpcMode and shouldIgnore(name, mode == MessageModes.Yell, speaktype.private) then
+        flashIgnoreButton()
+        return
+    end
+
+    -- client.exe 15.40: a yell is written in capitals, on the map and in the chat
+    if mode == MessageModes.Yell then
+        message = message:upper()
     end
 
     if (mode == MessageModes.Say or mode == MessageModes.Whisper or mode == MessageModes.Yell or mode == MessageModes.Spell or
@@ -2290,7 +2489,7 @@ function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
         addPrivateText(line, speaktype, name, false, name, statement)
         playChatSound(speaktype, name)
         if speaktype ~= SpeakTypesSettings.privateNpcToPlayer then
-            modules.game_textmessage.displayPrivateMessage(name .. ':\n' .. message)
+            modules.game_textmessage.displayPrivateMessage(name, message)
         end
     else
         local channel = not isLocal and channels[channelId]
@@ -2311,8 +2510,27 @@ function onTalk(name, level, mode, message, channelId, creaturePos, statementId)
     end
 end
 
-function onOpenChannel(channelId, channelName)
+-- what the official client writes in a channel as it opens, by the id the server gives it
+local CHANNEL_INTRODUCTIONS = {
+    [5] = 'Here you can advertise all kinds of things. Among others, you can trade Tibia items, advertise ingame events, seek characters for a quest or a hunting group, find members for your guild or look for somebody to help you with something.\nIt goes without saying that all advertisements must conform to the Tibia Rules, e.g. it is illegal to advertise trades including real money.',
+    [7] = 'Welcome to the help channel.\nIn this channel you can ask questions about Tibia. Experienced players will gladly help you to the best of their knowledge.\nFor detailed information about quests and other game content, please take a look at our supported fansites in the community section of the official Tibia website.'
+}
+CHANNEL_INTRODUCTIONS[6] = CHANNEL_INTRODUCTIONS[5]
+
+-- the introduction and who is already in the channel (0xAC and 0xB2), in white and without a highlight on the tab
+local function writeChannelOpening(tab, channelId, participants)
+    local white = SpeakTypesSettings.channelEvent
+    if CHANNEL_INTRODUCTIONS[channelId] then
+        addTabText(tr(CHANNEL_INTRODUCTIONS[channelId]), white, tab, nil, true)
+    end
+    if participants and #participants > 0 then
+        addTabText(tr('Channel participants: %s.', table.concat(participants, ', ')), white, tab, nil, true)
+    end
+end
+
+function onOpenChannel(channelId, channelName, participants)
     local tab = addChannel(channelName, channelId)
+    writeChannelOpening(tab, channelId, participants)
     if channelId == OWNER_CHANNEL_ID and tab then
         tab.ownerPrivateChannel = true
         ownPrivateName = channelName
@@ -2323,13 +2541,16 @@ function onOpenPrivateChannel(receiver)
     addPrivateChannel(receiver)
 end
 
-function onOpenOwnPrivateChannel(channelId, channelName)
+function onOpenOwnPrivateChannel(channelId, channelName, participants)
     local privateTab = getTab(channelName)
     if privateTab == nil then
         privateTab = addChannel(channelName, channelId)
     else
         privateTab.channelId = channelId
+        privateTab.closedByServer = nil
+        channels[channelId] = channelName
     end
+    writeChannelOpening(privateTab, channelId, participants)
     privateTab.ownerPrivateChannel = true
     ownPrivateName = channelName
 end
@@ -2341,9 +2562,14 @@ function onCloseChannel(channelId)
 
     local channel = channels[channelId]
     if channel then
+        -- client.exe 15.40: the tab stays, with what was said and the notice in red
         local tab = getTab(channel)
         if tab then
-            consoleTabBar:removeTab(tab)
+            tab.channelId = nil
+            tab.ownerPrivateChannel = nil
+            tab.closedByServer = true
+            addTabText(tr('The channel has been closed. You need to re-join the channel if you get invited.'),
+                SpeakTypesSettings.channelRed, tab)
         end
         channels[channelId] = nil
     end
@@ -2774,6 +3000,9 @@ function onClickIgnoreButton()
     end
 end
 
+-- client.exe 15.40, the options of a new character: Help, World Chat and English Chat, and the Loot channel
+local FIRST_CHANNELS = { 7, 3, 4 }
+
 function consoleController:onGameStart()
     consoleTabBar:selectTab(defaultTab)
 
@@ -2783,8 +3012,8 @@ function consoleController:onGameStart()
         -- chat_open_exiva_options_tooltip / chat_open_exiva_options_disabled_tooltip (client.en.qm 15.40)
         widget:setTooltip(active and tr('Select characters that can Exiva you') or
             tr('Exiva Options are only available on Optional PvP game worlds'))
-        widget:setOn(active)
-        -- outside Optional PvP the click shows "Exiva Options Not Available"
+        widget:setEnabled(active)
+        widget:setIcon(active and '/images/ui/icon-exiva' or '/images/ui/icon-exiva-disabled')
         widget.onClick = function()
             requestExivaOptions()
         end
@@ -2813,14 +3042,22 @@ function consoleController:onGameStart()
             end
         end
     end
-    -- the Help channel is open the first time, as in the official client; from
-    -- then on it follows the saved channels, so closing it is remembered
+    -- the channels open the first time, as in the official client; from then on they follow the saved ones, so
+    -- closing one is remembered
     local helpOffered = g_settings.getNode('helpChannelOffered') or {}
     local character = g_game.getCharacterName()
     if not helpOffered[character] then
         helpOffered[character] = true
         g_settings.setNode('helpChannelOffered', helpOffered)
-        openHelp()
+        for _, channelId in ipairs(FIRST_CHANNELS) do
+            if not channels[channelId] and not table.contains(ignoredChannels, channelId) then
+                g_game.joinChannel(channelId)
+                table.insert(ignoredChannels, channelId)
+            end
+        end
+        if not getChannelTab(LOOT_CHANNEL_ID) then
+            addChannel(tr('Loot'), LOOT_CHANNEL_ID)
+        end
     end
     scheduleEvent(function()
         ignoredChannels = {}
@@ -2834,7 +3071,7 @@ end
 
 function onChannelEvent(channelId, name, type)
     local fmt = ChannelEventFormats[type]
-    if not fmt then
+    if not fmt or not isShowingJoinLeave() then
         return
     end
 
@@ -3034,37 +3271,51 @@ function activateReadOnlyMode(channelName)
             tab:setColor(tabCaptionColor(consoleTabBar:getCurrentTab() == tab and 'Current' or 'Idle'))
             tab.isOnRedMessage = false
         end
+        updateNavigationHighlight()
     end
     if not readOnlyModeEnabled then
         toggleReadOnlyMode()
     end
 end
 
-function onReadOnlyMouseClick()
-    local contextMenu = g_ui.createWidget("PopupMenu")
-    contextMenu:setGameMenu(true)
+-- The menu of the read-only tab: the one of its channel, or the channels it may show
+function onReadOnlyMouseClick(mousePos)
     if readOnlyModeEnabled and activeactiveReadOnlyTabName ~= "" then
         local sourceTab = consoleTabBar:getTab(activeactiveReadOnlyTabName)
         if sourceTab then
-            addClonedMenuOptions(sourceTab, contextMenu, {
-                readonly = true,
-                close = true
-            })
-            contextMenu:addSeparator()
-        end
-        contextMenu:addOption(tr("Close Read-Only Tab"), function()
-            clearReadOnlyTab()
-            toggleReadOnlyMode()
-        end)
-    else
-        for _, tab in pairs(consoleTabBar.tabs) do
-            local tabName = tab:getText()
-            contextMenu:addOption(tr("Show " .. tabName), function()
-                activateReadOnlyMode(tabName)
-            end)
+            processChannelTabMenu(sourceTab, mousePos, MouseRightButton)
+            return
         end
     end
-    contextMenu:display(mousePos)
+    local menu = g_ui.createWidget('StatusBarMenu')
+    menu:setGameMenu(true)
+    for _, tab in ipairs(consoleTabBar:getTabs()) do
+        local tabName = tab:getText()
+        menu:addOption(tr('Show %s', tabName), function()
+            activateReadOnlyMode(tabName)
+        end)
+    end
+    fitMessageMenu(menu)
+    menu:display(mousePos)
+end
+
+-- A line of the read-only tab: selected, copied and with the menu of any other
+function addReadOnlyLine(tab, line, speaktype, creatureName, statement)
+    local buffer = readOnlyPanel:getChildById('panel')
+    local label = createLine(buffer, line, speaktype, creatureName)
+    label.statement = statement
+    bindMessageLabel(label, buffer, tab, creatureName)
+    if buffer:getChildCount() > MAX_LINES then
+        clearSelection(buffer)
+        buffer:getFirstChild():destroy()
+    end
+end
+
+function closeReadOnlyOf(tab)
+    if readOnlyModeEnabled and activeactiveReadOnlyTabName == tab:getText() then
+        clearReadOnlyTab()
+        toggleReadOnlyMode()
+    end
 end
 
 function copyMessagesToReadOnlyPanel(channelName)
@@ -3073,6 +3324,7 @@ function copyMessagesToReadOnlyPanel(channelName)
         return
     end
     local readOnlyBuffer = readOnlyPanel:getChildById('panel')
+    clearSelection(readOnlyBuffer)
     for _, child in pairs(readOnlyBuffer:getChildren()) do
         if child then
             child:destroy()
@@ -3080,7 +3332,7 @@ function copyMessagesToReadOnlyPanel(channelName)
         end
     end
     for _, label in ipairs(consoleTabBar:getTabPanel(sourceTab):getChildById('consoleBuffer'):getChildren()) do
-        createLine(readOnlyBuffer, label.line, label.speaktype, label.name)
+        addReadOnlyLine(sourceTab, label.line, label.speaktype, label.name, label.statement)
     end
 end
 
@@ -3095,72 +3347,56 @@ function clearReadOnlyTab()
     activeactiveReadOnlyTabName = ""
 end
 
+-- The line between the two halves, dragged with the mouse; each keeps at least 100 px (Chat.qml, chatOutputSplitView)
+local READ_ONLY_MIN_WIDTH = 100
+local READ_ONLY_RIGHT_MARGIN = 6
+
+function limitReadOnlySplitter(margin)
+    local room = consolePanel:getWidth() - READ_ONLY_MIN_WIDTH - readOnlySplitter:getWidth()
+    return math.max(READ_ONLY_MIN_WIDTH + READ_ONLY_RIGHT_MARGIN, math.min(margin, room))
+end
+
+local function centerReadOnlySplitter()
+    readOnlySplitter:setMarginRight(limitReadOnlySplitter(
+        math.floor((consolePanel:getWidth() - readOnlySplitter:getWidth()) / 2)))
+end
+
+-- the chat changed its size: the halves stay equal until the line is dragged
+function onReadOnlyResize()
+    if not readOnlyModeEnabled or not readOnlySplitter then
+        return
+    end
+    if readOnlySplitter.dragged then
+        readOnlySplitter:setMarginRight(limitReadOnlySplitter(readOnlySplitter:getMarginRight()))
+    else
+        centerReadOnlySplitter()
+    end
+end
+
 function toggleReadOnlyMode()
+    consoleContentPanel:removeAnchor(AnchorRight)
     if readOnlyModeEnabled then
-        consoleContentPanel:removeAnchor(AnchorRight)
         consoleContentPanel:addAnchor(AnchorRight, "parent", AnchorRight)
+        consoleContentPanel:setMarginRight(2)
         readOnlyPanel:hide()
+        readOnlySplitter:hide()
         readOnlyButton:setText("")
         readOnlyButton:setIcon("/images/game/console/readOnly")
         readOnlyButton:setImageSource("")
         activeactiveReadOnlyTabName = ""
         readOnlyButton:setWidth(readOnlyButton.tabWidth)
     else
-        consoleContentPanel:removeAnchor(AnchorRight)
-        consoleContentPanel:addAnchor(AnchorRight, "parent", AnchorHorizontalCenter)
+        consoleContentPanel:addAnchor(AnchorRight, "readOnlySplitter", AnchorLeft)
+        consoleContentPanel:setMarginRight(0)
+        readOnlySplitter.dragged = false
+        centerReadOnlySplitter()
         readOnlyPanel:show()
-        readOnlyPanel:removeAnchor(AnchorLeft)
-        readOnlyPanel:removeAnchor(AnchorRight)
-        readOnlyPanel:addAnchor(AnchorLeft, "parent", AnchorHorizontalCenter)
-        readOnlyPanel:addAnchor(AnchorRight, "parent", AnchorRight)
+        readOnlySplitter:show()
         readOnlyButton:removeAnchor(AnchorLeft)
         readOnlyButton:setIcon("")
         readOnlyButton:setImageSource("/images/ui/console-tab-active")
     end
     readOnlyModeEnabled = not readOnlyModeEnabled
-end
-
-function addClonedMenuOptions(sourceTab, targetMenu, excludedOptions)
-    -- todo improve or move to \modules\corelib\ui\uipopupmenu.lua
-    excludedOptions = excludedOptions or {}
-    local currentWorldName = g_game.getWorldName()
-    local currentCharacterName = g_game.getCharacterName()
-    local currentChannelName = sourceTab:getText()
-    if not excludedOptions["close"] then
-        targetMenu:addOption(tr('Close'), function()
-            removeTab(currentChannelName)
-        end)
-    end
-    if not excludedOptions["readonly"] then
-        if readOnlyModeEnabled and activeactiveReadOnlyTabName == currentChannelName then
-            targetMenu:addOption(tr("Close read-only"), function()
-                clearReadOnlyTab()
-                toggleReadOnlyMode()
-            end)
-        else
-            targetMenu:addOption(tr("Open read-only"), function()
-                activateReadOnlyMode(currentChannelName)
-            end)
-        end
-    end
-    if not excludedOptions["separator1"] then
-        targetMenu:addSeparator()
-    end
-    if not excludedOptions["clear"] then
-        targetMenu:addOption(tr('Clear Window'), function()
-            if readOnlyModeEnabled and activeactiveReadOnlyTabName == currentChannelName then
-                clearTabByName(currentChannelName)
-                copyMessagesToReadOnlyPanel(currentChannelName)
-            else
-                clearChannel(consoleTabBar)
-            end
-        end)
-    end
-    if not excludedOptions["save"] then
-        targetMenu:addOption(tr('Save Window'), function()
-            saveChannelMessages(sourceTab, currentWorldName, currentCharacterName, currentChannelName)
-        end)
-    end
 end
 
 function saveChannelMessages(tab, worldName, characterName, channelName)
@@ -3172,13 +3408,13 @@ function saveChannelMessages(tab, worldName, characterName, channelName)
     end
     local fileName = worldName .. ' - ' .. characterName .. ' - ' .. channelName .. '.txt'
     local filePath = '/' .. fileName
-    table.insert(messageLines, 1, os.date('\nChannel saved at %a %b %d %H:%M:%S %Y'))
+    table.insert(messageLines, 1, '\n' .. tr('Channel %s saved %s', channelName, os.date('%a %b %d %H:%M:%S %Y')))
     if g_resources.fileExists(filePath) then
         local existingContent = protectedcall(g_resources.readFileContents, filePath) or ''
         table.insert(messageLines, 1, existingContent)
     end
     g_resources.writeFileContents(filePath, table.concat(messageLines, '\n'))
-    modules.game_textmessage.displayStatusMessage(tr('Channel appended to %s', fileName))
+    modules.game_textmessage.displayLocalMessage(tr("Channel %s appended to '%s'.", channelName, fileName))
 end
 
 function clearTabByName(tabName)

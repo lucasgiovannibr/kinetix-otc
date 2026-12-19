@@ -18,7 +18,19 @@ local function updateMargins(tabBar)
     end
 end
 
+-- scroll-navigation (the chat, Chat.qml 15.40): the arrows only move the tabs, one at a time, and are there only while
+-- a tab is out of sight on their side; the chosen tab may be out of sight
 local function updateNavigation(tabBar)
+    if tabBar.scrollNavigation then
+        if tabBar.prevNavigation then
+            tabBar.prevNavigation:setVisible(#tabBar.preTabs > 0)
+        end
+        if tabBar.nextNavigation then
+            tabBar.nextNavigation:setVisible(#tabBar.postTabs > 0)
+        end
+        signalcall(tabBar.onTabsScrolled, tabBar)
+        return
+    end
     if tabBar.prevNavigation then
         if tabBar.prevNavigation.dynamicNavigation ~= nil and tabBar.prevNavigation.dynamicNavigation > 0 then
             local fitsOnBar = math.floor(tabBar:getWidth() / tabBar.prevNavigation.dynamicNavigation)
@@ -133,7 +145,7 @@ local function hideTabs(tabBar, fromBack, toArray, width)
         else
             table.insert(toArray, tab)
         end
-        if tabBar.currentTab == tab then
+        if tabBar.currentTab == tab and not tabBar.scrollNavigation then
             if #tabBar.tabs > 0 then
                 tabBar:selectTab(tabBar.tabs[#tabBar.tabs])
             else
@@ -171,6 +183,17 @@ local function showPostTab(tabBar)
     table.insert(tabBar.tabs, tmpTab)
     tmpTab:setVisible(true)
     return tmpTab
+end
+
+-- brings a tab that is out of sight back to the bar
+local function showTab(tabBar, tab)
+    while table.find(tabBar.preTabs, tab) do
+        showPreTab(tabBar)
+    end
+    while table.find(tabBar.postTabs, tab) do
+        showPostTab(tabBar)
+    end
+    updateMargins(tabBar)
 end
 
 local function onTabMousePress(tab, mousePos, mouseButton)
@@ -334,6 +357,10 @@ function UIMoveableTabBar:addTab(text, panel, menuCallback)
         self:selectTab(tab)
         tab:setMarginLeft(0)
         table.insert(self.tabs, tab)
+    elseif self.scrollNavigation and (#self.postTabs > 0 or getMaxMargin(self) + tab:getWidth() > self:getWidth()) then
+        -- after the last one, out of sight until it is chosen or scrolled to
+        table.insert(self.postTabs, tab)
+        tab:setVisible(false)
     else
         local newMargin = self.tabSpacing * #self.tabs
         for i = 1, #self.tabs do
@@ -381,9 +408,33 @@ function UIMoveableTabBar:onStyleApply(styleName, styleNode)
     if styleNode['movable'] then
         self.tabsMoveable = styleNode['movable']
     end
+    if styleNode['scroll-navigation'] then
+        self.scrollNavigation = toboolean(styleNode['scroll-navigation'])
+    end
     if styleNode['tab-spacing'] then
         self:setTabSpacing(styleNode['tab-spacing'])
     end
+end
+
+-- every tab, in order, the ones out of sight too
+function UIMoveableTabBar:getTabs()
+    local tabs = {}
+    for _, list in ipairs({ self.preTabs, self.tabs, self.postTabs }) do
+        for _, tab in ipairs(list) do
+            tabs[#tabs + 1] = tab
+        end
+    end
+    return tabs
+end
+
+function UIMoveableTabBar:scrollTabs(forward)
+    if forward then
+        showPostTab(self)
+    else
+        showPreTab(self)
+    end
+    updateMargins(self)
+    updateNavigation(self)
 end
 
 function UIMoveableTabBar:clearTabs()
@@ -406,6 +457,12 @@ function UIMoveableTabBar:removeTab(tab)
 
     if tabTable == nil then
         return
+    end
+
+    if self.currentTab == tab and self.scrollNavigation then
+        showTab(self, tab)
+        tabTable = self.tabs
+        index = table.find(tabTable, tab)
     end
 
     if self.currentTab == tab then
@@ -444,7 +501,11 @@ function UIMoveableTabBar:getTab(text)
 end
 
 function UIMoveableTabBar:selectTab(tab)
+    if self.scrollNavigation then
+        showTab(self, tab)
+    end
     if self.currentTab == tab then
+        updateNavigation(self)
         return
     end
     if self.contentWidget then
@@ -478,6 +539,9 @@ end
 function UIMoveableTabBar:selectNextTab()
     if self.currentTab == nil then
         return
+    end
+    if self.scrollNavigation then
+        showTab(self, self.currentTab)
     end
 
     local index = table.find(self.tabs, self.currentTab)
@@ -514,6 +578,9 @@ end
 function UIMoveableTabBar:selectPrevTab()
     if self.currentTab == nil then
         return
+    end
+    if self.scrollNavigation then
+        showTab(self, self.currentTab)
     end
 
     local index = table.find(self.tabs, self.currentTab)
@@ -575,11 +642,17 @@ function UIMoveableTabBar:setNavigation(prevButton, nextButton)
 
     if self.prevNavigation then
         self.prevNavigation.onClick = function()
+            if self.scrollNavigation then
+                return self:scrollTabs(false)
+            end
             self:selectPrevTab()
         end
     end
     if self.nextNavigation then
         self.nextNavigation.onClick = function()
+            if self.scrollNavigation then
+                return self:scrollTabs(true)
+            end
             self:selectNextTab()
         end
     end

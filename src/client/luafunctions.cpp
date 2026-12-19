@@ -167,6 +167,7 @@ void Client::registerLuaFunctions()
     g_lua.bindSingletonFunction("g_map", "clean", &Map::clean, &g_map);
     g_lua.bindSingletonFunction("g_map", "cleanTile", &Map::cleanTile, &g_map);
     g_lua.bindSingletonFunction("g_map", "cleanTexts", &Map::cleanTexts, &g_map);
+    g_lua.bindSingletonFunction("g_map", "clearOldestText", &Map::clearOldestText, &g_map);
     g_lua.bindSingletonFunction("g_map", "getTile", &Map::getTile, &g_map);
     g_lua.bindSingletonFunction("g_map", "getTiles", &Map::getTiles, &g_map);
     g_lua.bindSingletonFunction("g_map", "setCentralPosition", &Map::setCentralPosition, &g_map);
@@ -1048,6 +1049,7 @@ void Client::registerLuaFunctions()
     g_lua.bindClassStaticFunction<StaticText>("create", [] { return std::make_shared<StaticText>(); });
     g_lua.bindClassMemberFunction<StaticText>("addMessage", &StaticText::addMessage);
     g_lua.bindClassMemberFunction<StaticText>("setText", &StaticText::setText);
+    g_lua.bindClassMemberFunction<StaticText>("getText", &StaticText::getText);
     g_lua.bindClassMemberFunction<StaticText>("setFont", &StaticText::setFont);
     g_lua.bindClassMemberFunction<StaticText>("setColor", &StaticText::setColor);
     g_lua.bindClassMemberFunction<StaticText>("getColor", &StaticText::getColor);

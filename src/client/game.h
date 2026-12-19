@@ -76,9 +76,9 @@ protected:
 
     // channel related
     static void processChannelList(const std::vector<std::tuple<uint16_t, std::string>>& channelList);
-    static void processOpenChannel(uint16_t channelId, std::string_view name);
+    static void processOpenChannel(uint16_t channelId, std::string_view name, const std::vector<std::string>& participants);
     static void processOpenPrivateChannel(std::string_view name);
-    static void processOpenOwnPrivateChannel(uint16_t channelId, std::string_view name);
+    static void processOpenOwnPrivateChannel(uint16_t channelId, std::string_view name, const std::vector<std::string>& participants);
     static void processCloseChannel(uint16_t channelId);
 
     // rule violations

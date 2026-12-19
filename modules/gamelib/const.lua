@@ -246,7 +246,10 @@ TextColors = {
     blue = '#a0a0ff',
     white = '#f0f0f0',
     channelHighlight = '#f0b400',
-    grey = '#AAAAAA'
+    grey = '#aaaaaa',
+    -- item values in the loot messages (TItemPriceStorage)
+    lootBlue = '#20a0ff',
+    lootPurple = '#ff68ff'
 }
 
 MessageModes = {

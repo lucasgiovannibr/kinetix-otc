@@ -95,6 +95,8 @@ ExcludeNameWindow < NewMainWindow
       margin-right: 10
 
 ConsoleLabel < UITextEdit
+  # hanging indent of the official chat: text-indent -10px in a margin-left of 10px
+  text-wrap-indent: 10
   font: Verdana Bold-11px-13line
   height: 14
   color: yellow
@@ -182,6 +184,7 @@ ConsoleTabBarButton < UIButton
 Panel
   id: consolePanel
   anchors.fill: parent
+  @onGeometryChange: onReadOnlyResize()
 
   UIWidget
     image-source: /images/ui/2pixel-up-frame-borderimage
@@ -193,7 +196,7 @@ Panel
     id: consoleContentPanel
     anchors.top: parent.top
     anchors.left: parent.left
-    anchors.right: parent.horizontalCenter
+    anchors.right: parent.right
     anchors.bottom: consoleTextEdit.top
     margin-left: 3
     margin-right: 2
@@ -202,13 +205,23 @@ Panel
     padding: 1
     focusable: false
 
+  // the line between the two halves of the chat, dragged with the mouse
+  Splitter
+    id: readOnlySplitter
+    anchors.top: parent.top
+    anchors.right: parent.right
+    anchors.bottom: consoleTextEdit.top
+    margin-top: 18
+    margin-bottom: 1
+    width: 4
+    visible: false
+
   Panel
     id: readOnlyPanel
     anchors.top: parent.top
-    anchors.left: parent.horizontalCenter
+    anchors.left: readOnlySplitter.right
     anchors.right: parent.right
     anchors.bottom: consoleTextEdit.top
-    margin-left: 2
     margin-right: 6
     margin-bottom: 1
     margin-top: 18
@@ -243,47 +256,27 @@ Panel
     margin-bottom: -7
     tab-spacing: 0
     movable: true
+    scroll-navigation: true
 
-  TabButton
+  // shown only with tabs out of sight on that side; they move the tabs and do not choose one
+  TibiaIconButton
     id: prevChannelButton
-    image-source: /images/ui/console_flash_left
-    image-clip: 36 0 18 18
+    source: /images/ui/console-buttonleft
+    !tooltip: tr('Move channels to the right')
     anchors.left: parent.left
     anchors.top: consoleTabBar.top
-    size: 18 18
-    enabled: false
-    &dynamicNavigation: 96
+    size: 18 16
+    visible: false
 
-    $disabled:
-      image-clip: 36 0 18 18
-
-    $!disabled:
-      image-clip: 0 0 18 18
-
-    $pressed !disabled:
-      image-clip: 18 0 18 18
-
-  TabButton
+  TibiaIconButton
     id: nextChannelButton
-    image-source: /images/ui/console_flash_right
-    image-clip: 36 0 18 18
+    source: /images/ui/console-buttonright
+    !tooltip: tr('Move channels to the left')
     anchors.left: consoleTabBar.right
     anchors.top: consoleTabBar.top
     margin-right: 1
-    size: 0 18
-    enabled: false
-    &dynamicNavigation: 96
-
-    $disabled:
-      image-clip: 36 0 18 18
-      width: 0
-
-    $!disabled:
-      image-clip: 0 0 18 18
-      width: 18
-
-    $pressed !disabled:
-      image-clip: 18 0 18 18
+    size: 18 16
+    visible: false
 
   TabButton
     id: extendedViewDraggable
@@ -379,11 +372,10 @@ Panel
     $pressed:
       image-clip: 16 0 16 16
 
-  TabButton
+  TibiaIconButton
     id: ignoreButton
-    !tooltip: tr('Ignore players')
-    image-source: /images/ui/console_buttons
-    image-clip: 0 32 16 16
+    source: /images/ui/console-buttonignore
+    !tooltip: tr('Ignore/unignore other players (Ctrl+I)')
     anchors.right: exivaOption.left
     anchors.bottom: consoleContentPanel.top
     margin-bottom: 4
@@ -391,40 +383,20 @@ Panel
     size: 16 16
     @onClick: onClickIgnoreButton()
 
-    $hover !disabled:
-      image-clip: 0 32 16 16
-
-    $pressed:
-      image-clip: 16 32 16 16
-
-  TabButton
+  TibiaButton
     id: exivaOption
-    image-clip: 16 64 16 16
-    image-source: /images/ui/console_buttons
+    icon: /images/ui/icon-exiva
+    icon-align: center
     anchors.right: readOnlyButton.left
     anchors.bottom: consoleContentPanel.top
     margin-bottom: 4
     margin-right: 2
     size: 16 16
-    @onClick: |
-      if self:isOn() then
-        modules.game_console.onRequestExivaOptions()
-      end
-    !tooltip: tr('Exiva Options are only available on Optional Pvp game worlds')
-    $on:
-      image-clip: 0 95 16 16
-    $!on:
-      image-clip: 32 95 16 16
-    $pressed:
-      image-clip: 16 95 16 16
-    $pressed !on:
-      image-clip: 32 95 16 16
-    $disabled:
-      image-clip: 32 95 16 16
-      
+
   UIButton
     id: readOnlyButton
     text: ""
+    !tooltip: tr('Drop a channel tab here to open the read-only channel tab.')
     anchors.right: parent.right
     anchors.top: parent.top
     margin-right: 2
@@ -450,7 +422,7 @@ Panel
     size: 16 16
     image-source: /images/ui/console_say_small
     image-clip: 0 0 16 16
-    !tooltip: tr('Set talk type')
+    !tooltip: tr('Adjust chat distance')
     &sayMode: 2
     @onClick: sayModeChange()
 
@@ -486,5 +458,6 @@ Panel
     color: $font-small-dialog
     font: $font-small
     !text: tr('Chat Off')
+    !tooltip: tr('Enable/disable chat')
     &isChecked: false
     @onClick: toggleChat()

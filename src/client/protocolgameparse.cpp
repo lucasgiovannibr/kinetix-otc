@@ -666,7 +666,9 @@ void ProtocolGame::parseMessage(const InputMessagePtr& msg)
                 case Proto::GameServerKeyframeBegin: // 0x01, opcode only
                 case Proto::GameServerKeyframeEnd: // 0x02, opcode only
                 case Proto::GameServerStop: // 0xBC, opcode only; effect on the walk ASSUMED(15.40): nothing done
-                case Proto::GameServerExivaSuppressed: // 0xC9, opcode only
+                    break;
+                case Proto::GameServerExivaSuppressed: // 0xC9, opcode only: the button of the Exiva Options blinks
+                    g_lua.callGlobalField("g_game", "onExivaSuppressed");
                     break;
                 case Proto::GameServerSessionCreatureData: // 0x03: creature structure as 0x61, no u16 prefix
                     getCreature(msg, Proto::UnknownCreature);
@@ -2900,8 +2902,10 @@ void ProtocolGame::parseOpenChannel(const InputMessagePtr& msg)
     const auto& channelName = msg->getString();
 
     const uint16_t joinedPlayers = msg->getU16();
+    std::vector<std::string> participants;
+    participants.reserve(joinedPlayers);
     for (auto i = 0; i < joinedPlayers; ++i) {
-        g_game.formatCreatureName(msg->getString()); // player name
+        participants.emplace_back(g_game.formatCreatureName(msg->getString()));
     }
 
     const uint16_t invitedPlayers = msg->getU16();
@@ -2909,7 +2913,7 @@ void ProtocolGame::parseOpenChannel(const InputMessagePtr& msg)
         g_game.formatCreatureName(msg->getString()); // player name
     }
 
-    g_game.processOpenChannel(channelId, channelName);
+    g_game.processOpenChannel(channelId, channelName, participants);
 }
 
 void ProtocolGame::parseOpenPrivateChannel(const InputMessagePtr& msg)
@@ -2923,8 +2927,10 @@ void ProtocolGame::parseOpenOwnPrivateChannel(const InputMessagePtr& msg)
     const uint16_t channelId = msg->getU16();
     const auto& channelName = msg->getString();
     const uint16_t joinedPlayers = msg->getU16();
+    std::vector<std::string> participants;
+    participants.reserve(joinedPlayers);
     for (auto i = 0; i < joinedPlayers; ++i) {
-        g_game.formatCreatureName(msg->getString()); // player name
+        participants.emplace_back(g_game.formatCreatureName(msg->getString()));
     }
 
     const uint16_t invitedPlayers = msg->getU16();
@@ -2932,7 +2938,7 @@ void ProtocolGame::parseOpenOwnPrivateChannel(const InputMessagePtr& msg)
         g_game.formatCreatureName(msg->getString()); // player name
     }
 
-    g_game.processOpenOwnPrivateChannel(channelId, channelName);
+    g_game.processOpenOwnPrivateChannel(channelId, channelName, participants);
 }
 
 void ProtocolGame::parseCloseChannel(const InputMessagePtr& msg)
