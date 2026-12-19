@@ -35,7 +35,7 @@ TibiaTabButton < UIButton
 
 // TibiaDialogTabBar (QML): abas de topo das janelas (Cyclopedia, Forge, Social, Roda, Task Board...). Moldura
 // TibiaFrame1PixelDown de dialogTabBarHeight (36); dentro, a 1 px da borda, uma linha de TibiaButton marcaveis
-// coladas, com o icone a esquerda (marginRelated + buttonImageXOffset; +1 px marcada) e o texto defaultTextFont
+// coladas, com o icone a esquerda (1 + marginRelated + buttonImageXOffset; +1 px marcada) e o texto defaultTextFont
 // centrado com recuo buttonTextXOffset (+pressedPadding marcada). Normal: as abas dividem a largura (a ultima leva
 // a sobra). compactStyle: abas quadradas so com icone e a escolhida com texto em activeTabWidth (150), ou o resto
 // da barra com fillWithCurrentTab; o que sobra mostra background-dark. Aba desativada: TibiaDisabledOverlay.

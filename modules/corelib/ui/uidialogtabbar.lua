@@ -9,9 +9,9 @@
 -- bar:setActiveTab(id) only shows it (the screen calls it when it changes page by itself).
 UIDialogTabBar = extends(UIWidget, 'UIDialogTabBar')
 
--- official TibiaButton: icon at marginRelated from the left edge, 1 px right and down while checked; the text is
+-- official TibiaButton: icon at 1 + marginRelated (5) from the left edge, 1 px right and down while checked; the text is
 -- centred inside leftPadding = textXOffset (+ pressedPadding 2 while checked)
-local ICON_MARGIN = 5
+local ICON_MARGIN = 6
 local PRESSED_PADDING = 2
 -- space kept between the icon and a caption that had to be moved away from it
 local ICON_TEXT_GAP = 2

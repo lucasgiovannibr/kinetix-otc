@@ -157,7 +157,7 @@ SocialWindow < MainWindow
   padding: 0
   @onEscape: modules.game_social.hide()
 
-  // official TibiaDialogTabBar, compact: icons, the chosen tab 150 wide with its caption (buttonTextXOffset 26)
+  // official TibiaDialogTabBar, compact: icons, the chosen tab 150 wide with its caption (buttonTextXOffset 27)
   TibiaDialogTabBar
     id: tabBar
     anchors.top: parent.top
@@ -166,7 +166,7 @@ SocialWindow < MainWindow
     margin-left: 14
     size: 720 36
     compact-style: true
-    button-text-x-offset: 26
+    button-text-x-offset: 27
 
   HorizontalSeparator
     anchors.top: parent.top

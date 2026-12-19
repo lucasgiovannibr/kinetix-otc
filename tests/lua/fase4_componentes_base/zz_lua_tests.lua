@@ -394,6 +394,37 @@ local function run()
         has(css, 'a {\n  color: $text-dialog;\n  font: $font-default;', 'link font')
     end)
 
+    -- TibiaDialogTabBar.qml + TibiaButton.qml: imageAnchor "left" puts the icon at 1 + marginRelated (5) +
+    -- buttonImageXOffset, 1 px more while checked; a compact tab that is not chosen centres it. The Cyclopedia of the
+    -- official client (offset 5) has it 12 px from the edge of the chosen tab.
+    test('dialog tab bar: the icon starts where the official client puts it', function()
+        local function newBar(compact, offset)
+            local bar = make('TibiaDialogTabBar')
+            bar:setSize({ width = 468, height = 36 })
+            bar.compactStyle = compact
+            bar.imageXOffset = offset
+            for _, id in ipairs({ 'one', 'two' }) do
+                bar:addTab(id, id, '/game_cyclopedia/images/tabs/icon-cyclopedia-bosstiary')
+            end
+            bar:setActiveTab('two')
+            return bar
+        end
+        local function iconX(bar, id)
+            return bar:getTab(id):getChildById('icon'):getMarginLeft()
+        end
+        local normal = newBar(false, 0)
+        eq(iconX(normal, 'one'), 6, 'normal'); eq(iconX(normal, 'two'), 7, 'normal, chosen')
+        local compact = newBar(true, 5)
+        eq(iconX(compact, 'one'), 1, 'compact, centred'); eq(iconX(compact, 'two'), 12, 'compact, chosen')
+        for path, offset in pairs({
+            ['/modules/game_cyclopedia/game_cyclopedia.otui'] = 5,
+            ['/modules/game_taskboard/template/taskboard.otui'] = 5,
+            ['/modules/game_outfitmemorial/outfitmemorial.otui'] = 20,
+        }) do
+            has(g_resources.readFileContents(path), 'button-image-x-offset: ' .. offset .. '\n', path)
+        end
+    end)
+
     -- 15-17 / 15-18 base styles -------------------------------------------------------------------------------------
     test('15-17: DarkField reads the tokens', function()
         local style = g_ui.getStyle('DarkField')

@@ -1277,7 +1277,7 @@ TaskBoardWindow < NewMainWindow
   size: 1000 633
   visible: false
 
-  // official TibiaDialogTabBar (buttonImageXOffset 6: the icon 11 px from the edge of the tab)
+  // official TibiaDialogTabBar (buttonImageXOffset 5: the icon 11 px from the edge of the tab)
   TibiaDialogTabBar
     id: tabBar
     anchors.top: parent.top
@@ -1285,7 +1285,7 @@ TaskBoardWindow < NewMainWindow
     margin-top: 12
     margin-left: 12
     size: 968 36
-    button-image-x-offset: 6
+    button-image-x-offset: 5
 
     TibiaDialogTab
       id: tabBounty

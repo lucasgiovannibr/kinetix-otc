@@ -14,7 +14,7 @@ MainWindow
     size: 668 36
     compact-style: true
     active-tab-width: 200
-    button-image-x-offset: 6
+    button-image-x-offset: 5
     button-text-x-offset: 24
 
     TibiaDialogTab
